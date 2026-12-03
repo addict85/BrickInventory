@@ -12,14 +12,14 @@ export const PROCESS = randomUUID();
 export const receiptId = (): string => `${PROCESS}/${randomUUID()}`;
 
 /** The lock connection belongs to the access whose pool it comes from. */
-const lock = (k: JobsContext) => k.compartments.slot('prozessSperre', () => ({ client: null as PoolClient | null }));
+const lock = (k: JobsContext) => k.compartments.slot('processLock', () => ({ client: null as PoolClient | null }));
 
 /** @returns jobs taken over from dead processes */
 export async function registerProcess(k: JobsContext): Promise<number> {
   const s = lock(k);
   if (!s.client) {
     const c = await k.db.systemPool.connect();
-    c.on('error', e => reportError('auftraege:prozess-sperre', e));
+    c.on('error', e => reportError('jobs:process-lock', e));
     await repo.holdProcessLock(c, PROCESS);
     s.client = c;
   }

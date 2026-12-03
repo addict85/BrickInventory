@@ -1,12 +1,12 @@
 /**
- * No password confirmation in a running session (docs/SICHERHEIT.md): the session
- * mints a device token without one, but a token cannot multiply itself.
+ * A device token only from the browser session and with a fresh step-up proof
+ * (docs/SICHERHEIT.md); a token cannot multiply itself.
  *
  * Counter-checks:
  *   B  (27.10.) the session condition removed in token-create → red: “a token mints
  *      no further one”
- *   C  (26.11.2026) a password check back into token-create → red: “from the
- *      session without a password” (400 instead of 200)
+ *   C  (01.12.2026) requireStepUp() removed from token-create → red: “from the session only
+ *      with the password” (500 step-up undecided instead of 400)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -62,8 +62,10 @@ test('device tokens from the session', { concurrency: 1 }, async t => {
     assert.equal(r.body.code, 'session_only');
   });
 
-  await t.test('from the session without a password', async () => {
-    const r = await post(withSession, '/token-create', {});
+  await t.test('from the session only with the password', async () => {
+    const without = await post(withSession, '/token-create', {});
+    assert.deepEqual([without.status, without.body.code], [400, 'current_password_required']);
+    const r = await post(withSession, '/token-create', { password: PASS });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.ok(r.body.token);
   });

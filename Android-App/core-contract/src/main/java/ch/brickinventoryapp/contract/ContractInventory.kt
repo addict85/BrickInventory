@@ -1,5 +1,5 @@
 // Generated from Web-App/docs/openapi-v2.json by Web-App/scripts/contract-kotlin-dtos.js.
-// Do not edit by hand: npm run contract:kotlin (in the Web-App folder).
+// Do not edit by hand: npm run contract (in the Web-App folder).
 @file:Suppress("ConstructorParameterNaming", "MatchingDeclarationName", "LongParameterList")
 @file:OptIn(ExperimentalSerializationApi::class)
 
@@ -14,7 +14,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
 @Serializable
-data class Acquisition(
+public data class Acquisition(
     @SerialName("id") val id: Int,
     @SerialName("quantity") val quantity: Int,
     @SerialName("purchase_price") val purchasePrice: Double? = null,
@@ -28,16 +28,17 @@ data class Acquisition(
 )
 
 @Serializable
-data class AcquisitionTotals(
+public data class AcquisitionTotals(
     @SerialName("quantity") val quantity: Int,
     @SerialName("amount") val amount: Double? = null,
+    @SerialName("average_price") val averagePrice: Double?,
     @SerialName("priced_rows") val pricedRows: Int,
     @SerialName("currency") val currency: String = "",
     @SerialName("without_rate") val withoutRate: Int = 0,
 )
 
 @Serializable
-data class AcquisitionsResponse(
+public data class AcquisitionsResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("owner_user_id") val ownerUserId: Int = 0,
     @SerialName("acquisitions") val acquisitions: List<Acquisition>,
@@ -46,13 +47,13 @@ data class AcquisitionsResponse(
 )
 
 @Serializable
-data class DeleteWithQuantityResponse(
+public data class DeleteWithQuantityResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("new_quantity") val newQuantity: Int = 0,
 )
 
 @Serializable
-data class HoldingCleared(
+public data class HoldingCleared(
     @SerialName("success") val success: Boolean,
     @SerialName("sets") val sets: Int,
     @SerialName("parts") val parts: Int,
@@ -61,7 +62,7 @@ data class HoldingCleared(
 )
 
 @Serializable
-data class Restored(
+public data class Restored(
     @SerialName("success") val success: Boolean,
     @SerialName("type") val type: String,
     @SerialName("number") val number: String,
@@ -69,7 +70,7 @@ data class Restored(
 )
 
 @Serializable
-data class SetAggregate(
+public data class SetAggregate(
     @SerialName("set_number") val setNumber: String,
     @SerialName("condition") val condition: Condition,
     @SerialName("acq_count") val acqCount: Int,
@@ -77,10 +78,11 @@ data class SetAggregate(
     @SerialName("conditions") val conditions: List<Condition>,
     @SerialName("max_purchase_price") val maxPurchasePrice: Double?,
     @SerialName("avg_purchase_price") val avgPurchasePrice: Double?,
+    @SerialName("purchase_total") val purchaseTotal: Double?,
 )
 
 @Serializable
-data class Storage(
+public data class Storage(
     @SerialName("minifigs") val minifigs: Int?,
     @SerialName("location") val location: String,
     @SerialName("sets") val sets: Int,
@@ -88,78 +90,79 @@ data class Storage(
 )
 
 @Serializable
-data class StorageDefaultRequest(
+public data class StorageDefaultRequest(
     @SerialName("id") val id: Int? = null,
 )
 
 @Serializable
-data class StorageDefaultResponse(
+public data class StorageDefaultResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("preset") val preset: StorageEntry?,
 )
 
 @Serializable
-data class StorageEntry(
+public data class StorageEntry(
     @SerialName("id") val id: Int,
     @SerialName("user_id") val userId: Int,
     @SerialName("name") val name: String,
 )
 
 @Serializable
-data class StorageEntryResponse(
+public data class StorageEntryResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("location") val location: StorageEntry?,
 )
 
 @Serializable
-data class StorageNameRequest(
+public data class StorageNameRequest(
     @SerialName("name") val name: String,
     @SerialName("owner") @EncodeDefault(EncodeDefault.Mode.NEVER) val owner: JsonElement? = null,
 )
 
 @Serializable
-data class StorageRequest(
+public data class StorageRequest(
     @SerialName("storage") val storage: String,
 )
 
 @Serializable
-data class StorageResponse(
+public data class StorageResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("storage") val storage: String? = null,
     @SerialName("changed") val changed: Int = 0,
 )
 
 @Serializable
-data class StorageStockResponse(
+public data class StorageStockResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("locations") val locations: List<StorageEntry>,
     @SerialName("preset") val preset: StorageEntry?,
 )
 
 @Serializable
-data class StoragesResponse(
+public data class StoragesResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("locations") val locations: List<Storage>,
 )
 
 @Serializable
-data class Trash(
+public data class Trash(
     @SerialName("success") val success: Boolean,
     @SerialName("entries") val entries: List<TrashEntry>,
 )
 
 @Serializable
-data class TrashEmptied(
+public data class TrashEmptied(
     @SerialName("success") val success: Boolean,
     @SerialName("removed") val removed: Int,
 )
 
 @Serializable
-data class TrashEntry(
+public data class TrashEntry(
     @SerialName("id") val id: Int,
     @SerialName("type") val type: String,
     @SerialName("number") val number: String,
     @SerialName("color_id") val colorId: Int?,
+    @SerialName("color_name") val colorName: String,
     @SerialName("label") val label: String?,
     @SerialName("count") val count: Int,
     @SerialName("user_id") val userId: Int,
@@ -168,12 +171,11 @@ data class TrashEntry(
 )
 
 @Serializable
-data class UpdateAcquisitionRequest(
+public data class UpdateAcquisitionRequest(
     @SerialName("quantity") val quantity: Int? = null,
     @SerialName("purchase_price") val purchasePrice: Double? = null,
     @SerialName("unit_price") val unitPrice: Double? = null,
     @SerialName("condition") val condition: Condition? = null,
     @SerialName("date") val date: String? = null,
     @SerialName("owner_user_id") val ownerUserId: Int? = null,
-    @SerialName("from_user_id") @EncodeDefault(EncodeDefault.Mode.NEVER) val fromUserId: JsonElement? = null,
 )

@@ -10,12 +10,11 @@
  *   C  role="dialog" removed from #confirm-modal → red: “modal overlays …”
  *   D  in i18n.js `document.documentElement.lang = lang;` deleted → red:
  *      “the language is on the <html> element”
- *   E  in priceStatusBadge() (finanzen.js) aria-label of the error badge
+ *   E  in priceStatusBadge() (finances.js) aria-label of the error badge
  *      removed → red: “meaningful signs …”
  *   F  #btn-sav-pw without text and data-i18n, with aria-label="btn-sav-pw" →
  *      red: “no aria-label that is only the identifier”
  *   G  #btn-sav-pw without text and data-i18n → red: “every visible control …”
- * Replaces bedienelement-name.test.js, which checked the same rules via regex on the markup.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -48,7 +47,7 @@ async function ui() {
       success: true,
       currency: 'EUR',
       condition: 'N',
-      total_value: '600',
+      value_total: 600,
       foreign_currency_purchases: 0,
       totals: { min: '0', avg: '600', max: '0', qty_avg: '600' },
       sets: FIN_SETS,
@@ -84,12 +83,12 @@ test('every for= points to an existing field, an enclosing label to its own', as
     'for= without a target',
   );
   // A click puts focus on the target of for=, not on the wrapped field.
-  const fremd = labels.filter(l => {
+  const foreign = labels.filter(l => {
     const inner = l.querySelector('input, select, textarea');
     return inner && l.control !== inner;
   });
   assert.deepEqual(
-    fremd.map(l => `${l.htmlFor} → ${l.querySelector('input, select, textarea').id}`),
+    foreign.map(l => `${l.htmlFor} → ${l.querySelector('input, select, textarea').id}`),
     [],
   );
 });

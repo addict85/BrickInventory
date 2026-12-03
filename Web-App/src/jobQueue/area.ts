@@ -2,7 +2,7 @@
 import type { Db } from '../../db/database';
 import { bound, buildArea, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
-import { Kinds, type Login } from './kinds';
+import { Kinds, type JobKindRegistration } from './kinds';
 import * as service from './service';
 import * as own from './own';
 import * as background from './background';
@@ -23,8 +23,8 @@ export function createJobs(a: Omit<JobsDependencies, 'compartments' | 'kinds'>, 
     { ...a, compartments: new Compartments(), kinds },
     (db: Db) => access(db, a.readContract),
     (k: JobsContext) => ({
-      registerKind: (an: Login) => kinds.report(an),
-      signedInKinds: () => kinds.all(),
+      registerKind: (registration: JobKindRegistration) => kinds.register(registration),
+      registeredKinds: () => kinds.all(),
       checkPayload: kinds.check.bind(kinds) as Kinds['check'],
       supplementListenJob: bound(k)(service.supplementListenJob),
       setProgress: bound(k)(service.setProgress),
@@ -59,6 +59,7 @@ export function createJobs(a: Omit<JobsDependencies, 'compartments' | 'kinds'>, 
       isAborted: bound(k)(importJob.isAborted),
       /** Jobs that an account tracks via their key. */
       ownJob: bound(k)(own.ownJob),
+      sharedJob: bound(k)(own.sharedJob),
       deleteOwn: bound(k)(own.deleteOwn),
       countRunning: bound(k)(own.countRunning),
       deleteEnded: bound(k)(own.deleteEnded),

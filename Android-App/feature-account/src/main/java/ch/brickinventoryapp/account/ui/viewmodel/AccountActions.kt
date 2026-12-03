@@ -1,5 +1,21 @@
 package ch.brickinventoryapp.account.ui.viewmodel
 
+import ch.brickinventoryapp.state.ui.PasskeyAsk
+
+/** The account card: profile, the stepped password change and deleting the account. */
+internal interface ProfileActions {
+    fun saveProfile(username: String, email: String, firstName: String, lastName: String)
+
+    /** From the settings: the dialog asks for the proof first. [revokePasskeys]: remove all passkeys too. */
+    fun changePasswordStepped(newValue: String, revokePasskeys: Boolean)
+
+    /** Deletes the own account for good, after the step-up. */
+    fun deleteAccount()
+
+    /** Clears the card's message once the user types on. */
+    fun accountMessageRoute()
+}
+
 /**
  * The signed-in devices card: list, the follow-up question and signing a device out.
  * Its own interface beside the profile, because the card loads and fails on its own.
@@ -26,4 +42,24 @@ internal interface SecondFactorActions {
     fun renewSecondFactorCodes()
     fun disableSecondFactor()
     fun secondFactorBack()
+}
+
+/** The passkeys card: list and removal; the removal always goes through the step-up dialog. */
+internal interface PasskeysActions {
+    fun loadPasskeys()
+    fun removePasskeyQuestion(id: Int)
+    fun cancelPasskeyRemoval()
+    fun removePasskeyConfirm()
+}
+
+/**
+ * The step-up dialog's answers. Every ViewModel with proven steps holds its own gate (StepUpGate), as
+ * HouseholdViewModel does: the dialog belongs to the step that opened it.
+ */
+internal interface StepUpActions {
+    fun stepUpConfirm(value: String)
+    fun stepUpCancel()
+
+    /** The second factor with a passkey instead of the code; [ask] is the system's picker. */
+    fun stepUpPasskey(ask: PasskeyAsk)
 }

@@ -24,7 +24,7 @@ export async function partsOfMinifig(kx: MinifigsContext, figNumber: string) {
     const enrich = parentSet
       ? kx.catalog.enrichSetMinifigs(parentSet.set_number)
       : kx.catalog.enrichSetParts(figNumber);
-    await enrich.catch(logAndContinue('figuren:anreichern'));
+    await enrich.catch(logAndContinue('figs:enrich'));
     kat = await catalogParts(kx, figNumber);
   }
   const byPart = new Map(kat.map(r => [`${r.part_number}|${r.color_id}`, r]));
@@ -43,7 +43,7 @@ export async function partsOfMinifig(kx: MinifigsContext, figNumber: string) {
         { set_number: figNumber, only_images: true },
         { key: `images:${withVersion(figNumber)}:nur`, maxAttempts: 3 },
       )
-      .catch(logAndContinue('figuren:downloadSetImages'));
+      .catch(logAndContinue('figs:download-set-images'));
   });
   return { parts, source: kat.length ? 'enriched' : 'csv_cache' };
 }

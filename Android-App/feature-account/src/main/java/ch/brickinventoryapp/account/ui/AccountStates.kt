@@ -5,6 +5,7 @@ import ch.brickinventoryapp.model.domain.CsvImportKind
 import ch.brickinventoryapp.model.domain.CsvResultView
 import ch.brickinventoryapp.model.domain.DeviceView
 import ch.brickinventoryapp.model.domain.HouseholdStatusView
+import ch.brickinventoryapp.model.domain.PasskeyView
 import ch.brickinventoryapp.model.domain.PriceAlertView
 import ch.brickinventoryapp.model.domain.ProfileView
 import ch.brickinventoryapp.model.domain.TrashItemView
@@ -14,30 +15,44 @@ import ch.brickinventoryapp.uistate.Operation
 import ch.brickinventoryapp.uistate.running
 
 /**
- * One's own account in the settings — its own state, because only one screen
- * reads profile and password change. No field "signed out": a password change
- * signs out, logout() resets all flows; the explanation goes into the
- * snackbar, which survives that.
+ * One's own account in the settings — its own state, because only one screen reads profile and password
+ * change. No field "signed out": a password change signs out, logout() resets all flows; the explanation goes
+ * into the snackbar, which survives that.
  */
-data class AccountUiState(
+public data class AccountUiState(
     /** The profile fetch; the profile itself stays visible while it's being refetched. */
     val fetch: Load<Unit> = Load.Data(Unit),
     val profile: ProfileView? = null,
-    /** Save profile, password or design; if it fails, the reason is here. */
+    /** Save profile or password; if it fails, the reason is here. */
     val save: Operation = Operation.Done,
     /** What saving achieved. */
     val message: Message? = null,
     /** Start-password mask: the server requires the second factor, show the code field. */
     val codeNeeded: Boolean = false,
+)
+
+/** The account's design on the settings page. */
+public data class AccountDesignUiState(
     /** Null as long as it isn't loaded, or the server knows no per-account design. */
     val design: DesignChoice? = null,
+    /** Choosing a design; if it fails, the reason is here. */
+    val save: Operation = Operation.Done,
 )
 
 /** The account's design: effective, the admin's default, and the own choice (null = default). */
-data class DesignChoice(val effective: Design, val default: Design, val own: Design?)
+public data class DesignChoice(val effective: Design, val default: Design, val own: Design?)
+
+/** Which proof the step-up dialog asks for: the code with an active factor, otherwise the password. */
+internal enum class StepUpKind { PASSWORD, CODE }
+
+/**
+ * The open step-up dialog of a takeover step (address, password, second factor). [error]: the
+ * server refused the last proof; [running]: the step is on its way.
+ */
+internal data class StepUpPrompt(val kind: StepUpKind, val error: Message? = null, val running: Boolean = false)
 
 /** Second factor on the account: state, ongoing setup, fresh codes. */
-data class SecondFactorUiState(
+public data class SecondFactorUiState(
     /** The last step: running, succeeded, or failed with a reason. */
     val fetch: Load<Unit> = Load.Data(Unit),
     /** null = not yet loaded. */
@@ -72,8 +87,21 @@ internal data class DevicesPrompt(
     val operation: Operation = Operation.Done,
 )
 
+/**
+ * The account's passkeys: list and removal. Adding stays in the web app, since the
+ * server registers a passkey only from a browser session.
+ */
+internal data class PasskeysUiState(
+    val fetch: Load<Unit> = Load.Data(Unit),
+    /** False: the server has no passkey domain; null while unknown. */
+    val available: Boolean? = null,
+    val passkeys: List<PasskeyView> = emptyList(),
+    /** The passkey whose removal is being asked about; null = no question open. */
+    val removing: PasskeyView? = null,
+)
+
 /** State of the household card in settings. */
-data class HouseholdUiState(
+public data class HouseholdUiState(
     /** Load, invite, redeem, remove: running, succeeded, or failed with the server's reason. */
     val fetch: Load<Unit> = Load.Data(Unit),
     val status: HouseholdStatusView? = null,
@@ -85,13 +113,17 @@ data class HouseholdUiState(
     val redeemed: Int = 0,
     /** Time of the stored status shown because the server was unreachable; null when fresh. */
     val offlineStatus: Long? = null,
+    /** A checked invitation waiting for the user's yes; null = none asked. */
+    val pendingInvite: PendingInvite? = null,
 )
 
+/** The invitation [code] and who sent it: the question names [inviter], who gets access. */
+public data class PendingInvite(val code: String, val inviter: String)
+
 /**
- * Upload a CSV file — separate from the import progress (CsvImportUiState):
- * the upload takes seconds and ends with a number, the import then keeps
- * running on the server and reports back over its own channel. Two operations with
- * different lifetimes don't share a progress state.
+ * Upload a CSV file — separate from the import progress (CsvImportUiState): the upload takes seconds and ends
+ * with a number, the import then keeps running on the server and reports back over its own channel. Two
+ * operations with different lifetimes don't share a progress state.
  */
 internal data class CsvUploadUiState(
     val upload: Operation = Operation.Done,
@@ -105,7 +137,7 @@ internal data class CsvUploadUiState(
  * instead of just an empty list: otherwise the section would briefly claim on
  * building that there are no alerts.
  */
-data class AlarmOverviewUiState(
+public data class AlarmOverviewUiState(
     val alerts: List<PriceAlertView> = emptyList(),
     val loaded: Boolean = false,
 )

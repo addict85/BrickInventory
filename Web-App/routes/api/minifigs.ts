@@ -7,6 +7,7 @@ import { Degradations } from '../../src/infra/result';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { failDomain, notFound } from '../../src/infra/errorTexts';
+import { DEFAULT_CURRENCY } from '../../src/contract/currencies';
 
 export function buildMinifigsRouter(
   d: Pick<
@@ -76,7 +77,7 @@ export function buildMinifigsRouter(
 
   router.endpoint('GET /api/v2/minifigs/:figNumber/price-history', requireToken, async req => {
     const uid = req.apiUser.user_id;
-    const currency = await d.settings.userValue(uid, 'currency', 'EUR');
+    const currency = await d.settings.userValue(uid, 'currency', DEFAULT_CURRENCY);
     // Scope: without scopeIds() no acquisition would be found for a minifig of the sub-account.
     const data = await d.finances.priceHistoryMinifig(viewOf(req), req.pathArgs.figNumber, currency);
     return { ...data };

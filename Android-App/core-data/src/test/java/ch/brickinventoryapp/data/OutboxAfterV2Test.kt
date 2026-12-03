@@ -52,7 +52,8 @@ class OutboxAfterV2Test {
         room.addRawOutboxRow("a", """{"type":"merkposten_loeschen","setNumber":"20001-1","zustand":"N","besitzer":3}""", 2, "k2")
         room.addRawOutboxRow("a", """{"type":"teil_aendern","partNumber":"3001","colorId":5,"anfrage":{"quantity":4},"besitzer":3}""", 3, "k3")
         val api = TestApi.forTarget(server)
-        val sync = Reconcile(OfflineStore(room.stock, room.outbox, { "a" }), room.outbox, ServerSender(api, api, api))
+        val store = OfflineStore(room.stock, room.outbox, { "a" })
+        val sync = Reconcile(store, room.outbox, ServerSender(api, api, api, store))
 
         assertEquals(ReconcileOutcome.DONE, sync.send())
 

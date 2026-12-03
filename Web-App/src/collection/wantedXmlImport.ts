@@ -28,13 +28,13 @@ async function importWantedXml(
     rows?: Parameters<CollectionContext['jobQueue']['finishJob']>[2],
   ) => {
     await chain;
-    if (jobRunning) await kx.jobQueue.finishJob(uid, details, rows).catch(logAndContinue('wanted-import:auftrag-ende'));
+    if (jobRunning) await kx.jobQueue.finishJob(uid, details, rows).catch(logAndContinue('wanted-import:job-end'));
   };
   let lastUsed = 0,
     lastPhase = '';
   const toBar = (state: { done: number; total: number }, unconditional = false) => {
     if (!jobRunning) return;
-    after('wanted-import:auftrag', () =>
+    after('wanted-import:job', () =>
       kx.jobQueue.reportJob(uid, { done: state.done, total: state.total }, unconditional),
     );
   };
@@ -56,12 +56,12 @@ async function importWantedXml(
           lastUsed = now;
           lastPhase = state.phase;
           const f = { ...state };
-          after('wanted-import:stand', () => k.progress(f));
+          after('wanted-import:progress', () => k.progress(f));
         }
         // Created on the FIRST write progress: before that the denominator is unknown.
         if (e.write && !jobRequested && state.phase === 'write') {
           jobRequested = true;
-          after('wanted-import:auftrag', async () => {
+          after('wanted-import:job', async () => {
             jobRunning = await kx.jobQueue.startJob(uid, { total: state.total, current: e.fileName });
           });
         }
@@ -96,8 +96,8 @@ async function importWantedXml(
       // One readable line per item for the bar's log.
       report.items.map(p =>
         p.outcome === 'created' || p.outcome === 'topped_up'
-          ? { success: true, set_number: p.blId, action: p.outcome === 'created' ? 'added' : 'updated' }
-          : { success: false, isWarning: p.outcome === 'open', set_number: p.blId, error: p.reason || '' },
+          ? { success: true, set_number: p.bl_id, action: p.outcome === 'created' ? 'added' : 'updated' }
+          : { success: false, isWarning: p.outcome === 'open', set_number: p.bl_id, error: p.reason || '' },
       ),
     );
     return { ...report };

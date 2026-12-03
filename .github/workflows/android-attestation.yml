@@ -23,8 +23,6 @@ permissions:
 
 jobs:
   attest:
-    # The former job id; it is the check name in the Actions UI.
-    name: bescheinigen
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -40,6 +38,7 @@ jobs:
 
       # Every job of a run can replace artifacts: only what the signing job emitted is attested.
       - name: Gegen die Prüfsummen des Signierjobs
+        id: checksums
         env:
           APK_EXPECTED: ${{ inputs.sha256_apk }}
           DESCRIPTION_EXPECTED: ${{ inputs.sha256_description }}

@@ -3,6 +3,7 @@ import { logAndContinue, reportError } from '../infra/error';
 import { type Payload, checkAbort, type JobRun, JobMove } from '../jobQueue';
 import * as imageState from './imageState';
 import type { CatalogContext } from './context';
+import { log } from '../infra/log';
 
 /** Once the daily quota is used up, the whole kind waits until the
  * configured time of day; the attempt then does not count. */
@@ -14,21 +15,21 @@ async function bricksetFollowUp(k: CatalogContext, n: Payload<'brickset'>, run?:
       k.externalSources.quotaStatus('brickset'),
     ]);
     if (Math.max(0, limit - (status.count || 0)) <= 0) {
-      const bis = await k.externalSources.brickset.dueFrom(false);
-      await k.jobQueue.pauseKind('brickset', bis, 'Brickset-Tageskontingent erschöpft');
-      throw new JobMove(bis, 'Brickset-Tageskontingent erschöpft');
+      const pausedUntil = await k.externalSources.brickset.dueFrom(false);
+      await k.jobQueue.pauseKind('brickset', pausedUntil, 'Brickset-Tageskontingent erschöpft');
+      throw new JobMove(pausedUntil, 'Brickset-Tageskontingent erschöpft');
     }
   } catch (e) {
     if (e instanceof JobMove) throw e;
-    reportError('brickset-retry:kontingent', e);
+    reportError('brickset-retry:quota', e);
   }
 
   checkAbort(run);
   // If the quota runs out midway, setAngaben queues the set again itself.
-  if (await imageState.fillFromBrickset(k, sn)) console.log(`[brickset] Retry OK: ${sn}`);
+  if (await imageState.fillFromBrickset(k, sn)) log.info(`[brickset] Retry OK: ${sn}`);
   checkAbort(run);
   if ((await instructionCount(k, sn)) === 0) {
-    await loadSetInstructions(k, sn).catch(logAndContinue('brickset-retry:setAnleitungenLaden'));
+    await loadSetInstructions(k, sn).catch(logAndContinue('brickset-retry:load-set-instructions'));
   }
   await k.jobQueue.pauseKind('brickset', new Date(k.clock.now() + 1000), 'Abstand zwischen zwei Abrufen');
 }

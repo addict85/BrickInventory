@@ -47,15 +47,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
 /**
- * The set collection: list, filters, key figures.
- *
- * Search, theme and sorting live in the [SavedStateHandle] and are the inputs, with account and
- * storage filter; the source is the store, or, over selected accounts, the account view.
- * [galleryState] builds the screen's state from them.
+ * The set collection. Search, theme and sorting live in the [SavedStateHandle]; with account and storage
+ * filter they pick the source (store, or the account view across accounts) for [galleryState].
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
-class GalleryViewModel @Inject constructor(
+public class GalleryViewModel @Inject constructor(
     area: AreaContext,
     private val scrollMemory: ScrollMemory,
     private val sets: SetsRepository,
@@ -67,7 +64,7 @@ class GalleryViewModel @Inject constructor(
     private val filter: FilterChoice = area.filter
     private val messages: Messages = area.messages
 
-    val state: StateFlow<AppUiState> = session.state
+    public val state: StateFlow<AppUiState> = session.state
 
     init {
         logoutSequence(session) { reset() }
@@ -115,41 +112,41 @@ class GalleryViewModel @Inject constructor(
     private val tilePrices: Flow<Map<String, TilePrice>> = figures.tilePrices(account, merge(session.servers(), again))
 
     /** A deleted set that can still be brought back — the snackbar's „Rückgängig“. */
-    data class ReservedDelete(val setNumber: String, val name: String, val set: SetView? = null)
+    public data class ReservedDelete(val setNumber: String, val name: String, val set: SetView? = null)
 
     private val _reserved = MutableStateFlow<ReservedDelete?>(null)
-    val marked: StateFlow<ReservedDelete?> = _reserved.asStateFlow()
+    public val marked: StateFlow<ReservedDelete?> = _reserved.asStateFlow()
 
     /**
      * The gallery without the set pending deletion: the store keeps it until the
      * server deletion completes, and „Rückgängig“ brings it back this way without a reload.
      */
-    val galleryState: StateFlow<GalleryUiState> =
+    public val galleryState: StateFlow<GalleryUiState> =
         combine(galleryState(filters, listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loads)) }, stats.onStart { emit(null) }),
-            _reserved, ::withoutReserved)
+            _reserved, sets.observeWaiting().onStart { emit(emptySet()) }) { st, v, w -> withWaiting(withoutReserved(st, v), w) }
             .stateIn(viewModelScope, WHILE_SHOWN, GalleryUiState(galleryQuery = search.value, galleryTheme = theme.value,
                 gallerySort = SetSort.from(sorting.value)))
 
     /** Market price and P&L per set; its own flow because it arrives after the list. */
-    val prices: StateFlow<Map<String, TilePrice>> = tilePrices.stateIn(viewModelScope, WHILE_SHOWN, emptyMap())
+    public val prices: StateFlow<Map<String, TilePrice>> = tilePrices.stateIn(viewModelScope, WHILE_SHOWN, emptyMap())
 
     /** The list, key figures and prices anew; the store shows what it has meanwhile. */
-    fun loadSets() {
+    public fun loadSets() {
         pulled.set(true)
         again.request()
     }
 
-    fun setGalleryQuery(q: String) {
+    public fun setGalleryQuery(q: String) {
         scrollMemory.forgetNow(SCROLL)
         wanted[SEARCH] = q
     }
 
-    fun setGalleryTheme(theme: String) {
+    public fun setGalleryTheme(theme: String) {
         scrollMemory.forgetNow(SCROLL)
         wanted[THEME] = theme
     }
 
-    fun setGallerySort(sort: SetSort) {
+    public fun setGallerySort(sort: SetSort) {
         scrollMemory.forgetNow(SCROLL)
         wanted[SORTING] = sort.identifier
     }
@@ -159,7 +156,7 @@ class GalleryViewModel @Inject constructor(
      * single fetch at startup had failed, account and storage filters would otherwise be missing until the
      * next start.
      */
-    fun refresh() {
+    public fun refresh() {
         loadSets()
         viewModelScope.launch {
             filter.loadMembers()
@@ -172,7 +169,7 @@ class GalleryViewModel @Inject constructor(
      * of it only with [executeDelete] — a confirmation prompt alone did not protect against
      * deleting the wrong set. A still-pending earlier deletion is carried out first.
      */
-    fun markForDeletion(setNumber: String, name: String) {
+    public fun markForDeletion(setNumber: String, name: String) {
         executeDelete()
         val set = galleryState.value.sets.firstOrNull { it.setNumber == setNumber }
         _reserved.value = ReservedDelete(setNumber, name, set)
@@ -182,7 +179,7 @@ class GalleryViewModel @Inject constructor(
      * The set pending deletion remains; it was in the store the whole time.
      * [only]: only this one — the snackbar of a superseded deletion does not bring back the next one.
      */
-    fun undo(only: ReservedDelete? = null) {
+    public fun undo(only: ReservedDelete? = null) {
         val v = _reserved.value ?: return
         if (only != null && v != only) return
         _reserved.value = null
@@ -192,7 +189,7 @@ class GalleryViewModel @Inject constructor(
      * [only]: only this one. When the snackbar of a superseded deletion ends, it must not
      * carry out the new one — otherwise it would be deleted without „Rückgängig“.
      */
-    fun executeDelete(only: ReservedDelete? = null) {
+    public fun executeDelete(only: ReservedDelete? = null) {
         val v = _reserved.value ?: return
         if (only != null && v != only) return
         _reserved.value = null
@@ -200,7 +197,7 @@ class GalleryViewModel @Inject constructor(
     }
 
     /** [successReport] off, when „gelöscht“ was already in the snackbar together with „Rückgängig“. */
-    fun deleteSet(setNumber: String, successReport: Boolean = true) {
+    public fun deleteSet(setNumber: String, successReport: Boolean = true) {
         viewModelScope.launch {
             val (deleted, sentence) = setDelete(sets, messages, setNumber)
             if (!deleted || successReport) messages.show(sentence)
@@ -227,6 +224,18 @@ class GalleryViewModel @Inject constructor(
 private fun withoutReserved(st: GalleryUiState, v: GalleryViewModel.ReservedDelete?): GalleryUiState =
     if (v == null) st else st.copy(sets = st.sets.filterNot { it.setNumber == v.setNumber },
         stats = st.stats?.let { k -> v.set?.let { withoutSet(k, it) } ?: k })
+
+/**
+ * The key figures come from the server and lack a set added offline; its tile would stand next to „3 Sets“.
+ * Only rows the store created itself count (no name yet): a waiting step on a known set changes no set count.
+ */
+private fun withWaiting(st: GalleryUiState, waiting: Set<String>): GalleryUiState {
+    val fresh = st.sets.filter { it.setNumber in waiting && it.name == null }
+    val stats = st.stats?.takeIf { fresh.isNotEmpty() }?.let { k ->
+        k.copy(totalSets = k.totalSets + fresh.size, totalQuantity = k.totalQuantity + fresh.sumOf { it.quantity })
+    } ?: st.stats
+    return st.copy(waiting = waiting, stats = stats)
+}
 
 /** The key figures without [set] — for as long as its deletion is pending. */
 internal fun withoutSet(k: MetricsView, set: SetView): MetricsView {

@@ -23,22 +23,21 @@ private fun german(): Boolean = LocalConfiguration.current.locales[0].language =
  * (filter entries in remember) get translated.
  */
 @Composable
-fun colorTranslator(): (String) -> String =
+public fun colorTranslator(): (String) -> String =
     if (german()) ColorGerman::translate else { name -> name }
 
 /** Part categories in the app's language, like the colors next to them („Steine“ instead of „Bricks“). */
 @Composable
-fun categoryTranslator(): (String) -> String =
+public fun categoryTranslator(): (String) -> String =
     if (german()) CategoryGerman::translate else { name -> name }
 
 /**
- * Part and figure names stay in English: the server supplies none in German,
- * and a word-for-word translation („Fliese 1 x 2 mit Nut“) would miss the names
- * under which a part is searched for on BrickLink. They're tagged as
- * English, so TalkBack pronounces them in English instead of spelling them out in German.
+ * Part and figure names stay in English: the server supplies none in German, and a word-for-word translation
+ * („Fliese 1 x 2 mit Nut“) would miss the names under which a part is searched for on BrickLink. They're
+ * tagged as English, so TalkBack pronounces them in English instead of spelling them out in German.
  */
 @Composable
-fun catalogName(name: String): AnnotatedString =
+public fun catalogName(name: String): AnnotatedString =
     if (german()) AnnotatedString(name, SpanStyle(localeList = LocaleList("en"))) else AnnotatedString(name)
 
 /**
@@ -46,7 +45,7 @@ fun catalogName(name: String): AnnotatedString =
  * among German labels reads like a missing translation. TalkBack hears it via [catalogName].
  */
 @Composable
-fun CatalogNameHint(modifier: Modifier = Modifier) {
+public fun CatalogNameHint(modifier: Modifier = Modifier) {
     if (!german()) return
     Text(stringResource(R.string.catalog_name_english), modifier,
         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

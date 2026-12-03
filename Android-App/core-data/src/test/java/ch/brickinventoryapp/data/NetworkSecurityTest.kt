@@ -1,7 +1,6 @@
 package ch.brickinventoryapp.data
 
 import ch.brickinventoryapp.network.util.NetworkPolicy
-import ch.brickinventoryapp.testing.Sources
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,16 +25,19 @@ import javax.xml.parsers.DocumentBuilderFactory
  *   H  in src/main the line
  *      <certificateTransparency> of the base-config removed → red “the release build
  *      requires Certificate Transparency”
- *   J  counter-checks/debug-without-ct.patch: in
+ *   J: in
  *      src/debug <certificateTransparency> of the base-config removed → red “the debug build …”
  *   I  in data_extraction_rules.xml under device-transfer `database` removed → red
- *      “account data does not leave the device”; counter-checks/workdb-is-transferred.patch
+ *      “account data does not leave the device”
  *   K  in backup_rules.xml `root` removed → red, the same test
  */
 class NetworkSecurityTest {
 
+    /** The app module next to this one: Gradle starts unit tests in the module folder. */
+    private val app = File("../app").absoluteFile.normalize()
+
     private fun read(variant: String): Element {
-        val f = File(Sources.project, "app/src/$variant/res/xml/network_security_config.xml")
+        val f = File(app, "src/$variant/res/xml/network_security_config.xml")
         assertTrue("$f missing", f.isFile)
         return DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(f).documentElement
     }
@@ -93,7 +95,7 @@ class NetworkSecurityTest {
     }
 
     private fun rules(name: String): Element {
-        val f = File(Sources.project, "app/src/main/res/xml/$name")
+        val f = File(app, "src/main/res/xml/$name")
         assertTrue("$f missing", f.isFile)
         return DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(f).documentElement
     }

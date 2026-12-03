@@ -15,6 +15,7 @@ import {
 import { errorMessage, logAndContinue, reportError } from '../src/infra/error';
 import { DEFAULT } from '../src/infra/config';
 import { counter, histogram } from '../src/infra/metrics';
+import { log } from '../src/infra/log';
 
 export type { Handler } from '../src/jobQueue';
 
@@ -38,7 +39,7 @@ function holdLease(d: JobsServices, a: JobRow, ac: AbortController, deadlineSec:
   const renew = async () => {
     if (ac.signal.aborted) return;
     const ok = await d.heartbeat(a, deadlineSec).catch((e: unknown) => {
-      logAndContinue(`auftraege:pacht ${a.type}`)(e);
+      logAndContinue(`jobs:lease ${a.type}`)(e);
       return true;
     });
     if (!ok) ac.abort(new JobLost());
@@ -69,12 +70,12 @@ function progressChain(d: JobsServices, a: JobRow, ac: AbortController, deadline
 
 /** What no longer runs would otherwise stay on 'running' until the deadline; the deadline also heals an error here. */
 async function backToTable(d: JobsServices, a: JobRow): Promise<void> {
-  await d.giveBack(a).catch(logAndContinue('auftraege:zurückgeben'));
+  await d.giveBack(a).catch(logAndContinue('jobs:give-back'));
 }
 
 /** Also after a final error, otherwise the schedule would end; without a schedule nothing. */
 async function followUpPlan(d: JobsServices, a: JobRow): Promise<void> {
-  await d.planNext(a.type).catch(logAndContinue(`auftraege:plan ${a.type}`));
+  await d.planNext(a.type).catch(logAndContinue(`jobs:plan ${a.type}`));
 }
 
 function contextFor(
@@ -117,8 +118,7 @@ async function runJobFrom(
   let result = 'ok';
   try {
     // More attempts than allowed: the earlier ones crashed, another one probably would too.
-    if (!b || a.attempts > a.max_attempts)
-      throw new Error(b ? 'ohne Rückmeldung abgebrochen' : `keine Bearbeitung für ${a.type}`);
+    if (!b || a.attempts > a.max_attempts) throw new Error(b ? 'aborted without a report' : `no handler for ${a.type}`);
     const checked = d.checkPayload(a.type, a.payload);
     payload = checked;
     await d.inNamesOfJob(a, () => b.run(checked, k, a));
@@ -144,7 +144,7 @@ async function afterError(
   // After an abort the reason of the signal counts, not the exception it caused in the handler.
   const reason: unknown = ac.signal.aborted ? ac.signal.reason : e;
   if (reason instanceof JobLost) {
-    console.warn(`[auftraege] ${a.type} #${a.id}: ${reason.message}`);
+    log.warn(`[jobs] ${a.type} #${a.id}: ${reason.message}`);
     return;
   }
   if (reason instanceof JobInterrupted) {
@@ -152,14 +152,14 @@ async function afterError(
     return;
   }
   if (e instanceof JobMove) {
-    if (await d.moved(a, e.bis, e.reason, e.counts)) {
+    if (await d.moved(a, e.dueAt, e.reason, e.counts)) {
       if (payload) await d.inNamesOfJob(a, async () => b?.givenUp?.(payload, e.reason, a));
       await followUpPlan(d, a);
     }
     return;
   }
   const text = errorMessage(e) || 'Unbekannter Fehler';
-  console.warn(`[auftraege] ${a.type} #${a.id} Versuch ${a.attempts}/${a.max_attempts}: ${text}`);
+  log.warn(`[jobs] ${a.type} #${a.id} attempt ${a.attempts}/${a.max_attempts}: ${text}`);
   if (await d.failed(a, text, e instanceof PayloadInvalid)) {
     if (payload) await d.inNamesOfJob(a, async () => b?.givenUp?.(payload, text, a));
     await followUpPlan(d, a);
@@ -192,7 +192,7 @@ function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = 
   let deregister: (() => void)[] = [];
   // At the end of every round: the heartbeat depends on it (startup/jobsProcess.ts).
   let lastRound = 0;
-  const exclusiveRemembered = d.rememberExclusive(exclusive).catch(logAndContinue('auftraege:exklusiv'));
+  const exclusiveRemembered = d.rememberExclusive(exclusive).catch(logAndContinue('jobs:exclusive'));
 
   async function receiptsAndStart(): Promise<Run | null> {
     await exclusiveRemembered;
@@ -207,7 +207,7 @@ function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = 
     running.set(a.id, current);
     // No frame around the run: the execution sets it per account (inNamesOfJob).
     current.done = runJobFrom(d, a, ac, editor[a.type], deadlineSec, () => ended)
-      .catch(logAndContinue(`auftraege:${a.type}`))
+      .catch(logAndContinue(`jobs:${a.type}`))
       .finally(() => running.delete(a.id));
     return current;
   }
@@ -242,7 +242,7 @@ function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = 
       }
     } catch (e) {
       // The round ends; the next tick or a NOTIFY tries again.
-      reportError('auftraege:belegen', e);
+      reportError('jobs:lease', e);
     } finally {
       pumps = false;
       lastRound = Date.now();
@@ -268,7 +268,7 @@ function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = 
     for (const ab of deregister) ab();
     await pumpRun;
     const rest = await interruptRunning(d, running, waitMs);
-    console.log(`[auftraege] beendet, ${rest.length} laufende Aufträge zurückgegeben`);
+    log.info(`[jobs] ended, ${rest.length} running jobs handed back`);
   }
 
   return { processOne, launch, stop, running: () => running.size, lastRound: () => lastRound };

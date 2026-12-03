@@ -9,11 +9,11 @@ export function rememberImageRequests(db: DbInterface, urls: string[], sets: (st
   );
 }
 
-export function deleteOldImageRequests(db: DbInterface, alterMs: string) {
+export function deleteOldImageRequests(db: DbInterface, maxAgeMs: string) {
   return db.run(
     `DELETE FROM image_wanted
       WHERE requested_at <= NOW() - ($1 || ' milliseconds')::interval`,
-    [alterMs],
+    [maxAgeMs],
   );
 }
 

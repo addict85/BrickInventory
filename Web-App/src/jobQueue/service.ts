@@ -102,9 +102,9 @@ export async function failed(k: JobsContext, a: JobRow, error: string, immediate
 
 /** E.g. after throttling by the remote side.
  * @returns true if the attempt counted and it was the last one (then 'error') */
-export async function moved(k: JobsContext, a: JobRow, bis: Date, reason: string, counts: boolean): Promise<boolean> {
+export async function moved(k: JobsContext, a: JobRow, dueAt: Date, reason: string, counts: boolean): Promise<boolean> {
   const final = counts && a.attempts >= a.max_attempts;
-  const z = await k.jobs.setMoved(a, final, bis, reason, counts);
+  const z = await k.jobs.setMoved(a, final, dueAt, reason, counts);
   await reportStatus(k, z);
   return final && !!z;
 }
@@ -154,10 +154,10 @@ export async function inNamesOfJob<T>(
 }
 
 /** A job without an account: in the system frame only if its kind is registered as
- * cross-account (Anmeldung.crossAccount), otherwise without account and without system frame. */
+ * cross-account (its registration's crossAccount), otherwise without account and without system frame. */
 export function inJobFrame<T>(k: JobsContext, a: Pick<JobRow, 'type'>, f: () => Promise<T>): Promise<T> {
   const reason = k.kinds.fromValue(a.type)?.crossAccount;
-  return reason ? inSystemContext(`auftrag ${a.type}: ${reason}`, f) : asRequest({}, f);
+  return reason ? inSystemContext(`job ${a.type}: ${reason}`, f) : asRequest({}, f);
 }
 
 /** Wakes on every status change of a job, also from the job process; returns the unsubscribe. */
@@ -183,7 +183,7 @@ export function checkMembership(
       yes => {
         if (!yes && !ac.signal.aborted) ac.abort(new JobLost());
       },
-      logAndContinue(`auftraege:stand ${a.type}`),
+      logAndContinue(`jobs:state ${a.type}`),
     );
   }
 }

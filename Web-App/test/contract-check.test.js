@@ -8,12 +8,12 @@
  * Counter-checks (measured 31.10.2026):
  *   A  in checkContract() `pruefe('Antwort', …)` commented out → red: “a
  *      deviating response becomes 500” (200 instead of 500)
- *   B  the query of konfig().checkContract removed → red: “in production
+ *   B  the query of config().checkContract removed → red: “in production
  *      the response goes out unchecked” (500 instead of 200; measured again after the move into
  *      checkContract() when building the router 10.11.2026)
  *   C  in checkContract() `res.statusCode < 300` omitted → red: “an
  *      error response is not checked against the success schema”
- *   E  in responseAgainstContract() again `|| !konfig().checkContract` per request →
+ *   E  in responseAgainstContract() again `|| !config().checkContract` per request →
  *      red: “the check is decided when the router is built” (200 instead of 500)
  *   D  the line `pruefe('Fehlerantwort', …)` deleted → red: “an
  *      error response without code becomes 500” (404 instead of 500; measured 05.11.2026)
@@ -48,7 +48,7 @@ test('a deviating response becomes a 500', async t => {
   assert.equal(r.status, 500);
   const j = await r.json();
   assert.equal(j.code, 'contract_violated');
-  assert.match(j.deviations.join(), /Antwort enabled/);
+  assert.match(j.deviations.join(), /response enabled/);
 });
 
 test('a response matching the contract goes out unchanged', async t => {
@@ -80,7 +80,7 @@ test('an error response without a code becomes a 500', async t => {
   const basis = server(t, { status: 404, body: { success: false, error: 'Endpoint nicht gefunden' } });
   const r = await fetch(`${basis}/registration-status`);
   assert.equal(r.status, 500);
-  assert.match((await r.json()).deviations.join(), /Fehlerantwort code/);
+  assert.match((await r.json()).deviations.join(), /error response code/);
 });
 
 test('in production the response goes out unchecked', async t => {

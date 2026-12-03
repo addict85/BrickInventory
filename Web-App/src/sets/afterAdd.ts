@@ -33,7 +33,13 @@ async function pullAfter(
   if (kind === 'zweit') await step('bl-nummern', () => sk.catalog.reloadBlNumbers(run));
   if (kind === 'neu') {
     await step('preis', () => sk.finances.fetchPriceForSet(setNumber, userId));
-    await step('anleitung', () => sk.catalog.loadSetInstructions(setNumber));
+    // Unreachable sources: the queue tries again later, and the detail can say so.
+    await step('anleitung', () =>
+      sk.catalog.loadSetInstructions(setNumber).catch(async (e: unknown) => {
+        await sk.catalog.enqueueInstruction(setNumber);
+        throw e;
+      }),
+    );
   } else {
     await step('anleitung-einreihen', () => sk.catalog.enqueueInstruction(setNumber));
   }

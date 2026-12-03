@@ -4,6 +4,7 @@ import { checkAbort, type JobRun } from '../jobQueue';
 import { errorMessage } from '../infra/error';
 import { cleanOldBackupsOn } from '../../db/migrate';
 import type { ManagementContext } from './context';
+import { log } from '../infra/log';
 
 type Step = [name: string, run: () => Promise<unknown>];
 
@@ -13,7 +14,7 @@ async function runSteps(steps: Step[], job?: JobRun): Promise<void> {
     checkAbort(job);
     try {
       const n = await run();
-      if (typeof n === 'number' && n > 0) console.log(`[cleanup] ${name}: ${n} entfernt`);
+      if (typeof n === 'number' && n > 0) log.info(`[cleanup] ${name}: ${n} removed`);
     } catch (e) {
       error.push(`${name}: ${errorMessage(e)}`);
     }
@@ -24,13 +25,13 @@ async function runSteps(steps: Step[], job?: JobRun): Promise<void> {
 function cleanup(k: ManagementContext, run?: JobRun): Promise<void> {
   return runSteps(
     [
-      ...k.account.onCleanupSteps('stuendlich'),
-      ['Papierkorb', k.inventory.cleanTrashOn],
-      ['PDF-Aufträge', k.catalog.pdf.cleanUp],
-      ['alte Aufträge', k.jobQueue.cleanCompletedOn],
-      ['verfallene Bildwünsche', k.images.deleteExpired],
-      ['Idempotenzschlüssel', k.idempotency.cleanupIdempotency],
-      ['PDF-Tickets und gelöschte Gutscheine', k.vouchers.cleanup],
+      ...k.account.onCleanupSteps('hourly'),
+      ['trash', k.inventory.cleanTrashOn],
+      ['PDF jobs', k.catalog.pdf.cleanUp],
+      ['old jobs', k.jobQueue.cleanCompletedOn],
+      ['expired image requests', k.images.deleteExpired],
+      ['idempotency keys', k.idempotency.cleanupIdempotency],
+      ['PDF tickets and deleted vouchers', k.vouchers.cleanup],
     ],
     run,
   );
@@ -39,10 +40,10 @@ function cleanup(k: ManagementContext, run?: JobRun): Promise<void> {
 function cleanupDaily(k: ManagementContext, run?: JobRun): Promise<void> {
   return runSteps(
     [
-      ['Preisverlauf', k.finances.deleteOldPrices],
-      ...k.account.onCleanupSteps('taeglich'),
-      ['Bild-Cache', () => k.images.cleanImageCacheOn(k.images.imageLimits().cacheMaxBytes, k.clock.now())],
-      ['Kopien vor Migrationen', () => cleanOldBackupsOn(k.db)],
+      ['price history', k.finances.deleteOldPrices],
+      ...k.account.onCleanupSteps('daily'),
+      ['image cache', () => k.images.cleanImageCacheOn(k.images.imageLimits().cacheMaxBytes, k.clock.now())],
+      ['copies before migrations', () => cleanOldBackupsOn(k.db)],
     ],
     run,
   );

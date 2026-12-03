@@ -1,6 +1,7 @@
 /** Prices that a valuation did not find in the cache (src/finances/calculation/valuation.ts):
  * fetched here in the job process, with quota and abort, not in the request. */
-import { fetchPrice, fetchPartPrice, fetchMinifigPrice } from './calculation/prices';
+import { fetchPrice } from './calculation/prices';
+import { fetchPartPrice, fetchMinifigPrice } from './calculation/piecePrices';
 import { estimateMinifigsPrice } from './marketPrice';
 import { checkAbort, JobMove, type JobContext, type Payload } from '../jobQueue';
 import { reportError } from '../infra/error';
@@ -23,7 +24,7 @@ async function reloadPrices(kx: FinancesContext, n: Payload<'price_refresh'>, k:
     if (!(await kx.externalSources.quotaFree('bricklink')).allowed)
       throw new JobMove(new Date(kx.clock.now() + 6 * 3600_000), 'BrickLink-Tageskontingent erschöpft');
     await fetchOne(kx, p, n.user_id, n.currency, ttl).catch((e: unknown) =>
-      reportError(`preise-nachladen:${p.kind} ${p.number}`, e),
+      reportError(`price-reload:${p.kind} ${p.number}`, e),
     );
     if (i % 10 === 9) await k.progress({ done: i + 1, total: n.items.length });
   }

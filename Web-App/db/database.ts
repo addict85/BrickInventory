@@ -27,6 +27,7 @@ import {
 import { initSchema, initSchemaOnce, MAY_SCHEMA_CHANGE, type FirstStart } from './schemaStart';
 import { lockInventories } from './txLock';
 import type { HoldingLock, TxOptions, Access } from '../src/infra/access';
+import { log } from '../src/infra/log';
 
 export { queryWithRetry, isReading } from './retry';
 export {
@@ -46,7 +47,7 @@ export type { FirstStart } from './schemaStart';
 export function numericAsNumber(v: string | null): number | null {
   if (v === null) return null;
   const n = Number(v);
-  if (Math.abs(n) >= EXACT_UNTIL) throw new RangeError(`NUMERIC ${v} ist in Zehntausendsteln nicht mehr genau`);
+  if (Math.abs(n) >= EXACT_UNTIL) throw new RangeError(`NUMERIC ${v} is no longer exact in ten-thousandths`);
   return n;
 }
 const EXACT_UNTIL = Number.MAX_SAFE_INTEGER / 10_000;
@@ -145,13 +146,13 @@ function createPools(k: DbConfig): { pool: Pool; systemPool: Pool; systemWebPool
   const pool = new Pool({ ...k.connection, ...k.pool, pipeline: true });
   // Without a listener, the drop of an idle connection would bring down the process.
   pool.on('error', err => {
-    console.error('[db-pool] idle client error:', err.message);
+    log.error('[db-pool] idle client error:', err.message);
   });
   const others: Pool[] = [];
   const beside = (c: PoolConfig | null | undefined, name: string, otherwise: Pool): Pool => {
     if (!c) return otherwise;
     const p = new Pool({ ...k.pool, ...c });
-    p.on('error', err => console.error(`[db-pool] idle client error (${name}):`, err.message));
+    p.on('error', err => log.error(`[db-pool] idle client error (${name}):`, err.message));
     others.push(p);
     return p;
   };
@@ -167,7 +168,7 @@ function createPools(k: DbConfig): { pool: Pool; systemPool: Pool; systemWebPool
 
 /** What query() and oneTimeTransaction() need to know about their access. */
 interface Frame {
-  ich: object;
+  self: object;
   pool: Pool;
   systemPool: Pool;
   systemWebPool: Pool;
@@ -186,7 +187,7 @@ function poolOfFrame(r: Frame): Pool {
  * state, possibly against its locks). That is an error: choose the frame before the transaction. */
 function openTx(r: Frame): TxState | null {
   const t = runningTx();
-  return t?.open && t.db === r.ich ? t : null;
+  return t?.open && t.db === r.self ? t : null;
 }
 function checkFrame(r: Frame, t: TxState): void {
   if (t.pool !== poolOfFrame(r)) throw new BesideTheTransaction(t.pool !== r.pool);
@@ -222,7 +223,7 @@ async function query(r: Frame, sql: string, params?: unknown[]): Promise<QueryRe
       client.query(contextCheckSql(context)),
       client.query('COMMIT'),
     ]);
-    if (client.getTransactionStatus() !== 'I') broken ??= new Error('Verbindung nach COMMIT nicht im Leerlauf');
+    if (client.getTransactionStatus() !== 'I') broken ??= new Error('connection not idle after COMMIT');
     for (const x of [start, result, check, end]) if (x.status === 'rejected') throw x.reason;
     return (result as PromiseFulfilledResult<QueryResult>).value;
   } finally {
@@ -238,7 +239,7 @@ async function oneTimeTransaction<T>(
 ): Promise<T> {
   const p = poolOfFrame(r);
   const client = await p.connect();
-  const state = newTxStatus({ client, db: r.ich, pool: p, strict: r.strict });
+  const state = newTxStatus({ client, db: r.self, pool: p, strict: r.strict });
   let broken: Error | undefined;
   // If the connection drops in the middle of the transaction, the client reports that
   // as an 'error' event; without a listener it would end the whole process.
@@ -312,7 +313,7 @@ function handle(r: Frame, access: Db, counter: { savepoints: number }, state: Tx
 }
 
 /** Per connection one persistent access for the outermost level of its transaction: the areas
- * on top of it (Bereich.ueber) are built once per connection instead of per transaction (measured a good 1 ms
+ * on top of it (Area.over) are built once per connection instead of per transaction (measured a good 1 ms
  * per transaction). It queries over the transaction currently running on the connection, and only from
  * its call path; a straggler of an earlier one gets TransactionEnded. */
 interface ConnectionSlot {
@@ -321,9 +322,9 @@ interface ConnectionSlot {
   db: Db;
 }
 function connectionAccess(r: Frame, access: Db, counter: { savepoints: number }, state: TxState): Db {
-  const da = r.perConnection.get(state.client);
-  const slot = da ?? newSpace(r, access, counter);
-  if (!da) r.perConnection.set(state.client, slot);
+  const found = r.perConnection.get(state.client);
+  const slot = found ?? newSpace(r, access, counter);
+  if (!found) r.perConnection.set(state.client, slot);
   slot.state = state;
   slot.q = txQueries(state, () => checkFrame(r, state));
   return slot.db;
@@ -378,7 +379,7 @@ async function liftsRowSecurity(pool: Pool): Promise<boolean> {
 export function createDb(k: DbConfig, o: { firstStart?: FirstStart } = {}): Db {
   const { pool, systemPool, systemWebPool } = createPools(k);
   const r: Frame = {
-    ich: {},
+    self: {},
     pool,
     systemPool,
     systemWebPool,

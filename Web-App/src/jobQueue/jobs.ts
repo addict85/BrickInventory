@@ -13,10 +13,22 @@ export type PayloadInput<A extends JobKind> = z.input<PayloadSchema<A>>;
 export const JOB_STATUSES = ['pending', 'running', 'done', 'error', 'cancelled'] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];
 
+/** A sentence as a code with values: the clients hold the words, in the reader's language. */
+export interface TextPart {
+  code: string;
+  values?: Record<string, number | string>;
+  ago?: 'holding';
+}
+
+export const textPart = (code: string, values?: Record<string, number | string>): TextPart =>
+  values ? { code, values } : { code };
+
 export interface Progress {
   done?: number;
   total?: number;
+  /** Read by the released app (android-v2026.11.30), hence German; clients render `parts`. */
   text?: string | null;
+  parts?: TextPart[];
   [k: string]: unknown;
 }
 
@@ -87,7 +99,7 @@ export class JobInterrupted extends Error {
 
 export class JobLost extends Error {
   constructor() {
-    super('Auftrag gehört nicht mehr diesem Lauf');
+    super('the job no longer belongs to this run');
   }
 }
 
@@ -95,7 +107,7 @@ export class JobLost extends Error {
  * decides whether it counts as an attempt (and thus ends at some point). */
 export class JobMove extends Error {
   constructor(
-    readonly bis: Date,
+    readonly dueAt: Date,
     readonly reason: string,
     readonly counts = false,
   ) {

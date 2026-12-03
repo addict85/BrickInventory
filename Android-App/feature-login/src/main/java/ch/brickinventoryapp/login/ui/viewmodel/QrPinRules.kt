@@ -6,6 +6,7 @@ import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.security.CertificateQuestion
+import ch.brickinventoryapp.security.PinStore
 import ch.brickinventoryapp.security.SystemRoots
 import ch.brickinventoryapp.security.Transcript
 import ch.brickinventoryapp.security.pinKey
@@ -67,11 +68,20 @@ internal class QrPinRules @Inject constructor(
      * the yes the pin applies, the request never went out: a second attempt, instead of
      * showing "no connection" and making the user scan again.
      */
-    suspend fun <T> afterCertificateQuestion(address: String, fetch: suspend () -> Outcome<T>): Outcome<T> {
+    suspend fun <T> afterCertificateQuestion(address: String, leaf: String? = null, fetch: suspend () -> Outcome<T>): Outcome<T> {
         val r = fetch()
         val key = pinKey(address) ?: return r
         if (r !is Outcome.Failure || question.open.value?.key != key) return r
+        // The code just scanned names the server's key: the same comparison as scanning it in the
+        // dialog. Only a mismatch leaves the question open, for the user to decide.
+        if (leaf != null) question.confirmByLeaf(rememberedPins, leaf)
         question.open.first { it == null }
         return if (store.rememberedPin(key) != null) fetch() else r
+    }
+
+    /** The store's permanent pins as the question sees them; a held pin plays no part in a yes. */
+    private val rememberedPins = object : PinStore {
+        override fun pin(key: String): String? = store.rememberedPin(key)
+        override fun rememberPin(key: String, fingerprint: String) = store.rememberPin(key, fingerprint)
     }
 }

@@ -30,13 +30,12 @@ import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.ui.theme.Shapes
 
 /**
- * A button that looks small ([surface] in [form]) and yet has a 48 × 48 dp tap area.
- * Material only enlarges the layout around small buttons; the node that
- * taps and TalkBack see would stay as small as the shape. Here it is the whole area,
- * the ripple shows on the shape.
+ * A button that looks small ([surface] in [form]) and yet has a 48 × 48 dp tap area. Material only enlarges
+ * the layout around small buttons; the node that taps and TalkBack see would stay as small as the shape. Here
+ * it is the whole area, the ripple shows on the shape.
  */
 @Composable
-fun SmallerButton(
+public fun SmallerButton(
     onClick: () -> Unit,
     form: Shape,
     modifier: Modifier = Modifier,
@@ -68,7 +67,7 @@ fun SmallerButton(
 
 /** Plus or minus of a quantity stepper: visibly 40 dp tonal like a FilledTonalIconButton, tapped at 48 dp. */
 @Composable
-fun QuantitiesButton(onClick: () -> Unit, symbol: @Composable RowScope.() -> Unit) = SmallerButton(
+internal fun QuantitiesButton(onClick: () -> Unit, symbol: @Composable RowScope.() -> Unit) = SmallerButton(
     onClick = onClick,
     form = Shapes.tag,
     surface = Modifier.size(40.dp),

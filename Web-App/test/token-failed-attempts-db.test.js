@@ -113,14 +113,14 @@ test('failed attempts with unknown tokens', { concurrency: 1 }, async t => {
 
   await t.test('a reused token does not count as a failed attempt', async () => {
     await brake.forgetFailedAttempts();
-    const alt = await auth.createToken(uid, 'Alt', true);
-    const fresh = await auth.rotateToken(alt, null);
+    const previous = await auth.createToken(uid, 'Alt', true);
+    const fresh = await auth.rotateToken(previous, null);
     assert.ok(fresh && fresh !== 'laeuft', 'precondition: the swap worked');
     assert.equal((await callFn(fresh.token)).status, 200, 'the successor is used, so the predecessor is spent');
     await db.run(`UPDATE api_tokens_consumed SET consumed_at = NOW() - INTERVAL '2 minutes' WHERE user_id = $1`, [uid]);
     tokenCache.emptyTokenCache();
     for (let i = 0; i < brake.FAILED_ATTEMPT_MAX; i++) await callFn(randomValue(i));
-    assert.equal((await callFn(alt)).status, 401);
+    assert.equal((await callFn(previous)).status, 401);
     // If the family hit had been counted, the address would now be above the limit.
     assert.equal((await callFn(randomValue('letzter'))).status, 401);
     assert.equal(

@@ -7,6 +7,7 @@ import ch.brickinventoryapp.contract.JobSchedule
 import ch.brickinventoryapp.contract.JobStatus
 import ch.brickinventoryapp.contract.RateLimit
 import ch.brickinventoryapp.contract.RateLimits
+import ch.brickinventoryapp.contract.TextPart
 import ch.brickinventoryapp.model.domain.ApiLimitsView
 import ch.brickinventoryapp.model.domain.BricksetEntryView
 import ch.brickinventoryapp.model.domain.CacheMetricsView
@@ -14,22 +15,29 @@ import ch.brickinventoryapp.model.domain.JobStateView
 import ch.brickinventoryapp.model.domain.QuotaView
 import ch.brickinventoryapp.model.domain.QuotasView
 import ch.brickinventoryapp.model.domain.ScheduleView
+import ch.brickinventoryapp.model.domain.TextPartView
+import kotlinx.serialization.json.JsonPrimitive
 
-fun JobStatus.asView() = JobStateView(
-    label = label,
+public fun JobStatus.asView(): JobStateView = JobStateView(
     status = status,
     progress = progress,
     total = total,
-    sub = sub,
+    parts = subParts.map { it.asView() },
 )
 
-fun JobSchedule.asView() = ScheduleView(
+public fun TextPart.asView(): TextPartView = TextPartView(
+    code = code,
+    values = values.mapValues { (_, v) -> (v as? JsonPrimitive)?.content.orEmpty() },
+    holding = ago == "holding",
+)
+
+public fun JobSchedule.asView(): ScheduleView = ScheduleView(
     type = type,
     time = time,
     minutes = minutes,
 )
 
-fun BricksetQueueEntry.asView() = BricksetEntryView(
+public fun BricksetQueueEntry.asView(): BricksetEntryView = BricksetEntryView(
     setNumber = setNumber,
     name = name,
     attempts = attempts,
@@ -37,7 +45,7 @@ fun BricksetQueueEntry.asView() = BricksetEntryView(
     lastError = lastError,
 )
 
-fun CacheStatsResponse.asView() = CacheMetricsView(
+public fun CacheStatsResponse.asView(): CacheMetricsView = CacheMetricsView(
     prices = prices,
     subsets = subsets,
     catalog = catalog,
@@ -45,19 +53,19 @@ fun CacheStatsResponse.asView() = CacheMetricsView(
     rateLimits = rateLimits?.asView(),
 )
 
-fun RateLimits.asView() = QuotasView(
+public fun RateLimits.asView(): QuotasView = QuotasView(
     bricklink = bricklink.asView(),
     rebrickable = rebrickable.asView(),
     brickset = brickset.asView(),
 )
 
-fun RateLimit.asView() = QuotaView(
+public fun RateLimit.asView(): QuotaView = QuotaView(
     count = count,
     limit = limit,
     remaining = remaining,
 )
 
-fun ApiLimits.asView() = ApiLimitsView(
+public fun ApiLimits.asView(): ApiLimitsView = ApiLimitsView(
     rebrickable = rebrickable,
     bricklink = bricklink,
     brickset = brickset,

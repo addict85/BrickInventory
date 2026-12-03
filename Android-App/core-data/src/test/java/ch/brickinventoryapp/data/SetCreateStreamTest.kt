@@ -3,16 +3,23 @@ package ch.brickinventoryapp.data
 import ch.brickinventoryapp.data.stream.SetCreateSseClient
 import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.dataapi.collection.SetCreateStep
+import ch.brickinventoryapp.model.domain.CurrencyCode
+import ch.brickinventoryapp.model.domain.EntryRequest
+import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetRecorded
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.LocalDate
 
 /**
  * Creating a set via the shared SSE reader (sseStream): every outcome ends with exactly
@@ -24,6 +31,7 @@ import org.junit.Test
  *   create-rejection-without-sentence        errorTextFrom() always returns "" → red “a refusal carries …”
  *   create-rejected-as-cancel   sseStream never sets noConnection → red “without a server …”
  *   create-end-without-completion     Beendet without step → red “an end without done …”
+ *   (run here) createBody() without the currency line → red “purchase currency and day go along …”
  */
 class SetCreateStreamTest {
 
@@ -81,5 +89,24 @@ class SetCreateStreamTest {
             }
         }
         assertEquals(listOf(SetCreateStep.NoConnection), s)
+    }
+
+    @Test
+    fun `purchase currency and day go along only when chosen`() {
+        val done = """{"success":true,"action":"exists","set_number":"10305-1"}"""
+        repeat(2) { server.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody(done)) }
+        val client = SetCreateSseClient(TestApi.redirected(server), Dispatchers.IO)
+        runBlocking {
+            withTimeout(5_000) {
+                client.create(EntryRequest("10305", purchasePrice = Money.from(99.5),
+                    currency = CurrencyCode.EUR, purchaseDate = LocalDate.of(2026, 11, 28))).toList()
+                client.create(EntryRequest("10305")).toList()
+            }
+        }
+        val chosen = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+        assertEquals("EUR", chosen["currency"]?.jsonPrimitive?.content)
+        assertEquals("2026-11-28", chosen["date"]?.jsonPrimitive?.content)
+        val plain = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+        assertEquals("nothing chosen, nothing sent", setOf("set_number", "quantity"), plain.keys)
     }
 }

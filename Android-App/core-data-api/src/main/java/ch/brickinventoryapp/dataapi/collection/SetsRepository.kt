@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.dataapi.collection
 
 import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetRecorded
 import ch.brickinventoryapp.model.domain.SetSort
@@ -15,52 +16,62 @@ import kotlinx.coroutines.flow.Flow
  * price alerts, catalog information and files each have their own repository —
  * a screen depends only on what it needs.
  */
-interface SetsRepository {
-    suspend fun addSet(setNumber: String, quantity: Int = 1, purchasePrice: Money? = null,
+public interface SetsRepository {
+    /** Set numbers with a change still waiting for the server — the tile says „wartet“. */
+    public fun observeWaiting(): kotlinx.coroutines.flow.Flow<Set<String>>
+
+    public suspend fun addSet(setNumber: String, quantity: Int = 1, purchasePrice: Money? = null,
                        condition: Condition? = null, ownerUserId: Int? = null,
                        storage: String? = null): Outcome<SetRecorded>
 
-    suspend fun setQuantity(setNumber: String, quantity: Int, purchasePrice: Double? = null, condition: Condition? = null): Outcome<Int?>
+    /** Like [addSet], with purchase currency and date ([EntryRequest]). */
+    public suspend fun addSet(wish: EntryRequest): Outcome<SetRecorded> =
+        addSet(wish.setNumber, wish.quantity, wish.purchasePrice, wish.condition, wish.owner, wish.storageLocation)
 
-    suspend fun changeQuantityBy(setNumber: String, step: Int): Outcome<Int?>
+    public suspend fun setQuantity(setNumber: String, quantity: Int, purchasePrice: Money? = null, condition: Condition? = null): Outcome<Int?>
 
-    suspend fun deleteSet(setNumber: String): Outcome<Unit>
+    public suspend fun changeQuantityBy(setNumber: String, step: Int): Outcome<Int?>
+
+    public suspend fun deleteSet(setNumber: String): Outcome<Unit>
 
     /**
      * The gallery from the store by search, theme and storage location, sorted as on the
      * server — the source of the display; [refreshSets] fills it. The view over
      * selected accounts is its own read model (AccountView).
      */
-    fun observeSets(search: String? = null, theme: String? = null, storageLocation: String? = null,
+    public fun observeSets(search: String? = null, theme: String? = null, storageLocation: String? = null,
                       sort: SetSort? = null): Flow<Local<SetView>>
 
     /** All pages of the unfiltered gallery into the store; the store is shown. */
-    suspend fun refreshSets(): Outcome<Unit>
+    public suspend fun refreshSets(): Outcome<Unit>
 
-    suspend fun moveSet(setNumber: String, fromUserId: Int?, toUserId: Int,
+    public suspend fun moveSet(setNumber: String, fromUserId: Int?, toUserId: Int,
                         acquisitionIds: List<Int>? = null): Outcome<Unit>
 
     /** Set the storage location of a set. Empty text deletes it. */
-    suspend fun setSetStorage(setNumber: String, location: String): Outcome<Unit>
+    public suspend fun setSetStorage(setNumber: String, location: String): Outcome<Unit>
 
     /**
      * The server's trash: it also holds manual parts and figures, and nothing of it lives in the
      * local store. Nested and served by the same implementation; on its own the set interface
      * stays below detekt's limit of eleven functions.
      */
-    interface Trash {
+    public interface Trash {
         /**
          * What the server's trash holds (sets, manual parts and figures, 30 days); only online,
          * the store never had the snapshots. Restoring changes the stock: the caller fetches it.
          */
-        suspend fun trash(): Outcome<List<TrashItemView>>
+        public suspend fun trash(): Outcome<List<TrashItemView>>
 
-        suspend fun restoreFromTrash(id: Int): Outcome<Unit>
+        public suspend fun restoreFromTrash(id: Int): Outcome<Unit>
 
         /** Gone for good; the stock is untouched, the item already left it when it was deleted. */
-        suspend fun deleteFromTrash(id: Int): Outcome<Unit>
+        public suspend fun deleteFromTrash(id: Int): Outcome<Unit>
 
         /** Deletes every entry the caller may write; the number removed. */
-        suspend fun emptyTrash(): Outcome<Int>
+        public suspend fun emptyTrash(): Outcome<Int>
+
+        /** Every own set, manual part and figure into the trash (restorable); how many went. */
+        public suspend fun deleteOwnInventory(): Outcome<Int>
     }
 }

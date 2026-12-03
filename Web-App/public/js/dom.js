@@ -1,5 +1,6 @@
 import { tRaw } from '../i18n.js';
 import { asHtml, esc, html, rawHtml } from './escaping.js';
+import { viewState } from './view-state.js';
 
 // Small DOM helpers every view needs: get elements, icons, empty state, busy buttons. Without
 // dependencies beyond escaping and language, so that every module can load them.
@@ -83,8 +84,10 @@ export function ifVisible(fn) {
   });
 }
 
-/** @type {ReturnType<typeof setTimeout> | undefined} */
-let _hitsClock;
+const domState = viewState(() => ({
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  hitsClock: undefined,
+}));
 
 /**
  * The result of a search or a filter for screen readers (WCAG 4.1.3). Debounced, so that not every
@@ -92,8 +95,8 @@ let _hitsClock;
  * @param {string} text
  */
 export function reportHits(text) {
-  clearTimeout(_hitsClock);
-  _hitsClock = setTimeout(() => {
+  clearTimeout(domState.hitsClock);
+  domState.hitsClock = setTimeout(() => {
     const el = G('match-live');
     if (el) el.textContent = el.textContent === text ? text + '\u00a0' : text;
   }, 700);
@@ -102,7 +105,7 @@ export function reportHits(text) {
 /**
  * An empty state: icon, one sentence and, if there is one, the next step as a button. Texts come
  * already translated or as keys; escaping happens here.
- * @param {{ ico: string, title?: string, text?: string, titleKey?: string, textKey?: string, button?: { text?: string, textKey?: string, click: string, arg?: string, ico?: string, kind?: string } }} o
+ * @param {{ ico: string, title?: string, text?: string | import('./escaping.js').SafeHtml, titleKey?: string, textKey?: string, button?: { text?: string, textKey?: string, click: string, arg?: string, ico?: string, kind?: string } }} o
  */
 export function emptyState(o) {
   const buttonText = o.button?.textKey
@@ -134,14 +137,8 @@ export function resetButton(view) {
  * Locks a button for the duration of a call and remembers its label instead of setting it anew
  * afterwards: hard-coded texts were translated wrongly, and a briefly empty button looked like an error.
  * @param {HTMLButtonElement | HTMLInputElement} btn
- * @param {string} [running] A different label during the work. ONLY
- *   pass it if the button really should say something else: the
- *   PDF generation does that because it writes the progress into it
- *   (create → images → remaining time). Without this argument the
- *   label stays untouched.
- * @returns {(text?: string) => void} Release. Without an argument the
- *   original label comes back; with an argument a different one — the
- *   QR generation is then deliberately called "regenerate".
+ * @param {string} [running] a label during the work, only where the button reports progress (PDF)
+ * @returns {(text?: string) => void} release; with an argument a different final label ("regenerate")
  */
 export function buttonBusy(btn, running) {
   const before = btn.textContent;
@@ -196,10 +193,10 @@ export function setHtml(el, content) {
 /**
  * insertAdjacentHTML with the same rule as setHtml().
  * @param {Element | null | undefined} el
- * @param {InsertPosition} wo
+ * @param {InsertPosition} where
  * @param {import('./escaping.js').Markup} content
  */
-export function insertHtml(el, wo, content) {
+export function insertHtml(el, where, content) {
   if (typeof content === 'string' && content !== '') throw new TypeError('insertHtml: only html`` or rawHtml()');
-  el?.insertAdjacentHTML(wo, asHtml(content));
+  el?.insertAdjacentHTML(where, asHtml(content));
 }

@@ -1,4 +1,5 @@
 /** Device tokens: issue, check, swap, revoke, clean up. */
+import { log } from '../infra/log';
 import crypto from 'node:crypto';
 import * as V from '../infra/validate';
 import * as repo from './repository/accesses';
@@ -92,7 +93,7 @@ export async function tokenValid(k: AccountContext, plaintext: string): Promise<
 export async function checkToken(
   k: AccountContext,
   token: string | null | undefined,
-  o: { ip?: string | null | undefined; purpose?: 'nutzung' | 'rotation' } = {},
+  o: { ip?: string | null | undefined; purpose?: 'use' | 'rotation' } = {},
 ): Promise<TokenCheck> {
   if (!token) return { user: null };
   const now = k.clock.now();
@@ -142,7 +143,7 @@ async function reportReuse(k: AccountContext, hash: string): Promise<boolean> {
   const z = await k.accesses.lockFamily(hash, REUSE_GRACE_PERIOD_S);
   if (!z) return false;
   emptyTokenCache(k);
-  console.warn(`[tokens] ersetzter Token erneut benutzt — Familie von Konto ${z.user_id} gesperrt`);
+  log.warn(`[tokens] replaced token used again — family of account ${z.user_id} locked`);
   hintInBackground(k, z.user_id, 'token_reused', z.label ?? undefined);
   return true;
 }
@@ -150,7 +151,7 @@ async function reportReuse(k: AccountContext, hash: string): Promise<boolean> {
 export async function userForToken(
   k: AccountContext,
   token: string | null | undefined,
-  o: { ip?: string | null | undefined; purpose?: 'nutzung' | 'rotation' } = {},
+  o: { ip?: string | null | undefined; purpose?: 'use' | 'rotation' } = {},
 ): Promise<TokenUser | null> {
   return (await checkToken(k, token, o)).user;
 }
@@ -173,7 +174,7 @@ function _touchLastUsed(k: AccountContext, entry: CacheEntry, ip?: string | null
       u.last_used = new Date(now);
       if (deadlineLags || (u.sliding === true && u.expires_at)) u.expires_at = new Date(target);
     })
-    .catch((e: unknown) => reportError('token:last_used schreiben', e))
+    .catch((e: unknown) => reportError('token:write-last-used', e))
     .finally(() => {
       entry.writing = false;
     });
@@ -265,27 +266,27 @@ export const SWAP_LOCK_S = 30;
 
 /** The old one then applies at most OVERLAP_MS. A second swap replaces the unused
  * successor only from the same network (otherwise a copy: the family ends) and only after SWAP_LOCK_S. */
-export async function rotateToken(kx: AccountContext, alt: string, ip?: string | null): Promise<Swap | null> {
-  const altHash = tokenDigest(alt);
+export async function rotateToken(kx: AccountContext, previous: string, ip?: string | null): Promise<Swap | null> {
+  const oldHash = tokenDigest(previous);
   const fresh = crypto.randomBytes(32).toString('hex');
   const newHash = tokenDigest(fresh);
   let copy: { user_id: number; label: string | null } | null = null;
   // The swap comes without a session: the old token is the only credential.
   const result = await inSystemContext('tokentausch', () =>
     kx.transact(async t => {
-      const z = await repo.lockSwapSource(t.db, altHash);
+      const z = await repo.lockSwapSource(t.db, oldHash);
       if (!z) return null;
-      const open = z.replaced_by ? await repo.unusedSuccessor(t.db, z.replaced_by, altHash) : undefined;
+      const open = z.replaced_by ? await repo.unusedSuccessor(t.db, z.replaced_by, oldHash) : undefined;
       const area = ipArea(ip);
       if (open?.ip_range && area && open.ip_range !== area) {
         await repo.deleteFamily(t.db, z.user_id, z.created_at);
         copy = { user_id: z.user_id, label: z.label };
         return null;
       }
-      if (open && open.alter_s < SWAP_LOCK_S) return 'laeuft' as const;
-      if (z.replaced_by) await repo.deleteUnusedSuccessor(t.db, z.replaced_by, altHash);
-      const row = await repo.createSuccessor(t.db, newHash, altHash, z, t.config.tokenIdleDays, ipArea(ip));
-      const before = await repo.limitTimePredecessor(t.db, altHash, newHash, OVERLAP_MS / 1000);
+      if (open && open.age_s < SWAP_LOCK_S) return 'running' as const;
+      if (z.replaced_by) await repo.deleteUnusedSuccessor(t.db, z.replaced_by, oldHash);
+      const row = await repo.createSuccessor(t.db, newHash, oldHash, z, t.config.tokenIdleDays, ipArea(ip));
+      const before = await repo.limitTimePredecessor(t.db, oldHash, newHash, OVERLAP_MS / 1000);
       return {
         token: fresh,
         scope: z.scope,
@@ -300,10 +301,10 @@ export async function rotateToken(kx: AccountContext, alt: string, ip?: string |
   if (result || copy) emptyTokenCache(kx);
   if (copy) {
     const k: { user_id: number; label: string | null } = copy;
-    console.warn(`[tokens] zweiter Tausch aus einem anderen Netz — Familie von Konto ${k.user_id} gesperrt`);
+    log.warn(`[tokens] second swap from another network — family of account ${k.user_id} locked`);
     hintInBackground(kx, k.user_id, 'token_reused', k.label ?? undefined);
   }
-  if (result === 'laeuft') failDomain('conflict', 'token_swap_running');
+  if (result === 'running') failDomain('conflict', 'token_swap_running');
   return result;
 }
 
@@ -330,15 +331,14 @@ export async function tokensCleanup(k: AccountContext) {
     return r.ok ? r.value : 0;
   };
   // Safety net beside migration 0126: a row without a fixed end gets one.
-  const g = await step('ohne Ende', () => k.accesses.boundUnlimited(k.config.tokenMaxDays));
-  if (g) console.log(`[tokens] ${g} Token ohne festes Ende auf ${k.config.tokenMaxDays} Tage begrenzt`);
-  const m = await step('Altzeilen nachziehen', () => k.accesses.pullOldRowsAfter(k.config.tokenIdleDays));
-  if (m)
-    console.log(`[tokens] ${m} Token ohne Ablaufdatum auf die Gleitfrist von ${k.config.tokenIdleDays} Tagen gesetzt`);
-  const expired = await step('abgelaufene', () => k.accesses.deleteExpired());
-  const n = await step('ungenutzte', () => k.accesses.deleteUnused(k.config.tokenIdleDays));
-  await step('verbrauchte', () => k.accesses.deleteOrphanedConsumed());
-  if (n) console.log(`[tokens] ${n} Token seit über ${k.config.tokenIdleDays} Tagen ungenutzt — entfernt`);
-  if (without.length) throw new Error(`Token-Aufräumen ohne: ${without.join(', ')}`);
+  const g = await step('without-end', () => k.accesses.boundUnlimited(k.config.tokenMaxDays));
+  if (g) log.info(`[tokens] ${g} tokens without a fixed end capped at ${k.config.tokenMaxDays} days`);
+  const m = await step('old-rows', () => k.accesses.pullOldRowsAfter(k.config.tokenIdleDays));
+  if (m) log.info(`[tokens] ${m} tokens without expiry set to the sliding period of ${k.config.tokenIdleDays} days`);
+  const expired = await step('expired', () => k.accesses.deleteExpired());
+  const n = await step('unused', () => k.accesses.deleteUnused(k.config.tokenIdleDays));
+  await step('consumed', () => k.accesses.deleteOrphanedConsumed());
+  if (n) log.info(`[tokens] ${n} tokens unused for over ${k.config.tokenIdleDays} days — removed`);
+  if (without.length) throw new Error(`token cleanup without: ${without.join(', ')}`);
   return expired + n;
 }

@@ -1,0 +1,20 @@
+// A catch that neither handles, reports nor rethrows makes an error look like a result:
+// in operation one then sees behaviour without a cause. Report it (src/infra/error) instead.
+language js
+
+or {
+  JsCatchClause(body=$b) as $c where {
+    $b <: JsBlockStatement(statements=[]),
+    $b <: not r"(?s).*(?://|/\*).*",
+    register_diagnostic(span=$c, message="Silent catch: handle the error or report it.", severity="error")
+  },
+  `$x.catch($h)` as $c where {
+    $h <: or { `() => $v`, `($e) => $v`, `$e => $v`, `async () => $v` },
+    or {
+      $v <: JsFunctionBody(statements=[]),
+      and { $v <: not JsFunctionBody(), $v <: not contains JsCallExpression() }
+    },
+    $v <: not r"(?s).*(?://|/\*).*",
+    register_diagnostic(span=$c, message="Silent catch: a substitute value hides the error; report it.", severity="error")
+  }
+}

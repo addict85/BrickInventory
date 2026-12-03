@@ -3,6 +3,8 @@
  *
  * Counter-check (performed): scopeIds in the price route replaced by the
  * bare ID again → the 404 step here turns red.
+ * Counter-check (performed): pnl_amount in setPrice() as market + purchase instead of
+ * market − purchase → red at "market minus the sub-account's purchase price" (40.7 instead of 4.3).
  *
  * Prerequisite: test DB via TEST_DATABASE_URL (migrations for
  * account_links). Without DB: skip.
@@ -83,6 +85,7 @@ test('the main account sees market price and history of a sub-account set', { co
     let j = await r.json();
     assert.equal(parseFloat(j.avg_price), 22.5, 'the CHF cache price must arrive');
     assert.ok(!j.no_price, 'no no_price — that was exactly the empty market price in the app');
+    assert.equal(j.pnl_amount, 4.3, "market minus the sub-account's purchase price (22.50 − 18.20)");
 
     // 2. History: chart points AND by_condition with the sub-account's purchase price.
     r = await fetch(`${base}/api/v2/sets/${SET}/price-history`);

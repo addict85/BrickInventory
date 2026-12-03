@@ -60,8 +60,8 @@ class PurchaseDateTest {
         compose.waitForIdle()
         // English with month names, not the fixed German form with dots.
         val button = compose.onNode(hasClickAction())
-        compose.onNodeWithText("3 Sep 2026", useUnmergedTree = true).fetchSemanticsNode("Datum nicht in der Form der Sprache")
-        compose.onNodeWithText(ctx.getString(R.string.acq_bought_at), useUnmergedTree = true).fetchSemanticsNode("Etikett fehlt")
+        compose.onNodeWithText("3 Sep 2026", useUnmergedTree = true).fetchSemanticsNode("date not in the form of the language")
+        compose.onNodeWithText(ctx.getString(R.string.acq_bought_at), useUnmergedTree = true).fetchSemanticsNode("label missing")
         button.assertHeightIsAtLeast(48.dp)
         assertEquals(ctx.getString(R.string.acq_purchase_date_edit),
             button.fetchSemanticsNode().config.getOrNull(SemanticsActions.OnClick)?.label)

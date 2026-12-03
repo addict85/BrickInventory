@@ -13,7 +13,7 @@ import org.junit.Test
  * Currency and theme have one source, the store: the session follows it without a
  * copy of its own, and its own steps apply before the call returns.
  *
- * Counter-check: `.launchIn(scope)` in the init of SessionState removed → red "currency and theme from the store reach the session" (EUR instead of CHF).
+ * Counter-check: `.launchIn(scope)` in the init of SessionState removed → red "currency and theme from the store reach the session" (the default CHF instead of EUR).
  */
 class SessionStateTest {
 
@@ -22,9 +22,9 @@ class SessionStateTest {
 
     @Test
     fun `currency and theme from the store reach the session, sign-out keeps the theme`() {
-        values.setCurrency(CurrencyCode("CHF"))
+        values.setCurrency(CurrencyCode.EUR)
         values.setDesign(Design.STUD)
-        assertEquals(CurrencyCode("CHF"), session.state.value.currency)
+        assertEquals(CurrencyCode.EUR, session.state.value.currency)
         assertEquals(Design.STUD, session.state.value.appTheme)
 
         session.loggedOut()

@@ -3,7 +3,7 @@
 Hier liegen keine Programme, sondern **gemeinsame Wahrheiten** in zwei Formen:
 
 * **Prüfkorpora** — Eingaben mit dem Ergebnis, das die Web-App *und* die
-  Android-App liefern müssen (`setnummer-korpus.json`).
+  Android-App liefern müssen (`set-number-corpus.json`).
 * **Quellen, aus denen beide Seiten ERZEUGT werden** — Werte, die beide führen
   müssen, aber in verschiedenen Sprachen brauchen (`design-tokens.json`).
 
@@ -15,13 +15,13 @@ Auseinanderlaufen ist immer schon eines.
 ## Warum es dieses Verzeichnis gibt
 
 Manche Regeln lassen sich nicht teilen. `setNumberCandidates()` läuft in Kotlin
-in der Kameraschleife, ohne Netz; `setnummerKandidaten()` läuft in TypeScript
-auf dem Server. Derselbe Gedanke, zwei Sprachen — und genau dort ist in diesem
+in der Kameraschleife, ohne Netz; dieselbe Funktion `setNumberCandidates()` läuft
+in TypeScript auf dem Server (`Web-App/src/catalog/productTitle.ts`). Derselbe Gedanke, zwei Sprachen — und genau dort ist in diesem
 Projekt schon mehrfach etwas auseinandergelaufen, ohne dass ein Test rot wurde.
 
-Gemessen an der Setnummer-Erkennung:
+Gemessen an der Setnummer-Erkennung, bevor es den Korpus gab:
 
-| Regel | Server (`utils/produkttitel.ts`) | App (`setNumberCandidates`) |
+| Regel | Server (damals `utils/produkttitel.ts`) | App |
 |---|---|---|
 | Mengenangabe („3696 Pcs") aussortieren | ja | **nein** |
 | Jahreszahl zurückstufen | ja | **nein** |
@@ -33,15 +33,15 @@ verfehlten alte dreistellige Sets vollständig.
 
 ## Wie ein Korpus benutzt wird
 
-`setnummer-korpus.json` enthält eine Liste aus `text`, `erwartet` (der ERSTE
-Kandidat, oder `null` für „gar keiner") und `warum`. Zwei Prüfungen lesen
+`set-number-corpus.json` enthält unter `cases` eine Liste aus `text`, `expected`
+(der ERSTE Kandidat, oder `null` für „gar keiner") und `why`. Zwei Prüfungen lesen
 dieselbe Datei:
 
 * `Web-App/test/set-number-corpus.test.js`
-* `Android-App/app/src/test/java/ch/brickinventoryapp/SetnummerKorpusTest.kt`
+* `Android-App/feature-collection/src/test/java/ch/brickinventoryapp/collection/SetNumberCorpusTest.kt`
 
 Ein neuer Fall wird **einmal** eingetragen und prüft ab sofort beide Apps. Läuft
-eine Fassung weg, wird genau eine Seite rot — und man sieht am `warum`, worum es
+eine Fassung weg, wird genau eine Seite rot — und man sieht am `why`, worum es
 ging. Ein Fall, der nur auf einer Seite gelten kann, gehört nicht hierher: Er
 wäre der Beweis, dass die Apps unterschiedlich antworten.
 
@@ -64,8 +64,8 @@ shared/design-tokens.json
 
 Erzeugt von `Web-App/scripts/generate-design-tokens.js` (läuft bei
 `npm run build`, einzeln `npm run design:tokens`). **Die beiden Erzeugnisse
-nicht von Hand ändern** — `Web-App/test/design-transcript.test.js` rechnet nach
-und wird sonst rot. Sie liegen trotzdem mit im Baum, weil der Android-Build kein
+nicht von Hand ändern** — `node scripts/generate-design-tokens.js --check` rechnet
+im Android-Lauf nach und wird sonst rot. Sie liegen trotzdem mit im Baum, weil der Android-Build kein
 Node kennt.
 
 Die Begründungen reisen MIT: Warum die Gebraucht-Linie im Stein-Design Sand ist
@@ -77,3 +77,56 @@ Erzeugnissen.
 zwei führt; das Stein-Design hat im Web eine Grundplatte, die die App nicht hat.
 Dieselbe Regel wie beim Korpus: Ein Fall, der nur auf einer Seite gelten kann,
 wäre der Beweis, dass die Apps unterschiedlich antworten.
+
+## `color-words.json` und `category-words.json` — die deutschen Farb- und Kategoriewörter
+
+Rebrickable-Farb- und Teilekategorienamen bleiben in den Daten englisch (BrickLink und die
+Filter brauchen sie); nur die Anzeige übersetzt Wort für Wort. `Web-App/scripts/generate-word-lists.js`
+erzeugt daraus `Web-App/public/{color,category}-words.js` und
+`Android-App/core-ui-state/.../uistate/{ColorWords,CategoryWords}.kt`; beide CI-Läufe prüfen mit `--check`.
+
+## `password-rule.json` — die Mindestlänge eines Passworts
+
+Der Server lehnt ein kürzeres Passwort ab (`password_too_short`), Web-Formulare und App
+sagen die Länge vor dem Absenden. `Web-App/scripts/generate-password-rule.js` erzeugt daraus
+`Web-App/src/infra/passwordLength.ts`, `Web-App/public/password-rule.js` und
+`Android-App/core-model/.../model/util/PasswordRule.kt` (läuft bei `npm run build`); beide
+CI-Läufe prüfen mit `--check`.
+
+## `app-interface.json` — die Kette des API-Vertrags
+
+Der Vertrag zwischen Server und App hat genau eine Quelle: die zod-Schemas in
+`Web-App/src/contract/`. Alles andere ist daraus erzeugt, von **einem** Befehl:
+
+```
+npm run contract          (im Ordner Web-App, scripts/contract.js)
+
+Web-App/src/contract/*.ts (zod, von Hand)
+   └─→ Web-App/docs/openapi-v2.json
+          ├─→ Web-App/frontend-types/contract.d.ts        (Typen der Oberfläche)
+          └─→ Android-App/core-contract/src/main/java/…/Contract*.kt
+              Android-App/core-contract/src/testFixtures/…/ContractSamples.kt
+
+          + Android-App/tools/contract/app-api.json  (welche Routen die App ruft, Name und Kotlin-Parameter)
+              ├─→ Android-App/core-data/…/data/api/*Api.kt   (Retrofit-Schnittstellen)
+              └─→ shared/app-interface.json   (Routen, Abfrageparameter und Körperfelder der App)
+```
+
+Die App bekommt Leitungstypen und Schnittstellen, ohne sie abzuschreiben; von Hand
+steht nur die Routenliste, und der Erzeuger lehnt Routen und Parameter ab, die der
+Vertrag nicht kennt. Die Web-Suite prüft den Server gegen `app-interface.json` (`Web-App/test/app-interface.test.js`,
+`contract-read-db.test.js`, `contract-write-db.test.js`), ohne Kotlin zu lesen.
+
+Die Erzeugnisse liegen im Baum, weil der Android-Build kein Node kennt. **Nicht
+von Hand ändern**: Die Web-CI ruft `npm run contract` und ist rot, sobald danach
+`git diff` etwas zeigt; der Android-Lauf vergleicht die Schnittstellen mit dem
+Erzeugten (`Android-App/tools/contract/contract-kotlin.test.js`).
+
+## `idempotency.json` — wie lange der Server einen Schlüssel hält
+
+Die App wiederholt eine Änderung aus dem Offline-Ausgang mit demselben
+`Idempotency-Key`; der Server liefert dafür die gespeicherte Antwort, solange er
+den Schlüssel noch kennt. `keyExpiryHours` ist diese Frist. Die Web-Suite hält
+`EXPIRY_HOURS` daran (`Web-App/test/idempotency-db.test.js`), die App rechnet ihre
+längste Versuchsdauer aus `MAX_ATTEMPTS` und Backoff nach und verlangt, dass sie
+kürzer ist (`OutboxRetryWindowTest`). Mehr: `Android-App/docs/outbox.md`.

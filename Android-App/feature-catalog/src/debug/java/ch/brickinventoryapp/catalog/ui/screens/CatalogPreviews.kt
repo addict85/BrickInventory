@@ -65,3 +65,9 @@ private fun CatalogDetailLoadingPreview() = PreviewFrame { Detail(Load.Loads) }
 private fun CatalogDetailErrorPreview() = PreviewFrame {
     Detail(Load.Failure(ErrorClass.OFFLINE, Message.Text("Keine Verbindung zum Server")))
 }
+
+@Preview(name = "catalog-detail-offline-tablet", widthDp = 1280, heightDp = 800, locale = "de-rCH")
+@Composable
+private fun CatalogDetailErrorTabletPreview() = PreviewFrame {
+    Detail(Load.Failure(ErrorClass.OFFLINE, Message.Text("Keine Verbindung zum Server")))
+}

@@ -1,5 +1,5 @@
 // Writes wanted lists, the reverse direction of wanted-xml.js. A separate, DOM-free file so a test can
-// read it in — init.js already touches the document when it loads.
+// read it in — build-list.js already touches the document when it loads.
 
 /**
  * Maximum upload size, in bytes.

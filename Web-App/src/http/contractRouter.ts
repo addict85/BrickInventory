@@ -8,6 +8,7 @@ import { unknownFields } from '../contract/unknownFields';
 import { FLAT_INPUT, ErrorBody, PATH, type PathOf, type Route } from '../contract/base';
 import { LARGEST_ID, idValue } from '../infra/validate';
 import { handleRouteError, sendError } from './httpResponse';
+import { log } from '../infra/log';
 
 /** The type of `res` in a route: tsc reports where the response deviates from the contract. */
 export type Reply<K extends Key> = [ResponseBody<K>] extends [never]
@@ -28,7 +29,7 @@ const QUERY_AT_MOST = 4000;
 
 /** Immediately before the route: it gets query and body as the schema converts them
  * (req.queryArgs, req.input), never raw. */
-const IDS = new Set(['id', 'acqId', 'instrId']);
+const IDS = new Set(['id']);
 type Checked = { input: unknown; queryArgs: unknown; pathArgs: Record<string, unknown> };
 
 /** Each step sends its own error and then answers false. */
@@ -54,9 +55,9 @@ function pathArgsOk(req: Request, res: Response, checked: Checked): boolean {
     }
     checked.pathArgs[name] = r.data;
   }
-  const fremd = Object.keys(req.params ?? {}).find(name => !Object.hasOwn(PATH, name));
-  if (fremd) sendError(req, res, 'invalid', 'input_invalid', { field: fremd.slice(0, 40) });
-  return !fremd;
+  const unknownParam = Object.keys(req.params ?? {}).find(name => !Object.hasOwn(PATH, name));
+  if (unknownParam) sendError(req, res, 'invalid', 'input_invalid', { field: unknownParam.slice(0, 40) });
+  return !unknownParam;
 }
 
 function queryArgsOk(route: Route, req: Request, res: Response, checked: Checked): boolean {
@@ -119,14 +120,14 @@ function contractErrors(req: Request, status: number, key: string, body: unknown
   if (route) {
     // What goes out is checked: a Date only becomes ISO text in res.json.
     const sent = JSON.parse(JSON.stringify(body ?? null));
-    check('Antwort', route.response, sent);
+    check('response', route.response, sent);
     // Strict only here: a field outside the contract would be missing in OpenAPI and the UI's types.
-    const fremd = !error.length && route.response ? unknownFields(route.response, sent) : [];
-    if (fremd.length) error.push(`Antwort: nicht im Vertrag: ${fremd.join(', ')}`);
-    if (!route.form) check('Anfrage', route.input, req.body ?? {});
+    const extra = !error.length && route.response ? unknownFields(route.response, sent) : [];
+    if (extra.length) error.push(`response: not in the contract: ${extra.join(', ')}`);
+    if (!route.form) check('request', route.input, req.body ?? {});
   }
   // The error path has a shape too; without a check a 404 without a code went unnoticed.
-  if (status >= 400) check('Fehlerantwort', ErrorBody, JSON.parse(JSON.stringify(body ?? null)));
+  if (status >= 400) check('error response', ErrorBody, JSON.parse(JSON.stringify(body ?? null)));
   return error;
 }
 
@@ -143,11 +144,11 @@ function responseAgainstContract(req: Request, res: Response, next: NextFunction
     const key = String(res.locals.contractKey ?? `${req.method} ${req.baseUrl}${req.route?.path ?? ''}`);
     const error = contractErrors(req, res.statusCode, key, body);
     if (!error.length) return send(body);
-    console.error(`[vertrag] ${key}: ${error.join(' | ')}`);
+    log.error(`[contract] ${key}: ${error.join(' | ')}`);
     res.status(500);
     return send({
       success: false,
-      error: `API-Vertrag verletzt: ${key}`,
+      error: `API contract violated: ${key}`,
       code: 'contract_violated',
       deviations: error,
     });
@@ -225,8 +226,20 @@ export type ContractRouter<P extends string> = Omit<
  * reachable under a path the contract does not know. */
 export class WrongMounted extends Error {
   constructor(prefix: string, basis: string) {
-    super(`Vertragsrouter für ${prefix} ist unter ${basis || '/'} eingehängt`);
+    super(`contract router for ${prefix} is mounted under ${basis || '/'}`);
   }
+}
+
+/** A `stepUp` route that answers success without deciding forgot its guard: 500 instead. */
+function refuseUndecidedStepUp(key: string, res: Response): void {
+  res.locals.stepUp = null;
+  const send = res.json.bind(res);
+  res.json = (body: unknown) => {
+    if (res.statusCode >= 400 || res.locals.stepUp) return send(body);
+    log.error(`[step-up] ${key} answered without deciding the step-up`);
+    res.status(500);
+    return send({ success: false, error: `step-up undecided: ${key}`, code: 'contract_violated' });
+  };
 }
 
 /** Checks inputs in production and responses in tests, even without being mounted in routes/api/index.ts. */
@@ -237,7 +250,7 @@ export function contractRouter<P extends string>(prefix: P, o: { largeIds?: bool
   if (check) router.use(check);
   // A path ID that is too large would otherwise come out of PostgreSQL as a 500; jobs count in bigint (largeIds).
   const atMost = o.largeIds ? Number.MAX_SAFE_INTEGER : LARGEST_ID;
-  for (const name of ['id', 'acqId', 'instrId']) {
+  for (const name of IDS) {
     router.param(name, (req, res, next, value) =>
       idValue(value, atMost) === null ? sendError(req, res, 'invalid', 'id_invalid') : next(),
     );
@@ -253,7 +266,7 @@ export function contractRouter<P extends string>(prefix: P, o: { largeIds?: bool
       const route = routeFor(key);
       const [method = '', path = ''] = key.split(' ');
       if (!route || !(path === prefix || path.startsWith(`${prefix}/`)))
-        throw new Error(`${key} steht nicht im Vertrag unter ${prefix}`);
+        throw new Error(`${key} is not in the contract under ${prefix}`);
       const handler = steps.pop() as (req: Request, res: Response) => unknown;
       // As the last step before the route: responses from login and throttle (401, 429) stay.
       login(method, path.slice(prefix.length) || '/', [
@@ -265,6 +278,7 @@ export function contractRouter<P extends string>(prefix: P, o: { largeIds?: bool
           // brand than Express did, its approval does not apply: closed instead of open.
           if (route.step && res.locals.step !== undefined && res.locals.step !== route.step)
             return sendError(req, res, 'forbidden', 'step_approval_required');
+          if (route.stepUp) refuseUndecidedStepUp(key, res);
           validateInput(route, req, res, next);
         },
         async (req: Request, res: Response) => {

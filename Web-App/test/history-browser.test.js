@@ -12,6 +12,8 @@
  *      never starts; “reload” shows the collection instead of the finances)
  *   D  reportFilter() removed in the event of the filter fields → red: “filter in
  *      the address”
+ *   E  (01.12.2026) applyOn() back to “open only when no detail is open” → red: “a link to
+ *      another set replaces the open detail” (the first set stays)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -62,6 +64,26 @@ test('address and history', { timeout: 180_000 }, async t => {
     await sleep(400);
     await back();
     assert.equal((await condition()).viewName, 'tab-finance');
+  });
+
+  await t.test('a link to another set replaces the open detail', async () => {
+    await b.evaluate(`document.querySelector('.ntab[data-tab="gallery"]').click(); true`);
+    await until(`document.querySelectorAll('#gallery [data-click="openModal"]').length > 1`, 'two tiles');
+    const [first, second] = await b.evaluate(
+      `[...document.querySelectorAll('#gallery [data-click="openModal"]')].map(e => e.dataset.arg).slice(0, 2)`,
+    );
+    assert.ok(first && second && first !== second, `${first} / ${second}`);
+    await b.evaluate(`document.querySelector('#gallery [data-click="openModal"][data-arg="${first}"]').click(); true`);
+    await until(`document.getElementById('set-modal').dataset.number === '${first}'`, 'first detail');
+    await b.evaluate(`location.hash = '#/sammlung/set/${second}'; true`);
+    await until(
+      `document.getElementById('set-modal').dataset.number === '${second}' && document.getElementById('set-modal').classList.contains('open')`,
+      'a link to another set replaces the open detail',
+    );
+    await settle();
+    assert.deepEqual((await condition()).dialogs, ['set-modal']);
+    await b.evaluate(`document.querySelector('#set-modal [data-dialog-close]').click(); true`);
+    await sleep(400);
   });
 
   await t.test('filters in the address', async () => {

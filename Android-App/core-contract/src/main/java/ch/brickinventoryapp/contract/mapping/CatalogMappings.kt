@@ -9,7 +9,7 @@ import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.domain.CatalogThemeView
 import ch.brickinventoryapp.model.domain.YearCountView
 
-fun CatalogSetItem.asView() = CatalogSetView(
+public fun CatalogSetItem.asView(): CatalogSetView = CatalogSetView(
     setNumber = setNumber,
     name = name,
     year = year,
@@ -22,7 +22,7 @@ fun CatalogSetItem.asView() = CatalogSetView(
     ownedQuantity = ownedQuantity,
 )
 
-fun CatalogSetDetail.asView() = CatalogDetailView(
+public fun CatalogSetDetail.asView(): CatalogDetailView = CatalogDetailView(
     setNumber = setNumber,
     name = name,
     year = year,
@@ -38,12 +38,12 @@ fun CatalogSetDetail.asView() = CatalogDetailView(
     priceComparisonUrl = priceComparisonUrl,
 )
 
-fun YearCount.asView() = YearCountView(
+public fun YearCount.asView(): YearCountView = YearCountView(
     year = year,
     n = n,
 )
 
-fun CatalogTheme.asView() = CatalogThemeView(
+public fun CatalogTheme.asView(): CatalogThemeView = CatalogThemeView(
     id = id,
     name = name,
     setCount = setCount,

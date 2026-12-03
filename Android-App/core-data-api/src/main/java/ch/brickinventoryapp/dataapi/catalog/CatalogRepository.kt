@@ -14,20 +14,20 @@ import kotlinx.coroutines.flow.Flow
  * An interface so that ViewModels and tests do not depend on the implementation with
  * Retrofit and store (CatalogRepositoryImpl).
  */
-interface CatalogRepository {
+public interface CatalogRepository {
     /** Themes and year range for the filters, from the store; [refreshCatalogMeta] replaces them. */
-    fun observeCatalogMeta(): Flow<Local<CatalogMetaView>>
+    public fun observeCatalogMeta(): Flow<Local<CatalogMetaView>>
 
-    suspend fun refreshCatalogMeta(): Outcome<Unit>
+    public suspend fun refreshCatalogMeta(): Outcome<Unit>
 
-    suspend fun getCatalogSets(
+    public suspend fun getCatalogSets(
         q: String? = null, themeId: Int? = null, yearFrom: Int? = null, yearTo: Int? = null,
         sort: CatalogSort = CatalogSort.DEFAULT, page: Int = 1, limit: Int = CATALOG_PAGE_SIZE
     ): Outcome<CatalogPageView>
 
-    suspend fun getCatalogSetDetail(setNumber: String): Outcome<CatalogDetailView?>
+    public suspend fun getCatalogSetDetail(setNumber: String): Outcome<CatalogDetailView?>
 
-    suspend fun getCatalogYearDistribution(
+    public suspend fun getCatalogYearDistribution(
         q: String? = null, themeId: Int? = null, sort: CatalogSort = CatalogSort.DEFAULT
     ): Outcome<List<YearCountView>>
 }
@@ -37,4 +37,4 @@ interface CatalogRepository {
  * year jump delivers `page` for exactly this size, and from `offset` the
  * view derives the page itself.
  */
-const val CATALOG_PAGE_SIZE = 60
+public const val CATALOG_PAGE_SIZE: Int = 60

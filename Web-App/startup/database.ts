@@ -1,41 +1,41 @@
 import type { Db } from '../db/database';
-import { altKey, dataKey } from '../src/infra/secret';
+import { oldKey, dataKey } from '../src/infra/secret';
 import { config } from '../src/infra/config';
 import type { Services } from './wiring';
+import { log } from '../src/infra/log';
+
+/** A start the operator must fix first; only server.ts ends the process, so callers and tests can catch it. */
+export class StartRefused extends Error {
+  override name = 'StartRefused';
+}
 
 /** A superuser reaches COPY … PROGRAM and every database of the server: in
  * production (even without NODE_ENV) a startup prohibition, unless DB_SUPERUSER_ALLOWED=1 (UPGRADE.md). */
 export async function warnAtSuperuser(db: Db): Promise<boolean> {
   if (!config().operation || !(await db.asSuperuserConnected())) return false;
-  if (!config().dbSuperuserAllowed) {
-    console.error(
-      '❌ [datenbank] Die App verbindet sich als Superuser — Start verweigert. Eigene Rolle: UPGRADE.md#eigene-datenbankrolle; ' +
-        'wer es bewusst so betreibt, setzt DB_SUPERUSER_ALLOWED=1 (UPGRADE.md#superuser-ausnahme).',
+  if (!config().dbSuperuserAllowed)
+    throw new StartRefused(
+      '❌ [database] The app connects as superuser — start refused. Own role: UPGRADE.md#eigene-datenbankrolle; ' +
+        'whoever runs it like this on purpose sets DB_SUPERUSER_ALLOWED=1 (UPGRADE.md#superuser-ausnahme).',
     );
-    process.exit(1);
-  }
-  console.warn(
-    '⚠️  [datenbank] Die App verbindet sich als Superuser (DB_SUPERUSER_ALLOWED=1). Eigene Rolle: UPGRADE.md#eigene-datenbankrolle.',
+  log.warn(
+    '⚠️  [database] The app connects as superuser (DB_SUPERUSER_ALLOWED=1). Own role: UPGRADE.md#eigene-datenbankrolle.',
   );
   return true;
 }
 
-/** Die Eigentümerin der Tabellen (so wie jede Rolle mit BYPASSRLS) hebt den Zeilenschutz
- * auf, ganz ohne app.konto — das war bisher die stillschweigende Folge der Kurzform
- * "eine Rolle, der die Tabellen gehören: nichts zu tun" (UPGRADE.md). Dieselbe
- * Ausnahme wie beim Superuser: wer es bewusst so betreibt, setzt DB_SUPERUSER_ALLOWED=1. */
+/** The tables' owner, like any role with BYPASSRLS, sees every account's rows without app.konto:
+ * row security would protect nothing. Same escape hatch as for the superuser. */
 export async function warnAtRowSecurityBypass(db: Db): Promise<boolean> {
   if (!config().operation || (await db.asSuperuserConnected()) || !(await db.escapesRowSecurity())) return false;
-  if (!config().dbSuperuserAllowed) {
-    console.error(
-      '❌ [datenbank] Die Laufzeitrolle gehört den Tabellen oder hat BYPASSRLS und unterliegt damit nicht dem ' +
-        'Zeilenschutz — Start verweigert. Eigene Rolle: UPGRADE.md#eigene-datenbankrolle; wer es bewusst so ' +
-        'betreibt, setzt DB_SUPERUSER_ALLOWED=1 (UPGRADE.md#superuser-ausnahme).',
+  if (!config().dbSuperuserAllowed)
+    throw new StartRefused(
+      '❌ [database] The runtime role owns the tables or has BYPASSRLS and so escapes row security — ' +
+        'start refused. Own role: UPGRADE.md#eigene-datenbankrolle; whoever runs it like this on purpose ' +
+        'sets DB_SUPERUSER_ALLOWED=1 (UPGRADE.md#superuser-ausnahme).',
     );
-    process.exit(1);
-  }
-  console.warn(
-    '⚠️  [datenbank] Die Laufzeitrolle unterliegt dem Zeilenschutz nicht (DB_SUPERUSER_ALLOWED=1). Eigene Rolle: UPGRADE.md#eigene-datenbankrolle.',
+  log.warn(
+    '⚠️  [database] The runtime role escapes row security (DB_SUPERUSER_ALLOWED=1). Own role: UPGRADE.md#eigene-datenbankrolle.',
   );
   return true;
 }
@@ -53,24 +53,24 @@ export async function legacyStockUpgrade(d: Services): Promise<{ rekeyed: number
     (await d.vouchers.reencrypt()) +
     (await d.factors.encryptLegacySecrets()) +
     (await d.idempotency.reencryptResponses());
-  if (n) console.log(`[geheimnis] ${n} Geheimnisse auf v2 (mit Kontext) umgeschlüsselt`);
-  const alt = await d.idempotency.deleteOldFingerprints();
-  if (alt) console.log(`[idempotenz] ${alt} Einträge mit altem Fingerabdruck (SHA-256 des Rumpfs) gelöscht`);
+  if (n) log.info(`[secret] ${n} secrets re-encrypted to v2 (with context)`);
+  const previous = await d.idempotency.deleteOldFingerprints();
+  if (previous) log.info(`[idempotency] ${previous} entries with the old fingerprint (SHA-256 of the body) deleted`);
   await d.jobQueue.setState(LEGACY_STOCK_BRAND, new Date().toISOString());
-  return { rekeyed: n, prints: alt };
+  return { rekeyed: n, prints: previous };
 }
 
 /** If the previous key is available (DATA_KEY_ALT_FILE), every start rewrites
  * everything only it opens with the new one. Concurrently running processes
  * do not disturb each other: every row is only replaced if it is unchanged. */
 export async function keySwitch(d: Services): Promise<number | null> {
-  if (!altKey()) return null;
+  if (!oldKey()) return null;
   const n = (await d.factors.encryptLegacySecrets({ all: true })) + (await d.vouchers.reencrypt({ all: true }));
-  // Responses and fingerprints apply for 24 hours and depend on the key; recomputing is not worth it.
+  // Responses and fingerprints expire anyway and depend on the key; recomputing is not worth it.
   await d.idempotency.forgetAll();
-  console.log(
-    `[geheimnis] Schlüsselwechsel: ${n} Werte mit dem neuen Schlüssel geschrieben. Der vorige ` +
-      '(DATA_KEY_ALT_FILE) kann weg, sobald jedes Konto mit zweitem Faktor neue Wiederherstellungscodes hat (UPGRADE.md).',
+  log.info(
+    `[secret] key rotation: ${n} values written with the new key. The previous one ` +
+      '(DATA_KEY_ALT_FILE) can go once every account with a second factor has new recovery codes (UPGRADE.md).',
   );
   return n;
 }
@@ -79,7 +79,7 @@ export async function keySwitch(d: Services): Promise<number | null> {
  * until the jobs service has converted the legacy data, instead of reading old rows. */
 export async function waitOnLegacyStock(d: Services, tick = 2000): Promise<void> {
   for (let n = 0; !(await d.jobQueue.readState(LEGACY_STOCK_BRAND)); n++) {
-    if (n % 15 === 0) console.log('[geheimnis] warte, bis der Dienst jobs die Geheimnisse auf v2 umgestellt hat');
+    if (n % 15 === 0) log.info('[secret] waiting until the jobs service has moved the secrets to v2');
     await new Promise(r => setTimeout(r, tick));
   }
 }
@@ -100,8 +100,8 @@ export async function prepareDatabaseBefore(db: Db, d: Services, o: { jobs?: boo
   // Otherwise jobs, admin and login would silently see no row of the account tables.
   if (!(await db.systemFrameActs()))
     throw new Error(
-      'Die Rolle für Arbeit über Kontogrenzen unterliegt dem Zeilenschutz: PGSYSTEM_USER und ' +
-        'PGSYSTEM_PASSWORD(_FILE) auf die Systemrolle setzen (postgres/app-role.sh, UPGRADE.md#systemrolle).',
+      'the role for cross-account work is subject to row security: set PGSYSTEM_USER and ' +
+        'PGSYSTEM_PASSWORD(_FILE) to the system role (postgres/app-role.sh, UPGRADE.md#systemrolle).',
     );
   if (o.jobs === false) await waitOnLegacyStock(d);
   else {

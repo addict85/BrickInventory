@@ -34,12 +34,19 @@ export function hideRbHint() {
   if (b) b.hidden = true;
 }
 
+/** Server administration at one source's section, its first field focused. @param {string} section @param {string} field */
+function openSourceSettings(section, field) {
+  queryOne('.ntab[data-tab="settings"]')?.click();
+  /** @type {HTMLElement|null} */ (document.querySelector(`.settings-nav a[data-arg="${section}"]`))?.click();
+  G(field)?.focus();
+}
+
 function openRbHint() {
   hideRbHint();
-  queryOne('.ntab[data-tab="settings"]')?.click();
-  /** @type {HTMLElement|null} */ (document.querySelector('.settings-nav a[data-arg="settings-rb"]'))?.click();
-  G('rb-key')?.focus();
+  openSourceSettings('settings-rb', 'rb-key');
 }
+
+const openBricklinkSettings = () => openSourceSettings('settings-bl', 'bl-ck');
 
 /** Dismissing applies permanently for this account; the focus goes to the page content instead of nowhere. */
 function dismissRbHint() {
@@ -121,9 +128,21 @@ function jumpToAccount(id, ev) {
   target.focus({ preventScroll: true });
 }
 
+/** @this {HTMLSelectElement} */
+function setLangFromEl() {
+  setLang(this.value);
+}
+/** Appearance per device — the logic lives in theme-boot.js. @this {HTMLSelectElement} */
+function setDark() {
+  window.__bimDark?.(this.value);
+}
+
 registerActions({
+  setLangFromEl,
+  setDark,
   jumpToAccount,
   openRbHint,
+  openBricklinkSettings,
   dismissRbHint,
 });
 

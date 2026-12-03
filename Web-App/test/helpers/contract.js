@@ -1,7 +1,7 @@
 /**
  * The contract of a route from src/contract/, found via the path as
  * the app writes it ({setNumber}); Express names the placeholders :setNumber,
- * and the names may differ ({id} versus :acqId).
+ * and the names may differ ({id} versus :jobId).
  */
 
 /** @param {string} p */
@@ -34,7 +34,7 @@ function appInterface() {
 
 /**
  * The app's routes; `path` with the placeholder names of the contract key ({id} instead of
- * {acqId}), so that a route compares with the routers by its text.
+ * {jobId}), so that a route compares with the routers by its text.
  */
 function appRoutes(_req) {
   const { CONTRACT } = _req('src/contract/index.js');
@@ -45,7 +45,4 @@ function appRoutes(_req) {
   });
 }
 
-/** The app's hand-built addresses (no method known). */
-const appAddresses = () => appInterface().addresses;
-
-module.exports = { contractTo, uniform, appInterface, appRoutes, appAddresses };
+module.exports = { contractTo, uniform, appInterface, appRoutes };

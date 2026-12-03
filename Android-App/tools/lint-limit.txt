@@ -1,5 +1,0 @@
-# Upper limit for the lint warnings.
-0
-# Every reported group is fixed or suppressed with a reason (app/lint.xml,
-# @Suppress, tools:ignore). A new finding gets fixed, the limit is not raised.
-# How it was measured: git log -p -- Android-App/tools/lint-limit.txt

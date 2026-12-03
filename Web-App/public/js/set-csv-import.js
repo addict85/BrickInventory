@@ -7,17 +7,15 @@ import { fmtPct } from './format.js';
 import { toast, showError } from './messages.js';
 import {
   gibStart,
-  importCounter,
-  logRow,
   csvPollActive,
-  addCsvLog,
   hideProgress,
-  setProgBar,
   showProgress,
   setCsvPollActive,
   showImportCompletion,
 } from './progress.js';
+import { importCounter, logRow, addCsvLog, setProgBar } from './progress-steps.js';
 import { confirmDelete } from './confirm-prompt.js';
+import { viewState } from './view-state.js';
 
 // Set CSV import from the gallery: preflight check, the job's stream, and polling if the stream drops.
 // CSV import via SSE stream — choosing a file starts the import directly (like the parts import)
@@ -154,8 +152,11 @@ function showCsvProgress(s, ctx) {
 function finishCsvImport(s, ctx, fi) {
   // The timeout-retry hint only applies here.
   logNewResults(s, ctx, tRaw('csv.timeout_retry'));
+  setCsvImportState.failedRows = (s.results || []).filter(r => !r.success);
+  const failedButton = G('btn-failed-rows');
+  if (failedButton) failedButton.hidden = !setCsvImportState.failedRows.length;
   if ((s.err ?? 0) > 0) {
-    const errorSets = (s.results || []).filter(r => !r.success);
+    const errorSets = setCsvImportState.failedRows;
     const errorList = errorSets.map(r => r.set_number + ': ' + (r.error || '?')).join('; ');
     console.warn('[CSV import] errors: ' + errorList);
   }
@@ -165,6 +166,27 @@ function finishCsvImport(s, ctx, fi) {
   emit('collectionLoad');
   toast(tRaw('csv.import_message', { result: counter }), s.err ? 'error' : s.warn ? 'info' : 'success');
   if (fi) fi.value = '';
+}
+
+const setCsvImportState = viewState(() => ({
+  /** @type {{ set_number?: string, error?: string | null }[]} */
+  failedRows: [],
+}));
+
+/** The rows that failed, as a CSV the user can fix and read in again (same first column as the template). */
+function downloadFailedRows() {
+  const cell = (/** @type {unknown} */ v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = [['set_number', 'error'], ...setCsvImportState.failedRows.map(r => [r.set_number, r.error])].map(r =>
+    r.map(cell).join(','),
+  );
+  const url = URL.createObjectURL(new Blob([`${lines.join('\n')}\n`], { type: 'text/csv' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'failed-rows.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }
 
 // Processes a CSV status object for the starting window's overlay. Returns true once the import is done.
@@ -210,4 +232,5 @@ async function csvPollLoop(ctx, fi) {
 // ── Register handlers with the dispatcher (see js/registry.js) ──────────────
 registerActions({
   startSetCsvImport,
+  downloadFailedRows,
 });

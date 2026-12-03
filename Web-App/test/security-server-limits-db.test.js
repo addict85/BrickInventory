@@ -242,18 +242,18 @@ test('server limits: slow requests, error texts, foreign hosts', {
       const { request_id: _rid, ...body } = await r.json();
       return [r.status, body];
     };
-    const fremd = await reassign(acq),
+    const foreign = await reassign(acq),
       missing = await reassign(2_000_000_000);
-    assert.deepEqual(fremd, missing);
-    assert.equal(fremd[0], 404);
-    assert.equal(fremd[1].code, 'purchase_price_not_found');
+    assert.deepEqual(foreign, missing);
+    assert.equal(foreign[0], 404);
+    assert.equal(foreign[1].code, 'purchase_price_not_found');
     assert.equal(Number((await db.get('SELECT user_id FROM set_acquisitions WHERE id = $1', [acq])).user_id), alice);
   });
 
   await t.test('a foreign Host header is rejected, the own one is not', async () => {
-    const fremd = await withHost(port, 'boese.example', '/api/v2/auth/me');
-    assert.equal(fremd.status, 421, 'a foreign Host header is rejected');
-    assert.equal(JSON.parse(fremd.text).code, 'foreign_host');
+    const foreign = await withHost(port, 'boese.example', '/api/v2/auth/me');
+    assert.equal(foreign.status, 421, 'a foreign Host header is rejected');
+    assert.equal(JSON.parse(foreign.text).code, 'foreign_host');
     assert.equal((await withHost(port, `NAS.example.lan:${port}`, '/api/v2/auth/me')).status, 200);
     assert.equal((await withHost(port, 'nas.example.lan', '/api/v2/auth/me')).status, 200);
     assert.equal((await withHost(port, 'boese.example', '/api/v2/health/live')).status, 200);
@@ -280,10 +280,10 @@ test('server limits: slow requests, error texts, foreign hosts', {
   await t.test('the link alone confirms nothing, only the POST', async () => {
     await db.run("DELETE FROM rate_limit_attempts WHERE key LIKE 'email-bestaetigen|%'");
     // A link from an older mail (?token=) becomes a fragment before the page loads.
-    const alt = await fetch(`${basis}/verify?token=${MAIL_TOKEN}`, { redirect: 'manual' });
-    assert.equal(alt.status, 303, 'an old link with ?token= is redirected');
-    assert.equal(alt.headers.get('location'), `/verify#token=${MAIL_TOKEN}`);
-    assert.equal(alt.headers.get('cache-control'), 'no-store');
+    const previous = await fetch(`${basis}/verify?token=${MAIL_TOKEN}`, { redirect: 'manual' });
+    assert.equal(previous.status, 303, 'an old link with ?token= is redirected');
+    assert.equal(previous.headers.get('location'), `/verify#token=${MAIL_TOKEN}`);
+    assert.equal(previous.headers.get('cache-control'), 'no-store');
     const page = await fetch(`${basis}/verify`, { redirect: 'manual' });
     assert.equal(page.status, 200);
     assert.match(page.headers.get('content-type'), /text\/html/);

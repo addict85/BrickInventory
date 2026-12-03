@@ -14,6 +14,8 @@
  *   D  in merkeSetTeile the merging per part and color removed → red:
  *      “build part and spare part of the same color” (ON CONFLICT DO UPDATE command
  *      cannot affect row a second time) and as a consequence the two parts tests
+ *   E  (01.12.2026) importParts() counting the spare part into `pieces` → red: “build part and
+ *      spare part of the same color” (7 instead of 6)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -84,7 +86,7 @@ test('repeated set import keeps storage location and identifier', { concurrency:
     });
 
     await t.test('build part and spare part of the same color', async () => {
-      assert.equal(await importParts(SN, uid), 3);
+      assert.deepEqual(await importParts(SN, uid), { count: 3, pieces: 6 }, 'kinds, and pieces without the spare');
       const list = await db.get(`SELECT quantity, is_spare FROM set_parts WHERE set_number=$1 AND part_number='tp-1'`, [
         SN,
       ]);

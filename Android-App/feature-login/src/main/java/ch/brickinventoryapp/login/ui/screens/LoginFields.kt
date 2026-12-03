@@ -57,13 +57,23 @@ internal fun LoginFields(
     val codeNeeded = state.codeNeeded
     val logIn = {
         tried = true
-        if (input.username.isNotBlank() && input.password.isNotBlank() && (!codeNeeded || input.code.isNotBlank()))
-            actions.login(input.username, input.password, input.code.takeIf { codeNeeded })
+        // The code stays optional: the server asks for it after any failed sign-in without one,
+        // also for accounts without a second factor, so those sign in with the field left empty.
+        if (input.username.isNotBlank() && input.password.isNotBlank())
+            actions.login(input.username, input.password, input.code.takeIf { codeNeeded && it.isNotBlank() })
     }
 
-    CredentialFields(input, onInput, codeNeeded, tried, focusMgr, logIn)
+    val typed = { next: LoginInput ->
+        if (codeNeeded && next.username != input.username) actions.forgetCode()
+        onInput(next)
+    }
+    CredentialFields(input, typed, codeNeeded, tried, focusMgr, logIn)
 
-    state.login.errorMessage?.let { FormMessage(it.sentence(), error = true) }
+    // The server cannot tell "wrong password" from "code needed", so after such a refusal the form says
+    // both in error style: grey text under the code field was easy to miss after a typo.
+    val error = state.login.errorMessage?.sentence()
+        ?: if (codeNeeded && !state.login.running) stringResource(R.string.login_code_or_password) else null
+    error?.let { FormMessage(it, error = true) }
 
     FullAccessSection(state.fullAccess, actions::setFullAccess)
 
@@ -89,12 +99,11 @@ private fun CredentialFields(
 ) {
     val nameMissing = tried && input.username.isBlank()
     val passwordMissing = tried && input.password.isBlank()
-    val codeMissing = tried && codeNeeded && input.code.isBlank()
     OutlinedTextField(
         value = input.username, onValueChange = { onInput(input.copy(username = it)) },
-        label = { Text(stringResource(R.string.login_username)) },
+        label = { Text(stringResource(R.string.login_username_or_email)) },
         isError = nameMissing,
-        supportingText = if (nameMissing) ({ Text(stringResource(R.string.login_username_missing)) }) else null,
+        supportingText = if (nameMissing) ({ Text(stringResource(R.string.login_username_or_email_missing)) }) else null,
         leadingIcon = { Icon(Icons.Default.Person, null) },
         // For the password manager: it only fills what it recognizes as a sign-in field.
         modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Username }, singleLine = true,
@@ -118,14 +127,13 @@ private fun CredentialFields(
             }),
     )
 
-    // Only visible once the server demands the second factor.
+    // Only visible once the server asks; the message above the button says why.
     // Text instead of number: a recovery code (letters) fits in it too.
     if (codeNeeded) {
         OutlinedTextField(
             value = input.code, onValueChange = { onInput(input.copy(code = it.take(24))) },
-            label = { Text(stringResource(R.string.login_code)) },
-            isError = codeMissing,
-            supportingText = { Text(stringResource(if (codeMissing) R.string.login_code_missing else R.string.login_code_hint)) },
+            label = { Text(stringResource(R.string.login_code_optional)) },
+            supportingText = { Text(stringResource(R.string.login_code_only_if_set_up)) },
             leadingIcon = { Icon(Icons.Default.Key, null) },
             // No SmsOtpCode: the code comes from an authenticator app, not by SMS, and
             // Compose has no autofill type for TOTP. The system otherwise offered SMS codes.
@@ -138,10 +146,9 @@ private fun CredentialFields(
 }
 
 /**
- * Without the checkbox, a token without admin rights, even for an admin account. Checking the
- * box asks for the device lock: a token with scope "voll" can do anything. Collapsed under
- * „Was diese App darf“ (the name says what it controls): open, it pushed the sign-in button
- * out of the first frame at 200 %.
+ * Without the checkbox, a token without admin rights, even for an admin account. Checking the box asks for
+ * the device lock: a token with scope "voll" can do anything. Collapsed under „Was diese App darf“ (the name
+ * says what it controls): open, it pushed the sign-in button out of the first frame at 200 %.
  */
 @Composable
 private fun FullAccessSection(fullAccess: Boolean, onFullAccess: (Boolean) -> Unit) {

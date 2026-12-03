@@ -18,8 +18,11 @@ async function supplementInStream(
   services: Pick<Services, 'account' | 'sets'>,
   stream: Stream,
   req: express.Request,
-  r: { set_number: string; owner: number; name?: string | null },
+  r: { set_number: string; owner: number; name?: string | null; catalog_pending?: boolean },
 ) {
+  // Pending only while the catalog row is still the placeholder: a name the catalog already
+  // knew (CSV, earlier fetch) needs no "comes later" message when the fetch fails.
+  const stillPending = !!r.catalog_pending;
   const send = (d: object) => stream.send(d);
   const result = { success: true, action: 'added', set_number: r.set_number };
   send({ step: 'meta', set: r.set_number });
@@ -28,12 +31,18 @@ async function supplementInStream(
     .then(
       k => {
         send({ step: 'done_meta', set: r.set_number });
-        send({ step: 'done', ...result, name: k.name ?? r.name, catalog_pending: !k.name, supplement: 'done' });
+        send({
+          step: 'done',
+          ...result,
+          name: k.name ?? r.name,
+          catalog_pending: !k.name && stillPending,
+          supplement: 'done',
+        });
       },
       (f: unknown) => {
         if (f instanceof StreamClosed) return;
         publicError(f, 'sets:add-stream', req);
-        send({ step: 'done', ...result, name: r.name, catalog_pending: true, supplement: 'pending' });
+        send({ step: 'done', ...result, name: r.name, catalog_pending: stillPending, supplement: 'pending' });
       },
     );
   stream.end();
@@ -131,7 +140,7 @@ export function buildSetsImportRouter(d: Pick<Services, 'account' | 'sets'>) {
   });
 
   router.endpoint('POST /api/v2/sets/:setNumber/parts', requireToken, async req => {
-    return { count: await d.sets.importPartsOfSets(signedInUserId(req), req.pathArgs.setNumber) };
+    return d.sets.importPartsOfSets(signedInUserId(req), req.pathArgs.setNumber);
   });
   return router;
 }

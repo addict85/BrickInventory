@@ -8,6 +8,7 @@ import { withVersion, withoutVersion } from '../infra/setNumber';
 import { pathSegment } from '../infra/foreignAddresses';
 import { attempts } from '../infra/result';
 import type { CatalogContext } from './context';
+import { log } from '../infra/log';
 
 const PDF_START = Buffer.from('%PDF-');
 
@@ -15,7 +16,7 @@ const PDF_START = Buffer.from('%PDF-');
  * if need be. */
 
 /** So that the queue's tick only waits after real fetches; per set of services. */
-const fetchState = (k: CatalogContext) => k.compartments.slot('anleitungen:abruf', () => ({ external: false }));
+const fetchState = (k: CatalogContext) => k.compartments.slot('instructions:fetch', () => ({ external: false }));
 export function lastFetchWasExternal(k: CatalogContext): boolean {
   return fetchState(k).external;
 }
@@ -81,7 +82,7 @@ export async function scrapeInstructionsFromFallback(k: CatalogContext, setNumbe
           logAndContinue('instructions:collectAndBuildPDF'),
         );
       });
-      console.log(`[brickinstructions] Fallback triggered for ${n}`);
+      log.info(`[brickinstructions] Fallback triggered for ${n}`);
       return 1;
     }
   } catch (e) {
@@ -99,6 +100,10 @@ type InstructionSource = {
   brickinstructions_first?: Buffer;
 };
 
+/** The primary source could not be asked and no other one found anything: "none found" would be a
+ * claim nobody checked. The job then retries, and the set detail says the sources were unreachable. */
+export class InstructionSourcesUnreachable extends Error {}
+
 /** @param ownTick The caller keeps the spacing between two sets itself;
  *   then the pauses at the end are dropped. */
 export async function loadSetInstructions(k: CatalogContext, setNumber: string, ownTick = false) {
@@ -114,7 +119,7 @@ export async function loadSetInstructions(k: CatalogContext, setNumber: string, 
   }
 
   fetchState(k).external = true; // from here on a real request is made
-  const { instrList, bricksetSucceededEmpty } = await instructionSources(k, n);
+  const { instrList, bricksetSucceededEmpty, primaryFailed } = await instructionSources(k, n);
 
   if (!instrList.length && bricksetSucceededEmpty && (await bdpFallback(k, n, ownTick))) return 1;
 
@@ -125,6 +130,7 @@ export async function loadSetInstructions(k: CatalogContext, setNumber: string, 
   }
 
   if (!instrList.length) {
+    if (primaryFailed) throw new InstructionSourcesUnreachable(`Anleitungsquelle für ${n} nicht erreichbar`);
     return 0;
   }
   return saveInstructions(k, n, instrList);
@@ -135,19 +141,34 @@ export async function loadSetInstructions(k: CatalogContext, setNumber: string, 
 async function instructionSources(k: CatalogContext, n: string) {
   let instrList: InstructionSource[] = [];
   let bricksetSucceededEmpty = false;
+  let primaryFailed = false;
   try {
     instrList = await k.externalSources.sources.scrapeInstructions(n);
   } catch (e) {
-    reportError('anleitungen:auslesen', e);
+    reportError('instructions:read-out', e);
+    primaryFailed = true;
   }
   if (!instrList.length) {
-    const bs = await attempts('anleitungen:brickset', k.externalSources.sources.brickset.getInstructions(n));
+    const bs = await attempts('instructions:brickset', k.externalSources.sources.brickset.getInstructions(n));
     instrList = bs.ok ? bs.value.instructions || [] : [];
     // usesFallback false means quota exhausted. An error is not an answer —
     // both stay in the queue.
     bricksetSucceededEmpty = bs.ok && bs.value.usesFallback && instrList.length === 0;
   }
-  return { instrList, bricksetSucceededEmpty };
+  return { instrList, bricksetSucceededEmpty, primaryFailed };
+}
+
+/** What the set detail says while no instructions are there: still being looked for, or the last attempt
+ * could not reach the source. 'none': the sources answered and had none (or nobody asked yet). */
+export async function instructionFetchState(
+  k: CatalogContext,
+  setNumber: string,
+): Promise<'none' | 'pending' | 'unreachable'> {
+  const job = await k.jobQueue.sharedJob('instructions', `instructions:${withVersion(setNumber)}`);
+  if (!job) return 'none';
+  if (job.status === 'error' || ((job.status === 'pending' || job.status === 'running') && job.error_message))
+    return 'unreachable';
+  return job.status === 'pending' || job.status === 'running' ? 'pending' : 'none';
 }
 
 /** Straight to disk, no buffer for large PDFs; the pause also after a failure. */
@@ -163,7 +184,7 @@ async function bdpFallback(k: CatalogContext, n: string, ownTick: boolean): Prom
     const relPath = `/data/instructions/${pdfName}`;
     const ok = await k.externalSources.sources.downloadFile(bdpUrl, pdfDest, undefined, PDF_START);
     if (ok) {
-      console.log(`[instr] BDP fallback downloaded: ${bdpUrl}`);
+      log.info(`[instr] BDP fallback downloaded: ${bdpUrl}`);
       await k.instructions.rememberInstruction(n, bdpUrl, `Anleitung ${n} (BDP)`, relPath);
       if (!ownTick) await sleep(5000);
       return true;
@@ -254,12 +275,12 @@ async function collectAndBuildPDF(
       break;
     }
   }
-  console.log(`  Building PDF for ${setNumber}: ${imageBuffers.length} pages`);
+  log.info(`  Building PDF for ${setNumber}: ${imageBuffers.length} pages`);
   await sleep(100);
   const ok = await buildImagePDF_fromBuffers(imageBuffers, pdfDest);
   if (ok) {
     await k.instructions.setInstructionFile(relPath, setNumber);
-    console.log(`  ✅ PDF ready for ${setNumber}`);
+    log.info(`  ✅ PDF ready for ${setNumber}`);
   }
 }
 

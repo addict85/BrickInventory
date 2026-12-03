@@ -79,7 +79,9 @@ test('admin tools reveal no owners', { concurrency: 1 }, async t => {
     assert.equal(r.status, 200, JSON.stringify(body));
     assert.equal(body.database.account_count, 1);
     assert.equal(containsKey(body, 'user_id'), false, JSON.stringify(body.database));
-    assert.ok(!JSON.stringify(body).includes(`"${ids[1]}"`) && !body.hints.includes('Kein Konto führt dieses Set.'));
+    assert.ok(
+      !JSON.stringify(body).includes(`"${ids[1]}"`) && !body.findings.some(f => f.code === 'no_account_holds_set'),
+    );
   });
 
   await t.test('the job list without account', async () => {

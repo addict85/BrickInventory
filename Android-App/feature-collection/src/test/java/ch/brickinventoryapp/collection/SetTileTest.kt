@@ -2,6 +2,7 @@ package ch.brickinventoryapp.collection
 
 import android.content.Context
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -11,11 +12,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -28,6 +31,7 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetView
+import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.ui.util.fmtPercent
@@ -53,6 +57,11 @@ import java.util.Locale
  *   tile-padding-only-when-needed compensation only when a line is missing, then costs one column gap
  *                                   more → red “tiles of a row …” (1 dp)
  *   tile-name-two-fixed-lines   minLines = 2 on the name again → red “a short name …”
+ * Counter-checks (measured red here):
+ *   ConditionBadges(…, exceptionOnly = false) on the tile → red “TalkBack reads the tile as one entry …”
+ *   (a visible „Neuware“); the condition's contentDescription dropped → red the same check (not read out).
+ *   Measured 02.12.2026: the waiting badge left out of TileImage → red "a set that waits …" (tile);
+ *   left out of the row's FlowRow → red there (row); its announcement dropped → red there.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -135,5 +144,55 @@ class SetTileTest {
         val row = outcome.single().let { it.getLineBottom(0) - it.getLineTop(0) }
         val height = node.fetchSemanticsNode().boundsInRoot.height
         assertTrue("the name is $height px high, one line $row px", height < row * 1.5f)
+    }
+
+    @Test
+    fun `TalkBack reads the tile as one entry, new is only read out, used stays visible`() {
+        val images = coil3.ImageLoader.Builder(ctx).build()
+        show {
+            Row(Modifier.width(380.dp)) {
+                Box(Modifier.weight(1f)) {
+                    SetCard(SetView(setNumber = "75192-1", name = "Millennium Falcon", theme = "Star Wars",
+                        condition = Condition.NEW), "", images, {}, price = TilePrice(Money.from(812.5), 16.1),
+                        currency = CurrencyCode.CHF)
+                }
+                Box(Modifier.weight(1f)) {
+                    SetCard(SetView(setNumber = "10497-1", name = "Galaxy Explorer", condition = Condition.USED),
+                        "", images, {}, currency = CurrencyCode.CHF)
+                }
+            }
+        }
+        val tile = compose.onNode(hasText("Millennium Falcon") and hasClickAction()).fetchSemanticsNode()
+        val said = (tile.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
+            tile.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()).joinToString(", ")
+        val new = ctx.getString(R.string.condition_new)
+        for (part in listOf("Millennium Falcon", "75192-1", new, fmtMoney(812.5, CurrencyCode.CHF)))
+            assertTrue("$part missing in the tile's one announcement: $said", said.contains(part))
+        assertEquals("new is visible on the tile", 0,
+            compose.onAllNodesWithText(new, useUnmergedTree = true).fetchSemanticsNodes().size)
+        val used = ctx.getString(R.string.condition_used)
+        assertEquals("used is the exception and stays visible", 1,
+            compose.onAllNodesWithText(used, useUnmergedTree = true).fetchSemanticsNodes().size)
+    }
+
+    /** Added offline, the set says on the tile and to TalkBack that the server does not know it yet. */
+    @Test
+    fun `a set that waits for the server says so as tile and as row`() {
+        val images = coil3.ImageLoader.Builder(ctx).build()
+        show {
+            Column(Modifier.width(380.dp)) {
+                Box(Modifier.width(200.dp)) {
+                    SetCard(SetView(setNumber = "10276-1", quantity = 1), "", images, {}, currency = CurrencyCode.CHF,
+                        row = false, waiting = true)
+                }
+                SetCard(SetView(setNumber = "10277-1", quantity = 1), "", images, {}, currency = CurrencyCode.CHF,
+                    row = true, waiting = true)
+            }
+        }
+        assertEquals("tile and row show it", 2,
+            compose.onAllNodesWithText(ctx.getString(R.string.gallery_waiting), useUnmergedTree = true).fetchSemanticsNodes().size)
+        val tile = compose.onNode(hasText("10276-1") and hasClickAction()).fetchSemanticsNode()
+        assertTrue("the tile reads it out", tile.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+            .any { ctx.getString(R.string.gallery_waiting_cd) in it })
     }
 }

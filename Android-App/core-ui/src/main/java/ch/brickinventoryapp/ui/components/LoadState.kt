@@ -42,7 +42,7 @@ import ch.brickinventoryapp.uistate.ErrorClass
  * anymore. The error names the reason and offers „try again“.
  */
 @Composable
-fun LoadState(
+public fun LoadState(
     display: LoadingIndicator,
     error: String?,
     onAgain: () -> Unit,
@@ -64,7 +64,7 @@ fun LoadState(
 
 /** The spinner in the middle, for screens without their own skeleton. */
 @Composable
-fun LoadCircle(modifier: Modifier = Modifier) {
+public fun LoadCircle(modifier: Modifier = Modifier) {
     val text = stringResource(R.string.common_loading)
     Box(modifier.fillMaxSize().semantics { contentDescription = text; liveRegion = LiveRegionMode.Polite }, contentAlignment = Alignment.Center) {
         CircularProgressIndicator()
@@ -76,7 +76,7 @@ fun LoadCircle(modifier: Modifier = Modifier) {
  * buttons otherwise don't fit, and PullToRefresh needs something to pull.
  */
 @Composable
-fun StateHint(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+public fun StateHint(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.huge),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -87,7 +87,7 @@ fun StateHint(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
 
 /** Icon, heading and an explanatory sentence — the shape of every hint. */
 @Composable
-fun HintText(symbol: ImageVector, title: String, text: String? = null) {
+public fun HintText(symbol: ImageVector, title: String, text: String? = null) {
     EmptySymbol(symbol)
     Text(title, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
         modifier = Modifier.semantics { heading() })
@@ -96,21 +96,25 @@ fun HintText(symbol: ImageVector, title: String, text: String? = null) {
 }
 
 /**
- * The error is announced (liveRegion) as soon as it appears. Without a receiver,
- * so any surface can embed it, including a card in settings.
- * With [kind], icon, heading and advice of that class are shown; the data layer's
- * sentence only where it says more than the heading (code, server text).
- * [kind] with no default: whoever left it out showed a server error without advice.
+ * The error is announced (liveRegion) as soon as it appears. Without a receiver, so any surface can embed it,
+ * including a card in settings. With [kind], icon, heading and advice of that class are shown; the data
+ * layer's sentence only where it says more than the heading (code, server text). [kind] with no default:
+ * whoever left it out showed a server error without advice.
  */
 @Composable
-fun ErrorHint(error: String?, onAgain: () -> Unit, kind: ErrorClass?) {
+public fun ErrorHint(error: String?, onAgain: () -> Unit, kind: ErrorClass?) {
     val (symbol, title, advice) = when (kind) {
         ErrorClass.OFFLINE -> Triple(Icons.Default.CloudOff, R.string.error_offline_title, R.string.error_offline_text)
         ErrorClass.SERVER -> Triple(Icons.Default.Dns, R.string.error_server_title, R.string.error_server_text)
         ErrorClass.LOGIN -> Triple(Icons.Default.Lock, R.string.error_login_title, R.string.error_login_text)
         ErrorClass.UNKNOWN, null -> Triple(Icons.Default.ErrorOutline, R.string.common_load_failed, null)
     }
-    val showSet = kind == null || kind == ErrorClass.SERVER || kind == ErrorClass.UNKNOWN
+    // The data layer's generic server sentence only repeats heading and advice: then only its status
+    // code stays, small, for whoever reports the problem. A sentence of the server's own still stands.
+    val status = if (kind == ErrorClass.SERVER) error?.let { STATUS_CODE.findAll(it).lastOrNull()?.value } else null
+    val generic = status?.let { stringResource(R.string.err_server, it.toInt()) } == error
+    val code = status.takeIf { generic }
+    val showSet = (kind == null || kind == ErrorClass.SERVER || kind == ErrorClass.UNKNOWN) && !generic
     Column(
         Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -122,10 +126,17 @@ fun ErrorHint(error: String?, onAgain: () -> Unit, kind: ErrorClass?) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
         Button(onClick = onAgain) { Text(stringResource(R.string.common_retry)) }
+        code?.let {
+            Text(stringResource(R.string.error_code_detail, it), style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        }
     }
 }
 
+/** The HTTP status in the data layer's server sentence ("… (Code 500)"). */
+private val STATUS_CODE = Regex("\\b[1-5]\\d\\d\\b")
+
 @Composable
-fun NoHitsHint(text: String = stringResource(R.string.common_no_results)) {
+public fun NoHitsHint(text: String = stringResource(R.string.common_no_results)) {
     HintText(Icons.Default.SearchOff, text, stringResource(R.string.common_no_results_hint))
 }

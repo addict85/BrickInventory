@@ -32,38 +32,38 @@ import kotlinx.coroutines.launch
  * How long a screen's flows keep running after its last observer: a rotation or a quick look at
  * another app keeps state and fetches, a longer absence stops them and refreshes on return.
  */
-val WHILE_SHOWN: SharingStarted = SharingStarted.WhileSubscribed(5_000)
+public val WHILE_SHOWN: SharingStarted = SharingStarted.WhileSubscribed(5_000)
 
 /** The server address as a refresh trigger: once per address, nothing without one. */
-fun Session.servers(): Flow<String> = state.map { it.serverUrl }.distinctUntilChanged().filter { it.isNotBlank() }
+public fun Session.servers(): Flow<String> = state.map { it.serverUrl }.distinctUntilChanged().filter { it.isNotBlank() }
 
 /**
  * [this] while observed, and [refresh] each time [on] emits meanwhile. A newer trigger cancels a
  * running refresh; so does the end of observing, which is what ties fetching to the screen.
  */
-fun <T> Flow<T>.refreshingOn(on: Flow<*>, refresh: suspend () -> Unit): Flow<T> = channelFlow {
+public fun <T> Flow<T>.refreshingOn(on: Flow<*>, refresh: suspend () -> Unit): Flow<T> = channelFlow {
     launch { on.collectLatest { refresh() } }
     collect { send(it) }
 }
 
 /** A typed filter text: the first value at once (process restore), later ones after [pauseMs] of quiet. */
 @OptIn(FlowPreview::class)
-fun <T> Flow<T>.afterPause(pauseMs: Long): Flow<T> = merge(take(1), drop(1).debounce(pauseMs))
+public fun <T> Flow<T>.afterPause(pauseMs: Long): Flow<T> = merge(take(1), drop(1).debounce(pauseMs))
 
 /**
  * A screen's „again“ (retry, pull-to-refresh) as a trigger. A count instead of an event: a
  * request made before the state is observed is not lost, and a new observer handles the newest one.
  */
-class Requests private constructor(private val count: MutableStateFlow<Int>) : Flow<Unit> by count.filter({ it > 0 }).map({ }) {
-    constructor() : this(MutableStateFlow(0))
+public class Requests private constructor(private val count: MutableStateFlow<Int>) : Flow<Unit> by count.filter({ it > 0 }).map({ }) {
+    public constructor() : this(MutableStateFlow(0))
 
-    fun request() = count.update { it + 1 }
+    public fun request(): Unit = count.update { it + 1 }
 }
 
 /** What a stored list shows for one query, and how its last refresh ended. */
-data class Revalidated<T>(val local: Local<T>, val fetch: Load<Unit>) {
+public data class Revalidated<T>(val local: Local<T>, val fetch: Load<Unit>) {
     /** The store's time when it stands in for a failed refresh; null when fresh. */
-    val offlineState: Long? get() = (fetch as? Load.Data)?.state
+    public val offlineState: Long? get() = (fetch as? Load.Data)?.state
 }
 
 /**
@@ -72,7 +72,7 @@ data class Revalidated<T>(val local: Local<T>, val fetch: Load<Unit>) {
  * rows count with their time; any other failure becomes [Load.Failure] and goes to [report].
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-fun <Q, T> Flow<Q>.revalidated(
+public fun <Q, T> Flow<Q>.revalidated(
     source: (Q) -> Flow<Local<T>>,
     refresh: suspend (Q) -> Outcome<Unit>,
     on: Flow<*>,
@@ -96,13 +96,13 @@ fun <Q, T> Flow<Q>.revalidated(
 }
 
 /** A side fetch next to a list (key figures, filter values): its last good answer and how the newest went. */
-data class Fetched<T>(val value: T?, val load: Load<Unit>)
+public data class Fetched<T>(val value: T?, val load: Load<Unit>)
 
 /**
  * [fetch] each time [on] emits, a newer trigger cancelling a running one. A failure keeps the
  * last good value: a side fetch is no reason to empty what the screen already shows.
  */
-fun <T> fetchedOn(on: Flow<*>, fetch: suspend () -> Outcome<T>): Flow<Fetched<T>> = channelFlow {
+public fun <T> fetchedOn(on: Flow<*>, fetch: suspend () -> Outcome<T>): Flow<Fetched<T>> = channelFlow {
     var last: T? = null
     send(Fetched(null, Load.Data(Unit)))
     on.collectLatest {

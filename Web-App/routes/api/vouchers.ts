@@ -25,7 +25,7 @@ function forOuter(z: VoucherRow) {
   };
 }
 
-/** `wartenSek` goes along, after that the frontend paces itself. */
+/** `waitSeconds` goes along, after that the frontend paces itself. */
 function locked(reason: string, waitSeconds: number): never {
   const min = Math.ceil(waitSeconds / 60);
   const [code, vars]: [ErrorCode, Record<string, number>] =
@@ -149,7 +149,7 @@ export function buildVouchersRouter(d: Pick<Services, 'account' | 'vouchers'>) {
   router.endpoint('POST /api/v2/vouchers/:id/balance', requireToken, async req => {
     const id = req.pathArgs.id;
     const r = await d.vouchers.checkBalance(req.apiUser.user_id, id);
-    if (r.kind === 'gesperrt') locked(r.reason, r.waitSeconds);
+    if (r.kind === 'locked') locked(r.reason, r.waitSeconds);
     return {
       voucher: forOuter(r.row),
       displayed: r.displayed,

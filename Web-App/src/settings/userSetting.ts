@@ -5,6 +5,7 @@ import { event } from '../infra/event';
 import { isValidUserValue, writeUserSetting } from './settings';
 import * as repo from './repository/currency';
 import type { SettingsContext } from './context';
+import { log } from '../infra/log';
 
 const currencyChange = (k: SettingsContext) => k.compartments.slot('currencyChange', () => event('currencyChange'));
 /** Finances sit above and listen themselves (createFinances): settings does not know them. */
@@ -56,7 +57,7 @@ async function setHouseholdCurrency(k: SettingsContext, userId: number, currency
     k.transact(t => currencyInTransaction(t, userId, currency)),
   );
   if (before !== currency) {
-    console.log(
+    log.info(
       `[settings] Currency changed for user ${userId} and their household (${before ?? '—'} → ${currency}) — triggering price job`,
     );
     setImmediate(() => void currencyChange(k).report());

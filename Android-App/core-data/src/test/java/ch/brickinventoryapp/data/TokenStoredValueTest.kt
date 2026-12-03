@@ -34,7 +34,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * process gets both refilled from the DataStore. Executed with a DataStore
  * that halts every write until the test releases it.
  *
- * Counter-checks (patches under counter-checks/, Robolectric, measured by CI):
+ * Counter-checks (Robolectric, each measured red once):
  *   token-after-typing    _authTokenState set only after dataStore.edit → red “token and address …”
  *   address-after-typing  _serverUrlState set only after dataStore.edit → red, the same test
  *   token-without-lag          the mirror for _authTokenState removed → red “a new process …”

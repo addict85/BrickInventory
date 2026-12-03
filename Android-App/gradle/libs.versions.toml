@@ -87,6 +87,8 @@ detekt                      = "1.23.8"
 # Coverage of the unit tests (build-logic, Coverage.kt; root build.gradle.kts merges it).
 kover                       = "0.9.11"
 detektKotlin                = "2.0.21"
+# Mutation testing of the security modules (build-logic, Mutation.kt).
+pitest                      = "1.30.2"
 # Only @Qualifier for core-model; Hilt pulls the same version anyway.
 javaxInject                 = "1"
 
@@ -95,6 +97,7 @@ protobufJavaliteAtLeast             = { group = "com.google.protobuf",       nam
 jsoupAtLeast                        = { group = "org.jsoup",                 name = "jsoup",                             version.ref = "jsoupAtLeast" }
 wireRuntimeAtLeast                  = { group = "com.squareup.wire",         name = "wire-runtime",                      version.ref = "wireRuntimeAtLeast" }
 javax-inject                        = { group = "javax.inject",               name = "javax.inject",                      version.ref = "javaxInject" }
+pitest-commandline                  = { group = "org.pitest",                 name = "pitest-command-line",               version.ref = "pitest" }
 junit                               = { group = "junit",                      name = "junit",                             version.ref = "junit" }
 json                                = { group = "org.json",                   name = "json",                              version.ref = "orgJson" }
 kotlinx-coroutines-test             = { group = "org.jetbrains.kotlinx",      name = "kotlinx-coroutines-test",           version.ref = "coroutines" }
@@ -211,3 +214,4 @@ brickinventory-android-feature     = { id = "brickinventory.android.feature" }
 brickinventory-detekt              = { id = "brickinventory.detekt" }
 brickinventory-jvm-library         = { id = "brickinventory.jvm.library" }
 brickinventory-android-test        = { id = "brickinventory.android.test" }
+brickinventory-mutation            = { id = "brickinventory.mutation" }

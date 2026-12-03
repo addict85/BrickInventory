@@ -1,5 +1,5 @@
 import path from 'node:path';
-import type { JobRun } from '../jobQueue';
+import { type JobRun, textPart } from '../jobQueue';
 import fs from 'node:fs';
 import { PART_IMAGES_DIR } from '../infra/appPaths';
 import { type RbSetPart, firstBlNumber, parseThrottleWait } from '../externalSources';
@@ -18,7 +18,7 @@ function localPartImage(partNum: string, colorId: number, imageUrl: string | nul
     const file = `${partNum}_${colorId}${path.extname(new URL(imageUrl).pathname) || '.png'}`;
     return fs.existsSync(path.join(PART_IMAGES_DIR, file)) ? `/images/parts/${file}` : null;
   } catch (e) {
-    reportError('teile-import:bildpfad', e);
+    reportError('parts-import:image-path', e);
     return null;
   }
 }
@@ -91,11 +91,11 @@ async function rememberBlPage(k: CatalogContext, batch: string[], data: BlPage |
   for (const part of data?.results || []) {
     const blIds = part.external_ids?.BrickLink;
     const blNum = Array.isArray(blIds) && blIds.length > 0 ? blIds[0]! : part.part_num;
-    await rememberBlNumber(k, 'part', part.part_num, blNum).catch(logAndContinue('bl-nummern:merken'));
+    await rememberBlNumber(k, 'part', part.part_num, blNum).catch(logAndContinue('bl-numbers:remember'));
   }
   const returned = new Set((data?.results || []).map(p => p.part_num));
   for (const pn of batch) {
-    if (!returned.has(pn)) await rememberBlNumberUnchanged(k, 'part', pn).catch(logAndContinue('bl-nummern:merken'));
+    if (!returned.has(pn)) await rememberBlNumberUnchanged(k, 'part', pn).catch(logAndContinue('bl-numbers:remember'));
   }
 }
 
@@ -103,10 +103,13 @@ function parseBlPage(body: string): BlPage | null | undefined {
   try {
     return JSON.parse(body);
   } catch (e) {
-    reportError('bl-nummern:antwort', e);
+    reportError('bl-numbers:response', e);
     return undefined;
   }
 }
+
+/** Marks the CSV job's progress while it reloads BrickLink numbers: the monitor shows that as its own tile. */
+export const BL_IDS_STAGE = 'bl_ids';
 
 /** An empty bl_id means "looked up" and does not trigger a second reload. */
 export async function reloadBlNumbers(k: CatalogContext, run: JobRun = {}) {
@@ -120,7 +123,9 @@ export async function reloadBlNumbers(k: CatalogContext, run: JobRun = {}) {
       done: n,
       total: missing.length,
       step: 'BrickLink IDs nachladen',
+      stage: BL_IDS_STAGE,
       text: `${Math.min(n, missing.length)} / ${missing.length}`,
+      parts: [textPart('part_mapped', { n: Math.min(n, missing.length), total: missing.length })],
     });
   await state(0);
   const BATCH = 500;

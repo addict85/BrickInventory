@@ -1,5 +1,5 @@
 /** Import a BrickLink wanted list: read (wantedParser), resolve
- * (wantedAufloesung), write (wantedSchreiber). The file carries BL numbers,
+ * (wantedResolution), write (wantedWriter). The file carries BL numbers,
  * the inventory lists RB numbers. */
 import { readWantedList, type WantedKind, type WantedItem } from './wantedParser';
 import {
@@ -18,14 +18,14 @@ import type { WantedContext } from './context';
 
 export interface WantedReport {
   parsed: number;
-  foreignTypes: Record<string, number>;
-  withoutNumber: number;
+  foreign_types: Record<string, number>;
+  without_number: number;
   levels: Record<string, number>;
-  colorPending: number;
+  color_pending: number;
   /** With BL numbers, so that they can be looked up. */
-  open: { blId: string; kind: WantedKind; blColor: number | null }[];
-  rebrickable?: { asked: number; found: number; filterIneffective: boolean; aborted?: RebrickableAbort };
-  /** `abgewiesen`: corrections whose item did not match — then a different
+  open: { bl_id: string; kind: WantedKind; bl_color: number | null }[];
+  rebrickable?: { asked: number; found: number; filter_ineffective: boolean; aborted?: RebrickableAbort };
+  /** `rejected`: corrections whose item did not match — then a different
    * file was chosen. They are NAMED, not skipped. */
   corrections?: { applied: number; rejected: Correction[] };
   created: number;
@@ -37,7 +37,7 @@ export interface WantedReport {
   aborted?: boolean;
   /** So that the preview shows what WOULD be created, even if the file names no
    * condition. */
-  defaultCondition: 'N' | 'U';
+  default_condition: 'N' | 'U';
   items: ItemResult[];
 }
 
@@ -58,7 +58,7 @@ async function resolveCompleteOn(kx: WantedContext, item: WantedItem[], uid: num
     rebrickable = {
       asked: r.asked,
       found: r.found,
-      filterIneffective: r.filterIneffective,
+      filter_ineffective: r.filterIneffective,
       ...(r.aborted ? { aborted: r.aborted } : {}),
     };
   }
@@ -120,20 +120,20 @@ export async function importWantedList(
 
   const report: WantedReport = {
     parsed: read.items.length,
-    foreignTypes: read.foreignTypes,
-    withoutNumber: read.withoutNumber,
+    foreign_types: read.foreignTypes,
+    without_number: read.withoutNumber,
     levels: countLevels(up),
-    colorPending: up.filter(a => a.colorPending).length,
+    color_pending: up.filter(a => a.colorPending).length,
     open: up
       .filter(a => a.rbId === null)
-      .map(a => ({ blId: a.items.blId, kind: a.items.kind, blColor: a.items.blColor })),
+      .map(a => ({ bl_id: a.items.blId, kind: a.items.kind, bl_color: a.items.blColor })),
     ...(rebrickable ? { rebrickable } : {}),
     ...(corrections ? { corrections } : {}),
     created: 0,
     topped_up: 0,
     failed: 0,
     preview: !!opt.preview,
-    defaultCondition: await k.settings.userDefaultCondition(uid),
+    default_condition: await k.settings.userDefaultCondition(uid),
     items: [],
   };
 
@@ -179,6 +179,6 @@ async function describeRows(k: WantedContext, rows: ItemResult[], up: Resolution
     if (!b) return;
     row.name = b.name;
     row.image = b.image;
-    row.nameGuessed = b.guessed;
+    row.name_guessed = b.guessed;
   });
 }

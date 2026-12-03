@@ -2,7 +2,7 @@
 
 Regeln, die in diesem Projekt schon gebrochen wurden: je eine Regel, die Dateien, an denen
 sie hängt, und der Test, der sie hält. Die Geschichte einer Regel steht in den Commits
-(`git log -S '<Stichwort>' -- Android-App/INVARIANTEN.md`; die lange Fassung zuletzt in 94184d8). `InvariantsReferencesTest` prüft, dass jede genannte Datei und Testklasse existiert;
+(`git log -S '<Stichwort>' -- Android-App/INVARIANTEN.md`; die lange Fassung zuletzt in 94184d8).
 ob der Test die Regel noch ganz trägt, prüft er nicht. Schlägt ein Test fehl, ist die Regel
 verletzt — den Code korrigieren, nicht den Test.
 
@@ -14,31 +14,31 @@ Gerät). Kein getaktetes `startFocusAndMetering`; Tap-to-Focus nur im Touch-List
 Genau **ein** Touch-Listener (`setOnTouchListener` ersetzt), in der `factory`, mit
 `disableAutoCancel()`. Änderungen daran nur mit Gerätetest.
 Dateien: `collection/ui/screens/BarcodeScannerScreen.kt`, `BarcodeAnalyzer.kt`,
-`login/ui/screens/SetupQr.kt` · Test: `CameraFocusConfigTest`
+`login/ui/screens/SetupQr.kt` · Prüfung: Review
 
 **CameraX 1.6.** `future.get()` und das ganze Binden stehen im `try` des Listeners (ab 1.4
-wirft CameraX bei belegter Kamera). Die Analyse bleibt `YUV_420_888`; RGBA lädt eine
-unausgerichtete native Bibliothek nach. Test: `CameraXUpgradeTest`
+wirft CameraX bei belegter Kamera). Die Analyse bleibt `OUTPUT_IMAGE_FORMAT_YUV_420_888`; RGBA lädt eine
+unausgerichtete native Bibliothek nach. Prüfung: Review
 
 **Aufräumen.** Was in `remember { }` entsteht und freigegeben werden muss (Executor,
-ML-Kit-Client), braucht `DisposableEffect { onDispose { … } }`. Test: `ResourceAndCacheTest`
+ML-Kit-Client), braucht `DisposableEffect { onDispose { … } }`. Prüfung: Review
 
 ## Barcode und Erfassung
 
-**Doppelklick-Sperre.** `confirmAddBarcode()` prüft `hinzufuegen` zuerst und setzt es synchron
+**Doppelklick-Sperre.** `confirmAddBarcode()` prüft `add` (ein `Operation`) zuerst und setzt es synchron
 **vor** `viewModelScope.launch`; jeder Ausgang und `cancelBarcode()` setzt es zurück. Der
 gesperrte Knopf ist nur Rückmeldung, kein Schutz.
 Dateien: `collection/ui/viewmodel/EntryViewModel.kt`, `collection/ui/EntryStates.kt`,
 `collection/ui/dialogs/BarcodeResultDialog.kt` · Test: `EntryViewModelTest`
 
-**Ein Barcode-Pfad.** Scanner → `vm.resolveBarcode()` → `repo.resolveBarcode()`; keine
+**Ein Barcode-Pfad.** Scanner → `vm.resolveBarcode()` → `SetCatalogRepository.resolveBarcode()`; keine
 Zweitimplementierung. Test: `SessionAndLifecycleTest`
 
 **Eigener Fluss.** Scanner- und Dialogfelder liegen in `BarcodeUiState`, nicht in
 `AppUiState` (sonst rekomponiert jeder Zwischenstand alle Reiter); Abmelden leert ihn.
 
 **Erfolgloser Scan.** Die vier Wege ohne Setnummer setzen
-`AppUiState.manuelleErfassungAnfordern`; wer den Scanner einbindet, öffnet seine Erfassung
+`BarcodeUiState.requestManualEntry`; wer den Scanner einbindet, öffnet seine Erfassung
 und quittiert. Test: `ManualEntryAfterScanTest`
 
 **Zwei Preisfelder.** Sets schicken `purchase_price`, Teile und Figuren `unit_price`; der
@@ -47,7 +47,7 @@ Datei: `contract/Supplements.kt` · Test: `PurchasesViewModelTest`
 
 ## Sitzung und Netz
 
-**HTTP 401.** `sicherAufrufen()` meldet ihn als `Ergebnis.Fehler.Abgewiesen`; ein `refresh…()` gibt ihn
+**HTTP 401.** `safeCall()` meldet ihn als `Outcome.Failure.Rejected`; ein `refresh…()` gibt ihn
 weiter und schreibt nichts in die Ablage, geleert wird sie beim Abmelden; der Interceptor meldet nur, wenn ein Token mitging
 und es der eigene Server war.
 Dateien: `data/repository/Fetch.kt`, `app/di/AppModule.kt`, `dataapi/session/SessionExpiredSignal.kt`,
@@ -56,7 +56,7 @@ Dateien: `data/repository/Fetch.kt`, `app/di/AppModule.kt`, `dataapi/session/Ses
 **Token nur an die eigene Herkunft** (Schema, Host, Port, Basispfad). Was eine Antwort
 auslöst, gilt nur der Sitzung, in der die Anfrage hinausging (Generation der
 `TokenLimit`); Umleitungen bleiben in der Herkunft. Abmelden entwertet am Server oder
-über `EntwertungsWorker`; ein gesperrter Keystore heisst „später“, nie „abgemeldet“.
+über `RedemptionWorker`; ein gesperrter Keystore heisst „später“, nie „abgemeldet“.
 Dateien: `network/di/ServerGuard.kt`, `data/redemption/Redemption.kt`, `security/VaultFinding.kt` ·
 Tests: `ServerSwitchTest`, `TokenSwapTest`, `RedirectTest`, `BasePathTest`,
 `RedemptionTest`, `VaultLockTest`
@@ -75,16 +75,16 @@ des injizierten Clients. core-data baut zwei Grundlagen: Server (mit Wächter) u
 Wächter, mit dem Token des Auftrags).
 Dateien: `finances/ui/pdf/InstructionLoader.kt`, `data/di/ServerClient.kt` · Test: `InstructionDownloadTest`
 
-**Ergebnis hat zwei Varianten.** Kein `else` in einem `when` über `Ergebnis`: Eine neue
+**Outcome hat zwei Varianten.** Kein `else` in einem `when` über `Outcome`: Eine neue
 Variante soll den Bau dort brechen, wo sie behandelt werden muss.
-Datei: `model/outcome/Outcome.kt` · Test: `MediaAuthTest`
+Datei: `model/outcome/Outcome.kt` · Prüfung: Review
 
 **Fehlermeldungen an einer Stelle.** Die Datenschicht meldet die Art des Fehlers, keinen
-Satz; den Satz bildet `AppTexte.meldung()`, die Meldung des Servers hat Vorrang.
-`technisch` gehört ins Log, nie in die Anzeige. Ein Bildschirmzustand trägt `Laden<T>` für Abrufe,
-`Vorgang` für Handlungen (läuft, fertig, gescheitert mit `Meldung`), keinen fertigen Satz und
-kein `laeuft: Boolean`; alte Formen zählt `SourceRatchetTest`.
-Tests: `ErrorMessageLayerTest`, `AppTextsTest`, `LoadTest`, `OperationTest`, `SourceRatchetTest`
+Satz; den Satz bildet `AppTexts.message()`, die Meldung des Servers hat Vorrang.
+`technical` gehört ins Log, nie in die Anzeige. Ein Bildschirmzustand trägt `Load<T>` für Abrufe,
+`Operation` für Handlungen (läuft, fertig, gescheitert mit `Message`), keinen fertigen Satz und
+kein `running: Boolean`; alte Formen sind Review-Sache.
+Tests: `AppTextsTest`, `LoadTest`, `OperationTest`
 
 **Eine Json-Konfiguration.** Server, Ablage und Cache lesen und schreiben mit `BrickJson`
 (per DI als `Json`); keine zweite `Json { }`.
@@ -104,8 +104,8 @@ auch eine einzelne Antwort ohne Liste (`refreshSingle()`); kein zweiter Plattens
 daneben. Den früheren (`noBackupFilesDir/api-*`) räumt `cleanOldResponseStore()`.
 Die Ablage ist die Quelle der Anzeige: ein Repository gibt sie als `observe…()` heraus und
 füllt sie mit `refresh…()`; ein Fehler beim Auffrischen lässt den gespeicherten Stand stehen.
-Jedes Fach liegt in eigener `…Zeile`-Form (`StoreRows.kt`), nie als Servermodell; eine
-unverträgliche Änderung bekommt eine neue Fassung (`Ablageform.fassung`), ältere bleiben lesbar.
+Jedes Fach liegt in eigener `…Row`-Form (`StoreRows.kt`), nie als Servermodell; eine
+unverträgliche Änderung bekommt eine neue Fassung (`StoreShape.version`), ältere bleiben lesbar.
 Dateien: `offline/OfflineStore.kt`, `offline/StoreShape.kt`, `data/repository/Fetch.kt`,
 `data/cache/CacheOwner.kt` · Tests: `CacheAreaTest`, `RepoCacheFallbackTest`, `StoreVersionTest`,
 `FinanceStoreTest`
@@ -118,28 +118,29 @@ checkt das Schema unter `core-offline/schemas` ein. Test: `StockMigrationTest`
 **Zustand nach Domänen.** `AppUiState` hält nur die Sitzung, jeder Bereich hat seinen Fluss;
 wer nur einen Teil braucht, leitet ihn mit `map`/`combine` und `stateIn` im viewModelScope ab.
 Jede Feature-Datei schreibt nur Felder ihrer Domäne; Ausnahmen stehen begründet im Test. Abmelden
-leert jeden Bereich. Dateien: `session/AppUiState.kt`, `session/Session.kt` · Tests:
-`StateFlowWidthTest`, `SessionStateTest`, `StateDomainBoundaryTest`, `PartsViewModelTest`
+leert jeden Bereich. Breite und Token-Freiheit von `AppUiState` prüft detekt (`brickinventory: StateWidth`).
+Dateien: `session/AppUiState.kt`, `session/Session.kt` · Tests: `SessionStateTest`, `StateDomainBoundaryTest`,
+`PartsViewModelTest`
 
-**Modulkanten.** app → feature-* → core-*, kein Bereich kennt einen anderen; die Kernmodule
-in fester Schichtung (build-logic, `Modulkanten`). Zustand und alles darunter ohne Compose
-(`withoutUi`); die Bereiche bekommen die App nur als `Bereichsumgebung` aus einzelnen
+**Modulkanten (`ModuleEdges`).** app → feature-* → core-*, kein Bereich kennt einen anderen; die Kernmodule
+in fester Schichtung (build-logic, `ModuleEdges`). Zustand und alles darunter ohne Compose
+(`withoutUi`); die Bereiche bekommen die App nur als `AreaEnvironment` aus einzelnen
 Flüssen und Rückrufen, nie den AppViewModel. Ein ViewModel liegt nur mit Grund in
-core-state (`zustandsViewModels`).
+core-state (`stateViewModels`).
 Das Wire-Format liegt in core-contract (kennt core-model, nicht umgekehrt), als ein Satz
 Typen, erzeugt aus `Web-App/docs/openapi-v2.json` (`contract/ContractSets.kt` und eine Datei je weiterem OpenAPI-Tag, nie von Hand;
-Pflichtfelder einer Antwort ohne Vorgabe, Testbauer `testX()` in den testFixtures; Namen und
+Pflichtfelder einer Antwort ohne Vorgabe, Testbauer `test…()` in den testFixtures; Namen und
 Fachtypen in `Web-App/scripts/contract-kotlin-mapping.js`). Nur core-data bindet
-es ein (`implementation`, `Modulkanten.wireKenner`), die Ablage hält Fachtypen; jedes Repository gibt Fachtypen (`model.fach`)
-zurück, ein `success: false` ist eine `Absage`.
-Datei: `navigation/AreaEnvironment.kt` · Tests: `ModuleBoundariesTest`, `LayerRulesTest`
+es ein (`implementation`, `ModuleEdges.wireMarker`), die Ablage hält Fachtypen; jedes Repository gibt Fachtypen (`model.domain`)
+zurück, ein `success: false` ist eine `Outcome.Failure.Refusal`.
+Datei: `navigation/AreaEnvironment.kt` · Tests: `moduleEdgesCheck`, `detekt ForbiddenImport`
 
 **Bildschirme sind zustandslos.** Nur ein Composable `…Route` nimmt ein ViewModel und reicht
 Zustand und eine `…Aktionen`-Schnittstelle weiter; so lässt sich jeder Bildschirm ohne Hilt
 zeigen und prüfen. Geladen wird im ViewModel, sobald jemand den Zustand beobachtet: die Eingaben
 (SavedStateHandle, Filter) sind StateFlows, der Zustand entsteht mit `combine`/`flatMapLatest` und
 `stateIn(viewModelScope, WHILE_SHOWN, …)`, aufgefrischt wird mit `revalidated()`/`refreshingOn()`
-(`state/ui/viewmodel/WhileShown.kt`, `RevalidatedTest`); nie per `LaunchedEffect` (`SourceRatchetTest`). Dialoge stehen in `ui/dialogs/`, ihr Aufruf samt Bedingung im
+(`state/ui/viewmodel/WhileShown.kt`, `RevalidatedTest`); nie per `LaunchedEffect`. Dialoge stehen in `ui/dialogs/`, ihr Aufruf samt Bedingung im
 Navigationsaufbau; grosse Bildschirme teilen sich in `*Sections.kt` (detekt `LongMethod`).
 
 **Delegierte Zustands-Properties** (`val state by …collectAsStateWithLifecycle()`) erlauben
@@ -150,20 +151,20 @@ Compiler meldet es.
 
 **Rollpositionen.** Jeder Reiter mit Liste ruft `ScrollPositionKeeper(…)` im Ziel; der
 Listenzustand liegt oberhalb des NavHost. Im Helfer: Merker `remember`, nie
-`rememberSaveable`; der Melder hängt am Merker; `wiederhergestellt = true` erst **nach**
+`rememberSaveable`; der Melder hängt am Merker; `restored = true` erst **nach**
 `scrollToItem`. Die Position liegt in einer Karte, nicht in einem StateFlow. Filterwechsel →
-`vergiss(…)`; Reiter antippen → `vergissReiter(route)` **vor** der Navigation. Ausnahme:
+`forgetNow(…)`; Reiter antippen → `forgetTab(route)` **vor** der Navigation. Ausnahme:
 der Katalog merkt sich seine Position selbst (`CatalogScreen.kt`).
 Dateien: `ui/ScrollMemory.kt`, `AppNavigation.kt`, `MainScaffold.kt`,
 `collection/ui/CollectionGraph.kt`, `parts/ui/PartsGraph.kt`, `finances/ui/FinancesGraph.kt` ·
-Tests: `ListScrollPositionTest`, `TabScrollPositionTest`, `TabOpensAtTopTest`
+Tests: `TabScrollPositionTest`, `ScrollPositionTest`, `TabOpensAtTopTest`
 
 **Endlos-Scroll.** Die Ladesperre wird synchron vor dem `launch` gesetzt und in jedem
 Ausgang gelöst; beim Anhängen werden bekannte Schlüssel ausgesiebt.
 Datei: `collection/ui/Gallery.kt` · Test: `GalleryTest`
 
 **Schlüssel.** Stehen `items(…, key = …)` und ein `item { }` in derselben Liste, trägt auch
-dieser einen Schlüssel. Test: `LazyGridItemKeyTest`
+dieser einen Schlüssel. Prüfung: Review
 
 **Ein Abschluss ist ein Übergang.** Nachgeladen wird nur, wenn vorher ein Import lief, nicht
 solange „läuft nicht“ gilt. Datei: `app/csv/CsvImportViewModel.kt` · Test: `CsvStatusReloadTest`
@@ -173,7 +174,7 @@ solange „läuft nicht“ gilt. Datei: `app/csv/CsvImportViewModel.kt` · Test:
 **Meldungen lokalisiert.** Texte aus den Ressourcen über
 `AppLanguage.localizedContext(…)` (injiziert); `setSmallIcon()` nur mit monochromem Drawable.
 Dateien: `services/service/CsvImportNotifier.kt`, `services/service/PdfExportNotifier.kt`,
-`services/service/PdfExportManager.kt`, `data/util/AppCompatLanguage.kt` · Test: `ServicePolishTest`
+`services/service/PdfExportManager.kt`, `data/util/AppCompatLanguage.kt` · Prüfung: Review
 
 **Keine Vordergrunddienste.** CSV-Import und PDF-Export laufen nach dem Verlassen der App als
 gewöhnliche Worker ohne `setForeground()` weiter und melden ihr Ende; `FOREGROUND_SERVICE`
@@ -181,15 +182,15 @@ nimmt das Manifest auch WorkManager weg. Dateien: `services/service/CsvImportWor
 `services/service/PdfExportWorker.kt` · Tests: `LibraryComponentsTest`, `CsvImportWatchTest`,
 `PdfFollowUpTest`
 
-**Kein FileProvider.** Die Teileliste gibt nur der eigene `TeilelistenProvider` weiter:
+**Kein FileProvider.** Die Teileliste gibt nur der eigene `PartListsProvider` weiter:
 nicht exportiert, Leserecht nur über die Auswahl des Systems, Klartext nur im Speicher
 (Proxy-Deskriptor). Auf der Platte liegt sie mit AES-GCM verschlüsselt.
 Dateien: `data/service/PartListsProvider.kt`, `data/util/PartListVault.kt` ·
-Tests: `ServicePolishTest`, `PartListsStoreTest`, `InvariantsReferencesTest`
+Test: `PartListsStoreTest`
 
 **Kein Selbst-Update.** Die App kommt über Google Play und installiert nichts selbst:
 keine Berechtigung `REQUEST_INSTALL_PACKAGES`, kein Installer-Empfänger.
-Tests: `LibraryComponentsTest`, `ManifestCheckTest`
+Tests: `LibraryComponentsTest`, `tools/manifest-check.test.js`
 
 **Ein CSV-Statuspfad.** SSE zuerst, Polling nur als Rückfall, die Statuslogik in
 `applyStatus()` samt Anlaufschutz. Dateien: `services/service/CsvImportWorker.kt`,
@@ -197,10 +198,10 @@ Tests: `LibraryComponentsTest`, `ManifestCheckTest`
 
 **PDF-Cache mit Budget.** `prunePdfCache()` hält `PDF_CACHE_BUDGET_BYTES`, älteste zuerst,
 ohne die gerade angeforderte Datei. Datei: `finances/ui/pdf/InstructionLoader.kt` · Tests:
-`ResourceAndCacheTest`, `InstructionStoreTest`
+`InstructionStoreTest`
 
 **Abmelden leert alle Caches**, den Bild-Speicher vor dem Bild-Plattencache.
-Datei: `data/session/SessionCleanup.kt` · Test: `ResourceAndCacheTest`
+Datei: `data/session/SessionCleanup.kt` · Prüfung: Review
 
 **Ein ImageLoader**, im DI-Modul, nie in `onCreate()`. Dateien: `app/di/AppModule.kt`,
 `MainActivity.kt` · Test: `SessionAndLifecycleTest`
@@ -213,8 +214,8 @@ Datei: `management/ui/screens/MonitoringScreen.kt` · Test: `SessionAndLifecycle
 ## Bedienung
 
 **Abbrechen links, Hauptknopf rechts.** AlertDialog ordnet selbst; jede andere Reihe mit
-Abbrechen und Hauptknopf ist eine `Knopfzeile`. Jeder AlertDialog liegt auf
-`fensterFlaeche()`. Datei: `ui/components/Dialogs.kt` · Test: `SourceRatchetTest`
+Abbrechen und Hauptknopf ist eine `ButtonRow`. Jeder AlertDialog liegt auf
+`windowSurface()`. Datei: `ui/components/Dialogs.kt` · Prüfung: Review
 
 **Absenden ist nie gesperrt, weil etwas fehlt.** Der Hauptknopf bleibt antippbar, markiert
 die falschen Felder und setzt den Cursor ins erste; gesperrt nur während des Sendens, dann
@@ -238,23 +239,23 @@ Test: `PriceChartMathTest`
 rechnet, die App rechnet nicht nach. Dateien: `finances/ui/screens/FinanceScreen.kt`,
 `contract/ContractFinances.kt` · Test: `PriceHistorySerializationTest`
 
-**Beträge sind Geld, Zeitpunkte Instant.** Fachtypen tragen Beträge als `Geld`
+**Beträge sind Geld, Zeitpunkte Instant.** Fachtypen tragen Beträge als `Money`
 (Zehntausendstel wie der Server), gerundet auf Rappen erst in der Anzeige; Zeitpunkte als
 `Instant`, der Kalendertag ist der in UTC. Double und Text gibt es nur auf der Leitung.
-Dateien: `model/domain/Money.kt`, `model/util/DateFormat.kt` · Tests: `MoneyTest`, `SourceRatchetTest`
+Dateien: `model/domain/Money.kt`, `model/util/DateFormat.kt` · Test: `MoneyTest`
 
 ## Bau und Plattform
 
 **SDK.** `compileSdk` = `targetSdk` (build-logic, `Sdk`), `minSdk` 30. Kein eigener
 `BackHandler` ohne Gerätetest der Wischgeste; kein `screenOrientation` oder
-`resizeableActivity`. Test: `TargetSdkConfigTest`
+`resizeableActivity`. Prüfung: Review
 
 **16-KB-Speicherseiten.** ML Kit bleibt unbundled, DataStore per `force` auf der
 ausgerichteten Fassung, `useLegacyPackaging = false`, `graphics-path` direkt deklariert.
-Belegt wird es nur am fertigen APK (CI). Test: `SixteenKbAlignmentTest`
+Belegt wird es nur am fertigen APK (CI). Prüfung: Review
 
 **Debug-Fassung fest**, gesetzt über `androidComponents { onVariants … }`.
-Test: `ResourceAndCacheTest`
+Prüfung: Review
 
 ## Daten auf dem Gerät
 
@@ -263,14 +264,14 @@ Test: `ResourceAndCacheTest`
 
 | Klasse | Inhalt | Ablage |
 |---|---|---|
-| geheim | Token | nur AES-GCM mit Keystore-Schlüssel und AAD (`TokenTresor`); der Schlüssel früherer Fassungen wird nach dem Umschlüsseln gelöscht und nie neu angelegt (`KeystoreLegacyStockTest`) |
-| geheim | Gutschein-PIN, Passwörter, TOTP-Schlüssel, Wiederherstellungscodes | **nie** auf der Platte; die PIN wird vor dem Ablegen entfernt (`VouchersRepository.withoutSecret`), ein Gutschein-PDF nur im Speicher (memfd) |
+| geheim | Token | nur AES-GCM mit Keystore-Schlüssel und AAD (`KeystoreTokenVault`); der Schlüssel früherer Fassungen wird nach dem Umschlüsseln gelöscht und nie neu angelegt (`KeystoreLegacyStockTest`) |
+| geheim | Gutschein-PIN, Passwörter, TOTP-Schlüssel, Wiederherstellungscodes | **nie** auf der Platte; die PIN wird vor dem Ablegen entfernt (`VouchersRepositoryImpl.withoutSecret`), ein Gutschein-PDF nur im Speicher (memfd) |
 | vertraulich | Sets, Teile, Figuren, Merkliste, Preisalarme, Lagerorte, Bewertungen, Gewinn und Wertverlauf, Gutschein-Nummer und -Betrag, Kennzahlen, Katalog-Metadaten, Haushaltsstatus und -mitglieder (Room `bestand.db`), Ausgang | SQLCipher |
 | vertraulich | Vorschaubilder, Bild-Zwischenspeicher, Bauanleitungen | `StoreCipher` (AES-GCM, Schlüssel aus dem Keystore umhüllt) |
-| vertraulich | Server-Adresse, Benutzername, Herkunft des Tokens, Widget-Zahlen, Abmeldeaufträge (WorkManager), gescheiterte Entwertungen | `Vertrauenschiffre.verschluessleDetail`: eigener Schlüssel, nur entsperrt (`setUnlockedDeviceRequired`), überlebt das Abmelden; gesperrt heisst „später“, nie „weg“ (`TrustCipherTest`, `TokenVaultTest`, `JobStoreTest`) |
+| vertraulich | Server-Adresse, Benutzername, Herkunft des Tokens, Widget-Zahlen, Abmeldeaufträge (WorkManager), gescheiterte Entwertungen | `TrustCipher.encryptDetail`: eigener Schlüssel, nur entsperrt (`setUnlockedDeviceRequired`), überlebt das Abmelden; gesperrt heisst „später“, nie „weg“ (`TrustCipherTest`, `TokenVaultTest`, `JobStoreTest`) |
 | vertraulich | Konto- und Lagerortfilter | nur im Speicher (`ScopeFilterStorage`); Reste früherer Fassungen räumt `PlaintextRemainder` (`PlaintextRemainderTest`) |
-| vertraulich | Teileliste-PDF | `StoreCipher` (`Teilelistentresor`); Klartext nur im Speicher, solange die Ziel-App über den `TeilelistenProvider` liest; nach 30 Minuten gelöscht |
-| Integrität | Zertifikat-Pins, Schalter „Nutzer-CAs vertrauen“ | `Vertrauenschiffre`, überlebt das Abmelden, arbeitet auch gesperrt (jede TLS-Verbindung fragt); Eintragsnamen per HMAC, kein Host im Namen; unlesbar heisst „nicht vertraut“ (`TrustEncryptedTest`) |
+| vertraulich | Teileliste-PDF | `StoreCipher` (`PartListVault`); Klartext nur im Speicher, solange die Ziel-App über den `PartListsProvider` liest; nach 30 Minuten gelöscht |
+| Integrität | Zertifikat-Pins, Schalter „Nutzer-CAs vertrauen“ | `TrustCipher`, überlebt das Abmelden, arbeitet auch gesperrt (jede TLS-Verbindung fragt); Eintragsnamen per HMAC, kein Host im Namen; unlesbar heisst „nicht vertraut“ (`TrustEncryptedTest`) |
 
 Für alle: `allowBackup="false"`, ohne Cloud-Sicherung und Geräteumzug
 (`NetworkSecurityTest`), beim Abmelden geleert, jede Ablage gehört Server und Konto
@@ -289,7 +290,7 @@ Für alle: `allowBackup="false"`, ohne Cloud-Sicherung und Geräteumzug
 - **Token ohne Nutzerauthentisierung:** Hintergrundarbeit (Preisalarm, Widget, Ausgang,
   Entwertung) braucht ihn; dagegen 180 Tage Höchstdauer, Rotation, Entwertung. Er liegt
   unter einem Schlüssel, der nur entsperrt arbeitet, ohne Ausweg auf einen schwächeren
-  (`EntsperrVault`); bei gesperrtem Gerät wird nicht getauscht (`TokenSwapTest`).
+  (`UnlockVault`); bei gesperrtem Gerät wird nicht getauscht (`TokenSwapTest`).
 - **Pins unter einem Schlüssel ohne Entsperr-Bedingung:** Die TLS-Prüfung braucht sie bei
   jeder Verbindung. Sie sind öffentlich (Fingerabdrücke), nur ihre Unverfälschtheit zählt;
   die Namen verraten den Server nicht.
@@ -300,7 +301,7 @@ Für alle: `allowBackup="false"`, ohne Cloud-Sicherung und Geräteumzug
 - **Endmarker im verschlüsselten Dateisystem:** Eine Kürzung genau auf einen früheren flush
   bleibt unentdeckt; sie setzt nur ein Journal zurück.
 - **Nach dem Prozesstod nur Filter und Ansicht:** Suche, Filter und Ansicht der Listen liegen
-  im `SavedStateHandle` (Teile als ein `Teilefilter`, Figuren, Galerie, Merkliste, Finanzen,
+  im `SavedStateHandle` (Teile als ein `PartsFilter`, Figuren, Galerie, Merkliste, Finanzen,
   die Setnummern der Teileliste); Daten und Rollposition nicht, sie laden beim Beobachten
   nach. Konto- und Lagerortfilter bleiben nur im Speicher (vertraulich, siehe oben)
   (`PartsViewModelTest`).

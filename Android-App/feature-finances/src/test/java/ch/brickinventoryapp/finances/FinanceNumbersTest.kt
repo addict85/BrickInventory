@@ -8,7 +8,6 @@ import ch.brickinventoryapp.contract.ValuationResponse
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.decodeCompleted
 import ch.brickinventoryapp.contract.testing.testVoucher
-import ch.brickinventoryapp.finances.ui.FinanceRow
 import ch.brickinventoryapp.finances.ui.minifigRows
 import ch.brickinventoryapp.finances.ui.partRows
 import ch.brickinventoryapp.finances.ui.setRows
@@ -33,8 +32,8 @@ import java.time.Instant
  *      its own value and its P&L as a number” (999.99 instead of 240.67)
  *   D  in voucherSum() `distinct().singleOrNull()` replaced with `firstOrNull()`
  *      → red “vouchers in two currencies give no sum”
- *   E  patch finances-purchase-per-piece: purchaseTotal without quantity → red “the purchase
- *      stands on the basis of the market value” (400.0 instead of 800.0)
+ *   E  (01.12.2026) setRows() without `purchaseTotal` from the server, the row multiplying itself again
+ *      → red “the purchase total is the server's …” (100.01 expected, 100.0 computed)
  *   overview-cards-swapped (patch): in FinanceOverviewResponse.asView() cost basis and total paid
  *      swapped → red “the overview's numbers arrive unchanged”
  */
@@ -133,15 +132,15 @@ class FinanceNumbersTest {
     }
 
     /**
-     * A row's market value applies to all copies (value_total), the server's purchase price to
-     * each copy: the card's purchase stands on the same basis as the market value, as on the web
-     * — otherwise Titanic ×2 (CHF 899.90, purchase 400) would read as +125 %.
+     * Purchase and market value both stand for the whole row, and both come from the server: the test
+     * data's total deliberately differs from unit × quantity, so a row that multiplies turns red.
      */
     @Test
-    fun `the purchase stands on the basis of the market value`() {
-        val two = FinanceRow("t", quantity = 2, value = Money.from(899.9), purchasePrice = Money.from(400.0),
-            condition = Condition.NEW, pnlPercent = 12.5)
-        assertEquals(Money.from(800.0), two.purchaseTotal)
-        assertNull(two.copy(purchasePrice = null).purchaseTotal)
+    fun `the purchase total is the server's, not unit times quantity`() {
+        val v = decodeCompleted(ValuationResponse.serializer(), """{"success": true, "currency": "CHF",
+            "sets": [{"set_number": "10294-1", "quantity": 2, "value_total": 899.9, "purchase_price": 50.0,
+                      "purchase_total": 100.01, "acquisitions": []}]}""").asView()
+        assertEquals(Money.from(100.01), setRows(v.sets).single().second.purchaseTotal)
+        assertNull(setRows(v.sets.map { it.copy(purchaseTotal = null) }).single().second.purchaseTotal)
     }
 }

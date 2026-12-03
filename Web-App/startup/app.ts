@@ -7,7 +7,7 @@ import compression from 'compression';
 import connectPgSimple from 'connect-pg-simple';
 import type { Pool } from 'pg';
 import type { AppConfig } from '../src/infra/config';
-import { requestContext, requestId } from '../src/infra/log';
+import { log, requestContext, requestId } from '../src/infra/log';
 import { errorResponse, unknownApiPath } from '../src/http/httpResponse';
 import { sessionCookieName, sessionCookieOptions } from '../src/http/sessionCookie';
 import {
@@ -102,7 +102,7 @@ function baselineProtection(app: express.Express, k: AppConfig): void {
 
   // Hand-rolled instead of helmet: no additional dependency, and the CSP has to
   // be tailored to the app anyway.
-  app.use(securityHeaders(k.hstsMaxAge, k.production));
+  app.use(securityHeaders(k.hstsMaxAge, k.hstsIncludeSubdomains, k.production));
 
   // The request's account for counters deep down (src/externalSources/apiQuota.ts).
   app.use(rememberRequest);
@@ -112,7 +112,7 @@ function baselineProtection(app: express.Express, k: AppConfig): void {
     app.set('trust proxy', proxyTrust(k.trustProxy, k.proxyNetworkConfirmed));
   }
   // Outside production too: it reports a discarded X-Forwarded-For.
-  app.locals.proxyHint = proxyHint(k.trustProxy, console.warn, Date.now, k.proxyNetworkConfirmed);
+  app.locals.proxyHint = proxyHint(k.trustProxy, log.warn, Date.now, k.proxyNetworkConfirmed);
   app.use(app.locals.proxyHint);
 
   // `//api/…` would otherwise fall through to the SPA catch-all and get index.html with 200.
@@ -145,7 +145,7 @@ function baselineProtection(app: express.Express, k: AppConfig): void {
 }
 
 const securityHeaders =
-  (hstsAlter: number, production: boolean) =>
+  (hstsAlter: number, subdomains: boolean, production: boolean) =>
   (req: Request, res: Response, next: NextFunction): void => {
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -161,14 +161,14 @@ const securityHeaders =
     const viaTls = req.secure;
     // hstsAlter: default one year, 0 switches it off.
     if (viaTls && hstsAlter !== 0) {
-      res.setHeader('Strict-Transport-Security', `max-age=${hstsAlter}; includeSubDomains`);
+      res.setHeader('Strict-Transport-Security', `max-age=${hstsAlter}${subdomains ? '; includeSubDomains' : ''}`);
     }
 
     res.setHeader(
       'Content-Security-Policy',
       [
         "default-src 'self'",
-        // Without 'unsafe-inline': all handlers run via js/aktionen.js.
+        // Without 'unsafe-inline': all handlers run via js/actions.js.
         "script-src 'self'",
         // Styles are set by js/styles.js via CSSOM; inline only the start skeleton, by hash.
         `style-src 'self'${startPageStyleHash(production) ? ' ' + startPageStyleHash(production) : ''}`,
@@ -195,7 +195,7 @@ const securityHeaders =
     next();
   };
 
-function sessionInPostgres(pool: Pool, secret: string, k: AppConfig): RequestHandler {
+export function sessionInPostgres(pool: Pool, secret: string, k: AppConfig): RequestHandler {
   // In PostgreSQL, so that sessions survive a restart; the schema creates the table.
   const PgSession = connectPgSimple(session);
   const sessionStorage = new PgSession({
@@ -207,7 +207,7 @@ function sessionInPostgres(pool: Pool, secret: string, k: AppConfig): RequestHan
     ttl: sessionIdleSec(k),
     errorLog: err => {
       if (!err.message?.includes('timeout') && !err.message?.includes('terminated')) {
-        console.error('[session-store]', err.message);
+        log.error('[session-store]', err.message);
       }
     },
   });
@@ -255,6 +255,13 @@ function filesAndImages(app: express.Express, d: Services, config: AppConfig): v
   );
 }
 
+/** The API routers and their addresses in one table: test benches mount the same entries. */
+export const ROUTERS = {
+  health: { mount: '/api/v2', build: buildHealthRouter },
+  api: { mount: '/api/v2', build: buildApiRouter },
+  auth: { mount: '/api/v2/auth', build: buildAuthRouter },
+} as const;
+
 function apiRoutes(app: express.Express, d: Services): void {
   const check = checkContract();
   if (check) app.use('/api/v2', check);
@@ -264,10 +271,10 @@ function apiRoutes(app: express.Express, d: Services): void {
     req.path !== '/v2/' && req.path.length > 1 && req.path.endsWith('/') ? unknownApiPath(req, res) : next(),
   );
   // Before the entrance: asked before schema, migrations and /api/v2 routers are in place.
-  app.use('/api/v2', buildHealthRouter(d));
+  app.use(ROUTERS.health.mount, ROUTERS.health.build(d));
   apiInbox(app, d);
-  app.use('/api/v2', buildApiRouter(d));
-  app.use('/api/v2/auth', buildAuthRouter(d));
+  app.use(ROUTERS.api.mount, ROUTERS.api.build(d));
+  app.use(ROUTERS.auth.mount, ROUTERS.auth.build(d));
 }
 
 /** The entrance in front of all /api/v2 routers. */

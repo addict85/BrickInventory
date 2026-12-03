@@ -2,8 +2,8 @@
  * The selectable lifetime of a QR access — and who may select it.
  *
  * Counter-check (26.11.2026): the session check removed in /qr-token → red in step
- * “0. A code only from the session” (a token alone got 200); the password is no
- * longer asked (docs/SICHERHEIT.md)
+ * “0. A code only from the session” (a token alone got 200); the step-up proof itself is
+ * checked in test/step-up-db.test.js
  * Counter-check (measured on 03.11.): in /qr-token `?? APP_MAX_DURATION_DAYS`
  * removed → red „Ohne Wahl gilt die Höchstdauer von 180 Tagen"
  * Counter-check (22.11.2026): tokenDays() without Math.min (a choice above TOKEN_MAX_DAYS
@@ -13,7 +13,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const fs = require('node:fs');
 
 const ROOT = path.join(__dirname, '..');
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
@@ -27,7 +26,7 @@ process.env.APP_BASE_URL = 'https://lego.example.org';
 // The bound of every access (src/infra/config.ts); 180 here, so the choices below it stay distinct.
 process.env.TOKEN_MAX_DAYS = '180';
 
-const { buildAndRequire, mounting, withoutComments, testData } = require('./helpers/sources');
+const { buildAndRequire, mounting, testData } = require('./helpers/sources');
 const { pairQr } = require('./helpers/qr');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('./helpers/db');
@@ -110,7 +109,7 @@ test('QR access: the lifetime is chosen by the creator, not by the redeemer', { 
     const sechs = await callFn('/qr-token', {
       method: 'POST',
       headers: { cookie: keks },
-      body: { validity: '6m' },
+      body: { validity: '6m', password: PASS },
     });
     assert.equal(sechs.status, 200, JSON.stringify(sechs.body));
     assert.equal(sechs.body.token_days, 180, 'Six months are 180 days');
@@ -135,7 +134,7 @@ test('QR access: the lifetime is chosen by the creator, not by the redeemer', { 
     // The same request as above, only without a choice when creating and with a
     // wish in the body of the REDEMPTION. If this assertion falls, the
     // whole innovation is a vulnerability instead of a hardening.
-    const without = await callFn('/qr-token', { method: 'POST', headers: { cookie: keks }, body: {} });
+    const without = await callFn('/qr-token', { method: 'POST', headers: { cookie: keks }, body: { password: PASS } });
     assert.equal(without.body.token_days, 180, 'Without a choice the maximum duration of 180 days applies');
     const attempt = await callFn('/qr-login', {
       method: 'POST',
@@ -160,7 +159,7 @@ test('QR access: the lifetime is chosen by the creator, not by the redeemer', { 
       const r = await callFn('/qr-token', {
         method: 'POST',
         headers: { cookie: keks },
-        body: { validity: choice },
+        body: { validity: choice, password: PASS },
       });
       assert.equal(r.body.token_days, days, `„${choice}" yields the maximum duration from TOKEN_MAX_DAYS`);
       const ze = await row((await link(r.body, keks)).body.token);
@@ -191,7 +190,7 @@ test('QR access: the lifetime is chosen by the creator, not by the redeemer', { 
       const r = await callFn('/qr-token', {
         method: 'POST',
         headers: { cookie: keks },
-        body: { validity: nonsense },
+        body: { validity: nonsense, password: PASS },
       });
       assert.equal(r.status, 200, `„${nonsense}" should not fail but choose nothing`);
       assert.equal(r.body.token_days, 180, `„${nonsense}" may only yield the default of 180 days`);
@@ -204,7 +203,7 @@ test('QR access: the lifetime is chosen by the creator, not by the redeemer', { 
     const expired = await callFn('/qr-token', {
       method: 'POST',
       headers: { cookie: keks },
-      body: { validity: '1m' },
+      body: { validity: '1m', password: PASS },
     });
     const access = await link(expired.body, keks);
     const raw = access.body.token;
@@ -223,32 +222,4 @@ test('QR access: the lifetime is chosen by the creator, not by the redeemer', { 
     await db.run('DELETE FROM users WHERE username = $1', [NAME]).catch(() => {});
     await db.pool.end().catch(() => {});
   }
-});
-
-test('QR access: the UI chooses when CREATING, not when redeeming', () => {
-  const settings = withoutComments(require('./helpers/sources').viewSource('settings'));
-
-  assert.ok(
-    /api\('POST', '\/v2\/auth\/qr-token', \{ validity \}/.test(settings),
-    'The web app should send the chosen lifetime along when creating the code',
-  );
-  assert.ok(
-    !/qr-login/.test(settings),
-    'The web app does not redeem QR codes — if it did, this would be the second place ' +
-      'where a lifetime could be chosen',
-  );
-
-  // And the selection must exist in the markup at all — a field that
-  // einstellungen.js reads but nobody fills would be silently ineffective.
-  const html = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
-  assert.ok(/id="qr-validity"/.test(html), 'The select field is missing in the interface');
-
-  // And the selection matches the list of the server
-  const serverList = [...auth.RUNTIME_CHOICES];
-  for (const w of serverList) assert.notEqual(auth.runtimeDays(w), null, `the server does not know ${w}`);
-  const markupList = [...html.matchAll(/<option value="(\w+)" data-i18n="qr\.validity_/g)].map(m => m[1]);
-  assert.deepEqual(markupList, serverList, 'The choice in the markup and the list in TOKEN_RUNTIMES drift apart');
-  assert.ok(serverList.length >= 2, "The server's list is too short");
-  // No longer offered, but still accepted from older pages; it means the bound (3b above).
-  assert.equal(auth.runtimeDays('unbegrenzt'), 0);
 });

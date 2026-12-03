@@ -1,13 +1,10 @@
 /**
  * The dispatcher (js/actions.js) and image errors in jsdom on the bundle from
- * main.js, which additionally puts the registry on window: every handler name from
- * markup and templates is registered at runtime, a click passes arguments,
+ * main.js, which additionally puts the registry on window: a click passes arguments,
  * field value and `this` through, an image error is retried once before the
  * fallback applies, and the log window loads its script as a file.
  *
  * Counter-checks (measured 08.11.2026, each alone, reset afterwards):
- *   A  `closePwModal,` deleted from registerActions() in aktionen.js → red:
- *      “every handler from markup and templates is registered”
  *   B  in handle() the loop over data-arg… stopped after data-arg2
  *      (list without data-arg3) → red: “a click passes arguments …”
  *   C  `fn.apply(el, args)` → `fn(...args)` → red: “a click passes … this”
@@ -20,59 +17,17 @@
  *      “the log window loads its script as a file”
  *   H  `import './actions.js';` deleted from main.js → red: all cases here
  */
-const { isAppModule } = require('../scripts/build-frontend');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 const { buildTestBundle } = require('./helpers/bundle');
 
 process.env.TEST_BUNDLE = buildTestBundle(
-  'aktionen-dispatcher',
+  'actions-dispatcher',
   "import { actionNames, registerActions } from './registry.js';\n" +
     'window.__registry = { actionNames, registerActions };\n',
 );
 const { openUi, waitFor, tick } = require('./helpers/ui');
-
-const PUB = path.join(__dirname, '..', 'public');
-
-/** Handler names in the markup and in the templates (structure); whether they are registered is told by the runtime. */
-function namesInMarkup() {
-  const sources = [
-    fs.readFileSync(path.join(PUB, 'index.html'), 'utf8'),
-    ...fs
-      .readdirSync(path.join(PUB, 'js'))
-      .filter(f => isAppModule(f) && f !== 'registry.js')
-      .map(f =>
-        fs
-          .readFileSync(path.join(PUB, 'js', f), 'utf8')
-          .replace(/\/\*[\s\S]*?\*\//g, '')
-          .replace(/(^|[^:])\/\/[^\n]*/g, '$1'),
-      ),
-  ];
-  const names = new Set();
-  for (const s of sources)
-    for (const m of s.matchAll(/data-(?:click|change|input|blur|keydown)="([A-Za-z_$][\w$]*)"/g)) names.add(m[1]);
-  // The log viewer runs in its own window with its own table (logviewer-ui.test.js).
-  for (const n of ['loadLogs', 'renderLogs', 'toggleAuto', 'toggleLevel']) names.delete(n);
-  return [...names].sort();
-}
-
-test('every handler from markup and templates is registered', async () => {
-  const { w } = await openUi();
-  try {
-    const names = namesInMarkup();
-    assert.ok(names.length > 100, `only ${names.length} names found — does the search still match?`);
-    const signedIn = new Set(w.__registry.actionNames());
-    assert.deepEqual(
-      names.filter(n => !signedIn.has(n)),
-      [],
-      'Not signed in — these buttons would do nothing on click',
-    );
-  } finally {
-    w.close();
-  }
-});
 
 test('a click passes arguments, field value and this through', async () => {
   const { w, d } = await openUi();

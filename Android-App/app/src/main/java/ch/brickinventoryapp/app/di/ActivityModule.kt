@@ -7,11 +7,11 @@ import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
 import ch.brickinventoryapp.app.AppLockStore
 import ch.brickinventoryapp.app.devicesStarts
+import ch.brickinventoryapp.auth.AppLock
+import ch.brickinventoryapp.auth.DevicesStepProtection
 import ch.brickinventoryapp.dataapi.language.AppLanguage
 import ch.brickinventoryapp.model.step.StepBinding
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.components.AppLock
-import ch.brickinventoryapp.ui.components.DevicesStepProtection
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn

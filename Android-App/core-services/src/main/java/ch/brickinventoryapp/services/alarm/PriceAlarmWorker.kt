@@ -18,13 +18,12 @@ import dagger.assisted.AssistedInject
 import java.util.concurrent.TimeUnit
 
 /**
- * Fetches hourly whether a price alert has triggered, and reports it. Fetching instead of
- * push: push would mean Firebase and a third-party server for every notification, and no notification
- * can arise faster than the server's hourly price run anyway. NetworkType.CONNECTED,
- * Doze and the JobScheduler's batching save battery.
+ * Fetches hourly whether a price alert has triggered, and reports it. Fetching instead of push: push would mean
+ * Firebase and a third-party server for every notification, and no notification can arise faster than the server's
+ * hourly price run anyway. NetworkType.CONNECTED, Doze and the JobScheduler's batching save battery.
  */
 @HiltWorker
-class PriceAlarmWorker @AssistedInject constructor(
+public class PriceAlarmWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
     private val pickup: PriceAlertRepository,
@@ -39,28 +38,23 @@ class PriceAlarmWorker @AssistedInject constructor(
         if (pickup.pass()) androidx.work.ListenableWorker.Result.success()
         else androidx.work.ListenableWorker.Result.retry()
 
-    companion object {
+    public companion object {
         /**
          * The set number that a tapped notification should open — here, because whoever
          * builds the intent determines its contents. Only the app's own, non-exported
          * MessageEntryPoint may read it.
          */
-        const val EXTRA_SET = "preisalarm_set"
+        public const val EXTRA_SET: String = "preisalarm_set"
 
         private const val NAME = "preisalarm-abruf"
         internal const val CHANNEL = PRICE_ALERT_CHANNEL
 
         /**
-         * Schedule or unschedule. KEEP instead of UPDATE, so that frequently opening the app
-         * doesn't keep pushing the next run further back. Never throws: WorkManager
-         * boots up on first access and can fail doing so; at the switch on the
-         * main thread that crashed the app. The safeguard lives here once,
-         * instead of at every call site.
-         *
-         * @return null on success, otherwise the error, so the caller can show it —
-         *         a switch left „on“ without a notification should not go unnoticed.
+         * Schedule or unschedule. KEEP, so opening the app often does not keep pushing the next run back. Never
+         * throws: WorkManager can fail on its first access and once crashed the switch; the error is returned so a
+         * switch left „on“ without notifications does not go unnoticed.
          */
-        fun schedule(context: Context, an: Boolean): Throwable? = runCatching {
+        public fun schedule(context: Context, an: Boolean): Throwable? = runCatching {
             val wm = WorkManager.getInstance(context)
             if (!an) { wm.cancelUniqueWork(NAME); return@runCatching }
             val job = PeriodicWorkRequestBuilder<PriceAlarmWorker>(1, TimeUnit.HOURS)
@@ -77,7 +71,7 @@ class PriceAlarmWorker @AssistedInject constructor(
          * On the locked screen only „Preisalarm“: set and price would reveal to anyone
          * who sees the phone what's in the shelf and what it's worth.
          */
-        fun message(context: Context, text: String, tap: PendingIntent?): android.app.Notification {
+        public fun message(context: Context, text: String, tap: PendingIntent?): android.app.Notification {
             val public = NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle(context.getString(R.string.detail_alert))

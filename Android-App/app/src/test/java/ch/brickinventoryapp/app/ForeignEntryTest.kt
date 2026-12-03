@@ -38,20 +38,20 @@ import org.robolectric.shadows.ShadowDialog
  * exported MainActivity only without a target. Plus the confirmation for user CAs with
  * protection against overlaid windows (tapjacking).
  *
- * Counter-checks (Robolectric, measurable only in CI; job `counter-checks`):
+ * Counter-checks (Robolectric, each measured red once):
  *   (a) MessageEntryPoint exported="true" → red “the entry point of the notifications is
- *       not exported” (counter-checks/entry-exported.patch)
+ *       not exported”
  *   (b) OverlayGuard() removed from UserCaDialog → red “the confirmation
  *       …” (patch user-ca-without-overlay-protection)
  *   (c) forwardMessage() attaches the extra to the app's start → red “the
- *       own notification opens its set …” (counter-checks/entry-passes-extra-through.patch)
+ *       own notification opens its set …”
  *   (d) OverlayGuard() does not reset when leaving → red “a
  *       protected screen protects the activity only while it is shown”
  *       (patch overlay-stays-on)
  *   (e) OnlyLauncherStart.onCreate removes nothing any more → red “a foreign
- *       start …” (counter-checks/start-keeps-extras.patch)
+ *       start …”
  *   (f) removeForeignDetails() leaves the extras → red “without extras
- *       a foreign deep link …” and “a foreign start …” (counter-checks/extras-stay.patch)
+ *       a foreign deep link …” and “a foreign start …”
  *   (g) partListsSelection() returns the view without createChooser → red
  *       “the parts list goes out only via the system's chooser” (patch part-list-without-selection)
  */
@@ -145,7 +145,7 @@ class ForeignEntryTest {
         val nav = navigation()
         val start = attack(nav).setClass(ctx, ProbeStart::class.java)
         val probe = Robolectric.buildActivity(ProbeStart::class.java, start).create()
-        assertNull("Extras beim Start", probe.get().seen?.extras)
+        assertNull("extras at start", probe.get().seen?.extras)
         assertNull("data at start", probe.get().seen?.data)
 
         probe.start().resume().newIntent(attack(nav).setClass(ctx, ProbeStart::class.java))

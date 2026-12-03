@@ -6,28 +6,25 @@
   "scripts": {
     "start": "NODE_ENV=production node dist/server.js",
     "dev": "node scripts/build-frontend.js && NODE_ENV=development tsx watch server.ts",
-    "build": "node scripts/generate-design-tokens.js && node scripts/build-ts.js --outdir dist && node scripts/build-frontend.js",
+    "build": "node scripts/generate-design-tokens.js && node scripts/generate-word-lists.js && node scripts/generate-password-rule.js && node scripts/build-ts.js --outdir dist && node scripts/build-frontend.js",
     "typecheck": "tsc --noEmit",
-    "typecheck:strict": "node scripts/check-noimplicitany.js",
-    "typecheck:frontend": "node scripts/check-frontend-types.js",
-    "typecheck:tests": "node scripts/check-test-types.js",
-    "lint": "node scripts/lint-ratchet.js lint",
-    "format:check": "node scripts/lint-ratchet.js format",
+    "typecheck:frontend": "tsc -p tsconfig.frontend.json && tsc -p tsconfig.frontend-scripts.json && node scripts/check-deprecated.js",
+    "typecheck:tests": "tsc -p tsconfig.test.json",
+    "lint": "biome lint --error-on-warnings .",
+    "format:check": "biome format .",
     "format:all": "biome format --write .",
+    "deps": "depcruise --config .dependency-cruiser.cjs src routes jobs db clients startup server.ts public/js public/i18n.js",
     "coverage": "node scripts/test-run.js --coverage",
     "check-contract": "node scripts/check-api-contract.js",
     "loadtest": "node scripts/loadtest.js",
     "diagnose-image": "node scripts/diagnose-image.js",
     "test": "node scripts/test-run.js",
     "test:serial": "node scripts/test-run.js --serial",
-    "test:api": "node --test --test-concurrency=1 test/catalog-api.test.js test/api-parity.test.js",
     "build:frontend": "node scripts/build-frontend.js",
     "design:tokens": "node scripts/generate-design-tokens.js",
     "schema:snapshot": "node scripts/schema-snapshot.js",
     "schema:rows": "node scripts/row-types.js",
-    "contract:openapi": "node scripts/contract-openapi.js",
-    "contract:frontend": "node scripts/contract-frontend-types.js",
-    "contract:kotlin": "node scripts/contract-kotlin-dtos.js"
+    "contract": "node scripts/contract.js"
   },
   "dependencies": {
     "@cantoo/pdf-lib": "^2.11.1",
@@ -51,6 +48,7 @@
   "devDependencies": {
     "@bcoe/v8-coverage": "^1.0.2",
     "@biomejs/biome": "2.6.8",
+    "@swc/core": "1.16.22",
     "@types/archiver": "^8.0.0",
     "@types/compression": "^1.8.1",
     "@types/connect-pg-simple": "^7.0.3",
@@ -62,6 +60,7 @@
     "@types/pdfkit": "^0.17.6",
     "@types/pg": "^8.20.0",
     "axe-core": "^4.14.1",
+    "dependency-cruiser": "18.9.0",
     "esbuild": "^0.28.2",
     "istanbul-lib-coverage": "^3.2.2",
     "istanbul-lib-report": "^3.0.1",
@@ -71,11 +70,12 @@
     "qrcodejs": "1.0.0",
     "tsx": "^4.23.1",
     "typescript": "^7.0.2",
-    "v8-to-istanbul": "^9.3.0"
+    "v8-to-istanbul": "^9.3.0",
+    "yaml": "^2.9.1"
   },
   "overrides": {
     "qs": "^6.17.0",
     "zod": "^4.6.6",
-    "minimatch": "^11.0.3"
+    "minimatch": "^11.0.10"
   }
 }

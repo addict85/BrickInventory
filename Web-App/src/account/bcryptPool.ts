@@ -1,3 +1,4 @@
+import { log } from '../infra/log';
 import { Worker } from 'node:worker_threads';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,7 +19,7 @@ export interface Pool {
 
 const inMainThread = (a: Job) =>
   a.kind === 'hash' ? bcrypt.hash(a.password, Number(a.value)) : bcrypt.compare(a.password, String(a.value));
-const NO_WORKER = '[bcrypt] Worker-Thread startet nicht, Prüfungen laufen im Hauptthread:';
+const NO_WORKER = '[bcrypt] worker thread does not start, checks run on the main thread:';
 
 /** The free workers with their idle timer: one that waits longer than idleMs ends and frees its memory. */
 function idleWorkers(idleMs: number) {
@@ -103,10 +104,10 @@ export function newPool(size: number, file = path.join(__dirname, 'bcryptWorker.
       // If a worker does not start at all, the next one will not start either.
       if (!answered) {
         mainThread = true;
-        console.warn(NO_WORKER, reason?.message ?? 'beendet');
+        log.warn(NO_WORKER, reason?.message ?? 'ended');
       }
       if (l)
-        void (mainThread ? inMainThread(l.o.job) : Promise.reject(reason ?? new Error('bcrypt-Arbeiter beendet'))).then(
+        void (mainThread ? inMainThread(l.o.job) : Promise.reject(reason ?? new Error('bcrypt worker ended'))).then(
           l.o.ok,
           l.o.error,
         );

@@ -458,7 +458,7 @@ class UiUniformTest {
         .fetchSemanticsNodes().maxOf { it.boundsInRoot.height } / density
 
     @Test
-    fun `part without market price says no price yet`() {
+    fun `part without market price says no market price`() {
         world.paths.responses["/api/v2/parts/manual"] = """{"success":true,"parts":[{"id":9,"part_number":"3001",
             "part_name":"Brick 2 x 4","color_id":5,"color_name":"Red","quantity":12,"image_local":"/beispiel/teil1.png"}]}"""
         val parts = world.parts().also { it.loadParts() }
@@ -467,8 +467,8 @@ class UiUniformTest {
             ManualItemDetailRoute(purchases(), parts, world.figures(), item = PartsTarget.ManualItemDetail(ItemKind.PART, "3001", 5, "Brick 2 x 4"),
                 imageLoader = images, onBack = {}, onNavigateToAcqMgmt = { _, _, _, _ -> })
         }
-        assertTrue("part without market price: “no price yet” instead of a dash",
-            compose.onAllNodes(hasText(ctx.getString(R.string.detail_price_none_yet))).fetchSemanticsNodes().isNotEmpty())
+        assertTrue("part without market price: “no market price” instead of a dash",
+            compose.onAllNodes(hasText(ctx.getString(R.string.gallery_card_no_market))).fetchSemanticsNodes().isNotEmpty())
         assertEquals("header of the self-entered part", 200f, imageHeight("Brick 2 x 4"), 1f)
     }
 

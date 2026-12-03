@@ -10,20 +10,18 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 
 /**
- * Shared element transitions: the tile's image flies into the
- * image of the set detail when opening, and back in on returning (also with the
- * predictive back swipe). Via CompositionLocals, so gallery and detail don't have to
- * pass transition parameters through every layer; without a frame (preview,
- * tests) everything stays without animation.
+ * Shared element transitions: the tile's image flies into the image of the set detail when opening, and back in on
+ * returning (also with the predictive back swipe). Via CompositionLocals, so gallery and detail don't have to pass
+ * transition parameters through every layer; without a frame (preview, tests) everything stays without animation.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
-val LocalTransition = compositionLocalOf<SharedTransitionScope?> { null }
-val LocalTargetVisibility = compositionLocalOf<AnimatedVisibilityScope?> { null }
+internal val LocalTransition = compositionLocalOf<SharedTransitionScope?> { null }
+internal val LocalTargetVisibility = compositionLocalOf<AnimatedVisibilityScope?> { null }
 
 /** Around the NavHost: the shared space in which elements travel between destinations. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun TransitionFrame(content: @Composable () -> Unit) {
+public fun TransitionFrame(content: @Composable () -> Unit) {
     SharedTransitionLayout {
         CompositionLocalProvider(LocalTransition provides this) { content() }
     }
@@ -31,7 +29,7 @@ fun TransitionFrame(content: @Composable () -> Unit) {
 
 /** In a navigation destination: its appearing and disappearing drives the transition. */
 @Composable
-fun WithTarget(target: AnimatedVisibilityScope, content: @Composable () -> Unit) {
+public fun WithTarget(target: AnimatedVisibilityScope, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalTargetVisibility provides target) { content() }
 }
 
@@ -42,7 +40,7 @@ fun WithTarget(target: AnimatedVisibilityScope, content: @Composable () -> Unit)
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun SharedImage(setNumber: String, content: @Composable (Modifier) -> Unit) {
+public fun SharedImage(setNumber: String, content: @Composable (Modifier) -> Unit) {
     val transition = LocalTransition.current
     val target = LocalTargetVisibility.current
     // Without motion, only the crossfade of the navigation destination remains.

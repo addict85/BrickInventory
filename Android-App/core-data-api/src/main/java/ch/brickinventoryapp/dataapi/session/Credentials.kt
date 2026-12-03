@@ -7,12 +7,12 @@ import kotlinx.coroutines.flow.StateFlow
  * (SSE, status query). Right after signing in the token is not yet on
  * disk; hence not the flow but the in-memory value.
  */
-interface Credentials {
-    suspend fun serverUrlNow(): String
-    suspend fun tokenNow(): String
+public interface Credentials {
+    public suspend fun serverUrlNow(): String
+    public suspend fun tokenNow(): String
 }
 
 /** Whether a token applies now, as an in-memory value: for texts and for states that expire on sign-out. */
-interface LoginState {
-    val authTokenState: StateFlow<String?>
+public interface LoginState {
+    public val authTokenState: StateFlow<String?>
 }

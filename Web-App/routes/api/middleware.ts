@@ -54,6 +54,7 @@ export const PUBLIC_ROUTES: ReadonlyArray<string> = [
   'POST /auth/cancel-takeover',
   'POST /auth/approve-login',
   'POST /auth/email-not-me',
+  'POST /auth/lock-account',
   'POST /auth/passkey/login',
   'POST /auth/passkey/login/options',
 ];
@@ -142,7 +143,7 @@ function tokenGuardFor(account: AccountServices) {
         next();
       })
       .catch((e: unknown) => {
-        reportError('eingang:token', e);
+        reportError('inbox:token', e);
         next(new DomainError('not_signed_in', 'auth_error'));
       });
   });

@@ -86,9 +86,9 @@ test('session ids are stored hashed', { concurrency: 1, timeout: 60_000 }, async
     const sid = idFrom(cookie);
     assert.ok(sid, cookie);
     assert.ok(await signedIn(cookie));
-    const da = await lines();
-    assert.ok(da.includes(sessionDigest(sid)), 'the row carries the hash');
-    assert.ok(!da.includes(sid), 'the row does not carry the ID from the cookie');
+    const found = await lines();
+    assert.ok(found.includes(sessionDigest(sid)), 'the row carries the hash');
+    assert.ok(!found.includes(sid), 'the row does not carry the ID from the cookie');
   });
 
   await t.test('a stolen row is no cookie', async () => {
@@ -108,13 +108,13 @@ test('session ids are stored hashed', { concurrency: 1, timeout: 60_000 }, async
 
   await t.test('end other sessions keeps the own one', async () => {
     const own = await signIn();
-    const fremd = await signIn();
+    const foreign = await signIn();
     const r = await callFn('/api/v2/settings/sessions/end-others', own, { password: PASS });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.ok(r.body.deleted >= 1);
     assert.deepEqual(await lines(), [sessionDigest(idFrom(own))]);
     assert.ok(await signedIn(r.cookie ? r.cookie.split(';')[0] : own));
-    assert.equal(await signedIn(fremd), false);
+    assert.equal(await signedIn(foreign), false);
   });
 
   await t.test('the stream watch finds the session by the hash', async () => {
@@ -136,9 +136,9 @@ test('session ids are stored hashed', { concurrency: 1, timeout: 60_000 }, async
   await t.test('the migration hashes old rows, once', async () => {
     // The session of a real login, stored under its plaintext id as before the update.
     const cookie = await signIn();
-    const alt = idFrom(cookie);
-    const { sess } = await db.get('SELECT sess FROM user_sessions WHERE sid = $1', [sessionDigest(alt)]);
-    await db.run('DELETE FROM user_sessions WHERE sid = $1', [sessionDigest(alt)]);
+    const previous = idFrom(cookie);
+    const { sess } = await db.get('SELECT sess FROM user_sessions WHERE sid = $1', [sessionDigest(previous)]);
+    await db.run('DELETE FROM user_sessions WHERE sid = $1', [sessionDigest(previous)]);
     assert.equal(await signedIn(cookie), false);
     const c = await db.systemPool.connect();
     let fresh;
@@ -148,7 +148,7 @@ test('session ids are stored hashed', { concurrency: 1, timeout: 60_000 }, async
       await c.query('CREATE TEMP TABLE user_sessions (LIKE public.user_sessions INCLUDING ALL) ON COMMIT DROP');
       await c.query('SET LOCAL search_path = pg_temp, public');
       await c.query(`INSERT INTO user_sessions (sid, sess, expire) VALUES ($1, $2, NOW() + INTERVAL '1 hour')`, [
-        alt,
+        previous,
         JSON.stringify(sess),
       ]);
       await c.query(MIGRATION);
@@ -158,7 +158,7 @@ test('session ids are stored hashed', { concurrency: 1, timeout: 60_000 }, async
     } finally {
       c.release();
     }
-    assert.deepEqual(fresh, [sessionDigest(alt)]);
+    assert.deepEqual(fresh, [sessionDigest(previous)]);
     await db.run(`INSERT INTO user_sessions (sid, sess, expire) VALUES ($1, $2, NOW() + INTERVAL '1 hour')`, [
       fresh[0],
       JSON.stringify(sess),

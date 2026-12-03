@@ -1,0 +1,12 @@
+// A relative `import('./x').T` in a type hides the edge from dependency-cruiser (npm run deps)
+// and with it from the layer rules; `import type` at the top states it.
+language js
+
+TsImportType() as $t where {
+  $t <: contains or { `"$s"`, `'$s'` } as $lit where { $lit <: r"^['\"]\.\.?/.*" },
+  register_diagnostic(
+    span=$t,
+    message="Relative import type: use `import type` at the top so the layer rules see the dependency.",
+    severity="error"
+  )
+}

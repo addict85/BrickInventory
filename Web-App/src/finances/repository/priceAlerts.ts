@@ -1,5 +1,4 @@
 import type { DbInterface } from '../../../db/database';
-import type { FinancesReadContract } from '../readContract';
 import { marketPriceSql } from '../../../db/moneySql';
 import type { Columns, Tables } from '../../../db/rows';
 
@@ -28,8 +27,8 @@ export async function transferAlarm(db: DbInterface, toId: number, ofId: number,
   return db.run('DELETE FROM price_alerts WHERE user_id=$1 AND set_number=$2 AND condition=$3', [ofId, sn, c]);
 }
 
-const owns = (l: FinancesReadContract) =>
-  `EXISTS (SELECT 1 FROM ${l.setHoldings('= ANY($3)')} s WHERE s.set_number = a.set_number) AS owns`;
+/** `$3` is the list of set numbers the scope holds (HoldingsReadModel.ownedSetNumbers). */
+const OWNS = '(a.set_number = ANY($3::text[])) AS owns';
 
 export function writeAlarm(
   db: DbInterface,
@@ -54,22 +53,16 @@ export function removeAlarm(db: DbInterface, userId: number, setNumber: string, 
   return db.run('DELETE FROM price_alerts WHERE user_id=$1 AND set_number=$2 AND condition=$3', [userId, setNumber, c]);
 }
 
-export function alertsOfSets(
-  db: DbInterface,
-  l: FinancesReadContract,
-  userId: number,
-  setNumber: string,
-  scope: number[],
-) {
+export function alertsOfSets(db: DbInterface, userId: number, setNumber: string, owned: string[]) {
   return db.all<AlarmRow>(
     `SELECT set_number, condition, direction, threshold, currency_code,
-            triggered, last_triggered_at, last_price, ${owns(l)}
+            triggered, last_triggered_at, last_price, ${OWNS}
        FROM price_alerts a WHERE user_id=$1 AND set_number=$2 ORDER BY condition`,
-    [userId, setNumber, scope],
+    [userId, setNumber, owned],
   );
 }
 
-export function alertsInScope(db: DbInterface, l: FinancesReadContract, userId: number, scope: number[]) {
+export function alertsInScope(db: DbInterface, userId: number, owned: string[]) {
   return db.all<
     AlarmRow & Columns<'rb_sets', 'name' | 'set_img_url'> & Columns<'set_catalog', 'image_local' | 'image_url'>
   >(
@@ -77,16 +70,13 @@ export function alertsInScope(db: DbInterface, l: FinancesReadContract, userId: 
             a.set_number, a.condition, a.direction, a.threshold, a.currency_code,
             a.triggered, a.last_triggered_at, a.last_price,
             rb.name, rb.set_img_url, c.image_local, c.image_url,
-            (s.id IS NOT NULL) AS owns
+            (a.set_number = ANY($2::text[])) AS owns
        FROM price_alerts a
        LEFT JOIN rb_sets rb ON rb.set_num = a.set_number
-       -- sets sagt, ob der Haushalt das Set BESITZT (daran haengt die Spalte
-       -- besitzt und der Detaildialog), set_catalog liefert das Bild.
-       LEFT JOIN ${l.setHoldings('= ANY($2)')} s ON s.set_number = a.set_number
        LEFT JOIN set_catalog c ON c.set_number = a.set_number
       WHERE a.user_id = $1
-      ORDER BY a.set_number, a.condition, c.image_local NULLS LAST, s.id`,
-    [userId, scope],
+      ORDER BY a.set_number, a.condition, c.image_local NULLS LAST`,
+    [userId, owned],
   );
 }
 
@@ -94,17 +84,17 @@ export function databaseNow(db: DbInterface) {
   return db.get<{ now: Date }>('SELECT NOW() AS now');
 }
 
-export function alertsOfAccount(db: DbInterface, l: FinancesReadContract, userId: number, mark: Date, scope: number[]) {
+export function alertsOfAccount(db: DbInterface, userId: number, mark: Date, owned: string[]) {
   return db.all<AlarmRow>(
     `SELECT set_number, condition, direction, threshold, currency_code,
-            triggered, last_triggered_at, last_price, ${owns(l)}
+            triggered, last_triggered_at, last_price, ${OWNS}
        FROM price_alerts a
       WHERE user_id = $1 AND triggered = TRUE
         -- Auch die SPALTE auf Millisekunden: Zeilen, die vor dieser Aenderung
         -- geschrieben wurden, tragen noch Mikrosekunden.
         AND last_triggered_at IS NOT NULL AND date_trunc('milliseconds', last_triggered_at) > $2
       ORDER BY last_triggered_at`,
-    [userId, mark, scope],
+    [userId, mark, owned],
   );
 }
 

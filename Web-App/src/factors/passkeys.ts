@@ -17,9 +17,10 @@ import { failDomain } from '../infra/errorTexts';
 import { searchValue } from '../infra/secret';
 import type { FactorsContext } from './context';
 import { androidOrigins } from './androidApp';
+import { log } from '../infra/log';
 
 function rejected(e: unknown): null {
-  console.warn('[passkey] response rejected:', errorMessage(e));
+  log.warn('[passkey] response rejected:', errorMessage(e));
   return null;
 }
 

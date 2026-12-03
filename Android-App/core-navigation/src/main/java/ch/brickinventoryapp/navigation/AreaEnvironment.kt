@@ -15,21 +15,21 @@ import kotlinx.coroutines.flow.StateFlow
  * `NavGraphBuilder.xyzGraph(navigation)`; its navigation interface extends this one
  * and names in addition what it needs from other areas. The app only assembles.
  */
-interface AreaEnvironment {
-    val navController: NavHostController
-    val images: ImageLoader
-    val snackbar: SnackbarHostState
+public interface AreaEnvironment {
+    public val navController: NavHostController
+    public val images: ImageLoader
+    public val snackbar: SnackbarHostState
 
     // Only what the destinations read, instead of the AppViewModel: an area shall not get at
     // everything the activity holds via the environment. Reading happens only when showing.
-    val session: StateFlow<AppUiState>
-    val viewport: StateFlow<ScopeUiState>
-    val storage: StateFlow<StorageUiState>
-    val scrollMemory: ScrollMemory
-    fun loadSettings()
-    fun logout()
+    public val session: StateFlow<AppUiState>
+    public val viewport: StateFlow<ScopeUiState>
+    public val storage: StateFlow<StorageUiState>
+    public val scrollMemory: ScrollMemory
+    public fun loadSettings()
+    public fun logout()
 
     /** A destination of the bottom bar: title on top, bar at the bottom, snackbar in between. */
     @Composable
-    fun Tab(title: String, content: @Composable () -> Unit)
+    public fun Tab(title: String, content: @Composable () -> Unit)
 }

@@ -38,7 +38,7 @@ test('the script produces exactly the shipped files', () => {
     assert.match(r.stdout, new RegExp(`qrcodejs ${variant.replace(/\./g, '\\.')} → public/vendor/qrcode/`));
     const copy = path.join(target, 'public', 'vendor', 'qrcode');
     assert.deepEqual(fs.readdirSync(copy).sort(), [...FILES].sort());
-    // The paths literally: eigenbruecken.test.js no longer lets paths with a variable segment pass.
+    // The paths literally: foreign-paths-db.test.js no longer lets paths with a variable segment pass.
     assert.deepEqual(FILES, ['qrcode.min.js', 'LICENSE']);
     const same = (a, b) => fs.readFileSync(a).equals(fs.readFileSync(b));
     assert.ok(

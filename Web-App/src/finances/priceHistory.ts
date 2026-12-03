@@ -6,6 +6,7 @@ import { buildChart } from './chartData';
 import { marketPriceFrom } from '../catalog';
 import { developmentPercent } from './setValue';
 import type { FinancesContext } from './context';
+import type { ItemKey } from './readModel';
 
 /** Only conditions with an acquisition: otherwise a curve would stand without a reference value.
  * @param fallback What applies if there is NO acquisition AT ALL. */
@@ -103,7 +104,7 @@ export async function priceHistorySet(
   const current = { N: now('N'), U: now('U') };
 
   // Purchase price from the FIRST acquisition; every set row has at least one.
-  const set = await k.priceHistory.firstPurchaseOfSets(uids, setNumber, currency);
+  const set = await k.holdings.firstPurchaseOfSets(uids, setNumber, currency);
 
   const hasCost = set?.purchase_price != null; // 0 counts as captured
   const purchasePrice = Number(set?.purchase_price ?? 0);
@@ -124,7 +125,7 @@ export async function priceHistorySet(
   const pnlPct = baselineHas ? (developmentPercent(baselinePrice, currentPrice)?.toFixed(1) ?? null) : null;
 
   // Only conditions with an acquisition, otherwise a percentage against nothing would stand there.
-  const byCondition = stateComparisons(await k.priceHistory.purchaseAverageOfSets(uids, setNumber, currency), current);
+  const byCondition = stateComparisons(await k.holdings.purchaseAverageOfSets(uids, setNumber, currency), current);
 
   const statesForChart = statesForHistory(Object.keys(byCondition), [condition]);
   const chart = buildChart(statesForChart.map(c => ({ name: c, rows: c === 'U' ? historyUsed : historyNew })));
@@ -154,14 +155,13 @@ export async function conditionRows(
   keyVals: unknown[],
   uid: number | number[],
   currency: string,
-  acqKeySql: string = keySql,
-  acqKeyVals: unknown[] = keyVals,
+  acqKey: ItemKey,
 ) {
   const uids = asIds(uid);
   // DESC: since the figure history queries both numbers, there can be two rows
   // per condition, and `.find()` should take the newest.
   const cacheRows = await k.priceHistory.cachePricesAfterKey(kind, keySql, keyVals, currency);
-  const acqRows = await k.priceHistory.purchaseAveragesByKey(kind, acqKeySql, acqKeyVals, uids, currency);
+  const acqRows = await k.holdings.purchaseAveragesOfItem(acqKey, uids, currency);
 
   const out: Record<string, StateComparison> = {};
   for (const cond of ['N', 'U'] as const) {
@@ -181,7 +181,7 @@ export async function conditionRows(
 }
 
 /** @param keySql/keyVals  Keys for PRICES (under the BrickLink number).
- * @param acqKeySql/acqKeyVals  Keys for ACQUISITIONS (the user's number). */
+ * @param acqKey  Key of the ACQUISITIONS (the user's number). */
 async function manualPriceHistory(
   k: FinancesContext,
   uid: number | number[],
@@ -189,13 +189,12 @@ async function manualPriceHistory(
   kind: 'part' | 'fig',
   keySql: string,
   keyVals: unknown[],
-  acqKeySql: string = keySql,
-  acqKeyVals: unknown[] = keyVals,
+  acqKey: ItemKey,
 ) {
   const [historyNew, historyUsed, by_condition] = await Promise.all([
     k.priceHistory.manualSeries(kind, keySql, keyVals, currency, 'N'),
     k.priceHistory.manualSeries(kind, keySql, keyVals, currency, 'U'),
-    conditionRows(k, kind, keySql, keyVals, uid, currency, acqKeySql, acqKeyVals),
+    conditionRows(k, kind, keySql, keyVals, uid, currency, acqKey),
   ]);
   // Only conditions with an acquisition are drawn; the raw series stay complete.
   const states = statesForHistory(Object.keys(by_condition), ['N', 'U']);
@@ -221,16 +220,11 @@ export async function priceHistoryPart(
   const blNumber = await resolveBlPartNumber(k, partNumber, Array.isArray(uid) ? (uid[0] ?? null) : uid);
   const blColor = await resolveBlColorId(k, colorId);
   const numbers = [...new Set([blNumber, partNumber])];
-  return manualPriceHistory(
-    k,
-    uid,
-    currency,
-    'part',
-    'part_number = ANY($1) AND color_id = $2',
-    [numbers, blColor],
-    'part_number = $1 AND color_id = $2',
-    [partNumber, colorId],
-  );
+  return manualPriceHistory(k, uid, currency, 'part', 'part_number = ANY($1) AND color_id = $2', [numbers, blColor], {
+    kind: 'part',
+    number: partNumber,
+    color: colorId,
+  });
 }
 
 // Prices are under the BrickLink number, acquisitions under the own one; both keys count.
@@ -250,8 +244,7 @@ export async function priceHistoryMinifig(
     'fig_number = ANY($1)',
     [numbers],
     // The acquisitions only carry the user's number.
-    'fig_number = $1',
-    [figNumber],
+    { kind: 'fig', number: figNumber },
   );
 }
 

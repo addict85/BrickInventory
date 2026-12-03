@@ -2,6 +2,7 @@ package ch.brickinventoryapp.account.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -63,7 +64,9 @@ internal fun DevicesCard(
             }
         }
 
-        Row(Modifier.padding(top = Spacing.medium), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        // Wrapping: at 200 % one Row squeezed „Alle anderen abmelden“ to a column of word pieces.
+        FlowRow(Modifier.padding(top = Spacing.medium), horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+            verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             OutlinedButton(onClick = onReload, colors = secondaryButtonColors(), border = secondaryButtonRand()) {
                 Text(stringResource(R.string.tokens_reload))
             }
@@ -92,7 +95,7 @@ internal fun DevicesCard(
             confirm = stringResource(R.string.tokens_revoke_confirm),
             onConfirm = onConfirm,
             onCancel = onCancel,
-            symbol = Icons.Default.Delete,
+            symbol = Icons.AutoMirrored.Outlined.Logout,
         )
     }
 }
@@ -126,18 +129,23 @@ private fun DeviceRow(g: DeviceView, redeemOn: () -> Unit) {
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = Spacing.hairline))
                 }
             }
+            // Each part a whole phrase: "zuletzt aktiv" + "noch nie" read as broken German.
+            val lastUsed = fmtTag(g.lastlyUsed)
             Text(
                 stringResource(R.string.tokens_row_hint,
                     fmtTag(g.created) ?: "—",
-                    fmtTag(g.lastlyUsed) ?: stringResource(R.string.tokens_unused),
-                    g.expiresAt?.let { fmtTag(it) ?: "—" } ?: stringResource(R.string.tokens_never)),
+                    if (lastUsed != null) stringResource(R.string.tokens_last_active, lastUsed)
+                    else stringResource(R.string.tokens_unused),
+                    g.expiresAt?.let { stringResource(R.string.tokens_expires, fmtTag(it) ?: "—") }
+                        ?: stringResource(R.string.tokens_never)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (!g.current) WithTooltip(stringResource(R.string.tokens_revoke_title)) {
+        // The sign-out symbol as on the web: a trash can read as deleting the device itself.
+        if (!g.current) WithTooltip(stringResource(R.string.tokens_revoke)) {
             IconButton(onClick = redeemOn) {
-                Icon(Icons.Default.Delete,
-                    stringResource(R.string.tokens_revoke_title),
+                Icon(Icons.AutoMirrored.Outlined.Logout,
+                    stringResource(R.string.tokens_revoke),
                     tint = MaterialTheme.colorScheme.error)
             }
         }

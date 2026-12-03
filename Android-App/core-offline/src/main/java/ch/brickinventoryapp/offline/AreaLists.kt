@@ -7,10 +7,9 @@ import kotlinx.serialization.json.Json
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * The lists of an area as rows of the [stock], with one lock per area and list. The
- * [OfflineStore] and its [OutboxQueue] both change lists, so locking, applying and the row
- * form live here once; reading, changing and writing a list must not overtake each other,
- * otherwise the later write overwrites the earlier one (lost change).
+ * The lists of an area as rows of the [stock], with one lock per area and list. The [OfflineStore] and its
+ * [OutboxQueue] both change lists, so locking, applying and the row form live here once; reading, changing and writing
+ * a list must not overtake each other, otherwise the later write overwrites the earlier one (lost change).
  */
 internal class AreaLists(
     private val stock: LocalInventory,
@@ -51,7 +50,7 @@ internal class AreaLists(
     fun <T : Any> decode(domain: Domain<T>, l: Local<LocalRow>): Local<T> {
         val read = l.list.mapNotNull { z -> runCatching { domain.form.decode(json, z.content) }.getOrNull() }
         val discarded = l.list.size - read.size
-        if (discarded > 0) log("Ablage ${domain.kind}: $discarded von ${l.list.size} Zeilen unlesbar, verworfen")
+        if (discarded > 0) log("Store ${domain.kind}: $discarded of ${l.list.size} rows unreadable, discarded")
         return Local(read, l.state, discarded)
     }
 }

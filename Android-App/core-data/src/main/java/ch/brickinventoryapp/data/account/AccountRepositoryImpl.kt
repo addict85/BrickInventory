@@ -39,6 +39,8 @@ import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.DesignState
 import ch.brickinventoryapp.model.domain.DeviceView
 import ch.brickinventoryapp.model.domain.Login
+import ch.brickinventoryapp.model.domain.PasskeyOverview
+import ch.brickinventoryapp.model.domain.PasskeyView
 import ch.brickinventoryapp.model.domain.ProfileChange
 import ch.brickinventoryapp.model.domain.ProfileSaved
 import ch.brickinventoryapp.model.domain.ProfileView
@@ -48,6 +50,7 @@ import ch.brickinventoryapp.model.domain.Registration
 import ch.brickinventoryapp.model.domain.RegistrationState
 import ch.brickinventoryapp.model.domain.SecondFactorSetup
 import ch.brickinventoryapp.model.domain.SecondFactorStatus
+import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
@@ -59,6 +62,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -78,10 +82,9 @@ internal class AccountRepositoryImpl @Inject constructor(
     // in-memory mirror of the TokenStore), also for the SSE streams.
 
     /**
-     * If the server requires the second factor, it answers with 401 and
-     * `zweiter_faktor: true`. That is bent here into an ordinary response with
-     * success=false (like the voucher balance), otherwise
-     * flag and sentence would be lost in safeCall. [passkey] replaces the code.
+     * If the server requires the second factor, it answers with 401 and `zweiter_faktor: true`. That is bent
+     * here into an ordinary response with success=false (like the voucher balance), otherwise flag and
+     * sentence would be lost in safeCall. [passkey] replaces the code.
      */
     override suspend fun login(serverUrl: String, username: String, password: String, code: String?,
                       scope: String, passkey: JsonObject?): Outcome<LoginReply> {
@@ -161,20 +164,36 @@ internal class AccountRepositoryImpl @Inject constructor(
     override suspend fun secondFactorConfirm(code: String): Outcome<List<String>> =
         safeCall { api.secondFactorConfirm(SecondFactorRequest(code = code)) }.promised({ it.success }, { it.error }) { it.codes }
 
-    override suspend fun disableSecondFactor(): Outcome<Unit> =
-        safeCall { api.disableSecondFactor(SecondFactorRequest()) }.done()
+    override suspend fun disableSecondFactor(proof: StepUpProof): Outcome<Unit> =
+        safeCall { api.disableSecondFactor(proof.asRequest()) }.done()
 
-    override suspend fun secondFactorNewCodes(): Outcome<List<String>> =
-        safeCall { api.secondFactorNewCodes(SecondFactorRequest()) }.promised({ it.success }, { it.error }) { it.codes }
+    override suspend fun secondFactorNewCodes(proof: StepUpProof): Outcome<List<String>> =
+        safeCall { api.secondFactorNewCodes(proof.asRequest()) }
+            .promised({ it.success }, { it.error }) { it.codes }
 
-    override suspend fun updateProfile(change: ProfileChange): Outcome<ProfileSaved> =
+    override suspend fun updateProfile(change: ProfileChange, proof: StepUpProof): Outcome<ProfileSaved> =
         safeCall {
             api.updateProfile(ProfileRequest(username = change.user, email = change.email, firstName = change.firstName,
-                lastName = change.lastName))
+                lastName = change.lastName, passwordCurrent = proof.password, code = proof.code, passkey = passkeyJson(proof.passkey)))
         }.promised({ it.success }) { ProfileSaved(newAddress = it.emailChanged == true, mailSent = it.emailSent == true) }
 
-    override suspend fun changePassword(current: String, newValue: String, code: String?): Outcome<Unit> =
-        safeCall { api.changePassword(PasswordChange(current = current, newPassword = newValue, code = code)) }.done()
+    override suspend fun changePassword(current: String, newValue: String, code: String?, passkey: String?,
+                                        revokePasskeys: Boolean): Outcome<Unit> =
+        safeCall {
+            api.changePassword(PasswordChange(current = current, newPassword = newValue, code = code,
+                passkey = passkeyJson(passkey), passkeysRevoked = revokePasskeys))
+        }.done()
+
+    override suspend fun deleteAccount(proof: StepUpProof): Outcome<Unit> =
+        safeCall { api.deleteAccount(proof.asRequest()) }.promised({ it.success }) { }
+
+    override suspend fun getPasskeys(): Outcome<PasskeyOverview> =
+        safeCall { api.getPasskeys() }.promised({ it.success }) { r ->
+            PasskeyOverview(r.available, r.passkeys.map { PasskeyView(it.id, it.name, it.createdAt, it.lastUsed) })
+        }
+
+    override suspend fun deletePasskey(id: Int, proof: StepUpProof): Outcome<Int> =
+        safeCall { api.deletePasskey(id, proof.asRequest()) }.promised({ it.success }) { it.deleted }
 
     override suspend fun getTokens(): Outcome<List<DeviceView>> =
         safeCall { api.getTokens() }.promised({ it.success }, { it.error }) { r -> r.tokens.map { it.asDevice() } }
@@ -215,10 +234,10 @@ internal class AccountRepositoryImpl @Inject constructor(
     override suspend fun redeemAtServer(limitMs: Long): RedemptionOutcome = catchUnlessCancelled {
         kotlinx.coroutines.withTimeoutOrNull(limitMs) { classifyRedemption(api.logout().code()) }
             ?: RedemptionOutcome.LATER.also {
-                AppLog.warning("Abmelden", "Server antwortete nicht in $limitMs ms")
+                AppLog.warning("Logout", "Server did not answer within $limitMs ms")
             }
     }.getOrElse { e ->
-        AppLog.warning("Abmelden", "Token am Server nicht entwertet", e)
+        AppLog.warning("Logout", "Token not revoked on the server", e)
         RedemptionOutcome.LATER
     }
 
@@ -269,3 +288,10 @@ private data class SecondFactorRefusal(
 ) {
     fun asLoginResponse() = LoginResponse(success = false, error = error, secondFactor = true, neverExpires = false, cookieMissing = false)
 }
+
+/** The step-up proof in the wire format of the steps that take SecondFactorRequest. */
+private fun StepUpProof.asRequest() = SecondFactorRequest(password = password, code = code, passkey = passkeyJson(passkey))
+
+/** The assertion as a JSON object; something unreadable goes as no passkey, and the server asks again. */
+internal fun passkeyJson(json: String?): JsonObject? =
+    json?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }

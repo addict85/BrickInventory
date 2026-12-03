@@ -11,6 +11,7 @@ import { rememberMinifigImageAddress, setMinifigImageLocal, setPartImageLocal } 
 import { normalizeSetNumber, possibleSetNumber } from '../../infra/setNumber';
 import { imagesFromCatalog as readImagesFromCatalog } from '../imageState';
 import type { CatalogContext } from '../context';
+import { log } from '../../infra/log';
 
 /** Fetch missing images first, then draw in a thread of its own. */
 export type PdfPayload = Payload<'pdf'>;
@@ -32,9 +33,11 @@ async function minifigsWithoutAddress(k: CatalogContext, parts: PdfPart[]) {
       const info = await k.externalSources.sources.getMinifigInfo(p.part_number);
       if (!info?.image_url) continue;
       p.image_url = info.image_url;
-      await rememberMinifigImageAddress(k, p.part_number, info.image_url).catch(logAndContinue('pdf:figurbild merken'));
+      await rememberMinifigImageAddress(k, p.part_number, info.image_url).catch(
+        logAndContinue('pdf:remember-fig-image'),
+      );
     } catch (e) {
-      reportError('pdf:figurbild holen', e);
+      reportError('pdf:fetch-fig-image', e);
     }
   }
 }
@@ -49,13 +52,13 @@ async function minifigsOnTheDisk(k: CatalogContext, parts: PdfPart[]) {
       `${p.part_number.replace(/[^a-z0-9]/gi, '_')}.${ext}`,
       `fig_${p.part_number.replace(/[^a-z0-9]/gi, '_')}.${ext}`,
     ]) {
-      const da = await fsp.access(path.join(MINIFIG_IMAGES_DIR, name)).then(
+      const found = await fsp.access(path.join(MINIFIG_IMAGES_DIR, name)).then(
         () => true,
         () => false,
       );
-      if (!da) continue;
+      if (!found) continue;
       p.image_local = `/images/minifigs/${name}`;
-      await setMinifigImageLocal(k, p.part_number, p.image_local).catch(logAndContinue('pdf:figurbild pfad merken'));
+      await setMinifigImageLocal(k, p.part_number, p.image_local).catch(logAndContinue('pdf:remember-fig-image-path'));
       break;
     }
   }
@@ -64,12 +67,12 @@ async function minifigsOnTheDisk(k: CatalogContext, parts: PdfPart[]) {
 async function createPdf(k: CatalogContext, n: PdfPayload, run?: JobRun): Promise<void> {
   const { job_id: jobId, user_id: uid, sets = [], parts = [] } = n;
   const target = pdfFilePath(jobId);
-  if (!target) throw new Error(`ungültige Auftragskennung ${jobId}`);
+  if (!target) throw new Error(`invalid job id ${jobId}`);
   const setNumbers = [...new Set(sets.map(s => normalizeSetNumber(s?.set_number ?? '')).filter(possibleSetNumber))];
   // Wait in case another process is loading the same images — otherwise they would be missing from the PDF.
   for (const sn of setNumbers) {
     checkAbort(run);
-    await downloadSetImages(k, sn, true).catch(logAndContinue(`pdf:bilder ${sn}`));
+    await downloadSetImages(k, sn, true).catch(logAndContinue(`pdf:images ${sn}`));
   }
   await imagesFromCatalog(k, parts);
   await minifigsWithoutAddress(k, parts);
@@ -84,25 +87,25 @@ async function createPdf(k: CatalogContext, n: PdfPayload, run?: JobRun): Promis
       p.part_number,
       minifig ? 0 : (p.color_id ?? NO_COLOR),
       minifig ? 'minifig' : 'part',
-    ).catch(logAndContinue(`pdf:bild ${p.part_number}`));
+    ).catch(logAndContinue(`pdf:image ${p.part_number}`));
     if (!local) continue;
     p.image_local = local;
     await (minifig
       ? setMinifigImageLocal(k, p.part_number, local)
       : setPartImageLocal(k, p.part_number, p.color_id ?? NO_COLOR, local)
-    ).catch(logAndContinue(`pdf:bildpfad ${p.part_number}`));
+    ).catch(logAndContinue(`pdf:image-path ${p.part_number}`));
   }
   const withImage = parts.filter(p => p.image_local).length;
-  if (withImage < parts.length) console.log(`[PDF job] ${jobId}: ${withImage}/${parts.length} Bilder vorhanden`);
+  if (withImage < parts.length) log.info(`[PDF job] ${jobId}: ${withImage}/${parts.length} images present`);
 
   checkAbort(run);
   await fsp.mkdir(path.dirname(target), { recursive: true });
   await drawPdfInThread(sets, parts, target);
-  console.log(`[PDF job] ${jobId} fertig für Konto ${uid}`);
+  log.info(`[PDF job] ${jobId} done for account ${uid}`);
 }
 
 async function pdfGivenUp(n: PdfPayload, error: string): Promise<void> {
-  console.error(`[PDF job] ${n.job_id} error:`, error);
+  log.error(`[PDF job] ${n.job_id} error:`, error);
 }
 
 export { createPdf, pdfGivenUp };

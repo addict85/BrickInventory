@@ -46,10 +46,10 @@ test('passwords assigned by an admin only apply until the first change', {
   if (!(await dataOrSkip(t, _req))) return;
   const P = process.pid,
     CHEF = `vpe_chef_${P}`,
-    ALT = `vpe_alt_${P}`,
+    OLD = `vpe_alt_${P}`,
     NEW = `vpe_neu_${P}`;
   const CHEF_PW = 'Verwalter-Passwort-17x';
-  await db.run('DELETE FROM users WHERE username = ANY($1)', [[CHEF, ALT, NEW]]);
+  await db.run('DELETE FROM users WHERE username = ANY($1)', [[CHEF, OLD, NEW]]);
   const put = async (name, admin) =>
     (
       await db.get(
@@ -59,10 +59,10 @@ test('passwords assigned by an admin only apply until the first change', {
       )
     ).id;
   const chef = await put(CHEF, true),
-    alt = await put(ALT, false);
+    previous = await put(OLD, false);
   const codes = await adminWithFactor(_req, chef);
   t.after(async () => {
-    await db.run('DELETE FROM users WHERE username = ANY($1)', [[CHEF, ALT, NEW]]).catch(() => {});
+    await db.run('DELETE FROM users WHERE username = ANY($1)', [[CHEF, OLD, NEW]]).catch(() => {});
     await db.pool.end().catch(() => {});
   });
 
@@ -141,13 +141,13 @@ test('passwords assigned by an admin only apply until the first change', {
 
   await t.test('a password set by an admin', async () => {
     const taken = 'Vom-Verwalter-gesetzt-2';
-    const r = await callFn(chefKeks, `/api/v2/auth/users/${alt}/password`, {
+    const r = await callFn(chefKeks, `/api/v2/auth/users/${previous}/password`, {
       method: 'PUT',
       body: JSON.stringify({ password: taken, admin_password: CHEF_PW, code: codes[2] }),
     });
     assert.equal(r.status, 200, await r.clone().text());
     // Announced like every takeover; here only what applies after the deadline counts.
-    assert.equal(await takeoverNow(_req, db, alt), 1);
-    await onlyUntilToSwitch(ALT, taken);
+    assert.equal(await takeoverNow(_req, db, previous), 1);
+    await onlyUntilToSwitch(OLD, taken);
   });
 });

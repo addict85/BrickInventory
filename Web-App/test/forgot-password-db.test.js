@@ -108,7 +108,7 @@ test('reset link only with APP_BASE_URL, never from the Host header — even out
     [USERNAME],
   );
 
-  const alt = {
+  const previous = {
     NODE_ENV: process.env.NODE_ENV,
     APP_BASE_URL: process.env.APP_BASE_URL,
     SMTP_HOST: process.env.SMTP_HOST,
@@ -116,8 +116,8 @@ test('reset link only with APP_BASE_URL, never from the Host header — even out
   environment({ NODE_ENV: 'development' });
   delete process.env.SMTP_HOST;
   const output = [];
-  const altLog = console.log,
-    altWarn = console.warn;
+  const oldLog = console.log,
+    oldWarn = console.warn;
   console.log = (...a) => {
     output.push(a.join(' '));
   };
@@ -167,9 +167,9 @@ test('reset link only with APP_BASE_URL, never from the Host header — even out
     assert.match(link, /https:\/\/lego\.example\.org\/reset-password#token=…$/, 'the token is in the fragment');
     assert.doesNotMatch(link, /boese/);
   } finally {
-    console.log = altLog;
-    console.warn = altWarn;
-    for (const [k, v] of Object.entries(alt)) {
+    console.log = oldLog;
+    console.warn = oldWarn;
+    for (const [k, v] of Object.entries(previous)) {
       if (v === undefined) environment({ [k]: undefined });
       else environment({ [k]: v });
     }

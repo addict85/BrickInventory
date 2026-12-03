@@ -15,7 +15,7 @@ import ch.brickinventoryapp.resources.R
  * the system blocks this itself, Android 11 is affected).
  */
 @Composable
-fun OverlayGuard() {
+public fun OverlayGuard() {
     val view = LocalView.current
     DisposableEffect(view) {
         val ownWindow = (view.parent as? DialogWindowProvider)?.window
@@ -39,11 +39,9 @@ private fun activityWindow(context: android.content.Context): Window? =
         .filterIsInstance<android.app.Activity>().firstOrNull()?.window
 
 /**
- * filterTouchesWhenObscured only applies when the foreign window sits exactly over the
- * tap. If it sits next to it (FLAG_WINDOW_IS_PARTIALLY_OBSCURED),
- * it can cover or fake text while the tap goes through — that's why
- * it's discarded here for the whole window. An ongoing gesture ends with
- * ACTION_CANCEL, so no button stays stuck down.
+ * filterTouchesWhenObscured only applies when the foreign window sits exactly over the tap. If it sits next to it
+ * (FLAG_WINDOW_IS_PARTIALLY_OBSCURED), it can cover or fake text while the tap goes through — that's why it's discarded
+ * here for the whole window. An ongoing gesture ends with ACTION_CANCEL, so no button stays stuck down.
  */
 internal class PartialHiddenFilter(val old: Window.Callback) : Window.Callback by old {
 

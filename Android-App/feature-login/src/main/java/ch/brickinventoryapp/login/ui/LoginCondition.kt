@@ -7,7 +7,7 @@ import ch.brickinventoryapp.uistate.Operation
  * Which of the three forms the sign-in screen shows — the same as in the
  * web app (`showPanel`).
  */
-enum class LoginForm { LOGIN, REGISTER, FORGOT_PASSWORD }
+public enum class LoginForm { LOGIN, REGISTER, FORGOT_PASSWORD }
 
 /**
  * Sign in, create an account and "forgot password" — a state of its own, because only the

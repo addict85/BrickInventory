@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.buildlogic
 
+import ch.brickinventoryapp.detektrules.RulesJar
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.artifacts.Configuration
@@ -18,8 +19,7 @@ import java.io.File
 
 /**
  * Task `detekt`: checks src/main, src/test and src/testFixtures of the module against config/detekt/detekt.yml
- * and fails on every finding that is not in config/detekt/baseline.xml (empty, held at 0 by
- * tools/detekt-limit.txt). The command line instead of the Gradle plugin: the plugin would have to
+ * and fails on every finding that is not in config/detekt/baseline.xml (kept empty). The command line instead of the Gradle plugin: the plugin would have to
  * hook into the source sets of AGP 9 with built-in Kotlin. `ktlintCheck`/`ktlintFormat` run only
  * the ktlint rules (detekt-formatting) with the same settings, so the formatter has one configuration.
  */
@@ -30,12 +30,16 @@ class DetektConvention : Plugin<Project> {
         val ruleset = detektConfiguration(target, "detektRegeln")
         target.dependencies.add(tool.name, "io.gitlab.arturbosch.detekt:detekt-cli:$version")
         target.dependencies.add(ruleset.name, "io.gitlab.arturbosch.detekt:detekt-formatting:$version")
+        // The project's structure rules (build-logic/detekt-rules) beside the formatting rules.
+        val plugins = target.files(ruleset, RulesJar.file)
 
         val sources = target.files(
             listOf("src/main/java", "src/main/kotlin", "src/debug/java", "src/test/java", "src/test/kotlin", "src/testFixtures/java").map { target.file(it) },
         ).filter { it.isDirectory }
         val report = target.layout.buildDirectory.file("reports/detekt/detekt.txt")
         val rules = target.rootDir.resolve("config/detekt/detekt.yml")
+        // A module's own boundary (core-ui: no Keystore, no biometrics) comes after the shared file and wins.
+        val moduleRules = target.rootDir.resolve("config/detekt/modules/${target.name}.yml").takeIf { it.isFile }
         val baseline = target.rootDir.resolve("config/detekt/baseline.xml")
         val detekt = target.tasks.register("detekt", JavaExec::class.java) { task ->
             task.group = "verification"
@@ -44,7 +48,7 @@ class DetektConvention : Plugin<Project> {
             task.mainClass.set("io.gitlab.arturbosch.detekt.cli.Main")
             task.argumentProviders.add(
                 DetektArguments(
-                    sources, listOf(rules), baseline, ruleset, report.map { it.asFile },
+                    sources, listOfNotNull(rules, moduleRules), baseline, plugins, report.map { it.asFile },
                     target.providers.gradleProperty("detektAutoCorrect").isPresent,
                     target.providers.gradleProperty("detektNewBaseline").map { File(it, target.name + ".xml").absolutePath }.orNull,
                 ),
@@ -64,7 +68,7 @@ class DetektConvention : Plugin<Project> {
                 task.description = if (fix) "Formatiert den Kotlin-Code mit ktlint." else "Prüft die Formatierung mit ktlint."
                 task.classpath = tool
                 task.mainClass.set("io.gitlab.arturbosch.detekt.cli.Main")
-                task.argumentProviders.add(DetektArguments(sources, formattingOnly, baseline, ruleset, ktlintReport.map { it.asFile }, fix, null))
+                task.argumentProviders.add(DetektArguments(sources, formattingOnly, baseline, plugins, ktlintReport.map { it.asFile }, fix, null))
                 task.outputs.file(ktlintReport)
                 if (fix) task.outputs.upToDateWhen { false }
                 task.onlyIf("das Modul hat Kotlin-Quellen") { !sources.isEmpty }

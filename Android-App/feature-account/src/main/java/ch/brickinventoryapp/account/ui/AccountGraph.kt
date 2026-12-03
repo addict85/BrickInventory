@@ -10,12 +10,13 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import ch.brickinventoryapp.account.ui.screens.AccountRoute
 import ch.brickinventoryapp.account.ui.screens.CsvImportRoute
+import ch.brickinventoryapp.account.ui.screens.DeleteAllDataRoute
 import ch.brickinventoryapp.account.ui.screens.HouseholdRoute
 import ch.brickinventoryapp.account.ui.screens.LocationsRoute
 import ch.brickinventoryapp.account.ui.screens.PriceAlarmsRoute
 import ch.brickinventoryapp.account.ui.screens.SettingsRoute
 import ch.brickinventoryapp.account.ui.screens.TrashRoute
-import ch.brickinventoryapp.account.ui.viewmodel.AccountViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.AccountDesignViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.CsvUploadViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.HouseholdViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
@@ -31,18 +32,18 @@ import ch.brickinventoryapp.ui.ScrollPositionKeeper
  * Activity, because their notice sits above every screen, or because they
  * decide the whole app's theme.
  */
-interface AccountNavigation : AreaEnvironment {
-    val appearance: AppearanceViewModel
-    val trust: TrustViewModel
+public interface AccountNavigation : AreaEnvironment {
+    public val appearance: AppearanceViewModel
+    public val trust: TrustViewModel
 
     /** Entering a different server; that belongs to sign-in. */
-    fun openSetup()
+    public fun openSetup()
 
-    fun openSet(setNumber: String)
+    public fun openSet(setNumber: String)
 }
 
 /** Settings and its subpages. */
-fun NavGraphBuilder.accountGraph(navigation: AccountNavigation) {
+public fun NavGraphBuilder.accountGraph(navigation: AccountNavigation) {
     settingsTarget(navigation)
     subpages(navigation)
 }
@@ -51,14 +52,14 @@ private fun NavGraphBuilder.settingsTarget(navigation: AccountNavigation) {
     composable<AccountTarget.Settings> {
         // One state per visit; only ScrollMemory (the keeper below) remembers the position.
         val settingsScrollState = remember { ScrollState(0) }
-        // SettingsViewModel loads the settings while observing, AccountViewModel only the design;
+        // SettingsViewModel loads the settings while observing, AccountDesignViewModel the design;
         // household, vouchers, profile and devices are each fetched by their own subpage when opened.
         navigation.Tab(stringResource(R.string.nav_settings)) {
             ScrollPositionKeeper(
                 AccountTarget.Settings.rollKey, settingsScrollState, navigation.scrollMemory)
             SettingsRoute(
                 vm = hiltViewModel<SettingsViewModel>(),
-                account = hiltViewModel<AccountViewModel>(),
+                account = hiltViewModel<AccountDesignViewModel>(),
                 onServerSwitch = navigation::openSetup,
                 // The one way to the account page; the other categories sit on "More" (MoreScreen.kt).
                 onAccount = { navigation.navController.navigate(AccountTarget.Account) },
@@ -109,6 +110,6 @@ private fun NavGraphBuilder.subpages(navigation: AccountNavigation) {
     }
 
     composable<AccountTarget.Account> {
-        AccountRoute(snackbarHostState) { navController.popBackStack() }
+        AccountRoute(snackbarHostState, dataDeletion = { DeleteAllDataRoute() }) { navController.popBackStack() }
     }
 }

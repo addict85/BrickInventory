@@ -5,13 +5,17 @@ import { tRaw } from '../i18n.js';
 import { api } from './api.js';
 import { G } from './dom.js';
 import { toast } from './messages.js';
+import { background } from './error-capture.js';
+import { viewState } from './view-state.js';
 
 // Codes printed on set boxes: EAN-13 in Europe, UPC-A in North America; EAN-8 on a few small polybags.
 const BOX_FORMATS = ['ean_13', 'upc_a', 'ean_8'];
 const SCAN_INTERVAL_MS = 200;
 
-/** @type {{ stream: MediaStream, timer: ReturnType<typeof setTimeout> | null } | null} */
-let running = null;
+const barcodeScanState = viewState(() => ({
+  /** @type {{ stream: MediaStream, timer: ReturnType<typeof setTimeout> | null } | null} */
+  running: null,
+}));
 
 /** The formats of BOX_FORMATS this browser decodes; empty without BarcodeDetector. */
 async function boxFormats() {
@@ -22,10 +26,10 @@ async function boxFormats() {
 }
 
 function stopScan() {
-  if (!running) return;
-  if (running.timer) clearTimeout(running.timer);
-  for (const track of running.stream.getTracks()) track.stop();
-  running = null;
+  if (!barcodeScanState.running) return;
+  if (barcodeScanState.running.timer) clearTimeout(barcodeScanState.running.timer);
+  for (const track of barcodeScanState.running.stream.getTracks()) track.stop();
+  barcodeScanState.running = null;
   const video = /** @type {HTMLVideoElement} */ (/** @type {unknown} */ (G('add-scan-video')));
   video.srcObject = null;
   G('add-scan-box').hidden = true;
@@ -51,7 +55,7 @@ async function takeCode(code) {
 
 /** @param {string[]} formats */
 async function startScan(formats) {
-  if (running) return;
+  if (barcodeScanState.running) return;
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
@@ -59,23 +63,23 @@ async function startScan(formats) {
     toast(tRaw('gallery.add.scan_no_camera'), 'error');
     return;
   }
-  running = { stream, timer: null };
+  barcodeScanState.running = { stream, timer: null };
   const video = /** @type {HTMLVideoElement} */ (/** @type {unknown} */ (G('add-scan-video')));
   video.srcObject = stream;
   G('add-scan-box').hidden = false;
-  await video.play().catch(() => {});
+  await background(video.play(), 'barcode-scan:play');
   const detector = new window.BarcodeDetector({ formats });
   const tick = async () => {
-    if (!running) return;
+    if (!barcodeScanState.running) return;
     const codes = await detector.detect(video).catch(() => []);
-    if (!running) return;
+    if (!barcodeScanState.running) return;
     const code = codes.find(c => c.rawValue)?.rawValue;
     if (code) {
       stopScan();
       await takeCode(code);
       return;
     }
-    running.timer = setTimeout(tick, SCAN_INTERVAL_MS);
+    barcodeScanState.running.timer = setTimeout(tick, SCAN_INTERVAL_MS);
   };
   tick();
 }

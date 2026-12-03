@@ -62,7 +62,7 @@ const NAME_COLUMNS = new Set(['first_name', 'last_name']);
 export async function changeNames(db: DbInterface, id: number, fields: Record<string, unknown>): Promise<void> {
   const columns = Object.keys(fields);
   if (!columns.length) return;
-  for (const s of columns) if (!NAME_COLUMNS.has(s)) throw new Error(`Namensspalte nicht erlaubt: ${s}`);
+  for (const s of columns) if (!NAME_COLUMNS.has(s)) throw new Error(`name column not allowed: ${s}`);
   await db.run(
     `UPDATE users SET ${columns.map((s, i) => `${s}=$${i + 1}`).join(',')} WHERE id=$${columns.length + 1}`,
     [...columns.map(s => fields[s]), id],
@@ -90,14 +90,14 @@ export async function rememberEmailNew(
   id: number,
   email: string,
   tokenHash: string,
-  bis: Date,
+  until: Date,
   revert: { hash: string; until: Date } | null = null,
 ): Promise<void> {
   // The address to go back to is the one the change mail goes to: the current one.
   await db.run(
     `UPDATE users SET new_email = $2, new_email_token = $3, new_email_until = $4,
        email_revert_token = $5, email_revert_until = $6, email_revert_to = email WHERE id = $1`,
-    [id, email, tokenHash, bis, revert?.hash ?? null, revert?.until ?? null],
+    [id, email, tokenHash, until, revert?.hash ?? null, revert?.until ?? null],
   );
 }
 
@@ -239,7 +239,7 @@ const OTHER_ADMIN = 'EXISTS (SELECT 1 FROM users v WHERE v.is_admin AND v.is_act
  * (READ COMMITTED), and none would remain. It holds until the end of the caller's
  * transaction; without one it would end with the query and protect nothing. */
 async function belowAdminLock<T>(tx: Db, fn: (tx: DbInterface) => Promise<T>): Promise<T> {
-  if (!tx.inTransaction()) throw new Error('Die Verwaltersperre gilt nur in einer Transaktion (k.transact)');
+  if (!tx.inTransaction()) throw new Error('the admin lock only holds inside a transaction (k.transact)');
   await tx.get<unknown>('SELECT pg_advisory_xact_lock($1, 0)', [LOCKS.ADMIN_INVENTORY]);
   return fn(tx);
 }
@@ -383,13 +383,13 @@ export async function registerAccount(
     last_name?: string | null | undefined;
     hash: string;
     tokenHash: string;
-    bis: Date;
+    until: Date;
   },
 ): Promise<number | null> {
   await db.run(
     `INSERT INTO users (username, new_email, new_email_token, new_email_until, first_name, last_name, password_hash,
                         is_admin, is_active, email_verified, registration_pending) VALUES ($1,$2,$3,$4,$5,$6,$7,false,true,false,true)`,
-    [k.username, k.email, k.tokenHash, k.bis, k.first_name || null, k.last_name || null, k.hash],
+    [k.username, k.email, k.tokenHash, k.until, k.first_name || null, k.last_name || null, k.hash],
   );
   const fresh = await db.get<{ id: number }>('SELECT id FROM users WHERE LOWER(username) = LOWER($1)', [k.username]);
   return fresh?.id ?? null;

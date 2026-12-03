@@ -1,5 +1,6 @@
 import type { DbInterface, Row } from '../../../db/database';
 import { acquisitionDaySql, ENTRY_TABLES as SHAPES, type AcquisitionKind } from '../../../db/stockQuantity';
+import { DEFAULT_CURRENCY } from '../../contract/currencies';
 
 /** Identical purchases of one day are one row (unique index, migration 0070). */
 
@@ -9,7 +10,7 @@ export type NewEntry = {
   condition: string;
   estimated: boolean;
   currency: string | null;
-  am: string | null;
+  addedAt: string | null;
 };
 
 /** In one statement against the index, so that concurrent acquisitions
@@ -32,7 +33,7 @@ export async function addEntryAdd(
     'currency',
     'created_at',
   ];
-  const vals = [userId, ...key, e.quantity, e.price, e.condition, e.estimated, e.currency, e.am];
+  const vals = [userId, ...key, e.quantity, e.price, e.condition, e.estimated, e.currency, e.addedAt];
   const ph = vals.map((_, i) => `$${i + 1}`);
   ph[ph.length - 1] = `COALESCE(${ph[ph.length - 1]}::timestamptz, NOW())`;
   const target = [
@@ -109,10 +110,10 @@ export async function putEntryTogether(
   tx: DbInterface,
   kind: AcquisitionKind,
   fromValue: number,
-  nach: number,
+  toValue: number,
   quantity: number,
 ): Promise<void> {
-  await tx.run(`UPDATE ${SHAPES[kind].table} SET quantity = quantity + $1 WHERE id = $2`, [quantity, nach]);
+  await tx.run(`UPDATE ${SHAPES[kind].table} SET quantity = quantity + $1 WHERE id = $2`, [quantity, toValue]);
   await tx.run(`DELETE FROM ${SHAPES[kind].table} WHERE id = $1`, [fromValue]);
 }
 
@@ -141,7 +142,7 @@ export async function inCurrencyOfAccount(
        FROM unnest($2::numeric[], $3::text[], $4::date[]) WITH ORDINALITY AS t(b, c, d, i)`,
     [uid, amounts, currencies, days],
   );
-  const currency = (await db.get<{ w: string }>('SELECT account_currency($1) AS w', [uid]))?.w ?? 'EUR';
+  const currency = (await db.get<{ w: string }>('SELECT account_currency($1) AS w', [uid]))?.w ?? DEFAULT_CURRENCY;
   const from: (number | null)[] = amounts.map(() => null);
   for (const z of rows) from[Number(z.i) - 1] = z.k == null ? null : Number(z.k);
   return { currency, amounts: from };

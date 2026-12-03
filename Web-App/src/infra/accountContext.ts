@@ -67,7 +67,7 @@ export function rowsContext(): { system: boolean; web: boolean; account: number 
 /** A service for an account other than that of the row security would silently see less; others via asRequest. */
 export class ForeignAccount extends Error {
   constructor(uid: number, account: number) {
-    super(`Dienst für Konto ${uid} unter dem Zeilenschutz von Konto ${account}`);
+    super(`service for account ${uid} under the row security of account ${account}`);
   }
 }
 

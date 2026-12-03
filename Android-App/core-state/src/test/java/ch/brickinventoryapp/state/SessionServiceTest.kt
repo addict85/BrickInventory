@@ -21,6 +21,7 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
+import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AccountSync
 import ch.brickinventoryapp.session.AccountValues
@@ -129,7 +130,7 @@ class SessionServiceTest {
         val service = SessionService(
             prefs = prefs,
             signals = SessionSignals(prefs = prefs, sessionExpired = expiredSignal, rights = rights,
-                messages = t.messages, session = session, account = account),
+                messages = t.messages, session = session, account = account, addresses = NetworkAddressRules),
             accountSync = AccountSync(account = account, admin = testManagementRepository(fake.api), prefs = prefs,
                 session = session, secondFactorRequired = SecondFactorRequired()),
             followUp = LoginFollowUp(viewport = t.viewport, sync = t.sync, prewarm = WarmUp { prewarmed++ }),
@@ -139,6 +140,7 @@ class SessionServiceTest {
                 session.loggedOut()
                 null
             },
+            addresses = NetworkAddressRules,
             area = area,
         )
         try {
@@ -266,10 +268,10 @@ class SessionServiceTest {
     @Test
     fun `currency and design come from the store, the session writes nothing back`() = withVm {
         advanceUntilIdle()
-        store.currencyState.value = CurrencyCode.CHF
+        store.currencyState.value = CurrencyCode.EUR
         store.design.value = Design.STUD
         advanceUntilIdle()
-        assertEquals(CurrencyCode.CHF, session.state.value.currency)
+        assertEquals(CurrencyCode.EUR, session.state.value.currency)
         assertEquals(Design.STUD, session.state.value.appTheme)
         assertEquals("no mirror back into the store", 0, currencyWritten)
     }

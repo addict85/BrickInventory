@@ -65,7 +65,7 @@ test('token label at login', { concurrency: 1 }, async t => {
   t.after(() => new Promise(r => srv.close(r)));
 
   /** Log in and read the label of the token just issued. */
-  const labelNach = async label => {
+  const labelAfter = async label => {
     await db.run('DELETE FROM api_tokens WHERE user_id = $1', [uid]);
     const r = await fetch(`http://localhost:${srv.address().port}${AUTH}/login`, {
       method: 'POST',
@@ -79,20 +79,20 @@ test('token label at login', { concurrency: 1 }, async t => {
   };
 
   await t.test('1. a long label is shortened to 100 characters', async () => {
-    const saved = await labelNach('Pixel ' + 'x'.repeat(5000));
+    const saved = await labelAfter('Pixel ' + 'x'.repeat(5000));
     assert.equal(saved.length, 100, `${saved.length} characters saved`);
     assert.ok(saved.startsWith('Pixel x'));
-    assert.equal(await labelNach('  Galaxy S24  '), 'Galaxy S24', 'a short one stays, only trimmed');
+    assert.equal(await labelAfter('  Galaxy S24  '), 'Galaxy S24', 'a short one stays, only trimmed');
   });
 
   await t.test('2. non-text and empty fall back to the default', async () => {
-    assert.equal(await labelNach({ name: 'x'.repeat(500) }), 'webapp-session');
-    assert.equal(await labelNach(['a', 'b']), 'webapp-session');
-    assert.equal(await labelNach('   '), 'webapp-session');
+    assert.equal(await labelAfter({ name: 'x'.repeat(500) }), 'webapp-session');
+    assert.equal(await labelAfter(['a', 'b']), 'webapp-session');
+    assert.equal(await labelAfter('   '), 'webapp-session');
   });
 
   await t.test('3. shortening goes by characters, not in the middle of one', async () => {
-    const saved = await labelNach('🧱'.repeat(150));
+    const saved = await labelAfter('🧱'.repeat(150));
     assert.equal(Array.from(saved).length, 100);
     assert.equal(saved, '🧱'.repeat(100));
   });

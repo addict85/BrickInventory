@@ -114,7 +114,7 @@ class OfflineEditingTest {
     private val wantedList = testWantedRepository(api, store)
     private val parts = testPartsRepository(api, store)
     private val figures = testMinifigsRepository(api, store)
-    private val sync = Reconcile(store, outbox, ServerSender(api, api, api))
+    private val sync = Reconcile(store, outbox, ServerSender(api, api, api, store))
 
     @After
     fun tearDown() {

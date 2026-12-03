@@ -1,16 +1,28 @@
 /** The owner learns by mail when something about their accesses changes:
  * an intruder who sets a password or passkey would otherwise go unnoticed. */
+import { log } from '../infra/log';
 import type { ResetSideEffects, AccountNotice } from '../mail';
 import { logAndContinue, reportAndDeliver } from '../infra/error';
 import { inSystemContext } from '../infra/accountContext';
 import type { AccountContext } from './context';
+import { lockToken } from './accountLock';
+
+/** After these an intruder may hold the account or a lasting access to it (a token, passkey or QR
+ * pairing outlives a password change): the mail carries "lock the account". */
+const LOCK_LINK: ReadonlySet<AccountNotice> = new Set([
+  'password_changed',
+  'second_factor_disabled',
+  'token_added',
+  'passkey_added',
+  'qr_access_added',
+]);
 
 type Details = {
   name?: string | undefined;
   account?: string | undefined;
   actor?: string | undefined;
   was?: string | undefined;
-  bis?: string | undefined;
+  until?: string | undefined;
   resolved?: ResetSideEffects | undefined;
   cancelToken?: string | undefined;
   releaseToken?: string | undefined;
@@ -25,7 +37,7 @@ export function reportAccountChange(
   kind: AccountNotice,
   details: Details = {},
 ): Promise<boolean> {
-  return inSystemContext('kontohinweis', () => reportAccountChangeFor(k, uid, kind, details));
+  return inSystemContext('account-notice', () => reportAccountChangeFor(k, uid, kind, details));
 }
 
 async function reportAccountChangeFor(
@@ -46,10 +58,11 @@ async function reportAccountChangeFor(
     account: details.account,
     actor: details.actor,
     was: details.was,
-    bis: details.bis,
+    until: details.until,
     resolved: details.resolved,
     cancelToken: details.cancelToken,
     releaseToken: details.releaseToken,
+    lockToken: LOCK_LINK.has(kind) ? lockToken(kx, uid) : undefined,
     address: details.address,
   });
   return r.success;
@@ -65,8 +78,8 @@ export function hintInBackground(
 ): void {
   // A trace in the log even without a mail address; without name and label, which are typed freely.
   // Keys as in the login events, which monitoring reads.
-  console.info(`[konto] ${kind}`, { ereignis: kind, konto: uid });
-  reportAccountChange(k, uid, kind, { ...details, name }).catch(logAndContinue(`konto:hinweismail ${kind}`));
+  log.info(`[account] ${kind}`, { event: kind, account: uid });
+  reportAccountChange(k, uid, kind, { ...details, name }).catch(logAndContinue(`account:notice-mail ${kind}`));
 }
 
 /** To all administrators: nobody should appoint an administrator or dismantle protection unnoticed. */
@@ -74,21 +87,21 @@ export function adminHintInBackground(k: AccountContext, kind: AccountNotice, de
   k.accounts
     .activeAdmin()
     .then(ids => Promise.all(ids.map(id => reportAccountChange(k, id, kind, details))))
-    .catch(logAndContinue(`konto:verwalterhinweis ${kind}`));
+    .catch(logAndContinue(`account:admin-notice ${kind}`));
 }
 
 /** After joining, the owner learns by mail whom they joined; in the background,
  * so the response does not wait for the mail server. */
 export async function joinHousehold(k: AccountContext, uid: number, code: string) {
   const r = await k.household.redeemInvitation(uid, code);
-  const ich = await k.accounts.profileRow(uid);
-  if (ich?.email) {
+  const me = await k.accounts.profileRow(uid);
+  if (me?.email) {
     const language = await k.settings
       .userValue(uid, 'language', 'de')
-      .catch(reportAndDeliver('einstellungen:sprache', 'de'));
+      .catch(reportAndDeliver('settings:language', 'de'));
     void k.mail
-      .mailHouseholdLinked(ich.email, ich.username, r.linked_to.username, String(language ?? 'de'))
-      .catch(logAndContinue('haushalt:hinweismail'));
+      .mailHouseholdLinked(me.email, me.username, r.linked_to.username, String(language ?? 'de'), lockToken(k, uid))
+      .catch(logAndContinue('household:notice-mail'));
   }
   return r;
 }

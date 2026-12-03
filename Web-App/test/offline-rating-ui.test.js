@@ -1,6 +1,6 @@
 /**
  * Offline the UI locks exactly the buttons whose action changes server state
- * (WRITING_ACTIONS in verbindung.js); reading stays free.
+ * (WRITING_ACTIONS in connection.js); reading stays free.
  * Every registered action is classified exactly once, otherwise red. In jsdom on the
  * bundle from main.js, which additionally exposes registry and classification.
  *
@@ -207,8 +207,8 @@ test('index.html and templates: exactly the writing ones locked offline', async 
     await waitFor(() => d.querySelector('.mk-row'));
     for (const [name, chars] of [
       ['household', '[data-click="unlinkFromParent"]'],
-      ['data', '[data-click="deleteFromTrashPermanently"]'],
-      ['app', '[data-click="revokeToken"]'],
+      ['trash', '[data-click="deleteFromTrashPermanently"]'],
+      ['profile', '[data-click="revokeToken"]'],
       ['vouchers', '[data-click="deleteVoucher"]'],
       ['locations', '[data-click="deleteLocation"]'],
     ]) {

@@ -65,7 +65,7 @@ import org.junit.Test
  *      waits at most the deadline, the swap keeps running” (no return after the deadline)
  * Counter-check:
  *   M  in swapLocked() the check `ready()` removed → red “with a locked device
- *      there is no swap …”; counter-checks/exchange-despite-lock.patch
+ *      there is no swap …”
  */
 class TokenSwapTest {
 

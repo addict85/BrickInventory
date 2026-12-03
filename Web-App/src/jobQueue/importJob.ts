@@ -64,7 +64,7 @@ export function buildJobStatus(
 
 /** The streams re-read the state themselves; if the signal gets lost, their catch-up tick fetches it. */
 export async function emitJobStatus(k: JobsContext, userId: number) {
-  await IMPORT_STATE.report(k.db.notification, String(userId)).catch(logAndContinue('import-auftrag:notify'));
+  await IMPORT_STATE.report(k.db.notification, String(userId)).catch(logAndContinue('import-job:notify'));
 }
 
 export const ORPHANED_MIN = 10;
@@ -118,7 +118,7 @@ export async function startJob(
   // If reading fails, nothing is started: overwriting a foreign import when in doubt
   // is the more expensive mistake.
   const running = await jobGet(k, userId).catch(e => {
-    reportError('import-auftrag:stand lesen', e);
+    reportError('import-job:read-state', e);
     return { status: 'running' };
   });
   if (running && (running.status === 'running' || running.status === 'pending')) return false;
@@ -135,7 +135,7 @@ export async function startJob(
   return true;
 }
 
-const reported = (k: JobsContext) => k.compartments.slot('importGemeldet', () => new Map<number, number>());
+const reported = (k: JobsContext) => k.compartments.slot('importReported', () => new Map<number, number>());
 
 /** Throttled, so that a fast import does not write every row to the database. */
 export async function reportJob(
@@ -181,7 +181,7 @@ export async function finishJob(
 // Without this question the bar would have a cross that lies; a missing row also means aborted.
 export async function isAborted(k: JobsContext, userId: number): Promise<boolean> {
   const state = await jobGet(k, userId).catch(e => {
-    reportError('import-auftrag:abbruch pruefen', e);
+    reportError('import-job:check-abort', e);
     return null;
   });
   return state?.status !== 'running';

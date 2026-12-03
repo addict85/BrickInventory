@@ -53,7 +53,7 @@ test('the trash hits the clicked card, not the own one', async t => {
   const id = async n => (await db.get(`SELECT id FROM users WHERE username=$1`, [n])).id;
   const main = await id('haupt'),
     kind = await id('kind'),
-    fremd = await id('fremd');
+    foreign = await id('fremd');
   await db.run(`INSERT INTO account_links (main_user_id,sub_user_id) VALUES ($1,$2)`, [main, kind]);
 
   // The same number for both — exactly the case the route could not
@@ -133,7 +133,7 @@ test('the trash hits the clicked card, not the own one', async t => {
     "The sub-account's card must be changed — the own one stays",
   );
   assert.equal(
-    await put(`/api/v2/parts/3020/0?owner=${fremd}`, 42),
+    await put(`/api/v2/parts/3020/0?owner=${foreign}`, 42),
     403,
     'An account outside the household is rejected',
   );
@@ -141,7 +141,7 @@ test('the trash hits the clicked card, not the own one', async t => {
 
   // An account outside the household does not work — the parameter is a
   // statement of the view, not an access path.
-  const d = await callFn(`/api/v2/minifigs/sw0001?owner=${fremd}`, 'DELETE');
+  const d = await callFn(`/api/v2/minifigs/sw0001?owner=${foreign}`, 'DELETE');
   assert.equal(d.status, 403, 'A foreign account must be rejected, not silently ignored');
   assert.deepEqual(await minifigs(), [main], 'and touch nothing');
 });

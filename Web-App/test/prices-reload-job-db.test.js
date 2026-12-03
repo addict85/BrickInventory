@@ -166,7 +166,7 @@ test('fetch missing prices: one job per account and currency', { concurrency: 1 
           await k.progress({ done: 5.532, total: 8 });
           seen.push(await state());
           // BigInt cannot be written as JSON: this one report fails.
-          await assert.rejects(k.progress({ done: 6, gross: 1n }));
+          await assert.rejects(k.progress({ done: 6, large: 1n }));
           seen.push(await k.progress({ done: 7, total: 8 }));
           seen.push(await state());
         },

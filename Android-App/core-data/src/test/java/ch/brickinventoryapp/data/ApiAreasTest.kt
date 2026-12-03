@@ -1,92 +1,23 @@
 package ch.brickinventoryapp.data
 
-import ch.brickinventoryapp.data.account.AccountRepositoryImpl
-import ch.brickinventoryapp.data.account.HouseholdRepositoryImpl
-import ch.brickinventoryapp.data.account.ManagementRepositoryImpl
-import ch.brickinventoryapp.data.account.StepBindingImpl
-import ch.brickinventoryapp.data.api.AccountApi
-import ch.brickinventoryapp.data.api.CatalogApi
-import ch.brickinventoryapp.data.api.DeviceApi
-import ch.brickinventoryapp.data.api.FinancesApi
-import ch.brickinventoryapp.data.api.HouseholdApi
-import ch.brickinventoryapp.data.api.ManagementApi
-import ch.brickinventoryapp.data.api.MinifigsApi
-import ch.brickinventoryapp.data.api.MinifigsQueryApi
-import ch.brickinventoryapp.data.api.PartsApi
-import ch.brickinventoryapp.data.api.PartsQueryApi
 import ch.brickinventoryapp.data.api.SetsApi
-import ch.brickinventoryapp.data.api.VouchersApi
-import ch.brickinventoryapp.data.catalog.CatalogRepositoryImpl
-import ch.brickinventoryapp.data.collection.SetsRepositoryImpl
-import ch.brickinventoryapp.data.finances.FinancesRepositoryImpl
-import ch.brickinventoryapp.data.finances.VouchersRepositoryImpl
-import ch.brickinventoryapp.data.parts.MinifigsRepositoryImpl
-import ch.brickinventoryapp.data.parts.PartsRepositoryImpl
-import ch.brickinventoryapp.data.testing.BrickApiService
 import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.data.testing.completingConverter
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockWebServer
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.Retrofit
-import java.lang.reflect.Method
 
 /**
- * The interface to the server is split by areas: every repository
- * sees only its own, every address is in exactly one, and Retrofit builds the
- * areas including inherited addresses.
+ * The interface to the server is split by areas, and an area inherits the query addresses it shares
+ * (SetsApi : PartsQueryApi). Retrofit must build such an area including the inherited addresses.
+ * That a repository sees only its area is detekt's RepositoryArea; that an address is in one area
+ * only, the generator's (contract-kotlin-api.js).
  *
- * Counter-checks:
- *   A  SetsRepository again with `api: BrickApiService` → red “every repository
- *      sees only its area”
- *   B  getMe additionally declared in VouchersApi → red “every address is in
- *      exactly one area”
- *   C  `: BestandsInhaltApi` removed from SetsApi → no longer compiles
- *      (SetsRepository calls getParts) — the inheritance carries
- *
- * Since the split into nine areas:
- *   D  CatalogRepository with `api: AccountApi` → does not compile (unresolved reference
- *      'getCatalogSets' …) — the area is in the type, not only in the name
- *   E  getMinifigs additionally in MinifigsApi → red “every address is in exactly one
- *      area” (Doppelt deklariert: {getMinifigs=2})
+ * Counter-check: `: PartsQueryApi` removed from SetsApi → does not compile (getParts unresolved).
  */
 class ApiAreasTest {
-
-    private val areas = listOf(AccountApi::class, ManagementApi::class, CatalogApi::class, SetsApi::class,
-        PartsApi::class, MinifigsApi::class, HouseholdApi::class, FinancesApi::class, VouchersApi::class,
-        PartsQueryApi::class, MinifigsQueryApi::class)
-
-    @Test
-    fun `every repository sees only its area`() {
-        val expected = mapOf(
-            AccountRepositoryImpl::class to AccountApi::class.java, ManagementRepositoryImpl::class to ManagementApi::class.java,
-            CatalogRepositoryImpl::class to CatalogApi::class.java, MinifigsRepositoryImpl::class to MinifigsApi::class.java,
-            SetsRepositoryImpl::class to SetsApi::class.java,
-            PartsRepositoryImpl::class to PartsApi::class.java, HouseholdRepositoryImpl::class to HouseholdApi::class.java,
-            FinancesRepositoryImpl::class to FinancesApi::class.java, VouchersRepositoryImpl::class to VouchersApi::class.java,
-            StepBindingImpl::class to DeviceApi::class.java,
-        )
-        for ((repo, api) in expected) {
-            // With a default value (OfflineStore) Kotlin generates a second constructor;
-            // the area stands first in both.
-            val type = repo.java.constructors.map { it.parameterTypes.first() }.distinct().single()
-            assertEquals(repo.simpleName, api, type)
-        }
-    }
-
-    @Test
-    fun `every address is in exactly one area`() {
-        // Without the helper methods Kotlin generates for default values (…$default).
-        fun addresses(m: Array<Method>) = m.filter { '$' !in it.name && !it.isSynthetic }.map { it.name }
-        val names = areas.flatMap { b -> addresses(b.java.declaredMethods) }
-        val double = names.groupingBy { it }.eachCount().filterValues { it > 1 }
-        assertTrue("Declared twice: $double", double.isEmpty())
-        assertTrue("Only ${names.size} addresses — areas lost?", names.size >= 140)
-        assertEquals("The sum covers all areas", names.toSet(),
-            addresses(BrickApiService::class.java.methods).toSet())
-    }
 
     @Test
     fun `Retrofit builds an area including inherited addresses`() {

@@ -26,15 +26,15 @@ function proxyErrorText(wrong: string[], onlyToWide: boolean): string {
   const list = wrong.map(f => `„${f}"`).join(', ');
   if (onlyToWide)
     return (
-      `TRUST_PROXY enthält ${list}: ein Netz mit mehr als 8 Adressen (IPv4 weiter als /29, IPv6 weiter als /120). ` +
-      'Besser nur die feste Adresse des Proxys; wer das Netz wirklich braucht, setzt PROXY_NETWORK_CONFIRMED=1 ' +
+      `TRUST_PROXY contains ${list}: a network of more than 8 addresses (IPv4 wider than /29, IPv6 wider than /120). ` +
+      'Prefer the fixed address of the proxy; whoever really needs the network sets PROXY_NETWORK_CONFIRMED=1 ' +
       '(UPGRADE.md#runde-24).'
     );
   return (
-    `TRUST_PROXY enthält ${list}. Erlaubt sind nur die feste Adresse ` +
-    'des eigenen Reverse-Proxys (z. B. 172.28.73.10) oder ein kleines Netz (IPv4 ab /29, IPv6 ab /120; ' +
-    'bis /16 bzw. /64 nur mit PROXY_NETWORK_CONFIRMED=1), mehrere durch Komma getrennt, oder „false" ohne Proxy. ' +
-    '„docker", „true" und Hop-Zahlen gibt es nicht mehr — siehe README.md und docs/SICHERHEIT.md.'
+    `TRUST_PROXY contains ${list}. Allowed are only the fixed address ` +
+    'of your own reverse proxy (e.g. 172.28.73.10) or a small network (IPv4 from /29, IPv6 from /120; ' +
+    'up to /16 or /64 only with PROXY_NETWORK_CONFIRMED=1), several separated by commas, or "false" without a proxy. ' +
+    '"docker", "true" and hop counts no longer exist — see README.md and docs/SICHERHEIT.md.'
   );
 }
 

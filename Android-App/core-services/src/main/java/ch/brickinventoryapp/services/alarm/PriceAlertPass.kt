@@ -22,9 +22,9 @@ import java.util.Locale
 import javax.inject.Inject
 
 /** One fetch of triggered price alerts; the worker hourly, the app on opening. */
-interface PriceAlertRepository {
+public interface PriceAlertRepository {
     /** @return false only when the server was not reachable. */
-    suspend fun pass(): Boolean
+    public suspend fun pass(): Boolean
 }
 
 /** Query, display, set marker — with the stores from the constructor instead of from an EntryPoint. */
@@ -37,14 +37,9 @@ internal class PriceAlertPass @Inject constructor(
     private val startDestination: StartDestination,
 ) : PriceAlertRepository {
     /**
-     * One run: query, display, set marker. Here instead of in doWork(), because
-     * opening the app also fetches (like the web app on sign-in) — otherwise a
-     * notification could come up to an hour late. The marker prevents duplicate notifications:
-     * every run asks „since when?“ and writes the server's time back.
-     *
-     * @return false only when the server was not reachable. Disabled or
-     *         signed out is a successful run with nothing to do — a retry()
-     *         would keep trying in vain.
+     * One run: query, notify, store the server's time as marker. Not in doWork() alone, because opening the app
+     * runs it too, else a notification could come an hour late; the marker prevents duplicates. False only when
+     * the server was unreachable: off or signed out is a finished run, a retry would be in vain.
      */
     override suspend fun pass(): Boolean {
         if (!alarm.alarmMessagesEnabled.first()) return true

@@ -10,12 +10,12 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.FigureEntry
 import ch.brickinventoryapp.model.domain.MemberView
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.EntryFields
-import ch.brickinventoryapp.shared.ui.OwnerPicker
-import ch.brickinventoryapp.shared.ui.entryInvalid
-import ch.brickinventoryapp.shared.ui.entryValues
 import ch.brickinventoryapp.ui.components.AddDialog
 import ch.brickinventoryapp.ui.theme.Shapes
+import ch.brickinventoryapp.uiinventory.ui.EntryFields
+import ch.brickinventoryapp.uiinventory.ui.OwnerPicker
+import ch.brickinventoryapp.uiinventory.ui.entryInvalid
+import ch.brickinventoryapp.uiinventory.ui.entryValues
 
 @Composable
 internal fun AddMinifigDialog(

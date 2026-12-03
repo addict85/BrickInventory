@@ -15,18 +15,18 @@ import ch.brickinventoryapp.model.domain.PurchaseView
 import ch.brickinventoryapp.model.domain.asMoney
 import ch.brickinventoryapp.model.util.parseInstant
 
-fun HouseholdMember.asView() = MemberView(
+public fun HouseholdMember.asView(): MemberView = MemberView(
     id = id,
     username = username,
     isSelf = isSelf,
 )
 
-fun AccountName.asView() = AccountView(
+public fun AccountName.asView(): AccountView = AccountView(
     id = id,
     username = username,
 )
 
-fun Acquisition.asView() = PurchaseView(
+public fun Acquisition.asView(): PurchaseView = PurchaseView(
     id = id,
     quantity = quantity,
     purchasePrice = purchasePrice.asMoney(),
@@ -38,18 +38,20 @@ fun Acquisition.asView() = PurchaseView(
     currency = currency,
 )
 
-fun AcquisitionTotals.asView() = PurchaseSumsView(
+public fun AcquisitionTotals.asView(): PurchaseSumsView = PurchaseSumsView(
     quantity = quantity,
     amount = amount.asMoney(),
+    averagePrice = averagePrice.asMoney(),
 )
 
-fun Storage.asView() = LocationView(
+public fun Storage.asView(): LocationView = LocationView(
     location = location,
     sets = sets,
     parts = parts,
+    minifigs = minifigs ?: 0,
 )
 
-fun StorageEntry.asView() = LocationEntryView(
+public fun StorageEntry.asView(): LocationEntryView = LocationEntryView(
     id = id,
     userId = userId,
     name = name,

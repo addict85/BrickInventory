@@ -3,11 +3,12 @@
 import { errorMessage, logAndContinue } from '../src/infra/error';
 import { READ_CONTRACT } from '../src/services';
 import { createImportAccess, createCatalogImports, csvRow } from '../src/catalog';
+import { log } from '../src/infra/log';
 
 // Without an IPC channel to stderr instead of a TypeError.
 function post(msg: Record<string, unknown>) {
   if (typeof process.send === 'function') process.send(msg);
-  else console.error('[csv-worker] kein IPC-Kanal — Meldung verworfen:', JSON.stringify(msg).slice(0, 200));
+  else log.error('[csv-worker] no IPC channel — message dropped:', JSON.stringify(msg).slice(0, 200));
 }
 
 const db = createImportAccess();

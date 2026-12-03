@@ -52,7 +52,7 @@
   </style>
 </head>
 <body>
-<a class="skip-link" href="#content" data-i18n="a11y.skip_to_content">Zum Inhalt</a>
+<a class="skip-link" href="#content" data-i18n="a11y.skip_to_content">Zum Inhalt springen</a>
 <div id="start-skeleton" aria-hidden="true">
   <div class="sg-header"><svg width="28" height="28" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><rect x="18" y="38" width="84" height="68" rx="3" fill="#e63329"/><polygon points="18,38 30,20 102,20 102,38" fill="#cc2a21"/><polygon points="102,20 118,30 118,86 102,106" fill="#b5231c"/><rect x="24" y="54" width="72" height="40" rx="2" fill="#fff"/><rect x="29" y="58" width="46" height="15" rx="2" fill="#f5a800"/></svg>BrickInventory <span class="sg-extra">Manager</span></div>
   <div class="sg-bar"><i></i><i></i><i></i><i></i><i></i></div>
@@ -92,7 +92,8 @@
   <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 10h6M9 14h6M9 18h3"/></symbol>
   <symbol id="i-finances" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></symbol>
-  <symbol id="i-wanted" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
+  <symbol id="i-wanted" viewBox="0 0 24 24"><path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
   <symbol id="i-catalog" viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/><path d="M20 19v2H6"/><path d="M9 7h7"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="M19.5 10.5 L21.9 11.0 L21.9 13.0 L19.5 13.5 L18.3 16.2 L19.8 18.3 L18.3 19.8 L16.2 18.3 L13.5 19.5 L13.0 21.9 L11.0 21.9 L10.5 19.5 L7.8 18.3 L5.7 19.8 L4.2 18.3 L5.7 16.2 L4.5 13.5 L2.1 13.0 L2.1 11.0 L4.5 10.5 L5.7 7.8 L4.2 5.7 L5.7 4.2 L7.8 5.7 L10.5 4.5 L11.0 2.1 L13.0 2.1 L13.5 4.5 L16.2 5.7 L18.3 4.2 L19.8 5.7 L18.3 7.8z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-monitoring" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 17v-5M12 17V8M16 17v-3"/></symbol>
@@ -157,7 +158,7 @@
       <div class="text-3-mut">Manager</div>
     </div>
   </div>
-  <div data-style="width:360px">
+  <div class="startup-box">
     <!-- Gesamtfortschritt -->
     <div class="progress-title" data-i18n="startup.overall">Gesamtfortschritt</div>
     <div class="bar">
@@ -205,22 +206,22 @@
         <div class="fg"><label for="lu" data-i18n="login.email_or_user">Benutzername oder E-Mail</label><input type="text" id="lu" autocomplete="username" /></div>
         <div class="fg"><label for="lp" data-i18n="login.password">Passwort</label><div class="secret-field"><input type="password" id="lp" autocomplete="current-password" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="lp" aria-pressed="false" aria-controls="lp" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
         <!-- Only visible once the server asks for a second factor. -->
-        <div class="fg" id="lc-row" data-style="display:none"><p class="lc-status" id="lc-status" role="status"></p><label for="lc" data-i18n="login.code">Code aus der Authenticator-App</label><input type="text" id="lc" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" maxlength="24" aria-describedby="lc-status lc-hint" /><div class="text-small space-top-3" id="lc-hint" data-i18n="login.code_hint">Oder einer deiner Wiederherstellungscodes.</div>
-          <button type="button" class="btn bs btn-sm space-top-075" id="lc-passkey" data-click="passkeySecondFactor" data-i18n="pk.instead_of_code" hidden>Passkey statt Code verwenden</button></div>
+        <div class="fg" id="lc-row" data-style="display:none"><p class="lc-status" id="lc-status" role="status"></p><label for="lc" data-i18n="login.code">Code (falls eingerichtet)</label><input type="text" id="lc" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" maxlength="24" aria-describedby="lc-status lc-hint" /><div class="text-small space-top-3" id="lc-hint" data-i18n="login.code_hint">Oder einer deiner Wiederherstellungscodes.</div>
+          <button type="button" class="btn bs btn-sm space-top-075" id="lc-passkey" data-click="passkeyLogin" data-i18n="pk.instead_of_code" hidden>Passkey statt Code verwenden</button></div>
         <button type="button" class="btn bp button-wide" id="btn-login" data-i18n="login.submit">Anmelden</button>
         <button type="button" class="btn bs button-wide space-top-075" id="btn-passkey" data-click="passkeyLogin" data-i18n="pk.login" hidden>Mit Passkey anmelden</button>
       </form>
-      <div data-style="display:flex;justify-content:space-between;margin-top:.85rem;font-size:var(--fs-2)">
+      <div class="login-links">
         <a class="color-primary" href="#" id="link-forgot" data-i18n="login.forgot">Passwort vergessen?</a>
         <span class="text-mut" id="forgot-admin" data-i18n="login.forgot_admin" hidden>Passwort vergessen? Der Administrator kann es zurücksetzen.</span>
-        <span id="link-register-wrap" data-style="display:none"><span data-i18n="login.register_prompt">Neu hier?</span> <a href="#" id="link-register" data-style="color:var(--b600);font-weight:600" data-i18n="login.register_link">Registrieren</a></span>
+        <span id="link-register-wrap" data-style="display:none"><span data-i18n="login.register_prompt">Neu hier?</span> <a href="#" id="link-register" data-i18n="login.register_link">Registrieren</a></span>
       </div>
       <div class="login-footer">
         <p class="text-small text-mut login-footer-hint" id="setup-check-hint" hidden data-i18n="es.link_hint">Frisch installiert? Hier siehst du, ob Datenbank, HTTPS, erstes Konto und Rebrickable-Schlüssel eingerichtet sind.</p>
         <button type="button" class="btn bs btn-sm" id="btn-setup-check" hidden aria-describedby="setup-check-hint" data-click="checkSetup" data-i18n="es.link">Was fehlt noch zur Einrichtung?</button>
       </div>
       <div class="start-footer" data-version></div>
-      <div id="verified-msg" role="status" data-style="display:none;margin-top:.75rem;padding:.65rem .9rem;background:var(--g50);border:1px solid var(--g300);border-radius:7px;font-size:var(--fs-2);color:var(--g700)"><span data-i18n="verify.success" data-ico="ok">E-Mail erfolgreich bestätigt. Du kannst dich jetzt anmelden.</span></div>
+      <div id="verified-msg" role="status" data-style="display:none"><span data-i18n="verify.success" data-ico="ok">E-Mail erfolgreich bestätigt. Du kannst dich jetzt anmelden.</span></div>
     </div>
 
     <!-- ── REGISTRATION ─────────────────────────────────────────────── -->
@@ -303,14 +304,15 @@
     <!-- ── REPLACE THE START PASSWORD (server: 403 password_change_required) ─ -->
     <div id="panel-required-change" data-style="display:none">
       <h1 class="login-subline" data-i18n="required.title">Vorläufiges Passwort ersetzen</h1>
-      <div class="text-small space-bottom-075" data-i18n="required.hint">Dieses Passwort ist vorläufig: das Startpasswort aus dem Protokoll oder eines, das ein Administrator vergeben hat. Bitte zuerst ein eigenes setzen.</div>
+      <div class="text-small space-bottom-075" id="required-hint" data-i18n="required.hint">Dieses Passwort hat ein Administrator für dich gesetzt. Bitte wähle jetzt ein eigenes.</div>
       <div class="lerr" id="required-err" role="alert"></div>
       <form class="sform" data-submit="btn-required">
-        <div class="fg"><label for="required-new" data-i18n="settings.password.new">Neues Passwort</label><input type="password" id="required-new" autocomplete="new-password" aria-describedby="required-rule" />
+        <div class="fg"><label for="required-new" data-i18n="settings.password.new">Neues Passwort</label><div class="secret-field"><input type="password" id="required-new" autocomplete="new-password" aria-describedby="required-rule" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="required-new" aria-pressed="false" aria-controls="required-new" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
           <div class="text-small" id="required-rule" data-i18n="required.rule" data-i18n-vars='{"n":"12"}'>Mindestens 12 Zeichen, kein häufig verwendetes Passwort.</div></div>
-        <div class="fg"><label for="required-repeat" data-i18n="settings.password.repeat">Passwort wiederholen</label><input type="password" id="required-repeat" autocomplete="new-password" /></div>
+        <div class="fg"><label for="required-repeat" data-i18n="settings.password.repeat">Passwort wiederholen</label><div class="secret-field"><input type="password" id="required-repeat" autocomplete="new-password" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="required-repeat" aria-pressed="false" aria-controls="required-repeat" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
         <button type="button" class="btn bp button-wide" id="btn-required" data-i18n="reset.button">Passwort ändern</button>
       </form>
+      <button type="button" class="btn bs button-wide space-top-075" data-click="requiredLogout" data-i18n="sf_required.logout">Abmelden</button>
     </div>
     <div id="panel-second-factor-required" data-style="display:none">
       <h1 class="login-subline" data-i18n="sf_required.title">Zweiten Faktor einrichten</h1>
@@ -332,10 +334,11 @@
       <div class="prog-step" id="ps-image"><span class="step-icon"><svg class="ico" aria-hidden="true"><use href="#i-image"/></svg></span><span class="step-txt" data-i18n="prog.step_image">Bild herunterladen</span></div>
     </div>
     <div class="prog-hint" id="prog-hint" data-i18n="prog.hint_background">Teile, Anleitungen, Teilbilder und Preise werden danach im Hintergrund geladen.</div>
-    <div class="prog-bar-wrap" id="prog-bar-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="prog-title-txt"><div class="prog-bar" id="prog-bar" data-style="width:0%"></div></div>
+    <div class="prog-bar-wrap" id="prog-bar-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="prog-title-txt"><div class="prog-bar" id="prog-bar"></div></div>
     <div class="prog-footer" id="prog-footer" role="status" data-i18n="common.please_wait">Bitte warten…</div>
     <div id="csv-log" class="csv-log" data-style="display:none"></div>
     <div class="button-row-center">
+      <button class="btn bs btn-sm" id="btn-failed-rows" hidden data-click="downloadFailedRows" data-i18n="csv.failed_rows" data-ico="export">Fehler als CSV</button>
       <button class="btn bd btn-sm" id="btn-cancel-import" data-writing data-style="display:none" data-i18n="csv.cancel" data-ico="close">Abbrechen</button>
       <button class="btn bp btn-sm" id="btn-close-import" data-style="display:none" data-click="closeImportProgress" data-i18n="csv.close" data-ico="ok">Schliessen</button>
     </div>
@@ -376,8 +379,8 @@
         <div class="import-bar-bar" data-click="gibToggle">
           <div id="gib-fill" class="bar-fill"></div>
         </div>
-        <span id="gib-text" data-style="font-size:var(--fs-1);font-weight:600;color:var(--s700);white-space:nowrap;cursor:pointer" data-click="gibToggle">0%</span>
-        <span id="gib-chevron" data-style="font-size:var(--fs-1);color:var(--mut);cursor:pointer" data-click="gibToggle">▾</span>
+        <span id="gib-text" data-click="gibToggle">0%</span>
+        <span id="gib-chevron" data-click="gibToggle">▾</span>
       </div>
       <div class="umenu">
         <!-- ── THE MENU IN THE USER NAME ── -->
@@ -386,30 +389,32 @@
                   aria-haspopup="true" aria-expanded="false"
                   aria-controls="umenu-pop"><svg class="ico ubadge-ico" aria-hidden="true"><use href="#i-profile"/></svg><span class="ubadge-name" id="ubadge">—</span><span class="ubadge-stripes" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></span><span class="vh" data-i18n="menu.open">Menü</span></button>
           <div class="umenu-pop" id="umenu-pop" role="menu" aria-labelledby="btn-umenu" data-style="display:none">
-            <div class="umenu-group-title" id="umenu-gr-collection" role="presentation" data-i18n="menu.group_collection">Rund um die Sammlung</div>
-            <div class="umenu-group" role="group" aria-labelledby="umenu-gr-collection">
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-click="openView" data-arg="locations">
-                    <svg class="ico" aria-hidden="true"><use href="#i-location"/></svg><span data-i18n="storage.group">Lagerorte</span></button>
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-click="openView" data-arg="alerts">
-                    <svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="alerts.group">Preisalarme</span></button>
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-click="openView" data-arg="vouchers">
-                    <svg class="ico" aria-hidden="true"><use href="#i-voucher"/></svg><span data-i18n="vouchers.group">Gutscheine</span></button>
+            <div class="umenu-group-title" id="umenu-gr-prices" role="presentation" data-i18n="more.group_prices">Preise und Gutscheine</div>
+            <div class="umenu-group" role="group" aria-labelledby="umenu-gr-prices">
+            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="vouchers" data-click="openView" data-arg="vouchers"><svg class="ico" aria-hidden="true"><use href="#i-voucher"/></svg><span data-i18n="more.vouchers">Gutscheine</span></button>
+            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="alerts" data-click="openView" data-arg="alerts"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="more.alerts">Preisalarme</span></button>
             </div>
-            <div class="umenu-group-title" id="umenu-gr-account" role="presentation" data-i18n="menu.group_account">Mein Konto</div>
+            <div class="umenu-group-title" id="umenu-gr-tools" role="presentation" data-i18n="more.group_tools">Werkzeuge</div>
+            <div class="umenu-group" role="group" aria-labelledby="umenu-gr-tools">
+            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="comparison" data-click="openView" data-arg="comparison"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><span data-i18n="more.comparison">Preisvergleich</span></button>
+            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="partslist" data-click="openTab" data-arg="partslist"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><span data-i18n="more.partslist">Bauliste</span></button>
+            </div>
+            <div class="umenu-group-title" id="umenu-gr-stock" role="presentation" data-i18n="more.group_stock">Bestand</div>
+            <div class="umenu-group" role="group" aria-labelledby="umenu-gr-stock">
+            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="locations" data-click="openView" data-arg="locations"><svg class="ico" aria-hidden="true"><use href="#i-location"/></svg><span data-i18n="more.locations">Lagerorte</span></button>
+            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="household" data-click="openView" data-arg="household"><svg class="ico" aria-hidden="true"><use href="#i-household"/></svg><span data-i18n="more.household">Haushalt</span></button>
+            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="data" data-click="openView" data-arg="data"><svg class="ico" aria-hidden="true"><use href="#i-import"/></svg><span data-i18n="more.data">Import und Export</span></button>
+            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="trash" data-click="openView" data-arg="trash"><svg class="ico" aria-hidden="true"><use href="#i-delete"/></svg><span data-i18n="more.trash">Papierkorb</span></button>
+            </div>
+            <div class="umenu-group-title" id="umenu-gr-account" role="presentation" data-i18n="more.group_account">Konto</div>
             <div class="umenu-group" role="group" aria-labelledby="umenu-gr-account">
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-click="openView" data-arg="profile">
-                    <svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg><span><span data-i18n="settings.group.profile">Konto</span><small class="umenu-sub" data-i18n="menu.account_sub">Profil, Design, Anmeldung</small></span></button>
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-click="openView" data-arg="household">
-                    <svg class="ico" aria-hidden="true"><use href="#i-household"/></svg><span data-i18n="household.group">Haushalt</span></button>
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-click="openView" data-arg="data">
-                    <svg class="ico" aria-hidden="true"><use href="#i-data"/></svg><span data-i18n="settings.data_export">Daten und Papierkorb</span></button>
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-click="openView" data-arg="app">
-                    <svg class="ico" aria-hidden="true"><use href="#i-app"/></svg><span data-i18n="menu.app">Android-App</span></button>
+            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="profile" data-click="openView" data-arg="profile"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg><span data-i18n="more.profile">Konto &amp; Einstellungen</span></button>
+            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="app" data-click="openView" data-arg="app"><svg class="ico" aria-hidden="true"><use href="#i-app"/></svg><span data-i18n="more.app">Android-App</span></button>
             </div>
-            <div class="umenu-group-title admin-only" id="umenu-gr-management" role="presentation" data-style="display:none" data-i18n="menu.group_management">Verwaltung</div>
-            <div class="umenu-group admin-only" role="group" aria-labelledby="umenu-gr-management" data-style="display:none">
-            <button class="umenu-item admin-only" role="menuitem" tabindex="-1" data-style="display:none" data-click="openTab" data-arg="settings"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg><span><span data-i18n="nav.settings">Einstellungen</span><small class="umenu-sub" data-i18n="menu.settings_sub">Für alle Konten</small></span></button>
-            <button class="umenu-item admin-only" role="menuitem" tabindex="-1" data-style="display:none" data-click="openTab" data-arg="monitor"><svg class="ico" aria-hidden="true"><use href="#i-monitoring"/></svg><span data-i18n="nav.monitoring">Hinter­grund­arbeiten</span></button>
+            <div class="umenu-group-title admin-only" id="umenu-gr-admin" role="presentation" data-style="display:none" data-i18n="more.group_admin">Verwaltung</div>
+            <div class="umenu-group admin-only" role="group" aria-labelledby="umenu-gr-admin" data-style="display:none">
+            <button class="umenu-item admin-only" role="menuitem" tabindex="-1" data-more-id="settings" data-style="display:none" data-click="openTab" data-arg="settings"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg><span data-i18n="more.settings">Server-Verwaltung</span></button>
+            <button class="umenu-item admin-only" role="menuitem" tabindex="-1" data-more-id="monitor" data-style="display:none" data-click="openTab" data-arg="monitor"><svg class="ico" aria-hidden="true"><use href="#i-monitoring"/></svg><span data-i18n="more.monitor">Hintergrundarbeiten</span></button>
             </div>
             <hr class="umenu-divider">
             <button class="umenu-item umenu-logout" role="menuitem" tabindex="-1" id="btn-logout"><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg><span data-i18n="settings.logout">Abmelden</span></button>
@@ -430,7 +435,7 @@
     <button type="button" class="ntab" data-tab="more" data-i18n-tab="nav.more"><svg class="ico" aria-hidden="true"><use href="#i-more"/></svg> <span class="tab-label">Mehr</span></button>
     <!-- Pages behind "More", as in the Android app: no place of their own in the bar. -->
     <button type="button" class="ntab ntab-sub" data-tab="partslist" data-i18n-tab="nav.partslist"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg> <span class="tab-label">Bauliste</span></button>
-    <button type="button" class="ntab ntab-sub" id="ntab-settings" data-tab="settings" data-i18n-tab="nav.settings" data-style="display:none"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> <span class="tab-label">Einstellungen</span></button>
+    <button type="button" class="ntab ntab-sub" id="ntab-settings" data-tab="settings" data-i18n-tab="more.settings" data-style="display:none"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> <span class="tab-label">Server-Verwaltung</span></button>
     <button type="button" class="ntab ntab-sub" id="ntab-monitor" data-tab="monitor" data-i18n-tab="nav.monitoring" data-style="display:none"><svg class="ico" aria-hidden="true"><use href="#i-monitoring"/></svg> <span class="tab-label">Hinter­grund­arbeiten</span></button>
   </nav>
 
@@ -484,20 +489,20 @@
             <option value="" data-i18n="gallery.filter.all">Alle Themen</option>
           </select>
           <select class="w-auto" id="gsort" aria-label="Sortierung" data-i18n="gallery.sort_label" data-i18n-attr="aria-label">
-            <option value="added_desc" data-i18n="gallery.sort.added">Neueste zuerst</option>
-            <option value="added_asc" data-i18n="gallery.sort.oldest">Älteste zuerst</option>
+            <option value="added_desc" data-i18n="gallery.sort.added">Zuletzt hinzugefügt</option>
+            <option value="added_asc" data-i18n="gallery.sort.oldest">Zuerst hinzugefügt</option>
             <option value="name_asc" data-i18n="gallery.sort.name">Name A–Z</option>
+            <option value="name_desc" data-i18n="gallery.sort.name_desc">Name Z–A</option>
             <option value="num_asc" data-i18n="gallery.sort.number">Nummer ↑</option>
-            <option value="year_desc" data-i18n="gallery.sort.year">Jahr</option>
+            <option value="num_desc" data-i18n="gallery.sort.num_desc">Nummer ↓</option>
+            <option value="year_desc" data-i18n="gallery.sort.year">Jahr ↓</option>
+            <option value="year_asc" data-i18n="gallery.sort.year_asc">Jahr ↑</option>
             <option value="price_desc" data-i18n="gallery.sort.price_desc">Preis ↓</option>
             <option value="price_asc" data-i18n="gallery.sort.price_asc">Preis ↑</option>
             <option value="qty_desc" data-i18n="gallery.sort.qty_desc">Anzahl ↓</option>
             <option value="qty_asc" data-i18n="gallery.sort.qty_asc">Anzahl ↑</option>
             <option value="purchase_desc" data-i18n="gallery.sort.purchase_desc">Kaufdatum ↓</option>
             <option value="purchase_asc" data-i18n="gallery.sort.purchase_asc">Kaufdatum ↑</option>
-            <option value="name_desc" data-i18n="gallery.sort.name_desc" hidden>Name Z–A</option>
-            <option value="num_desc" data-i18n="gallery.sort.num_desc" hidden>Nummer ↓</option>
-            <option value="year_asc" data-i18n="gallery.sort.year_asc" hidden>Jahr ↑</option>
           </select>
           <select id="scope-gallery" class="scope-select" aria-label="Konten" data-i18n="household.scope_label" data-i18n-attr="aria-label" data-change="onScopeChange" data-arg="gallery" data-style="display:none"></select>
           <!-- Location: the same shape as the account filter next to it. Stays … -->
@@ -560,14 +565,14 @@
       <!-- Collapsible: on the phone the list comes first as soon as it has entries (wanted.js). -->
       <details class="wanted-box" id="mk-box" open>
         <summary class="wanted-box-header"><h2 class="stit" data-ico="plus" data-i18n="wanted.add.title">Zur Merkliste hinzufügen</h2></summary>
-        <div class="row gap-8 items-end flex-wrap wanted-capture">
-          <div class="fg"><label for="mk-num" data-i18n="gallery.add.number">Setnummer *</label><input type="text" id="mk-num" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="z. B. 75192-1" data-i18n="gallery.add.number_ph" data-i18n-attr="placeholder" /></div>
+        <form class="row gap-8 items-end flex-wrap wanted-capture" data-submit="mk-add" novalidate>
+          <div class="fg"><label for="mk-num" data-i18n="gallery.add.number">Set (Nummer oder Name) *</label><span class="suggest-anchor"><input type="text" id="mk-num" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" aria-required="true" placeholder="z. B. 75192-1" data-i18n="gallery.add.number_ph" data-i18n-attr="placeholder" /><ul class="suggest-list" id="mk-num-list" hidden></ul></span></div>
           <div class="fg max-110"><label for="mk-cond" data-i18n="common.condition">Zustand</label><select class="selection-compact" id="mk-cond"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div>
-          <div class="fg max-150" id="mk-owner-box" data-style="display:none"><label for="mk-owner" data-i18n="household.for_account">Konto</label><select class="selection-compact" id="mk-owner"></select></div>
-          <button class="btn bp" id="mk-add" data-click="addWantedItem" data-i18n="wanted.add.submit" data-ico="plus">Auf die Merkliste</button>
+          <div class="fg min-180" id="mk-owner-box" data-style="display:none"><label for="mk-owner" data-i18n="household.for_account">Konto</label><select class="selection-compact" id="mk-owner"></select></div>
+          <button type="button" class="btn bp" id="mk-add" data-click="addWantedItem" data-i18n="wanted.add.submit" data-ico="plus">Auf die Merkliste</button>
           <!-- CSV import, the same shape as for parts and minifigs … -->
           <label class="btn bs cursor-pointer"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg><span data-i18n="import.csv_read">CSV-Datei einlesen</span><input type="file" id="mk-csv-file" aria-label="CSV-Datei" data-i18n="import.csv_file" data-i18n-attr="aria-label" accept=".csv,.txt" class="file-hidden" data-change="importWantedCsv" /></label>
-        </div>
+        </form>
         <div class="space-top-8 text-2" id="mk-status" role="status"></div>
       </details>
 
@@ -581,11 +586,11 @@
           <option value="U" data-i18n="common.condition_used">Gebraucht</option>
         </select>
         <select class="w-auto" id="mksort" aria-label="Sortierung" data-i18n="gallery.sort_label" data-i18n-attr="aria-label" data-change="loadWanted">
-          <option value="added_desc" data-i18n="gallery.sort.added">Neueste zuerst</option>
-          <option value="added_asc" data-i18n="gallery.sort.oldest">Älteste zuerst</option>
+          <option value="added_desc" data-i18n="gallery.sort.added">Zuletzt hinzugefügt</option>
+          <option value="added_asc" data-i18n="gallery.sort.oldest">Zuerst hinzugefügt</option>
           <option value="name_asc" data-i18n="gallery.sort.name">Name A–Z</option>
           <option value="num_asc" data-i18n="gallery.sort.number">Nummer ↑</option>
-          <option value="year_desc" data-i18n="gallery.sort.year">Jahr</option>
+          <option value="year_desc" data-i18n="gallery.sort.year">Jahr ↓</option>
           <option value="price_desc" data-i18n="gallery.sort.price_desc">Preis ↓</option>
           <option value="price_asc" data-i18n="gallery.sort.price_asc">Preis ↑</option>
         </select>
@@ -638,7 +643,7 @@
           <select class="w-auto" id="parts-order" aria-label="Reihenfolge" data-i18n="parts.order_label" data-i18n-attr="aria-label">
             <option value="color" data-i18n="parts.order.color">Nach Farbe gruppiert</option>
             <option value="name" data-i18n="parts.order.name">Nach Name</option>
-            <option value="quantity" data-i18n="parts.order.qty">Nach Menge</option>
+            <option value="quantity" data-i18n="parts.order.qty">Nach Anzahl</option>
           </select>
           <select id="scope-parts" class="scope-select" aria-label="Konten" data-i18n="household.scope_label" data-i18n-attr="aria-label" data-change="onScopeChange" data-arg="parts" data-style="display:none"></select>
           <!-- Location: the same shape as the account filter next to it. Stays … -->
@@ -739,12 +744,27 @@
         <!-- margin-left:auto: … -->
         <select id="scope-finance" class="scope-select right-aligned" aria-label="Konten" data-i18n="household.scope_label" data-i18n-attr="aria-label" data-change="onScopeChange" data-arg="finance" data-style="display:none"></select>
       </div>
+      <!-- One leading figure: market value and profit; the purchase sums stand folded below. -->
+      <div class="fgrid fin-hero" id="fin-sum">
+        <div class="fstat hi"><div class="flbl" id="fin-value-title" data-i18n="finance.stat.value">Marktwert</div><div class="fval" id="fin-value">—</div><div class="fsub" id="fin-value-sub"></div><div class="fsub" id="fin-access-hint" hidden></div></div>
+        <div class="fstat" id="fin-stat-pnl"><div class="flbl" data-i18n="finance.stat.pnl">Gewinn / Verlust</div><div class="fval" id="fin-total-pnl">—</div><div class="fsub" id="fin-pnl-sub"></div></div>
+      </div>
+      <details class="fin-more" id="fin-more">
+        <summary data-i18n="finance.more">Kaufpreise und Preisspanne</summary>
+        <p class="hint-paragraph" data-i18n="finance.more_hint">„Bezahlt für bewertete Teile“ zählt nur Käufe mit Marktpreis – damit rechnet der Gewinn. „Insgesamt bezahlt“ sind alle Kaufpreise.</p>
+        <div class="fgrid">
+          <div class="fstat"><div class="flbl" id="fin-cost-basis-title" data-i18n="finance.stat.purchase">Kaufpreis</div><div class="fval" id="fin-cost-basis">—</div><div class="fsub" id="fin-cost-basis-sub"></div></div>
+          <div class="fstat"><div class="flbl" data-i18n="finance.stat.paid">Insgesamt bezahlt</div><div class="fval" id="fin-paid">—</div><div class="fsub" id="fin-paid-sub"></div></div>
+        </div>
+        <p id="fin-basis" class="fin-basis" role="note" hidden></p>
+        <section id="fin-range" class="fin-range" aria-labelledby="fin-range-title" hidden></section>
+      </details>
       <!-- Portfolio Chart -->
       <div id="portfolio-chart-section" class="chart-card">
         <div class="chart-header">
           <h2 class="area-title no-space-bottom" data-i18n="finance.chart.label">Wert der Sammlung</h2>
           <div class="chart-values">
-            <div class="text-small"><span data-i18n="finance.market_label">Marktwert</span>: <span class="value-primary" id="portfolio-current">—</span></div>
+            <div class="text-small"><span id="portfolio-current-label">Marktwert</span>: <span class="value-primary" id="portfolio-current">—</span></div>
           </div>
           <span id="portfolio-purchase" data-style="display:none"></span>
         </div>
@@ -771,15 +791,6 @@
         <span class="text-3-mut" data-i18n="parts.single_parts" data-ico="part">Einzel-Teile</span>
         <span class="value-primary" id="fin-parts-val">—</span>
       </div>
-      <!-- Key figures: the cost basis is always shown, total value and P&L only with market prices. -->
-      <div class="fgrid" id="fin-sum">
-        <div class="fstat"><div class="flbl" id="fin-cost-basis-title" data-i18n="finance.stat.purchase">Kaufsumme</div><div class="fval" id="fin-cost-basis">—</div><div class="fsub" id="fin-cost-basis-sub"></div></div>
-        <div class="fstat hi"><div class="flbl" id="fin-value-title" data-i18n="finance.stat.value">Marktwert</div><div class="fval" id="fin-value">—</div><div class="fsub" id="fin-value-sub"></div></div>
-        <div class="fstat" id="fin-stat-pnl"><div class="flbl" data-i18n="finance.stat.pnl">Gewinn/Verlust zum Kaufpreis</div><div class="fval" id="fin-total-pnl">—</div><div class="fsub" id="fin-pnl-sub"></div></div>
-        <div class="fstat"><div class="flbl" data-i18n="finance.stat.paid">Insgesamt bezahlt</div><div class="fval" id="fin-paid">—</div><div class="fsub" id="fin-paid-sub"></div></div>
-      </div>
-      <p id="fin-basis" class="fin-basis" role="note" hidden></p>
-      <section id="fin-range" class="fin-range" aria-labelledby="fin-range-title" hidden></section>
       <!-- Category filter — the same four chips as in the finances tab of the … -->
       <div id="fin-filter" class="chip-row" role="group" aria-label="Anzeigen" data-i18n="finance.filter.label" data-i18n-attr="aria-label">
         <button class="period-btn active" aria-pressed="true" data-kind=""      data-click="finFilter" data-arg="all"  data-i18n="finance.filter.all">Alle</button>
@@ -793,9 +804,12 @@
 
     <!-- ══ PARTS LIST ══ -->
     <div class="tab" id="tab-partslist">
-      <div class="ph col-05">
+      <div class="ph">
         <div><h1 class="ptitle" data-tab-title="partslist"><span class="ptitle-icon"></span><span data-i18n="nav.partslist">Bauliste</span></h1>
         <p class="ptitle-sub" data-i18n="pl.subtitle">Stellt die Teile eines oder mehrerer Sets zusammen — zum Nachbauen oder um Fehlendes zu bestellen.</p></div>
+      </div>
+      <!-- The same card as Preisvergleich and Lagerorte: the field no longer hangs right under the subtitle. -->
+      <div class="ssec full pl-card">
         <div class="pl-bar">
           <div class="pl-field">
             <label for="pl-setnr" data-i18n="pl.field_setnr">Setnummern (mehrere mit Komma trennen)</label>
@@ -845,32 +859,34 @@
     <!-- The same groups and order as "More" in the Android app (MoreScreen.kt). -->
     <div class="tab" id="tab-more">
       <div class="ph"><div><h1 class="ptitle" data-tab-title="more"><span class="ptitle-icon"></span><span data-i18n="nav.more">Mehr</span></h1>
-        <p class="ptitle-sub" data-i18n="page.sub.more">Was nicht in der Leiste steht: Preise, Werkzeuge, Bestand, Konto.</p></div></div>
+        <p class="ptitle-sub" data-i18n="page.sub.more">Was nicht in der Leiste steht: Preise, Werkzeuge, Bestand und Konto.</p></div></div>
       <div class="more-page">
         <section class="more-group" aria-labelledby="more-gr-prices">
-          <h2 class="more-title" id="more-gr-prices" data-i18n="nav.group_prices">Preise und Gutscheine</h2>
-          <button type="button" class="more-item" data-click="openView" data-arg="vouchers"><svg class="ico" aria-hidden="true"><use href="#i-voucher"/></svg><span data-i18n="vouchers.group">Gutscheine</span></button>
-          <button type="button" class="more-item" data-click="openView" data-arg="alerts"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="alerts.group">Preisalarme</span></button>
+          <h2 class="more-title" id="more-gr-prices" data-i18n="more.group_prices">Preise und Gutscheine</h2>
+          <button type="button" class="more-item" data-more-id="vouchers" data-click="openView" data-arg="vouchers"><svg class="ico" aria-hidden="true"><use href="#i-voucher"/></svg><span data-i18n="more.vouchers">Gutscheine</span></button>
+          <button type="button" class="more-item" data-more-id="alerts" data-click="openView" data-arg="alerts"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="more.alerts">Preisalarme</span></button>
         </section>
         <section class="more-group" aria-labelledby="more-gr-tools">
-          <h2 class="more-title" id="more-gr-tools" data-i18n="nav.group_tools">Werkzeuge</h2>
-          <button type="button" class="more-item" data-click="openTab" data-arg="partslist"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><span data-i18n="nav.partslist">Bauliste</span></button>
+          <h2 class="more-title" id="more-gr-tools" data-i18n="more.group_tools">Werkzeuge</h2>
+          <button type="button" class="more-item" data-more-id="comparison" data-click="openView" data-arg="comparison"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><span data-i18n="more.comparison">Preisvergleich</span></button>
+          <button type="button" class="more-item" data-more-id="partslist" data-click="openTab" data-arg="partslist"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><span data-i18n="more.partslist">Bauliste</span></button>
         </section>
-        <section class="more-group" aria-labelledby="more-gr-manage">
-          <h2 class="more-title" id="more-gr-manage" data-i18n="nav.group_manage">Bestand verwalten</h2>
-          <button type="button" class="more-item" data-click="openView" data-arg="locations"><svg class="ico" aria-hidden="true"><use href="#i-location"/></svg><span data-i18n="storage.group">Lagerorte</span></button>
-          <button type="button" class="more-item" data-click="openView" data-arg="household"><svg class="ico" aria-hidden="true"><use href="#i-household"/></svg><span data-i18n="household.group">Haushalt</span></button>
-          <button type="button" class="more-item" data-click="openView" data-arg="data"><svg class="ico" aria-hidden="true"><use href="#i-data"/></svg><span data-i18n="settings.data_export">Daten und Papierkorb</span></button>
+        <section class="more-group" aria-labelledby="more-gr-stock">
+          <h2 class="more-title" id="more-gr-stock" data-i18n="more.group_stock">Bestand</h2>
+          <button type="button" class="more-item" data-more-id="locations" data-click="openView" data-arg="locations"><svg class="ico" aria-hidden="true"><use href="#i-location"/></svg><span data-i18n="more.locations">Lagerorte</span></button>
+          <button type="button" class="more-item" data-more-id="household" data-click="openView" data-arg="household"><svg class="ico" aria-hidden="true"><use href="#i-household"/></svg><span data-i18n="more.household">Haushalt</span></button>
+          <button type="button" class="more-item" data-more-id="data" data-click="openView" data-arg="data"><svg class="ico" aria-hidden="true"><use href="#i-import"/></svg><span data-i18n="more.data">Import und Export</span></button>
+          <button type="button" class="more-item" data-more-id="trash" data-click="openView" data-arg="trash"><svg class="ico" aria-hidden="true"><use href="#i-delete"/></svg><span data-i18n="more.trash">Papierkorb</span></button>
         </section>
         <section class="more-group" aria-labelledby="more-gr-account">
-          <h2 class="more-title" id="more-gr-account" data-i18n="nav.group_account">Konto und App</h2>
-          <button type="button" class="more-item" data-click="openView" data-arg="profile"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg><span data-i18n="settings.group.profile">Konto</span></button>
-          <button type="button" class="more-item" data-click="openView" data-arg="app"><svg class="ico" aria-hidden="true"><use href="#i-app"/></svg><span data-i18n="menu.app">Android-App</span></button>
+          <h2 class="more-title" id="more-gr-account" data-i18n="more.group_account">Konto</h2>
+          <button type="button" class="more-item" data-more-id="profile" data-click="openView" data-arg="profile"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg><span data-i18n="more.profile">Konto &amp; Einstellungen</span></button>
+          <button type="button" class="more-item" data-more-id="app" data-click="openView" data-arg="app"><svg class="ico" aria-hidden="true"><use href="#i-app"/></svg><span data-i18n="more.app">Android-App</span></button>
         </section>
-        <section class="more-group admin-only" aria-labelledby="more-gr-server" data-style="display:none">
-          <h2 class="more-title" id="more-gr-server" data-i18n="nav.group_server">Server</h2>
-          <button type="button" class="more-item" data-click="openTab" data-arg="settings"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg><span data-i18n="nav.settings">Einstellungen</span></button>
-          <button type="button" class="more-item" data-click="openTab" data-arg="monitor"><svg class="ico" aria-hidden="true"><use href="#i-monitoring"/></svg><span data-i18n="nav.monitoring">Hinter­grund­arbeiten</span></button>
+        <section class="more-group admin-only" aria-labelledby="more-gr-admin" data-style="display:none">
+          <h2 class="more-title" id="more-gr-admin" data-i18n="more.group_admin">Verwaltung</h2>
+          <button type="button" class="more-item" data-more-id="settings" data-click="openTab" data-arg="settings"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg><span data-i18n="more.settings">Server-Verwaltung</span></button>
+          <button type="button" class="more-item" data-more-id="monitor" data-click="openTab" data-arg="monitor"><svg class="ico" aria-hidden="true"><use href="#i-monitoring"/></svg><span data-i18n="more.monitor">Hintergrundarbeiten</span></button>
         </section>
         <div class="more-group">
           <button type="button" class="more-item more-logout" data-click="requiredLogout"><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg><span data-i18n="settings.logout">Abmelden</span></button>
@@ -881,8 +897,8 @@
     <!-- ══ SETTINGS ══ -->
     <!-- ══ SETTINGS — ONLY WHAT AN ADMIN SETS ══ -->
     <div class="tab" id="tab-settings">
-      <div class="ph"><div><h1 class="ptitle" data-tab-title="settings"><span class="ptitle-icon"></span><span data-i18n="settings.title">Einstellungen</span></h1>
-        <p class="ptitle-sub" data-i18n="settings.storage_rule">Einzelne Werte gelten sofort, Abschnitte mit mehreren Feldern mit „Speichern“ – bestätigt wird jeweils an der Stelle: „Gespeichert ✓“.</p></div></div>
+      <div class="ph"><div><h1 class="ptitle" data-tab-title="settings"><span class="ptitle-icon"></span><span data-i18n="more.settings">Server-Verwaltung</span></h1>
+        <p class="ptitle-sub" data-i18n="page.sub.settings">Einstellungen für alle Konten dieses Servers.</p></div></div>
       <div id="settings-no-access" hidden></div>
 
 
@@ -903,7 +919,7 @@
         <div class="ssec" id="settings-design">
           <h2 class="stit" data-i18n="settings.general_title" data-ico="settings">Erscheinungsbild</h2>
           <div class="sform">
-            <div class="fg"><label for="mon-app-theme" data-i18n="settings.app_theme">App-Design</label>
+            <div class="fg"><label for="mon-app-theme" data-i18n="settings.app_theme">Farbschema für alle</label>
               <select id="mon-app-theme" data-change="saveAppDesign">
                 <option value="classic" data-i18n="settings.theme_classic">Klassisch</option>
                 <option value="brick" data-i18n="settings.theme_brick">Stein (Blau)</option>
@@ -913,7 +929,7 @@
                 <option value="hochglanz" data-i18n="settings.theme_hochglanz">Hochglanz</option>
               </select>
             </div>
-            <div class="text-small space-top-minus4" data-i18n="settings.app_theme_hint">Vorgabe für alle Konten (Web &amp; App). Jedes Konto kann unter „Konto“ ein eigenes Design wählen.</div>
+            <div class="text-small space-top-minus4" data-i18n="settings.app_theme_hint">Vorgabe für alle Konten (Web &amp; App). Jedes Konto kann unter „Konto &amp; Einstellungen“ ein eigenes Farbschema wählen.</div>
           </div>
         </div>
         <div class="ssec" id="settings-bl">
@@ -959,14 +975,14 @@
         </div>
         <div class="ssec full" id="usermgmt" data-style="display:none">
           <h2 class="stit"><svg class="ico" aria-hidden="true"><use href="#i-household"/></svg> <span data-i18n="settings.users_title">Kontenverwaltung</span> <span class="admin-hint" data-i18n="settings.users_admin_badge">(Administrator)</span></h2>
-          <div data-style="display:flex;align-items:center;justify-content:space-between;padding:.65rem .9rem;background:var(--s50);border:1px solid var(--bdr);border-radius:var(--rad);margin-bottom:1rem">
+          <div class="registration-box">
             <div>
               <!-- Wrapping label (the checkbox is inside) — no for= needed. -->
-                <label data-style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:var(--fs-3)">
+                <label class="registration-toggle">
                 <input class="w-auto" type="checkbox" id="reg-enabled" aria-label="Registrierung erlauben" data-i18n="settings.registration_label" data-i18n-attr="aria-label" data-change="saveRegEnabled" />
                 <span data-i18n="settings.public_reg">Öffentliche Registrierung erlauben</span>
               </label>
-              <div data-style="font-size:var(--fs-1);color:var(--mut);margin-left:24px" data-i18n="settings.public_reg.hint">Wenn deaktiviert, können nur Administratoren neue Konten anlegen.</div>
+              <div class="registration-hint" data-i18n="settings.public_reg.hint">Wenn deaktiviert, können nur Administratoren neue Konten anlegen.</div>
               <div class="text-small reg-mail-hint" id="reg-mail-hint" role="status" hidden></div>
             </div>
           </div>
@@ -997,7 +1013,7 @@
         <div class="ssec full" id="settings-smtp">
           <h2 class="stit"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg> E-Mail / SMTP <span class="ao" data-style="display:none" data-i18n="settings.admins_only" data-ico="warning">Nur Administratoren</span></h2>
           <div class="sform">
-            <div class="ibox space-bottom-075" data-i18n="settings.smtp.hint">Für Registrierungsbestätigungen und Passwort-Rücksetzungen. Ohne SMTP-Konfiguration werden Links in der Server-Konsole ausgegeben.</div>
+            <div class="ibox space-bottom-075" data-i18n="settings.smtp.hint">Für Registrierungsbestätigungen und Passwort-Rücksetzungen. Ohne Mailserver stehen die Links im Protokoll des Servers.</div>
             <div class="host-port">
               <div class="fg"><label for="smtp-host" data-i18n="settings.smtp.host">Mailserver (SMTP-Host)</label><input type="text" id="smtp-host" placeholder="mail.example.com" /></div>
               <div class="fg"><label for="smtp-port">Port</label><input inputmode="numeric" type="number" id="smtp-port" placeholder="587" /></div>
@@ -1014,7 +1030,7 @@
               <div class="fg max-240 without-border"><label for="smtp-test-email" data-i18n="settings.smtp.test_to">Test-E-Mail senden an</label><input type="email" id="smtp-test-email" placeholder="deine@email.com" /></div>
               <button class="btn bs space-bottom-1px" id="btn-test-smtp" data-writing data-i18n="smtp.test_btn" data-ico="link">Verbindung testen</button>
             </div>
-            <div id="smtp-test-result" role="status" data-style="display:none;font-size:var(--fs-2);margin-top:.5rem;padding:.5rem .75rem;border-radius:6px"></div>
+            <div id="smtp-test-result" role="status" data-style="display:none"></div>
           </div>
         </div>
 
@@ -1029,11 +1045,15 @@
                 <option value="24" selected data-i18n="monitor.cache_day">1 Tag</option>
                 <option value="168" data-i18n="monitor.cache_week">1 Woche</option>
               </select></div>
-            <div class="fg"><label for="mon-default-condition" data-i18n="monitor.default_condition">Preiszustand für neue Konten</label>
-              <select id="mon-default-condition" data-change="saveStandardState">
+            <div class="fg"><label for="mon-default-condition" data-i18n="monitor.default_condition">Marktwert mit Preisen für</label>
+              <select id="mon-default-condition" data-change="saveStandardState" aria-describedby="mon-default-condition-hint">
                 <option value="N" data-i18n="monitor.condition_new">Neuware</option>
                 <option value="U" data-i18n="monitor.condition_used">Gebraucht</option>
-              </select></div>
+              </select>
+              <p class="text-small text-mut" id="mon-default-condition-hint"><span data-i18n="settings.default_condition_hint">Bestimmt, ob neue oder gebrauchte Preise für den Marktwert zählen.</span> <span data-i18n="monitor.default_condition_scope">Gilt für Konten ohne eigene Wahl.</span></p></div>
+            <div class="fg"><label for="mon-default-currency" data-i18n="settings.default_currency">Standardwährung für neue Konten</label>
+              <select id="mon-default-currency" data-change="saveDefaultCurrency" data-currencies="long" aria-describedby="mon-default-currency-hint"></select>
+              <p class="text-small text-mut" id="mon-default-currency-hint" data-i18n="settings.default_currency_hint">Gilt für Konten, die noch keine eigene Währung gewählt haben.</p></div>
             <h3 class="ctitle" data-i18n="settings.schedules">Zeitpläne der Dienste</h3>
             <div id="settings-schedules"></div>
           </div>
@@ -1061,8 +1081,8 @@
 
     <!-- ══ PROFILE (menu) ══ -->
     <div class="tab" id="tab-profile">
-      <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg></span><span data-i18n="settings.group.profile">Konto</span></h1>
-        <p class="ptitle-sub" data-i18n="page.sub.profile">Darstellung, Profil und Anmeldung deines Kontos.</p></div></div>
+      <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg></span><span data-i18n="more.profile">Konto &amp; Einstellungen</span></h1>
+        <p class="ptitle-sub" data-i18n="page.sub.profile">Hell/Dunkel, Farbschema, Profil und Anmeldung deines Kontos.</p></div></div>
 
       <!-- ── ACCOUNT (profile) ───────────────────────────────────────────────── -->
       <div class="account-nav" role="navigation" aria-label="Abschnitte" data-i18n="settings.sections" data-i18n-attr="aria-label">
@@ -1071,6 +1091,7 @@
         <a class="settings-link" href="#account-t-password" data-click="jumpToAccount" data-arg="account-t-password" data-i18n="login.password">Passwort</a>
         <a class="settings-link" href="#account-t-sf" data-click="jumpToAccount" data-arg="account-t-sf" data-i18n="sf.title">Zweiter Faktor</a>
         <a class="settings-link" href="#account-t-pk" data-click="jumpToAccount" data-arg="account-t-pk" data-i18n="pk.title">Passkeys</a>
+        <a class="settings-link" href="#account-t-devices" data-click="jumpToAccount" data-arg="account-t-devices" data-i18n="tokens.tab">Geräte</a>
         <a class="settings-link" href="#account-t-danger" data-click="jumpToAccount" data-arg="account-t-danger" data-i18n="settings.danger_zone">Gefahrenzone</a>
       </div>
 
@@ -1078,7 +1099,7 @@
         <h2 class="stit" id="account-t-appearance" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg> <span data-i18n="account.appearance">Darstellung</span></h2>
         <p class="hint-paragraph space-bottom-075" data-i18n="account.appearance_hint">Jede Änderung gilt sofort.</p>
         <div class="profile-grid">
-          <div class="fg"><label for="design-choice" data-i18n="settings.own_theme">Design</label>
+          <div class="fg"><label for="design-choice" data-i18n="settings.own_theme">Farbschema</label>
             <select id="design-choice" data-change="setOwnDesign" aria-describedby="design-hint">
               <option value="" data-i18n="settings.own_theme_default_short">Vorgabe</option>
               <option value="classic" data-i18n="settings.theme_classic">Klassisch</option>
@@ -1090,13 +1111,13 @@
             </select>
             <div class="text-small" id="design-hint"></div>
           </div>
-          <div class="fg"><label for="dark-choice" data-i18n="settings.dark.label">Darstellung auf diesem Gerät</label>
+          <div class="fg"><label for="dark-choice" data-i18n="settings.dark.label">Hell/Dunkel (dieses Gerät)</label>
             <select id="dark-choice" data-change="setDark" aria-describedby="dark-hint">
-              <option value="system" data-i18n="settings.dark.system">Wie das System (hell/dunkel)</option>
-              <option value="server" data-i18n="settings.dark.server">Ohne Dunkelmodus</option>
-              <option value="always" data-i18n="settings.dark.always">Immer dunkel</option>
+              <option value="system" data-i18n="settings.dark.system">Wie System</option>
+              <option value="server" data-i18n="settings.dark.server">Hell</option>
+              <option value="always" data-i18n="settings.dark.always">Dunkel</option>
             </select>
-            <div class="text-small" id="dark-hint" hidden data-i18n="settings.werkbank_hint">Werkbank gibt es nur dunkel — die Darstellung hell/dunkel wirkt bei diesem Design nicht.</div>
+            <div class="text-small" id="dark-hint" hidden data-i18n="settings.werkbank_hint">Werkbank gibt es nur dunkel — Hell/Dunkel wirkt bei diesem Farbschema nicht.</div>
           </div>
           <div class="fg"><label for="lang-select" data-i18n="settings.language">Sprache</label>
             <select id="lang-select" data-change="setLangFromEl">
@@ -1105,22 +1126,14 @@
             </select>
           </div>
           <div class="fg"><label for="s-cur" data-i18n="settings.currency">Währung</label>
-            <select id="s-cur" data-change="saveCurrency">
-              <option value="EUR" data-i18n="currency.eur">EUR – Euro</option>
-              <option value="CHF" data-i18n="currency.chf">CHF – Schweizer Franken</option>
-              <option value="USD" data-i18n="currency.usd">USD – US-Dollar</option>
-              <option value="GBP" data-i18n="currency.gbp">GBP – Britisches Pfund</option>
-              <option value="SEK" data-i18n="currency.sek">SEK – Schwedische Krone</option>
-              <option value="NOK" data-i18n="currency.nok">NOK – Norwegische Krone</option>
-              <option value="AUD" data-i18n="currency.aud">AUD – Australischer Dollar</option>
-              <option value="CAD" data-i18n="currency.cad">CAD – Kanadischer Dollar</option>
-            </select>
+            <select id="s-cur" data-change="saveCurrency" data-currencies="long"></select>
           </div>
-          <div class="fg"><label for="s-default-condition" data-i18n="settings.default_condition">Eigener Zustand beim Hinzufügen</label>
-            <select id="s-default-condition" data-change="saveState">
+          <div class="fg"><label for="s-default-condition" data-i18n="settings.default_condition">Marktwert mit Preisen für</label>
+            <select id="s-default-condition" data-change="saveState" aria-describedby="s-default-condition-hint">
               <option value="N" data-i18n="common.condition_new">Neuware</option>
               <option value="U" data-i18n="common.condition_used">Gebraucht</option>
             </select>
+            <p class="text-small text-mut" id="s-default-condition-hint" data-i18n="settings.default_condition_hint">Bestimmt, ob neue oder gebrauchte Preise für den Marktwert zählen.</p>
           </div>
         </div>
       </section>
@@ -1146,13 +1159,14 @@
         <h2 class="stit" id="account-t-password" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg> <span data-i18n="settings.password.change">Passwort ändern</span></h2>
         <form class="only-content sform" data-submit="btn-sav-pw">
           <div class="profile-grid">
-            <div class="fg"><label for="pw-n" data-i18n="settings.password.new">Neues Passwort</label><input type="password" id="pw-n" autocomplete="new-password" aria-describedby="pw-n-rule" />
+            <div class="fg"><label for="pw-n" data-i18n="settings.password.new">Neues Passwort</label><div class="secret-field"><input type="password" id="pw-n" autocomplete="new-password" aria-describedby="pw-n-rule" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="pw-n" aria-pressed="false" aria-controls="pw-n" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
               <div class="text-small" id="pw-n-rule" data-i18n="required.rule" data-i18n-vars='{"n":"12"}'>Mindestens 12 Zeichen, kein häufig verwendetes Passwort.</div></div>
-            <div class="fg"><label for="pw-r" data-i18n="settings.password.repeat">Passwort wiederholen</label><input type="password" id="pw-r" autocomplete="new-password" /></div>
+            <div class="fg"><label for="pw-r" data-i18n="settings.password.repeat">Passwort wiederholen</label><div class="secret-field"><input type="password" id="pw-r" autocomplete="new-password" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="pw-r" aria-pressed="false" aria-controls="pw-r" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
           </div>
-          <div class="fg"><label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" id="pw-pk" checked aria-describedby="pw-pk-hint" /> <span data-i18n="settings.password.revoke_passkeys">Auch alle Passkeys entfernen</span></label>
+          <div class="fg" id="pw-pk-row" hidden><label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" id="pw-pk" checked aria-describedby="pw-pk-hint" /> <span data-i18n="settings.password.revoke_passkeys">Auch alle Passkeys entfernen</span></label>
             <div class="text-small" id="pw-pk-hint" data-i18n="settings.password.revoke_passkeys_hint">Empfohlen: Ein Passkey, den jemand Fremdes angelegt hat, bliebe sonst gültig. Abwählen, wenn du nur dein Passwort erneuerst.</div></div>
-          <div class="account-footer"><button type="button" class="btn bp" id="btn-sav-pw" data-writing data-i18n="settings.password.change" data-ico="lock">Passwort ändern</button></div>
+          <p class="hint-warning" id="pw-signout-hint" data-i18n="settings.password.signs_out">Alle Geräte dieses Kontos werden abgemeldet – ausser diesem Browser.</p>
+          <div class="account-footer"><button type="button" class="btn bp" id="btn-sav-pw" data-writing aria-describedby="pw-signout-hint" data-i18n="settings.password.change" data-ico="lock">Passwort ändern</button></div>
         </form>
       </section>
 
@@ -1171,10 +1185,21 @@
         <div id="pk-surface"></div>
       </div>
 
+      <!-- Signed-in devices: see and revoke the issued accesses -->
+      <div class="ssec space-bottom-125">
+        <h2 class="stit" id="account-t-devices" tabindex="-1" data-i18n="tokens.title" data-ico="key">Angemeldete Geräte</h2>
+        <p class="text-medium space-bottom-1" data-i18n="tokens.hint">Hier stehen alle Browser und Apps, die mit deinem Konto angemeldet sind. Ein verlorenes oder verkauftes Gerät meldest du hier ab, ohne dein Passwort zu ändern.</p>
+        <div id="tokens-tbl"></div>
+        <div class="row gap-10 flex-wrap items-center space-top-075">
+          <button class="btn bs" data-click="loadTokens" data-i18n="tokens.reload" data-ico="refresh">Aktualisieren</button>
+          <button class="btn bd" data-click="revokeOtherTokens" data-i18n="tokens.revoke_others" data-ico="logout">Alle anderen abmelden</button>
+        </div>
+      </div>
+
       <!-- Danger zone — visible to all users -->
       <div class="sgroup-label text-danger" id="account-t-danger" tabindex="-1" data-i18n="settings.danger_zone" data-ico="warning">Gefahrenzone</div>
       <div class="ssec danger-zone">
-        <p class="text-medium space-bottom-075" data-i18n="settings.danger.hint">Gelöschtes liegt 30 Tage im Papierkorb (Menü → Daten und Papierkorb) und wird danach endgültig entfernt.</p>
+        <p class="text-medium space-bottom-075" data-i18n="settings.danger.hint">Gelöschtes liegt 30 Tage im Papierkorb (Mehr → Papierkorb) und wird danach endgültig entfernt.</p>
         <button class="btn bd" id="btn-dall" data-writing data-i18n="settings.delete_all_btn" data-ico="delete">Alle meine Daten löschen</button>
         <p class="text-medium space-top-125 space-bottom-075" data-i18n="settings.delete_account.hint">Das Konto selbst löschen: endgültig, ohne Papierkorb.</p>
         <button class="btn bd" id="btn-account-delete" data-writing data-i18n="settings.delete_account.btn" data-ico="delete">Konto endgültig löschen</button>
@@ -1228,7 +1253,7 @@
             <label class="row items-center gap-8 cursor-pointer space-top-075">
               <input class="w-auto" type="checkbox" id="vouchers-remove-empty" data-change="saveRemoveEmpty" />
               <span data-i18n="vouchers.remove_empty">Leere Gutscheine entfernen</span></label>
-            <p class="text-small" data-i18n="vouchers.remove_empty_hint">Karten mit 0.00 Guthaben verschwinden nach der Abfrage, auch nach der nächtlichen.</p>
+            <p class="text-small" data-i18n="vouchers.remove_empty_hint">Gutscheine ohne Restguthaben werden nach jeder Abfrage entfernt (auch nachts).</p>
           </div>
 
 
@@ -1263,17 +1288,7 @@
               </div>
               <div class="fg">
                 <label for="v-currency" data-i18n="settings.currency">Währung</label>
-                <select id="v-currency" aria-describedby="v-currency-hint" data-change="checkCurrency">
-                  <option value="CHF">CHF</option>
-                  <option value="EUR">EUR</option>
-                  <option value="USD">USD</option>
-                  <option value="GBP">GBP</option>
-                  <option value="SEK">SEK</option>
-                  <option value="NOK">NOK</option>
-                  <option value="AUD">AUD</option>
-                  <option value="CAD">CAD</option>
-                  <option value="DKK">DKK</option>
-                </select>
+                <select id="v-currency" aria-describedby="v-currency-hint" data-change="checkCurrency" data-currencies></select>
                 <p class="text-small voucher-deviation-hint" id="v-currency-hint" hidden></p>
               </div>
             </div>
@@ -1301,15 +1316,13 @@
     <!-- ══ PRICE ALERTS (menu) ══ -->
     <div class="tab" id="tab-alerts">
       <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg></span><span data-i18n="alerts.group">Preisalarme</span></h1>
-        <p class="ptitle-sub" data-i18n="page.sub.alerts">Du wirst benachrichtigt, sobald ein Preis die Schwelle kreuzt.</p></div></div>
+        <p class="ptitle-sub" data-i18n="page.sub.alerts">Du wirst benachrichtigt, sobald ein Preis den Grenzpreis über- oder unterschreitet.</p></div></div>
 
       <!-- All price alerts in one place; the set detail only shows the one of its set. -->
       <div class="ssec space-bottom-125" id="alerts-card">
         <div class="sform">
           <h2 class="stit" data-ico="alert" data-i18n="alerts.list_title">Deine Preisalarme</h2>
-          <div class="text-medium" data-i18n="alerts.intro">
-            Alle Schwellen, die du gesetzt hast. Der Wert lässt sich hier ändern, der Alarm entfernen. Gemeldet wird einmal je Übergang — erst wenn der Preis wieder auf die andere Seite wechselt, kann derselbe Alarm erneut auslösen.
-          </div>
+          <div class="text-medium" data-i18n="alerts.intro">Alle Grenzpreise, die du gesetzt hast. Der Wert lässt sich hier ändern, der Alarm entfernen. Gemeldet wird einmal je Übergang — erst wenn der Preis wieder auf die andere Seite wechselt, kann derselbe Alarm erneut auslösen.</div>
 
           <!-- Filled by loadAlertOverview() -->
           <div class="text-3" id="alerts-list"></div>
@@ -1360,7 +1373,7 @@
       <div class="ssec space-bottom-125" id="storage-new-card">
         <div class="sform">
           <h2 class="stit" data-ico="plus" data-i18n="storage.new_ph">Neuer Lagerort</h2>
-          <div class="sgrid2" data-style="gap:.5rem;grid-template-columns:1fr auto">
+          <div class="location-add-row sgrid2">
             <div class="fg">
               <label for="storage-new" data-i18n="col.name">Name</label>
               <input type="text" id="storage-new" data-counter maxlength="60"
@@ -1398,7 +1411,7 @@
       <div class="ssec space-bottom-125 sform" id="household-invite-box" data-style="display:none">
             <h2 class="stit"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> <span data-i18n="household.invite_title">Konto einladen</span></h2>
             <div class="text-medium space-bottom-075" data-i18n="household.invite_hint">
-              Erzeuge einen Einladungscode. Im anderen Konto unter Menü → Haushalt → „Einladung annehmen“ eingeben. Der Code gilt 24 Stunden und nur einmal.
+              Erzeuge einen Einladungscode. Im anderen Konto unter Mehr → Haushalt → „Einladung annehmen“ eingeben. Der Code gilt 24 Stunden und nur einmal.
             </div>
             <button class="btn bp top-aligned" data-click="createHouseholdInvite">
               <svg class="ico" aria-hidden="true"><use href="#i-link"/></svg> <span data-i18n="household.invite_create">Einladungscode erzeugen</span>
@@ -1408,7 +1421,7 @@
                 <label for="household-invite-code" data-i18n="household.invite_code">Einladungscode</label>
                 <input class="mono-2 cursor-pointer" type="text" id="household-invite-code" readonly data-click="copyHouseholdInvite" />
               </div>
-              <button class="btn" data-click="copyHouseholdInvite"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg> <span data-i18n="household.invite_copy">Kopieren</span></button>
+              <button type="button" class="btn bs" data-click="copyHouseholdInvite"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg> <span data-i18n="household.invite_copy">Kopieren</span></button>
             </div>
           </div>
 
@@ -1424,7 +1437,7 @@
             </div>
             <div class="account-footer">
               <button class="btn bp" data-click="redeemHouseholdInvite">
-                <svg class="ico" aria-hidden="true"><use href="#i-ok"/></svg> <span data-i18n="household.redeem_submit">Verknüpfen</span>
+                <svg class="ico" aria-hidden="true"><use href="#i-ok"/></svg> <span data-i18n="household.redeem_submit">Einladung annehmen</span>
               </button>
             </div>
           </div>
@@ -1432,8 +1445,8 @@
 
     <!-- ══ DATA (menu) ══ -->
     <div class="tab" id="tab-data">
-      <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-data"/></svg></span><span data-i18n="settings.data_export">Daten und Papierkorb</span></h1>
-        <p class="ptitle-sub" data-i18n="page.sub.data">Daten sichern und einlesen, Gelöschtes wiederherstellen.</p></div></div>
+      <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-import"/></svg></span><span data-i18n="more.data">Import und Export</span></h1>
+        <p class="ptitle-sub" data-i18n="page.sub.data">Daten als CSV sichern oder aus einer CSV-Datei einlesen.</p></div></div>
 
       <!-- Export data: visible to all users -->
 
@@ -1460,11 +1473,29 @@
           </div>
         </div>
 
+        <div class="ssec full">
+          <div>
+            <h2 class="stit" data-i18n="data.import_title" data-ico="import">Daten importieren</h2>
+            <p class="hint-paragraph" data-i18n="data.import_hint">Eine CSV-Datei liest du auf der Seite ein, zu der sie gehört. Dort gibt es auch eine Vorlage mit den passenden Spalten.</p>
+            <div class="row gap-10 flex-wrap items-center">
+              <button type="button" class="btn bs" data-click="importInto" data-arg="gallery" data-i18n="data.import_sets" data-ico="set">Sets importieren</button>
+              <button type="button" class="btn bs" data-click="importInto" data-arg="parts" data-i18n="data.import_parts" data-ico="import">Teile importieren</button>
+              <button type="button" class="btn bs" data-click="importInto" data-arg="minifigs" data-i18n="data.import_minifigs" data-ico="import">Minifiguren importieren</button>
+              <button type="button" class="btn bs" data-click="importInto" data-arg="wanted" data-i18n="data.import_wanted" data-ico="import">Merkliste importieren</button>
+            </div>
+          </div>
+        </div>
+
+    </div>
+
+
+    <div class="tab" id="tab-trash">
+      <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-delete"/></svg></span><span data-i18n="more.trash">Papierkorb</span></h1>
+        <p class="ptitle-sub" data-i18n="page.sub.trash">Gelöschtes 30 Tage lang zurückholen.</p></div></div>
         <!-- Trash: deleted sets, manual parts and minifigs -->
         <div class="ssec full">
           <div>
-            <h2 class="stit" data-i18n="trash.title" data-ico="delete">Papierkorb</h2>
-            <p class="hint-paragraph" data-i18n="trash.hint">Gelöschte Sets, manuell erfasste Teile und Minifiguren bleiben 30 Tage hier und lassen sich zurückholen. Danach werden sie endgültig entfernt.</p>
+            <p class="hint-paragraph" data-i18n="trash.hint">Hierher kommen gelöschte Sets, manuell erfasste Teile und Minifiguren. Nach Ablauf der Frist werden sie endgültig entfernt.</p>
             <div id="trash-list" class="trash-list"></div>
             <div class="space-top-06">
               <button class="btn bs btn-sm" id="trash-empty" data-click="emptyTrash" data-i18n="trash.clear" data-style="display:none">Papierkorb leeren</button>
@@ -1473,9 +1504,25 @@
         </div>
     </div>
 
+
+    <div class="tab" id="tab-comparison">
+      <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg></span><span data-i18n="more.comparison">Preisvergleich</span></h1>
+        <p class="ptitle-sub" data-i18n="page.sub.comparison">Ladenpreise eines Sets bei Schweizer Händlern vergleichen.</p></div></div>
+        <div class="ssec full">
+          <form id="comparison-form" class="row gap-10 flex-wrap items-end" data-submit="btn-comparison">
+            <div class="fg comparison-field">
+              <label for="comparison-query" data-i18n="comparison.label">Setnummer oder Name</label>
+              <input id="comparison-query" type="search" autocomplete="off" placeholder="z. B. 75192 oder Millennium Falcon" data-i18n="comparison.placeholder" data-i18n-attr="placeholder">
+            </div>
+            <button type="button" class="btn bp" id="btn-comparison" data-click="openComparison" data-i18n="comparison.open" data-ico="extern">Preise vergleichen</button>
+          </form>
+          <p class="hint-paragraph" data-i18n="comparison.hint">Öffnet Toppreise.ch in einem neuen Tab.</p>
+        </div>
+    </div>
+
     <!-- ══ ANDROID APP (menu) ══ -->
     <div class="tab" id="tab-app">
-      <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-app"/></svg></span><span data-i18n="menu.app">Android-App</span></h1>
+      <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-app"/></svg></span><span data-i18n="more.app">Android-App</span></h1>
         <p class="ptitle-sub" data-i18n="page.sub.app">Die Android-App herunterladen und mit deinem Konto verbinden.</p></div></div>
 
       <!-- QR code for the Android app -->
@@ -1499,21 +1546,21 @@
       <div class="ssec space-bottom-125">
         <h2 class="stit" data-i18n="settings.qr.title" data-ico="app">QR-Code für die Android-App</h2>
         <p class="text-medium space-bottom-1" data-i18n="settings.qr.hint">Scanne diesen Code in der Android-App, um Server-URL und Login automatisch zu konfigurieren. Der Code ist 5 Minuten gültig und kann nur einmal verwendet werden.</p>
-        <div id="qr-container" data-style="display:flex;flex-direction:column;align-items:flex-start;gap:.75rem">
+        <div id="qr-container">
           <!-- Hidden URL field — auto-filled from window.location -->
           <!-- How long should the access opened by THIS code stay valid? … -->
           <form class="sform qr-form" data-submit="btn-gen-qr">
           <div class="fg">
             <label for="qr-validity" data-i18n="qr.validity_label">Zugang gültig für</label>
             <select id="qr-validity">
-              <option value="" data-i18n="qr.validity_default">Standard (bis zur Höchstdauer des Servers)</option>
+              <option value="" data-i18n="qr.validity_default">Standard (Höchstdauer des Servers)</option>
               <option value="1m" data-i18n="qr.validity_1m">1 Monat</option>
               <option value="2m" data-i18n="qr.validity_2m">2 Monate</option>
             </select>
           </div>
           <div><button type="button" class="btn bp" id="btn-gen-qr" data-writing data-i18n="settings.qr.generate" data-ico="refresh">QR-Code generieren</button></div>
           </form>
-          <div id="qr-code" data-style="background:#fff;padding:12px;border-radius:8px;border:1px solid var(--bdr);display:inline-block"></div>
+          <div id="qr-code"></div>
           <div class="text-small" id="qr-hint"></div>
           <!-- What the server actually recorded — not what was chosen above … -->
           <div class="text-small" id="qr-access-hint"></div>
@@ -1539,15 +1586,11 @@
         <div id="tls-surface"></div>
       </div>
 
-      <!-- Signed-in devices: see and revoke the issued accesses -->
+      <!-- The devices list lives under Konto & Einstellungen → Geräte (js/accesses.js). -->
       <div class="ssec space-bottom-125">
         <h2 class="stit" data-i18n="tokens.title" data-ico="key">Angemeldete Geräte</h2>
-        <p class="text-medium space-bottom-1" data-i18n="tokens.hint">Jede Anmeldung — im Browser, in der App oder per QR-Code — stellt einen Zugang aus. Ein verlorenes oder verkauftes Gerät sperrst du hier aus, ohne dein Passwort zu ändern.</p>
-        <div id="tokens-tbl"></div>
-        <div class="row gap-10 flex-wrap items-center space-top-075">
-          <button class="btn bs" data-click="loadTokens" data-i18n="tokens.reload" data-ico="refresh">Aktualisieren</button>
-          <button class="btn bd" data-click="revokeOtherTokens" data-i18n="tokens.revoke_others" data-ico="logout">Alle anderen abmelden</button>
-        </div>
+        <p class="text-medium space-bottom-075" data-i18n="tokens.moved">Angemeldete Geräte findest du unter Konto &amp; Einstellungen → Geräte.</p>
+        <a href="#/konto" class="btn bs btn-sm" data-click="openDevices" data-i18n="tokens.moved_link">Zu den Geräten</a>
       </div>
     </div>
 
@@ -1622,7 +1665,7 @@
 </div>
 
 <!-- Confirm Dialog -->
-<div class="ovl" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="cd-title" data-style="display:none;z-index:400">
+<div class="ovl" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="cd-title" data-style="display:none">
   <div class="modal dialog-narrow-center">
     <div class="dialog-symbol" id="cd-icon"><svg class="ico" aria-hidden="true"><use href="#i-delete"/></svg></div>
     <h2 class="dialog-title-center" id="cd-title" data-i18n="common.delete_title">Löschen?</h2>
@@ -1637,6 +1680,31 @@
   </div>
 </div>
 
+<div class="ovl ovl-step-up" id="stepup-modal" role="dialog" aria-modal="true" aria-labelledby="su-title" data-style="display:none">
+  <div class="modal dialog-narrow-center">
+    <div class="dialog-symbol neutral"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg></div>
+    <h2 class="dialog-title-center" id="su-title" data-i18n="stepup.title">Bitte bestätigen</h2>
+    <p class="dialog-text-center" id="su-msg"></p>
+    <form class="without-border" data-submit="su-confirm">
+    <div id="su-pw-wrap" class="step-up-field" hidden>
+      <label for="su-pw" data-i18n="stepup.password">Aktuelles Passwort</label>
+      <div class="secret-field"><input type="password" id="su-pw" autocomplete="current-password"><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="su-pw" aria-pressed="false" aria-controls="su-pw" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
+      <div class="field-error" id="su-pw-error" role="alert" hidden></div>
+    </div>
+    <div id="su-code-wrap" class="step-up-field" hidden>
+      <label for="su-code" data-i18n="stepup.code">Code aus der Authenticator-App oder Wiederherstellungscode</label>
+      <input type="text" id="su-code" inputmode="numeric" autocomplete="one-time-code" maxlength="24">
+      <div class="field-error" id="su-code-error" role="alert" hidden></div>
+      <button type="button" class="btn bs btn-sm space-top-075" id="su-passkey" hidden data-i18n="stepup.with_passkey">Stattdessen Passkey verwenden</button>
+    </div>
+    <div class="button-row-center button-row-wide">
+      <button type="button" class="btn bs min-100" id="su-cancel" data-dialog-close data-i18n="common.cancel">Abbrechen</button>
+      <button type="button" class="btn bp min-100" id="su-confirm" data-writing data-i18n="stepup.confirm">Bestätigen</button>
+    </div>
+    </form>
+  </div>
+</div>
+
 <!-- Set Detail Modal -->
 <div class="ovl" id="add-part-modal" role="dialog" aria-modal="true" aria-labelledby="add-part-tit">
   <div class="modal max-720">
@@ -1646,8 +1714,8 @@
             <div class="fg"><label for="ap-num-inline" data-i18n="parts.num_label">Teilenummer *</label><input type="text" id="ap-num-inline" autocapitalize="off" autocorrect="off" spellcheck="false" data-first-focus placeholder="z. B. 3001" data-i18n="parts.num_ph" data-i18n-attr="placeholder" aria-required="true" /></div>
             <div class="fg"><label for="ap-color-select" data-i18n="parts.color_label">Farbe</label>
               <div class="row gap-6 items-center">
-                <div id="ap-color-dot" data-style="width:20px;height:20px;border-radius:50%;background:var(--s200);border:1px solid var(--bdr);flex-shrink:0"></div>
-                <select id="ap-color-select" data-style="height:max(38px,2.6em);padding:.45rem .7rem;flex:1" data-change="updateColorDot">
+                <div id="ap-color-dot"></div>
+                <select id="ap-color-select" data-change="updateColorDot">
                   <option value="" data-i18n="parts.add.no_color">Keine Farbe</option>
                 </select>
               </div>
@@ -1691,13 +1759,14 @@
     <div class="mhd"><h2 class="mtit" id="add-set-tit" data-i18n="gallery.add.title">Set hinzufügen</h2><button class="btn bs btn-sm" data-click="closeCapture" data-arg="set" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <!-- A two-column grid: labels and fields line up, the button closes at the bottom right. -->
     <form class="capture-grid" data-submit="btn-add" novalidate>
-      <div class="fg"><label for="add-num" data-i18n="gallery.add.number">Setnummer *</label><input type="text" id="add-num" autocapitalize="off" autocorrect="off" spellcheck="false" data-first-focus placeholder="z. B. 75192-1" data-i18n="gallery.add.number_ph" data-i18n-attr="placeholder" aria-required="true" /><button type="button" class="btn bs btn-sm add-scan-btn" id="btn-add-scan" hidden><svg class="ico" aria-hidden="true"><use href="#i-scan"/></svg><span data-i18n="gallery.add.scan">Barcode scannen</span></button></div>
+      <div class="fg"><label for="add-num" data-i18n="gallery.add.number">Set (Nummer oder Name) *</label><span class="suggest-anchor"><input type="text" id="add-num" autocapitalize="off" autocorrect="off" spellcheck="false" data-first-focus placeholder="z. B. 75192-1" data-i18n="gallery.add.number_ph" data-i18n-attr="placeholder" aria-required="true" aria-describedby="add-num-hint" autocomplete="off" /><ul class="suggest-list" id="add-num-list" hidden></ul></span><span class="text-small text-mut" id="add-num-hint" data-i18n="gallery.add.number_hint">Nummer oder Name, z. B. „Falcon“</span><button type="button" class="btn bs btn-sm add-scan-btn" id="btn-add-scan" hidden><svg class="ico" aria-hidden="true"><use href="#i-scan"/></svg><span data-i18n="gallery.add.scan">Barcode scannen</span></button></div>
       <!-- Camera preview for the barcode; only shown while a scan runs (barcode-scan.js). -->
       <div class="add-scan-box" id="add-scan-box" hidden><video id="add-scan-video" muted playsinline aria-label="Kamerabild für den Barcode" data-i18n="gallery.add.scan_video" data-i18n-attr="aria-label"></video><button type="button" class="btn bs btn-sm" id="btn-add-scan-stop" data-i18n="gallery.add.scan_stop">Scannen beenden</button></div>
       <div class="fg"><label for="add-qty" data-i18n="gallery.add.qty">Anzahl</label><input inputmode="numeric" type="number" id="add-qty" value="1" min="1" /></div>
-      <div class="fg"><label for="add-price"><span data-i18n="gallery.add.price">Kaufpreis (optional)</span> <span class="text-small" data-i18n="gallery.add.price_hint">(leer = Marktpreis)</span></label>
-        <span class="price-with-currency"><input inputmode="decimal" type="text" autocomplete="off" id="add-price" placeholder="z. B. 79,99" data-i18n="gallery.add.price_ph" data-i18n-attr="placeholder" data-i18n-amount="79.99" />
-        <select id="add-currency" class="selection-compact" aria-label="Währung des Kaufpreises" data-i18n="capture.currency" data-i18n-attr="aria-label"><option value="EUR">EUR</option><option value="CHF">CHF</option><option value="USD">USD</option><option value="GBP">GBP</option><option value="SEK">SEK</option><option value="NOK">NOK</option><option value="AUD">AUD</option><option value="CAD">CAD</option></select></span></div>
+      <div class="fg"><label for="add-price" data-i18n="gallery.add.price">Kaufpreis (optional)</label>
+        <span class="price-with-currency"><input inputmode="decimal" type="text" autocomplete="off" id="add-price" aria-describedby="add-price-hint" placeholder="z. B. 79,99" data-i18n="gallery.add.price_ph" data-i18n-attr="placeholder" data-i18n-amount="79.99" />
+        <select id="add-currency" class="selection-compact" aria-label="Währung des Kaufpreises" data-i18n="capture.currency" data-i18n-attr="aria-label" data-currencies></select></span>
+        <div class="text-small space-top-3" id="add-price-hint" data-i18n="gallery.add.price_hint">Leer lassen: Der heutige Marktpreis gilt als Kaufpreis, falls einer bekannt ist; sonst bleibt der Kaufpreis unbekannt.</div></div>
       <div class="fg"><label for="add-condition" data-i18n="common.condition">Zustand</label><select class="selection-compact" id="add-condition"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div>
       <div class="fg"><label for="add-date" data-i18n="capture.bought_am">Gekauft am</label><input class="height-38" type="date" id="add-date" data-today /></div>
       <!-- Account choice: only visible in a household (see loadHouseholdMembers) -->
@@ -1726,15 +1795,15 @@
     <div id="m-instr" class="il"></div>
     <!-- No purchase links here … -->
     <div class="mfooter spread flex-wrap gap-8">
-      <!-- Deleting is the only action here; behind "More actions" it no longer stands
-         alone and red in the thumb area. -->
-      <details class="more-menu v-more nach-top">
+      <!-- Deleting stands visible, as in the app: it goes to the trash with "Undo", so it needs no
+         hiding; the rarer re-import waits behind "More actions". -->
+      <details class="more-menu v-more open-up">
         <summary class="btn bs" data-i18n="common.more_actions" data-ico="menu">Weitere Aktionen</summary>
         <div class="more-list">
       <button class="btn bs" type="button" data-click="reimportOpenSetParts"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg><span data-i18n="detail.reimport_parts">Teile neu importieren</span></button>
-      <button class="btn bd" id="btn-md" data-writing aria-label="Set löschen" data-i18n="detail.delete" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-delete"/></svg><span data-i18n="common.delete">Löschen</span></button>
         </div>
       </details>
+      <button class="btn bd" id="btn-md" data-writing aria-label="Set löschen" data-i18n="detail.delete" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-delete"/></svg><span data-i18n="common.delete">Löschen</span></button>
     </div>
   </div>
 </div>
@@ -1752,25 +1821,23 @@
     <button type="button" class="zoom-button" aria-label="Bild vergrössern" data-i18n="common.zoom_image" data-i18n-attr="aria-label" data-zoom-click="openImageLightboxFromEl" aria-hidden="true" disabled><img id="mk-m-img" alt="" class="mimg zoombar" referrerpolicy="no-referrer" data-orig="/assets/set-placeholder.svg" /></button>
     <div id="mk-m-det"></div>
     <div id="mk-m-market-rows"></div>
+    <!-- Where to buy belongs to the prices; the footer keeps one row: more actions left, the one primary right. -->
+    <div class="wanted-detail-links">
+      <a id="mk-m-bricklink" href="#" target="_blank" rel="noopener" data-style="display:none" data-i18n="catalog.buy_bricklink" data-ico="basket">Auf BrickLink kaufen</a>
+      <a id="mk-m-comparison" href="#" target="_blank" rel="noopener" data-style="display:none" data-i18n="detail.compare" data-ico="monitoring">Preisvergleich</a>
+    </div>
     <div class="space-top-075" id="mk-m-price-chart">
       <h3 class="area-title space-bottom-4" data-i18n="detail.price_history">Preisverlauf</h3>
       <div class="sparkline-wrap" id="mk-m-sparkline-content"></div>
     </div>
-    <div class="mfooter spread flex-wrap gap-8">
-      <!-- The two purchase links SIDE BY SIDE, and below them … -->
-      <div data-style="display:flex;flex-direction:column;gap:16px;align-items:stretch">
-        <div data-style="display:flex;gap:8px;flex-wrap:wrap;align-items:stretch">
-          <a class="btn bs button-filled" id="mk-m-bricklink" href="#" target="_blank" rel="noopener" data-style="display:none" data-i18n="catalog.buy_bricklink" data-ico="basket">Auf BrickLink kaufen</a>
-          <a class="btn bs button-filled" id="mk-m-comparison" href="#" target="_blank" rel="noopener" data-style="display:none" data-i18n="detail.compare" data-ico="monitoring">Preisvergleich</a>
-        </div>
-        <button class="btn bp justify-center" id="mk-m-take" data-click="takeOverWantedDetail" data-i18n="wanted.take" data-ico="plus">Zur Sammlung hinzufügen</button>
-      </div>
-      <details class="more-menu v-more nach-top">
-        <summary class="btn bs" data-i18n="common.more_actions" data-ico="menu">Weitere Aktionen</summary>
+    <div class="mfooter spread gap-8 wanted-detail-footer">
+      <details class="more-menu v-more open-up">
+        <summary class="btn bs" aria-label="Weitere Aktionen" data-i18n="common.more_actions" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg><span class="more-word" data-i18n="common.more_actions">Weitere Aktionen</span></summary>
         <div class="more-list">
       <button class="btn bd" id="mk-m-del" data-click="deleteWantedDetail" aria-label="Von der Merkliste entfernen" data-i18n="wanted.remove" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-delete"/></svg><span data-i18n="common.remove">Entfernen</span></button>
         </div>
       </details>
+      <button class="btn bp" id="mk-m-take" data-click="takeOverWantedDetail" data-i18n="wanted.take" data-ico="plus">Zur Sammlung hinzufügen</button>
     </div>
   </div>
 </div>
@@ -1783,7 +1850,7 @@
       <button class="btn bs btn-sm" data-click="closeTakeover" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
     <form data-submit="mk-take-ok" novalidate>
-    <div data-style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;padding:12px">
+    <div class="wanted-take-row">
       <div class="fg max-82"><label for="mk-take-qty" data-i18n="gallery.add.qty">Anzahl</label><input inputmode="numeric" type="number" id="mk-take-qty" value="1" min="1" /></div>
       <div class="fg max-120"><label for="mk-take-price" data-i18n="gallery.add.price">Kaufpreis (optional)</label><input inputmode="decimal" type="text" autocomplete="off" id="mk-take-price" placeholder="—" /></div>
       <div class="fg max-110"><label for="mk-take-cond" data-i18n="common.condition">Zustand</label><select class="selection-compact" id="mk-take-cond"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div><div class="fg max-220" id="mk-take-storage-box"><span class="field-title" id="mk-take-storage-label" data-i18n="detail.storage">Lagerort</span><span class="row gap-6 items-center" id="mk-take-storage-slot"></span></div>
@@ -1818,13 +1885,13 @@
       <!-- Price alert when adding to the wanted list, including condition … -->
       <div class="row gap-8 items-end flex-wrap">
         <div class="fg max-120"><label for="cat-m-alert-dir" data-i18n="detail.alert">Preisalarm</label><select class="selection-compact" id="cat-m-alert-dir"><option value="below" data-i18n="detail.alert_below">fällt unter</option><option value="above" data-i18n="detail.alert_above">steigt über</option></select></div>
-        <div class="fg max-110"><label for="cat-m-alert-val" data-i18n="wanted.threshold">Schwelle (optional)</label><input inputmode="decimal" type="text" autocomplete="off" id="cat-m-alert-val" placeholder="—" /></div>
+        <div class="fg max-110"><label for="cat-m-alert-val" data-i18n="wanted.threshold">Grenzpreis (optional)</label><input inputmode="decimal" type="text" autocomplete="off" id="cat-m-alert-val" placeholder="—" /></div>
       </div>
       <!-- BrickLink one row higher, the two … -->
-      <div data-style="display:flex;width:100%">
+      <div class="catalog-detail-buttons">
         <a class="btn bs button-filled" id="cat-m-bricklink" href="#" target="_blank" rel="noopener" data-i18n="catalog.buy_bricklink" data-ico="basket">Auf BrickLink kaufen</a>
       </div>
-      <div data-style="display:flex;gap:8px;align-items:stretch;width:100%">
+      <div class="catalog-detail-row">
         <button class="btn bs button-filled" id="cat-m-wish" data-click="catalogToWanted" data-i18n="wanted.add.submit" data-ico="plus">Auf die Merkliste</button>
         <button class="btn bp button-filled" id="cat-m-add" data-writing data-i18n="catalog.add_to_gallery" data-ico="plus">Zur Sammlung hinzufügen</button>
       </div>
@@ -1838,25 +1905,25 @@
   <div class="modal max-1360">
     <div class="mhd">
       <div>
-        <h2 class="mtit" id="wxml-tit" data-style="display:flex;align-items:center;gap:7px"><span data-wanted-icon="1"></span><span data-i18n="wanted.preview_title">Wanted-Liste prüfen</span></h2>
+        <h2 class="mtit" id="wxml-tit"><span data-wanted-icon="1"></span><span data-i18n="wanted.preview_title">Wanted-Liste prüfen</span></h2>
         <div class="text-small space-top-2" id="wanted-xml-sub"></div>
       </div>
       <button class="btn bs btn-sm" data-click="closeWantedXml" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
     <!-- Import progress. The same two … -->
-    <div id="wanted-xml-progress" data-style="display:none;margin-bottom:.6rem">
+    <div id="wanted-xml-progress" data-style="display:none">
       <div class="prog-bar-wrap space-bottom-035" role="progressbar"
            id="wanted-xml-bar-wrap" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
            aria-label="Fortschritt des Imports" data-i18n="wanted.progress_label" data-i18n-attr="aria-label">
-        <div class="prog-bar" id="wanted-xml-bar" data-style="width:0%"></div>
+        <div class="prog-bar" id="wanted-xml-bar"></div>
       </div>
       <div class="text-small" id="wanted-xml-progress-text"></div>
     </div>
-    <div id="wanted-xml-report" data-style="font-size:var(--fs-2);margin-bottom:.6rem"></div>
+    <div id="wanted-xml-report"></div>
     <!-- padding-right instead of nothing: the table is 100% wide, and the … -->
-    <div id="wanted-xml-table" data-style="max-height:52vh;overflow:auto;padding-right:14px"></div>
-    <div data-style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:.8rem">
-      <label data-style="display:flex;align-items:center;gap:5px;font-size:var(--fs-2);cursor:pointer">
+    <div id="wanted-xml-table"></div>
+    <div class="wanted-xml-options">
+      <label class="wanted-xml-rb">
         <input type="checkbox" id="wanted-rb" /><span data-i18n="settings.wanted_rb">Offene über Rebrickable nachfragen</span>
       </label>
       <button class="btn bs" type="button" id="wanted-xml-new" data-click="rereadWantedXml" data-i18n="wanted.reload">↻ Neu einlesen</button>
@@ -1874,7 +1941,7 @@
       </div>
       <button class="btn bs btn-sm" data-click="closeManDetail" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
-    <img id="man-detail-img" alt="" data-style="width:100%;max-height:160px;object-fit:contain;background:var(--s50);border-radius:8px;border:1px solid var(--bdr);margin-bottom:1rem;display:none" />
+    <img id="man-detail-img" alt="" data-style="display:none" />
     <div id="man-detail-body"></div>
     <!-- No "Back" here: it was the second way out of … -->
     <div class="mfooter spread">
@@ -1895,7 +1962,7 @@
     </div>
     <!-- data-click="openImageLightboxFromEl" is the zoom; its address is in data-orig and set on opening. -->
     <img id="setitem-img" tabindex="0" role="button" aria-label="Bild vergrössern" data-i18n="common.zoom_image" data-i18n-attr="aria-label" data-click="openImageLightboxFromEl"
-         data-style="width:100%;max-height:160px;object-fit:contain;background:var(--s50);border-radius:8px;border:1px solid var(--bdr);margin-bottom:1rem;display:none;cursor:zoom-in" />
+         data-style="display:none" />
     <div id="setitem-body"></div>
     <div class="mfooter">
       <button class="btn bs" data-click="closeSetItemDetail" data-i18n="acq.back">Zurück</button>
@@ -1904,7 +1971,7 @@
 </div>
 
 <!-- PDF viewer modal (in-app display of instructions) -->
-<div class="ovl" id="pdf-viewer-modal" role="dialog" aria-modal="true" aria-labelledby="pdf-viewer-title" data-style="display:none;z-index:500">
+<div class="ovl" id="pdf-viewer-modal" role="dialog" aria-modal="true" aria-labelledby="pdf-viewer-title" data-style="display:none">
   <div class="pdf-frame">
     <div class="pdf-header">
       <h2 id="pdf-viewer-title" class="pdf-title">PDF</h2>
@@ -1986,13 +2053,20 @@
     <div class="text-small space-bottom-075" id="wiz-steps"></div>
 
     <section class="wiz-step" data-step="password">
-      <p class="text-3" data-i18n="setup.pw_hint">Das Startpasswort stand nur im Protokoll des Servers. Bitte jetzt ein eigenes setzen.</p>
+      <p class="text-3" data-i18n="setup.pw_hint">Das Startpasswort stand in data/admin-startpasswort.txt. Bitte jetzt ein eigenes setzen.</p>
       <div class="lerr" id="wiz-pw-error" role="alert"></div>
       <form class="sform" data-submit="wiz-pw-set">
-        <div class="fg"><label for="wiz-pw-new" data-i18n="settings.password.new">Neues Passwort</label><input type="password" id="wiz-pw-new" autocomplete="new-password" data-first-focus /></div>
-        <div class="fg"><label for="wiz-pw-repeat" data-i18n="settings.password.repeat">Passwort wiederholen</label><input type="password" id="wiz-pw-repeat" autocomplete="new-password" /></div>
+        <div class="fg"><label for="wiz-pw-new" data-i18n="settings.password.new">Neues Passwort</label><div class="secret-field"><input type="password" id="wiz-pw-new" autocomplete="new-password" data-first-focus /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="wiz-pw-new" aria-pressed="false" aria-controls="wiz-pw-new" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
+        <div class="fg"><label for="wiz-pw-repeat" data-i18n="settings.password.repeat">Passwort wiederholen</label><div class="secret-field"><input type="password" id="wiz-pw-repeat" autocomplete="new-password" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="wiz-pw-repeat" aria-pressed="false" aria-controls="wiz-pw-repeat" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
         <div><button type="button" class="btn bp" id="wiz-pw-set" data-click="setupPassword" data-i18n="setup.pw_set">Passwort setzen</button></div>
       </form>
+    </section>
+
+    <section class="wiz-step" data-step="currency">
+      <h2 class="wiz-title" data-i18n="setup.currency_title">Währung</h2>
+      <p class="text-3" id="wiz-currency-hint" data-i18n="setup.currency_hint">In dieser Währung stehen Kaufpreise und Marktwerte. Sie gilt für dein Konto und als Vorgabe für neue Konten; ändern lässt sie sich später unter Konto.</p>
+      <div class="fg"><label for="wiz-currency" data-i18n="settings.currency">Währung</label><select id="wiz-currency" data-currencies="long" aria-describedby="wiz-currency-hint"></select></div>
+      <div class="lerr" id="wiz-currency-error" role="alert"></div>
     </section>
 
     <section class="wiz-step" data-step="rebrickable">

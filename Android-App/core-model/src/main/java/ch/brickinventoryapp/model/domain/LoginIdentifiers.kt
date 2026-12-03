@@ -4,9 +4,9 @@ package ch.brickinventoryapp.model.domain
 // the areas do not need core-contract for them.
 
 /** Token scope: "app" without admin rights, "voll" with — always chosen explicitly. */
-const val TOKEN_SCOPE_APP = "app"
-const val TOKEN_SCOPE_FULL = "voll"
+public const val TOKEN_SCOPE_APP: String = "app"
+public const val TOKEN_SCOPE_FULL: String = "voll"
 
-/** Purpose of a passkey query (`routes/auth.ts`). */
-const val PASSKEY_SIGN_IN = "login"
-const val PASSKEY_SECOND_FACTOR = "second_factor"
+/** Purpose of a passkey query (`src/factors/passkeys.ts`). */
+public const val PASSKEY_SIGN_IN: String = "login"
+public const val PASSKEY_SECOND_FACTOR: String = "second_factor"

@@ -27,6 +27,9 @@
  *      image_url → red: “the new set has its image address before the job runs”
  *   I  (29.11.) the CDN address used even where rb_sets has set_img_url → red: same
  *      test (CDN address instead of the CSV one)
+ *   J  (02.12.) in setSupplement() the price fill moved back behind the catalog step
+ *      (after `if (catalogFailure) throw`) → red: “the purchase price does not wait
+ *      for the catalog” (price null)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -48,6 +51,7 @@ test('add a set without network and without a race', { concurrency: 1 }, async t
   testSources(t, {
     holeSet: async sn => {
       net.push(`rebrickable ${sn}`);
+      if (sn === OFFLINE) throw Object.assign(new Error('offline'), { code: 'ECONNREFUSED' });
       return { set_num: sn, name: 'Testset', year: 2020, theme_id: 990001, num_parts: 10, set_img_url: null };
     },
     getThemeName: async () => 'Test',
@@ -68,9 +72,10 @@ test('add a set without network and without a race', { concurrency: 1 }, async t
   const MAIN = `erf-haupt-${P}`,
     KIND = `erf-kind-${P}`;
   const SN = `${70000 + (P % 9000)}-1`,
-    SN2 = `${80000 + (P % 9000)}-1`;
+    SN2 = `${80000 + (P % 9000)}-1`,
+    OFFLINE = `${50000 + (P % 9000)}-1`;
   const route = async () => {
-    for (const sn of [SN, SN2]) {
+    for (const sn of [SN, SN2, OFFLINE]) {
       await db.run('DELETE FROM set_acquisitions WHERE set_number = $1', [sn]);
       await db.run('DELETE FROM sets WHERE set_number = $1', [sn]);
       await db.run('DELETE FROM rb_sets WHERE set_num = $1', [sn]);
@@ -206,5 +211,18 @@ test('add a set without network and without a race', { concurrency: 1 }, async t
     net.length = 0;
     await asAccount(main, () => sets.setSupplement(SN2, main));
     assert.equal(net.filter(x => x.startsWith('preis')).length, 0, 'the price was fetched twice');
+  });
+
+  await t.test('the purchase price does not wait for the catalog', async () => {
+    await asAccount(main, () => sets.acquireSet({ requester: main, setNumber: OFFLINE, purchasePrice: null }));
+    await assert.rejects(asAccount(main, () => sets.setSupplement(OFFLINE, main)));
+    const erf = await db.get(
+      'SELECT purchase_price, price_estimated FROM set_acquisitions WHERE user_id = $1 AND set_number = $2',
+      [main, OFFLINE],
+    );
+    assert.deepEqual(
+      { price: Number(erf.purchase_price), estimated: erf.price_estimated },
+      { price: 42, estimated: true },
+    );
   });
 });

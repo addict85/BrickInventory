@@ -11,7 +11,7 @@
     <string name="settings_default_condition_hint">Dieser Zustand ist vorgewählt, wenn du ein Set hinzufügst. „Allgemein“ übernimmt die Vorgabe für alle Konten.</string>
     <string name="settings_default_condition_global">Allgemein</string>
     <string name="monitoring_default_condition">Zustand beim Hinzufügen für alle Konten</string>
-    <string name="settings_price_basis">Marktwert und Gewinn rechnen mit BrickLink-Preisen für neue oder gebrauchte Sets.</string>
+    <string name="settings_price_basis">Bestimmt, ob neue oder gebrauchte Preise für den Marktwert zählen.</string>
     <string name="settings_group_device">Dieses Gerät</string>
     <string name="settings_group_account">Konto</string>
     <string name="settings_group_account_hint">Gilt für dein Konto, auf allen Geräten.</string>
@@ -28,13 +28,18 @@
     <!-- ══════════════ Login screen ══════════════ -->
     <string name="login_title">Bei deinem Server anmelden</string>
     <string name="login_username">Benutzername</string>
+    <string name="login_username_or_email">Benutzername oder E-Mail</string>
     <string name="login_password">Passwort</string>
     <string name="login_button">Anmelden</string>
     <string name="login_username_missing">Benutzername eingeben</string>
+    <string name="login_username_or_email_missing">Benutzername oder E-Mail eingeben</string>
     <string name="login_password_missing">Passwort eingeben</string>
     <string name="login_code_missing">Den Code aus der Authenticator-App eingeben</string>
     <string name="login_code">Code aus der Authenticator-App</string>
     <string name="login_code_hint">Oder einer deiner Wiederherstellungscodes</string>
+    <string name="login_code_optional">Code (falls eingerichtet)</string>
+    <string name="login_code_or_password">Passwort falsch oder Code nötig. Ohne zweiten Faktor das Codefeld leer lassen.</string>
+    <string name="login_code_only_if_set_up">Nur nötig, wenn ein zweiter Faktor eingerichtet ist.</string>
     <string name="login_passkey">Mit Passkey anmelden</string>
     <string name="login_passkey_instead_of_code">Passkey statt Code verwenden</string>
     <string name="login_passkey_none">Auf diesem Gerät ist kein Passkey für diesen Server gespeichert.</string>
@@ -124,8 +129,9 @@
 
     <!-- ══════════════ Gallery screen ══════════════ -->
     <string name="gallery_search_placeholder">Suchen…</string>
-    <string name="gallery_no_sets">Keine Sets vorhanden</string>
-    <string name="gallery_empty_hint">Füge dein erstes Set über die Setnummer hinzu oder scanne den Barcode auf der Schachtel. Kommen keine Angaben dazu, fehlt dem Server vielleicht noch der kostenlose Rebrickable-Schlüssel: Trage ihn in der Web-App ein.</string>
+    <string name="gallery_no_sets">Noch keine Sets</string>
+    <string name="gallery_empty_hint">Füge dein erstes Set über die Setnummer hinzu oder scanne den Barcode auf der Schachtel. Kommen keine Angaben dazu, fehlt dem Server vielleicht noch der Rebrickable-Schlüssel. Den trägt die Person ein, die den Server verwaltet.</string>
+    <string name="gallery_empty_hint_admin">Füge dein erstes Set über die Setnummer hinzu oder scanne den Barcode auf der Schachtel. Kommen keine Angaben dazu, fehlt dem Server vielleicht noch der kostenlose Rebrickable-Schlüssel. Prüfen unter Mehr → Server-Verwaltung → Rebrickable.</string>
     <string name="gallery_add_first">Erstes Set hinzufügen</string>
     <string name="gallery_no_results">Keine Treffer für „%1$s“</string>
     <string name="gallery_quantity_badge">×%1$d</string>
@@ -133,7 +139,7 @@
     <string name="gallery_pnl_profit">Gewinn %1$s</string>
     <string name="gallery_pnl_loss">Verlust %1$s</string>
     <string name="gallery_card_market">Marktpreis</string>
-    <string name="gallery_card_no_market">kein Marktpreis</string>
+    <string name="gallery_card_no_market">Kein Marktpreis</string>
     <string name="gallery_delete_title">Set löschen?</string>
     <string name="gallery_delete_text">%1$s kommt mit seinen Teilen für 30 Tage in den Papierkorb und lässt sich von dort zurückholen.</string>
     <string name="common_undo">Rückgängig</string>
@@ -151,8 +157,14 @@
     <string name="gallery_add_set_title">Set hinzufügen</string>
     <string name="gallery_add_manually">Manuell erfassen</string>
     <string name="gallery_set_number">Setnummer</string>
+    <string name="gallery_set_by_number_or_name">Set (Nummer oder Name)</string>
     <string name="gallery_set_number_placeholder" tools:ignore="TypographyDashes">z. B. 75192-1 oder 75192</string>
+    <string name="gallery_set_number_or_name">Nummer oder Name, z. B. 75192 oder „Falcon“</string>
+    <string name="gallery_suggestions">Sets aus dem Katalog</string>
+    <string name="record_number_pick" tools:ignore="TypographyDashes">Bitte einen Vorschlag antippen oder eine Setnummer wie 10294-1 eingeben.</string>
     <string name="gallery_purchase_price">Kaufpreis (optional)</string>
+    <string name="gallery_purchase_currency_value">Bezahlt in %1$s</string>
+    <string name="gallery_purchase_today">heute</string>
     <string name="gallery_add">Hinzufügen</string>
 
     <!-- ══════════════ Minifigs screen ══════════════ -->
@@ -212,6 +224,19 @@
     <string name="storage_add">Hinzufügen</string>
     <string name="storage_empty">Noch keine Lagerorte angelegt.</string>
     <string name="storage_default_label">Vorgabe beim Erfassen</string>
+    <string name="storage_unused">nicht belegt</string>
+    <plurals name="storage_used_sets">
+        <item quantity="one">%1$d Set</item>
+        <item quantity="other">%1$d Sets</item>
+    </plurals>
+    <plurals name="storage_used_parts">
+        <item quantity="one">%1$d Teilesorte</item>
+        <item quantity="other">%1$d Teilesorten</item>
+    </plurals>
+    <plurals name="storage_used_minifigs">
+        <item quantity="one">%1$d Minifigur</item>
+        <item quantity="other">%1$d Minifiguren</item>
+    </plurals>
     <string name="storage_add_button">Lagerort hinzufügen</string>
     <string name="storage_name">Name des Lagerorts</string>
     <string name="storage_rename">Umbenennen</string>
@@ -220,8 +245,8 @@
     <string name="detail_storage">Lagerort</string>
     <string name="detail_alert">Preisalarm</string>
     <string name="alert_channel_name">Preisalarme</string>
-    <string name="alert_channel_desc">Meldet, wenn ein Set eine deiner Schwellen reisst.</string>
-    <string name="alert_locked">Ein Set hat eine deiner Schwellen gerissen.</string>
+    <string name="alert_channel_desc">Meldet, wenn ein Set einen deiner Grenzpreise erreicht.</string>
+    <string name="alert_locked">Ein Set hat einen deiner Grenzpreise erreicht.</string>
     <string name="alert_notify">Auf diesem Gerät melden</string>
     <string name="alert_notify_hint">Fragt stündlich im Hintergrund nach. Ohne ihn kommt nur die E-Mail.</string>
     <string name="alert_notify_blocked">Android zeigt Preisalarme auf diesem Gerät zurzeit nicht an: Benachrichtigungen sind in den Systemeinstellungen ausgeschaltet.</string>
@@ -233,11 +258,11 @@
     <string name="detail_alert_chip_above">Steigt über</string>
     <string name="detail_alert_armed">aktiv</string>
     <string name="detail_alert_fired">ausgelöst – wieder aktiv, sobald der Preis zurückkehrt</string>
-    <string name="detail_alert_threshold">Schwelle (%1$s)</string>
+    <string name="detail_alert_threshold">Grenzpreis (%1$s)</string>
     <string name="detail_alert_hint">Wird nach dem Tippen gespeichert</string>
     <string name="detail_alert_saved">Gespeichert: Preis %1$s %2$s · %3$s</string>
-    <string name="detail_price_none_yet">noch kein Preis</string>
-    <string name="detail_purchase_none">nicht erfasst</string>
+    <string name="detail_price_none_yet">Noch kein Marktpreis</string>
+    <string name="detail_purchase_none">unbekannt</string>
     <string name="detail_storage_none">Kein Lagerort</string>
     <string name="detail_storage_ph">Wählen oder neu eintippen, z. B. Kiste 3</string>
     <string name="filter_condition_all">Alle</string>
@@ -296,9 +321,9 @@
         <item quantity="one">%1$d Kaufpreis in anderer Währung nicht eingerechnet</item>
         <item quantity="other">%1$d Kaufpreise in anderer Währung nicht eingerechnet</item>
     </plurals>
-    <string name="finance_avg_label">Alle zum Durchschnitt</string>
-    <string name="finance_min_label">Alle zum Tiefstpreis</string>
-    <string name="finance_max_label">Alle zum Höchstpreis</string>
+    <string name="finance_avg_label">Wert bei mittlerem Preis</string>
+    <string name="finance_min_label">Wert bei tiefstem Preis</string>
+    <string name="finance_max_label">Wert bei höchstem Preis</string>
     <string name="finance_filter_all">Alle</string>
     <string name="finance_filter_sets">Sets</string>
     <string name="finance_filter_parts">Teile</string>
@@ -345,7 +370,7 @@
     <string name="parts_add_button">Hinzufügen</string>
     <string name="parts_order_color">Nach Farbe</string>
     <string name="parts_order_name">Nach Name</string>
-    <string name="parts_order_quantity">Nach Menge</string>
+    <string name="parts_order_quantity">Nach Anzahl</string>
     <string name="minifigs_order_number">Nach Nummer</string>
 
     <!-- ══════════════ Monitoring screen ══════════════ -->
@@ -395,10 +420,12 @@
     <string name="detail_color">Farbe</string>
     <string name="detail_section_item">Details</string>
     <string name="detail_set_number">Setnummer</string>
-    <string name="detail_added">Erfasst</string>
+    <string name="detail_added">Erfasst am</string>
     <string name="detail_purchase_price">Kaufpreis</string>
     <string name="detail_price_placeholder">Marktpreis</string>
     <string name="detail_section_market">Marktpreis</string>
+    <string name="detail_market_new">Marktpreis · Neuware</string>
+    <string name="detail_market_used">Marktpreis · Gebraucht</string>
     <string name="detail_instructions_with_count">Anleitungen (%1$d)</string>
     <string name="detail_instructions">Anleitungen</string>
     <string name="detail_instruction_default">Anleitung</string>
@@ -408,8 +435,8 @@
     <string name="detail_section_price_history">Preisverlauf</string>
 
     <!-- ══════════════ Navigation & Main ══════════════ -->
-    <string name="settings_dark_label">Darstellung</string>
-    <string name="settings_light_system">System</string>
+    <string name="settings_dark_label">Hell/Dunkel</string>
+    <string name="settings_light_system">Wie System</string>
     <string name="settings_light_light">Hell</string>
     <string name="settings_light_dark">Dunkel</string>
     <string name="nav_collection">Sammlung</string>
@@ -419,14 +446,14 @@
     <string name="parts_breakdown">%1$s aus Sets · %2$s einzeln</string>
     <string name="nav_partslist">Bauliste</string>
     <string name="nav_finance">Finanzen</string>
-    <string name="nav_settings">Einstellungen</string>
+    <string name="nav_settings">Konto &amp; Einstellungen</string>
     <string name="nav_more">Mehr</string>
     <string name="nav_group_prices">Preise und Gutscheine</string>
-    <string name="nav_group_manage">Bestand verwalten</string>
-    <string name="nav_group_server">Server</string>
+    <string name="nav_group_manage">Bestand</string>
+    <string name="nav_group_server">Verwaltung</string>
     <string name="nav_monitoring">Hintergrundarbeiten</string>
     <string name="main_barcode_add_partslist">Zur Bauliste hinzufügen?</string>
-    <string name="main_barcode_add_set">Set hinzufügen?</string>
+    <string name="main_barcode_add_set">Set hinzufügen</string>
     <string name="main_barcode_unsure">Nicht sicher erkannt – bitte Bild und Namen prüfen</string>
     <string name="main_barcode_year">Jahr</string>
     <string name="main_barcode_pieces">Teile</string>
@@ -459,7 +486,7 @@
     <string name="parts_filter_spare">Nur Ersatzteile</string>
     <string name="common_quantity">Anzahl</string>
     <string name="common_unit_price">Kaufpreis je Stück (optional)</string>
-    <string name="common_unit_price_placeholder">Leer lassen: Der heutige Marktpreis wird übernommen</string>
+    <string name="common_unit_price_placeholder">Leer lassen: Der heutige Marktpreis gilt als Kaufpreis, falls einer bekannt ist; sonst bleibt der Kaufpreis unbekannt.</string>
     <string name="common_cancel">Abbrechen</string>
     <string name="common_loading">Lädt…</string>
     <string name="detail_price_loading">Preis wird geladen…</string>
@@ -583,8 +610,9 @@
     <string name="catalog_buy_bricklink">Auf BrickLink kaufen</string>
     <string name="catalog_search_bricklink">Auf BrickLink suchen</string>
     <string name="catalog_name_english">Name auf Englisch, wie bei Rebrickable und BrickLink</string>
-    <string name="finance_purchase_short">Kaufpreis: %1$s</string>
-    <string name="finance_purchase_total">Kaufsumme: %1$s</string>
+    <string name="finance_purchase_short">Kaufpreis %1$s</string>
+    <string name="finance_price_failed">Abruf fehlgeschlagen</string>
+    <string name="finance_purchase_total">Kaufpreis %1$s\n(je %2$s)</string>
     <string name="household_scope_label">Konten</string>
     <string name="household_scope_all">Alle Konten</string>
     <string name="household_scope_own">Eigene</string>
@@ -596,7 +624,7 @@
     <string name="household_invite_section">Konto einladen</string>
     <string name="household_unlink_title">Verknüpfung lösen?</string>
     <string name="household_unlink_text">Du gehörst danach nicht mehr zum Hauptkonto „%1$s“. Wieder verknüpfen geht nur mit einer neuen Einladung.</string>
-    <string name="household_remove_title">Unterkonto entfernen?</string>
+    <string name="household_remove_title">Verknüpfung lösen?</string>
     <string name="household_remove_text">Du siehst die Sammlung von „%1$s“ danach nicht mehr. Wieder verknüpfen geht nur mit einer neuen Einladung.</string>
     <string name="common_learn_more">Mehr erfahren</string>
     <string name="household_intro">Ein Hauptkonto sieht die Sets, Teile und Minifiguren seiner Unterkonten zusammengefasst. Beide Konten brauchen dieselbe Währung.</string>
@@ -611,11 +639,13 @@
     <string name="household_invite_copy">Kopieren</string>
     <string name="household_invite_label">Einladungscode</string>
     <string name="household_redeem_title">Einladung annehmen</string>
-    <string name="household_redeem_hint">Gib den Code aus dem Hauptkonto ein. Deine Daten bleiben deine.</string>
-    <string name="household_redeem_submit">Verknüpfen</string>
+    <string name="household_redeem_hint">Gib den Code aus dem Hauptkonto ein. Das Hauptkonto sieht und bearbeitet danach deine Sammlung; lösen kannst du die Verknüpfung jederzeit.</string>
+    <string name="household_redeem_question">Einladung von „%1$s“ annehmen?</string>
+    <string name="household_redeem_confirm_text">„%1$s“ kann danach deine Sets, Teile und Minifiguren sehen und ändern. Lösen kannst du die Verknüpfung jederzeit unter Haushalt.</string>
+    <string name="household_redeem_submit">Einladung annehmen</string>
     <string name="household_redeem_locked">Zu viele Fehlversuche. Bitte versuche es später erneut.</string>
     <string name="household_unlink">Verknüpfung lösen</string>
-    <string name="household_remove">Entfernen</string>
+    <string name="household_remove">Verknüpfung lösen</string>
     <string name="household_move_ok">Set verschoben – %1$s und %2$s mitgenommen.</string>
     <plurals name="household_move_parts">
         <item quantity="one">%1$d Teil</item>
@@ -628,8 +658,8 @@
     <string name="cd_search_clear">Suche leeren</string>
     <string name="cd_password_show">Passwort anzeigen</string>
     <string name="cd_password_hide">Passwort verbergen</string>
-    <string name="cd_qty_increase">Menge erhöhen</string>
-    <string name="cd_qty_decrease">Menge verringern</string>
+    <string name="cd_qty_increase">Anzahl erhöhen</string>
+    <string name="cd_qty_decrease">Anzahl verringern</string>
     <string name="cd_edit_cache_ttl">Speicherdauer bearbeiten</string>
     <string name="cd_edit_limits">Abrufgrenzen bearbeiten</string>
     <string name="common_no_app_to_open">Keine App gefunden, um diesen Link zu öffnen</string>
@@ -659,7 +689,7 @@
     <string name="err_network">Keine Verbindung zum Server</string>
     <string name="err_timeout">Der Server hat nicht rechtzeitig geantwortet. Bitte gleich nochmals versuchen.</string>
     <string name="err_empty_response">Der Server hat keine Daten geschickt. Bitte nochmals versuchen.</string>
-    <string name="err_server">Der Server konnte die Anfrage nicht erledigen. Bitte später nochmals versuchen. (Code %1$d)</string>
+    <string name="err_server">Der Server hat gerade ein Problem. Bitte gleich noch einmal versuchen. (Fehlercode %1$d)</string>
     <string name="err_session_expired">Sitzung abgelaufen – bitte erneut anmelden</string>
     <string name="err_plaintext">Die Serveradresse ist unverschlüsselt (http). Die App verbindet sich nur über https – bitte unter „Server wechseln“ die https-Adresse eintragen oder den QR-Code neu scannen.</string>
     <string name="err_cancelled">Der Server hat die Anfrage abgelehnt.</string>
@@ -688,33 +718,36 @@
     <string name="pdfview_default_name">Anleitung</string>
     <!-- Angemeldete Geraete (Token-Verwaltung) -->
     <string name="tokens_title">Angemeldete Geräte</string>
-    <string name="tokens_hint">Jede Anmeldung – im Browser, in der App oder per QR-Code – stellt einen Zugang aus. Ein verlorenes oder verkauftes Gerät sperrst du hier aus, ohne dein Passwort zu ändern.</string>
-    <string name="tokens_none">Keine Zugänge.</string>
+    <string name="tokens_hint">Hier stehen die Geräte, die mit deinem Konto angemeldet sind. Ein verlorenes oder verkauftes Gerät meldest du hier ab, ohne dein Passwort zu ändern.</string>
+    <string name="tokens_none">Keine weiteren Geräte angemeldet.</string>
     <string name="tokens_reload">Aktualisieren</string>
-    <string name="tokens_current">dieses Gerät</string>
+    <string name="tokens_current">Dieses Gerät</string>
     <string name="login_full_access">Mit Administratorrechten anmelden</string>
     <string name="login_full_access_hint">Nur nötig, um auf diesem Gerät Konten, Designs oder den Server zu verwalten. Zum Sammeln braucht es das nicht.</string>
     <string name="tokens_full_access">Vollzugriff</string>
     <string name="tokens_already_gone">Dieses Gerät war schon abgemeldet.</string>
-    <string name="tokens_never">nie</string>
-    <string name="tokens_unused">nie benutzt</string>
-    <string name="tokens_row_hint">Angemeldet %1$s · zuletzt benutzt %2$s · läuft ab %3$s</string>
+    <string name="tokens_never">läuft nicht ab</string>
+    <string name="tokens_unused">noch nie benutzt</string>
+    <string name="tokens_row_hint">Angemeldet am %1$s · %2$s · %3$s</string>
+    <string name="tokens_last_active">zuletzt aktiv %1$s</string>
+    <string name="tokens_expires">läuft ab %1$s</string>
     <string name="tokens_revoke_title">Gerät abmelden?</string>
-    <string name="tokens_revoke_text">„%1$s" verliert den Zugang. Wer dieses Gerät benutzt, muss sich neu anmelden.</string>
+    <string name="tokens_revoke">Gerät abmelden</string>
+    <string name="tokens_revoke_text">„%1$s“ wird abgemeldet. Wer dieses Gerät benutzt, muss sich neu anmelden.</string>
     <string name="tokens_revoke_confirm">Abmelden</string>
     <string name="tokens_revoked">Gerät abgemeldet</string>
     <string name="tokens_revoke_others">Alle anderen abmelden</string>
     <string name="tokens_revoke_others_title">Alle anderen abmelden?</string>
     <plurals name="tokens_revoke_others_text">
-        <item quantity="one">%1$d anderer Zugang verliert seine Berechtigung. Dieses Gerät bleibt angemeldet.</item>
-        <item quantity="other">%1$d andere Zugänge verlieren ihre Berechtigung. Dieses Gerät bleibt angemeldet.</item>
+        <item quantity="one">%1$d anderes Gerät wird abgemeldet. Dieses Gerät bleibt angemeldet.</item>
+        <item quantity="other">%1$d andere Geräte werden abgemeldet. Dieses Gerät bleibt angemeldet.</item>
     </plurals>
     <plurals name="tokens_revoked_n">
-        <item quantity="one">%1$d Zugang abgemeldet</item>
-        <item quantity="other">%1$d Zugänge abgemeldet</item>
+        <item quantity="one">%1$d Gerät abgemeldet</item>
+        <item quantity="other">%1$d Geräte abgemeldet</item>
     </plurals>
-    <string name="tokens_no_others">Es gibt keine anderen Zugänge.</string>
-    <string name="tokens_self_unknown">Der eigene Zugang ist nicht erkennbar – ohne ihn liesse sich nicht sagen, welche die „anderen" sind.</string>
+    <string name="tokens_no_others">Es sind keine weiteren Geräte angemeldet.</string>
+    <string name="tokens_self_unknown">Dieses Gerät ist in der Liste nicht erkennbar – ohne es liesse sich nicht sagen, welche die „anderen“ sind.</string>
 
     <!-- ══════════════ Konto anlegen / Passwort vergessen ══════════════ -->
     <string name="login_no_account">Noch kein Konto? Registrieren</string>
@@ -750,9 +783,11 @@
     <string name="account_password_title">Passwort ändern</string>
     <string name="account_password_current">Aktuelles Passwort</string>
     <string name="account_password_new">Neues Passwort</string>
-    <string name="account_password_hint">Alle Zugänge dieses Kontos werden verworfen – auch diese App. Du musst dich danach neu anmelden.</string>
+    <string name="account_password_hint">Alle Geräte dieses Kontos werden abgemeldet – auch diese App. Du musst dich danach neu anmelden.</string>
     <string name="account_password_changed">Passwort geändert. Bitte melde dich neu an.</string>
     <string name="account_password_button">Passwort ändern</string>
+    <string name="account_password_revoke_passkeys">Auch alle Passkeys entfernen</string>
+    <string name="account_password_revoke_passkeys_hint">Empfohlen: Ein Passkey, den jemand Fremdes angelegt hat, bliebe sonst gültig. Abwählen, wenn du nur dein Passwort erneuerst.</string>
     <string name="start_password_title">Startpasswort ersetzen</string>
     <string name="start_password_text">Dieses Konto meldet sich noch mit dem Startpasswort an, mit dem es angelegt wurde. Wähle zuerst ein eigenes Passwort. Danach meldest du dich mit dem neuen an.</string>
     <string name="start_password_different">Die beiden Eingaben unterscheiden sich.</string>
@@ -765,17 +800,12 @@
     <string name="account_design_default">Vorgabe: %1$s</string>
 
     <!-- ══════════════ CSV hochladen ══════════════ -->
-    <string name="csv_upload_title">CSV importieren</string>
-    <string name="csv_format_sets">Spalten in der Datei: set_number, quantity, purchase_price, condition, acquired_at</string>
-    <string name="csv_format_parts">Spalten in der Datei: part_number, quantity, color_id, color_name, unit_price, condition, acquired_at</string>
-    <string name="csv_format_figs">Spalten in der Datei: fig_number, bl_fig_number, quantity, unit_price, condition, acquired_at</string>
-    <string name="csv_format_wanted">Spalten in der Datei: set_number, condition, created_at</string>
-    <string name="csv_format_alerts">Spalten in der Datei: set_number, condition, richtung, schwelle, currency_code</string>
+    <string name="csv_upload_title">Import und Export</string>
     <string name="csv_desc_sets">Setnummer, Anzahl, Kaufpreis, Zustand und Kaufdatum</string>
     <string name="csv_desc_parts">Teilenummer, Anzahl, Farbe, Stückpreis, Zustand und Kaufdatum</string>
     <string name="csv_desc_figs">Figurennummer (Rebrickable oder BrickLink), Anzahl, Stückpreis, Zustand und Kaufdatum</string>
     <string name="csv_desc_wanted">Setnummer, Zustand und seit wann es auf der Liste steht</string>
-    <string name="csv_desc_alerts">Setnummer, Zustand, Richtung (unter/über), Schwelle und Währung</string>
+    <string name="csv_desc_alerts">Setnummer, Zustand, Richtung (unter/über), Grenzpreis und Währung</string>
     <string name="csv_upload_sets">Sets importieren…</string>
     <string name="csv_upload_parts">Teile importieren…</string>
     <string name="csv_upload_figs">Minifiguren importieren…</string>
@@ -839,10 +869,10 @@
     <string name="wanted_add_submit">Auf die Merkliste</string>
     <string name="wanted_search">Suchen…</string>
     <string name="wanted_no_results">Kein gemerktes Set gefunden</string>
-    <string name="wanted_empty">Deine Merkliste ist leer</string>
+    <string name="wanted_empty">Noch nichts auf der Merkliste</string>
     <string name="wanted_owned">Schon vorhanden</string>
-    <string name="wanted_alert_below">Alarm unter %1$s</string>
-    <string name="wanted_alert_above">Alarm über %1$s</string>
+    <string name="wanted_alert_below">fällt unter %1$s</string>
+    <string name="wanted_alert_above">steigt über %1$s</string>
     <string name="wanted_added">Auf die Merkliste gesetzt</string>
     <string name="wanted_already">Stand schon auf der Merkliste</string>
     <string name="wanted_deleted">„%1$s“ von der Merkliste entfernt</string>
@@ -850,24 +880,24 @@
     <string name="wanted_taken">In die Sammlung übernommen</string>
     <string name="wanted_taken_existing">War schon in der Sammlung – von der Merkliste entfernt</string>
     <string name="wanted_need_number">Bitte Setnummer eingeben</string>
-    <string name="wanted_threshold">Schwelle (optional)</string>
+    <string name="wanted_threshold">Grenzpreis (optional)</string>
     <string name="detail_compare">Preisvergleich</string>
     <string name="wanted_since">Auf der Liste seit</string>
     <string name="wanted_remove">Von der Merkliste entfernen</string>
     <string name="alerts_group">Preisalarme</string>
-    <string name="alerts_intro">Hier legst du Alarme an, änderst Schwelle und Richtung oder entfernst sie.</string>
+    <string name="alerts_intro">Hier legst du Alarme an, änderst Grenzpreis und Richtung oder entfernst sie.</string>
     <string name="alerts_empty">Noch kein Preisalarm gesetzt. Lege unten einen an oder in der Detailansicht eines Sets.</string>
     <string name="alerts_armed">Aktiv</string>
     <string name="alerts_fired">Ausgelöst</string>
     <string name="alerts_last">zuletzt %1$s</string>
-    <string name="alerts_bad_value">Die Schwelle muss grösser als 0 sein.</string>
+    <string name="alerts_bad_value">Der Grenzpreis muss grösser als 0 sein.</string>
     <string name="alerts_delete">Preisalarm löschen?</string>
-    <string name="alerts_confirm_delete">Der Preisalarm für %1$s wird gelöscht. Die Schwelle müsstest du danach neu setzen.</string>
+    <string name="alerts_confirm_delete">Der Preisalarm für %1$s wird gelöscht. Den Grenzpreis müsstest du danach neu setzen.</string>
 
     <!-- Gutscheine (LEGO-Geschenkkarten im eigenen Profil) -->
     <string name="vouchers_title">Gutscheine</string>
     <string name="secret_copy_warning">Auf dieser Android-Version sehen Tastatur und Kopier-Vorschau, was du kopierst, auch Nummer und PIN. Die App leert die Zwischenablage nach einer Minute wieder.</string>
-    <string name="vouchers_empty">Noch keine Gutscheine hinterlegt.</string>
+    <string name="vouchers_empty">Noch keine Gutscheine</string>
     <string name="vouchers_empty_hint">Lege LEGO-Geschenkkarten mit Nummer und PIN ab. Das Guthaben fragt die App bei LEGO ab, das Total steht dann hier.</string>
     <string name="vouchers_total">Total</string>
     <string name="vouchers_add">Gutschein hinzufügen</string>
@@ -922,7 +952,7 @@
     <string name="vouchers_balance_occupied">Die Abfrage ist belegt (eine Karte alle 30 Sekunden). Bitte später erneut.</string>
     <string name="vouchers_balance_all_done">%1$s abgefragt, %2$s nicht</string>
     <string name="vouchers_remove_empty">Leere Gutscheine entfernen</string>
-    <string name="vouchers_remove_empty_hint">Karten mit 0.00 Guthaben verschwinden nach der Abfrage, auch nach der nächtlichen.</string>
+    <string name="vouchers_remove_empty_hint">Gutscheine ohne Restguthaben werden nach jeder Abfrage entfernt (auch nachts).</string>
     <plurals name="vouchers_removed_empty">
         <item quantity="one">%1$d leerer Gutschein entfernt</item>
         <item quantity="other">%1$d leere Gutscheine entfernt</item>
@@ -931,6 +961,11 @@
     <string name="vouchers_balance_never">Guthaben noch nie abgefragt</string>
     <string name="vouchers_balance_done">%1$s: %2$s</string>
     <string name="vouchers_balance_currency">Währung auf %1$s geändert.</string>
+    <string name="stepup_title">Bitte bestätigen</string>
+    <string name="stepup_text_password">Diese Änderung betrifft den Zugang zum Konto. Bitte mit dem aktuellen Passwort bestätigen.</string>
+    <string name="stepup_text_code">Diese Änderung betrifft den Zugang zum Konto. Bitte mit einem Code aus der Authenticator-App oder einem Wiederherstellungscode bestätigen.</string>
+    <string name="stepup_code">Code oder Wiederherstellungscode</string>
+    <string name="stepup_confirm">Bestätigen</string>
     <string name="zf_title">Zweiter Faktor</string>
     <string name="zf_hint">Zusätzlich zum Passwort ein Code aus einer Authenticator-App. Schützt, falls jemand dein Passwort kennt.</string>
     <string name="zf_setup">Einrichten</string>
@@ -953,13 +988,13 @@
     <string name="zf_required_codes_title">Codes für den Notfall</string>
     <string name="zf_required_next">Weiter zur App</string>
     <plurals name="zf_active">
-        <item quantity="one">Eingerichtet · %d Wiederherstellungscode übrig</item>
-        <item quantity="other">Eingerichtet · %d Wiederherstellungscodes übrig</item>
+        <item quantity="one">Eingerichtet · noch %d Wiederherstellungscode</item>
+        <item quantity="other">Eingerichtet · noch %d Wiederherstellungscodes</item>
     </plurals>
     <string name="acq_price_estimated">Geschätzt: Marktpreis, kein bezahlter Betrag</string>
     <string name="acq_bought_at">Gekauft am</string>
     <string name="acq_purchase_date_edit">Kaufdatum ändern</string>
-    <string name="setup_qr_pin">Der Code nennt auch das Zertifikat des Servers. Die App merkt es sich für diese Adresse und nimmt danach nur noch dieses an. Nur fortfahren, wenn du den Code eben selbst in deiner Web-App erzeugt hast; dort steht unter Menü → Android-App → Server-Zertifikat derselbe Anfang.</string>
+    <string name="setup_qr_pin">Der Code nennt auch das Zertifikat des Servers. Die App merkt es sich für diese Adresse und nimmt danach nur noch dieses an. Nur fortfahren, wenn du den Code eben selbst in deiner Web-App erzeugt hast; dort steht unter Mehr → Android-App → Server-Zertifikat derselbe Anfang.</string>
     <string name="setup_legacy_stock_text">Gespeichert ist %1$s – eine Adresse ohne Verschlüsselung. Diese Version verbindet sich nur noch über https, damit im WLAN niemand deinen Zugang mitlesen kann.</string>
     <string name="setup_legacy_stock_step_qr">In der Web-App unter Einstellungen den QR-Code für die Android-App erzeugen und mit dem Knopf darunter scannen.</string>
     <string name="setup_legacy_stock_step_address">Oder unten die https-Adresse deines Servers eintragen, z. B. https://brick.fritz.box.</string>
@@ -968,8 +1003,8 @@
     <string name="setup_qr_plaintext_declined">Dieser QR-Code nennt eine unverschlüsselte Adresse (http). Die App verbindet sich nur über https: Den Server auf https umstellen (README, „HTTPS mit eigener CA“) und den Code danach neu erzeugen.</string>
     <string name="setup_url_unreadable">Diese Adresse lässt sich nicht lesen. Beispiel: https://brick.fritz.box</string>
     <string name="setup_plaintext_declined">http wird nicht unterstützt. Bitte die https-Adresse des Servers eintragen.</string>
-    <string name="settings_system_colors">Systemfarben (Material You)</string>
-    <string name="settings_system_colors_hint">Farben aus dem Hintergrundbild statt der Farben des Designs. Formen und Schrift bleiben.</string>
+    <string name="settings_system_colors">Farben vom Hintergrundbild</string>
+    <string name="settings_system_colors_hint">Statt der Farben des Farbschemas. Formen und Schrift bleiben.</string>
     <string name="settings_preview_hide">Vorschau in der App-Übersicht verbergen</string>
     <string name="settings_preview_hide_hint">Kein Vorschaubild in der App-Übersicht und keine Bildschirmfotos der App.</string>
     <string name="settings_widget_values">Beträge im Widget zeigen</string>
@@ -977,8 +1012,8 @@
     <string name="cert_title_first_contact">Diesem Server vertrauen?</string>
     <string name="cert_title_unknown">Unbekanntes Zertifikat</string>
     <string name="cert_title_changed">Das Zertifikat des Servers hat sich geändert</string>
-    <string name="cert_text_first_contact_type">Das ist die erste verschlüsselte Verbindung zu %1$s. Ein falsch ausgestelltes Zertifikat sähe genau gleich aus – deshalb gilt sie erst, wenn du den Fingerabdruck aus dem Browser am Computer abschreibst.</string>
-    <string name="cert_first_contact_input">Im Browser am Computer: Schloss neben der Adresse → Zertifikatdetails → oberstes Zertifikat → „Öffentlicher Schlüssel, SHA-256“. Die letzten 12 Paare abschreiben, z. B. 3F:A2:…</string>
+    <string name="cert_text_first_contact_type">Das ist die erste verschlüsselte Verbindung zu %1$s. Ein falsch ausgestelltes Zertifikat sähe genau gleich aus – deshalb gilt sie erst, wenn du den QR-Code aus der Web-App scannst: am Computer unter Mehr → Android-App.</string>
+    <string name="cert_first_contact_input">Im Browser am Computer: Schloss neben der Adresse → Zertifikatdetails → oberstes Zertifikat → „Öffentlicher Schlüssel, SHA-256“. Die letzten 32 Zeichen abtippen; Doppelpunkte und Leerzeichen sind egal.</string>
     <string name="cert_text_unknown">Die App kann nicht prüfen, wer hinter %1$s steht: Das Zertifikat ist selbst ausgestellt oder stammt von deiner eigenen Stelle. Bestätige es mit dem QR-Code oder dem Fingerabdruck aus der Web-App.</string>
     <string name="cert_text_changed">%1$s zeigt ein anderes Zertifikat als das bestätigte; es wurde nichts gesendet. Nur annehmen, wenn du den Server selbst umgestellt hast – sonst hört womöglich jemand mit.</string>
     <string name="cert_previous">Bisher bestätigt</string>
@@ -987,40 +1022,41 @@
     <string name="cert_title_key_new">Der Server hat einen neuen Schlüssel</string>
     <string name="cert_text_key_new">%1$s zeigt ein Zertifikat derselben Stelle, aber mit einem neuen Schlüssel; es wurde nichts gesendet. Nach einer Erneuerung ist das normal – sonst kann es ein Zertifikat für jemand anderen sein.</string>
     <string name="cert_user_ca">Stattdessen eine auf dem Gerät installierte Zertifizierungsstelle verwenden</string>
-    <string name="cert_changed_input">In der Web-App unter Menü → Android-App → Server-Zertifikat, bei einer öffentlichen Stelle auch in den Zertifikatdetails des Browsers. Die letzten 12 Paare abschreiben, z. B. 3F:A2:…</string>
-    <string name="cert_key_new_input">Im Browser am Computer: Zertifikatdetails → oberstes Zertifikat → „Öffentlicher Schlüssel, SHA-256“. Die letzten 12 Paare des neuen Fingerabdrucks abschreiben, z. B. 3F:A2:…</string>
+    <string name="cert_changed_input">In der Web-App unter Mehr → Android-App → Server-Zertifikat steht der Prüfcode (32 Zeichen, z. B. 3FA2 81C0…). Hier abtippen; Leerzeichen sind egal.</string>
+    <string name="cert_key_new_input">Im Browser am Computer: Zertifikatdetails → unterstes Zertifikat (das des Servers) → „Öffentlicher Schlüssel, SHA-256“. Die letzten 32 Zeichen des neuen Werts abtippen; Doppelpunkte sind egal.</string>
     <string name="cert_changed_qr">Oder einen neuen QR-Code aus der Web-App scannen.</string>
     <string name="cert_scan_qr">QR-Code scannen</string>
-    <string name="cert_manual_compare">Manuell vergleichen</string>
-    <string name="cert_scan_hint">QR-Code des Server-Zertifikats scannen</string>
+    <string name="cert_manual_compare">Ohne QR-Code</string>
+    <string name="cert_scan_hint">QR-Code aus der Web-App scannen (Mehr → Android-App)</string>
     <string name="scanner_camera_purpose_cert">Die Kamera liest den QR-Code mit dem Fingerabdruck des Server-Zertifikats.</string>
     <string name="cert_scan_compare_instead">Von Hand vergleichen</string>
-    <string name="cert_scan_mismatch">Der QR-Code nennt einen anderen Fingerabdruck als der Server. Dem Zertifikat wird nicht vertraut. Stammt der Code aus der Web-App dieses Servers, leitet womöglich jemand die Verbindung um.</string>
-    <string name="cert_scan_not_code">Das ist kein Zertifikats-Code. Scanne den QR-Code unter Menü → Android-App → Server-Zertifikat in der Web-App.</string>
+    <string name="cert_scan_mismatch">Der QR-Code nennt einen anderen Schlüssel als der Server. Dem Zertifikat wird nicht vertraut. Stammt der Code aus der Web-App dieses Servers, leitet womöglich jemand die Verbindung um.</string>
+    <string name="cert_scan_not_code">Das ist kein QR-Code der Web-App. Scanne den Code unter Mehr → Android-App.</string>
+    <string name="cert_scan_without_leaf">Dieser QR-Code nennt kein Server-Zertifikat: Die Web-App läuft ohne https oder ist älter als die App. Vergleiche ohne QR-Code.</string>
     <string name="cert_scan_unknown_version">Diesen Zertifikats-Code kennt diese App-Version nicht. Aktualisiere die App oder vergleiche den Fingerabdruck von Hand.</string>
-    <string name="cert_unknown_input">In der Web-App unter Menü → Android-App → Server-Zertifikat. Die letzten 12 Paare abschreiben, z. B. 3F:A2:…</string>
+    <string name="cert_unknown_input">In der Web-App unter Mehr → Android-App → Server-Zertifikat steht der Prüfcode (32 Zeichen, z. B. 3FA2 81C0…). Hier abtippen; Leerzeichen sind egal.</string>
     <string name="cert_input_wrong">Das passt nicht zum Fingerabdruck dieses Servers.</string>
-    <string name="cert_input_too_short">Noch zu kurz: %1$d von %2$d Zeichen. Abgeschrieben werden die letzten 12 Paare.</string>
+    <string name="cert_input_too_short">Zeichen bisher: %1$d von %2$d.</string>
     <string name="cert_input_counter">%1$d/%2$d</string>
-    <string name="cert_input_label">Letzte 12 Paare</string>
+    <string name="cert_input_label">Prüfcode (32 Zeichen)</string>
     <string name="cert_starts_with">Fingerabdruck beginnt mit (nur zur Orientierung)</string>
     <string name="cert_text_user_ca">Das Zertifikat von %1$s stammt von einer Stelle, die auf diesem Gerät installiert wurde – von dir oder von jemandem mit Zugriff auf das Gerät. Bestätige es mit dem QR-Code oder dem Fingerabdruck aus der Web-App.</string>
     <string name="cert_title_user_ca">Zertifikat einer installierten Zertifizierungsstelle</string>
     <string name="cert_title_code_mismatch">Der Server passt nicht zum QR-Code</string>
-    <string name="cert_text_code_mismatch">%1$s zeigt einen anderen Schlüssel als der eben gescannte QR-Code. Die Anmeldung wurde abgebrochen, nichts wurde gesendet. Das passiert, wenn jemand die Verbindung umleitet – oder wenn der Code alt ist. Erzeuge in der Web-App (Menü → Android-App) einen neuen QR-Code und scanne ihn noch einmal.</string>
+    <string name="cert_text_code_mismatch">%1$s zeigt einen anderen Schlüssel als der eben gescannte QR-Code. Die Anmeldung wurde abgebrochen, nichts wurde gesendet. Das passiert, wenn jemand die Verbindung umleitet – oder wenn der Code alt ist. Erzeuge in der Web-App (Mehr → Android-App) einen neuen QR-Code und scanne ihn noch einmal.</string>
     <string name="cert_aloud_code">Laut QR-Code</string>
     <string name="cert_from_server">Vom Server gezeigt</string>
-    <string name="setup_qr_pin_changed">Dieser Code nennt ein anderes Zertifikat als das für diesen Server bestätigte. Nur fortfahren, wenn du den Server selbst umgestellt hast – dann zeigt die Web-App unter Menü → Android-App → Server-Zertifikat den neuen Fingerabdruck; schreibe seine letzten 12 Paare unten ab, z. B. 3F:A2:…</string>
+    <string name="setup_qr_pin_changed">Dieser Code nennt ein anderes Zertifikat als das für diesen Server bestätigte. Nur fortfahren, wenn du den Server selbst umgestellt hast – dann zeigt die Web-App unter Mehr → Android-App → Server-Zertifikat den neuen Prüfcode. Tippe ihn unten ab.</string>
     <string name="setup_qr_pin_adopt">Neues Zertifikat annehmen und anmelden</string>
     <string name="setup_qr_pin_switch_declined">Der QR-Code nennt ein anderes Zertifikat als das bestätigte. Es wurde nichts geändert.</string>
-    <string name="setup_qr_pin_type">Der Code nennt auch das Zertifikat deiner eigenen Zertifizierungsstelle. Die App vertraut danach für diese Adresse nur noch diesem Schlüssel – ein fremder Code könnte aber genauso seinen nennen. Darum zur Sicherheit: Öffne die Web-App am Computer, gehe zu Menü → Android-App → Server-Zertifikat und schreibe die letzten 12 Paare des Fingerabdrucks unten ins Feld, z. B. 3F:A2:… Hier steht nur sein Anfang.</string>
-    <string name="setup_qr_pin_type_declined">Ohne die letzten 12 Paare des Fingerabdrucks aus der Web-App wird das Zertifikat aus dem QR-Code nicht übernommen. Es wurde nichts gesendet.</string>
+    <string name="setup_qr_pin_type">Der Code nennt auch das Zertifikat deiner eigenen Zertifizierungsstelle. Die App vertraut danach für diese Adresse nur noch diesem Schlüssel – ein fremder Code könnte aber genauso seinen nennen. Darum zur Sicherheit: Öffne die Web-App am Computer, gehe zu Mehr → Android-App → Server-Zertifikat und tippe den Prüfcode (32 Zeichen) unten ab.</string>
+    <string name="setup_qr_pin_type_declined">Ohne den Prüfcode aus der Web-App wird das Zertifikat aus dem QR-Code nicht übernommen. Es wurde nichts gesendet.</string>
     <string name="common_load_failed">Konnte nicht geladen werden</string>
     <string name="common_retry">Erneut versuchen</string>
     <string name="common_no_results">Nichts gefunden</string>
     <string name="common_no_results_hint">Suche oder Filter lockern.</string>
     <string name="cd_set_delete">%1$s löschen</string>
-    <string name="settings_light_fixed">Dieses Design ist immer dunkel; Hell und Dunkel wirken hier nicht.</string>
+    <string name="settings_light_fixed">Dieses Farbschema ist immer dunkel; Hell/Dunkel wirkt hier nicht.</string>
     <string name="vouchers_cd_menu">Aktionen für Gutschein %1$s</string>
     <string name="vouchers_menu_balance">Guthaben bei LEGO abfragen</string>
     <string name="vouchers_menu_pdf">PDF öffnen</string>
@@ -1030,17 +1066,17 @@
     <string name="vouchers_cd_balance">Guthaben von Gutschein %1$s abfragen</string>
     <string name="vouchers_cd_copy_pin">PIN von Gutschein %1$s kopieren</string>
     <string name="vouchers_cd_copy_number">Nummer %1$s kopieren</string>
-    <string name="nav_group_account">Konto und App</string>
+    <string name="nav_group_account">Konto</string>
     <string name="nav_group_tools">Werkzeuge</string>
-    <string name="detail_pnl_tile">Gewinn/Verlust</string>
-    <string name="finance_stat_purchase">Kaufsumme</string>
-    <string name="finance_stat_purchase_basis">Kaufsumme (bewertete Positionen)</string>
+    <string name="detail_pnl_tile">Gewinn / Verlust</string>
+    <string name="finance_stat_purchase">Kaufpreis</string>
+    <string name="finance_stat_purchase_basis">Bezahlt für bewertete Teile</string>
     <string name="finance_stat_purchase_hint">Zum erfassten Kaufpreis</string>
     <string name="finance_stat_value">Marktwert</string>
     <string name="finance_stat_value_basis">Marktwert (bewertete Positionen)</string>
     <string name="finance_stat_value_hint">Zum mittleren BrickLink-Preis</string>
     <string name="finance_stat_value_of">Gesamter Marktwert: %1$s</string>
-    <string name="finance_stat_pnl">Gewinn/Verlust zum Kaufpreis</string>
+    <string name="finance_stat_pnl">Gewinn / Verlust</string>
     <string name="finance_stat_pnl_needs">Braucht Kauf- und Marktpreise</string>
     <string name="finance_pnl_vs_purchase">%1$s zum Kaufpreis</string>
     <string name="finance_stat_paid">Insgesamt bezahlt</string>
@@ -1060,14 +1096,14 @@
     <string name="chart_change_since">Entwicklung des Marktwerts seit %1$s</string>
     <string name="chart_too_few_title">Noch zu wenig Verlauf</string>
     <string name="chart_too_few_text">Der Wert wird bei jedem Laden der Preise festgehalten. Ab zwei Messpunkten erscheint hier die Kurve.</string>
-    <string name="finance_range_label">Heutige Preisspanne – günstigster bis teuerster Fall</string>
+    <string name="finance_range_label">Wert der Sammlung bei heutigen Preisen</string>
     <string name="wanted_add_first">Set merken</string>
     <string name="wanted_empty_hint">Merke dir Sets, die du noch kaufen willst. Die App zeigt ihren Marktpreis und meldet sich auf Wunsch, wenn er sich ändert.</string>
     <string name="wanted_all_alerts">Alle Preisalarme</string>
     <string name="error_login_text">Deine Sitzung ist abgelaufen.</string>
     <string name="error_login_title">Bitte neu anmelden</string>
-    <string name="error_server_text">Deine Daten sind sicher. Versuche es gleich noch einmal.</string>
-    <string name="error_server_title">Der Server meldet einen Fehler</string>
+    <string name="error_server_text">Deine Daten sind sicher.</string>
+    <string name="error_server_title">Der Server hat gerade ein Problem</string>
     <string name="error_offline_text">Prüfe WLAN oder mobile Daten und versuche es dann erneut.</string>
     <string name="error_offline_title">Keine Verbindung zum Server</string>
     <string name="widget_title">Sammlung</string>
@@ -1076,7 +1112,7 @@
     <string name="widget_total">Total</string>
     <string name="widget_empty">Öffne die App einmal, um die Zahlen zu laden.</string>
     <string name="widget_as_of">Stand %1$s</string>
-    <string name="widget_description">Wert der Sammlung, Gewinn/Verlust heute und gesamt.</string>
+    <string name="widget_description">Wert der Sammlung, Gewinn / Verlust heute und gesamt.</string>
     <string name="widget_preview_value">CHF 112’480.00</string>
     <string name="widget_preview_today">+CHF 1’035.20</string>
     <string name="widget_preview_total">+CHF 21’940.50</string>
@@ -1130,13 +1166,34 @@
         <item quantity="one">%1$d Exemplar von %2$s kommt mit seinen Teilen für 30 Tage in den Papierkorb und lässt sich von dort zurückholen.</item>
         <item quantity="other">Alle %1$d Exemplare von %2$s kommen mit ihren Teilen für 30 Tage in den Papierkorb und lassen sich von dort zurückholen.</item>
     </plurals>
+    <string name="outbox_show">Wartende Änderungen anzeigen</string>
+    <string name="outbox_title">Wartende Änderungen</string>
+    <string name="outbox_hint">Auf diesem Gerät gespeichert. Sie gehen beim nächsten Verbinden an den Server, in dieser Reihenfolge.</string>
+    <string name="outbox_saved_at">gespeichert %1$s</string>
+    <string name="outbox_discard_for">„%1$s“ verwerfen</string>
+    <string name="outbox_discard_title">Änderung verwerfen?</string>
+    <string name="outbox_discard_text">„%1$s“ wird nicht gesendet. Die Liste zeigt die Änderung noch bis zur nächsten Verbindung; danach gilt wieder der Stand des Servers.</string>
+    <string name="outbox_discard_confirm">Verwerfen</string>
+    <string name="outbox_discarded">Änderung verworfen</string>
+    <string name="outbox_set_added">Set %1$s hinzufügen</string>
+    <string name="outbox_set_quantity">Set %1$s: Anzahl %2$s</string>
+    <string name="outbox_wanted_added">%1$s auf die Merkliste</string>
+    <string name="outbox_wanted_removed">%1$s von der Merkliste entfernen</string>
+    <string name="outbox_part_added">Teil %1$s hinzufügen</string>
+    <string name="outbox_part_changed">Teil %1$s ändern</string>
+    <string name="outbox_part_deleted">Teil %1$s löschen</string>
+    <string name="outbox_figure_added">Minifigur %1$s hinzufügen</string>
+    <string name="outbox_figure_changed">Minifigur %1$s ändern</string>
+    <string name="outbox_figure_deleted">Minifigur %1$s löschen</string>
+    <string name="gallery_waiting">wartet</string>
+    <string name="gallery_waiting_cd">Änderung wartet auf die Verbindung</string>
     <plurals name="offline_wait">
         <item quantity="one">%1$d Änderung wartet und wird beim nächsten Verbinden gesendet</item>
         <item quantity="other">%1$d Änderungen warten und werden beim nächsten Verbinden gesendet</item>
     </plurals>
     <plurals name="password_at_least">
-        <item quantity="one">Mindestens %1$d Zeichen</item>
-        <item quantity="other">Mindestens %1$d Zeichen</item>
+        <item quantity="one">Mindestens %1$d Zeichen, kein häufig verwendetes Passwort.</item>
+        <item quantity="other">Mindestens %1$d Zeichen, kein häufig verwendetes Passwort.</item>
     </plurals>
     <string name="login_access_scope">Was diese App darf</string>
     <!-- UI-Prüfung 11 (Android) -->
@@ -1144,7 +1201,7 @@
     <string name="zf_codes_saved">Ich habe die Codes sicher abgelegt</string>
     <string name="zf_step_password">Passwort</string>
     <string name="zf_step_app_title">Authenticator-App</string>
-    <string name="zf_step_codes">Notfallcodes</string>
+    <string name="zf_step_codes">Wiederherstellungscodes</string>
     <string name="account_profile_title">Profil</string>
     <string name="alerts_list_title">Deine Alarme</string>
     <string name="alerts_delete_for">Preisalarm für %1$s löschen</string>
@@ -1167,7 +1224,7 @@
     <string name="record_discard_text">Was du eingegeben hast, geht verloren.</string>
     <string name="record_discard">Verwerfen</string>
     <string name="record_quantity_invalid">Eine ganze Anzahl ab 1 eingeben.</string>
-    <string name="record_price_invalid">Einen Betrag wie 12,50 oder 1.299,00 eingeben.</string>
+    <string name="record_price_invalid">Einen Betrag wie %1$s oder %2$s eingeben.</string>
     <string name="record_number_invalid" tools:ignore="TypographyDashes">Das ist keine Setnummer. Erwartet wird z. B. 10294 oder 10294-1.</string>
     <string name="state_collapsed">eingeklappt</string>
     <string name="state_expanded">ausgeklappt</string>
@@ -1252,10 +1309,10 @@
     <string name="barcode_already_owned">Schon in deiner Sammlung (×%1$d)</string>
     <string name="alerts_create_title">Preisalarm anlegen</string>
     <string name="alerts_create">Alarm anlegen</string>
-    <string name="alerts_create_lock_reason">Setnummer und Schwelle eingeben, dann anlegen.</string>
+    <string name="alerts_create_lock_reason">Setnummer und Grenzpreis eingeben, dann anlegen.</string>
     <string name="household_invite_share">Teilen</string>
     <string name="household_invite_valid_until">Gültig bis %1$s</string>
-    <string name="household_redeem_lock_reason">Code eingeben, dann verknüpfen.</string>
+    <string name="household_redeem_lock_reason">Code eingeben, dann Einladung annehmen.</string>
     <string name="parts_quantity_hint">Anzahl gleicher Teile</string>
     <string name="minifigs_quantity_hint">Anzahl gleicher Minifiguren</string>
     <string name="background_jobs">Aufträge</string>
@@ -1264,14 +1321,14 @@
     <string name="gallery_detail_empty">Ein Set antippen, um es hier zu sehen</string>
     <string name="partslist_reset_title">Bauliste zurücksetzen?</string>
     <string name="partslist_reset_text">Alle Sets und die erstellte Liste werden entfernt.</string>
-    <string name="alerts_threshold">Schwelle</string>
+    <string name="alerts_threshold">Grenzpreis</string>
     <string name="trash_title">Papierkorb</string>
     <string name="trash_hint">Gelöschte Sets, manuell erfasste Teile und Minifiguren bleiben 30 Tage hier und lassen sich zurückholen. Danach werden sie endgültig entfernt.</string>
     <string name="trash_empty">Der Papierkorb ist leer.</string>
     <string name="trash_restore">Wiederherstellen</string>
     <string name="trash_restore_was">Wiederherstellen: %1$s</string>
     <string name="trash_restored">Wiederhergestellt</string>
-    <string name="trash_quantity">Menge %1$d</string>
+    <string name="trash_quantity">Anzahl %1$d</string>
     <string name="trash_until">wird am %1$s endgültig gelöscht</string>
     <string name="trash_delete_final">Endgültig löschen</string>
     <string name="trash_delete_final_was">Endgültig löschen: %1$s</string>
@@ -1282,4 +1339,123 @@
     <string name="trash_clear_question">Papierkorb leeren?</string>
     <string name="trash_clear_confirm">Alle Einträge im Papierkorb werden endgültig gelöscht.</string>
     <string name="trash_cleared">Papierkorb geleert</string>
+    <string name="more_server_admin">Server-Verwaltung</string>
+    <string name="more_server_admin_hint">Öffnet die Web-App im Browser</string>
+    <string name="settings_color_scheme">Farbschema</string>
+    <string name="finance_details">Kaufpreise und Preisspanne</string>
+    <string name="finance_details_hint">„Bezahlt für bewertete Teile“ zählt nur Käufe mit Marktpreis – damit rechnet der Gewinn. „Insgesamt bezahlt“ sind alle Kaufpreise.</string>
+    <string name="error_code_detail">Fehlercode %1$s</string>
+    <string name="csv_columns_show">Technische Spaltennamen</string>
+    <string name="csv_columns_hint">Die erste Zeile der Datei nennt die Spalten so. Ältere Dateien mit „richtung“ und „schwelle“ gehen weiterhin.</string>
+    <string name="csv_export_title">Exportieren</string>
+    <string name="csv_export_hint">Die ganze Sammlung als ZIP mit CSV-Dateien sicherst du in der Web-App unter Mehr → Import und Export.</string>
+    <string name="csv_failed_rows_title">Nicht übernommene Zeilen</string>
+    <string name="csv_failed_row">Zeile %1$d · %2$s: %3$s</string>
+    <string name="csv_failed_rows_more">… (+%1$d)</string>
+    <string name="csv_failed_rows_save">Fehlerhafte Zeilen herunterladen</string>
+    <string name="csv_failed_rows_saved">Datei gespeichert</string>
+    <plurals name="catalog_owned_badge">
+        <item quantity="one">In Sammlung</item>
+        <item quantity="other">%1$d in Sammlung</item>
+    </plurals>
+    <string name="account_deleted">Dein Konto wurde gelöscht.</string>
+    <string name="account_delete_title">Konto löschen</string>
+    <string name="account_delete_text">Löscht dein Konto mit allen Sets, Teilen, Minifiguren, der Merkliste, Preisalarmen und Gutscheinen. Ohne Papierkorb: Das lässt sich nicht rückgängig machen.</string>
+    <string name="account_delete_button">Konto endgültig löschen…</string>
+    <string name="account_delete_confirm_title">Konto endgültig löschen?</string>
+    <string name="account_delete_confirm_text">Alle Daten dieses Kontos werden sofort gelöscht, auch auf allen anderen Geräten und in der Web-App. Danach meldet sich die App ab. Im nächsten Schritt bestätigst du mit deinem Passwort, deinem Code oder einem Passkey.</string>
+    <string name="account_delete_confirm">Weiter zum Bestätigen</string>
+    <string name="stepup_passkey">Mit Passkey bestätigen</string>
+    <string name="stepup_text_code_or_passkey">Gib einen Code aus deiner Authenticator-App oder einen Wiederherstellungscode ein – oder bestätige mit einem Passkey.</string>
+    <string name="csv_format_sets">set_number, quantity, purchase_price, condition, acquired_at</string>
+    <string name="csv_format_parts">part_number, quantity, color_id, color_name, unit_price, condition, acquired_at</string>
+    <string name="csv_format_figs">fig_number, bl_fig_number, quantity, unit_price, condition, acquired_at</string>
+    <string name="csv_format_wanted">set_number, condition, created_at</string>
+    <string name="csv_format_alerts">set_number, condition, direction, threshold, currency_code</string>
+    <string name="passkeys_title">Passkeys</string>
+    <string name="passkeys_hint">Anmelden ohne Passwort mit Fingerabdruck, Gesicht oder Geräte-PIN. Mit eingeschaltetem zweitem Faktor ersetzt ein Passkey auch den Code.</string>
+    <string name="passkeys_none">Noch kein Passkey eingerichtet.</string>
+    <string name="passkeys_row_hint">Eingerichtet am %1$s · zuletzt benutzt %2$s</string>
+    <string name="passkeys_row_hint_unused">Eingerichtet am %1$s · noch nie benutzt</string>
+    <string name="passkeys_remove_for">Passkey „%1$s“ entfernen</string>
+    <string name="passkeys_remove_title">Passkey entfernen?</string>
+    <string name="passkeys_remove_text">„%1$s“ kann danach nicht mehr anmelden. Im nächsten Schritt bestätigst du mit deinem Passwort, deinem Code oder einem Passkey.</string>
+    <string name="passkeys_remove_confirm">Weiter zum Bestätigen</string>
+    <string name="passkeys_removed">Passkey entfernt</string>
+    <string name="passkeys_already_gone">Dieser Passkey war schon entfernt.</string>
+    <string name="passkeys_add_in_web">Neue Passkeys richtest du in der Web-App unter Konto &amp; Einstellungen → Passkeys ein.</string>
+    <string name="passkeys_without_domain">Passkeys sind auf diesem Server noch nicht eingerichtet – bitte den Administrator fragen.</string>
+    <string name="data_delete_title">Sammlung leeren</string>
+    <string name="data_delete_text">Alle deine Sets, manuell erfassten Teile und Minifiguren kommen in den Papierkorb. Dort lassen sie sich 30 Tage lang wiederherstellen.</string>
+    <string name="data_delete_button">Alle meine Daten löschen…</string>
+    <string name="data_delete_confirm_title">Alle Daten löschen?</string>
+    <string name="data_delete_confirm_text">Alle deine Sets, manuell erfassten Teile und Minifiguren kommen in den Papierkorb. Dort lassen sie sich 30 Tage lang wiederherstellen, danach werden sie endgültig gelöscht.</string>
+    <string name="data_delete_confirm">Alles löschen</string>
+    <plurals name="data_deleted">
+        <item quantity="one">%1$d Element in den Papierkorb gelegt</item>
+        <item quantity="other">%1$d Elemente in den Papierkorb gelegt</item>
+    </plurals>
+    <!-- Management texts sent as codes by the server (TextPart, Web-App/src/contract/management.ts). -->
+    <string name="mgmt_tile_csvImport">CSV-Import (Rebrickable)</string>
+    <string name="mgmt_tile_blIds">BrickLink-IDs nachladen</string>
+    <string name="mgmt_tile_instrQueue">Anleitungen herunterladen</string>
+    <string name="mgmt_tile_priceJob">Preise aktualisieren</string>
+    <string name="mgmt_tile_imgDl">Bild-Download (CDN)</string>
+    <string name="mgmt_tile_pdfJobs">PDF-Aufträge</string>
+    <string name="mgmt_tile_bricksetRetry">Brickset: erneute Versuche</string>
+    <string name="mgmt_part_part_mapped">%1$s / %2$s zugeordnet</string>
+    <string name="mgmt_part_nothing_to_map">Nichts zuzuordnen</string>
+    <string name="mgmt_part_pending">%1$s ausstehend</string>
+    <string name="mgmt_part_all_done">Alle erledigt</string>
+    <string name="mgmt_part_none_pending">Keine ausstehenden Einträge</string>
+    <string name="mgmt_part_none_images">Keine Bilder vorhanden</string>
+    <string name="mgmt_part_never_ran">Auftrag noch nicht gelaufen</string>
+    <string name="mgmt_part_no_run">seit %1$s min kein Durchgang</string>
+    <string name="mgmt_part_new_search">↻ suche fehlende Bilder …</string>
+    <string name="mgmt_part_reloaded">↻ %1$s/%2$s fehlende neu geladen</string>
+    <string name="mgmt_part_no_active">Gerade läuft nichts</string>
+    <string name="mgmt_part_holding">Bestand:</string>
+    <string name="mgmt_part_updated_errors">%1$s aktualisiert, %2$s Fehler — %3$ss</string>
+    <string name="mgmt_part_percent">%1$s %%</string>
+    <string name="mgmt_part_megabytes">%1$s MB</string>
+    <string name="mgmt_part_instruction_pending">%1$s · %2$s ausstehend</string>
+    <string name="mgmt_part_images_found">%1$s Set(s), %2$s Teil(e), %3$s Minifig(s)</string>
+    <string name="mgmt_part_loaded">%1$s / %2$s geladen</string>
+    <string name="mgmt_part_images_all_cached">Alle Bilder gespeichert</string>
+    <plurals name="mgmt_part_all_mapped">
+        <item quantity="one">%1$d zugeordnet</item>
+        <item quantity="other">Alle %1$d zugeordnet</item>
+    </plurals>
+    <plurals name="mgmt_part_retry_ready">
+        <item quantity="one">%1$d Set bereit für einen neuen Versuch, %2$d warten</item>
+        <item quantity="other">%1$d Sets bereit für einen neuen Versuch, %2$d warten</item>
+    </plurals>
+    <plurals name="mgmt_part_wait_tomorrow">
+        <item quantity="one">%1$d Set wartet auf morgen</item>
+        <item quantity="other">%1$d Sets warten auf morgen</item>
+    </plurals>
+    <plurals name="mgmt_part_images_loading">
+        <item quantity="one">%1$d Bild wird geladen</item>
+        <item quantity="other">%1$d Bilder werden geladen</item>
+    </plurals>
+    <plurals name="mgmt_part_images_open">
+        <item quantity="one">%1$d Bild noch nicht gespeichert</item>
+        <item quantity="other">%1$d Bilder noch nicht gespeichert</item>
+    </plurals>
+    <plurals name="mgmt_part_imgs_cached">
+        <item quantity="one">%1$d Bild gespeichert</item>
+        <item quantity="other">Alle %1$d Bilder gespeichert</item>
+    </plurals>
+    <plurals name="mgmt_part_catalog_queue">
+        <item quantity="one">%1$d Katalogbild in der Warteschlange</item>
+        <item quantity="other">%1$d Katalogbilder in der Warteschlange</item>
+    </plurals>
+    <plurals name="mgmt_part_pdf_running">
+        <item quantity="one">%1$d PDF wird erstellt</item>
+        <item quantity="other">%1$d PDFs werden erstellt</item>
+    </plurals>
+    <plurals name="mgmt_part_pdf_ready">
+        <item quantity="one">%1$d PDF bereit zum Herunterladen</item>
+        <item quantity="other">%1$d PDFs bereit zum Herunterladen</item>
+    </plurals>
 </resources>

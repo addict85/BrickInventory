@@ -1,25 +1,21 @@
-// Building blocks for views (detail row, loading indicator, empty and error state) in one place: what should look
-// the same everywhere used to be its own HTML string fifteen times in four modules.
+// Building blocks for views (detail row, loading indicator, empty and error state): what should look the
+// same everywhere is built in one place.
 import { api } from './api.js';
 import { ico, G, setHtml } from './dom.js';
-import { fmtBig, fmtPct, isGift } from './format.js';
+import { fmtBig, fmtPct, isGift, todayIso } from './format.js';
 import { toast, showError } from './messages.js';
 import { tRaw } from '../i18n.js';
 import { registerActions, resolveAction } from './registry.js';
 import { esc, html, rawHtml } from './escaping.js';
 import { loggedInAccount, accountCurrency } from './state.js';
+import { viewState } from './view-state.js';
 
 /**
- * A row "label — value" in a detail view.
- *
- * @param {string | import('./escaping.js').SafeHtml} label     Label on the left. NOT escaped: all
- *                           callers pass a translation t(...) here, and
- *                           that is already safe. Escaping here would destroy the
- *                           special characters of the translations.
- * @param {import('./escaping.js').Markup | string} value      Content on the right. NOT escaped — many
- *                           callers deliberately pass markup (input
- *                           fields, color dots, buttons). Whoever inserts user text
- *                           escapes it themselves with esc().
+ * A row "label — value" in a detail view. Neither side is escaped: labels are translations t(…),
+ * which are already safe and would lose their special characters, and values are often markup
+ * (fields, color dots, buttons). A caller that inserts user text escapes it with esc().
+ * @param {string | import('./escaping.js').SafeHtml} label
+ * @param {import('./escaping.js').Markup | string} value
  * @param {object} [o]
  * @param {string} [o.valueStyle]  additional style (data-style) on the value element
  * @param {string} [o.rowsStyle] additional style (data-style) on the row
@@ -190,11 +186,13 @@ export function rowsButton(target, visible, name) {
   return html`<button type="button" class="row-open" data-click="${target.click}"${target.arg !== undefined ? html` data-arg="${target.arg}"` : ''}${target.arg2 !== undefined ? html` data-arg2="${target.arg2}"` : ''}${target.arg3 !== undefined ? html` data-arg3="${target.arg3}"` : ''} aria-label="${name}"><span>${visible}</span></button>`;
 }
 
-let _tileNr = 0;
+const componentsState = viewState(() => ({
+  tileNr: 0,
+}));
 /** A tile's name only from number and name, the rest as description: an aria-label missed "label in
  * name". @param {number} [parts] describing elements; `k.teil(i)` gives id and aria-hidden */
 export function tileName(parts = 1) {
-  const id = `tile-${++_tileNr}`;
+  const id = `tile-${++componentsState.tileNr}`;
   const ids = Array.from({ length: parts }, (_, i) => `${id}-${i + 1}`);
   return {
     attr: html` aria-describedby="${ids.join(' ')}"`,
@@ -229,7 +227,7 @@ export function pnlBadge(pct, purchase) {
  * @param {{ id: number, username: string }} o
  */
 export function accountDisplay(o) {
-  return loggedInAccount && o.id === loggedInAccount.id ? `${o.username} ${tRaw('household.ich')}` : o.username;
+  return loggedInAccount && o.id === loggedInAccount.id ? `${o.username} ${tRaw('household.me')}` : o.username;
 }
 
 /**
@@ -244,13 +242,16 @@ export function ownerBadges(item) {
 }
 
 /**
- * One badge per captured condition, from `conditions` from the server: the aggregate `condition` showed only
- * "used" for new and used, and the new acquisition was invisible although it is valued too.
+ * One badge per captured condition, from `conditions` from the server. New is the rule: on its own it is
+ * only read out, so the card shows a badge where the condition is the exception (as the app does).
+ * A table column passes `always`, where an empty cell would read as "unknown".
  * @param {{ conditions?: string[] | null, condition?: string | null } | null | undefined} item
  */
-export function condBadges(item) {
+export function condBadges(item, always = false) {
   const list =
     Array.isArray(item?.conditions) && item.conditions.length ? item.conditions : [item?.condition === 'U' ? 'U' : 'N'];
+  if (!always && list.every(c => c !== 'U'))
+    return html`<span class="vh">${tRaw('common.condition')}: ${tRaw('common.condition_badge_new')}</span>`;
   return html`${list.map((/** @type {string} */ c) =>
     c === 'U'
       ? html`<span class="cond-badge cond-used"><span class="vh">${tRaw('common.condition')}: </span>${tRaw('common.condition_used')}</span>`
@@ -278,12 +279,6 @@ export function openCapture(kind) {
   if (w && !(/** @type {HTMLInputElement | null} */ (dialog?.querySelector('#add-price'))?.value))
     w.value = accountCurrency;
   dialog?.classList.add('open');
-}
-
-/** Today as YYYY-MM-DD in the device's calendar. */
-export function todayIso() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 /**

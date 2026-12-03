@@ -18,8 +18,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
@@ -48,6 +51,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -69,6 +73,7 @@ import ch.brickinventoryapp.catalog.ui.screens.CatalogDetailScreen
 import ch.brickinventoryapp.collection.ui.CollectionTarget
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
+import ch.brickinventoryapp.dataapi.stock.Baseline.WaitingChange
 import ch.brickinventoryapp.finances.ui.screens.FinanceRoute
 import ch.brickinventoryapp.login.ui.screens.LoginActions
 import ch.brickinventoryapp.login.ui.screens.LoginScreen
@@ -81,10 +86,6 @@ import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.model.util.PASSWORD_MIN_CHARS
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.GalleryStatChip
-import ch.brickinventoryapp.shared.ui.MetricsSeries
-import ch.brickinventoryapp.shared.ui.StatChipV2
-import ch.brickinventoryapp.shared.ui.partsBreakdown
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.ui.components.AddFab
 import ch.brickinventoryapp.ui.components.BrandsHeader
@@ -97,6 +98,10 @@ import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.theme.ReadingWidth
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.fmtInt
+import ch.brickinventoryapp.uiinventory.ui.GalleryStatChip
+import ch.brickinventoryapp.uiinventory.ui.MetricsSeries
+import ch.brickinventoryapp.uiinventory.ui.StatChipV2
+import ch.brickinventoryapp.uiinventory.ui.partsBreakdown
 import ch.brickinventoryapp.uistate.ErrorClass
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.Operation
@@ -134,7 +139,7 @@ import java.util.Locale
  *   offline-in-error-red        banner again in tertiaryContainer (Classic: red) → red “offline hint reports …”
  *   server-chip-without-role    chip without description → red “server chip names …”
  *   catalog-single-column          catalog detail single-column on the tablet too → red “catalog detail stands …”
- *   finances-history-first     the cards again before the chart → red “finances show the chart before the cards …”
+ *   finances-history-first     the purchase sums unfolded above the chart → red “finances lead with …”
  *   catalog-image-without-limit    catalog image again without maximum width → red “catalog detail stands …”
  *   alarms-full-width         price alerts again in list width → red “account and price alerts …”
  *   alarm-field-tablet-wide     fields of an alert also fill the tablet card → red “account and price alerts …”
@@ -184,7 +189,7 @@ class ScaffoldAndFormTest {
 
     /** The scaffold with one tab; [content] is the collection page. */
     @Composable
-    private fun Scaffold(message: SnackbarHostState, open: Int = 0, content: @Composable () -> Unit) {
+    private fun Scaffold(message: SnackbarHostState, open: Int = 0, waiting: WaitingList? = null, content: @Composable () -> Unit) {
         val nav = rememberNavController()
         val tab = remember {
             listOf(
@@ -193,7 +198,7 @@ class ScaffoldAndFormTest {
         MainScaffold(
             title = "Sammlung", navController = nav, bottomNavItems = tab,
             snackbarHostState = message,
-            onTabTapped = {}, pendingChanges = open,
+            onTabTapped = {}, pendingChanges = open, waiting = waiting,
         ) {
             NavHost(nav, startDestination = CollectionTarget.Gallery) { composable<CollectionTarget.Gallery> { content() } }
         }
@@ -236,6 +241,39 @@ class ScaffoldAndFormTest {
         assertEquals("status and pending changes on the same surface", state.parent?.id, row.parent?.id)
         assertTrue("the banner is announced",
             state.parent?.config?.contains(SemanticsProperties.LiveRegion) == true)
+    }
+
+    /**
+     * Counter-checks (measured 02.12.2026, each red on its own): MainContent without LocalShowWaiting → red
+     * (no „Wartende Änderungen anzeigen“ on the banner); the row's button discarding at once without the
+     * Prompt → red "nothing goes before the yes"; the step formatted without its sign → red (no „Anzahl −1“).
+     */
+    @Test
+    fun `the offline banner lists what waits and discards one change after a question`() {
+        val discarded = mutableListOf<Long>()
+        var changes by mutableStateOf(listOf(
+            WaitingChange(7, WaitingChange.Kind.SET_ADDED, "10276-1", 1_793_000_000_000L, 1),
+            WaitingChange(8, WaitingChange.Kind.SET_QUANTITY, "10001-1", 1_793_000_060_000L, -1)))
+        show {
+            Scaffold(remember { SnackbarHostState() }, open = changes.size,
+                waiting = WaitingList(changes) { id -> discarded += id; changes = changes.filterNot { it.id == id } }) {
+                Column { OfflineHint(1_793_000_000_000L) }
+            }
+        }
+        val show = ctx.getString(R.string.outbox_show)
+        compose.onNode(SemanticsMatcher("opens the list") { it.config.getOrNull(SemanticsActions.OnClick)?.label == show })
+            .performClick()
+        compose.waitForIdle()
+        val added = ctx.getString(R.string.outbox_set_added, "10276-1")
+        compose.onNodeWithText(ctx.getString(R.string.outbox_set_quantity, "10001-1", "−1")).fetchSemanticsNode()
+        compose.onNodeWithContentDescription(ctx.getString(R.string.outbox_discard_for, added)).performClick()
+        compose.waitForIdle()
+        assertEquals("nothing goes before the yes", emptyList<Long>(), discarded)
+        compose.onNode(hasText(ctx.getString(R.string.outbox_discard_confirm)) and hasClickAction()).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(7L), discarded)
+        compose.onAllNodesWithText(added).assertCountEquals(0)
+        compose.onNodeWithText(ctx.getString(R.string.outbox_set_quantity, "10001-1", "−1")).fetchSemanticsNode()
     }
 
     @Test
@@ -296,7 +334,7 @@ class ScaffoldAndFormTest {
         error.forEachIndexed { i, text ->
             fall.intValue = i
             compose.waitForIdle()
-            compose.onNode(hasText(text) and announced, useUnmergedTree = true).fetchSemanticsNode("„$text“ wird nicht angesagt")
+            compose.onNode(hasText(text) and announced, useUnmergedTree = true).fetchSemanticsNode("„$text“ is not announced")
         }
     }
 
@@ -588,7 +626,7 @@ class ScaffoldAndFormTest {
     }
 
     @Test
-    fun `finances show the chart before the cards, as on the web`() {
+    fun `finances lead with market value and profit, the purchase sums fold below the chart, as on the web`() {
         val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             val vm = world.finances().also { it.loadValuation(); it.loadOverview("week") }
@@ -596,9 +634,16 @@ class ScaffoldAndFormTest {
             wait("finances") { vm.financeState.value.let { it.valuation != null && it.overview != null && !it.overviewLoad.loading } }
             val history = compose.onNodeWithText(ctx.getString(R.string.chart_portfolio_value), useUnmergedTree = true)
                 .fetchSemanticsNode().boundsInRoot
+            val pnl = compose.onNodeWithText(ctx.getString(R.string.finance_stat_pnl), useUnmergedTree = true)
+                .fetchSemanticsNode().boundsInRoot
+            assertTrue("profit ($pnl) before the chart ($history)", pnl.bottom <= history.top)
+            assertTrue("the purchase sums stand unfolded", compose.onAllNodesWithText(ctx.getString(R.string.finance_stat_paid),
+                useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+            compose.onNodeWithText(ctx.getString(R.string.finance_details)).performScrollTo().performClick()
+            compose.waitForIdle()
             val card = compose.onNodeWithText(ctx.getString(R.string.finance_stat_paid), useUnmergedTree = true)
                 .fetchSemanticsNode().boundsInRoot
-            assertTrue("the chart ($history) before the cards ($card)", history.bottom <= card.top)
+            assertTrue("the chart ($history) before the purchase sums ($card)", history.bottom <= card.top)
         } finally {
             world.close()
         }

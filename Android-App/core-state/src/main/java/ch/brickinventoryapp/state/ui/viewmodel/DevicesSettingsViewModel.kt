@@ -25,18 +25,18 @@ import javax.inject.Inject
  * run here, in the viewModelScope, and so survive leaving the page.
  */
 @HiltViewModel
-class DevicesSettingsViewModel @Inject constructor(
+public class DevicesSettingsViewModel @Inject constructor(
     private val settings: DevicesSettings,
     private val planner: AlarmPlanner,
     private val messages: MessageChannel,
     private val preview: PreviewStore,
 ) : ViewModel() {
 
-    val alarmMessagesEnabled: StateFlow<Boolean> =
+    public val alarmMessagesEnabled: StateFlow<Boolean> =
         settings.alarmMessagesEnabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(ABO_FOLLOW_UP_MS), false)
 
     /** Default until the first read: Wi-Fi only. */
-    val prewarm: StateFlow<Map<PrewarmNetwork, Boolean>> = combine(
+    public val prewarm: StateFlow<Map<PrewarmNetwork, Boolean>> = combine(
         PrewarmNetwork.entries.map { network -> settings.warmUpAllowed(network) },
     ) { values -> PrewarmNetwork.entries.zip(values.toList()).toMap() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(ABO_FOLLOW_UP_MS), WARM_UP_DEFAULT)
@@ -45,7 +45,7 @@ class DevicesSettingsViewModel @Inject constructor(
      * The wish applies immediately, even if scheduling fails; the failure
      * comes with class and message into the snackbar, so „on“ without effect stands out.
      */
-    fun alarmMessages(an: Boolean) {
+    public fun alarmMessages(an: Boolean) {
         viewModelScope.launch {
             settings.setAlarmMessages(an)
             val error = planner.schedule(an) ?: return@launch
@@ -54,24 +54,24 @@ class DevicesSettingsViewModel @Inject constructor(
         }
     }
 
-    fun prewarm(network: PrewarmNetwork, allowed: Boolean) {
+    public fun prewarm(network: PrewarmNetwork, allowed: Boolean) {
         viewModelScope.launch { settings.warmUpSet(network, allowed) }
     }
 
     private val _storeBytes = MutableStateFlow(preview.occupied())
 
     /** Occupied space of the preview cache; nobody but the user clears it. */
-    val storeBytes: StateFlow<Long> = _storeBytes.asStateFlow()
+    public val storeBytes: StateFlow<Long> = _storeBytes.asStateFlow()
 
     /** Fills up again while scrolling; nothing is left offline afterwards. */
-    fun clearStore() {
+    public fun clearStore() {
         preview.clearAll()
         _storeBytes.value = preview.occupied()
         messages.show(Message.Resource(R.string.monitoring_cache_saved))
     }
 
-    companion object {
-        val WARM_UP_DEFAULT: Map<PrewarmNetwork, Boolean> =
+    public companion object {
+        public val WARM_UP_DEFAULT: Map<PrewarmNetwork, Boolean> =
             mapOf(PrewarmNetwork.WIFI to true, PrewarmNetwork.MOBILE to false, PrewarmNetwork.ROAMING to false)
 
         /** A rotation doesn't end the subscription; only leaving the page lets the store rest. */

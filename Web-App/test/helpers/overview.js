@@ -62,6 +62,7 @@ function overview(over = {}) {
       figs: { purchase: 9, value: 0 },
     },
     price_range: { min: 1611.25, avg: 1863.9, max: 2240.4 },
+    day_change: null,
     chart: chart(over.chart),
     ...Object.fromEntries(Object.entries(over).filter(([k]) => k !== 'chart')),
   };
@@ -92,6 +93,7 @@ function emptyOverview() {
     excluded: { without_market_price_cost: 0, without_purchase_price_value: 0 },
     sections: { sets: { purchase: 0, value: 0 }, parts: { purchase: 0, value: 0 }, figs: { purchase: 0, value: 0 } },
     price_range: null,
+    day_change: null,
     chart: chart({ enough_history: false, points: [], x_ticks: [], y_ticks: [], reference_line: null, change: null }),
   });
 }

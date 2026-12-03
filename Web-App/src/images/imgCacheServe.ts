@@ -41,12 +41,12 @@ export async function cacheHit(
   if (wantThumb) {
     try {
       await fs.promises.access(thumbFile);
-      const tst = await fs.promises.stat(thumbFile).catch(withoutMissingFile('bild-cache:stat', null));
+      const tst = await fs.promises.stat(thumbFile).catch(withoutMissingFile('image-cache:stat', null));
       // An empty or too small preview is not an image (legacy data, aborted
       // run): fall back to the original and resize again.
       if (!tst || tst.size < 200) {
-        await fs.promises.unlink(thumbFile).catch(withoutMissingFile('bild-cache:unlink'));
-        throw new Error('unbrauchbare Vorschau verworfen');
+        await fs.promises.unlink(thumbFile).catch(withoutMissingFile('image-cache:unlink'));
+        throw new Error('unusable preview discarded');
       }
       return {
         file: thumbFile,
@@ -75,12 +75,12 @@ export async function cacheHit(
     // interpretation.
     const ctRaw = await fs.promises
       .readFile(cacheFile + '.ct', 'utf8')
-      .catch(withoutMissingFile('bild-cache:typ', 'image/jpeg'));
-    const cst = await fs.promises.stat(cacheFile).catch(withoutMissingFile('bild-cache:stat', null));
+      .catch(withoutMissingFile('image-cache:type', 'image/jpeg'));
+    const cst = await fs.promises.stat(cacheFile).catch(withoutMissingFile('image-cache:stat', null));
     // The cap deletes by last use; under noatime nobody else remembers
     // that. mtime stays, it is part of the ETag.
     if (cst && k.clock.now() - cst.atimeMs > 86_400_000)
-      fs.promises.utimes(cacheFile, k.clock.date(), cst.mtime).catch(withoutMissingFile('bild-cache:utimes'));
+      fs.promises.utimes(cacheFile, k.clock.date(), cst.mtime).catch(withoutMissingFile('image-cache:utimes'));
     return {
       file: cacheFile,
       contentType: imageType(ctRaw),
@@ -100,7 +100,7 @@ const CACHE_DIR = () => path.join(APP_ROOT, 'data', 'img_proxy_cache');
  * limit, the images unused the longest including .ct and preview. */
 export async function cleanImageCacheOn(maxBytes: number, now: number): Promise<number> {
   const cacheDir = CACHE_DIR();
-  const files = await fs.promises.readdir(cacheDir).catch(withoutMissingFile('bildcache:lesen', [] as string[]));
+  const files = await fs.promises.readdir(cacheDir).catch(withoutMissingFile('image-cache:read', [] as string[]));
   const cutoff = now - 30 * 24 * 60 * 60 * 1000;
   const groups = new Map<string, { files: string[]; bytes: number; lastUsed: number }>();
   let route = 0,
@@ -132,7 +132,7 @@ export async function cleanImageCacheOn(maxBytes: number, now: number): Promise<
   // applies to everything the proxy puts on disk.
   for (const f of await fs.promises
     .readdir(SET_IMAGES_DIR)
-    .catch(withoutMissingFile('bildcache:sets', [] as string[]))) {
+    .catch(withoutMissingFile('image-cache:sets', [] as string[]))) {
     const st = await fs.promises.stat(path.join(SET_IMAGES_DIR, f)).catch(withoutMissingFile('img-cache:stat', null));
     if (st?.isFile()) sum += st.size;
   }
@@ -162,7 +162,7 @@ export function rememberCacheGrowth(bytes: number, max: number): void {
   z.bytes = 0;
   z.running = true;
   cleanImageCacheOn(max, Date.now())
-    .catch(e => reportError('bild-cache:deckel', e))
+    .catch(e => reportError('image-cache:cap', e))
     .finally(() => {
       z.running = false;
     });

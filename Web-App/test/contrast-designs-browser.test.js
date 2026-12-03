@@ -12,6 +12,8 @@
  *      table 4.43:1” (likewise hochglanz)
  *   C  .chip-remove with color:var(--mut) instead of inherit → red: “classic light: X on the
  *      role chip 4.03:1”
+ *   D  (30.11.2026, muted text on page and card added) styles.css classic light --mut:var(--s400)
+ *      instead of --s500 → red: every muted sample of “classic hell” (2.45:1)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -62,6 +64,10 @@ function section(n) {
   <div class="parts-group"><div class="group-hd"><span class="group-title" data-k="${n}: Gruppentitel">Manuell erfasste Teile</span><span class="group-sub" data-k="${n}: Gruppenzahl">1 Sorte</span></div></div>
   <div class="brick-stats"><div class="bstat bstat-slate"><div class="bstat-l" data-k="${n}: Statistik-Etikett">Sets</div><div class="bstat-v" data-k="${n}: Statistik-Wert">4</div></div></div>
   <button class="period-btn" data-k="${n}: Zeitraum-Knopf">Woche</button>
+  <p class="ptitle-sub" data-k="${n}: gedämpfte Unterzeile auf der Seite">Was deine Sammlung gekostet hat</p>
+  <p class="text-mut" data-k="${n}: gedämpfter Text auf der Seite">Noch keine Gutscheine</p>
+  <div class="ssec"><p class="hint-paragraph" data-k="${n}: Hinweis in der Karte">Öffnet Toppreise.ch</p><small class="umenu-sub" data-k="${n}: Kleintext in der Karte">Für alle Konten</small></div>
+  <section class="more-group"><h2 class="more-title" data-k="${n}: Gruppentitel auf Mehr">Werkzeuge</h2></section>
   <div class="roles-cell"><span class="rb rv role-chip" data-k="${n}: Rollen-Chip Administrator">Administrator<button type="button" class="chip-remove" data-k="${n}: X am Rollen-Chip">×</button></span><span class="rb ru" data-k="${n}: Rollen-Chip Standard">Standard</span></div>`;
 }
 
@@ -121,7 +127,7 @@ test('contrast in all themes, light and dark', t => {
   const m = /ERGEBNIS(.*?)ENDE/s.exec(dom);
   assert.ok(m, 'The test page wrote no result');
   const values = JSON.parse((m[1] ?? '').replace(/&quot;/g, '"'));
-  assert.equal(values.length, 11 * 33, `${values.length} measurements — is a design or a building block missing?`);
+  assert.equal(values.length, 11 * 38, `${values.length} measurements — is a design or a building block missing?`);
   assert.deepEqual(
     values.filter(k => k.wert < 4.5).map(k => `${k.name} ${k.wert}:1`),
     [],

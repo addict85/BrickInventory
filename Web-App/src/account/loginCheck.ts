@@ -1,7 +1,7 @@
 /** Checking credentials: password, account state, second factor, brake. */
 import * as passwordRule from '../infra/passwordRule';
 import { BcryptOverload } from './bcryptLimit';
-import { needsNewHash, hashPassword, hashPasswordImmediately, passwordFits } from './passwordHash';
+import { needsNewHash, hashPassword, passwordFitsEvenly, DUMMY_HASH } from './passwordHash';
 import {
   loginAllowed,
   knownLogin,
@@ -13,6 +13,8 @@ import {
   factorCodeLocked,
   factorCodeWrong,
   dailyLimitReached,
+  brakedAttempt,
+  giveBrakedSpaceFree,
   releaseToken,
   countRequest,
   MAX_ATTEMPTS,
@@ -22,11 +24,13 @@ import {
 import { accountThrottled } from './targetThrottle';
 import { duplicateAs, failDomain, type ErrorKind, type ErrorCode } from '../infra/errorTexts';
 import { hintInBackground } from './accountNotice';
+import { logAndContinue } from '../infra/error';
 import { tokenDigest } from './deviceToken';
 import { accessTransaction } from './accessEnd';
 import { loginNameValid } from './nameRules';
 import type { AccountContext } from './context';
 import { inSystemContext } from '../infra/accountContext';
+import { relyingParty } from '../factors';
 
 const TAG_MS = 86_400_000;
 
@@ -72,8 +76,26 @@ export function assertLoginAllowed(
   return null;
 }
 
-/** For unknown names: the check then takes the same time as for an account with a current hash. */
-const DUMMY_HASH = hashPasswordImmediately('nonexistent-account-placeholder');
+/** The highest cost of old bcrypt hashes, asked once per interval: an argon2-only install then pays no
+ * extra compare, and the query is not on every login. An upgrade asks again at once. */
+const LEGACY_CHECK_MS = 600_000;
+let legacy: { cost: Promise<number | null>; at: number } | null = null;
+
+function legacyHashCost(k: AccountContext): Promise<number | null> {
+  if (!legacy || Date.now() - legacy.at > LEGACY_CHECK_MS) {
+    const cost = k.accesses.legacyHashCost();
+    legacy = { cost, at: Date.now() };
+    cost.catch(() => {
+      legacy = null;
+    });
+  }
+  return legacy.cost;
+}
+
+/** After a hash was replaced, or when the users table was changed outside the login. */
+export function legacyHashesChanged(): void {
+  legacy = null;
+}
 
 /** Domain, not HTTP: the HTTP layer chooses the status (src/http/errorKind.ts). */
 export interface LoginRejection {
@@ -82,13 +104,15 @@ export interface LoginRejection {
   vars?: Record<string, string | number>;
   /** The client then shows "Resend email". */
   unverified?: boolean;
-  /** The password is right; the code of the second factor is missing (or failed). */
+  /** The code field belongs on screen: a code is missing, or one was sent and the login failed. */
   secondFactor?: boolean;
   /** Instead of the code a passkey response works too. */
   passkey?: boolean;
 }
 
-export type LoginResult = { ok: true; user: Record<string, unknown> } | { ok: false; refusal: LoginRejection };
+export type LoginResult =
+  | { ok: true; user: Record<string, unknown>; method: LoginMethod }
+  | { ok: false; refusal: LoginRejection };
 
 export interface Origin {
   ip?: string | null;
@@ -129,35 +153,34 @@ export async function checkCredentials(
 
   const ip = origin.ip || '?';
   const name = String(username);
+  const withFactor = (passkeyResponse !== undefined && passkeyResponse !== null) || !!String(code ?? '').trim();
   const locked = await loginAllowed(k, ip, name);
-  if (locked) {
-    reportLoginEvent('anmeldung_gesperrt', {
-      ip,
-      account: (await k.accesses.accountToLogin(name))?.id ?? null,
-    });
-    return refusal('too_many', locked.code, locked.vars);
-  }
+  if (locked) return lockedRefusal(k, { ip, name, password, withFactor }, locked);
 
   const user = await k.accesses.accountToLogin(name);
-  const withFactor = (passkeyResponse !== undefined && passkeyResponse !== null) || !!String(code ?? '').trim();
-  if (await onlyStillWithFactor(k, ip, name, user?.id, withFactor))
-    return refusal('too_many', 'account_daily_limit', undefined, false, true);
-  const passwordRefusal = await checkPassword(k, ip, name, user, password);
+  // The factor lookup runs for unknown names too (id 0 has none): the same queries, the same time.
+  const factorOn = await k.factors.isActive(user?.id ?? 0);
+  const limited = await overDailyLimit(k, ip, name, user?.id, factorOn && withFactor);
+  if (!withFactor && (!user || factorOn || limited)) return askForCode(k, ip, name, user, password);
+  if (limited) return asWrongCode(k, ip, name, user?.id, password);
+  const passwordRefusal = await checkPassword(k, ip, name, user, password, withFactor);
   if (passwordRefusal || !user) return passwordRefusal ?? refusal('not_signed_in', 'credentials_invalid');
   const factor = await checkSecondFactor(k, { ip, name, uid: user.id }, { code, passkeyResponse });
   if ('refused' in factor) return factor.refused;
   const method = factor.method;
   // Only now, after password and second factor: the plaintext only exists on a login.
-  if (needsNewHash(user.password_hash))
+  if (needsNewHash(user.password_hash)) {
     await k.accesses.replacePasswordHash(user.id, user.password_hash, await hashPassword(password));
+    legacyHashesChanged();
+  }
   await loginSucceeded(k, ip, name);
   reportLogin({ ip, account: Number(user.id), method });
-  return { ok: true, user };
+  return { ok: true, user, method };
 }
 
 type LoginUser = Awaited<ReturnType<AccountContext['accesses']['accountToLogin']>>;
 
-/** Even without a hit, against DUMMY_HASH: the same time for unknown names. Whoever last logged in
+/** Even without a hit, against DUMMY_HASH: the same time for unknown names (passwordFitsEvenly). Whoever last logged in
  * from here waits at the front under load: a flood of foreign addresses does not lock them out.
  * @returns the refusal, or null when the password fits an account that may log in */
 async function checkPassword(
@@ -166,26 +189,64 @@ async function checkPassword(
   name: string,
   user: LoginUser,
   password: string,
+  withFactor: boolean,
 ): Promise<LoginResult | null> {
+  const passwordMatches = await hashCompared(k, ip, name, user, password);
+  if (typeof passwordMatches !== 'boolean') return passwordMatches;
+  // Locked or unconfirmed like a wrong password: a rejection of its own would reveal that it was right.
+  // Without a code the answer is askForCode()'s: an answer of its own would tell that a name
+  // belongs to an account without a second factor.
+  if (!user || !passwordMatches || assertLoginAllowed(user)) {
+    await failedAttempt(k, 'login_failed', ip, name, user?.id);
+    return codeRefusal(withFactor ? 'credentials_or_code_invalid' : 'second_factor_required');
+  }
+  return null;
+}
+
+async function hashCompared(
+  k: AccountContext,
+  ip: string,
+  name: string,
+  user: LoginUser,
+  password: string,
+): Promise<boolean | LoginResult> {
   const priority = await knownLogin(k, ip, name);
-  let passwordMatches: boolean;
   try {
-    passwordMatches = await passwordFits(password, user?.password_hash || DUMMY_HASH, priority);
+    return await passwordFitsEvenly(password, user?.password_hash || DUMMY_HASH, await legacyHashCost(k), priority);
   } catch (e) {
     if (!(e instanceof BcryptOverload)) throw e;
     await giveLoginSpaceFree(k, ip, name);
     return refusal('unavailable', 'server_busy');
   }
-  // Locked or unconfirmed like a wrong password: a rejection of its own would reveal that it was right.
-  if (!user || !passwordMatches || assertLoginAllowed(user)) {
-    await failedAttempt(k, 'anmeldung_fehlgeschlagen', ip, name, user?.id);
-    return refusal('not_signed_in', 'credentials_invalid');
-  }
-  return null;
 }
 
-/** The second factor, once the password was right. A passkey replaces the code — bound to THIS
- * account, whose password was right. */
+/** No code yet, and a second factor (or no account): the same answer whether the password was right,
+ * so it confirms no password that still lacks its factor, and unknown names look like such accounts.
+ * The hash runs and the attempt counts either way: neither the time nor the lock may tell them apart. */
+async function askForCode(
+  k: AccountContext,
+  ip: string,
+  name: string,
+  user: LoginUser,
+  password: string,
+): Promise<LoginResult> {
+  const passwordMatches = await hashCompared(k, ip, name, user, password);
+  if (typeof passwordMatches !== 'boolean') return passwordMatches;
+  const fits = !!user && passwordMatches && !assertLoginAllowed(user);
+  await failedAttempt(k, fits ? null : 'login_failed', ip, name, user?.id);
+  return codeRefusal('second_factor_required');
+}
+
+/** Keeps the code field on screen; the passkey offer depends on the server, not on the account. */
+function codeRefusal(code: ErrorCode): LoginResult {
+  const r = refusal('not_signed_in', code, undefined, false, true);
+  if (!r.ok && relyingParty() !== null) r.refusal.passkey = true;
+  return r;
+}
+
+/** The second factor, once the password was right and a code or passkey came along. A passkey
+ * replaces the code — bound to THIS account. Every failure reads like a wrong password: a reply of
+ * its own would confirm the password (the owner learns of a guessed code by mail). */
 async function checkSecondFactor(
   k: AccountContext,
   who: { ip: string; name: string; uid: number },
@@ -193,18 +254,8 @@ async function checkSecondFactor(
 ): Promise<{ refused: LoginResult } | { method: LoginMethod }> {
   const { ip, name, uid } = who;
   const { code, passkeyResponse } = factor;
-  if (!(await k.factors.isActive(uid))) return { method: 'passwort' };
+  if (!(await k.factors.isActive(uid))) return { method: 'password' };
   const withPasskey = passkeyResponse !== undefined && passkeyResponse !== null;
-  const hasPasskey = await k.factors.hasPasskeys(uid);
-  const refused = (e: LoginResult) => {
-    if (!e.ok && hasPasskey) e.refusal.passkey = true;
-    return { refused: e };
-  };
-  if (!withPasskey && !String(code ?? '').trim()) {
-    // The password was right; only the code is still missing — not a failed attempt.
-    await giveLoginSpaceFree(k, ip, name);
-    return refused(refusal('not_signed_in', 'second_factor_required', undefined, false, true));
-  }
   const onlyFallbackPath = !withPasskey && (await factorCodeLocked(k, uid));
   const valid = withPasskey
     ? (await k.factors.verifyAuthentication(passkeyResponse, 'second_factor', uid)) === uid
@@ -214,35 +265,71 @@ async function checkSecondFactor(
     // Immediately, not only with the account lock: whoever guesses here knows the password.
     const reached = !withPasskey && (await factorCodeWrong(k, uid));
     if (reached) hintInBackground(k, uid, 'second_factor_locked');
-    const reason = onlyFallbackPath || reached ? 'second_factor_locked' : 'second_factor_wrong';
-    return refused(refusal('not_signed_in', reason, undefined, false, true));
+    return { refused: codeRefusal('credentials_or_code_invalid') };
   }
   if (valid === 'wiederherstellung_alt') await oldCodesReport(k, uid);
-  return { method: withPasskey ? 'passwort+passkey' : 'passwort+code' };
+  return { method: withPasskey ? 'password+passkey' : 'password+code' };
 }
 
 /** Whoever logs in with an old-style code learns the deadline. Before login the request
  * carries no account for row-level security yet, hence the system frame. */
 async function oldCodesReport(k: AccountContext, uid: number): Promise<void> {
-  const bis = (await inSystemContext('anmeldung: alte Codes', () => k.factors.status(uid))).old_codes_until;
-  if (bis) hintInBackground(k, uid, 'old_codes_expiry', undefined, { bis });
+  const until = (await inSystemContext('login: old codes', () => k.factors.status(uid))).old_codes_until;
+  if (until) hintInBackground(k, uid, 'old_codes_expiry', undefined, { until });
 }
 
-/** Above the daily limit only with code or passkey and an active factor. Decided before the password check
- * and without its result: a rejection of its own afterwards would reveal the password. */
-async function onlyStillWithFactor(
+/** Above the daily limit only code or passkey with an active factor still open the account. The refusal is
+ * a missing or wrong code's, as for an account with a factor: a refusal of its own would tell accounts from
+ * unknown names, and the counter is per account, so it would also link its username and address.
+ * Decided before the password check and without its result. */
+async function overDailyLimit(
   k: AccountContext,
   ip: string,
   name: string,
   account: number | undefined,
-  withFactor: boolean,
+  factorProof: boolean,
 ): Promise<boolean> {
-  if (!(await dailyLimitReached(k, ip, name))) return false;
-  if (withFactor && account !== undefined && (await k.factors.isActive(account))) return false;
-  await giveLoginSpaceFree(k, ip, name);
+  if (factorProof || !(await dailyLimitReached(k, ip, name))) return false;
   reportLoginEvent('login_daily_limit', { ip, account: account ?? null });
-  if (account !== undefined) await offerRelease(k, ip, account);
+  // Not awaited: its queries run only for an existing account and would show in the answer's time.
+  if (account !== undefined) void offerRelease(k, ip, account).catch(logAndContinue('login:offer-release'));
   return true;
+}
+
+/** A wrong code's answer without the password's result: the hash still runs for the time, the attempt counts. */
+async function asWrongCode(
+  k: AccountContext,
+  ip: string,
+  name: string,
+  account: number | undefined,
+  password: string,
+): Promise<LoginResult> {
+  const r = await hashCompared(k, ip, name, undefined, password);
+  if (typeof r !== 'boolean') return r;
+  await failedAttempt(k, 'login_failed', ip, name, account);
+  return codeRefusal('credentials_or_code_invalid');
+}
+
+/** A lock the requester caused answers 429. The account's own brake answers like a failed login
+ * (askForCode's rules): a 429 would hold for every name of the account and so link them. The hash runs
+ * for the time; only the requester's own counters count. */
+async function lockedRefusal(
+  k: AccountContext,
+  a: { ip: string; name: string; password: string; withFactor: boolean },
+  locked: NonNullable<Awaited<ReturnType<typeof loginAllowed>>>,
+): Promise<LoginResult> {
+  const { ip, name } = a;
+  reportLoginEvent('login_locked', { ip, account: (await k.accesses.accountToLogin(name))?.id ?? null });
+  if (locked !== 'braked') return refusal('too_many', locked.code, locked.vars);
+  try {
+    await passwordFitsEvenly(a.password, DUMMY_HASH, await legacyHashCost(k), false);
+  } catch (e) {
+    if (!(e instanceof BcryptOverload)) throw e;
+    await giveBrakedSpaceFree(k, ip, name);
+    return refusal('unavailable', 'server_busy');
+  }
+  await brakedAttempt(k, ip, name);
+  return codeRefusal(a.withFactor ? 'credentials_or_code_invalid' : 'second_factor_required');
 }
 
 /** Without a second factor the owner would only have "forgot password" at a new place: one link per
@@ -258,15 +345,20 @@ async function offerRelease(k: AccountContext, ip: string, account: number): Pro
  * only they know whether they mistyped. */
 async function failedAttempt(
   k: AccountContext,
-  event: LoginEvent,
+  event: LoginEvent | null,
   ip: string,
   name: string,
   account?: number,
 ): Promise<void> {
-  reportLoginEvent(event, { ip, account: account ?? null });
+  if (event) reportLoginEvent(event, { ip, account: account ?? null });
   const { n, dailyLimit } = await loginFailed(k, ip, name);
   if (account === undefined) return;
   if (dailyLimit) hintInBackground(k, account, 'login_daily_limit');
-  else if (n === MAX_ATTEMPTS && !(await accountThrottled(k, 'sperr-hinweis', account, 1, TAG_MS)))
+  // Not awaited, as offerRelease: only an existing account reaches this query.
+  else if (n === MAX_ATTEMPTS) void throttledHint(k, account).catch(logAndContinue('login:throttled-hint'));
+}
+
+async function throttledHint(k: AccountContext, account: number): Promise<void> {
+  if (!(await accountThrottled(k, 'sperr-hinweis', account, 1, TAG_MS)))
     hintInBackground(k, account, 'login_throttled');
 }

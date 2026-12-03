@@ -1,5 +1,6 @@
 // Our own reader: pdfkit can only write.
 import zlib from 'node:zlib';
+import { CURRENCY_LIST } from '../contract/currencies';
 
 export interface ParsedVoucher {
   number: string | null;
@@ -9,7 +10,7 @@ export interface ParsedVoucher {
 }
 
 /** Deliberately closed: almost any three-letter word matches "PDF" as well as "CHF". */
-const CURRENCIES = ['CHF', 'EUR', 'USD', 'GBP', 'SEK', 'NOK', 'AUD', 'CAD', 'DKK'] as const;
+const CURRENCIES = CURRENCY_LIST;
 
 /** Without guessing: an ambiguous notation stays null. */
 export function parseNumber(raw: string): number | null {

@@ -23,13 +23,16 @@ export interface Route {
   /** An app token first needs the device key's approval for this step
    * (src/account/http/stepGuard.ts); on the contract so that it is attached to the route and not to a path pattern. */
   step?: 'voucher' | 'second_factor';
+  /** A step needing a fresh proof (src/account/http/stepUp.ts); `password` and `code` name its
+   * fields, `code` only where the body already uses `code` for something else. */
+  stepUp?: { password: string; code?: string };
   /** The list is short by nature (one set, one time span); otherwise PAGE. */
   small?: true;
 }
 
-/** Idempotency never repeats secret responses: they would otherwise be stored. */
+/** Idempotency never repeats secret or stepped-up responses: a repeat would skip the proof. */
 export function notRetryable(route: Route | undefined): boolean {
-  return !!route?.secret;
+  return !!(route?.secret || route?.stepUp);
 }
 
 export const whole = z.number().int();
@@ -42,7 +45,7 @@ export const PERCENT_TEXT = outdated(z.string().nullable().optional(), 'pnl_perc
 
 const inPath = (pattern: RegExp) => z.string().regex(pattern);
 /** A row identifier in the path; digits become a number. The upper bound (int4
- * or the jobs' bigint) is set per router by vertragsRouter. */
+ * or the jobs' bigint) is set per router by contractRouter. */
 const idInPath = inPath(/^\d{1,15}$/)
   .transform(Number)
   .pipe(z.number().int().min(1));
@@ -50,18 +53,17 @@ const numberInPath = inPath(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/);
 /** Every path parameter, by name: checkInput checks it, the route reads `req.pathArgs`. */
 export const PATH = {
   setNumber: numberInPath,
-  sn: numberInPath,
   partNumber: numberInPath,
   figNumber: numberInPath,
   colorId: inPath(/^\d{1,6}$/).transform(Number),
   id: idInPath,
-  acqId: idInPath,
-  instrId: idInPath,
   jobId: inPath(/^\d{10,16}-[a-z0-9]{4,12}$/),
   condition: inPath(/^[NUnu]$/).transform(v => v.toUpperCase() as 'N' | 'U'),
   kind: inPath(/^[a-z_]{1,40}$/),
   // Exactly the identifier from GET /settings/tokens: a prefix would match several accesses.
   tokenId: inPath(/^[0-9a-f]{16}$/),
+  // The digest from GET /settings/sessions, never the session id or its stored hash.
+  sessionId: inPath(/^[0-9a-f]{32}$/),
   barcode: inPath(/^[A-Za-z0-9-]{1,64}$/),
 } as const;
 type Names<P extends string> = P extends `${string}/:${infer N}/${infer R}`
@@ -92,7 +94,7 @@ export const ErrorBody = z.looseObject({
   code: z.string().regex(/^[a-z][a-z0-9_]*$/),
 });
 
-/** The codes from fehlerTexte.ts as a component of their own: the app branches on them
+/** The codes from errorTexts.ts as a component of their own: the app branches on them
  * (Fehlercode.kt), and Android-App/tools/contract/contract-kotlin.test.js keeps both lists together. The
  * runtime check above stays with the pattern because codes outside the table are
  * sent as well (vertrag_verletzt). */
@@ -124,6 +126,18 @@ export function legacyConfirmation<
     passkey: factorFields.passkey,
   };
   return { input: z.strictObject({ ...fields, ...(extra as Confirmation<P, C>) }) };
+}
+
+/** Marker and input from one hand: the guard reads exactly these fields. */
+export function stepUpProof<
+  F extends z.ZodRawShape = Record<never, z.ZodType>,
+  const P extends string = 'password',
+  const C extends string = 'code',
+>(fields: F = {} as F, password: P = 'password' as P, code: C = 'code' as C) {
+  // Typed wide on purpose: `satisfies Route` would otherwise infer C from `code?: string` as string.
+  const names: { password: string; code?: string } =
+    code === 'code' ? { password } : { password, code: code as string };
+  return { stepUp: names, ...legacyConfirmation(fields, password, code) };
 }
 
 export const SIMPLE = z.union([z.string(), z.number(), z.boolean(), z.null()]);

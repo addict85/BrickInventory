@@ -29,6 +29,7 @@ import ch.brickinventoryapp.model.domain.SetSort
 import ch.brickinventoryapp.model.domain.SetView
 import ch.brickinventoryapp.model.domain.TrashItemView
 import ch.brickinventoryapp.model.local.Local
+import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.FilterColumns
@@ -50,20 +51,29 @@ internal class SetsRepositoryImpl @Inject constructor(
 
     override suspend fun addSet(setNumber: String, quantity: Int, purchasePrice: Money?,
                        condition: Condition?, ownerUserId: Int?,
-                       storage: String?): Outcome<SetRecorded> {
-        val wish = EntryRequest(setNumber = setNumber, quantity = quantity, purchasePrice = purchasePrice, condition = condition,
-            owner = ownerUserId, storageLocation = storage)
+                       storage: String?): Outcome<SetRecorded> =
+        addSet(EntryRequest(setNumber = setNumber, quantity = quantity, purchasePrice = purchasePrice, condition = condition,
+            owner = ownerUserId, storageLocation = storage))
+
+    override suspend fun addSet(wish: EntryRequest): Outcome<SetRecorded> {
+        val setNumber = wish.setNumber
         val request = wish.asRequest()
-        return store.write(Editing.RecordSet(wish),
+        val before = store.area()
+        var row: SetView? = null
+        val r = store.write(Editing.RecordSet(wish),
             { AddSetResponse(success = true, action = "gepuffert", setNumber = setNumber) }) { key ->
-            safeCall { api.addSet(request, key) }
-        }.promised({ it.success }) { it.asRecorded() }
+            safeCall { api.addSet(request, key) }.also { a ->
+                if (a is Outcome.Success && a.data.success) row = api.galleryRow(a.data.setNumber)
+            }
+        }
+        if (r is Outcome.Success && !r.buffered) row?.let { store.adoptGalleryRow(it, before, replaces = setNumber) }
+        return r.promised({ it.success }) { it.asRecorded() }
     }
 
-    override suspend fun setQuantity(setNumber: String, quantity: Int, purchasePrice: Double?, condition: Condition?): Outcome<Int?> =
+    override suspend fun setQuantity(setNumber: String, quantity: Int, purchasePrice: Money?, condition: Condition?): Outcome<Int?> =
         // The server may cap (foreign copies stay): its number applies.
         store.caughtUp({ r -> FollowUp.SetQuantitySet(setNumber, r.quantity ?: quantity).takeIf { r.success } }) {
-            safeCall { api.updateSetQuantity(setNumber, UpdateQuantityRequest(quantity = quantity, quantityDelta = null, purchasePrice = purchasePrice, condition = condition)) }
+            safeCall { api.updateSetQuantity(setNumber, UpdateQuantityRequest(quantity = quantity, quantityDelta = null, purchasePrice = purchasePrice?.asDouble(), condition = condition)) }
         }.promised({ it.success }) { it.quantity }
 
     /** Change the quantity by [step]; the server computes under the stock lock. */
@@ -77,6 +87,10 @@ internal class SetsRepositoryImpl @Inject constructor(
         store.caughtUp({ r -> FollowUp.SetRemoved(setNumber).takeIf { r.success } }) { safeCall { api.deleteSet(setNumber) } }.done()
 
     /** The gallery from the store, by the display's filters; also changes through things edited offline. */
+    override fun observeWaiting(): Flow<Set<String>> = store.queue.items().map { l ->
+        l.map { it.editing }.filter { it.kind == StockKind.SETS }.map { it.target }.toSet()
+    }
+
     override fun observeSets(search: String?, theme: String?, storageLocation: String?, sort: SetSort?): Flow<Local<SetView>> =
         store.observe(Slots.SETS, FilterColumns(searchText = search?.ifBlank { null }, theme = theme?.ifBlank { null },
             storageLocation = storageLocation?.ifBlank { null })).map { l -> l.copy(list = l.list.sorted(setOrder(sort))) }
@@ -108,4 +122,23 @@ internal class SetsRepositoryImpl @Inject constructor(
 
     override suspend fun emptyTrash(): Outcome<Int> =
         safeCall { api.emptyTrash() }.promised({ it.success }) { it.removed }
+
+    override suspend fun deleteOwnInventory(): Outcome<Int> =
+        safeCall { api.deleteOwnInventory() }.promised({ it.success }) { it.sets + it.parts + it.minifigs }
+}
+
+/**
+ * The server's tile of one set. The local row of a new set knows only number and quantity, and
+ * reloading the whole gallery takes seconds with a large collection: until then the tile showed
+ * neither name nor image. Null when the fetch fails; the full reload still follows.
+ */
+internal suspend fun SetsApi.galleryRow(setNumber: String): SetView? =
+    when (val r = safeCall { getSet(setNumber) }) {
+        is Outcome.Success -> r.data.set?.asView()
+        is Outcome.Failure -> null
+    }
+
+/** Replaces the set's row in the store, unless the account changed while fetching. */
+internal suspend fun OfflineStore.adoptGalleryRow(row: SetView, before: String?, replaces: String? = null) {
+    if (before != null && area() == before) adoptOne(Slots.SETS, row, before, replaces)
 }

@@ -4,8 +4,11 @@ import { normalizeSetNumber } from '../infra/setNumber';
 import type { ConditionState } from '../infra/validate';
 import type { CsvImportReport } from '../infra/csvExport';
 import * as repo from './repository/setDetail';
+import { setEntryMetrics } from './repository/sets';
+import { inTenThousandths, toCents } from '../infra/money';
 import { attempts } from '../infra/result';
 import type { SetsContext } from './context';
+import { DEFAULT_CURRENCY } from '../contract/currencies';
 
 /** In the inventory's condition. null: no set in scope. */
 export async function setPrice(sk: SetsContext, uid: number, scopeChoice: Viewer | number[], sn: string) {
@@ -17,7 +20,7 @@ export async function setPrice(sk: SetsContext, uid: number, scopeChoice: Viewer
   const currency = await currencyOf(sk, uid);
   const guideType = String(await sk.settings.userValue(uid, 'price_guide_type', 'sold'));
   const ttlHours = String(await sk.settings.globalValue('price_cache_ttl', '24'));
-  const price = await attempts('sets:preis', async () =>
+  const price = await attempts('sets:price', async () =>
     sk.finances.fetchPrice(sn, await sk.finances.setState(scope, sn), guideType, currency, ttlHours, null),
   );
   if (!price.ok)
@@ -28,10 +31,14 @@ export async function setPrice(sk: SetsContext, uid: number, scopeChoice: Viewer
       avg_price: null,
       max_price: null,
       qty_avg_price: null,
+      pnl_amount: null,
       no_price: true,
       error: price.error.reason,
     };
   const pd = price.value;
+  const noPrice = !!(pd as { no_price?: boolean }).no_price;
+  const market = noPrice ? null : (pd.avg_price ?? pd.qty_avg_price);
+  const purchase = (await setEntryMetrics(sk.db, scope, sn))?.avg_purchase_price;
   return {
     set_number: sn,
     currency,
@@ -40,14 +47,23 @@ export async function setPrice(sk: SetsContext, uid: number, scopeChoice: Viewer
     max_price: pd.max_price,
     qty_avg_price: pd.qty_avg_price,
     from_cache: pd.from_cache,
-    no_price: !!(pd as { no_price?: boolean }).no_price,
+    pnl_amount: marketMinusPurchase(market, purchase),
+    no_price: noPrice,
   };
+}
+
+/** The set detail's gain tile: market price against the set's average purchase price, the same
+ * avg_purchase_price the set response carries. Computed here so that no client subtracts money. */
+function marketMinusPurchase(market: unknown, purchase: unknown): number | null {
+  const m = inTenThousandths(market);
+  const p = inTenThousandths(purchase);
+  return m === null || p === null ? null : toCents(m - p);
 }
 
 /** The currency from the settings, not from the request: two sources
  * would drift apart at the next change. */
 export async function currencyOf(sk: SetsContext, uid: number): Promise<string> {
-  return String(await sk.settings.userValue(uid, 'currency', 'EUR'));
+  return String(await sk.settings.userValue(uid, 'currency', DEFAULT_CURRENCY));
 }
 
 export function readSetAlerts(sk: SetsContext, uid: number, sn: string) {

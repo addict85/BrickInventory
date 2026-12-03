@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.finances.ui.FinanceRow
 import ch.brickinventoryapp.finances.ui.minifigRows
@@ -27,10 +28,6 @@ import ch.brickinventoryapp.model.domain.ValuationView
 import ch.brickinventoryapp.model.domain.WITHOUT_COLOR
 import ch.brickinventoryapp.model.util.resolveThumbUrl
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.ConditionBadges
-import ch.brickinventoryapp.shared.ui.FinanceImage
-import ch.brickinventoryapp.shared.ui.PnlBadge
-import ch.brickinventoryapp.shared.ui.quantityManual
 import ch.brickinventoryapp.ui.components.LabelAndValue
 import ch.brickinventoryapp.ui.components.SectionTitle
 import ch.brickinventoryapp.ui.components.SelectionChip
@@ -38,6 +35,10 @@ import ch.brickinventoryapp.ui.components.quantity
 import ch.brickinventoryapp.ui.components.readAloudAs
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.uiinventory.ui.ConditionBadges
+import ch.brickinventoryapp.uiinventory.ui.FinanceImage
+import ch.brickinventoryapp.uiinventory.ui.PnlBadge
+import ch.brickinventoryapp.uiinventory.ui.quantityManual
 import coil3.ImageLoader
 
 // The sections of the finances page: portfolio chart, key-figure cards,
@@ -80,7 +81,7 @@ internal fun LazyListScope.financeGrandTotal(overview: FinanceOverviewView, fmtV
 }
 
 /** Manually entered minifigures, listed one by one. */
-internal fun LazyListScope.financeFigRows(figsValuation: FiguresValuationView?, showFigs: Boolean, serverUrl: String, imageLoader: ImageLoader, fmtPrice: (String?) -> String, fmtValue: (Money?) -> String, onManualClick: (type: ItemKind, id: String, colorId: Int, name: String?) -> Unit) {
+internal fun LazyListScope.financeFigRows(figsValuation: FiguresValuationView?, showFigs: Boolean, serverUrl: String, imageLoader: ImageLoader, fmtValue: (Money?) -> String, onManualClick: (type: ItemKind, id: String, colorId: Int, name: String?) -> Unit) {
     // ── Manually entered minifigures — list individually, like the sets ─
     val figsItems = figsValuation?.figs ?: emptyList()
     if (figsItems.isNotEmpty() && showFigs) {
@@ -103,7 +104,7 @@ internal fun LazyListScope.financeFigRows(figsValuation: FiguresValuationView?, 
                 quantity = row.quantity,
                 priceStr = fmtValue(row.value),
                 purchaseStr = row.purchaseTotal?.let { fmtValue(it) },
-                purchaseSum = row.quantity > 1,
+                purchaseEach = row.purchasePrice.takeIf { row.quantity > 1 }?.let { fmtValue(it) },
                 condition = row.condition,
                 pnlPercent = row.pnlPercent,
             )
@@ -111,13 +112,13 @@ internal fun LazyListScope.financeFigRows(figsValuation: FiguresValuationView?, 
         item {
             // Also the server's count — see the reasoning for the parts.
             SubtotalRow(stringResource(R.string.finance_subtotal_minifigs),
-                fmtPrice(figsValuation?.totalValue))
+                fmtValue(figsValuation?.valueTotal))
         }
     }
 }
 
 /** Manually entered parts, listed one by one. */
-internal fun LazyListScope.financePartRows(partsValuation: PartsValuationView?, showParts: Boolean, serverUrl: String, imageLoader: ImageLoader, fmtPrice: (String?) -> String, fmtValue: (Money?) -> String, onManualClick: (type: ItemKind, id: String, colorId: Int, name: String?) -> Unit) {
+internal fun LazyListScope.financePartRows(partsValuation: PartsValuationView?, showParts: Boolean, serverUrl: String, imageLoader: ImageLoader, fmtValue: (Money?) -> String, onManualClick: (type: ItemKind, id: String, colorId: Int, name: String?) -> Unit) {
     // ── Manually entered parts — list individually, like the sets ─────
     val partsItems = partsValuation?.parts ?: emptyList()
     if (partsItems.isNotEmpty() && showParts) {
@@ -142,17 +143,17 @@ internal fun LazyListScope.financePartRows(partsValuation: PartsValuationView?, 
                 quantity = row.quantity,
                 priceStr = fmtValue(row.value),
                 purchaseStr = row.purchaseTotal?.let { fmtValue(it) },
-                purchaseSum = row.quantity > 1,
+                purchaseEach = row.purchasePrice.takeIf { row.quantity > 1 }?.let { fmtValue(it) },
                 condition = row.condition,
                 pnlPercent = row.pnlPercent,
             )
         }
         item {
-            // The total comes from the server (total_value), not from the rows: display_value
-            // is rounded to two places, total_value to four. Over many positions, the app's own
-            // sum would drift against the header tile.
+            // The total comes from the server (value_total), not from the rows: the server sums the
+            // unrounded row values and rounds once. The app's own sum of rounded rows would drift
+            // against the header tile over many positions.
             SubtotalRow(stringResource(R.string.finance_subtotal_parts),
-                fmtPrice(partsValuation?.totalValue))
+                fmtValue(partsValuation?.valueTotal))
         }
     }
 }
@@ -215,11 +216,15 @@ internal fun LazyListScope.financeSetRows(valuation: ValuationView, showSets: Bo
                 // entries nothing stands here: the numbers then stand per purchase price below,
                 // a sum next to it would be a second rendering of the same values.
                 Column(horizontalAlignment = Alignment.End) {
-                    // Without a market price, a word instead of a dash in the price color: the
-                    // blue dash looked like a value.
+                    // Without a market price, a word instead of a dash: the dash looked like a value.
+                    // A failed fetch is not the same as "none known" (the gallery's wording), as in
+                    // the web app.
                     when {
-                        set.noPrice || set.error != null || row.value == null ->
-                            Text(stringResource(R.string.detail_price_none_yet), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        set.error != null ->
+                            Text(stringResource(R.string.finance_price_failed), color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall)
+                        set.noPrice || row.value == null ->
+                            Text(stringResource(R.string.gallery_card_no_market), color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.bodySmall)
                         else -> Text(priceStr, fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -227,9 +232,8 @@ internal fun LazyListScope.financeSetRows(valuation: ValuationView, showSets: Bo
                     }
                     rowPurchase?.let {
                         Text(
-                            if (rowQty > 1) stringResource(R.string.finance_purchase_total, fmtValue(it))
-                            else stringResource(R.string.finance_purchase_short, fmtValue(it)),
-                            style = MaterialTheme.typography.bodySmall,
+                            purchaseLabel(fmtValue(it), row.purchasePrice.takeIf { rowQty > 1 }?.let(fmtValue)),
+                            style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.End,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -246,10 +250,9 @@ internal fun LazyListScope.financeSetRows(valuation: ValuationView, showSets: Bo
 }
 
 /**
- * The tab's filter bar — additive. „Alle“ is not a fourth state, but
- * the empty selection: selected when nothing is restricted; a click clears the
- * selection. The remaining three toggle their row kind individually. The
- * set lives in FinanceUiState; why, is stated there.
+ * The tab's filter bar — additive. „Alle“ is not a fourth state, but the empty selection: selected when
+ * nothing is restricted; a click clears the selection. The remaining three toggle their row kind
+ * individually. The set lives in FinanceUiState; why, is stated there.
  */
 internal fun LazyListScope.financeCategoryFilter(
     active: Set<String>,

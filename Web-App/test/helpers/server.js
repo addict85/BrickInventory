@@ -52,7 +52,7 @@ function testServer(_req, { session = {}, t } = {}) {
 /**
  * Substitute path from the time before baueApp: own routers behind express.json(), without session
  * and administrator checks. Only for files not yet converted to testServer;
- * their number may only sink (test/ratschen.test.js).
+ * new tests use testServer.
  * @param {(path: string) => any} _req
  * @param {{ session?: object, apiAccount?: object, routes: Record<string, string>, t?: { after: Function } }} o
  */

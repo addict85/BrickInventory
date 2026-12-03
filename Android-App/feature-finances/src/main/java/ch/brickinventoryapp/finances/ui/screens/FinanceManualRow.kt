@@ -8,18 +8,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.ConditionBadges
-import ch.brickinventoryapp.shared.ui.FinanceImage
-import ch.brickinventoryapp.shared.ui.PnlBadge
-import ch.brickinventoryapp.shared.ui.quantityManual
 import ch.brickinventoryapp.ui.components.LabelAndValue
 import ch.brickinventoryapp.ui.components.quantity
 import ch.brickinventoryapp.ui.components.readAloudAs
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.uiinventory.ui.ConditionBadges
+import ch.brickinventoryapp.uiinventory.ui.FinanceImage
+import ch.brickinventoryapp.uiinventory.ui.PnlBadge
+import ch.brickinventoryapp.uiinventory.ui.quantityManual
 import coil3.ImageLoader
 
 @Composable
@@ -33,14 +34,13 @@ internal fun ManualFinanceRow(
     quantity: Int,
     priceStr: String,
     /**
-     * Purchase price of this entry, already formatted; null = none on record. As in
-     * the set row (FinanceSections.kt) and in both tables of the web app
-     * (`public/js/finanzen.js`, pmRow, `detail.purchase_price`), so that the rows
-     * say the same amount of information.
+     * Purchase price of this entry, already formatted; null = none on record. As in the set row
+     * (FinanceSections.kt) and in both tables of the web app (`public/js/finance-rows.js`, `purchase_price`),
+     * so that the rows say the same amount of information.
      */
     purchaseStr: String? = null,
-    /** [purchaseStr] applies to all copies of the row, like the market value next to it. */
-    purchaseSum: Boolean = false,
+    /** Set with several copies: [purchaseStr] is their total, this the price of one. */
+    purchaseEach: String? = null,
     /** State of this entry; null = item without entries. */
     condition: Condition? = null,
     /** Trend against the purchase price of this entry (from the server, pnl_percent). */
@@ -85,9 +85,8 @@ internal fun ManualFinanceRow(
                 // look the same, and in the web app they do.
                 purchaseStr?.let {
                     Text(
-                        if (purchaseSum) stringResource(R.string.finance_purchase_total, it)
-                        else stringResource(R.string.finance_purchase_short, it),
-                        style = MaterialTheme.typography.bodySmall,
+                        purchaseLabel(it, purchaseEach),
+                        style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.End,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -122,3 +121,12 @@ internal fun PriceColumn(label: String, value: String, color: androidx.compose.u
         Text(value, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium, color = color)
     }
 }
+
+/**
+ * As on the web: „Kaufpreis CHF 800.00 (je CHF 400.00)“, one word for one price. The bracket
+ * goes on its own line: on one line it squeezed the set's name into single letters.
+ */
+@Composable
+internal fun purchaseLabel(total: String, each: String?): String =
+    if (each != null) stringResource(R.string.finance_purchase_total, total, each)
+    else stringResource(R.string.finance_purchase_short, total)

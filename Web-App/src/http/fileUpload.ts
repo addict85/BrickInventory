@@ -62,7 +62,7 @@ export function uploadQuotaBytes(): number {
 export async function occupiedSpace(folder: string): Promise<number> {
   const entries = await fs.promises
     .readdir(folder, { withFileTypes: true })
-    .catch(withoutMissingFile('upload:ordner', []));
+    .catch(withoutMissingFile('upload:folder', []));
   let sum = 0;
   for (const e of entries) if (e.isFile()) sum += (await fs.promises.stat(path.join(folder, e.name))).size;
   return sum;
@@ -119,9 +119,7 @@ export const uploadTotalMb = (): number => config().uploadTotalMb;
 async function totalOccupied(): Promise<number> {
   let sum = 0;
   for (const w of TOTAL_ROOTS)
-    for (const k of await fs.promises
-      .readdir(w, { withFileTypes: true })
-      .catch(withoutMissingFile('upload:gesamt', [])))
+    for (const k of await fs.promises.readdir(w, { withFileTypes: true }).catch(withoutMissingFile('upload:total', [])))
       if (k.isDirectory()) sum += await occupiedSpace(path.join(w, k.name));
   return sum;
 }
@@ -134,7 +132,7 @@ export async function totalSufficesFor(length: number): Promise<boolean> {
 export function belowRoot(root: string, file: string): string {
   const w = path.resolve(root);
   const d = path.resolve(file);
-  if (!d.startsWith(w + path.sep)) throw new Error(`Upload ausserhalb von ${w}`);
+  if (!d.startsWith(w + path.sep)) throw new Error(`upload outside of ${w}`);
   return d;
 }
 

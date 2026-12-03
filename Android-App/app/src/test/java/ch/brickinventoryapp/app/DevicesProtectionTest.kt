@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.data.token.TokenStore
@@ -21,7 +22,6 @@ import ch.brickinventoryapp.security.TokenEncryption
 import ch.brickinventoryapp.ui.components.LocalStepGuard
 import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.components.PrivacyShield
-import ch.brickinventoryapp.ui.components.StepGuard
 import ch.brickinventoryapp.ui.components.StepLock
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import kotlinx.coroutines.CoroutineScope
@@ -42,18 +42,18 @@ import java.io.File
  * screen does not count in protected areas; without a choice by the
  * user screenshots and the app overview's thumbnail are allowed.
  *
- * Counter-checks (Robolectric, measurable only in CI; job `counter-checks`):
+ * Counter-checks (Robolectric, each measured red once):
  *   (a) OverlayGuard() does not install the filter → red “a partially
  *       obscured window …” (patch partially-obscured-let-through)
  *   (b) hidePreview() with default true → red “a new installation
  *       allows screenshots …” (patch preview-default-on)
  *   (c) Schrittsperre shows the content without confirmation (`if (unlocked || reason.isNotEmpty())`) →
  *       red “the management shows itself only after the device lock”
- *       (counter-checks/management-without-device-lock.patch)
+ *
  *   (d) saveServerUrl() does not call the listeners → red “a different server cancels
- *       running calls …” (counter-checks/server-switch-without-cancel.patch)
+ *       running calls …”
  *   (e) saveServerUrl() compares only the origin for the token → red “a different
- *       path on the same host discards the token” (counter-checks/path-change-keeps-token.patch)
+ *       path on the same host discards the token”
  *   (f) PrivacyShield() without OverlayGuard() → red “sensitive pages are
  *       protected against overlays” (patch screen-protection-without-overlay)
  */

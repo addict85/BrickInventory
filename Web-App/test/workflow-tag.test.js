@@ -4,11 +4,11 @@
  * allows only the Docker tag form and passes it on as output. Here
  * the real script of the step runs in bash, with different inputs.
  *
+ * The script is .github/scripts/docker/gate.sh.
  * Counter-checks (measured 01.11.2026, each individually):
  *   A  the regex check in the step deleted → red: “rejected: …” (two lines)
  *      (and the other malicious inputs)
- *   B  in the merge job again `${{ inputs.tag }}` instead of the output → red:
- *      „inputs.tag steht nur in env"
+ *   That inputs.tag reaches the workflow only through env: .github/scripts/release-guard.js.
  * The manual start only builds on main and only with a green CI run on the commit
  * (`gh` is a stand-in here that names the number of green runs; `git` likewise,
  * so that the test needs no Git working tree).
@@ -27,21 +27,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const YML = fs.readFileSync(path.join(__dirname, '..', '..', '.github', 'workflows', 'docker-publish.yml'), 'utf8');
-
-/** Cut out the run block of the step `id: p` (indentation ten spaces). */
-function checkScript() {
-  const step = YML.split('\n      - id: p\n')[1]?.split(/\n {6}- /)[0] ?? '';
-  const lines = step.split('\n');
-  const start = lines.indexOf('        run: |');
-  assert.ok(start >= 0, 'run block of the check step not found');
-  const body = [];
-  for (const z of lines.slice(start + 1)) {
-    if (z.trim() && !z.startsWith('          ')) break;
-    body.push(z.slice(10));
-  }
-  return body.join('\n');
-}
+const W = require('./helpers/workflows');
+const GATE = path.join(W.SCRIPTS, 'docker', 'gate.sh');
 
 function run(tag, { ref = 'refs/heads/main', green = '1' } = {}) {
   const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'wf-tag-')), 'ausgabe');
@@ -61,7 +48,7 @@ esac
 `,
     { mode: 0o755 },
   );
-  const r = spawnSync('bash', ['-e', '-c', checkScript()], {
+  const r = spawnSync('bash', [GATE], {
     encoding: 'utf8',
     cwd: __dirname,
     env: {
@@ -123,18 +110,4 @@ test('manual start on a side branch', () => {
   const r = run('', { ref: 'refs/heads/probe' });
   assert.notEqual(r.status, 0, 'Handstart auf einem Nebenzweig');
   assert.doesNotMatch(r.output, /^build=true$/m);
-});
-
-test('inputs.tag is only in env', () => {
-  const withoutComments = YML.split('\n')
-    .filter(z => !z.trimStart().startsWith('#'))
-    .join('\n');
-  const placeList = withoutComments.match(/.*inputs\.tag.*/g) || [];
-  assert.deepEqual(
-    placeList.map(s => s.trim()),
-    ['TAG_INPUT: ${{ inputs.tag }}'],
-    'inputs.tag is only in env',
-  );
-  assert.match(withoutComments, /APP_VERSION=\$\{\{ needs\.check\.outputs\.tag/);
-  assert.match(withoutComments, /type=raw,value=\$\{\{ needs\.check\.outputs\.tag \}\}/);
 });

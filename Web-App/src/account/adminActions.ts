@@ -12,8 +12,10 @@ import { tokenDigest } from './deviceToken';
 import { removeAccount } from './removeAccount';
 import { approveLogin } from './loginLimiter';
 import { revertEmailChange } from './changeProfile';
+import { lockTokenAccount } from './accountLock';
 import type { Takeover, TakeoverKind } from './repository/takeovers';
 import type { AccountContext } from './context';
+import type { ResetSideEffects } from '../mail';
 
 export function writeRole(k: AccountContext, actor: number, target: number, wanted: boolean) {
   return withAccessEnd(k, target, async t => {
@@ -49,8 +51,8 @@ export async function setActive(k: AccountContext, actor: number, target: number
 
 /** Deletion by an administrator: for an administrator only after the deadline; the own account immediately. */
 export async function accountRemoveBy(k: AccountContext, target: number, actor: number | null): Promise<Date | null> {
-  const fremd = actor !== null && actor !== target && (await k.accounts.accountExists(target));
-  const effectiveFrom = fremd ? await announceTeardown(k, actor, target, 'delete') : null;
+  const byOther = actor !== null && actor !== target && (await k.accounts.accountExists(target));
+  const effectiveFrom = byOther ? await announceTeardown(k, actor, target, 'delete') : null;
   if (!effectiveFrom) await removeAccount(k, target, actor);
   return effectiveFrom;
 }
@@ -61,8 +63,8 @@ export async function unlockRegistration(k: AccountContext, actor: number, targe
     const r = await t.accounts.switchRegistrationFree(target);
     if (r === 'ok') await rememberAdminAction(t, actor, target, 'account_unlocked');
     return r;
-  }).catch(duplicateAs('vergeben' as const));
-  if (r !== 'ok') failDomain('conflict', r === 'vergeben' ? 'email_taken' : 'account_not_pending');
+  }).catch(duplicateAs('taken' as const));
+  if (r !== 'ok') failDomain('conflict', r === 'taken' ? 'email_taken' : 'account_not_pending');
 }
 
 /** A captured administrator session must not immediately take over another account
@@ -111,19 +113,19 @@ async function announceTeardown(
 
 async function announce(k: AccountContext, u: Takeover): Promise<Date> {
   const cancelToken = crypto.randomBytes(32).toString('base64url');
-  const bis = await accessTransaction(k, async t => {
+  const until = await accessTransaction(k, async t => {
     const b = await t.takeovers.scheduleTermination(u, TAKEOVER_HOURS, tokenDigest(cancelToken));
     await rememberAdminAction(t, u.initiated_by, u.target_id, 'takeover_announced', u.type);
     return b;
   });
-  const details = { actor: await accountDisplayName(k, u.initiated_by), was: u.type, bis: bis.toISOString() };
+  const details = { actor: await accountDisplayName(k, u.initiated_by), was: u.type, until: until.toISOString() };
   // Only the target gets the link: with it, it cancels, even deactivated and without login.
   hintInBackground(k, u.target_id, 'takeover_announced', undefined, { ...details, cancelToken });
   adminHintInBackground(k, 'admin_takeover_announced', {
     ...details,
     account: await accountDisplayName(k, u.target_id),
   });
-  return bis;
+  return until;
 }
 
 async function afterTheTakeover(k: AccountContext, u: Takeover): Promise<void> {
@@ -173,7 +175,7 @@ export async function runDueTakeoversFrom(k: AccountContext): Promise<number> {
   const error: unknown[] = [];
   for (const u of teardown.sort((a, b) => Number(a.type === 'delete') - Number(b.type === 'delete')))
     await executeTeardown(k, u).catch((e: unknown) => error.push(e));
-  if (error.length) throw new AggregateError(error, `${error.length} angekündigte Verwalteraktion(en) gescheitert`);
+  if (error.length) throw new AggregateError(error, `${error.length} announced admin action(s) failed`);
   return done.length + teardown.length;
 }
 
@@ -196,10 +198,11 @@ export async function cancelTakeovers(
 /** The links from mails to the owner, without login; a cancellation applies once, because it deletes the rows. */
 export async function redeemMailLink(
   k: AccountContext,
-  type: 'abbrechen' | 'freigeben' | 'not_me',
+  type: 'abbrechen' | 'freigeben' | 'not_me' | 'lock',
   token: string,
 ): Promise<void> {
   if (type === 'freigeben') return approveLogin(k, token);
+  if (type === 'lock') return lockByLink(k, token);
   if (type === 'not_me') {
     if (!(await revertEmailChange(k, token))) failDomain('conflict', 'cancel_link_invalid');
     return;
@@ -207,4 +210,24 @@ export async function redeemMailLink(
   const target = token ? await k.takeovers.targetToAbort(tokenDigest(token)) : null;
   if (target === null) failDomain('conflict', 'cancel_link_invalid');
   await cancelTakeovers(k, target, 'link');
+}
+
+/** Whoever changed the password knows it: it becomes unknown to everyone, so only "forgot
+ * password" (the owner's mailbox) opens the account again. Main accounts above it and open
+ * invitations fall as on a reset: an intruder could have linked themselves to keep reading. */
+async function lockByLink(k: AccountContext, token: string): Promise<void> {
+  const uid = await lockTokenAccount(k, token);
+  const unknown = await hashPassword(crypto.randomBytes(32).toString('base64url'));
+  const resolved = await withAccessEnd(k, uid, async (t): Promise<ResetSideEffects | null> => {
+    if (!(await t.accounts.setPasswordHash(uid, unknown))) return null;
+    await endAccesses(t, uid);
+    await t.factors.revokePasskeys(uid);
+    const household = await t.household.unlinkForeignAccess(uid);
+    const address = await t.accounts.discardPendingAddress(uid);
+    await rememberAdminAction(t, uid, uid, 'account_locked');
+    return { household: household.mainAccounts, invitations: household.invitations, address };
+  });
+  if (!resolved) failDomain('conflict', 'cancel_link_invalid');
+  k.household.reportHouseholdChange();
+  hintInBackground(k, uid, 'account_locked', undefined, { resolved });
 }

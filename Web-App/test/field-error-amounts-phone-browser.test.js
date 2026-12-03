@@ -160,9 +160,9 @@ async function setNumberFields(_t, a) {
   const fields =
     await b.evaluate(`['add-num', 'mk-num', 'pl-setnr', 'alert-new-set'].map(id => { const f = document.getElementById(id);
     return [id, f.inputMode || '', f.getAttribute('autocapitalize'), f.getAttribute('autocorrect'), f.spellcheck]; })`);
-  for (const [id, mode, gross, correction, spelling] of fields) {
+  for (const [id, mode, large, correction, spelling] of fields) {
     assert.notEqual(mode, 'numeric', `${id}: numeric keyboard without hyphen and letters`);
-    assert.equal(gross, 'off', `${id}: Grossschreibung`);
+    assert.equal(large, 'off', `${id}: Grossschreibung`);
     assert.equal(correction, 'off', `${id}: Autokorrektur`);
     assert.equal(spelling, false, `${id}: spell check`);
   }
@@ -282,18 +282,18 @@ test('field errors, amounts, finances on the phone', { concurrency: 1, timeout: 
   }
   await a.settle();
   /** @type {[string, (t: import('node:test').TestContext, a: object) => Promise<void>][]} */
-  const pruefungen = [
-    ['Finanzen ohne Verbindung', financesOffline],
-    ['Kaufpreis-Dialog', purchasePriceDialog],
-    ['Finanzen am Telefon', financesPhone],
-    ['Setnummer-Felder', setNumberFields],
-    ['Kachel mit mehreren Käufen', tilePurchases],
-    ['Zeitpunkte mit Tag', momentsWithTag],
-    ['Legende hält zusammen', legendTogether],
+  const checks = [
+    ['finances without connection', financesOffline],
+    ['purchase price dialog', purchasePriceDialog],
+    ['finances on the phone', financesPhone],
+    ['set number fields', setNumberFields],
+    ['tile with several purchases', tilePurchases],
+    ['times with a day', momentsWithTag],
+    ['legend stays together', legendTogether],
     ['200 % Schrift am Telefon', schrift200Phone],
-    ['Passwortwechsel', passwordChange],
+    ['password change', passwordChange],
   ];
-  for (const [name, fn] of pruefungen) {
+  for (const [name, fn] of checks) {
     await a.b.evaluate(CLOSE);
     await t.test(name, () => fn(t, a));
   }

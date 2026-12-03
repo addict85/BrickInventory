@@ -3,8 +3,7 @@ package ch.brickinventoryapp.login.ui.screens
 /*
  * Autofocus: CONTROL_AF_MODE_CONTINUOUS_PICTURE on both Preview AND ImageAnalysis, because
  * CameraX merges all use cases into one request; no periodic
- * startFocusAndMetering, which lets the focus drift. CameraFocusConfigTest checks
- * both — on red, fix the code, not the test.
+ * startFocusAndMetering, which lets the focus drift.
  */
 
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
@@ -215,7 +214,7 @@ internal fun QrSetupScannerScreen(onResult: (String) -> Unit, onDismiss: () -> U
  * certificate section; without a camera, back to the dialog to compare by hand.
  */
 @Composable
-fun CertificateQrScanner(onResult: (String) -> Unit, onDismiss: () -> Unit) =
+public fun CertificateQrScanner(onResult: (String) -> Unit, onDismiss: () -> Unit): Unit =
     QrScannerScreen(
         scanHint = stringResource(R.string.cert_scan_hint),
         purpose = stringResource(R.string.scanner_camera_purpose_cert),

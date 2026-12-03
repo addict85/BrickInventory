@@ -33,6 +33,7 @@ import ch.brickinventoryapp.collection.ui.viewmodel.ComparisonActions
 import ch.brickinventoryapp.collection.ui.viewmodel.ComparisonUiState
 import ch.brickinventoryapp.collection.ui.viewmodel.GalleryViewModel
 import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailViewModel
+import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
@@ -132,7 +133,7 @@ class CollectionPhotoVariantsTest {
     // All numbers of a set fit together: market price 1'249.90, purchase price 1'049.00, i.e. +19.2 %.
     private fun detailExpensivePhoto(name: String, font: Float) {
         world.paths.responses["/api/v2/sets/75192-1/price"] =
-            """{"success":true,"set_number":"75192-1","currency":"CHF","avg_price":1249.9,"min_price":1180.0,"max_price":1320.0,"qty_avg_price":1249.9}"""
+            """{"success":true,"set_number":"75192-1","currency":"CHF","avg_price":1249.9,"min_price":1180.0,"max_price":1320.0,"qty_avg_price":1249.9,"pnl_amount":200.9}"""
         world.paths.responses["/api/v2/sets/75192-1/acquisitions"] = """{"success":true,"acquisitions":[
             {"id":1,"quantity":1,"purchase_price":1049.0,"condition":"N","currency":"CHF","created_at":"2026-03-14T10:00:00Z"}]}"""
         world.paths.responses["/api/v2/sets/75192-1"] = """{"success":true,"quantity":1,"set":{"set_number":"75192-1",
@@ -183,9 +184,9 @@ class CollectionPhotoVariantsTest {
     @Test fun deleteDialogSet() = dialogSetDeletePhoto("dialog-set-delete", 1f)
     @Test fun dialogSetDeleteFont200() = dialogSetDeletePhoto("dialog-set-delete-font200", 2f)
 
-    private fun dialogWantedItemPhoto(name: String, dark: Boolean, font: Float) {
+    private fun dialogWantedItemPhoto(name: String, dark: Boolean, font: Float, device: String = "phone") {
         val vm = world.wantedList().also { it.loadWanted() }
-        studio.show(name, dark = dark, font = font, ready = { vm.wantedState.value.wantedItem.isNotEmpty() },
+        studio.show(name, dark = dark, font = font, device = device, ready = { vm.wantedState.value.wantedItem.isNotEmpty() },
             condition = { vm.wantedState.value }) {
             WantedRoute(vm = vm, imageLoader = images, onScan = {}, onOpenSingle = { _, _ -> })
         }
@@ -193,10 +194,11 @@ class CollectionPhotoVariantsTest {
         compose.mainClock.autoAdvance = false
         compose.onNodeWithContentDescription(ctx.getString(R.string.wanted_add_title)).performClick()
         studio.dialogOpening()
-        studio.dialogPhoto(name, "classic", dark, "phone", font)
+        studio.dialogPhoto(name, "classic", dark, device, font)
     }
 
     @Test fun createDialogWantedItem() = dialogWantedItemPhoto("dialog-wanted-item", true, 1f)
+    @Test fun dialogWantedItemTablet() = dialogWantedItemPhoto("dialog-wanted-item", false, 1f, "tablet")
     @Test fun dialogWantedItemFont200() = dialogWantedItemPhoto("dialog-wanted-item-font200", false, 2f)
 
     // ── List and detail side by side (tablet) ──
@@ -207,7 +209,7 @@ class CollectionPhotoVariantsTest {
         world.paths.responses["/api/v2/wanted/10294-1/prices"] = """{"success":true,"currency":"CHF",
             "current":{"N":{"condition":"N","avg_price":449.95,"min_price":420.0,"max_price":480.0}}}"""
         world.paths.responses["/api/v2/catalog/sets/10294-1"] = """{"success":true,"set":{"set_number":"10294-1",
-            "name":"Titanic","year":2021,"theme_name":"Icons","num_parts":9090,"image_local":"/beispiel/set2.png","minifigs":0}}"""
+            "name":"Titanic","year":2021,"theme_name":"Icons","num_parts":9090,"image_local":"/beispiel/set2.png","minifigs":4}}"""
         world.paths.responses["/api/v2/sets/10294-1/price-history"] = """{"success":true,"set_number":"10294-1","currency":"CHF",
             "by_condition":{"N":{"market_price":449.95}},
             "chart":{"values":[{"name":"N","values":[{"x":"2026-08-01","y":431.0},{"x":"2026-09-01","y":440.0},{"x":"2026-10-01","y":449.95}],"firstRealIndex":0}],
@@ -252,7 +254,8 @@ class CollectionPhotoVariantsTest {
 
     private fun dialogSetAddPhoto(name: String, font: Float, device: String = "phone") {
         studio.showDialog(name, device = device, font = font) {
-            AddSetDialog(onDismiss = {}, onAdd = {}, storageLocations = listOf("Keller", "Estrich"), immediatelyFocus = false)
+            AddSetDialog(onDismiss = {}, onAdd = {}, storageLocations = listOf("Keller", "Estrich"), immediatelyFocus = false,
+                currency = CurrencyCode.CHF, onScan = {}, suggest = { emptyList() })
         }
         studio.dialogPhoto(name, "classic", false, device, font)
         if (font == 1f && device == "phone") {
@@ -267,7 +270,7 @@ class CollectionPhotoVariantsTest {
                 return checkNotNull(search(root.semanticsOwner.rootSemanticsNode)) { "no field “$searched”" }.boundsInRoot.width
             }
             Assert.assertEquals("storage location as wide as the set number",
-                width(R.string.gallery_set_number), width(R.string.detail_storage), 1f)
+                width(R.string.gallery_set_by_number_or_name), width(R.string.detail_storage), 1f)
         }
     }
 
@@ -307,12 +310,13 @@ class CollectionPhotoVariantsTest {
     }
 
     @Test fun comparison() = comparisonPhoto("comparison", 1f)
+    @Test fun comparisonDark() = comparisonPhoto("comparison", 1f, dark = true)
     @Test fun comparisonFont200() = comparisonPhoto("comparison-font200", 2f)
 
-    private fun comparisonPhoto(name: String, font: Float) {
-        studio.show(name, font = font) { ComparisonScreen(ComparisonUiState(), NoComparison) }
+    private fun comparisonPhoto(name: String, font: Float, dark: Boolean = false) {
+        studio.show(name, dark = dark, font = font) { ComparisonScreen(ComparisonUiState(), NoComparison) }
         studio.pause()
-        studio.photo(name)
+        studio.photo(name, dark = dark)
     }
 
     /** The filter sheet with storage location and theme; the sample data alone had neither. */
@@ -386,7 +390,8 @@ class CollectionPhotoVariantsTest {
     }
 
     private fun barcodePhoto(dark: Boolean) {
-        val condition = BarcodeDialogState(AppUiState(), ScopeUiState(),
+        // The account's currency as on every other card (CHF), not the state's default.
+        val condition = BarcodeDialogState(AppUiState(currency = CurrencyCode.CHF), ScopeUiState(),
             BarcodeUiState(result = "75192-1", setName = "Millennium Falcon", ownershipQuantity = 1), StorageUiState())
         studio.showDialog("dialog-barcode-result", dark = dark) { BarcodeResultDialog(condition, world.entry(), images) }
         studio.dialogPhoto("dialog-barcode-result", "classic", dark, "phone", 1f)

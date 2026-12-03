@@ -60,14 +60,13 @@ import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.lockedColors
 
 /**
- * Exactly one of two to four equal-ranked options (new | used,
- * falls below | rises above): Material intends the segmented button for this —
- * chips read like filters. With large text the segments stack, so
- * no word breaks and the shape stays the same.
+ * Exactly one of two to four equal-ranked options (new | used, falls below | rises above): Material intends
+ * the segmented button for this — chips read like filters. With large text the segments stack, so no word
+ * breaks and the shape stays the same.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun <T> SegmentChoice(
+public fun <T> SegmentChoice(
     options: List<Pair<T, String>>,
     chosen: T,
     onChoice: (T) -> Unit,
@@ -95,10 +94,9 @@ fun <T> SegmentChoice(
 }
 
 /**
- * Material measures the label with the full inner width and places the checkmark
- * next to it; whatever overflows sticks out on both sides into the padding, at two lines past
- * the edge. The label therefore only gets enough width that the checkmark
- * stays [CHECKMARK_AIR] before the edge. Two lines instead of „Gebr…“ with large text.
+ * Material measures the label with the full inner width and places the checkmark next to it; whatever overflows sticks
+ * out on both sides into the padding, at two lines past the edge. The label therefore only gets enough width that the
+ * checkmark stays [CHECKMARK_AIR] before the edge. Two lines instead of „Gebr…“ with large text.
  */
 @Composable
 private fun SegmentLabel(text: String) {
@@ -129,7 +127,7 @@ internal val CHECKMARK_AIR = 2.dp
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun <T> ViewToggle(
+public fun <T> ViewToggle(
     options: List<Pair<T, String>>,
     chosen: T,
     onChoice: (T) -> Unit,
@@ -228,7 +226,7 @@ private val COLUMN_ROUNDING = 24.dp
  * [SegmentChoice] or a [SelectionField]. The text wraps instead of being truncated.
  */
 @Composable
-fun ChoiceChip(text: String, an: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+public fun ChoiceChip(text: String, an: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val locked = lockedColors(MaterialTheme.colorScheme)
     // Surface with selected/onClick instead of Modifier.selectable: this keeps the ripple within the chip shape.
     Surface(
@@ -265,7 +263,7 @@ fun ChoiceChip(text: String, an: Boolean, onClick: () -> Unit, modifier: Modifie
  * filter chips; a dot on the icon says it deviates from [default].
  */
 @Composable
-fun <T> SortMenu(
+public fun <T> SortMenu(
     options: List<Pair<T, String>>,
     chosen: T,
     onChoice: (T) -> Unit,

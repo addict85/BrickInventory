@@ -17,22 +17,22 @@ import javax.inject.Singleton
  * the catalog displaced one's own collection.
  */
 @Singleton
-class PreviewMemory(
+public class PreviewMemory(
     /** The store folder; a function so that `context` is only asked on first access. */
     private val root: () -> File,
     private val cipher: StoreCipher,
     /** Key of the file names; without it one could compute the name from a known address. */
     private val names: () -> ByteArray,
 ) : PreviewStore {
-    @Inject constructor(@ApplicationContext context: Context, store: StoreKey) :
+    @Inject public constructor(@ApplicationContext context: Context, store: StoreKey) :
         this({ File(context.filesDir, "vorschau") }, StoreCipher { store.forTarget("vorschau") }, { store.forTarget("namen") })
 
-    companion object {
+    public companion object {
         /**
          * Upper limit of the store: nobody but us cleans up `filesDir`. 150 MB hold
          * over ten thousand images at about 15 kB per thumbnail.
          */
-        const val MAX_BYTES = 150L * 1024 * 1024
+        public const val MAX_BYTES: Long = 150L * 1024 * 1024
 
         /**
          * When cleaning up, go down to four fifths instead of working just at the limit
@@ -45,13 +45,12 @@ class PreviewMemory(
          * [TARGET_SHARE] (how deep cleaning up goes): the last fifth stays for what
          * someone really views, otherwise every real call would trigger a cleanup.
          */
-        const val LIMIT_WARM_UP = MAX_BYTES / 5 * 4
+        public const val LIMIT_WARM_UP: Long = MAX_BYTES / 5 * 4
 
         /**
-         * Timestamp for speculatively fetched images, shortly after the epoch: cleanup removes
-         * the oldest first, and a warmed image should go before one that was really
-         * viewed. If it is viewed later, the tap in
-         * NetworkModule rewrites it with `speculative = false` and gives it a real stamp.
+         * Timestamp for speculatively fetched images, shortly after the epoch: cleanup removes the oldest
+         * first, and a warmed image should go before one that was really viewed. If it is viewed later, the
+         * tap in NetworkModule rewrites it with `speculative = false` and gives it a real stamp.
          */
         private const val SPECULATIVE_TIME = 1000L
 
@@ -73,15 +72,10 @@ class PreviewMemory(
     private fun binding(file: File) = "vorschau/${file.name}"
 
     /**
-     * Does this address belong to a thumbnail? Two forms from util/ImageUrls.kt:
-     *
-     * - the proxy with `&thumb=1`
-     * - a locally stored file that the server named `_thumb`
-     *
-     * The full resolution stays out: it is viewed individually in the detail, not
-     * in tables.
+     * Thumbnails only (proxy with `&thumb=1`, or a stored `_thumb` file): the full resolution is viewed one at a
+     * time in the detail and would only crowd the cache for tables.
      */
-    fun isPreview(address: String): Boolean =
+    public fun isPreview(address: String): Boolean =
         address.contains("${PREVIEW_FEATURE}=1") || address.contains("_$PREVIEW_FEATURE.")
 
     /**
@@ -98,13 +92,13 @@ class PreviewMemory(
      * Does this address already lie here? For warming, without reading the bytes —
      * the only question is whether it needs the network.
      */
-    fun has(address: String): Boolean = file(address).let { it.isFile && it.length() > 0 }
+    public fun has(address: String): Boolean = file(address).let { it.isFile && it.length() > 0 }
 
     /**
      * The stored bytes — or null if they do not exist. An unreadable file
      * (different key, changed) is deleted, otherwise it would count as present when warming.
      */
-    fun read(address: String): ByteArray? {
+    public fun read(address: String): ByteArray? {
         val f = file(address)
         if (!f.isFile || f.length() == 0L) return null
         val raw = runCatching { f.readBytes() }.getOrNull() ?: return null
@@ -115,7 +109,7 @@ class PreviewMemory(
      * Store bytes: first into a side file, then rename — otherwise after an
      * abort a half file would lie there that looks like an image.
      */
-    fun write(address: String, bytes: ByteArray, speculative: Boolean = false) {
+    public fun write(address: String, bytes: ByteArray, speculative: Boolean = false) {
         if (bytes.isEmpty()) return
         runCatching {
             val target = file(address)

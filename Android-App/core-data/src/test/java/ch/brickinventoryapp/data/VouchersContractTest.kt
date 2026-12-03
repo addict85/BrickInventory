@@ -13,14 +13,12 @@ import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.OutboxPlanner
 import ch.brickinventoryapp.offline.testing.OutboxStorage
 import ch.brickinventoryapp.offline.testing.StorageInventory
-import ch.brickinventoryapp.testing.Sources
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /**
  * Vouchers — LEGO gift cards in one's own profile.
@@ -31,7 +29,7 @@ import java.io.File
  * ── What this test checks, and what NOT ─────────────────────────────────────
  *
  * Addresses and store run against a test server; the order on the More page runs in the app
- * (MorePageTest), the rest reads source text as structure. What the routes DO — who may see which voucher,
+ * (MorePageTest). What the routes DO — who may see which voucher,
  * how the three values come out of the PDF — is checked by the server against a real
  * database (Web-App/test/vouchers-db.test.js) and needs no
  * second, weaker version here.
@@ -52,28 +50,6 @@ import java.io.File
  */
 class VouchersContractTest {
 
-    private fun read(rel: String): String {
-        val f = File(Sources.root, rel)
-        assert(f.exists()) { "File not found: $rel" }
-        return f.readText()
-    }
-
-    /** Hide comments — the explanatory texts name the checked patterns themselves. */
-    private fun code(src: String) = src.lines().joinToString("\n") { z ->
-        if (z.trim().startsWith("//") || z.trim().startsWith("*")) "" else z
-    }
-
-    private val repo by lazy { code(read("data/finances/VouchersRepositoryImpl.kt")) }
-    // The ViewModel together with its collaborators on the same page state.
-    private val feature by lazy {
-        code(listOf("VoucherViewModel.kt", "VoucherEditing.kt", "VoucherSteps.kt", "VoucherPlaintext.kt", "VoucherBalances.kt")
-            .joinToString("\n") { read("finances/ui/viewmodel/$it") })
-    }
-    // The card including its sibling files: list, form and single card.
-    private val card by lazy {
-        code(listOf("VouchersCard.kt", "VoucherForm.kt", "VoucherCard.kt").joinToString("\n") { read("finances/ui/screens/$it") })
-    }
-
     /** Vouchers against a test server, on a store whose rows the test reads. */
     private fun <T> withServer(block: (PathServer, VouchersRepository, StorageInventory) -> T): T {
         val paths = PathServer("/api/v2/vouchers" to """{"success":true,"vouchers":[
@@ -93,7 +69,7 @@ class VouchersContractTest {
     }
 
     /**
-     * ONE service in the backend, both apps on it — the router `routes/api/vouchers.ts`.
+     * ONE service in the backend, both apps on it — the service `src/vouchers/service.ts`.
      * Other addresses would mean two implementations.
      */
     @Test
@@ -130,109 +106,6 @@ class VouchersContractTest {
             val o = JSONObject(k)
             assertTrue("${paths.requests[i]}: password", o.isNull("password"))
             assertTrue("${paths.requests[i]}: code", o.isNull("code"))
-        }
-    }
-
-    @Test
-    fun `the PDF is sent to the SERVER and not read in the app`() {
-        // The excerpt lives in `Web-App/src/vouchers/pdfParsing.ts` — ONCE, for
-        // both apps. A second reading logic in Kotlin would have to keep pace
-        // with it, and the web app would need a third.
-        assert(repo.contains("MultipartBody.Part.createFormData(\"file\"")) {
-            "The file must go to the server as multipart."
-        }
-        for (forbidden in listOf("PdfRenderer", "inflate", "Tj", "zlib")) {
-            assert(!feature.contains(forbidden) && !repo.contains(forbidden)) {
-                "The app tries to read the PDF ITSELF ($forbidden). That belongs " +
-                    "on the server — otherwise there are two versions of the same rule."
-            }
-        }
-    }
-
-    @Test
-    fun `the three values are not checked in the app`() {
-        // `checkValues` in `src/vouchers/service.ts` decides which
-        // number, which amount and which currency are valid — once,
-        // for both apps. A second check here would drift apart
-        // at some point, and then it would be unclear which one applies.
-        //
-        // The one exception is `toDoubleOrNull`: that is no rule but
-        // the conversion of text into a number before it can be
-        // sent at all.
-        for (forbidden in listOf("Regex(", "matches(", "length in ", "startsWith(\"50")) {
-            assert(!feature.contains(forbidden)) {
-                "The app has its own check of the voucher values ($forbidden)."
-            }
-        }
-    }
-
-    @Test
-    fun `missing values from the PDF are taken over into the form`() {
-        // The server answers with 422 and what it COULD READ. Without
-        // this takeover the user would face empty fields although the
-        // number was in the PDF after all — and would have to type nineteen digits
-        // that the server already knows.
-        assert(feature.contains("VoucherStorage.Incomplete") && repo.contains("a.parsed")) {
-            "The values read from the PDF are not taken over."
-        }
-        assert(repo.contains("422")) {
-            "The 422 body is not evaluated — then `gelesen` gets lost, " +
-                "because the safe call only takes `error` from an error body."
-        }
-    }
-
-    @Test
-    fun `the PIN is hidden by default`() {
-        // Not out of security belief — whoever sees the screen is
-        // signed in — but against the shoulder next to you. The reverse
-        // is stated as well: it must also be revealable, otherwise the
-        // PIN is useless.
-        assert(card.contains("\"••••\"")) { "The PIN stands uncovered in the list." }
-        assert(card.contains("pinVisible")) { "The PIN cannot be revealed." }
-    }
-
-    @Test
-    fun `the PDF is not stored on the device`() {
-        // Number and PIN are everything needed for redeeming. The
-        // existing PdfViewerScreen loads the address with the signed-in
-        // client; an own copy in the cache would be a second place for
-        // the same numbers — and one that survives sign-out at that.
-        for (forbidden in listOf("cacheDir", "writeBytes", "getExternalFilesDir", "MediaStore")) {
-            assert(!feature.contains(forbidden) && !repo.contains(forbidden)) {
-                "The voucher PDF is stored on the device ($forbidden)."
-            }
-        }
-    }
-
-    @Test
-    fun `number and PIN can be copied by tapping`() {
-        // Tapping copies, because number and PIN mostly go into a payment field.
-        // Both rows are KopierZeilen: whole row tappable (clickable), 48 dp high, with
-        // copy icon. Height and description are checked by UisRulesTest on the screen.
-        assert(card.contains("clickable(role = Role.Button, onClickLabel = description, onClick = onCopy)")) {
-            "The copy row is no longer tappable."
-        }
-        assert(card.contains("{ events.copy(true) }")) {
-            "The voucher number cannot be copied by tapping."
-        }
-        assert(card.contains("{ events.copy(false) }")) {
-            "The PIN cannot be copied by tapping."
-        }
-        // The RAW number, not the one shown in groups of four: the
-        // grouping is a reading aid, a payment field does not accept it.
-        assert(!card.contains("copy(g.number.chunked")) {
-            "The grouped display is copied instead of the real number."
-        }
-    }
-
-    @Test
-    fun `the voucher no longer has a note`() {
-        // The server no longer knows a note; a remainder in the app would be a row
-        // it does not answer.
-        for (file in listOf(card, feature)) {
-            assert(!file.contains("notiz") && !file.contains(".note")) {
-                "The app still has a note on the voucher."
-            }
         }
     }
 

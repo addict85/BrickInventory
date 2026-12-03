@@ -31,7 +31,7 @@
   }
 
   var KEY = 'bim_theme';
-  // Must match DESIGNS in src/contract/globalRules.ts — a test keeps both in sync (theme.test.js).
+  // Must match DESIGNS in src/contract/globalRules.ts: this script runs before the bundle and cannot import it.
   var ALLOWED = ['classic', 'brick', 'werkbank', 'farbfaecher', 'noppe', 'hochglanz'];
 
   /**
@@ -127,6 +127,7 @@
   }
   function reapply() {
     if (serverTheme) document.documentElement.setAttribute('data-theme', effective(serverTheme));
+    else effective('classic');
   }
   if (systemDark?.addEventListener) systemDark.addEventListener('change', reapply);
   window.__bimDark = value => {
@@ -175,6 +176,9 @@
     cached = localStorage.getItem(KEY);
   } catch (_) {}
   apply(cached);
+  // Neither served nor cached (first visit, cleared storage): the default theme, but already in the
+  // system's dark variant — otherwise the start skeleton flashes light on a dark device.
+  if (!serverTheme) reapply();
 
   // 2) Catch up with the server's value
   function sync() {

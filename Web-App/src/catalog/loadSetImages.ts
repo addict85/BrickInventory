@@ -13,12 +13,13 @@ import * as repo from './repository/partsEnrichment';
 import fs from 'node:fs';
 import { PART_IMAGES_DIR, MINIFIG_IMAGES_DIR } from '../infra/appPaths';
 import type { CatalogContext } from './context';
+import { log } from '../infra/log';
 
 /** How many images are still to be loaded right now; admin shows it in the tile. */
 export const IMAGE_LOAD_COUNTER = 'imgdl_pending_count';
 async function imageLoadCounter(k: CatalogContext, delta: number): Promise<void> {
   const d = Math.round(Number(delta) || 0);
-  if (d) await k.jobQueue.countState(IMAGE_LOAD_COUNTER, d).catch(logAndContinue('teile-enrich:imgDlAdd'));
+  if (d) await k.jobQueue.countState(IMAGE_LOAD_COUNTER, d).catch(logAndContinue('parts-enrich:image-count-add'));
 }
 
 /** @param kind Determines target directory and web path. */
@@ -45,9 +46,9 @@ async function downloadImage(
   fs.mkdirSync(IMG_DIR, { recursive: true });
   if (!(await k.images.loadImage(imgUrl, dest, ALLOWED_IMAGE_HOSTS, IMAGE_HEADERS))) return null;
   try {
-    await k.images.createPreview(rel).catch(logAndContinue('teile-enrich:vorschauErzeugenAus'));
+    await k.images.createPreview(rel).catch(logAndContinue('parts-enrich:create-preview'));
   } catch (e) {
-    reportError('teile-enrich:vorschau', e);
+    reportError('parts-enrich:preview', e);
   }
   return rel;
 }
@@ -59,14 +60,14 @@ async function loadPartImage(k: CatalogContext, p: repo.ImageRequest): Promise<v
   const m = rawUrl.match(/\/api\/v2\/img-proxy\?url=(.+)/);
   if (m) cdnUrl = decodeURIComponent(m[1] ?? '');
   if (!cdnUrl.startsWith('http')) {
-    console.warn(`[img-dl] skipping invalid URL for ${p.id}: ${rawUrl.substring(0, 80)}`);
+    log.warn(`[img-dl] skipping invalid URL for ${p.id}: ${rawUrl.substring(0, 80)}`);
     return;
   }
 
   const number = filePart(p.id),
     color = filePart(p.color_id);
   if (!number || (p.kind !== 'fig' && !color)) {
-    console.warn(`[img-dl] skipping unsafe number ${String(p.id).substring(0, 40)}`);
+    log.warn(`[img-dl] skipping unsafe number ${String(p.id).substring(0, 40)}`);
     return;
   }
   const file =
@@ -79,7 +80,7 @@ async function loadPartImage(k: CatalogContext, p: repo.ImageRequest): Promise<v
     await k.cdnThrottle.acquire();
     fs.mkdirSync(PART_IMAGES_DIR, { recursive: true });
     const ok = await k.images
-      .loadImage(cdnUrl, dest, ALLOWED_IMAGE_HOSTS, IMAGE_HEADERS, text => console.warn(`[img-dl] ${p.id}: ${text}`))
+      .loadImage(cdnUrl, dest, ALLOWED_IMAGE_HOSTS, IMAGE_HEADERS, text => log.warn(`[img-dl] ${p.id}: ${text}`))
       .finally(() => k.cdnThrottle.release());
     if (!ok) return;
   }
@@ -115,12 +116,12 @@ async function fetchImageLock(
     }
     if (haveXlock) break;
     if (!waitIfBusy) {
-      console.log(`[img-dl] ${n}: wird bereits von einem anderen Worker geladen — übersprungen`);
+      log.info(`[img-dl] ${n}: already being loaded by another worker — skipped`);
       lockClient.release();
       return 'belegt';
     }
     if (k.clock.now() > deadline) {
-      console.warn(`[img-dl] ${n}: Wartezeit auf anderen Worker überschritten — fahre ohne Lock fort`);
+      log.warn(`[img-dl] ${n}: waiting for another worker timed out — continuing without the lock`);
       break; // best effort: continue without lock
     }
     await new Promise(r => setTimeout(r, 1500));
@@ -129,7 +130,7 @@ async function fetchImageLock(
 }
 
 // One lock per set: concurrent calls for the same set wait for the first one.
-const locks = (k: CatalogContext) => k.compartments.slot('setBilder:sperren', () => new Map<string, Promise<void>>());
+const locks = (k: CatalogContext) => k.compartments.slot('setImages:locks', () => new Map<string, Promise<void>>());
 
 async function downloadSetImages(k: CatalogContext, setNumber: string, waitIfBusy = false) {
   const n = withVersion(setNumber);
@@ -161,7 +162,7 @@ async function downloadSetImages(k: CatalogContext, setNumber: string, waitIfBus
     const needsImg = await k.partsEnrichment.imagesWithoutFile(n);
     if (!needsImg.length) return;
 
-    console.log(`[img-dl] ${n}: lade ${needsImg.length} Bilder`);
+    log.info(`[img-dl] ${n}: loading ${needsImg.length} images`);
     // ADD to the global counter instead of overwriting it, otherwise monitoring
     // would only show the most recently started batch.
     _pendingAdded = needsImg.length;
@@ -186,14 +187,14 @@ async function downloadSetImages(k: CatalogContext, setNumber: string, waitIfBus
       }),
     );
     await flushProgress(true);
-    console.log(`[img-dl] ${n}: ${done}/${needsImg.length} Bilder geladen`);
+    log.info(`[img-dl] ${n}: ${done}/${needsImg.length} images loaded`);
   } finally {
     // Only settle the not-yet-reported rest — covers abort without
     // subtracting twice in the normal case.
     const _rest = _pendingAdded - _flushed;
     if (_rest > 0) await imageLoadCounter(k, -_rest);
     if (lockClient) {
-      if (haveXlock) await repo.giveImageLockFree(lockClient, n).catch(logAndContinue('teile-enrich:hashtext'));
+      if (haveXlock) await repo.giveImageLockFree(lockClient, n).catch(logAndContinue('parts-enrich:hashtext'));
       lockClient.release();
     }
     resolveLock();

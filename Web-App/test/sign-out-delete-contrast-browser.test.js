@@ -54,7 +54,7 @@ async function size(b, width, phone) {
   });
 }
 
-async function geh(a, hash, ready, was) {
+async function go(a, hash, ready, was) {
   await a.b.evaluate(CLOSE);
   await a.b.evaluate(`location.hash = ${JSON.stringify(hash)}; true`);
   await a.until(ready, was, 200);
@@ -63,7 +63,7 @@ async function geh(a, hash, ready, was) {
 
 async function setDetail(_t, a) {
   const { b, until } = a;
-  await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="21318-1"]')`, 'Sammlung');
+  await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="21318-1"]')`, 'Sammlung');
   await b.evaluate(`document.querySelector('#gallery .sc[data-arg="21318-1"]').click(); true`);
   await until(`!!document.querySelector('#m-sparkline-content svg')`, 'Preisverlauf');
   assert.match(await b.evaluate(text('#m-sparkline-content')), /Ø Kaufpreis 205,00/, 'mean of two purchases');
@@ -137,7 +137,7 @@ async function background(_t, a) {
   const { b, until } = a;
   await size(b, 390, true);
   try {
-    await geh(a, '#/hintergrund', `!!document.querySelector('#jobs-card .mon-single')`, 'Hintergrund');
+    await go(a, '#/hintergrund', `!!document.querySelector('#jobs-card .mon-single')`, 'Hintergrund');
     await b.evaluate(`document.querySelectorAll('#tab-monitor details').forEach(d => { d.open = true; }); true`);
     await a.settle(1000);
     const m = await b.evaluate(`({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
@@ -147,7 +147,7 @@ async function background(_t, a) {
   } finally {
     await size(b, 1280, false);
   }
-  await geh(a, '#/hintergrund', `!!document.querySelector('.mon-services .mon-name')`, 'Dienste');
+  await go(a, '#/hintergrund', `!!document.querySelector('.mon-services .mon-name')`, 'Dienste');
   const bunt = await b.evaluate(
     `[...document.querySelectorAll('.mon-services .mon-name')].filter(n => !n.querySelector('svg.mon-icon > use') || n.querySelector('[fill^="#"]')).length`,
   );
@@ -166,7 +166,7 @@ async function background(_t, a) {
 
 async function finances(_t, a) {
   const { b } = a;
-  await geh(a, '#/finanzen', `!!document.querySelector('#fin-tbl [data-fin-kind="sets"] tbody tr')`, 'Finanzen');
+  await go(a, '#/finanzen', `!!document.querySelector('#fin-tbl [data-fin-kind="sets"] tbody tr')`, 'Finanzen');
   // Since UX check 25 the unit price stands below the market value („je …“), only for more than one piece.
   const f = await b.evaluate(`(() => {
     const lines = [...document.querySelectorAll('[data-fin-kind="sets"] tbody tr')].map(z => ({
@@ -185,7 +185,7 @@ async function finances(_t, a) {
 
 /** Since round 24 (N11) „Neu berechnen“ is missing entirely without a set; the empty state says once what to do. */
 async function buildList(_t, a) {
-  await geh(a, '#/bauliste', `document.getElementById('tab-partslist').classList.contains('active')`, 'Bauliste');
+  await go(a, '#/bauliste', `document.getElementById('tab-partslist').classList.contains('active')`, 'Bauliste');
   const k = await a.b.evaluate(`({ button: document.getElementById('btn-pl-gen').checkVisibility(),
     empty: document.getElementById('pl-sets').textContent.replace(/\\s+/g, ' ') })`);
   assert.equal(k.button, false, '„Neu berechnen“ visible without a set');
@@ -195,7 +195,7 @@ async function buildList(_t, a) {
 async function bars(_t, a) {
   const { b, until } = a;
   // Table chosen on the computer, then narrow: the collection shows cards without reloading.
-  await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
+  await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
   await b.evaluate(`document.getElementById('vl').click(); true`);
   await until(`!!document.querySelector('#gallery table')`, 'Tabelle');
   await size(b, 390, true);
@@ -209,7 +209,7 @@ async function bars(_t, a) {
       ['#/sammlung', 'gallery', '#gallery .sc'],
       ['#/teile', 'parts', '#tab-parts .part-card'],
     ]) {
-      await geh(a, hash, `!!document.querySelector('${ready}')`, tab);
+      await go(a, hash, `!!document.querySelector('${ready}')`, tab);
       rowList[tab] =
         await b.evaluate(`[...document.querySelector('#tab-${tab} .filter-bar').children].filter(e => e.checkVisibility() && e.getBoundingClientRect().width > 2)
         .sort((x, y) => x.getBoundingClientRect().left - y.getBoundingClientRect().left).map(e => e.matches('.filter-button') ? 'Filter' + Math.round(e.getBoundingClientRect().width) : e.matches('.search-field') ? 'Suche' : e.className)`);
@@ -235,7 +235,7 @@ async function throttle(_t, a) {
     [390, true],
   ]) {
     await size(b, width, phone);
-    await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
+    await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
     await b.evaluate(`(() => { window.__echt = window.fetch;
       window.fetch = (u, o) => /\\/api\\/v2\\/sets\\?/.test(String(u))
         ? Promise.resolve(new Response(JSON.stringify({ success: false, code: 'too_many_requests', error: 'Zu viele Anfragen' }),
@@ -257,11 +257,11 @@ async function throttle(_t, a) {
   }
   await size(b, 1280, false);
   // A switch to the collection asks list and metrics once each; the catalog the years only the first time.
-  await geh(a, '#/katalog', `!!document.querySelector('#catalog-grid .sc')`, 'Katalog');
-  await geh(a, '#/teile', `!!document.querySelector('#tab-parts .part-card')`, 'Teile');
+  await go(a, '#/katalog', `!!document.querySelector('#catalog-grid .sc')`, 'Katalog');
+  await go(a, '#/teile', `!!document.querySelector('#tab-parts .part-card')`, 'Teile');
   const prior = b.eventList.length;
-  await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
-  await geh(a, '#/katalog', `!!document.querySelector('#catalog-grid .sc')`, 'Katalog');
+  await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
+  await go(a, '#/katalog', `!!document.querySelector('#catalog-grid .sc')`, 'Katalog');
   const paths = b.eventList
     .slice(prior)
     .filter(e => e.method === 'Network.requestWillBeSent' && /\/api\/v2\//.test(e.params.request.url))
@@ -276,7 +276,7 @@ async function throttle(_t, a) {
 
 async function offlineBand(_t, a) {
   const { b, until } = a;
-  await geh(a, '#/finanzen', `!!document.querySelector('#fin-tbl tbody tr')`, 'Finanzen');
+  await go(a, '#/finanzen', `!!document.querySelector('#fin-tbl tbody tr')`, 'Finanzen');
   await b.tab('Network.emulateNetworkConditions', {
     offline: true,
     latency: 0,
@@ -306,9 +306,9 @@ async function offlineBand(_t, a) {
   await until(`document.getElementById('offline-band').hidden`, 'wieder verbunden', 300).catch(() => {});
 }
 
-async function kontrast(_t, a) {
+async function contrastMode(_t, a) {
   const { b } = a;
-  await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
+  await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
   await b.tab('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
   try {
     const rand = await b.evaluate(`getComputedStyle(document.querySelector('#tab-gallery .btn.bp')).borderTopWidth`);
@@ -350,7 +350,7 @@ async function startupScaffold(_t, a) {
 
 async function remove(_t, a, name) {
   const { b, until } = a;
-  await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="21318-1"]')`, 'Sammlung');
+  await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="21318-1"]')`, 'Sammlung');
   const removeIt = async (nr, question = true) => {
     await b.evaluate(`(() => { const k = document.querySelector('#gallery .sc[data-arg="${nr}"]'); k.focus();
       k.querySelector('.delbtn').click(); return true; })()`);
@@ -410,14 +410,14 @@ async function remove(_t, a, name) {
 async function signOut(_t, a, name) {
   const { b, until } = a;
   // State of the admin: users, background, set dialog with purchase prices, catalog, finances.
-  await geh(a, '#/einstellungen', `!!document.querySelector('#users-tbl .user-name')`, 'Benutzerverwaltung');
-  await geh(a, '#/hintergrund', `!!document.querySelector('#monitor-content .mon-services')`, 'Hintergrund');
-  await geh(a, '#/katalog', `!!document.querySelector('#catalog-grid .sc')`, 'Katalog');
-  await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="21318-1"]')`, 'Sammlung');
+  await go(a, '#/einstellungen', `!!document.querySelector('#users-tbl .user-name')`, 'Benutzerverwaltung');
+  await go(a, '#/hintergrund', `!!document.querySelector('#monitor-content .mon-services')`, 'Hintergrund');
+  await go(a, '#/katalog', `!!document.querySelector('#catalog-grid .sc')`, 'Katalog');
+  await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="21318-1"]')`, 'Sammlung');
   await b.evaluate(`document.querySelector('#gallery .sc[data-arg="21318-1"]').click(); true`);
   await until(`/199,99/.test(document.getElementById('m-det').textContent)`, 'Set-Dialog');
   await b.evaluate(CLOSE);
-  await geh(a, '#/finanzen', `document.getElementById('tab-finance').classList.contains('active')`, 'Finanzen');
+  await go(a, '#/finanzen', `document.getElementById('tab-finance').classList.contains('active')`, 'Finanzen');
 
   await b.evaluate(`window.__alt = true; document.getElementById('btn-logout').click(); true`);
   await until(
@@ -439,10 +439,10 @@ async function signOut(_t, a, name) {
   const dom = await b.evaluate(`({ html: document.body.innerHTML, title: document.title,
     live: document.getElementById('match-live').textContent, theme: document.querySelector('#gtheme option[value=""]').textContent,
     zoom: document.getElementById('pdf-viewer-zoom').getAttribute('aria-label') })`);
-  const fremd = [`${name}_kind`, '199,99', 'Alle Themen', 'Sets im Katalog', 'Finanzen'].filter(s =>
+  const foreign = [`${name}_kind`, '199,99', 'Alle Themen', 'Sets im Katalog', 'Finanzen'].filter(s =>
     dom.html.includes(s),
   );
-  assert.deepEqual(fremd, [], "the previous account's state in the document");
+  assert.deepEqual(foreign, [], "the previous account's state in the document");
   assert.deepEqual(
     mask,
     { title: 'Sign in – BrickInventory', button: 'Sign in' },
@@ -453,16 +453,16 @@ async function signOut(_t, a, name) {
   assert.equal(dom.theme, 'All themes');
   assert.equal(dom.zoom, '100% – reset zoom (key 0)');
 
-  // Empty collection: the hint names the menu only on the phone, also after changing the width.
-  const hint = () => b.evaluate(text('#gallery .empty p'));
-  assert.doesNotMatch(await hint(), /•••/);
+  // Empty collection: one way to the import on every width, in the language of the new account.
+  // innerText: only the text for this width (the other one is display:none).
+  const hint = `document.querySelector('#gallery .empty p').innerText`;
+  await until(`/“Import” button above/.test(${hint})`, 'Hinweis am Rechner');
   await size(b, 390, true);
   try {
-    await until(`/•••/.test(${text('#gallery .empty p')})`, 'Hinweis am Telefon');
+    await until(`/••• button at the top right/.test(${hint}) && !/“Import”/.test(${hint})`, 'Hinweis am Telefon');
   } finally {
     await size(b, 1280, false);
   }
-  await until(`!/•••/.test(${text('#gallery .empty p')})`, 'Hinweis am Rechner');
 }
 
 test('logout, deleting in the household, offline banner, contrast mode', {
@@ -494,19 +494,19 @@ test('logout, deleting in the household, offline banner, contrast mode', {
   t.after(() => a.db.run(`DELETE FROM jobs WHERE type = 'exchange_rates' AND status = 'pending'`).catch(() => {}));
   await a.settle();
   /** @type {[string, (t: import('node:test').TestContext, a: object, name: string) => Promise<void>][]} */
-  const pruefungen = [
-    ['Set-Detail', setDetail],
-    ['Alle Ansichten bei 390 px', allViews],
-    ['Hintergrundarbeiten', background],
-    ['Finanzen', finances],
-    ['Bauliste', buildList],
-    ['Telefon nur Karten, gleiche Werkzeugleisten', bars],
-    ['Drossel', throttle],
-    ['Offline-Band', offlineBand],
-    ['Kontrastmodus', kontrast],
-    ['Startgerüst', startupScaffold],
-    ['Löschen im Haushalt', remove],
-    ['Abmelden verwirft das vorige Konto', signOut],
+  const checks = [
+    ['set detail', setDetail],
+    ['all views at 390 px', allViews],
+    ['background jobs', background],
+    ['finances', finances],
+    ['build list', buildList],
+    ['phone only cards, same toolbars', bars],
+    ['throttle', throttle],
+    ['offline band', offlineBand],
+    ['contrast mode', contrastMode],
+    ['start scaffold', startupScaffold],
+    ['deleting in the household', remove],
+    ['signing out discards the previous account', signOut],
   ];
-  for (const [title, fn] of pruefungen) await t.test(title, () => fn(t, a, name));
+  for (const [title, fn] of checks) await t.test(title, () => fn(t, a, name));
 });

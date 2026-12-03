@@ -1,6 +1,6 @@
 /** Load the Rebrickable CSVs daily: the local catalog saves one API call
  * per display and the daily quota. */
-import type { Payload, JobRun as CsvRun } from '../jobQueue';
+import { type Payload, type JobRun as CsvRun, type TextPart, textPart } from '../jobQueue';
 import { reloadBlNumbers } from './partsImport';
 import { errorMessage, logAndContinue, withoutMissingFile } from '../infra/error';
 import { rememberBlColorNumber, blColorNumberFrom } from './blMapping';
@@ -10,13 +10,14 @@ import { DATA_DIR } from '../infra/appPaths';
 import { fork as _fork } from 'node:child_process';
 import { attempts } from '../infra/result';
 import type { CatalogContext } from './context';
+import { log } from '../infra/log';
 
 const SYNC_KEY = 'rb_csv_last_sync';
 const PART_CAT_KEY = 'rb_part_categories_last_sync';
 const CATALOG_EXTRAS_KEY = 'rb_catalog_extras_last_sync';
 
-function log(msg: string) {
-  console.log(`[rb-csv-sync] ${msg}`);
+function report(msg: string) {
+  log.info(`[rb-csv-sync] ${msg}`);
 }
 
 /** The import runs in a process of its own; its entry point is execution and lives in jobs/,
@@ -34,14 +35,20 @@ function fileOverall(stepNum: number, phase: 'download' | 'import', pct: number)
 }
 
 function reporter(kx: CatalogContext, csvRun: CsvRun) {
-  return (step: string, progress: number, sub: string | null = null) => {
+  return (step: string, progress: number, sub: string | null = null, subPart?: TextPart) => {
     void kx.jobQueue
       .reportStartState({ ready: false, step, progress, total: TOTAL_STEPS, sub })
       .catch(logAndContinue('rb-csv:start'));
     void csvRun
-      .progress?.({ done: progress, total: TOTAL_STEPS, text: sub, step: `CSV-Import: ${step}` })
-      .catch(logAndContinue('rb-csv:stand'));
-    if (!sub && !step.includes('k)')) log(step);
+      .progress?.({
+        done: progress,
+        total: TOTAL_STEPS,
+        text: sub,
+        step: `CSV-Import: ${step}`,
+        ...(subPart ? { parts: [subPart] } : {}),
+      })
+      .catch(logAndContinue('rb-csv:progress'));
+    if (!sub && !step.includes('k)')) report(step);
   };
 }
 
@@ -69,15 +76,32 @@ async function runWorker(
           `${stepLabel} (Download…)`,
           fileOverall(stepNum, 'download', pct),
           total > 0 ? `${pct}%` : `${(bytes / 1048576).toFixed(1)} MB`,
+          total > 0 ? textPart('percent', { pct }) : textPart('megabytes', { mb: (bytes / 1048576).toFixed(1) }),
         );
       },
     });
-    report(`${stepLabel} (Importiere…)`, fileOverall(stepNum, 'import', 0));
+    report(`${stepLabel} (importing…)`, fileOverall(stepNum, 'import', 0));
     return await importInWorker(k, csvRun, process, task, stepNum, stepLabel);
   } finally {
     // Clean up — also on abort: inventory_parts.csv.tmp is about one gigabyte.
     await fs.promises.unlink(tmpFile).catch(withoutMissingFile('rb-csv:unlink'));
   }
+}
+
+function reportImport(
+  report: ReturnType<typeof reporter>,
+  stepLabel: string,
+  stepNum: number,
+  msg: { pct?: number | null; total?: number },
+) {
+  const rowInfo = (msg.total ?? 0) > 0 ? ` (${((msg.total ?? 0) / 1000).toFixed(0)}k)` : '';
+  const pct = msg.pct ?? null;
+  report(
+    `${stepLabel}${rowInfo}`,
+    fileOverall(stepNum, 'import', pct ?? 0),
+    pct === null ? null : `${pct}%`,
+    pct === null ? undefined : textPart('percent', { pct }),
+  );
 }
 
 function importInWorker(
@@ -91,24 +115,18 @@ function importInWorker(
   const report = reporter(kx, csvRun);
   return new Promise((resolve, reject) => {
     if (!_workerPath) {
-      reject(new Error('Kein Importprozess eingesetzt (jobs/startJobs.ts)'));
+      reject(new Error('no import process set (jobs/startJobs.ts)'));
       return;
     }
     const worker = _fork(_workerPath, [], { silent: false });
     const cancellation = () => {
       worker.kill();
-      reject(csvRun.signal?.reason ?? new Error('abgebrochen'));
+      reject(csvRun.signal?.reason ?? new Error('cancelled'));
     };
     csvRun.signal?.addEventListener('abort', cancellation, { once: true });
     worker.on('message', (msg: { type?: string; pct?: number | null; total?: number; error?: string }) => {
-      if (msg.type === 'progress') {
-        const rowInfo = (msg.total ?? 0) > 0 ? ` (${((msg.total ?? 0) / 1000).toFixed(0)}k)` : '';
-        report(
-          `${stepLabel}${rowInfo}`,
-          fileOverall(stepNum, 'import', msg.pct ?? 0),
-          msg.pct != null ? `${msg.pct}%` : null,
-        );
-      } else if (msg.type === 'error') reject(new Error(msg.error));
+      if (msg.type === 'progress') reportImport(report, stepLabel, stepNum, msg);
+      else if (msg.type === 'error') reject(new Error(msg.error));
       else if (msg.type === 'complete') resolve(undefined);
     });
     worker.on('error', reject);
@@ -135,10 +153,10 @@ async function syncCatalogExtrasDaily(k: CatalogContext, csvRun: CsvRun, process
       'inventory_minifigs.csv.gz',
     );
     await k.jobQueue.setState(CATALOG_EXTRAS_KEY, today);
-    log('catalog extras (themes + inventory_minifigs): Tagesimport erledigt');
+    report('catalog extras (themes + inventory_minifigs): daily import done');
   } catch (e) {
     if (csvRun.signal?.aborted) throw e;
-    log(`catalog extras: Tagesimport fehlgeschlagen: ${errorMessage(e)}`);
+    report(`catalog extras: daily import failed: ${errorMessage(e)}`);
   }
 }
 
@@ -148,10 +166,10 @@ async function syncPartCategoriesDaily(k: CatalogContext, csvRun: CsvRun, proces
   try {
     await runWorker(k, csvRun, process, 'part_categories', TOTAL_STEPS, 'Kategorien laden…', 'part_categories.csv.gz');
     await k.jobQueue.setState(PART_CAT_KEY, today);
-    log('part_categories: Tagesimport erledigt');
+    report('part_categories: daily import done');
   } catch (e) {
     if (csvRun.signal?.aborted) throw e;
-    log(`part_categories: Tagesimport fehlgeschlagen: ${errorMessage(e)}`);
+    report(`part_categories: daily import failed: ${errorMessage(e)}`);
   }
 }
 
@@ -172,15 +190,15 @@ async function loadEverything(
   process: ImportProcess,
   today: string,
 ): Promise<void> {
-  log(`Starting CSV sync for ${today}...`);
+  report(`Starting CSV sync for ${today}...`);
   try {
     for (const [i, [task, label, file]] of FILES.entries())
       await runWorker(kx, csvRun, process, task, i + 1, label, file);
     // Written first, then "done today": otherwise a run whose marker is missing would count as finished.
     for (const k of [SYNC_KEY, PART_CAT_KEY, CATALOG_EXTRAS_KEY]) await kx.jobQueue.setState(k, today);
-    log(`CSV sync complete for ${today}`);
+    report(`CSV sync complete for ${today}`);
   } catch (e) {
-    log(`CSV sync failed: ${errorMessage(e)}`);
+    report(`CSV sync failed: ${errorMessage(e)}`);
     // Without a catalog the app is usable; without this message the
     // start screen would stay. The job schedules the next attempt with backoff.
     await kx.jobQueue.reportStartState({
@@ -196,14 +214,14 @@ async function loadEverything(
 async function loadBlColors(k: CatalogContext): Promise<void> {
   const key = await k.externalSources.sources.getRbKey();
   if (!key) return;
-  log('[colors] Fetching BrickLink color mapping from Rebrickable API…');
+  report('[colors] Fetching BrickLink color mapping from Rebrickable API…');
   let page = 1,
     count = 0,
     hasNext = true;
   while (hasNext) {
     // Without an answer the previous mapping stays; the next reconciliation tries again.
     const fetch = await attempts(
-      'csv-abgleich:abruf',
+      'csv-sync:fetch',
       k.externalSources.sources.httpsGetRobust(
         `https://rebrickable.com/api/v3/lego/colors/?page_size=200&page=${page}`,
         { Authorization: `key ${key}` },
@@ -223,14 +241,14 @@ async function loadBlColors(k: CatalogContext): Promise<void> {
     hasNext = !!data.next;
     page++;
   }
-  log(`[colors] BrickLink color mapping: ${count} colors cached`);
+  report(`[colors] BrickLink color mapping: ${count} colors cached`);
 }
 
 async function run(k: CatalogContext, csvRun: CsvRun = {}, process: ImportProcess = null) {
   await fs.promises.mkdir(DATA_DIR, { recursive: true });
   const today = k.clock.date().toISOString().slice(0, 10);
   if ((await k.jobQueue.readState(SYNC_KEY)) === today) {
-    log(`Already synced today (${today}) — skipping CSV download`);
+    report(`Already synced today (${today}) — skipping CSV download`);
     await syncPartCategoriesDaily(k, csvRun, process, today);
     await syncCatalogExtrasDaily(k, csvRun, process, today);
     await k.jobQueue.reportStartState({
@@ -242,10 +260,10 @@ async function run(k: CatalogContext, csvRun: CsvRun = {}, process: ImportProces
   } else {
     await loadEverything(k, csvRun, process, today);
   }
-  await reloadBlNumbers(k, csvRun).catch(logAndContinue('rb-csv:bl-nummern'));
+  await reloadBlNumbers(k, csvRun).catch(logAndContinue('rb-csv:bl-numbers'));
   await k.jobQueue.reportStartState({ ready: true, step: 'Bereit', progress: TOTAL_STEPS, total: TOTAL_STEPS });
-  log('Startup complete — server ready');
-  await loadBlColors(k).catch(logAndContinue('rb-csv:bl-farben'));
+  report('Startup complete — server ready');
+  await loadBlColors(k).catch(logAndContinue('rb-csv:bl-colors'));
 }
 
 /** At startup only if not loaded today yet; the daily run and the manually triggered one always load. */

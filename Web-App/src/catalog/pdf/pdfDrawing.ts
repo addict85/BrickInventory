@@ -40,8 +40,8 @@ function afterColor(parts: PdfPart[]) {
   for (const p of parts) {
     const blNum = p.bl_part_number || p.part_number;
     const key = `${blNum}|${p.color_id || p.color_name || 0}`;
-    const alt = deduped.get(key);
-    if (alt) alt.quantity += Number(p.quantity) || 0;
+    const previous = deduped.get(key);
+    if (previous) previous.quantity += Number(p.quantity) || 0;
     else deduped.set(key, { ...p, part_number: blNum, quantity: Number(p.quantity) || 0 });
   }
 
@@ -205,7 +205,7 @@ function drawPart(doc: Doc, p: Row, images: Map<string, Buffer | null>, newPage:
       imgOffset = 36;
     } catch (e) {
       // Exception: an image pdfkit cannot read is dropped; the row stays.
-      reportError(`pdf:teilbild ${p.part_number}`, e);
+      reportError(`pdf:part-image ${p.part_number}`, e);
     }
   }
   doc.fontSize(8).font('Helvetica').fillColor('#1e293b');
@@ -228,7 +228,7 @@ function drawPdfInThread(sets: PdfSet[], parts: PdfPart[], target: string): Prom
     w.once('message', (m: { ok: boolean; error?: string }) => (m.ok ? resolve() : reject(new Error(m.error))));
     w.once('error', reject);
     w.once('exit', code => {
-      if (code !== 0) reject(new Error(`PDF-Faden endete mit ${code}`));
+      if (code !== 0) reject(new Error(`PDF thread ended with ${code}`));
     });
   });
 }

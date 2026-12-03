@@ -3,38 +3,9 @@
   "info": {
     "title": "BrickInventory API",
     "version": "2",
-    "description": "API v2, generated from src/contract/ (npm run contract:openapi). Do not edit by hand."
+    "description": "API v2, generated from src/contract/ (npm run contract). Do not edit by hand."
   },
   "paths": {
-    "/api/v2/": {
-      "get": {
-        "tags": [
-          "management"
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Endpoints"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v2/admin/api-limits": {
       "get": {
         "tags": [
@@ -1587,6 +1558,9 @@
               }
             }
           }
+        },
+        "x-step-up": {
+          "password": "password"
         }
       }
     },
@@ -1768,6 +1742,9 @@
               }
             }
           }
+        },
+        "x-step-up": {
+          "password": "current"
         }
       }
     },
@@ -1942,6 +1919,51 @@
                   "email": {
                     "type": "string",
                     "maxLength": 254
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/auth/lock-account": {
+      "post": {
+        "tags": [
+          "account"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DELETE_api_v2_trash_id"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "maxLength": 200
                   }
                 },
                 "additionalProperties": false
@@ -2372,6 +2394,9 @@
               }
             }
           }
+        },
+        "x-step-up": {
+          "password": "password"
         }
       }
     },
@@ -2497,6 +2522,9 @@
               }
             }
           }
+        },
+        "x-step-up": {
+          "password": "password"
         }
       }
     },
@@ -2649,6 +2677,9 @@
               }
             }
           }
+        },
+        "x-step-up": {
+          "password": "password_current"
         }
       }
     },
@@ -3043,7 +3074,10 @@
             }
           }
         },
-        "x-secret": true
+        "x-secret": true,
+        "x-step-up": {
+          "password": "password"
+        }
       }
     },
     "/api/v2/auth/register": {
@@ -3351,6 +3385,17 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "password": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 1024
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "code": {
                     "anyOf": [
                       {
@@ -3369,8 +3414,19 @@
                       }
                     ]
                   },
-                  "password": {
-                    "type": "null"
+                  "passkey": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {}
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "additionalProperties": false
@@ -3378,7 +3434,10 @@
             }
           }
         },
-        "x-secret": true
+        "x-secret": true,
+        "x-step-up": {
+          "password": "password"
+        }
       }
     },
     "/api/v2/auth/second-factor/confirm": {
@@ -3525,6 +3584,9 @@
               }
             }
           }
+        },
+        "x-step-up": {
+          "password": "password"
         }
       }
     },
@@ -3610,7 +3672,10 @@
             }
           }
         },
-        "x-secret": true
+        "x-secret": true,
+        "x-step-up": {
+          "password": "password"
+        }
       }
     },
     "/api/v2/auth/token-create": {
@@ -3703,7 +3768,10 @@
             }
           }
         },
-        "x-secret": true
+        "x-secret": true,
+        "x-step-up": {
+          "password": "password"
+        }
       }
     },
     "/api/v2/auth/users": {
@@ -5233,69 +5301,6 @@
         }
       }
     },
-    "/api/v2/finance/portfolio-history": {
-      "get": {
-        "tags": [
-          "finances"
-        ],
-        "parameters": [
-          {
-            "name": "accounts",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "enum": [
-                    "all",
-                    "own",
-                    "subs",
-                    ""
-                  ]
-                },
-                {
-                  "type": "string",
-                  "pattern": "^\\d{1,10}$"
-                }
-              ]
-            }
-          },
-          {
-            "name": "period",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "maxLength": 20
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PortfolioHistoryResponse"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        },
-        "x-small": true
-      }
-    },
     "/api/v2/finance/valuation": {
       "get": {
         "tags": [
@@ -6021,7 +6026,7 @@
         "x-small": true
       }
     },
-    "/api/v2/minifigs/{figNumber}/acquisitions/{acqId}": {
+    "/api/v2/minifigs/{figNumber}/acquisitions/{id}": {
       "put": {
         "tags": [
           "inventory"
@@ -6037,7 +6042,7 @@
             }
           },
           {
-            "name": "acqId",
+            "name": "id",
             "in": "path",
             "required": true,
             "schema": {
@@ -6200,7 +6205,7 @@
             }
           },
           {
-            "name": "acqId",
+            "name": "id",
             "in": "path",
             "required": true,
             "schema": {
@@ -7239,7 +7244,7 @@
         "x-small": true
       }
     },
-    "/api/v2/parts/{partNumber}/{colorId}/acquisitions/{acqId}": {
+    "/api/v2/parts/{partNumber}/{colorId}/acquisitions/{id}": {
       "put": {
         "tags": [
           "inventory"
@@ -7264,7 +7269,7 @@
             }
           },
           {
-            "name": "acqId",
+            "name": "id",
             "in": "path",
             "required": true,
             "schema": {
@@ -7436,7 +7441,7 @@
             }
           },
           {
-            "name": "acqId",
+            "name": "id",
             "in": "path",
             "required": true,
             "schema": {
@@ -8812,7 +8817,7 @@
         "x-small": true
       }
     },
-    "/api/v2/sets/{setNumber}/acquisitions/{acqId}": {
+    "/api/v2/sets/{setNumber}/acquisitions/{id}": {
       "put": {
         "tags": [
           "inventory"
@@ -8828,7 +8833,7 @@
             }
           },
           {
-            "name": "acqId",
+            "name": "id",
             "in": "path",
             "required": true,
             "schema": {
@@ -8991,7 +8996,7 @@
             }
           },
           {
-            "name": "acqId",
+            "name": "id",
             "in": "path",
             "required": true,
             "schema": {
@@ -9273,7 +9278,7 @@
         }
       }
     },
-    "/api/v2/sets/{setNumber}/instructions/{instrId}": {
+    "/api/v2/sets/{setNumber}/instructions/{id}": {
       "delete": {
         "tags": [
           "sets"
@@ -9289,7 +9294,7 @@
             }
           },
           {
-            "name": "instrId",
+            "name": "id",
             "in": "path",
             "required": true,
             "schema": {
@@ -9331,6 +9336,47 @@
             }
           }
         }
+      }
+    },
+    "/api/v2/sets/{setNumber}/instructions/fetch": {
+      "get": {
+        "tags": [
+          "sets"
+        ],
+        "parameters": [
+          {
+            "name": "setNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstructionFetch"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-small": true
       }
     },
     "/api/v2/sets/{setNumber}/instructions/upload": {
@@ -9432,6 +9478,118 @@
           }
         },
         "x-small": true
+      }
+    },
+    "/api/v2/sets/{setNumber}/move": {
+      "post": {
+        "tags": [
+          "sets"
+        ],
+        "parameters": [
+          {
+            "name": "setNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveSetResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "from_user_id": {
+                    "anyOf": [
+                      {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^-?\\d{1,12}$"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "to_user_id": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d{1,12}$"
+                      }
+                    ]
+                  },
+                  "acquisition_ids": {
+                    "anyOf": [
+                      {
+                        "maxItems": 10000,
+                        "type": "array",
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "string",
+                              "pattern": "^-?\\d{1,12}$"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "to_user_id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
       }
     },
     "/api/v2/sets/{setNumber}/parts": {
@@ -9719,118 +9877,6 @@
                     ]
                   }
                 },
-                "additionalProperties": false
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v2/sets/{sn}/move": {
-      "post": {
-        "tags": [
-          "sets"
-        ],
-        "parameters": [
-          {
-            "name": "sn",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MoveSetResponse"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "from_user_id": {
-                    "anyOf": [
-                      {
-                        "anyOf": [
-                          {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
-                          },
-                          {
-                            "type": "string",
-                            "pattern": "^-?\\d{1,12}$"
-                          }
-                        ]
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "to_user_id": {
-                    "anyOf": [
-                      {
-                        "type": "integer",
-                        "minimum": -9007199254740991,
-                        "maximum": 9007199254740991
-                      },
-                      {
-                        "type": "string",
-                        "pattern": "^-?\\d{1,12}$"
-                      }
-                    ]
-                  },
-                  "acquisition_ids": {
-                    "anyOf": [
-                      {
-                        "maxItems": 10000,
-                        "type": "array",
-                        "items": {
-                          "anyOf": [
-                            {
-                              "type": "integer",
-                              "minimum": -9007199254740991,
-                              "maximum": 9007199254740991
-                            },
-                            {
-                              "type": "string",
-                              "pattern": "^-?\\d{1,12}$"
-                            }
-                          ]
-                        }
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "to_user_id"
-                ],
                 "additionalProperties": false
               }
             }
@@ -10902,6 +10948,14 @@
                       "null"
                     ]
                   },
+                  "default_currency": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean",
+                      "null"
+                    ]
+                  },
                   "voucher_country": {
                     "type": [
                       "string",
@@ -11350,6 +11404,10 @@
               }
             }
           }
+        },
+        "x-step-up": {
+          "password": "password",
+          "code": "factor_code"
         }
       }
     },
@@ -11553,6 +11611,87 @@
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/settings/sessions": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-small": true
+      }
+    },
+    "/api/v2/settings/sessions/{sessionId}": {
+      "delete": {
+        "tags": [
+          "account"
+        ],
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenRevocation"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
               }
             }
           }
@@ -14688,6 +14827,12 @@
                       "number",
                       "null"
                     ]
+                  },
+                  "purchase_total": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
                   }
                 },
                 "required": [
@@ -14697,7 +14842,8 @@
                   "used_count",
                   "conditions",
                   "max_purchase_price",
-                  "avg_purchase_price"
+                  "avg_purchase_price",
+                  "purchase_total"
                 ],
                 "additionalProperties": {}
               },
@@ -14788,6 +14934,12 @@
           "amount": {
             "type": "number"
           },
+          "average_price": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "priced_rows": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -14804,6 +14956,7 @@
         },
         "required": [
           "quantity",
+          "average_price",
           "priced_rows"
         ],
         "additionalProperties": {}
@@ -15609,6 +15762,38 @@
         ],
         "additionalProperties": {}
       },
+      "BrowserSession": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string"
+          },
+          "signed_in_at": {
+            "type": "string"
+          },
+          "last_used": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string"
+          },
+          "current": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "session_id",
+          "device",
+          "signed_in_at",
+          "last_used",
+          "expires_at",
+          "current"
+        ],
+        "additionalProperties": {}
+      },
       "CacheStatsResponse": {
         "type": "object",
         "properties": {
@@ -16137,46 +16322,6 @@
         ],
         "additionalProperties": {}
       },
-      "ChartPoint": {
-        "type": "object",
-        "properties": {
-          "x_label": {
-            "type": "string"
-          },
-          "value": {
-            "type": "number"
-          },
-          "y_frac": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "x_label",
-          "value",
-          "y_frac"
-        ],
-        "additionalProperties": {}
-      },
-      "ChartYAxis": {
-        "type": "object",
-        "properties": {
-          "label": {
-            "type": "string"
-          },
-          "value": {
-            "type": "number"
-          },
-          "frac": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "label",
-          "value",
-          "frac"
-        ],
-        "additionalProperties": {}
-      },
       "ConditionValuation": {
         "type": "object",
         "properties": {
@@ -16561,37 +16706,6 @@
         },
         "additionalProperties": {}
       },
-      "Endpoints": {
-        "type": "object",
-        "properties": {
-          "auth": {
-            "type": "object",
-            "propertyNames": {
-              "type": "string"
-            },
-            "additionalProperties": {}
-          },
-          "api": {
-            "type": "string"
-          },
-          "version": {
-            "type": "string"
-          },
-          "endpoints": {
-            "type": "object",
-            "propertyNames": {
-              "type": "string"
-            },
-            "additionalProperties": {}
-          }
-        },
-        "required": [
-          "api",
-          "version",
-          "endpoints"
-        ],
-        "additionalProperties": {}
-      },
       "ErrorBody": {
         "type": "object",
         "properties": {
@@ -16637,6 +16751,7 @@
           "too_many_failed_attempts",
           "account_daily_limit",
           "credentials_invalid",
+          "credentials_or_code_invalid",
           "enter_name_or_email",
           "registration_disabled",
           "registration_needs_mail",
@@ -17011,6 +17126,12 @@
                     "null"
                   ]
                 },
+                "purchase_total": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
                 "qty_avg_price": {
                   "deprecated": true,
                   "description": "deprecated, dropped with API version 3; use avg_price instead",
@@ -17076,6 +17197,12 @@
                           "null"
                         ]
                       },
+                      "purchase_total": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
                       "avg_price": {
                         "type": [
                           "number",
@@ -17117,6 +17244,9 @@
                       "original_purchase_price": {
                         "type": "number"
                       },
+                      "original_purchase_total": {
+                        "type": "number"
+                      },
                       "purchase_currency": {
                         "type": "string"
                       },
@@ -17129,6 +17259,7 @@
                       "condition",
                       "quantity",
                       "purchase_price",
+                      "purchase_total",
                       "avg_price",
                       "total_avg",
                       "value_total",
@@ -17155,6 +17286,7 @@
                 "set_number",
                 "source",
                 "storage_id",
+                "purchase_total",
                 "qty_avg_price",
                 "pnl_percent",
                 "display_value",
@@ -17239,6 +17371,16 @@
               }
             ]
           },
+          "day_change": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OverviewDayChange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "chart": {
             "$ref": "#/components/schemas/OverviewChart"
           }
@@ -17253,6 +17395,7 @@
           "excluded",
           "sections",
           "price_range",
+          "day_change",
           "chart"
         ],
         "additionalProperties": {}
@@ -18161,10 +18304,10 @@
           "set_number": {
             "type": "string"
           },
-          "hints": {
+          "findings": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/TextPart"
             }
           },
           "database": {
@@ -18311,7 +18454,7 @@
         "required": [
           "success",
           "set_number",
-          "hints",
+          "findings",
           "database",
           "local",
           "proxy",
@@ -18474,6 +18617,28 @@
           "description",
           "local_path",
           "is_manual"
+        ],
+        "additionalProperties": {}
+      },
+      "InstructionFetch": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "none",
+              "pending",
+              "unreachable"
+            ]
+          }
+        },
+        "required": [
+          "success",
+          "state"
         ],
         "additionalProperties": {}
       },
@@ -18837,10 +19002,18 @@
             ]
           },
           "text": {
+            "deprecated": true,
+            "description": "deprecated, dropped with API version 3; use parts instead",
             "type": [
               "string",
               "null"
             ]
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TextPart"
+            }
           }
         },
         "additionalProperties": {}
@@ -18918,15 +19091,95 @@
         ],
         "additionalProperties": {}
       },
+      "JobsDatabase": {
+        "type": "object",
+        "properties": {
+          "instr_queue": {
+            "type": "object",
+            "properties": {
+              "pending": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "done": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "failed": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "pending",
+              "done",
+              "failed"
+            ],
+            "additionalProperties": {}
+          },
+          "bl_mapping": {
+            "type": "object",
+            "properties": {
+              "mapped": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "total": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "mapped",
+              "total"
+            ],
+            "additionalProperties": {}
+          },
+          "csv_cache": {
+            "type": "object",
+            "properties": {
+              "parts": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "inventory_parts": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "last_sync": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "parts",
+              "inventory_parts",
+              "last_sync"
+            ],
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "instr_queue",
+          "bl_mapping",
+          "csv_cache"
+        ],
+        "additionalProperties": {}
+      },
       "JobsResponse": {
         "type": "object",
         "properties": {
           "db": {
-            "type": "object",
-            "propertyNames": {
-              "type": "string"
-            },
-            "additionalProperties": {}
+            "$ref": "#/components/schemas/JobsDatabase"
           },
           "success": {
             "type": "boolean"
@@ -19014,14 +19267,14 @@
       "JobStatus": {
         "type": "object",
         "properties": {
-          "lastRun": {
+          "last_run": {
             "type": [
               "string",
               "number",
               "null"
             ]
           },
-          "canRedownload": {
+          "can_redownload": {
             "type": "boolean"
           },
           "queue": {
@@ -19036,7 +19289,7 @@
               }
             ]
           },
-          "queueLastRun": {
+          "queue_last_run": {
             "type": [
               "string",
               "number",
@@ -19044,7 +19297,9 @@
             ]
           },
           "label": {
-            "type": "string"
+            "type": "string",
+            "deprecated": true,
+            "description": "deprecated, dropped with API version 3; use the key in jobs instead"
           },
           "status": {
             "type": "string"
@@ -19060,6 +19315,8 @@
             "maximum": 9007199254740991
           },
           "sub": {
+            "deprecated": true,
+            "description": "deprecated, dropped with API version 3; use sub_parts instead",
             "type": [
               "string",
               "null"
@@ -19068,32 +19325,7 @@
           "sub_parts": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "code": {
-                  "type": "string"
-                },
-                "values": {
-                  "type": "object",
-                  "propertyNames": {
-                    "type": "string"
-                  },
-                  "additionalProperties": {
-                    "type": [
-                      "string",
-                      "number"
-                    ]
-                  }
-                },
-                "ago": {
-                  "type": "string",
-                  "const": "holding"
-                }
-              },
-              "required": [
-                "code"
-              ],
-              "additionalProperties": false
+              "$ref": "#/components/schemas/TextPart"
             }
           }
         },
@@ -19101,7 +19333,8 @@
           "label",
           "status",
           "progress",
-          "total"
+          "total",
+          "sub_parts"
         ],
         "additionalProperties": {}
       },
@@ -20195,6 +20428,30 @@
         ],
         "additionalProperties": {}
       },
+      "OverviewDayChange": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "percent": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "since": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "required": [
+          "amount",
+          "percent",
+          "since"
+        ],
+        "additionalProperties": {}
+      },
       "OverviewExcluded": {
         "type": "object",
         "properties": {
@@ -20558,11 +20815,17 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "pieces": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
         "required": [
           "success",
-          "count"
+          "count",
+          "pieces"
         ],
         "additionalProperties": {}
       },
@@ -20796,6 +21059,12 @@
                     "null"
                   ]
                 },
+                "purchase_total": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
                 "qty_avg_price": {
                   "deprecated": true,
                   "description": "deprecated, dropped with API version 3; use avg_price instead",
@@ -20861,6 +21130,12 @@
                           "null"
                         ]
                       },
+                      "purchase_total": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
                       "avg_price": {
                         "type": [
                           "number",
@@ -20902,6 +21177,9 @@
                       "original_purchase_price": {
                         "type": "number"
                       },
+                      "original_purchase_total": {
+                        "type": "number"
+                      },
                       "purchase_currency": {
                         "type": "string"
                       },
@@ -20914,6 +21192,7 @@
                       "condition",
                       "quantity",
                       "purchase_price",
+                      "purchase_total",
                       "avg_price",
                       "total_avg",
                       "value_total",
@@ -20941,6 +21220,7 @@
                 "color_name",
                 "color_hex",
                 "unit_price",
+                "purchase_total",
                 "qty_avg_price",
                 "pnl_percent",
                 "display_value",
@@ -21622,6 +21902,12 @@
                 "type": "null"
               }
             ]
+          },
+          "tile_value_total": {
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "required": [
@@ -21639,7 +21925,11 @@
           "baseline_price",
           "pnl_amount",
           "pnl_percent",
-          "baseline_pnl_percent"
+          "baseline_pnl_percent",
+          "tile_price",
+          "tile_pnl_pct",
+          "tile_source",
+          "tile_value_total"
         ],
         "additionalProperties": {}
       },
@@ -21742,60 +22032,6 @@
           "parts_purchase",
           "figs_purchase",
           "grand_total"
-        ],
-        "additionalProperties": {}
-      },
-      "PortfolioHistoryResponse": {
-        "type": "object",
-        "properties": {
-          "chart": {
-            "$ref": "#/components/schemas/PriceChartData"
-          },
-          "data_points": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "success": {
-            "type": "boolean"
-          },
-          "currency": {
-            "type": "string"
-          },
-          "period": {
-            "type": "string"
-          },
-          "points": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ChartPoint"
-            }
-          },
-          "y_axis": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ChartYAxis"
-            }
-          },
-          "period_change_pct": {
-            "type": [
-              "number",
-              "null"
-            ]
-          },
-          "purchase_total": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "data_points",
-          "success",
-          "currency",
-          "period",
-          "points",
-          "y_axis",
-          "period_change_pct",
-          "purchase_total"
         ],
         "additionalProperties": {}
       },
@@ -22215,19 +22451,19 @@
               "running": {
                 "type": "boolean"
               },
-              "lastRun": {
+              "last_run": {
                 "type": [
                   "string",
                   "null"
                 ]
               },
-              "nextRun": {
+              "next_run": {
                 "type": [
                   "string",
                   "null"
                 ]
               },
-              "lastErrors": {
+              "last_errors": {
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
@@ -22236,13 +22472,13 @@
                 "type": "array",
                 "items": {}
               },
-              "lastDuration": {
+              "last_duration": {
                 "type": [
                   "number",
                   "null"
                 ]
               },
-              "lastUpdated": {
+              "last_updated": {
                 "type": [
                   "number",
                   "null"
@@ -22272,9 +22508,9 @@
             },
             "required": [
               "running",
-              "lastRun",
-              "nextRun",
-              "lastErrors",
+              "last_run",
+              "next_run",
+              "last_errors",
               "log"
             ],
             "additionalProperties": {}
@@ -22529,15 +22765,6 @@
           },
           "username": {
             "type": "string"
-          },
-          "isAdmin": {
-            "type": "boolean",
-            "const": false
-          },
-          "userId": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
           },
           "preview": {
             "type": "boolean",
@@ -22971,6 +23198,25 @@
         ],
         "additionalProperties": {}
       },
+      "SessionsResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrowserSession"
+            }
+          }
+        },
+        "required": [
+          "success",
+          "sessions"
+        ],
+        "additionalProperties": {}
+      },
       "SetCsvImportStarted": {
         "type": "object",
         "properties": {
@@ -23364,6 +23610,44 @@
               "string",
               "null"
             ]
+          },
+          "purchase_total": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "tile_price": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "tile_pnl_pct": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "tile_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "market",
+                  "purchase"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tile_value_total": {
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "required": [
@@ -23384,7 +23668,12 @@
           "max_purchase_price",
           "avg_purchase_price",
           "used_count",
-          "instructions"
+          "instructions",
+          "purchase_total",
+          "tile_price",
+          "tile_pnl_pct",
+          "tile_source",
+          "tile_value_total"
         ],
         "additionalProperties": {}
       },
@@ -23638,6 +23927,12 @@
               "null"
             ]
           },
+          "pnl_amount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "no_price": {
             "type": "boolean"
           },
@@ -23653,6 +23948,7 @@
           "min_price",
           "max_price",
           "qty_avg_price",
+          "pnl_amount",
           "no_price"
         ],
         "additionalProperties": {}
@@ -24202,6 +24498,34 @@
         ],
         "additionalProperties": {}
       },
+      "TextPart": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "values": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number"
+              ]
+            }
+          },
+          "ago": {
+            "type": "string",
+            "const": "holding"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "additionalProperties": false
+      },
       "TlsState": {
         "type": "object",
         "properties": {
@@ -24544,6 +24868,9 @@
               }
             ]
           },
+          "color_name": {
+            "type": "string"
+          },
           "label": {
             "type": [
               "string",
@@ -24572,6 +24899,7 @@
           "type",
           "number",
           "color_id",
+          "color_name",
           "label",
           "count",
           "user_id",
@@ -24868,6 +25196,12 @@
               "null"
             ]
           },
+          "purchase_total": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "from_cache": {
             "type": "boolean"
           },
@@ -24902,6 +25236,12 @@
                   "maximum": 9007199254740991
                 },
                 "purchase_price": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "purchase_total": {
                   "type": [
                     "number",
                     "null"
@@ -24948,6 +25288,9 @@
                 "original_purchase_price": {
                   "type": "number"
                 },
+                "original_purchase_total": {
+                  "type": "number"
+                },
                 "purchase_currency": {
                   "type": "string"
                 },
@@ -24960,6 +25303,7 @@
                 "condition",
                 "quantity",
                 "purchase_price",
+                "purchase_total",
                 "avg_price",
                 "total_avg",
                 "value_total",
@@ -25022,6 +25366,7 @@
           "value_total",
           "pnl_percent",
           "purchase_price",
+          "purchase_total",
           "from_cache",
           "is_fallback",
           "no_price",
@@ -25597,7 +25942,7 @@
                 "kind": {
                   "type": "string"
                 },
-                "blId": {
+                "bl_id": {
                   "type": "string"
                 },
                 "quantity": {
@@ -25608,7 +25953,7 @@
                 "outcome": {
                   "type": "string"
                 },
-                "blColor": {
+                "bl_color": {
                   "anyOf": [
                     {
                       "type": "integer",
@@ -25620,13 +25965,13 @@
                     }
                   ]
                 },
-                "rbId": {
+                "rb_id": {
                   "type": [
                     "string",
                     "null"
                   ]
                 },
-                "rbColor": {
+                "rb_color": {
                   "anyOf": [
                     {
                       "type": "integer",
@@ -25638,13 +25983,13 @@
                     }
                   ]
                 },
-                "colorName": {
+                "color_name": {
                   "type": [
                     "string",
                     "null"
                   ]
                 },
-                "colorHex": {
+                "color_hex": {
                   "type": [
                     "string",
                     "null"
@@ -25662,7 +26007,7 @@
                     "null"
                   ]
                 },
-                "maxPrice": {
+                "max_price": {
                   "type": [
                     "number",
                     "null"
@@ -25674,7 +26019,7 @@
                     "null"
                   ]
                 },
-                "nameGuessed": {
+                "name_guessed": {
                   "type": "boolean"
                 },
                 "image": {
@@ -25689,7 +26034,7 @@
                     "null"
                   ]
                 },
-                "reasonCode": {
+                "reason_code": {
                   "type": [
                     "string",
                     "null"
@@ -25698,7 +26043,7 @@
               },
               "required": [
                 "kind",
-                "blId",
+                "bl_id",
                 "quantity",
                 "outcome"
               ],
@@ -25713,10 +26058,10 @@
                 "kind": {
                   "type": "string"
                 },
-                "blId": {
+                "bl_id": {
                   "type": "string"
                 },
-                "blColor": {
+                "bl_color": {
                   "anyOf": [
                     {
                       "type": "integer",
@@ -25731,12 +26076,12 @@
               },
               "required": [
                 "kind",
-                "blId"
+                "bl_id"
               ],
               "additionalProperties": {}
             }
           },
-          "foreignTypes": {
+          "foreign_types": {
             "type": "object",
             "propertyNames": {
               "type": "string"
@@ -25747,7 +26092,7 @@
               "maximum": 9007199254740991
             }
           },
-          "withoutNumber": {
+          "without_number": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
@@ -25763,12 +26108,12 @@
               "maximum": 9007199254740991
             }
           },
-          "colorPending": {
+          "color_pending": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
-          "defaultCondition": {
+          "default_condition": {
             "type": "string"
           },
           "aborted": {
@@ -25806,7 +26151,7 @@
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
               },
-              "filterIneffective": {
+              "filter_ineffective": {
                 "type": "boolean"
               },
               "aborted": {
@@ -25821,7 +26166,7 @@
             "required": [
               "asked",
               "found",
-              "filterIneffective"
+              "filter_ineffective"
             ],
             "additionalProperties": {}
           }

@@ -15,7 +15,7 @@ for (const kind of /** @type {const} */ (['get', 'request'])) {
   /** @type {any} */ (https)[kind] = function redirected(/** @type {any[]} */ ...args) {
     const [address, options, callback] = args;
     const u = typeof address === 'string' ? new URL(address) : address;
-    if (u?.hostname !== 'cdn.rebrickable.com') return original.apply(https, args);
+    if (u?.hostname !== 'cdn.rebrickable.com') return /** @type {Function} */ (original).apply(https, args);
     // Pool and address family belong to TLS; the test's image server speaks HTTP.
     const { agent: _a, family: _f, ...rest } = options || {};
     return http[kind](`http://127.0.0.1:${port}${u.pathname}`, rest, callback);

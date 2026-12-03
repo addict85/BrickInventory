@@ -27,10 +27,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * The addresses of all tiles in the own collection, for warming up — from the same
- * sources as the tabs: the store, with the account filter the account view.
- * Here and not in the warmer, because only here is the account filter known; the catalog stays
- * out, it would crowd out the own collection.
+ * The addresses of all tiles in the own collection, for warming up — from the same sources as the tabs: the
+ * store, with the account filter the account view. Here and not in the warmer, because only here is the
+ * account filter known; the catalog stays out, it would crowd out the own collection.
  */
 internal suspend fun imageAddressesTheCollection(
     sets: SetsRepository, parts: PartsRepository, figures: MinifigsRepository, accountView: AccountView,
@@ -75,7 +74,7 @@ private suspend fun <A, T> list(query: A?, view: ServerView<A, T>, refresh: susp
  */
 @Suppress("LongParameterList") // Hilt fills the collaborators; each one is a step of this class, not a separate concern.
 @Singleton
-class CollectionWarmUp @Inject constructor(
+public class CollectionWarmUp @Inject constructor(
     private val prewarmer: PreviewWarming,
     private val sets: SetsRepository,
     private val parts: PartsRepository,

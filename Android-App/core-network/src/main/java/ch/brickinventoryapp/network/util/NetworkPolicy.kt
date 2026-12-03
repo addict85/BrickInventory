@@ -8,16 +8,15 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.IOException
 
 /**
- * The guard's network rules. A token only goes to the same origin (scheme,
- * host, port), never by string prefix. There is no plain text: only a debug
- * build may reach the device itself and the emulator host, as its own
- * network-security-config allows.
+ * The guard's network rules. A token only goes to the same origin (scheme, host, port), never by string
+ * prefix. There is no plain text: only a debug build may reach the device itself and the emulator host, as
+ * its own network-security-config allows.
  */
 @Suppress("TooManyFunctions") // Every address rule in one object, so no caller checks an address its own way.
-object NetworkPolicy {
+public object NetworkPolicy {
 
     /** Same origin: scheme, host and (effective) port must match. */
-    fun isSameOrigin(url: HttpUrl, serverUrl: String): Boolean {
+    public fun isSameOrigin(url: HttpUrl, serverUrl: String): Boolean {
         val base = serverUrl.trim().trimEnd('/').toHttpUrlOrNull() ?: return false
         return url.scheme.equals(base.scheme, ignoreCase = true) &&
             url.host.equals(base.host, ignoreCase = true) &&
@@ -29,23 +28,23 @@ object NetworkPolicy {
      * app/src/debug/res/xml/network_security_config.xml; the release build has
      * no exception.
      */
-    val DEVELOPMENT_HOSTS = setOf("localhost", "127.0.0.1", "10.0.2.2")
+    public val DEVELOPMENT_HOSTS: Set<String> = setOf("localhost", "127.0.0.1", "10.0.2.2")
 
     /** A debug build? Callers on the device read this value; tests set it explicitly. */
-    val development: Boolean get() = BuildConfig.DEBUG
+    public val development: Boolean get() = BuildConfig.DEBUG
 
     /** May this request go out? https always, http only in a debug build to [DEVELOPMENT_HOSTS]. */
-    fun connectionAllowed(url: HttpUrl, development: Boolean): Boolean =
+    public fun connectionAllowed(url: HttpUrl, development: Boolean): Boolean =
         url.isHttps || (development && url.host.lowercase() in DEVELOPMENT_HOSTS)
 
     /** Input without a scheme counts as https: "nas.fritz.box" means https://nas.fritz.box. */
-    fun normalize(input: String): String {
+    public fun normalize(input: String): String {
         val t = input.trim()
         return (if (t.isEmpty() || t.contains("://")) t else "https://$t").trimEnd('/')
     }
 
     /** Null means: setup accepts the address. Whitespace at the edge carries manual input through. */
-    fun addressError(serverUrl: String, development: Boolean): AddressError? {
+    public fun addressError(serverUrl: String, development: Boolean): AddressError? {
         val raw = normalize(serverUrl)
         if (raw.any { it.isWhitespace() || it.isISOControl() || it == '\\' }) return AddressError.EXTRA
         val url = raw.toHttpUrlOrNull() ?: return AddressError.UNREADABLE
@@ -55,7 +54,7 @@ object NetworkPolicy {
         return if (connectionAllowed(url, development)) null else AddressError.PLAINTEXT
     }
 
-    fun view(serverUrl: String): AddressView? {
+    public fun view(serverUrl: String): AddressView? {
         val url = normalize(serverUrl).toHttpUrlOrNull() ?: return null
         val host = if (':' in url.host) "[${url.host}]" else url.host
         val port = if (url.port == HttpUrl.defaultPort(url.scheme)) "" else ":${url.port}"
@@ -68,29 +67,29 @@ object NetworkPolicy {
      * to setup and explains the move to https, instead of failing on the first
      * request with a network error.
      */
-    fun plaintextLegacyStock(serverUrl: String, development: Boolean): Boolean =
+    public fun plaintextLegacyStock(serverUrl: String, development: Boolean): Boolean =
         addressError(serverUrl, development) == AddressError.PLAINTEXT
 
     /** Is the address encrypted? Only then does the app offer a token without expiry. */
-    fun isHttps(serverUrl: String): Boolean = serverUrl.trim().toHttpUrlOrNull()?.isHttps == true
+    public fun isHttps(serverUrl: String): Boolean = serverUrl.trim().toHttpUrlOrNull()?.isHttps == true
 
     /**
      * Scheme, host and port as one text — the origin a token is bound to. A
      * token is only valid for the server that issued it.
      */
-    fun origin(serverUrl: String): String? {
+    public fun origin(serverUrl: String): String? {
         val url = serverUrl.trim().trimEnd('/').toHttpUrlOrNull() ?: return null
         return "${url.scheme}://${url.host.lowercase()}:${url.port}"
     }
 
     /** Both addresses point at the same server; an empty one points at none. */
-    fun sameOrigin(a: String, b: String): Boolean {
+    public fun sameOrigin(a: String, b: String): Boolean {
         val ha = origin(a) ?: return false
         return ha == origin(b)
     }
 
     /** The server's path behind a proxy ("/brick"), without a trailing slash; "" without a prefix. */
-    fun basePath(serverUrl: String): String? =
+    public fun basePath(serverUrl: String): String? =
         serverUrl.trim().trimEnd('/').toHttpUrlOrNull()?.encodedPath?.trimEnd('/')
 
     /**
@@ -98,13 +97,13 @@ object NetworkPolicy {
      * host, the token belongs only to this one; segment-wise, `/brick` does not
      * cover `/brickfremd`.
      */
-    fun inBasePath(url: HttpUrl, serverUrl: String): Boolean {
+    public fun inBasePath(url: HttpUrl, serverUrl: String): Boolean {
         val basis = basePath(serverUrl) ?: return false
         return basis.isEmpty() || url.encodedPath == basis || url.encodedPath.startsWith("$basis/")
     }
 
     /** The same server: origin and path. A different path on the same host is a different application. */
-    fun sameServer(a: String, b: String): Boolean =
+    public fun sameServer(a: String, b: String): Boolean =
         sameOrigin(a, b) && basePath(a) == basePath(b)
 }
 
@@ -112,5 +111,5 @@ object NetworkPolicy {
  * A request without TLS that the guard does not send. Its own type, so the
  * data layer turns it into a message with guidance instead of "network error".
  */
-class PlaintextRejected(val host: String) :
+public class PlaintextRejected(public val host: String) :
     IOException("Unverschlüsselte Verbindung zu $host abgelehnt: Die App spricht nur https.")

@@ -138,11 +138,9 @@ private fun BricksetActions(
 }
 
 /**
- * A job's schedule — shown and changed, as in the web app. Daily jobs
- * have a time of day, the price job a spacing in minutes; the server
- * distinguishes by field and normalizes both ("7:5" → "07:05", at least five
- * minutes). That is why it reloads after saving: it should show what
- * applies.
+ * A job's schedule — shown and changed, as in the web app. Daily jobs have a time of day, the price job a
+ * spacing in minutes; the server distinguishes by field and normalizes both ("7:5" → "07:05", at least five
+ * minutes). That is why it reloads after saving: it should show what applies.
  */
 @Composable
 internal fun ScheduleRow(

@@ -29,92 +29,88 @@ import javax.inject.Singleton
  * frame additionally lies in the synchronously readable mirror.
  */
 @Singleton
-class DevicesStore @Inject constructor(
+public class DevicesStore @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val dataStore: DataStore<Preferences>,
     private val trustCipher: TrustCipher,
 ) : DevicesSettings, AppearanceStore, NetworkTrust, AlarmStore, RedemptionLog, LanguageStore, WidgetStatusStore {
-    companion object {
+    public companion object {
         /**
          * The synchronously readable mirror of the design — its own file so that it
          * touches nothing else. Why it exists stands at
          * rememberedDesign() further below.
          */
-        const val DESIGN_MIRROR_FILE = "design_spiegel"
-        const val DARK_AFTER_SYSTEM = "dunkel_nach_system"
-        const val BRIGHTNESS = "helligkeit"
-        const val APP_THEME_MIRROR = "app_theme"
-        const val LANGUAGE_MIRROR = "sprache"
+        public const val DESIGN_MIRROR_FILE: String = "design_spiegel"
+        public const val DARK_AFTER_SYSTEM: String = "dunkel_nach_system"
+        public const val BRIGHTNESS: String = "helligkeit"
+        public const val APP_THEME_MIRROR: String = "app_theme"
+        public const val LANGUAGE_MIRROR: String = "sprache"
         /** Plaintext of older versions; read only for the one-time takeover. */
-        const val USER_CA = "nutzer_ca"
-        const val USER_CA_SECRET = "nutzer_ca_geheim"
+        public const val USER_CA: String = "nutzer_ca"
+        public const val USER_CA_SECRET: String = "nutzer_ca_geheim"
         /** Set as soon as the default „user CAs off“ has been applied once. */
-        const val USER_CA_FROM_APPLIED = "nutzer_ca_aus_angewandt"
+        public const val USER_CA_FROM_APPLIED: String = "nutzer_ca_aus_angewandt"
         /** Plaintext of older versions, like [USER_CA]; at the same time the binding of the ciphertext. */
-        const val PIN_PREFIX = "pin:"
+        public const val PIN_PREFIX: String = "pin:"
         /** Older versions: host and port in the name. Read only until the takeover ([PIN_NAME_PREFIX]). */
-        const val PIN_SECRET_PREFIX = "pin_geheim:"
+        public const val PIN_SECRET_PREFIX: String = "pin_geheim:"
         /** The name from TrustCipher.name(): whoever reads the file does not learn the server. */
-        const val PIN_NAME_PREFIX = "pin_n:"
+        public const val PIN_NAME_PREFIX: String = "pin_n:"
         /** Set after the takeover: plaintext that appears afterwards is only deleted. */
-        const val TRUST_ADOPTED = "vertrauen_uebernommen"
+        public const val TRUST_ADOPTED: String = "vertrauen_uebernommen"
         private const val INFO = "angabe:"
-        const val SYSTEM_COLORS = "systemfarben"
-        const val PREVIEW_HIDE = "vorschau_verbergen"
+        public const val SYSTEM_COLORS: String = "systemfarben"
+        public const val PREVIEW_HIDE: String = "vorschau_verbergen"
         /** Plaintext of older versions; read and taken over on the next write. */
-        const val REDEMPTION_FAILED = "entwertung_gescheitert"
-        const val REDEMPTION_FAILED_SECRET = "entwertung_gescheitert_geheim"
-        const val WIDGET_VALUES = "widget_werte"
-        const val WIDGET_STATUS = "widget_stand"
+        public const val REDEMPTION_FAILED: String = "entwertung_gescheitert"
+        public const val REDEMPTION_FAILED_SECRET: String = "entwertung_gescheitert_geheim"
+        public const val WIDGET_VALUES: String = "widget_werte"
+        public const val WIDGET_STATUS: String = "widget_stand"
 
         /**
-         * On which networks may the thumbnail warming fetch? On the device,
-         * not with the account: on a phone with a tight plan one wants it differently than on a tablet.
-         * The three switches are independent, one per situation; a hidden
-         * coupling would look like a broken switch.
+         * On which networks may the thumbnail warming fetch? On the device, not with the account: on a phone
+         * with a tight plan one wants it differently than on a tablet. The three switches are independent,
+         * one per situation; a hidden coupling would look like a broken switch.
          */
-        val WARM_UP_WIFI    = booleanPreferencesKey("vorwaermen_wlan")
-        val WARM_UP_MOBILE   = booleanPreferencesKey("vorwaermen_mobil")
-        val WARM_UP_ROAMING = booleanPreferencesKey("vorwaermen_roaming")
+        public val WARM_UP_WIFI: Preferences.Key<Boolean>    = booleanPreferencesKey("vorwaermen_wlan")
+        public val WARM_UP_MOBILE: Preferences.Key<Boolean>   = booleanPreferencesKey("vorwaermen_mobil")
+        public val WARM_UP_ROAMING: Preferences.Key<Boolean> = booleanPreferencesKey("vorwaermen_roaming")
 
-        val CURRENCY     = stringPreferencesKey("currency")
+        public val CURRENCY: Preferences.Key<String>     = stringPreferencesKey("currency")
         // "system" (follows the OS language), "en" or "de"
-        val LANGUAGE     = stringPreferencesKey("language")
+        public val LANGUAGE: Preferences.Key<String>     = stringPreferencesKey("language")
         /**
-         * The most recently known design of the server. Remembered because /settings only comes after
-         * sign-in and the sign-in and setup screens would otherwise appear in the default design
-         * and switch — stage one as in `public/js/theme-boot.js`.
-         * Global, therefore it survives sign-out.
+         * The most recently known design of the server. Remembered because /settings only comes after sign-in
+         * and the sign-in and setup screens would otherwise appear in the default design and switch — stage
+         * one as in `public/js/theme-boot.js`. Global, therefore it survives sign-out.
          */
-        val APP_THEME    = stringPreferencesKey("app_theme")
+        public val APP_THEME: Preferences.Key<String>    = stringPreferencesKey("app_theme")
 
         /**
-         * Should triggered price alerts appear as notifications? Per device: with
-         * phone and tablet one usually wants the notification on only one. Default off —
-         * unrequested notifications would be a surprise, and from Android 13 it needs
-         * the permission anyway.
+         * Should triggered price alerts appear as notifications? Per device: with phone and tablet one
+         * usually wants the notification on only one. Default off — unrequested notifications would be a
+         * surprise, and from Android 13 it needs the permission anyway.
          */
-        val ALARM_MESSAGES = booleanPreferencesKey("alarm_meldungen")
+        public val ALARM_MESSAGES: Preferences.Key<Boolean> = booleanPreferencesKey("alarm_meldungen")
 
         /**
-         * The point in time of the last successful fetch, as ISO text from the server — not
-         * the phone's clock, whose deviation would decide about duplicate or missing notifications
-         * (see AlarmFetch). Text, because it is only passed on and a
-         * conversion would lose the time zone.
+         * The point in time of the last successful fetch, as ISO text from the server — not the phone's
+         * clock, whose deviation would decide about duplicate or missing notifications (see AlarmFetch).
+         * Text, because it is only passed on and a conversion would lose the time zone.
          */
-        val ALARM_BRAND = stringPreferencesKey("alarm_marke")
+        public val ALARM_BRAND: Preferences.Key<String> = stringPreferencesKey("alarm_marke")
     }
 
-    val currency:  Flow<CurrencyCode> = dataStore.data.map { p -> p[CURRENCY]?.let { CurrencyCode(it) } ?: CurrencyCode.EUR }
-    val language:  Flow<String> = dataStore.data.map { it[LANGUAGE]   ?: "system" }
+    public val currency:  Flow<CurrencyCode> = dataStore.data.map { p -> p[CURRENCY]?.let { CurrencyCode(it) } ?: CurrencyCode.DEFAULT }
+    public val language:  Flow<String> = dataStore.data.map { it[LANGUAGE]   ?: "system" }
 
     // Default: only Wi-Fi. Reasoning at the keys above. `?: true` or
     // `?: false` is the whole default here — a value never set is
     // simply not present in DataStore.
-    val warmUpWifi:    Flow<Boolean> = dataStore.data.map { it[WARM_UP_WIFI]    ?: true }
-    val warmUpMobile:   Flow<Boolean> = dataStore.data.map { it[WARM_UP_MOBILE]   ?: false }
-    val warmUpRoaming: Flow<Boolean> = dataStore.data.map { it[WARM_UP_ROAMING] ?: false }
-    val appTheme:  Flow<Design> = dataStore.data.map { p -> Design.from(p[APP_THEME]) ?: Design.DEFAULT }
+    public val warmUpWifi:    Flow<Boolean> = dataStore.data.map { it[WARM_UP_WIFI]    ?: true }
+    public val warmUpMobile:   Flow<Boolean> = dataStore.data.map { it[WARM_UP_MOBILE]   ?: false }
+    public val warmUpRoaming: Flow<Boolean> = dataStore.data.map { it[WARM_UP_ROAMING] ?: false }
+    public val appTheme:  Flow<Design> = dataStore.data.map { p -> Design.from(p[APP_THEME]) ?: Design.DEFAULT }
 
     // Default off; the reason stands at the key above.
     override val alarmMessagesEnabled: Flow<Boolean> = dataStore.data.map { it[ALARM_MESSAGES] ?: false }
@@ -134,27 +130,27 @@ class DevicesStore @Inject constructor(
     internal val trust = DeviceTrust(mirror, trustCipher)
 
     /** Once before the first connection setup (TokenStore waits for it). */
-    fun prepareBefore() {
+    public fun prepareBefore() {
         trust.prepare()
         designMirror.edit { PlaintextRemainder.MIRROR.forEach { remove(it) } }
     }
 
-    override fun onUserCaSwitch(listener: () -> Unit) = trust.onUserCaSwitch(listener)
+    override fun onUserCaSwitch(listener: () -> Unit): Unit = trust.onUserCaSwitch(listener)
     override fun userCaAllowed(): Boolean = trust.userCaAllowed()
-    override fun setUserCa(an: Boolean) = trust.setUserCa(an)
+    override fun setUserCa(an: Boolean): Unit = trust.setUserCa(an)
     override fun pin(key: String): String? = trust.pin(key)
-    override fun rememberPin(key: String, fingerprint: String) = trust.rememberPin(key, fingerprint)
+    override fun rememberPin(key: String, fingerprint: String): Unit = trust.rememberPin(key, fingerprint)
     override fun fromCode(key: String): Boolean = trust.fromCode(key)
     override fun codeLeaf(key: String): String? = trust.codeLeaf(key)
 
-    suspend fun saveCurrency(cur: CurrencyCode) {
+    public suspend fun saveCurrency(cur: CurrencyCode) {
         dataStore.edit { it[CURRENCY] = cur.code }
     }
     /**
      * Set one of the three network permissions — one function with the key as
      * argument instead of three almost identical ones that could drift apart.
      */
-    suspend fun saveWarmUpNetwork(key: Preferences.Key<Boolean>, allowed: Boolean) {
+    public suspend fun saveWarmUpNetwork(key: Preferences.Key<Boolean>, allowed: Boolean) {
         dataStore.edit { it[key] = allowed }
     }
 
@@ -177,7 +173,7 @@ class DevicesStore @Inject constructor(
         PrewarmNetwork.ROAMING -> warmUpRoaming
     }
 
-    override suspend fun warmUpSet(network: PrewarmNetwork, allowed: Boolean) = saveWarmUpNetwork(
+    override suspend fun warmUpSet(network: PrewarmNetwork, allowed: Boolean): Unit = saveWarmUpNetwork(
         when (network) {
             PrewarmNetwork.WIFI -> WARM_UP_WIFI
             PrewarmNetwork.MOBILE -> WARM_UP_MOBILE
@@ -203,7 +199,7 @@ class DevicesStore @Inject constructor(
         designMirror.edit { putString(LANGUAGE_MIRROR, lang) }
         return lang
     }
-    suspend fun saveAppTheme(theme: Design) {
+    public suspend fun saveAppTheme(theme: Design) {
         dataStore.edit { it[APP_THEME] = theme.identifier }
         // And into the synchronously readable mirror, see rememberedDesign(). Both in
         // ONE place so that the two stores cannot drift apart.
@@ -288,17 +284,17 @@ class DevicesStore @Inject constructor(
     override fun rememberFailedRedemption(server: String) {
         val all = (failedRedemptions() + server).joinToString("\n")
         val secret = encryptDetail(all, REDEMPTION_FAILED_SECRET)
-            ?: return AppLog.warning("Abmelden", "Gescheiterte Entwertung bei gesperrtem Gerät nicht gemerkt")
+            ?: return AppLog.warning("Logout", "Failed revocation not recorded while the device is locked")
         designMirror.edit { putString(REDEMPTION_FAILED_SECRET, secret); remove(REDEMPTION_FAILED) }
     }
-    fun failedRedemptions(): Set<String> {
+    public fun failedRedemptions(): Set<String> {
         val old = designMirror.getStringSet(REDEMPTION_FAILED, null).orEmpty()
         val newValue = designMirror.getString(REDEMPTION_FAILED_SECRET, null)
             ?.let { (openDetail(it, REDEMPTION_FAILED_SECRET) as? VaultFinding.Readable)?.plaintext }
             ?.split('\n')?.filter { it.isNotBlank() }.orEmpty()
         return old + newValue
     }
-    fun acknowledgeFailedRedemptions() {
+    public fun acknowledgeFailedRedemptions() {
         designMirror.edit { remove(REDEMPTION_FAILED); remove(REDEMPTION_FAILED_SECRET) }
     }
 }

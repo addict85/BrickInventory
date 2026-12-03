@@ -36,9 +36,9 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import ch.brickinventoryapp.model.trust.CertificateUnresolved
+import ch.brickinventoryapp.model.trust.CodeCheck
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.security.CertificateQuestion.CodeCheck
-import ch.brickinventoryapp.security.CertificateUnresolved
 import ch.brickinventoryapp.security.Transcript
 import ch.brickinventoryapp.security.fingerprintReadable
 import ch.brickinventoryapp.security.fingerprintStart
@@ -87,9 +87,9 @@ private fun CertificateQuestionDialog(
 ) {
     var scanning by rememberSaveable(question.fingerprint) { mutableStateOf(false) }
     var codeFinding by rememberSaveable(question.fingerprint) { mutableStateOf<CodeCheck?>(null) }
-    val public = question.kind == CertificateUnresolved.Kind.FIRST_CONTACT || question.kind == CertificateUnresolved.Kind.KEY_NEW
-    // Only where the web app knows the fingerprint: under a public CA it shows none.
-    val scan = codeScan.takeIf { !public }
+    // Every question has a QR route: the sign-in code on the web app's "Android-App" page names
+    // the server's own key, also under a public CA, where the web app knows no root fingerprint.
+    val scan = codeScan
     if (scanning && scan != null) {
         ScannerDialog(scan, onDone = { scanning = false }) { codeFinding = it }
         return
@@ -121,7 +121,6 @@ private fun QuestionDialog(
     val host = question.key.substringBeforeLast(':')
     val (title, text) = titleAndText(question)
     val changed = question.kind == CertificateUnresolved.Kind.CHANGED || question.kind == CertificateUnresolved.Kind.KEY_NEW
-    val public = question.kind == CertificateUnresolved.Kind.FIRST_CONTACT || question.kind == CertificateUnresolved.Kind.KEY_NEW
     // A failed scan opens the way by hand: its message points there.
     val scanFailed = scan?.let { scanError(it.finding) } != null
     LaunchedEffect(scanFailed) { if (scanFailed) manualChosen = true }
@@ -150,8 +149,7 @@ private fun QuestionDialog(
                         help = stringResource(inputHelp(question.kind)),
                         error = { counted -> transcriptError(finding, counted) },
                     )
-                    // Under a public CA the code carries no fingerprint; there it does not help.
-                    if (!public && scan == null) Text(stringResource(R.string.cert_changed_qr), style = MaterialTheme.typography.bodySmall)
+                    if (scan == null) Text(stringResource(R.string.cert_changed_qr), style = MaterialTheme.typography.bodySmall)
                 }
                 // The only place where user CAs are asked about: on the error,
                 // with an explanation. Afterwards the dialog asks again (USER_CA), again for typing.
@@ -170,7 +168,7 @@ private fun QuestionDialog(
     )
 }
 
-/** „Manuell vergleichen“ folds the field in and out; TalkBack hears the state and both actions. */
+/** „Ohne QR-Code“ folds the field in and out; TalkBack hears the state and both actions. */
 @Composable
 private fun ManualToggle(open: Boolean, onToggle: () -> Unit) {
     val state = stringResource(if (open) R.string.state_expanded else R.string.state_collapsed)

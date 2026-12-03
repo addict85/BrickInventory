@@ -37,6 +37,8 @@ export const AcquisitionTotals = z.looseObject({
   quantity: z.number().int(),
   /** Sum in `currency`; foreign currencies converted, not included without a rate. Missing without a price. */
   amount: z.number().optional(),
+  /** Per piece, weighted by quantity over the priced rows; null without a price. */
+  average_price: z.number().nullable(),
   priced_rows: z.number().int(),
   currency: z.string().optional(),
   without_rate: z.number().int().optional(),
@@ -101,6 +103,8 @@ export const TrashEntry = z.looseObject({
   type: z.enum(['set', 'teil', 'figur']),
   number: z.string(),
   color_id: whole.nullable(),
+  /** English, as in the catalog, for the client to translate; empty without a colour. */
+  color_name: z.string(),
   label: z.string().nullable(),
   count: whole,
   user_id: whole,
@@ -127,8 +131,8 @@ export const HoldingCleared = z.looseObject({
 /** The price is called purchase_price for sets, otherwise unit_price; the app sends both. */
 const AcquisitionChange = z.strictObject({
   quantity: input.quantityOrNothing(1, 100_000),
-  purchase_price: input.money('Kaufpreis'),
-  unit_price: input.money('Stückpreis'),
+  purchase_price: input.money('purchase_price'),
+  unit_price: input.money('unit_price'),
   condition: CONDITION.nullable().optional(),
   date: TEXT(40).nullable().optional(),
   owner_user_id: IDENTIFIER.nullable().optional(),
@@ -166,18 +170,18 @@ export const routes = {
     input: z.strictObject({ storage: TEXT().nullable().optional() }),
     response: StorageResponse,
   },
-  'PUT /api/v2/sets/:setNumber/acquisitions/:acqId': { response: AcquisitionReply, input: AcquisitionChange },
-  'DELETE /api/v2/sets/:setNumber/acquisitions/:acqId': { input: WITHOUT_BODY, response: AcquisitionReply },
-  'PUT /api/v2/parts/:partNumber/:colorId/acquisitions/:acqId': {
+  'PUT /api/v2/sets/:setNumber/acquisitions/:id': { response: AcquisitionReply, input: AcquisitionChange },
+  'DELETE /api/v2/sets/:setNumber/acquisitions/:id': { input: WITHOUT_BODY, response: AcquisitionReply },
+  'PUT /api/v2/parts/:partNumber/:colorId/acquisitions/:id': {
     response: AcquisitionReply,
     input: AcquisitionChange,
   },
-  'DELETE /api/v2/parts/:partNumber/:colorId/acquisitions/:acqId': {
+  'DELETE /api/v2/parts/:partNumber/:colorId/acquisitions/:id': {
     input: WITHOUT_BODY,
     response: DeleteWithQuantityResponse,
   },
-  'PUT /api/v2/minifigs/:figNumber/acquisitions/:acqId': { response: AcquisitionReply, input: AcquisitionChange },
-  'DELETE /api/v2/minifigs/:figNumber/acquisitions/:acqId': {
+  'PUT /api/v2/minifigs/:figNumber/acquisitions/:id': { response: AcquisitionReply, input: AcquisitionChange },
+  'DELETE /api/v2/minifigs/:figNumber/acquisitions/:id': {
     input: WITHOUT_BODY,
     response: DeleteWithQuantityResponse,
   },

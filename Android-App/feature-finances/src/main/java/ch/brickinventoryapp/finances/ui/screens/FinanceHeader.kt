@@ -1,53 +1,45 @@
 package ch.brickinventoryapp.finances.ui.screens
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.model.domain.FinanceOverviewView
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.PnlBadge
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.uiinventory.ui.PnlBadge
 import java.time.Instant
 
 /*
- * The finance page's key figures as the server computed them (/finance/overview): four cards,
- * the note on what they cover and today's price range, in the order and wording of the web
- * page. Nothing is summed or chosen here; the app only formats.
+ * The finance page's key figures as the server computed them (/finance/overview): one leading pair
+ * (market value and profit) and, folded below, the purchase sums with their note and today's price
+ * range — in the order and wording of the web page. Nothing is summed or chosen here; the app only formats.
  */
 
-/** Cards, note and price range above the rows. */
-internal fun LazyListScope.financeSummaryCards(overview: FinanceOverviewView, fmtValue: (Money?) -> String, fmtDate: (Instant) -> String) {
-    item { FinanceCards(overview, fmtValue) }
-    item { FinanceBasisNote(overview, fmtValue) }
-    overview.priceRange?.takeIf { it.avg.tenThousandths > 0 }?.let { range ->
-        item { PriceRangeCard(range.min, range.avg, range.max, overview.pricesOldestAt?.let(fmtDate), fmtValue) }
-    }
-}
-
-/** Two columns like the web page on a phone: purchase price, market value, P&L, paid in total. */
+/** Market value and profit: the figures a glance at the page is for. */
 @Composable
-private fun FinanceCards(o: FinanceOverviewView, fmtValue: (Money?) -> String) {
+internal fun FinanceHero(o: FinanceOverviewView, fmtValue: (Money?) -> String) {
     val c = o.cards
     val missing = o.positions.withoutMarketPrice
-    val cards = listOf<@Composable (Modifier) -> Unit>(
-        { m -> StatCard(m,
-            stringResource(if (c.costPartial) R.string.finance_stat_purchase_basis else R.string.finance_stat_purchase),
-            c.costBasis?.let(fmtValue) ?: DASH, stringResource(R.string.finance_stat_purchase_hint)) },
-        { m -> StatCard(m,
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        StatCard(Modifier.weight(1f).fillMaxHeight(),
             stringResource(if (c.valuePartial) R.string.finance_stat_value_basis else R.string.finance_stat_value),
             when {
                 c.marketValue.tenThousandths > 0 -> fmtValue(c.marketValue)
@@ -59,19 +51,43 @@ private fun FinanceCards(o: FinanceOverviewView, fmtValue: (Money?) -> String) {
                 c.valuePartial -> stringResource(R.string.finance_stat_value_of, fmtValue(c.totalMarketValue))
                 else -> stringResource(R.string.finance_stat_value_hint)
             },
-            highlighted = true) },
-        { m -> PnlCard(m, o, fmtValue) },
-        { m -> StatCard(m, stringResource(R.string.finance_stat_paid),
-            if (c.totalPaid.tenThousandths > 0) fmtValue(c.totalPaid) else DASH,
-            if (o.positions.foreignCurrencyPurchases > 0) pluralStringResource(R.plurals.finance_foreign_currency,
-                o.positions.foreignCurrencyPurchases, o.positions.foreignCurrencyPurchases)
-            else stringResource(R.string.finance_stat_paid_hint)) },
-    )
+            highlighted = true)
+        PnlCard(Modifier.weight(1f).fillMaxHeight(), o, fmtValue)
+    }
+}
+
+/** The purchase sums, the note on what they cover and the price range, folded behind one row. */
+@Composable
+internal fun FinanceDetails(o: FinanceOverviewView, fmtValue: (Money?) -> String, fmtDate: (Instant) -> String) {
+    val c = o.cards
+    var open by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        cards.chunked(2).forEach { pair ->
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                pair.forEach { it(Modifier.weight(1f).fillMaxHeight()) }
-            }
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                .toggleable(value = open, role = Role.Switch, onValueChange = { open = it }),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.finance_details), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold)
+            Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (!open) return@Column
+        Text(stringResource(R.string.finance_details_hint), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            StatCard(Modifier.weight(1f).fillMaxHeight(),
+                stringResource(if (c.costPartial) R.string.finance_stat_purchase_basis else R.string.finance_stat_purchase),
+                c.costBasis?.let(fmtValue) ?: DASH, stringResource(R.string.finance_stat_purchase_hint))
+            StatCard(Modifier.weight(1f).fillMaxHeight(), stringResource(R.string.finance_stat_paid),
+                if (c.totalPaid.tenThousandths > 0) fmtValue(c.totalPaid) else DASH,
+                if (o.positions.foreignCurrencyPurchases > 0) pluralStringResource(R.plurals.finance_foreign_currency,
+                    o.positions.foreignCurrencyPurchases, o.positions.foreignCurrencyPurchases)
+                else stringResource(R.string.finance_stat_paid_hint))
+        }
+        FinanceBasisNote(o, fmtValue)
+        o.priceRange?.takeIf { it.avg.tenThousandths > 0 }?.let { range ->
+            PriceRangeCard(range.min, range.avg, range.max, o.pricesOldestAt?.let(fmtDate), fmtValue)
         }
     }
 }

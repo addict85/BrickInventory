@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 import type { ClientBase } from 'pg';
 import { reportError, errorMessage, logAndContinue } from '../src/infra/error';
 import type { DbInterface } from './types';
+import { log } from '../src/infra/log';
 
 /** How long a migration waits for a lock and how often it tries. */
 export interface LockPeriod {
@@ -26,10 +27,10 @@ async function withLockPeriod<T>(was: string, deadline: LockPeriod, work: () => 
     } catch (e) {
       if ((e as { code?: string }).code !== '55P03') throw e;
       const reason =
-        `${was}: nach ${deadline.deadlineMs / 1000} s keine Sperre erhalten – eine andere Verbindung hält die ` +
-        'Tabelle (welche, zeigt pg_stat_activity).';
-      if (attempt >= deadline.attempts) throw new Error(`${reason} Aufgegeben nach ${attempt} Versuchen.`);
-      console.warn(`  ⏳ ${reason} Versuch ${attempt + 1}/${deadline.attempts} …`);
+        `${was}: no lock after ${deadline.deadlineMs / 1000} s – another connection holds the ` +
+        'table (pg_stat_activity shows which).';
+      if (attempt >= deadline.attempts) throw new Error(`${reason} gave up after ${attempt} attempts.`);
+      log.warn(`  ⏳ ${reason} attempt ${attempt + 1}/${deadline.attempts} …`);
     }
   }
 }
@@ -88,10 +89,10 @@ async function runMigrations(
       // Rethrow on purpose: startup aborts. A server that keeps running on a
       // half-migrated schema produces follow-up errors that
       // nobody traces back to this place anymore.
-      throw new Error(`Migration ${file} fehlgeschlagen: ${(e as Error).message}`);
+      throw new Error(`Migration ${file} failed: ${(e as Error).message}`);
     }
     applied.push(file);
-    console.log(`  ✅ Migration angewandt: ${file}`);
+    log.info(`  ✅ migration applied: ${file}`);
   }
   return applied;
 }
@@ -121,8 +122,8 @@ async function checkApplied(client: ClientBase, dir: string, rows: Applied[]): P
   }
   if (changed.length)
     throw new Error(
-      `Schon angewandte Migration(en) nachträglich geändert: ${changed.join(', ')}. ` +
-        'Den alten Inhalt wiederherstellen und die Änderung als neue Migration anlegen.',
+      `migration(s) already applied were changed afterwards: ${changed.join(', ')}. ` +
+        'Restore the old content and add the change as a new migration.',
     );
 }
 
@@ -210,7 +211,7 @@ async function secureUserData(client: ClientBase, open: string[], lock = LOCK_PE
      WHERE k.contype = 'f' AND k.confrelid = 'public.users'::regclass AND n.nspname = 'public'
      ORDER BY 1`);
   try {
-    await withLockPeriod('Sicherung vor den Migrationen', lock, async () => {
+    await withLockPeriod('Backup before the migrations', lock, async () => {
       await client.query('BEGIN');
       try {
         await client.query('SET LOCAL statement_timeout = 0');
@@ -225,19 +226,20 @@ async function secureUserData(client: ClientBase, open: string[], lock = LOCK_PE
         await client.query(`COMMENT ON SCHEMA ${schema} IS ${client.escapeLiteral(`vor ${open.join(', ')}`)}`);
         await client.query('COMMIT');
       } catch (e: unknown) {
-        await client.query('ROLLBACK').catch((r: unknown) => reportError('migration:sicherung', r));
+        await client.query('ROLLBACK').catch((r: unknown) => reportError('migration:backup', r));
         throw e;
       }
     });
   } catch (e: unknown) {
-    throw new Error(`Sicherung vor den Migrationen fehlgeschlagen: ${errorMessage(e)}`);
+    throw new Error(`Backup before the migrations failed: ${errorMessage(e)}`);
   }
-  const alt = await client.query<{ nspname: string }>(`
+  const previous = await client.query<{ nspname: string }>(`
     SELECT nspname FROM pg_namespace WHERE nspname ~ '^vor_migration_[0-9]+$'
      ORDER BY nspname DESC OFFSET ${BACKUPS_KEPT}`);
-  for (const { nspname } of alt.rows) await client.query(`DROP SCHEMA ${client.escapeIdentifier(nspname)} CASCADE`);
+  for (const { nspname } of previous.rows)
+    await client.query(`DROP SCHEMA ${client.escapeIdentifier(nspname)} CASCADE`);
   await cleanOldBackupsOn(viaClient(client));
-  console.log(`  💾 ${rows.length} Tabellen mit Nutzerdaten nach ${schema} gesichert`);
+  log.info(`  💾 ${rows.length} tables with user data saved to ${schema}`);
   return schema;
 }
 

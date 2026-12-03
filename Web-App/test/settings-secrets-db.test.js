@@ -11,6 +11,9 @@
  * Counter-check (measured on 29.10.2026): geheimnisMaske() again appends the last
  * four characters → red: “… the mask of bricklink_consumer_secret reveals 4711”.
  *
+ * Counter-check (01.12.2026, routes now from the contract): secretMask() returns the value → red
+ *   “/api/v2/settings/raw: even an admin may only get bricklink_consumer_secret masked”.
+ *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
 const test = require('node:test');
@@ -57,7 +60,7 @@ const EXEMPT = new Map([
     '/export',
     'Die Konfigurations-Sicherung lässt Geheimnisse ganz weg statt sie ' +
       'zu maskieren; für Nicht-Verwalter enthält sie gar keine globalen ' +
-      'Werte (test/settings-check-db.test.js).',
+      'Werte.',
   ],
   [
     '/export/data',
@@ -71,20 +74,17 @@ const EXEMPT = new Map([
   ],
   ['/tokens', 'Listet App-Token, keine Einstellungen. Die Token selbst stehen ' + 'nur als Hash in der Datenbank.'],
   [
-    '/setup',
-    'Stand des Einrichtungs-Assistenten: je Quelle nur ja/nein, ' +
-      'keine Werte, und nur für Verwalter. Dass kein Schlüssel ' +
-      'herauskommt, prüft test/setup-db.test.js.',
+    '/sessions',
+    'Listet Browser-Sitzungen (Gerät, Zeiten), keine Einstellungen; die Kennung ist ein Digest des Hashes.',
   ],
+  ['/setup', 'Stand des Einrichtungs-Assistenten: je Quelle nur ja/nein, ' + 'keine Werte, und nur für Verwalter.'],
 ]);
 
 function readRoutes() {
-  const source = ['settings.ts', 'settingsGlobal.ts']
-    .map(f => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'routes/api', f), 'utf8'))
-    .join('\n')
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/^\s*\/\/.*$/gm, '');
-  const found = [...source.matchAll(/router\.endpoint\(\s*'GET \/api\/v2\/settings([^']*)'/g)].map(m => m[1] || '/');
+  // From the contract: every route of the app has an entry there (src/http/contractRouter.ts).
+  const found = Object.keys(_req('src/contract/index.js').CONTRACT)
+    .map(k => /^GET \/api\/v2\/settings(\/[^ ]*)?$/.exec(k)?.[1] ?? (k === 'GET /api/v2/settings' ? '/' : null))
+    .filter(p => p !== null);
   // Self-proof: if the pattern did not apply, the list would be empty and the test
   // green without having looked at a single route.
   assert.ok(found.length >= 4, `Only ${found.length} GET routes found in routes/api/settings.ts — pattern outdated?`);

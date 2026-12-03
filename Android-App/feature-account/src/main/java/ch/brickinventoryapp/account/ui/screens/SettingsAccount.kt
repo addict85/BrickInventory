@@ -1,6 +1,8 @@
 package ch.brickinventoryapp.account.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -8,12 +10,15 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -23,11 +28,13 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.PasswordSwitchCheck
 import ch.brickinventoryapp.ui.components.PasswordSwitchFields
+import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.SettingsCard
 import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.components.rememberPasswordSwitchCheck
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Shapes
+import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.mainButtonColors
 import ch.brickinventoryapp.ui.theme.toneButtonColors
 import ch.brickinventoryapp.ui.title
@@ -45,8 +52,10 @@ internal fun AccountCard(
     // states, and the same name for two types gets confusing to read.
     accountUiState: AccountUiState,
     onSave: (String, String, String, String) -> Unit,
-    /** The new password; the login is enough, the current one isn't asked. */
-    onPassword: (String) -> Unit,
+    /** The own passkeys; with none, the password card offers no removal. */
+    passkeyCount: Int,
+    /** The new password and whether all passkeys go too; the step-up dialog asks for the proof. */
+    onPassword: (String, Boolean) -> Unit,
     onMessageRoute: () -> Unit,
 ) {
     val profile = accountUiState.profile
@@ -94,7 +103,8 @@ internal fun AccountCard(
             passwords = passwords,
             saves = accountUiState.save.running,
             check = passwordCheck,
-            changeOn = { onPassword(passwords.new) },
+            hasPasskeys = passkeyCount > 0,
+            changeOn = { revoke -> onPassword(passwords.new, revoke) },
         )
     }
 }
@@ -216,8 +226,12 @@ private fun PasswordCard(
     passwords: PasswordDraft,
     saves: Boolean,
     check: PasswordSwitchCheck,
-    changeOn: () -> Unit,
+    hasPasskeys: Boolean,
+    changeOn: (revokePasskeys: Boolean) -> Unit,
 ) {
+    // Checked by default as on the web: whoever changes the password after a suspected break-in
+    // would otherwise keep a passkey the intruder set up.
+    var revokePasskeys by rememberSaveable { mutableStateOf(true) }
     SettingsCard(title = stringResource(R.string.account_password_title), icon = Icons.Default.Lock) {
         // Sits BEFORE the fields, not below them: whoever only finds out after
         // typing that it signs them out has already typed.
@@ -228,12 +242,84 @@ private fun PasswordCard(
         PasswordSwitchFields(null, {}, passwords.new, { passwords.new = it },
             passwords.repeated, { passwords.repeated = it }, check,
             KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Down) }))
+        if (hasPasskeys) RevokePasskeysRow(revokePasskeys) { revokePasskeys = it }
         // Tonal instead of outlined: a disabled outlined button was barely visible.
         FilledTonalButton(
-            onClick = { check.submit(null, passwords.new, passwords.repeated, changeOn) },
+            onClick = { check.submit(null, passwords.new, passwords.repeated) { changeOn(hasPasskeys && revokePasskeys) } },
             enabled = !saves,
             colors = toneButtonColors(),
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
         ) { Text(stringResource(R.string.account_password_button), fontWeight = FontWeight.SemiBold) }
     }
 }
+
+/** „Auch alle Passkeys entfernen“ with its reason; the whole row toggles, flush at the top at large font. */
+@Composable
+private fun RevokePasskeysRow(checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.Top,
+        modifier = Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange)) {
+        Checkbox(checked = checked, onCheckedChange = null)
+        Column(Modifier.padding(start = Spacing.small, top = Spacing.hairline)) {
+            Text(stringResource(R.string.account_password_revoke_passkeys), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.account_password_revoke_passkeys_hint), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/**
+ * Deleting the own account, last on the account page and in the error color. First a plain
+ * question that says what goes (everything, without trash), then the step-up proof; the
+ * server deletes only with both.
+ */
+@Composable
+internal fun DeleteAccountCard(onDelete: () -> Unit) {
+    var asks by rememberSaveable { mutableStateOf(false) }
+    if (asks) Prompt(
+        title = stringResource(R.string.account_delete_confirm_title),
+        text = stringResource(R.string.account_delete_confirm_text),
+        confirm = stringResource(R.string.account_delete_confirm),
+        onConfirm = { asks = false; onDelete() },
+        onCancel = { asks = false },
+        symbol = Icons.Default.DeleteForever,
+    )
+    SettingsCard(title = stringResource(R.string.account_delete_title), icon = Icons.Default.DeleteForever) {
+        Text(stringResource(R.string.account_delete_text), style = MaterialTheme.typography.bodyMedium)
+        OutlinedButton(
+            onClick = { asks = true },
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(DELETE_ACCOUNT),
+        ) { Text(stringResource(R.string.account_delete_button)) }
+    }
+}
+
+/**
+ * The collection into the trash, as the web's danger zone: restorable for 30 days, so one
+ * question suffices and no step-up follows. [running] keeps a second tap from sending twice.
+ */
+@Composable
+internal fun DeleteAllDataCard(running: Boolean, onDelete: () -> Unit) {
+    var asks by rememberSaveable { mutableStateOf(false) }
+    if (asks) Prompt(
+        title = stringResource(R.string.data_delete_confirm_title),
+        text = stringResource(R.string.data_delete_confirm_text),
+        confirm = stringResource(R.string.data_delete_confirm),
+        onConfirm = { asks = false; onDelete() },
+        onCancel = { asks = false },
+        symbol = Icons.Default.Delete,
+    )
+    SettingsCard(title = stringResource(R.string.data_delete_title), icon = Icons.Default.Delete) {
+        Text(stringResource(R.string.data_delete_text), style = MaterialTheme.typography.bodyMedium)
+        OutlinedButton(
+            onClick = { asks = true },
+            enabled = !running,
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            border = BorderStroke(1.dp, if (running) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.error),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(DELETE_ALL_DATA),
+        ) { Text(stringResource(R.string.data_delete_button)) }
+    }
+}
+
+internal const val DELETE_ACCOUNT = "delete-account"
+internal const val DELETE_ALL_DATA = "delete-all-data"

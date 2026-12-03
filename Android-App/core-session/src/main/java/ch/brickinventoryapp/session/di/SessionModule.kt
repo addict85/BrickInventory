@@ -14,8 +14,8 @@ import dagger.hilt.components.SingletonComponent
 /** The scopes see only the session's interfaces; the implementations are singletons. */
 @Module
 @InstallIn(SingletonComponent::class)
-object SessionModule {
-    @Provides fun provideSession(s: SessionState): Session = s
-    @Provides fun provideSessionRepository(d: SessionService): SessionRepository = d
-    @Provides fun provideAccountValues(k: StoreAccountValues): AccountValues = k
+public object SessionModule {
+    @Provides public fun provideSession(s: SessionState): Session = s
+    @Provides public fun provideSessionRepository(d: SessionService): SessionRepository = d
+    @Provides public fun provideAccountValues(k: StoreAccountValues): AccountValues = k
 }

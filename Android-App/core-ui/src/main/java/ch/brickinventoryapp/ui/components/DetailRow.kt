@@ -13,7 +13,7 @@ import ch.brickinventoryapp.ui.theme.Spacing
 
 /** A row of the detail cards (catalog, wishlist), limited to reading width on the tablet at most. */
 @Composable
-fun CatalogDetailRow(label: String, value: String) {
+public fun CatalogDetailRow(label: String, value: String) {
     LabelAndValue(label, value, Modifier.widthIn(max = ReadingWidth.valueRow))
 }
 
@@ -23,7 +23,7 @@ fun CatalogDetailRow(label: String, value: String) {
  * the label may span several lines, it takes whatever space is left.
  */
 @Composable
-fun LabelAndValue(
+public fun LabelAndValue(
     name: String,
     value: String,
     modifier: Modifier = Modifier,

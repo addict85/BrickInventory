@@ -1,5 +1,6 @@
 /** An event stream (SSE) for a route: headers, heartbeat, a watch over the access and an end that clears everything
  * exactly once. Every stream must unsubscribe on shutdown, otherwise httpServer.close() waits for it. */
+import { log } from '../../infra/log';
 import type { Request, Response } from 'express';
 import { registerSse } from '../../http/sseRegistry';
 import { SSE_ACCESS_ENDED, watchViaAccess } from './accessWatch';
@@ -18,8 +19,8 @@ export interface Stream {
 /** The client is gone. An abort, not an error: whoever catches it reports nothing. */
 export class StreamClosed extends Error {
   constructor() {
-    super('Strom geschlossen');
-    this.name = 'StromGeschlossen';
+    super('stream closed');
+    this.name = 'StreamClosed';
   }
 }
 
@@ -63,7 +64,7 @@ export function openStream(account: AccountServices, req: Request, res: Response
     if (o.onlyChanges && json === lastUsed) return;
     lastUsed = json;
     if (!res.write(`data: ${json}\n\n`) && o.backpressure) {
-      console.warn(`[strom] Gegendruck (${o.backpressure}) — Verbindung wird geschlossen`);
+      log.warn(`[stream] backpressure (${o.backpressure}) — closing the connection`);
       end();
     }
   };

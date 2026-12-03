@@ -31,9 +31,9 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 /** Background follow-up of a running CSV import; a counter in the test. */
-interface CsvImportRunner {
-    fun start()
-    fun stop()
+public interface CsvImportRunner {
+    public fun start()
+    public fun stop()
 }
 
 /**
@@ -57,10 +57,9 @@ internal class WorkManagerCsvImportRunner @Inject constructor(
 }
 
 /**
- * Watches the server-side import while the app may be in the background and posts the final
- * notification. A plain worker, no foreground: it only waits, and a foreground worker would
- * need the dataSync permission again. Past [BUDGET_MS] it hands over to its own retry, because
- * the system stops a worker after ten minutes.
+ * Watches the server-side import while the app may be in the background and posts the final notification. A plain
+ * worker, no foreground: it only waits, and a foreground worker would need the dataSync permission again. Past
+ * [BUDGET_MS] it hands over to its own retry, because the system stops a worker after ten minutes.
  */
 @HiltWorker
 internal class CsvImportWorker @AssistedInject constructor(

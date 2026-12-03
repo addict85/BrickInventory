@@ -5,11 +5,11 @@
  * two billion each blow the `::int` of the quantity sum.
  *
  * Counter-checks (measured 10.11.2026):
- * - erfassungen.ts: mengeDesBestands again with `.catch(reportAndDeliver(…, null))`
+ * - acquisitions.ts: mengeDesBestands again with `.catch(reportAndDeliver(…, null))`
  *   AND in db/transaction.ts (newTxStatus) `verdirbt: () => false` → red: “the cause arrives”
  *   (25P02 instead of 22003, the cleanup ran into the dead transaction).
  *   Only the old catch, guard active → green: the guard alone carries.
- * - fehler.ts: in checkFallbackInTransaction the first line replaced by `return;`
+ * - error.ts: in checkFallbackInTransaction the first line replaced by `return;`
  *   → red: “a database error goes on” and “outside the
  *   database it throws in tests”.
  * - db/transaction.ts: `fromSavepointCaught.add(e)` removed → red:
@@ -62,7 +62,7 @@ test('no substitute value in a transaction', { concurrency: 1 }, async t => {
   await t.test('outside the database it throws in tests', async () => {
     await assert.rejects(
       db.transaction(async () => Promise.reject(new Error('Netz weg')).catch(reportAndDeliver('probe', 7))),
-      /Ersatzwert in einer Transaktion \(probe\): Netz weg/,
+      /fallback value inside a transaction \(probe\): Netz weg/,
     );
   });
 
@@ -93,8 +93,8 @@ test('no substitute value in a transaction', { concurrency: 1 }, async t => {
     ).id;
     t.after(() => db.run('DELETE FROM users WHERE id = $1', [uid]).catch(() => {}));
     await holdsSet(db, uid, SET, 1);
-    await record(db, uid, SET, 2_000_000_000, { am: '2026-01-02T12:00:00Z' });
-    await record(db, uid, SET, 2_000_000_000, { am: '2026-01-03T12:00:00Z' });
+    await record(db, uid, SET, 2_000_000_000, { addedAt: '2026-01-02T12:00:00Z' });
+    await record(db, uid, SET, 2_000_000_000, { addedAt: '2026-01-03T12:00:00Z' });
     const small = (await db.get('SELECT id FROM set_acquisitions WHERE user_id = $1 AND quantity = 1', [uid])).id;
 
     await assert.rejects(deleteAcquisition('set', uid, small, [SET]), (/** @type {any} */ e) => {

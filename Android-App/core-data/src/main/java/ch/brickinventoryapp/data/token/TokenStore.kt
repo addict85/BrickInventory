@@ -3,8 +3,6 @@ package ch.brickinventoryapp.data.token
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.longPreferencesKey
-import androidx.datastore.preferences.core.stringPreferencesKey
 import ch.brickinventoryapp.data.cache.CacheOwner
 import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.device.PlaintextRemainder
@@ -32,9 +30,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformLatest
@@ -49,57 +45,27 @@ import javax.inject.Provider
 import javax.inject.Singleton
 
 /**
- * Server, token, origin and generation of the signed-in account including the
- * in-memory mirrors for the interceptor. Separate from the DevicesStore;
- * all writes of the token run here under a [TokenLimit]. The details' cipher
- * ([TokenDetails]), the sign-in date ([SignInExpiry]) and what older versions left
+ * Server, token, origin and generation of the signed-in account including the in-memory mirrors for the
+ * interceptor. Separate from the DevicesStore; all writes of the token run here under a [TokenLimit]. The
+ * details' cipher ([TokenDetails]), the sign-in date ([SignInExpiry]) and what older versions left
  * ([LegacyTokenTakeover]) each have a class of their own: they keep no state of the mirrors.
  */
 @Singleton
-class TokenStore @Inject constructor(
+public class TokenStore @Inject constructor(
     private val dataStore: DataStore<Preferences>,
     private val vault: TokenEncryption,
     /** Pins for the invalidation job and the one-time cleanup tasks at start. */
     private val device: DevicesStore,
-    /** The mirrors run as long as the app lives; no own scope without an owner. */
+    /** The mirrors run as long as the app lives. */
     @param:ApplicationScope private val prefsScope: CoroutineScope,
     /** Screen off with a secure lock: the token leaves the interceptor's mirror (wipeTokenMirror). */
     private val lockWipe: LockWipe = LockWipe(),
-    /**
-     * With a locked device reading the token waits for unlocking (readToken).
-     * Stands before [redemption]: a trailing lambda means the scheduler, not the lock.
-     */
+    /** Locked, reading the token waits; before [redemption], since a trailing lambda means the scheduler. */
     private val lock: DeviceLock = DeviceLock { false },
     /** For a token that a server switch discards without it having been readable (saveServerUrl). */
     private val redemption: Provider<RedemptionPlanner> = Provider { RedemptionPlanner {} },
 ) : TokenMirror, TokenAdoption, CacheOwner, RedemptionSource, Credentials, LoginState, SessionEnd {
-    companion object {
-        /** Plaintext of older versions: read until the start takes it over to [SERVER_URL_SECRET]. */
-        val SERVER_URL   = stringPreferencesKey("server_url")
-        /** Earlier versions: under the pins' key, which also works locked. Like [SERVER_URL]. */
-        val SERVER_URL_ENC = stringPreferencesKey("server_url_enc")
-        /** Under the key of the details, which only works unlocked (DevicesStore.openDetail). */
-        val SERVER_URL_SECRET = stringPreferencesKey("server_url_geheim")
-        /**
-         * The plaintext token of older versions. It never counts as a token but is only
-         * removed: what lay in plaintext may have been copied (backup, file access).
-         */
-        val AUTH_TOKEN     = stringPreferencesKey("auth_token")
-
-        /** The encrypted successor. */
-        val AUTH_TOKEN_ENC = stringPreferencesKey("auth_token_enc")
-        /** Plaintext of older versions, like [SERVER_URL]. */
-        val TOKEN_ORIGIN = stringPreferencesKey("token_herkunft")
-        /** The server that issued the token (NetworkPolicy's origin); it goes only there. */
-        val TOKEN_ORIGIN_SECRET = stringPreferencesKey("token_herkunft_geheim")
-        /** Plaintext of older versions: taken over once into [SIGNED_IN_SECRET] (loggedInAt). */
-        val SIGNED_IN_AT = longPreferencesKey("angemeldet_am")
-        /**
-         * When the sign-in happened with password, passkey or QR, bound to the token and
-         * under the details' key: a later date or one copied from another sign-in fails the check.
-         */
-        val SIGNED_IN_SECRET = stringPreferencesKey("angemeldet_am_geheim")
-
+    internal companion object : TokenPreferenceKeys by TokenKeys {
         /**
          * Stands in the mirror while the device is locked: not blank (signed in stays signed in),
          * but never a token. The interceptor refuses it (di/ServerClient) instead of sending it.
@@ -111,10 +77,6 @@ class TokenStore @Inject constructor(
          * still valid carries the sealed one, and a missing one means: tampered, sign in anew.
          */
         internal const val LEGACY_DATE_UNTIL = 1_811_808_000_000L // 2027-06-01: older ones ran out after 180 days
-        /** Plaintext and earlier form, like [SERVER_URL] and [SERVER_URL_ENC]. */
-        val USERNAME     = stringPreferencesKey("username")
-        val USERNAME_ENC = stringPreferencesKey("username_enc")
-        val USERNAME_SECRET = stringPreferencesKey("username_geheim")
 
         private val ADDRESS = Info(SERVER_URL_SECRET, SERVER_URL_ENC, SERVER_URL)
         private val NAME = Info(USERNAME_SECRET, USERNAME_ENC, USERNAME)
@@ -124,10 +86,7 @@ class TokenStore @Inject constructor(
     /** Counts unlocks (LockWipe.restore after ACTION_USER_PRESENT). */
     private val unlocks = MutableStateFlow(0L)
 
-    /**
-     * readPatient's pause, cut short by an unlock: a start while locked reports "" and then
-     * retries only every 30 s, so the sign-in screen would stay that long after unlocking.
-     */
+    /** readPatient's pause, cut short by an unlock: locked it retries only every 30 s otherwise. */
     private val pauseUntilUnlock: suspend (Long) -> Unit = { ms ->
         val seen = unlocks.value
         withTimeoutOrNull(ms) { unlocks.first { it != seen } }
@@ -136,26 +95,20 @@ class TokenStore @Inject constructor(
     private val details = TokenDetails(dataStore, device, pauseUntilUnlock, lock)
     private val legacy = LegacyTokenTakeover(dataStore, vault)
 
-    val serverUrl: Flow<String> = details.flow(ADDRESS).map(::lowercaseScheme)
+    public val serverUrl: Flow<String> = details.flow(ADDRESS).map(::lowercaseScheme)
     /**
      * The bearer token in plaintext, only from the encrypted value ([AUTH_TOKEN] never applies).
      * A locked keystore is waited for and caught up on (util/VaultFinding.readToken).
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val authToken: Flow<String> = dataStore.data.map { prefs -> prefs[AUTH_TOKEN_ENC] }
+    public val authToken: Flow<String> = dataStore.data.map { prefs -> prefs[AUTH_TOKEN_ENC] }
         .distinctUntilChanged()
         .transformLatest { secret -> readToken(vault, secret, null, report = { emit(it) }, wait = pauseUntilUnlock, lock = lock) }
-    val username:  Flow<String> = details.flow(NAME)
+    public val username:  Flow<String> = details.flow(NAME)
 
-    // ── In-memory cache for the OkHttp interceptor ────────────────────────────
-    // The interceptor runs on OkHttp dispatcher threads and must not
-    // block there. These StateFlows mirror DataStore values in memory, so that
-    // per request only a synchronous .value read is needed (instead of runBlocking).
-    // null = DataStore not read yet (only very briefly at cold start).
-
-    // The in-memory value leads, the DataStore follows: the sign-in fires fetches
-    // immediately, and a lagging value would give the interceptor the old token.
-    // null = DataStore not read yet (only briefly at cold start).
+    // Mirrors for the OkHttp interceptor, which must not block on its threads: a synchronous
+    // .value read per request. Memory leads and the DataStore follows, since the sign-in fires
+    // fetches at once; null = not read yet (only briefly at cold start).
     private val _serverUrlState = MutableStateFlow<String?>(null)
     override val serverUrlState: StateFlow<String?> = _serverUrlState.asStateFlow()
     private val _authTokenState = MutableStateFlow<String?>(null)
@@ -167,23 +120,19 @@ class TokenStore @Inject constructor(
     // Only in memory: a pairing the process does not survive is aborted.
     private val _pairingTarget = MutableStateFlow<String?>(null)
     override val pairingTargetState: StateFlow<String?> = _pairingTarget.asStateFlow()
-    fun pairingTarget(url: String?) {
+    public fun pairingTarget(url: String?) {
         _pairingTarget.value = url
     }
 
-    // Three mirrors (address, token, origin) and the one-time cleanup tasks:
-    // only when all four are through is the cold start over and the first
-    // connection setup may go.
+    // Three mirrors (address, token, origin) and the cleanup at start: only after all four may
+    // the first connection go.
     private val readStart = CountDownLatch(4)
 
     /** Lock and generation for all writes of the token (data/TokenSwap). Before init: the mirrors need them. */
     private val tokenLimit = TokenLimit()
     private val signIn = SignInExpiry(device, dataStore, tokenLimit)
 
-    /**
-     * For the interceptor on OkHttp threads: at cold start waits for the first
-     * state of the disk, without a coroutine and at most five seconds.
-     */
+    /** For the interceptor on OkHttp threads: at cold start waits at most 5 s for the disk. */
     override fun waitOnStart() {
         readStart.await(5, TimeUnit.SECONDS)
     }
@@ -198,45 +147,20 @@ class TokenStore @Inject constructor(
     }
 
     /**
-     * The token as it applies now — not as it last stood on disk.
-     * `authToken` lags behind the write; every fetch that reads it in the window after
-     * sign-in would go out without a token. That is why SSE clients, CSV service,
-     * PDF export and price alert worker all read here: first the in-memory value, only at
-     * cold start the disk.
+     * The token as it applies now: `authToken` lags behind the write, so SSE, CSV, PDF and the alert
+     * worker read memory first and the disk only at cold start; otherwise a fetch right after
+     * sign-in would go out without a token.
      */
     override suspend fun tokenNow(): String = _authTokenState.value?.takeUnless { it == TOKEN_WIPED } ?: authToken.first()
 
     /** The same rule for the server address — for the same reason. */
     override suspend fun serverUrlNow(): String = _serverUrlState.value ?: serverUrl.first()
 
-    /**
-     * The scope of the response cache: server and token. The token belongs to exactly
-     * one account, and it changes on every sign-in — already at the moment
-     * the interceptor reads it, not only after the username.
-     */
-    override suspend fun accountArea(): String? {
-        val server = serverUrlNow().trim().trimEnd('/')
-        val token = tokenNow()
-        if (server.isBlank() || token.isBlank()) return null
-        val name = username.first()
-        return "$server\n" + name.ifBlank { token }
-    }
-
-    /** From the same mirrors as [accountArea]; null until the cold start has been read. */
-    override fun accountAreaFlow(): Flow<String?> =
-        combine(_serverUrlState, _authTokenState, username) { s, t, name -> Triple(s, t, name) }
-            // Locked the account stays the same; only the token is out of memory.
-            .filter { it.second != TOKEN_WIPED }
-            .map { (s, t, name) ->
-                val server = s?.trim()?.trimEnd('/').orEmpty()
-                if (server.isBlank() || t.isNullOrBlank()) null else "$server\n" + name.ifBlank { t }
-            }.distinctUntilChanged()
-
-    override suspend fun cacheArea(): String? {
-        val server = serverUrlNow().trim().trimEnd('/')
-        val token = tokenNow()
-        return if (server.isBlank() || token.isBlank()) null else "$server\n$token"
-    }
+    /** The scope of the response cache (account and token) from the same mirrors; rule in [AccountAreas]. */
+    private val areas by lazy { AccountAreas(::serverUrlNow, ::tokenNow, _serverUrlState, _authTokenState, username) }
+    override suspend fun accountArea(): String? = areas.now()
+    override fun accountAreaFlow(): Flow<String?> = areas.flow()
+    override suspend fun cacheArea(): String? = areas.cache()
 
     init {
         // Catching up from the DataStore: for the cold start and for changes
@@ -280,7 +204,7 @@ class TokenStore @Inject constructor(
         }
     }
 
-    suspend fun saveServerUrl(url: String) {
+    public suspend fun saveServerUrl(url: String) {
         // Normalize: lowercase scheme (http/https), trim trailing slash
         val normalized = lowercaseScheme(url.trim().trimEnd('/'))
         // First into memory, then onto disk (see serverUrlState).
@@ -304,7 +228,7 @@ class TokenStore @Inject constructor(
                 (!NetworkPolicy.sameOrigin(origin, normalized) ||
                     !NetworkPolicy.sameServer(oldAddress, normalized))
             if (other) {
-                orphanedToken(plate, oldAddress)?.let { runCatching { redemption.get().plane(it) } }
+                orphanedToken(plate, oldAddress)?.let { runCatching { redemption.get().scheduleWork(it) } }
                 _authTokenState.value = ""; _tokenOriginState.value = null
             }
             _serverUrlState.value = normalized
@@ -334,7 +258,7 @@ class TokenStore @Inject constructor(
      * Store the token, only encrypted now. The old plaintext entry is removed in the same
      * step — otherwise it would stay readable, and the encryption would be decoration.
      */
-    suspend fun saveAuthToken(token: String) = tokenLimit.write {
+    public suspend fun saveAuthToken(token: String): Unit = tokenLimit.write {
         writeToken(token, NetworkPolicy.origin(serverUrlNow()), loggedInAt = System.currentTimeMillis())
     }
 
@@ -423,11 +347,11 @@ class TokenStore @Inject constructor(
      * token (deleted, altered, copied) it counts as expired: otherwise removing it would
      * restart the clock. Locked it cannot be read; then it is checked on the next start.
      */
-    suspend fun loginExpired(now: Long = System.currentTimeMillis()): Boolean =
+    public suspend fun loginExpired(now: Long = System.currentTimeMillis()): Boolean =
         signIn.expired(tokenNow().ifBlank { return false }, now, ::tokenNow)
 
     /** Less than [LOGIN_WARNING_DAYS] left: the session asks for a new sign-in in time. */
-    suspend fun loginExpiresSoon(now: Long = System.currentTimeMillis()): Boolean =
+    public suspend fun loginExpiresSoon(now: Long = System.currentTimeMillis()): Boolean =
         signIn.expiresSoon(tokenNow().ifBlank { return false }, now)
 
     /**
@@ -439,9 +363,9 @@ class TokenStore @Inject constructor(
     override suspend fun adoptOldToken(): Boolean = legacy.adoptOldToken()
 
     /** Right after unlocking (BrickInventoryApp, ACTION_USER_PRESENT); see [LegacyTokenTakeover]. */
-    override suspend fun levelTokenHigh() = legacy.levelTokenHigh()
+    override suspend fun levelTokenHigh(): Unit = legacy.levelTokenHigh()
 
-    suspend fun saveUsername(name: String) {
+    public suspend fun saveUsername(name: String) {
         val secret = details.encrypt(NAME, name)
         dataStore.edit { it.set(NAME, secret) }
     }
@@ -473,10 +397,3 @@ class TokenStore @Inject constructor(
         }
     }
 }
-
-/** The scheme in lowercase (HTTPs → https), as saveServerUrl stores it. */
-internal fun lowercaseScheme(raw: String): String =
-    if (raw.contains("://")) {
-        val idx = raw.indexOf("://")
-        raw.substring(0, idx).lowercase() + raw.substring(idx)
-    } else raw

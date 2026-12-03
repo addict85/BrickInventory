@@ -12,6 +12,7 @@ import {
 import { DomainError } from '../infra/errorTexts';
 import * as repo from './repository/balanceThrottle';
 import type { VoucherContext } from './context';
+import { log } from '../infra/log';
 
 export const GAP_SEC = 30;
 
@@ -27,7 +28,7 @@ export interface Locked {
   waitSeconds: number;
 }
 
-export type Lookup = { kind: 'guthaben'; balance: Balance } | ({ kind: 'gesperrt' } & Locked);
+export type Lookup = { kind: 'balance'; balance: Balance } | ({ kind: 'locked' } & Locked);
 
 /** In the database, so the limit holds across every process. */
 export async function claimSlot(k: VoucherContext, uid: number): Promise<{ free: true } | ({ free: false } & Locked)> {
@@ -82,7 +83,7 @@ export async function checkBalanceThrottled(
 ): Promise<Lookup> {
   const slot = await claimSlot(k, uid);
   if (!slot.free) {
-    return { kind: 'gesperrt', reason: slot.reason, waitSeconds: slot.waitSeconds };
+    return { kind: 'locked', reason: slot.reason, waitSeconds: slot.waitSeconds };
   }
   try {
     // Set individually: exactOptionalPropertyTypes distinguishes "not set" from
@@ -90,16 +91,16 @@ export async function checkBalanceThrottled(
     const through = { locale: opt.locale || DEFAULT_COUNTRY, fetch: opt.fetch ?? k.externalSources.sources.legoFetch };
     const store = k.compartments.slot<SessionStore>('voucherBalanceSessions', () => new Map());
     const balance = await fetchBalance(store, number, pin, through);
-    return { kind: 'guthaben', balance };
+    return { kind: 'balance', balance };
   } catch (e) {
     if (e instanceof BotProtection) {
       const waitSeconds = await lockForBotProtection(k);
-      console.warn(`[guthaben] bot protection — ${BOT_PROTECTION_PAUSE_MIN} minutes pause: ${e.message}`);
-      return { kind: 'gesperrt', reason: 'botschutz', waitSeconds };
+      log.warn(`[balance] bot protection — ${BOT_PROTECTION_PAUSE_MIN} minutes pause: ${e.message}`);
+      return { kind: 'locked', reason: 'botschutz', waitSeconds };
     }
     // An error from the other side is not a server error: whoever asked should read the reason.
     const reason = redact(String((e as Error)?.message || e), number, pin);
-    console.warn(`[guthaben] lookup failed: ${reason}`);
+    log.warn(`[balance] lookup failed: ${reason}`);
     throw new DomainError('upstream', 'balance_failed', { reason });
   }
 }

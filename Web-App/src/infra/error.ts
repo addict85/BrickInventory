@@ -1,7 +1,8 @@
 // Domain-free and without Express: db/, clients/ and every service report via this.
-// How an error becomes an HTTP response is in httpAntwort.ts.
+// How an error becomes an HTTP response is in httpResponse.ts.
 import { ERRORS, errorText, responseLanguage, type ErrorCode } from './errorTexts';
 import { transactionOfPath } from './accountContext';
+import { log } from './log';
 
 /** Replacement for `.catch(() => {})`: the step should not make the request fail,
  * but leave a trace.
@@ -17,7 +18,7 @@ function continueDespiteError(context: string, e: unknown) {
 
 function logWarning(context: string, e: unknown) {
   const raw = e instanceof Error && e.stack ? e.stack : (e as { message?: unknown } | null)?.message || e;
-  console.warn(`[weiter-trotz-fehler] ${context}: ${String(raw)}`);
+  log.warn(`[continue-despite-error] ${context}: ${String(raw)}`);
 }
 
 /** With a substitute value, where the caller keeps computing. */
@@ -36,8 +37,8 @@ export function checkFallbackInTransaction(context: string, e: unknown): void {
   const tx = transactionOfPath();
   if (!tx?.spoils(e)) return;
   if (isDatabaseError(e)) throw e;
-  if (tx.strict) throw new Error(`Ersatzwert in einer Transaktion (${context}): ${errorMessage(e)}`, { cause: e });
-  console.error(`[ersatz-in-transaktion] ${context}: ${errorMessage(e)}`);
+  if (tx.strict) throw new Error(`fallback value inside a transaction (${context}): ${errorMessage(e)}`, { cause: e });
+  log.error(`[fallback-in-transaction] ${context}: ${errorMessage(e)}`);
 }
 
 /** An error of the server (pg.DatabaseError) carries SQLSTATE and severity. */
@@ -80,6 +81,11 @@ export function errorCode(e: unknown): string | undefined {
 /** split() always delivers a first element; TypeScript does not know that. */
 export function beforeThe(s: string, separator: string): string {
   return s.split(separator)[0] ?? '';
+}
+
+/** The closing line of a stream that failed: its headers are out, so the refusal travels as data. */
+export function failedRow(e: unknown, context: string, req?: { headers?: Record<string, unknown> }) {
+  return { success: false as const, ...publicError(e, context, req) };
 }
 
 /** For streams and bulk reports without a status code: a domain error names code and

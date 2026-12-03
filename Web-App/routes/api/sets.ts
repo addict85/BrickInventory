@@ -110,12 +110,12 @@ export function buildSetsRouter(d: Pick<Services, 'household' | 'account' | 'set
   });
 
   /** The same implementation as the webapp path (src/sets/setMove.ts), so the app does not get rules of its own. */
-  router.endpoint('POST /api/v2/sets/:sn/move', requireToken, async req => {
+  router.endpoint('POST /api/v2/sets/:setNumber/move', requireToken, async req => {
     const e = req.input;
     return {
       ...(await d.sets.moveSet(
         req.apiUser.user_id,
-        req.pathArgs.sn,
+        req.pathArgs.setNumber,
         e.from_user_id,
         e.to_user_id,
         (e.acquisition_ids ?? []).map(Number),

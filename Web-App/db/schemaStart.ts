@@ -6,6 +6,7 @@ import type { Client, Pool } from 'pg';
 import { runMigrations, openMigrations } from './migrate';
 import { LOCKS } from '../src/infra/lockNamespaces';
 import { logAndContinue } from '../src/infra/error';
+import { log } from '../src/infra/log';
 
 /** What happens after loading the base into an empty database (the first
  * account). The database layer knows no accounts; whoever creates the access passes it along. */
@@ -30,14 +31,14 @@ export async function initSchema(ownConnection: () => Promise<Client>, firstStar
     await c.query(fs.readFileSync(path.join(__dirname, 'base.sql'), 'utf8'));
     await c.query('COMMIT');
   } catch (e) {
-    await c.query('ROLLBACK').catch((r: Error) => console.warn('[schema] ROLLBACK gescheitert:', r.message));
+    await c.query('ROLLBACK').catch((r: Error) => log.warn('[schema] ROLLBACK failed:', r.message));
     throw e;
   } finally {
-    await c.end().catch((r: Error) => console.warn('[schema] Verbindung schliessen:', r.message));
+    await c.end().catch((r: Error) => log.warn('[schema] closing the connection:', r.message));
   }
   if (firstStart) await firstStart();
-  else console.warn('⚠️  [schema] Leere Datenbank ohne Erststart: kein erstes Konto angelegt.');
-  console.log('✅ PostgreSQL schema ready');
+  else log.warn('⚠️  [schema] empty database without a first start: no first account created.');
+  log.info('✅ PostgreSQL schema ready');
   return true;
 }
 
@@ -67,8 +68,8 @@ export async function initSchemaOnce(
     // freshly created, empty database.
     const applied = await runMigrations(client, { backup: !fresh });
     await writeEntryTimeZone(client, timeZone);
-    if (applied.length) console.log(`✅ ${applied.length} Migration(en) angewandt`);
-    else if (!fresh) console.log('✅ Schema aktuell — keine offenen Migrationen');
+    if (applied.length) log.info(`✅ ${applied.length} migration(s) applied`);
+    else if (!fresh) log.info('✅ schema up to date — no pending migrations');
   } finally {
     // Cleanup after the actual result: its error counts, not one from here.
     for (const sql of [
@@ -76,7 +77,7 @@ export async function initSchemaOnce(
       'RESET lock_timeout',
       'RESET statement_timeout',
     ])
-      await client.query(sql).catch(logAndContinue(`db:aufräumen ${sql}`));
+      await client.query(sql).catch(logAndContinue(`db:cleanup ${sql}`));
     client.release();
   }
 }
@@ -104,12 +105,12 @@ async function checkOnlyStatus(client: import('pg').ClientBase, timeZone: string
   const open = fresh ? [] : await openMigrations(client);
   if (fresh || open.length)
     throw new Error(
-      `${fresh ? 'Die Datenbank ist leer' : `Migrationen offen: ${open.join(', ')}`}. Diese Rolle darf das Schema nicht ändern; ` +
-        'Grundschema und Migrationen spielt der Dienst migration als Migrationsrolle ein (UPGRADE.md#migrationsrolle).',
+      `${fresh ? 'The database is empty' : `Migrations pending: ${open.join(', ')}`}. This role may not change the schema; ` +
+        'base schema and migrations are applied by the migration service as the migration role (UPGRADE.md#migrationsrolle).',
     );
   // Usually the migration service has already written the same value; otherwise the system role.
-  const da = await client.query("SELECT value FROM global_settings WHERE key = 'erfassung_zeitzone'");
-  if (da.rows[0]?.value !== timeZone) {
+  const zone = await client.query("SELECT value FROM global_settings WHERE key = 'erfassung_zeitzone'");
+  if (zone.rows[0]?.value !== timeZone) {
     const sys = await systemPool.connect();
     try {
       await writeEntryTimeZone(sys, timeZone);
@@ -117,20 +118,20 @@ async function checkOnlyStatus(client: import('pg').ClientBase, timeZone: string
       sys.release();
     }
   }
-  console.log('✅ Schema aktuell (eingespielt vom Dienst migration)');
+  log.info('✅ schema up to date (applied by the migration service)');
 }
 
 /** An existing database without a migration from MINIMUM_VERSION on stops the start
  * before a migration touches it: the newer ones assume tables that are
  * missing there and would otherwise write half a schema. */
 async function checkMinimumVersion(client: import('pg').ClientBase): Promise<void> {
-  const { rows } = await client.query(`SELECT to_regclass('public.schema_migrations') IS NOT NULL AS da`);
+  const { rows } = await client.query(`SELECT to_regclass('public.schema_migrations') IS NOT NULL AS present`);
   const newEnough =
-    rows[0].da &&
+    rows[0].present &&
     (await client.query('SELECT 1 FROM schema_migrations WHERE name >= $1 LIMIT 1', [MINIMUM_VERSION])).rows.length > 0;
   if (!newEnough)
     throw new Error(
-      `Die Datenbank ist älter als Migration ${MINIMUM_VERSION}. Zuerst auf eine Fassung vor dem ` +
-        'Entfernen der früheren Startstufen aktualisieren, dann auf diese (UPGRADE.md#stichtag-0050).',
+      `the database is older than migration ${MINIMUM_VERSION}. First update to a version from before the ` +
+        'removal of the earlier start stages, then to this one (UPGRADE.md#stichtag-0050).',
     );
 }

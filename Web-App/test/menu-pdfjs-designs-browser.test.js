@@ -31,7 +31,7 @@ const { AXE } = require('./helpers/layout-measurement');
 const PDF =
   '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n' +
   '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 400]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n';
-const EMPTY = { success: true, currency: 'EUR', total_value: '0', sets: [], parts: [], figs: [], total: 0 };
+const EMPTY = { success: true, currency: 'EUR', value_total: 0, sets: [], parts: [], figs: [], total: 0 };
 const loaded =
   part => `performance.getEntriesByType('resource').map(e => e.name).filter(n => n.includes(${JSON.stringify(part)}))
   .map(n => new URL(n).pathname)`;
@@ -68,7 +68,12 @@ test('menu, PDF.js, themes, empty states, login', { timeout: 300_000 }, async t 
     const title = await b.evaluate(
       `[...document.querySelectorAll('#umenu-pop .umenu-group-title')].filter(e => e.getClientRects().length).map(e => e.textContent.trim())`,
     );
-    assert.equal(title.length, 3, JSON.stringify(title));
+    // The groups of the shared More list, the admin one included (this account is the admin).
+    const spec = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'shared', 'more-menu.json'), 'utf8'));
+    assert.deepEqual(
+      title,
+      spec.groups.map((/** @type {{ de: string }} */ g) => g.de),
+    );
     await b.evaluate(`document.getElementById('btn-umenu').click(); true`);
   });
 

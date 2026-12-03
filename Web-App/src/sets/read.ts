@@ -1,4 +1,5 @@
 import { forSet, mergeInstructions } from '../catalog';
+import { NO_TILE } from '../finances';
 import { resolveImageLocal } from '../images';
 import { reportError } from '../infra/error';
 import * as repo from './repository/sets';
@@ -49,8 +50,13 @@ export async function readSets(sk: SetsContext, userIdChoice: Viewer | Scope, qu
     if (!userBySet.has(i.set_number)) userBySet.set(i.set_number, []);
     userBySet.get(i.set_number).push(i);
   }
+  // The tile's amounts come computed from finances, so that no client multiplies money.
+  const viewer = typeof userIdChoice === 'object' && 'user' in userIdChoice ? userIdChoice.user : (uids[0] ?? 0);
+  const tiles = await sk.finances.setTiles(viewer, uids, pageSetNumbers);
   const mapped = sets.map(s => ({
     ...s,
+    ...(tiles.get(s.set_number) ?? NO_TILE),
+    purchase_total: s.purchase_total != null ? Number(s.purchase_total) : null,
     // One used acquisition makes the set used (conditionFromAcquisitions).
     condition: conditionFromAcquisitions(s.acq_count, s.used_count),
     conditions: conditionsFromAcquisitions(s.acq_count, s.used_count),
@@ -88,6 +94,7 @@ export async function conditionAggregate(sk: SetsContext, userId: Scope, setNumb
     used_count: usedCount,
     max_purchase_price: acq?.max_purchase_price ?? null,
     avg_purchase_price: acq?.avg_purchase_price != null ? parseFloat(acq.avg_purchase_price) : null,
+    purchase_total: acq?.purchase_total != null ? Number(acq.purchase_total) : null,
   };
 }
 
@@ -117,6 +124,8 @@ export async function readSet(sk: SetsContext, userIdChoice: Viewer | Scope, set
   // The same fields as readSets(sk), so that a client can overwrite the tile with the
   // detail.
   const agg = await conditionAggregate(sk, uids, setNumber);
+  const viewer = typeof userIdChoice === 'object' && 'user' in userIdChoice ? userIdChoice.user : (uids[0] ?? 0);
+  const tile = (await sk.finances.setTiles(viewer, uids, [setNumber])).get(setNumber) ?? NO_TILE;
   // The purchase addresses from the server: one address in four places would be four truths.
   const [bricklink, priceComparison] = await Promise.all([
     sk.catalog.resolveBlLink(setNumber).catch((e: unknown) => {
@@ -132,6 +141,7 @@ export async function readSet(sk: SetsContext, userIdChoice: Viewer | Scope, set
   return {
     ...withOwners,
     ...agg,
+    ...tile,
     bricklink,
     price_comparison_url: priceComparison,
     image_local: resolveImageLocal(set.image_local),

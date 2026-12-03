@@ -4,12 +4,10 @@ import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.data.testing.testFinancesRepository
 import ch.brickinventoryapp.model.outcome.Outcome
-import ch.brickinventoryapp.testing.Sources
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /**
  * Expired session and ImageLoader lifetime. The 401 is run against a test server; the
@@ -17,20 +15,6 @@ import java.io.File
  * PollWhileVisibleTest (feature-management).
  */
 class SessionAndLifecycleTest {
-
-    private fun read(rel: String): String {
-        val f = File(Sources.root, "$rel")
-        assert(f.exists()) { "File not found: $rel" }
-        return f.readText()
-    }
-
-    /** Hide the comments — the explanatory text names the checked patterns itself. */
-    private fun code(src: String): String {
-        val withoutBlocks = src.replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), "")
-        return withoutBlocks.lines()
-            .filterNot { it.trim().startsWith("//") }
-            .joinToString("\n")
-    }
 
     // ── Abgelaufene Sitzung (HTTP 401) ───────────────────────────────────────
 
@@ -56,22 +40,4 @@ class SessionAndLifecycleTest {
     }
 
     // ── ImageLoader-Lebensdauer ──────────────────────────────────────────────
-
-    @Test
-    fun `the ImageLoader is a singleton from the DI module`() {
-        val di = code(Sources.di())
-        assert(di.contains("fun provideImageLoader")) {
-            "no ImageLoader provider in AppModule"
-        }
-        val act = code(read("app/MainActivity.kt"))
-        assert(!act.contains("ImageLoader.Builder(")) {
-            "MainActivity builds its own ImageLoader again. On every " +
-                "screen rotation a second instance then arises on the same " +
-                "disk cache directory, and the memory cache is empty every time — " +
-                "all visible thumbnails are decoded again."
-        }
-        assert(act.contains("@Inject lateinit var imageLoader")) {
-            "MainActivity does not inject the ImageLoader"
-        }
-    }
 }

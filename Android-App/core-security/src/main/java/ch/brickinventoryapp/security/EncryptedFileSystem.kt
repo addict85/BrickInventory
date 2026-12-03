@@ -17,13 +17,12 @@ import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * A file system that encrypts every file with [StoreCipher]: for the
- * HTTP cache of the images and the building instructions, which otherwise showed the collection in
- * plaintext. In sections, because OkHttp keeps appending to its journal; each one is bound to
- * purpose, file name and location. An end marker after every flush and close makes a
- * file truncated at the end unreadable, instead of letting it count as shorter.
+ * A file system that encrypts every file with [StoreCipher]: for the HTTP cache of the images and the
+ * building instructions, which otherwise showed the collection in plaintext. In sections, because OkHttp
+ * keeps appending to its journal; each one is bound to purpose, file name and location. An end marker after
+ * every flush and close makes a file truncated at the end unreadable, instead of letting it count as shorter.
  */
-class EncryptedFileSystem(
+public class EncryptedFileSystem(
     delegate: FileSystem,
     private val cipher: StoreCipher,
     private val purpose: String,
@@ -35,7 +34,7 @@ class EncryptedFileSystem(
      * OkHttp names entries after the MD5 of the address, and known addresses could
      * be recomputed that way. Listed names carry [JITTERED] and are not hashed again.
      */
-    class Jitter(val folder: Path, val key: () -> ByteArray)
+    public class Jitter(public val folder: Path, public val key: () -> ByteArray)
 
     override fun onPathParameter(path: Path, functionName: String, parameterName: String): Path = jittered(path)
 
@@ -157,9 +156,9 @@ class EncryptedFileSystem(
         catchUnlessCancelled { cipher.encrypt(clear, binding) }
             .getOrElse { throw it as? IOException ?: IOException("nicht verschlüsselt: $binding", it) }
 
-    companion object {
+    public companion object {
         /** Prefix of hashed names; whatever lies in the hashed folder without it is from before. */
-        const val JITTERED = "h-"
+        public const val JITTERED: String = "h-"
         private const val NAME_LENGTH = 16
         private const val SECTION = 64L * 1024
         private const val END = "#ende"
@@ -172,7 +171,7 @@ class EncryptedFileSystem(
  * dropped, the one from OkHttp (the same folder as in NetworkModule) only if its journal is still
  * readable. At startup, so that no copy of the collection is left open after the update.
  */
-fun cleanPlaintextImageCachesOn(cacheDir: File) {
+public fun cleanPlaintextImageCachesOn(cacheDir: File) {
     File(cacheDir, "image_cache").deleteRecursively()
     val http = File(cacheDir, "image_http_cache")
     val plaintext = listOf("journal", "journal.bkp").any { name ->

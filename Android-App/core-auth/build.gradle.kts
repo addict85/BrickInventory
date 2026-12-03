@@ -1,0 +1,25 @@
+// Proof of presence on this device: app lock, step guard with its Keystore keys and key
+// attestation, and the secret clipboard. Without Compose (ModuleEdges.withoutUi): core-ui draws
+// the screens for it and the areas call it, so the design system stays free of security logic.
+plugins {
+    alias(libs.plugins.brickinventory.android.library)
+    alias(libs.plugins.brickinventory.android.unittests)
+}
+
+android {
+    namespace = "ch.brickinventoryapp.core.auth"
+}
+
+dependencies {
+    api(project(":core-model"))
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.biometric)
+    // FragmentActivity for the prompt, in the version the other modules resolve (biometric alone pulls fragment 1.2.5).
+    implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.kotlinx.coroutines.android)
+
+    // The clipboard is checked under Robolectric.
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.ext.junit)
+}

@@ -8,7 +8,7 @@ import type { HouseholdServices } from '../household';
 import type { CatalogServices } from '../catalog';
 import type { FinancesServices } from '../finances';
 import type { SetsServices } from '../sets';
-import type { ForeignSourcesServices } from '../externalSources';
+import type { ExternalSourcesServices } from '../externalSources';
 import type { ImagesServices } from '../images';
 import type { Clock } from '../infra/clock';
 
@@ -19,7 +19,7 @@ export interface WantedDependencies {
   household: HouseholdServices;
   catalog: CatalogServices;
   finances: FinancesServices;
-  externalSources: ForeignSourcesServices;
+  externalSources: ExternalSourcesServices;
   images: ImagesServices;
   sets: SetsServices;
 }

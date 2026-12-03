@@ -9,12 +9,8 @@ import { accountCurrency } from './state.js';
 /** @typedef {import('../../frontend-types/contract').Acquisition} Acquisition */
 
 /**
- * Sum row below an acquisition list.
- *
- * The numbers come ready-made from the server (`totals`); here they are only drawn.
- * `amount === null` means "no purchase price captured" — that is something different
- * from an amount of zero, and that is why the server decides it and not this function.
- *
+ * Sum row below an acquisition list, drawn from the server's `totals`: `amount === null` means "no
+ * purchase price captured", which is not zero, so the server decides it.
  * @param {AcquisitionSum | null | undefined} totals
  */
 export function acqSummary(totals) {
@@ -56,7 +52,9 @@ export function convertedText(a, totals) {
  * @param {number | null | undefined} amount
  */
 export function acquisitionPrice(a, amount) {
-  if (amount == null) return '';
+  // Without a price (and none the server could estimate) the row says so; an empty cell read as
+  // a display error. The edit-prices button next to it fills it in later.
+  if (amount == null) return html`<span class="text-mut">${tRaw('acq.price_unknown')}</span>`;
   // 0 means gifted; tile, table and finances say it like that, not "0,00 €".
   if (isGift(amount) && !a.price_estimated) return html`<strong>${tRaw('finance.gift')}</strong>`;
   const foreign = !!a.currency && a.currency !== accountCurrency;

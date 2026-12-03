@@ -1,18 +1,14 @@
 import { getSetValue } from './setValue';
 import { fetchPriceForSet } from './priceRun';
-import {
-  DEFAULT_PRICE_CONDITION,
-  fetchPartPrice,
-  fetchMinifigPrice,
-  loadBlNumbersBefore,
-  priceOrNone,
-  resolveBlPartNumber,
-  resolveBlColorId,
-} from './calculation/prices';
+import { DEFAULT_PRICE_CONDITION, priceOrNone } from './calculation/prices';
+import { fetchPartPrice, fetchMinifigPrice } from './calculation/piecePrices';
+import { loadBlNumbersBefore, resolveBlPartNumber, resolveBlColorId } from './calculation/blLookup';
 import { reportError, logAndContinue } from '../infra/error';
 import { marketPriceFrom } from '../catalog';
 import { NO_COLOR, conditionOf } from '../infra/validate';
 import type { FinancesContext } from './context';
+import { log } from '../infra/log';
+import { DEFAULT_CURRENCY } from '../contract/currencies';
 
 // A leaf without back references, so that callers import properly instead of late with require().
 export async function currentMarketPrice(
@@ -21,12 +17,12 @@ export async function currentMarketPrice(
   userId: number,
   condition: string | null = null,
 ) {
-  const currency = String(await k.settings.userValue(userId, 'currency', 'EUR'));
+  const currency = String(await k.settings.userValue(userId, 'currency', DEFAULT_CURRENCY));
   // Parameter → user → global → 'N'.
   const effectiveCond = condition || (await k.settings.userDefaultCondition(userId));
   // condition as a hint: when creating, there is no acquisition yet from which
   // the price run could read the condition.
-  await fetchPriceForSet(k, setNumber, userId, condition).catch(logAndContinue('marktpreis:preisFuerSetHolen'));
+  await fetchPriceForSet(k, setNumber, userId, condition).catch(logAndContinue('market-price:fetch-set-price'));
 
   // An explicitly requested condition applies exactly as is: when creating there is
   // no acquisition yet from which getSetValue() could derive it.
@@ -47,17 +43,17 @@ export async function currentMarketPrice(
 /** 'U' as soon as one acquisition is used; without an acquisition the default. */
 export async function partState(k: FinancesContext, userId: number, partNumber: string, colorId: number) {
   try {
-    const row = await k.marketPrices.partEntryState(userId, partNumber, colorId);
+    const row = await k.holdings.partEntryState(userId, partNumber, colorId);
     if (row && parseInt(row.cnt, 10) > 0) return Number(row.any_used) > 0 ? 'U' : 'N';
   } catch (e) {
-    reportError('teile:zustand-ermitteln', e);
+    reportError('parts:find-condition', e);
   }
   return k.settings.userDefaultCondition(userId);
 }
 
 async function cacheSettings(k: FinancesContext, viewerId: number): Promise<{ currency: string; ttl: number }> {
   const [currency, ttlRaw] = await Promise.all([
-    k.settings.userValue(viewerId, 'currency', 'EUR'),
+    k.settings.userValue(viewerId, 'currency', DEFAULT_CURRENCY),
     k.settings.globalValue('price_cache_ttl', '24'),
   ]);
   return { currency: String(currency), ttl: Math.max(1, parseInt(String(ttlRaw), 10)) };
@@ -94,7 +90,7 @@ export async function marketPricesFromCacheForMinifigs(
   const key = [...new Set(minifigs.flatMap(spellings))];
   if (!key.length) return hits;
 
-  // No catch: the list treats the error as `degradiert` (reduced) and shows them without a price.
+  // No catch: the list treats the error as `degraded` and shows them without a price.
   const rows = await kx.marketPrices.minifigsPricesFromCache(key, currency, ttl);
 
   const cache = new Map<string, number>();
@@ -181,7 +177,7 @@ export async function marketPriceWithOrigin(
   userId: number,
   condition: string | null = null,
 ) {
-  const currency = await k.settings.userValue(userId, 'currency', 'EUR');
+  const currency = await k.settings.userValue(userId, 'currency', DEFAULT_CURRENCY);
   const ttlHours = (await k.settings.globalValue('price_cache_ttl', '24')) || '24';
   const effCond = condition || (await partState(k, userId, partNumber, colorId));
   const priceData = await priceOrNone(
@@ -224,7 +220,7 @@ export async function estimateMinifigsPrice(
   condition = DEFAULT_PRICE_CONDITION,
 ): Promise<{ price: number; abdeckung: number | null } | null> {
   try {
-    const currency = await k.settings.userValue(userId, 'currency', 'EUR');
+    const currency = await k.settings.userValue(userId, 'currency', DEFAULT_CURRENCY);
     const cond0 = conditionOf(condition, DEFAULT_PRICE_CONDITION);
 
     // Look in the cache first: otherwise every figure would cost one fetch per part.
@@ -239,7 +235,7 @@ export async function estimateMinifigsPrice(
 
     const parts = await k.catalog.minifigParts(figNumber);
     if (!parts.length) {
-      console.log(`[minifig-price-estimate] ${figNumber}: keine Teile-Zusammensetzung von Rebrickable erhalten`);
+      log.info(`[minifig-price-estimate] ${figNumber}: no part composition received from Rebrickable`);
       return null;
     }
 
@@ -265,11 +261,11 @@ export async function estimateMinifigsPrice(
           priced++;
         }
       } catch (e) {
-        reportError('marktpreis:teil-in-figur', e);
+        reportError('market-price:part-in-fig', e);
       }
     }
-    console.log(
-      `[minifig-price-estimate] ${figNumber} (${cond}): ${priced}/${parts.length} Teile bepreist, geschätzt=${priced > 0 ? total.toFixed(2) : '—'}`,
+    log.info(
+      `[minifig-price-estimate] ${figNumber} (${cond}): ${priced}/${parts.length} parts priced, estimated=${priced > 0 ? total.toFixed(2) : '—'}`,
     );
     if (priced === 0) return null;
 
@@ -286,7 +282,7 @@ export async function estimateMinifigsPrice(
     return { price: total, abdeckung };
   } catch (e) {
     // Exception: the estimate is an addition to the market price; without it "no price" is shown.
-    reportError(`figurenpreis-schaetzung:${figNumber}`, e);
+    reportError(`fig-price-estimate:${figNumber}`, e);
     return null;
   }
 }
@@ -294,10 +290,10 @@ export async function estimateMinifigsPrice(
 /** One "used" acquisition is enough for 'U'; without an acquisition the default. */
 async function minifigCondition(k: FinancesContext, userId: number, figNumber: string): Promise<string> {
   try {
-    const row = await k.marketPrices.minifigEntryState(userId, figNumber);
+    const row = await k.holdings.minifigEntryState(userId, figNumber);
     if (row && parseInt(row.cnt, 10) > 0) return Number(row.any_used) > 0 ? 'U' : 'N';
   } catch (e) {
-    reportError('minifiguren:zustand-ermitteln', e);
+    reportError('minifigs:find-condition', e);
   }
   return k.settings.userDefaultCondition(userId);
 }
@@ -309,7 +305,7 @@ export async function figMarketPriceWithOrigin(
   blFigNumber?: string | null,
   condition: string | null = null,
 ) {
-  const currency = await k.settings.userValue(userId, 'currency', 'EUR');
+  const currency = await k.settings.userValue(userId, 'currency', DEFAULT_CURRENCY);
   const effCond = condition || (await minifigCondition(k, userId, figNumber));
   // BrickLink first, even without an own bl_fig_number: usually the own
   // number matches the BrickLink number.

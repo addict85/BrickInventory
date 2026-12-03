@@ -16,7 +16,7 @@ import javax.inject.Inject
  * prices and their history. Three sources the list never needs; each answer shows as it
  * arrives, and the first failure is the one the detail reports.
  */
-class WantedItemDetail @Inject constructor(
+public class WantedItemDetail @Inject constructor(
     private val catalog: CatalogRepository,
     private val wantedList: WantedRepository,
     private val history: PriceHistoryRepository,

@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
+import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.util.LocalSdkLevel
 
@@ -21,7 +22,7 @@ import ch.brickinventoryapp.ui.util.LocalSdkLevel
  * this screen is up — for voucher number and PIN.
  */
 @Composable
-fun PrivacyShield(coverage: Boolean = true) {
+public fun PrivacyShield(coverage: Boolean = true) {
     if (coverage) OverlayGuard()
     val view = LocalView.current
     val activity = LocalContext.current.findActivity()
@@ -35,13 +36,12 @@ fun PrivacyShield(coverage: Boolean = true) {
 }
 
 /**
- * With the app lock turned on, the app overview shows no preview thumbnail: it otherwise
- * showed exactly what the lock is meant to hide, even with „hide preview“ off.
- * From Android 13 onward only the thumbnail, screenshots stay allowed; below that it
- * only works with FLAG_SECURE via the counter of [PrivacyShield].
+ * With the app lock turned on, the app overview shows no preview thumbnail: it otherwise showed exactly what
+ * the lock is meant to hide, even with „hide preview“ off. From Android 13 onward only the thumbnail,
+ * screenshots stay allowed; below that it only works with FLAG_SECURE via the counter of [PrivacyShield].
  */
 @Composable
-fun AppOverviewProtection(lock: AppLock) {
+public fun AppOverviewProtection(lock: AppLock) {
     val minutes by lock.minutes.collectAsState()
     if (minutes <= 0) return
     if (LocalSdkLevel.current < Build.VERSION_CODES.TIRAMISU) {

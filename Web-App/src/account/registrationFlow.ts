@@ -19,7 +19,7 @@ const RESET_VALID_MIN = 60,
  * The owner's account is not the request's (row-level security). */
 async function mailLanguage(k: AccountContext, uid: number): Promise<string> {
   const value = inSystemContext('registrierung', () => k.settings.userValue(uid, 'language', 'de'));
-  return String(await value.catch(reportAndDeliver('registrierung:sprache', 'de')));
+  return String(await value.catch(reportAndDeliver('registration:language', 'de')));
 }
 
 /** Without a base address no link, so no mail. */
@@ -70,11 +70,11 @@ async function newAccount(k: AccountContext, r: Registration): Promise<boolean> 
     last_name: r.last_name,
     password: r.password,
     tokenHash: tokenDigest(token),
-    bis: new Date(k.clock.now() + 24 * HOUR_MS),
+    until: new Date(k.clock.now() + 24 * HOUR_MS),
   }).catch(asDuplicate('username_or_email_taken'));
   if (newId)
     await inSystemContext('registrierung', () => k.settings.setUserSetting(newId, 'language', r.lang)).catch(
-      logAndContinue(`registrierung:sprache ${newId}`),
+      logAndContinue(`registration:language ${newId}`),
     );
   const several = (await k.accounts.openRegistrations(r.email)) > 1;
   return sendOut(basis => k.mail.mailVerification(r.email, token, basis, r.lang, 'registrierung', several));
@@ -92,7 +92,7 @@ export function confirmationAgainRequest(k: AccountContext, email: string): Prom
     if (account)
       mailLanguage(k, account.id)
         .then(lang => k.mail.mailVerification(account.email, token, mailBasisUrl()!, lang))
-        .catch(logAndContinue('bestaetigung-erneut:mailversand'));
+        .catch(logAndContinue('resend-confirmation:send-mail'));
   });
 }
 
@@ -107,7 +107,7 @@ export function resetLinkRequest(kx: AccountContext, email: string): Promise<voi
     mailLanguage(kx, user.id)
       // To the STORED address: the entered one also matches via LOWER() as a Unicode variant.
       .then(lang => kx.mail.mailPasswordReset(user.email ?? '', token, mailBasisUrl()!, lang))
-      .catch(logAndContinue('forgot-password:mailversand'));
+      .catch(logAndContinue('forgot-password:send-mail'));
   });
 }
 

@@ -208,7 +208,7 @@ test('new email address only after confirmation', { concurrency: 1 }, async t =>
       'an unconfirmed registration counts as owner',
     );
     const login = await signIn('mallory2');
-    assert.deepEqual([login.status, login.body.code], [401, 'credentials_invalid'], 'an open registration signs in');
+    assert.deepEqual([login.status, login.body.code], [401, 'second_factor_required'], 'an open registration signs in');
     assert.equal(
       (await callFn('POST', '/confirm-email', { token: linkTo(addr('ziel'), 'registrierung') })).status,
       200,
@@ -244,14 +244,14 @@ test('new email address only after confirmation', { concurrency: 1 }, async t =>
     await unlinkBrakes();
     assert.equal((await register('mallory4', addr('zwei'))).status, 200);
     assert.equal((await register('zwei', addr('zwei'))).status, 200);
-    const [fremd, own] = post.filter(m => m.an === addr('zwei'));
+    const [foreign, own] = post.filter(m => m.an === addr('zwei'));
     assert.deepEqual(
-      [fremd.multiple, own.multiple],
+      [foreign.multiple, own.multiple],
       [false, true],
       'with several open registrations the mail carries the hint',
     );
     const preview = token => callFn('POST', '/confirm-email/preview', { token });
-    const v = await preview(fremd.token);
+    const v = await preview(foreign.token);
     assert.deepEqual(
       [v.status, v.body],
       [200, { success: true, username: `mallory4_${P}` }],
@@ -291,7 +291,7 @@ test('new email address only after confirmation', { concurrency: 1 }, async t =>
         ).rows[0].id;
       const ids = {
         valid: await fresh('gueltig', [false, false, 'h1', '2 hours']),
-        alt: await fresh('altlink', [false, false, 'h2', '-2 hours']),
+        previous: await fresh('altlink', [false, false, 'h2', '-2 hours']),
         open: await fresh('offen', [false, true, 'h3', '2 hours']),
         fest: await fresh('fest', [true, false, null, '0 hours']),
       };
@@ -324,8 +324,8 @@ test('new email address only after confirmation', { concurrency: 1 }, async t =>
         until: true,
         verification_token: null,
       });
-      assert.deepEqual(z[ids.alt], {
-        id: ids.alt,
+      assert.deepEqual(z[ids.previous], {
+        id: ids.previous,
         email: null,
         new_email: addr('altlink'),
         new_email_token: null,

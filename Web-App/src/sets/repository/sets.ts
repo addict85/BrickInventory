@@ -150,6 +150,7 @@ export type SetListenRow = {
   acq_count: number;
   used_count: number;
   avg_purchase_price: string | null;
+  purchase_total: string | null;
   purchase_price_estimated?: boolean | null;
   image_local: string | null;
   owner_ids?: number[] | null;
@@ -171,7 +172,7 @@ function setsSource(uids: number[]): string {
   return uids.length > 1
     ? `(SELECT s.set_number,
                MIN(${SET.name}) AS name, MIN(${SET.year}) AS year, MIN(${SET.theme}) AS theme,
-               MIN(${SET.parts}) AS pieces, MIN(c.minifigs) AS minifigs,
+               MIN(${SET.parts}) AS pieces, MIN(${SET.minifigs}) AS minifigs,
                -- Die Menge kommt aus den ERFASSUNGEN (Migration 0036 hat
                -- sets.quantity geloescht). Die gruppierte Quelle haengt
                -- db/stockQuantity.ts an — hier stand SUM(s.quantity).
@@ -214,7 +215,7 @@ function setsSource(uids: number[]): string {
                s.added_at, s.updated_at, s.storage_id,
                lo.name AS storage,
                ${SET.name} AS name, ${SET.year} AS year, ${SET.theme} AS theme, ${SET.parts} AS pieces,
-               c.minifigs, c.image_url, c.image_local
+               ${SET.minifigs} AS minifigs, c.image_url, c.image_local
           FROM sets s
           LEFT JOIN set_catalog c ON c.set_number = s.set_number
           ${setMasterJoin('s.set_number')}
@@ -280,6 +281,7 @@ export async function setList(db: DbInterface, uids: number[], f: SetFilter) {
     db.all<Row<SetListenRow>>(
       `SELECT ${SET_COLS}${SET_OWNER_COL},
       a.max_purchase_price, a.avg_purchase_price, a.purchase_price_estimated, a.last_purchase,
+      ROUND(a.avg_purchase_price * s.quantity, 2) AS purchase_total,
       COALESCE(a.acq_count, 0)::int AS acq_count, COALESCE(a.used_count, 0)::int AS used_count
       FROM ${setsFrom}
       LEFT JOIN (
@@ -347,11 +349,14 @@ export function setEntryMetrics(db: DbInterface, uids: number[], setNumber: stri
     used_count: string;
     max_purchase_price: string | null;
     avg_purchase_price: string | null;
+    purchase_total: string | null;
   }>(
     "SELECT COUNT(*) AS acq_count, COUNT(*) FILTER (WHERE condition='U') AS used_count," +
       ' MAX(purchase_price) AS max_purchase_price,' +
       ' SUM(purchase_price * quantity) FILTER (WHERE purchase_price IS NOT NULL)::numeric' +
-      '   / NULLIF(SUM(quantity) FILTER (WHERE purchase_price IS NOT NULL), 0) AS avg_purchase_price' +
+      '   / NULLIF(SUM(quantity) FILTER (WHERE purchase_price IS NOT NULL), 0) AS avg_purchase_price,' +
+      ' ROUND(SUM(purchase_price * quantity) FILTER (WHERE purchase_price IS NOT NULL)::numeric' +
+      '   / NULLIF(SUM(quantity) FILTER (WHERE purchase_price IS NOT NULL), 0) * SUM(quantity), 2) AS purchase_total' +
       ' FROM set_acquisitions WHERE user_id = ANY($1) AND set_number=$2',
     [uids, setNumber],
   );
@@ -368,7 +373,7 @@ export function setDetailRow(db: DbInterface, uids: number[], setNumber: string,
               -- der Zugriff darauf waere zweideutig (siehe die Begruendung
               -- bei setsFrom weiter oben).
               ${SET.name} AS name, ${SET.year} AS year, ${SET.theme} AS theme, ${SET.parts} AS pieces,
-              c.minifigs, c.image_url, c.image_local,
+              ${SET.minifigs} AS minifigs, c.image_url, c.image_local,
               -- Die Gesamtmenge im Blickfeld, aus den ERFASSUNGEN. Hier
               -- stand eine Summe ueber sets.quantity; die Spalte ist mit
               -- Migration 0036 weg. Der JOIN auf sets haelt die

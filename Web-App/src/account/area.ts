@@ -4,7 +4,7 @@ import { Compartments } from '../infra/cache';
 import * as loginCheck from './loginCheck';
 import * as loginFlow from './loginFlow';
 import * as deviceToken from './deviceToken';
-import { accountJobTypes } from './jobTypes';
+import { accountJobKinds } from './jobKinds';
 import * as accountNotice from './accountNotice';
 import * as sideRuns from './sideRuns';
 import * as changeProfile from './changeProfile';
@@ -76,7 +76,7 @@ function accounts(k: AccountContext) {
     setPasswordPerLink: bound(k)(accountsService.setPasswordPerLink),
     addAccount: bound(k)(accountsService.addAccount),
     removeAccount: bound(k)(adminActions.accountRemoveBy),
-    jobKinds: accountJobTypes,
+    jobKinds: accountJobKinds,
     adminHintInBackground: bound(k)(accountNotice.adminHintInBackground),
     hintInBackground: bound(k)(accountNotice.hintInBackground),
     joinHousehold: bound(k)(accountNotice.joinHousehold),
@@ -98,7 +98,7 @@ function accounts(k: AccountContext) {
     tokenDetails: bound(k)(tokenRequest.tokenDetails),
     targetThrottled: bound(k)(targetThrottle.targetThrottled),
     accountThrottled: bound(k)(targetThrottle.accountThrottled),
-    confirmSetupThrottled: bound(k)(passwordConfirmation.confirmSetupThrottled),
+    confirmThrottled: bound(k)(passwordConfirmation.confirmThrottled),
   };
 }
 
@@ -107,6 +107,8 @@ function sessions(k: AccountContext) {
   return {
     accessesList: bound(k)(accessesService.accessesList),
     endAccess: bound(k)(accessesService.endAccess),
+    browserSessions: bound(k)(accessesService.browserSessions),
+    endBrowserSession: bound(k)(accessesService.endBrowserSession),
     endOther: bound(k)(accessEnd.endOther),
     limit: bound(k)(accessEnd.limitSessions),
     versionFromDb: bound(k)(sessionVersion.sessionVersionFromDb),

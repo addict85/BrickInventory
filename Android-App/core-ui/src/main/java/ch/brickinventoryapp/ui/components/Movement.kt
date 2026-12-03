@@ -13,13 +13,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 
 /**
- * Has the person chosen „remove animations“ (animator duration 0)? Then no
- * image flies, no tile glides and no skeleton shimmers: motion can trigger
- * dizziness, and whoever turns it off means all of it. The setting is observed,
- * because it's changed in system settings while the app is open.
+ * Has the person chosen „remove animations“ (animator duration 0)? Then no image flies, no tile glides and no
+ * skeleton shimmers: motion can trigger dizziness, and whoever turns it off means all of it. The setting is
+ * observed, because it's changed in system settings while the app is open.
  */
 @Composable
-fun movementReduced(): Boolean {
+public fun movementReduced(): Boolean {
     val context = LocalContext.current
     val resolution = context.contentResolver
     fun read() = Settings.Global.getFloat(resolution, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f

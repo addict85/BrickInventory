@@ -1,8 +1,7 @@
 # Rules for detekt (convention brickinventory.detekt in build-logic, Detekt.kt).
 #
 # Based on detekt's defaults (buildUponDefaultConfig); only what deviates stands here,
-# each with its reason. The baseline (baseline.xml) is empty: tools/detekt-limit.txt
-# holds it at 0, so a finding is fixed, not recorded.
+# each with its reason. The baseline (baseline.xml) stays empty: a finding is fixed, not recorded.
 
 config:
   validation: true
@@ -27,7 +26,7 @@ complexity:
   TooManyFunctions:
     # Default thresholds. Test samples list one builder per case, previews (src/debug)
     # one function per screen state; that is their job.
-    excludes: ['**/test/**', '**/testFixtures/**', '**/core-testing/**', '**/src/debug/**']
+    excludes: ['**/test/**', '**/testFixtures/**', '**/src/debug/**']
     # An implementation must have every function of its interface: the interface is
     # judged, not each implementation once more.
     ignoreOverridden: true
@@ -69,6 +68,24 @@ performance:
     active: false
 
 style:
+  ForbiddenImport:
+    # AndroidViewModel needs a real Application, so the class cannot be built in a JVM test;
+    # the context comes via @ApplicationContext (Hilt binds no unqualified Context).
+    # Only the data layer knows the wire: HTTP clients, Retrofit interfaces and contract DTOs stay
+    # in core-data/core-network/core-contract, so areas and state work on domain types.
+    active: true
+    excludes: ['**/core-contract/**', '**/core-data/**', '**/core-network/**', '**/core-security/**', '**/src/test/**', '**/src/androidTest/**', '**/src/testFixtures/**']
+    imports:
+      - value: 'androidx.lifecycle.AndroidViewModel'
+        reason: 'inject @ApplicationContext instead, so the ViewModel can be built in a JVM test'
+      - value: 'okhttp3.*'
+        reason: 'only the data layer talks HTTP'
+      - value: 'retrofit2.*'
+        reason: 'only the data layer talks HTTP'
+      - value: 'ch.brickinventoryapp.data.api.*'
+        reason: 'areas see repositories, not the Retrofit interfaces'
+      - value: 'ch.brickinventoryapp.contract.*'
+        reason: 'only core-data translates the wire format'
   UnusedPrivateMember:
     # A @Preview is called by the IDE and the screenshot tests, never by code.
     ignoreAnnotated: ['Preview']
@@ -81,8 +98,8 @@ style:
     active: false
   WildcardImport:
     # Star imports only for AndroidX building-block packages a screen takes dozens of
-    # names from; own packages one by one, so an import reveals the module. The two
-    # excluded files follow as soon as they are touched anyway.
+    # names from; own packages one by one, so an import reveals the module. The one
+    # excluded file follows as soon as it is touched.
     active: true
     excludeImports:
       - 'androidx.compose.material3.*'
@@ -97,7 +114,7 @@ style:
       - 'androidx.compose.ui.graphics.*'
       - 'androidx.navigation.compose.*'
       - 'androidx.camera.core.*'
-    excludes: ['**/shared/ui/SetDetailComponents.kt', '**/management/ui/screens/MonitoringScreen.kt']
+    excludes: ['**/management/ui/screens/MonitoringScreen.kt']
   ReturnCount:
     # Returning early instead of nesting is project style, also after a check in the
     # middle of a function (network responses, passkeys).
@@ -109,6 +126,27 @@ style:
     maxDestructuringEntries: 4
   ThrowsCount:
     max: 3
+
+# The project's own rules (build-logic/detekt-rules, table tests there): structure the compiler does not check.
+brickinventory:
+  active: true
+  StateWidth:
+    # Every screen collects AppUiState: a field only some read recomposes all of them.
+    active: true
+    className: 'AppUiState'
+    maxProperties: 10
+    forbiddenNames: '(?i)token'
+  MoneyAsDouble:
+    # What the areas hand the data layer as a price or amount.
+    active: true
+    includes: ['**/core-data-api/src/main/**']
+  RepositoryArea:
+    # Each repository sees one area of the server interface (XRepositoryImpl: XApi). The sets area
+    # also serves the wanted list, alarms, set files and the catalog view of a set; DeviceApi the step binding.
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**']
+    areas: ['StepBindingImpl:DeviceApi', 'SetCatalogRepositoryImpl:SetsApi', 'WantedRepositoryImpl:SetsApi',
+      'SetFilesRepositoryImpl:SetsApi', 'AlarmRepositoryImpl:SetsApi']
 
 formatting:
   # Alignment with spaces (`val a   = …`) and long argument lists are project style;

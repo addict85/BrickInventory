@@ -9,7 +9,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * On a real Android (Gradle Managed Device, job geraetetests): Hilt, Room including
+ * On a real Android (Gradle Managed Device, job device-tests): Hilt, Room including
  * SQLCipher and the keystore only run there, Robolectric replaces them. The app starts
  * without a server up to the first view and does not crash.
  *

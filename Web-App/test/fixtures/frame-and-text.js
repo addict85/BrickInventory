@@ -1,4 +1,4 @@
-// For test/test-run-text-output.test.js: writes a report frame on a tick
+// Writes a report frame on a tick
 // and directly afterwards text whose third byte is not ASCII — the way the
 // admin box and “✅ PostgreSQL schema ready" do during schema setup.
 const test = require('node:test');

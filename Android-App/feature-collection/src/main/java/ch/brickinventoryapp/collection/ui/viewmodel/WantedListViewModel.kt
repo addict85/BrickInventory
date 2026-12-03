@@ -13,6 +13,7 @@ import ch.brickinventoryapp.dataapi.collection.WantedRepository
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.domain.AccountSelection
 import ch.brickinventoryapp.model.domain.AlarmDirection
+import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.model.domain.WantedSort
@@ -49,24 +50,25 @@ import javax.inject.Inject
 /**
  * Wishlist and wishlist-item detail — what one would like to have, separate from ownership.
  *
- * How a wishlist item is created, taken over or filtered is decided by the
- * server (`utils/merkliste.ts`); here it is only asked for and shown. Search,
- * condition and sorting live in the [SavedStateHandle].
+ * How a wishlist item is created, taken over or filtered is decided by the server (`src/wanted/wanted.ts`);
+ * here it is only asked for and shown. Search, condition and sorting live in the [SavedStateHandle].
  */
+@Suppress("LongParameterList") // Hilt fills the collaborators; each one is a step of this class, not a separate concern.
 @HiltViewModel
-class WantedListViewModel @Inject constructor(
+public class WantedListViewModel @Inject constructor(
     area: AreaContext,
     private val wantedList: WantedRepository,
     private val alerts: AlarmRepository,
     private val accountView: AccountView,
     private val detail: WantedItemDetail,
+    private val lookup: ScanLookup,
     private val wanted: SavedStateHandle,
 ) : ViewModel(), FilterChoice by area.filter, WantedListActions {
     private val session: Session = area.session
     private val filter: FilterChoice = area.filter
     private val messages: Messages = area.messages
 
-    val state: StateFlow<AppUiState> = session.state
+    public val state: StateFlow<AppUiState> = session.state
 
     init {
         logoutSequence(session) { reset() }
@@ -103,16 +105,16 @@ class WantedListViewModel @Inject constructor(
     )
 
     /** A wishlist item that is only deleted once the snackbar ends without „Rückgängig“. */
-    data class ReservedWantedItem(val setNumber: String, val condition: Condition, val owner: Int?, val name: String)
+    public data class ReservedWantedItem(val setNumber: String, val condition: Condition, val owner: Int?, val name: String)
 
     private val _reserved = MutableStateFlow<ReservedWantedItem?>(null)
-    val marked: StateFlow<ReservedWantedItem?> = _reserved.asStateFlow()
+    public val marked: StateFlow<ReservedWantedItem?> = _reserved.asStateFlow()
 
     /**
      * The list shows only the source — the store, or, over selected accounts, the account view —,
      * including what was added or deleted offline, right away. The item pending deletion is missing from it.
      */
-    val wantedState: StateFlow<WantedUiState> =
+    public val wantedState: StateFlow<WantedUiState> =
         combine(typed, listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loads)) }, _reserved, ::shown)
             .stateIn(viewModelScope, WHILE_SHOWN, WantedUiState(query = search.value, stateFilter = Condition.from(condition.value),
                 sorting = WantedSort.from(sorting.value)))
@@ -125,7 +127,7 @@ class WantedListViewModel @Inject constructor(
     }
 
     private val _wantedItemDetailState = MutableStateFlow(WantedItemDetailUiState())
-    val wantedItemDetailState: StateFlow<WantedItemDetailUiState> = _wantedItemDetailState.asStateFlow()
+    public val wantedItemDetailState: StateFlow<WantedItemDetailUiState> = _wantedItemDetailState.asStateFlow()
 
     private val alarmInput = PriceAlarmInput(
         scope = viewModelScope, alerts = alerts,
@@ -158,6 +160,8 @@ class WantedListViewModel @Inject constructor(
         }
     }
 
+    override suspend fun suggestSets(text: String): List<CatalogSetView> = lookup.suggestions(text)
+
     override fun moveWantedItem(setNumber: String, condition: Condition, ofId: Int, toId: Int) {
         if (ofId == toId) return
         viewModelScope.launch {
@@ -185,13 +189,13 @@ class WantedListViewModel @Inject constructor(
     }
 
     /** The item pending deletion remains; it was in the source the whole time. */
-    fun wantedItemUndo(only: ReservedWantedItem? = null) {
+    public fun wantedItemUndo(only: ReservedWantedItem? = null) {
         if (_reserved.value == null || (only != null && _reserved.value != only)) return
         _reserved.value = null
     }
 
     /** [only]: only this item — a superseded snackbar does not carry out the next one. */
-    fun executeWantedItemDelete(only: ReservedWantedItem? = null) {
+    public fun executeWantedItemDelete(only: ReservedWantedItem? = null) {
         val v = _reserved.value ?: return
         if (only != null && v != only) return
         _reserved.value = null
@@ -239,7 +243,7 @@ class WantedListViewModel @Inject constructor(
         }
     }
 
-    fun loadPriceAlarms(setNumber: String) {
+    public fun loadPriceAlarms(setNumber: String) {
         viewModelScope.launch {
             alerts.refreshAlerts()
             val list = alerts.observeAlerts(setNumber).first().list
@@ -247,7 +251,7 @@ class WantedListViewModel @Inject constructor(
         }
     }
 
-    override fun setPriceAlert(setNumber: String, direction: AlarmDirection, raw: String, condition: Condition) =
+    override fun setPriceAlert(setNumber: String, direction: AlarmDirection, raw: String, condition: Condition): Unit =
         alarmInput.set(setNumber, direction, raw, condition)
 
     private fun reset() {

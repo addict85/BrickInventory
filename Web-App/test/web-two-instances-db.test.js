@@ -14,7 +14,7 @@
  *   D  in claimApiBudget a rejected claim adds its cost → red: “rejected requests do not count”
  *   E  in takeTicket the expiry check `expires_at >= …` replaced by TRUE → red: “after 60 s …”
  *
- * @superuser (ratchet in test/roles-separation-db.test.js): the real server checks the role.
+ * @superuser: the real server checks the role.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

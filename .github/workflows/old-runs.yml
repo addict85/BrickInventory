@@ -2,9 +2,11 @@ name: Alte Läufe entfernen
 
 # Before every new run: delete all finished runs; only the newest per workflow and branch
 # stays (the release chain reads its artifacts), and nothing older than seven days.
-# Running and waiting runs stay.
+# Running and waiting runs stay, and so do all runs of the release and security workflows
+# (KEPT_WORKFLOWS in the script): their logs are the evidence after an incident.
 on:
-  workflow_run:
+  # Reads nothing of the triggering run: it only deletes finished runs with its own script.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows:
       - Android-App
       - Android-Baseline-Profil
@@ -35,10 +37,7 @@ jobs:
       actions: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-          sparse-checkout: .github/scripts
+        with: { persist-credentials: false, sparse-checkout: .github/scripts }
       - name: Beendete Läufe löschen
-        env:
-          GH_TOKEN: ${{ github.token }}
+        env: { GH_TOKEN: '${{ github.token }}' }
         run: node .github/scripts/old-runs.js

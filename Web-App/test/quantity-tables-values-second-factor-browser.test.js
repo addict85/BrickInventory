@@ -15,14 +15,16 @@
  *   F  clearerReason() without the branch for admins → red: „Serverfehler für Verwalter“
  *   G  bar again for every service with total > 0 → red: „Aufträge und Fortschritt“ (also „idle“, „done“);
  *      .mon-extra without display:block → red: same place (number 123 px left of the edge, addition next to it)
- *   H  (26.11.2026) newRecoveryCodes() behind confirmDelete() → red: “second factor: no code asked” (no new codes)
+ *   H  (30.11.2026) newRecoveryCodes() without withStepUp() → red: “second factor: the code in the step-up
+ *      dialog” (no dialog, the server's refusal as a toast)
  *   I  refreshPageName() without observeSetDetail() → red: „Seitentitel im Set-Detail“
  *   K  .pl-bar without align-self:stretch → red: „Bauliste: breites Feld“ (1280 px: 205 px);
  *      mobile.css without .pl-setnr { flex-basis: 100% } → red: same place (390 px: 209 of 358 px)
  *   L  .wanted-box-header without display:flex/align-items:center → red: „Merkliste zugeklappt“ (top 9, bottom 32 px)
  *   M  thumbs.ts again fit: 'cover' (dist rebuilt) → red: „Bilder verschiedener Form“ (r25breit-1: preview 1:1
  *      instead of 8:1)
- *   N  (26.11.2026) a password input back into #confirm-modal → red: “second factor: no code asked” (pw true)
+ *   N  (26.11.2026) a password input back into #confirm-modal → red: “second factor: the code in the step-up
+ *      dialog” (pw true)
  *
  * B3: the native date field formats by the language of the browser, not by `lang` (round 24, N16);
  * what is checked is that the page carries `lang="en"` after the language switch and the field inherits it.
@@ -51,7 +53,7 @@ async function size(b, width, phone) {
   });
 }
 
-async function geh(a, hash, ready, was) {
+async function go(a, hash, ready, was) {
   await a.b.evaluate(CLOSE);
   await a.b.evaluate(`location.hash = ${JSON.stringify(hash)}; true`);
   await a.until(ready, was, 200);
@@ -120,7 +122,7 @@ async function putImages(t, db, uid, req) {
       nr,
       `/images/sets/${nr}.jpg`,
     ]);
-    await holdsSet(db, uid, nr, 1, { price: 10, am: '2026-06-03T10:00:00Z' });
+    await holdsSet(db, uid, nr, 1, { price: 10, addedAt: '2026-06-03T10:00:00Z' });
   }
 }
 
@@ -167,7 +169,7 @@ async function images(_t, a) {
       ]) {
         const where = `${width} px ${dark ? 'dark' : 'hell'}`;
         await size(b, width, phone);
-        await geh(a, '#/sammlung', `document.querySelectorAll('#gallery .sc').length >= 9`, 'Sammlung');
+        await go(a, '#/sammlung', `document.querySelectorAll('#gallery .sc').length >= 9`, 'Sammlung');
         await b.evaluate(`document.getElementById('vg').click(); true`);
         await until(`!!document.querySelector('#gallery .sgrid')`, 'Kacheln');
         await b.evaluate(`document.querySelectorAll('#gallery img').forEach(i => { i.loading = 'eager'; }); true`);
@@ -217,7 +219,7 @@ async function images(_t, a) {
 
 async function minusAtOne(_t, a) {
   const { b, until } = a;
-  await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="10300-1"]')`, 'Sammlung');
+  await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="10300-1"]')`, 'Sammlung');
   await b.evaluate(`document.querySelector('#gallery .sc[data-arg="10300-1"]').click(); true`);
   await until(`document.getElementById('m-qty')?.value === '1' && !!document.getElementById('m-qty-dec')`, 'Detail');
   const writing = () =>
@@ -234,7 +236,7 @@ async function minusAtOne(_t, a) {
   const prior = writing();
   const m = await state();
   assert.equal(m.locked, 'true', `„−“ not disabled with one copy: ${JSON.stringify(m)}`);
-  assert.equal(m.title, 'Zum Entfernen: „Set löschen“ unter „Weitere Aktionen“');
+  assert.equal(m.title, 'Zum Entfernen: Knopf „Löschen“ unten');
   assert.equal(m.description, m.title, 'screen readers do not hear the hint');
   await b.evaluate(`document.getElementById('m-qty-dec').click(); true`);
   await a.sleep(700);
@@ -270,7 +272,7 @@ async function floatingButton(_t, a) {
         ['#/sammlung', 'gallery'],
         ['#/minifiguren', 'minifigs'],
       ]) {
-        await geh(a, hash, `document.getElementById('tab-${tab}').classList.contains('active')`, tab);
+        await go(a, hash, `document.getElementById('tab-${tab}').classList.contains('active')`, tab);
         await a.sleep(300);
         await b.evaluate(`scrollTo(0, document.documentElement.scrollHeight); true`);
         await a.settle();
@@ -295,9 +297,9 @@ async function floatingButton(_t, a) {
   }
 }
 
-async function tabellenansicht(_t, a) {
+async function tableView(_t, a) {
   const { b, until } = a;
-  await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
+  await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
   await b.evaluate(`document.getElementById('vl').click(); true`);
   await until(`!!document.querySelector('#gallery table')`, 'Tabelle');
   // Re-sorted, the list reloads: the table stands there before the prices, the market value comes afterwards.
@@ -326,7 +328,7 @@ async function tabellenansicht(_t, a) {
 
 async function financeColumns(_t, a) {
   const { b } = a;
-  await geh(a, '#/finanzen', `!!document.querySelector('#fin-tbl [data-fin-kind="parts"] tbody tr')`, 'Finanzen');
+  await go(a, '#/finanzen', `!!document.querySelector('#fin-tbl [data-fin-kind="parts"] tbody tr')`, 'Finanzen');
   const m =
     await b.evaluate(`(() => { const visible = z => { const k = z.cloneNode(true); k.querySelectorAll('.vh').forEach(v => v.remove());
       return k.textContent.trim() || (k.querySelector('img, svg') ? 'Bild' : ''); };
@@ -350,17 +352,17 @@ async function financeTerms(_t, a) {
   const lines = `(z => Math.round(z.getBoundingClientRect().height / parseFloat(getComputedStyle(z).lineHeight)))(document.querySelector('#fin-basis > span'))`;
   await size(b, 390, true);
   try {
-    await geh(a, '#/finanzen', `!document.getElementById('fin-basis').hidden`, 'Finanzen');
+    await go(a, '#/finanzen', `!document.getElementById('fin-basis').hidden`, 'Finanzen');
     const phone = await b.evaluate(lines);
     assert.ok(phone <= 3, `explanation row on the phone over ${phone} lines`);
   } finally {
     await size(b, 1280, false);
   }
-  await geh(a, '#/finanzen', `!document.getElementById('fin-basis').hidden`, 'Finanzen');
+  await go(a, '#/finanzen', `!document.getElementById('fin-basis').hidden`, 'Finanzen');
   const m =
     await b.evaluate(`({ title: ${text('#fin-cost-basis-title')}, help: document.getElementById('fin-cost-basis-title').title,
     paid: ${text('#fin-paid')}, lines: ${lines}, basis: ${text('#fin-basis')} })`);
-  assert.equal(m.title, 'Kaufsumme (bewertete Positionen)');
+  assert.equal(m.title, 'Bezahlt für bewertete Teile');
   assert.match(m.help, /Kauf- und Marktpreis/, 'explanation in the tooltip is missing');
   assert.match(m.paid, /^[\d.]+,\d\d €$/, 'paid in total in its own card');
   assert.ok(m.lines <= 1, `explanation row over ${m.lines} lines: ${m.basis}`);
@@ -399,7 +401,7 @@ async function jobs(_t, a) {
     d.jobs[x] = { ...d.jobs[x], status: 'idle', total: 10, progress: 3 }; d.jobs[y] = { ...d.jobs[y], status: 'running', total: 10, progress: 5 };
     window.__dienste = [x, y]; return new Response(JSON.stringify(d), { status: 200, headers: { 'Content-Type': 'application/json' } }); }; true`);
   try {
-    await geh(
+    await go(
       a,
       '#/hintergrund',
       `!!window.__dienste && !!document.querySelector('.mon-services tbody tr') && !!document.querySelector('.mon-kinds .mon-extra')`,
@@ -428,13 +430,20 @@ async function jobs(_t, a) {
 
 async function secondFactor(_t, a) {
   const { b, until } = a;
-  await geh(a, '#/konto', `!!document.querySelector('#sf-surface [data-click="newRecoveryCodes"]')`, 'Konto');
+  await go(a, '#/konto', `!!document.querySelector('#sf-surface [data-click="newRecoveryCodes"]')`, 'Konto');
   assert.equal(await b.evaluate(`!!document.querySelector('#sf-surface input')`), false, 'code field for two actions');
   const dialog = `({ isOpen: document.getElementById('confirm-modal').style.display === 'flex', title: ${text('#cd-title')},
     code: !!document.querySelector('#confirm-modal [autocomplete="one-time-code"]'),
     pw: !!document.querySelector('#confirm-modal input[type="password"]') })`;
-  // New codes: right away, without a code (a login is enough, docs/SICHERHEIT.md).
+  // New codes: the step-up dialog asks for a code only, no password (docs/SICHERHEIT.md).
   await b.evaluate(`document.querySelector('#sf-surface [data-click="newRecoveryCodes"]').click(); true`);
+  await until(`document.getElementById('stepup-modal').style.display === 'flex'`, 'Step-up');
+  assert.deepEqual(
+    await b.evaluate(`[document.getElementById('su-code-wrap').hidden, document.getElementById('su-pw-wrap').hidden]`),
+    [false, true],
+  );
+  await b.evaluate(`document.getElementById('su-code').value = ${JSON.stringify(a.furtherCodes[0])};
+    document.getElementById('su-confirm').click(); true`);
   await until(`!!document.getElementById('sf-codes')`, 'neue Codes');
   await b.evaluate(`document.getElementById('sf-saved').click(); true`);
   await until(`!!document.querySelector('#sf-surface [data-click="disableSecondFactor"]')`, 'zurück');
@@ -450,7 +459,7 @@ async function secondFactor(_t, a) {
 
 async function pageTitle(_t, a) {
   const { b, until } = a;
-  await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="10300-1"]')`, 'Sammlung');
+  await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="10300-1"]')`, 'Sammlung');
   const prior = await b.evaluate('document.title');
   await b.evaluate(`document.querySelector('#gallery .sc[data-arg="10300-1"]').click(); true`);
   await until(`document.title === 'Back to the Future Time Machine – BrickInventory'`, 'Titel mit Setnamen', 50);
@@ -466,9 +475,11 @@ async function buildList(_t, a) {
       [390, true],
     ]) {
       await size(b, width, phone);
-      await geh(a, '#/bauliste', `document.getElementById('tab-partslist').classList.contains('active')`, 'Bauliste');
+      await go(a, '#/bauliste', `document.getElementById('tab-partslist').classList.contains('active')`, 'Bauliste');
       const m = await b.evaluate(`({ field: document.getElementById('pl-setnr').getBoundingClientRect().width,
-        card: document.querySelector('#tab-partslist .ph').getBoundingClientRect().width })`);
+        // The inner width of the card around the field (since 02.12. a card like Preisvergleich's).
+        card: (() => { const c = document.querySelector('#tab-partslist .pl-card'), st = getComputedStyle(c);
+          return c.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight); })() })`);
       if (phone)
         assert.ok(m.field >= m.card - 1, `${width} px: field does not span the full width: ${JSON.stringify(m)}`);
       else assert.ok(m.field >= 480, `${width} px: field too narrow for several set numbers: ${JSON.stringify(m)}`);
@@ -482,7 +493,7 @@ async function wantedTo(_t, a) {
   const { b } = a;
   await size(b, 390, true);
   try {
-    await geh(a, '#/merkliste', `!!document.querySelector('#mk-list .mk-row')`, 'Merkliste');
+    await go(a, '#/merkliste', `!!document.querySelector('#mk-list .mk-row')`, 'Merkliste');
     const m = await b.evaluate(`(() => { const d = document.getElementById('mk-box'), h = d.querySelector('summary h2');
       const kd = d.getBoundingClientRect(), kh = h.getBoundingClientRect();
       return { isOpen: d.open, upper: Math.round(kh.top - kd.top), lower: Math.round(kd.bottom - kh.bottom) }; })()`);
@@ -513,21 +524,21 @@ test('quantity, table values, second factor, build list', { concurrency: 1, time
   t.after(() => a.db.run(`DELETE FROM jobs WHERE type = 'exchange_rates' AND status = 'pending'`).catch(() => {}));
   await a.settle();
   /** @type {[string, (t: import('node:test').TestContext, a: object) => Promise<void>][]} */
-  const pruefungen = [
-    ['„−“ bei einem Exemplar', minusAtOne],
-    ['Schwebender Knopf verdeckt nichts', floatingButton],
-    ['Tabellenansicht mit Kaufpreis und Marktwert', tabellenansicht],
-    ['Finanzen ohne leere Spalte', financeColumns],
-    ['Finanzbegriffe', financeTerms],
-    ['Aufträge und Fortschritt', jobs],
-    ['Seitentitel im Set-Detail', pageTitle],
-    ['Bauliste: breites Feld', buildList],
-    ['Merkliste zugeklappt', wantedTo],
-    ['Bilder verschiedener Form', images],
+  const checks = [
+    ['“−” at one copy', minusAtOne],
+    ['floating button hides nothing', floatingButton],
+    ['table view with purchase price and market value', tableView],
+    ['finances without an empty column', financeColumns],
+    ['finance terms', financeTerms],
+    ['jobs and progress', jobs],
+    ['page title in the set detail', pageTitle],
+    ['build list: wide field', buildList],
+    ['wanted list collapsed', wantedTo],
+    ['images of different shapes', images],
     // Reloads the page.
-    ['Serverfehler für Verwalter', serverErrorAdmin],
+    ['server error for administrators', serverErrorAdmin],
     // Replaces the recovery codes: last.
-    ['second factor: no code asked', secondFactor],
+    ['second factor: the code in the step-up dialog', secondFactor],
   ];
-  for (const [title, fn] of pruefungen) await t.test(title, () => fn(t, a));
+  for (const [title, fn] of checks) await t.test(title, () => fn(t, a));
 });

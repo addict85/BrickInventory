@@ -1,9 +1,9 @@
 /**
- * An administrator's first start asks for the password only once, at the login
- * (docs/SICHERHEIT.md): the profile saves without a dialog, the mandatory change
- * asks only for the new password, “set up” does not ask again, the code field
- * submits with the Enter key, the QR image has a name and a wrong code stands at
- * the field instead of as a toast.
+ * An administrator's first start: the profile saves without a dialog; the mandatory change
+ * asks in its mask only for the new password, and neither it nor the forced “set up” opens the
+ * step-up dialog — the fresh login and then the change are the proof for exactly these steps
+ * (docs/SICHERHEIT.md, onboarding-step-up-db). The code field submits with the Enter key, the
+ * QR image has a name and a wrong code stands at the field instead of as a toast.
  *
  * Counter-checks (measured 04.11.2026, each alone, bundle rebuilt):
  *   A  (26.11.2026) in actions.js the Enter listener for forms with `data-submit`
@@ -11,8 +11,10 @@
  *      repeat field submits nothing) and the parts after it
  *   B  (26.11.2026) the field `required-alt` back into index.html → red: “the
  *      mandatory change asks only for the new password”
- *   C  in setupSecondFactor a password dialog first again → red: “set up
- *      without a further password prompt”
+ *   C  (01.12.2026) in routes/auth.ts no grant after the login → red: “the mandatory change
+ *      asks only for the new password, no step-up” (the step-up dialog opens)
+ *   H  (30.11.2026) in setupSecondFactor a confirmDelete() first → red: “set up asks nothing
+ *      more” (the question dialog opens)
  *   D  setting alt on the QR image removed → red: “QR image with name”
  *   E  confirmSecondFactor reports the error as a toast again → red: “wrong
  *      code at the field”
@@ -75,7 +77,7 @@ test('first start with one password prompt', { timeout: 240_000 }, async t => {
   ).id;
   t.after(() => db.run('DELETE FROM users WHERE id = $1', [sid]).catch(() => {}));
 
-  await t.test('the mandatory change asks only for the new password', async () => {
+  await t.test('the mandatory change asks only for the new password, no step-up', async () => {
     // Logging out reloads the page; the mask then speaks the browser's language.
     await b.tab('Network.setUserAgentOverride', {
       userAgent: await b.evaluate('navigator.userAgent'),
@@ -100,15 +102,20 @@ test('first start with one password prompt', { timeout: 240_000 }, async t => {
     await tap(NEW);
     await enter();
     // After reloading the page waits in case the server is still enqueuing its startup jobs.
-    await until(`!!document.getElementById('sf-start')`, 'Setup after the switch', 1200);
+    await until(`!!document.getElementById('sf-start') || ${open('stepup-modal')}`, 'Setup after the switch', 1200);
+    assert.equal(await b.evaluate(open('stepup-modal')), false, 'the mandatory change opens no step-up');
     await until(`document.activeElement?.id === 'sf-start'`, 'Focus on „Einrichten“');
   });
 
   let secret = '';
-  await t.test('setup without a further password prompt', async () => {
+  await t.test('set up asks nothing more', async () => {
     await b.evaluate(`document.getElementById('sf-start').click(); true`);
-    await until(`!!document.querySelector('#sf-qr img') || ${open('confirm-modal')}`, 'QR code or dialog');
-    assert.equal(await b.evaluate(open('confirm-modal')), false, 'setup without a further password prompt');
+    await until(
+      `!!document.querySelector('#sf-qr img') || ${open('stepup-modal')} || ${open('confirm-modal')}`,
+      'QR code',
+    );
+    assert.equal(await b.evaluate(open('confirm-modal')), false, 'set up asks nothing more (question)');
+    assert.equal(await b.evaluate(open('stepup-modal')), false, 'set up asks nothing more (password)');
     secret = await b.evaluate(`document.querySelector('#sf-required-surface code').textContent.replace(/\\s+/g, '')`);
   });
 

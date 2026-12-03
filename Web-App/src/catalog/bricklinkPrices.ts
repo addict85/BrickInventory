@@ -75,7 +75,7 @@ async function getPriceGuideRaw(
     }
   }
   await k.catalogCache.rememberBricklinkKind(n, 'NONE');
-  throw new Error(`${n} nicht auf BrickLink gefunden (Set/Gear/Book) — kein Preis`);
+  throw new Error(`${n} not found on BrickLink (set/gear/book) — no price`);
 }
 
 // Sales first, otherwise offers: rarely traded items would otherwise never have a price.
@@ -92,8 +92,8 @@ export async function priceGuideQuery(
   }
   // No sale in six months → use current offers.
   try {
-    const alt = await getPriceGuideRaw(k, setNumber, condition, 'stock', currencyCode);
-    if (hasPrice(alt)) return { ...alt, guide_used: 'stock', guide_fallback: true };
+    const previous = await getPriceGuideRaw(k, setNumber, condition, 'stock', currencyCode);
+    if (hasPrice(previous)) return { ...previous, guide_used: 'stock', guide_fallback: true };
   } catch (_) {
     /* Fallback is optional — then the result stays empty */
   }

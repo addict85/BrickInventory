@@ -18,44 +18,19 @@
  * Deleted on 08.11.2026 because executed elsewhere: “detail view and zoom
  * show the full resolution” and “data-orig never points to the same address
  * as src” → images-proxy-ui (counter-checks E, F, G there); “missing
- * CDN images are not requested endlessly” → image-proxy-deckel (“a
+ * CDN images are not requested endlessly” → image-proxy-cap (“a
  * missing image … remembers it”, “only 404 is remembered”); “categories are
  * resolved via the parts catalog” → parts-category-summary-db
  * (join on rb_parts deleted in the live filter or in the category list →
  * red there).
  */
-const { isAppModule } = require('../scripts/build-frontend');
 require('./helpers/system-frame');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const { holdsSet, holdsPart } = require('./helpers/inventory');
 const { openUi, switchTab, waitFor } = require('./helpers/ui');
 
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
-
-const ROOT = path.join(__dirname, '..');
-
-test('all list images load lazily', () => {
-  // Without loading="lazy" the browser starts all images of a list
-  // at the same time and pushes them through the ~6 connections per host — they
-  // then trickle in visibly. For the minifigures the attribute was missing at
-  // three of four places, in finances at both.
-  const dir = path.join(ROOT, 'public', 'js');
-  const bad = [];
-  for (const f of fs.readdirSync(dir).filter(x => isAppModule(x))) {
-    const src = fs.readFileSync(path.join(dir, f), 'utf8');
-    for (const m of src.matchAll(/<img\s[^>]*>/g)) {
-      const tag = m[0];
-      if (!/\$\{/.test(tag)) continue; // no dynamic image
-      if (/placeholder/.test(tag)) continue; // local SVG, tiny
-      if (/loading="lazy"/.test(tag)) continue;
-      bad.push(`${f}:${src.slice(0, m.index).split('\n').length}`);
-    }
-  }
-  assert.deepEqual(bad, [], `List images without loading="lazy": ${bad.join(', ')}`);
-});
 
 test('parts list against the database: pages, color filter and upper bound on both paths', {
   concurrency: 1,

@@ -57,10 +57,10 @@ class DateFormatTest {
     fun `the state follows the same form`() {
         val utc = ZoneOffset.UTC
         val millis = Instant.parse("2026-08-01T09:05:00Z").toEpochMilli()
-        assert(fmtStatus(millis, Locale.forLanguageTag("en-GB"), utc) == "1 Aug 2026 09:05") {
+        assert(fmtStatus(millis, Locale.forLanguageTag("en-GB"), utc) == "1 Aug 2026, 09:05") {
             fmtStatus(millis, Locale.forLanguageTag("en-GB"), utc)
         }
-        assert(fmtStatus(millis, DE, utc) == "01.08.2026 09:05")
+        assert(fmtStatus(millis, DE, utc) == "01.08.2026, 09:05")
     }
 
     /**
@@ -72,15 +72,15 @@ class DateFormatTest {
         val utc = ZoneOffset.UTC
         val millis = Instant.parse("2026-08-01T21:05:00Z").toEpochMilli()
         val us = Locale.forLanguageTag("en-US")
-        assert(fmtStatus(millis, us, utc, twentyFour = false) == "Aug 1, 2026 9:05 PM") {
+        assert(fmtStatus(millis, us, utc, twentyFour = false) == "Aug 1, 2026, 9:05 PM") {
             fmtStatus(millis, us, utc, twentyFour = false)
         }
-        assert(fmtStatus(millis, us, utc, twentyFour = true) == "Aug 1, 2026 21:05")
-        assert(fmtStatus(millis, DE, utc, twentyFour = true, year = DateYear.WITHOUT) == "01.08. 21:05") {
+        assert(fmtStatus(millis, us, utc, twentyFour = true) == "Aug 1, 2026, 21:05")
+        assert(fmtStatus(millis, DE, utc, twentyFour = true, year = DateYear.WITHOUT) == "01.08., 21:05") {
             fmtStatus(millis, DE, utc, twentyFour = true, year = DateYear.WITHOUT)
         }
         val twelve = fmtStatus(millis, DE, utc, twentyFour = false)
-        assert(twelve.startsWith("01.08.2026 9:05 ")) { twelve }
+        assert(twelve.startsWith("01.08.2026, 9:05 ")) { twelve }
         val clock = fmtClockTime("2026-08-01T21:05:09Z", us, twentyFour = false)!!
         assert(Regex("""^\d{1,2}:05:09 (AM|PM)$""").matches(clock)) { clock }
     }

@@ -17,7 +17,7 @@
  *      “foreign currency and tile …”
  *   E  loadLocations() fills the select from /v2/storage again → red:
  *      “new storage location …”
- *   F  the listener on languageChanged in konten-orte.js deleted → red:
+ *   F  the listener on languageChanged in account-locations.js deleted → red:
  *      “language switch …” (afterwards also the two following ones, the page stays
  *      English)
  *   G  data-i18n-aria not evaluated → red: the same three
@@ -139,8 +139,9 @@ test('finance table, storage locations, number format, screen reader', {
       await b.evaluate(`(() => { const tr = [...document.querySelectorAll('[data-fin-kind="sets"] tbody tr')].find(r => r.textContent.includes('Galaxy Explorer'));
       return tr.querySelector('td.price-cell').textContent.replace(/\\s+/g, ' ').trim(); })()`);
     assert.match(cell, /99,99\sARS.*nicht umgerechnet/);
-    assert.equal(await b.evaluate(text('#fin-value-title')), 'Marktwert (bewertete Positionen)');
-    assert.match(await b.evaluate(text('#fin-value-sub')), /^Gesamter Marktwert: .+ €$/);
+    assert.equal(await b.evaluate(text('#fin-value-title')), 'Marktwert');
+    assert.match(await b.evaluate(text('#fin-value-sub')), /^Zum mittleren BrickLink-Preis/);
+    assert.match(await b.evaluate(text('#fin-pnl-sub')), /Vergleichbar: \d+ von \d+ Positionen/);
     // Missing values look the same: dash with screen reader text, nowhere “Preis fehlt” as visible text.
     const visible = await b.evaluate(`[...document.querySelectorAll('#fin-tbl td')].filter(td => {
       const k = td.cloneNode(true); k.querySelectorAll('.vh').forEach(v => v.remove()); return /Preis fehlt/.test(k.textContent); }).length`);
@@ -184,7 +185,7 @@ test('finance table, storage locations, number format, screen reader', {
     assert.deepEqual(await b.evaluate(read), {
       konto: 'All accounts',
       place: 'All locations',
-      none: '— no location —',
+      none: 'No location',
       fresh: '＋ new location …',
       aria: 'Search sets',
       price: 'e.g. 79.99',
@@ -193,7 +194,7 @@ test('finance table, storage locations, number format, screen reader', {
     assert.deepEqual(await b.evaluate(read), {
       konto: 'Alle Konten',
       place: 'Alle Lagerorte',
-      none: '— kein Lagerort —',
+      none: 'Kein Lagerort',
       fresh: '＋ neuer Lagerort …',
       aria: 'Sets suchen',
       price: 'z. B. 79,99',

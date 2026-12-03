@@ -10,10 +10,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * The steps that show or destroy money: PDF, export, delete and fetching the plain text. The login
- * is enough (owner's decision) and every step runs at once; a deleted card stays on the server
- * until the snackbar's „undo“ has passed. In the page state, so that leaving forgets the secrets
- * together with the open step; [reveal] uses a fetched plain text.
+ * The steps that show or destroy money: PDF, export, delete and fetching the plain text. The login is enough (owner's
+ * decision) and every step runs at once; a deleted card stays on the server until the snackbar's „undo“ has passed. In
+ * the page state, so that leaving forgets the secrets together with the open step; [reveal] uses a fetched plain text.
  */
 internal class VoucherSteps(
     private val page: VoucherPage,

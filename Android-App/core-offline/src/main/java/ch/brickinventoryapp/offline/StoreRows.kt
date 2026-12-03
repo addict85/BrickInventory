@@ -149,12 +149,12 @@ internal data class ValuationPurchaseRow(
     @SerialName("avg_price") val priceCut: Double? = null,
     @SerialName("total_avg") val totalAvg: String? = null,
     @SerialName("wert_gesamt") val valueTotal: Double? = null,
-    @SerialName("pnl_pct") val pnlPct: String? = null,
     @SerialName("pnl_prozent") val pnlPercent: Double? = null,
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("kaufpreis_original") val purchasePriceOriginal: Double = 0.0,
     @SerialName("kaufpreis_waehrung") val purchasePriceCurrency: String = "",
     @SerialName("price_estimated") val priceEstimated: Boolean = false,
+    @SerialName("purchase_total") val purchaseTotal: Double? = null,
 )
 
 /** A manually entered part with its valuation. */
@@ -182,12 +182,8 @@ internal data class ManualPartRow(
     @SerialName("unit_price") val unitPrice: Double? = null,
     @SerialName("purchase_price") val purchasePrice: Double? = null,
     @SerialName("avg_purchase_price") val purchasePriceCut: Double? = null,
-    @SerialName("qty_avg_price") val quantitiesCutPrice: Double? = null,
     @SerialName("avg_price") val priceCut: Double? = null,
-    @SerialName("pnl_pct") val pnlPct: String? = null,
     @SerialName("pnl_prozent") val pnlPercent: Double? = null,
-    @SerialName("display_value") val displayValue: String? = null,
-    @SerialName("total_value") val totalValue: String = "",
     @SerialName("wert_gesamt") val valueTotal: Double? = null,
     val condition: Condition? = null,
     val conditions: List<Condition> = emptyList(),
@@ -195,6 +191,7 @@ internal data class ManualPartRow(
     @SerialName("owners") val owner: List<AccountRow> = emptyList(),
     val acquisitions: List<ValuationPurchaseRow> = emptyList(),
     val storage: String? = null,
+    @SerialName("purchase_total") val purchaseTotal: Double? = null,
 )
 
 /** A manually entered figure with its valuation. */
@@ -219,12 +216,8 @@ internal data class ManualMinifigRow(
     @SerialName("unit_price") val unitPrice: Double? = null,
     @SerialName("purchase_price") val purchasePrice: Double? = null,
     @SerialName("avg_purchase_price") val purchasePriceCut: Double? = null,
-    @SerialName("qty_avg_price") val quantitiesCutPrice: Double? = null,
     @SerialName("avg_price") val priceCut: Double? = null,
-    @SerialName("pnl_pct") val pnlPct: String? = null,
     @SerialName("pnl_prozent") val pnlPercent: Double? = null,
-    @SerialName("display_value") val displayValue: String? = null,
-    @SerialName("total_value") val totalValue: String = "",
     @SerialName("wert_gesamt") val valueTotal: Double? = null,
     val condition: Condition? = null,
     val conditions: List<Condition> = emptyList(),
@@ -232,6 +225,7 @@ internal data class ManualMinifigRow(
     @SerialName("owners") val owner: List<AccountRow> = emptyList(),
     val acquisitions: List<ValuationPurchaseRow> = emptyList(),
     val storage: String? = null,
+    @SerialName("purchase_total") val purchaseTotal: Double? = null,
 )
 
 /** Without PIN: it never lies on disk (VouchersRepository.withoutSecret). */

@@ -33,8 +33,8 @@ internal class QrSignIn(private val page: LoginPage, private val pins: QrPinRule
 
     /**
      * Only after the confirmation in the setup screen: the address comes from the code.
-     * Its fingerprint already applies to the first request, but it is only remembered after
-     * a successful sign-in.
+     * Address and fingerprint already apply to the first request, but both are only
+     * remembered after a successful sign-in.
      */
     fun loginWithQrToken(
         serverUrl: String, token: String, fingerprint: String? = null, leaf: String? = null,
@@ -50,13 +50,14 @@ internal class QrSignIn(private val page: LoginPage, private val pins: QrPinRule
             state.update { it.copy(login = Operation.Running) }
             if (key != null && fingerprint != null) store.holdBefore(key, fingerprint)
             if (key != null && leaf != null) store.holdLeafBefore(key, leaf)
-            // Signed in to a different server: it stays until the browser and account-yes confirm the
-            // pairing (pairQr); a cancel would otherwise leave no sign-in at all.
+            // The scanned address is only a pairing target until the browser and the account-yes confirm
+            // it (pairQr): a failed or planted code must not redirect the next password sign-in, and a
+            // previous server's sign-in must survive a cancel.
             val switch = steps.isLoggedIn && !addresses.sameServer(store.serverUrlNow(), newValue)
             pairingWithSwitch = switch
             try {
-                if (switch) store.pairingTarget(newValue) else store.saveServerUrl(newValue)
-                when (val r = pins.afterCertificateQuestion(newValue) { account.qrLogin(token, device) }) {
+                store.pairingTarget(newValue)
+                when (val r = pins.afterCertificateQuestion(newValue, leaf) { account.qrLogin(token, device) }) {
                     is Outcome.Success -> pairQr(r.data, QrTarget(newValue, key, fingerprint, switch))
                     // A rejection without a sentence means here: the code is not valid.
                     is Outcome.Failure -> qrFailed(
@@ -64,7 +65,7 @@ internal class QrSignIn(private val page: LoginPage, private val pins: QrPinRule
                 }
             } finally {
                 pairingWithSwitch = false
-                if (switch) store.pairingTarget(null)
+                store.pairingTarget(null)
                 // A no-op after rememberPin; otherwise nothing of the code remains.
                 if (key != null) store.forgetRetained(key)
             }
@@ -86,10 +87,9 @@ internal class QrSignIn(private val page: LoginPage, private val pins: QrPinRule
     }
 
     /**
-     * The pin is only remembered once the browser confirms the pairing and the
-     * shown account has been accepted: a rejected, expired or planted
-     * code must leave behind no key and no token. Waiting for the yes stays
-     * in this coroutine, so that the held pin is valid until it is collected.
+     * The pin is only remembered once the browser confirms the pairing and the shown account has been
+     * accepted: a rejected, expired or planted code must leave behind no key and no token. Waiting for the
+     * yes stays in this coroutine, so that the held pin is valid until it is collected.
      */
     private suspend fun pairQr(response: QrPairing, target: QrTarget) {
         val pickup = response.pickup
@@ -106,7 +106,7 @@ internal class QrSignIn(private val page: LoginPage, private val pins: QrPinRule
             return
         }
         val newToken = preview.token ?: fetchQrToken(pickup) ?: return
-        if (target.switch) steps.leavePreviousServer(target.address)
+        if (target.switch) steps.leavePreviousServer(target.address) else store.saveServerUrl(target.address)
         val key = target.key
         val fingerprint = target.fingerprint
         if (key != null && fingerprint != null) store.rememberPin(key, fingerprint)

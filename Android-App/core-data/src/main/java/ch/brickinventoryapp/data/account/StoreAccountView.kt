@@ -40,10 +40,9 @@ import javax.inject.Singleton
 internal const val GALLERY_PAGE_SIZE = 60
 
 /**
- * The view over selected accounts, storage locations or with „In Sets“: quantities and
- * prices per account are split only by the server, the local row carries the sum
- * of all. Hence an own read model next to the store, not a second
- * path to the same lists.
+ * The view over selected accounts, storage locations or with „In Sets“: quantities and prices per account are
+ * split only by the server, the local row carries the sum of all. Hence an own read model next to the store,
+ * not a second path to the same lists.
  */
 @Singleton
 internal class StoreAccountView @Inject constructor(

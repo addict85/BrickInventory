@@ -82,10 +82,11 @@ test('daily limit for second-factor codes at login', { concurrency: 1, timeout: 
   await t.test('up to the limit: wrong code', async () => {
     for (let i = 1; i < lim.MAX_FACTOR_LOGIN_PER_ACCOUNT; i++) {
       const r = await signIn(WRONG);
-      assert.equal(r.refusal?.code, 'second_factor_wrong', `attempt ${i}`);
+      assert.equal(r.refusal?.code, 'credentials_or_code_invalid', `attempt ${i}`);
     }
+    // The refusal stays the generic one: a reply of its own would confirm the password.
     const r = await signIn(WRONG);
-    assert.equal(r.refusal?.code, 'second_factor_locked', 'the 20th wrong code reaches the limit');
+    assert.equal(r.refusal?.code, 'credentials_or_code_invalid', 'the 20th wrong code reaches the limit');
     assert.equal(r.refusal?.secondFactor, true, 'the code field stays open');
     const row = await db.get('SELECT count FROM rate_limit_attempts WHERE key = $1', [`faktor-anmeldung-konto|${uid}`]);
     assert.equal(Number(row?.count), lim.MAX_FACTOR_LOGIN_PER_ACCOUNT, 'counted in the database');
@@ -104,7 +105,7 @@ test('daily limit for second-factor codes at login', { concurrency: 1, timeout: 
   await t.test('above the limit even a correct one-time code does not apply', async () => {
     const r = await signIn(zf.hotp(key, zf.timeStep()));
     assert.equal(r.ok, false, 'correct one-time code accepted above the limit');
-    assert.equal(r.refusal?.code, 'second_factor_locked');
+    assert.equal(r.refusal?.code, 'credentials_or_code_invalid');
   });
 
   await t.test('a recovery code still applies', async () => {

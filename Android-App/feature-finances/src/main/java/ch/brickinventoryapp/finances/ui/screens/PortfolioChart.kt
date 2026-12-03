@@ -18,10 +18,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import ch.brickinventoryapp.model.domain.OverviewChartView
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.PnlBadge
 import ch.brickinventoryapp.ui.components.SegmentChoice
 import ch.brickinventoryapp.ui.theme.LocalChartColors
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.uiinventory.ui.PnlBadge
 
 /** The labels of a chart, already in the display language: the screen formats, the chart places. */
 internal class ChartTexts(
@@ -67,6 +67,8 @@ internal fun PortfolioChart(
                     }
                 }
             }
+            // Without any history the periods offer nothing to pick (as on the web page).
+            if (chart != null && !chart.enoughHistory && selectedPeriod == "max") return@Column
             Spacer(Modifier.height(10.dp))
             SegmentChoice(
                 options = listOf(

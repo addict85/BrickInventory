@@ -4,7 +4,7 @@ import java.time.Instant
 
 // Parts and minifigures — from sets and entered manually.
 
-data class PartView(
+public data class PartView(
     val partNumber: String,
     val blPartNumber: String? = null,
     val partName: String? = null,
@@ -21,7 +21,7 @@ data class PartView(
 )
 
 /** [partsTotal] is the total as in the collection: from sets and entered individually together. */
-data class PartsMetricsView(
+public data class PartsMetricsView(
     val uniqueParts: Int = 0,
     val uniqueColors: Int = 0,
     val partsTotal: Int = 0,
@@ -29,7 +29,7 @@ data class PartsMetricsView(
     val partsSingle: Int? = null,
 )
 
-data class FigureView(
+public data class FigureView(
     val figNumber: String,
     val condition: Condition? = null,
     val conditions: List<Condition> = emptyList(),
@@ -44,27 +44,27 @@ data class FigureView(
     val setAddedAt: Instant? = null,
 )
 
-data class MinifigsMetricsView(
+public data class MinifigsMetricsView(
     val types: Int = 0,
     val totalQuantity: Int = 0,
     val manual: Int = 0,
 )
 
-data class FilterColorView(
+public data class FilterColorView(
     val colorName: String? = null,
     val colorHex: String? = null,
     val uniqueParts: Int = 0,
     val totalQuantity: Int = 0,
 )
 
-data class CategoryView(
+public data class CategoryView(
     val categoryName: String? = null,
     val label: String? = null,
     val uniqueParts: Int = 0,
     val totalQuantity: Int = 0,
 )
 
-data class ComponentHeaderView(
+public data class ComponentHeaderView(
     val number: String,
     val name: String? = null,
     val colorId: Int? = null,
@@ -79,7 +79,7 @@ data class ComponentHeaderView(
     val totalQuantity: Int = 0,
 )
 
-data class UsingSetView(
+public data class UsingSetView(
     val setNumber: String,
     val setName: String? = null,
     val quantity: Int = 0,
@@ -88,7 +88,7 @@ data class UsingSetView(
     val ownerUserId: Int = 0,
 )
 
-data class ManualPartView(
+public data class ManualPartView(
     val id: Int? = null,
     val partNumber: String = "",
     val blPartNumber: String? = null,
@@ -102,11 +102,8 @@ data class ManualPartView(
     val unitPrice: Money? = null,
     val purchasePrice: Money? = null,
     val avgPurchasePrice: Money? = null,
-    val qtyAvgPrice: Money? = null,
     val avgPrice: Money? = null,
-    val pnlPct: String? = null,
     val pnlPercent: Double? = null,
-    val displayValue: String? = null,
     val valueTotal: Money? = null,
     val condition: Condition? = null,
     val conditions: List<Condition> = emptyList(),
@@ -114,9 +111,11 @@ data class ManualPartView(
     val owners: List<AccountView> = emptyList(),
     val acquisitions: List<ValuationPurchaseView> = emptyList(),
     val storage: String? = null,
+    /** Purchase price of all copies of the row, from the server: the app does not multiply money. */
+    val purchaseTotal: Money? = null,
 )
 
-data class ManualMinifigView(
+public data class ManualMinifigView(
     val id: Int? = null,
     val figNumber: String = "",
     val blFigNumber: String? = null,
@@ -127,11 +126,8 @@ data class ManualMinifigView(
     val unitPrice: Money? = null,
     val purchasePrice: Money? = null,
     val avgPurchasePrice: Money? = null,
-    val qtyAvgPrice: Money? = null,
     val avgPrice: Money? = null,
-    val pnlPct: String? = null,
     val pnlPercent: Double? = null,
-    val displayValue: String? = null,
     val valueTotal: Money? = null,
     val condition: Condition? = null,
     val conditions: List<Condition> = emptyList(),
@@ -139,21 +135,23 @@ data class ManualMinifigView(
     val owners: List<AccountView> = emptyList(),
     val acquisitions: List<ValuationPurchaseView> = emptyList(),
     val storage: String? = null,
+    /** Purchase price of all copies of the row, from the server: the app does not multiply money. */
+    val purchaseTotal: Money? = null,
 )
 
 /** In which sets a part or a figure is contained; [header] describes the item itself. */
-data class UsageView(
+public data class UsageView(
     val header: ComponentHeaderView? = null,
     val sets: List<UsingSetView> = emptyList(),
 )
 
 /** What the parts list asks the own stock for: Rebrickable number and color. */
-data class PartialKey(val number: String, val color: Int)
+public data class PartialKey(val number: String, val color: Int)
 
 /** How many pieces there are; [lose] counts only what is in no set. */
-data class PartInventory(val total: Int = 0, val loose: Int = 0)
+public data class PartInventory(val total: Int = 0, val loose: Int = 0)
 
-data class ValuationPurchaseView(
+public data class ValuationPurchaseView(
     val id: Int = 0,
     val condition: Condition = Condition.NEW,
     val quantity: Int = 1,
@@ -161,7 +159,8 @@ data class ValuationPurchaseView(
     val avgPrice: Money? = null,
     val totalAvg: String? = null,
     val valueTotal: Money? = null,
-    val pnlPct: String? = null,
     val pnlPercent: Double? = null,
     val createdAt: Instant? = null,
+    /** Purchase price of all copies of the row, from the server: the app does not multiply money. */
+    val purchaseTotal: Money? = null,
 )

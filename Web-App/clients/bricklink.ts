@@ -113,7 +113,7 @@ async function bricklinkRequest(
     !raw.bricklink_token ||
     !raw.bricklink_token_secret
   )
-    throw Object.assign(new Error('BrickLink API Zugangsdaten nicht vollständig.'), {
+    throw Object.assign(new Error('BrickLink API credentials incomplete.'), {
       code: 'bricklink_credentials_missing',
     });
   // The guard above checks exactly these four fields — so it must also
@@ -142,7 +142,7 @@ async function bricklinkRequest(
   const { status, body, target } = await httpsGet(baseUrl + qs, buildAuthHeader(method, baseUrl, queryParams, creds));
   if (status >= 300 && status < 400)
     throw new BricklinkNotReachable(
-      `BrickLink nicht erreichbar (Umleitung ${status} nach ${targetHost(target)}, vermutlich Wartung)`,
+      `BrickLink unreachable (redirect ${status} to ${targetHost(target)}, probably maintenance)`,
     );
   const data = readJson(body, status);
   if (data?.meta && data.meta.code !== 200) {

@@ -7,23 +7,23 @@ import type { AccountContext } from './context';
 
 type Step = [name: string, run: () => Promise<unknown>];
 
-export function onCleanupSteps(k: AccountContext, tick: 'stuendlich' | 'taeglich'): Step[] {
-  if (tick === 'stuendlich')
+export function onCleanupSteps(k: AccountContext, tick: 'hourly' | 'daily'): Step[] {
+  if (tick === 'hourly')
     return [
-      ['abgelaufene Tokens', () => tokensCleanup(k)],
-      ['Anmeldezähler', () => cleanLoginCounterOn(k)],
-      ['Verwalterübernahmen', () => runDueTakeoversFrom(k)],
+      ['expired tokens', () => tokensCleanup(k)],
+      ['login counters', () => cleanLoginCounterOn(k)],
+      ['admin takeovers', () => runDueTakeoversFrom(k)],
     ];
   return [
-    ['unbestätigte Registrierungen', () => cleanOpenRegistrationsOn(k)],
-    ['Verwaltungsprotokoll', () => k.log.cleanLogOn()],
+    ['unconfirmed registrations', () => cleanOpenRegistrationsOn(k)],
+    ['admin log', () => k.log.cleanLogOn()],
   ];
 }
 
 /** Only hints in the log: which address was meant is known only to the owner. */
 export function addressHints(k: AccountContext): Step[] {
   return [
-    ['start:adressen', () => reportInvalidAddresses(k)],
-    ['start:ausstehende-adressen', () => reportPendingAddresses(k)],
+    ['start:addresses', () => reportInvalidAddresses(k)],
+    ['start:pending-addresses', () => reportPendingAddresses(k)],
   ];
 }

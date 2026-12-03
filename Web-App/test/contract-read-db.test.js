@@ -29,7 +29,7 @@ process.env.SESSION_SECRET = 'test-secret-lang-genug-fuer-die-pruefung';
 const ROOT = path.join(__dirname, '..');
 const _req = require('./helpers/sources').buildAndRequire();
 const { dataOrSkip } = require('./helpers/db');
-const { routerMounts, testData } = require('./helpers/sources');
+const { testData } = require('./helpers/sources');
 const { holdsSet, holdsPart, holdsMinifig, catalogSet } = require('./helpers/inventory');
 const { contractTo, appRoutes } = require('./helpers/contract');
 const db = testData();
@@ -222,6 +222,12 @@ test('the responses of the app routes keep their contract', { concurrency: 1, ti
     sub,
   ]);
   await _req('src/account/deviceToken.js').createToken(uid, 'Vertragsprobe');
+  // The app lists passkeys (Konto): one row with every field filled, so the list is not empty.
+  await db.run(
+    `INSERT INTO passkeys (user_id, credential_id, public_key, transports, name, last_used)
+     VALUES ($1, $2, '\\x00', 'internal', 'Vertragsprobe', NOW())`,
+    [uid, `vertrag-${process.pid}`],
+  );
   // Background jobs: a job with progress and a pause so that
   // /admin/jobs delivers no empty lists.
   const job = await {
@@ -260,9 +266,7 @@ test('the responses of the app routes keep their contract', { concurrency: 1, ti
     req.apiUser = { user_id: uid, username: NAME, is_admin: 1 };
     next();
   });
-  app.use('/api/v2', require('./helpers/sources').routerFrom(_req, 'routes/api/index.js'));
-  for (const r of routerMounts())
-    app.use(r.mount, require('./helpers/sources').routerFrom(_req, `routes/${r.name}.js`));
+  require('./helpers/sources').mountRouters(app);
   const srv = app.listen(0);
   t.after(() => new Promise(r => srv.close(r)));
   const basis = `http://127.0.0.1:${srv.address().port}`;

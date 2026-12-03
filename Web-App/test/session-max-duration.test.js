@@ -45,7 +45,7 @@ function testApp(maxMs, adminUser = {}) {
   app.post('/anmelden', async (req, res) => {
     const admin = req.query.admin === '1';
     await establishSession(req, { userId: admin ? 8 : 7, username: 'x', isAdmin: admin });
-    res.json({ am: req.session.angemeldetAm });
+    res.json({ addedAt: req.session.angemeldetAm });
   });
   app.get('/wer', (req, res) => res.json({ userId: req.session?.userId ?? null }));
   const srv = app.listen(0);
@@ -64,12 +64,12 @@ test('maximum duration of the web app session', async t => {
   const who = async () => (await (await fetch(base + '/wer', { headers: { cookie: keks } })).json()).userId;
 
   await t.test('login sets the timestamp', async () => {
-    const { am } = login;
-    assert.ok(typeof am === 'number' && Math.abs(Date.now() - am) < 5_000);
+    const { addedAt } = login;
+    assert.ok(typeof addedAt === 'number' && Math.abs(Date.now() - addedAt) < 5_000);
   });
 
   await t.test('despite activity the session ends after the maximum duration', async () => {
-    const until = ms => sleep(Math.max(0, login.am + ms - Date.now()));
+    const until = ms => sleep(Math.max(0, login.addedAt + ms - Date.now()));
     assert.equal(await who(), 7);
     await until(DEADLINE / 3);
     assert.equal(await who(), 7, 'within the period it is valid');
@@ -82,9 +82,12 @@ test('maximum duration of the web app session', async t => {
 /** Log in and return a fetcher for „who is logged in“. */
 async function signIn(base, adminUser) {
   const r = await fetch(`${base}/anmelden${adminUser ? '?admin=1' : ''}`, { method: 'POST' });
-  const { am } = await r.json();
+  const { addedAt } = await r.json();
   const keks = r.headers.get('set-cookie').split(';')[0];
-  return { am, who: async () => (await (await fetch(base + '/wer', { headers: { cookie: keks } })).json()).userId };
+  return {
+    addedAt,
+    who: async () => (await (await fetch(base + '/wer', { headers: { cookie: keks } })).json()).userId,
+  };
 }
 
 test('administrator sessions have shorter periods', async t => {
@@ -112,7 +115,7 @@ test('administrator sessions have shorter periods', async t => {
     const chef = await signIn(base, true);
     const user = await signIn(base, false);
     assert.equal(await chef.who(), 8);
-    await sleep(Math.max(0, chef.am + MAX + 300 - Date.now()));
+    await sleep(Math.max(0, chef.addedAt + MAX + 300 - Date.now()));
     assert.equal(await chef.who(), null);
     assert.equal(await user.who(), 7);
   });

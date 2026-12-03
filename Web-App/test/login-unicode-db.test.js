@@ -66,8 +66,10 @@ test('Unicode spellings of the same address', { concurrency: 1 }, async t => {
       const r = await checkCredentials(request, MAIL, 'falsch');
       assert.equal(r.refusal?.kind, 'not_signed_in', `Attempt ${i + 1}`);
     }
+    // The account's brake answers like a failed login (security review 4, W2): the right password is refused.
     const r = await checkCredentials(request, VARIANT, 'richtig-geheim');
-    assert.equal(r.refusal?.kind, 'too_many', 'the variant got fresh counters');
+    assert.equal(r.ok, false, 'the variant got fresh counters');
+    assert.equal(r.refusal?.code, 'second_factor_required');
   });
 
   await t.test('the reset mail goes to the stored address', async () => {
@@ -87,12 +89,12 @@ test('Unicode spellings of the same address', { concurrency: 1 }, async t => {
         body: JSON.stringify({ email: VARIANT.toUpperCase() }),
       });
       assert.equal(r.status, 200);
-      for (let i = 0; i < 50 && !lines.some(z => z.includes('An:')); i++) await new Promise(f => setTimeout(f, 50));
+      for (let i = 0; i < 50 && !lines.some(z => z.includes('To:')); i++) await new Promise(f => setTimeout(f, 50));
     } finally {
       console.log = original;
       srv.close();
     }
-    const an = lines.find(z => z.includes('An:')) || '';
+    const an = lines.find(z => z.includes('To:')) || '';
     assert.ok(an.includes(MAIL), `Recipient: ${an}`);
   });
 });

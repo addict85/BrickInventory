@@ -88,9 +88,9 @@ test('limit per address across all names', { concurrency: 1 }, async t => {
       ('probe-alt|1', 3, NOW() - interval '3 days', NOW() - interval '2 days'),
       ('probe-neu|x', 1, NOW(), NOW())`);
     await lim.cleanLoginCounterOn();
-    const da = (await db.all(`SELECT key FROM rate_limit_attempts WHERE key IN ('probe-alt|1','probe-neu|x')`)).map(
+    const found = (await db.all(`SELECT key FROM rate_limit_attempts WHERE key IN ('probe-alt|1','probe-neu|x')`)).map(
       z => z.key,
     );
-    assert.deepEqual(da, ['probe-neu|x']);
+    assert.deepEqual(found, ['probe-neu|x']);
   });
 });

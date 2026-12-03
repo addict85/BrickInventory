@@ -1,5 +1,5 @@
 // Generated from Web-App/docs/openapi-v2.json by Web-App/scripts/contract-kotlin-dtos.js.
-// Do not edit by hand: npm run contract:kotlin (in the Web-App folder).
+// Do not edit by hand: npm run contract (in the Web-App folder).
 @file:Suppress("FunctionNaming", "LongParameterList")
 
 package ch.brickinventoryapp.contract.testing
@@ -30,6 +30,7 @@ import ch.brickinventoryapp.contract.BrickLinkRef
 import ch.brickinventoryapp.contract.BricklinkLinks
 import ch.brickinventoryapp.contract.BricksetQueueEntry
 import ch.brickinventoryapp.contract.BricksetQueueResponse
+import ch.brickinventoryapp.contract.BrowserSession
 import ch.brickinventoryapp.contract.CacheStatsResponse
 import ch.brickinventoryapp.contract.CacheTtlResponse
 import ch.brickinventoryapp.contract.CatalogMetaResponse
@@ -40,8 +41,6 @@ import ch.brickinventoryapp.contract.CatalogSetsResponse
 import ch.brickinventoryapp.contract.CatalogTheme
 import ch.brickinventoryapp.contract.CatalogYearCount
 import ch.brickinventoryapp.contract.CatalogYearDistributionResponse
-import ch.brickinventoryapp.contract.ChartPoint
-import ch.brickinventoryapp.contract.ChartYAxis
 import ch.brickinventoryapp.contract.ComponentHeader
 import ch.brickinventoryapp.contract.ConditionValuation
 import ch.brickinventoryapp.contract.CsvImportResult
@@ -55,7 +54,6 @@ import ch.brickinventoryapp.contract.DeleteWithQuantityResponse
 import ch.brickinventoryapp.contract.Deleted
 import ch.brickinventoryapp.contract.Done
 import ch.brickinventoryapp.contract.EmailPreview
-import ch.brickinventoryapp.contract.Endpoints
 import ch.brickinventoryapp.contract.ErrorResponse
 import ch.brickinventoryapp.contract.FigValuationItem
 import ch.brickinventoryapp.contract.FigsValuationResponse
@@ -83,6 +81,7 @@ import ch.brickinventoryapp.contract.ImageDiagnosisMarker
 import ch.brickinventoryapp.contract.ImageDiagnosisProxy
 import ch.brickinventoryapp.contract.ImageMarkerForgotten
 import ch.brickinventoryapp.contract.Instruction
+import ch.brickinventoryapp.contract.InstructionFetch
 import ch.brickinventoryapp.contract.InstructionUploadedInstruction
 import ch.brickinventoryapp.contract.InstructionsLoaded
 import ch.brickinventoryapp.contract.Job
@@ -96,7 +95,10 @@ import ch.brickinventoryapp.contract.JobProgress
 import ch.brickinventoryapp.contract.JobQueueResponse
 import ch.brickinventoryapp.contract.JobSchedule
 import ch.brickinventoryapp.contract.JobStatus
-import ch.brickinventoryapp.contract.JobStatusSubPartsEntry
+import ch.brickinventoryapp.contract.JobsDatabase
+import ch.brickinventoryapp.contract.JobsDatabaseBlMapping
+import ch.brickinventoryapp.contract.JobsDatabaseCsvCache
+import ch.brickinventoryapp.contract.JobsDatabaseInstrQueue
 import ch.brickinventoryapp.contract.JobsResponse
 import ch.brickinventoryapp.contract.JobsResponseProxyHint
 import ch.brickinventoryapp.contract.JobsResponseProxyHintVars
@@ -119,6 +121,7 @@ import ch.brickinventoryapp.contract.OverviewCards
 import ch.brickinventoryapp.contract.OverviewChange
 import ch.brickinventoryapp.contract.OverviewChart
 import ch.brickinventoryapp.contract.OverviewChartPoint
+import ch.brickinventoryapp.contract.OverviewDayChange
 import ch.brickinventoryapp.contract.OverviewExcluded
 import ch.brickinventoryapp.contract.OverviewPositions
 import ch.brickinventoryapp.contract.OverviewPriceRange
@@ -154,7 +157,6 @@ import ch.brickinventoryapp.contract.PendingAlertsResponse
 import ch.brickinventoryapp.contract.PnlResponse
 import ch.brickinventoryapp.contract.PnlSetRow
 import ch.brickinventoryapp.contract.PnlTotals
-import ch.brickinventoryapp.contract.PortfolioHistoryResponse
 import ch.brickinventoryapp.contract.PriceAlert
 import ch.brickinventoryapp.contract.PriceAlertResponse
 import ch.brickinventoryapp.contract.PriceAlertsResponse
@@ -187,6 +189,7 @@ import ch.brickinventoryapp.contract.SecondFactorCodes
 import ch.brickinventoryapp.contract.SecondFactorSetupResponse
 import ch.brickinventoryapp.contract.SecondFactorStateResponse
 import ch.brickinventoryapp.contract.SeparatedAccount
+import ch.brickinventoryapp.contract.SessionsResponse
 import ch.brickinventoryapp.contract.SetAggregate
 import ch.brickinventoryapp.contract.SetExistsResponse
 import ch.brickinventoryapp.contract.SetInfoResponse
@@ -212,6 +215,7 @@ import ch.brickinventoryapp.contract.StorageEntryResponse
 import ch.brickinventoryapp.contract.StorageResponse
 import ch.brickinventoryapp.contract.StorageStockResponse
 import ch.brickinventoryapp.contract.StoragesResponse
+import ch.brickinventoryapp.contract.TextPart
 import ch.brickinventoryapp.contract.TlsState
 import ch.brickinventoryapp.contract.TokenCreated
 import ch.brickinventoryapp.contract.TokenInfo
@@ -338,12 +342,14 @@ fun testAcquisition(
 fun testAcquisitionTotals(
     quantity: Int = 0,
     amount: Double? = null,
+    averagePrice: Double? = null,
     pricedRows: Int = 0,
     currency: String = "",
     withoutRate: Int = 0,
 ): AcquisitionTotals = AcquisitionTotals(
     quantity = quantity,
     amount = amount,
+    averagePrice = averagePrice,
     pricedRows = pricedRows,
     currency = currency,
     withoutRate = withoutRate,
@@ -627,6 +633,22 @@ fun testBricksetQueueResponse(
     entries = entries,
 )
 
+fun testBrowserSession(
+    sessionId: String = "",
+    device: String = "",
+    signedInAt: String = "",
+    lastUsed: String = "",
+    expiresAt: String = "",
+    current: Boolean = false,
+): BrowserSession = BrowserSession(
+    sessionId = sessionId,
+    device = device,
+    signedInAt = signedInAt,
+    lastUsed = lastUsed,
+    expiresAt = expiresAt,
+    current = current,
+)
+
 fun testCacheStatsResponse(
     dbPool: JsonObject = JsonObject(emptyMap()),
     success: Boolean = false,
@@ -771,26 +793,6 @@ fun testCatalogYearDistributionResponse(
 ): CatalogYearDistributionResponse = CatalogYearDistributionResponse(
     success = success,
     years = years,
-)
-
-fun testChartPoint(
-    xLabel: String = "",
-    value: Double = 0.0,
-    yFrac: Double = 0.0,
-): ChartPoint = ChartPoint(
-    xLabel = xLabel,
-    value = value,
-    yFrac = yFrac,
-)
-
-fun testChartYAxis(
-    label: String = "",
-    value: Double = 0.0,
-    frac: Double = 0.0,
-): ChartYAxis = ChartYAxis(
-    label = label,
-    value = value,
-    frac = frac,
 )
 
 fun testComponentHeader(
@@ -967,18 +969,6 @@ fun testEmailPreview(
     username = username,
 )
 
-fun testEndpoints(
-    auth: JsonObject = JsonObject(emptyMap()),
-    api: String = "",
-    version: String = "",
-    endpoints: JsonObject = JsonObject(emptyMap()),
-): Endpoints = Endpoints(
-    auth = auth,
-    api = api,
-    version = version,
-    endpoints = endpoints,
-)
-
 fun testErrorResponse(
     success: Boolean = false,
     error: String = "",
@@ -1010,11 +1000,12 @@ fun testFigValuationItem(
     fromCache: Boolean = false,
     maxPrice: Double? = null,
     minPrice: Double? = null,
+    purchaseTotal: Double? = null,
     qtyAvgPrice: Double? = null,
     pnlPct: String? = null,
     pnlPercent: Double? = null,
     displayValue: String? = null,
-    totalValue: String = "",
+    totalValue: String? = null,
     valueTotal: Double? = null,
     acquisitions: List<ValuationAcquisition> = emptyList(),
     acqCount: Int? = null,
@@ -1043,6 +1034,7 @@ fun testFigValuationItem(
     fromCache = fromCache,
     maxPrice = maxPrice,
     minPrice = minPrice,
+    purchaseTotal = purchaseTotal,
     qtyAvgPrice = qtyAvgPrice,
     pnlPct = pnlPct,
     pnlPercent = pnlPercent,
@@ -1065,7 +1057,7 @@ fun testFigsValuationResponse(
     pageSize: Int = 0,
     currency: CurrencyCode = CurrencyCode.NONE,
     figs: List<FigValuationItem> = emptyList(),
-    totalValue: String = "",
+    totalValue: String? = null,
     valueTotal: Double = 0.0,
     pricesPending: Int = 0,
     foreignCurrencyPurchases: Int = 0,
@@ -1093,6 +1085,7 @@ fun testFinanceOverviewResponse(
     excluded: OverviewExcluded = testOverviewExcluded(),
     sections: OverviewSections = testOverviewSections(),
     priceRange: OverviewPriceRange? = null,
+    dayChange: OverviewDayChange? = null,
     chart: OverviewChart = testOverviewChart(),
 ): FinanceOverviewResponse = FinanceOverviewResponse(
     success = success,
@@ -1104,6 +1097,7 @@ fun testFinanceOverviewResponse(
     excluded = excluded,
     sections = sections,
     priceRange = priceRange,
+    dayChange = dayChange,
     chart = chart,
 )
 
@@ -1314,7 +1308,7 @@ fun testHouseholdStatusResponse(
 fun testImageDiagnosis(
     success: Boolean = false,
     setNumber: String = "",
-    hints: List<String> = emptyList(),
+    findings: List<TextPart> = emptyList(),
     database: ImageDiagnosisDatabase = testImageDiagnosisDatabase(),
     local: ImageDiagnosisLocal = testImageDiagnosisLocal(),
     proxy: ImageDiagnosisProxy = testImageDiagnosisProxy(),
@@ -1322,7 +1316,7 @@ fun testImageDiagnosis(
 ): ImageDiagnosis = ImageDiagnosis(
     success = success,
     setNumber = setNumber,
-    hints = hints,
+    findings = findings,
     database = database,
     local = local,
     proxy = proxy,
@@ -1415,6 +1409,14 @@ fun testInstruction(
     description = description,
     localPath = localPath,
     isManual = isManual,
+)
+
+fun testInstructionFetch(
+    success: Boolean = false,
+    state: String = "",
+): InstructionFetch = InstructionFetch(
+    success = success,
+    state = state,
 )
 
 fun testInstructionUploadedInstruction(
@@ -1564,12 +1566,12 @@ fun testJobStatus(
     canRedownload: Boolean = false,
     queue: Int? = null,
     queueLastRun: JsonElement? = null,
-    label: String = "",
+    label: String? = null,
     status: RunStatus = RunStatus.UNKNOWN,
     progress: Int = 0,
     total: Int = 0,
     sub: String? = null,
-    subParts: List<JobStatusSubPartsEntry> = emptyList(),
+    subParts: List<TextPart> = emptyList(),
 ): JobStatus = JobStatus(
     lastRun = lastRun,
     canRedownload = canRedownload,
@@ -1583,18 +1585,46 @@ fun testJobStatus(
     subParts = subParts,
 )
 
-fun testJobStatusSubPartsEntry(
-    code: String = "",
-    values: JsonObject = JsonObject(emptyMap()),
-    ago: String = "",
-): JobStatusSubPartsEntry = JobStatusSubPartsEntry(
-    code = code,
-    values = values,
-    ago = ago,
+fun testJobsDatabase(
+    instrQueue: JobsDatabaseInstrQueue = testJobsDatabaseInstrQueue(),
+    blMapping: JobsDatabaseBlMapping = testJobsDatabaseBlMapping(),
+    csvCache: JobsDatabaseCsvCache = testJobsDatabaseCsvCache(),
+): JobsDatabase = JobsDatabase(
+    instrQueue = instrQueue,
+    blMapping = blMapping,
+    csvCache = csvCache,
+)
+
+fun testJobsDatabaseBlMapping(
+    mapped: Int = 0,
+    total: Int = 0,
+): JobsDatabaseBlMapping = JobsDatabaseBlMapping(
+    mapped = mapped,
+    total = total,
+)
+
+fun testJobsDatabaseCsvCache(
+    parts: Int = 0,
+    inventoryParts: Int = 0,
+    lastSync: String? = null,
+): JobsDatabaseCsvCache = JobsDatabaseCsvCache(
+    parts = parts,
+    inventoryParts = inventoryParts,
+    lastSync = lastSync,
+)
+
+fun testJobsDatabaseInstrQueue(
+    pending: Int = 0,
+    done: Int = 0,
+    failed: Int = 0,
+): JobsDatabaseInstrQueue = JobsDatabaseInstrQueue(
+    pending = pending,
+    done = done,
+    failed = failed,
 )
 
 fun testJobsResponse(
-    db: JsonObject = JsonObject(emptyMap()),
+    db: JobsDatabase = testJobsDatabase(),
     success: Boolean = false,
     jobs: Map<String, JobStatus> = emptyMap(),
     schedules: Map<String, JobSchedule> = emptyMap(),
@@ -1907,6 +1937,16 @@ fun testOverviewChartPoint(
     yFrac = yFrac,
 )
 
+fun testOverviewDayChange(
+    amount: Double = 0.0,
+    percent: Double? = null,
+    since: String = "",
+): OverviewDayChange = OverviewDayChange(
+    amount = amount,
+    percent = percent,
+    since = since,
+)
+
 fun testOverviewExcluded(
     withoutMarketPriceCost: Double = 0.0,
     withoutPurchasePriceValue: Double = 0.0,
@@ -2074,11 +2114,12 @@ fun testPartValuationItem(
     fromCache: Boolean = false,
     maxPrice: Double? = null,
     minPrice: Double? = null,
+    purchaseTotal: Double? = null,
     qtyAvgPrice: Double? = null,
     pnlPct: String? = null,
     pnlPercent: Double? = null,
     displayValue: String? = null,
-    totalValue: String = "",
+    totalValue: String? = null,
     valueTotal: Double? = null,
     acquisitions: List<ValuationAcquisition> = emptyList(),
 ): PartValuationItem = PartValuationItem(
@@ -2110,6 +2151,7 @@ fun testPartValuationItem(
     fromCache = fromCache,
     maxPrice = maxPrice,
     minPrice = minPrice,
+    purchaseTotal = purchaseTotal,
     qtyAvgPrice = qtyAvgPrice,
     pnlPct = pnlPct,
     pnlPercent = pnlPercent,
@@ -2162,9 +2204,11 @@ fun testPartsFilterColorsResponse(
 fun testPartsLoaded(
     success: Boolean = false,
     count: Int = 0,
+    pieces: Int = 0,
 ): PartsLoaded = PartsLoaded(
     success = success,
     count = count,
+    pieces = pieces,
 )
 
 fun testPartsResponse(
@@ -2215,7 +2259,7 @@ fun testPartsValuationResponse(
     pageSize: Int = 0,
     currency: CurrencyCode = CurrencyCode.NONE,
     parts: List<PartValuationItem> = emptyList(),
-    totalValue: String = "",
+    totalValue: String? = null,
     valueTotal: Double = 0.0,
     pricesPending: Int = 0,
     foreignCurrencyPurchases: Int = 0,
@@ -2392,6 +2436,7 @@ fun testPnlSetRow(
     tilePrice: Double? = null,
     tilePnlPct: Double? = null,
     tileSource: String? = null,
+    tileValueTotal: Double? = null,
 ): PnlSetRow = PnlSetRow(
     addedAt = addedAt,
     condition = condition,
@@ -2413,6 +2458,7 @@ fun testPnlSetRow(
     tilePrice = tilePrice,
     tilePnlPct = tilePnlPct,
     tileSource = tileSource,
+    tileValueTotal = tileValueTotal,
 )
 
 fun testPnlTotals(
@@ -2459,28 +2505,6 @@ fun testPnlTotals(
     baselinePnlAmount = baselinePnlAmount,
     costWithoutMarketPrice = costWithoutMarketPrice,
     marketValueWithoutPurchasePrice = marketValueWithoutPurchasePrice,
-)
-
-fun testPortfolioHistoryResponse(
-    chart: PriceChartData? = null,
-    dataPoints: Int = 0,
-    success: Boolean = false,
-    currency: CurrencyCode = CurrencyCode.NONE,
-    period: String = "",
-    points: List<ChartPoint> = emptyList(),
-    yAxis: List<ChartYAxis> = emptyList(),
-    periodChangePct: Double? = null,
-    purchaseTotal: String = "",
-): PortfolioHistoryResponse = PortfolioHistoryResponse(
-    chart = chart,
-    dataPoints = dataPoints,
-    success = success,
-    currency = currency,
-    period = period,
-    points = points,
-    yAxis = yAxis,
-    periodChangePct = periodChangePct,
-    purchaseTotal = purchaseTotal,
 )
 
 fun testPriceAlert(
@@ -2727,8 +2751,6 @@ fun testQrPickup(
     tokenInfo: TokenInfo? = null,
     waiting: Boolean = false,
     username: String? = null,
-    isAdmin: Boolean = false,
-    userId: Int = 0,
     preview: Boolean = false,
     keyNonce: String? = null,
 ): QrPickup = QrPickup(
@@ -2741,8 +2763,6 @@ fun testQrPickup(
     tokenInfo = tokenInfo,
     waiting = waiting,
     username = username,
-    isAdmin = isAdmin,
-    userId = userId,
     preview = preview,
     keyNonce = keyNonce,
 )
@@ -2915,6 +2935,14 @@ fun testSeparatedAccount(
     via = via,
 )
 
+fun testSessionsResponse(
+    success: Boolean = false,
+    sessions: List<BrowserSession> = emptyList(),
+): SessionsResponse = SessionsResponse(
+    success = success,
+    sessions = sessions,
+)
+
 fun testSetAggregate(
     setNumber: String = "",
     condition: Condition = Condition.NEW,
@@ -2923,6 +2951,7 @@ fun testSetAggregate(
     conditions: List<Condition> = emptyList(),
     maxPurchasePrice: Double? = null,
     avgPurchasePrice: Double? = null,
+    purchaseTotal: Double? = null,
 ): SetAggregate = SetAggregate(
     setNumber = setNumber,
     condition = condition,
@@ -2931,6 +2960,7 @@ fun testSetAggregate(
     conditions = conditions,
     maxPurchasePrice = maxPurchasePrice,
     avgPurchasePrice = avgPurchasePrice,
+    purchaseTotal = purchaseTotal,
 )
 
 fun testSetExistsResponse(
@@ -3000,6 +3030,11 @@ fun testSetItem(
     instructions: List<Instruction> = emptyList(),
     bricklink: BrickLinkRef? = null,
     priceComparisonUrl: String? = null,
+    purchaseTotal: Double? = null,
+    tilePrice: Double? = null,
+    tilePnlPct: Double? = null,
+    tileSource: String? = null,
+    tileValueTotal: Double? = null,
 ): SetItem = SetItem(
     acqCount = acqCount,
     lastPurchase = lastPurchase,
@@ -3029,6 +3064,11 @@ fun testSetItem(
     instructions = instructions,
     bricklink = bricklink,
     priceComparisonUrl = priceComparisonUrl,
+    purchaseTotal = purchaseTotal,
+    tilePrice = tilePrice,
+    tilePnlPct = tilePnlPct,
+    tileSource = tileSource,
+    tileValueTotal = tileValueTotal,
 )
 
 fun testSetPriceResponse(
@@ -3040,6 +3080,7 @@ fun testSetPriceResponse(
     minPrice: Double? = null,
     maxPrice: Double? = null,
     qtyAvgPrice: Double? = null,
+    pnlAmount: Double? = null,
     noPrice: Boolean = false,
     error: String = "",
 ): SetPriceResponse = SetPriceResponse(
@@ -3051,6 +3092,7 @@ fun testSetPriceResponse(
     minPrice = minPrice,
     maxPrice = maxPrice,
     qtyAvgPrice = qtyAvgPrice,
+    pnlAmount = pnlAmount,
     noPrice = noPrice,
     error = error,
 )
@@ -3273,6 +3315,16 @@ fun testStoragesResponse(
     locations = locations,
 )
 
+fun testTextPart(
+    code: String = "",
+    values: JsonObject = JsonObject(emptyMap()),
+    ago: String = "",
+): TextPart = TextPart(
+    code = code,
+    values = values,
+    ago = ago,
+)
+
 fun testTlsState(
     success: Boolean = false,
     https: Boolean = false,
@@ -3388,6 +3440,7 @@ fun testTrashEntry(
     type: String = "",
     number: String = "",
     colorId: Int? = null,
+    colorName: String = "",
     label: String? = null,
     count: Int = 0,
     userId: Int = 0,
@@ -3398,6 +3451,7 @@ fun testTrashEntry(
     type = type,
     number = number,
     colorId = colorId,
+    colorName = colorName,
     label = label,
     count = count,
     userId = userId,
@@ -3470,6 +3524,7 @@ fun testValuationAcquisition(
     condition: Condition = Condition.NEW,
     quantity: Int = 0,
     purchasePrice: Double? = null,
+    purchaseTotal: Double? = null,
     avgPrice: Double? = null,
     totalAvg: String? = null,
     valueTotal: Double? = null,
@@ -3477,6 +3532,7 @@ fun testValuationAcquisition(
     pnlPercent: Double? = null,
     createdAt: String? = null,
     originalPurchasePrice: Double = 0.0,
+    originalPurchaseTotal: Double = 0.0,
     purchaseCurrency: String = "",
     priceEstimated: Boolean = false,
 ): ValuationAcquisition = ValuationAcquisition(
@@ -3484,6 +3540,7 @@ fun testValuationAcquisition(
     condition = condition,
     quantity = quantity,
     purchasePrice = purchasePrice,
+    purchaseTotal = purchaseTotal,
     avgPrice = avgPrice,
     totalAvg = totalAvg,
     valueTotal = valueTotal,
@@ -3491,6 +3548,7 @@ fun testValuationAcquisition(
     pnlPercent = pnlPercent,
     createdAt = createdAt,
     originalPurchasePrice = originalPurchasePrice,
+    originalPurchaseTotal = originalPurchaseTotal,
     purchaseCurrency = purchaseCurrency,
     priceEstimated = priceEstimated,
 )
@@ -3503,7 +3561,7 @@ fun testValuationResponse(
     total: Int = 0,
     page: Int = 0,
     pageSize: Int = 0,
-    totalValue: String = "",
+    totalValue: String? = null,
     valueTotal: Double = 0.0,
     pricesPending: Int = 0,
     currency: CurrencyCode = CurrencyCode.NONE,
@@ -3555,6 +3613,7 @@ fun testValuationSet(
     valueTotal: Double = 0.0,
     pnlPercent: Double? = null,
     purchasePrice: Double? = null,
+    purchaseTotal: Double? = null,
     fromCache: Boolean = false,
     isFallback: Boolean = false,
     conditionUsed: Condition? = null,
@@ -3587,6 +3646,7 @@ fun testValuationSet(
     valueTotal = valueTotal,
     pnlPercent = pnlPercent,
     purchasePrice = purchasePrice,
+    purchaseTotal = purchaseTotal,
     fromCache = fromCache,
     isFallback = isFallback,
     conditionUsed = conditionUsed,

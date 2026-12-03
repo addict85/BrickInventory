@@ -2,6 +2,7 @@
 import { reportAndDeliver } from '../infra/error';
 import { hostAllowed } from '../infra/foreignAddresses';
 import { ALLOWED_BALANCE_HOSTS, type LegoFetch } from '../externalSources';
+import { log } from '../infra/log';
 
 /** Taken from the prototype, not guessed — the part nobody could derive. */
 const ENDPOINT = 'https://www.lego.com/api/graphql/giftCardBalanceQuery';
@@ -238,7 +239,7 @@ async function queryBalance(
   if (res.status === 401) throw new NotLoggedIn('Not logged in');
   if (!res.ok) {
     // Exception: the text only serves the message; it throws below regardless.
-    const text = await res.text().catch(reportAndDeliver('guthaben:antworttext', ''));
+    const text = await res.text().catch(reportAndDeliver('balance:response-text', ''));
     // redact() on the FOREIGN text too: an error message that echoes the input
     // would otherwise bring the PIN into the log.
     const safe = redact(text.slice(0, 300), number, pin);
@@ -288,7 +289,7 @@ export async function fetchBalance(
       return await queryBalance(fetchFn, number, pin, locale, s);
     } catch (e) {
       if (!(e instanceof NotLoggedIn) || !wasInStore) throw e;
-      console.warn(`[guthaben] token expired, new session for ${short(number)}`);
+      log.warn(`[balance] token expired, new session for ${short(number)}`);
       const fresh = await getSession(store, fetchFn, locale, true);
       return await queryBalance(fetchFn, number, pin, locale, fresh);
     }
@@ -296,8 +297,8 @@ export async function fetchBalance(
     // Two levels: building the session can also get a 403 from bot protection.
     if (e instanceof BotProtection) {
       store.delete(locale);
-      console.warn(
-        `[guthaben] bot protection — session for ${locale} discarded, ` +
+      log.warn(
+        `[balance] bot protection — session for ${locale} discarded, ` +
           'the next attempt starts with a fresh page load',
       );
     }

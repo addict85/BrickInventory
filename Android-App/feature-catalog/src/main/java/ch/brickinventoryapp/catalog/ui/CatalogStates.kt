@@ -12,24 +12,22 @@ import ch.brickinventoryapp.uistate.Load
  * paging update frequently; as part of AppUiState, every
  * catalog page would recompose the whole app.
  */
-data class CatalogUiState(
+public data class CatalogUiState(
     /** The last fetch of the first page; loaded pages stay visible while refetching. */
     val fetch: Load<Unit> = Load.Data(Unit),
     /**
-     * Loaded pages, by page number. A map instead of a list, because the
-     * timeline on the right scrolls fast instead of filtering: whoever jumps to 2005
-     * lands in the middle of the inventory. The view therefore keeps all `total` slots
-     * and loads the page that's becoming visible — forward and backward; what's still
+     * Loaded pages, by page number. A map instead of a list, because the timeline on the right scrolls fast
+     * instead of filtering: whoever jumps to 2005 lands in the middle of the inventory. The view therefore
+     * keeps all `total` slots and loads the page that's becoming visible — forward and backward; what's still
      * missing stands in as a placeholder.
      */
     val loadedPages: Map<Int, List<CatalogSetView>> = emptyMap(),
     val loadingPages: Set<Int> = emptySet(),
     val total: Int = 0,
     /**
-     * The scrubber's jump target — the running number to scroll to. The
-     * view carries out the jump and reports it back with
-     * catalogScrollConsumed(); without that reset, the same year
-     * couldn't be jumped to a second time.
+     * The scrubber's jump target — the running number to scroll to. The view carries out the jump and reports
+     * it back with catalogScrollConsumed(); without that reset, the same year couldn't be jumped to a second
+     * time.
      */
     val scrollTo: Int? = null,
     // Filter
@@ -42,10 +40,9 @@ data class CatalogUiState(
     val yearMin: Int? = null,
     val yearMax: Int? = null,
     /**
-     * How many sets per year, with the current filters and in the list's
-     * order — the numbers the bar on the right computes its label from (see
-     * CatalogYearMath), as in the web app. Years without a year are already dropped,
-     * same as there.
+     * How many sets per year, with the current filters and in the list's order — the numbers the bar on the
+     * right computes its label from (see CatalogYearMath), as in the web app. Years without a year are
+     * already dropped, same as there.
      */
     val yearDistribution: List<YearCountView> = emptyList(),
     // Detail

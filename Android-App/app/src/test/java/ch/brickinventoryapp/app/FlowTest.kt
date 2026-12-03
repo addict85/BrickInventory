@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import ch.brickinventoryapp.app.testing.Examples
+import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.collection.ui.screens.AddSetDialog
 import ch.brickinventoryapp.collection.ui.screens.SetDetailRoute
 import ch.brickinventoryapp.contract.mapping.asView
@@ -37,7 +38,6 @@ import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.components.LocalStepGuard
-import ch.brickinventoryapp.ui.components.StepGuard
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.util.LocalSdkLevel
 import org.junit.After
@@ -65,9 +65,9 @@ import org.robolectric.annotation.GraphicsMode
  *   (d) voucher PIN always visible → red “a voucher shows the PIN …”
  *   (e) in VouchersCard revealing without step guard (`switchOnPin(g.id)`
  *       directly) → red “without confirming the device lock the PIN stays hidden”
- *       (counter-checks/voucher-pin-without-device-lock.patch)
+ *
  *   (f) the number copied without step guard → red “without device lock the
- *       number is not copied either” (counter-checks/voucher-number-without-device-lock.patch)
+ *       number is not copied either”
  *   (g) the voucher menu's „Löschen“ asks first again → red “deleting a voucher asks no question …”
  *       (patch voucher-asks-before-undo)
  *   (h) in the set detail the trash always with confirmation → red “a set deletes
@@ -112,7 +112,7 @@ class FlowTest {
                 },
             )
         }
-        compose.onNodeWithText(ctx.getString(R.string.login_username)).performTextInput("brickfan")
+        compose.onNodeWithText(ctx.getString(R.string.login_username_or_email)).performTextInput("brickfan")
         compose.onNodeWithText(ctx.getString(R.string.login_password)).performTextInput("geheim")
         // Like a human: scroll there first, then tap. The button lies below the edge
         // on a small screen.

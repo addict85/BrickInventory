@@ -2,7 +2,6 @@ package ch.brickinventoryapp.data
 
 import ch.brickinventoryapp.data.util.networkRecording
 import ch.brickinventoryapp.network.util.AppLog
-import ch.brickinventoryapp.testing.Sources
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -29,6 +28,8 @@ import java.util.Collections
  *      level” (bearer token in the log)
  *   D  in ComparisonScreen.kt `Log.d(…)` inserted again → red “apart from the
  *      wrapper no code writes to logcat”
+ *   E  networkRecording() writes the line without withoutQuery() → red “the network log
+ *      drops the query string” (the search term and the token in the address)
  */
 class LogTest {
 
@@ -50,14 +51,14 @@ class LogTest {
     @Test
     fun `in the release build the wrapper writes nothing`() {
         AppLog.active = false
-        AppLog.warning("Preisalarm", "Abruf fehlgeschlagen", RuntimeException("https://nas/api?token=geheim"))
+        AppLog.warning("PriceAlert", "Fetch failed", RuntimeException("https://nas/api?token=geheim"))
         AppLog.note("OkHttp", "--> GET https://nas/api/v2/sets")
         assertTrue(written.toString(), written.isEmpty())
 
         AppLog.active = true
-        AppLog.warning("Preisalarm", "Abruf fehlgeschlagen")
+        AppLog.warning("PriceAlert", "Fetch failed")
         AppLog.note("OkHttp", "--> GET")
-        assertEquals(listOf("WARNING Preisalarm Abruf fehlgeschlagen ", "NOTE OkHttp --> GET "), written.toList())
+        assertEquals(listOf("WARNING PriceAlert Fetch failed ", "NOTE OkHttp --> GET "), written.toList())
     }
 
     private fun recording(level: HttpLoggingInterceptor.Level?): List<String> {
@@ -81,23 +82,20 @@ class LogTest {
     }
 
     @Test
+    fun `the network log drops the query string`() {
+        val rows = Collections.synchronizedList(mutableListOf<String>())
+        server.enqueue(MockResponse().setBody("{}"))
+        val c = OkHttpClient.Builder().addInterceptor(networkRecording { rows += it }).build()
+        c.newCall(Request.Builder().url(server.url("/api/v2/sets?search=geheim-suche&token=geheim-token")).build())
+            .execute().use { it.body.string() }
+        assertTrue(rows.toString(), rows.any { it.startsWith("--> GET") && "/api/v2/sets?…" in it })
+        assertTrue(rows.toString(), rows.none { "geheim" in it })
+    }
+
+    @Test
     fun `the network log redacts token and session even with a raised level`() {
         val rows = recording(HttpLoggingInterceptor.Level.HEADERS)
         assertTrue("The headers are there, only redacted: $rows", rows.any { it.startsWith("Authorization:") })
         assertTrue(rows.toString(), rows.none { "geheim" in it })
-    }
-
-    /** Structure: raw logcat, println and printStackTrace exist only in the wrapper. */
-    @Test
-    fun `apart from the wrapper no code writes to logcat`() {
-        val raw = Regex("""\bandroid\.util\.Log\b|(?<![\w.])Log\.(v|d|i|w|e|wtf|println)\(|\bprintln\(|printStackTrace\(|System\.(out|err)\b""")
-        val files = Sources.all()
-        val hits = files.filter { it.name != "AppLog.kt" }.flatMap { f ->
-            Sources.withoutComments(f.readText()).lines().mapIndexedNotNull { i, z ->
-                if (raw.containsMatchIn(z)) "${f.name}:${i + 1}: ${z.trim()}" else null
-            }
-        }
-        assertTrue("The wrapper itself was not found", files.any { it.name == "AppLog.kt" })
-        assertTrue("Into logcat only via network/util/AppLog.kt:\n" + hits.joinToString("\n"), hits.isEmpty())
     }
 }

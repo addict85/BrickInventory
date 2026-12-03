@@ -1,5 +1,5 @@
 // Generated from Web-App/docs/openapi-v2.json by Web-App/scripts/contract-kotlin-dtos.js.
-// Do not edit by hand: npm run contract:kotlin (in the Web-App folder).
+// Do not edit by hand: npm run contract (in the Web-App folder).
 @file:Suppress("ConstructorParameterNaming", "MatchingDeclarationName", "LongParameterList")
 
 package ch.brickinventoryapp.contract
@@ -11,20 +11,20 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 @Serializable
-data class ApiLimits(
+public data class ApiLimits(
     @SerialName("rebrickable") val rebrickable: Int,
     @SerialName("bricklink") val bricklink: Int,
     @SerialName("brickset") val brickset: Int,
 )
 
 @Serializable
-data class ApiLimitsResponse(
+public data class ApiLimitsResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("limits") val limits: ApiLimits,
 )
 
 @Serializable
-data class BricksetQueueEntry(
+public data class BricksetQueueEntry(
     @SerialName("created_at") val createdAt: String?,
     @SerialName("set_number") val setNumber: String,
     @SerialName("name") val name: String?,
@@ -34,7 +34,7 @@ data class BricksetQueueEntry(
 )
 
 @Serializable
-data class BricksetQueueResponse(
+public data class BricksetQueueResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("total") val total: Int,
     @SerialName("page") val page: Int,
@@ -44,7 +44,7 @@ data class BricksetQueueResponse(
 )
 
 @Serializable
-data class CacheStatsResponse(
+public data class CacheStatsResponse(
     @SerialName("db_pool") val dbPool: JsonObject,
     @SerialName("success") val success: Boolean,
     @SerialName("prices") val prices: Int,
@@ -56,13 +56,13 @@ data class CacheStatsResponse(
 )
 
 @Serializable
-data class CacheTtlResponse(
+public data class CacheTtlResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("ttl") val ttl: String,
 )
 
 @Serializable
-data class CsvImportStatus(
+public data class CsvImportStatus(
     @SerialName("code") val code: String? = null,
     @SerialName("results") val results: List<CsvImportRow> = emptyList(),
     @SerialName("success") val success: Boolean,
@@ -78,21 +78,13 @@ data class CsvImportStatus(
 )
 
 @Serializable
-class Diagnosis
+public class Diagnosis
 
 @Serializable
-data class Endpoints(
-    @SerialName("auth") val auth: JsonObject = JsonObject(emptyMap()),
-    @SerialName("api") val api: String,
-    @SerialName("version") val version: String,
-    @SerialName("endpoints") val endpoints: JsonObject,
-)
-
-@Serializable
-data class ImageDiagnosis(
+public data class ImageDiagnosis(
     @SerialName("success") val success: Boolean,
     @SerialName("set_number") val setNumber: String,
-    @SerialName("hints") val hints: List<String>,
+    @SerialName("findings") val findings: List<TextPart>,
     @SerialName("database") val database: ImageDiagnosisDatabase,
     @SerialName("local") val local: ImageDiagnosisLocal,
     @SerialName("proxy") val proxy: ImageDiagnosisProxy,
@@ -100,7 +92,7 @@ data class ImageDiagnosis(
 )
 
 @Serializable
-data class ImageDiagnosisDatabase(
+public data class ImageDiagnosisDatabase(
     @SerialName("account_count") val accountCount: Int,
     @SerialName("image_local") val imageLocal: String?,
     @SerialName("image_url") val imageUrl: String?,
@@ -108,46 +100,46 @@ data class ImageDiagnosisDatabase(
 )
 
 @Serializable
-data class ImageDiagnosisLocal(
+public data class ImageDiagnosisLocal(
     @SerialName("original") val original: ImageDiagnosisLocalOriginal,
     @SerialName("preview") val preview: ImageDiagnosisLocalPreview,
 )
 
 @Serializable
-data class ImageDiagnosisLocalOriginal(
+public data class ImageDiagnosisLocalOriginal(
     @SerialName("existing") val existing: Boolean,
     @SerialName("bytes") val bytes: Int,
     @SerialName("changed") val changed: String? = null,
 )
 
 @Serializable
-data class ImageDiagnosisLocalPreview(
+public data class ImageDiagnosisLocalPreview(
     @SerialName("existing") val existing: Boolean,
     @SerialName("bytes") val bytes: Int,
     @SerialName("changed") val changed: String? = null,
 )
 
 @Serializable
-data class ImageDiagnosisMarker(
+public data class ImageDiagnosisMarker(
     @SerialName("since") val since: String?,
     @SerialName("reason") val reason: String?,
 )
 
 @Serializable
-data class ImageDiagnosisProxy(
+public data class ImageDiagnosisProxy(
     @SerialName("cached") val cached: Boolean,
     @SerialName("address") val address: String? = null,
 )
 
 @Serializable
-data class ImageMarkerForgotten(
+public data class ImageMarkerForgotten(
     @SerialName("success") val success: Boolean,
     @SerialName("removed") val removed: Int,
     @SerialName("hint") val hint: String,
 )
 
 @Serializable
-data class Job(
+public data class Job(
     @SerialName("id") val id: String,
     @SerialName("type") val type: String,
     @SerialName("status") val status: String,
@@ -166,56 +158,58 @@ data class Job(
 )
 
 @Serializable
-data class JobChange(
+public data class JobChange(
     @SerialName("success") val success: Boolean,
     @SerialName("id") val id: String,
     @SerialName("status") val status: String,
 )
 
 @Serializable
-data class JobCounter(
+public data class JobCounter(
     @SerialName("type") val type: String,
     @SerialName("status") val status: String,
     @SerialName("count") val count: Int,
 )
 
 @Serializable
-data class JobKindDrain(
+public data class JobKindDrain(
     @SerialName("success") val success: Boolean,
     @SerialName("kind") val kind: String,
     @SerialName("removed") val removed: Int,
 )
 
 @Serializable
-data class JobKindStart(
+public data class JobKindStart(
     @SerialName("success") val success: Boolean,
     @SerialName("kind") val kind: String,
     @SerialName("started") val started: Boolean,
 )
 
 @Serializable
-data class JobPause(
+public data class JobPause(
     @SerialName("type") val type: String,
     @SerialName("until_at") val untilAt: String?,
     @SerialName("reason") val reason: String?,
 )
 
 @Serializable
-data class JobProcess(
+public data class JobProcess(
     @SerialName("heartbeat") val heartbeat: String?,
     @SerialName("age_seconds") val ageSeconds: Int?,
     @SerialName("running") val running: Boolean,
 )
 
 @Serializable
-data class JobProgress(
+public data class JobProgress(
     @SerialName("done") val done: Int? = null,
     @SerialName("total") val total: Int? = null,
+    @Deprecated("deprecated, dropped with API version 3; use parts instead", level = DeprecationLevel.ERROR)
     @SerialName("text") val text: String? = null,
+    @SerialName("parts") val parts: List<TextPart> = emptyList(),
 )
 
 @Serializable
-data class JobQueueResponse(
+public data class JobQueueResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("jobs") val jobs: List<Job>,
     @SerialName("summary") val summary: List<JobCounter>,
@@ -225,36 +219,58 @@ data class JobQueueResponse(
 )
 
 @Serializable
-data class JobSchedule(
+public data class JobSchedule(
     @SerialName("type") val type: String,
     @SerialName("time") val time: String? = null,
     @SerialName("minutes") val minutes: Int? = null,
 )
 
 @Serializable
-data class JobStatus(
-    @SerialName("lastRun") val lastRun: JsonElement? = null,
-    @SerialName("canRedownload") val canRedownload: Boolean = false,
+public data class JobStatus(
+    @SerialName("last_run") val lastRun: JsonElement? = null,
+    @SerialName("can_redownload") val canRedownload: Boolean = false,
     @SerialName("queue") val queue: Int? = null,
-    @SerialName("queueLastRun") val queueLastRun: JsonElement? = null,
-    @SerialName("label") val label: String,
+    @SerialName("queue_last_run") val queueLastRun: JsonElement? = null,
+    @Deprecated("deprecated, dropped with API version 3; use the key in jobs instead", level = DeprecationLevel.ERROR)
+    @SerialName("label") val label: String? = null,
     @SerialName("status") val status: RunStatus,
     @SerialName("progress") val progress: Int,
     @SerialName("total") val total: Int,
+    @Deprecated("deprecated, dropped with API version 3; use sub_parts instead", level = DeprecationLevel.ERROR)
     @SerialName("sub") val sub: String? = null,
-    @SerialName("sub_parts") val subParts: List<JobStatusSubPartsEntry> = emptyList(),
+    @SerialName("sub_parts") val subParts: List<TextPart>,
 )
 
 @Serializable
-data class JobStatusSubPartsEntry(
-    @SerialName("code") val code: String,
-    @SerialName("values") val values: JsonObject = JsonObject(emptyMap()),
-    @SerialName("ago") val ago: String = "",
+public data class JobsDatabase(
+    @SerialName("instr_queue") val instrQueue: JobsDatabaseInstrQueue,
+    @SerialName("bl_mapping") val blMapping: JobsDatabaseBlMapping,
+    @SerialName("csv_cache") val csvCache: JobsDatabaseCsvCache,
 )
 
 @Serializable
-data class JobsResponse(
-    @SerialName("db") val db: JsonObject,
+public data class JobsDatabaseBlMapping(
+    @SerialName("mapped") val mapped: Int,
+    @SerialName("total") val total: Int,
+)
+
+@Serializable
+public data class JobsDatabaseCsvCache(
+    @SerialName("parts") val parts: Int,
+    @SerialName("inventory_parts") val inventoryParts: Int,
+    @SerialName("last_sync") val lastSync: String?,
+)
+
+@Serializable
+public data class JobsDatabaseInstrQueue(
+    @SerialName("pending") val pending: Int,
+    @SerialName("done") val done: Int,
+    @SerialName("failed") val failed: Int,
+)
+
+@Serializable
+public data class JobsResponse(
+    @SerialName("db") val db: JobsDatabase,
     @SerialName("success") val success: Boolean,
     @SerialName("jobs") val jobs: Map<String, JobStatus>,
     @SerialName("schedules") val schedules: Map<String, JobSchedule>,
@@ -263,26 +279,26 @@ data class JobsResponse(
 )
 
 @Serializable
-data class JobsResponseProxyHint(
+public data class JobsResponseProxyHint(
     @SerialName("kind") val kind: String,
     @SerialName("vars") val vars: JobsResponseProxyHintVars,
 )
 
 @Serializable
-data class JobsResponseProxyHintVars(
+public data class JobsResponseProxyHintVars(
     @SerialName("ip") val ip: String,
     @SerialName("minutes") val minutes: Int = 0,
     @SerialName("count") val count: Int = 0,
 )
 
 @Serializable
-data class LogEntries(
+public data class LogEntries(
     @SerialName("success") val success: Boolean,
     @SerialName("entries") val entries: List<JsonObject>,
 )
 
 @Serializable
-data class LogResponse(
+public data class LogResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("minutes") val minutes: Int,
     @SerialName("count") val count: Int,
@@ -290,7 +306,7 @@ data class LogResponse(
 )
 
 @Serializable
-data class LogRow(
+public data class LogRow(
     @SerialName("id") val id: Int? = null,
     @SerialName("level") val level: String? = null,
     @SerialName("message") val message: String? = null,
@@ -298,33 +314,33 @@ data class LogRow(
 )
 
 @Serializable
-data class PriceJobState(
+public data class PriceJobState(
     @SerialName("success") val success: Boolean,
     @SerialName("job") val job: PriceJobStateJob,
     @SerialName("rate_limit") val rateLimit: PriceJobStateRateLimit,
 )
 
 @Serializable
-data class PriceJobStateJob(
+public data class PriceJobStateJob(
     @SerialName("running") val running: Boolean,
-    @SerialName("lastRun") val lastRun: String?,
-    @SerialName("nextRun") val nextRun: String?,
-    @SerialName("lastErrors") val lastErrors: Int,
+    @SerialName("last_run") val lastRun: String?,
+    @SerialName("next_run") val nextRun: String?,
+    @SerialName("last_errors") val lastErrors: Int,
     @SerialName("log") val log: List<JsonElement?>,
-    @SerialName("lastDuration") val lastDuration: Double? = null,
-    @SerialName("lastUpdated") val lastUpdated: Double? = null,
+    @SerialName("last_duration") val lastDuration: Double? = null,
+    @SerialName("last_updated") val lastUpdated: Double? = null,
     @SerialName("progress") val progress: PriceJobStateJobProgress? = null,
 )
 
 @Serializable
-data class PriceJobStateJobProgress(
+public data class PriceJobStateJobProgress(
     @SerialName("current") val current: JsonElement?,
     @SerialName("total") val total: JsonElement?,
     @SerialName("set") val set: JsonElement?,
 )
 
 @Serializable
-data class PriceJobStateRateLimit(
+public data class PriceJobStateRateLimit(
     @SerialName("count") val count: Int,
     @SerialName("limit") val limit: Int,
     @SerialName("remaining") val remaining: Int,
@@ -332,7 +348,7 @@ data class PriceJobStateRateLimit(
 )
 
 @Serializable
-data class RateLimit(
+public data class RateLimit(
     @SerialName("date") val date: String? = null,
     @SerialName("count") val count: Int,
     @SerialName("limit") val limit: Int,
@@ -340,8 +356,15 @@ data class RateLimit(
 )
 
 @Serializable
-data class RateLimits(
+public data class RateLimits(
     @SerialName("bricklink") val bricklink: RateLimit,
     @SerialName("rebrickable") val rebrickable: RateLimit,
     @SerialName("brickset") val brickset: RateLimit,
+)
+
+@Serializable
+public data class TextPart(
+    @SerialName("code") val code: String,
+    @SerialName("values") val values: JsonObject = JsonObject(emptyMap()),
+    @SerialName("ago") val ago: String = "",
 )

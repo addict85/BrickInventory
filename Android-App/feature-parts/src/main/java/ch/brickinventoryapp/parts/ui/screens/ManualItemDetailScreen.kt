@@ -19,6 +19,7 @@ import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.model.domain.ManualMinifigView
 import ch.brickinventoryapp.model.domain.ManualPartView
+import ch.brickinventoryapp.model.domain.PurchaseSumsView
 import ch.brickinventoryapp.model.util.resolveFullUrlViaProxy
 import ch.brickinventoryapp.parts.ui.MinifigsUiState
 import ch.brickinventoryapp.parts.ui.PartsTarget
@@ -29,13 +30,6 @@ import ch.brickinventoryapp.parts.ui.viewmodel.PartsActions
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsViewModel
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
-import ch.brickinventoryapp.shared.ui.AcquisitionSummarySection
-import ch.brickinventoryapp.shared.ui.LocationField
-import ch.brickinventoryapp.shared.ui.MarketPriceByCondition
-import ch.brickinventoryapp.shared.ui.PriceChart
-import ch.brickinventoryapp.shared.ui.PriceLoadsRow
-import ch.brickinventoryapp.shared.ui.SectionCard
-import ch.brickinventoryapp.shared.ui.ValueTiles
 import ch.brickinventoryapp.state.ui.ManualItemDetailUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.state.ui.viewmodel.PurchasesActions
@@ -49,6 +43,13 @@ import ch.brickinventoryapp.ui.components.colorTranslator
 import ch.brickinventoryapp.ui.theme.LocalAccentSurfaces
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.fmtMoney
+import ch.brickinventoryapp.uiinventory.ui.AcquisitionSummarySection
+import ch.brickinventoryapp.uiinventory.ui.LocationField
+import ch.brickinventoryapp.uiinventory.ui.MarketPriceByCondition
+import ch.brickinventoryapp.uiinventory.ui.PriceChart
+import ch.brickinventoryapp.uiinventory.ui.PriceLoadsRow
+import ch.brickinventoryapp.uiinventory.ui.SectionCard
+import ch.brickinventoryapp.uiinventory.ui.ValueTiles
 import ch.brickinventoryapp.uistate.loading
 import coil3.ImageLoader
 
@@ -58,7 +59,7 @@ import coil3.ImageLoader
  * condition, price history, delete) is too long for an AlertDialog.
  */
 @Composable
-fun ManualItemDetailRoute(
+public fun ManualItemDetailRoute(
     vm: PurchasesViewModel,
     parts: PartsViewModel,
     figures: MinifigsViewModel,
@@ -110,8 +111,8 @@ private class ManualEntry(val item: PartsTarget.ManualItemDetail, val fig: Manua
      * accounts; without this value the server writes into the caller's row.
      */
     fun setQuantity(actions: ManualItemActions, qty: Int) {
-        if (isFig) actions.figures.updateMinifig(item.id, qty, fig?.unitPrice?.asDouble(), fig?.blFigNumber, owner = fig?.userId)
-        else actions.parts.updatePart(item.id, item.colorId, qty, part?.unitPrice?.asDouble(), part?.condition, owner = part?.userId)
+        if (isFig) actions.figures.updateMinifig(item.id, qty, fig?.unitPrice, fig?.blFigNumber, owner = fig?.userId)
+        else actions.parts.updatePart(item.id, item.colorId, qty, part?.unitPrice, part?.condition, owner = part?.userId)
     }
 
     /** Here too the card's owner — otherwise the server deletes the caller's row instead of the shown one. */
@@ -135,11 +136,9 @@ internal fun ManualItemDetailScreen(
     onBack: () -> Unit,
     onNavigateToAcqMgmt: (type: ItemKind, id: String, colorId: Int, title: String) -> Unit,
     /**
-     * The color was changed — the screen must be reopened with the new color:
-     * it is part of the identity (route
-     * manual_detail/{type}/{id}/{colorId}/{title}) and of the search below (`it.colorId ==
-     * colorId`); otherwise it would stand empty even though the change succeeded. Default
-     * empty, because a figure has no color.
+     * The color was changed — the screen must be reopened with the new color: it is part of the identity (route
+     * manual_detail/{type}/{id}/{colorId}/{title}) and of the search below (`it.colorId == colorId`); otherwise it
+     * would stand empty even though the change succeeded. Default empty, because a figure has no color.
      */
     onColorChanged: (newColor: Int) -> Unit = {},
 ) {
@@ -178,7 +177,7 @@ internal fun ManualItemDetailScreen(
             item { ManualItemHeader(entry, imageUrl, imageLoader) { showImageZoom = true } }
 
             // ── Value tiles like in the set detail, in every theme ───────────────
-            item { ManualValueTiles(entry, currency) }
+            item { ManualValueTiles(entry, condition.manDetailState.acquisitionTotals, currency) }
 
             // ── Details: quantity and purchase prices ──────────────────────────────────
             item {
@@ -228,13 +227,17 @@ private fun ManualItemHeader(entry: ManualEntry, imageUrl: String?, imageLoader:
 
 /** The same words as in the set detail: one scaffold, one text for „kein Preis“. */
 @Composable
-private fun ManualValueTiles(entry: ManualEntry, currency: CurrencyCode) {
+private fun ManualValueTiles(entry: ManualEntry, sums: PurchaseSumsView, currency: CurrencyCode) {
     val fig = entry.fig
     val part = entry.part
     ValueTiles(
         market = (fig?.avgPrice ?: part?.avgPrice)?.let { fmtMoney(it, currency) }
-            ?: stringResource(R.string.detail_price_none_yet),
-        purchase = (fig?.purchasePrice ?: part?.purchasePrice)?.let { fmtMoney(it, currency) }
+            ?: stringResource(R.string.gallery_card_no_market),
+        // The tile's order (ManualTileFooter), then the purchases listed below: the tile said
+        // „unbekannt“ above a list of priced purchases.
+        purchase = (fig?.avgPurchasePrice ?: fig?.unitPrice ?: fig?.purchasePrice
+            ?: part?.avgPurchasePrice ?: part?.unitPrice ?: part?.purchasePrice
+            ?: sums.averagePrice)?.let { fmtMoney(it, currency) }
             ?: stringResource(R.string.detail_purchase_none),
         pnl = fig?.pnlPercent ?: part?.pnlPercent,
         modifier = Modifier.padding(horizontal = Spacing.large).padding(bottom = Spacing.medium),
@@ -360,8 +363,8 @@ private fun ManualColorRow(
                 parts.setPartColor(item.id, item.colorId, c.id, c.name, c.hex,
                     owner = entry.part?.userId, onDone = onColorChanged)
             },
-            modifier = Modifier.padding(start = Spacing.large)
-                .widthIn(max = 180.dp),
+            // The rest of the row like the storage location below: 180 dp cut „Unbekannte Farbe“.
+            modifier = Modifier.padding(start = Spacing.large).weight(1f),
         )
     }
 }

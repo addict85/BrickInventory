@@ -14,10 +14,10 @@ import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.components.StepLock
 
 /** Management only needs what every area gets. */
-interface ManagementNavigation : AreaEnvironment
+public interface ManagementNavigation : AreaEnvironment
 
 /** Die Verwalterseite. */
-fun NavGraphBuilder.managementGraph(navigation: ManagementNavigation) {
+public fun NavGraphBuilder.managementGraph(navigation: ManagementNavigation) {
     composable<ManagementTarget.Monitoring> {
         // If admin rights are lost, the page leaves on its own instead of continuing to collect 403s.
         val state by navigation.session.collectAsStateWithLifecycle()

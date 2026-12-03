@@ -6,6 +6,7 @@ import { imgDlPending, imgDlReset, tile, tiles } from './tiles';
 import { PDF_JOB_DIR } from '../infra/appPaths';
 import { reportError } from '../infra/error';
 import { Degradations } from '../infra/result';
+import { type TextPart, textPart as part } from '../jobQueue';
 import type { ManagementContext } from './context';
 
 // One deadline for both tiles; three minutes at a tick of twenty seconds.
@@ -13,12 +14,8 @@ const JOB_FRESH_MS = 3 * 60_000;
 
 type Tile = Record<string, unknown>;
 
-/** The subtitle as codes: the tile is created without a request, the UI translates. `sub` stays for the app. */
-type SubPart = { code: string; values?: Record<string, number | string>; ago?: 'holding' };
-
-const part = (code: string, values?: Record<string, number | string>): SubPart =>
-  values ? { code, values } : { code };
-
+// The subtitle goes out as codes (`sub_parts`): the tile is built without a request, so the client
+// translates. The German `sub` is only for the released app (android-v2026.11.30).
 type Tiles = Record<string, Tile>;
 
 const count = (ab: Degradations, p: Promise<number>, location: string) => ab.orElse(location, p, 0);
@@ -33,11 +30,11 @@ async function readRunState<T>(k: ManagementContext, ab: Degradations, key: stri
   }
 }
 
-function blIdsTile(alt: Tile, mapped: number, total: number): Tile | null {
+function blIdsTile(previous: Tile, mapped: number, total: number): Tile | null {
   if (total <= 0) return null;
   return {
-    ...alt,
-    status: mapped < total ? (alt.status === 'running' ? 'running' : 'idle') : 'done',
+    ...previous,
+    status: mapped < total ? (previous.status === 'running' ? 'running' : 'idle') : 'done',
     progress: mapped,
     total: total,
     sub: mapped < total ? `${mapped} / ${total} gemappt` : `Alle ${total} gemappt`,
@@ -51,11 +48,11 @@ async function instructionJobs(k: ManagementContext, ab: Degradations) {
   return { open: z ? z.pending + z.running : 0, done: z?.done ?? 0, error: z?.error ?? 0 };
 }
 
-function instructionsTile(alt: Tile, a: { open: number; done: number; error: number }): Tile | null {
+function instructionsTile(previous: Tile, a: { open: number; done: number; error: number }): Tile | null {
   const total = a.open + a.done + a.error;
   if (total <= 0) return null;
   return {
-    ...alt,
+    ...previous,
     status: a.open > 0 ? 'running' : 'done',
     progress: a.done,
     total: total,
@@ -74,7 +71,7 @@ async function bricksetTile(k: ManagementContext, ab: Degradations): Promise<Til
     status: waiting === 0 ? 'done' : 'idle',
     progress: 0,
     total: waiting,
-    lastRun: null,
+    last_run: null,
     sub:
       waiting === 0
         ? 'Keine ausstehenden Einträge'
@@ -99,7 +96,7 @@ const isFresh = (k: ManagementContext, time: unknown) =>
  * while the background job is reloading. */
 /** Capped to the really open images: that heals an orphaned counter after a crash. */
 async function imagesInProgress(k: ManagementContext, ab: Degradations, open: number): Promise<number> {
-  const active = await ab.orElse('bilder', imgDlPending(k), 0);
+  const active = await ab.orElse('images', imgDlPending(k), 0);
   if (open === 0 && active > 0) {
     await imgDlReset(k);
     return 0;
@@ -148,14 +145,14 @@ function imageTileSub(c: ImageCounts): string {
   return catalogSub ? `Bestand: ${inventorySub} · ${catalogSub}` : inventorySub;
 }
 
-function imageTileParts(c: ImageCounts): SubPart[] {
+function imageTileParts(c: ImageCounts): TextPart[] {
   const holding =
     c.active > 0
       ? part('images_loading', { n: c.active })
       : c.open > 0
         ? part('images_open', { n: c.open })
         : part('imgs_cached', { n: c.finished });
-  const parts: SubPart[] = [{ ...holding, ...(c.openCatalog > 0 ? { ago: 'holding' as const } : {}) }];
+  const parts: TextPart[] = [{ ...holding, ...(c.openCatalog > 0 ? { ago: 'holding' as const } : {}) }];
   if (c.openCatalog > 0) {
     parts.push(part('catalog_queue', { n: c.openCatalog }));
     if (!c.jobRunning)
@@ -166,15 +163,15 @@ function imageTileParts(c: ImageCounts): SubPart[] {
 
 async function imageTile(k: ManagementContext, ab: Degradations): Promise<Tile> {
   const [openParts, finished, setMinifigs, inventoryMinifigs, openCatalog] = await Promise.all([
-    count(ab, k.management.partImagesOpen(), 'bilder'),
-    count(ab, k.management.partImagesDone(), 'bilder'),
-    count(ab, k.management.setMinifigImagesOpen(), 'bilder'),
+    count(ab, k.management.partImagesOpen(), 'images'),
+    count(ab, k.management.partImagesDone(), 'images'),
+    count(ab, k.management.setMinifigImagesOpen(), 'images'),
     // Figures of the inventory are stored locally by the same run; they belong to the open set.
-    count(ab, k.management.holdingMinifigImagesOpen(), 'bilder'),
-    count(ab, k.management.catalogImagesOpen(), 'bilder'),
+    count(ab, k.management.holdingMinifigImagesOpen(), 'images'),
+    count(ab, k.management.catalogImagesOpen(), 'images'),
   ]);
   const open = openParts + setMinifigs + inventoryMinifigs;
-  const job = await ab.orElse('bilder', tile(k, 'imgDl'), null);
+  const job = await ab.orElse('images', tile(k, 'imgDl'), null);
   const active = await imagesInProgress(k, ab, open);
   const { reDl, running: reDlRunning, sub: reDlSub } = await redownloadState(k, ab);
   // "running" means: has recently done something, according to the database.
@@ -200,9 +197,9 @@ async function imageTile(k: ManagementContext, ab: Degradations): Promise<Tile> 
     progress: finished,
     total: finished + open + openCatalog,
     queue: openCatalog,
-    queueLastRun: lastRun?.zeit || null,
-    lastRun: job?.lastRun || null,
-    canRedownload: true,
+    queue_last_run: lastRun?.zeit || null,
+    last_run: job?.last_run || null,
+    can_redownload: true,
   };
 }
 
@@ -216,18 +213,18 @@ function pdfTile(): Tile {
         if (j.status === 'running') inProgress++;
         else if (j.status === 'done') finished++;
       } catch (e) {
-        reportError('admin:pdf-auftrag-lesen', e);
+        reportError('admin:read-pdf-job', e);
       }
     }
   } catch (e) {
-    reportError('admin:auftragsordner-lesen', e);
+    reportError('admin:read-job-folder', e);
   }
   return {
     label: '📄 PDF-Jobs',
     status: inProgress > 0 ? 'running' : finished > 0 ? 'idle' : 'done',
     progress: 0,
     total: 0,
-    lastRun: null,
+    last_run: null,
     sub:
       inProgress > 0
         ? `${inProgress} PDF(s) werden erstellt`
@@ -268,8 +265,8 @@ export async function jobMonitor(k: ManagementContext) {
     instructionJobs(k, ab),
     count(ab, k.management.mappedParts(), 'bl_mapping'),
     count(ab, k.management.bricklinkParts(), 'bl_mapping'),
-    count(ab, k.management.rbParts(), 'katalog'),
-    count(ab, k.management.rbInventoryParts(), 'katalog'),
+    count(ab, k.management.rbParts(), 'catalog'),
+    count(ab, k.management.rbInventoryParts(), 'catalog'),
     k.jobQueue.readState('rb_csv_last_sync'),
   ]);
   const blIds = blIdsTile(jobs.blIds ?? {}, mapped, blTotal);
@@ -282,9 +279,9 @@ export async function jobMonitor(k: ManagementContext) {
     jobs,
     schedules: await schedules(k),
     db: {
-      instrQueue: { pending: instructions.open, done: instructions.done, failed: instructions.error },
-      blMapping: { mapped: mapped, total: blTotal },
-      csvCache: { parts: rbParts, inventoryParts: rbInventory, lastSync: lastSync || null },
+      instr_queue: { pending: instructions.open, done: instructions.done, failed: instructions.error },
+      bl_mapping: { mapped: mapped, total: blTotal },
+      csv_cache: { parts: rbParts, inventory_parts: rbInventory, last_sync: lastSync || null },
     },
     ...ab.detail(),
   };

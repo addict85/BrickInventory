@@ -80,8 +80,6 @@ import ch.brickinventoryapp.parts.ui.PlPart
 import ch.brickinventoryapp.parts.ui.screens.PartsListScreen
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
-import ch.brickinventoryapp.shared.ui.FilterChoice
-import ch.brickinventoryapp.shared.ui.FilterSection
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceActions
 import ch.brickinventoryapp.ui.components.ExplainText
@@ -96,6 +94,8 @@ import ch.brickinventoryapp.ui.screens.CameraOverlay
 import ch.brickinventoryapp.ui.testing.SampleImages
 import ch.brickinventoryapp.ui.theme.AppCard
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
+import ch.brickinventoryapp.uiinventory.ui.FilterChoice
+import ch.brickinventoryapp.uiinventory.ui.FilterSection
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -174,7 +174,7 @@ class AccessibilityTest {
     }
 
     private fun checkToggle(text: String, expected: Role, an: Boolean) {
-        val node = compose.onNode(hasText(text) and isToggleable()).fetchSemanticsNode("„$text“ ist kein Schalter mit Namen")
+        val node = compose.onNode(hasText(text) and isToggleable()).fetchSemanticsNode("„$text“ is not a named switch")
         assertEquals("$text: role", expected, role(node))
         assertEquals("$text: state", if (an) ToggleableState.On else ToggleableState.Off,
             node.config.getOrNull(SemanticsProperties.ToggleableState))
@@ -269,14 +269,14 @@ class AccessibilityTest {
                 }
             }
         }
-        compose.onNode(hasText("Lagerort") and isHeading()).fetchSemanticsNode("„Lagerort“ ist keine Überschrift")
+        compose.onNode(hasText("Lagerort") and isHeading()).fetchSemanticsNode("„Lagerort“ is not a heading")
         for ((text, chosen) in listOf("Alle Lagerorte" to true, lang to false)) {
             val chip = compose.onNode(hasText(text) and hasClickAction()).fetchSemanticsNode()
             assertEquals("$text: role", Role.RadioButton, role(chip))
             assertEquals("$text: selected", chosen, chip.config.getOrNull(SemanticsProperties.Selected))
         }
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup))
-            .fetchSemanticsNode("Die Chips stehen nicht in einer Gruppe")
+            .fetchSemanticsNode("the chips are not in a group")
         val text = compose.onAllNodes(hasText(lang), useUnmergedTree = true).fetchSemanticsNodes()
             .first { it.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null }
         assertTrue("chip text cut off at 200 %", !layout(text).hasVisualOverflow)
@@ -293,18 +293,18 @@ class AccessibilityTest {
             }
         }
         val live = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
-        compose.onNode(hasText("Näher heran") and live, useUnmergedTree = true).fetchSemanticsNode("Scannerhinweis wird nicht angesagt")
+        compose.onNode(hasText("Näher heran") and live, useUnmergedTree = true).fetchSemanticsNode("scanner hint is not announced")
         compose.onNode(hasContentDescription(ctx.getString(R.string.common_loading)) and live)
-            .fetchSemanticsNode("Laden wird nicht angesagt")
+            .fetchSemanticsNode("loading is not announced")
         // The clock by hand: the announcement may change only after ten seconds.
         compose.mainClock.autoAdvance = false
         // On the UI thread and reported immediately: otherwise the change only arrived with the clock,
         // and even an unthrottled announcement still showed the old wording after 5 s.
         compose.runOnUiThread { progress = "Noch 29 s"; Snapshot.sendApplyNotifications() }
         compose.mainClock.advanceTimeBy(5_000)
-        compose.onNode(hasContentDescription("Noch 30 s") and live).fetchSemanticsNode("Nach 5 s schon neu angesagt")
+        compose.onNode(hasContentDescription("Noch 30 s") and live).fetchSemanticsNode("announced again already after 5 s")
         compose.mainClock.advanceTimeBy(6_000)
-        compose.onNode(hasContentDescription("Noch 29 s") and live).fetchSemanticsNode("Nach 10 s nicht neu angesagt")
+        compose.onNode(hasContentDescription("Noch 29 s") and live).fetchSemanticsNode("not announced again after 10 s")
     }
 
     @Test
@@ -316,13 +316,13 @@ class AccessibilityTest {
         compose.onNodeWithText("100 %").fetchSemanticsNode()
         compose.onNodeWithContentDescription(large).performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("150 %").fetchSemanticsNode("Vergrössern wirkt nicht")
+        compose.onNodeWithText("150 %").fetchSemanticsNode("zooming in has no effect")
         compose.onNodeWithText("150 %").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("100 %").fetchSemanticsNode("Der Faktor setzt nicht zurück")
+        compose.onNodeWithText("100 %").fetchSemanticsNode("the factor does not reset")
         compose.onNode(isDialog()).performTouchInput { doubleClick() }
         compose.waitForIdle()
-        compose.onNodeWithText("200 %").fetchSemanticsNode("Doppeltipp zoomt nicht")
+        compose.onNodeWithText("200 %").fetchSemanticsNode("double tap does not zoom")
     }
 
     @OptIn(ExperimentalComposeUiApi::class)
@@ -368,13 +368,13 @@ class AccessibilityTest {
             CsvImportBanner(CsvProgress(done = 3, total = 10, current = "10294-1", ok = 2, warn = 1, err = 0), running = true, onCancel = {})
         }
         val bar = compose.onNode(hasClickAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription))
-            .fetchSemanticsNode("Der Aufklapper nennt keinen Zustand")
+            .fetchSemanticsNode("the expander names no state")
         assertEquals(ctx.getString(R.string.state_collapsed), bar.config[SemanticsProperties.StateDescription])
         assertTrue("without an expand action", bar.config.getOrNull(SemanticsActions.Expand) != null)
         assertEquals(ctx.getString(R.string.csv_details_show), bar.config.getOrNull(SemanticsActions.OnClick)?.label)
         assertTrue("progress with symbols instead of words: ${announced(bar)}", announced(bar).none { '/' in it })
         compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo,
-            ProgressBarRangeInfo(3f, 0f..10f)), useUnmergedTree = true).fetchSemanticsNode("Fortschritt nicht als 3 von 10")
+            ProgressBarRangeInfo(3f, 0f..10f)), useUnmergedTree = true).fetchSemanticsNode("progress not as 3 of 10")
     }
 
     @Test
@@ -392,7 +392,7 @@ class AccessibilityTest {
         val open = ctx.getString(R.string.cd_details_open)
         for (name in listOf("Millennium Falcon", "Lion Knights' Castle")) {
             // Found in the merged tree, read in the unmerged one: the order is there.
-            val id = compose.onNode(hasClickAction() and hasText(name, substring = true)).fetchSemanticsNode("Kachel „$name“").id
+            val id = compose.onNode(hasClickAction() and hasText(name, substring = true)).fetchSemanticsNode("tile „$name“").id
             val tile = compose.onNode(SemanticsMatcher("Knoten $id") { it.id == id }, useUnmergedTree = true).fetchSemanticsNode()
             val read = announced(tile).filter { it.isNotBlank() }
             assertEquals("$name first: $read", name, read.first())
@@ -411,16 +411,16 @@ class AccessibilityTest {
             }
         }
         val node = compose.onNode(hasText(title) and isHeading(), useUnmergedTree = true)
-            .fetchSemanticsNode("Titel ist keine Überschrift")
+            .fetchSemanticsNode("title is not a heading")
         assertTrue("title cut off", !layout(node).hasVisualOverflow)
     }
 
     @Test
     fun `the confirmation names its title as heading and window name`() {
         show { Prompt("Abmelden?", "Auf diesem Gerät abmelden.", "Abmelden", {}, {}) }
-        compose.onNode(hasText("Abmelden?") and isHeading()).fetchSemanticsNode("Titel ist keine Überschrift")
+        compose.onNode(hasText("Abmelden?") and isHeading()).fetchSemanticsNode("title is not a heading")
         compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Abmelden?"))
-            .fetchSemanticsNode("Dialog ohne Fenstername")
+            .fetchSemanticsNode("dialog without a pane title")
     }
 
     @Test
@@ -435,8 +435,8 @@ class AccessibilityTest {
         compose.onNodeWithContentDescription("Mehr zu Haushalt").performClick()
         compose.waitForIdle()
         compose.onNode(hasText("Mehr zwei.") and SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
-            .fetchSemanticsNode("Der aufgeklappte Text wird nicht angesagt")
-        compose.onNodeWithText(ctx.getString(R.string.explain_less)).fetchSemanticsNode("Kein Weg zum Zuklappen")
+            .fetchSemanticsNode("the expanded text is not announced")
+        compose.onNodeWithText(ctx.getString(R.string.explain_less)).fetchSemanticsNode("no way to collapse")
     }
 
     @Test
@@ -452,6 +452,6 @@ class AccessibilityTest {
         show {
             SecondFactorRequiredMask(SecondFactorUiState(active = true, codes = listOf("i9j0-k1l2")), {}, {}, {}, {})
         }
-        compose.onNodeWithContentDescription("i 9 j 0 - k 1 l 2").fetchSemanticsNode("Codes als Wort vorgelesen")
+        compose.onNodeWithContentDescription("i 9 j 0 - k 1 l 2").fetchSemanticsNode("codes read out as a word")
     }
 }

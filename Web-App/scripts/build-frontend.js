@@ -17,7 +17,7 @@ const PUBLIC = path.join(ROOT, 'public');
  * What counts is the devDependency in package.json — it is used as soon as
  * `npm ci` has run. This value only applies when someone calls the script without
  * installation, and should therefore match package.json
- * (test/build-tooling.test.js checks that).
+ * (keep both in step).
  */
 const ESBUILD_VERSION = '0.28.2';
 
@@ -39,57 +39,102 @@ const STANDALONE = new Set([
 ]);
 
 /**
- * Layers of the UI. The file name says what a module does, not where it
- * lives; the layer is therefore listed here, and test/frontend-architektur.test.js
- * checks that core and building blocks import no view. Everything else is a view.
+ * Layers of the UI. The file name says what a module does, not where it lives; the layer is
+ * therefore listed here, and .dependency-cruiser.cjs checks the direction: core < generic <
+ * components < views. Everything not listed is a view.
  */
 const CORE = [
   'styles.js',
   'escaping.js',
   'events.js',
+  'view-hooks.js',
+  'view-state.js',
   'targets.js',
   'state.js',
   'load-guard.js',
   'registry.js',
   'theme-boot.js',
 ];
-const BUILDING_BLOCKS = [
+/** Tools without knowledge of sets, parts or money: page, server, forms, dialogs, navigation, chart axes. */
+const GENERIC = [
+  'actions.js',
   'dom.js',
   'format.js',
+  'currencies.js',
   'messages.js',
   'connection.js',
   'api.js',
   'images.js',
   'form.js',
-  'account.js',
   'dialogs.js',
-  'progress.js',
-  'job-names.js',
-  'monitor.js',
-  'components.js',
   'confirm-prompt.js',
+  'router.js',
+  'error-capture.js',
+  'menus.js',
+  'scrollbar.js',
+  'zoom-gestures.js',
+  'lightbox.js',
+  'pdfviewer.js',
+  'import-stream.js',
+  'progress-steps.js',
   'crosshair.js',
   'time-axis.js',
-  'charts.js',
-  // Shared by several views without being a view itself (no tab, no screen of its own).
+  'chart-axes.js',
+];
+/** Domain widgets that several views share (cards, rows, dialogs, filters); no tab of their own. */
+const COMPONENTS = [
+  'components.js',
+  'account.js',
   'account-filter.js',
-  'purchase-price-display.js',
-  'scrollbar.js',
-  'entry-state.js',
-  'router.js',
-  'detail-fields.js',
   'account-locations.js',
+  'detail-fields.js',
+  'entry-state.js',
+  'purchase-price-display.js',
+  'purchase-dialogs.js',
+  'manual-items.js',
+  'manual-acquisitions.js',
+  'set-suggest.js',
+  'set-commands.js',
+  'set-cards.js',
+  'set-quantity.js',
+  'set-instructions.js',
+  'sets-table.js',
+  'catalog-card.js',
+  'brick-colors.js',
+  'parts-filter.js',
+  'parts-cards.js',
+  'fig-cards.js',
+  'wanted-list.js',
+  'wanted-xml-table.js',
+  'bricklink-xml.js',
+  'build-list-state.js',
+  'voucher-list.js',
+  'price-alert-field.js',
+  'finance-rows.js',
+  'finance-metrics.js',
+  'value-curve.js',
+  'charts.js',
+  'portfolio-chart.js',
+  'metrics.js',
   'trash.js',
   'deletion.js',
-  'metrics.js',
-  // The panel for links from mails before login; the login mask (session.js) shows it.
+  'progress.js',
+  'job-names.js',
+  'job-list.js',
+  'text-parts.js',
+  'monitor.js',
+  // The login mask (session.js) shows these; they have no screen of their own.
+  'login-panels.js',
   'mail-link.js',
+  'start-box.js',
+  'setup-status.js',
+  'app-shell.js',
 ];
 
 /** Outside the app modules: entry point, bundle and the standalone scripts without relation to the bundle. */
 const NO_APP_MODULE = new Set(['main.js', path.basename(OUT_REL), 'logviewer.js', 'pdfjs-boot.js']);
 
-/** Whether a file name under public/js is a module of the UI (core, building blocks, views). */
+/** Whether a file name under public/js is a module of the UI (core, generic, components, views). */
 const isAppModule = (/** @type {string} */ f) => f.endsWith('.js') && !NO_APP_MODULE.has(f);
 
 /** The UI modules under public/js, sorted. */
@@ -103,9 +148,9 @@ function appModule() {
  * A newly created .js that nobody imports would otherwise silently be missing.
  */
 function checkComplete() {
-  const missing = [...CORE, ...BUILDING_BLOCKS].filter(f => !fs.existsSync(path.join(PUBLIC, 'js', f)));
+  const missing = [...CORE, ...GENERIC, ...COMPONENTS].filter(f => !fs.existsSync(path.join(PUBLIC, 'js', f)));
   if (missing.length) {
-    console.error(`[build-frontend] CORE/BUILDING_BLOCKS name missing files: ${missing.join(', ')}`);
+    console.error(`[build-frontend] CORE/GENERIC/COMPONENTS name missing files: ${missing.join(', ')}`);
     process.exit(1);
   }
   const entry = fs.readFileSync(path.join(PUBLIC, ENTRY), 'utf8');
@@ -115,6 +160,50 @@ function checkComplete() {
   if (orphans.length) {
     console.error(`[build-frontend] Nicht im Modulgraphen: ${orphans.join(', ')}`);
     console.error('[build-frontend] Import it in js/main.js or list it in STANDALONE.');
+    process.exit(1);
+  }
+}
+
+/** The keys of the top-level entries of an object literal that starts at `open` (`{`). */
+function objectKeys(/** @type {string} */ s, /** @type {number} */ open) {
+  const keys = [];
+  let depth = 0;
+  let entry = '';
+  for (let i = open; i < s.length; i++) {
+    const c = s[i];
+    if ('{(['.includes(c ?? '')) depth++;
+    if ('})]'.includes(c ?? '')) depth--;
+    if (depth === 0 || (depth === 1 && c === ',')) {
+      const key = /^\s*(?:async\s+)?([A-Za-z_$][\w$]*)/.exec(entry)?.[1];
+      if (key) keys.push(key);
+      entry = '';
+      if (depth === 0) return keys;
+    } else if (!(depth === 1 && c === '{' && i === open)) entry += c;
+  }
+  return keys;
+}
+
+/**
+ * Every handler name in the markup (data-click="…" etc. in index.html and the templates) must be
+ * registered by some registerActions({ … }): the dispatcher ignores an unknown name, so the button
+ * would silently do nothing. The log viewer runs in its own window with its own table.
+ */
+function checkActions() {
+  const own = new Set(['loadLogs', 'renderLogs', 'toggleAuto', 'toggleLevel']);
+  const named = new Set();
+  const registered = new Set();
+  for (const f of ['index.html', ...appModule().map(m => `js/${m}`)]) {
+    const s = fs
+      .readFileSync(path.join(PUBLIC, f), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+    for (const m of s.matchAll(/data-(?:click|change|input|blur|keydown)="([A-Za-z_$][\w$]*)"/g)) named.add(m[1]);
+    for (const m of s.matchAll(/registerActions\(\{/g))
+      for (const k of objectKeys(s, (m.index ?? 0) + m[0].length - 1)) registered.add(k);
+  }
+  const missing = [...named].filter(n => !registered.has(n) && !own.has(n)).sort();
+  if (missing.length) {
+    console.error(`[build-frontend] Handlers in the markup that no registerActions() registers: ${missing.join(', ')}`);
     process.exit(1);
   }
 }
@@ -209,6 +298,7 @@ function placeBundleSafe(outAbs = path.join(PUBLIC, OUT_REL)) {
 
 function main() {
   checkComplete();
+  checkActions();
   if (process.argv.includes('--check')) {
     console.log('[build-frontend] File mapping complete.');
     return;
@@ -239,7 +329,8 @@ module.exports = {
   OUT_REL,
   STANDALONE,
   CORE,
-  BUILDING_BLOCKS,
+  GENERIC,
+  COMPONENTS,
   isAppModule,
   appModule,
   allowedStyles,

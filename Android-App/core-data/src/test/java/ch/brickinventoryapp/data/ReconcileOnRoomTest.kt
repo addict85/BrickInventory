@@ -18,6 +18,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import kotlin.random.Random
 
 /**
  * Sending the outbox against the real Room store: order, attempts and unreadable items
@@ -29,6 +30,10 @@ import org.robolectric.RobolectricTestRunner
  *   C  in RoomOutbox.cleanUnreadable strike the rememberDiscarded → “an unreadable item is
  *      reported …” (no hint); in RoomOutbox.all remove again → same place (reading writes)
  *   D  in RoomOutbox.read `z.key` → `""` → “an unreadable item …” (key does not come back)
+ *
+ *   E  in OutboxDao.all `ORDER BY id DESC` → “random edits reach a fake server in order, each once”
+ *      red at seed 1; Reconcile.jobRun moving on to the next item after a failed attempt instead of
+ *      `return LATER` → only this test red (a later item overtakes, “sends in order” stays green)
  *
  * Counter-checks, measured red as patches (patch since removed):
  *   outbox-read-deletes  reading the outbox silently deletes an unreadable item again
@@ -82,5 +87,39 @@ class ReconcileOnRoomTest {
         assertEquals(ReconcileOutcome.DONE, sync.send())
         assertEquals(listOf(DiscardedItem("k0", "10001-1", "", null, unreadable = true)), outbox.discarded("a").first())
         assertEquals(0, outbox.count("a").first())
+    }
+
+    /**
+     * Property style: per seed a random series of edits, sent by repeated runs against a fake
+     * server that answers at random „later“, „accepted“ or „accepted, but the answer got lost“.
+     * Whatever the answers, the server applies every edit exactly once (by its key) and in the
+     * order the user made them.
+     */
+    @Test
+    fun `random edits reach a fake server in order, each once`() = runBlocking {
+        for (seed in 1..40) {
+            val area = "s$seed"
+            val store = OfflineStore(stock, outbox, { area })
+            store.adopt(Slots.SETS, listOf(testSetItem(setNumber = "1-1", quantity = 0)).map { it.asView() })
+            val random = Random(seed)
+            val steps = List(random.nextInt(1, 12)) { random.nextInt(-3, 6).takeIf { it != 0 } ?: 1 }
+            for (step in steps) store.queue.buffer(Editing.SetQuantity("1-1", step))
+            val applied = mutableListOf<Int>()
+            val seenKeys = mutableSetOf<String>()
+            val sync = Reconcile(store, outbox) { b, key ->
+                when (random.nextInt(3)) {
+                    0 -> SendOutcome.Later
+                    else -> {
+                        // The server's idempotency: a key it has seen changes nothing a second time.
+                        if (seenKeys.add(key)) applied += (b as Editing.SetQuantity).step
+                        if (random.nextBoolean()) SendOutcome.Accepted else SendOutcome.Later
+                    }
+                }
+            }
+            var runs = 0
+            while (sync.send() == ReconcileOutcome.LATER) assert(++runs < 500) { "seed $seed: never done" }
+            assertEquals("seed $seed: order or count of the applied edits", steps, applied)
+            assertEquals("seed $seed: the outbox is empty", 0, outbox.count(area).first())
+        }
     }
 }

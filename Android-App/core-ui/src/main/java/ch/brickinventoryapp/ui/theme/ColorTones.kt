@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 
 /** Colors of the navigation bar and side bar (MainScaffold). */
-data class TabColors(
+public data class TabColors(
     val bar: Color, val display: Color, val onDisplay: Color,
     val chosen: Color, val unselected: Color,
 )
@@ -16,7 +16,7 @@ data class TabColors(
  * color just far enough to stand out from bar and side bar (3:1, WCAG 1.4.11): as is it reached only
  * 1.03:1, and the full main color shouted louder than the content.
  */
-fun tabColors(s: ColorScheme): TabColors {
+public fun tabColors(s: ColorScheme): TabColors {
     val display = standingOut(s.secondaryContainer, s.primary, s.surfaceContainer, s.surface)
     val onDisplay = listOf(s.onSecondaryContainer, s.onPrimary, Color.Black, Color.White)
         .firstOrNull { contrast(it, display) >= TEXT_CONTRAST } ?: Color.White
@@ -41,16 +41,16 @@ private fun standingOut(color: Color, toward: Color, bar: Color, side: Color): C
  * instead of surface: surfaceVariant and even surfaceContainerHighest sat only
  * 1.03–1.18:1 above background in the light designs, the tiles were barely visible.
  */
-fun skeletonTone(s: ColorScheme, share: Float = 0.12f): Color = lerp(s.background, s.onSurface, share)
+internal fun skeletonTone(s: ColorScheme, share: Float = 0.12f): Color = lerp(s.background, s.onSurface, share)
 
 /** Contrast ratio per WCAG 2 (1 to 21). */
-fun contrast(a: Color, b: Color): Float {
+public fun contrast(a: Color, b: Color): Float {
     val la = a.luminance(); val lb = b.luminance()
     return (maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f)
 }
 
 /** [color], mixed away from [against] step by step until it reaches [target]:1. */
-fun withContrast(color: Color, against: Color, target: Float = TEXT_CONTRAST): Color {
+internal fun withContrast(color: Color, against: Color, target: Float = TEXT_CONTRAST): Color {
     val gone = if (against.luminance() > 0.5f) Color.Black else Color.White
     var share = 0f
     var c = color
@@ -61,19 +61,17 @@ fun withContrast(color: Color, against: Color, target: Float = TEXT_CONTRAST): C
 /**
  * The cap color of a tile in the `noppe` design.
  *
- * Position modulo six, exactly like `.sc:nth-child(6n+…)` in `themes/noppe.css`.
- * It means NOTHING and only gives rhythm — the explicit difference to
- * [slotsTone] below, where the color IS the theme.
+ * Position modulo six, exactly like `.sc:nth-child(6n+…)` in `themes/noppe.css`. It means NOTHING and only
+ * gives rhythm — the explicit difference to [slotsTone] below, where the color IS the theme.
  */
-fun brickTone(position: Int): Color =
+public fun brickTone(position: Int): Color =
     BrickColors[((position % BrickColors.size) + BrickColors.size) % BrickColors.size]
 
 /**
  * The tone of a LEGO theme in the `farbfaecher` design.
  *
- * Theme number modulo twelve, exactly like `--slots-tone` in the web app. Without
- * a number there is no tone — then the stripe stays off instead of showing a
- * wrong one (the same rule as applyTheme(): no information changes nothing).
+ * Theme number modulo twelve, exactly like `--slots-tone` in the web app. Without a number there is no tone — then the
+ * stripe stays off instead of showing a wrong one (the same rule as applyTheme(): no information changes nothing).
  */
-fun slotsTone(themeNumber: Int?): Color? =
+public fun slotsTone(themeNumber: Int?): Color? =
     themeNumber?.let { FanColors[((it % FanColors.size) + FanColors.size) % FanColors.size] }

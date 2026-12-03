@@ -3,11 +3,13 @@
 import { bearerToken, guardFor } from './middleware';
 import { buildSettingsGlobalRouter } from './settingsGlobal';
 import { userIdTheRequest, perSession } from '../../src/account/http/login';
+import { requireStepUp } from '../../src/account/http/stepUp';
 import { tlsInfo } from '../../src/infra/tlsRoot';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { failDomain } from '../../src/infra/errorTexts';
 import { ownAccess } from '../../src/account';
+import { DEFAULT_CURRENCY } from '../../src/contract/currencies';
 
 export function buildSettingsRouter(
   d: Pick<Services, 'settings' | 'mail' | 'household' | 'account' | 'profile' | 'management'>,
@@ -58,6 +60,8 @@ export function buildSettingsRouter(
     return { deleted: await d.account.sessions.endAccess(uid, req.pathArgs.tokenId, ownDevice) };
   });
 
+  browserSessionRoutes(router, d.account, requireToken);
+
   // `accesses` includes the app accesses, so one request ends everything else.
   router.endpoint('POST /api/v2/settings/sessions/end-others', requireToken, async req => {
     const uid = req.apiUser.user_id;
@@ -82,7 +86,7 @@ export function buildSettingsRouter(
   ] as const;
 
   const APP_DEFAULTS: Record<string, string> = {
-    currency: 'EUR',
+    currency: DEFAULT_CURRENCY,
     price_condition: 'N',
     price_cache_ttl: '24',
     default_price_condition: 'N',
@@ -156,10 +160,11 @@ export function buildSettingsRouter(
     return { ...(await d.household.checkInvitation(req.apiUser.user_id, req.input.code)) };
   });
 
-  // The main account then writes this account's inventory; the invitation code is the
-  // consent of the other side, the login that of this one.
-  router.endpoint('POST /api/v2/settings/household/redeem', requireToken, async req => {
+  // The main account then writes this account's inventory for good: the invitation code is the
+  // consent of the other side, a fresh proof (not only the session or token) that of this one.
+  router.endpoint('POST /api/v2/settings/household/redeem', requireToken, async (req, res) => {
     const uid = req.apiUser.user_id;
+    await requireStepUp(d.account, req, res);
     return { ...(await d.account.joinHousehold(uid, req.input.code)) };
   });
 
@@ -189,4 +194,24 @@ export function buildSettingsRouter(
 
   router.attachOne(buildSettingsGlobalRouter(d));
   return router;
+}
+
+/** Browser sessions beside the app accesses: a lost laptop is signed out on its own, like a phone. */
+function browserSessionRoutes(
+  router: ReturnType<typeof contractRouter>,
+  account: Services['account'],
+  requireToken: ReturnType<typeof guardFor>['requireToken'],
+) {
+  router.endpoint('GET /api/v2/settings/sessions', requireToken, async req => {
+    const own = perSession(req) ? req.sessionID : null;
+    return { sessions: await account.sessions.browserSessions(req.apiUser.user_id, own) };
+  });
+
+  /** Only a foreign session: the own one ends with "Abmelden". Login is enough, as for an app access. */
+  router.endpoint('DELETE /api/v2/settings/sessions/:sessionId', requireToken, async req => {
+    const own = perSession(req) ? req.sessionID : null;
+    const r = await account.sessions.endBrowserSession(req.apiUser.user_id, req.pathArgs.sessionId, own);
+    if (r.version !== null && perSession(req)) req.session.sitzungsVersion = r.version;
+    return { deleted: r.deleted };
+  });
 }

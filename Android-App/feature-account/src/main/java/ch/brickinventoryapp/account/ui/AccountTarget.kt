@@ -5,14 +5,14 @@ import kotlinx.serialization.Serializable
 
 /** Settings and its subpages. */
 @Serializable
-sealed interface AccountTarget {
-    @Serializable data object Settings : AccountTarget, TabTarget {
-        override val rollKey get() = "settings"
+public sealed interface AccountTarget {
+    @Serializable public data object Settings : AccountTarget, TabTarget {
+        override val rollKey: String get() = "settings"
     }
-    @Serializable data object PriceAlarms : AccountTarget
-    @Serializable data object StorageLocations : AccountTarget
-    @Serializable data object Household : AccountTarget
-    @Serializable data object CsvImport : AccountTarget
-    @Serializable data object Trash : AccountTarget
-    @Serializable data object Account : AccountTarget
+    @Serializable public data object PriceAlarms : AccountTarget
+    @Serializable public data object StorageLocations : AccountTarget
+    @Serializable public data object Household : AccountTarget
+    @Serializable public data object CsvImport : AccountTarget
+    @Serializable public data object Trash : AccountTarget
+    @Serializable public data object Account : AccountTarget
 }

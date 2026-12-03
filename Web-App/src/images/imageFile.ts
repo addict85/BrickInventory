@@ -82,7 +82,7 @@ export async function loadImage(
   }
   if (!imageTypeAllowed(a.head['content-type'])) {
     a.discard();
-    reportWarning(`kein Bild (${a.head['content-type']}): ${address.slice(0, 80)}`);
+    reportWarning(`not an image (${a.head['content-type']}): ${address.slice(0, 80)}`);
     return false;
   }
   // Unique per fetch: two concurrent downloads would otherwise write into
@@ -93,7 +93,7 @@ export async function loadImage(
     await fs.promises.rename(between, target);
     return true;
   } catch (e) {
-    if (e instanceof FetchError && e.reason === 'zu-gross') reportWarning(`Bild zu gross: ${address.slice(0, 80)}`);
+    if (e instanceof FetchError && e.reason === 'too-large') reportWarning(`image too large: ${address.slice(0, 80)}`);
     await fs.promises.rm(between, { force: true });
     return false;
   }

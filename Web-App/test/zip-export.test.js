@@ -84,11 +84,11 @@ test('no outdated glob in the dependency tree anymore', () => {
   // The trigger. If glob 10 comes back via another library, that should
   // stand out — nobody reliably reads the warning in the install log.
   const lock = require(path.join(__dirname, '..', 'package-lock.json'));
-  const alt = Object.entries(lock.packages || {})
+  const previous = Object.entries(lock.packages || {})
     .filter(([p, v]) => p.endsWith('node_modules/glob') && parseInt(v.version, 10) < 11)
     .map(([p, v]) => `${p}@${v.version}`);
   assert.deepEqual(
-    alt,
+    previous,
     [],
     'A glob below version 11 is back. It counts as no longer supported. ' +
       'Whoever pulls it in is at the top of the list — either raise it there or ' +
@@ -104,8 +104,8 @@ test('no minimatch below 11.0.1 in the dependency tree', () => {
     .filter(([p]) => p.endsWith('node_modules/minimatch'))
     .map(([p, v]) => [p, v.version.split('.').map(Number)]);
   assert.ok(versions.length > 0, 'minimatch not in the lockfile — does the search still work?');
-  const alt = versions
+  const previous = versions
     .filter(([, [a, b, c]]) => a < 11 || (a === 11 && b === 0 && c < 1))
     .map(([p, v]) => `${p}@${v.join('.')}`);
-  assert.deepEqual(alt, []);
+  assert.deepEqual(previous, []);
 });

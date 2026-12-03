@@ -3,7 +3,9 @@
   // emitting: esbuild bundles, tsc only checks. moduleDetection "force", since
   // otherwise the names of the classic scripts count as globals and a missing
   // import goes unnoticed. The two classic scripts are checked by
-  // tsconfig.frontend-scripts.json; both run via scripts/check-frontend-types.js.
+  // tsconfig.frontend-scripts.json; both run via npm run typecheck:frontend.
+  // Unused parameters and paths without a return are errors too: both cost nothing to keep clean
+  // and hide a forgotten argument or branch in a view nobody opens daily.
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,
@@ -17,6 +19,9 @@
     "types": [],
     "strict": true,
     "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noImplicitOverride": true,
     "noFallthroughCasesInSwitch": true
   },
   "include": ["public/js/*.js", "public/i18n.js", "frontend-types/*.d.ts"],

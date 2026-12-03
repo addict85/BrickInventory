@@ -176,7 +176,7 @@ test('a hanging Brickset ends at the deadline and stays queued', async t => {
     await new Promise(r => setImmediate(r));
   }
   assert.deepEqual(await run, { instructions: [], usesFallback: false });
-  assert.match(z.seen.reserved[0]?.error ?? '', /Zeitlimit 30000 ms/);
+  assert.match(z.seen.reserved[0]?.error ?? '', /time limit 30000 ms/);
 });
 
 test('search by EAN and barcode', async t => {
@@ -211,7 +211,7 @@ test('checking the key', async t => {
   await assert.rejects(bs.checkBricksetAccess(), /Brickset: invalid JSON response: kein json/);
   await assert.rejects(
     createBrickset(clientsAccess({ keys: { brickset_api_key: '' } })).checkBricksetAccess(),
-    /nicht konfiguriert/,
+    /not configured/,
   );
   const z = clientsAccess();
   await createBrickset(z).fromRetryQueue('10294-1');

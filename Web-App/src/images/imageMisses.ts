@@ -12,7 +12,7 @@ const REFRESH_MS = 5 * 60 * 1000;
 /** Per set of services. `reasons` separate, because isKnownMissing() is the hottest path;
  * `writeTo` buffers the table, otherwise a burst of 404s would be a burst of INSERTs. */
 const state = (k: ImagesContext) =>
-  k.compartments.slot('fehlanzeige', () => ({
+  k.compartments.slot('imageMisses', () => ({
     front: new Map<string, number>(),
     reasons: new Map<string, string>(),
     writeTo: new Map<string, string>(),
@@ -25,10 +25,10 @@ export async function setUpImageGaps(k: ImagesContext): Promise<void> {
   // Process-local: must therefore run in EVERY worker process.
   _ticks.push(
     setInterval(() => {
-      refresh(k).catch(e => reportError('bild-fehlanzeige:auffrischen', e));
+      refresh(k).catch(e => reportError('image-miss:refresh', e));
     }, REFRESH_MS),
     setInterval(() => {
-      writeBuffer(k).catch(e => reportError('bild-fehlanzeige:schreibePuffer', e));
+      writeBuffer(k).catch(e => reportError('image-miss:write-buffer', e));
     }, 10_000),
   );
   for (const t of _ticks) t.unref();
@@ -53,7 +53,7 @@ export function isKnownMissing(k: ImagesContext, key: string): boolean {
 
 async function refresh(k: ImagesContext): Promise<void> {
   // Not readable: the previous state in memory stays until the next reconciliation succeeds.
-  const r = await attempts('bild-fehlanzeige:rows', k.imageFailures.freshFailures(String(AGAIN_CHECK_MS)));
+  const r = await attempts('image-miss:rows', k.imageFailures.freshFailures(String(AGAIN_CHECK_MS)));
   if (!r.ok) return;
   const rows = r.value;
   const { front: _front, reasons: _reasons } = state(k);

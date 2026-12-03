@@ -1,5 +1,5 @@
 // Generated from Web-App/docs/openapi-v2.json by Web-App/scripts/contract-kotlin-dtos.js.
-// Do not edit by hand: npm run contract:kotlin (in the Web-App folder).
+// Do not edit by hand: npm run contract (in the Web-App folder).
 @file:Suppress("ConstructorParameterNaming", "MatchingDeclarationName", "LongParameterList")
 @file:OptIn(ExperimentalSerializationApi::class)
 
@@ -13,7 +13,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
 @Serializable
-data class AddMinifigRequest(
+public data class AddMinifigRequest(
     @SerialName("fig_number") val figNumber: String,
     @SerialName("quantity") val quantity: Int = 1,
     @SerialName("condition") val condition: Condition? = null,
@@ -27,7 +27,7 @@ data class AddMinifigRequest(
 )
 
 @Serializable
-data class AddMinifigResponse(
+public data class AddMinifigResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("action") val action: String,
     @SerialName("fig_number") val figNumber: String,
@@ -36,7 +36,7 @@ data class AddMinifigResponse(
 )
 
 @Serializable
-data class ManualFigsResponse(
+public data class ManualFigsResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("total") val total: Int,
     @SerialName("page") val page: Int,
@@ -46,14 +46,14 @@ data class ManualFigsResponse(
 )
 
 @Serializable
-data class MinifigParts(
+public data class MinifigParts(
     @SerialName("success") val success: Boolean,
     @SerialName("source") val source: String,
     @SerialName("parts") val parts: List<JsonObject>,
 )
 
 @Serializable
-data class MinifigStats(
+public data class MinifigStats(
     @SerialName("unique_figs") val uniqueFigs: Int,
     @SerialName("types") val types: Int,
     @SerialName("total_quantity") val totalQuantity: Int,
@@ -61,7 +61,7 @@ data class MinifigStats(
 )
 
 @Serializable
-data class MinifigStatsResponse(
+public data class MinifigStatsResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("stats") val stats: MinifigStats,
 )

@@ -8,10 +8,11 @@ import ch.brickinventoryapp.model.domain.ValuationPurchaseView
 import ch.brickinventoryapp.model.domain.ValuationSetView
 
 /**
- * What a card of the finance list shows. The numbers come already rounded from the
- * server (value_total, pnl_percent); only purchase times quantity is formed here, as on the web.
+ * What a card of the finance list shows, as the server computed it (value_total, purchase_total,
+ * pnl_percent): the app only formats. Purchase and value both stand for the whole row; a unit
+ * price beside a row total read like a profit of 125 %.
  */
-data class FinanceRow(
+public data class FinanceRow(
     val key: String,
     val quantity: Int,
     /** Market value of the row; null = no market price. */
@@ -20,15 +21,9 @@ data class FinanceRow(
     /** State of the entry; null for an item without entries. */
     val condition: Condition?,
     val pnlPercent: Double?,
-) {
-    /**
-     * The purchase of all copies of the row. The server delivers the purchase price per copy, but the
-     * market value for the whole row (value_total); placed side by side,
-     * „Kauf: 400“ next to „899.90“ with two copies read like a profit of 125 %.
-     */
-    val purchaseTotal: Money?
-        get() = purchasePrice?.let { it * quantity.coerceAtLeast(1) }
-}
+    /** The purchase of all copies of the row. */
+    val purchaseTotal: Money? = null,
+)
 
 /**
  * One card per purchase price, as soon as there are several — each with the market price
@@ -41,7 +36,7 @@ private fun <T> perPurchasePrice(items: List<T>, entries: (T) -> List<ValuationP
         if (a.size > 1) a.map { e to it } else listOf(e to a.firstOrNull())
     }
 
-fun setRows(sets: List<ValuationSetView>): List<Pair<ValuationSetView, FinanceRow>> =
+public fun setRows(sets: List<ValuationSetView>): List<Pair<ValuationSetView, FinanceRow>> =
     perPurchasePrice(sets) { it.acquisitions }.map { (s, acq) ->
         s to FinanceRow(
             key = "${s.setNumber}#${acq?.id ?: 0}",
@@ -51,6 +46,7 @@ fun setRows(sets: List<ValuationSetView>): List<Pair<ValuationSetView, FinanceRo
             condition = acq?.condition,
             // With an entry only its own P&L counts: if its purchase price is missing, there is none.
             pnlPercent = if (acq != null) acq.pnlPercent else s.pnlPercent,
+            purchaseTotal = if (acq != null) acq.purchaseTotal else s.purchaseTotal,
         )
     }
 
@@ -58,12 +54,12 @@ internal fun partRows(parts: List<ManualPartView>): List<Pair<ManualPartView, Fi
     perPurchasePrice(parts) { it.acquisitions }.map { (p, acq) ->
         p to FinanceRow("part_${p.id}#${acq?.id ?: 0}", acq?.quantity ?: p.quantity,
             acq?.valueTotal ?: p.valueTotal, acq?.purchasePrice ?: p.purchasePrice,
-            acq?.condition, acq?.pnlPercent ?: p.pnlPercent)
+            acq?.condition, acq?.pnlPercent ?: p.pnlPercent, acq?.purchaseTotal ?: p.purchaseTotal)
     }
 
 internal fun minifigRows(figs: List<ManualMinifigView>): List<Pair<ManualMinifigView, FinanceRow>> =
     perPurchasePrice(figs) { it.acquisitions }.map { (f, acq) ->
         f to FinanceRow("fig_${f.id}#${acq?.id ?: 0}", acq?.quantity ?: f.quantity,
             acq?.valueTotal ?: f.valueTotal, acq?.purchasePrice ?: f.purchasePrice,
-            acq?.condition, acq?.pnlPercent ?: f.pnlPercent)
+            acq?.condition, acq?.pnlPercent ?: f.pnlPercent, acq?.purchaseTotal ?: f.purchaseTotal)
     }

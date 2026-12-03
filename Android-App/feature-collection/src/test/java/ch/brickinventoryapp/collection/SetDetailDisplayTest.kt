@@ -54,6 +54,8 @@ import org.robolectric.annotation.Config
  *   market-price-twice          the price card shows the market price again → red “the market price …”
  *   quantity-stepper-without-coupling  `remember(set.setNumber)` without set.quantity → red “the quantity slider …”
  *   history-error-without-class  ErrorHint of the price history without historyFetch.art → red “if the price history fails …”
+ *   market-tile-without-condition  setDetailValueTiles without marketLabel (measured 02.12.2026)
+ *       → red “the market tile names the condition …”
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "de-rCH-w1000dp-h900dp-land")
@@ -111,6 +113,20 @@ class SetDetailDisplayTest {
         // The price card is there (its title stands next to the tile's), but does not repeat the amount.
         assertEquals(2, count(ctx.getString(R.string.detail_section_market)))
         assertEquals(1, count(fmtMoney(1249.9, CurrencyCode.CHF)))
+    }
+
+    /** As on the web („Marktpreis · Gebraucht“): the server prices a set with a used copy as used. */
+    @Test
+    fun `the market tile names the condition its price is for`() {
+        val images = ImageLoader.Builder(ctx).build()
+        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
+            BrickInventoryManagerTheme(theme = Design.CLASSIC) {
+                SetDetailScreen(setNumber = "75192-1", condition = condition(falcon.copy(condition = Condition.USED)),
+                    actions = Actions(), serverUrl = "", imageLoader = images, onBack = {}, onDelete = {})
+            }
+         } }
+        compose.waitForIdle()
+        assertEquals(1, count(ctx.getString(R.string.detail_market_used)))
     }
 
     @Test

@@ -6,11 +6,13 @@ import * as marketPrice from './marketPrice';
 import * as overview from './overview';
 import * as priceHistory from './priceHistory';
 import * as valuationService from './calculation/valuation';
+import * as pieceValuation from './calculation/pieceValuation';
+import * as blLookup from './calculation/blLookup';
 import * as gainLossService from './calculation/profitLoss';
 import * as prices from './calculation/prices';
 import * as priceRunService from './priceRun';
 import * as priceRule from './priceRule';
-import { financesJobTypes } from './jobTypes';
+import { financesJobKinds } from './jobKinds';
 import * as exchangeRatesService from './exchangeRates';
 import * as priceAlert from './priceAlert';
 import { access, type FinancesDependencies, type FinancesContext } from './context';
@@ -22,7 +24,7 @@ export function createFinances(a: Omit<FinancesDependencies, 'compartments'>, in
   a.settings.onCurrencyChange(() => a.jobQueue.pullPlanBefore('prices'));
   return buildArea(
     { ...a, compartments: new Compartments() },
-    (db: Db) => access(db, a.readContract),
+    (db: Db) => access(db, a.readModel),
     (k: FinancesContext) => ({
       // The price alerts are services; the price run calls them via the context.
       priceAlert: {
@@ -51,18 +53,19 @@ export function createFinances(a: Omit<FinancesDependencies, 'compartments'>, in
       priceHistoryMinifig: bound(k)(priceHistory.priceHistoryMinifig),
       deleteOldPrices: bound(k)(priceHistory.deleteOldPrices),
       valueSets: bound(k)(valuationService.valueSets),
-      valueMinifigs: bound(k)(valuationService.valueMinifigs),
-      valueParts: bound(k)(valuationService.valueParts),
+      valueMinifigs: bound(k)(pieceValuation.valueMinifigs),
+      valueParts: bound(k)(pieceValuation.valueParts),
       gainAndLoss: bound(k)(gainLossService.gainAndLoss),
+      setTiles: bound(k)(gainLossService.setTiles),
       setState: bound(k)(prices.conditionOfSet),
       emptyPriceCache: bound(k)(prices.emptyPriceCache),
       fetchPrice: bound(k)(prices.fetchPrice),
-      colorChart: bound(k)(prices.colorChart),
+      colorChart: bound(k)(blLookup.colorChart),
       fetchPriceForSet: bound(k)(priceRunService.fetchPriceForSet),
       purchasePriceFromInput: bound(k)(priceRule.purchasePriceFromInput),
       manualPurchasePrice: bound(k)(priceRule.manualPurchasePrice),
       scheduleRateFetch: bound(k)(exchangeRatesService.scheduleRateFetch),
-      jobKinds: () => financesJobTypes(k),
+      jobKinds: () => financesJobKinds(k),
     }),
     inspect,
   );

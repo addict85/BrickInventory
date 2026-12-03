@@ -2,11 +2,12 @@ package ch.brickinventoryapp.login
 
 import ch.brickinventoryapp.login.ui.QrLoginPayload
 import ch.brickinventoryapp.login.ui.parseQrPayload
+import ch.brickinventoryapp.model.trust.CertificateUnresolved
+import ch.brickinventoryapp.model.trust.sheetPinKey
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.network.util.RenewableTlsFactory
 import ch.brickinventoryapp.security.CA_FAMILIES
 import ch.brickinventoryapp.security.CertificateQuestion
-import ch.brickinventoryapp.security.CertificateUnresolved
 import ch.brickinventoryapp.security.ChoiceTrust
 import ch.brickinventoryapp.security.PinStore
 import ch.brickinventoryapp.security.PinTrust
@@ -15,7 +16,6 @@ import ch.brickinventoryapp.security.fingerprintReadable
 import ch.brickinventoryapp.security.fingerprintStart
 import ch.brickinventoryapp.security.fitsToPin
 import ch.brickinventoryapp.security.pinKey
-import ch.brickinventoryapp.security.sheetPinKey
 import ch.brickinventoryapp.security.spkiFingerprint
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -74,7 +74,7 @@ import javax.net.ssl.X509ExtendedTrustManager
  *      red “a changed key only counts once typed off …”
  *   K  bestaetigtFingerabdruck() with `>= 4` instead of `>= 16` → red “a
  *      changed key …” (four typed characters were enough); likewise
- *      FINGERPRINT_TYPE_IN = 16 instead of 24 → red there (“16 characters (64 bits) …”)
+ *      FINGERPRINT_TYPE_IN = 16 instead of 32 → red there (“16 characters (64 bits) …”)
  *   L  in confirm() back to checking only CHANGED (`f.kind == CHANGED &&`)
  *      → red “without a known CA, a tap is not enough …”
  *   M  the line `if (pin != null && public && pin in
@@ -96,49 +96,42 @@ import javax.net.ssl.X509ExtendedTrustManager
  * Counter-check:
  *   T  in check() back to `if (pin != null && fitsToPin(chain, pin)) return` (also
  *      for a system root) → red “a pin on a system root only counts with the
- *      system check …”; counter-checks/root-pin-without-ct.patch
+ *      system check …”
  * Counter-checks for the pin from the scanned code (measured locally):
  *   U  in check() back to `if (publicPin && public) return` (without
  *      `!fromCode`) → red “a code with a system root must name exactly that root …”;
- *      counter-checks/code-root-unchecked.patch
  *   V  in confirm() the line for CODE_MISMATCH removed → red “a code with a
- *      system root …” (confirmable once typed off); counter-checks/code-mismatch-confirmable.patch
+ *      system root …” (confirmable once typed off)
  *   W  on a deviating pin always CHANGED → red “a code with its own CA …”;
- *      counter-checks/code-mismatch-as-question.patch
  * Counter-checks for the public pin (12.11.2026, kotlinc against ServerTrust.kt):
  *   X  carriesPin() back to `situation.public && (!fromCode || …)` (any public chain) →
  *      red “a public pin holds onto a chain under a foreign root …”;
- *      counter-checks/public-pin-any-root.patch
  *   Y  in carriesPin() and withoutHost() without sameOperator() → red “a new root
  *      of the same operator …” and “without a host, a public pin applies …”;
- *      counter-checks/root-family-asks-again.patch
  *   Z  withoutHost() back to `pin in systemRoots → system()` → red “without a host, a
- *      public pin applies …”; counter-checks/without-host-any-root.patch
+ *      public pin applies …”
  * Counter-checks for the transcript (12.11.2026, kotlinc):
  *   AA in Abschrift.of() too short back to FITS_NOT → red “a transcript with
- *      colons is too short …”; counter-checks/transcript-too-short-unnoticed.patch
+ *      colons is too short …”
  *   (The colons while typing are checked by core-ui, TranscriptShapeTest.)
  * Counter-checks for the second pin and the CA families (14.11.2026, kotlinc against
  * ServerTrust.kt, local JUnit):
  *   AB in check() back to `if (carriesPin(…)) return` without checkSheet() → red “a new
  *      server key under the same public root …”;
- *      counter-checks/leaf-pin-unchecked.patch
  *   AC sameOperator() back to the O= in the subject → red “the same O= in the subject
- *      does not yet make a family …”; counter-checks/family-by-subject.patch
+ *      does not yet make a family …”
  *   AD in confirm() the transcript not checked on first contact → red “on first contact
- *      a tap is not enough …”; counter-checks/first-contact-transcript-unchecked.patch
+ *      a tap is not enough …”
  *   AE in checkSheet() `|| fromCode` removed → red “a code from the signed-in screen
- *      swaps the server key …”; counter-checks/leaf-pin-code-asks.patch
+ *      swaps the server key …”
  * Counter-checks for the new server key and the first contact (local JUnit):
  *   AF transcriptNeeded for KEY_NEW back to `false` → red “a new server key
  *      under the same public root …” (“A tap is not enough”);
- *      counter-checks/key-new-one-tap.patch
  *   AH transcriptNeeded for FIRST_CONTACT back to `false` → red “on first contact a tap is
- *      not enough …”; counter-checks/first-contact-one-tap-without-ct.patch
+ *      not enough …”
  * Counter-checks for the server certificate from the code (`leaf`, 29.11.2026, local JUnit):
  *   AI in check() the call of checkCodeLeaf() removed → red “a code's server key that the
  *      server does not show stops the first contact …” and “… even under the code's own root”;
- *      counter-checks/code-leaf-unchecked.patch
  *   AJ parseQrPayload() takes an unreadable leaf → red “a QR code with an unreadable
  *      server key does not apply”
  *   AK parseQrPayload() with `obj.keys()` checked against a fixed list (unknown fields rejected)
@@ -217,8 +210,8 @@ class CertificatePinTest {
         assertTrue("After the confirmation the pin applies", fetch(system(ROOT)))
     }
 
-    /** The last 24 hex characters, the way someone types them off from the web app. */
-    private fun copied() = fingerprintReadable(question.open.value!!.fingerprint).takeLast(35)
+    /** The last 32 hex characters, the way someone types them off from the web app. */
+    private fun copied() = fingerprintReadable(question.open.value!!.fingerprint).takeLast(47)
 
     @Test
     fun `after confirmation the pin applies even without a known CA`() {
@@ -327,12 +320,13 @@ class CertificatePinTest {
         assertFalse("A tap is not enough", question.confirm(pins))
         assertFalse("Four characters are not enough", question.confirm(pins, hex.takeLast(5)))
         assertFalse("16 characters (64 bits) are not enough", question.confirm(pins, hex.takeLast(23)))
-        assertFalse("23 characters are not enough", question.confirm(pins, hex.replace(":", "").takeLast(23)))
+        assertFalse("24 characters (96 bits) are not enough", question.confirm(pins, hex.replace(":", "").takeLast(24)))
+        assertFalse("31 characters are not enough", question.confirm(pins, hex.replace(":", "").takeLast(31)))
         assertFalse("Wrong characters", question.confirm(pins, "00:11:22:33:44:55:66:77"))
         assertEquals("The old pin stays", spkiFingerprint(cert(FOREIGN)), pins.pin(own()))
         assertEquals("The question stays open", f, question.open.value)
 
-        assertTrue(question.confirm(pins, hex.takeLast(35).lowercase()))
+        assertTrue(question.confirm(pins, hex.takeLast(47).lowercase()))
         assertNull(question.open.value)
         assertTrue(fetch(system(ROOT)))
     }
@@ -642,24 +636,24 @@ class CertificatePinTest {
         assertTrue(begin, begin.startsWith("8E:04:B3:9F"))
         val shown = begin.uppercase().filter { it in "0123456789ABCDEF" }
         assertEquals(8, shown.length)
-        assertFalse(RENEWED_ROOT_HEX.replace(":", "").takeLast(24).contains(shown))
+        assertFalse(RENEWED_ROOT_HEX.replace(":", "").takeLast(32).contains(shown))
         assertFalse("The start alone confirms nothing", Transcript.confirmed(begin, fp))
     }
 
     /**
-     * The web app shows `AB:CD:…`; whoever typed off 24 visible characters including colons
-     * only had 16 hex and got "does not fit". Now that is called "too short".
+     * Whoever typed off 32 visible characters of `AB:CD:…` including colons has only 22 hex:
+     * that is "too short", not "does not fit".
      */
     @Test
     fun `a transcript with colons is too short, not wrong`() {
         val fp = spkiFingerprint(cert(RENEWED_ROOT))
-        val visible24 = RENEWED_ROOT_HEX.takeLast(24)
-        assertEquals(Transcript.TO_SHORT, Transcript.of(visible24, fp))
-        assertEquals(Transcript.MATCHES, Transcript.of(RENEWED_ROOT_HEX.takeLast(35), fp))
-        assertEquals(Transcript.MATCHES, Transcript.of(RENEWED_ROOT_HEX.replace(":", "").takeLast(24).lowercase(), fp))
+        val visible32 = RENEWED_ROOT_HEX.takeLast(32)
+        assertEquals(Transcript.TO_SHORT, Transcript.of(visible32, fp))
+        assertEquals(Transcript.MATCHES, Transcript.of(RENEWED_ROOT_HEX.takeLast(47), fp))
+        assertEquals(Transcript.MATCHES, Transcript.of(RENEWED_ROOT_HEX.replace(":", "").takeLast(32).lowercase(), fp))
         assertEquals(Transcript.MATCHES, Transcript.of(fp, fp))
-        assertEquals(Transcript.FITS_NOT, Transcript.of("0".repeat(24), fp))
-        assertEquals(Transcript.FITS_NOT, Transcript.of("XY".repeat(12), fp))
+        assertEquals(Transcript.FITS_NOT, Transcript.of("0".repeat(32), fp))
+        assertEquals(Transcript.FITS_NOT, Transcript.of("XY".repeat(16), fp))
         assertEquals(Transcript.EMPTY, Transcript.of(" : ", fp))
     }
 

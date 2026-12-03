@@ -1,6 +1,5 @@
-import { forgetManualItem } from './manual-detail.js';
 import { detailRow, loadDisplay, rowsButton } from './components.js';
-import { colorName, locale, t, tRaw } from '../i18n.js';
+import { categoryName, colorName, locale, t, tRaw } from '../i18n.js';
 import { escHex, escJs, esc, html, joinHtml } from './escaping.js';
 import { api } from './api.js';
 import { imageTag, placeholderContent, fullUrl, imgUrl, thumbUrl, setDialogImage } from './images.js';
@@ -10,6 +9,8 @@ import { scopeQuery } from './account-filter.js';
 import { loadLocations, locationBlock, loadLocationSelection } from './detail-fields.js';
 import { jumpTo } from './targets.js';
 import { registerActions } from './registry.js';
+import { emit } from './events.js';
+import { background } from './error-capture.js';
 // Detail dialog for parts and minifigs from sets: with zoom and the list of sets they occur in, without
 // a market price and without an editable quantity — the quantity comes from the inventories. Same frame
 // as openManDetail.
@@ -56,7 +57,7 @@ function itemRows(type, id, color, item) {
       : '';
     rows.push(detailRow(t('parts.color_label'), `${dot}${esc(colorName(item.color_name))}`));
   }
-  if (item?.category_name) rows.push(detailRow(t('setitem.category'), esc(item.category_name)));
+  if (item?.category_name) rows.push(detailRow(t('setitem.category'), esc(categoryName(String(item.category_name)))));
   if (item?.is_spare) rows.push(detailRow(t('parts.spare_tag'), ico('ok')));
 
   // Storage location for parts only: a minifig sits in its set, whose location is in the set detail. The
@@ -64,7 +65,7 @@ function itemRows(type, id, color, item) {
   if (type === 'part') {
     // The location list belongs to the owner, as with a set. owner_ids instead of owners, because grouped
     // part rows carry no owner badge.
-    loadLocationSelection(item?.owner_ids).catch(() => {});
+    background(loadLocationSelection(item?.owner_ids), 'set-parts:loadLocationSelection');
     rows.push(
       detailRow(
         t('detail.storage'),
@@ -88,7 +89,7 @@ function itemRows(type, id, color, item) {
  */
 export async function openSetItemDetail(type, id, colorId) {
   const color = parseInt(String(colorId), 10) || 0;
-  forgetManualItem();
+  emit('itemDialogTakenOver');
   const modal = G('setitem-modal');
   const bodyEl = G('setitem-body');
   const imgEl = G('setitem-img');
@@ -100,7 +101,6 @@ export async function openSetItemDetail(type, id, colorId) {
   modal.classList.add('open');
 
   // Pass the account scope along as everywhere: in a household, the sibling account's set belongs too.
-  // scopeQuery() appended, not in the path, so test/frontend-api-paths.test.js can read the address.
   const url =
     (type === 'fig'
       ? `/v2/minifigs/${encodeURIComponent(id)}/sets`

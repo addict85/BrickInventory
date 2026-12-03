@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.finances.ui.VoucherUiState
 import ch.brickinventoryapp.finances.ui.viewmodel.inputViaMask
+import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.PIN_MASK_DISPLAY
 import ch.brickinventoryapp.model.domain.isMaskedNumber
 import ch.brickinventoryapp.resources.R
@@ -118,8 +119,7 @@ private fun FocusRequester.focusIfPresent() {
     try { requestFocus() } catch (_: IllegalStateException) { /* sheet already closed */ }
 }
 
-/** The same currencies as in the web app (public/index.html). */
-private val CURRENCIES = listOf("CHF", "EUR", "USD", "GBP", "SEK", "NOK", "AUD", "CAD", "DKK")
+private val CURRENCIES = CurrencyCode.SELECTABLE.map { it.code }
 
 /** The voucher number; masked by the server until it is typed anew. */
 @Composable
@@ -177,7 +177,7 @@ private fun PinAndAmount(
             // and how high it may be is decided solely by the server.
             isError = amountMissing || NumericInput.priceInvalid(condition.amount),
             supportingText = {
-                if (NumericInput.priceInvalid(condition.amount)) Text(stringResource(R.string.record_price_invalid), Modifier.announce())
+                if (NumericInput.priceInvalid(condition.amount)) Text(stringResource(R.string.record_price_invalid, *NumericInput.amountExamples()), Modifier.announce())
                 else if (amountMissing) Text(stringResource(R.string.vouchers_amount_invalid), Modifier.announce())
             },
             singleLine = true,

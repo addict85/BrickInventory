@@ -5,14 +5,14 @@ package ch.brickinventoryapp.model.domain
 
 /** This is how an existing PIN stands in every voucher response; PUT takes it as „unchanged“. */
 
-const val VOUCHER_PIN_MASK = "•••"
+internal const val VOUCHER_PIN_MASK = "•••"
 
 /** Whether [number] is the server's mask („…1234“) and not the card number. */
-fun isVoucherMask(number: String): Boolean = number.startsWith("…")
+public fun isVoucherMask(number: String): Boolean = number.startsWith("…")
 
 /**
  * „No color“ as at Rebrickable ([No Color/Any Color]) and on the server
  * (`src/infra/validate.ts`). 0 is black: whoever sends 0 for „none“ turns
  * a part without color information into a black one.
  */
-const val NO_COLOR = 9999
+public const val NO_COLOR: Int = 9999

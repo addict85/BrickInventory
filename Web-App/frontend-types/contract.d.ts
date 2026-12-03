@@ -57,6 +57,7 @@ export type AcquisitionReply = {
     conditions: string[];
     max_purchase_price: number | null;
     avg_purchase_price: number | null;
+    purchase_total: number | null;
     [feld: string]: unknown;
   } | null;
   parts?: number;
@@ -77,6 +78,7 @@ export type AcquisitionsResponse = {
 export type AcquisitionTotals = {
   quantity: number;
   amount?: number;
+  average_price: number | null;
   priced_rows: number;
   currency?: string;
   without_rate?: number;
@@ -259,6 +261,15 @@ export type BricksetQueueResponse = {
   entries: BricksetQueueEntry[];
   [feld: string]: unknown;
 };
+export type BrowserSession = {
+  session_id: string;
+  device: string;
+  signed_in_at: string;
+  last_used: string;
+  expires_at: string;
+  current: boolean;
+  [feld: string]: unknown;
+};
 export type CacheStatsResponse = {
   db_pool: Record<string, unknown>;
   success: boolean;
@@ -358,21 +369,10 @@ export type CatalogYearDistributionResponse = {
   years: YearCount[];
   [feld: string]: unknown;
 };
-export type ChartPoint = {
-  x_label: string;
-  value: number;
-  y_frac: number;
-  [feld: string]: unknown;
-};
-export type ChartYAxis = {
-  label: string;
-  value: number;
-  frac: number;
-  [feld: string]: unknown;
-};
 export type ConditionValuation = {
   market_price: number | null;
   purchase_price: number | null;
+  /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
   pnl_pct?: string | null;
   pnl_percent: number | null;
   [feld: string]: unknown;
@@ -452,13 +452,6 @@ export type DeleteWithQuantityResponse = {
   [feld: string]: unknown;
 };
 export type Diagnose = Record<string, unknown>;
-export type Endpoints = {
-  auth?: Record<string, unknown>;
-  api: string;
-  version: string;
-  endpoints: Record<string, unknown>;
-  [feld: string]: unknown;
-};
 export type ErrorBody = {
   success: false;
   error: string;
@@ -485,6 +478,7 @@ export type ErrorCode =
   | 'too_many_failed_attempts'
   | 'account_daily_limit'
   | 'credentials_invalid'
+  | 'credentials_or_code_invalid'
   | 'enter_name_or_email'
   | 'registration_disabled'
   | 'registration_needs_mail'
@@ -712,10 +706,15 @@ export type FigsValuationResponse = {
     from_cache?: boolean;
     max_price?: number | null;
     min_price?: number | null;
+    purchase_total: number | null;
+    /** @deprecated deprecated, dropped with API version 3; use avg_price instead */
     qty_avg_price: number | null;
+    /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
     pnl_pct?: string | null;
     pnl_percent: number | null;
+    /** @deprecated deprecated, dropped with API version 3; use value_total instead */
     display_value: string | null;
+    /** @deprecated deprecated, dropped with API version 3; use value_total instead */
     total_value: string;
     value_total: number | null;
     acquisitions: Array<{
@@ -723,19 +722,23 @@ export type FigsValuationResponse = {
       condition: string;
       quantity: number;
       purchase_price: number | null;
+      purchase_total: number | null;
       avg_price: number | null;
       total_avg: string | null;
       value_total: number | null;
+      /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
       pnl_pct?: string | null;
       pnl_percent: number | null;
       created_at: string | null;
       original_purchase_price?: number;
+      original_purchase_total?: number;
       purchase_currency?: string;
       price_estimated?: boolean;
       [feld: string]: unknown;
     }>;
     [feld: string]: unknown;
   }>;
+  /** @deprecated deprecated, dropped with API version 3; use value_total instead */
   total_value: string;
   value_total: number;
   prices_pending: number;
@@ -752,6 +755,7 @@ export type FinanceOverviewResponse = {
   excluded: OverviewExcluded;
   sections: OverviewSections;
   price_range: OverviewPriceRange | null;
+  day_change: OverviewDayChange | null;
   chart: OverviewChart;
   [feld: string]: unknown;
 };
@@ -943,7 +947,7 @@ export type HouseholdUnlinked = {
 export type ImageDiagnosis = {
   success: true;
   set_number: string;
-  hints: string[];
+  findings: TextPart[];
   database: {
     account_count: number;
     image_local: string | null;
@@ -1014,6 +1018,11 @@ export type Instruction = {
   description: string | null;
   local_path: string | null;
   is_manual: boolean;
+  [feld: string]: unknown;
+};
+export type InstructionFetch = {
+  success: true;
+  state: 'none' | 'pending' | 'unreachable';
   [feld: string]: unknown;
 };
 export type InstructionsEnqueued = {
@@ -1096,7 +1105,9 @@ export type JobProcess = {
 export type JobProgress = {
   done?: number | null;
   total?: number | null;
+  /** @deprecated deprecated, dropped with API version 3; use parts instead */
   text?: string | null;
+  parts?: TextPart[];
   [feld: string]: unknown;
 };
 export type JobQueueResponse = {
@@ -1114,8 +1125,28 @@ export type JobSchedule = {
   minutes?: number | null;
   [feld: string]: unknown;
 };
+export type JobsDatabase = {
+  instr_queue: {
+    pending: number;
+    done: number;
+    failed: number;
+    [feld: string]: unknown;
+  };
+  bl_mapping: {
+    mapped: number;
+    total: number;
+    [feld: string]: unknown;
+  };
+  csv_cache: {
+    parts: number;
+    inventory_parts: number;
+    last_sync: string | null;
+    [feld: string]: unknown;
+  };
+  [feld: string]: unknown;
+};
 export type JobsResponse = {
-  db: Record<string, unknown>;
+  db: JobsDatabase;
   success: boolean;
   jobs: Record<string, JobStatus>;
   schedules: Record<string, JobSchedule>;
@@ -1131,20 +1162,18 @@ export type JobsResponse = {
   [feld: string]: unknown;
 };
 export type JobStatus = {
-  lastRun?: string | number | null;
-  canRedownload?: boolean;
+  last_run?: string | number | null;
+  can_redownload?: boolean;
   queue?: number | null;
-  queueLastRun?: string | number | null;
+  queue_last_run?: string | number | null;
+  /** @deprecated deprecated, dropped with API version 3; use the key in jobs instead */
   label: string;
   status: string;
   progress: number;
   total: number;
+  /** @deprecated deprecated, dropped with API version 3; use sub_parts instead */
   sub?: string | null;
-  sub_parts?: Array<{
-    code: string;
-    values?: Record<string, string | number>;
-    ago?: 'holding';
-  }>;
+  sub_parts: TextPart[];
   [feld: string]: unknown;
 };
 export type KeyNonce = {
@@ -1357,6 +1386,12 @@ export type OverviewChartPoint = {
   y_frac: number;
   [feld: string]: unknown;
 };
+export type OverviewDayChange = {
+  amount: number;
+  percent: number | null;
+  since: string;
+  [feld: string]: unknown;
+};
 export type OverviewExcluded = {
   without_market_price_cost: number;
   without_purchase_price_value: number;
@@ -1446,6 +1481,7 @@ export type PartsFilterColorsResponse = {
 export type PartsLoaded = {
   success: true;
   count: number;
+  pieces: number;
   [feld: string]: unknown;
 };
 export type PartsStats = {
@@ -1493,10 +1529,15 @@ export type PartsValuationResponse = {
     from_cache?: boolean;
     max_price?: number | null;
     min_price?: number | null;
+    purchase_total: number | null;
+    /** @deprecated deprecated, dropped with API version 3; use avg_price instead */
     qty_avg_price: number | null;
+    /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
     pnl_pct?: string | null;
     pnl_percent: number | null;
+    /** @deprecated deprecated, dropped with API version 3; use value_total instead */
     display_value: string | null;
+    /** @deprecated deprecated, dropped with API version 3; use value_total instead */
     total_value: string;
     value_total: number | null;
     acquisitions: Array<{
@@ -1504,19 +1545,23 @@ export type PartsValuationResponse = {
       condition: string;
       quantity: number;
       purchase_price: number | null;
+      purchase_total: number | null;
       avg_price: number | null;
       total_avg: string | null;
       value_total: number | null;
+      /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
       pnl_pct?: string | null;
       pnl_percent: number | null;
       created_at: string | null;
       original_purchase_price?: number;
+      original_purchase_total?: number;
       purchase_currency?: string;
       price_estimated?: boolean;
       [feld: string]: unknown;
     }>;
     [feld: string]: unknown;
   }>;
+  /** @deprecated deprecated, dropped with API version 3; use value_total instead */
   total_value: string;
   value_total: number;
   prices_pending: number;
@@ -1640,14 +1685,17 @@ export type PnlSetRow = {
   quantity: number;
   current_price: number | null;
   baseline_price: number | null;
+  /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
   pnl_pct?: string | null;
+  /** @deprecated deprecated, dropped with API version 3; use baseline_pnl_percent instead */
   baseline_pnl_pct?: string | null;
   pnl_amount: number | null;
   pnl_percent: number | null;
   baseline_pnl_percent: number | null;
-  tile_price?: number | null;
-  tile_pnl_pct?: number | null;
-  tile_source?: 'market' | 'purchase' | null;
+  tile_price: number | null;
+  tile_pnl_pct: number | null;
+  tile_source: 'market' | 'purchase' | null;
+  tile_value_total: number | null;
   [feld: string]: unknown;
 };
 export type PnlTotals = {
@@ -1656,6 +1704,7 @@ export type PnlTotals = {
   pnl_purchase: string;
   purchase: string;
   current: string;
+  /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
   pnl_pct?: string | null;
   pnl_percent: number | null;
   foreign_currency_purchases: number;
@@ -1672,18 +1721,6 @@ export type PnlTotals = {
   baseline_pnl_amount?: string;
   cost_without_market_price?: string;
   market_value_without_purchase_price?: string;
-  [feld: string]: unknown;
-};
-export type PortfolioHistoryResponse = {
-  chart?: PriceChartData;
-  data_points: number;
-  success: boolean;
-  currency: string;
-  period: string;
-  points: ChartPoint[];
-  y_axis: ChartYAxis[];
-  period_change_pct: number | null;
-  purchase_total: string;
   [feld: string]: unknown;
 };
 export type POST_api_v2_auth_confirm_email_preview = {
@@ -1774,6 +1811,7 @@ export type PriceHistoryResponse = {
   history_used: PriceHistoryPoint[];
   by_condition: PriceByCondition;
   chart: PriceChartData;
+  /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
   pnl_pct?: string | null;
   pnl_percent?: number | null;
   purchase_price?: number | null;
@@ -1783,12 +1821,12 @@ export type PriceJobState = {
   success: boolean;
   job: {
     running: boolean;
-    lastRun: string | null;
-    nextRun: string | null;
-    lastErrors: number;
+    last_run: string | null;
+    next_run: string | null;
+    last_errors: number;
     log: unknown[];
-    lastDuration?: number | null;
-    lastUpdated?: number | null;
+    last_duration?: number | null;
+    last_updated?: number | null;
     progress?: {
       current: unknown;
       total: unknown;
@@ -1853,8 +1891,6 @@ export type QrPickup = {
   token_info?: TokenDetails | null;
   waiting: boolean;
   username?: string;
-  isAdmin?: false;
-  userId?: number;
   preview?: true;
   key_nonce?: string;
   [feld: string]: unknown;
@@ -1955,6 +1991,11 @@ export type SeparatedAccount = {
   via: string | null;
   [feld: string]: unknown;
 };
+export type SessionsResponse = {
+  success: boolean;
+  sessions: BrowserSession[];
+  [feld: string]: unknown;
+};
 export type SetCsvImportStarted = {
   success: boolean;
   total: number;
@@ -2026,6 +2067,11 @@ export type SetItem = {
     [feld: string]: unknown;
   } | null;
   price_comparison_url?: string | null;
+  purchase_total: number | null;
+  tile_price: number | null;
+  tile_pnl_pct: number | null;
+  tile_source: 'market' | 'purchase' | null;
+  tile_value_total: number | null;
   [feld: string]: unknown;
 };
 export type SetMinifigsResponse = {
@@ -2080,6 +2126,7 @@ export type SetPriceResponse = {
   min_price: number | null;
   max_price: number | null;
   qty_avg_price: number | null;
+  pnl_amount: number | null;
   no_price: boolean;
   error?: string;
   [feld: string]: unknown;
@@ -2215,6 +2262,11 @@ export type StorageStockResponse = {
   preset: StorageEntry | null;
   [feld: string]: unknown;
 };
+export type TextPart = {
+  code: string;
+  values?: Record<string, string | number>;
+  ago?: 'holding';
+};
 export type TlsState = {
   success: true;
   https: boolean;
@@ -2293,6 +2345,7 @@ export type TrashEntry = {
   type: 'set' | 'teil' | 'figur';
   number: string;
   color_id: number | null;
+  color_name: string;
   label: string | null;
   count: number;
   user_id: number;
@@ -2325,6 +2378,7 @@ export type ValuationResponse = {
   total: number;
   page: number;
   page_size: number;
+  /** @deprecated deprecated, dropped with API version 3; use value_total instead */
   total_value: string;
   value_total: number;
   prices_pending: number;
@@ -2341,6 +2395,7 @@ export type ValuationSet = {
   condition: string;
   conditions: string[];
   error_code?: string | null;
+  /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
   pnl_pct?: string | null;
   user_id: number;
   set_number: string;
@@ -2360,6 +2415,7 @@ export type ValuationSet = {
   value_total: number;
   pnl_percent: number | null;
   purchase_price: number | null;
+  purchase_total: number | null;
   from_cache: boolean;
   is_fallback: boolean;
   condition_used?: string | null;
@@ -2369,13 +2425,16 @@ export type ValuationSet = {
     condition: string;
     quantity: number;
     purchase_price: number | null;
+    purchase_total: number | null;
     avg_price: number | null;
     total_avg: string | null;
     value_total: number | null;
+    /** @deprecated deprecated, dropped with API version 3; use pnl_percent instead */
     pnl_pct?: string | null;
     pnl_percent: number | null;
     created_at: string | null;
     original_purchase_price?: number;
+    original_purchase_total?: number;
     purchase_currency?: string;
     price_estimated?: boolean;
     [feld: string]: unknown;
@@ -2508,35 +2567,35 @@ export type WantedXmlResult = {
   failed: number;
   items: Array<{
     kind: string;
-    blId: string;
+    bl_id: string;
     quantity: number;
     outcome: string;
-    blColor?: number | null;
-    rbId?: string | null;
-    rbColor?: number | null;
-    colorName?: string | null;
-    colorHex?: string | null;
+    bl_color?: number | null;
+    rb_id?: string | null;
+    rb_color?: number | null;
+    color_name?: string | null;
+    color_hex?: string | null;
     confidence?: string | null;
     condition?: string | null;
-    maxPrice?: number | null;
+    max_price?: number | null;
     name?: string | null;
-    nameGuessed?: boolean;
+    name_guessed?: boolean;
     image?: string | null;
     reason?: string | null;
-    reasonCode?: string | null;
+    reason_code?: string | null;
     [feld: string]: unknown;
   }>;
   open: Array<{
     kind: string;
-    blId: string;
-    blColor?: number | null;
+    bl_id: string;
+    bl_color?: number | null;
     [feld: string]: unknown;
   }>;
-  foreignTypes?: Record<string, number>;
-  withoutNumber?: number;
+  foreign_types?: Record<string, number>;
+  without_number?: number;
   levels?: Record<string, number>;
-  colorPending?: number;
-  defaultCondition?: string;
+  color_pending?: number;
+  default_condition?: string;
   aborted?: boolean;
   corrections?: {
     applied: number;
@@ -2546,7 +2605,7 @@ export type WantedXmlResult = {
   rebrickable?: {
     asked: number;
     found: number;
-    filterIneffective: boolean;
+    filter_ineffective: boolean;
     aborted?: 'quota' | 'no_key' | 'failure';
     [feld: string]: unknown;
   };
@@ -2560,7 +2619,6 @@ export type YearCount = {
 
 /** Per route: method, path (placeholders as ${string}) and response on success. */
 export type Route =
-  | { m: 'GET'; p: '/v2/'; a: Endpoints }
   | { m: 'GET'; p: '/v2/admin/api-limits'; a: ApiLimitsResponse }
   | { m: 'PUT'; p: '/v2/admin/api-limits'; a: POST_api_v2_sets_import_csv_cancel }
   | { m: 'GET'; p: '/v2/admin/audit-log'; a: LogEntries }
@@ -2601,6 +2659,7 @@ export type Route =
   | { m: 'POST'; p: '/v2/auth/confirm-email/preview'; a: POST_api_v2_auth_confirm_email_preview }
   | { m: 'POST'; p: '/v2/auth/email-not-me'; a: DELETE_api_v2_trash_id }
   | { m: 'POST'; p: '/v2/auth/forgot-password'; a: ForgotPasswordResponse }
+  | { m: 'POST'; p: '/v2/auth/lock-account'; a: DELETE_api_v2_trash_id }
   | { m: 'POST'; p: '/v2/auth/login'; a: LoginResponse }
   | { m: 'POST'; p: '/v2/auth/logout'; a: GenericResponse }
   | { m: 'GET'; p: '/v2/auth/me'; a: MeResponse }
@@ -2651,7 +2710,6 @@ export type Route =
   | { m: 'GET'; p: '/v2/finance/overview'; a: FinanceOverviewResponse }
   | { m: 'GET'; p: '/v2/finance/parts-valuation'; a: PartsValuationResponse }
   | { m: 'GET'; p: '/v2/finance/pnl'; a: PnlResponse }
-  | { m: 'GET'; p: '/v2/finance/portfolio-history'; a: PortfolioHistoryResponse }
   | { m: 'GET'; p: '/v2/finance/valuation'; a: ValuationResponse }
   | { m: 'GET'; p: '/v2/health'; a: Health }
   | { m: 'GET'; p: '/v2/health/live'; a: Heartbeat }
@@ -2703,14 +2761,15 @@ export type Route =
   | { m: 'DELETE'; p: `/v2/sets/${string}/alert`; a: PriceAlertResponse }
   | { m: 'POST'; p: `/v2/sets/${string}/instructions`; a: InstructionsLoaded }
   | { m: 'DELETE'; p: `/v2/sets/${string}/instructions/${string}`; a: GenericResponse }
+  | { m: 'GET'; p: `/v2/sets/${string}/instructions/fetch`; a: InstructionFetch }
   | { m: 'POST'; p: `/v2/sets/${string}/instructions/upload`; a: InstructionUploaded }
   | { m: 'GET'; p: `/v2/sets/${string}/minifigs-list`; a: SetMinifigsResponse }
+  | { m: 'POST'; p: `/v2/sets/${string}/move`; a: MoveSetResponse }
   | { m: 'POST'; p: `/v2/sets/${string}/parts`; a: PartsLoaded }
   | { m: 'GET'; p: `/v2/sets/${string}/parts-list`; a: SetPartsResponse }
   | { m: 'GET'; p: `/v2/sets/${string}/price`; a: SetPriceResponse }
   | { m: 'GET'; p: `/v2/sets/${string}/price-history`; a: PriceHistoryResponse }
   | { m: 'PUT'; p: `/v2/sets/${string}/storage`; a: StorageResponse }
-  | { m: 'POST'; p: `/v2/sets/${string}/move`; a: MoveSetResponse }
   | { m: 'GET'; p: `/v2/sets/barcode/${string}`; a: BarcodeResponse }
   | { m: 'GET'; p: `/v2/sets/exists/${string}`; a: SetExistsResponse }
   | { m: 'GET'; p: '/v2/sets/household-members'; a: HouseholdMembersResponse }
@@ -2734,6 +2793,8 @@ export type Route =
   | { m: 'POST'; p: '/v2/settings/household/unlink'; a: HouseholdUnlinked }
   | { m: 'POST'; p: '/v2/settings/import'; a: BackupRestored }
   | { m: 'GET'; p: '/v2/settings/raw'; a: RawSettings }
+  | { m: 'GET'; p: '/v2/settings/sessions'; a: SessionsResponse }
+  | { m: 'DELETE'; p: `/v2/settings/sessions/${string}`; a: TokenRevocation }
   | { m: 'POST'; p: '/v2/settings/sessions/end-others'; a: OthersEnded }
   | { m: 'GET'; p: '/v2/settings/setup'; a: Setup }
   | { m: 'POST'; p: '/v2/settings/setup/complete'; a: DELETE_api_v2_trash_id }

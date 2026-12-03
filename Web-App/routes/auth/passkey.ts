@@ -1,6 +1,7 @@
 /** Managing passkeys in the own account; logging in with them happens in routes/auth.ts. */
 import { guardFor } from '../api/middleware';
 import { perSession, signedInUserId } from '../../src/account/http/login';
+import { requireStepUp } from '../../src/account/http/stepUp';
 import { contractRouter } from '../../src/http/contractRouter';
 import { devicesNameValid } from '../../src/account';
 import { relyingParty } from '../../src/factors';
@@ -21,9 +22,11 @@ export function buildPasskeyRouter(d: Pick<Services, 'account' | 'factors'>) {
 
   // A new login method only from the browser session: the WebAuthn ceremony needs the
   // browser, and an app token must not mint a login of the full account.
-  router.endpoint('POST /api/v2/auth/passkey/register/options', requireLoginOrToken, async req => {
+  router.endpoint('POST /api/v2/auth/passkey/register/options', requireLoginOrToken, async (req, res) => {
     if (!perSession(req)) failDomain('forbidden', 'session_only');
     const uid = signedInUserId(req);
+    // A passkey is a login of its own that survives "end other sessions": always a fresh proof.
+    await requireStepUp(d.account, req, res);
     const account = await d.account.accountShortOf(uid);
     const options = await d.factors.registrationOptions(uid, account?.username ?? String(uid));
     if (!options) failDomain('unavailable', 'passkey_without_domain');
@@ -43,8 +46,9 @@ export function buildPasskeyRouter(d: Pick<Services, 'account' | 'factors'>) {
     return { passkey: fresh };
   });
 
-  router.endpoint('DELETE /api/v2/auth/passkeys/:id', requireLoginOrToken, async req => {
+  router.endpoint('DELETE /api/v2/auth/passkeys/:id', requireLoginOrToken, async (req, res) => {
     const uid = signedInUserId(req);
+    await requireStepUp(d.account, req, res);
     const id = req.pathArgs.id;
     return { deleted: (await d.factors.deletePasskey(uid, id)) ? 1 : 0 };
   });

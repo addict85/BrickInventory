@@ -20,7 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.account.ui.DesignChoice
-import ch.brickinventoryapp.account.ui.viewmodel.AccountViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.AccountDesignViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsActions
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.model.appearance.Brightness
@@ -53,7 +53,7 @@ import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.uistate.errorMessage
 
 /** What settings shows; the route gathers it from the flows of three ViewModels. */
-data class SettingsState(
+public data class SettingsState(
     val appState: AppUiState,
     val brightness: String,
     val design: Design,
@@ -68,25 +68,25 @@ data class SettingsState(
 )
 
 /** Where settings lead out of the page; only the graph knows the NavController and the trust dialog. */
-interface SettingsExits {
+public interface SettingsExits {
     /** Switch to server setup. No default, so a forgotten pass-through fails to compile. */
-    fun switchServer()
+    public fun switchServer()
 
     /** User CAs on or off; turning on asks first (UserCaDialog in MainActivity). */
-    fun setUserCa(on: Boolean)
+    public fun setUserCa(on: Boolean)
 
     /** Profile, password, second factor and devices: the account page. */
-    fun openAccount()
+    public fun openAccount()
 
     /** One's own design; null means the admin's default. */
-    fun chooseDesign(own: Design?)
+    public fun chooseDesign(own: Design?)
 }
 
 /** Settings at the navigation destination; display and trust live on the Activity. */
 @Composable
 internal fun SettingsRoute(
     vm: SettingsViewModel,
-    account: AccountViewModel,
+    account: AccountDesignViewModel,
     onServerSwitch: () -> Unit,
     onAccount: () -> Unit,
     scrollState: ScrollState,
@@ -115,13 +115,12 @@ internal fun SettingsRoute(
 }
 
 /**
- * Settings — the one place for what can be set: this device, the account (the way to
- * profile and security, the design and the price choices; every choice applies right away),
- * server and privacy. The categories with their own page sit on "More" (MoreScreen.kt);
- * signing out too, so it is not offered twice.
+ * Settings — the one place for what can be set: this device, the account (the way to profile and security,
+ * the design and the price choices; every choice applies right away), server and privacy. The categories with
+ * their own page sit on "More" (MoreScreen.kt); signing out too, so it is not offered twice.
  */
 @Composable
-fun SettingsScreen(
+public fun SettingsScreen(
     condition: SettingsState,
     actions: SettingsActions,
     appearance: AppearanceActions,
@@ -200,7 +199,7 @@ private fun DesignChoiceFields(design: DesignChoice?, error: Message?, onChoice:
     // "the server's default".
     val default = stringResource(design.default.title())
     SelectionField(
-        label = stringResource(R.string.monitoring_theme),
+        label = stringResource(R.string.settings_color_scheme),
         modifier = Modifier.fillMaxWidth(),
         options = listOf<Pair<Design?, String>>(null to stringResource(R.string.account_design_default, default)) +
             Design.entries.map { it to stringResource(it.title()) },
@@ -267,7 +266,8 @@ private fun SettingSwitch(title: Int, hint: Int, checked: Boolean, onChange: (Bo
             .toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
+        // Room between the explanation and the switch: the text ran right up to it.
+        Column(Modifier.weight(1f).padding(end = Spacing.large)) {
             Text(stringResource(title), style = MaterialTheme.typography.bodyMedium)
             Text(stringResource(hint), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)

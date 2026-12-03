@@ -1,0 +1,21 @@
+// Several web processes share nothing in memory: state on global or behind a Proxy is per
+// process and invisible to the reader. What processes share lives in src/infra/processWide.ts.
+// Certificate checks stay on: a switched-off check trusts every server on the way.
+language js
+
+or {
+  `new Proxy($...)` as $hit where {
+    register_diagnostic(span=$hit, message="No Proxy in the server: bind explicitly.", severity="error")
+  },
+  JsAssignmentExpression(left=$l) as $hit where {
+    $l <: contains or { `global`, `globalThis` },
+    $l <: JsStaticMemberAssignment(),
+    register_diagnostic(span=$hit, message="No state on global: process-wide state lives in src/infra/processWide.ts.", severity="error")
+  },
+  `rejectUnauthorized: false` as $hit where {
+    register_diagnostic(span=$hit, message="Certificate verification stays on.", severity="error")
+  },
+  `NODE_TLS_REJECT_UNAUTHORIZED` as $hit where {
+    register_diagnostic(span=$hit, message="Certificate verification stays on.", severity="error")
+  }
+}

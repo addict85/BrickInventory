@@ -1,0 +1,80 @@
+# Offline-Ausgang (Outbox)
+
+Wie die App Änderungen ohne Netz annimmt und später an den Server bringt. Code:
+`core-offline` (`OutboxQueue`, `Outbox`, Room-Tabelle `outbox`), `core-data`
+(`Reconcile`, `ServerSender`, `OutboxWorker`), Hinweise in `core-state`
+(`OutboxNotifier`).
+
+## Annehmen
+
+- Eine Änderung (`Editing`: Menge, neues Set/Teil/Figur, Bearbeiten, Löschen,
+  Merkliste) wird mit `OutboxQueue.buffer()` eingereiht und **sofort lokal
+  angewandt**, beides unter der Sperre der betroffenen Liste: Wer die Liste liest,
+  sieht beides oder keins.
+- Der Ausgang gehört einem Bereich (Konto auf einem Server). Ohne Anmeldung gibt es
+  keinen Bereich, dann wird nichts angenommen.
+- Abgelegt wird die eigene Form (`InitialForm`), nie die Server-Anfrage; eine
+  unverträgliche Änderung des Formats bekommt eine neue Fassung daneben
+  (INVARIANTEN.md, „Offline-Ablage“).
+
+## Reihenfolge
+
+- Gesendet wird strikt in der Reihenfolge des Einreihens (`ORDER BY id`), je Bereich.
+- Antwortet der Server „später“ (kein Netz, Zeitüberschreitung, 5xx, 401, 408, 429),
+  bleibt der Posten **vorne** und der Lauf endet; alles dahinter wartet. Sonst
+  könnte „Menge −1“ vor „Set anlegen“ ankommen.
+- Ein Lauf hält eine Sperre: Worker und App senden nie denselben Posten doppelt.
+- Vor jedem Senden prüft der Lauf, ob der Bereich noch derselbe ist: Nach einem
+  Kontowechsel ginge der Posten sonst unter dem fremden Token hinaus.
+- Geprüft: `ReconcileOnRoomTest` („random edits reach a fake server in order, each
+  once“) spielt je Startwert zufällige Änderungen gegen einen Server, der zufällig
+  „später“, „angenommen“ oder „angenommen, Antwort verloren“ sagt.
+
+## Konflikte
+
+Der Server ist die Quelle der Wahrheit; die App rechnet nicht gegen.
+
+- **Angenommen** (2xx, auch ohne Rumpf): Der Posten geht aus dem Ausgang, die
+  betroffenen Listen werden neu geladen und zeigen den Stand des Servers.
+- **Abgelehnt** (4xx ausser 401/408/429, oder `success: false`): Wiederholen ändert
+  nichts. Der Posten wird **verworfen** (`discarded`, siehe unten), die lokale
+  Liste vom Server neu geladen — die lokale Wirkung verschwindet damit.
+- **Löschen** eines Eintrags, den der Server nicht (mehr) kennt (404), gilt als
+  angenommen: Das Ziel „weg“ ist erreicht.
+- Zwei Geräte ändern dasselbe: Mengen sind Deltas (`quantity_delta`), sie addieren
+  sich auf dem Server; Felder (Preis, Zustand, Datum) gewinnt, wer zuletzt ankommt.
+
+## Verworfen (`discarded`)
+
+- Erst wird der Hinweis gespeichert (`rememberDiscarded`: Ziel, Meldung des
+  Servers, HTTP-Code), dann der Posten entfernt: Stirbt der Prozess dazwischen,
+  bleibt der Hinweis.
+- Ein Posten, der 20-mal „später“ bekam (`MAX_ATTEMPTS`, mit dem Backoff von
+  WorkManager höchstens etwa 58 Stunden), wird ebenfalls verworfen.
+- Ein unlesbarer Posten (altes oder kaputtes Format) wird beim nächsten Lauf als
+  verworfen gemeldet (`DiscardedItem.unreadable`), nie still gelöscht und nie zum Blocker.
+- Die App zeigt jeden verworfenen Posten einmal an (`OutboxNotifier`); nach dem
+  Quittieren (`acknowledgeDiscarded`) ist er weg.
+
+## Idempotency-Key
+
+- Der Schlüssel entsteht **vor** dem ersten Versuch (`OutboxQueue.newKey()`), auch
+  für einen direkten Versuch, der dann im Ausgang landet: Direktversuch und
+  Wiederholung tragen denselben.
+- Jede Wiederholung schickt denselben Schlüssel (Kopf `Idempotency-Key`). Der
+  Server (`Web-App/src/idempotency`) liefert für einen bekannten Schlüssel die
+  gespeicherte Antwort (`Idempotent-Replay: true`) ohne zweite Wirkung; derselbe
+  Schlüssel mit anderem Inhalt ist ein 422. Geprüft end-to-end in
+  `Web-App/test/idempotency-replay-db.test.js`.
+- Lebensdauer: Der Server hält Schlüssel **72 Stunden** (`EXPIRY_HOURS`), die App
+  versucht höchstens etwa 58 Stunden (`MAX_ATTEMPTS` Läufe, Backoff ab
+  `OutboxWorker.BACKOFF_SECONDS`, verdoppelt bis zur Obergrenze von WorkManager).
+  Jede Wiederholung trifft also noch auf den gespeicherten Schlüssel. Beide Werte
+  hängen an `shared/idempotency.json`: `Web-App/test/idempotency-db.test.js` hält
+  `EXPIRY_HOURS` daran, `OutboxRetryWindowTest` rechnet die Versuchsdauer der App
+  nach und verlangt, dass sie kürzer ist. Wer `MAX_ATTEMPTS` oder den Backoff
+  erhöht, sieht dort rot und hebt zuerst den Wert in `shared/`.
+- Nicht mitgezählt ist Zeit, in der WorkManager gar nicht läuft (kein Netz,
+  Standby-Bucket des Geräts): Sie verlängert die Spanne, ohne dass ein Versuch
+  zählt. Ein Gerät, das nach einer verlorenen Antwort drei Tage ohne Netz bleibt,
+  kann eine Änderung darum noch zweimal wirken lassen.

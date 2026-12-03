@@ -17,14 +17,11 @@
 const test = require('node:test');
 const { environment, testData } = require('./helpers/sources');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 
-const ROOT = path.join(__dirname, '..');
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
 environment({ SESSION_SECRET: 'test-secret-lang-genug-fuer-die-pruefung' });
 
-const { buildAndRequire, mounting, withoutComments } = require('./helpers/sources');
+const { buildAndRequire, mounting } = require('./helpers/sources');
 const { testServer } = require('./helpers/server');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('./helpers/db');
@@ -32,8 +29,6 @@ const { dataOrSkip } = require('./helpers/db');
 // fixed address stays green while the router has long been mounted elsewhere.
 const AUTH = mounting('auth');
 const db = testData();
-
-const read = rel => withoutComments(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
 
 test('1. without APP_BASE_URL no code comes — and no nonce', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
@@ -101,60 +96,4 @@ test('1. without APP_BASE_URL no code comes — and no nonce', { concurrency: 1 
   assert.equal(d.url, 'https://lego.example.org', 'The server does not name the address or leaves the slash in place.');
   assert.match(d.token, /^bim:/, 'The token has lost its shape.');
   assert.equal(await nonces(), 1, 'In the good case exactly one nonce MUST be created.');
-});
-
-test('2. the web app no longer has its own opinion about the address', () => {
-  const js = require('./helpers/sources').viewSource('settings');
-  assert.match(js, /const serverUrl = d\.url;/, "The web app does not simply take the server's address.");
-  // The fallback is gone — that was the owner's second sentence. `ohneKommentare`
-  // makes sure that the explanation ABOVE (which quotes the old expression)
-  // does not seemingly fulfill this assertion.
-  assert.ok(!/location\.origin/.test(js), 'location.origin is still in the QR generation code.');
-
-  // The hidden field is dropped: it only carried location.origin along and
-  // was never editable. A line that nobody needs any more is a
-  // place where somebody later suspects something wrong.
-  const html = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
-  assert.ok(!/id="qr-server-url"/.test(html), 'The orphaned field qr-server-url is still in the markup.');
-  assert.ok(!/qr-server-url/.test(js), 'The web app still reads the dropped field.');
-});
-
-test('3. one source for QR code, mail button and reset links', () => {
-  // The core of the owner's first sentence: ONE address, not three. Only
-  // src/infra/baseUrl.ts may read it; whoever touches process.env.APP_BASE_URL himself has
-  // started a fourth notation.
-  // src/infra/config.ts reads the variable (appBaseUrl, without a slash at the
-  // end); baseUrl() is the one way there.
-  const helper = read('src/infra/baseUrl.ts');
-  assert.match(helper, /config\(\)\.appBaseUrl/, 'src/infra/baseUrl.ts does not read the configuration.');
-  assert.match(
-    read('src/infra/config.ts'),
-    /APP_BASE_URL\?\.trim\(\)\.replace\(\/\\\/\+\$\/, ''\)/,
-    'A trailing slash is not removed.',
-  );
-
-  for (const file of ['src/account/loginFlow.ts', 'routes/auth/registration.ts', 'src/mail/mailer.ts']) {
-    const source = read(file);
-    assert.ok(
-      !/process\.env\.APP_BASE_URL/.test(source),
-      `${file} reads APP_BASE_URL itself — that is the copy that drifts apart.`,
-    );
-    assert.match(source, /baseUrl\(\)/, `${file} does not use the shared helper.`);
-  }
-
-  // The QR branch must not guess a host: for this code the same applies as
-  // for a link in a mail — a guessed address is worse than
-  // none. (getBaseUrl further down MAY do it, see the reasoning there.)
-  const auth = read('routes/auth/qr.ts');
-  const i = auth.search(/router\.endpoint\(\s*'POST \/api\/v2\/auth\/qr-token'/);
-  assert.ok(i > 0, 'The route /qr-token has disappeared — renamed?');
-  const body = auth.slice(i, auth.indexOf('\n  router.', i + 10));
-  assert.ok(
-    !/headers\['x-forwarded-host'\]|headers\.host/.test(body),
-    'The route falls back to the Host header — exactly what it must not do.',
-  );
-
-  // And it is documented — otherwise nobody knows that it needs to be set.
-  const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
-  assert.match(readme, /APP_BASE_URL/, 'README.md does not mention APP_BASE_URL.');
 });

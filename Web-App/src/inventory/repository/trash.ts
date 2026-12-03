@@ -44,7 +44,8 @@ export async function inventoryRows(
 
 const LABEL: Record<PaperKind, string> = {
   set: 'SELECT name AS b FROM rb_sets WHERE set_num = $1 AND $2::int IS NOT NULL',
-  teil: `SELECT concat_ws(' · ', ${PART.name}, ${PART.colorName}) AS b
+  // Without the colour: it is stored in English, the list translates it from color_id.
+  teil: `SELECT ${PART.name} AS b
             FROM (SELECT $1::text AS nr, $2::int AS konto, $3::int AS farbe) x
             ${partViewJoin('x.konto', 'x.nr', 'x.farbe')}`,
   figur: `SELECT ${MINIFIG.name} AS b
@@ -92,6 +93,7 @@ export interface TrashRow {
   number: string;
   color_id: number | null;
   label: string | null;
+  color_name: string;
   rows: Record<string, { quantity?: unknown }[]> | null;
   deleted_at: string;
   purge_at: string;
@@ -99,10 +101,14 @@ export interface TrashRow {
 
 export function entries(db: DbInterface, uids: number[], retentionDays: number) {
   return db.all<TrashRow>(
-    `SELECT id, user_id, type, number, color_id, label, rows, deleted_at,
-            deleted_at + make_interval(days => $2) AS purge_at
-       FROM trash WHERE user_id = ANY($1)
-      ORDER BY deleted_at DESC, id DESC LIMIT 500`,
+    // Older part labels end in " · <English colour>"; cut it off so the colour shows once, translated.
+    `SELECT t.id, t.user_id, t.type, t.number, t.color_id, COALESCE(c.name, '') AS color_name, t.rows, t.deleted_at,
+            CASE WHEN t.type = 'teil' AND c.name IS NOT NULL AND right(t.label, length(c.name) + 3) = ' · ' || c.name
+                 THEN left(t.label, -(length(c.name) + 3)) ELSE t.label END AS label,
+            t.deleted_at + make_interval(days => $2) AS purge_at
+       FROM trash t LEFT JOIN rb_colors c ON c.id = t.color_id
+      WHERE t.user_id = ANY($1)
+      ORDER BY t.deleted_at DESC, t.id DESC LIMIT 500`,
     [uids, retentionDays],
   );
 }
@@ -151,7 +157,7 @@ export async function hasSetRow(
   userId: number,
   number: string,
 ): Promise<boolean> {
-  return !!(await tx.get<{ da: number }>(`SELECT 1 AS da FROM ${l.setHoldings('= $1')} s WHERE set_number = $2`, [
+  return !!(await tx.get<{ found: number }>(`SELECT 1 AS found FROM ${l.setHoldings('= $1')} s WHERE set_number = $2`, [
     userId,
     number,
   ]));

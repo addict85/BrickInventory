@@ -126,7 +126,7 @@ internal abstract class LocalModule {
                 planner = planner,
                 areaFlow = owner.accountAreaFlow().map { it?.let(::areaName) }
                     .stateIn(area, SharingStarted.Eagerly, null),
-                log = { AppLog.warning("Ablage", it) }, json = json)
+                log = { AppLog.warning("Store", it) }, json = json)
         }
     }
 }

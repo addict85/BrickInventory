@@ -13,7 +13,7 @@ import okhttp3.ResponseBody.Companion.toResponseBody
  * in a release build, image addresses from a server response could otherwise reach
  * services on the device itself, bypassing the "only our own server" rule.
  */
-fun isOwnImageServer(url: HttpUrl, serverUrl: String, development: Boolean): Boolean =
+public fun isOwnImageServer(url: HttpUrl, serverUrl: String, development: Boolean): Boolean =
     (development && url.host == "localhost") || NetworkPolicy.isSameOrigin(url, serverUrl)
 
 /**
@@ -21,7 +21,7 @@ fun isOwnImageServer(url: HttpUrl, serverUrl: String, development: Boolean): Boo
  * proxy (ImageUrls). A direct path to a CDN would give third parties the device's IP
  * and the collecting interest. This guard follows redirects itself (NetworkModule).
  */
-class ImageHostGuard(
+public class ImageHostGuard(
     /** The server's path behind a proxy ("" without): only under it may the token move along. */
     private val basePath: () -> String = { "" },
     private val ownServer: (HttpUrl) -> Boolean,

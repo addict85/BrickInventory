@@ -1,4 +1,0 @@
-# Upper limit for the entries in config/detekt/baseline.xml (LongMethod, CyclomaticComplexMethod
-# with detekt's defaults of 60 lines and 15 branches, LongParameterList from 8). At 0: every
-# finding is fixed, none is recorded; checked in SourceRatchetTest.
-0

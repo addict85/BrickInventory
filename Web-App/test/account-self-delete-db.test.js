@@ -1,12 +1,13 @@
 /**
- * An account deletes itself (DELETE /api/v2/auth/account) with the login alone, also
- * with a second factor (docs/SICHERHEIT.md); the last administrator cannot.
+ * An account deletes itself (DELETE /api/v2/auth/account) with the step-up proof: the
+ * password, with a second factor its code (docs/SICHERHEIT.md; refusals in step-up-db);
+ * the last administrator cannot.
  * Unconfirmed registrations are cleared by the daily run after seven days,
  * accounts with only a not yet confirmed new address are not.
  *
  * Counter-checks (measured on 04.11.2026, one change each, reverted afterwards):
- *   A  (26.11.2026) a password check back into the route → red: “the login
- *      is enough …” and “with a second factor too” (400 instead of 200)
+ *   A  (30.11.2026) checkStepUp() asks for the password even with a factor → red:
+ *      “with a second factor its code” (400 second_factor_required … instead of 200)
  *   B  deleteOwnAccount() without the administrator condition → red: “the last
  *      administrator stays”
  *   C  deleteOpenRegistrations() without `registration_pending` → red:
@@ -18,6 +19,7 @@
  *
  * REQUIRE_DB=1.
  */
+require('./helpers/system-frame');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -63,7 +65,7 @@ test('delete own account and open registrations', { concurrency: 1 }, async t =>
         [name, `${name}@example.org`, await bcrypt.hash(PASS, 4), admin],
       )
     ).id;
-  const da = async id => !!(await db.get('SELECT 1 FROM users WHERE id = $1', [id]));
+  const found = async id => !!(await db.get('SELECT 1 FROM users WHERE id = $1', [id]));
   t.after(async () => {
     await db.run('DELETE FROM users WHERE username = ANY($1)', [NAMES]).catch(() => {});
     await db.pool.end().catch(() => {});
@@ -80,52 +82,54 @@ test('delete own account and open registrations', { concurrency: 1 }, async t =>
     };
   };
 
-  await t.test('the login is enough, without a session the account stays', async () => {
+  await t.test('with the password, without a session the account stays', async () => {
     const id = await account(NAMES[0]);
     await db.run(`INSERT INTO sets (user_id, set_number) VALUES ($1, '10294-1')`, [id]);
     const anonymous = testServer(_req, { session: {}, t }).base;
     const without = await fetch(`${anonymous}/api/v2/auth/account`, { method: 'DELETE' });
     assert.equal(without.status, 401);
-    assert.ok(await da(id), 'deleted without a session');
-    const r = await as(id)({});
+    assert.ok(await found(id), 'deleted without a session');
+    const r = await as(id)({ password: PASS });
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    assert.equal(await da(id), false);
+    assert.equal(await found(id), false);
     assert.equal((await db.get('SELECT count(*)::int AS n FROM sets WHERE user_id = $1', [id])).n, 0);
   });
 
-  await t.test('with a second factor too', async () => {
+  await t.test('with a second factor its code', async () => {
     const id = await account(NAMES[1]);
-    await db.run(`INSERT INTO second_factor (user_id, secret, active) VALUES ($1, 'x', true)`, [id]);
-    const r = await as(id)({});
+    const zf = _req('src/factors/secondFactor.js');
+    const secret = await zf.beginSetup(id);
+    const codes = await zf.confirmSetup(id, zf.hotp(zf.fromBase32(secret), zf.timeStep()));
+    const r = await as(id)({ code: codes[0] });
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    assert.equal(await da(id), false);
+    assert.equal(await found(id), false);
   });
 
   await t.test('the last admin stays', async () => {
     const id = await account(NAMES[2], true);
-    const r = await as(id)({});
+    const r = await as(id)({ password: PASS });
     assert.deepEqual([r.status, r.body.code], [409, 'last_admin']);
-    assert.ok(await da(id));
+    assert.ok(await found(id));
   });
 
   const K = { ..._req('src/account/accounts.js'), ...require('./helpers/sources').testArea('account').accounts };
   const { verifyEmailToken } = _req('src/account/loginCheck.js');
   const { tokenDigest } = _req('src/account/deviceToken.js');
-  const registered = async (name, daysAlt) => {
+  const registered = async (name, ageDays) => {
     const raw = crypto.randomBytes(16).toString('hex');
     const id = await K.register({
       username: name,
       email: `${name}@example.org`,
       password: PASS,
       tokenHash: tokenDigest(raw),
-      bis: new Date(Date.now() + 86_400_000),
+      until: new Date(Date.now() + 86_400_000),
     });
-    await db.run(`UPDATE users SET created_at = NOW() - make_interval(days => $2) WHERE id = $1`, [id, daysAlt]);
+    await db.run(`UPDATE users SET created_at = NOW() - make_interval(days => $2) WHERE id = $1`, [id, ageDays]);
     return { id, raw };
   };
 
   await t.test('unconfirmed registrations after seven days', async () => {
-    const alt = await registered(NAMES[3], 8),
+    const previous = await registered(NAMES[3], 8),
       fresh = await registered(NAMES[4], 6);
     const confirmed = await registered(NAMES[6], 8);
     assert.ok((await verifyEmailToken(confirmed.raw)).userId);
@@ -138,11 +142,11 @@ test('delete own account and open registrations', { concurrency: 1 }, async t =>
 
     await _req('src/management/cleanup.js').cleanupDaily();
     const state = {
-      alt: await da(alt.id),
-      fresh: await da(fresh.id),
-      confirmed: await da(confirmed.id),
-      address: await da(address),
+      previous: await found(previous.id),
+      fresh: await found(fresh.id),
+      confirmed: await found(confirmed.id),
+      address: await found(address),
     };
-    assert.deepEqual(state, { alt: false, fresh: true, confirmed: true, address: true });
+    assert.deepEqual(state, { previous: false, fresh: true, confirmed: true, address: true });
   });
 });

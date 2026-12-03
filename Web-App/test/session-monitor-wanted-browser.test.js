@@ -8,11 +8,11 @@
  *   A  checkAuth() without the check for `loggedIn` → red: „Sitzung ungeklärt“ (login form visible)
  *   B  monitor.js schedules the next round without ifVisible() → red: „Hintergrundarbeiten“ (query in the
  *      hidden tab)
- *   C  fehlerfang.js again reports every event without an error object → red: „200 % Schrift“ (red toast)
- *   D  finanzen.js always with 'finance.basis.computed' → red: „Rechenbasis“
- *   T  wertkurve.js redraws itself again in the ResizeObserver → red: „200 % Schrift“ (loop)
- *   E  einstellungen.js again with `z?.prices || 0` without a substitute text → red: „Leeren ohne Zahl“ („Löscht 0 …“)
- *   F  merkliste.js again with the selector `.mk-row, .empty-state` → red: „Neuladen nach Fehler“ (wishlist)
+ *   C  error-capture.js again reports every event without an error object → red: „200 % Schrift“ (red toast)
+ *   D  finances.js always with 'finance.basis.computed' → red: „Rechenbasis“
+ *   T  value-curve.js redraws itself again in the ResizeObserver → red: „200 % Schrift“ (loop)
+ *   E  settings.js again with `z?.prices || 0` without a substitute text → red: „Leeren ohne Zahl“ („Löscht 0 …“)
+ *   F  wanted.js again with the selector `.mk-row, .empty-state` → red: „Neuladen nach Fehler“ (wishlist)
  *   G  loadMinifigs() without the skeleton → red: same place (figures)
  *   H  #mon-app-theme without data-change → red: „Design sofort“
  *   I  btn-cu aborts again after the first field error → red: „Benutzer anlegen“ (only one message)
@@ -97,7 +97,7 @@ async function financesOffline(_t, a) {
   await until(`!!document.querySelector('#fin-tbl [data-fin-kind="sets"] tfoot')`, 'Finanzen nach dem Neuladen', 200);
 }
 
-async function rechenbasis(_t, a) {
+async function calculationBasis(_t, a) {
   const { b, until } = a;
   await switchTab(b, 'finance');
   await until(
@@ -142,7 +142,7 @@ async function schrift200(_t, a) {
   await b.evaluate(
     `window.__ro = 0; addEventListener('error', e => { if (/ResizeObserver/.test(e.message)) window.__ro++; }); true`,
   );
-  const errorToasts = `[...document.querySelectorAll('#toasts .toast.error')].filter(t => /Unerwarteter Fehler/.test(t.textContent)).length`;
+  const errorToasts = `[...document.querySelectorAll('#toasts .toast.error')].filter(t => /Etwas ist schiefgelaufen/.test(t.textContent)).length`;
   // The event as Chrome sends it: without an error object.
   await b.evaluate(
     `dispatchEvent(new ErrorEvent('error', { message: 'ResizeObserver loop completed with undelivered notifications.' })); true`,
@@ -311,7 +311,7 @@ async function designImmediately(_t, a) {
   await until(`document.documentElement.dataset.theme !== 'brick'`, 'zurück auf Klassisch');
 }
 
-async function hintergrundarbeiten(_t, a) {
+async function backgroundJobs(_t, a) {
   const { b, until, settle, db } = a;
   await db.run(`DELETE FROM jobs WHERE type = 'exchange_rates'`);
   await db.run(
@@ -399,7 +399,7 @@ async function sessionUnresolved(_t, a) {
     assert.equal(z.button, true, '„Erneut versuchen“ is missing');
     type = 'network';
     await b.evaluate(`document.getElementById('start-again').click(); true`);
-    await until(`/Keine Verbindung zum Server/.test(${text('#start-offline-text')})`, 'Grund: kein Netz');
+    await until(`/Server nicht erreichbar/.test(${text('#start-offline-title')})`, 'Grund: kein Netz');
     assert.equal(await b.evaluate(`getComputedStyle(document.getElementById('login-screen')).display`), 'none');
     type = 'through';
     await b.evaluate(`document.getElementById('start-again').click(); true`);
@@ -421,20 +421,20 @@ test('session, monitor, error catching, wishlist', { concurrency: 1, timeout: 40
   }
   await a.settle();
   /** @type {[string, (t: import('node:test').TestContext, a: object) => Promise<void>][]} */
-  const pruefungen = [
-    ['Finanzen ohne Verbindung', financesOffline],
-    ['Rechenbasis', rechenbasis],
-    ['Bezugslinie bei 320 px', referenceLineNarrow],
+  const checks = [
+    ['finances without connection', financesOffline],
+    ['calculation basis', calculationBasis],
+    ['reference line at 320 px', referenceLineNarrow],
     ['200 % Schrift', schrift200],
-    ['Leeren ohne Zahl', clearWithoutNumber],
-    ['Neuladen nach Fehler', reloadAfterError],
-    ['Merkposten-Detail', wantedItemDetail],
-    ['Benutzer anlegen', createUser],
-    ['Design sofort', designImmediately],
-    ['Hintergrundarbeiten', hintergrundarbeiten],
-    ['Sitzung ungeklärt', sessionUnresolved],
+    ['clearing without a number', clearWithoutNumber],
+    ['reload after an error', reloadAfterError],
+    ['wanted item detail', wantedItemDetail],
+    ['create user', createUser],
+    ['theme at once', designImmediately],
+    ['background jobs', backgroundJobs],
+    ['session unresolved', sessionUnresolved],
   ];
-  for (const [name, fn] of pruefungen) {
+  for (const [name, fn] of checks) {
     await a.b.evaluate(CLOSE);
     await t.test(name, () => fn(t, a));
   }

@@ -22,8 +22,8 @@ export interface JobsDependencies {
 
 /** The queue belongs to all accounts; whoever processes or manages it needs the system frame.
  * What a request reads about its own job runs under row security and filtered by account. */
-const QUEUE = 'Job-Prozess und Einstellen: Aufträge aller Konten und solche ohne Konto';
-const MANAGEMENT = 'Verwaltung: Übersicht über die Aufträge aller Konten';
+const QUEUE = 'Job process and enqueuing: jobs of all accounts and those without one';
+const MANAGEMENT = 'Administration: overview of the jobs of all accounts';
 
 export const access = (db: Db, l: JobsReadContract) => ({
   jobs: {
@@ -80,9 +80,10 @@ export const access = (db: Db, l: JobsReadContract) => ({
   },
   ownRows: {
     ownRow: bound(db)(jobs.ownRow),
+    sharedRow: asSystem(db, QUEUE, jobs.sharedRow),
     countRunningRows: bound(db)(jobs.countRunningRows),
     deleteOwnRow: bound(db)(jobs.deleteOwnRow),
-    deleteEndedRows: asSystem(db, 'Aufräumen über alle Konten', jobs.deleteEndedRows),
+    deleteEndedRows: asSystem(db, 'Cleanup across all accounts', jobs.deleteEndedRows),
   },
 });
 export type JobsContext = Context<JobsDependencies, ReturnType<typeof access>>;

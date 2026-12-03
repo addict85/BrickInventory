@@ -8,41 +8,36 @@ import ch.brickinventoryapp.model.domain.Money
 import java.text.DecimalFormatSymbols
 
 /**
- * Number fields — one version for keyboard and allowed characters, for set number,
- * prices and quantities.
- * Keyboard choice and character filter belong together: the keyboard is only a request, text
- * still comes in via clipboard or hardware keyboard regardless.
+ * Number fields — one version for keyboard and allowed characters, for set number, prices and quantities.
+ * Keyboard choice and character filter belong together: the keyboard is only a request, text still comes in
+ * via clipboard or hardware keyboard regardless.
  */
-@Suppress("TooManyFunctions") // Every filter next to its keyboard: NumberPadTest checks that fields use them as a pair.
-object NumericInput {
+@Suppress("TooManyFunctions") // Every filter next to its keyboard, so fields use them as a pair.
+public object NumericInput {
 
     /**
      * Set number: ASCII letters, digits and the variant hyphen — the same characters
      * as the web app's normalizeSetNumber. Numbers like „llca30" or „comcon001" are real;
      * a plain digit filter would make them unenterable here.
      */
-    fun setNumber(input: String): String =
+    public fun setNumber(input: String): String =
         input.filter { it in '0'..'9' || it in 'a'..'z' || it in 'A'..'Z' || it == '-' }
 
     // Same rule as the web app's isSetNumber(): the filter above also lets "-" or "1--2" through.
     private val setNumberPattern = Regex("""[A-Za-z]{0,12}\d{1,8}[A-Za-z0-9]{0,8}(-\d{1,3})?""")
 
     /** Whether [input] looks like a set number (e.g. 10294 or 10294-1). */
-    fun isSetNumber(input: String): Boolean = setNumberPattern.matches(input.trim())
+    public fun isSetNumber(input: String): Boolean = setNumberPattern.matches(input.trim())
 
     /** Quantity: digits only. */
-    fun quantity(input: String): String =
+    public fun quantity(input: String): String =
         input.filter { it.isDigit() }
 
     /**
-     * Price: digits and ONE decimal separator.
-     *
-     * Both period and comma are allowed (German keyboards produce the comma), but only
-     * once — „12.3.4" would otherwise be typeable and only surface on conversion. Exception: a
-     * pasted amount with thousands grouping ("1.299,00") is turned into a plain number
-     * ("1299,00"); cutting at the second separator would have made it 1,299.
+     * Price: digits and one decimal separator, period or comma (German keyboards give a comma). „12.3.4“ would
+     * only fail on conversion; a pasted „1.299,00“ becomes „1299,00“ instead of being cut to 1,299.
      */
-    fun price(input: String, group: Char = groupSeparator()): String {
+    public fun price(input: String, group: Char = groupSeparator()): String {
         val raw = input.filter { it.isDigit() || it == '.' || it == ',' }
         if (raw.count { it == '.' || it == ',' } > 1) {
             split(raw, group)?.let { (whole, decimal, after) -> return whole + (decimal?.toString() ?: "") + after }
@@ -59,24 +54,23 @@ object NumericInput {
     }
 
     /**
-     * An amount, read like the web app's readAmount: "1.299,00" and "1,299.50" are 1299
-     * resp. 1299.5, "149,95" is 149.95. A single separator before exactly three digits is
-     * a thousands separator only if it is the app language's grouping character. `null` for
-     * empty or unreadable input.
+     * An amount, read like the web app's readAmount: "1.299,00" and "1,299.50" are 1299 resp. 1299.5,
+     * "149,95" is 149.95. A single separator before exactly three digits is a thousands separator only if it
+     * is the app language's grouping character. `null` for empty or unreadable input.
      */
-    fun readAmount(raw: String, group: Char = groupSeparator()): Double? =
+    public fun readAmount(raw: String, group: Char = groupSeparator()): Double? =
         split(raw, group)?.let { (whole, _, after) -> (whole.ifEmpty { "0" } + if (after.isEmpty()) "" else ".$after").toDouble() }
 
     /** Like [readAmount], as money without the detour through Double. */
-    fun readMoney(raw: String, group: Char = groupSeparator()): Money? =
+    public fun readMoney(raw: String, group: Char = groupSeparator()): Money? =
         split(raw, group)?.let { (whole, _, after) -> Money.fromText(whole.ifEmpty { "0" } + if (after.isEmpty()) "" else ".$after") }
 
     /** A price field may be empty (no price); whatever is in it must be an amount. */
-    fun priceInvalid(text: String, group: Char = groupSeparator()): Boolean =
+    public fun priceInvalid(text: String, group: Char = groupSeparator()): Boolean =
         text.isNotBlank() && readAmount(text, group) == null
 
     /** An empty quantity means one; whatever is in it must be a number from 1 up (not 0, not over Int). */
-    fun quantityInvalid(text: String): Boolean = text.isNotEmpty() && (text.toIntOrNull() ?: 0) < 1
+    public fun quantityInvalid(text: String): Boolean = text.isNotEmpty() && (text.toIntOrNull() ?: 0) < 1
 
     private fun groupSeparator(): Char = DecimalFormatSymbols.getInstance(appNumberLocale()).groupingSeparator
 
@@ -117,17 +111,23 @@ object NumericInput {
         FIRST_GROUP.matches(groups[0]) && groups.drop(1).all { THREE_DIGITS.matches(it) }
 
     /** Set number: letters occur, so the text keyboard, without capitalization and correction. */
-    fun setNumberKeyboard(imeAction: ImeAction = ImeAction.Next) =
+    public fun setNumberKeyboard(imeAction: ImeAction = ImeAction.Next): KeyboardOptions =
         KeyboardOptions(
             capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false,
             keyboardType = KeyboardType.Ascii, imeAction = imeAction,
         )
 
     /** Whole numbers (quantity). */
-    fun integerKeyboard(imeAction: ImeAction = ImeAction.Next) =
+    public fun integerKeyboard(imeAction: ImeAction = ImeAction.Next): KeyboardOptions =
         KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = imeAction)
 
     /** Decimal numbers (prices). */
-    fun priceKeyboard(imeAction: ImeAction = ImeAction.Done) =
+    public fun priceKeyboard(imeAction: ImeAction = ImeAction.Done): KeyboardOptions =
         KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = imeAction)
+
+    /**
+     * The two amounts an input hint shows (149.95, 1299), written as the app writes amounts everywhere
+     * else: de-CH "1’299.00", de-DE "1.299,00". A fixed German example contradicted the Swiss amounts.
+     */
+    public fun amountExamples(): Array<String> = arrayOf(fmtAmount(149.95), fmtAmount(1299.0))
 }

@@ -6,19 +6,19 @@ package ch.brickinventoryapp.management.ui.viewmodel
  * abort when the screen goes away.
  */
 @Suppress("TooManyFunctions") // What one screen triggers; the app's UI tests implement it, so a split would add public API to every area.
-interface MonitoringActions {
-    fun refresh()
-    fun showQueue()
-    fun chooseLog(minutes: Int)
-    fun retry(setNumber: String)
-    fun remove(setNumber: String)
-    fun launch(job: Jobstart)
-    fun setSchedule(name: String, time: String? = null, minutes: Int? = null)
-    fun cancelJob(id: String)
-    fun retryJob(id: String)
-    fun jobKindStart(kind: String, name: String)
-    fun clearJobKind(kind: String)
+public interface MonitoringActions {
+    public fun refresh()
+    public fun showQueue()
+    public fun chooseLog(minutes: Int)
+    public fun retry(setNumber: String)
+    public fun remove(setNumber: String)
+    public fun launch(job: Jobstart)
+    public fun setSchedule(name: String, time: String? = null, minutes: Int? = null)
+    public fun cancelJob(id: String)
+    public fun retryJob(id: String)
+    public fun jobKindStart(kind: String, name: String)
+    public fun clearJobKind(kind: String)
 }
 
 /** The job cards' start buttons; each calls exactly one endpoint. */
-enum class Jobstart { CSV_RECONCILE, PRICE_RUN, STOCK_IMAGES, CATALOG_IMAGES, INSTRUCTIONS }
+public enum class Jobstart { CSV_RECONCILE, PRICE_RUN, STOCK_IMAGES, CATALOG_IMAGES, INSTRUCTIONS }

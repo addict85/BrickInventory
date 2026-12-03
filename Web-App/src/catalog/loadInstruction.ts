@@ -10,9 +10,10 @@ import {
 } from './instructions';
 import { errorMessage } from '../infra/error';
 import { asFetchError } from '../externalSources';
-import { type Payload, type JobRun, JobMove } from '../jobQueue';
+import { type Payload, type JobRun, JobMove, textPart } from '../jobQueue';
 import { LOCKS } from '../infra/lockNamespaces';
 import type { CatalogContext } from './context';
+import { log } from '../infra/log';
 
 const TICK_AFTER_FETCH_MS = 15_000;
 /** Pauses after the first to fourth Cloudflare block; after that until tomorrow. */
@@ -42,6 +43,7 @@ async function reportInstructions(k: CatalogContext, setNumber: string, run?: Jo
     done: total - open + 1,
     total,
     text: open > 1 ? `${setNumber} · ${open - 1} ausstehend` : 'Alle erledigt',
+    parts: [open > 1 ? textPart('instruction_pending', { set: setNumber, n: open - 1 }) : textPart('all_done')],
   });
 }
 
@@ -57,7 +59,7 @@ async function loadInstruction(k: CatalogContext, n: Payload<'instructions'>, ru
     try {
       // The spacing is kept by the kind's pause, not by the function.
       const count = await loadSetInstructions(k, sn, true);
-      console.log(`[instr-queue] ${sn}: ${count} instructions`);
+      log.info(`[instr-queue] ${sn}: ${count} instructions`);
       if (await k.jobQueue.readPause('instructions')) await k.jobQueue.endPause('instructions');
       if (lastFetchWasExternal(k))
         await k.jobQueue.pauseKind(
@@ -79,19 +81,19 @@ async function pauseOnThrottle(k: CatalogContext, e: unknown, run?: JobRun): Pro
   if (asFetchError(e).isCloudflare || msg.includes('1015')) {
     const level = (await k.jobQueue.readPause('instructions'))?.level ?? 0;
     const stepped = level < CF_PAUSES_MS.length;
-    const bis = stepped ? new Date(k.clock.now() + CF_PAUSES_MS[level]!) : nextTag(k.clock.date());
+    const pausedUntil = stepped ? new Date(k.clock.now() + CF_PAUSES_MS[level]!) : nextTag(k.clock.date());
     const reason = stepped
       ? `Cloudflare-Sperre: ${Math.round(CF_PAUSES_MS[level]! / 60000)} min warten (Versuch ${level + 1})`
       : 'Cloudflare-Sperre: bis morgen pausiert';
-    await k.jobQueue.pauseKind('instructions', bis, reason, stepped ? level + 1 : 0);
-    await run?.progress?.({ text: reason });
-    console.log(`[instr-queue] ${reason}`);
-    throw new JobMove(bis, reason);
+    await k.jobQueue.pauseKind('instructions', pausedUntil, reason, stepped ? level + 1 : 0);
+    await run?.progress?.({ text: reason, parts: [textPart('text', { text: reason })] });
+    log.info(`[instr-queue] ${reason}`);
+    throw new JobMove(pausedUntil, reason);
   }
   if (msg.includes('Tageslimit') || msg.includes('rate limit') || msg.includes('429')) {
-    const bis = nextTag(k.clock.date());
-    await k.jobQueue.pauseKind('instructions', bis, 'Tageskontingent erschöpft');
-    throw new JobMove(bis, 'Tageskontingent erschöpft');
+    const pausedUntil = nextTag(k.clock.date());
+    await k.jobQueue.pauseKind('instructions', pausedUntil, 'Tageskontingent erschöpft');
+    throw new JobMove(pausedUntil, 'Tageskontingent erschöpft');
   }
 }
 

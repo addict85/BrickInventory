@@ -1,5 +1,5 @@
 // Generated from Web-App/docs/openapi-v2.json by Web-App/scripts/contract-kotlin-dtos.js.
-// Do not edit by hand: npm run contract:kotlin (in the Web-App folder).
+// Do not edit by hand: npm run contract (in the Web-App folder).
 @file:Suppress("ConstructorParameterNaming", "MatchingDeclarationName", "LongParameterList")
 @file:OptIn(ExperimentalSerializationApi::class)
 
@@ -16,7 +16,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
 @Serializable
-data class AddSetRequest(
+public data class AddSetRequest(
     @SerialName("set_number") val setNumber: String,
     @SerialName("quantity") val quantity: Int = 1,
     @SerialName("purchase_price") val purchasePrice: Double? = null,
@@ -28,7 +28,7 @@ data class AddSetRequest(
 )
 
 @Serializable
-data class AddSetResponse(
+public data class AddSetResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("action") val action: String,
     @SerialName("set_number") val setNumber: String,
@@ -40,7 +40,7 @@ data class AddSetResponse(
 )
 
 @Serializable
-data class BarcodeResponse(
+public data class BarcodeResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("set_number") val setNumber: String,
     @SerialName("name") val name: String?,
@@ -55,7 +55,7 @@ data class BarcodeResponse(
 )
 
 @Serializable
-data class Instruction(
+public data class Instruction(
     @SerialName("downloaded_at") val downloadedAt: String? = null,
     @SerialName("fetched_at") val fetchedAt: String? = null,
     @SerialName("set_number") val setNumber: String,
@@ -68,14 +68,20 @@ data class Instruction(
 )
 
 @Serializable
-data class InstructionUploadedInstruction(
+public data class InstructionFetch(
+    @SerialName("success") val success: Boolean,
+    @SerialName("state") val state: String,
+)
+
+@Serializable
+public data class InstructionUploadedInstruction(
     @SerialName("url") val url: String,
     @SerialName("description") val description: String?,
     @SerialName("local_path") val localPath: String,
 )
 
 @Serializable
-data class InstructionsLoaded(
+public data class InstructionsLoaded(
     @SerialName("success") val success: Boolean,
     @SerialName("count") val count: Int,
     @SerialName("instructions") val instructions: List<Instruction>,
@@ -83,14 +89,14 @@ data class InstructionsLoaded(
 )
 
 @Serializable
-data class MoveSetRequest(
+public data class MoveSetRequest(
     @SerialName("from_user_id") val fromUserId: Int? = null,
     @SerialName("to_user_id") val toUserId: Int,
     @SerialName("acquisition_ids") val acquisitionIds: List<Int>? = null,
 )
 
 @Serializable
-data class MoveSetResponse(
+public data class MoveSetResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("set_number") val setNumber: String,
     @SerialName("quantity") val quantity: Int,
@@ -105,13 +111,14 @@ data class MoveSetResponse(
 )
 
 @Serializable
-data class PartsLoaded(
+public data class PartsLoaded(
     @SerialName("success") val success: Boolean,
     @SerialName("count") val count: Int,
+    @SerialName("pieces") val pieces: Int,
 )
 
 @Serializable
-data class PdfJobPart(
+public data class PdfJobPart(
     @SerialName("part_number") val partNumber: String,
     @SerialName("bl_part_number") val blPartNumber: String? = null,
     @SerialName("part_name") val partName: String? = null,
@@ -125,25 +132,25 @@ data class PdfJobPart(
 )
 
 @Serializable
-data class PdfJobRequest(
+public data class PdfJobRequest(
     @SerialName("sets") val sets: List<PdfJobSet> = emptyList(),
     @SerialName("parts") val parts: List<PdfJobPart> = emptyList(),
 )
 
 @Serializable
-data class PdfJobResponse(
+public data class PdfJobResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("jobId") val jobId: String,
 )
 
 @Serializable
-data class PdfJobSet(
+public data class PdfJobSet(
     @SerialName("set_number") val setNumber: String,
     @SerialName("name") val name: String? = null,
 )
 
 @Serializable
-data class PdfJobState(
+public data class PdfJobState(
     @SerialName("success") val success: Boolean,
     @SerialName("status") val status: RunStatus,
     @SerialName("error") val error: String?,
@@ -152,14 +159,14 @@ data class PdfJobState(
 )
 
 @Serializable
-data class PendingAlertsResponse(
+public data class PendingAlertsResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("alerts") val alerts: List<PriceAlert>,
     @SerialName("now") val now: String?,
 )
 
 @Serializable
-data class PriceAlert(
+public data class PriceAlert(
     @SerialName("set_number") val setNumber: String,
     @SerialName("condition") val condition: Condition,
     @SerialName("direction") val direction: AlarmDirection,
@@ -176,27 +183,27 @@ data class PriceAlert(
 )
 
 @Serializable
-data class PriceAlertRequest(
+public data class PriceAlertRequest(
     @SerialName("direction") val direction: AlarmDirection,
     @SerialName("threshold") val threshold: Double,
     @SerialName("condition") val condition: Condition = Condition.NEW,
 )
 
 @Serializable
-data class PriceAlertResponse(
+public data class PriceAlertResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("alert") val alert: PriceAlert? = null,
     @SerialName("removed") val removed: Int = 0,
 )
 
 @Serializable
-data class PriceAlertsResponse(
+public data class PriceAlertsResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("alerts") val alerts: List<PriceAlert>,
 )
 
 @Serializable
-data class QuantityChanged(
+public data class QuantityChanged(
     @SerialName("success") val success: Boolean,
     @SerialName("quantity") val quantity: Int?,
     @SerialName("trash") val trash: Int = 0,
@@ -205,7 +212,7 @@ data class QuantityChanged(
 )
 
 @Serializable
-data class QuantityChangedDroppedEntry(
+public data class QuantityChangedDroppedEntry(
     @SerialName("id") val id: Int,
     @SerialName("quantity") val quantity: Int,
     @SerialName("purchase_price") val purchasePrice: Double?,
@@ -216,7 +223,7 @@ data class QuantityChangedDroppedEntry(
 )
 
 @Serializable
-data class SetExistsResponse(
+public data class SetExistsResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("exists") val exists: Boolean,
     @SerialName("set_number") val setNumber: String,
@@ -225,7 +232,7 @@ data class SetExistsResponse(
 )
 
 @Serializable
-data class SetInfoResponse(
+public data class SetInfoResponse(
     @SerialName("image_local") val imageLocal: String? = null,
     @SerialName("image_url") val imageUrl: String? = null,
     @SerialName("minifigs") val minifigs: Int? = null,
@@ -239,7 +246,7 @@ data class SetInfoResponse(
 )
 
 @Serializable
-data class SetItem(
+public data class SetItem(
     @SerialName("acq_count") val acqCount: Int,
     @SerialName("last_purchase") val lastPurchase: String? = null,
     @SerialName("owner_ids") val ownerIds: List<Int> = emptyList(),
@@ -268,16 +275,21 @@ data class SetItem(
     @SerialName("instructions") val instructions: List<Instruction>,
     @SerialName("bricklink") val bricklink: BrickLinkRef? = null,
     @SerialName("price_comparison_url") val priceComparisonUrl: String? = null,
+    @SerialName("purchase_total") val purchaseTotal: Double?,
+    @SerialName("tile_price") val tilePrice: Double?,
+    @SerialName("tile_pnl_pct") val tilePnlPct: Double?,
+    @SerialName("tile_source") val tileSource: String?,
+    @SerialName("tile_value_total") val tileValueTotal: Double?,
 )
 
 @Serializable
-data class SetResponse(
+public data class SetResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("set") val set: SetItem?,
 )
 
 @Serializable
-data class SetsResponse(
+public data class SetsResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("count") val count: Int,
     @SerialName("sets") val sets: List<SetItem>,
@@ -286,7 +298,7 @@ data class SetsResponse(
 )
 
 @Serializable
-data class UpdateQuantityRequest(
+public data class UpdateQuantityRequest(
     @SerialName("quantity") @EncodeDefault(EncodeDefault.Mode.NEVER) val quantity: Int? = null,
     @SerialName("quantity_delta") @EncodeDefault(EncodeDefault.Mode.NEVER) val quantityDelta: Int? = null,
     @SerialName("purchase_price") @EncodeDefault(EncodeDefault.Mode.NEVER) val purchasePrice: Double? = null,

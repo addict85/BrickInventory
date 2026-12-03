@@ -12,11 +12,12 @@ import { imageIfPresent } from '../images';
 import { toCsv, csvRowsFromRequest, csvDate, csvFirst } from '../infra/csvExport';
 import { possibleSetNumber, withVersion, normalizeSetNumber } from '../infra/setNumber';
 import type { WantedContext } from './context';
+import { DEFAULT_CURRENCY } from '../contract/currencies';
 
 /** Each condition on its own: if BrickLink doesn't know one, the other still
  * comes through, and a missing price is a dash, not an error. */
 export async function pricesForBothConditions(k: WantedContext, uid: number, setNumber: string) {
-  const currency = String(await k.settings.userValue(uid, 'currency', 'EUR'));
+  const currency = String(await k.settings.userValue(uid, 'currency', DEFAULT_CURRENCY));
   if (!possibleSetNumber(withVersion(setNumber)) || !(await k.catalog.setKnownInCatalog(setNumber)))
     return { currency, current: {} };
   const guideType = String(await k.settings.userValue(uid, 'price_guide_type', 'sold'));
@@ -222,7 +223,7 @@ export async function fulfillWantedItem(
   const wantedCondition = await conditionOrDefault(k, wantedKey, ownerId);
   const condition = body.condition == null ? wantedCondition : await conditionOrDefault(k, body.condition, ownerId);
   const quantity = V.acquisitionQuantity(body.quantity ?? 1);
-  const purchasePrice = moneyInput(body.purchase_price, 'Kaufpreis');
+  const purchasePrice = moneyInput(body.purchase_price, 'purchase_price');
 
   // Record and remove together: otherwise the set would sit in holdings AND
   // still on the wanted list at the same time.
@@ -271,10 +272,10 @@ export async function importWantedListCsv(k: WantedContext, owner: number, text:
     if (!setNumber) continue;
 
     const condition = String(csvFirst(row, 'condition', 'zustand', 'Zustand') || '').trim();
-    const am = csvDate(row.created_at || row.captured_at || row['Auf der Liste seit']);
+    const addedAt = csvDate(row.created_at || row.captured_at || row['Auf der Liste seit']);
 
     try {
-      const { was_new } = await addWantedItem(k, owner, setNumber, condition, am);
+      const { was_new } = await addWantedItem(k, owner, setNumber, condition, addedAt);
       if (was_new) {
         added++;
         results.push({ set_number: setNumber, action: 'added' });
@@ -284,7 +285,7 @@ export async function importWantedListCsv(k: WantedContext, owner: number, text:
       }
     } catch (e) {
       errors++;
-      results.push({ set_number: setNumber, action: 'error', error: publicError(e, 'wanted-csv:zeile').error });
+      results.push({ set_number: setNumber, action: 'error', error: publicError(e, 'wanted-csv:row').error });
     }
   }
   return { added, updated, errors, records, results, skipped };

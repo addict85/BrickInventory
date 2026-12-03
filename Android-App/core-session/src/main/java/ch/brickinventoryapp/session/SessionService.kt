@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.session
 
 import ch.brickinventoryapp.dataapi.session.SessionStore
+import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
-import ch.brickinventoryapp.network.util.NetworkPolicy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -19,39 +19,40 @@ import javax.inject.Singleton
  * load account settings and theme. Scopes read the
  * [Session]; only these steps are allowed to trigger it.
  */
-interface SessionRepository {
+public interface SessionRepository {
     /** Starts following the store and the server's signals; a second call does nothing. */
-    fun launch()
+    public fun launch()
 
     /** The job lets a server change wait until everything is gone. */
-    fun logout(): Job
+    public fun logout(): Job
 
     /** The second factor is confirmed: load now what the server refused with 403 without it. */
-    fun secondFactorConfigured()
+    public fun secondFactorConfigured()
 
     /** Account settings and theme; the theme comes from /settings/theme. */
-    fun loadSettings()
+    public fun loadSettings()
 
     /** The household accounts decide whether and with which entries the account filter appears. */
-    fun loadMembers()
+    public fun loadMembers()
 
     /** One query for gallery and parts, so both show the same state. */
-    fun fetchStorageLocations()
+    public fun fetchStorageLocations()
 }
 
 /**
- * A singleton in the app's scope instead of an activity ViewModel: the session
- * lives as long as the process, and a 401 during a rotation or without a
- * visible activity must not go unheard. It only decides when the steps of
- * [AccountSync], [LoginFollowUp] and [SessionSignals] run.
+ * A singleton in the app's scope instead of an activity ViewModel: the session lives as long as the process,
+ * and a 401 during a rotation or without a visible activity must not go unheard. It only decides when the
+ * steps of [AccountSync], [LoginFollowUp] and [SessionSignals] run.
  */
 @Singleton
-class SessionService @Inject constructor(
+@Suppress("LongParameterList") // Hilt fills the collaborators; each one is a step of this class, not a separate concern.
+public class SessionService @Inject constructor(
     private val prefs: SessionStore,
     private val signals: SessionSignals,
     private val accountSync: AccountSync,
     private val followUp: LoginFollowUp,
     private val logoutProcess: LogoutProcess,
+    private val addresses: AddressRules,
     @param:ApplicationScope private val area: CoroutineScope,
 ) : SessionRepository {
 
@@ -93,7 +94,7 @@ class SessionService @Inject constructor(
         // An old http address leads into setup (startTarget); requests
         // there would only fail and fill the bar with network errors.
         if (token.isNotBlank() && url.isNotBlank() &&
-            !NetworkPolicy.plaintextLegacyStock(url, NetworkPolicy.development)) {
+            !addresses.plaintextLegacyStock(url)) {
             login.launch {
                 val user = accountSync.adopt()
                 // The swap cannot extend the hard end (the app's 90 days or the server's); only a new sign-in can.
@@ -120,9 +121,9 @@ class SessionService @Inject constructor(
         area.launch { accountSync.design() }
     }
 
-    override fun loadMembers() = followUp.members(area)
+    override fun loadMembers(): Unit = followUp.members(area)
 
-    override fun fetchStorageLocations() = followUp.storageLocations(area)
+    override fun fetchStorageLocations(): Unit = followUp.storageLocations(area)
 
-    override fun loadSettings() = accountSync.settings(area)
+    override fun loadSettings(): Unit = accountSync.settings(area)
 }

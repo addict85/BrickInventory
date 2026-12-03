@@ -78,7 +78,7 @@ internal class RedemptionWorker @AssistedInject constructor(
             JobState.LockedState -> return Result.retry()
             JobState.Unreadable -> {
                 // Without an address one cannot say either which access still applies.
-                AppLog.warning("Abmelden", "Abmeldeauftrag nicht lesbar, aufgegeben")
+                AppLog.warning("Logout", "Logout job unreadable, dropped")
                 return Result.failure()
             }
         }
@@ -92,7 +92,7 @@ internal class RedemptionWorker @AssistedInject constructor(
             RedemptionStep.DONE -> Result.success()
             RedemptionStep.AGAIN -> Result.retry()
             RedemptionStep.GIVEN_UP -> {
-                AppLog.warning("Abmelden", "Token am Server nicht entwertet, Auftrag aufgegeben")
+                AppLog.warning("Logout", "Token not revoked on the server, job dropped")
                 // Giving up silently would mean: the token keeps applying at the server, and nobody knows.
                 device.rememberFailedRedemption(server)
                 showMessage(applicationContext, server, appLanguage)
@@ -149,7 +149,7 @@ internal class WorkManagerRedemption @Inject constructor(
     private val device: DevicesStore,
     private val appLanguage: AppLanguage,
 ) : RedemptionPlanner {
-    override fun plane(job: RedemptionJob) {
+    override fun scheduleWork(job: RedemptionJob) {
         // Locked no ciphertext arises; then the user learns of it at the next start,
         // instead of the address lying readably in the queue.
         val secret = device.jobStore().put(job)

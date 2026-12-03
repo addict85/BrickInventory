@@ -5,6 +5,7 @@ import ch.brickinventoryapp.data.collection.asStatus
 import ch.brickinventoryapp.data.di.SseClient
 import ch.brickinventoryapp.data.stream.SseEvent
 import ch.brickinventoryapp.data.stream.sseStream
+import ch.brickinventoryapp.model.api.ApiAddresses
 import ch.brickinventoryapp.model.domain.PdfJobStatus
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.network.data.api.ErrorBody
@@ -24,30 +25,30 @@ import javax.inject.Singleton
  * state ends as [Event.Gone]; then the caller queries itself.
  */
 @Singleton
-class PdfJobStream @Inject internal constructor(
+public class PdfJobStream @Inject internal constructor(
     @param:SseClient private val client: OkHttpClient,
     private val json: Json,
 ) {
-    sealed interface Event {
-        data class State(val state: PdfJobStatus) : Event
+    public sealed interface Event {
+        public data class State(val state: PdfJobStatus) : Event
 
         /** No stream: old server (404), break, end or an unreadable event. */
-        data object Gone : Event
+        public data object Gone : Event
 
         /** The server rejects the stream; [error] as for every fetch, with its sentence and code. */
-        data class Rejected(val error: Outcome.Failure) : Event
+        public data class Rejected(val error: Outcome.Failure) : Event
     }
 
-    fun observe(jobId: String): Flow<Event> {
+    public fun observe(jobId: String): Flow<Event> {
         val request = Request.Builder()
-            .url("${PLACEHOLDER_BASE}api/v2/sets/partslist-pdf/stream/$jobId")
+            .url("${PLACEHOLDER_BASE}${ApiAddresses.PARTS_LIST_PDF_STREAM}$jobId")
             .header("Accept", "text/event-stream")
             .build()
         return sseStream(client, request) { json.decodeFromString(PdfJobState.serializer(), it) }.map { e ->
             when (e) {
                 is SseEvent.Data -> Event.State(e.value.asStatus())
                 is SseEvent.Unreadable -> {
-                    AppLog.warning("PdfExport", "Unlesbares SSE-Ereignis: ${e.technical}")
+                    AppLog.warning("PdfExport", "Unreadable SSE event: ${e.technical}")
                     Event.Gone
                 }
                 is SseEvent.Ended -> Event.Gone

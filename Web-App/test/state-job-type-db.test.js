@@ -112,7 +112,7 @@ test('migration 0109: condition and job kind', { concurrency: 1 }, async t => {
   await t.test('job_types knows exactly the registered kinds', async () => {
     const signedIn = require('./helpers/sources')
       .testServices()
-      .jobQueue.signedInKinds()
+      .jobQueue.registeredKinds()
       .map(a => a.kind);
     const inDb = (await db.all('SELECT type FROM job_types ORDER BY type')).map(z => z.type);
     assert.ok(signedIn.length > 15, `only ${signedIn.length} kinds registered`);

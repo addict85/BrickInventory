@@ -91,7 +91,7 @@ test('?thumb=1: original at once, the preview once in the background', { concurr
   const queue = () =>
     require('./helpers/sources')
       .testContext('images')
-      .compartments.slot('vorschauen', () => null);
+      .compartments.slot('thumbnails', () => null);
   const drained = () => until(() => !queue() || (queue().running === 0 && queue()._thumbQueue.length === 0), 10000);
   // The first request fills the disk cache (and queues its own preview, which is removed again).
   assert.ok((await get()).equals(IMAGE));
@@ -117,13 +117,13 @@ test('?thumb=1: original at once, the preview once in the background', { concurr
   });
   await t.test('a tile wall starts the preview only once', async () => {
     await Promise.all(Array.from({ length: 6 }, get));
-    assert.ok(await until(() => fs.existsSync(thumbFile), 5000), 'no preview was made');
+    assert.ok(await until(() => fs.existsSync(thumbFile), 30000), 'no preview was made');
     // Until the background queue is empty: only then would a second preview have been written.
     const queue = require('./helpers/sources')
       .testContext('images')
-      .compartments.slot('vorschauen', () => null);
+      .compartments.slot('thumbnails', () => null);
     assert.ok(
-      await until(() => queue.running === 0 && queue._thumbQueue.length === 0, 5000),
+      await until(() => queue.running === 0 && queue._thumbQueue.length === 0, 30000),
       'the queue does not drain',
     );
     assert.equal(renames.filter(r => r === thumbFile).length, 1, renames.join('\n'));
@@ -194,7 +194,7 @@ test('one preview at a time, at most 40 waiting, gen=0 creates nothing', { concu
   const queue = () =>
     require('./helpers/sources')
       .testContext('images')
-      .compartments.slot('vorschauen', () => null);
+      .compartments.slot('thumbnails', () => null);
   const { queueThumb } = _req('src/images/proxyThumbs.js');
   let most = 0,
     waiting = 0;

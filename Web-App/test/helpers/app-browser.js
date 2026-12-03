@@ -121,6 +121,7 @@ async function cdp(wsUrl) {
  * @param [opt.phone] true: 390 × 844, mobile
  * @param [opt.movement] true: prefers-reduced-motion no-preference (otherwise reduce)
  * @param [opt.language] language of the account (default de)
+ * @param [opt.currency] account currency; default 'EUR' (the scenes carry EUR prices), null for the installation default
  * @param [opt.locale] locale of the browser (default de-DE)
  * @param [opt.allDesigns] true: load all design stylesheets. The page only loads the active one; whoever sets data-theme
  *        themselves would otherwise see the others without styling.
@@ -130,7 +131,7 @@ async function cdp(wsUrl) {
  */
 async function startApp(t, opt = {}) {
   const bin = chrome();
-  if (!bin) return { reason: 'no Chrome found' };
+  if (!bin) return { reason: /** @type {const} */ ('no Chrome found') };
   const URL_DB = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
   process.env.DATABASE_URL = URL_DB;
   const _req = require('./sources').buildAndRequire();
@@ -139,8 +140,8 @@ async function startApp(t, opt = {}) {
   try {
     await db.initSchema();
   } catch (e) {
-    if (process.env.REQUIRE_DB === '1') throw new Error(`REQUIRE_DB=1, but the test DB is not reachable: ${e.message}`);
-    return { reason: 'test DB not reachable' };
+    if (process.env.REQUIRE_DB === '1') throw new Error(`REQUIRE_DB=1, but the test DB is not reachable: ${String(e)}`);
+    return { reason: /** @type {const} */ ('test DB not reachable') };
   }
   const c = await db.pool.connect();
   try {
@@ -162,6 +163,10 @@ async function startApp(t, opt = {}) {
     uid,
     opt.language || 'de',
   ]);
+  // The scenes of these tests carry EUR prices; `currency: null` leaves the installation default (CHF).
+  const currency = opt.currency === undefined ? 'EUR' : opt.currency;
+  if (currency)
+    await db.run(`INSERT INTO user_settings (user_id, key, value) VALUES ($1, 'currency', $2)`, [uid, currency]);
   // Without this value the setup wizard would open above an empty collection and
   // every test would have to wait for it first; whoever checks it deletes the value in `bestand`.
   await db.run(`INSERT INTO global_settings (key, value) VALUES ('einrichtung_erledigt', '1')
@@ -360,7 +365,7 @@ async function startApp(t, opt = {}) {
     for (let still = 0; still < 2 && Date.now() < end; await sleep(50)) still = running.size ? 0 : still + 1;
     await b.evaluate('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))');
   };
-  return { b, until, sleep, settle, port, uid, db, rejected, furtherCodes };
+  return { reason: undefined, b, until, sleep, settle, port, uid, db, rejected, furtherCodes };
 }
 
 module.exports = { startApp, sleep, chrome };

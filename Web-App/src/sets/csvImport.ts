@@ -76,11 +76,11 @@ export function setCsvRows(text: string): { rows: ImportRow[]; skipped: number[]
 
 /** For existing sets the import increases the quantity, the single capture rejects it: the UI asks. */
 async function alreadyPresent(sk: SetsContext, userId: number, rows: ImportRow[]): Promise<string[]> {
-  const da = new Set((await repo.setsWithQuantity(sk.db, userId)).map(s => s.set_number));
+  const found = new Set((await repo.setsWithQuantity(sk.db, userId)).map(s => s.set_number));
   const hits = rows
     .filter(r => !r.error)
     .map(r => normalizeSetNumber(r.sn))
-    .filter(sn => da.has(sn));
+    .filter(sn => found.has(sn));
   return [...new Set(hits)];
 }
 
@@ -106,7 +106,7 @@ export async function startSetCsvImport(sk: SetsContext, userId: number, text: s
   } catch (e) {
     await attempts(
       'csv-import:fehler vermerken',
-      sk.jobQueue.jobUpdate(userId, { status: 'error', error: publicError(e, 'csv-import:einstellen').error }, run),
+      sk.jobQueue.jobUpdate(userId, { status: 'error', error: publicError(e, 'csv-import:enqueue').error }, run),
     );
     throw e;
   }

@@ -8,6 +8,8 @@
  *      one request” (the dialog opens, no request)
  *   B  btn-sav-pw sends `current: ''` along again → red: “the password changes
  *      without the old one”
+ *   C  (02.12.2026) settings.password.fill_all back to „Bitte aktuelles und neues Passwort
+ *      ausfüllen“ → red: “an empty form asks only for the new password”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -54,6 +56,21 @@ test('the password changes without the old one', async () => {
     assert.equal(body.newPassword, 'Ein-neues-Passwort-42');
     assert.equal('current' in body, false, 'the old password is sent along');
     assert.equal(openDialog(d), false, 'no dialog');
+  } finally {
+    w.close();
+  }
+});
+
+test('an empty form asks only for the new password', async () => {
+  const { w, d, calls } = await openUi(PROFILE);
+  try {
+    await view(w, 'profile');
+    d.getElementById('btn-sav-pw').click();
+    assert.ok(await waitFor(() => d.getElementById('pw-n-error')?.textContent));
+    // The form has no field for the current password; the step-up dialog asks for it later.
+    assert.equal(d.getElementById('pw-n-error').textContent, 'Bitte ein neues Passwort eingeben.');
+    assert.equal(d.activeElement?.id, 'pw-n');
+    assert.equal(sent(calls, 'POST', '/v2/auth/change-password').length, 0);
   } finally {
     w.close();
   }

@@ -21,13 +21,15 @@
  *   G  (31.10.2026) in /passkey/anmelden `mit_token` ignored (always false) →
  *      red: “the registered app logs in …” (no token)
  * Counter-checks (measured 01.11.2026):
- *   H  (26.11.2026) a password check back into /passkey/register/options → red:
- *      “with a second factor a new passkey needs no code either” (400 instead of 200)
+ *   H  (30.11.2026) /passkey/register/options drops the step-up proof → red:
+ *      “with a second factor a new passkey needs the code” (200 without a code)
  *   I  setPasswordBack() without loescheAlleDesKontos → red: “resetting via mail …”
  *   J  hintInBackground() removed in /reset-password → red: „kein Hinweis verschickt“
  *   K  passkeys_widerrufen ignored → red: “a password change revokes passkeys only on request”
  *   L  (11.11.2026) in speichereChallenge() the count condition deleted → red:
  *      “above the upper limit of open challenges …” (200 instead of 503)
+ *   U  (01.12.2026) DELETE /passkeys/:id without proof when no factor is active → red:
+ *      “deleting needs the password”
  * Counter-checks (measured 15.11.2026, each on its own; login options now signed instead of stored):
  *   M  in signierteFrist() the comparison of the signature deleted → red: “an invented …”
  *   N  in signierteFrist() the purpose not checked → red: “an invented …” (second factor 200)
@@ -66,89 +68,14 @@ const express = require(path.join(ROOT, 'node_modules', 'express'));
 const session = require(path.join(ROOT, 'node_modules', 'express-session'));
 const pgSession = require(path.join(ROOT, 'node_modules', 'connect-pg-simple'))(session);
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
-const { isoCBOR } = require(
-  path.join(ROOT, 'node_modules', '@simplewebauthn', 'server', 'script', 'helpers', 'index.js'),
-);
+const { authenticator: webauthnAuthenticator } = require('./helpers/webauthn');
 
 const PASS = 'richtigesPasswort1';
 const ORIGIN = 'https://lego.test',
   RP = 'lego.test';
 const b64u = b => Buffer.from(b).toString('base64url');
-const sha = b => crypto.createHash('sha256').update(b).digest();
 
-/** An authenticator from a key pair: produces attestation and assertions. */
-function authenticator() {
-  const { privateKey, publicKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
-  const jwk = publicKey.export({ format: 'jwk' });
-  const id = crypto.randomBytes(16);
-  let counter = 0;
-  const cose = isoCBOR.encode(
-    new Map(
-      /** @type {[number, unknown][]} */ ([
-        [1, 2],
-        [3, -7],
-        [-1, 1],
-        [-2, Buffer.from(jwk.x, 'base64url')],
-        [-3, Buffer.from(jwk.y, 'base64url')],
-      ]),
-    ),
-  );
-  const num = n => {
-    const b = Buffer.alloc(4);
-    b.writeUInt32BE(n);
-    return b;
-  };
-  return {
-    id: b64u(id),
-    /** @param {string} challenge @param {string} [origin] @param {boolean} [uv] user verification set */
-    register(challenge, origin = ORIGIN, uv = true) {
-      const client = Buffer.from(JSON.stringify({ type: 'webauthn.create', challenge, origin, crossOrigin: false }));
-      const len = Buffer.alloc(2);
-      len.writeUInt16BE(id.length);
-      const authData = Buffer.concat([
-        sha(RP),
-        Buffer.from([uv ? 0x45 : 0x41]),
-        num(0),
-        Buffer.alloc(16),
-        len,
-        id,
-        Buffer.from(cose),
-      ]);
-      const att = isoCBOR.encode(
-        new Map(
-          /** @type {[string, unknown][]} */ ([
-            ['fmt', 'none'],
-            ['attStmt', new Map()],
-            ['authData', authData],
-          ]),
-        ),
-      );
-      return {
-        id: b64u(id),
-        rawId: b64u(id),
-        type: 'public-key',
-        clientExtensionResults: {},
-        response: { clientDataJSON: b64u(client), attestationObject: b64u(att), transports: ['internal'] },
-      };
-    },
-    /** @param challenge @param {object} [o] @param [o.uv] user verification set @param [o.counter] fixed counter value
-     *  @param {string} [o.origin] origin of the login */
-    signIn(challenge, o = {}) {
-      const origin = o.origin ?? ORIGIN;
-      const state = o.counter ?? ++counter;
-      const client = Buffer.from(JSON.stringify({ type: 'webauthn.get', challenge, origin, crossOrigin: false }));
-      const authData = Buffer.concat([sha(RP), Buffer.from([o.uv === false ? 0x01 : 0x05]), num(state)]);
-      const sig = crypto.sign('sha256', Buffer.concat([authData, sha(client)]), privateKey);
-      return {
-        id: b64u(id),
-        rawId: b64u(id),
-        type: 'public-key',
-        clientExtensionResults: {},
-        response: { clientDataJSON: b64u(client), authenticatorData: b64u(authData), signature: b64u(sig) },
-      };
-    },
-  };
-}
+const authenticator = () => webauthnAuthenticator(RP, ORIGIN);
 
 test('Passkeys', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
@@ -205,7 +132,7 @@ test('Passkeys', { concurrency: 1 }, async t => {
   const sess = async name => (await callFn('/login', { username: name, password: PASS, without_token: true })).cookie;
   const register = async (name, key) => {
     const c = await sess(name);
-    const o = await callFn('/passkey/register/options', {}, c);
+    const o = await callFn('/passkey/register/options', { password: PASS }, c);
     assert.equal(o.status, 200, JSON.stringify(o.body));
     assert.equal(o.body.options.rp.id, RP);
     const r = await callFn(
@@ -232,8 +159,8 @@ test('Passkeys', { concurrency: 1 }, async t => {
     const a = await callFn('/passkey/login', { response: anna.signIn(await options()) });
     assert.equal(a.status, 200, JSON.stringify(a.body));
     assert.equal(a.body.user.id, ids.pk_anna);
-    const ich = await callFn('/me', undefined, a.cookie);
-    assert.equal(ich.body.user.id, ids.pk_anna, 'The login creates a session');
+    const me = await callFn('/me', undefined, a.cookie);
+    assert.equal(me.body.user.id, ids.pk_anna, 'The login creates a session');
   });
 
   await t.test('a response only applies once, and an old counter does not', async () => {
@@ -256,10 +183,10 @@ test('Passkeys', { concurrency: 1 }, async t => {
   });
 
   await t.test('a foreign origin is rejected', async () => {
-    const fremd = anna.signIn(await options(), { origin: 'https://boese.test' });
-    assert.equal((await callFn('/passkey/login', { response: fremd })).status, 401);
+    const foreign = anna.signIn(await options(), { origin: 'https://boese.test' });
+    assert.equal((await callFn('/passkey/login', { response: foreign })).status, 401);
     const c = await sess('pk_bert');
-    const o = await callFn('/passkey/register/options', {}, c);
+    const o = await callFn('/passkey/register/options', { password: PASS }, c);
     const r = await callFn(
       '/passkey/register',
       { response: authenticator().register(o.body.options.challenge, 'https://boese.test') },
@@ -279,7 +206,7 @@ test('Passkeys', { concurrency: 1 }, async t => {
     assert.equal(login.body.options.userVerification, 'required');
     assert.equal(second.body.options.userVerification, 'required');
     const c = await sess('pk_bert');
-    const o = await callFn('/passkey/register/options', {}, c);
+    const o = await callFn('/passkey/register/options', { password: PASS }, c);
     assert.equal(o.body.options.authenticatorSelection.userVerification, 'required');
     const before = await db.get('SELECT count(*)::int AS n FROM passkeys WHERE user_id = $1', [ids.pk_bert]);
     const r = await callFn(
@@ -302,13 +229,13 @@ test('Passkeys', { concurrency: 1 }, async t => {
     assert.equal(without.body.second_factor, true);
     assert.equal(without.body.passkey, true, 'The client learns that a passkey works');
 
-    const fremd = await callFn('/login', {
+    const foreign = await callFn('/login', {
       username: 'pk_anna',
       password: PASS,
       without_token: true,
       passkey: bert.signIn(await options('second_factor')),
     });
-    assert.equal(fremd.status, 401, "Another account's passkey opens nothing");
+    assert.equal(foreign.status, 401, "Another account's passkey opens nothing");
 
     const withoutUv = await callFn('/login', {
       username: 'pk_anna',
@@ -344,8 +271,8 @@ test('Passkeys', { concurrency: 1 }, async t => {
     assert.equal(a.status, 200, JSON.stringify(a.body));
     assert.match(a.body.token, /^[0-9a-f]{64}$/);
     assert.equal(a.body.token_info.scope, 'app');
-    const ich = await fetch(`${basis}/me`, { headers: { authorization: `Bearer ${a.body.token}` } });
-    assert.equal((await ich.json()).user.id, ids.pk_anna, "The token belongs to the passkey's account");
+    const me = await fetch(`${basis}/me`, { headers: { authorization: `Bearer ${a.body.token}` } });
+    assert.equal((await me.json()).user.id, ids.pk_anna, "The token belongs to the passkey's account");
 
     const without = await callFn('/passkey/login', { response: anna.signIn(await options()) });
     assert.equal(without.status, 200);
@@ -361,13 +288,13 @@ test('Passkeys', { concurrency: 1 }, async t => {
   });
 
   await t.test('an app with a different or no registered certificate is rejected', async tt => {
-    const fremd = crypto.createHash('sha256').update('fremdes-zertifikat').digest();
+    const foreign = crypto.createHash('sha256').update('fremdes-zertifikat').digest();
     environment({ PASSKEY_ANDROID_CERTIFICATES: APP_HASH.toString('hex') });
     tt.after(() => {
       environment({ PASSKEY_ANDROID_CERTIFICATES: undefined });
     });
     const r = await callFn('/passkey/login', {
-      response: anna.signIn(await options(), { origin: appOrigin(fremd) }),
+      response: anna.signIn(await options(), { origin: appOrigin(foreign) }),
       with_token: true,
     });
     assert.equal(r.status, 401);
@@ -379,7 +306,7 @@ test('Passkeys', { concurrency: 1 }, async t => {
     assert.equal(without.status, 401, 'Without an entry the server accepts no app');
   });
 
-  await t.test('deleting needs only the login', async () => {
+  await t.test('deleting needs the password', async () => {
     const c = await sess('pk_bert');
     const list = (await callFn('/passkeys', undefined, c)).body.passkeys;
     assert.equal(list.length, 2);
@@ -389,16 +316,19 @@ test('Passkeys', { concurrency: 1 }, async t => {
         headers: { 'content-type': 'application/json', cookie: c },
         body: JSON.stringify(body),
       });
-    for (const p of list) assert.equal((await (await removeIt(p.id, {})).json()).deleted, 1);
+    assert.equal((await (await removeIt(list[0].id, {})).json()).code, 'current_password_required');
+    for (const p of list) assert.equal((await (await removeIt(p.id, { password: PASS })).json()).deleted, 1);
     assert.equal((await callFn('/passkey/login', { response: bert.signIn(await options()) })).status, 401);
   });
 
   const count = async uid => (await db.get('SELECT COUNT(*)::int n FROM passkeys WHERE user_id = $1', [uid])).n;
 
-  await t.test('with a second factor a new passkey needs no code either', async () => {
+  await t.test('with a second factor a new passkey needs the code', async () => {
     const c = (await callFn('/login', { username: 'pk_anna', password: PASS, without_token: true, code: annaCodes[0] }))
       .cookie;
-    const withIt = await callFn('/passkey/register/options', {}, c);
+    const without = await callFn('/passkey/register/options', {}, c);
+    assert.equal(without.body.code, 'second_factor_required', JSON.stringify(without.body));
+    const withIt = await callFn('/passkey/register/options', { code: annaCodes[1] }, c);
     assert.equal(withIt.status, 200, JSON.stringify(withIt.body));
     const r = await callFn(
       '/passkey/register',
@@ -411,8 +341,8 @@ test('Passkeys', { concurrency: 1 }, async t => {
 
   await t.test('a password change revokes passkeys only on request', async () => {
     const c = await register('pk_bert', authenticator());
-    const change = (cookie, alt, fresh, more = {}) =>
-      callFn('/change-password', { current: alt, newPassword: fresh, ...more }, cookie);
+    const change = (cookie, previous, fresh, more = {}) =>
+      callFn('/change-password', { current: previous, newPassword: fresh, ...more }, cookie);
     assert.equal((await change(c, PASS, 'zwischenPasswort-9')).status, 200);
     assert.equal(await count(ids.pk_bert), 1, 'without a request the passkeys stay');
     const c2 = (await callFn('/login', { username: 'pk_bert', password: 'zwischenPasswort-9', without_token: true }))

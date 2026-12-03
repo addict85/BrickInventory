@@ -32,7 +32,6 @@ import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.model.domain.WantedSort
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
-import ch.brickinventoryapp.shared.ui.ScopeFilterRow
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.LoadingIndicator
@@ -56,6 +55,7 @@ import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.loadingIndicator
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.uiinventory.ui.ScopeFilterRow
 import ch.brickinventoryapp.uistate.errorKind
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.loading
@@ -78,7 +78,7 @@ internal data class WantedListState(
 
 /** Watchlist and detail at the navigation destination: one ViewModel for both halves. */
 @Composable
-fun WantedRoute(
+public fun WantedRoute(
     vm: WantedListViewModel,
     imageLoader: coil3.ImageLoader,
     onScan: () -> Unit,
@@ -101,7 +101,7 @@ fun WantedRoute(
  * without Undo — even if it disappears because you leave the watchlist.
  */
 @Composable
-fun WantedItemUndoRoute(vm: WantedListViewModel, snackbarHostState: SnackbarHostState) {
+public fun WantedItemUndoRoute(vm: WantedListViewModel, snackbarHostState: SnackbarHostState) {
     val marked by vm.marked.collectAsStateWithLifecycle()
     val text = marked?.let { stringResource(R.string.wanted_deleted, it.name) }
     val undo = stringResource(R.string.common_undo)
@@ -140,7 +140,7 @@ internal fun WantedItemDetailRoute(
 /**
  * The watchlist — as a list, because it's read and worked through: number, year,
  * condition and price alert side by side, as in the web app. The rules live on the
- * server (`utils/merkliste.ts`); the screen shows and calls.
+ * server (`src/wanted/wanted.ts`); the screen shows and calls.
  */
 @Composable
 internal fun WantedListScreen(
@@ -240,6 +240,7 @@ internal fun WantedListScreen(
                 actions.createWantedItem(number, stateChoice, owner)
                 openMask = false
             },
+            suggest = actions::suggestSets,
         )
     }
 }

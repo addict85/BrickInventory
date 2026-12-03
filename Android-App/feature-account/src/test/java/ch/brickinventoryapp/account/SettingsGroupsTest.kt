@@ -85,7 +85,7 @@ class SettingsGroupsTest {
     fun `the design and the way to the account stand in the account card`() {
         show()
         val account = top(R.string.settings_group_account)
-        assertTrue("design in the account card", account < top(R.string.monitoring_theme))
+        assertTrue("design in the account card", account < top(R.string.settings_color_scheme))
         assertTrue("account link in the account card", account < top(R.string.settings_account_open))
         compose.onNode(hasText(ctx.getString(R.string.settings_account_open)) and hasClickAction()).performClick()
         assertEquals(listOf("account"), opened)

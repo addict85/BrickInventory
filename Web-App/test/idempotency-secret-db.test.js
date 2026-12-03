@@ -5,7 +5,7 @@
  * gets 409 instead of a second run.
  *
  * Counter-checks (measured 01.11.2026):
- *   A  dienst.ts and middleware.ts at state e21f747 → red: all five cases,
+ *   A  service.ts and middleware.ts at state e21f747 → red: all five cases,
  *      first “the TOTP secret stands in no column" (idempotency: 1)
  *   B  responseIsSecret() always returns false → red: cases 1–3 (the body is stored,
  *      albeit encrypted; the repetition gets 200 with replay)
@@ -160,11 +160,11 @@ test('Idempotency-Key without secrets in plaintext', { concurrency: 1 }, async t
   await t.test('the fingerprint does not reveal the password', async () => {
     const serviceFn = _req('src/idempotency/service.js');
     const path = '/api/v2/auth/second-factor/setup';
-    const alt = require('node:crypto')
+    const previous = require('node:crypto')
       .createHash('sha256')
       .update(`POST ${path}\n${JSON.stringify({ password: PASS })}`)
       .digest('hex');
-    assert.deepEqual(await occurrences(alt), [], 'the SHA-256 of the body with the password is in the table');
+    assert.deepEqual(await occurrences(previous), [], 'the SHA-256 of the body with the password is in the table');
     assert.match(
       (await db.get("SELECT request FROM idempotency WHERE user_id = $1 AND key = 'zf-1'", [uid])).request,
       /^h1:[0-9a-f]{64}$/,
@@ -189,7 +189,10 @@ test('Idempotency-Key without secrets in plaintext', { concurrency: 1 }, async t
       secret._forgetKey();
     }
 
-    await db.run(`INSERT INTO idempotency (user_id, key, request, status) VALUES ($1, 'sha-1', $2, 200)`, [uid, alt]);
+    await db.run(`INSERT INTO idempotency (user_id, key, request, status) VALUES ($1, 'sha-1', $2, 200)`, [
+      uid,
+      previous,
+    ]);
     assert.ok((await serviceFn.deleteOldFingerprints()) >= 1);
     const remaining = (await db.all('SELECT key FROM idempotency WHERE user_id = $1 ORDER BY 1', [uid])).map(
       z => z.key,

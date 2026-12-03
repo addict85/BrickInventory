@@ -12,6 +12,8 @@
  *   E  escapeLabel() returns the value unchanged → red: “label values are escaped”
  *   F  withRequestId() returns the body unchanged → red: “an error response names the request …”
  *   G  registerCollectors() without the queue → red: “pools and the queue are read …”
+ *   H  the row of jobs_queue deleted in docs/ops/METRICS.md → red: “every family the run produced
+ *      is documented” (['jobs_queue gauge'])
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -131,10 +133,10 @@ test('metrics', { concurrency: 1 }, async t => {
     await httpsStub(st, (_c, res) => reply(res, 503, 'weg'));
     const o = { hosts: ['rebrickable.com'], maxBytes: 1000, timeoutMs: 5000 };
     assert.equal((await holeHttps('https://rebrickable.com/api/v3/lego/sets/', o)).status, 503);
-    await assert.rejects(holeHttps('https://angreifer-123.example.org/x', o), /nicht erlaubt/);
+    await assert.rejects(holeHttps('https://angreifer-123.example.org/x', o), /not allowed/);
     const text = await M.renderMetrics();
     assert.equal(value(text, 'external_requests_total', { host: 'rebrickable.com', outcome: '5xx' }), 1);
-    assert.equal(value(text, 'external_requests_total', { host: 'other', outcome: 'adresse' }), 1);
+    assert.equal(value(text, 'external_requests_total', { host: 'other', outcome: 'address' }), 1);
     assert.equal(value(text, 'external_request_duration_seconds_count', { host: 'rebrickable.com' }), 1);
     assert.doesNotMatch(text, /angreifer/);
   });

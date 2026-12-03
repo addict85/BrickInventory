@@ -5,6 +5,7 @@ import { tRaw } from '../i18n.js';
 import { html } from './escaping.js';
 import { ico, G, setHtml } from './dom.js';
 import { fmtDate, fmtMoney, fmtN } from './format.js';
+import { loggedInAccount } from './state.js';
 
 /** @typedef {import('../../frontend-types/api').ApiSuccess<'GET', '/v2/finance/overview'>} Overview */
 
@@ -28,19 +29,19 @@ function showCostCard(o) {
   G('fin-cost-basis-sub').textContent = tRaw('finance.stat.purchase_hint');
 }
 
-/** Without a value the card says how many positions lack a market price instead of "—". @param {Overview} o */
+/** The one headline value: everything with a market price, as in the app. The comparable part
+ * belongs to the P&L card, which computes with it. Without a value the card says how many
+ * positions lack a market price instead of "—". @param {Overview} o */
 function showValueCard(o) {
   const c = o.cards;
-  titleWithHelp(
-    G('fin-value-title'),
-    tRaw(c.value_partial ? 'finance.stat.value_basis' : 'finance.stat.value'),
-    c.value_partial,
-  );
-  if (c.market_value > 0) {
-    G('fin-value').textContent = fmtN(c.market_value, o.currency);
-    G('fin-value-sub').textContent = c.value_partial
-      ? tRaw('finance.stat.value_of', { amount: fmtN(c.total_market_value, o.currency) })
-      : tRaw('finance.stat.value_hint');
+  titleWithHelp(G('fin-value-title'), tRaw('finance.stat.value'), false);
+  if (c.total_market_value > 0) {
+    G('fin-value').textContent = fmtN(c.total_market_value, o.currency);
+    const missing = o.positions.without_market_price;
+    G('fin-value-sub').textContent =
+      missing > 0
+        ? `${tRaw('finance.stat.value_hint')} · ${tRaw('finance.stat.value_without', { n: missing })}`
+        : tRaw('finance.stat.value_hint');
     return;
   }
   const missing = o.positions.without_market_price;
@@ -60,9 +61,14 @@ function showPnlCard(o) {
   }
   setHtml(G('fin-total-pnl'), pnlBadge(c.pnl_percent));
   const b = c.pnl_amount;
-  G('fin-pnl-sub').textContent = tRaw('finance.pnl_vs_purchase', {
-    amount: `${b >= 0 ? '+' : '−'}${fmtN(Math.abs(b), o.currency)}`,
-  });
+  const vs = tRaw('finance.pnl_vs_purchase', { amount: `${b >= 0 ? '+' : '−'}${fmtN(Math.abs(b), o.currency)}` });
+  // Only positions with both prices compare; saying how many keeps the percentage from reading
+  // as the result of the whole collection.
+  const partial = c.value_partial || c.cost_partial;
+  G('fin-pnl-sub').textContent = partial
+    ? `${vs} · ${tRaw('finance.comparable', { n: o.positions.valued, of: o.positions.total })}`
+    : vs;
+  G('fin-stat-pnl').title = partial ? tRaw('finance.stat.valued_help') : '';
 }
 
 /** Everything that was paid, also for positions without a market price. @param {Overview} o */
@@ -72,6 +78,21 @@ function showPaidCard(o) {
   const foreign = o.positions.foreign_currency_purchases;
   G('fin-paid-sub').textContent =
     foreign > 0 ? tRaw('finance.foreign_currency_n', { n: foreign }) : tRaw('finance.stat.paid_hint');
+}
+
+/** Without BrickLink access no market price ever comes: say so under the value card, and how to change
+ * it — admins enter the access, everyone else asks one. @param {boolean} withoutAccess */
+export function showAccessHint(withoutAccess) {
+  const el = G('fin-access-hint');
+  if (!el) return;
+  el.hidden = !withoutAccess;
+  if (!withoutAccess) return;
+  setHtml(
+    el,
+    loggedInAccount?.isAdmin
+      ? html`${tRaw('finance.no_access')}<br><button type="button" class="btn bs btn-sm space-top-05 access-enter" data-click="openBricklinkSettings">${tRaw('finance.no_access_enter')}</button>`
+      : html`${tRaw('finance.no_access')} ${tRaw('finance.no_access_ask')}`,
+  );
 }
 
 /** The cards, the note and the price range, from one snapshot. @param {Overview} o */

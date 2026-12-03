@@ -5,13 +5,13 @@
  * The CDN is a dummy of https.get, APP_ROOT a separate folder.
  *
  * Counter-checks (measured 10.11.2026, each alone, dist rebuilt):
- *   A  in bildProxy.ts PROXY_CACHE_MAX_BYTES to 5 MB → red: “an image exactly at
+ *   A  in imageProxy.ts PROXY_CACHE_MAX_BYTES to 5 MB → red: “an image exactly at
  *      the limit …” and “an image above the limit …”
  *   B  in verwirf() console.error → console.log or `imgProxyFailures.other++`
  *      removed → red: “an image above the limit …” (without Content-Length)
- *   C  in setImages.ts the console.error for the reason 'zu-gross' removed → red:
+ *   C  in setImages.ts the console.error for the reason 'too-large' removed → red:
  *      “the local download …”
- *   D  in bildProxy.ts queueThumb(…) moved before the rename → red: “the
+ *   D  in imageProxy.ts queueThumb(…) moved before the rename → red: “the
  *      preview is created …” (the source file does not exist yet)
  */
 const test = require('node:test');
@@ -126,7 +126,7 @@ test('an image exactly at the limit goes out and into the cache', async t => {
   assert.deepEqual([r.status, r.n], [200, SET_IMG_MAX_BYTES]);
   assert.ok(
     await until(() =>
-      inCache().some(f => /^[0-9a-f]{40}$/.test(f) && fs.statSync(path.join(cacheDir, f)).size === SET_IMG_MAX_BYTES),
+      inCache().some(f => /^[0-9a-f]{64}$/.test(f) && fs.statSync(path.join(cacheDir, f)).size === SET_IMG_MAX_BYTES),
     ),
     'not in the cache',
   );
@@ -139,8 +139,8 @@ test('an image above the limit is discarded, counted and reported', async t => {
   // With Content-Length the fetch already refuses; without it the stream counts along and aborts.
   /** @type {Array<{ len: boolean, counter: 'error' | 'other', message: RegExp }>} */
   const cases = [
-    { len: true, counter: 'error', message: /Antwort über 20971520 Byte/ },
-    { len: false, counter: 'other', message: /Antwort über 20971520 Byte.*weder gecacht/ },
+    { len: true, counter: 'error', message: /response over 20971520 bytes/ },
+    { len: false, counter: 'other', message: /response over 20971520 bytes.*neither cached/ },
   ];
   for (const { len, counter, message } of cases) {
     withLength = len;
@@ -167,7 +167,7 @@ test('the local download discards the same image and reports it', async () => {
   });
   assert.equal(path, null);
   assert.ok(
-    lines.some(z => /99999-1: Bild grösser als 20 MB/.test(z)),
+    lines.some(z => /99999-1: image larger than 20 MB/.test(z)),
     lines.join('\n'),
   );
   cdnBody = Buffer.alloc(SET_IMG_MAX_BYTES, 5);

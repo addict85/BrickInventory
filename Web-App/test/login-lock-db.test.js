@@ -25,6 +25,8 @@
  *      und E-Mail zählen gemeinsam" (and the counter per account is missing)
  *   I  (28.10.) waitTimeSeconds() fixed at 1 s → red: “lock per
  *      username applies across all addresses” (no doubling)
+ *   N  (01.12.2026) the account's brake answers silently (401 like a failed login, security review 4,
+ *      W2); loginAllowed() without the brake per account → red: both tests (200 instead of 401)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -123,7 +125,7 @@ test('proxyTrust: whom X-Forwarded-For is believed', () => {
     '192.168.1.5/33',
     '172.28.73.10, docker',
   ])
-    assert.throws(() => proxyTrust(wrong), /TRUST_PROXY enthält/, `angenommen: ${wrong}`);
+    assert.throws(() => proxyTrust(wrong), /TRUST_PROXY contains/, `angenommen: ${wrong}`);
   assert.deepEqual(proxyTrust('172.28.73.10, 192.168.1.8/29 fd00::7 fd00::100/120'), [
     '172.28.73.10',
     '192.168.1.8/29',
@@ -136,9 +138,9 @@ test('proxyTrust: whom X-Forwarded-For is believed', () => {
     assert.deepEqual(proxyTrust(wide, true), [wide]);
   }
   for (const toWide of ['172.16.0.0/12', 'fd00::/48'])
-    assert.throws(() => proxyTrust(toWide, true), /TRUST_PROXY enthält/, `accepted with confirmation: ${toWide}`);
-  for (const fremd of ['203.0.113.5', '8.8.8.8', '2001:db8::1'])
-    assert.equal(trusted(undefined, fremd), false, `public address trusted: ${fremd}`);
+    assert.throws(() => proxyTrust(toWide, true), /TRUST_PROXY contains/, `accepted with confirmation: ${toWide}`);
+  for (const foreign of ['203.0.113.5', '8.8.8.8', '2001:db8::1'])
+    assert.equal(trusted(undefined, foreign), false, `public address trusted: ${foreign}`);
   // Computers in the home network do not state their address themselves.
   for (const lan of ['192.168.1.10', '10.1.2.3', '169.254.1.1'])
     assert.equal(trusted(undefined, lan), false, `home network machine trusted: ${lan}`);
@@ -168,10 +170,11 @@ test('lock per username applies across all addresses', { concurrency: 1 }, async
   // Per address: after MAX_ATTEMPTS it is over for this address.
   for (let i = 0; i < MAX_ATTEMPTS; i++) assert.equal(await signIn('falsch', '198.51.100.1'), 401);
   assert.equal(await signIn(PASS, '198.51.100.1'), 429, 'no lock per address');
-  // Per account: from MAX_ATTEMPTS failed attempts on every other address waits too.
+  // Per account: from MAX_ATTEMPTS failed attempts every other address waits too. Silently: the right
+  // password gets a failed login's answer, a 429 would tell which names share the account.
   assert.equal(
     await signIn(PASS, '198.51.100.2'),
-    429,
+    401,
     'guessing without limit with changing addresses — the counter per account is missing',
   );
   // Once the wait time is over, it continues — and it doubles.
@@ -185,7 +188,7 @@ test('lock per username applies across all addresses', { concurrency: 1 }, async
   await back(waitTimeSeconds(MAX_ATTEMPTS) + 0.5);
   assert.equal(await signIn('falsch', '198.51.100.3'), 401, 'after the waiting time it may go on');
   await back(waitTimeSeconds(MAX_ATTEMPTS) + 0.5);
-  assert.equal(await signIn(PASS, '198.51.100.4'), 429, 'the waiting time does not grow');
+  assert.equal(await signIn(PASS, '198.51.100.4'), 401, 'the waiting time does not grow');
 
   // After the wait time the right password counts and clears the counter.
   await back(waitTimeSeconds(MAX_ATTEMPTS + 1) + 0.5);
@@ -220,7 +223,7 @@ test('the lock per name does not lock out the owner', { concurrency: 1 }, async 
       401,
       `Attempt ${i + 1}`,
     );
-  assert.equal(await signIn(PASS, '203.0.113.200'), 429, 'an unknown address waits — name and e-mail count together');
+  assert.equal(await signIn(PASS, '203.0.113.200'), 401, 'an unknown address waits — name and e-mail count together');
   assert.equal(await signIn(PASS, '198.51.100.7'), 200, 'the owner still gets in from the known address');
 });
 

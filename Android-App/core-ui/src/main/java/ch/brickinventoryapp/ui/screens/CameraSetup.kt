@@ -30,7 +30,7 @@ import androidx.lifecycle.LifecycleOwner
  * The AF mode lives here too, not only on the preview: CameraX merges both into one request,
  * and depending on the device, the analysis has a say too.
  */
-fun imageAnalyse(width: Int, height: Int): ImageAnalysis =
+public fun imageAnalyse(width: Int, height: Int): ImageAnalysis =
     ImageAnalysis.Builder()
         .also { autofocusPermanent(it) }
         .setResolutionSelector(
@@ -57,7 +57,7 @@ fun imageAnalyse(width: Int, height: Int): ImageAnalysis =
  */
 @Suppress("DEPRECATION")
 @androidx.annotation.OptIn(ExperimentalCamera2Interop::class)
-fun autofocusPermanent(builder: ImageAnalysis.Builder) {
+public fun autofocusPermanent(builder: ImageAnalysis.Builder) {
     Camera2Interop.Extender(builder).setCaptureRequestOption(
         CaptureRequest.CONTROL_AF_MODE,
         CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE
@@ -67,7 +67,7 @@ fun autofocusPermanent(builder: ImageAnalysis.Builder) {
 /** The same for the preview — see [autofocusPermanent]. */
 @Suppress("DEPRECATION")
 @androidx.annotation.OptIn(ExperimentalCamera2Interop::class)
-fun autofocusPermanent(builder: Preview.Builder) {
+public fun autofocusPermanent(builder: Preview.Builder) {
     Camera2Interop.Extender(builder).setCaptureRequestOption(
         CaptureRequest.CONTROL_AF_MODE,
         CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE
@@ -79,7 +79,7 @@ fun autofocusPermanent(builder: Preview.Builder) {
  * the whole callback, because `future.get()` has thrown since CameraX 1.4 when the camera is busy;
  * `unbindAll()` beforehand, otherwise an earlier binding lingers.
  */
-fun cameraBind(
+public fun cameraBind(
     ctx: Context,
     previewView: PreviewView,
     lifecycleOwner: LifecycleOwner,
@@ -123,19 +123,18 @@ fun cameraBind(
 }
 
 /** The preview of both scanners: fills the area and computes fast rather than compatibly. */
-fun cameraPreview(ctx: Context): PreviewView = PreviewView(ctx).apply {
+public fun cameraPreview(ctx: Context): PreviewView = PreviewView(ctx).apply {
     layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
     scaleType = PreviewView.ScaleType.FILL_CENTER
     implementationMode = PreviewView.ImplementationMode.PERFORMANCE
 }
 
 /**
- * Tapping focuses at that spot and meters exposure there: with instructions
- * held close to the lens, continuous autofocus likes to miss. disableAutoCancel(),
- * otherwise the camera would fall back to its own choice after a few seconds. [control] is null
- * as long as the camera isn't bound.
+ * Tapping focuses at that spot and meters exposure there: with instructions held close to the lens,
+ * continuous autofocus likes to miss. disableAutoCancel(), otherwise the camera would fall back to its own
+ * choice after a few seconds. [control] is null as long as the camera isn't bound.
  */
-fun tapToFocus(previewView: PreviewView, control: () -> CameraControl?) {
+public fun tapToFocus(previewView: PreviewView, control: () -> CameraControl?) {
     previewView.setOnTouchListener { v, ev ->
         if (ev.action == MotionEvent.ACTION_UP) {
             val point = previewView.meteringPointFactory.createPoint(ev.x, ev.y)

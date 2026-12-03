@@ -2,7 +2,7 @@
  * other /api/v2 routes; asked already during startup. */
 import express from 'express';
 import { attempts, valueOr } from '../src/infra/result';
-import { errorText, responseLanguage } from '../src/infra/errorTexts';
+import { DomainError } from '../src/infra/errorTexts';
 import { userIdTheRequest, isAdmin } from '../src/account/http/login';
 import { publicStartState } from '../src/jobQueue';
 import type { Services } from '../src/services';
@@ -15,7 +15,7 @@ export function buildHealthRouter(d: Pick<Services, 'jobQueue' | 'account' | 'ma
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.set('Pragma', 'no-cache');
     res.set('Expires', '0');
-    const signedIn = !!valueOr(await attempts('startup-status:anmeldung', userIdTheRequest(d.account, req)), null);
+    const signedIn = !!valueOr(await attempts('startup-status:login', userIdTheRequest(d.account, req)), null);
     res.json(publicStartState(await d.jobQueue.currentStartState(), signedIn));
   });
 
@@ -23,20 +23,15 @@ export function buildHealthRouter(d: Pick<Services, 'jobQueue' | 'account' | 'ma
   router.get('/health/live', (_req, res) => {
     res.json({ status: 'ok' });
   });
-  router.get('/health/ready', async (req, res) => {
+  router.get('/health/ready', async (_req, res) => {
     if (await d.management.databaseReady()) return void res.json({ status: 'ok' });
-    res.status(503).json({
-      success: false,
-      code: 'database_unreachable',
-      status: 'unavailable',
-      error: errorText('database_unreachable', responseLanguage(req)),
-    });
+    throw new DomainError('unavailable', 'database_unreachable', undefined, { status: 'unavailable' });
   });
   // If the database is stuck, the report stays reachable — only without details.
   // Deliberately without step guard: the details carry nothing secret, and a
   // monitoring asks with a token without a device key.
   router.get('/health', async (req, res) => {
-    const admin = !!valueOr(await attempts('health:anmeldung', userIdTheRequest(d.account, req)), null) && isAdmin(req);
+    const admin = !!valueOr(await attempts('health:login', userIdTheRequest(d.account, req)), null) && isAdmin(req);
     res.json(await d.management.healthReport(admin));
   });
   return router;

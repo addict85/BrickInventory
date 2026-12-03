@@ -54,13 +54,13 @@ object Examples {
 
     /** One server per test; [close] tears it down again. */
     class World(texts: Texts = NumbersTexts) : SampleWorld(texts) {
-        fun gallery(handle: SavedStateHandle = SavedStateHandle()) = t.track(GalleryViewModel(t.area(), t.scrollMemory, testSetsRepository(t.api),
+        fun gallery(handle: SavedStateHandle = SavedStateHandle()) = t.track(GalleryViewModel(t.area(), t.scrollMemory, t.sets(),
             t.accountView, GalleryFigures(testFinancesRepository(t.api), t.changes), handle)).shown { it.galleryState }.shown { it.prices }
         fun parts(handle: SavedStateHandle = SavedStateHandle()) = t.track(PartsViewModel(t.area(), t.changes, t.scrollMemory, testPartsRepository(t.api), t.accountView, handle)).shown { it.partsState }
         fun figures(handle: SavedStateHandle = SavedStateHandle()) = t.track(MinifigsViewModel(t.area(), t.changes, testMinifigsRepository(t.api), t.accountView, handle)).shown { it.minifigsState }
         fun finances(handle: SavedStateHandle = SavedStateHandle()) =
             t.track(FinanceViewModel(t.area(), t.changes, testFinancesRepository(t.api), handle)).shown { it.financeState }
-        fun wantedList(handle: SavedStateHandle = SavedStateHandle()) = t.track(WantedListViewModel(t.area(), t.wantedList(), t.alerts(), t.accountView, WantedItemDetail(testCatalogRepository(t.api), t.wantedList(), testFinancesRepository(t.api)), handle)).shown { it.wantedState }
+        fun wantedList(handle: SavedStateHandle = SavedStateHandle()) = t.track(WantedListViewModel(t.area(), t.wantedList(), t.alerts(), t.accountView, WantedItemDetail(testCatalogRepository(t.api), t.wantedList(), testFinancesRepository(t.api)), ScanLookup(t.setCatalog(), testCatalogRepository(t.api)), handle)).shown { it.wantedState }
         fun setDetail(handle: SavedStateHandle = SavedStateHandle(mapOf("setNumber" to SET))) = t.track(SetDetailViewModel(t.area(), t.sets(), SetDetailSources(t.setCatalog(), testFinancesRepository(t.api), testHouseholdRepository(t.api), t.alerts()), t.setFiles(),
             noFiles, handle)).shown { it.setDetailState }
 

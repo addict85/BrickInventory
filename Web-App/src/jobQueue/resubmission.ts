@@ -36,8 +36,8 @@ export async function now(k: JobsContext, kind: JobKind, key?: string): Promise<
   return pullBefore(k, kind, key);
 }
 
-export async function prefer(k: JobsContext, kind: JobKind, bis: Date): Promise<void> {
-  await k.jobs.pullAppointmentsBefore(kind, bis);
+export async function prefer(k: JobsContext, kind: JobKind, dueBy: Date): Promise<void> {
+  await k.jobs.pullAppointmentsBefore(kind, dueBy);
 }
 
 export function waiting(k: JobsContext, kind: JobKind) {

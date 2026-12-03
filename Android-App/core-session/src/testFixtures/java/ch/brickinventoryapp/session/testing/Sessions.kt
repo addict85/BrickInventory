@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** Currency and theme in memory instead of the DataStore. */
-class InMemoryAccountValues(currency: CurrencyCode = CurrencyCode.EUR, design: Design = Design.DEFAULT) : AccountValues {
+class InMemoryAccountValues(currency: CurrencyCode = CurrencyCode.DEFAULT, design: Design = Design.DEFAULT) : AccountValues {
     private val _currency = MutableStateFlow(currency)
     private val _design = MutableStateFlow(design)
     override val currency: StateFlow<CurrencyCode> = _currency.asStateFlow()

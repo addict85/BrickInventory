@@ -14,6 +14,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.account.ui.screens.CsvImportRoute
 import ch.brickinventoryapp.model.appearance.Design
@@ -60,6 +62,9 @@ class CsvImportPageTest {
         compose.onAllNodesWithText(ctx.getString(R.string.csv_upload_title), ignoreCase = true).assertCountEquals(1)
         compose.onNode(hasText(ctx.getString(R.string.csv_upload_sets)) and hasClickAction() and
             SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).fetchSemanticsNode()
+        // The column names stand folded; one tap opens them.
+        compose.onNodeWithText(ctx.getString(R.string.csv_columns_show)).performScrollTo().performClick()
+        compose.waitForIdle()
         compose.onNodeWithText(ctx.getString(R.string.csv_format_parts), useUnmergedTree = true).fetchSemanticsNode()
     }
 }

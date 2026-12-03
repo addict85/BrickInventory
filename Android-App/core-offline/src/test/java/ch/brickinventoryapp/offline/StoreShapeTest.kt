@@ -83,6 +83,6 @@ class StoreShapeTest {
         val local = store.observe(Slots.SETS).first()
         assertEquals(listOf("10001-1"), local.list.map { it.setNumber })
         assertEquals(1, local.discarded)
-        assertTrue(messages.joinToString(), messages.any { "SETS" in it && "1 von 2" in it })
+        assertTrue(messages.joinToString(), messages.any { "SETS" in it && "1 of 2" in it })
     }
 }

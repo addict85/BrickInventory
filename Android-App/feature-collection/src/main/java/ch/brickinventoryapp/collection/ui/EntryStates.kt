@@ -7,7 +7,7 @@ import ch.brickinventoryapp.uistate.ScannerOrigin
  * produces many intermediate states that would otherwise redraw every tab. The fields
  * carry no `barcode` prefix; at the access point it reads `barcodeState.setName`.
  */
-data class BarcodeUiState(
+public data class BarcodeUiState(
     val result: String? = null,
     /**
      * "Open this set's detail view": the scan or manual entry found a
@@ -19,10 +19,9 @@ data class BarcodeUiState(
     /** Where the running scan came from. */
     val source: ScannerOrigin = ScannerOrigin.GALLERY,
     /**
-     * The scan came back without a set number → manual entry should open, everywhere
-     * the scanner is embedded. A state field instead of a call per screen:
-     * the unsuccessful paths live in the ViewModel, and whoever embeds the scanner opens
-     * its own entry dialog.
+     * The scan came back without a set number → manual entry should open, everywhere the scanner is embedded.
+     * A state field instead of a call per screen: the unsuccessful paths live in the ViewModel, and whoever
+     * embeds the scanner opens its own entry dialog.
      */
     val requestManualEntry: Boolean = false,
     val forPartList: String? = null,
@@ -47,10 +46,9 @@ data class BarcodeUiState(
 )
 
 /**
- * Which question is the app currently answering before a set is entered? The scanner
- * closes right away and the check runs afterward; without a display, the
- * next set would be scanned while the previous one is still being checked. The rule:
- * checking is visible and halts, entering runs in the background — the display stays
+ * Which question is the app currently answering before a set is entered? The scanner closes right away and
+ * the check runs afterward; without a display, the next set would be scanned while the previous one is still
+ * being checked. The rule: checking is visible and halts, entering runs in the background — the display stays
  * up until it's settled whether the set is already there.
  */
 internal enum class CheckPhase {
@@ -60,7 +58,7 @@ internal enum class CheckPhase {
     STOCK,
     // ── The steps of creating ──
     //
-    // The same three steps the server sends (add-stream in `routes/sets.ts`),
+    // The same three steps the server sends (`src/contract/sets.ts`),
     // so you can see what's happening for a large set.
     /** Fetch master data — name, part count, year. */
     CREATE_MASTER_DATA,

@@ -5,8 +5,8 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.fragment.app.FragmentActivity
+import ch.brickinventoryapp.auth.DevicesStepProtection
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.components.DevicesStepProtection
 import ch.brickinventoryapp.ui.components.WithoutLockWarning
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
@@ -24,7 +24,7 @@ import org.robolectric.RobolectricTestRunner
  *
  * Counter-check: in DevicesStepProtection.confirm() without lock again `next()`
  * instead of `withoutLock.question(…)` → red “without a screen lock the step guard warns
- * …” (the step went on silently); counter-checks/without-lock-silent.patch
+ * …” (the step went on silently)
  */
 @RunWith(RobolectricTestRunner::class)
 class WithoutLockTest {
@@ -45,7 +45,7 @@ class WithoutLockTest {
         compose.onNodeWithText(compose.activity.getString(R.string.common_cancel)).performClick()
         compose.waitForIdle()
         assertEquals("cancel lets nothing through", 0, next)
-        assertNull(protection.withoutLock.waiting)
+        assertNull(protection.withoutLock.waiting.value)
 
         compose.runOnUiThread { protection.confirm("Gutschein-PIN anzeigen") { next++ } }
         compose.onNodeWithText(compose.activity.getString(R.string.step_without_lock_next)).performClick()

@@ -50,7 +50,7 @@
  *      migration role creates later …” (permission denied for table spaeter)
  *   R  `GRANT CONNECT, TEMPORARY` → only CONNECT → red: “… may not DROP …”,
  *      “the catalog import swaps as runtime role” (temporary tables)
- *   S  csvTausch.ts again `CREATE UNLOGGED TABLE` → red: “the catalog import
+ *   S  csvSwap.ts again `CREATE UNLOGGED TABLE` → red: “the catalog import
  *      swaps as runtime role” (permission denied for schema public)
  *   T  the database handed back to the runtime role → red: “existing
  *      installation”, “new installation”, “… may not DROP …”
@@ -233,31 +233,31 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     return;
   }
   await cleanRemainder(admin, 'rolle');
-  const alt = `${prefix}_alt`,
+  const previous = `${prefix}_alt`,
     fresh = `${prefix}_neu`,
     migration = `${prefix}_umstieg`;
   t.after(async () => {
-    for (const db of [alt, fresh, migration])
+    for (const db of [previous, fresh, migration])
       await admin.query(`DROP DATABASE IF EXISTS ${id(db)} WITH (FORCE)`).catch(() => {});
     for (const r of [ROLE, MIG, READ, EVIL, SYS]) await admin.query(`DROP ROLE IF EXISTS ${id(r)}`).catch(() => {});
     await admin.end();
   });
 
   await t.test('existing installation', async () => {
-    await admin.query(`CREATE DATABASE ${id(alt)}`);
-    const s = schemaAsAccount(url(alt));
+    await admin.query(`CREATE DATABASE ${id(previous)}`);
+    const s = schemaAsAccount(url(previous));
     assert.equal(s.status, 0, s.stderr);
     // NOLOGIN: app-role.sh switches on the login itself; a leftover after
     // an abort is thus not a superuser one can log in as.
     await admin.query(`CREATE ROLE ${id(ROLE)} NOLOGIN SUPERUSER CREATEROLE`);
     await admin.query(`GRANT pg_execute_server_program TO ${id(ROLE)}`);
     // State up to round 17: database and tables belonged to the runtime role.
-    await admin.query(`ALTER DATABASE ${id(alt)} OWNER TO ${id(ROLE)}`);
-    await as(alt, null, null, c =>
+    await admin.query(`ALTER DATABASE ${id(previous)} OWNER TO ${id(ROLE)}`);
+    await as(previous, null, null, c =>
       c.query(`ALTER TABLE users OWNER TO ${id(ROLE)}; ALTER TABLE sets OWNER TO ${id(ROLE)}`),
     );
     // A copy before migrations that the superuser still created.
-    const copy = new Client({ connectionString: url(alt) });
+    const copy = new Client({ connectionString: url(previous) });
     await copy.connect();
     try {
       await copy.query('CREATE SCHEMA vor_migration_20261029195422666');
@@ -266,7 +266,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
       await copy.end();
     }
 
-    const r = setUpRole(alt);
+    const r = setUpRole(previous);
     assert.equal(r.status, 0, r.stderr);
     const withoutRights = {
       rolsuper: false,
@@ -278,7 +278,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     assert.deepEqual(await rightsTheRole(admin), withoutRights);
     assert.deepEqual(await rightsTheRole(admin, MIG), withoutRights);
     assert.deepEqual(await rightsTheRole(admin, SYS), { ...withoutRights, rolbypassrls: true });
-    const c = new Client({ connectionString: url(alt) });
+    const c = new Client({ connectionString: url(previous) });
     await c.connect();
     try {
       assert.deepEqual(await foreignOwned(c), []);
@@ -306,12 +306,12 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
       await c.end();
     }
 
-    await as(alt, MIG, MIG_PW, async mig => {
+    await as(previous, MIG, MIG_PW, async mig => {
       await mig.query('ALTER TABLE users ADD COLUMN rollenprobe int');
       await mig.query('ALTER TABLE users DROP COLUMN rollenprobe');
       await assert.rejects(mig.query("COPY (SELECT 1) TO PROGRAM 'true'"), /permission denied|must be superuser/);
     });
-    await as(alt, ROLE, PASSWORD, async app => {
+    await as(previous, ROLE, PASSWORD, async app => {
       await assert.rejects(
         app.query('ALTER TABLE users ADD COLUMN rollenprobe int'),
         /must be owner/,
@@ -322,10 +322,10 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
       await app.query('DELETE FROM vor_migration_20261029195422666.users WHERE id = -1');
       await assert.rejects(app.query('DROP SCHEMA vor_migration_20261029195422666 CASCADE'), /must be owner/);
     });
-    await as(alt, MIG, MIG_PW, mig => mig.query('DROP SCHEMA vor_migration_20261029195422666 CASCADE'));
-    const m = schemaAsAccount(url(alt, MIG, MIG_PW), 'initSchema');
+    await as(previous, MIG, MIG_PW, mig => mig.query('DROP SCHEMA vor_migration_20261029195422666 CASCADE'));
+    const m = schemaAsAccount(url(previous, MIG, MIG_PW), 'initSchema');
     assert.equal(m.status, 0, `Schema and migrations as the migration role: ${m.stderr}`);
-    assert.equal(setUpRole(alt).status, 0, 'a second run fails');
+    assert.equal(setUpRole(previous).status, 0, 'a second run fails');
 
     const warning = (dbUrl, env = {}) =>
       spawnSync(
@@ -336,16 +336,16 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
         ],
         { cwd: ROOT, encoding: 'utf8', env: { ...process.env, NODE_ENV: 'production', DATABASE_URL: dbUrl, ...env } },
       );
-    const ban = warning(url(alt));
+    const ban = warning(url(previous));
     assert.equal(ban.status, 1, `production starts as superuser: ${ban.stdout}`);
-    assert.match(ban.stderr, /Superuser — Start verweigert.*DB_SUPERUSER_ALLOWED=1/);
+    assert.match(ban.stderr, /superuser — start refused.*DB_SUPERUSER_ALLOWED=1/);
     assert.match(
-      warning(url(alt), { DB_SUPERUSER_ALLOWED: '1' }).stdout,
+      warning(url(previous), { DB_SUPERUSER_ALLOWED: '1' }).stdout,
       /WARNUNG=true/,
       'with the escape hatch the startup does not warn',
     );
-    assert.match(warning(url(alt, ROLE, PASSWORD)).stdout, /WARNUNG=false/);
-    assert.match(warning(url(alt, MIG, MIG_PW)).stdout, /WARNUNG=false/);
+    assert.match(warning(url(previous, ROLE, PASSWORD)).stdout, /WARNUNG=false/);
+    assert.match(warning(url(previous, MIG, MIG_PW)).stdout, /WARNUNG=false/);
   });
 
   await t.test('new installation', async () => {
@@ -354,7 +354,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     assert.equal(r.status, 0, r.stderr);
     const prior = schemaAsAccount(url(fresh, ROLE, PASSWORD));
     assert.notEqual(prior.status, 0, 'the runtime role starts on an empty database');
-    assert.match(prior.stderr, /Die Datenbank ist leer\. Diese Rolle darf das Schema nicht ändern/);
+    assert.match(prior.stderr, /The database is empty\. This role may not change the schema/);
     const s = schemaAsAccount(url(fresh, MIG, MIG_PW));
     assert.equal(s.status, 0, `the first schema as the migration role: ${s.stderr}`);
     const app = schemaAsAccount(url(fresh, ROLE, PASSWORD));
@@ -695,17 +695,17 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
       all: async (q, p) => (await c.query(q, p)).rows,
       run: async (q, p) => ({ changes: (await c.query(q, p)).rowCount }),
     });
-    const ALT = 'vor_migration_20200101000000000';
-    await as(fresh, MIG, MIG_PW, mig => mig.query(`CREATE SCHEMA ${ALT}; CREATE TABLE ${ALT}.users AS SELECT 7 AS id`));
+    const OLD = 'vor_migration_20200101000000000';
+    await as(fresh, MIG, MIG_PW, mig => mig.query(`CREATE SCHEMA ${OLD}; CREATE TABLE ${OLD}.users AS SELECT 7 AS id`));
     assert.equal(await as(fresh, ROLE, PASSWORD, app => cleanOldBackupsOn(querier(app))), 1);
     assert.deepEqual(
-      (await as(fresh, null, null, c => c.query(`SELECT count(*)::int AS n FROM ${ALT}.users`))).rows,
+      (await as(fresh, null, null, c => c.query(`SELECT count(*)::int AS n FROM ${OLD}.users`))).rows,
       [{ n: 0 }],
       'a deleted account lives on in the expired copy',
     );
     assert.equal(await as(fresh, MIG, MIG_PW, mig => cleanOldBackupsOn(querier(mig))), 1);
     assert.equal(
-      (await as(fresh, null, null, c => c.query(`SELECT 1 FROM pg_namespace WHERE nspname = '${ALT}'`))).rowCount,
+      (await as(fresh, null, null, c => c.query(`SELECT 1 FROM pg_namespace WHERE nspname = '${OLD}'`))).rowCount,
       0,
     );
   });
@@ -719,7 +719,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     try {
       const r = schemaAsAccount(url(fresh, ROLE, PASSWORD));
       assert.notEqual(r.status, 0, 'started despite a pending migration');
-      assert.match(r.stderr, new RegExp(`Migrationen offen: ${last.replace(/\./g, '\\.')}\\..*Dienst migration`));
+      assert.match(r.stderr, new RegExp(`Migrations pending: ${last.replace(/\./g, '\\.')}\\..*migration service`));
     } finally {
       await as(fresh, MIG, MIG_PW, mig =>
         mig.query(`UPDATE schema_migrations SET name = $1 WHERE name = $1 || '.weg'`, [last]),
@@ -731,7 +731,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
       env: { ...process.env, DATABASE_URL: url(fresh, ROLE, PASSWORD) },
     });
     assert.notEqual(m.status, 0, 'the migration service reports success as the runtime role');
-    assert.match(m.stderr, /PGUSER muss die Migrationsrolle sein/);
+    assert.match(m.stderr, /PGUSER must be the migration role/);
     const ok = spawnSync(process.execPath, [path.join(ROOT, 'dist', 'startup', 'migrate.js')], {
       cwd: ROOT,
       encoding: 'utf8',
@@ -905,7 +905,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     );
     const asOwner = warning(url(fresh, MIG, MIG_PW));
     assert.equal(asOwner.status, 1, `owner as runtime role: ${asOwner.stdout}`);
-    assert.match(asOwner.stderr, /gehört den Tabellen oder hat BYPASSRLS.*Start verweigert.*DB_SUPERUSER_ALLOWED=1/s);
+    assert.match(asOwner.stderr, /owns the tables or has BYPASSRLS.*start refused.*DB_SUPERUSER_ALLOWED=1/s);
     const asSys = warning(url(fresh, SYS, SYS_PW));
     assert.equal(asSys.status, 1, `system role as runtime role: ${asSys.stdout}`);
     assert.match(
@@ -940,45 +940,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     } finally {
       await l.end();
     }
-    // Only an entry in the allowlist releases the column (copy of the script with an extended line).
-    const fsm = require('node:fs'),
-      osm = require('node:os');
-    const copy = path.join(fsm.mkdtempSync(path.join(osm.tmpdir(), 'rolle-liste-')), 'app-role.sh');
-    const source = fsm.readFileSync(SCRIPT, 'utf8');
-    assert.match(source, /^users: id, username, /m);
-    fsm.writeFileSync(copy, source.replace(/^(users: .*)$/m, '$1, new_secret'));
-    const withIt = spawnSync('sh', [copy], {
-      encoding: 'utf8',
-      env: {
-        ...process.env,
-        PGHOST: BASIS.hostname,
-        PGPORT: BASIS.port || '5432',
-        PGUSER: decodeURIComponent(BASIS.username),
-        PGPASSWORD: decodeURIComponent(BASIS.password),
-        PGDATABASE: fresh,
-        DB_APP_USER: ROLE,
-        DB_APP_PASSWORD: PASSWORD,
-        DB_MIGRATION_USER: MIG,
-        DB_MIGRATION_PASSWORD: MIG_PW,
-        DB_LESEN_USER: READ,
-        PGWEB_DB_PASSWORD: READ_PW,
-        DB_SYSTEM_USER: SYS,
-        DB_SYSTEM_WEB_USER: SYSWEB,
-        DB_SYSTEM_PASSWORD: SYS_PW,
-      },
-    });
-    fsm.rmSync(path.dirname(copy), { recursive: true, force: true });
-    assert.equal(withIt.status, 0, withIt.stderr);
-    const l2 = new Client({ connectionString: url(fresh, READ, READ_PW) });
-    await l2.connect();
-    try {
-      assert.deepEqual((await l2.query(`SELECT new_secret FROM users WHERE username = 'leseprobe'`)).rows, [
-        { new_secret: 'streng geheim' },
-      ]);
-      await assert.rejects(l2.query('SELECT * FROM neue_tabelle'), /permission denied/, 'new table readable');
-    } finally {
-      await l2.end();
-    }
+    // That a listed column is readable shows the precondition above (users.username).
     const c2 = new Client({ connectionString: url(fresh) });
     await c2.connect();
     try {

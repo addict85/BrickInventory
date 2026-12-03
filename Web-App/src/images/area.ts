@@ -5,7 +5,7 @@ import { bound, buildArea, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import * as imageDemandService from './imageDemand';
 import * as imageDemandRun from './imageDemandRun';
-import { imagesJobTypes } from './jobTypes';
+import { imagesJobKinds } from './jobKinds';
 import * as imageMisses from './imageMisses';
 import * as imageScopeService from './imageScope';
 import * as imageLookup from './imageLookup';
@@ -44,7 +44,7 @@ export function createImages(
       imageDemandKick: bound(k)(imageDemandService.imageDemandKick),
       rememberUsed: bound(k)(imageDemandService.rememberUsed),
       imageOnceReserve: bound(k)(imageDemandService.imageOnceReserve),
-      jobKinds: () => imagesJobTypes(k),
+      jobKinds: () => imagesJobKinds(k),
       startImageDemand: bound(k)(imageDemandRun.setUpImageDemand),
       stopImageDemand: bound(k)(imageDemandRun.stopImageDemand),
       atSetImageLoaded: bound(k)(imageDemandService.atSetImageLoaded),

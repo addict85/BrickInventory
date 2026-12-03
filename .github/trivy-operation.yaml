@@ -10,136 +10,136 @@
 # trivy-action recognises it by the extension .yaml and passes it as TRIVY_IGNOREFILE.
 vulnerabilities:
 
-  # postgres:18-alpine (neuester Digest am 06.11.2026): Go-stdlib in gosu
+  # postgres:18-alpine (neuester Digest am 06.11.2026, am 01.12.2026 noch derselbe): Go-stdlib in gosu
   - id: CVE-2025-61726
     paths:
       - "usr/local/bin/gosu"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
     statement: "gosu gibt nur beim Start die Rechte ab und spricht kein Netz; behoben erst mit einem neuen Bau des Images."
   - id: CVE-2025-61729
     paths:
       - "usr/local/bin/gosu"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
     statement: "gosu gibt nur beim Start die Rechte ab und spricht kein Netz; behoben erst mit einem neuen Bau des Images."
   - id: CVE-2025-68121
     paths:
       - "usr/local/bin/gosu"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
     statement: "gosu gibt nur beim Start die Rechte ab und spricht kein Netz; behoben erst mit einem neuen Bau des Images."
   - id: CVE-2026-25679
     paths:
       - "usr/local/bin/gosu"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
     statement: "gosu gibt nur beim Start die Rechte ab und spricht kein Netz; behoben erst mit einem neuen Bau des Images."
   - id: CVE-2026-27145
     paths:
       - "usr/local/bin/gosu"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
     statement: "gosu gibt nur beim Start die Rechte ab und spricht kein Netz; behoben erst mit einem neuen Bau des Images."
   - id: CVE-2026-32280
     paths:
       - "usr/local/bin/gosu"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
     statement: "gosu gibt nur beim Start die Rechte ab und spricht kein Netz; behoben erst mit einem neuen Bau des Images."
   - id: CVE-2026-32281
     paths:
       - "usr/local/bin/gosu"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
     statement: "gosu gibt nur beim Start die Rechte ab und spricht kein Netz; behoben erst mit einem neuen Bau des Images."
   - id: CVE-2026-32283
     paths:
       - "usr/local/bin/gosu"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
     statement: "gosu gibt nur beim Start die Rechte ab und spricht kein Netz; behoben erst mit einem neuen Bau des Images."
   - id: CVE-2026-33811
     paths:
       - "usr/local/bin/gosu"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
     statement: "gosu gibt nur beim Start die Rechte ab und spricht kein Netz; behoben erst mit einem neuen Bau des Images."
   - id: CVE-2026-33814
     paths:
       - "usr/local/bin/gosu"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
     statement: "gosu gibt nur beim Start die Rechte ab und spricht kein Netz; behoben erst mit einem neuen Bau des Images."
   - id: CVE-2026-33818
     paths:
       - "usr/local/bin/gosu"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
     statement: "gosu gibt nur beim Start die Rechte ab und spricht kein Netz; behoben erst mit einem neuen Bau des Images."
   - id: CVE-2026-39820
     paths:
       - "usr/local/bin/gosu"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
     statement: "gosu gibt nur beim Start die Rechte ab und spricht kein Netz; behoben erst mit einem neuen Bau des Images."
   - id: CVE-2026-39821
     paths:
       - "usr/local/bin/gosu"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
     statement: "gosu gibt nur beim Start die Rechte ab und spricht kein Netz; behoben erst mit einem neuen Bau des Images."
   - id: CVE-2026-39822
     paths:
       - "usr/local/bin/gosu"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
     statement: "gosu gibt nur beim Start die Rechte ab und spricht kein Netz; behoben erst mit einem neuen Bau des Images."
   - id: CVE-2026-39836
     paths:
       - "usr/local/bin/gosu"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
     statement: "gosu gibt nur beim Start die Rechte ab und spricht kein Netz; behoben erst mit einem neuen Bau des Images."
   - id: CVE-2026-42499
     paths:
       - "usr/local/bin/gosu"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
     statement: "gosu gibt nur beim Start die Rechte ab und spricht kein Netz; behoben erst mit einem neuen Bau des Images."
   - id: CVE-2026-42504
     paths:
       - "usr/local/bin/gosu"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
     statement: "gosu gibt nur beim Start die Rechte ab und spricht kein Netz; behoben erst mit einem neuen Bau des Images."
   - id: CVE-2026-56853
     paths:
       - "usr/local/bin/gosu"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
     statement: "gosu gibt nur beim Start die Rechte ab und spricht kein Netz; behoben erst mit einem neuen Bau des Images."
   - id: CVE-2026-56858
     paths:
       - "usr/local/bin/gosu"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
     statement: "gosu gibt nur beim Start die Rechte ab und spricht kein Netz; behoben erst mit einem neuen Bau des Images."
   - id: CVE-2026-56859
     paths:
       - "usr/local/bin/gosu"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
     statement: "gosu gibt nur beim Start die Rechte ab und spricht kein Netz; behoben erst mit einem neuen Bau des Images."
   - id: CVE-2026-56860
     paths:
       - "usr/local/bin/gosu"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
     statement: "gosu gibt nur beim Start die Rechte ab und spricht kein Netz; behoben erst mit einem neuen Bau des Images."
   - id: CVE-2026-56862
     paths:
       - "usr/local/bin/gosu"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
     statement: "gosu gibt nur beim Start die Rechte ab und spricht kein Netz; behoben erst mit einem neuen Bau des Images."
   - id: CVE-2026-111943
     paths:
       - "usr/local/bin/gosu"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
     statement: "gosu gibt nur beim Start die Rechte ab und spricht kein Netz; behoben erst mit einem neuen Bau des Images."
   - id: CVE-2026-78667
     paths:
       - "usr/local/bin/gosu"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
     statement: "gosu gibt nur beim Start die Rechte ab und spricht kein Netz; behoben erst mit einem neuen Bau des Images."
   - id: CVE-2026-78669
     paths:
       - "usr/local/bin/gosu"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
     statement: "gosu gibt nur beim Start die Rechte ab und spricht kein Netz; behoben erst mit einem neuen Bau des Images."
   - id: CVE-2026-97031
     paths:
       - "usr/local/bin/gosu"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-31
     statement: "gosu gibt nur beim Start die Rechte ab und spricht kein Netz; behoben erst mit einem neuen Bau des Images."
 
   # postgres:18-alpine (neuester Digest am 11.11.2026): krb5 und libxslt
@@ -309,3 +309,22 @@ vulnerabilities:
       - "pkg:apk/alpine/libxml2"
     expired_at: 2026-12-07
     statement: "PostgreSQL nutzt libxml2 nur für die XML-Funktionen (xmlparse, xpath), die die App nicht aufruft. Der neueste Digest von postgres:18-alpine (21.11.2026) enthält noch 2.13.9-r2; behoben mit dem nächsten Bau des Images."
+  - id: CVE-2026-124709
+    purls:
+      - "pkg:apk/alpine/libcrypto3"
+      - "pkg:apk/alpine/libssl3"
+    expired_at: 2026-12-15
+    statement: "Speicherleck nur im QUIC-Teil von OpenSSL; PostgreSQL spricht kein QUIC. Der neueste Digest von postgres:18-alpine (01.12.2026) enthält noch 3.5.9-r0, behoben ab 3.5.9-r2 mit dem nächsten Bau des Images."
+  - id: CVE-2026-107494
+    purls:
+      - "pkg:apk/alpine/libcrypto3"
+      - "pkg:apk/alpine/libssl3"
+    expired_at: 2026-12-15
+    statement: "Dienstverweigerung nur über QUIC-Frames; PostgreSQL spricht kein QUIC. Der neueste Digest von postgres:18-alpine (02.12.2026) enthält noch 3.5.9-r0, behoben ab 3.5.10-r0 mit dem nächsten Bau des Images."
+  - id: CVE-2026-140044
+    purls:
+      - "pkg:apk/alpine/busybox"
+      - "pkg:apk/alpine/busybox-binsh"
+      - "pkg:apk/alpine/ssl_client"
+    expired_at: 2026-12-15
+    statement: "Betrifft nur den eingebauten HTTP-Server httpd von BusyBox, den im Postgres-Container niemand startet. Der neueste Digest von postgres:18-alpine (02.12.2026) enthält noch 1.37.0-r31, behoben ab 1.37.0-r32 mit dem nächsten Bau des Images."

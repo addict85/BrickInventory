@@ -29,11 +29,6 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
-import ch.brickinventoryapp.shared.ui.ConditionRow
-import ch.brickinventoryapp.shared.ui.InfoBadge
-import ch.brickinventoryapp.shared.ui.OwnerPicker
-import ch.brickinventoryapp.shared.ui.PurchasePriceField
-import ch.brickinventoryapp.shared.ui.StorageLocationEntry
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.components.AddDialog
@@ -46,17 +41,19 @@ import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.ui.util.NumericInput
 import ch.brickinventoryapp.ui.util.fmtInt
+import ch.brickinventoryapp.uiinventory.ui.ConditionRow
+import ch.brickinventoryapp.uiinventory.ui.InfoBadge
+import ch.brickinventoryapp.uiinventory.ui.OwnerPicker
+import ch.brickinventoryapp.uiinventory.ui.PurchasePriceField
+import ch.brickinventoryapp.uiinventory.ui.StorageLocationEntry
 import ch.brickinventoryapp.uistate.ScannerOrigin
 import ch.brickinventoryapp.uistate.running
 import coil3.ImageLoader
 import coil3.request.crossfade
 
 /**
- * The dialog after a successful barcode scan: confirm the set (or parts list
- * entry), enter quantity, purchase price, condition and owner.
- *
- * The condition `if (barcodeState.result != null)` stays with the caller: that way
- * when it appears stands in one place, and here only how it looks.
+ * The dialog after a barcode hit: confirm the set, then quantity, price, condition and owner. Whether it
+ * shows stays with the caller, so when it appears is decided in one place.
  */
 @Composable
 internal fun BarcodeResultRoute(vm: EntryViewModel, imageLoader: ImageLoader) {
@@ -68,7 +65,7 @@ internal fun BarcodeResultRoute(vm: EntryViewModel, imageLoader: ImageLoader) {
 }
 
 /** What the barcode dialog shows. */
-data class BarcodeDialogState(
+public data class BarcodeDialogState(
     val state: AppUiState,
     val glance: ScopeUiState,
     val barcodeState: BarcodeUiState,
@@ -76,7 +73,7 @@ data class BarcodeDialogState(
 )
 
 @Composable
-fun BarcodeResultDialog(condition: BarcodeDialogState, actions: EntryActions, imageLoader: ImageLoader) {
+public fun BarcodeResultDialog(condition: BarcodeDialogState, actions: EntryActions, imageLoader: ImageLoader) {
     val state = condition.state
     val glance = condition.glance
     val barcodeState = condition.barcodeState
@@ -156,6 +153,8 @@ fun BarcodeResultDialog(condition: BarcodeDialogState, actions: EntryActions, im
                 storageUiState.own.map { it.name },
                 { barcodeLocation = it }
             )
+            // After the fields, as in the web dialog: the comparison is a side trip, not the first thing to fill in.
+            ScanComparison(barcodeState)
         }
     }
 }
@@ -165,10 +164,9 @@ fun BarcodeResultDialog(condition: BarcodeDialogState, actions: EntryActions, im
 private fun BarcodeFound(barcodeState: BarcodeUiState, serverUrl: String, imageLoader: ImageLoader, forPartList: Boolean) {
     // ── Notice for a guessed number ──
     //
-    // The dialog shows image and name; the notice says when a closer look is needed
-    // (server with no EAN match, `utils/barcodeQuelle.ts`, or text recognition). Above, and
-    // in the warning color, but without blocking the operation: the hit is often right,
-    // and confirming should be a glance, not a click more.
+    // The dialog shows image and name; the notice says when a closer look is needed (server with no EAN match,
+    // `src/catalog/barcodeSource.ts`, or text recognition). Above, and in the warning color, but without blocking the
+    // operation: the hit is often right, and confirming should be a glance, not a click more.
     if (barcodeState.unsafe) UnsureNotice()
     val imgUrl = barcodeState.imageLocal?.let { "$serverUrl$it" } ?: barcodeState.imageUrl
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -202,7 +200,6 @@ private fun BarcodeFound(barcodeState: BarcodeUiState, serverUrl: String, imageL
         InfoBadge(stringResource(R.string.barcode_already_owned, barcodeState.ownershipQuantity), icon = Icons.Default.Check)
     HorizontalDivider()
     BarcodeStats(barcodeState)
-    if (!forPartList) ScanComparison(barcodeState)
 }
 
 /**

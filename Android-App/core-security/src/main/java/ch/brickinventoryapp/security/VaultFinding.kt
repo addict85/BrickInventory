@@ -7,40 +7,39 @@ import ch.brickinventoryapp.network.util.AppLog
  * Encryption for the bearer token; the implementation via the Keystore is in
  * TokenVault.kt. Here, without Android classes, so the rules around it run on the JVM.
  */
-interface TokenEncryption {
+public interface TokenEncryption {
     /** Plaintext → storable string. Throws if the platform can't do it. */
-    fun encrypt(plaintext: String): String
+    public fun encrypt(plaintext: String): String
 
     /** Stored string → plaintext, or null if it isn't readable. */
-    fun decrypt(saved: String): String?
+    public fun decrypt(saved: String): String?
 
     /** Like [decrypt], but distinguishes „gone“ from „not right now“. Fakes only know „gone“. */
-    fun open(saved: String): VaultFinding =
+    public fun open(saved: String): VaultFinding =
         decrypt(saved)?.let { VaultFinding.Readable(it) } ?: VaultFinding.Gone
 
     /** Delete the key itself: whatever it wrapped is afterwards no longer readable anywhere. */
-    fun forgetNow() = Unit
+    public fun forgetNow(): Unit = Unit
 
     /** Is [saved] under a weaker key or format than [encrypt] would use now? */
-    fun stale(saved: String): Boolean = false
+    public fun stale(saved: String): Boolean = false
 
     /** After re-encrypting: the legacy key has nothing left to open and is dropped. */
-    fun forgetLegacyStock() = Unit
+    public fun forgetLegacyStock(): Unit = Unit
 }
 
 /** Is the device currently locked? On the device the KeyguardManager, in the test a value. */
-fun interface DeviceLock {
-    fun locked(): Boolean
+public fun interface DeviceLock {
+    public fun locked(): Boolean
 }
 
 /**
- * The token under a key that only works while the device is unlocked ([onlyUnlocked]):
- * whoever reads out a locked device gets the ciphertext, but no plaintext. If it
- * can't encrypt, it throws; a weaker fallback would be exactly what a locked
- * device would expose. [legacyStock] only still reads what earlier versions without a condition
- * stored, until the next unlock re-encrypts it (TokenStore.levelTokenHigh).
+ * The token under a key that only works while the device is unlocked ([onlyUnlocked]): whoever reads out a
+ * locked device gets the ciphertext, but no plaintext. If it can't encrypt, it throws; a weaker fallback
+ * would be exactly what a locked device would expose. [legacyStock] only still reads what earlier versions
+ * without a condition stored, until the next unlock re-encrypts it (TokenStore.levelTokenHigh).
  */
-class UnlockVault(
+public class UnlockVault(
     private val onlyUnlocked: TokenEncryption,
     private val legacyStock: TokenEncryption,
 ) : TokenEncryption {
@@ -55,7 +54,7 @@ class UnlockVault(
     override fun stale(saved: String): Boolean =
         !saved.startsWith(UNLOCKED_PREFIX) || onlyUnlocked.stale(saved.removePrefix(UNLOCKED_PREFIX))
 
-    override fun forgetLegacyStock() = legacyStock.forgetNow()
+    override fun forgetLegacyStock(): Unit = legacyStock.forgetNow()
 
     override fun forgetNow() {
         onlyUnlocked.forgetNow()
@@ -67,21 +66,20 @@ class UnlockVault(
 internal const val UNLOCKED_PREFIX = "e1:"
 
 /** What came out of opening the token. */
-sealed interface VaultFinding {
-    data class Readable(val plaintext: String) : VaultFinding
+public sealed interface VaultFinding {
+    public data class Readable(val plaintext: String) : VaultFinding
 
     /** Key gone or ciphertext unusable: this token is not coming back. */
-    data object Gone : VaultFinding
+    public data object Gone : VaultFinding
 
     /** The Keystore just isn't answering right now (startup, StrongBox); the token is still there. */
-    data object LockedState : VaultFinding
+    public data object LockedState : VaultFinding
 }
 
 /**
- * Only these errors mean „token gone“: wrong key or corrupted
- * ciphertext (AEADBadTag is a BadPadding), a key that became invalid or
- * unreadable, unreadable Base64. Everything else may succeed on the next
- * attempt and must not trigger a sign-out.
+ * Only these errors mean „token gone“: wrong key or corrupted ciphertext (AEADBadTag is a BadPadding), a key
+ * that became invalid or unreadable, unreadable Base64. Everything else may succeed on the next attempt and
+ * must not trigger a sign-out.
  */
 internal fun vaultErrorPermanent(e: Throwable): Boolean = when (e) {
     is javax.crypto.BadPaddingException -> true
@@ -111,12 +109,11 @@ internal const val VAULT_FOLLOW_UP_MS = 30_000L
 internal const val VAULT_FOLLOW_UP_ATTEMPTS = 20
 
 /**
- * The token from the store for [report]. A locked Keystore reports „no token“ once
- * right after startup — the sign-in screen instead of a hanging start —,
- * but deletes nothing, and reports the token afterwards once it can be opened.
- * [old]: the plaintext from a version before encryption.
+ * The token from the store for [report]. A locked Keystore reports „no token“ once right after startup — the
+ * sign-in screen instead of a hanging start —, but deletes nothing, and reports the token afterwards once it
+ * can be opened. [old]: the plaintext from a version before encryption.
  */
-suspend fun readToken(
+public suspend fun readToken(
     vault: TokenEncryption,
     secret: String?,
     old: String?,
@@ -132,7 +129,7 @@ suspend fun readToken(
  * Like [readToken] for every value under a key that only works unlocked (also
  * address and name of the TokenStore): [open] per attempt, [old] on „gone“.
  */
-suspend fun readPatient(
+public suspend fun readPatient(
     open: () -> VaultFinding,
     old: String?,
     report: suspend (String) -> Unit,
@@ -147,7 +144,7 @@ suspend fun readPatient(
             VaultFinding.Gone -> return report(old ?: "")
             VaultFinding.LockedState -> {
                 if (attempt >= VAULT_ATTEMPT_MS.size && !emptyReported) {
-                    AppLog.warning("Tresor", "Keystore gesperrt; Token bleibt, neuer Versuch im Hintergrund")
+                    AppLog.warning("Vault", "Keystore locked; token kept, retrying in the background")
                     report(old ?: "")
                     emptyReported = true
                 }

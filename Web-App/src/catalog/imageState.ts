@@ -5,6 +5,7 @@ import { NO_COLOR } from '../infra/validate';
 import { attempts } from '../infra/result';
 import { enqueueInstruction } from './instructionJob';
 import type { CatalogContext } from './context';
+import { log } from '../infra/log';
 
 export async function imagesForFollowUp(k: CatalogContext) {
   const [sets, parts, minifigs] = await Promise.all([
@@ -73,7 +74,7 @@ export async function imagesFromCatalog<T extends ImageItem>(
  * afterwards, as soon as the finished jobs expire. */
 export async function backfillInstructions(k: CatalogContext): Promise<void> {
   const missing = await k.imageState.setsWithoutInstructionFetch();
-  if (missing.length) console.log(`[instr-queue] Enqueueing ${missing.length} sets missing instructions`);
+  if (missing.length) log.info(`[instr-queue] Enqueueing ${missing.length} sets missing instructions`);
   for (const set_number of missing) await enqueueInstruction(k, set_number);
 }
 
@@ -91,17 +92,17 @@ export async function enterSetImageLocal(
 export async function reloadSetImages(k: CatalogContext): Promise<void> {
   const missing = await k.imageState.setImagesWithoutFile();
   if (!missing.length) return;
-  console.log(`[set-img-bg] Downloading ${missing.length} missing set images…`);
+  log.info(`[set-img-bg] Downloading ${missing.length} missing set images…`);
   let failed = 0;
   for (const { set_number, image_url } of missing) {
     // Only 404/410 means "does not exist"; throttling ends the run, everything else is tried by the next one.
     const info: { status?: number } = {};
-    const r = await attempts('followup:setBildHerunterladen', k.images.loadSetImage(image_url, set_number, info));
+    const r = await attempts('followup:download-set-image', k.images.loadSetImage(image_url, set_number, info));
     const local = r.ok ? r.value : null;
     if (!local && (info.status === 404 || info.status === 410))
       k.images.rememberMissing('set:' + set_number, `HTTP ${info.status} vom CDN`);
     if (!local && (info.status === 403 || info.status === 429)) {
-      console.warn(`[set-img-bg] CDN drosselt (HTTP ${info.status}) — Rest im nächsten Lauf`);
+      log.warn(`[set-img-bg] CDN throttles (HTTP ${info.status}) — the rest in the next run`);
       break;
     }
     // A failure counts in the summary; the next run finds the image without an entry again.
@@ -110,10 +111,10 @@ export async function reloadSetImages(k: CatalogContext): Promise<void> {
       !(await attempts(`images:set ${set_number}`, k.imageState.rememberSetImageLocal(set_number, local))).ok
     )
       failed++;
-    if (local && !(await attempts('followup:vorschauErzeugenAus', k.images.createPreview(local))).ok) failed++;
+    if (local && !(await attempts('followup:create-preview', k.images.createPreview(local))).ok) failed++;
     await new Promise(r => setTimeout(r, 300));
   }
-  console.log(`[set-img-bg] Done${failed ? `, ${failed} Schritte gescheitert` : ''}`);
+  log.info(`[set-img-bg] Done${failed ? `, ${failed} steps failed` : ''}`);
 }
 
 /** Checked asynchronously so that the run does not block the event loop. */
@@ -136,14 +137,14 @@ export async function backfillThumbnails(k: CatalogContext): Promise<void> {
     const d = file(web);
     return d ? [{ web, file: d }] : [];
   });
-  await attempts('followup:vorschauen einpassen', k.images.fitTailoredPreviews(local));
+  await attempts('followup:fit-previews', k.images.fitTailoredPreviews(local));
   for (const { web: localPath, file: fsPath } of local) {
     const thumbPath = fsPath.replace(path.extname(fsPath), '_thumb.jpg');
     if ((await exists(thumbPath)) || !(await exists(fsPath))) continue;
-    if ((await attempts('followup:vorschauErzeugenAus', k.images.createPreview(localPath))).ok) generated++;
+    if ((await attempts('followup:create-preview', k.images.createPreview(localPath))).ok) generated++;
     else failed++;
     if (generated % 10 === 0) await new Promise(r => setTimeout(r, 10));
   }
   if (generated > 0 || failed > 0)
-    console.log(`  🖼️  ${generated} Thumbnails generiert${failed ? `, ${failed} gescheitert` : ''}`);
+    log.info(`  🖼️  ${generated} thumbnails generated${failed ? `, ${failed} failed` : ''}`);
 }

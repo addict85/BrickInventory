@@ -10,16 +10,15 @@ import javax.inject.Inject
 internal const val PART_LIST_FILE = "teileliste.bin"
 
 /**
- * The parts list carries the whole inventory. On disk it therefore lies only
- * AES-GCM encrypted; plaintext exists only in memory while an app reads it via
- * the PartListsProvider. The binding to the purpose lets no other store
- * under this name count as the parts list.
+ * The parts list carries the whole inventory. On disk it therefore lies only AES-GCM encrypted; plaintext
+ * exists only in memory while an app reads it via the PartListsProvider. The binding to the purpose lets no
+ * other store under this name count as the parts list.
  */
-class PartListVault(private val cipher: StoreCipher) {
-    @Inject constructor(store: StoreKey) : this(StoreCipher { store.forTarget(PURPOSE) })
+public class PartListVault(private val cipher: StoreCipher) {
+    @Inject public constructor(store: StoreKey) : this(StoreCipher { store.forTarget(PURPOSE) })
 
     /** Stores [pdf] encrypted; only the renaming makes the new list visible. */
-    fun put(intern: File, extern: File?, pdf: ByteArray): File {
+    public fun put(intern: File, extern: File?, pdf: ByteArray): File {
         val target = partListsStore(intern, extern)
         val tmp = File(target.parentFile, target.name + ".tmp")
         tmp.writeBytes(cipher.encrypt(pdf, PURPOSE))
@@ -31,7 +30,7 @@ class PartListVault(private val cipher: StoreCipher) {
     }
 
     /** The plaintext or null if there is no (readable) parts list. */
-    fun read(intern: File): ByteArray? {
+    public fun read(intern: File): ByteArray? {
         val file = File(File(intern, "pdf"), PART_LIST_FILE)
         if (!file.isFile) return null
         // A locked keystore throws (StoreCipher): the provider then reports „no file“ instead of crashing.

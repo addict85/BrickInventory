@@ -17,26 +17,26 @@ import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.CacheMetricsView
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.ConditionToggle
 import ch.brickinventoryapp.ui.components.PartialLoadFailed
 import ch.brickinventoryapp.ui.components.SectionTitle
 import ch.brickinventoryapp.ui.components.SelectionField
 import ch.brickinventoryapp.ui.theme.AppCard
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.title
+import ch.brickinventoryapp.uiinventory.ui.ConditionToggle
 
 /** What the cache section triggers; MonitoringRoute wires up the ViewModels. */
 @Suppress("LongParameterList") // The parameter object that keeps the screen's signature short; splitting it would bring the loose values back.
-class CacheEvents(
-    val defaultState: (Condition) -> Unit,
-    val clearStore: () -> Unit,
-    val network: (PrewarmNetwork, Boolean) -> Unit,
-    val design: (Design) -> Unit,
-    val cacheDuration: (Int) -> Unit,
-    val cacheClear: (Boolean) -> Unit,
-    val limits: (rebrickable: Int, bricklink: Int, brickset: Int) -> Unit,
+public class CacheEvents(
+    public val defaultState: (Condition) -> Unit,
+    public val clearStore: () -> Unit,
+    public val network: (PrewarmNetwork, Boolean) -> Unit,
+    public val design: (Design) -> Unit,
+    public val cacheDuration: (Int) -> Unit,
+    public val cacheClear: (Boolean) -> Unit,
+    public val limits: (rebrickable: Int, bricklink: Int, brickset: Int) -> Unit,
     /** Fetch numbers and settings again after a failure. */
-    val retry: () -> Unit = {},
+    public val retry: () -> Unit = {},
 )
 
 @Composable
@@ -98,8 +98,7 @@ private fun CacheCard(
             //
             // It lives under filesDir and is not cleared by Android; that is why one must
             // be able to see and clear it here. `remember`, not `rememberSaveable`: the number
-            // is a measurement of the disk and would be wrong after a process death
-            // (ScreenStateTest, kind "gemessen").
+            // is a measurement of the disk and would be wrong after a process death.
             PreviewStoreRow(storeBytes, events.clearStore)
 
             // ── On which networks pre-warming is allowed ──

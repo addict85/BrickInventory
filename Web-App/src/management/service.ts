@@ -9,6 +9,7 @@ import { requestsPerMinute } from '../images';
 import { asFetchError } from '../externalSources';
 import { failDomain, type ErrorCode } from '../infra/errorTexts';
 import type { ManagementContext } from './context';
+import { log } from '../infra/log';
 
 const SOURCES: Record<string, (q: ManagementContext['externalSources']['sources']) => Promise<void>> = {
   rebrickable: q => q.checkRebrickableAccess(),
@@ -29,7 +30,7 @@ function sourceRejection(e: unknown): ErrorCode {
   if (/nicht konfiguriert|nicht vollständig|not configured/i.test(text)) return 'source_without_key';
   if (
     f.isTransient ||
-    (e instanceof FetchError && (e.reason === 'netz' || e.reason === 'time_limit')) ||
+    (e instanceof FetchError && (e.reason === 'network' || e.reason === 'time_limit')) ||
     /ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|socket hang up/i.test(text)
   )
     return 'source_unreachable';
@@ -61,10 +62,10 @@ export async function cacheStats(k: ManagementContext) {
       Promise.all([k.catalog.cacheState(), k.management.pricesInCache()]).then(([c, prices]) => ({ ...c, prices })),
       { prices: 0, subsets: 0, catalog: 0 },
     ),
-    ab.orElse('veraltete_preise', k.management.stalePrices(), 0),
-    ab.orElse('kontingent_bricklink', k.externalSources.quotaStatus('bricklink'), noQuota),
-    ab.orElse('kontingent_rebrickable', k.externalSources.quotaStatus('rebrickable'), noQuota),
-    ab.orElse('kontingent_brickset', k.externalSources.quotaStatus('brickset'), noQuota),
+    ab.orElse('stale-prices', k.management.stalePrices(), 0),
+    ab.orElse('quota-bricklink', k.externalSources.quotaStatus('bricklink'), noQuota),
+    ab.orElse('quota-rebrickable', k.externalSources.quotaStatus('rebrickable'), noQuota),
+    ab.orElse('quota-brickset', k.externalSources.quotaStatus('brickset'), noQuota),
   ]);
   return {
     ...stats,
@@ -84,14 +85,14 @@ export async function clearCaches(k: ManagementContext, all: boolean) {
 }
 
 /** If there is quota left today, process right away instead of waiting until tomorrow. */
-export async function bricksetLimitSet(k: ManagementContext, alt: number, fresh: number) {
-  if (!(fresh > alt)) return;
+export async function bricksetLimitSet(k: ManagementContext, previous: number, fresh: number) {
+  if (!(fresh > previous)) return;
   // The new limit is saved; without a counter state the queue waits for the next run.
-  const rl = await attempts('management:kontingentUebersicht', k.externalSources.quotaStatus('brickset'));
+  const rl = await attempts('management:quota-overview', k.externalSources.quotaStatus('brickset'));
   if (!rl.ok) return;
   const rest = Math.max(0, fresh - (rl.value.count || 0));
   if (rest <= 0) return;
-  console.log(`[brickset] Limit erhöht ${alt}→${fresh}, ${rest} Abrufe frei — Warteschlange wird abgearbeitet`);
+  log.info(`[brickset] limit raised ${previous}→${fresh}, ${rest} fetches free — working through the queue`);
   await k.externalSources.brickset.now();
 }
 
@@ -104,7 +105,7 @@ export async function requeueInstructions(k: ManagementContext) {
   return absent.length;
 }
 
-/** In the old format, so that the UI stays unchanged. */
+/** `preis_job_stand` is stored with its own (camelCase) names; the answer renames them for the wire. */
 export async function priceJobStatus(k: ManagementContext) {
   const plan = await k.management.lastRunOfType();
   let last: {
@@ -117,16 +118,16 @@ export async function priceJobStatus(k: ManagementContext) {
   try {
     last = JSON.parse((await k.jobQueue.readState('preis_job_stand')) ?? '{}');
   } catch (e) {
-    reportError('management:preis-stand', e);
+    reportError('management:price-state', e);
   }
   const running = plan?.status === 'running';
   const job = {
     running: running,
-    lastRun: last.lastRun ?? null,
-    lastDuration: last.lastDuration ?? null,
-    lastUpdated: last.lastUpdated ?? 0,
-    lastErrors: last.lastErrors ?? 0,
-    nextRun: plan && !running ? new Date(plan.due_at).toISOString() : null,
+    last_run: last.lastRun ?? null,
+    last_duration: last.lastDuration ?? null,
+    last_updated: last.lastUpdated ?? 0,
+    last_errors: last.lastErrors ?? 0,
+    next_run: plan && !running ? new Date(plan.due_at).toISOString() : null,
     progress:
       running && plan?.progress
         ? {
@@ -210,7 +211,7 @@ export async function queueCatalogImages(kx: ManagementContext, allAgain: boolea
     }
   } catch (e) {
     // Without a folder nothing is finished yet; every other read error goes into the log.
-    withoutMissingFile('management:vorschauen lesen')(e);
+    withoutMissingFile('management:read-previews')(e);
   }
 
   const candidates = await kx.management.catalogImageCandidates();
@@ -243,7 +244,7 @@ export async function queueCatalogImages(kx: ManagementContext, allAgain: boolea
   };
 }
 /** Without a set list not the whole table: the preview notes have a
- * different purpose and only disappear on request (`vorschauen`). */
+ * different purpose and only disappear on request (`thumbs`). */
 export async function forgetImageMisses(
   k: ManagementContext,
   sets: string[] | null,

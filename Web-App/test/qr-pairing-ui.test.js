@@ -4,7 +4,7 @@
  * Rejecting sends the rejection and clears the QR code away.
  *
  * Counter-checks (measured 09.11.2026, each on its own):
- *   A  in generateQrCode() (einstellungen.js) the line `_kopplung = { … }`
+ *   A  in generateQrCode() (settings.js) the line `_kopplung = { … }`
  *      deleted → red: both cases (the question never appears)
  *   B  in confirmQrPairing() `{ code: '' }` instead of the field → red:
  *      “the question names the device …” (wrong code to the server)

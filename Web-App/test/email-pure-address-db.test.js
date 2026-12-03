@@ -145,7 +145,7 @@ test('only plain email addresses', { concurrency: 1 }, async t => {
   });
 
   await t.test('existing data is reported, not changed', async () => {
-    const alt = (
+    const previous = (
       await db.get(
         `INSERT INTO users (username, email, password_hash) VALUES ($1, 'x1<opfer@example.org>', 'x')
       RETURNING id`,
@@ -161,9 +161,9 @@ test('only plain email addresses', { concurrency: 1 }, async t => {
     } finally {
       console.warn = warn;
     }
-    assert.ok(ids.includes(alt) && !ids.includes(uid), JSON.stringify(ids));
-    assert.match(lines.join('\n'), new RegExp(`IDs [0-9, ]*\\b${alt}\\b`));
+    assert.ok(ids.includes(previous) && !ids.includes(uid), JSON.stringify(ids));
+    assert.match(lines.join('\n'), new RegExp(`IDs [0-9, ]*\\b${previous}\\b`));
     assert.doesNotMatch(lines.join('\n'), /opfer@/, 'the message names no address');
-    assert.equal((await db.get('SELECT email FROM users WHERE id = $1', [alt])).email, 'x1<opfer@example.org>');
+    assert.equal((await db.get('SELECT email FROM users WHERE id = $1', [previous])).email, 'x1<opfer@example.org>');
   });
 });

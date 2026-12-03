@@ -4,7 +4,7 @@ import java.time.Instant
 
 // Valuation, profit and key figures; amounts come ready from the server.
 
-data class MetricsView(
+public data class MetricsView(
     val totalSets: Int,
     val totalQuantity: Int,
     val totalInstructions: Int,
@@ -14,33 +14,31 @@ data class MetricsView(
     val partsSingle: Int? = null,
 )
 
-data class PartsValuationView(
-    val currency: CurrencyCode = CurrencyCode.EUR,
+public data class PartsValuationView(
+    val currency: CurrencyCode = CurrencyCode.DEFAULT,
     val parts: List<ManualPartView> = emptyList(),
-    val totalValue: String,
+    val valueTotal: Money?,
     val purchasePricesForeignCurrency: Int = 0,
 )
 
-data class FiguresValuationView(
-    val currency: CurrencyCode = CurrencyCode.EUR,
+public data class FiguresValuationView(
+    val currency: CurrencyCode = CurrencyCode.DEFAULT,
     val figs: List<ManualMinifigView> = emptyList(),
-    val totalValue: String,
+    val valueTotal: Money?,
     val purchasePricesForeignCurrency: Int = 0,
 )
 
-data class ProfitView(
-    val currency: CurrencyCode = CurrencyCode.EUR,
+public data class ProfitView(
+    val currency: CurrencyCode = CurrencyCode.DEFAULT,
     val totals: GainSumsView,
     val sets: List<GainRowView> = emptyList(),
 )
 
-data class GainRowView(
+public data class GainRowView(
     val setNumber: String,
     val quantity: Int = 1,
     val currentPrice: Money? = null,
     val baselinePrice: Money? = null,
-    val pnlPct: String? = null,
-    val baselinePnlPct: String? = null,
     val pnlAmount: Money? = null,
     val pnlPercent: Double? = null,
     val baselinePnlPercent: Double? = null,
@@ -49,10 +47,9 @@ data class GainRowView(
     val tileSource: String? = null,
 )
 
-data class GainSumsView(
+public data class GainSumsView(
     val purchase: String,
     val current: String,
-    val pnlPct: String? = null,
     val pnlPercent: Double? = null,
     val purchasePricesForeignCurrency: Int = 0,
     val grandTotal: String? = null,
@@ -67,8 +64,8 @@ data class GainSumsView(
     val withoutPurchasePriceMarketValue: String? = null,
 )
 
-data class ValuationView(
-    val currency: CurrencyCode = CurrencyCode.EUR,
+public data class ValuationView(
+    val currency: CurrencyCode = CurrencyCode.DEFAULT,
     val condition: Condition = Condition.NEW,
     val cacheTtlHours: Int? = null,
     val purchasePricesForeignCurrency: Int = 0,
@@ -76,7 +73,7 @@ data class ValuationView(
     val totals: SumsView = SumsView(),
 )
 
-data class ValuationSetView(
+public data class ValuationSetView(
     val setNumber: String,
     val addedAt: Instant? = null,
     val name: String? = null,
@@ -96,9 +93,11 @@ data class ValuationSetView(
     val mixed: Boolean = false,
     /** Why there is no price for this set; null if there is one. */
     val error: String? = null,
+    /** Purchase price of all copies of the row, from the server: the app does not multiply money. */
+    val purchaseTotal: Money? = null,
 )
 
-data class SumsView(
+public data class SumsView(
     val min: String = "0.00",
     val avg: String = "0.00",
     val max: String = "0.00",
@@ -108,7 +107,7 @@ data class SumsView(
  * The finance page as the server computed it for one period: cards, counts, price range and
  * chart from one snapshot. The app shows these numbers as they come and only formats them.
  */
-data class FinanceOverviewView(
+public data class FinanceOverviewView(
     val asOf: Instant?,
     val currency: CurrencyCode,
     val pricesOldestAt: Instant?,
@@ -118,10 +117,15 @@ data class FinanceOverviewView(
     val sections: OverviewSectionsView,
     val priceRange: PriceRangeView?,
     val chart: OverviewChartView,
+    /** Null offline and without a recorded day before today. */
+    val dayChange: DayChangeView? = null,
 )
 
+/** Today's market value against the last recorded day before it, as the server computed it. */
+public data class DayChangeView(val amount: Money, val percent: Double?)
+
 /** [costBasis] and [pnlAmount] are null when no position has both a purchase and a market price. */
-data class OverviewCardsView(
+public data class OverviewCardsView(
     val costBasis: Money?,
     val marketValue: Money,
     val pnlAmount: Money?,
@@ -132,7 +136,7 @@ data class OverviewCardsView(
     val valuePartial: Boolean,
 )
 
-data class OverviewPositionsView(
+public data class OverviewPositionsView(
     val total: Int,
     val valued: Int,
     val withoutMarketPrice: Int,
@@ -141,17 +145,17 @@ data class OverviewPositionsView(
     val foreignCurrencyPurchases: Int,
 )
 
-data class OverviewExcludedView(val withoutMarketPriceCost: Money, val withoutPurchasePriceValue: Money)
+public data class OverviewExcludedView(val withoutMarketPriceCost: Money, val withoutPurchasePriceValue: Money)
 
-data class SectionSumView(val purchase: Money, val value: Money)
+public data class SectionSumView(val purchase: Money, val value: Money)
 
-data class OverviewSectionsView(val sets: SectionSumView, val parts: SectionSumView, val figs: SectionSumView)
+public data class OverviewSectionsView(val sets: SectionSumView, val parts: SectionSumView, val figs: SectionSumView)
 
 /** Over the same positions as the cards: [avg] is the market value. */
-data class PriceRangeView(val min: Money, val avg: Money, val max: Money)
+public data class PriceRangeView(val min: Money, val avg: Money, val max: Money)
 
 /** Positions in fractions of the drawing area, 0 left/bottom and 1 right/top; days as ISO text. */
-data class OverviewChartView(
+public data class OverviewChartView(
     val period: String,
     val monthly: Boolean,
     val enoughHistory: Boolean,
@@ -162,14 +166,14 @@ data class OverviewChartView(
     val change: ChartChangeView?,
 )
 
-data class ChartPointView(val date: Instant, val value: Money, val xFrac: Double, val yFrac: Double)
+public data class ChartPointView(val date: Instant, val value: Money, val xFrac: Double, val yFrac: Double)
 
 /** [monthly]: labelled with month and year, otherwise with the day. */
-data class TimeTickView(val date: Instant, val xFrac: Double, val monthly: Boolean)
+public data class TimeTickView(val date: Instant, val xFrac: Double, val monthly: Boolean)
 
-data class ValueTickView(val value: Money, val frac: Double)
+public data class ValueTickView(val value: Money, val frac: Double)
 
-data class ChartChangeView(val percent: Double, val since: Instant, val from: Money, val to: Money)
+public data class ChartChangeView(val percent: Double, val since: Instant, val from: Money, val to: Money)
 
 /** An overview together with the period it was asked for, as the store keeps it: one row per period. */
-data class PeriodOverview(val period: String, val overview: FinanceOverviewView)
+public data class PeriodOverview(val period: String, val overview: FinanceOverviewView)

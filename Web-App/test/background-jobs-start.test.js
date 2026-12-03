@@ -70,7 +70,7 @@ test('starting the job process queues everything as a job', { concurrency: 1 }, 
   await t.test('every scheduled kind has an appointment', () => {
     for (const { kind } of require('./helpers/sources')
       .testServices()
-      .jobQueue.signedInKinds()
+      .jobQueue.registeredKinds()
       .filter(a => a.schedule))
       assert.ok(plan(kind), `no schedule for ${kind}; present are: ${lines.map(z => z.dedupe_key).join(', ')}`);
     assert.ok(

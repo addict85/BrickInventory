@@ -1,5 +1,5 @@
 // Generated from Web-App/docs/openapi-v2.json by Web-App/scripts/contract-kotlin-dtos.js.
-// Do not edit by hand: npm run contract:kotlin (in the Web-App folder).
+// Do not edit by hand: npm run contract (in the Web-App folder).
 @file:Suppress("ConstructorParameterNaming", "MatchingDeclarationName", "LongParameterList")
 @file:OptIn(ExperimentalSerializationApi::class)
 
@@ -14,7 +14,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
 @Serializable
-data class AddPartRequest(
+public data class AddPartRequest(
     @SerialName("part_number") val partNumber: String,
     @SerialName("color_id") val colorId: Int = NO_COLOR,
     @SerialName("color_name") val colorName: String? = null,
@@ -31,7 +31,7 @@ data class AddPartRequest(
 )
 
 @Serializable
-data class AddPartResponse(
+public data class AddPartResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("action") val action: String,
     @SerialName("part_number") val partNumber: String,
@@ -40,7 +40,7 @@ data class AddPartResponse(
 )
 
 @Serializable
-data class BlColorTable(
+public data class BlColorTable(
     @SerialName("success") val success: Boolean,
     @SerialName("source") val source: String,
     @SerialName("map") val map: JsonObject,
@@ -48,43 +48,43 @@ data class BlColorTable(
 )
 
 @Serializable
-data class BrickColor(
+public data class BrickColor(
     @SerialName("id") val id: Int,
     @SerialName("name") val name: String,
     @SerialName("hex") val hex: String?,
 )
 
 @Serializable
-data class BrickColorsResponse(
+public data class BrickColorsResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("colors") val colors: List<BrickColor>,
 )
 
 @Serializable
-data class HoldingEntry(
+public data class HoldingEntry(
     @SerialName("total") val total: Int,
     @SerialName("loose") val loose: Int,
 )
 
 @Serializable
-data class HoldingPart(
+public data class HoldingPart(
     @SerialName("part_number") val partNumber: String,
     @SerialName("color_id") val colorId: Int,
 )
 
 @Serializable
-data class HoldingRequest(
+public data class HoldingRequest(
     @SerialName("parts") val parts: List<HoldingPart>,
 )
 
 @Serializable
-data class HoldingResponse(
+public data class HoldingResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("holding") val holding: Map<String, HoldingEntry>,
 )
 
 @Serializable
-data class ManualPartsResponse(
+public data class ManualPartsResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("total") val total: Int,
     @SerialName("page") val page: Int,
@@ -94,14 +94,14 @@ data class ManualPartsResponse(
 )
 
 @Serializable
-data class PartColorRequest(
+public data class PartColorRequest(
     @SerialName("color_id") val colorId: Int,
     @SerialName("color_name") val colorName: String? = null,
     @SerialName("color_hex") val colorHex: String? = null,
 )
 
 @Serializable
-data class PartColorResponse(
+public data class PartColorResponse(
     @SerialName("image") val image: String?,
     @SerialName("success") val success: Boolean,
     @SerialName("combined") val combined: Boolean,
@@ -110,13 +110,13 @@ data class PartColorResponse(
 )
 
 @Serializable
-data class PartsCategoriesResponse(
+public data class PartsCategoriesResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("categories") val categories: List<PartsCategory>,
 )
 
 @Serializable
-data class PartsCategory(
+public data class PartsCategory(
     @SerialName("category_name") val categoryName: String?,
     @SerialName("label") val label: String?,
     @SerialName("unique_parts") val uniqueParts: Int,
@@ -124,7 +124,7 @@ data class PartsCategory(
 )
 
 @Serializable
-data class PartsFilterColor(
+public data class PartsFilterColor(
     @SerialName("color_name") val colorName: String?,
     @SerialName("color_hex") val colorHex: String?,
     @SerialName("unique_parts") val uniqueParts: Int,
@@ -132,13 +132,13 @@ data class PartsFilterColor(
 )
 
 @Serializable
-data class PartsFilterColorsResponse(
+public data class PartsFilterColorsResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("colors") val colors: List<PartsFilterColor>,
 )
 
 @Serializable
-data class PartsStats(
+public data class PartsStats(
     @SerialName("unique_parts") val uniqueParts: Int,
     @SerialName("unique_colors") val uniqueColors: Int,
     @SerialName("total_parts") val totalParts: Int,
@@ -146,7 +146,7 @@ data class PartsStats(
 )
 
 @Serializable
-data class PartsStatsResponse(
+public data class PartsStatsResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("stats") val stats: PartsStats?,
 )

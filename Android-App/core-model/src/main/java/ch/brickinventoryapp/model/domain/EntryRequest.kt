@@ -1,12 +1,14 @@
 package ch.brickinventoryapp.model.domain
 
+import java.time.LocalDate
+
 /**
  * A set that shall go into the gallery: what an add dialog collects. As a
  * data class, because otherwise the dialogs and the ViewModel pass on six values by their
  * position and nobody notices two swapped `Int?`.
  */
 
-data class EntryRequest(
+public data class EntryRequest(
     val setNumber: String,
     val quantity: Int = 1,
     val purchasePrice: Money? = null,
@@ -16,6 +18,13 @@ data class EntryRequest(
     val owner: Int? = null,
     /** null or empty: no storage location. */
     val storageLocation: String? = null,
+    /**
+     * The currency [purchasePrice] was paid in; null: the account's. A price paid abroad is
+     * converted by the server, otherwise it would be stored as if paid in the account's currency.
+     */
+    val currency: CurrencyCode? = null,
+    /** Day of purchase; null: the server takes today. */
+    val purchaseDate: LocalDate? = null,
 )
 
 /**
@@ -23,7 +32,7 @@ data class EntryRequest(
  * view, nothing was written. [supplementPending]: name, image and prices
  * are still fetched by a job; whoever reloads the gallery earlier does not see them.
  */
-data class SetRecorded(
+public data class SetRecorded(
     val number: String?,
     val name: String? = null,
     val created: Boolean = false,

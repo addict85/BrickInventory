@@ -43,9 +43,14 @@ test.after(async () => {
 async function withRenameTrack(work) {
   const realFn = fs.promises.rename;
   const spur = [];
-  fs.promises.rename = async (from, nach) => {
-    spur.push({ von: String(from), nach: String(nach), targetDa: fs.existsSync(nach), size: fs.statSync(from).size });
-    return realFn.call(fs.promises, from, nach);
+  fs.promises.rename = async (from, afterwards) => {
+    spur.push({
+      von: String(from),
+      afterwards: String(afterwards),
+      targetFound: fs.existsSync(afterwards),
+      size: fs.statSync(from).size,
+    });
+    return realFn.call(fs.promises, from, afterwards);
   };
   try {
     return { ergebnis: await work(), spur };
@@ -57,10 +62,10 @@ async function withRenameTrack(work) {
 function checkAtomic(spur, target) {
   assert.equal(spur.length, 1, `${spur.length} Umbenennungen`);
   const [r] = spur;
-  assert.equal(r.nach, target);
+  assert.equal(r.afterwards, target);
   assert.match(r.von, /\.tmp\.jpg$/, 'the temporary name does not end in .tmp.jpg');
   assert.equal(path.dirname(r.von), path.dirname(target), 'temporary in another folder: rename would not be atomic');
-  assert.equal(r.targetDa, false, 'the preview was already under its name before the rename');
+  assert.equal(r.targetFound, false, 'the preview was already under its name before the rename');
   assert.equal(r.size, fs.statSync(target).size, 'an unfinished file was renamed');
   assert.deepEqual(
     fs.readdirSync(path.dirname(target)).filter(f => f.endsWith('.tmp.jpg')),

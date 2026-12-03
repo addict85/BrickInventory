@@ -32,7 +32,7 @@ import java.io.Serializable
  * the state, never as a parameter: otherwise `onLoadMore` would attach an unfiltered page.
  * Account and storage location are not part of it; they stay only in memory (the view).
  */
-data class PartsFilter(
+public data class PartsFilter(
     val search: String = "",
     /** Like the web app's parts-spare. */
     val spare: SparePartChoice = SparePartChoice.ALL,
@@ -46,7 +46,7 @@ data class PartsFilter(
     val category: CategoryChoice = CategoryChoice.All,
 ) : Serializable {
     /** The web app's three sort orders; the rules live in sorted() (PartsOrder.kt). */
-    enum class Order { COLOR, NAME, QUANTITY }
+    public enum class Order { COLOR, NAME, QUANTITY }
 
     private companion object {
         // Fixed, otherwise the JVM would compute the id from the class shape, and every new
@@ -56,7 +56,7 @@ data class PartsFilter(
 }
 
 /** The parts tab: list, filter with its selection lists, key figures. */
-data class PartsUiState(
+public data class PartsUiState(
     val parts: List<PartView> = emptyList(),
     /**
      * The manually entered parts (/parts/manual). null means "not loaded yet", empty
@@ -81,7 +81,7 @@ data class PartsUiState(
 )
 
 /** The figures tab: a state of its own, so that paging through the parts does not redraw it. */
-data class MinifigsUiState(
+public data class MinifigsUiState(
     val minifigs: List<FigureView> = emptyList(),
     /** The manually entered figures, null as for [PartsUiState.manualParts]. */
     val manualFigs: List<ManualMinifigView>? = null,
@@ -98,12 +98,11 @@ data class MinifigsUiState(
 )
 
 /**
- * The detail dialog for a part or figure from a set: zoom, quantity read-only
- * only, and which sets it is in. Its own flow, because the dialog
- * produces interim states that concerned every tab; `open == null` means: no
+ * The detail dialog for a part or figure from a set: zoom, quantity read-only only, and which sets it is in.
+ * Its own flow, because the dialog produces interim states that concerned every tab; `open == null` means: no
  * dialog. One state for both, because the server delivers the same shape.
  */
-data class SetItemUiState(
+public data class SetItemUiState(
     /** null means: the dialog is closed. */
     val kind: ItemKind? = null,
     val number: String = "",
@@ -120,7 +119,7 @@ data class SetItemUiState(
  * and a running fetch stay. The set numbers survive even a process end
  * (SavedStateHandle), the parts do not — a thousand rows would blow up the bundle.
  */
-data class PartListUiState(
+public data class PartListUiState(
     val sets: List<PlSet> = emptyList(),
     val parts: List<PlPart> = emptyList(),
     val generated: Boolean = false,
@@ -142,7 +141,7 @@ data class PartListUiState(
      * A removed set and the list as it stood before: „Undo“ restores exactly that list,
      * including the generated parts, as long as nothing else changed in between.
      */
-    data class RemovedSet(val set: PlSet, val before: List<PlSet>, val wasGenerated: Boolean)
+    public data class RemovedSet(val set: PlSet, val before: List<PlSet>, val wasGenerated: Boolean)
 }
 
 /**
@@ -152,7 +151,7 @@ data class PartListUiState(
  */
 internal data class PartsSessionUiState(
     val serverUrl: String = "",
-    val currency: CurrencyCode = CurrencyCode.EUR,
+    val currency: CurrencyCode = CurrencyCode.DEFAULT,
     val userDefaultCondition: Condition? = null,
 )
 

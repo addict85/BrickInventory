@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import ch.brickinventoryapp.collection.ui.BarcodeUiState
 import ch.brickinventoryapp.collection.ui.SetDetailUiState
@@ -96,7 +97,7 @@ class PriceComparisonActionTest {
     @Test
     fun `the scan result opens the comparison for the scanned set`() {
         scan(ScannerOrigin.GALLERY)
-        compose.onNodeWithText(compare).performClick()
+        compose.onNodeWithText(compare).performScrollTo().performClick()
         val url = Uri.parse(opened())
         assertEquals("www.toppreise.ch", url.host)
         assertEquals("LEGO 75192 Millennium Falcon", url.getQueryParameter("q"))

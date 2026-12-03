@@ -20,6 +20,7 @@ import ch.brickinventoryapp.management.ui.viewmodel.MonitoringUiState
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.JobStateView
 import ch.brickinventoryapp.model.domain.ScheduleView
+import ch.brickinventoryapp.model.domain.TextPartView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
@@ -38,6 +39,7 @@ import org.robolectric.annotation.Config
  * Counter-checks (measured red as patches, Robolectric, in CI):
  *   monitoring-without-schedule          the card does not get the schedule → red “the schedule …”
  *   monitoring-image-buttons-equal   the catalog button loads stock images → red “the two image buttons …”
+ *   parts-as-codes   partText() returns the bare code → red “a tile is named by its key …”
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -56,8 +58,12 @@ class MonitoringJobsDisplayTest {
 
     private fun show() {
         val mon = MonitoringUiState(
-            jobs = mapOf("prices" to JobStateView(label = "Preise"), "imgDl" to JobStateView(label = "Bilder")),
-            jobSchedules = mapOf("prices" to ScheduleView(type = "daily", time = "07:05")),
+            jobs = mapOf(
+                "priceJob" to JobStateView(parts = listOf(TextPartView("pending", mapOf("n" to "4")))),
+                "imgDl" to JobStateView(parts = listOf(TextPartView("imgs_cached", mapOf("n" to "2"), holding = true),
+                    TextPartView("text", mapOf("text" to "CDN 503")))),
+            ),
+            jobSchedules = mapOf("priceJob" to ScheduleView(type = "daily", time = "07:05")),
         )
         val condition = MonitoringState(mon, BackgroundUiState(), ManagementUiState(),
             mapOf(PrewarmNetwork.WIFI to true, PrewarmNetwork.MOBILE to false, PrewarmNetwork.ROAMING to false), Design.CLASSIC, 0L)
@@ -94,5 +100,14 @@ class MonitoringJobsDisplayTest {
             compose.waitForIdle()
         }
         assertEquals(listOf(Jobstart.STOCK_IMAGES, Jobstart.CATALOG_IMAGES), started)
+    }
+
+    @Test
+    fun `a tile is named by its key and its subtitle is built from the codes`() {
+        show()
+        for (shown in listOf(text(R.string.mgmt_tile_priceJob), "4 pending", "Collection: All 2 images cached · CDN 503")) {
+            roleTo(hasText(shown))
+            assertTrue("missing: $shown", compose.onAllNodes(hasText(shown), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        }
     }
 }

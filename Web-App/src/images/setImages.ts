@@ -1,3 +1,4 @@
+import { log } from '../infra/log';
 import type { AppConfig } from '../infra/config';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -29,12 +30,12 @@ export function rebrickableSetImage(setNumber: string): string {
 /** If image and preview already lie in images/sets, the image job needs nothing more. */
 export async function setImageComplete(setNumber: string): Promise<boolean> {
   const safe = setNumber.replace(/[^a-z0-9-]/gi, '_');
-  const da = (file: string) =>
+  const present = (file: string) =>
     fs.promises.access(path.join(SET_IMAGES_DIR, file)).then(
       () => true,
       () => false,
     );
-  return (await da(`${safe}.jpg`)) && (await da(`${safe}_thumb.jpg`));
+  return (await present(`${safe}.jpg`)) && (await present(`${safe}_thumb.jpg`));
 }
 
 export async function downloadSetImage(
@@ -67,24 +68,23 @@ export async function downloadSetImage(
         // "404" and "403 bot detection" require different measures; without
         // a real code it counts as temporary in src/images/imageDemandRun.ts.
         const notPresent = r.status === 404 || r.status === 410;
-        (notPresent ? console.warn : console.error)(`[set-img] ${setNumber}: HTTP ${r.status} vom Bildserver: ${url}`);
+        (notPresent ? log.warn : log.error)(`[set-img] ${setNumber}: HTTP ${r.status} vom Bildserver: ${url}`);
         if (info && r.status) info.status = r.status;
         return null;
       },
       (e: unknown) => {
-        if (e instanceof FetchError && e.reason === 'zu-gross')
-          console.error(
-            `[set-img] ${setNumber}: Bild grösser als ${Math.round(SET_IMG_MAX_BYTES / 1024 / 1024)} MB — nicht lokal gespeichert: ${url}`,
+        if (e instanceof FetchError && e.reason === 'too-large')
+          log.error(
+            `[set-img] ${setNumber}: image larger than ${Math.round(SET_IMG_MAX_BYTES / 1024 / 1024)} MB — not stored locally: ${url}`,
           );
-        else
-          console.error(`[set-img] ${setNumber}: Abruf fehlgeschlagen (${e instanceof Error ? e.message : e}): ${url}`);
+        else log.error(`[set-img] ${setNumber}: fetch failed (${e instanceof Error ? e.message : e}): ${url}`);
         return null;
       },
     );
   if (!buf) return null; // reason was already named above
   if (buf.length < 100) {
     // Too small for an image — almost always an error page.
-    console.error(`[set-img] ${setNumber}: Antwort zu klein (${buf.length} Bytes) — kein Bild: ${url}`);
+    log.error(`[set-img] ${setNumber}: response too small (${buf.length} bytes) — not an image: ${url}`);
     return null;
   }
   // Finished first, then visible: the image proxy would otherwise deliver half a file.

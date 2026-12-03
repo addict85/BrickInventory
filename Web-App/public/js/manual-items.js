@@ -1,0 +1,296 @@
+// Manually captured parts and figures: the shared table, query and CSV-status helpers, and the
+// last loaded lists with their writes. The minifigs and parts tabs, the item detail and the wanted
+// XML all use them; a write announces itself ('figsChanged', 'manualPartsChanged') and the tab that
+// shows the list reloads it, so no view imports another.
+import { emit, subscribe } from './events.js';
+import { genuine, registerActions } from './registry.js';
+import { condBadges, ownerBadges, rowsButton } from './components.js';
+import { colorName, t, tRaw } from '../i18n.js';
+import { escHex, esc, html, rawHtml, joinHtml } from './escaping.js';
+import { api } from './api.js';
+import { imageTag, placeholderContent, imgUrl, thumbUrl } from './images.js';
+import { G, TRASH_ICON_SVG, activeTab, phoneWidth } from './dom.js';
+import { fmtMoney } from './format.js';
+import { toast, showError } from './messages.js';
+import { addLocationParam, addScopeParam } from './account-filter.js';
+import { deleteRestorable } from './deletion.js';
+import { accountCurrency } from './state.js';
+import { viewState } from './view-state.js';
+
+const manualItemsState = viewState(() => ({
+  /** @type {ManualMinifig[]} */
+  manualFigsCache: [],
+  /** @type {ManualPart[]} */
+  manualPartsCache: [],
+}));
+/** The most recently loaded manually captured figures (read only). */
+export function manualMinifigs() {
+  return manualItemsState.manualFigsCache;
+}
+/** The most recently loaded manually captured parts (read only). */
+export function manualParts() {
+  return manualItemsState.manualPartsCache;
+}
+
+/** Set by the minifigs tab after loading. @param {ManualMinifig[]} list */
+export function setManualMinifigs(list) {
+  manualItemsState.manualFigsCache = list;
+}
+
+/** Set by the parts tab after loading. @param {ManualPart[]} list */
+export function setManualParts(list) {
+  manualItemsState.manualPartsCache = list;
+}
+
+/** @param {string} figNumber @param {number|string} [owner] see deleteManualPart */
+export async function deleteManualFig(figNumber, owner) {
+  const d = await deleteRestorable({
+    request: () =>
+      api(
+        'DELETE',
+        `/v2/minifigs/${encodeURIComponent(figNumber)}${owner ? `?owner=${encodeURIComponent(owner)}` : ''}`,
+      ),
+    message: tRaw('figs.deleted'),
+    focus: `.man-tile[data-arg="fig"][data-arg2="${CSS.escape(figNumber)}"]`,
+  });
+  if (!d) return false;
+  emit('figsChanged');
+  return true;
+}
+
+/** @param {string} figNumber @param {object} body @param {number | string} [owner] owner of the card — see deleteManualPart. */
+export async function updateManualFig(figNumber, body, owner) {
+  const d = await api(
+    'PUT',
+    `/v2/minifigs/${encodeURIComponent(figNumber)}${owner ? `?owner=${encodeURIComponent(owner)}` : ''}`,
+    body,
+  );
+  if (d.success) {
+    toast(tRaw('settings.saved'), 'success');
+    emit('figsChanged');
+    if (activeTab() === 'finance') emit('financesLoad');
+  } else showError(d);
+}
+
+/**
+ * @param {string} partNumber
+ * @param {number} colorId
+ * @param {number|string} [owner]  owner of the CARD. In the household the
+ *   manual area shows the entries of all accounts with badge and trash;
+ *   without this value the server always deleted the caller's row —
+ *   the foreign card was clicked, the own one was gone, and the response said
+ *   "success". Reasoning and measurement in src/household/household.ts.
+ */
+export async function deleteManualPart(partNumber, colorId, owner) {
+  const d = await deleteRestorable({
+    request: () =>
+      api(
+        'DELETE',
+        `/v2/parts/${encodeURIComponent(partNumber)}/${colorId}${owner ? `?owner=${encodeURIComponent(owner)}` : ''}`,
+      ),
+    message: tRaw('parts.deleted'),
+    focus: `.man-tile[data-arg="part"][data-arg2="${CSS.escape(partNumber)}"][data-arg3="${colorId || 0}"]`,
+  });
+  if (!d) return false;
+  emit('manualPartsChanged');
+  return true;
+}
+
+/**
+ * @param {number | string} [owner] owner of the card — see deleteManualPart.
+ * @param {string} partNumber
+ * @param {number} colorId
+ * @param {object} body
+ */
+export async function updateManualPart(partNumber, colorId, body, owner) {
+  const d = await api(
+    'PUT',
+    `/v2/parts/${encodeURIComponent(partNumber)}/${colorId}${owner ? `?owner=${encodeURIComponent(owner)}` : ''}`,
+    body,
+  );
+  if (d.success) {
+    toast(tRaw('settings.saved'), 'success');
+    emit('manualPartsChanged');
+    if (activeTab() === 'finance') emit('financesLoad');
+  } else showError(d);
+}
+
+/**
+ * Hint when the purchase price comes from the other condition: BrickLink often lists only one. Adopt and
+ * mark it, so that the fallback is neither invisible nor leaves the field empty. One helper for parts and
+ * figures.
+ * @param {string | null | undefined} state 'N' | 'U' | null — null means "nothing to say".
+ */
+export function priceOriginHint(state) {
+  if (state !== 'N' && state !== 'U') return '';
+  return t(state === 'N' ? 'price.from_other_condition_new' : 'price.from_other_condition_used');
+}
+
+// Persistent status/hint line for the CSV import (parts & minifigures)
+/**
+ * @param {string} elId
+ * @param {string} state
+ * @param {string} msg
+ */
+export function csvImportStatus(elId, state, msg) {
+  const el = G(elId);
+  if (!el) return;
+  if (state === 'hide') {
+    el.style.display = 'none';
+    el.textContent = '';
+    return;
+  }
+  /** @type {Record<string, string>} */
+  const styles = {
+    running: 'background:var(--b100);color:var(--b700)',
+    success: 'background:var(--g100);color:var(--g700)',
+    warn: 'background:var(--s100);color:var(--s600)',
+    error: 'background:var(--r100);color:var(--r700)',
+  };
+  el.style.cssText = `display:block;font-size:var(--fs-3);margin-bottom:1rem;padding:.55rem .8rem;border-radius:8px;font-weight:600;${styles[state] || styles.running}`;
+  el.textContent = msg;
+}
+
+/**
+ * Query part of the manual lists: account filter AND search text. scopeQuery() alone let the search pass the
+ * manual tiles by, although the filter bar stands above both lists. Filtering happens on the server.
+ * @param {string} view     name of the scope ('parts' | 'minifigs')
+ * @param {string} searchId  ID of the filter bar's search field
+ */
+export function manualQuery(view, searchId) {
+  const p = new URLSearchParams();
+  addScopeParam(p, view);
+  // The storage location filter stands in the same bar and thus belongs to the same promise. It only exists
+  // for gallery and parts (LOCATION_VIEWS in account-filter.js); for 'minifigs' addLocationParam appends nothing, and
+  // that is why getManualMinifigs does not know it either.
+  addLocationParam(p, view);
+  const q = G(searchId)?.value?.trim();
+  if (q) p.set('search', q);
+  const s = p.toString();
+  return s ? '?' + s : '';
+}
+
+/** @param {ManualPart | ManualMinifig} p @param {boolean} isPart */
+function manualImageCell(p, isPart) {
+  const imgSrc = imgUrl(thumbUrl(p.image_local || p.image_url) || p.image_local || p.image_url || '', true);
+  const ph = isPart ? 'teil' : 'figur';
+  return imgSrc
+    ? imageTag({ src: imgSrc, alt: '', class: 'image-small', ph })
+    : html`<span class="image-ph image-small" aria-hidden="true">${placeholderContent(ph)}</span>`;
+}
+
+/** For the part the trash carries (number, color, owner), for the figure (number, owner) — the same
+ * order as on the tiles. @param {ManualPart | ManualMinifig} p @param {boolean} isPart @param {unknown} number */
+function manualDeleteButton(p, isPart, number) {
+  const deleteClick = isPart ? 'deleteManualPartStop' : 'deleteManualFigStop';
+  const deleteTitle = tRaw(isPart ? 'parts.delete.title' : 'figs.delete');
+  const deleteArgs = isPart
+    ? `data-arg="${esc(number)}" data-arg2="${p.color_id || 0}" data-arg3="${p.user_id || ''}"`
+    : `data-arg="${esc(number)}" data-arg2="${p.user_id || ''}"`;
+  return html`<button class="delbtn" data-click="${deleteClick}"${genuine()} ${rawHtml(deleteArgs)} title="${deleteTitle}" aria-label="${deleteTitle}">${TRASH_ICON_SVG}</button>`;
+}
+
+/** @param {ManualPart | ManualMinifig} p @param {boolean} isPart @param {'part'|'fig'} kind */
+function manualRow(p, isPart, kind) {
+  const number = isPart ? p.part_number : p.fig_number;
+  const blNumber = (isPart ? p.bl_part_number : p.bl_fig_number) || number;
+  const name = isPart ? p.part_name : p.fig_name;
+  const price = p.avg_purchase_price ?? p.unit_price ?? p.purchase_price;
+  return html`<tr data-style="cursor:pointer" data-click="openManDetail" data-arg="${kind}" data-arg2="${number}" data-arg3="${isPart ? p.color_id || 0 : 0}">
+    <td>${manualImageCell(p, isPart)}</td>
+    <td>${rowsButton(
+      { click: 'openManDetail', arg: kind, arg2: String(number), arg3: isPart ? Number(p.color_id) || 0 : 0 },
+      html`<span data-style="font-family:var(--mono);font-size:var(--fs-1);color:var(--b600)" title="${number}">${blNumber}</span>`,
+      tRaw('row.open', { name: name || number, nr: blNumber }),
+    )}</td>
+    <td data-style="max-width:200px">${name || '—'}</td>
+    ${isPart ? html`<td><div data-style="display:flex;align-items:center;gap:5px">${p.color_hex ? html`<div class="color-dot" data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></div>` : ''}${colorName(/** @type {string | null | undefined} */ (p.color_name))}</div></td>` : ''}
+    <td><span data-style="font-family:var(--mono);font-weight:600;color:var(--b700)">${p.quantity || 0}</span></td>
+    <td>${condBadges(p, true)}</td>
+    <td class="price">${fmtMoney(price, accountCurrency)}</td>
+    <td data-style="font-size:var(--fs-1);color:var(--mut)">${p.storage || ''}</td>
+    <td>${manualDeleteButton(p, isPart, number)}${ownerBadges(p)}</td>
+  </tr>`;
+}
+
+/**
+ * The manually captured items as a table: the view switch stands above both lists and must apply to
+ * both. One function for parts and figures, so that the two tables do not drift apart.
+ * @param {(ManualPart | ManualMinifig)[]} items  the entries from the respective cache.
+ * @param {'part'|'fig'} kind
+ */
+export function manualTable(items, kind) {
+  const isPart = kind === 'part';
+  const header = [
+    t('col.image_th'),
+    isPart ? t('col.part_nr') : t('col.number'),
+    t('col.name'),
+    ...(isPart ? [t('col.color')] : []),
+    t('detail.qty'),
+    t('common.condition'),
+    t('detail.purchase_price'),
+    t('detail.storage'),
+    '',
+  ];
+  const row = (/** @type {ManualPart | ManualMinifig} */ p) => manualRow(p, isPart, kind);
+  return html`<div class="tw"><table class="dt" aria-label="${tRaw(isPart ? 'parts.manual_section' : 'finance.figs_section')}" data-style="font-size:var(--fs-2)"><thead><tr>${header.map(h => html`<th>${rawHtml(h)}</th>`)}</tr></thead><tbody>${joinHtml(items.map(row))}</tbody></table></div>`;
+}
+
+/**
+ * Is the tab's switch set to "table"?
+ * @param {string} id
+ */
+export function tablesView(id) {
+  return G(id)?.value === 'table' && !phoneWidth();
+}
+
+/** The captured item whose detail dialog is open (its card's owner included); null when closed. */
+export const manualItem = {
+  /** @type {{ type: string, id: string, colorId: number, owner?: number } | null} */
+  current: null,
+};
+// Another dialog is taking over: the state of the item dialog no longer applies.
+subscribe('itemDialogTakenOver', () => {
+  manualItem.current = null;
+});
+
+export function closeManDetail() {
+  G('man-detail-modal').classList.remove('open');
+  manualItem.current = null;
+}
+
+// owner: the card's owner. Without it the server would write into the caller's row instead of the one
+// shown — see openManDetail.
+/**
+ * @param {string} id
+ * @param {string} owner
+ * @this {HTMLInputElement}
+ */
+function saveManualFigBl(id, owner) {
+  updateManualFig(id, { bl_fig_number: this.value.trim() || null }, owner);
+}
+
+/**
+ * Deletion from a tile, with stopPropagation: the tile itself has a data-click, and without stopping it
+ * the trash would also open the dialog behind the delete confirmation.
+ * @param {string} n
+ * @param {string} owner
+ * @param {Event | undefined} ev
+ */
+function deleteManualFigStop(n, owner, ev) {
+  ev?.stopPropagation();
+  deleteManualFig(n, owner);
+}
+
+/**
+ * @param {string} partNumber
+ * @param {string} colorId Arrives as a string from data-arg2
+ * @param {string} owner
+ * @param {Event} ev
+ */
+function deleteManualPartStop(partNumber, colorId, owner, ev) {
+  ev?.stopPropagation();
+  deleteManualPart(partNumber, parseInt(colorId, 10) || 0, owner);
+}
+
+registerActions({ saveManualFigBl, deleteManualFigStop, deleteManualPartStop });

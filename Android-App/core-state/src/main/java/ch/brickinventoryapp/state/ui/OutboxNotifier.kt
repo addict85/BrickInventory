@@ -3,37 +3,45 @@ package ch.brickinventoryapp.state.ui
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.dataapi.stock.Baseline
 import ch.brickinventoryapp.dataapi.stock.Baseline.DiscardedChange
+import ch.brickinventoryapp.dataapi.stock.Baseline.WaitingChange
 import ch.brickinventoryapp.dataapi.stock.ReconcileEvent
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Makes the outbox visible: the number of open changes for the bar, a
- * hint as soon as something was stored offline or the server rejected it,
- * and the server state of the affected lists into the store once something was sent —
- * the local assumption is thereby replaced.
+ * Makes the outbox visible: the number of open changes for the bar, a hint as soon as something was stored
+ * offline or the server rejected it, and the server state of the affected lists into the store once something
+ * was sent — the local assumption is thereby replaced.
  */
-interface OutboxNotifier {
+public interface OutboxNotifier {
     /** The number of open changes; 0 until [launch] has run. */
-    val pending: StateFlow<Int>
+    public val pending: StateFlow<Int>
 
     /** Once per process (the Application); a second call does nothing. */
-    fun launch(scope: CoroutineScope)
+    public fun launch(scope: CoroutineScope)
+
+    /** What waits, for the list behind the outbox bar. */
+    public val waiting: Flow<List<WaitingChange>> get() = flowOf(emptyList())
+
+    /** Drop one waiting change; false if it already went out. */
+    public suspend fun discard(id: Long): Boolean = false
 }
 
 @Singleton
-class InitialObserver @Inject constructor(
+public class InitialObserver @Inject constructor(
     private val situation: Baseline,
     private val sync: StockReconciliation,
     private val messages: MessageChannel,
@@ -41,6 +49,10 @@ class InitialObserver @Inject constructor(
     private val _open = MutableStateFlow(0)
     override val pending: StateFlow<Int> = _open.asStateFlow()
     private val started = AtomicBoolean(false)
+
+    override val waiting: Flow<List<WaitingChange>> get() = situation.waiting()
+
+    override suspend fun discard(id: Long): Boolean = situation.discard(id)
 
     override fun launch(scope: CoroutineScope) {
         if (!started.compareAndSet(false, true)) return
@@ -55,7 +67,7 @@ class InitialObserver @Inject constructor(
         scope.launch { situation.events.collect { report(it) } }
         scope.launch { situation.discarded().collect { l -> l.firstOrNull()?.let { reportDiscarded(it) } } }
         // Whatever is still waiting from last time goes out at startup.
-        scope.launch { situation.planeLeftover() }
+        scope.launch { situation.scheduleLeftover() }
     }
 
     private suspend fun report(e: ReconcileEvent) {
@@ -100,6 +112,6 @@ class InitialObserver @Inject constructor(
 }
 
 /** Redraw the home-screen widget; the app sets it (AppModule), core-state doesn't know it. */
-fun interface WidgetKick {
-    suspend fun refresh()
+public fun interface WidgetKick {
+    public suspend fun refresh()
 }

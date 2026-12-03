@@ -7,6 +7,7 @@ import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testFinancesRepository
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PartEntry
 import ch.brickinventoryapp.model.domain.SetSort
@@ -320,5 +321,21 @@ class GalleryViewModelTest {
         assertTrue(vm.galleryState.value.sets.isEmpty())
         assertEquals("", vm.galleryState.value.galleryTheme)
         assertEquals("", vm(wanted).galleryState.value.galleryTheme)
+    }
+
+    /**
+     * Counter-checks (measured 02.12.2026): GalleryViewModel without observeWaiting → red “marked”;
+     * withWaiting leaving the key figures alone → red “counted” (2 instead of 3).
+     */
+    @Test
+    fun `a set added offline is marked as waiting and counted`() {
+        val vm = vm()
+        vm.loadSets()
+        assertTrue("List loaded", vm.galleryState.value.sets.size == 2)
+        runBlocking { t.store.queue.buffer(Editing.RecordSet(EntryRequest(setNumber = "10276-1", quantity = 2))) }
+        assertTrue("tile there", vm.galleryState.value.sets.any { it.setNumber == "10276-1" })
+        assertEquals("marked", setOf("10276-1"), vm.galleryState.value.waiting)
+        assertEquals("counted", 3, vm.galleryState.value.stats?.totalSets)
+        assertEquals("copies", 4, vm.galleryState.value.stats?.totalQuantity)
     }
 }

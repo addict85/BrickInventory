@@ -26,9 +26,6 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.model.util.resolveFullUrl
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.OwnerPicker
-import ch.brickinventoryapp.shared.ui.PriceChart
-import ch.brickinventoryapp.shared.ui.PriceLoadsRow
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.components.CatalogDetailRow
 import ch.brickinventoryapp.ui.components.DetailTopAppBar
@@ -49,14 +46,16 @@ import ch.brickinventoryapp.ui.util.fmtInt
 import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.ui.util.fmtTag
 import ch.brickinventoryapp.ui.util.openExtern
+import ch.brickinventoryapp.uiinventory.ui.OwnerPicker
+import ch.brickinventoryapp.uiinventory.ui.PriceChart
+import ch.brickinventoryapp.uiinventory.ui.PriceLoadsRow
 import ch.brickinventoryapp.uistate.loading
 import kotlinx.coroutines.launch
 
 /**
- * A watchlist item's detail — the same rows in the same order as the
- * set detail, minus what a watchlist item doesn't have (purchase price, quantity, storage location, manuals;
- * "added" here means "on the list since"). Market price and history are drawn by the same
- * PriceChart().
+ * A watchlist item's detail — the same rows in the same order as the set detail, minus what a watchlist item
+ * doesn't have (purchase price, quantity, storage location, manuals; "added" here means "on the list since").
+ * Market price and history are drawn by the same PriceChart().
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -187,7 +186,8 @@ private fun WantedItemImage(imageUrl: String?, name: String?, imageLoader: coil3
         model = imageUrl,
         contentDescription = name,
         imageLoader = imageLoader,
-        modifier = Modifier.fillMaxWidth().height(Spacing.huge * 5)
+        // As wide as the cards below it: on the tablet their edges did not line up.
+        modifier = Modifier.centeredUntil(ReadingWidth.form).height(Spacing.huge * 5)
             .clip(MaterialTheme.shapes.medium)
             .clickable(enabled = imageUrl != null, onClickLabel = stringResource(R.string.cd_image_enlarge), role = Role.Button) { onZoom() },
         fallbackSize = Spacing.huge * 2,

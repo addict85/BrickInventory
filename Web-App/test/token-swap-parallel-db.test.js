@@ -60,8 +60,8 @@ test('exchange of the same token', { concurrency: 1 }, async t => {
   };
 
   await t.test('six concurrent exchanges: one new, the others 409', async () => {
-    const alt = await auth.createToken(uid, 'Telefon', true, null, { scope: 'app', ip: '127.0.0.1' });
-    const answers = await Promise.all(Array.from({ length: 6 }, () => callFn('/auth/rotate-token', alt, 'POST')));
+    const previous = await auth.createToken(uid, 'Telefon', true, null, { scope: 'app', ip: '127.0.0.1' });
+    const answers = await Promise.all(Array.from({ length: 6 }, () => callFn('/auth/rotate-token', previous, 'POST')));
     const state = JSON.stringify(answers.map(a => [a.status, a.body?.code]));
     const fresh = answers.filter(a => a.status === 200);
     assert.equal(fresh.length, 1, state);
@@ -74,15 +74,15 @@ test('exchange of the same token', { concurrency: 1 }, async t => {
   });
 
   await t.test('a second exchange from another network ends the family', async () => {
-    const alt = await auth.createToken(uid, 'Tablet', true, null, { scope: 'app', ip: '10.1.2.3' });
-    const firstOne = await auth.rotateToken(alt, '10.1.2.77');
+    const previous = await auth.createToken(uid, 'Tablet', true, null, { scope: 'app', ip: '10.1.2.3' });
+    const firstOne = await auth.rotateToken(previous, '10.1.2.77');
     assert.ok(firstOne && typeof firstOne === 'object', 'precondition: the first swap succeeds');
     await db.run(`UPDATE api_tokens SET rotated_at = NOW() - INTERVAL '1 minute' WHERE token = $1`, [
       auth.tokenDigest(firstOne.token),
     ]);
-    assert.equal(await auth.rotateToken(alt, '192.0.2.5'), null);
+    assert.equal(await auth.rotateToken(previous, '192.0.2.5'), null);
     tokenCache.emptyTokenCache();
     assert.equal(await auth.userForToken(firstOne.token), null, 'the successor is gone');
-    assert.equal(await auth.userForToken(alt), null, 'the old one is gone');
+    assert.equal(await auth.userForToken(previous), null, 'the old one is gone');
   });
 });

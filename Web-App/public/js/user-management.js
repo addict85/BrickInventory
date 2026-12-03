@@ -8,6 +8,7 @@ import { toast, showError } from './messages.js';
 import { loggedInAccount } from './state.js';
 import { html, rawHtml } from './escaping.js';
 import { confirmDelete } from './confirm-prompt.js';
+import { subscribe } from './events.js';
 // Settings, Administration section: create, lock, unlock accounts, manage rights. Only
 // administrators see it — the server checks every action itself.
 /** @typedef {import('../../frontend-types/contract').AccountInList} Account */
@@ -16,11 +17,12 @@ import { confirmDelete } from './confirm-prompt.js';
 export async function loadUsers() {
   const d = await api('GET', '/v2/auth/users');
   if (!d.success) return;
-  // The name comes first: on the phone it's the card title (data-label empty), the ID only shows on desktop.
+  // The name comes first: on the phone it's the card title (data-label empty). No ID column: the
+  // database number helps no administrator, and every action names the account.
   setHtml(
     G('users-tbl'),
-    html`<div class="tw"><table class="dt user-tbl" aria-label="${tRaw('settings.users_title')}"><thead><tr><th>${tRaw('users.col.username')}</th><th class="user-id">ID</th><th>${tRaw('users.col.role')}</th><th>${tRaw('users.col.created')}</th><th>${tRaw('users.col.actions')}</th></tr></thead><tbody>${d.users.map(
-      u => html`<tr><td class="user-name" data-label=""><strong>${u.username}</strong></td><td class="user-id">${u.id}</td>
+    html`<div class="tw"><table class="dt user-tbl" aria-label="${tRaw('settings.users_title')}"><thead><tr><th>${tRaw('users.col.username')}</th><th>${tRaw('users.col.role')}</th><th>${tRaw('users.col.created')}</th><th>${tRaw('users.col.actions')}</th></tr></thead><tbody>${d.users.map(
+      u => html`<tr><td class="user-name" data-label=""><strong>${u.username}</strong></td>
       <td><div class="roles-cell">${role(u)}
         ${u.is_active === false ? html`<span class="rb ru">${tRaw('users.status.inactive')}</span>` : ''}
         ${u.awaiting_confirmation ? html`<span class="rb ru">${tRaw('users.status.waiting')}</span>` : ''}
@@ -32,28 +34,14 @@ export async function loadUsers() {
   loadLog();
 }
 /**
- * The role as a chip: revoked via the X, granted with the button next to it. No button against
- * your own account, which also covers the last administrator: only administrators see this
- * list, so the last one is always the viewer. The server checks both.
+ * The role as a plain chip. Granting and revoking both sit under "More" with a confirmation: a × on the
+ * chip looked like removing a filter, not like taking away rights.
  * @param {Account} u
  */
 function role(u) {
-  const self = !!loggedInAccount && u.id === loggedInAccount.id;
-  const target = html`data-click="toggleAdmin"${genuine()} data-arg="${u.id}" data-arg2="${u.is_admin ? '1' : '0'}" data-arg3="${u.username}"`;
-  if (!u.is_admin) {
-    const name = tRaw('users.role.appoint', { name: u.username });
-    return html`<span class="rb ru">${tRaw('users.role.user')}</span>${
-      self
-        ? ''
-        : html`<button type="button" class="btn bs btn-sm" ${target} title="${name}" aria-label="${name}">${ico('plus')}<span>${tRaw('users.role.admin')}</span></button>`
-    }`;
-  }
-  const name = tRaw('users.role.revoke', { name: u.username });
-  return html`<span class="rb rv role-chip"><span class="role-word">${tRaw('users.role.admin')}</span>${
-    self
-      ? ''
-      : html`<button type="button" class="chip-remove" ${target} title="${name}" aria-label="${name}">${ico('close')}</button>`
-  }</span>`;
+  return u.is_admin
+    ? html`<span class="rb rv">${tRaw('users.role.admin')}</span>`
+    : html`<span class="rb ru">${tRaw('users.role.user')}</span>`;
 }
 /** @type {Record<string, () => string>} */
 const ANNOUNCED = {
@@ -81,8 +69,7 @@ const reportResult = (d, immediate) =>
     d.effective_at ? tRaw('users.takeover_later', { time: fmtDate(d.effective_at, 'datetime') }) : immediate,
     'success',
   );
-// Written out rather than assembled, so each key appears as a literal call in the source and
-// the dictionary check (i18n-calls.test.js) finds it.
+// Written out rather than assembled, so each key can be found by searching.
 /** @type {Record<string, () => string>} */
 const ACTIONS = {
   account_created: () => tRaw('users.action.account_created'),
@@ -100,6 +87,7 @@ const ACTIONS = {
   voucher_export: () => tRaw('users.action.voucher_export'),
   takeover_announced: () => tRaw('users.action.takeover_announced'),
   takeover_cancelled: () => tRaw('users.action.takeover_cancelled'),
+  account_locked: () => tRaw('users.action.account_locked'),
 };
 /** Who changed what on which other account — the most recent entries. */
 async function loadLog() {
@@ -139,6 +127,29 @@ function userActions(u) {
     u.second_factor
       ? userButton(u, 'bs', 'resetSecondFactor', 'lock', 'users.action.2fa', 'sf.reset_title', u.username)
       : '',
+    // Not against your own account (userActions() returns early), which also covers the last
+    // administrator: only administrators see this list. The server checks both.
+    u.is_admin
+      ? userButton(
+          u,
+          'bs',
+          'toggleAdmin',
+          'close',
+          'users.action.revoke_admin',
+          'users.action.revoke_admin_title',
+          1,
+          u.username,
+        )
+      : userButton(
+          u,
+          'bs',
+          'toggleAdmin',
+          'plus',
+          'users.action.make_admin',
+          'users.action.make_admin_title',
+          0,
+          u.username,
+        ),
     userButton(u, 'bd', 'delUser', 'delete', 'common.delete', 'users.action.delete_title', u.username),
   ].join('');
   return html`<div class="user-actions">
@@ -148,6 +159,21 @@ function userActions(u) {
       <div class="more-list">${rawHtml(rare)}</div></details>
   </div>`;
 }
+
+// The table's scroll box cuts off a menu that opens below the last rows: it opens upwards there.
+G('users-tbl')?.addEventListener(
+  'toggle',
+  e => {
+    const menu = e.target;
+    if (!(menu instanceof HTMLDetailsElement) || !menu.open || !menu.classList.contains('v-more')) return;
+    menu.classList.remove('open-up');
+    const list = menu.querySelector('.more-list');
+    const box = menu.closest('.tw');
+    if (list && box && list.getBoundingClientRect().bottom > box.getBoundingClientRect().bottom)
+      menu.classList.add('open-up');
+  },
+  true,
+);
 
 /**
  * A button of the user table: icon and word visible, the longer description as a tooltip,
@@ -301,10 +327,17 @@ async function delUser(uid, name) {
   } else showError(d);
 }
 
+function closePwModal() {
+  G('pw-modal')?.classList.remove('open');
+}
+
 registerActions({
+  closePwModal,
   delUser,
   unlockAccount,
   openRpw,
   toggleAdmin,
   toggleActive,
 });
+
+subscribe('usersChanged', () => loadUsers());

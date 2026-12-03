@@ -104,9 +104,9 @@ test('start password: change it first, then everything else', { concurrency: 1 }
     assert.equal(s.body.code, 'password_change_required');
     const k = await callFn('/settings/tokens', { token });
     assert.equal(k.status, 403, 'token gets past the switch');
-    const ich = await callFn('/auth/me', { cookie });
-    assert.equal(ich.status, 200);
-    assert.equal(ich.body.user.mustChangePassword, true, '/me tells the interface nothing about the switch');
+    const me = await callFn('/auth/me', { cookie });
+    assert.equal(me.status, 200);
+    assert.equal(me.body.user.mustChangePassword, true, '/me tells the interface nothing about the switch');
   });
 
   await t.test('a session from before the field asks the database', async () => {

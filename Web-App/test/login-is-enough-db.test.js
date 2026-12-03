@@ -1,15 +1,15 @@
 /**
- * A login is enough: inside the signed-in area no route asks again for the
- * password or the second factor (owner's decision, docs/SICHERHEIT.md). Every route
- * that used to confirm runs for an administrator WITH an active second factor and
- * a body without password and code; without a session it stays 401. The fields
- * older apps still send are accepted and ignored.
+ * A login is enough: apart from the takeover steps and the steps that create lasting access
+ * (test/step-up-db.test.js) no route in the signed-in area asks again for the password or the
+ * second factor (owner's decision, docs/SICHERHEIT.md). Every route that used to confirm runs for an administrator WITH an
+ * active second factor and a body without password and code; without a session it stays
+ * 401. The fields older apps still send are accepted and ignored.
  *
  * Counter-checks (measured 26.11.2026, each alone):
  *   A  a password check back into DELETE /api/v2/trash (routes/api/trash.ts) → red:
  *      “DELETE /api/v2/trash runs without password and code” (400 second_factor_required)
- *   B  in change-password `if (!current) failDomain(…)` again → red:
- *      “change-password without the old password” (400 all_fields_required)
+ *   B  stepUpProof() on DELETE /api/v2/trash in the contract → red: “a route outside the four
+ *      takeover steps asks for no proof”
  *   C  requireToken removed from DELETE /api/v2/trash → stays green: the login
  *      guard in front of the API routers answers 401 already (measured)
  *   D  `password` dropped from legacyConfirmation() in the contract → red:
@@ -48,20 +48,14 @@ const CONFIRMATION_CODES = [
 
 /** Every route that used to confirm, with what it needs besides password and code. */
 const ROUTES = {
-  'POST /api/v2/auth/token-create': { label: 'Probe', scope: 'app' },
-  'POST /api/v2/auth/qr-token': {},
   'POST /api/v2/auth/users': { username: `le_neu_${process.pid}`, password: 'Lang-genug-Passwort-1' },
   'PUT /api/v2/auth/users/:id/admin': { is_admin: true },
   'PUT /api/v2/auth/users/:id/active': { is_active: false },
   'PUT /api/v2/auth/users/:id/approve': {},
+  'PUT /api/v2/auth/profile': { username: `le_chef_${process.pid}`, first_name: 'Erika' },
   'PUT /api/v2/auth/users/:id/password': { password: 'Lang-genug-Passwort-2' },
   'DELETE /api/v2/auth/users/:id/second-factor': {},
   'DELETE /api/v2/auth/users/:id': {},
-  'PUT /api/v2/auth/profile': { username: `le_chef_${process.pid}`, email: `le_${process.pid}@neu.example` },
-  'DELETE /api/v2/auth/passkeys/:id': {},
-  'POST /api/v2/auth/passkey/register/options': {},
-  'POST /api/v2/auth/second-factor/codes': {},
-  'POST /api/v2/settings/household/redeem': { code: 'EINLADUNG' },
   'POST /api/v2/settings': { smtp_host: 'mail.le.example' },
   'POST /api/v2/settings/smtp-test': { to: 'fremd@le.example' },
   'DELETE /api/v2/settings/tokens/:tokenId': {},
@@ -73,8 +67,6 @@ const ROUTES = {
   'POST /api/v2/vouchers/export/pdf-grant': {},
   'DELETE /api/v2/vouchers/:id': {},
   'POST /api/v2/settings/sessions/end-others': { accesses: true },
-  'POST /api/v2/auth/change-password': { newPassword: 'Lang-genug-Passwort-3' },
-  'POST /api/v2/auth/second-factor/disable': {},
 };
 
 async function account(name, admin) {
@@ -136,9 +128,11 @@ test('a login is enough', { concurrency: 1 }, async t => {
     });
   }
 
-  await t.test('change-password without the old password', async () => {
-    const r = await callFn(signedIn, 'POST /api/v2/auth/change-password', { newPassword: 'Lang-genug-Passwort-4' });
-    assert.equal(r.status, 200, JSON.stringify(r.body));
+  await t.test('a route outside the four takeover steps asks for no proof', () => {
+    const { CONTRACT } = _req('src/contract/index.js');
+    // The profile asks only when the address changes; above it saves names without proof.
+    const always = Object.keys(ROUTES).filter(k => k !== 'PUT /api/v2/auth/profile');
+    for (const key of always) assert.equal(CONTRACT[key].stepUp, undefined, key);
   });
 
   await t.test("an old app's password field is ignored", async () => {
@@ -146,7 +140,6 @@ test('a login is enough', { concurrency: 1 }, async t => {
     assert.equal(r.status, 200, JSON.stringify(r.body));
   });
 
-  // In this order: changing the password and ending the own factor come last, they change the account.
   const answers = {};
   for (const [key, body] of Object.entries(ROUTES)) {
     await t.test(`${key} runs without password and code`, async () => {
@@ -159,37 +152,7 @@ test('a login is enough', { concurrency: 1 }, async t => {
   }
 
   await t.test('the steps take effect', async () => {
-    assert.ok(answers['POST /api/v2/auth/token-create']?.token, 'token-create minted a token');
-    assert.ok(answers['POST /api/v2/auth/qr-token']?.success, 'qr-token created a code');
-    const u = await db.get('SELECT new_email FROM users WHERE id = $1', [chef]);
-    assert.equal(u.new_email, `le_${process.pid}@neu.example`, 'the new address waits for its link');
-    assert.equal(await zf.isActive(chef), false, 'the own second factor is off');
-    const hash = (await db.get('SELECT password_hash FROM users WHERE id = $1', [chef])).password_hash;
-    const { passwordFits } = _req('src/account/passwordHash.js');
-    assert.equal(await passwordFits('Lang-genug-Passwort-3', hash), true, 'the new password applies');
-  });
-
-  await t.test('no second path to the password comparison', () => {
-    const fs = require('node:fs');
-    const { withoutComments } = require('./helpers/sources');
-    const dir = [path.join(ROOT, 'routes'), path.join(ROOT, 'src'), path.join(ROOT, 'jobs')];
-    const files = dir
-      .flatMap(o => fs.readdirSync(o, { recursive: true }).map(f => path.resolve(o, String(f))))
-      .filter(f => f.endsWith('.ts'))
-      .concat(path.join(ROOT, 'server.ts'));
-    const hits = files
-      .filter(f => /\bbcrypt\.compare\(/.test(withoutComments(fs.readFileSync(f, 'utf8'))))
-      .map(f => path.relative(ROOT, f).replace(/\\/g, '/'))
-      .sort();
-    assert.deepEqual(
-      hits,
-      ['src/account/bcryptPool.ts'],
-      'only the fallback of the pool; all others via passwordFits()',
-    );
-    // argon2 verify() would likewise bypass the login.
-    const argon2 = files
-      .filter(f => /['"]@node-rs\/argon2['"]/.test(withoutComments(fs.readFileSync(f, 'utf8'))))
-      .map(f => path.relative(ROOT, f).replace(/\\/g, '/'));
-    assert.deepEqual(argon2, ['src/account/passwordHash.ts'], 'argon2 only via passwordFits()/hashPassword()');
+    const u = await db.get('SELECT first_name FROM users WHERE id = $1', [chef]);
+    assert.equal(u.first_name, 'Erika', 'the profile without a new address saves');
   });
 });

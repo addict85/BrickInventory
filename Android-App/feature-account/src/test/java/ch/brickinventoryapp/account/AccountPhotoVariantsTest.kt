@@ -1,19 +1,28 @@
 package ch.brickinventoryapp.account
 
 import android.content.Context
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.account.ui.AccountUiState
+import ch.brickinventoryapp.account.ui.CsvUploadUiState
 import ch.brickinventoryapp.account.ui.DesignChoice
 import ch.brickinventoryapp.account.ui.SecondFactorUiState
+import ch.brickinventoryapp.account.ui.TrashUiState
 import ch.brickinventoryapp.account.ui.screens.AccountRoute
+import ch.brickinventoryapp.account.ui.screens.CsvImportCard
 import ch.brickinventoryapp.account.ui.screens.CsvImportRoute
+import ch.brickinventoryapp.account.ui.screens.DeleteAllDataCard
 import ch.brickinventoryapp.account.ui.screens.HouseholdRoute
 import ch.brickinventoryapp.account.ui.screens.LocationsRoute
 import ch.brickinventoryapp.account.ui.screens.PriceAlarmsRoute
@@ -22,7 +31,13 @@ import ch.brickinventoryapp.account.ui.screens.SettingsExits
 import ch.brickinventoryapp.account.ui.screens.SettingsScreen
 import ch.brickinventoryapp.account.ui.screens.SettingsState
 import ch.brickinventoryapp.account.ui.screens.StartPasswordMask
+import ch.brickinventoryapp.account.ui.screens.TrashPage
 import ch.brickinventoryapp.model.appearance.Design
+import ch.brickinventoryapp.model.domain.CsvFailedRowView
+import ch.brickinventoryapp.model.domain.CsvImportKind
+import ch.brickinventoryapp.model.domain.CsvResultView
+import ch.brickinventoryapp.model.domain.ItemKind
+import ch.brickinventoryapp.model.domain.TrashItemView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.state.testing.ContextTexts
@@ -32,12 +47,15 @@ import ch.brickinventoryapp.ui.testing.PhotoStudio
 import ch.brickinventoryapp.ui.testing.PhotoStudio.Companion.ENGLISH
 import ch.brickinventoryapp.ui.testing.PhotoStudio.Companion.level
 import ch.brickinventoryapp.ui.testing.SampleImages
+import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.uistate.Load
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
+import java.time.Instant
 import java.util.Locale
 
 /**
@@ -67,29 +85,71 @@ class AccountPhotoVariantsTest {
     }
 
     @Test fun storageLocations() = locationsPhoto("storage-locations", 1f)
+    @Test fun storageLocationsDark() = locationsPhoto("storage-locations", 1f, dark = true)
     @Test fun locationsFont200() = locationsPhoto("storage-locations-font200", 2f)
 
-    private fun locationsPhoto(name: String, font: Float) {
+    private fun locationsPhoto(name: String, font: Float, dark: Boolean = false) {
         world.paths.responses["/api/v2/storage/locations"] = """{"success":true,"locations":[
             {"id":3,"name":"Keller"},{"id":4,"name":"Estrich"},{"id":5,"name":"Regal Wohnzimmer"}]}"""
+        world.paths.responses["/api/v2/storage"] = """{"success":true,"locations":[
+            {"location":"Keller","sets":3,"parts":12,"minifigs":2},{"location":"Regal Wohnzimmer","sets":1,"parts":0,"minifigs":0}]}"""
         // Load before showing: show() waits for the data before setContent.
         val vm = world.settings().also { it.loadOwnLocations() }
-        studio.show(name, font = font, ready = { vm.storageState.value.own.size == 3 }, condition = { vm.storageState.value }) {
+        studio.show(name, dark = dark, font = font, ready = { vm.storageState.value.own.size == 3 && vm.storageState.value.occupancy != null }, condition = { vm.storageState.value }) {
             LocationsRoute(vm, remember { SnackbarHostState() }, onBack = {})
         }
         studio.pause()
-        studio.photo(name)
+        studio.photo(name, dark = dark)
     }
 
-    @Test
-    fun csvImport() {
+    private fun csvImportPhoto(dark: Boolean, device: String) {
         val vm = world.csvUpload()
-        studio.show("csv-import") {
+        studio.show("csv-import", dark = dark, device = device) {
             CsvImportRoute(vm, remember { SnackbarHostState() }, onBack = {})
         }
         studio.pause()
-        studio.photo("csv-import")
+        studio.photo("csv-import", dark = dark, device = device)
     }
+
+    @Test fun csvImport() = csvImportPhoto(false, "phone")
+    @Test fun csvImportDark() = csvImportPhoto(true, "phone")
+    @Test fun csvImportTablet() = csvImportPhoto(false, "tablet")
+
+    /** After an import: the counts, the refused rows by number and reason, and the file to fix them. */
+    @Test
+    fun csvImportResult() {
+        val failed = listOf(
+            CsvFailedRowView(4, "abc", "Das ist keine Setnummer"),
+            CsvFailedRowView(5, "10312-1", "Menge „x“ ungültig"),
+            CsvFailedRowView(7, "", "Keine Setnummer"),
+        )
+        val state = CsvUploadUiState(kind = CsvImportKind.SETS, outcome = CsvResultView(8, 4, 1, 3, failed))
+        studio.show("csv-import-result") {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(Spacing.large),
+                verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+                CsvImportCard(state, onFile = { _, _ -> }, onClose = {})
+            }
+        }
+        studio.pause()
+        studio.photo("csv-import-result")
+    }
+
+    private fun trashPhoto(device: String) {
+        val entries = listOf(
+            TrashItemView(5, ItemKind.SET, "75192-1", "Millennium Falcon", 1, Instant.parse("2026-12-20T10:00:00Z")),
+            TrashItemView(7, ItemKind.PART, "3001", "Brick 2 x 4", 12, Instant.parse("2026-12-21T10:00:00Z")),
+            TrashItemView(9, ItemKind.FIG, "sw0001a", "Battle Droid", 2, Instant.parse("2026-12-28T10:00:00Z")),
+        )
+        studio.show("trash", device = device) {
+            TrashPage(TrashUiState(fetch = Load.Data(Unit), entries = entries), {}, remember { SnackbarHostState() }, {})
+        }
+        studio.pause()
+        studio.photo("trash", device = device)
+    }
+
+    /** de-CH: the deadline in the Swiss date form, not the English one the preview drew. */
+    @Test fun trashPhone() = trashPhoto("phone")
+    @Test fun trashTablet() = trashPhoto("tablet")
 
     @Test
     fun household() {
@@ -103,20 +163,22 @@ class AccountPhotoVariantsTest {
         studio.photo("household")
     }
 
-    @Test
-    fun householdCode() {
+    @Test fun householdCode() = householdCodePhoto(false)
+    @Test fun householdCodeDark() = householdCodePhoto(true)
+
+    private fun householdCodePhoto(dark: Boolean) {
         world.paths.responses["/api/v2/settings/household"] = """{"success":true,"is_main":true,"currency":"CHF",
             "sub_accounts":[{"id":2,"username":"lena"}],"open_invites":0}"""
         world.paths.responses["/api/v2/settings/household/invite"] = """{"success":true,"code":"K7QF-2M9X","expires_in":86400}"""
         val vm = world.household().also { it.now = { FIXED_TIME } }.shown { it.householdState }
-        studio.show("household-code", ready = { vm.householdState.value.status != null }, condition = { vm.householdState.value }) {
+        studio.show("household-code", dark = dark, ready = { vm.householdState.value.status != null }, condition = { vm.householdState.value }) {
             HouseholdRoute(vm, remember { SnackbarHostState() }, onBack = {})
         }
         compose.onNodeWithText(ctx.getString(R.string.household_invite_create)).performScrollTo().performClick()
         world.settle("haushalt-code (Code)", { vm.householdState.value.inviteCode != null }, { vm.householdState.value })
         compose.onNodeWithText(ctx.getString(R.string.household_invite_share)).performScrollTo()
         studio.pause()
-        studio.photo("household-code")
+        studio.photo("household-code", dark = dark)
     }
 
     /** Account: profile, design, second factor and two signed-in devices; on request with a requested address. */
@@ -127,7 +189,7 @@ class AccountPhotoVariantsTest {
         accountResponses()
         val account = world.account()
         studio.show(name, dark = dark, device = device) {
-            AccountRoute(snackbarHostState = remember { SnackbarHostState() }, account = account, onBack = {})
+            AccountRoute(snackbarHostState = remember { SnackbarHostState() }, profile = account.profile, devices = account.devices, secondFactor = account.secondFactor, passkeys = account.passkeys, onBack = {})
         }
         studio.pause()
         studio.photo(name, dark = dark, device = device)
@@ -139,6 +201,9 @@ class AccountPhotoVariantsTest {
         world.paths.responses["/api/v2/settings/tokens"] = """{"success":true,"tokens":[
             {"token_id":"a1","label":"Pixel 8","created_at":"2026-09-01T10:00:00Z","last_used":"2026-11-02T18:00:00Z","current":true,"scope":"app"},
             {"token_id":"b2","label":"Galaxy Tab","created_at":"2026-06-12T10:00:00Z","last_used":"2026-10-20T08:00:00Z","scope":"app"}]}"""
+        world.paths.responses["/api/v2/auth/passkeys"] = """{"success":true,"available":true,"passkeys":[
+            {"id":3,"name":"Pixel 8","transports":"internal","created_at":"2026-09-01T10:00:00Z","last_used":"2026-11-02T18:00:00Z"},
+            {"id":4,"name":"MacBook","transports":"internal","created_at":"2026-07-15T10:00:00Z","last_used":null}]}"""
     }
 
     @Test fun accountPhone() = accountPhoto(false, "phone")
@@ -227,27 +292,39 @@ class AccountPhotoVariantsTest {
     @Test fun settingsFont200() = settingsPhoto("settings-font200", false, "phone", font = 2f)
     @Test fun settingsEnglish() = settingsPhoto("settings-en", false, "phone", language = ENGLISH)
 
-    /** Account, scrolled to [section]: the list of devices or the second factor. */
-    private fun accountSectionPhoto(name: String, section: Int, dark: Boolean, font: Float) {
+    /**
+     * Account, scrolled to [section]. With [nextCard], to the title of the card below instead:
+     * scrolling to a label inside a card stops at the label's own lower edge, so the button
+     * frame and the card's padding below it fell off the photo.
+     */
+    private fun accountSectionPhoto(name: String, section: Int, dark: Boolean, font: Float, nextCard: Int? = null) {
         world.paths.responses["/api/v2/auth/profile"] = """{"success":true,"user":{"id":1,"username":"brickfan",
             "email":"brickfan@example.org","first_name":"Brickfan","last_name":"Muster","email_verified":true}}"""
         accountResponses()
         val account = world.account()
         val full = level(name, font)
         studio.show(full, dark = dark, font = font) {
-            AccountRoute(snackbarHostState = remember { SnackbarHostState() }, account = account, onBack = {})
+            AccountRoute(snackbarHostState = remember { SnackbarHostState() }, profile = account.profile, devices = account.devices, secondFactor = account.secondFactor, passkeys = account.passkeys,
+                dataDeletion = { DeleteAllDataCard(running = false) {} }, onBack = {})
         }
         compose.onNodeWithText(ctx.getString(section)).performScrollTo()
+        // The section title is drawn in capitals.
+        nextCard?.let { compose.onNodeWithText(ctx.getString(it), ignoreCase = true).performScrollTo() }
         studio.pause()
         studio.photo(full, dark = dark)
     }
 
-    @Test fun accountDevicesLight() = accountSectionPhoto("account-devices", R.string.tokens_title, false, 1f)
-    @Test fun accountDevicesDark() = accountSectionPhoto("account-devices", R.string.tokens_title, true, 1f)
-    @Test fun accountDevicesFont200() = accountSectionPhoto("account-devices", R.string.tokens_title, false, 2f)
+    @Test fun accountDevicesLight() = accountSectionPhoto("account-devices", R.string.tokens_reload, false, 1f, R.string.data_delete_title)
+    @Test fun accountDevicesDark() = accountSectionPhoto("account-devices", R.string.tokens_reload, true, 1f, R.string.data_delete_title)
+    @Test fun accountDevicesFont200() = accountSectionPhoto("account-devices", R.string.tokens_reload, false, 2f, R.string.data_delete_title)
     @Test fun accountSecondFactorLight() = accountSectionPhoto("account-second-factor", R.string.zf_title, false, 1f)
     @Test fun accountSecondFactorDark() = accountSectionPhoto("account-second-factor", R.string.zf_title, true, 1f)
     @Test fun accountSecondFactorFont200() = accountSectionPhoto("account-second-factor", R.string.zf_title, false, 2f)
+    @Test fun accountPasskeysLight() = accountSectionPhoto("account-passkeys", R.string.passkeys_add_in_web, false, 1f, R.string.tokens_title)
+    @Test fun accountPasskeysDark() = accountSectionPhoto("account-passkeys", R.string.passkeys_add_in_web, true, 1f, R.string.tokens_title)
+    @Test fun accountPasskeysFont200() = accountSectionPhoto("account-passkeys", R.string.passkeys_add_in_web, false, 2f, R.string.tokens_title)
+    @Test fun accountDangerZoneLight() = accountSectionPhoto("account-danger-zone", R.string.data_delete_button, false, 1f, R.string.account_delete_title)
+    @Test fun accountDangerZoneFont200() = accountSectionPhoto("account-danger-zone", R.string.data_delete_button, false, 2f, R.string.account_delete_title)
 
     private fun locationsEmptyPhoto(dark: Boolean, font: Float) {
         val name = level("storage-locations-empty", font)
@@ -302,7 +379,7 @@ class AccountPhotoVariantsTest {
         world.paths.codes["/api/v2/auth/profile"] = 500
         val account = world.account()
         studio.show(name, dark = dark, font = font) {
-            AccountRoute(snackbarHostState = remember { SnackbarHostState() }, account = account, onBack = {})
+            AccountRoute(snackbarHostState = remember { SnackbarHostState() }, profile = account.profile, devices = account.devices, secondFactor = account.secondFactor, passkeys = account.passkeys, onBack = {})
         }
         studio.pause()
         studio.photo(name, dark = dark)

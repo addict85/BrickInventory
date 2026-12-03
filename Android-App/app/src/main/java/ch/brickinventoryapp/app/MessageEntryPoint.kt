@@ -10,10 +10,9 @@ import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
 /**
- * The only way a notification opens a set. Not exported: only
- * the own PendingIntent reaches it, a foreign app gets a
- * SecurityException. It stores the target in the process and starts the app without
- * extras; the exported MainActivity reads none.
+ * The only way a notification opens a set. Not exported: only the own PendingIntent reaches it, a foreign app
+ * gets a SecurityException. It stores the target in the process and starts the app without extras; the
+ * exported MainActivity reads none.
  */
 @AndroidEntryPoint
 class MessageEntryPoint : ComponentActivity() {

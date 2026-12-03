@@ -4,12 +4,13 @@ import ch.brickinventoryapp.dataapi.account.DeviceAccessRepository
 import ch.brickinventoryapp.dataapi.account.RedemptionOutcome
 import ch.brickinventoryapp.dataapi.session.LogoutPath
 import ch.brickinventoryapp.dataapi.session.ServerLogout
+import ch.brickinventoryapp.model.api.ApiAddresses
+import ch.brickinventoryapp.model.trust.CertificateUnresolved
 import ch.brickinventoryapp.network.di.AccessState
 import ch.brickinventoryapp.network.di.ServerGuard
 import ch.brickinventoryapp.network.util.NetworkPolicy
 import ch.brickinventoryapp.network.util.PlaintextRejected
 import ch.brickinventoryapp.network.util.ownAddress
-import ch.brickinventoryapp.security.CertificateUnresolved
 import ch.brickinventoryapp.security.VaultFinding
 import ch.brickinventoryapp.security.pinKey
 import okhttp3.MediaType.Companion.toMediaType
@@ -21,13 +22,13 @@ import javax.net.ssl.SSLContext
 import javax.net.ssl.X509ExtendedTrustManager
 
 /** Puts a job into the persistent queue (data/local/RedemptionWorker). */
-fun interface RedemptionPlanner {
-    fun plane(job: RedemptionJob)
+public fun interface RedemptionPlanner {
+    public fun scheduleWork(job: RedemptionJob)
 }
 
 /** The job for the current token, or null without a token (TokenStore). */
-fun interface RedemptionSource {
-    suspend fun redemptionJob(): RedemptionJob?
+public fun interface RedemptionSource {
+    public suspend fun redemptionJob(): RedemptionJob?
 }
 
 /**
@@ -35,7 +36,7 @@ fun interface RedemptionSource {
  * that retries until the server confirms. Otherwise a token without expiry would stay
  * valid as soon as someone signs out without network.
  */
-class LogoutState @Inject constructor(
+public class LogoutState @Inject constructor(
     private val account: DeviceAccessRepository,
     private val source: RedemptionSource,
     private val planner: RedemptionPlanner,
@@ -47,7 +48,7 @@ class LogoutState @Inject constructor(
             RedemptionOutcome.REDEEMED -> LogoutPath.IMMEDIATE
             RedemptionOutcome.GIVE_UP -> LogoutPath.WITHOUT_JOB
             RedemptionOutcome.LATER -> if (job == null) LogoutPath.WITHOUT_JOB
-                else LogoutPath.CAUGHT_UP.also { planner.plane(job) }
+                else LogoutPath.CAUGHT_UP.also { planner.scheduleWork(job) }
         }
     }
 }
@@ -81,7 +82,7 @@ internal class Redeemer(
     /** [origin]: where the token belongs; a job for a different server sends nothing. */
     fun redeem(serverUrl: String, token: String, pin: String? = null,
                  origin: String? = NetworkPolicy.origin(serverUrl)): RedemptionOutcome {
-        val target = ownAddress(serverUrl, "api/v2/auth/logout")
+        val target = ownAddress(serverUrl, ApiAddresses.LOGOUT)
         if (token.isBlank() || target == null) return RedemptionOutcome.GIVE_UP
         if (origin == null || origin != NetworkPolicy.origin(serverUrl)) return RedemptionOutcome.GIVE_UP
         val situation = object : AccessState {

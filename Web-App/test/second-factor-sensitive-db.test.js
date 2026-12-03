@@ -1,12 +1,12 @@
 /**
  * With an active second factor, password change, deleting a passkey and changing
- * the e-mail need only the login, neither password nor code (docs/SICHERHEIT.md).
- * A new address, the administrator's too, only applies after its link.
+ * the e-mail take a recovery code as step-up proof, no password (docs/SICHERHEIT.md;
+ * the refusals are in step-up-db). A new address, the administrator's too, only
+ * applies after its link.
  *
- * Counter-checks (measured 26.11.2026, each on its own):
- *   A  a password check back into change-password → red: “password change”
- *   B  a password check back into DELETE /passkeys/:id → red: “delete passkey”
- *   C  a password check back into PUT /profile → red: “change e-mail”
+ * Counter-checks (measured 30.11.2026, each on its own):
+ *   A  checkStepUp() passes `proof.password` to checkCode() instead of `proof.code` → red:
+ *      “password change”, “delete passkey”, “change e-mail”
  *   E  `felder.email_verified = user.is_admin` back → red: “admin
  *      address only applies after the link” (since 04.11.2026 via new_email,
  *      counter-checks for it in email-new-db)
@@ -60,7 +60,7 @@ async function withFactor(uid) {
   return codes;
 }
 
-test('sensitive account changes with second factor need only the login', { concurrency: 1 }, async t => {
+test('sensitive account changes with second factor take the code', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
 
   const NAME = `zfh_${process.pid}`,
@@ -71,7 +71,7 @@ test('sensitive account changes with second factor need only the login', { concu
     await db.run('DELETE FROM users WHERE id = ANY($1)', [[uid, chef]]).catch(() => {});
     await db.pool.end().catch(() => {});
   });
-  await withFactor(uid);
+  const codes = await withFactor(uid);
 
   const server = (id, name, admin = false) =>
     routerServer(_req, {
@@ -90,7 +90,7 @@ test('sensitive account changes with second factor need only the login', { concu
   };
 
   await t.test('password change', async () => {
-    const r = await callFn(basis, 'POST', '/change-password', { newPassword: 'Neues-Passwort-22' });
+    const r = await callFn(basis, 'POST', '/change-password', { newPassword: 'Neues-Passwort-22', code: codes[0] });
     assert.equal(r.status, 200, JSON.stringify(r.body));
   });
 
@@ -102,12 +102,12 @@ test('sensitive account changes with second factor need only the login', { concu
         [uid, `zfh-${process.pid}`],
       )
     ).id;
-    const r = await callFn(basis, 'DELETE', `/passkeys/${pk}`, {});
+    const r = await callFn(basis, 'DELETE', `/passkeys/${pk}`, { code: codes[1] });
     assert.equal(r.body.deleted, 1, JSON.stringify(r.body));
   });
 
   await t.test('change e-mail', async () => {
-    const r = await callFn(basis, 'PUT', '/profile', { username: NAME, email: `${NAME}@neu.example` });
+    const r = await callFn(basis, 'PUT', '/profile', { username: NAME, email: `${NAME}@neu.example`, code: codes[2] });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.equal((await db.get('SELECT new_email FROM users WHERE id = $1', [uid])).new_email, `${NAME}@neu.example`);
   });
@@ -116,6 +116,7 @@ test('sensitive account changes with second factor need only the login', { concu
     const r = await callFn(server(chef, CHEF, true), 'PUT', '/profile', {
       username: CHEF,
       email: `${CHEF}@neu.example`,
+      password_current: PASS,
     });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     const z = await db.get('SELECT email, new_email FROM users WHERE id = $1', [chef]);

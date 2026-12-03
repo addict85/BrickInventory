@@ -10,9 +10,8 @@ import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
 
 /**
- * [PasskeyQuery] via the Android Credential Manager. The system's picker
- * dialog attaches to the Activity behind [context]. Android only hands out
- * a domain's passkeys if its assetlinks.json names this app
+ * [PasskeyQuery] via the Android Credential Manager. The system's picker dialog attaches to the Activity
+ * behind [context]. Android only hands out a domain's passkeys if its assetlinks.json names this app
  * (PASSKEY_ANDROID_ZERTIFIKATE on the server).
  */
 internal class CredentialManagerQuery(context: Context) : PasskeyQuery {

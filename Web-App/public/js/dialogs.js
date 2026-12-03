@@ -1,3 +1,4 @@
+import { viewState } from './view-state.js';
 // Keyboard handling for all dialogs in one place: Escape, focus moving in, Tab stays inside, focus moving back.
 // Closing happens via the data-dialog-close button, so the same cleanup runs as a click on ✕.
 
@@ -68,12 +69,16 @@ function focusPanel(dialog) {
 }
 
 const _before = new WeakMap();
-/**
- * The element that last lost focus to nowhere. A choice in "More actions" collapses the menu, and Chrome
- * blurs the hidden button before the confirmation opens — without this, the dialog would not know its trigger.
- * @type {Element | null}
- */
-let _lastBlurred = null;
+const dialogsState = viewState(() => ({
+  /**
+   * The element that last lost focus to nowhere. A choice in "More actions" collapses the menu, and Chrome
+   * blurs the hidden button before the confirmation opens — without this, the dialog would not know its trigger.
+   * @type {Element | null}
+   */
+  lastBlurred: null,
+  /** @type {{ el: Element, locations: string[] } | null} */
+  focus: null,
+}));
 const _wasOpen = new WeakMap();
 /** @type {((dialog: HTMLElement, open: boolean) => void)[]} */
 const _listeners = [];
@@ -113,7 +118,7 @@ function stateChanged(dialog) {
   if (open === _wasOpen.get(dialog)) return;
   _wasOpen.set(dialog, open);
   // Read the trigger before the page goes inert: Chrome blurs a focused element inside an inert subtree.
-  const trigger = document.activeElement === document.body ? _lastBlurred : document.activeElement;
+  const trigger = document.activeElement === document.body ? dialogsState.lastBlurred : document.activeElement;
   updateInert();
   for (const h of _listeners) h(dialog, open);
   if (open) {
@@ -153,8 +158,6 @@ function focusHeading() {
 // If the focused element disappears (card deleted, list redrawn, toast closed), focus would fall back to
 // <body> (WCAG 2.4.3). Then the same element redrawn, else its neighbor, else the heading.
 const ENTRY = '.sc, tr[data-arg], .part-card, .man-tile, .mk-row';
-/** @type {{ el: Element, locations: string[] } | null} */
-let _focus = null;
 /** @param {Element | null} e */
 function location(e) {
   if (!e) return '';
@@ -172,17 +175,17 @@ function focusRemembered(ev) {
     while (x && !x.matches(ENTRY)) x = x[`${r}ElementSibling`];
     return location(x || null);
   };
-  _focus = {
+  dialogsState.focus = {
     el,
     locations: [location(el), location(entry || null), neighbor('next'), neighbor('previous')].filter(Boolean),
   };
 }
 function focusLost() {
-  if (!_focus || _focus.el.isConnected || topDialog()) return;
+  if (!dialogsState.focus || dialogsState.focus.el.isConnected || topDialog()) return;
   const active = document.activeElement;
   if (active && active !== document.body) return;
-  const { locations } = _focus;
-  _focus = null;
+  const { locations } = dialogsState.focus;
+  dialogsState.focus = null;
   for (const o of locations) {
     const target = /** @type {HTMLElement | null} */ (document.querySelector(`#app .tab.active ${o}`));
     if (target && visible(target)) {
@@ -207,6 +210,10 @@ function returnTarget(el) {
   return summary && visible(summary) ? summary : null;
 }
 
+/** An open combobox list (set-suggest.js) closes first, per APG; its own handler does that.
+ * @param {HTMLElement | null} el */
+const comboboxOpen = el => el?.getAttribute('role') === 'combobox' && el.getAttribute('aria-expanded') === 'true';
+
 /** @param {KeyboardEvent} ev */
 function keyPressed(ev) {
   const dialog = topDialog();
@@ -229,6 +236,7 @@ function keyPressed(ev) {
       focusPanel(dialog);
       return;
     }
+    if (comboboxOpen(active)) return;
     // An open disclosure menu inside the dialog ("More actions") closes first, like any menu per APG;
     // only the next Escape closes the dialog.
     const menu = /** @type {HTMLDetailsElement | null | undefined} */ (active?.closest('details[open]'));
@@ -279,7 +287,7 @@ export function initDialogs() {
   document.addEventListener('keydown', keyPressed, true);
   document.addEventListener('focusin', focusRemembered, true);
   document.addEventListener('focusout', ev => {
-    _lastBlurred = !ev.relatedTarget && ev.target instanceof Element ? ev.target : null;
+    dialogsState.lastBlurred = !ev.relatedTarget && ev.target instanceof Element ? ev.target : null;
   });
   new MutationObserver(focusLost).observe(document.body, { childList: true, subtree: true });
 }

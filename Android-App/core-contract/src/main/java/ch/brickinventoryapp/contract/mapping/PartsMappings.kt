@@ -23,7 +23,7 @@ import ch.brickinventoryapp.model.domain.ValuationPurchaseView
 import ch.brickinventoryapp.model.domain.asMoney
 import ch.brickinventoryapp.model.util.parseInstant
 
-fun Part.asView() = PartView(
+public fun Part.asView(): PartView = PartView(
     partNumber = partNumber,
     blPartNumber = blPartNumber,
     partName = partName,
@@ -43,7 +43,7 @@ fun Part.asView() = PartView(
  * /parts/stats counts in total_parts only parts from sets, /stats both together;
  * without the sum collection and parts tab would show different numbers.
  */
-fun PartsStats.asView() = PartsMetricsView(
+public fun PartsStats.asView(): PartsMetricsView = PartsMetricsView(
     uniqueParts = uniqueParts,
     uniqueColors = uniqueColors,
     partsTotal = totalParts + (manualParts ?: 0),
@@ -51,21 +51,21 @@ fun PartsStats.asView() = PartsMetricsView(
     partsSingle = manualParts,
 )
 
-fun PartsFilterColor.asView() = FilterColorView(
+public fun PartsFilterColor.asView(): FilterColorView = FilterColorView(
     colorName = colorName,
     colorHex = colorHex,
     uniqueParts = uniqueParts,
     totalQuantity = totalQuantity,
 )
 
-fun PartsCategory.asView() = CategoryView(
+public fun PartsCategory.asView(): CategoryView = CategoryView(
     categoryName = categoryName,
     label = label,
     uniqueParts = uniqueParts,
     totalQuantity = totalQuantity,
 )
 
-fun ComponentHeader.asView() = ComponentHeaderView(
+public fun ComponentHeader.asView(): ComponentHeaderView = ComponentHeaderView(
     number = number,
     name = name,
     colorId = colorId,
@@ -80,7 +80,7 @@ fun ComponentHeader.asView() = ComponentHeaderView(
     totalQuantity = totalQuantity,
 )
 
-fun UsingSet.asView() = UsingSetView(
+public fun UsingSet.asView(): UsingSetView = UsingSetView(
     setNumber = setNumber,
     setName = setName,
     quantity = quantity,
@@ -89,7 +89,7 @@ fun UsingSet.asView() = UsingSetView(
     ownerUserId = ownerUserId,
 )
 
-fun PartValuationItem.asView() = ManualPartView(
+public fun PartValuationItem.asView(): ManualPartView = ManualPartView(
     id = id,
     partNumber = partNumber,
     blPartNumber = blPartNumber,
@@ -103,11 +103,8 @@ fun PartValuationItem.asView() = ManualPartView(
     unitPrice = unitPrice.asMoney(),
     purchasePrice = purchasePrice.asMoney(),
     avgPurchasePrice = avgPurchasePrice.asMoney(),
-    qtyAvgPrice = qtyAvgPrice.asMoney(),
     avgPrice = avgPrice.asMoney(),
-    pnlPct = pnlPct,
     pnlPercent = pnlPercent,
-    displayValue = displayValue,
     valueTotal = valueTotal.asMoney(),
     condition = condition,
     conditions = conditions,
@@ -115,9 +112,10 @@ fun PartValuationItem.asView() = ManualPartView(
     owners = owners.map { it.asView() },
     acquisitions = acquisitions.map { it.asView() },
     storage = storage,
+    purchaseTotal = purchaseTotal.asMoney(),
 )
 
-fun ValuationAcquisition.asView() = ValuationPurchaseView(
+public fun ValuationAcquisition.asView(): ValuationPurchaseView = ValuationPurchaseView(
     id = id,
     condition = condition,
     quantity = quantity,
@@ -125,11 +123,11 @@ fun ValuationAcquisition.asView() = ValuationPurchaseView(
     avgPrice = avgPrice.asMoney(),
     totalAvg = totalAvg,
     valueTotal = valueTotal.asMoney(),
-    pnlPct = pnlPct,
     pnlPercent = pnlPercent,
     createdAt = parseInstant(createdAt),
+    purchaseTotal = purchaseTotal.asMoney(),
 )
 
-fun UsingSetsResponse.asView() = UsageView(header = item?.asView(), sets = sets.map { it.asView() })
+public fun UsingSetsResponse.asView(): UsageView = UsageView(header = item?.asView(), sets = sets.map { it.asView() })
 
-fun StockLocation.asView() = StockLocationView(location = location.asView(), default = default)
+public fun StockLocation.asView(): StockLocationView = StockLocationView(location = location.asView(), default = default)

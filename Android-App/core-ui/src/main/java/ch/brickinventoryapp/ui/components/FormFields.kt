@@ -34,19 +34,19 @@ import ch.brickinventoryapp.ui.theme.Shapes
  * A text that appears after an action is announced: without a live region, a
  * blind person hears nothing after „Sign in“ and doesn't know it failed.
  */
-fun Modifier.announce(): Modifier = semantics { liveRegion = LiveRegionMode.Polite }
+public fun Modifier.announce(): Modifier = semantics { liveRegion = LiveRegionMode.Polite }
 
 /**
  * Sits above a locked main button and says what's missing: pale alone left you
  * guessing why it wouldn't go (as during sign-in).
  */
 @Composable
-fun LockReason(text: String) {
+public fun LockReason(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** What the field is for — this decides what the password manager offers. */
-enum class PasswordKind {
+public enum class PasswordKind {
     /** The existing password: the manager fills it in. */
     CURRENT,
     /** A new password: the manager suggests a strong one and remembers it. */
@@ -56,16 +56,13 @@ enum class PasswordKind {
 }
 
 /**
- * Every password field of the app: with an autofill type, a password keyboard and the eye to
- * reveal it. As long as the password is visible, the privacy screen applies — a
- * revealed password belongs in no screenshot, whichever page it's on.
- *
- * VisualTransformation is deprecated since Compose 1.13 in favour of the state-based
- * SecureTextField; switching means a TextFieldState instead of value/onValue at every caller.
+ * Every password field: autofill type, password keyboard, the eye to reveal it, and the privacy shield while
+ * revealed, since a visible password belongs in no screenshot. Still VisualTransformation: SecureTextField
+ * would need a TextFieldState at every caller.
  */
 @Suppress("DEPRECATION")
 @Composable
-fun PasswordField(
+public fun PasswordField(
     value: String,
     onValue: (String) -> Unit,
     label: String,

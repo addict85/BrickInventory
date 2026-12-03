@@ -45,11 +45,10 @@ internal class VoucherEvents(
 )
 
 /**
- * A voucher as a card: number on the left (in groups of four, because nineteen digits
- * cannot be read off at the checkout), amount and balance-query status, a menu on the right with
- * balance, PDF, edit and delete. A tap copies number and PIN. Every
- * action goes through EXACTLY ONE callback; the device lock before it is set by VouchersCard
- * (protected).
+ * A voucher as a card: number on the left (in groups of four, because nineteen digits cannot be read off at
+ * the checkout), amount and balance-query status, a menu on the right with balance, PDF, edit and delete. A
+ * tap copies number and PIN. Every action goes through EXACTLY ONE callback; the device lock before it is set
+ * by VouchersCard (protected).
  */
 @Composable
 internal fun VoucherCard(

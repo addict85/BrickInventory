@@ -1,8 +1,7 @@
-import { todayIso } from './components.js';
 import { tRaw } from '../i18n.js';
 import { html, rawHtml } from './escaping.js';
 import { ico, G, setHtml } from './dom.js';
-import { fmtDate, browserWritesDateHowApp } from './format.js';
+import { fmtDate, browserWritesDateHowApp, todayIso } from './format.js';
 
 // What the set's purchase price dialog and the dialog of manual entries share: the same window (#acq-modal),
 // the same household list and the same table building blocks.

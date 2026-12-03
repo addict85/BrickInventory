@@ -15,7 +15,7 @@ type ThemeNode = repo.Theme;
 type ThemeTree = { byId: Map<number, ThemeNode>; children: Map<number, number[]>; pathName: Map<number, string> };
 const THEME_CACHE_TTL = 60 * 60 * 1000;
 const themesStorage = (k: CatalogContext) =>
-  k.compartments.slot('themenbaum', () => new Cache<0, ThemeTree>(1, THEME_CACHE_TTL));
+  k.compartments.slot('themeTree', () => new Cache<0, ThemeTree>(1, THEME_CACHE_TTL));
 
 async function getThemeTree(k: CatalogContext): Promise<ThemeTree> {
   const remembered = themesStorage(k).hole(0);
@@ -149,22 +149,25 @@ export async function catalogSet(k: CatalogContext, userId: number, raw: string)
   let bricklink = await resolveSingle(k, set.set_number);
   // If the check fails, the link stays marked as unverified (resolved: false).
   if (!bricklink.resolved) {
-    const r = await attempts('katalog:bricklink', resolveViaInterface(k, set.set_number));
+    const r = await attempts('catalog:bricklink', resolveViaInterface(k, set.set_number));
     if (r.ok) bricklink = r.value;
   }
   let image_local = imageIfPresent(set.image_local ?? `/images/sets/${fileMaster(set.set_number)}.jpg`);
   // Now store permanently; the preview and the entry in set_catalog are done by the image job.
   if (!image_local && set.image_url) {
     // Without a file the page shows image_url; the image job fetches it later.
-    const r = await attempts('katalog:setBildHerunterladen', k.images.loadSetImage(set.image_url, set.set_number));
+    const r = await attempts('catalog:download-set-image', k.images.loadSetImage(set.image_url, set.set_number));
     image_local = r.ok ? r.value : null;
     if (image_local) k.images.rememberUsed(String(set.image_url || ''), set.set_number);
   }
+  const { catalog_minifigs, ...row } = set;
   return {
-    ...set,
+    ...row,
     image_local,
     theme_name: tree.pathName.get(set.theme_id) || null,
-    minifigs: m?.n || 0,
+    // Same order as the set detail: Brickset's count first, then the Rebrickable inventory. A set
+    // without an inventory said 0 here while its detail said 2.
+    minifigs: catalog_minifigs ?? m?.n ?? 0,
     bricklink,
     price_comparison_url: forSet(set.set_number, set.name),
   };

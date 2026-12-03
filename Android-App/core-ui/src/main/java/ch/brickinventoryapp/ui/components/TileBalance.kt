@@ -13,7 +13,7 @@ import androidx.compose.ui.platform.LocalDensity
  * a blank line there).
  */
 @Composable
-fun TileBalance(rows: Int) {
+public fun TileBalance(rows: Int) {
     val height = with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.lineHeight.toDp() }
     // Also a child of the column even without a missing line: with spacedBy every child costs the
     // spacing, and only the compensated tile would be taller by it.

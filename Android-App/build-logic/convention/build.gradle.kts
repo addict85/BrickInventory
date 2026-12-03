@@ -29,6 +29,14 @@ dependencies {
     compileOnly("org.jetbrains.kotlin:kotlin-gradle-plugin:${libs.versions.kotlin.get()}")
     compileOnly("io.github.takahirom.roborazzi:roborazzi-gradle-plugin:${libs.versions.roborazzi.get()}")
     compileOnly("org.jetbrains.kotlinx:kover-gradle-plugin:${libs.versions.kover.get()}")
+    // Only to find the jar of the own detekt rules (RulesJar); detekt loads them, not Gradle.
+    implementation(project(":detekt-rules"))
+    // Table tests of the graph rule (ModuleEdges); it holds no Gradle types, so plain JUnit runs it.
+    testImplementation(libs.junit)
+}
+
+tasks.test {
+    testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
 }
 
 gradlePlugin {
@@ -64,6 +72,10 @@ gradlePlugin {
         register("jvmLibrary") {
             id = libs.plugins.brickinventory.jvm.library.get().pluginId
             implementationClass = "ch.brickinventoryapp.buildlogic.JvmLibraryConvention"
+        }
+        register("mutation") {
+            id = libs.plugins.brickinventory.mutation.get().pluginId
+            implementationClass = "ch.brickinventoryapp.buildlogic.MutationConvention"
         }
         register("detekt") {
             id = libs.plugins.brickinventory.detekt.get().pluginId

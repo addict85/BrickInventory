@@ -74,7 +74,7 @@ internal fun systemRoots(): SystemRoots {
 /**
  * System CAs per network_security_config (without user CAs), plus the
  * AndroidCAStore including user CAs for the explicit setting — only for the
- * own server; above that its pinning (util/ServerTrust.kt).
+ * own server; above that its pinning (security/PinTrust.kt).
  */
 private var trustShared: PinTrust? = null
 private var sharedTls: RenewableTlsFactory? = null

@@ -37,13 +37,17 @@ import ch.brickinventoryapp.account.ui.screens.AccountRoute
 import ch.brickinventoryapp.account.ui.screens.HouseholdRoute
 import ch.brickinventoryapp.account.ui.screens.LocationsRoute
 import ch.brickinventoryapp.account.ui.screens.PriceAlarmsRoute
-import ch.brickinventoryapp.account.ui.viewmodel.AccountViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.DevicesViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.HouseholdViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.PasskeysViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.ProfileViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.SecondFactorViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.app.testing.Examples
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testHouseholdRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
+import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.parts.ui.PartListUiState
 import ch.brickinventoryapp.parts.ui.screens.PartsListRoute
@@ -115,6 +119,20 @@ class SubpagesTest {
     fun tearDown() {
         Locale.setDefault(before)
         world.close()
+    }
+
+    /** The account page as its destination builds it, one ViewModel per card; returns the profile's. */
+    private fun showAccount(): ProfileViewModel {
+        val t = world.t
+        val profile = t.track(ProfileViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, SessionFake(), testPasskeyOrigin()))
+        val devices = t.track(DevicesViewModel(testAccountRepository(t.api, t.io), t.messages))
+        val secondFactor = t.track(SecondFactorViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin()))
+        val passkeys = t.track(PasskeysViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin()))
+        show {
+            AccountRoute(snackbarHostState = remember { SnackbarHostState() }, profile = profile, devices = devices,
+                secondFactor = secondFactor, passkeys = passkeys, onBack = {})
+        }
+        return profile
     }
 
     private fun show(content: @Composable () -> Unit) {
@@ -231,6 +249,31 @@ class SubpagesTest {
         wait("unlink") { world.paths.requests.any { "household/unlink" in it } }
     }
 
+    /**
+     * Counter-check (measured 01.12.2026): the card's button answering yes directly
+     * instead of the check → red “… names the inviter …” (no dialog, linked at once).
+     */
+    @Test
+    fun `accepting an invitation names the inviter and links only after the yes`() {
+        world.paths.responses["/api/v2/settings/household"] = """{"success":true,"currency":"CHF"}"""
+        world.paths.responses["/api/v2/settings/household/redeem/check"] =
+            """{"success":true,"inviter":{"id":1,"username":"brickfan"}}"""
+        world.paths.responses["/api/v2/settings/household/redeem"] = """{"success":true}"""
+        val vm = world.t.track(HouseholdViewModel(world.t.session, world.t.filter(), world.t.sync,
+            testHouseholdRepository(world.t.api))).also { it.loadHousehold() }
+        show { HouseholdRoute(vm, remember { SnackbarHostState() }, onBack = {}) }
+        wait("household") { vm.householdState.value.status != null }
+
+        compose.onNode(hasSetTextAction() and hasText(ctx.getString(R.string.household_invite_label)))
+            .performTextInput("ABCD1234")
+        compose.onNode(hasText(ctx.getString(R.string.household_redeem_submit)) and hasClickAction()).performClick()
+        wait("question") { vm.householdState.value.pendingInvite != null }
+        compose.onNodeWithText(ctx.getString(R.string.household_redeem_question, "brickfan")).fetchSemanticsNode()
+        assertTrue("linked before the yes", world.paths.requests.none { it.endsWith("household/redeem") })
+        inDialog(ctx.getString(R.string.household_redeem_submit)).performClick()
+        wait("redeem") { world.paths.requests.any { it.endsWith("household/redeem") } }
+    }
+
     /** Counter-check (run here): `onAcknowledged()` removed from FocusOnManualEntry → red “acknowledged once”. */
     @Test
     fun `after an unsuccessful scan the build list puts the cursor into the set field and acknowledges`() {
@@ -283,7 +326,7 @@ class SubpagesTest {
         val remove = ctx.getString(R.string.household_remove)
         for (name in listOf("lena", "tim")) {
             compose.onNode(hasContentDescription(ctx.getString(R.string.action_for, remove, name)) and hasClickAction())
-                .fetchSemanticsNode("„$remove“ nennt $name nicht")
+                .fetchSemanticsNode("„$remove“ does not name $name")
         }
     }
 
@@ -307,23 +350,17 @@ class SubpagesTest {
     }
 
     @Test
-    fun `account changes the password only with a matching repetition and marks it otherwise`() {
+    fun `account changes the password only with a matching repetition and the proof from the step-up dialog`() {
         world.paths.responses["/api/v2/auth/profile"] = """{"success":true,"user":{"id":1,"username":"brickfan",
             "email":"brickfan@example.org","first_name":"Brickfan","last_name":"Muster","email_verified":true}}"""
-        val account = world.t.track(AccountViewModel(
-            testAccountRepository(world.t.api, world.t.io),
-            world.t.messages, world.t.session, SessionFake()))
-        show {
-            AccountRoute(snackbarHostState = remember { SnackbarHostState() },
-                account = account, onBack = {})
-        }
+        val account = showAccount()
         wait("profile") { account.accountState.value.profile != null }
         fun field(label: Int) = compose.onAllNodes(hasSetTextAction() and hasText(ctx.getString(label)))[0]
         val switch = compose.onNode(hasText(ctx.getString(R.string.account_password_button)) and hasClickAction())
         val switched = { world.paths.requests.count { "password" in it } }
-        // The login is enough: the account doesn't ask for the current password.
-        compose.onAllNodes(hasSetTextAction() and hasText(ctx.getString(R.string.account_password_current)))
-            .assertCountEquals(0)
+        // The form has no current-password field: the step-up dialog asks for it after the button.
+        val current = hasSetTextAction() and hasText(ctx.getString(R.string.account_password_current))
+        compose.onAllNodes(current).assertCountEquals(0)
         field(R.string.account_password_new).performTextInput("neues-passwort-12")
         field(R.string.register_password_repeat).performTextInput("anderes-passwort-1")
         compose.waitForIdle()
@@ -335,9 +372,13 @@ class SubpagesTest {
         field(R.string.register_password_repeat).performTextClearance()
         field(R.string.register_password_repeat).performTextInput("neues-passwort-12")
         switch.performScrollTo().performClick()
+        wait("step-up dialog") { compose.onAllNodes(current).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals("nothing goes out before the proof", 0, switched())
+        compose.onAllNodes(current)[0].performTextInput("altes-passwort-1")
+        compose.onNode(hasText(ctx.getString(R.string.stepup_confirm)) and hasClickAction()).performClick()
         wait("password change") { switched() == 1 }
         val body = JSONObject(world.paths.bodyBytes[world.paths.requests.indexOfFirst { "password" in it }])
-        assertEquals("no current password", "", body.getString("current"))
+        assertEquals("the proof is the current password", "altes-passwort-1", body.getString("current"))
         assertEquals("neues-passwort-12", body.getString("newPassword"))
     }
 
@@ -347,31 +388,19 @@ class SubpagesTest {
         world.paths.responses["/api/v2/auth/profile"] = """{"success":true,"user":{"id":1,"username":"brickfan",
             "email":"brickfan@example.org","first_name":"Brickfan","last_name":"Muster","email_verified":true,
             "new_email":"neu@example.org"}}"""
-        val account = world.t.track(AccountViewModel(
-            testAccountRepository(world.t.api, world.t.io),
-            world.t.messages, world.t.session, SessionFake()))
-        show {
-            AccountRoute(snackbarHostState = remember { SnackbarHostState() },
-                account = account, onBack = {})
-        }
+        val account = showAccount()
         wait("profile") { account.accountState.value.profile != null }
-        compose.onNode(hasSetTextAction() and hasText("brickfan@example.org")).fetchSemanticsNode("Das Feld zeigt die geltende Adresse nicht")
+        compose.onNode(hasSetTextAction() and hasText("brickfan@example.org")).fetchSemanticsNode("the field does not show the current address")
         compose.onNodeWithText(ctx.getString(R.string.account_email_pending, "neu@example.org"), useUnmergedTree = true)
-            .fetchSemanticsNode("Die beantragte Adresse fehlt unter dem Feld")
+            .fetchSemanticsNode("the requested address is missing below the field")
     }
 
-    /** Changed via the text action, not by typing: no focused field. The login is enough. */
+    /** Changed via the text action, not by typing: no focused field. Names alone need no step-up. */
     @Test
     fun `account saves the profile right away, without a password dialog`() {
         world.paths.responses["/api/v2/auth/profile"] = """{"success":true,"user":{"id":1,"username":"brickfan",
             "email":"brickfan@example.org","first_name":"Brickfan","last_name":"Muster","email_verified":true}}"""
-        val account = world.t.track(AccountViewModel(
-            testAccountRepository(world.t.api, world.t.io),
-            world.t.messages, world.t.session, SessionFake()))
-        show {
-            AccountRoute(snackbarHostState = remember { SnackbarHostState() },
-                account = account, onBack = {})
-        }
+        val account = showAccount()
         wait("profile") { account.accountState.value.profile != null }
         compose.onAllNodes(hasSetTextAction() and hasText(ctx.getString(R.string.register_first_name)))[0]
             .performSemanticsAction(SemanticsActions.SetText) { it(AnnotatedString("Marc")) }
@@ -395,11 +424,11 @@ class SubpagesTest {
         compose.onNodeWithContentDescription(ctx.getString(R.string.partslist_add_set)).performClick()
         compose.waitForIdle()
         val chip = hasText("21318-1") and hasClickAction()
-        compose.onNode(chip).fetchSemanticsNode("Das Set steht nicht in der Liste")
+        compose.onNode(chip).fetchSemanticsNode("the set is not in the list")
         compose.onNode(hasText(ctx.getString(R.string.partslist_generate)) and hasClickAction()).assertIsEnabled()
         compose.onNode(hasText(ctx.getString(R.string.partslist_reset)) and hasClickAction()).performClick()
         compose.waitForIdle()
-        compose.onNode(chip).fetchSemanticsNode("Zurückgesetzt ohne Rückfrage")
+        compose.onNode(chip).fetchSemanticsNode("reset without confirmation")
         compose.onNode(hasText(ctx.getString(R.string.partslist_reset)) and hasClickAction() and
             hasAnyAncestor(isDialog())).performClick()
         compose.waitForIdle()

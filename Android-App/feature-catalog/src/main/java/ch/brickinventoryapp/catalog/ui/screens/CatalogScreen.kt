@@ -56,14 +56,15 @@ internal fun CatalogRoute(
     imageLoader: ImageLoader,
     scrollMemory: ScrollMemory,
     onSetClick: (String) -> Unit,
+    onAddClick: (String) -> Unit,
 ) {
     val state by catalog.state.collectAsStateWithLifecycle()
-    CatalogScreen(state, serverUrl, catalog, imageLoader, onSetClick, scrollMemory)
+    CatalogScreen(state, serverUrl, catalog, imageLoader, onSetClick, scrollMemory, onAddClick)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CatalogScreen(
+public fun CatalogScreen(
     state: CatalogUiState,
     serverUrl: String,
     catalog: CatalogActions,
@@ -72,6 +73,8 @@ fun CatalogScreen(
     onSetClick: (String) -> Unit,
     /** The one source of the scroll position, the same as for the other tabs. */
     scrollMemory: ScrollMemory = remember { ScrollMemory() },
+    /** The plus on a card: the detail with its add dialog already open. Without it, no plus. */
+    onAddClick: ((String) -> Unit)? = null,
 ) {
     val onQueryChange: (String) -> Unit = { q -> catalog.setCatalogQuery(q) }
     val onThemeChange: (Int?) -> Unit = { t -> catalog.setCatalogTheme(t) }
@@ -121,7 +124,7 @@ fun CatalogScreen(
                 if (state.year != null) onYearChange(null)
             }) {
                 CatalogGrid(state, gridState, rasterEdge, catalog) { index, set ->
-                    CatalogSetCard(set, imageLoader, serverUrl, onSetClick, index)
+                    CatalogSetCard(set, imageLoader, serverUrl, onSetClick, index, onAddClick)
                 }
             }
         }

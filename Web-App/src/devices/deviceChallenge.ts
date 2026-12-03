@@ -11,6 +11,7 @@ import { applicableList, REVOCATION_STATE } from './attestation/revocationList';
 import type { DevicesContext } from './context';
 import { processWide } from '../infra/processWide';
 import { failDomain } from '../infra/errorTexts';
+import { log } from '../infra/log';
 
 export type { Family };
 
@@ -85,11 +86,11 @@ function roots(pem: string): X509Certificate[] {
   return list;
 }
 
-export type Registration = 'neu' | 'gleich';
+export type Registration = 'new' | 'same';
 
 /** The reason belongs in the log: the app cannot fix it, the operator (fingerprint) can. */
 function attestationRejected(f: Family, reason: string): never {
-  console.warn(`[geraet] Attestation von Konto ${f.uid} abgewiesen: ${reason}`);
+  log.warn(`[device] attestation of account ${f.uid} rejected: ${reason}`);
   failDomain('invalid', 'device_key_attestation');
 }
 
@@ -101,7 +102,7 @@ export async function depositKey(kx: DevicesContext, f: Family, chain: readonly 
     k.attestationRevocationDays,
     kx.clock.date(),
   );
-  if (!revoked) attestationRejected(f, 'widerrufsliste_fehlt');
+  if (!revoked) attestationRejected(f, 'revocation_list_missing');
   const p = checkChain(chain, {
     roots: roots(k.attestationRoots ?? ''),
     pkg: k.androidPackage,
@@ -113,15 +114,15 @@ export async function depositKey(kx: DevicesContext, f: Family, chain: readonly 
   if (!p.ok) attestationRejected(f, p.reason);
   const canonical = (p.public_key.export({ format: 'der', type: 'spki' }) as Buffer).toString('base64');
   if (!readKey(canonical)) failDomain('invalid', 'device_key_invalid');
-  const da = await kx.deviceKeys.entryThe(f);
-  if (da?.attested) {
-    if (da.public_key !== canonical) failDomain('conflict', 'device_key_exists');
-    return 'gleich';
+  const found = await kx.deviceKeys.entryThe(f);
+  if (found?.attested) {
+    if (found.public_key !== canonical) failDomain('conflict', 'device_key_exists');
+    return 'same';
   }
   if (!(await kx.deviceKeys.takeNonce(f, p.challenge.toString('base64url')))) attestationRejected(f, 'challenge');
-  if (await kx.deviceKeys.createKey(f, canonical, KEY_DEADLINE_S)) return 'neu';
+  if (await kx.deviceKeys.createKey(f, canonical, KEY_DEADLINE_S)) return 'new';
   if ((await kx.deviceKeys.entryThe(f))?.public_key !== canonical) failDomain('forbidden', 'device_key_deadline');
-  return 'gleich';
+  return 'same';
 }
 
 export type Challenge = { challenge: string; message: string; valid_until: Date };
@@ -129,8 +130,8 @@ export type Challenge = { challenge: string; message: string; valid_until: Date 
 export async function newChallenge(k: DevicesContext, f: Family, action: StepAction): Promise<Challenge> {
   if (!(await k.deviceKeys.keyThe(f, k.config.deviceKeyLegacyUntil))) failDomain('forbidden', 'device_key_missing');
   const challenge = randomBytes(32).toString('base64url');
-  const bis = await k.deviceKeys.createChallenge(f, challenge, action, CHALLENGE_DEADLINE_S, CHALLENGES_OPEN);
-  return { challenge, message: message(action, challenge), valid_until: bis };
+  const validUntil = await k.deviceKeys.createChallenge(f, challenge, action, CHALLENGE_DEADLINE_S, CHALLENGES_OPEN);
+  return { challenge, message: message(action, challenge), valid_until: validUntil };
 }
 
 /** The challenge is consumed afterwards, even with a wrong signature: guessing costs a new one per attempt. */
@@ -139,7 +140,7 @@ export async function resolveOne(
   f: Family,
   challenge: string,
   signatureB64: string,
-): Promise<{ action: StepAction; bis: Date } | null> {
+): Promise<{ action: StepAction; validUntil: Date } | null> {
   const action = (await kx.deviceKeys.takeChallenge(f, challenge)) as StepAction | null;
   if (!action) return null;
   const k = readKey((await kx.deviceKeys.keyThe(f, kx.config.deviceKeyLegacyUntil)) ?? '');
@@ -159,13 +160,13 @@ export async function resolveOne(
   if (!fits) return null;
   return {
     action,
-    bis: await kx.deviceKeys.openRelease(f, action, RELEASE_IDLE_S, RELEASE_AT_MOST_S),
+    validUntil: await kx.deviceKeys.openRelease(f, action, RELEASE_IDLE_S, RELEASE_AT_MOST_S),
   };
 }
 
-export type Check = 'frei' | 'kein_schluessel' | 'freigabe_noetig';
+export type Check = 'released' | 'no_key' | 'approval_needed';
 
 export async function checkApproval(k: DevicesContext, f: Family, action: StepAction): Promise<Check> {
-  if (await k.deviceKeys.useRelease(f, action, RELEASE_IDLE_S)) return 'frei';
-  return (await k.deviceKeys.keyThe(f, k.config.deviceKeyLegacyUntil)) ? 'freigabe_noetig' : 'kein_schluessel';
+  if (await k.deviceKeys.useRelease(f, action, RELEASE_IDLE_S)) return 'released';
+  return (await k.deviceKeys.keyThe(f, k.config.deviceKeyLegacyUntil)) ? 'approval_needed' : 'no_key';
 }

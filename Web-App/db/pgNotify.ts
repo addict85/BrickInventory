@@ -5,6 +5,7 @@
 import { logAndContinue } from '../src/infra/error';
 import { Client, type ClientConfig } from 'pg';
 import { AsyncResource } from 'node:async_hooks';
+import { log } from '../src/infra/log';
 
 /** Without a payload it is called by the (re)connect: the handler then pulls
  * its state from the database instead of following a signal. */
@@ -15,13 +16,13 @@ type Entry = { raw: Handler; run: Handler };
 
 /** Channel names are identifiers and cannot be bound as parameters. */
 function quoteIdent(name: string) {
-  if (!/^[a-z_][a-z0-9_]*$/i.test(name)) throw new Error(`Ungültiger Kanalname: ${name}`);
+  if (!/^[a-z_][a-z0-9_]*$/i.test(name)) throw new Error(`invalid channel name: ${name}`);
   return `"${name}"`;
 }
 
 /** A catch-up without a signal; if it fails, the next signal fetches the state. */
 function fetchPending(handler: Handler) {
-  Promise.resolve(handler()).catch(logAndContinue('notify:nachholen'));
+  Promise.resolve(handler()).catch(logAndContinue('notify:catch-up'));
 }
 
 /** What an access offers in LISTEN/NOTIFY. */
@@ -41,7 +42,7 @@ async function notifyVia(send: (sql: string, p: unknown[]) => Promise<unknown>, 
   try {
     await send(`SELECT pg_notify($1, $2)`, [channel, payload]);
   } catch (e) {
-    console.error(`[notify:${channel}]`, (e as Error).message);
+    log.error(`[notify:${channel}]`, (e as Error).message);
   }
 }
 
@@ -77,7 +78,7 @@ export class Notification implements Signals {
       });
       c.on('notification', (msg: import('pg').Notification) => {
         for (const h of this._handlers.get(msg.channel) || []) {
-          Promise.resolve(h.run(msg.payload)).catch(e => console.error(`[notify:${msg.channel}]`, e.message));
+          Promise.resolve(h.run(msg.payload)).catch(e => log.error(`[notify:${msg.channel}]`, e.message));
         }
       });
       await c.connect();
@@ -85,7 +86,7 @@ export class Notification implements Signals {
       if (this._closed) {
         c.removeAllListeners();
         c.on('error', () => {});
-        await c.end().catch((e: Error) => console.warn('[pg-notify] Verbindung schliessen:', e.message));
+        await c.end().catch((e: Error) => log.warn('[pg-notify] closing the connection:', e.message));
         return;
       }
       this._client = c;
@@ -97,7 +98,7 @@ export class Notification implements Signals {
         if (this._client === c) this._listens.add(channel);
       }
     } catch (e) {
-      console.error('[notify] Verbindung fehlgeschlagen:', (e as Error).message);
+      log.error('[notify] connection failed:', (e as Error).message);
       this._client = null;
       this.scheduleReconnect();
     } finally {
@@ -195,7 +196,7 @@ export class Notification implements Signals {
     if (c) {
       c.removeAllListeners();
       c.on('error', () => {});
-      await c.end().catch((e: Error) => console.warn('[pg-notify] Verbindung schliessen:', e.message));
+      await c.end().catch((e: Error) => log.warn('[pg-notify] closing the connection:', e.message));
     }
   }
 }

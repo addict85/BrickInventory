@@ -102,7 +102,7 @@ async function importWithSwap(db: Db, report: (m: Message) => void, s: Swap): Pr
   const k = buildContext({ db }, () => ({}));
   // Reconciling rb_sets asks whether any account holds a set: across account boundaries, so
   // as system role; without an account the runtime role would see no row and delete it.
-  const total = await inSystemContext('katalog-import', () =>
+  const total = await inSystemContext('catalog-import', () =>
     k.transact(async t => {
       await repo.lockTable(t.db, s.table);
       await repo.createShadow(t.db, s.table, shadow);
@@ -115,8 +115,7 @@ async function importWithSwap(db: Db, report: (m: Message) => void, s: Swap): Pr
         report,
       );
       // An empty file is an error, not an empty catalog.
-      if (n === 0)
-        throw new Error(`${s.filename}: 0 Zeilen gelesen — Tausch abgebrochen, bisheriger Bestand bleibt erhalten`);
+      if (n === 0) throw new Error(`${s.filename}: 0 rows read — swap cancelled, the previous data stays`);
       await (s.reconcile ?? repo.swap)(t.db, s.table, shadow, s.cols);
       return n;
     }),

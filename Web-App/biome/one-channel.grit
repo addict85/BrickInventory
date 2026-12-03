@@ -1,0 +1,12 @@
+// The account travels along the call path in one channel (src/infra/accountContext.ts), and
+// events go through src/infra/event.ts, which also spans processes via NOTIFY.
+language js
+
+or {
+  `new AsyncLocalStorage($...)` as $hit where {
+    register_diagnostic(span=$hit, message="One channel along the call path: src/infra/accountContext.ts.", severity="error")
+  },
+  `new EventEmitter($...)` as $hit where {
+    register_diagnostic(span=$hit, message="Own event bus: use event() from src/infra/event.ts.", severity="error")
+  }
+}

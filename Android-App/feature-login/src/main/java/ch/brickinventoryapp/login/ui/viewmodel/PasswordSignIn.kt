@@ -9,8 +9,8 @@ import ch.brickinventoryapp.model.domain.TOKEN_SCOPE_APP
 import ch.brickinventoryapp.model.domain.TOKEN_SCOPE_FULL
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
+import ch.brickinventoryapp.model.trust.RpIdFinding
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.security.RpIdFinding
 import ch.brickinventoryapp.security.checkRpId
 import ch.brickinventoryapp.security.hostOf
 import ch.brickinventoryapp.state.ui.errorMessage
@@ -37,6 +37,9 @@ internal class PasswordSignIn(private val page: LoginPage) {
     fun login(username: String, password: String, code: String? = null) {
         scope.launch { withPassword(username, password, code) }
     }
+
+    /** The code field belonged to the previous name; whether the new one needs it, the server says. */
+    fun forgetCode() = state.update { it.copy(codeNeeded = false, passkeyInsteadOfCode = false) }
 
     /** The passkey replaces the second-factor code; name and password go along. */
     fun passkeyInsteadOfCode(username: String, password: String, query: PasskeyQuery) {
@@ -93,10 +96,9 @@ internal class PasswordSignIn(private val page: LoginPage) {
     }
 
     /**
-     * null if it does not continue; the state already says why in that case. The
-     * rpId must be the host of the configured address (util/PasskeyHerkunft),
-     * and the address must not change until the answer: otherwise the
-     * signature would go to a different server than the one whose options were checked.
+     * null if it does not continue; the state already says why in that case. The rpId must be the host of the
+     * configured address (util/PasskeyHerkunft), and the address must not change until the answer: otherwise
+     * the signature would go to a different server than the one whose options were checked.
      */
     private suspend fun fetchPasskey(purpose: String, query: PasskeyQuery): JsonObject? {
         state.update { it.copy(login = Operation.Running) }

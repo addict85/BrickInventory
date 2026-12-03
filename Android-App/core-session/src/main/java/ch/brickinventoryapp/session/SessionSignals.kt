@@ -6,8 +6,8 @@ import ch.brickinventoryapp.dataapi.session.LogoutPath
 import ch.brickinventoryapp.dataapi.session.RightsSignal
 import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
 import ch.brickinventoryapp.dataapi.session.SessionStore
+import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.text.Message
-import ch.brickinventoryapp.network.util.NetworkPolicy
 import ch.brickinventoryapp.resources.R
 import kotlinx.coroutines.flow.filter
 import javax.inject.Inject
@@ -17,20 +17,22 @@ import javax.inject.Inject
  * sign-out) and the notices about the session as a whole. Kept together so that
  * every such message goes through the one channel the activity shows.
  */
-class SessionSignals @Inject constructor(
+@Suppress("LongParameterList") // Hilt fills the collaborators; each one is a step of this class, not a separate concern.
+public class SessionSignals @Inject constructor(
     private val prefs: SessionStore,
     private val sessionExpired: SessionExpiredSignal,
     private val rights: RightsSignal,
     private val messages: MessageChannel,
     private val session: Session,
     private val account: AccountRepository,
+    private val addresses: AddressRules,
 ) {
 
     /** RedemptionWorker's notification can be missing, so the failure is reported here once more. */
-    fun reportFailedRedemption() {
+    public fun reportFailedRedemption() {
         prefs.failedRedemptions().firstOrNull()?.let { server ->
             messages.show(Message.Resource(R.string.logout_failed_text,
-                listOf(NetworkPolicy.view(server)?.address ?: server)))
+                listOf(addresses.view(server)?.address ?: server)))
             prefs.acknowledgeFailedRedemptions()
         }
     }
@@ -40,7 +42,7 @@ class SessionSignals @Inject constructor(
      * attempt does not. The store instead of the session: on a cold start the 401 can
      * arrive before the session's first sync.
      */
-    suspend fun signOutOnExpiry(logout: () -> Unit) {
+    public suspend fun signOutOnExpiry(logout: () -> Unit) {
         sessionExpired.expired.filter { it }.collect {
             sessionExpired.acknowledge()
             if (prefs.tokenNow().isNotBlank()) {
@@ -51,19 +53,19 @@ class SessionSignals @Inject constructor(
     }
 
     /** A 403 `only_admins`: catch up on the right; the notification only on the transition. */
-    suspend fun followRights() {
+    public suspend fun followRights() {
         rights.revoked.filter { it }.collect {
             rights.acknowledge()
             if (session.followUpRights(account)) messages.show(Message.Resource(R.string.vm_rights_revoked))
         }
     }
 
-    fun loginTooOld() = messages.show(Message.Resource(R.string.vm_login_too_old))
+    public fun loginTooOld(): Unit = messages.show(Message.Resource(R.string.vm_login_too_old))
 
-    fun loginEndsSoon() = messages.show(Message.Resource(R.string.vm_login_running_ab))
+    public fun loginEndsSoon(): Unit = messages.show(Message.Resource(R.string.vm_login_running_ab))
 
     /** Only a deferred revocation needs a word; an immediate one is what the user expects. */
-    fun loggedOut(path: LogoutPath?) {
+    public fun loggedOut(path: LogoutPath?) {
         if (path == LogoutPath.CAUGHT_UP) messages.show(Message.Resource(R.string.vm_logout_caught_up))
     }
 }

@@ -11,6 +11,7 @@ import { normalizeLocation } from '../inventory';
 import { normalizeSetNumber } from '../infra/setNumber';
 import * as detailRepo from './repository/setDetail';
 import type { SetsContext } from './context';
+import { DEFAULT_CURRENCY } from '../contract/currencies';
 export type { CatalogPart, ListedPart, SetMaster } from './rows';
 
 /** Create, change and output sets — one implementation for web and app, so that
@@ -20,10 +21,10 @@ export type { CatalogPart, ListedPart, SetMaster } from './rows';
  * src/inventory/purchasePriceBackfill.ts fills it in later. */
 async function priceForNewEntry(sk: SetsContext, userId: number, setNumber: string) {
   // Via the scope: with a bare ID the main account would not find the sub-account's set.
-  const scope = valueOr(await attempts('sets:kaufpreis-blickfeld', sk.household.scopeIds(userId)), [userId]);
+  const scope = valueOr(await attempts('sets:purchase-price-view', sk.household.scopeIds(userId)), [userId]);
   const cond = await sk.finances.setState(scope, setNumber);
   // The ACCOUNT's currency: the price is looked up and stored in it.
-  const currency = String(await sk.settings.userValue(userId, 'currency', 'EUR'));
+  const currency = String(await sk.settings.userValue(userId, 'currency', DEFAULT_CURRENCY));
   const cached = valueOr(
     await attempts('set-service:cached', sk.finances.marketPriceFromCache(setNumber, currency, cond)),
     null,
@@ -31,7 +32,7 @@ async function priceForNewEntry(sk: SetsContext, userId: number, setNumber: stri
   let pp = cached?.market_price || null;
   if (!pp)
     pp = valueOr(
-      await attempts('set-service:aktuellerMarktpreis', sk.finances.currentMarketPrice(setNumber, userId, cond)),
+      await attempts('set-service:current-market-price', sk.finances.currentMarketPrice(setNumber, userId, cond)),
       null,
     );
   if (!pp) {
@@ -165,7 +166,7 @@ async function changeSetQuantity(
   const upfront = await ownTargetOf(sk);
   const plan =
     upfront.ownTarget > upfront.ownBefore
-      ? await ab.orElse('kaufpreis', priceForNewEntry(sk, target, sn), { price: null, condition: 'N' })
+      ? await ab.orElse('purchase-price', priceForNewEntry(sk, target, sn), { price: null, condition: 'N' })
       : { price: null, condition: 'N' };
   await sk.transact(
     async t => {
@@ -213,7 +214,7 @@ export async function changeSet(sk: SetsContext, uid: number, sn: string, body: 
   const hasQuantity =
     (body.quantity_delta !== undefined && body.quantity_delta !== null) ||
     (body.quantity !== undefined && body.quantity !== null);
-  // A market price that did not come, or a quantity that could not be read back, is listed in `degradiert`.
+  // A market price that did not come, or a quantity that could not be read back, is listed in `degraded`.
   const ab = new Degradations();
   const { trash, dropped } = hasQuantity
     ? await changeSetQuantity(sk, uid, sn, body, _wids, ab)
@@ -229,7 +230,7 @@ export async function changeSet(sk: SetsContext, uid: number, sn: string, body: 
   }
   // Writing is already done; if only reading back fails, the response says "unknown" instead of 0.
   const after = await ab.orElse(
-    'menge',
+    'quantity',
     async () => (await repo.setQuantity(sk.db, 'blickfeld', await sk.household.scopeIds(uid), sn)) ?? 0,
     null,
   );

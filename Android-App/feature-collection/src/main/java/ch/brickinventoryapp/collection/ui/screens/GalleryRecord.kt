@@ -11,21 +11,23 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.MemberView
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.ConditionRow
-import ch.brickinventoryapp.shared.ui.OwnerPicker
-import ch.brickinventoryapp.shared.ui.PurchasePriceField
-import ch.brickinventoryapp.shared.ui.StorageLocationEntry
 import ch.brickinventoryapp.ui.components.AddDialog
 import ch.brickinventoryapp.ui.components.QuantityStepper
+import ch.brickinventoryapp.ui.components.ScanButton
 import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.ui.util.NumericInput
+import ch.brickinventoryapp.uiinventory.ui.ConditionRow
+import ch.brickinventoryapp.uiinventory.ui.OwnerPicker
+import ch.brickinventoryapp.uiinventory.ui.PurchasePriceField
+import ch.brickinventoryapp.uiinventory.ui.StorageLocationEntry
 
 /**
  * Enter a set. The STOCK of storage locations is on offer, not the occupied ones:
@@ -33,8 +35,9 @@ import ch.brickinventoryapp.ui.util.NumericInput
  * also offer an empty shelf as an option.
  */
 @Composable
-internal fun GalleryRecord(condition: GalleryState, events: GalleryEvents, onClose: () -> Unit) {
+internal fun GalleryRecord(condition: GalleryState, events: GalleryEvents, onClose: () -> Unit, onScan: (() -> Unit)? = null) {
     AddSetDialog(
+        onScan = onScan,
         onDismiss = onClose,
         onAdd = { wish -> onClose(); events.setRecord(wish) },
         householdMembers = condition.glance.householdMembers,
@@ -42,6 +45,7 @@ internal fun GalleryRecord(condition: GalleryState, events: GalleryEvents, onClo
         storageLocations = condition.storage.own.map { it.name },
         default = condition.storage.default?.name ?: "",
         currency = condition.app.currency,
+        suggest = events.suggest,
     )
 }
 
@@ -64,15 +68,15 @@ private fun FocusAfterPause(target: FocusRequester) = LaunchedEffect(Unit) {
  * The hint on the set-number field (null: nothing to flag). Before the first attempt to
  * save, the field stays quiet, so "75192-" doesn't already count as an error while typing.
  */
-private fun numberError(number: String, checked: Boolean): Int? = when {
+internal fun numberError(number: String, checked: Boolean, byName: Boolean = false): Int? = when {
     !checked -> null
     number.isBlank() -> R.string.record_number_missing
-    !NumericInput.isSetNumber(number) -> R.string.record_number_invalid
+    !NumericInput.isSetNumber(number) -> if (byName) R.string.record_number_pick else R.string.record_number_invalid
     else -> null
 }
 
 @Composable
-fun AddSetDialog(
+public fun AddSetDialog(
     onDismiss: () -> Unit,
     onAdd: (EntryRequest) -> Unit,
     defaultCondition: Condition = Condition.NEW,
@@ -89,8 +93,13 @@ fun AddSetDialog(
     currency: CurrencyCode = CurrencyCode.NONE,
     /** Tests only: a blinking cursor never lets Robolectric settle. */
     immediatelyFocus: Boolean = true,
+    /** Switch to the scanner from the number field; the same dialog then opens with the scanned set. */
+    onScan: (() -> Unit)? = null,
+    /** Catalog sets for the typed text; set, the field takes names too and offers what fits. */
+    suggest: (suspend (String) -> List<CatalogSetView>)? = null,
 ) {
     var setNumber by rememberSaveable { mutableStateOf("") }
+    val byName = suggest != null
     var quantity  by rememberSaveable { mutableIntStateOf(1) }
     // Key is the default: if it only arrives after the dialog opens, the field
     // takes it over; whatever someone has typed in the meantime stays, because the default
@@ -105,6 +114,11 @@ fun AddSetDialog(
     val setFieldFocus = remember { FocusRequester() }
     if (immediatelyFocus) FocusAfterPause(setFieldFocus)
     var purchasePrice by rememberSaveable { mutableStateOf("") }
+    // As in the web app: a price paid in euros abroad goes in as euros and the server converts it.
+    val accountCurrency = currency.takeIf { it.known } ?: CurrencyCode.DEFAULT
+    var paidIn by rememberSaveable(accountCurrency.code) { mutableStateOf(accountCurrency.code) }
+    // null: today, decided by the server; the field shows today's date for it.
+    var purchaseDay by rememberSaveable { mutableStateOf<String?>(null) }
     var condition by rememberSaveable { mutableStateOf(defaultCondition) }
     // Pre-filled with one's own account: whoever chooses nothing enters for themself —
     // the same behavior as before the household view.
@@ -117,18 +131,21 @@ fun AddSetDialog(
     var numberMissing by rememberSaveable { mutableStateOf(false) }
 
     fun submit() {
-        if (numberError(setNumber, checked = true) != null) {
+        if (numberError(setNumber, checked = true, byName) != null) {
             numberMissing = true
             if (immediatelyFocus) setFieldFocus.openFocusIf()
         } else if (!NumericInput.priceInvalid(purchasePrice)) {
             // On an unreadable price the dialog stays open; the fields show the error.
+            val price = NumericInput.readMoney(purchasePrice)
             onAdd(EntryRequest(
                 setNumber = setNumber,
                 quantity = quantity,
-                purchasePrice = NumericInput.readMoney(purchasePrice),
+                purchasePrice = price,
                 condition = condition,
                 owner = ownerForEntry(householdMembers, owner),
                 storageLocation = storageLocation.trim().takeIf { it.isNotEmpty() },
+                currency = purchaseCurrency(price != null, paidIn, accountCurrency),
+                purchaseDate = dayOrNull(purchaseDay),
             ))
         }
     }
@@ -139,32 +156,44 @@ fun AddSetDialog(
         confirm = stringResource(R.string.gallery_add),
         onConfirm = { submit() },
         onCancel = onDismiss,
-        changed = setNumber.isNotBlank() || quantity != 1 || purchasePrice.isNotEmpty() ||
-            condition != defaultCondition || storageLocation != default,
+        changed = setNumber.isNotBlank() || quantity != 1 ||
+            condition != defaultCondition || storageLocation != default ||
+            purchaseChanged(purchasePrice, paidIn, accountCurrency, purchaseDay),
         // Without its own "please enter set number" line: the same hint three times
         // at 200% pushed the buttons out of frame; what's missing is said by the field once typing starts.
     ) {
         OwnerPicker(householdMembers, owner, { owner = it })
         // The example as help text as in the watchlist-item dialog: a placeholder would disappear
         // with focus, and the dialog focuses the field right away.
-        OutlinedTextField(
-            value = setNumber,
-            onValueChange = { setNumber = NumericInput.setNumber(it) },
-            label = { Text(stringResource(R.string.gallery_set_number)) },
-            isError = numberError(setNumber, numberMissing) != null,
-            supportingText = {
-                numberError(setNumber, numberMissing)?.let { Text(stringResource(it), Modifier.announce()) }
-                    ?: Text(stringResource(R.string.gallery_set_number_placeholder))
-            },
-            modifier = Modifier.fillMaxWidth().focusRequester(setFieldFocus), singleLine = true,
-            shape = Shapes.field,
-            keyboardOptions = NumericInput.setNumberKeyboard()
-        )
-        QuantityStepper(quantity, onFewer = { if (quantity > 1) quantity-- }, onMore = { quantity++ })
-        PurchasePriceField(purchasePrice, { purchasePrice = it }, stringResource(R.string.gallery_purchase_price), currency) {
-            keyboard?.hide(); submit()
-        }
+        SetNumberField(setNumber, { setNumber = it }, numberMissing, byName, onScan, setFieldFocus)
+        suggest?.let { SetSuggestions(setNumber, it) { picked -> setNumber = picked; numberMissing = false } }
+        QuantityStepper(quantity, onFewer = { quantity = (quantity - 1).coerceAtLeast(1) }, onMore = { quantity++ })
+        PurchasePriceField(purchasePrice, { purchasePrice = it }, stringResource(R.string.gallery_purchase_price),
+            CurrencyCode(paidIn), onDone = { keyboard?.hide(); submit() }, onCurrency = { paidIn = it.code })
+        PurchaseDay(purchaseDay) { purchaseDay = it }
         ConditionRow(condition = condition, onUiState = { condition = it })
         StorageLocationEntry(storageLocation, storageLocations, { storageLocation = it })
     }
+}
+
+/** The set-number field; [byName]: it takes names too, for the catalog's suggestions below it. */
+@Composable
+internal fun SetNumberField(
+    value: String, onValue: (String) -> Unit, missing: Boolean, byName: Boolean,
+    onScan: (() -> Unit)?, focus: FocusRequester,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { onValue(if (byName) it.take(QUERY_MAX) else NumericInput.setNumber(it)) },
+        label = { Text(stringResource(if (byName) R.string.gallery_set_by_number_or_name else R.string.gallery_set_number)) },
+        isError = numberError(value, missing, byName) != null,
+        supportingText = {
+            numberError(value, missing, byName)?.let { Text(stringResource(it), Modifier.announce()) }
+                ?: Text(stringResource(if (byName) R.string.gallery_set_number_or_name else R.string.gallery_set_number_placeholder))
+        },
+        trailingIcon = onScan?.let { scan -> { ScanButton(scan) } },
+        modifier = Modifier.fillMaxWidth().focusRequester(focus), singleLine = true,
+        shape = Shapes.field,
+        keyboardOptions = NumericInput.setNumberKeyboard()
+    )
 }

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { type Route, time, whole, WITHOUT_BODY, TEXT, YES_NO, query, Q, PAGE, PAGES_DETAIL } from './base';
+import { type Route, time, whole, WITHOUT_BODY, TEXT, YES_NO, query, Q, PAGE, PAGES_DETAIL, outdated } from './base';
 import { GenericAdminResponse, ImportRow } from './shared';
 
 export { ImportRow };
@@ -16,10 +16,19 @@ export const ApiLimitsResponse = z.looseObject({
   limits: ApiLimits,
 });
 
+/** A sentence as a code with values; the clients hold the words (web locales, strings.xml). With
+ * `ago: 'holding'` the part is prefixed with the `holding` word. Code `text` carries data verbatim. */
+export const TextPart = z.object({
+  code: z.string(),
+  values: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
+  ago: z.literal('holding').optional(),
+});
+
 export const JobProgress = z.looseObject({
   done: z.number().int().nullable().optional(),
   total: z.number().int().nullable().optional(),
-  text: z.string().nullable().optional(),
+  text: outdated(z.string().nullable().optional(), 'parts'),
+  parts: z.array(TextPart).optional(),
 });
 
 export const Job = z.looseObject({
@@ -154,28 +163,28 @@ export const JobSchedule = z.looseObject({
 });
 
 export const JobStatus = z.looseObject({
-  lastRun: z.union([z.string(), z.number()]).nullable().optional(),
-  canRedownload: z.boolean().optional(),
+  last_run: z.union([z.string(), z.number()]).nullable().optional(),
+  can_redownload: z.boolean().optional(),
   queue: z.number().int().nullable().optional(),
-  queueLastRun: z.union([z.string(), z.number()]).nullable().optional(),
-  label: z.string(),
+  queue_last_run: z.union([z.string(), z.number()]).nullable().optional(),
+  /** The tile's name is its key in `jobs`. */
+  label: outdated(z.string(), 'the key in jobs'),
   status: z.string(),
   progress: z.number().int(),
   total: z.number().int(),
-  sub: z.string().nullable().optional(),
-  sub_parts: z
-    .array(
-      z.object({
-        code: z.string(),
-        values: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
-        ago: z.literal('holding').optional(),
-      }),
-    )
-    .optional(),
+  sub: outdated(z.string().nullable().optional(), 'sub_parts'),
+  sub_parts: z.array(TextPart),
+});
+
+/** Counts only the database knows, for the admin's catalog panel. */
+export const JobsDatabase = z.looseObject({
+  instr_queue: z.looseObject({ pending: whole, done: whole, failed: whole }),
+  bl_mapping: z.looseObject({ mapped: whole, total: whole }),
+  csv_cache: z.looseObject({ parts: whole, inventory_parts: whole, last_sync: z.string().nullable() }),
 });
 
 export const JobsResponse = z.looseObject({
-  db: z.record(z.string(), z.unknown()),
+  db: JobsDatabase,
   success: z.boolean(),
   jobs: z.record(z.string(), JobStatus),
   schedules: z.record(z.string(), JobSchedule),
@@ -207,12 +216,12 @@ export const PriceJobState = z.looseObject({
   success: z.boolean(),
   job: z.looseObject({
     running: z.boolean(),
-    lastRun: time.nullable(),
-    nextRun: time.nullable(),
-    lastErrors: whole,
+    last_run: time.nullable(),
+    next_run: time.nullable(),
+    last_errors: whole,
     log: z.array(z.unknown()),
-    lastDuration: z.number().nullable().optional(),
-    lastUpdated: z.number().nullable().optional(),
+    last_duration: z.number().nullable().optional(),
+    last_updated: z.number().nullable().optional(),
     progress: z.looseObject({ current: z.unknown(), total: z.unknown(), set: z.unknown() }).nullable().optional(),
   }),
   rate_limit: z.looseObject({ count: whole, limit: whole, remaining: whole, date: z.string().nullable().optional() }),
@@ -225,7 +234,8 @@ export const LogEntries = z.looseObject({
 export const ImageDiagnosis = z.looseObject({
   success: z.literal(true),
   set_number: z.string(),
-  hints: z.array(z.string()),
+  /** Codes with values, for an admin reading the response raw; no client renders them. */
+  findings: z.array(TextPart),
   database: z.looseObject({
     account_count: whole,
     image_local: z.string().nullable(),
@@ -243,12 +253,6 @@ export const ImageMarkerForgotten = z.looseObject({ success: z.literal(true), re
 
 /** Diagnostics for the admin: the UI shows their fields raw. */
 export const Diagnose = z.record(z.string(), z.unknown());
-export const Endpoints = z.looseObject({
-  auth: z.record(z.string(), z.unknown()).optional(),
-  api: z.string(),
-  version: z.string(),
-  endpoints: z.record(z.string(), z.unknown()),
-});
 
 /** The admin's bulk responses with what the individual route says about it. */
 export const AdminMessage = GenericAdminResponse.extend({ message: z.string() });
@@ -341,5 +345,4 @@ export const routes = {
     response: Diagnose,
     input: z.strictObject({ set: TEXT(64).optional(), live: z.boolean().optional() }),
   },
-  'GET /api/v2/': { response: Endpoints },
 } satisfies Record<string, Route>;

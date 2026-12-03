@@ -8,7 +8,7 @@ import ch.brickinventoryapp.model.domain.Condition
  * "no alert", not "threshold 0", and it's converted at the one place that
  * can do it (AlarmInput). [account] is the target account, null without a household.
  */
-data class WantedRequest(
+public data class WantedRequest(
     val setNumber: String,
     val condition: Condition,
     val direction: AlarmDirection,

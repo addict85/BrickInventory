@@ -6,7 +6,8 @@ import { fmtDate } from './format.js';
 import { toast, showError } from './messages.js';
 import { loggedInAccount } from './state.js';
 import { html } from './escaping.js';
-import { confirmDelete } from './confirm-prompt.js';
+import { confirmDelete, withStepUp, setPasskeyFetch } from './confirm-prompt.js';
+import { registerView } from './view-hooks.js';
 
 // ═══ Passkeys (server: src/factors/repository/passkeys.ts, routes/auth.ts) ═══════════════
 // No third-party script: the server sends the options as JSON (Base64URL), the browser needs an
@@ -108,7 +109,8 @@ async function getAssertion(purpose) {
 
 // ── Login page ─────────────────────────────────────────────────────────────
 
-/** No password: the browser offers this site's passkeys. */
+/** No password: the browser offers this site's passkeys. A passkey is a factor of its own, so this also
+ * serves as "Passkey statt Code" after a refused login, even when the password above was the wrong part. */
 export async function passkeyLogin() {
   const answer = await getAssertion('login');
   if (!answer) return;
@@ -120,25 +122,6 @@ export async function passkeyLogin() {
   }
   if (cookieMissing(d)) return;
   // Startup re-reads the session (GET /auth/me) — same path as after a reload.
-  location.reload();
-}
-
-/** Second factor: passkey instead of a code, together with the name and password entered above. */
-export async function passkeySecondFactor() {
-  const passkey = await getAssertion('second_factor');
-  if (!passkey) return;
-  const d = await api('POST', '/v2/auth/login', {
-    username: G('lu').value,
-    password: G('lp').value,
-    without_token: true,
-    passkey,
-  });
-  if (!d?.success) {
-    G('lerr').textContent = d?.error || tRaw('settings.error');
-    G('lerr').style.display = 'block';
-    return;
-  }
-  if (cookieMissing(d)) return;
   location.reload();
 }
 
@@ -164,8 +147,11 @@ export async function loadPasskeys() {
     setHtml(f, html`<div class="voucher-empty">${tRaw('settings.error')}</div>`);
     return;
   }
+  // "Also remove all passkeys" on the password change only means something when there are some.
+  const revokeRow = G('pw-pk-row');
+  if (revokeRow) revokeRow.hidden = !d.passkeys.length;
   const list = d.passkeys.length
-    ? html`<div class="tw"><table class="dt" aria-label="${tRaw('pk.title')}"><thead><tr><th>${tRaw('pk.col.name')}</th><th>${tRaw('tokens.col.created')}</th>
+    ? html`<div class="tw"><table class="dt" aria-label="${tRaw('pk.title')}"><thead><tr><th>${tRaw('pk.col.name')}</th><th>${tRaw('pk.col.created')}</th>
         <th>${tRaw('tokens.col.last_used')}</th><th>${tRaw('users.col.actions')}</th></tr></thead><tbody>${d.passkeys.map(
           p => html`<tr><td><strong>${p.name || '—'}</strong></td>
           <td>${fmtDate(p.created_at, 'datetime')}</td>
@@ -185,8 +171,9 @@ export async function loadPasskeys() {
 }
 
 export async function addPasskey() {
-  const o = await api('POST', '/v2/auth/passkey/register/options', {});
-  if (!o?.success) {
+  const o = await withStepUp(proof => api('POST', '/v2/auth/passkey/register/options', proof));
+  if (!o) return;
+  if (!o.success) {
     showError(o);
     return;
   }
@@ -215,7 +202,8 @@ export async function deletePasskey(id, name) {
     kind: 'bd',
   });
   if (!yes) return;
-  const d = await api('DELETE', `/v2/auth/passkeys/${encodeURIComponent(id)}`);
+  const d = await withStepUp(proof => api('DELETE', `/v2/auth/passkeys/${encodeURIComponent(id)}`, proof));
+  if (!d) return;
   if (!d?.success) {
     showError(d);
     return;
@@ -228,7 +216,10 @@ export async function deletePasskey(id, name) {
 {
   const k = G('btn-passkey');
   if (k) k.hidden = !passkeysPossible();
+  if (passkeysPossible()) setPasskeyFetch(() => getAssertion('second_factor'));
 }
 
 // Names below are registry-exposed (index.html/connection.js) — kept unchanged.
-registerActions({ passkeyLogin, passkeySecondFactor, loadPasskeys, addPasskey, deletePasskey });
+registerActions({ passkeyLogin, loadPasskeys, addPasskey, deletePasskey });
+
+registerView('profile', { open: loadPasskeys });

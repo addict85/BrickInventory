@@ -69,7 +69,7 @@ internal fun comparePartNumbers(a: String, b: String): Int = plPartCollator.comp
  * opens a finished PDF. The screen underneath only gets state and events.
  */
 @Composable
-fun PartsListRoute(
+public fun PartsListRoute(
     serverUrl: String,
     imageLoader: ImageLoader,
     onScanBarcode: () -> Unit,
@@ -144,7 +144,7 @@ fun PartsListRoute(
 // @OptIn in the body does not compile.
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun PartsListScreen(
+public fun PartsListScreen(
     condition: PartListUiState,
     serverUrl: String,
     imageLoader: ImageLoader,

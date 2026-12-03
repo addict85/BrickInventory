@@ -12,10 +12,9 @@ internal sealed class PdfStep {
     object Done : PdfStep()
 
     /**
-     * Fetch from this byte. `ab == 0` means „from the start, without a Range header" —
-     * a `Range: bytes=0-` would be valid, but it asks for a
-     * partial piece and would get 206 instead of 200. For the first attempt the
-     * plain request is the right one.
+     * Fetch from this byte. `ab == 0` means „from the start, without a Range header" — a `Range: bytes=0-`
+     * would be valid, but it asks for a partial piece and would get 206 instead of 200. For the first attempt
+     * the plain request is the right one.
      */
     data class Fetch(val ab: Long) : PdfStep()
 }
@@ -33,10 +32,10 @@ internal fun pdfStep(finishedSize: Long, partSize: Long): PdfStep = when {
 }
 
 /** Folder in which older versions stored voucher PDFs; only kept for cleaning up. */
-const val PDF_CONFIDENTIAL_FOLDER = "pdf_vertraulich"
+public const val PDF_CONFIDENTIAL_FOLDER: String = "pdf_vertraulich"
 
 /** Delete voucher PDFs of older versions: at start and at sign-out. */
-fun cleanUpConfidentialPdfs(cacheDir: File) {
+public fun cleanUpConfidentialPdfs(cacheDir: File) {
     File(cacheDir, PDF_CONFIDENTIAL_FOLDER).deleteRecursively()
 }
 
@@ -57,10 +56,10 @@ internal fun partListsStore(intern: File, extern: File?): File {
  * later still. It is encrypted then too, but the inventory should not lie on the
  * device longer than someone needs it.
  */
-const val PART_LIST_DEADLINE_MS: Long = 30L * 60 * 1000
+public const val PART_LIST_DEADLINE_MS: Long = 30L * 60 * 1000
 
 /** Deletes the parts list if it is older than [deadline]; at start and in the job after the export. */
-fun cleanOldPartListOn(intern: File, now: Long, deadline: Long = PART_LIST_DEADLINE_MS): Boolean {
+public fun cleanOldPartListOn(intern: File, now: Long, deadline: Long = PART_LIST_DEADLINE_MS): Boolean {
     File(File(intern, "pdf"), "teileliste.pdf").delete()
     val file = File(File(intern, "pdf"), PART_LIST_FILE)
     return file.isFile && now - file.lastModified() >= deadline && file.delete()

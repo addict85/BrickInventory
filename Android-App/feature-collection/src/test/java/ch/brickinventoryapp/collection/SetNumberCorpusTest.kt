@@ -12,7 +12,7 @@ import java.io.File
  *
  * The same question — "which number in this text is the set number?" — is
  * answered twice: here in Kotlin for text recognition (offline, in the
- * camera loop) and in `Web-App/utils/produkttitel.ts` for dealer titles. A
+ * camera loop) and in `Web-App/src/catalog/productTitle.ts` for dealer titles. A
  * shared call is not possible; a shared TEST CORPUS is.
  *
  * MEASURED, before it existed:
@@ -28,7 +28,7 @@ import java.io.File
  *
  * ── Why nothing is listed here ─────────────────────────────────────
  *
- * The cases live in shared/setnummer-korpus.json, along with the reasoning for each case.
+ * The cases live in shared/set-number-corpus.json, along with the reasoning for each case.
  * A new case is entered ONCE and from then on checks both apps.
  * The counter-check on the other side is Web-App/test/set-number-corpus.test.js.
  *
@@ -37,10 +37,10 @@ import java.io.File
  */
 class SetNumberCorpusTest {
 
-    /** Path relative to the module directory `Android-App/app` — as in ApkNameTest. */
+    /** Path relative to the module directory `Android-App/app`. */
     private val corpus by lazy {
-        JSONObject(File("../../shared/setnummer-korpus.json").readText())
-            .getJSONArray("faelle")
+        JSONObject(File("../../shared/set-number-corpus.json").readText())
+            .getJSONArray("cases")
     }
 
     @Test
@@ -49,14 +49,14 @@ class SetNumberCorpusTest {
         var withoutCandidate = 0
         var threeDigit = 0
         for (i in 0 until corpus.length()) {
-            val fall = corpus.getJSONObject(i)
-            val text = fall.getString("text")
-            val expected = if (fall.isNull("erwartet")) null else fall.getString("erwartet")
-            val why = fall.getString("warum")
+            val item = corpus.getJSONObject(i)
+            val text = item.getString("text")
+            val expected = if (item.isNull("expected")) null else item.getString("expected")
+            val why = item.getString("why")
             val k = setNumberCandidates(text)
             val actual = k.firstOrNull()
             assert(actual == expected) {
-                "Korpusfall $i: ${text.replace("\n", "\\n")}\n" +
+                "Corpus case $i: ${text.replace("\n", "\\n")}\n" +
                 "  expected: $expected\n  got: $actual  (all: $k)\n  why: $why"
             }
             if (expected == null) withoutCandidate++ else withExpectation++

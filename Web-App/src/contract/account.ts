@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { input } from '../infra/validate';
-import { type Route, time, Success, whole, legacyConfirmation, WITHOUT_BODY, TEXT } from './base';
+import { type Route, time, Success, whole, legacyConfirmation, stepUpProof, WITHOUT_BODY, TEXT } from './base';
 import { GenericResponse } from './shared';
 
 export const AppToken = z.looseObject({
@@ -119,6 +119,21 @@ export const TokenRevocation = z.looseObject({
   deleted: z.number().int(),
 });
 
+/** A browser session in the device list; `device` is "Firefox · Windows", empty when unknown. */
+export const BrowserSession = z.looseObject({
+  session_id: z.string(),
+  device: z.string(),
+  signed_in_at: time,
+  last_used: time,
+  expires_at: time,
+  current: z.boolean(),
+});
+
+export const SessionsResponse = z.looseObject({
+  success: z.boolean(),
+  sessions: z.array(BrowserSession),
+});
+
 export const TokensResponse = z.looseObject({
   success: z.boolean(),
   tokens: z.array(AppToken),
@@ -230,14 +245,12 @@ export const QrMessage = z.looseObject({
   code: z.string(),
   expires_in: whole,
 });
-/** At first only `wartet`, with `vorschau` only `username`, otherwise a login including the nonce for the attestation.
+/** At first only `waiting`, with `preview` only `username`, otherwise a login including the nonce for the attestation.
  * Without cookie_missing: the pickup always yields a token, never a session. */
 export const QrPickup = LoginResponse.omit({ cookie_missing: true }).extend({
   waiting: z.boolean(),
   never_expires: z.boolean().optional(),
   username: z.string().optional(),
-  isAdmin: z.literal(false).optional(),
-  userId: whole.optional(),
   preview: z.literal(true).optional(),
   key_nonce: z.string().optional(),
 });
@@ -252,9 +265,9 @@ export const ProfileSaved = GenericResponse.extend({
   emailSent: z.boolean().optional(),
 });
 
-/** Inputs of the account routes: type and length; the rules (USERNAME_RE, password)
- * are still checked by the route. Free text is limited, the columns are `text`;
- * `label` is missing because tokenLabel() shortens or replaces every value. */
+/** Inputs of the account routes: type and length. The rules (USERNAME_RE, password) are the account
+ * area's (registrationFlow, checkProfileChange): their refusals name the field. Free text is limited,
+ * the columns are `text`; `label` is missing because tokenLabel() shortens or replaces every value. */
 const txt = (n: number) => z.string().max(n).optional();
 const optionalText = (n: number) => z.string().max(n).nullable().optional();
 /** For an admin account: from when the change applies (src/account/adminActions.ts). */
@@ -301,6 +314,7 @@ export const routes = {
   'GET /api/v2/auth/second-factor': { response: SecondFactorState },
   'GET /api/v2/auth/me': { response: MeResponse },
   'GET /api/v2/settings/tokens': { small: true, response: TokensResponse },
+  'GET /api/v2/settings/sessions': { small: true, response: SessionsResponse },
   'POST /api/v2/auth/login': { response: LoginResponse, input: Credentials, secret: true },
   'POST /api/v2/auth/qr-login': {
     response: QrMessage,
@@ -335,29 +349,30 @@ export const routes = {
     response: z.looseObject({ success: z.literal(true), username: z.string() }),
     input: z.strictObject({ token: txt(200) }),
   },
-  'PUT /api/v2/auth/profile': { response: ProfileSaved, ...legacyConfirmation(ProfileChange, 'password_current') },
+  'PUT /api/v2/auth/profile': { response: ProfileSaved, ...stepUpProof(ProfileChange, 'password_current') },
   'POST /api/v2/auth/change-password': {
     response: GenericResponse,
-    ...legacyConfirmation(
+    ...stepUpProof(
       { newPassword: z.string().max(PASSWORD).optional(), passkeys_revoked: z.boolean().optional() },
       'current',
     ),
   },
   'POST /api/v2/auth/second-factor/setup': {
     response: SecondFactorSetup,
-    ...legacyConfirmation(),
+    ...stepUpProof(),
     secret: true,
     step: 'second_factor',
   },
   'POST /api/v2/auth/second-factor/confirm': { response: SecondFactorCodes, input: CodeOnly, secret: true },
-  'POST /api/v2/auth/second-factor/disable': { response: GenericResponse, ...legacyConfirmation() },
+  'POST /api/v2/auth/second-factor/disable': { response: GenericResponse, ...stepUpProof() },
   'POST /api/v2/auth/second-factor/codes': {
     response: SecondFactorCodes,
-    input: CodeOnly,
+    ...stepUpProof(),
     secret: true,
     step: 'second_factor',
   },
   'DELETE /api/v2/settings/tokens/:tokenId': { response: TokenRevocation, ...legacyConfirmation() },
+  'DELETE /api/v2/settings/sessions/:sessionId': { response: TokenRevocation, input: WITHOUT_BODY },
   'POST /api/v2/auth/rotate-token': { input: WITHOUT_BODY, response: TokenRotation, secret: true },
   'GET /api/v2/auth/users': { small: true, response: AccountList },
   'POST /api/v2/auth/users': {
@@ -383,12 +398,12 @@ export const routes = {
     ...adminLegacyConfirmation({ password: z.string().max(PASSWORD).optional() }),
   },
   'DELETE /api/v2/auth/users/:id': { response: AdminRoute, ...adminLegacyConfirmation() },
-  'DELETE /api/v2/auth/account': { response: Success, ...legacyConfirmation() },
+  'DELETE /api/v2/auth/account': { response: Success, ...stepUpProof() },
   'DELETE /api/v2/auth/users/:id/second-factor': { response: AdminRoute, ...adminLegacyConfirmation() },
-  'POST /api/v2/auth/token-create': { response: TokenCreated, ...legacyConfirmation(tokenRequest), secret: true },
+  'POST /api/v2/auth/token-create': { response: TokenCreated, ...stepUpProof(tokenRequest), secret: true },
   'POST /api/v2/auth/qr-token': {
     response: QrToken,
-    ...legacyConfirmation({
+    ...stepUpProof({
       validity: z
         .union([TEXT(20), whole])
         .nullable()
@@ -408,13 +423,17 @@ export const routes = {
     response: Success,
     input: z.strictObject({ token: txt(200) }),
   },
+  'POST /api/v2/auth/lock-account': {
+    response: Success,
+    input: z.strictObject({ token: txt(200) }),
+  },
   'POST /api/v2/auth/reset-password': {
     response: ForgotPasswordResponse,
     input: z.strictObject({ token: txt(200), password: txt(PASSWORD) }),
   },
   'GET /api/v2/auth/passkeys': { small: true, response: PasskeyList },
-  'DELETE /api/v2/auth/passkeys/:id': { response: Deleted, ...legacyConfirmation() },
-  'POST /api/v2/auth/passkey/register/options': { response: PasskeyOptions, ...legacyConfirmation() },
+  'DELETE /api/v2/auth/passkeys/:id': { response: Deleted, ...stepUpProof() },
+  'POST /api/v2/auth/passkey/register/options': { response: PasskeyOptions, ...stepUpProof() },
   'POST /api/v2/auth/passkey/register': {
     response: PasskeyCreated,
     input: z.strictObject({

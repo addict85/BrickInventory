@@ -158,10 +158,10 @@ export async function resolveViaRebrickableOn(
 export interface Correction {
   index: number;
   /** Cross-check — must match the item at [index]. */
-  blId: string;
+  bl_id: string;
   kind: WantedKind;
-  rbId?: string | null | undefined;
-  rbColor?: number | null | undefined;
+  rb_id?: string | null | undefined;
+  rb_color?: number | null | undefined;
   /** The values from the file, changed by hand, so that a typo does not force
    * reading the file in again. */
   quantity?: number | undefined;
@@ -275,11 +275,11 @@ function correctedMaxPrice(old: number | null, wish: Correction['purchase_price'
 /** One correction applied to its item: `reject` for a foreign item or an unusable value (instead of
  * silently bending it into shape: quantity 0 is a typo, not a 1), `same` when nothing changes. */
 function corrected(a: Resolution | undefined, k: Correction): Resolution | 'reject' | 'same' {
-  if (!a || a.items.kind !== k.kind || a.items.blId !== k.blId) return 'reject';
+  if (!a || a.items.kind !== k.kind || a.items.blId !== k.bl_id) return 'reject';
   // `undefined` means "not touched", `null` "explicitly cleared" — otherwise
   // a correction of the color would delete the number as well.
-  const rbId = k.rbId === undefined ? a.rbId : k.rbId || null;
-  const rbColor = k.rbColor === undefined ? a.rbColor : (k.rbColor ?? null);
+  const rbId = k.rb_id === undefined ? a.rbId : k.rb_id || null;
+  const rbColor = k.rb_color === undefined ? a.rbColor : (k.rb_color ?? null);
   const quantity = correctedQuantity(a.items.quantity, k.quantity);
   const condition = correctedCondition(a.items.condition, k.condition);
   const maxPrice = correctedMaxPrice(a.items.maxPrice, k.purchase_price);
@@ -330,10 +330,10 @@ export async function backfillColors(k: WantedContext, up: Resolution[]): Promis
   const open = up.filter(a => a.rbColor !== null && a.rbColorName === null).map(a => a.rbColor as number);
   if (!open.length) return up;
   const rows = await k.wantedList.colorsToIds([...new Set(open)]);
-  const nach = new Map(rows.map(z => [Number(z.id), z]));
+  const byId = new Map(rows.map(z => [Number(z.id), z]));
   return up.map(a => {
     if (a.rbColor === null || a.rbColorName !== null) return a;
-    const z = nach.get(a.rbColor);
+    const z = byId.get(a.rbColor);
     return z ? { ...a, rbColorName: z.name ?? null, rbColorHex: z.rgb ?? null } : a;
   });
 }

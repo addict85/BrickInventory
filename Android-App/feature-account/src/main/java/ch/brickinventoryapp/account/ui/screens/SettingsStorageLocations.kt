@@ -8,11 +8,13 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsActions
 import ch.brickinventoryapp.model.domain.LocationEntryView
+import ch.brickinventoryapp.model.domain.LocationView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.components.AddDialog
@@ -50,6 +52,8 @@ internal fun LocationsCard(storage: StorageUiState, actions: SettingsActions) {
             LocationRow(
                 location = location,
                 isDefault = storage.default?.id == location.id,
+                // Missing from a known occupancy means empty; an unknown one shows nothing.
+                occupancy = storage.occupancy?.let { it[location.name] ?: LocationView(location.name) },
                 onDefault = { actions.switchLocationDefault(location.id, it) },
                 renameOn = { rename = location.id },
                 // No question first: the snackbar's "Rückgängig" is the safeguard, asking as well
@@ -97,6 +101,7 @@ internal fun LocationsCard(storage: StorageUiState, actions: SettingsActions) {
 private fun LocationRow(
     location: LocationEntryView,
     isDefault: Boolean,
+    occupancy: LocationView?,
     onDefault: (Boolean) -> Unit,
     renameOn: () -> Unit,
     deleteOn: () -> Unit,
@@ -104,7 +109,7 @@ private fun LocationRow(
     var menu by rememberSaveable { mutableStateOf(false) }
     ListItem(
         headlineContent = { Text(location.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-        supportingContent = if (isDefault) ({ Text(stringResource(R.string.storage_default_label)) }) else null,
+        supportingContent = supporting(isDefault, occupancy),
         leadingContent = { Icon(Icons.Default.Inventory2, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
         trailingContent = {
             Row {
@@ -136,6 +141,25 @@ private fun LocationRow(
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     )
+}
+
+/**
+ * „Vorgabe beim Erfassen“ and what lies there, as on the web: without it, deleting was a blind
+ * action (the server refuses an occupied location only afterwards). Minifigures count on their own.
+ */
+private fun supporting(isDefault: Boolean, occupancy: LocationView?): (@Composable () -> Unit)? {
+    if (!isDefault && occupancy == null) return null
+    return {
+        val used = occupancy?.let { o ->
+            listOf(R.plurals.storage_used_sets to o.sets, R.plurals.storage_used_parts to o.parts,
+                R.plurals.storage_used_minifigs to o.minifigs)
+                .filter { it.second > 0 }
+                .map { (text, n) -> pluralStringResource(text, n, n) }
+                .ifEmpty { listOf(stringResource(R.string.storage_unused)) }
+                .joinToString(", ")
+        }
+        Text(listOfNotNull(if (isDefault) stringResource(R.string.storage_default_label) else null, used).joinToString(" · "))
+    }
 }
 
 /** Enter a storage location's name — the same form for new and renaming. */

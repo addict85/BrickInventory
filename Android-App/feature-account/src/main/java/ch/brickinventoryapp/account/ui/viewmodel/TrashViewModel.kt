@@ -15,10 +15,13 @@ import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.refreshingOn
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.Operation
+import ch.brickinventoryapp.uistate.running
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -29,7 +32,7 @@ import javax.inject.Inject
  * The page asks before the two irreversible actions; the ViewModel only sends.
  */
 @HiltViewModel
-internal class TrashViewModel @Inject constructor(
+public class TrashViewModel @Inject constructor(
     private val sets: SetsRepository.Trash,
     private val stock: StockReconciliation,
     private val messages: MessageChannel,
@@ -38,10 +41,14 @@ internal class TrashViewModel @Inject constructor(
     private val _state = MutableStateFlow(TrashUiState())
 
     /** Fresh on every visit: something deleted elsewhere in the meantime belongs on the list. */
-    val state: StateFlow<TrashUiState> = _state.refreshingOn(flowOf(Unit)) { load() }
+    internal val state: StateFlow<TrashUiState> = _state.refreshingOn(flowOf(Unit)) { load() }
         .stateIn(viewModelScope, WHILE_SHOWN, _state.value)
 
-    fun load() {
+    /** Only whether a bulk step runs: the account page's card must not load the whole trash for it. */
+    public val clearing: StateFlow<Boolean> = _state.map { it.clear.running }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    public fun load() {
         viewModelScope.launch {
             _state.update { it.copy(fetch = Load.Loads) }
             when (val r = sets.trash()) {
@@ -51,7 +58,7 @@ internal class TrashViewModel @Inject constructor(
         }
     }
 
-    fun restore(id: Int) {
+    public fun restore(id: Int) {
         if (_state.value.busy) return
         _state.update { it.copy(restoring = id) }
         viewModelScope.launch {
@@ -68,7 +75,7 @@ internal class TrashViewModel @Inject constructor(
         }
     }
 
-    fun deleteFinally(id: Int) {
+    public fun deleteFinally(id: Int) {
         if (_state.value.busy) return
         _state.update { it.copy(restoring = id) }
         viewModelScope.launch {
@@ -83,8 +90,27 @@ internal class TrashViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Everything own into the trash, as the web's „Alle meine Daten löschen“: restorable for 30 days,
+     * so the page asks once and no step-up follows. The local stock is fetched again at once.
+     */
+    public fun deleteOwnInventory() {
+        if (_state.value.busy) return
+        _state.update { it.copy(clear = Operation.Running) }
+        viewModelScope.launch {
+            when (val r = sets.deleteOwnInventory()) {
+                is Outcome.Success -> {
+                    messages.show(Message.Quantity(R.plurals.data_deleted, r.data))
+                    stock.stock()
+                }
+                is Outcome.Failure -> messages.show(errorMessage(r))
+            }
+            _state.update { it.copy(clear = Operation.Done) }
+        }
+    }
+
     /** Reloads afterwards instead of clearing the list: it then shows what the server really kept. */
-    fun empty() {
+    public fun empty() {
         if (_state.value.busy) return
         _state.update { it.copy(clear = Operation.Running) }
         viewModelScope.launch {

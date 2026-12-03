@@ -16,19 +16,19 @@ const path = require('node:path');
  * @param {object} [opt] options:
  * @param [opt.price]    purchase price of the entry (default: none)
  * @param [opt.condition]  'N' or 'U' (default 'N')
- * @param [opt.am]       date the entry was added (default: now).
+ * @param [opt.addedAt]       date the entry was added (default: now).
  *                     idx_set_acq_tag_zustand allows only one entry per account, set, DAY and
  *                     CONDITION — several purchases of the same
  *                     set in the same condition therefore need different days.
  *                     (The condition has been in the key since migration 0040;
  *                     before that the rule applied without it, and two purchases of one
  *                     day became one row with a mixed price.)
- * @param [opt.anywayIfDa]  true: an already existing sets row is fine
+ * @param [opt.anywayIfPresent]  true: an already existing sets row is fine
  */
 async function holdsSet(db, userId, setNumber, quantity = 1, opt = {}) {
   await db.run(
     `INSERT INTO sets (user_id, set_number) VALUES ($1,$2)` +
-      (opt.anywayIfDa ? ' ON CONFLICT (user_id, set_number) DO NOTHING' : ''),
+      (opt.anywayIfPresent ? ' ON CONFLICT (user_id, set_number) DO NOTHING' : ''),
     [userId, setNumber],
   );
   if (quantity > 0) await record(db, userId, setNumber, quantity, opt);
@@ -45,7 +45,7 @@ async function record(db, userId, setNumber, quantity, opt = {}) {
   await db.run(
     `INSERT INTO set_acquisitions (user_id, set_number, quantity, purchase_price, condition, created_at)
      VALUES ($1,$2,$3,$4,$5, COALESCE($6::timestamptz, NOW()))`,
-    [userId, setNumber, quantity, opt.price ?? null, opt.condition ?? 'N', opt.am ?? null],
+    [userId, setNumber, quantity, opt.price ?? null, opt.condition ?? 'N', opt.addedAt ?? null],
   );
 }
 
@@ -92,10 +92,10 @@ async function haltRow(db, userId, setNumber) {
  * @param [opt.colorId]    color (default 0)
  * @param [opt.price]      purchase price of the entry — only for manual parts
  * @param [opt.condition]    'N' or 'U' (default 'N'), only for manual parts
- * @param [opt.am]         date the entry was added; idx_part_acq_tag_zustand allows only one entry per
+ * @param [opt.addedAt]         date the entry was added; idx_part_acq_tag_zustand allows only one entry per
  *                       account, part, color, day and condition.
  * @param [opt.storageId]  storage location
- * @param [opt.anywayIfDa]  without effect for parts; only for parity with holdsSet
+ * @param [opt.anywayIfPresent]  without effect for parts; only for parity with holdsSet
  */
 async function holdsPart(db, userId, partNumber, opt = {}) {
   const { setNumber = null, quantity = 1, colorId = 0 } = opt;
@@ -126,12 +126,12 @@ async function holdsPart(db, userId, partNumber, opt = {}) {
       `DELETE FROM part_acquisitions
         WHERE user_id = $1 AND part_number = $2 AND color_id = $3 AND condition = $4
           AND (created_at AT TIME ZONE 'UTC')::date = (COALESCE($5::timestamptz, NOW()) AT TIME ZONE 'UTC')::date`,
-      [userId, partNumber, colorId, opt.condition ?? 'N', opt.am ?? null],
+      [userId, partNumber, colorId, opt.condition ?? 'N', opt.addedAt ?? null],
     );
     await db.run(
       `INSERT INTO part_acquisitions (user_id, part_number, color_id, quantity, unit_price, condition, created_at)
        VALUES ($1,$2,$3,$4,$5,$6, COALESCE($7::timestamptz, NOW()))`,
-      [userId, partNumber, colorId, quantity, opt.price ?? null, opt.condition ?? 'N', opt.am ?? null],
+      [userId, partNumber, colorId, quantity, opt.price ?? null, opt.condition ?? 'N', opt.addedAt ?? null],
     );
   }
 }
@@ -162,12 +162,12 @@ async function holdsMinifig(db, userId, figNumber, opt = {}) {
       `DELETE FROM minifig_acquisitions
         WHERE user_id = $1 AND fig_number = $2 AND condition = $3
           AND (created_at AT TIME ZONE 'UTC')::date = (COALESCE($4::timestamptz, NOW()) AT TIME ZONE 'UTC')::date`,
-      [userId, figNumber, opt.condition ?? 'N', opt.am ?? null],
+      [userId, figNumber, opt.condition ?? 'N', opt.addedAt ?? null],
     );
     await db.run(
       `INSERT INTO minifig_acquisitions (user_id, fig_number, quantity, unit_price, condition, created_at)
        VALUES ($1,$2,$3,$4,$5, COALESCE($6::timestamptz, NOW()))`,
-      [userId, figNumber, quantity, opt.price ?? null, opt.condition ?? 'N', opt.am ?? null],
+      [userId, figNumber, quantity, opt.price ?? null, opt.condition ?? 'N', opt.addedAt ?? null],
     );
   }
 }
@@ -192,23 +192,6 @@ async function subsetOf(db, userId, partNumber, colorId = 0) {
                                     AND c.color_id = COALESCE(p.color_id,0)
       WHERE p.user_id=$1 AND p.part_number=$2 AND COALESCE(p.color_id,0)=$3`,
     [userId, partNumber, colorId],
-  );
-  return z ? Number(z.quantity) : null;
-}
-
-/** The same for a minifigure. */
-async function minifigQuantityOf(db, userId, figNumber) {
-  const z = await db.get(
-    `SELECT CASE WHEN COALESCE(m.source,'set') = 'manual'
-                 THEN COALESCE((SELECT SUM(a.quantity) FROM minifig_acquisitions a
-                                 WHERE a.user_id = m.user_id
-                                   AND a.fig_number = m.fig_number), 0)
-                 ELSE COALESCE(c.quantity, 1) END::int AS quantity
-       FROM minifigs m
-       LEFT JOIN set_minifigs_catalog c ON c.set_number = m.set_number
-                                      AND c.fig_number = m.fig_number
-      WHERE m.user_id=$1 AND m.fig_number=$2`,
-    [userId, figNumber],
   );
   return z ? Number(z.quantity) : null;
 }
@@ -269,7 +252,7 @@ async function patternCollection(db, uid) {
     market,
   ] of /** @type {[string, string, string, number, number, number, string, number][]} */ (sets)) {
     await catalogSet(db, nr, { name, year: year, theme: theme, pieces: parts, minifigs: 4 });
-    await holdsSet(db, uid, nr, 1, { price, condition, am: '2026-06-01T10:00:00Z' });
+    await holdsSet(db, uid, nr, 1, { price, condition, addedAt: '2026-06-01T10:00:00Z' });
     await db.run(
       `INSERT INTO price_cache (set_number, condition, currency_code, min_price, avg_price, max_price, qty_avg_price, total_quantity, fetched_at)
                   VALUES ($1,$2,'EUR',$3,$4,$5,$4,12,NOW()) ON CONFLICT (set_number, condition, currency_code) DO UPDATE SET avg_price = $4, qty_avg_price = $4`,
@@ -362,7 +345,13 @@ async function patternHousehold(db, uid) {
     )
   ).id;
   await db.run('INSERT INTO account_links (main_user_id, sub_user_id) VALUES ($1, $2)', [uid, kid]);
-  await holdsSet(db, kid, '21318-1', 1, { price: 210, am: '2026-06-02T10:00:00Z' });
+  // A household has one currency: the child takes the main account's (account_currency()).
+  await db.run(
+    `INSERT INTO user_settings (user_id, key, value) SELECT $2, 'currency', account_currency($1)
+     ON CONFLICT (user_id, key) DO UPDATE SET value = EXCLUDED.value`,
+    [uid, kid],
+  );
+  await holdsSet(db, kid, '21318-1', 1, { price: 210, addedAt: '2026-06-02T10:00:00Z' });
   return kid;
 }
 
@@ -377,5 +366,4 @@ module.exports = {
   holdsPart,
   holdsMinifig,
   subsetOf,
-  minifigQuantityOf,
 };

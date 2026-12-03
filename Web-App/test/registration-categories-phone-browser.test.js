@@ -20,7 +20,7 @@
  *      → each red: „Verwaltung: wartendes Konto, Schalter ohne Mail“
  *   H  .voucher-actions > .more-menu again flex → red: „Gutscheinkarte ruhig“
  *   I  offline banner again with a date → red: „Offline-Band: heute“
- *   K  fallback to the heading in dialoge.js gone → red: „Fokus nach Esc
+ *   K  fallback to the heading in dialogs.js gone → red: „Fokus nach Esc
  *      bei Direktaufruf“
  *   L  „Registrieren“ again <p> / confirming stays bp without a pending
  *      address → each red: „Bestätigung angemeldet“
@@ -233,10 +233,11 @@ test('registration, categories, phone, terms', { timeout: 300_000 }, async t => 
     );
     const categoryList = `(() => { const cell = (nr) => [...document.querySelectorAll('#parts-main tbody.parts-body tr')].find(r => r.children[1]?.textContent.trim() === nr)?.children[4]?.textContent.trim();
       return { b99902: cell('99902'), b99901: cell('99901'), filter: [...document.querySelectorAll('#parts-cat option')].map(o => o.textContent).slice(1).sort() }; })()`;
+    // Category names are shown in German (shared/category-words.json); the filter value stays English.
     assert.deepEqual(await b.evaluate(categoryList), {
-      b99902: 'Bricks',
+      b99902: 'Steine',
       b99901: 'Unbekannt',
-      filter: ['Bricks', 'Unbekannt'],
+      filter: ['Steine', 'Unbekannt'],
     });
     await b.evaluate(
       `(() => { const s = document.getElementById('lang-select'); s.value = 'en'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`,

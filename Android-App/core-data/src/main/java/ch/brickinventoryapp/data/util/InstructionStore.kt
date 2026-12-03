@@ -21,8 +21,8 @@ import javax.inject.Inject
  * and title, i.e. the collection. Every file is bound to its name (SHA-256 of the
  * address), a partial file can be resumed, a truncated one does not count.
  */
-class InstructionStore(cipher: StoreCipher) : InstructionFiles {
-    @Inject constructor(store: StoreKey) : this(StoreCipher { store.forTarget(PURPOSE) })
+public class InstructionStore(cipher: StoreCipher) : InstructionFiles {
+    @Inject public constructor(store: StoreKey) : this(StoreCipher { store.forTarget(PURPOSE) })
 
     private val fs = EncryptedFileSystem(FileSystem.SYSTEM, cipher, PURPOSE)
 
@@ -58,7 +58,7 @@ internal fun cleanUpInstructions(cacheDir: File) {
 }
 
 /** At start: plaintext instructions of older versions (`pdfview_*`) and display remnants of a crash. */
-fun cleanUpPlaintextInstructions(cacheDir: File) {
+public fun cleanUpPlaintextInstructions(cacheDir: File) {
     cacheDir.listFiles { f -> f.name.startsWith("pdfview_") }?.forEach { it.delete() }
     File(cacheDir, INSTRUCTION_DISPLAY_FOLDER).deleteRecursively()
 }

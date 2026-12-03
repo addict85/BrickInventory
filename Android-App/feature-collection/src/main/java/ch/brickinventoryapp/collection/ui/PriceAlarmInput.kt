@@ -14,9 +14,8 @@ import kotlinx.coroutines.launch
 internal val ALARM_STATE_DEFAULT = Condition.NEW
 
 /**
- * A price alert's threshold, saved debounced — used jointly by the set detail
- * and the watchlist-item detail. The job runs in the ViewModel's scope, so
- * it survives leaving the screen: whoever types and goes back right
+ * A price alert's threshold, saved debounced — used jointly by the set detail and the watchlist-item detail.
+ * The job runs in the ViewModel's scope, so it survives leaving the screen: whoever types and goes back right
  * away shouldn't lose their input.
  */
 internal class PriceAlarmInput(

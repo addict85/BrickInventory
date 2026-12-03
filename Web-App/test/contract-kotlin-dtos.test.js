@@ -1,11 +1,11 @@
 /**
  * The app's Kotlin types (core-contract, package contract) are generated from docs/openapi-v2.json
  * and checked in — responses and bodies, one set, no hand-written types beside them.
- * If the file deviates from the contract, this test is red until `npm run contract:kotlin`
+ * If the file deviates from the contract, this test is red until `npm run contract`
  * rewrites it.
  *
  * Counter-checks (measured 14.11.2026):
- *   A  in Contract.kt the field year_min deleted from CatalogMetaResponse → red:
+ *   A  in ContractCatalog.kt the field year_min deleted from CatalogMetaResponse → red:
  *      “the checked-in Kotlin types are generated from openapi-v2.json”
  *   B  in the generator leerwert() without a branch for lists (always `null`) → red: “lists,
  *      references …”, “a domain type replaces …” and A
@@ -25,19 +25,28 @@
  *   J  in fileTag() always the first tag instead of Common → red: “one file per tag …”
  *   K  in sample() the class default `test${t.name}()` replaced by emptyValue(t) → red: “a response
  *      shape with required fields gets a test builder …”
+ *   M  (01.12.2026) in collect() deprecation() ignored (required as in the contract, no filter) → red:
+ *      “a deprecated field is optional and marked …”
+ *   L  (01.12.2026) contract.js --check builds into dist/ again → red: “… and leaves dist/ alone”
+ *      (the parallel suite loads from dist/ while this runs)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const { create, files } = require('../scripts/contract-kotlin-dtos.js');
 
-test('the checked-in Kotlin types are generated from openapi-v2.json', () => {
-  const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'contract-kotlin-dtos.js'), '--check'], {
+test('the checked-in Kotlin types are generated from openapi-v2.json, and the check leaves dist/ alone', () => {
+  require('./helpers/sources').buildAndRequire();
+  const probe = path.join(__dirname, '..', 'dist', 'src', 'contract', 'openapi.js');
+  const before = fs.statSync(probe).mtimeMs;
+  const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'contract.js'), '--check'], {
     encoding: 'utf8',
   });
   assert.equal(r.status, 0, r.stderr);
+  assert.equal(fs.statSync(probe).mtimeMs, before, 'contract.js --check rewrote dist/ under the running suite');
 });
 
 /** An empty mapping, overridden as needed. @param {Record<string, any>} [more] */
@@ -258,4 +267,30 @@ test('a response shape with required fields gets a test builder with values for 
     /fun testProbe\(\n {4}user: Account = testAccount\(\),\n {4}name: String = "",\n\): Probe = Probe\(/,
   );
   assert.match(kt, /fun testAccount\(\n {4}id: Int = 0,/);
+});
+
+test('a deprecated field is optional and marked in a response, and left out of a body', () => {
+  const old = { type: 'string', deprecated: true, description: 'use value_total' };
+  const kt = out(
+    {
+      Probe: {
+        type: 'object',
+        properties: { total_value: old, value_total: { type: 'number' } },
+        required: ['total_value', 'value_total'],
+      },
+    },
+    { REQUESTS: { 'PUT /r': 'Change' } },
+    {
+      '/r': {
+        put: { requestBody: bodySchema({ from_user_id: { ...old, type: 'integer' }, quantity: { type: 'integer' } }) },
+      },
+    },
+  );
+  assert.match(
+    kt,
+    /@Deprecated\("use value_total", level = DeprecationLevel\.ERROR\)\n {4}@SerialName\("total_value"\) val totalValue: String\? = null,/,
+  );
+  assert.match(kt, /@SerialName\("value_total"\) val valueTotal: Double,/);
+  assert.doesNotMatch(kt, /from_user_id/);
+  assert.match(kt, /val quantity: Int\? = null/);
 });

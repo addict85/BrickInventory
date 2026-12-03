@@ -18,52 +18,52 @@ import ch.brickinventoryapp.model.domain.StateValuationView
 import ch.brickinventoryapp.model.domain.WantedItemPricesView
 import ch.brickinventoryapp.model.domain.asMoney
 
-fun PriceByCondition.asView() = PricePerStateView(
+public fun PriceByCondition.asView(): PricePerStateView = PricePerStateView(
     new = new?.asView(),
     used = used?.asView(),
 )
 
-fun ConditionValuation.asView() = StateValuationView(
+public fun ConditionValuation.asView(): StateValuationView = StateValuationView(
     marketPrice = marketPrice.asMoney(),
     purchasePrice = purchasePrice.asMoney(),
     pnlPct = pnlPct,
 )
 
-fun PriceHistoryResponse.asView() = PriceHistoryView(
+public fun PriceHistoryResponse.asView(): PriceHistoryView = PriceHistoryView(
     currency = currency,
     historyNew = historyNew.map { it.asView() },
     historyUsed = historyUsed.map { it.asView() },
     byCondition = byCondition.asView(),
     chart = chart.asView(),
-    pnlPct = pnlPct,
     pnlPercent = pnlPercent,
     purchasePrice = purchasePrice.asMoney(),
 )
 
-fun PriceHistoryPoint.asView() = PriceHistoryPointView(
+public fun PriceHistoryPoint.asView(): PriceHistoryPointView = PriceHistoryPointView(
     qtyAvgPrice = qtyAvgPrice.asMoney(),
     avgPrice = avgPrice.asMoney(),
 )
 
-fun SetPriceResponse.asView() = SetPriceView(
+public fun SetPriceResponse.asView(): SetPriceView = SetPriceView(
     setNumber = setNumber,
     currency = currency,
     avgPrice = avgPrice.asMoney(),
     qtyAvgPrice = qtyAvgPrice.asMoney(),
     noPrice = noPrice,
+    pnlAmount = pnlAmount.asMoney(),
 )
 
-fun CurrentPrice.asView() = CurrentPriceView(
+public fun CurrentPrice.asView(): CurrentPriceView = CurrentPriceView(
     condition = condition,
     avgPrice = avgPrice.asMoney(),
 )
 
-fun CurrentByCondition.asView() = CurrentPerStateView(
+public fun CurrentByCondition.asView(): CurrentPerStateView = CurrentPerStateView(
     new = new?.asView(),
     used = used?.asView(),
 )
 
-fun WantedItemPricesResponse.asView() = WantedItemPricesView(
+public fun WantedItemPricesResponse.asView(): WantedItemPricesView = WantedItemPricesView(
     currency = currency,
     current = current.asView(),
 )

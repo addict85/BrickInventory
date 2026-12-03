@@ -46,7 +46,7 @@ replace('src/sets/setContentImport.js', {
   importParts: async (_k, sn, uid) => {
     if (sn.startsWith('TIK')) throw new Error('Rebrickable antwortet nicht');
     importList.push([sn, uid]);
-    return 3;
+    return { count: 3, pieces: 12 };
   },
 });
 
@@ -72,13 +72,13 @@ test('parts import only in scope', { concurrency: 1 }, async t => {
   const [H, U, F] = ids;
   await db.run('INSERT INTO account_links (main_user_id, sub_user_id) VALUES ($1, $2)', [H, U]);
   const SUB = `TIU${P}-1`,
-    FREMD = `TIF${P}-1`,
+    FOREIGN = `TIF${P}-1`,
     BROKEN = `TIK${P}-1`;
   await db.run('INSERT INTO sets (user_id, set_number) VALUES ($1, $2), ($3, $4), ($1, $5)', [
     U,
     SUB,
     F,
-    FREMD,
+    FOREIGN,
     BROKEN,
   ]);
   await db.run("DELETE FROM rate_limit_attempts WHERE key LIKE 'teile-import|%'");
@@ -97,7 +97,7 @@ test('parts import only in scope', { concurrency: 1 }, async t => {
   };
 
   await t.test('a foreign set is not imported', async () => {
-    const r = await importIt(H, FREMD);
+    const r = await importIt(H, FOREIGN);
     assert.equal(r.status, 404, JSON.stringify(r.body));
     assert.equal(r.body.code, 'set_not_found');
     assert.deepEqual(importList, []);
@@ -106,7 +106,7 @@ test('parts import only in scope', { concurrency: 1 }, async t => {
   await t.test("the main account imports the sub-account's set for its owner", async () => {
     const r = await importIt(H, SUB);
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    assert.deepEqual(r.body, { success: true, count: 3 });
+    assert.deepEqual(r.body, { success: true, count: 3, pieces: 12 });
     assert.deepEqual(importList, [[SUB, U]]);
   });
 
@@ -125,7 +125,7 @@ test('parts import only in scope', { concurrency: 1 }, async t => {
     const toMuch = await importIt(U, SUB);
     assert.equal(toMuch.status, 429);
     assert.equal(toMuch.body.code, 'too_many_requests');
-    assert.equal((await importIt(F, FREMD)).status, 200, 'another account counts on its own');
+    assert.equal((await importIt(F, FOREIGN)).status, 200, 'another account counts on its own');
   });
 
   await t.test('an empty response is remembered', async () => {

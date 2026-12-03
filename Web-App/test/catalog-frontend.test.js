@@ -1,293 +1,176 @@
 /**
- * Frontend tests for public/js/catalog.js in jsdom (devDependency).
+ * The catalog view (public/js/catalog.js) as a real module in jsdom: page blocks over the whole result,
+ * the year filter, and a drag across the year bar that loads the target, not the way there.
  *
- * Counter-check: in public/js/catalog.js the year_from parameter no longer set → red “catalog frontend: page blocks, year filter, own scroll bar”.
+ * Counter-checks (seen red, each alone):
+ *   A  catalog.js no longer sets year_from → red “catalog frontend …” (“request with year_from=2027”)
+ *   B  the rest period `catalogState.loadTimer = setTimeout(tun, 150)` replaced by `tun()` → red
+ *      “a drag across the bar …” (48 pages on one fast drag)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { JSDOM } = require('jsdom');
+const { moduleWindow } = require('./helpers/bundle');
+const { sleep } = require('./helpers/time');
+
+const HTML = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+
+/** A catalog set per (year, k). */
+const set = (nr, year, parts = 100) => ({
+  set_number: nr,
+  name: `Set ${nr}`,
+  year,
+  theme_id: 1,
+  theme_name: 'Star Wars',
+  num_parts: parts,
+  image_url: '',
+  owned: false,
+  owned_quantity: 0,
+});
 
 /**
- * Remove import/export syntax from a module file.
- * @param {string} src
- * @returns {string}
+ * The catalog module against a mini backend with the server's semantics.
+ * @param {any[]} data @param {(w: any) => void} [before]
  */
-function stripModuleSyntax(src) {
-  const body = src
-    .replace(/^import[^;]*;\s*$/gm, '') // import { a, b } from '…';
-    .replace(/^export\s+/gm, ''); // export function/const/let/class
-  // registerActions() otherwise comes from js/registry.js and is not defined after
-  // removing the imports. In the sandbox the registration does not
-  // matter — that it IS called is checked by test/csp-actions.test.js
-  // and test/bundle-smoke.test.js against the real source text. …
-  return (
-    'function registerActions() {}\n' + 'function tRaw(k, v) { return typeof t === "function" ? t(k, v) : k; }\n' + body
-  );
-}
-
-// The view building blocks go INTO the sandbox, not as a dummy.
-const BUILDING_BLOCKS = stripModuleSyntax(
-  fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'components.js'), 'utf8'),
-);
-const CODE =
-  BUILDING_BLOCKS +
-  '\n' +
-  stripModuleSyntax(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'load-guard.js'), 'utf8')) +
-  '\n' +
-  stripModuleSyntax(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'catalog.js'), 'utf8'));
-const dom = new JSDOM(
-  `<!doctype html><html><body>
-  <input id="cat-search" />
-  <select id="cat-theme"><option value=""></option></select>
-  <select id="cat-year-from"><option value=""></option></select>
-  <select id="cat-year-to"><option value=""></option></select>
-  <select id="cat-sort"><option value="year_desc" selected></option></select>
-  <div id="cat-count"></div>
-  <div id="catalog-grid"></div>
-  <div id="app-scrollbar" style="display:none"><div id="app-scrollbar-thumb"></div>
-    <div id="app-scrollbar-label"></div></div>
-  <div id="cat-modal"></div><button id="cat-m-add"></button>
-</body></html>`,
-  { runScripts: 'outside-only', pretendToBeVisual: true },
-);
-
-const w = dom.window;
-
-// ── Mini backend: same semantics as the (tested) server ──────────────────────
-const DATA = [];
-for (let y = 2000; y <= 2026; y++)
-  for (let k = 0; k < 3; k++)
-    DATA.push({
-      set_number: `${y}${k}-1`,
-      name: `Set ${y}-${k}`,
-      year: y,
-      theme_id: 1,
-      theme_name: 'Star Wars',
-      num_parts: 100,
-      image_url: '',
-      owned: false,
-      owned_quantity: 0,
-    });
-for (let k = 0; k < 4; k++)
-  DATA.push({
-    set_number: `900${k}-1`,
-    name: `Future ${k}`,
-    year: 2027,
-    theme_id: 1,
-    theme_name: 'Star Wars',
-    num_parts: 500,
-    image_url: '',
-    owned: false,
-    owned_quantity: 0,
-  });
-
-const requests = [];
-function fakeApi(_method, url) {
-  requests.push(url);
-  if (url.startsWith('/v2/catalog/meta')) {
-    const counts = {};
-    for (const s of DATA) counts[s.year] = (counts[s.year] || 0) + 1;
-    return Promise.resolve({
-      success: true,
-      themes: [{ id: 1, name: 'Star Wars', set_count: DATA.length }],
-      year_min: 2000,
-      year_max: 2027,
-      year_counts: Object.entries(counts).map(([y, n]) => ({ year: +y, n })),
-    });
-  }
-  if (url.startsWith('/v2/catalog/sets?')) {
-    const p = new w.URLSearchParams(url.split('?')[1]);
-    let rows = DATA.slice();
-    if (p.get('q')) rows = rows.filter(s => s.name.includes(p.get('q')) || s.set_number.includes(p.get('q')));
-    if (p.get('year_from')) rows = rows.filter(s => s.year >= parseInt(p.get('year_from'), 10));
-    if (p.get('year_to')) rows = rows.filter(s => s.year <= parseInt(p.get('year_to'), 10));
-    const limit = parseInt(p.get('limit') || '60', 10),
-      page = parseInt(p.get('page') || '1', 10);
-    return Promise.resolve({
-      success: true,
-      total: rows.length,
-      page,
-      pages: Math.max(1, Math.ceil(rows.length / limit)),
-      sets: rows.slice((page - 1) * limit, page * limit),
-    });
-  }
-  if (url.startsWith('/v2/catalog/year-distribution')) {
-    const p = new w.URLSearchParams(url.split('?')[1] || '');
-    const descending = p.get('sort') !== 'year_asc';
-    const counts = {};
-    for (const s of DATA) counts[s.year] = (counts[s.year] || 0) + 1;
-    const years = Object.entries(counts)
-      .map(([y, n]) => ({ year: +y, n }))
-      .sort((a, b) => (descending ? b.year - a.year : a.year - b.year));
-    return Promise.resolve({ success: true, years });
-  }
-  return Promise.resolve({ success: false, error: 'unbekannt: ' + url });
-}
-
-// ── Global stubs as the building blocks and i18n provide them ──────────────────────────
-Object.assign(w, require('./helpers/markup').markupHelper());
-w.eval(`
-  window.G = id => document.getElementById(id);
-  window.queryAll = (s, w = document) => [...w.querySelectorAll(s)]; window.queryOne = (s, w = document) => w.querySelector(s);
-  window.t = (k, v) => { let s = k; if (v) for (const [a,b] of Object.entries(v)) s += ' ' + b; return s; };
-  window.locale = () => 'de-CH';
-  window.toast = () => {}; window.reportHits = () => {};
-  window.PLACEHOLDER_SET = '/assets/set-placeholder.svg'; window.setDialogImage = (img, src) => { img.src = src; };
-  // Das Teile-Symbol kommt aus collection.js und wird hier nur als Marke
-  // gebraucht: Der Test prüft die Katalog-Kachel, nicht das Bild darin.
-  // Seit einer früheren Runde steht es dort statt des Puzzleteil-Emojis.
-  window.PARTS_ICON_SVG = '<svg data-test-parts-icon></svg>';
-  // Bild und Platzhalter kommen aus bilder.js; hier zählt nur die Kachel.
-  window.imageTag = o => '<img src="' + o.src + '" alt="">';
-  window.placeholderContent = () => '';
-  // Den gemeinsamen Scrollbalken stellt js/rollbalken.js; hier zählt nur, DASS
-  // der Katalog sein Etikett dort anmeldet.
-  window.__scrollLabelFn = undefined;
-  window.setScrollLabel = fn => { window.__scrollLabelFn = fn; };
-`);
-w.api = fakeApi;
-// jsdom has no IntersectionObserver — the stub captures the callback so that
-// the test can simulate the sentinel becoming visible.
-w.eval(`
-  window.__ioCallbacks = [];
-  window.IntersectionObserver = class {
-    constructor(cb) { window.__ioCallbacks.push(cb); }
-    observe() {} unobserve() {} disconnect() {}
+function catalogWindow(data, before) {
+  const requests = [];
+  const answer = url => {
+    requests.push(url);
+    const query = new URLSearchParams(url.split('?')[1] ?? '');
+    if (url.startsWith('/v2/catalog/meta')) {
+      const counts = {};
+      for (const s of data) counts[s.year] = (counts[s.year] || 0) + 1;
+      return {
+        success: true,
+        themes: [{ id: 1, name: 'Star Wars', set_count: data.length }],
+        year_min: 2000,
+        year_max: 2027,
+        year_counts: Object.entries(counts).map(([y, n]) => ({ year: +y, n })),
+      };
+    }
+    if (url.startsWith('/v2/catalog/sets?')) {
+      let rows = data.slice();
+      const from = query.get('year_from');
+      const to = query.get('year_to');
+      if (from) rows = rows.filter(s => s.year >= parseInt(from, 10));
+      if (to) rows = rows.filter(s => s.year <= parseInt(to, 10));
+      const limit = parseInt(query.get('limit') || '60', 10);
+      const page = parseInt(query.get('page') || '1', 10);
+      return {
+        success: true,
+        total: rows.length,
+        page,
+        pages: Math.max(1, Math.ceil(rows.length / limit)),
+        sets: rows.slice((page - 1) * limit, page * limit),
+      };
+    }
+    if (url.startsWith('/v2/catalog/year-distribution')) return { success: true, years: [] };
+    return { success: false, error: `unknown: ${url}` };
   };
-`);
-// jsdom does not know scrollIntoView (no layout). For the jump what counts is WHERE
-// it would scroll to — the stub records that.
-w.eval(`
-  window.__scrollZiele = [];
-  Element.prototype.scrollIntoView = function () { window.__scrollZiele.push(this); };
-`);
-w.eval(CODE);
-const { sleep } = require('./helpers/time');
-const fire = (el, type) => el.dispatchEvent(new w.Event(type, { bubbles: true }));
-const problems = [];
-const check = (name, cond, extra) => {
-  if (!cond) problems.push(`${name}  ${extra !== undefined ? JSON.stringify(extra) : ''}`);
-};
-const lastSetsReq = () => requests.filter(u => u.includes('/catalog/sets?')).pop();
-const hasYearFilter = u => /[?&]year_(from|to)=/.test(u);
-const blockList = () => w.document.querySelectorAll('#catalog-grid .cat-page');
-const realTiles = () => w.document.querySelectorAll('#catalog-grid .sc:not(.cat-page-ph)').length;
-const placeholder = () => w.document.querySelectorAll('#catalog-grid .cat-page-ph').length;
-/** Push a page into view — as the observer reports it. */
-const showPage = n => {
-  const el = w.document.querySelector(`#catalog-grid .cat-page[data-page="${n}"]`);
-  for (const cb of w.__ioCallbacks) cb([{ isIntersecting: true, target: el }]);
-};
-
-test('catalog frontend: page blocks, year filter, own scroll bar', async () => {
-  w.eval('initCatalog()');
-  await sleep(80);
-
-  // ── Layout: one block per page over the WHOLE result ──────────────────
-  check('Erste Anfrage OHNE Jahresfilter', !hasYearFilter(lastSetsReq()), lastSetsReq());
-  check('85 Sets, also 2 Seitenblöcke', blockList().length === 2, blockList().length);
-
-  // jsdom computes NO layout: getBoundingClientRect() returns zeros everywhere,
-  // so _loadVisiblePages() considers every block visible and loads everything
-  // immediately. In the browser that does not happen — there the blocks have real
-  // coordinates. What is checked here is therefore the RESULT of loading more; that …
-  await sleep(80);
-  check('alle Seiten geladen (85 Kacheln)', realTiles() === 85, realTiles());
-  check('keine Platzhalter mehr übrig', placeholder() === 0, placeholder());
-
-  // A loaded page must not be fetched a second time — otherwise every
-  // scroll step would trigger the same fetch again.
-  const afterPage2 = requests.length;
-  showPage(2);
-  await sleep(60);
-  check('geladene Seite wird nicht erneut geholt', requests.length === afterPage2, requests.length - afterPage2);
-
-  // ── The year filter via the select fields STAYS ──────────────────────
-  w.G('cat-year-from').value = '2027';
-  fire(w.G('cat-year-from'), 'change');
-  await sleep(80);
-  check('Anfrage mit year_from=2027', lastSetsReq().includes('year_from=2027'), lastSetsReq());
-  check('nur die 4 Zukunfts-Sets', realTiles() === 4, realTiles());
-  check('ein einziger Block', blockList().length === 1, blockList().length);
-  w.G('cat-year-from').value = '';
-  fire(w.G('cat-year-from'), 'change');
-  await sleep(80);
-  check('ohne Filter wieder alles', hasYearFilter(lastSetsReq()) === false, lastSetsReq());
-
-  // The scrollbar belongs to the whole application
-  const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 'utf8');
-  check('Browser-Balken ausgeblendet (Firefox)', /html\{scrollbar-width:none/.test(css), null);
-  check('Browser-Balken ausgeblendet (WebKit)', /html::-webkit-scrollbar\{width:0/.test(css), null);
-  check('eigener Balken am Fensterrand', /#app-scrollbar\{[^}]*position:fixed[^}]*right:0/.test(css), null);
-
-  const kern = require('./helpers/sources').coreSource();
-  check('der Balken rollt die Seite', /window\.scrollTo\(/.test(kern), null);
-  // Without this observation the thumb would stay at its old size when
-  // tiles load and the page gets longer.
-  check('Griff folgt der wachsenden Seite', /ResizeObserver/.test(kern), null);
-
-  const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'catalog.js'), 'utf8');
-  check('kein eigener Scrollkasten mehr', !/cat-scroller/.test(source), null);
-  // The observer measures against the WINDOW again.
-  check('Beobachter ohne eigene Wurzel', !/root: G\(/.test(source), null);
-  // And the second path that loads independently of the observer — exactly the bug
-  // The owner reported (“no entries appear when scrolling").
-  check('Seiten laden auch ohne Beobachter', /_loadVisiblePages/.test(source), null);
-  check(
-    'nach dem Füllen wird erneut nachgesehen',
-    /_catItems = _catItems\.concat\(d\.sets\);[\s\S]{0,200}_loadVisiblePages\(\)/.test(source),
-    null,
+  const w = moduleWindow(
+    { catalog: 'catalog.js' },
+    {
+      html: HTML,
+      fetch: answer,
+      before: win => {
+        win.console.warn = () => {};
+        // jsdom has no IntersectionObserver and no scrollIntoView; the catalog loads by scroll position.
+        win.IntersectionObserver = class {
+          observe() {}
+          unobserve() {}
+          disconnect() {}
+        };
+        win.Element.prototype.scrollIntoView = () => {};
+        before?.(win);
+      },
+    },
   );
-  check('Kacheln tragen ihr Jahr', /data-year="/.test(source), null);
-  // Unloaded pages are ONE empty block, not 60 tile placeholders: with
-  // 25 000 sets that would be over 25 000 elements at once.
-  check('leere Seite ist ein einzelner Block', /class="cat-page cat-page-ph" data-page=/.test(source), null);
-  // And its height is MEASURED on the FIRST real page. Guessed it would be
-  // wrong as soon as the window yields a different column count — then the list
-  // jumps when loading more and one loses the place.
-  check(
-    'Höhe wird gemessen, nicht geraten',
-    /first\.offsetHeight/.test(source) && /_setPlaceholderHeight\(\)/.test(source),
-    null,
-  );
-  // The reliable loading path: the scroll event itself, throttled.
-  check('Scrollen löst das Nachladen aus', /addEventListener\('scroll', atMovement/.test(source), null);
-  check(
-    'gedrosselt über requestAnimationFrame',
-    /requestAnimationFrame\([\s\S]{0,120}_loadVisiblePages/.test(source),
-    null,
-  );
-  // The load while dragging
-  check(
-    'Blocklagen kommen aus dem Gedächtnis',
-    /_catBlockStates/.test(source) && /function _measureBlocks/.test(source),
-    null,
-  );
-  check(
-    'beim Rollen wird NICHT neu gemessen',
-    !/requestAnimationFrame\([\s\S]{0,160}_measureBlocks/.test(source),
-    null,
-  );
-  // 2. Loading only happens at rest; that this works is measured by catalog-move-debounced.test.js.
-  check('Laden wartet auf Ruhe', /_catLoadTimer = setTimeout\(tun, \d+\)/.test(source), null);
-  // The observer is gone — one path that always applies instead of two
-  // that are supposed to complement each other.
-  check('kein zweiter Ladeweg mehr', !/new IntersectionObserver/.test(source), null);
-  check('der Katalog meldet sein Etikett an', /setScrollLabel\(/.test(source), null);
-  check('Etikett liest zuerst die sichtbare Kachel', /card\.dataset\.year/.test(source), null);
-  // And where nothing is loaded, the computation uses the actual DISTRIBUTION,
-  // not a linear estimate. The linear version showed “1966" at 90 %, where
-  // in truth it was 1995 — the owner's finding.
-  check(
-    'Etikett rechnet über die Verteilung',
-    /_catYearDistribution/.test(source) && /year-distribution/.test(source),
-    null,
-  );
-  check('keine lineare Schätzung mehr', !/_catYearMax - anteil \* spanne/.test(source), null);
+  w.document.getElementById('app').style.display = 'block';
+  return { w, requests };
+}
 
-  check('Etikett ist angemeldet', typeof w.__scrollLabelFn === 'function', typeof w.__scrollLabelFn);
+test('catalog frontend: page blocks over the whole result, year filter', async () => {
+  const data = [];
+  for (let y = 2000; y <= 2026; y++) for (let k = 0; k < 3; k++) data.push(set(`${y}${k}-1`, y));
+  for (let k = 0; k < 4; k++) data.push(set(`900${k}-1`, 2027, 500));
+  const { w, requests } = catalogWindow(data);
+  const lastSetsReq = () => requests.filter(u => u.includes('/catalog/sets?')).pop() ?? '';
+  const blocks = () => w.document.querySelectorAll('#catalog-grid .cat-page').length;
+  const tiles = () => w.document.querySelectorAll('#catalog-grid .sc:not(.cat-page-ph)').length;
+  const placeholders = () => w.document.querySelectorAll('#catalog-grid .cat-page-ph').length;
+  const choose = async (id, value) => {
+    const el = w.document.getElementById(id);
+    el.value = value;
+    el.dispatchEvent(new w.Event('change', { bubbles: true }));
+    await sleep(300);
+  };
 
-  assert.deepEqual(problems, []);
+  w.__modules.catalog.initCatalog();
+  await sleep(300);
+  assert.doesNotMatch(lastSetsReq(), /[?&]year_(from|to)=/, 'the first request filters by year');
+  assert.equal(blocks(), 2, '85 sets are two page blocks');
+  // jsdom has no layout: every block counts as visible, so everything is loaded.
+  assert.equal(tiles(), 85);
+  assert.equal(placeholders(), 0);
+
+  // A loaded page is not fetched again on the next scroll step.
+  const before = requests.length;
+  w.dispatchEvent(new w.Event('scroll'));
+  await sleep(300);
+  assert.equal(requests.length, before, 'a loaded page was fetched again');
+
+  const from = w.document.getElementById('cat-year-from');
+  if (![...from.options].some(o => o.value === '2027')) from.add(new w.Option('2027', '2027'));
+  await choose('cat-year-from', '2027');
+  assert.match(lastSetsReq(), /year_from=2027/);
+  assert.equal(tiles(), 4, 'only the four sets of 2027');
+  assert.equal(blocks(), 1);
+  await choose('cat-year-from', '');
+  assert.doesNotMatch(lastSetsReq(), /[?&]year_(from|to)=/, 'without a filter everything again');
+  w.close();
+});
+
+const BLOCK_HEIGHT = 900;
+const PAGES = 50;
+
+/** Drags across the whole bar in `steps` scroll events, `stepMs` apart; returns the pages fetched on the way. */
+async function drag(steps, stepMs) {
+  const data = [];
+  for (let i = 0; i < PAGES * 60; i++) data.push(set(`${i}-1`, 2000 + (i % 27)));
+  let scrollY = 0;
+  const { w, requests } = catalogWindow(data, win => {
+    Object.defineProperty(win, 'scrollY', { get: () => scrollY, configurable: true });
+    Object.defineProperty(win, 'innerHeight', { get: () => 800, configurable: true });
+    // Real block positions instead of jsdom's zeros, otherwise every block counts as visible.
+    win.Element.prototype.getBoundingClientRect = function () {
+      const n = parseInt(this.dataset?.page ?? '', 10);
+      if (!n) return { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 };
+      const top = (n - 1) * BLOCK_HEIGHT - scrollY;
+      return { top, bottom: top + BLOCK_HEIGHT, left: 0, right: 0, width: 0, height: BLOCK_HEIGHT };
+    };
+  });
+  const pages = () => requests.filter(u => u.includes('/catalog/sets?')).map(u => /[?&]page=(\d+)/.exec(u)?.[1]);
+  w.__modules.catalog.initCatalog();
+  await sleep(300);
+  const setup = pages().length;
+  for (let i = 0; i < steps; i++) {
+    scrollY = Math.round((i / (steps - 1)) * (PAGES * BLOCK_HEIGHT - 800));
+    w.dispatchEvent(new w.Event('scroll'));
+    await sleep(stepMs);
+  }
+  await sleep(400);
+  const fetched = pages().slice(setup).map(Number);
+  w.close();
+  return { setup, fetched };
+}
+
+test('catalog: a drag across the bar loads the target, not the way there', async () => {
+  const fast = await drag(40, 15);
+  // Slower than the rest period: every step may load what it shows.
+  const slow = await drag(30, 200);
+  assert.ok(fast.setup >= 1, 'the setup fetched no page — the bench runs empty');
+  assert.ok(slow.fetched.length >= 20, `the slow drag fetched only ${slow.fetched.length} pages`);
+  assert.ok(fast.fetched.length <= 10, `one fast drag fetched ${fast.fetched.length} pages: ${fast.fetched}`);
+  assert.ok(fast.fetched.includes(PAGES), `the target page ${PAGES} never arrived: ${fast.fetched}`);
 });

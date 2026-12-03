@@ -14,11 +14,11 @@ import type { AccountContext } from './context';
 /** @param through the administrator who deletes; null if the account deletes itself */
 export async function removeAccount(k: AccountContext, target: number, through: number | null): Promise<void> {
   // Always in the system frame: only the system role sees sessions and the copies made before migrations.
-  const fremd = through !== null && through !== target;
+  const byOther = through !== null && through !== target;
   const remove = () =>
     k.transact(async t => {
       // Before deleting: afterwards the name for the log can no longer be determined.
-      if (through !== null && fremd) await t.log.logEntry(through, target, 'account_deleted');
+      if (through !== null && byOther) await t.log.logEntry(through, target, 'account_deleted');
       const route =
         through === null ? await t.accounts.deleteOwnAccount(target) : await t.accounts.deleteAccount(target, through);
       if (route === repo.LAST_ADMIN || (!route && through === null)) failDomain('conflict', 'last_admin');
@@ -41,7 +41,7 @@ export async function removeAccountFiles(k: AccountContext, target: number): Pro
     await deleteAccountFiles(target);
     return 'entfernt';
   } catch (e) {
-    reportError(`konto:dateien ${target}`, e);
+    reportError(`account:files ${target}`, e);
     await k.jobQueue.placeJobOne(
       'account_files',
       { user_id: target },

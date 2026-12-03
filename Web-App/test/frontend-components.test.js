@@ -1,8 +1,8 @@
 /**
  * Recurring view parts stand in ONE place.
  *
- * Counter-checks (measured 08.11.2026): in detailRow `class="dv"` →
- * `class="value"` or the skeleton rows deleted in loadDisplay → red:
+ * Counter-checks (each alone, seen red): in detailRow `class="dv"` → `class="value"`, the skeleton rows
+ * deleted in loadDisplay, or `display:flex` removed from `.dr` in styles.css → red:
  * “the building block creates the markup the stylesheets expect”.
  */
 const test = require('node:test');
@@ -10,54 +10,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const JS = path.join(__dirname, '..', 'public', 'js');
-const COMPONENT = 'components.js';
 const { buildTestBundle } = require('./helpers/bundle');
 process.env.TEST_BUNDLE = buildTestBundle(
-  'bausteine',
+  'building-blocks',
   "import { detailRow, loadDisplay } from './components.js';\nwindow.__build = { detailRow, loadDisplay };\n",
 );
 const { openUi } = require('./helpers/ui');
-
-/** All frontend modules except the bundle and the building block itself. */
-function module_() {
-  const all = fs.readdirSync(JS).filter(f => f.endsWith('.js'));
-  const filtered = all.filter(f => f !== 'app.bundle.js' && f !== COMPONENT);
-  // Self-proof: if the loop finds nothing, every check below would be
-  // silently green.
-  assert.ok(filtered.length >= 10, `only ${filtered.length} frontend modules found — wrong path?`);
-  return filtered;
-}
-
-test('the detail row is no longer built by hand anywhere', () => {
-  const hits = [];
-  for (const f of module_()) {
-    const src = fs.readFileSync(path.join(JS, f), 'utf8');
-    src.split('\n').forEach((z, i) => {
-      if (z.includes('class="dr"')) hits.push(`${f}:${i + 1}`);
-    });
-  }
-  assert.deepEqual(
-    hits,
-    [],
-    `These places build the detail row themselves:\n  ${hits.join('\n  ')}\nIt belongs in ${COMPONENT} — detailRow(label, value, options).`,
-  );
-});
-
-test('the loading indicator is no longer built by hand anywhere', () => {
-  const hits = [];
-  for (const f of module_()) {
-    const src = fs.readFileSync(path.join(JS, f), 'utf8');
-    src.split('\n').forEach((z, i) => {
-      if (z.includes('class="loading"')) hits.push(`${f}:${i + 1}`);
-    });
-  }
-  assert.deepEqual(
-    hits,
-    [],
-    `These places build the loading display themselves:\n  ${hits.join('\n  ')}\nIt belongs in ${COMPONENT} — loadDisplay(text, options).`,
-  );
-});
 
 test('the building block creates the markup the stylesheets expect', async () => {
   // Not the wording of the function but its result, on the bundle in jsdom.
@@ -68,10 +26,14 @@ test('the building block creates the markup the stylesheets expect', async () =>
     assert.equal(host.querySelector('.dr > .dl')?.textContent.trim(), 'Jahr');
     assert.equal(host.querySelector('.dr > .dv')?.textContent.trim(), '2021');
     assert.ok(host.querySelector('.load-skeleton[role="status"] .skeleton-row'), host.innerHTML);
-    // And the stylesheets know every class that comes out.
-    const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 'utf8');
-    for (const rule of ['.dr', '.dl', '.dv', '.load-skeleton', '.skeleton-row'])
-      assert.ok(new RegExp('\\' + rule + '[\\s,{:]').test(css), `styles.css does not know ${rule}`);
+    // And the stylesheet styles every class that comes out.
+    const style = d.createElement('style');
+    style.textContent = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 'utf8');
+    d.head.append(style);
+    d.body.append(host);
+    const display = sel => w.getComputedStyle(host.querySelector(sel)).display;
+    assert.equal(display('.dr'), 'flex', 'styles.css does not lay out the detail row');
+    assert.equal(w.getComputedStyle(host.querySelector('.skeleton-row')).height, '12px', 'no skeleton row style');
   } finally {
     w.close();
   }

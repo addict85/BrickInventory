@@ -3,9 +3,13 @@ package ch.brickinventoryapp.account.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.account.ui.HouseholdUiState
+import ch.brickinventoryapp.account.ui.PendingInvite
+import ch.brickinventoryapp.account.ui.StepUpKind
+import ch.brickinventoryapp.account.ui.StepUpPrompt
 import ch.brickinventoryapp.dataapi.account.HouseholdRepository
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.model.domain.ErrorCode
+import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
@@ -30,22 +34,21 @@ import javax.inject.Inject
 /**
  * The household: link accounts, invitations, unlinking.
  *
- * Who belongs and what's allowed is decided by the server
- * (`utils/household.ts`). Errors live in [HouseholdUiState.fetch], not in the
- * message channel: the card shows them as long as it's open.
+ * Who belongs and what's allowed is decided by the server (`src/household/rules.ts`). Errors live in
+ * [HouseholdUiState.fetch], not in the message channel: the card shows them as long as it's open.
  */
 @HiltViewModel
-class HouseholdViewModel @Inject constructor(
+public class HouseholdViewModel @Inject constructor(
     private val session: Session,
     private val filter: FilterChoice,
     private val sync: StockReconciliation,
     private val household: HouseholdRepository,
 ) : ViewModel(), FilterChoice by filter {
 
-    val state: StateFlow<AppUiState> = session.state
+    public val state: StateFlow<AppUiState> = session.state
 
     /** The time from which an invitation is valid; fixed in tests, otherwise the expiry date drifts in the image. */
-    var now: () -> Long = System::currentTimeMillis
+    public var now: () -> Long = System::currentTimeMillis
 
     init {
         logoutSequence(session) { reset() }
@@ -54,14 +57,14 @@ class HouseholdViewModel @Inject constructor(
     private val _householdState = MutableStateFlow(HouseholdUiState())
 
     /** Whoever opens the card gets the household fresh; a short absence keeps it. */
-    val householdState: StateFlow<HouseholdUiState> = _householdState.refreshingOn(flowOf(Unit)) { loadHousehold() }
+    public val householdState: StateFlow<HouseholdUiState> = _householdState.refreshingOn(flowOf(Unit)) { loadHousehold() }
         .stateIn(viewModelScope, WHILE_SHOWN, _householdState.value)
 
     /**
      * Without a connection the stored status stands in, with its time („Stand von …“); the
      * actions stay online-only and report the usual error.
      */
-    fun loadHousehold() {
+    public fun loadHousehold() {
         viewModelScope.launch {
             _householdState.update { it.copy(fetch = Load.Loads) }
             val r = household.refreshHousehold()
@@ -78,7 +81,7 @@ class HouseholdViewModel @Inject constructor(
         }
     }
 
-    fun createHouseholdInvite() {
+    public fun createHouseholdInvite() {
         viewModelScope.launch {
             _householdState.update { it.copy(fetch = Load.Loads) }
             when (val r = household.createHouseholdInvite()) {
@@ -89,19 +92,51 @@ class HouseholdViewModel @Inject constructor(
         }
     }
 
+    /** The step-up dialog; the server names the proof it wants (password or code) on the first try. */
+    internal val gate = StepUpGate(viewModelScope) { StepUpKind.PASSWORD }
+
+    /** The open step-up dialog; null = none. */
+    internal val stepUp: StateFlow<StepUpPrompt?> = gate.prompt
+
     /**
-     * Only the invitation code: the login is enough (owner's decision), no password and no
-     * second factor. On success, the status reloads.
+     * First step of joining: the server names the inviter, the card asks with that name. The
+     * main account will see and change this collection, so nobody should agree blind.
      */
-    fun redeemHouseholdInvite(code: String) {
+    public fun checkHouseholdInvite(code: String) {
+        val trimmed = code.trim()
         viewModelScope.launch {
             _householdState.update { it.copy(fetch = Load.Loads) }
-            when (val r = household.redeemHouseholdInvite(code.trim())) {
-                is Outcome.Success -> {
-                    _householdState.update { it.copy(fetch = Load.Data(Unit), redeemed = it.redeemed + 1) }
-                    accountsChanged(inventoryChanged = false)
+            when (val r = household.checkHouseholdInvite(trimmed)) {
+                is Outcome.Success -> _householdState.update {
+                    it.copy(fetch = Load.Data(Unit), pendingInvite = PendingInvite(trimmed, r.data))
                 }
                 is Outcome.Failure -> _householdState.update { it.copy(fetch = redeemError(r)) }
+            }
+        }
+    }
+
+    /**
+     * The answer to the question. After a yes, a fresh step-up proof: the main account keeps
+     * access to this collection for good, so a stolen token alone must not link it.
+     */
+    public fun answerHouseholdInvite(yes: Boolean) {
+        val invite = _householdState.value.pendingInvite ?: return
+        _householdState.update { it.copy(pendingInvite = null) }
+        if (yes) gate.run(asked = false) { proof -> redeemWith(invite.code, proof) }
+    }
+
+    private suspend fun redeemWith(code: String, proof: StepUpProof): Outcome.Failure? {
+        _householdState.update { it.copy(fetch = Load.Loads) }
+        return when (val r = household.redeemHouseholdInvite(code, proof)) {
+            is Outcome.Success -> {
+                _householdState.update { it.copy(fetch = Load.Data(Unit), redeemed = it.redeemed + 1) }
+                accountsChanged(inventoryChanged = false)
+                null
+            }
+            is Outcome.Failure -> {
+                // A missing or wrong proof stays in the dialog, not on the card.
+                _householdState.update { it.copy(fetch = if (stepUpRefusal(r)) Load.Data(Unit) else redeemError(r)) }
+                r
             }
         }
     }
@@ -117,7 +152,7 @@ class HouseholdViewModel @Inject constructor(
     }
 
     /** [subUserId]: unlink a sub-account; [mainUserId]: unlink from this parent account. */
-    fun unlinkHousehold(subUserId: Int? = null, mainUserId: Int? = null) {
+    public fun unlinkHousehold(subUserId: Int? = null, mainUserId: Int? = null) {
         viewModelScope.launch {
             when (val r = household.unlinkHousehold(subUserId, mainUserId)) {
                 is Outcome.Success -> accountsChanged(inventoryChanged = true)
@@ -128,7 +163,7 @@ class HouseholdViewModel @Inject constructor(
     }
 
     /** Hide the hint about an account that's no longer visible. */
-    fun discardSeparateAccount(subUserId: Int) {
+    public fun discardSeparateAccount(subUserId: Int) {
         viewModelScope.launch {
             when (val r = household.discardSeparateAccount(subUserId)) {
                 is Outcome.Success -> loadHousehold()

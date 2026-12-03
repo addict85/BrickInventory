@@ -1,10 +1,10 @@
 import type { DbInterface } from '../../../db/database';
 
-export function freshFailures(db: DbInterface, alterMs: string) {
+export function freshFailures(db: DbInterface, maxAgeMs: string) {
   return db.all<{ cache_key: string; checked_at: Date; reason: string | null }>(
     `SELECT cache_key, checked_at, reason FROM image_misses
       WHERE checked_at > NOW() - ($1 || ' milliseconds')::interval`,
-    [alterMs],
+    [maxAgeMs],
   );
 }
 

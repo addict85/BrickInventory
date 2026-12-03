@@ -1,18 +1,6 @@
 import { z } from 'zod';
 import { type Route, AccountName, time, whole, query, Q, outdated, PERCENT_TEXT, PAGE, PAGES_DETAIL } from './base';
-import { FigValuationItem, PartValuationItem, ValuationAcquisition } from './shared';
-
-export const ChartPoint = z.looseObject({
-  x_label: z.string(),
-  value: z.number(),
-  y_frac: z.number(),
-});
-
-export const ChartYAxis = z.looseObject({
-  label: z.string(),
-  value: z.number(),
-  frac: z.number(),
-});
+import { FigValuationItem, PartValuationItem, TILE_VALUES, ValuationAcquisition } from './shared';
 
 export const ConditionValuation = z.looseObject({
   market_price: z.number().nullable(),
@@ -101,9 +89,7 @@ export const PnlSetRow = z.looseObject({
   pnl_amount: z.number().nullable(),
   pnl_percent: z.number().nullable(),
   baseline_pnl_percent: z.number().nullable(),
-  tile_price: z.number().nullable().optional(),
-  tile_pnl_pct: z.number().nullable().optional(),
-  tile_source: z.enum(['market', 'purchase']).nullable().optional(),
+  ...TILE_VALUES,
 });
 
 export const PnlResponse = z.looseObject({
@@ -133,18 +119,6 @@ export const PriceChartSeries = z.looseObject({
 export const PriceChartData = z.looseObject({
   values: z.array(PriceChartSeries),
   x: z.array(z.string()),
-});
-
-export const PortfolioHistoryResponse = z.looseObject({
-  chart: PriceChartData.optional(),
-  data_points: z.number().int(),
-  success: z.boolean(),
-  currency: z.string(),
-  period: z.string(),
-  points: z.array(ChartPoint),
-  y_axis: z.array(ChartYAxis),
-  period_change_pct: z.number().nullable(),
-  purchase_total: z.string(),
 });
 
 const MONEY = z.number();
@@ -212,6 +186,13 @@ export const OverviewChange = z.looseObject({
   to: MONEY,
 });
 
+/** Today's market value against the last recorded day before it, whatever the chart's period. */
+export const OverviewDayChange = z.looseObject({
+  amount: MONEY,
+  percent: z.number().nullable(),
+  since: CALENDAR_DAY,
+});
+
 /** Placed by fractions of the drawing area (0 left/bottom, 1 right/top); the clients only draw. */
 export const OverviewChart = z.looseObject({
   period: z.enum(['week', 'month', 'year', 'max']),
@@ -234,6 +215,7 @@ export const FinanceOverviewResponse = z.looseObject({
   excluded: OverviewExcluded,
   sections: OverviewSections,
   price_range: OverviewPriceRange.nullable(),
+  day_change: OverviewDayChange.nullable(),
   chart: OverviewChart,
 });
 
@@ -271,6 +253,9 @@ export const SetPriceResponse = z.looseObject({
   min_price: z.number().nullable(),
   max_price: z.number().nullable(),
   qty_avg_price: z.number().nullable(),
+  /** Market price (avg_price, else qty_avg_price) minus the set's avg_purchase_price, in cents; null
+   * without either. */
+  pnl_amount: z.number().nullable(),
   no_price: z.boolean(),
   /** Why no price came (setPrice); then no_price is set. */
   error: z.string().optional(),
@@ -312,6 +297,7 @@ export const ValuationSet = z.looseObject({
   value_total: z.number(),
   pnl_percent: z.number().nullable(),
   purchase_price: z.number().nullable(),
+  purchase_total: z.number().nullable(),
   from_cache: z.boolean(),
   is_fallback: z.boolean(),
   condition_used: z.string().nullable().optional(),
@@ -376,11 +362,6 @@ export const routes = {
   },
   'GET /api/v2/finance/pnl': { response: PnlResponse, query: query({ accounts: Q.accounts, ...PAGE }) },
   'GET /api/v2/finance/valuation': { response: ValuationResponse, query: query({ accounts: Q.accounts, ...PAGE }) },
-  'GET /api/v2/finance/portfolio-history': {
-    small: true,
-    response: PortfolioHistoryResponse,
-    query: query({ accounts: Q.accounts, period: Q.text(20) }),
-  },
   'GET /api/v2/finance/overview': {
     small: true,
     response: FinanceOverviewResponse,

@@ -11,19 +11,19 @@ import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
 
 /** The state of a CSV import, also one from the web app. */
-interface CsvImportRepository {
+public interface CsvImportRepository {
     /**
      * Every state as long as someone collects. If the stream breaks, it queries once
      * and reconnects with growing delay; if the server closes cleanly, immediately.
      */
-    fun observe(): Flow<CsvImportStatusView>
+    public fun observe(): Flow<CsvImportStatusView>
 
     /** „No further from here“; sets already created stay. */
-    suspend fun cancel(): Outcome<Unit>
+    public suspend fun cancel(): Outcome<Unit>
 }
 
 /** Via the SSE stream, with the status query as fallback. */
-class CsvImportObserver @Inject constructor(
+public class CsvImportObserver @Inject constructor(
     private val stream: CsvImportStream,
     private val files: SetFilesRepository,
 ) : CsvImportRepository {

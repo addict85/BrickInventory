@@ -135,7 +135,8 @@ private fun JobRow(a: JobView, kindName: String, onCancel: () -> Unit, retryOn: 
             val header = listOfNotNull(
                 a.status.statusText?.let { stringResource(it) },
                 a.setNumber,
-                a.progressText,
+                a.progressCount,
+                partsText(a.progressParts),
                 if (a.attempt > 1) stringResource(R.string.background_attempt, a.attempt, a.maxAttempts) else null,
             ).joinToString(" · ")
             Text(header, style = MaterialTheme.typography.bodyMedium)

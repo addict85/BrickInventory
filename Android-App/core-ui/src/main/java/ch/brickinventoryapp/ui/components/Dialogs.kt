@@ -60,7 +60,7 @@ import ch.brickinventoryapp.ui.theme.windowSurface
  * for what is gone for good, „entfernen“ for what only leaves a list. The caller closes it in [onConfirm].
  */
 @Composable
-fun Prompt(
+public fun Prompt(
     title: String,
     text: String,
     confirm: String,
@@ -86,13 +86,12 @@ fun Prompt(
 }
 
 /**
- * The frame of every capture dialog: title on the left without an icon, the fields with
- * equal spacing stacked, the full-width button on the right. Set, wishlist,
- * takeover and storage location share it, so every capture looks alike.
- * On the phone with large text as full screen ([addFullscreen]).
+ * The frame of every capture dialog: title on the left without an icon, the fields with equal spacing
+ * stacked, the full-width button on the right. Set, wishlist, takeover and storage location share it, so
+ * every capture looks alike. On the phone with large text as full screen ([addFullscreen]).
  */
 @Composable
-fun AddDialog(
+public fun AddDialog(
     title: String,
     confirm: String,
     onConfirm: () -> Unit,
@@ -144,7 +143,7 @@ fun AddDialog(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ButtonRow(
+public fun ButtonRow(
     confirm: String,
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
@@ -169,7 +168,7 @@ fun ButtonRow(
  * discard a set, wishlist entry or storage location along with everything typed. Back stays as it is,
  * but asks first (AddDialog).
  */
-fun addClosable(changed: Boolean) =
+public fun addClosable(changed: Boolean): DialogProperties =
     DialogProperties(dismissOnClickOutside = !changed, usePlatformDefaultWidth = false)
 
 /**
@@ -177,7 +176,7 @@ fun addClosable(changed: Boolean) =
  * window width: that depended on the device, and without it the dialog stood edge-to-edge over the
  * full width. It centers itself; it never gets wider than 560 dp.
  */
-fun Modifier.windowEdge(): Modifier = padding(horizontal = WINDOW_EDGE)
+public fun Modifier.windowEdge(): Modifier = padding(horizontal = WINDOW_EDGE)
 
 private val WINDOW_EDGE = 24.dp
 
@@ -187,7 +186,7 @@ private val WINDOW_EDGE = 24.dp
  * the middle (Material: „full-screen dialog“ for input on the phone).
  */
 @Composable
-fun addFullscreen(): Boolean {
+internal fun addFullscreen(): Boolean {
     val widthDp = LocalWindowInfo.current.containerSize.width / LocalDensity.current.density
     return largeFont() && widthDp < MIDDLE_WIDTH_DP
 }
@@ -235,13 +234,12 @@ private fun FullscreenAdd(
 private class AddConfirm(val label: String, val onConfirm: () -> Unit, val enabled: Boolean)
 
 /**
- * A section of a sub-page: card with a heading. Unlike SettingsCard,
- * without an icon and without capital letters — on a sub-page the app bar already
- * names the category, the section only its part of it. Without [title], a
- * card without a header.
+ * A section of a sub-page: card with a heading. Unlike SettingsCard, without an icon and without capital
+ * letters — on a sub-page the app bar already names the category, the section only its part of it. Without
+ * [title], a card without a header.
  */
 @Composable
-fun Section(
+public fun Section(
     title: String?,
     modifier: Modifier = Modifier,
     innerGap: Boolean = true,
@@ -263,7 +261,7 @@ fun Section(
 
 /** The second-factor code the server requires when the start password is replaced. */
 @Composable
-fun SecondFactorCodeField(code: String, onCode: (String) -> Unit) {
+public fun SecondFactorCodeField(code: String, onCode: (String) -> Unit) {
     OutlinedTextField(
         value = code, onValueChange = { onCode(it.take(24)) },
         label = { Text(stringResource(R.string.login_code)) },

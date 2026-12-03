@@ -1,6 +1,6 @@
 import { savePrice, cacheUsable, priceFromCache, parallelLimit } from './financeCalc';
 import { reportError, errorMessage, logAndContinue } from '../infra/error';
-import { JobMove, type JobContext } from '../jobQueue';
+import { JobMove, type JobContext, textPart } from '../jobQueue';
 import { withoutBricklinkPrice } from '../infra/setNumber';
 import { hasPrice } from '../catalog';
 import { BricklinkNotReachable } from '../externalSources';
@@ -10,6 +10,8 @@ import { attempts } from '../infra/result';
 import { conditionOf } from '../infra/validate';
 import type { FinancesContext } from './context';
 import { checkSet } from './priceAlert';
+import { log } from '../infra/log';
+import { DEFAULT_CURRENCY } from '../contract/currencies';
 
 /** The job runs in the job process, reading happens in the web process — hence in laufzustand. */
 export const PRICE_STATUS = 'preis_job_stand';
@@ -26,17 +28,17 @@ async function acquireRunLock(k: FinancesContext): Promise<(() => Promise<void>)
     approval = await receiptsSessionLock(k.db, PRICE_JOB_LOCK);
   } catch (e) {
     // Exception: better to run without a lock than not at all; within the process the kind's exclusivity protects.
-    log(`Sperre nicht verfügbar (${errorMessage(e)}) — Lauf ohne prozessübergreifenden Schutz`);
+    report(`lock not available (${errorMessage(e)}) — run without cross-process protection`);
     return async () => {};
   }
   if (!approval) return null;
   const f = approval;
-  return () => f().catch(e => log(`Sperre konnte nicht freigegeben werden: ${errorMessage(e)}`));
+  return () => f().catch(e => report(`lock could not be released: ${errorMessage(e)}`));
 }
 
-function log(msg: string) {
+function report(msg: string) {
   const line = `[${new Date().toISOString().replace('T', ' ').substring(0, 19)}] ${msg}`;
-  console.log(`  PriceJob: ${msg}`);
+  log.info(`[price-job] ${msg}`);
   _log.unshift(line);
   if (_log.length > 50) _log.length = 50;
 }
@@ -66,7 +68,7 @@ async function fetchAndCachePrice(
     g = await k.catalog.priceGuide(setNumber, condition, guideType, currency);
   } catch (e) {
     if (e instanceof BricklinkNotReachable) return 'nicht_erreichbar';
-    log(`Error ${setNumber} (${condition}): ${errorMessage(e).substring(0, 60)}`);
+    report(`Error ${setNumber} (${condition}): ${errorMessage(e).substring(0, 60)}`);
     return 'error';
   }
 
@@ -81,7 +83,7 @@ async function fetchAndCachePrice(
         const g2 = await k.catalog.priceGuide(setNumber, fallback, guideType, currency);
         await savePrice(k, setNumber, fallback, currency, g2);
       } catch (e) {
-        reportError('preis-job:rueckfall-zustand', e);
+        reportError('price-job:fallback-condition', e);
       }
     }
   }
@@ -103,9 +105,9 @@ interface RunState {
 
 /** Wishlist items too: /price-history only reads the cache; without this run their history would stay empty. */
 async function pricePlacesPerAccount(k: FinancesContext): Promise<Map<number, string[]>> {
-  const own = await k.priceRun.inventoryPlaces();
-  const wanted = await attempts('preis-job:gewuenschte', k.priceRun.wantedListsPlaces());
-  if (!wanted.ok) log('Merkliste nicht lesbar — nur eigene Sets');
+  const own = await k.holdings.inventoryPlaces();
+  const wanted = await attempts('price-job:wanted', k.holdings.wantedListsPlaces());
+  if (!wanted.ok) report('wanted list not readable — own sets only');
   const perAccount = new Map<number, string[]>();
   for (const r of [...own, ...(wanted.ok ? wanted.value : [])].sort((a, b) => a.user_id - b.user_id)) {
     const list = perAccount.get(r.user_id) ?? [];
@@ -119,8 +121,8 @@ async function pricePlacesPerAccount(k: FinancesContext): Promise<Map<number, st
 function noteUnavailable(st: RunState, r: 'rate_limited' | 'nicht_erreichbar'): void {
   const limit = r === 'rate_limited';
   if (limit ? !st.limitReached : !st.notReachable)
-    log(
-      `${limit ? 'BrickLink-Tageslimit erreicht' : 'BrickLink nicht erreichbar (Wartung)'} — die übrigen Sets folgen im nächsten Lauf`,
+    report(
+      `${limit ? 'BrickLink daily limit reached' : 'BrickLink not reachable (maintenance)'} — the remaining sets follow in the next run`,
     );
   if (limit) st.limitReached = true;
   else st.notReachable = true;
@@ -150,7 +152,7 @@ async function refreshSet(
       } else if (last !== 'updated') st.skipped++;
     } catch (e) {
       st.errors++;
-      log(`Error ${sn} (${c}): ${errorMessage(e).substring(0, 80)}`);
+      report(`Error ${sn} (${c}): ${errorMessage(e).substring(0, 80)}`);
       last = 'error';
     }
   }
@@ -159,7 +161,7 @@ async function refreshSet(
 
 /** 'sold' = prices actually achieved in the last six months; five sets in parallel. */
 async function refreshAccount(kx: FinancesContext, userId: number, setNumbers: string[], st: RunState, k?: JobContext) {
-  const currency = await kx.settings.userValue(userId, 'currency', 'EUR');
+  const currency = await kx.settings.userValue(userId, 'currency', DEFAULT_CURRENCY);
   const ttlHours = (await kx.settings.globalValue('price_cache_ttl', '24')) || '24';
   const valid = setNumbers.filter(sn => /^[a-zA-Z0-9]+-\d+$/.test(sn));
   // Three queries per account instead of per set.
@@ -180,23 +182,23 @@ async function refreshAccount(kx: FinancesContext, userId: number, setNumbers: s
 
 /** Once per run, not per fetch; a failure is recorded in the state, throwing it would repeat the whole run. */
 async function afterTheRun(k: FinancesContext, job?: JobContext) {
-  log('Writing daily price_history snapshot from price_cache...');
-  const state = await attempts('preis-job:tagesstand', k.priceRun.writeDailyStatus());
-  if (state.ok) log(`Daily snapshot: ${state.value} price history entries inserted`);
-  const alerts = await attempts('preis-job:preisalarme', async () => {
+  report('Writing daily price_history snapshot from price_cache...');
+  const state = await attempts('price-job:daily-state', k.priceRun.writeDailyStatus());
+  if (state.ok) report(`Daily snapshot: ${state.value} price history entries inserted`);
+  const alerts = await attempts('price-job:price-alerts', async () => {
     const waiting = await k.priceRun.setsWithAlarm();
     let reported = 0;
     for (const sn of waiting) reported += await checkSet(k, sn, k.mail);
-    if (waiting?.length) log(`Preisalarm: ${waiting.length} Sets geprueft, ${reported} gemeldet`);
+    if (waiting?.length) report(`price alert: ${waiting.length} sets checked, ${reported} reported`);
   });
   const without = [state.ok ? null : 'tagesstand', alerts.ok ? null : 'preisalarme'].filter(x => x !== null);
   if (without.length) await job?.progress({ text: `ohne ${without.join(', ')}`, without });
 }
 
 async function reportResult(kx: FinancesContext, st: RunState, duration: number, k?: JobContext) {
-  const reason = st.notReachable ? 'BrickLink nicht erreichbar' : 'Tageslimit';
-  log(
-    `Done: ${st.updated} updated, ${st.skipped} skipped, ${st.errors} errors${st.omitted ? `, ${st.omitted} wegen ${reason} ausgelassen` : ''} — ${(duration / 1000).toFixed(1)}s`,
+  const reason = st.notReachable ? 'BrickLink not reachable' : 'the daily limit';
+  report(
+    `Done: ${st.updated} updated, ${st.skipped} skipped, ${st.errors} errors${st.omitted ? `, ${st.omitted} left out because of ${reason}` : ''} — ${(duration / 1000).toFixed(1)}s`,
   );
   await rememberStatus(kx, {
     lastRun: kx.clock.date().toISOString(),
@@ -208,13 +210,14 @@ async function reportResult(kx: FinancesContext, st: RunState, duration: number,
     done: st.total,
     total: st.total,
     text: `${st.updated} aktualisiert, ${st.errors} Fehler — ${(duration / 1000).toFixed(1)}s`,
+    parts: [textPart('updated_errors', { upd: st.updated, err: st.errors, sec: (duration / 1000).toFixed(1) })],
   });
 }
 
 /** If another process holds the lock, the job is retried one minute later. */
 async function runPriceRefresh(kx: FinancesContext, k?: JobContext) {
   if (!(await kx.settings.globalValue('bricklink_consumer_key', ''))) {
-    log('BrickLink credentials not configured, skipping');
+    report('BrickLink credentials not configured, skipping');
     await rememberStatus(kx, {});
     return;
   }
@@ -222,22 +225,22 @@ async function runPriceRefresh(kx: FinancesContext, k?: JobContext) {
   if (!releaseLock) throw new JobMove(new Date(kx.clock.now() + 60_000), 'Läuft bereits in einem anderen Prozess');
   const t0 = kx.clock.now();
   const st: RunState = { updated: 0, skipped: 0, errors: 0, omitted: 0, current: 0, total: 0 };
-  await k?.progress({ done: 0, total: 0, text: 'Starte…' });
+  await k?.progress({ done: 0, total: 0, text: 'Starte…', parts: [textPart('starting')] });
   try {
     const perAccount = await pricePlacesPerAccount(kx);
     st.total = [...perAccount.values()].reduce((n, l) => n + l.length, 0);
     if (!st.total) {
-      log('No sets, nothing to do');
+      report('No sets, nothing to do');
       await rememberStatus(kx, { lastRun: kx.clock.date().toISOString() });
       return;
     }
-    log(`Starting: ${st.total} set-slots`);
+    report(`Starting: ${st.total} set-slots`);
     await k?.progress({ done: 0, total: st.total, text: `0/${st.total} Sets` });
     for (const [userId, setNumbers] of perAccount) await refreshAccount(kx, userId, setNumbers, st, k);
     await reportResult(kx, st, kx.clock.now() - t0, k);
     await afterTheRun(kx, k);
   } catch (e) {
-    log(`Fatal: ${errorMessage(e)}`);
+    report(`Fatal: ${errorMessage(e)}`);
     await rememberStatus(kx, {});
     throw e;
   } finally {
@@ -268,8 +271,8 @@ async function statesPerSet(
     return m;
   };
 
-  const recorded = await collect(k.priceRun.recordedStates(userId, setNumbers));
-  const wanted = await collect(k.priceRun.desiredStates(userId, setNumbers));
+  const recorded = await collect(k.holdings.recordedStates(userId, setNumbers));
+  const wanted = await collect(k.holdings.desiredStates(userId, setNumbers));
 
   for (const sn of setNumbers) {
     // Without an acquisition the hint is the only source: the new set's acquisition is not yet
@@ -301,45 +304,45 @@ async function fetchPriceForSet(
   hintCondition: string | null = null,
 ) {
   if (!/^[a-zA-Z0-9]+-\d+$/.test(setNumber)) {
-    log(`Skipping invalid: ${setNumber}`);
+    report(`Skipping invalid: ${setNumber}`);
     return;
   }
   const ck = await k.settings.globalValue('bricklink_consumer_key', '');
   if (!ck) return;
   try {
-    const currency = await k.settings.userValue(userId, 'currency', 'EUR');
+    const currency = await k.settings.userValue(userId, 'currency', DEFAULT_CURRENCY);
     const guideType = 'sold';
     // All conditions the set has — otherwise one half is missing for mixed sets.
     const conditions = await conditionsNeededFor(k, setNumber, userId, hintCondition);
-    log(`Immediate price fetch: ${setNumber} (${conditions.join('+')})`);
+    report(`Immediate price fetch: ${setNumber} (${conditions.join('+')})`);
     for (const c of conditions) {
       const r = await fetchAndCachePrice(k, setNumber, c, guideType, currency, 0);
       if (r === 'rate_limited' || r === 'nicht_erreichbar') {
-        log(
-          `${r === 'rate_limited' ? 'BrickLink-Tageslimit erreicht' : 'BrickLink nicht erreichbar (Wartung)'} — ${setNumber} folgt im nächsten Lauf`,
+        report(
+          `${r === 'rate_limited' ? 'BrickLink daily limit reached' : 'BrickLink not reachable (maintenance)'} — ${setNumber} follows in the next run`,
         );
         break;
       }
     }
-    log(`Immediate price done: ${setNumber}`);
+    report(`Immediate price done: ${setNumber}`);
   } catch (e) {
     // Connection errors resolve on the next attempt.
     const isConnErr =
       errorMessage(e).includes('timeout') ||
       errorMessage(e).includes('terminated') ||
       errorMessage(e).includes('connect');
-    if (!isConnErr) log(`Immediate price failed for ${setNumber}: ${errorMessage(e).substring(0, 80)}`);
+    if (!isConnErr) report(`Immediate price failed for ${setNumber}: ${errorMessage(e).substring(0, 80)}`);
   }
 }
 
 async function rememberStatus(k: FinancesContext, fresh: Record<string, unknown>): Promise<void> {
-  const alt = await k.jobQueue.readState(PRICE_STATUS).then(
+  const previous = await k.jobQueue.readState(PRICE_STATUS).then(
     r => (r ? JSON.parse(r) : {}),
     () => ({}),
   );
   await k.jobQueue
-    .setState(PRICE_STATUS, JSON.stringify({ ...alt, ...fresh, log: _log.slice(0, 15) }))
-    .catch(logAndContinue('preis-job:stand'));
+    .setState(PRICE_STATUS, JSON.stringify({ ...previous, ...fresh, log: _log.slice(0, 15) }))
+    .catch(logAndContinue('price-job:progress'));
 }
 
 export { runPriceRefresh, fetchPriceForSet, fetchAndCachePrice, statesPerSet, conditionsNeededFor };

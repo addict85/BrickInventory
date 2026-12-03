@@ -18,35 +18,35 @@ import kotlinx.coroutines.flow.Flow
  * interfaces it joins. An interface so that ViewModels and tests do not depend on the
  * implementation with Retrofit and store (PartsRepositoryImpl).
  */
-interface PartsRepository : PartsLookupRepository, StorageLocationsRepository {
+public interface PartsRepository : PartsLookupRepository, StorageLocationsRepository {
     /**
      * The parts from the store by search, color, category and spare parts; [refreshParts]
      * fills them. Account, storage location and „In Sets“ are computed only by the server: AccountView.
      */
-    fun observeParts(search: String? = null, color: ColorPicker = ColorPicker.All, category: CategoryChoice = CategoryChoice.All,
+    public fun observeParts(search: String? = null, color: ColorPicker = ColorPicker.All, category: CategoryChoice = CategoryChoice.All,
                        spareParts: SparePartChoice = SparePartChoice.ALL): Flow<Local<PartView>>
 
-    fun observeManualParts(search: String? = null): Flow<Local<ManualPartView>>
+    public fun observeManualParts(search: String? = null): Flow<Local<ManualPartView>>
 
     /** All pages of the parts and the manual parts into the store; the store is shown. */
-    suspend fun refreshParts(): Outcome<Unit>
+    public suspend fun refreshParts(): Outcome<Unit>
 
     /** Only the manual parts — where the others come from the AccountView. */
-    suspend fun refreshManualParts(): Outcome<Unit>
+    public suspend fun refreshManualParts(): Outcome<Unit>
 
     /** The location as the server saved it; null means none. */
-    suspend fun setPartStorage(partNumber: String, colorId: Int, location: String): Outcome<String?>
+    public suspend fun setPartStorage(partNumber: String, colorId: Int, location: String): Outcome<String?>
 
-    suspend fun addPart(partNumber: String, colorId: Int = NO_COLOR, colorName: String? = null, colorHex: String? = null,
+    public suspend fun addPart(partNumber: String, colorId: Int = NO_COLOR, colorName: String? = null, colorHex: String? = null,
                          quantity: Int = 1, unitPrice: Money? = null,
                          condition: Condition? = null, ownerUserId: Int? = null,
                          storage: String? = null): Outcome<Recorded>
 
-    suspend fun updatePart(partNumber: String, colorId: Int, quantity: Int, unitPrice: Double?, condition: Condition? = null, owner: Int? = null): Outcome<Unit>
+    public suspend fun updatePart(partNumber: String, colorId: Int, quantity: Int, unitPrice: Money?, condition: Condition? = null, owner: Int? = null): Outcome<Unit>
 
-    suspend fun deletePart(partNumber: String, colorId: Int, owner: Int? = null): Outcome<Unit>
+    public suspend fun deletePart(partNumber: String, colorId: Int, owner: Int? = null): Outcome<Unit>
 
-    suspend fun setPartColor(partNumber: String, colorId: Int, newColor: Int,
+    public suspend fun setPartColor(partNumber: String, colorId: Int, newColor: Int,
                              colorName: String? = null, colorHex: String? = null,
                              owner: Int? = null): Outcome<Unit>
 }

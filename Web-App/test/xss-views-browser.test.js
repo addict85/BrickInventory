@@ -20,10 +20,10 @@ const SPUR = 'XSS-Spur';
 
 /** What would have arisen in the DOM from the payload, and whether it stands as text. */
 const CHECK = `(() => {
-  const fremd = [...document.querySelectorAll('*')].filter(e =>
+  const foreign = [...document.querySelectorAll('*')].filter(e =>
       [...e.attributes].some(a => /^on/i.test(a.name)) || (e.tagName === 'IMG' && e.getAttribute('src') === 'x'))
     .map(e => e.outerHTML.slice(0, 100));
-  return { fremd, xss: window.__xss ?? null, asText: document.body.innerText.includes('<img src=x onerror')
+  return { foreign, xss: window.__xss ?? null, asText: document.body.innerText.includes('<img src=x onerror')
     || [...document.querySelectorAll('input')].some(i => i.getClientRects().length && i.value.includes('<img src=x onerror')) };
 })()`;
 
@@ -79,7 +79,7 @@ test('XSS payloads in the main views stay text', { concurrency: 1, timeout: 300_
       );
       await settle();
       const r = await b.evaluate(CHECK);
-      assert.deepEqual(r.fremd, [], `${name}: markup from data in the DOM`);
+      assert.deepEqual(r.foreign, [], `${name}: markup from data in the DOM`);
       assert.equal(r.xss, null, `${name}: payload executed`);
       assert.ok(r.asText, `${name}: payload is not shown as text — does the test still check anything?`);
     });

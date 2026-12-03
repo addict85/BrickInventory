@@ -14,7 +14,7 @@ import ch.brickinventoryapp.uistate.Load
  * a field in AppUiState: it only changes on this screen, and a
  * field in the main state would recompose the whole tree on every load.
  */
-data class WantedUiState(
+public data class WantedUiState(
     val wantedItem: List<WantedItemView> = emptyList(),
     /** The last fetch from the server; the list itself comes from the cache. */
     val fetch: Load<Unit> = Load.Data(Unit),
@@ -29,17 +29,15 @@ data class WantedUiState(
 )
 
 /**
- * What a watchlist item's detail additionally needs — its own state as with the
- * set detail, because it only changes while exactly one detail is open. The
- * watchlist item itself isn't here: it lives in the loaded list, a second
- * copy would drift apart on delete or redeem.
+ * What a watchlist item's detail additionally needs — its own state as with the set detail, because it only
+ * changes while exactly one detail is open. The watchlist item itself isn't here: it lives in the loaded
+ * list, a second copy would drift apart on delete or redeem.
  */
-data class WantedItemDetailUiState(
+public data class WantedItemDetailUiState(
     /**
-     * Which set this detail shows — set as soon as loading starts, before any response.
-     * setPriceAlert() recognizes from this that the screen is open and the alerts
-     * may be refetched; the watchlist-item detail loads no SetDetail where that would otherwise
-     * be visible.
+     * Which set this detail shows — set as soon as loading starts, before any response. setPriceAlert()
+     * recognizes from this that the screen is open and the alerts may be refetched; the watchlist-item detail
+     * loads no SetDetail where that would otherwise be visible.
      */
     val setNumber: String? = null,
     /** Thema, Teile, Minifiguren, BrickLink, Preisvergleich. */

@@ -17,7 +17,7 @@ import ch.brickinventoryapp.model.domain.PdfProgress
 import ch.brickinventoryapp.model.domain.PdfStep
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.resources.errorTextToCode
+import ch.brickinventoryapp.resources.errorCodeText
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.NonCancellable
@@ -113,7 +113,7 @@ internal fun progressText(f: PdfProgress, sentence: Sentence): String = when (f.
 internal fun errorText(reason: PdfFailure, sentence: Sentence): String = when (reason) {
     is PdfFailure.Job -> reason.sentence?.takeIf { it.isNotBlank() } ?: sentence(R.string.pdfexp_server_error, emptyList())
     is PdfFailure.Fetch -> reason.error.message.takeIf { it.isNotBlank() }
-        ?: errorTextToCode(reason.error.code)?.let { sentence(it, emptyList()) }
+        ?: errorCodeText(reason.error.code)?.let { sentence(it, emptyList()) }
         ?: when (val f = reason.error) {
             is Outcome.Failure.Server -> sentence(R.string.pdfexp_http_error, listOf(f.status))
             is Outcome.Failure.Network, Outcome.Failure.Cancelled -> sentence(R.string.err_network, emptyList())

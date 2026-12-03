@@ -25,7 +25,7 @@ import javax.crypto.SecretKeyFactory
  * and the key never leaves the Keystore. Robolectric replaces the Keystore with a bundle in memory
  * (Keychain), so the unit tests cannot see a spec the platform rejects or an exportable key.
  *
- * Counter-checks (not measurable locally, no emulator; CI job geraetetests):
+ * Counter-checks (not measurable locally, no emulator; CI job device-tests):
  *   vaultSpec with setKeySize(128) → red “the key is AES-256 for GCM only”;
  *   KeystoreTokenVault.encrypt without updateAAD → red “the round trip keeps the text …” (open fails on the AAD);
  *   forgetNow() as a no-op → red “a forgotten key opens nothing any more”;

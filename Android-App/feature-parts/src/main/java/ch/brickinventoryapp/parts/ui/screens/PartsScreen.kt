@@ -30,7 +30,6 @@ import ch.brickinventoryapp.parts.ui.PartsUiState
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsActions
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsViewModel
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.SearchWithFilter
 import ch.brickinventoryapp.state.ui.FilterCount
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
@@ -57,6 +56,7 @@ import ch.brickinventoryapp.ui.loadingIndicator
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.colorFromHex
+import ch.brickinventoryapp.uiinventory.ui.SearchWithFilter
 import ch.brickinventoryapp.uistate.ListView
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.loading
@@ -72,7 +72,7 @@ internal data class PartsState(
 
 /** The parts tab at the navigation destination: passes state and actions to [PartsScreen]. */
 @Composable
-fun PartsRoute(
+public fun PartsRoute(
     vm: PartsViewModel,
     imageLoader: ImageLoader,
     onOpenDetail: (partNumber: String, colorId: Int) -> Unit = { _, _ -> },
@@ -97,10 +97,9 @@ internal fun PartsScreen(
      */
     onOpenDetail: (partNumber: String, colorId: Int) -> Unit = { _, _ -> },
     /**
-     * The list's scroll state. Comes from outside, because the destination is left when the
-     * detail view opens and is recomposed afterward — a
-     * `rememberLazyGridState()` in here would be reset, and the list would jump
-     * to the top.
+     * The list's scroll state. Comes from outside, because the destination is left when the detail view opens
+     * and is recomposed afterward — a `rememberLazyGridState()` in here would be reset, and the list would
+     * jump to the top.
      */
     gridState: LazyGridState = rememberLazyGridState(),
 ) {
@@ -361,7 +360,7 @@ internal class PartsFilterContext(
     }
 }
 
-/** Color and category — the web app's two filter lists (`teile.js`, loadPartsFilters). */
+/** Color and category — the web app's two filter lists (`public/js/parts-filter.js`, loadPartsFilters). */
 @Composable
 private fun rememberPartsFilter(
     partsState: PartsUiState,

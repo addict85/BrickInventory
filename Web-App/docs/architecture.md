@@ -1,353 +1,127 @@
 # Architektur der Web-App
 
-Kurzüberblick. Die Regeln selbst prüft `test/layers.test.js`; dieses Dokument
-sagt, wo was hingehört. Ändert sich die Rangfolge dort, ändert sie sich hier
-(der Test vergleicht beide). Jeder Name und Pfad in Backticks muss im Code
-vorkommen bzw. existieren; das prüft `test/layers.test.js` ebenfalls
-(„docs/architecture.md names only what exists“).
+Wo was hingehört. Die Regeln selbst prüfen Werkzeuge: Importe und Schichten
+`.dependency-cruiser.cjs` mit der Rangfolge aus `scripts/layers.js` (`npm run deps`),
+Verbote im Code Biome (`biome.json`, `biome/*.grit`), Typen `tsc` (streng), Freigabe-
+und Workflow-Eigenschaften `.github/scripts/release-guard.js`.
 
 ## Prozesse
 
 | Rolle (`ROLE`) | Aufgabe |
 |---|---|
 | `web` | HTTP: Oberfläche (`public/`), API unter `/api/v2`, Bild-Proxy, `/metrics` |
-| `jobs` | Hintergrundarbeit aus der Auftragstabelle (`jobs`), Zeitpläne |
+| `jobs` | Hintergrundarbeit aus der Tabelle `jobs`, Zeitpläne |
 | `beides` | beides in einem Prozess (Entwicklung, kleine Installationen) |
 
-Beide Rollen migrieren beim Start; `initSchemaOnce` lässt genau einen
-arbeiten. Prozesse sprechen über PostgreSQL miteinander (Tabellen,
-`LISTEN/NOTIFY` über `db/pgNotify.ts`), nicht über Speicher.
-
-**Mehrere Web-Prozesse** auf einer Datenbank laufen gleichzeitig richtig
-(Migration 0135, `test/web-two-instances-db.test.js`). Was über Prozesse hinweg
-gelten muss, steht in der Datenbank: das Anfragebudget je Konto (`api_budget`,
-`src/http/apiThrottle.ts`), die PDF-Tickets (`pdf_tickets`,
-`src/vouchers/pdfTicket.ts`), Anmelde- und Gutscheinbremsen
-(`rate_limit_attempts`), Idempotenz. Zwischenspeicher (Token, Sitzungsversion,
-Haushalt, globale Einstellungen) leert jeder Prozess, sobald ein anderer per
-`NOTIFY` eine Änderung meldet; ohne stehende Hörverbindung gilt nur die
-Datenbank. Bewusst je Prozess bleibt, was den Prozess selbst schützt oder ihm
-gehört: Kontoschranke (`src/http/accountLimit.ts`), CSP-Berichtsdrossel,
-offene Ströme, Konfiguration, Metriken. Jeder solche Zustand nennt seinen Grund
-in `REASONS` (`src/infra/processWide.ts`).
+Prozesse sprechen über PostgreSQL miteinander (Tabellen, `LISTEN/NOTIFY` über
+`db/pgNotify.ts`), nicht über Speicher; mehrere Web-Prozesse auf einer Datenbank
+sind vorgesehen. Was über Prozesse gelten muss (Anfragebudget `api_budget`,
+PDF-Tickets, Anmelde- und Gutscheinbremsen, Idempotenz), steht in der Datenbank;
+Zwischenspeicher leert jeder Prozess auf ein `NOTIFY`. Bewusst prozessweiter
+Zustand nennt seinen Grund in `REASONS` (`src/infra/processWide.ts`).
 
 ## Schichten
 
 ```
-server.ts               startet nur: Konfiguration, Datenbank, Jobs, Metriken, Herunterfahren
-startup/                baut ein (app.ts: Express-App mit buildApp, wiring.ts: buildServices)
-routes/                 HTTP: Eingabe prüfen (Vertrag), Dienst rufen, antworten
-jobs/                   Auftrags-Worker, Bearbeitertabelle, Verdrahtung (keine Fachlogik)
-src/<bereich>/          Dienste (Fachlogik) und repository (SQL)
-db/, clients/           Datenbank und Aussenwelt (nur HTTP)
-src/http/               HTTP-Helfer für Routen und HTTP-Seiten (Fehlerantwort, Upload, Drossel, Metriken)
-src/contract/           der API-Vertrag (zod-Schemas, Prüfung, OpenAPI), von allen Bereichen geteilt
-src/infra/              fachfreie Helfer
+server.ts         startet nur: Konfiguration, Datenbank, Jobs, Metriken, Herunterfahren
+startup/          baut ein: app.ts (buildApp, ROUTERS), wiring.ts (buildServices)
+routes/           HTTP: Eingabe über den Vertrag, Dienst rufen, antworten
+jobs/             Auftrags-Worker und Bearbeitertabelle, keine Fachlogik
+src/<bereich>/    Dienste (Fachlogik), repository (SQL), http/ (HTTP-Seiten des Bereichs)
+db/, clients/     Datenbank und Aussenwelt
+src/http/         HTTP-Hülle: Fehlerantwort, Upload, Drossel, Metriken, Vertragsrouter
+src/contract/     der API-Vertrag (zod), von allen geteilt
+src/infra/        unterste Stufe: Fehler, Konfiguration, Protokoll, Abruf nach draussen, kleine geteilte Regeln
 ```
 
-`src/infra` ist die unterste Stufe: Es importiert keinen anderen Bereich (das
-prüft die Rangfolge unten). „Fachfrei“ ist es nicht durchgehend, und das ist
-Absicht, solange es nur von unten gebraucht wird:
-
-- Reine Helfer ohne Bezug zu HTTP: Fehler (`src/infra/error.ts`,
-  `src/infra/errorTexts.ts`), Konfiguration (`src/infra/config.ts`),
-  Geheimnisse, Protokoll (`src/infra/log.ts`), Metriken
-  (`src/infra/metrics.ts`), Abruf nach draussen (`src/infra/fetch.ts`,
-  `src/infra/foreignAddresses.ts`), CSV, Validierung.
-- Kleine Fachregeln, die mehrere Bereiche teilen und deshalb nicht in einem
-  von ihnen liegen können: Setnummern (`src/infra/setNumber.ts`), Geld
-  (`src/infra/money.ts`), Passwortregel (`src/infra/passwordRule.ts`).
-- Die Regel, welchen Proxys man traut (`src/infra/proxyTrust.ts`). Express
-  importiert `src/infra` nicht; die HTTP-Hülle (`sendError` in
-  `src/http/httpResponse.ts`, Datei-Ein- und -Ausgang, Schranken je Konto,
-  Sitzungskeks) liegt eine Stufe höher in `src/http`, der Vertrag in
-  `src/contract` (Stufe 2). Dienste kennen Express nicht; was sie von der
-  Anfrage brauchen, trägt der Aufrufrahmen (`src/infra/accountContext.ts`,
-  siehe unten).
-- Den Zugang kennt `src/infra` nur als Schnittstelle (`Access` in
-  `src/infra/access.ts`); `db/database.ts` erfüllt sie.
-
-- Jeder Fachbereich hat eine `index.ts`; andere Bereiche, Routen, Jobs und
-  `startup/` importieren nur darüber (ausser den HTTP-Seiten unter
-  `src/<bereich>/http/`). So bleibt der Schnitt der Dateien Sache des Bereichs.
-  Sie gibt nur Typen, die Fabrik (`createX`, etwa `createVouchers`) und reine
-  Funktionen her; was Datenbank, Netz oder Dateien braucht, ruft ein anderer
-  Bereich über den Kontext (`k.catalog.…`, in einer Transaktion `t.catalog.…`).
-- SQL steht nur in `src/<bereich>/repository*` und `db/`, auch als Klausel
-  (Sortierung, Bedingung, Upsert). Dienste nehmen aus `db/database.ts` nur Typen
-  und den Betrieb (Pool, eigene Verbindung).
-- `jobs/` führt Aufträge aus: Pacht, Wiederholung und Abbruch im Worker
-  (`jobs/jobWorker.ts`), je Art ein Aufruf in der Bearbeitertabelle. Was ein
-  Auftrag tut, steht in `src/<bereich>/` (Preislauf in `src/finances`,
-  Bildbedarf in `src/images` …); die Fehlerarten des Laufs (`JobMove`,
-  `JobLost`, `JobInterrupted`) kommen aus `src/jobQueue`.
+- Ein Bereich importiert nur Bereiche tieferer Stufen (`LEVELS` in
+  `scripts/layers.js`), andere nur über seine `index.ts`.
 - Jeder Bereich hat eine Fabrik (`createX` in `area.ts`) und einen Kontext
-  (`context.ts`): gebundene Repositories, die Dienste tieferer Bereiche, die
-  Konfiguration (`k.konfig`) und die Arbeitseinheit. Ein Dienst nimmt den Kontext
-  als ersten Parameter (`k`) und holt alles daraus, nichts vom Prozess. Die Fabrik
-  ist eine Closure über `k` (`buildArea`, `src/infra/area.ts`): Jeder Dienst
-  steht ausgeschrieben da (`releasePdf: bound(k)(service.releasePdf)`),
-  typgeprüft, ohne Namenslisten und ohne Proxy. `startup/wiring.ts` baut alle
-  Bereiche in `buildServices(db, components)`; Server und Testhilfe rufen
-  dieselbe Funktion.
-- Routen sind Fabriken (`buildXRouter(d: Pick<Services, …>)`, Typ aus
-  `src/services.ts`) und rufen Dienste nur über `d`; von `startup/` importieren
-  sie nichts. Einen Speicher der Dienste im Prozess gibt es nicht: HTTP-Seiten,
-  Jobs und Tests bekommen ihre Dienste ebenso gereicht (`buildServices`,
-  `testServices()`); `test/ratschen.test.js` verbietet Holer und Fassaden.
-- Den Fehlerweg (`errorResponse`) hängt nur `startup/app.ts` an, einmal hinter
-  allen Routern; ein Router hängt keinen eigenen an.
-- Mehrstufige Schreibvorgänge (Änderung und Protokoll, Zeile und Datei) sind ein
-  Dienst mit `k.transact(async t => …)`: Der Rumpf schreibt über `t`, einen
-  Kontext an der Verbindung der Transaktion. `t` ist ganz über deren Zugang
-  gebaut (`tx.db`): Jeder Satz Dienste tieferer Bereiche entsteht darüber
-  (`over(tx.db)`), je Verbindung einmal; der Zugang fragt nur aus dem
-  Aufrufpfad der laufenden Transaktion. Das ist die einzige Form: Repositories
-  öffnen keine Transaktion, sie nehmen den `tx` des Aufrufers; `.transaction(`
-  steht nur in `src/infra/area.ts` und `db/`. Wer ohne Bereich eine Transaktion
-  braucht (der Katalogimport in `src/catalog/csvImport.ts`), baut sich mit
-  `buildContext` denselben Kontext.
-- Den Rahmen (Konto oder Systemrahmen, `inSystemContext`) wählt man vor der
-  Transaktion. Ein Wechsel mitten in ihr liefe über den Pool der anderen Rolle,
-  also neben ihr; `db/database.ts` wirft dann `BesideTheTransaction`.
-- Zustand im Speicher gehört einem Zugang: Ein Bereich hält ihn in seinen Fächern
-  (`k.faecher`, `src/infra/cache.ts`). Bewusst prozessweiter Zustand steht mit
-  Grund in `REASONS` (`src/infra/processWide.ts`); modulweite `let` und leer
-  angelegte `Map`/`Set` zählt `test/ratschen.test.js`.
-- Routen importieren nichts aus `db/`, `jobs/` oder `clients/`. Sie umhüllen
-  nichts mit `try/catch`; der Fehlerweg des Routers antwortet. Ein `.catch(…)`
-  gibt es nur dort, wo die Antwort einen Ersatzwert braucht (etwa der Token
-  beim Anmelden in `routes/auth.ts`: ohne Token ein eigener Fehlercode).
-- Express kennen nur die Routen, `server.ts`, `startup/`, `src/http`
-  (Fehlerweg, Herkunft, Dateiauslieferung, Vertragsrouter, Metriken) und die
-  HTTP-Seiten der Bereiche unter `src/<bereich>/http/` (Anmeldung und Sitzung in
-  `src/account`, Startseite in `src/profile`, Bild-Proxy in `src/images`,
-  Idempotenz-Middleware). Fachdienste importieren weder Express noch eine
-  HTTP-Seite; eine Absage ist eine `ErrorKind` (oder ein `DomainError`), den
-  HTTP-Status wählt `src/http/errorKind.ts`.
-- Clients erreicht man nur über `src/externalSources/sources.ts`. Jeder Klient
-  entsteht dort je Satz Dienste (`createRebrickable(z)` …) mit Schlüssel,
-  Kontingent und Drossel seines Zugangs (`clients/access.ts`); einen Zugang des
-  Prozesses gibt es nicht. Tests stellen Klienten mit `testSources()` oder
-  lassen die echten gegen einen lokalen HTTPS-Stub laufen
-  (`test/helpers/https-stub.js`).
-- Den Rumpf `k.transact(async t => …)` prüft vorher die Lint-Regel
-  `biome/transaction-body.grit`: kein `k`, `sk`, `kx` oder Empfänger darin.
-- Fragt mitten in einer Transaktion jemand über den ungebundenen Zugang (`k`
-  statt `t`), wirft die Datenbankschicht `UnboundQuery`: Sie liefe sonst über
-  eine zweite Verbindung neben der Transaktion. Erkannt wird das am
-  Aufrufrahmen; ein Weg in die Transaktion ist er nicht.
-- Die Zeit kommt über `k.uhr` (`src/infra/clock.ts`, `buildServices(db, { uhr })`),
-  nicht über `Date.now()`: Tests stellen sie (`testClock().vor(ms)`), statt eine
-  Frist abzuwarten. Drosseln mit echten Zeitgebern bleiben bei der Systemzeit;
-  den Rest zählt `test/ratschen.test.js`.
-- `konfig()` liest nur der Start (`startup/`, `server.ts`); Fachbereiche, Routen
-  und Jobs bekommen die Konfiguration gereicht (`buildServices` → `k.konfig`,
-  sonst als Parameter). Übrig sind Helfer des Prozesses in `src/infra`,
-  `src/http`, `db/` und der beim Laden gebaute bcrypt-Pool; ihre Zahl hält
-  `test/ratschen.test.js`.
+  (`context.ts`): gebundene Repositories, Dienste tieferer Bereiche,
+  `k.config`, `k.clock` und die Arbeitseinheit. Ein Dienst nimmt den Kontext als
+  ersten Parameter und holt alles daraus. `startup/wiring.ts` baut alle Bereiche
+  in `buildServices`; Server und Tests rufen dieselbe Funktion.
+- Routen sind Fabriken (`buildXRouter(d)`), rufen Dienste nur über `d`, fangen
+  nichts (`biome/thin-routes.grit`) und fassen keine Dateien an (`routes-no-file-system`); den
+  Fehlerweg hängt nur `startup/app.ts` an.
+- Mehrstufiges Schreiben ist ein Dienst mit `k.transact(async t => …)`; der Rumpf
+  schreibt nur über `t` (`biome/transaction-body.grit`), Repositories nehmen den
+  `tx` des Aufrufers. Eine Abfrage am ungebundenen Zugang mitten in einer
+  Transaktion wirft `UnboundQuery`.
+- SQL steht nur in `src/<bereich>/repository*` und `db/`
+  (`biome/sql-in-repositories.grit`); Abrufe nach draussen nur über
+  `src/infra/fetch.ts`, Klienten nur über `src/externalSources/sources.ts`.
+- Zeit über `k.clock`, Konfiguration über `k.config`; `config()` liest nur der Start.
 
-## Aufrufrahmen: wer fragt
+## Aufrufrahmen
 
-„Wer fragt“ steht an einer Stelle: im Aufrufrahmen
-(`src/infra/accountContext.ts`), dem einzigen Kanal über `AsyncLocalStorage`
-(`test/ratschen.test.js` verbietet weitere). Die Anfrage setzt ihn einmal
-(`rememberRequest`, aus Sitzung oder Token), ein Auftrag ebenso
-(`inNamesOfJob`), Arbeit über Konten betritt ausdrücklich den Systemrahmen
-(`inSystemContext`). Die Datenbankschicht setzt daraus je Transaktion
-`app.account` für den Zeilenschutz.
-
-Warum dieser eine Kanal bleibt: Das Konto des Zeilenschutzes gehört zur
-Verbindung, nicht zu einem Dienst. Es ausdrücklich durch jeden Dienst bis zu
-jeder Abfrage zu reichen, hiesse jede Signatur und jedes Repository zu ändern,
-ohne dass eine Abfrage dadurch richtiger würde. Er trägt daneben nur, was ebenso
-den Aufrufpfad betrifft und nichts übergibt: den Merker der offenen Transaktion
-für die Wachen (`UnboundQuery`, `BesideTheTransaction`, kein Ersatzwert in einer
-Transaktion), den Commit-Begleiter der Idempotenz (`withCommitCompanion`) und die
-Kennung der Anfrage fürs Protokoll (`requestContext`). Die Transaktion selbst
-reist über `t`.
-
-Dienste bekommen den Anfragenden weiter als `uid` (oder in einer `Sicht`). Damit
-es trotzdem nur eine Quelle gibt, prüft der Haushalt, der „wer fragt“ auslegt
-(`householdOf`, `writeScope`, `mayWriteFor`, `seesAccount`), dass dieses Konto
-das des Rahmens ist (`checkRequester`). Ein anderes wirft `ForeignAccount`, statt
-still nur zu sehen, was der Zeilenschutz des Anfragenden zeigt; im Systemrahmen
-gilt jedes Konto. Wer für ein anderes Konto arbeitet, sagt es am Aufruf
-(`asRequest`, `inSystemContext`).
+„Wer fragt“ steht an einer Stelle, im Aufrufrahmen (`src/infra/accountContext.ts`,
+der einzige `AsyncLocalStorage`, `biome/one-channel.grit`): Die Anfrage setzt ihn
+(`rememberRequest`), ein Auftrag ebenso (`inNamesOfJob`), Arbeit über Konten
+betritt den Systemrahmen (`inSystemContext`). Daraus setzt die Datenbankschicht je
+Transaktion `app.account` für den Zeilenschutz. Das Konto gehört zur Verbindung,
+nicht zu einem Dienst; es durch jede Signatur zu reichen, machte keine Abfrage
+richtiger. Dienste bekommen den Anfragenden trotzdem als `uid`, und der Haushalt
+prüft, dass es das Konto des Rahmens ist (`checkRequester`, sonst `ForeignAccount`).
 
 ## Fehler
 
-Eine Regel je Weg, damit ein Fehler nie wie ein Ergebnis aussieht:
-
-- **Ein Fehlerweg.** Eine Absage ist ein `DomainError` mit `ErrorKind`
-  (`failDomain()`, für einen Lesepfad ohne Treffer `notFound()`); den Status
-  wählt nur `src/http/errorKind.ts`, die Antwort schreibt nur `errorResponse`
-  (über `handleRouteError`). Felder neben `code` und `error` (etwa `wartenSek`)
-  trägt der Fehler als `extra`; jede Fehlerantwort nennt dazu die Kennung der
-  Anfrage (`request_id`, gleich dem Kopf `X-Request-Id`). Dienste geben keine
-  Absage als Ergebnis zurück (`{ fehler }`, `{ ok: false }`), Routen rufen kein
-  `sendError` (`test/layers.test.js`; die eine Ausnahme ist die Uhr in
-  `bodyDeadline`, die nach `next()` läuft). Alles andere fliegt weiter bis zum
-  Fehlerweg der App oder des Auftrags.
-- **Lesepfade** mit Teilen, die ausfallen dürfen, nehmen `attempts()` oder
-  `Degradations` (`src/infra/result.ts`): Die Antwort nennt sie in `degradiert`.
-- **`logAndContinue`** nur für Nebenwirkungen ohne Folgen für das Ergebnis: Mail
-  und Signal nebenher, Fortschritt und Stand, Aufräumen nach dem eigentlichen
-  Fehler, Herunterfahren. Einen Ersatzwert liefert `reportAndDeliver` und nennt
-  sein Warum im Code. `test/ratschen.test.js` zählt beide, dazu jeden Fang in
-  `src/`, der nur meldet und weiterläuft (`catch (e) { reportError(…) }`, auch
-  mit `return x` danach): Er ist ein Ersatzwert ohne Namen. Wer dort direkt in
-  die Konsole schreibt, nennt sein Warum als „Exception:“. Die Oberfläche hat
-  eine eigene Ratsche für Fänge ohne Meldung (`public/js`).
-- Ein Signal ist eine **Fehlerklasse** (`StreamClosed`, `JobLost` …), keine
-  Zeichenkette, die der Fänger vergleicht.
-- Der Transaktionswächter (kein Ersatzwert in einer laufenden Transaktion) ist
-  die Transaktion selbst: Ihr Stand (`newTxStatus`, `db/transaction.ts`) reist im
-  Aufrufrahmen, kein Zustand des Prozesses.
+- Eine Absage ist ein `DomainError` mit `ErrorKind` (`failDomain()`,
+  `notFound()`); den Status wählt nur `src/http/errorKind.ts`, die Antwort schreibt
+  nur `errorResponse`, mit `request_id`. Dienste geben keine Absage als Ergebnis zurück.
+- Lesepfade mit Teilen, die ausfallen dürfen, nehmen `attempts()` oder
+  `Degradations` (`src/infra/result.ts`) und nennen sie in `degraded`.
+- `logAndContinue` nur für Nebenwirkungen ohne Folgen fürs Ergebnis, mit einem
+  englischen Kennwort (`'jobs:lease'`); ein Ersatzwert heisst `reportAndDeliver`.
+  Stumme Fänge verbietet `biome/silent-catch.grit`.
+- Signale sind Fehlerklassen (`StreamClosed`, `JobLost` …), keine Zeichenketten.
 
 ## Beobachtbarkeit
 
-- **Protokoll** (`src/infra/log.ts`): Jede `console`-Zeile wird eine JSON-Zeile
-  auf stdout/stderr (`jsonRow`) und landet gepuffert in `app_logs`. Die Kennung
-  der Anfrage (`rid`) setzt `startup/app.ts` als erste Middleware aus
-  `X-Request-Id` (nur harmlose Zeichen, sonst eine eigene, `requestId`). Ein
-  Zeilenumbruch in einer Meldung wird an einer Stelle (`oneLine`) zu `⏎`; die
-  Aufrufer maskieren nicht selbst. Platzhalter (`%s`, `%d`) füllt das Protokoll
-  wie die Konsole.
-- **Metriken** (`src/infra/metrics.ts`): Zähler, Messwerte und Histogramme des
-  Prozesses im Prometheus-Textformat. HTTP zählt `src/http/metrics.ts` je
-  Routenmuster (aus dem Vertrag, `keyForRequest`) und Status, nie je rohem Pfad;
-  Abrufe nach draussen zählt `src/infra/fetch.ts` je Host der eigenen Liste und
-  Ergebnis; Auftragsläufe `jobs/jobWorker.ts`; Pools und Warteschlange liest
-  `startup/metrics.ts` unmittelbar vor jeder Abfrage (`registerCollectors`).
-  `/metrics` antwortet nur mit `METRICS_TOKEN` oder, ohne Token, einem Aufruf
-  vom selben Rechner ohne Proxy; Caddy gibt den Pfad nicht nach aussen. Der
-  reine Job-Prozess öffnet dafür `METRICS_PORT` (`startMetricsServer`).
+Jede Protokollzeile ist JSON auf stdout/stderr und landet gepuffert in `app_logs`,
+mit der Kennung der Anfrage (`X-Request-Id`, von Caddy gesetzt). Metriken im
+Prometheus-Format zählen HTTP je Routenmuster des Vertrags, Abrufe je Host,
+Auftragsläufe; `/metrics` nur mit `METRICS_TOKEN` oder lokal.
 
-## Zeilenschutz: was er leistet und was nicht
+## Zeilenschutz
 
-Der Zeilenschutz (Migrationen 0111, 0112) fängt einen **vergessenen Filter** auf
-`user_id`: In den Tabellen mit Kontodaten (Bestand, Käufe, Merkliste,
-Einstellungen je Konto, Zugangsdaten wie `api_tokens`, `passkeys`,
-`second_factor`, Aufträge, Budget und Tickets) sieht und ändert die Laufzeitrolle
-nur Zeilen von `app.account` und dessen direkten Unterkonten, ohne Konto keine.
-Zugangsdaten (Passkeys, zweiter Faktor, Tokens, Geräteschlüssel,
-Schrittfreigaben) sieht nur das Konto selbst, kein Hauptkonto (Migration 0114).
-Die Datenbankschicht setzt `app.account` je Transaktion (`set_config(…, true)`)
-aus dem Konto der Anfrage. Den Systemrahmen trägt die Systemrolle
-(`BYPASSRLS`), keine Einstellung.
-
-Er ist **keine Grenze gegen eingeschleustes SQL**:
-
-- `app.account` ist eine Sitzungseinstellung. `set_config('app.account', …)` darf
-  jede Rolle aufrufen; wer SQL über die Laufzeitrolle ausführen kann, setzt sich
-  jedes Konto und sieht dessen Zeilen. Dagegen schützen nur Parameter statt
-  zusammengesetzter Abfragen.
-- Der Haushalt (Migration 0115): `account_links` liest jedes Konto, anlegen darf
-  nur der Systemrahmen, lösen nur ein beteiligtes Konto; `account_link_invites`
-  und `household_former_links` sieht nur ein beteiligtes Konto.
-- Ohne Zeilenschutz sind `users`, `admin_log`, `rate_limit_attempts`,
-  `global_settings`, Kataloge, Preis- und Bildzwischenspeicher, Laufzustände.
-  Hier schützt der Filter im Repository, bei den ersten dreien zusätzlich das
-  Recht der Rolle (unten).
-- Die Systemrolle sieht alles. Was im Systemrahmen läuft (Anmeldung vor dem
-  Konto, Aufträge, Verwaltung über Konten, Haushaltswährung), prüft die
-  Berechtigung selbst.
-- Die Laufzeitrolle hat `SELECT, INSERT, UPDATE, DELETE` auf alle Tabellen
-  (`postgres/app-role.sh`) mit diesen Ausnahmen: `users.password_hash` liest sie
-  nicht, `user_sessions` gar nicht; in `users` schreibt sie nur `first_name` und
-  `last_name`, `global_settings` liest sie nur (Migration 0117). Anmeldung,
-  Sitzungsspeicher, Passwort, Rechte, Adresse, Sitzungsversion und globale
-  Einstellungen laufen über die Systemrolle (`imSystem(…)` im Kontext des
-  Bereichs). `admin_log` ist für beide Rollen nur anfügbar; aufgeräumt wird über
-  `admin_log_cleanup()` (feste Frist, Eigentümerin).
-- Gutscheine, Idempotenzeinträge, Budget und PDF-Tickets sieht wie die
-  Zugangsdaten nur das eigene Konto (Migrationen 0118, 0135). Kopien vor
-  Migrationen (`vor_migration_*`) haben RLS ohne Policy und sind damit nur für
-  die Systemrolle und die Eigentümerin lesbar.
-
-## Rangfolge der Bereiche
-
-Ein Bereich importiert nur Bereiche tieferer Stufen, auch mit `import type`;
-Bereiche derselben Stufe kennen einander nicht. Die Kanten löst der Übersetzer
-auf (`tsc --explainFiles`). Von unten nach oben:
-
-| Stufe | Bereiche |
-|---|---|
-| 1 | `src/infra` |
-| 2 | `src/contract` |
-| 3 | `src/http` |
-| 4 | `db`, `clients` |
-| 5 | `src/throttle` |
-| 6 | `src/settings` |
-| 7 | `src/mail` |
-| 8 | `src/jobQueue` |
-| 9 | `src/externalSources` |
-| 10 | `src/household`, `src/devices`, `src/factors` |
-| 11 | `src/account` |
-| 12 | `src/images`, `src/profile` |
-| 13 | `src/idempotency`, `src/catalog` |
-| 14 | `src/finances` |
-| 15 | `src/inventory` |
-| 16 | `src/sets` |
-| 17 | `src/parts`, `src/minifigs`, `src/wanted`, `src/vouchers` |
-| 18 | `src/collection`, `src/management` |
-| 19 | `src/services.ts` |
-| 20 | `jobs`, `routes` |
-| 21 | `startup` |
-| 22 | `server.ts` |
+Der Zeilenschutz (RLS) fängt einen vergessenen Filter auf `user_id`: In Tabellen
+mit Kontodaten sieht die Laufzeitrolle nur Zeilen von `app.account` und dessen
+direkten Unterkonten; Zugangsdaten (Passkeys, zweiter Faktor, Tokens,
+Geräteschlüssel) nur das Konto selbst. Er ist keine Grenze gegen eingeschleustes
+SQL: `set_config('app.account', …)` darf jede Rolle aufrufen, dagegen helfen nur
+Parameter. Ohne Zeilenschutz sind `users`, `admin_log`, `rate_limit_attempts`,
+`global_settings`, Kataloge und Zwischenspeicher; dort schützen der Filter im
+Repository und die Rechte der Rolle (`postgres/app-role.sh`: kein `password_hash`,
+keine `user_sessions`). Die Systemrolle (`BYPASSRLS`) sieht alles; was im
+Systemrahmen läuft, prüft die Berechtigung selbst. Mehr in [`docs/SICHERHEIT.md`](../../docs/SICHERHEIT.md).
 
 ## Schema
 
-Die Wahrheit sind die Migrationen in `db/migrations/`. Daraus erzeugen
-`npm run schema:snapshot` und `npm run schema:rows` drei Dateien, alle geprüft:
-
-| Datei | Wozu | Prüfung |
-|---|---|---|
-| `db/base.sql` | Erststart: eine leere Datenbank bekommt dieses Abbild der ersten N Migrationen, danach laufen nur die jüngeren | `test/schema-base-db.test.js`: lückenlose Folge vorhandener Migrationen; mit gleichem pg_dump erzeugt das Abbild sich selbst |
-| `db/schema-snapshot.sql` | Lesefassung des Schemas nach allen Migrationen, für Reviews | `test/schema-fresh-db.test.js`: gleich dem Schema einer frisch gestarteten Datenbank |
-| `db/rows.ts` | Zeilentypen je Tabelle (`npm run schema:rows`): Repositories binden ihre Zeilen daran (`Columns<'price_cache', 'avg_price'>`) | `test/rows-types-db.test.js`: Spalten und NULL wie in der Datenbank, jeder Typ kommt so an |
-
-Von Hand geändert wird keine davon; eine Schemaänderung ist immer eine
-neue Migration. `db/base.sql` wird nur neu erzeugt, wenn die Basis bewusst
-vorrückt (`npm run schema:snapshot` schreibt beide; sonst `db/base.sql` verwerfen).
+Die Wahrheit sind die Migrationen in `db/migrations/`. Daraus erzeugt (nie von
+Hand geändert, jeweils von einem Test gegen die Datenbank geprüft):
+`db/base.sql` (Abbild für den Erststart), `db/schema-snapshot.sql` (Lesefassung
+für Reviews), `db/rows.ts` (Zeilentypen für die Repositories).
 
 ## Tabellen und Besitzer
 
-Jede Tabelle hat genau einen Besitzer: Nur sein Bereich schreibt hinein (INSERT,
-UPDATE, DELETE). Andere Bereiche rufen dessen Dienst, in einer Transaktion über den
-Kontext `t`. Fremde Bereiche lesen über Lesebausteine in `db/`
-(`db/catalogView.ts`, `db/householdView.ts`, `db/accessView.ts`,
-`db/inventoryView.ts`, `db/accountView.ts`, `db/stockQuantity.ts`) oder über den
-Dienst des Besitzers. Ein Lesebaustein ist keine eigene Stufe: Sein SQL zählt beim
-Bereich, der ihn einbindet. Die Stufen gelten deshalb auch für Daten:
+Jede Tabelle hat einen Besitzer; nur sein Bereich schreibt hinein, andere rufen
+dessen Dienst. Wer die Daten eines anderen Bereichs liest, wählt den Weg nach zwei
+Fragen: Steht der Leser über oder unter dem Besitzer (`LEVELS` in
+`scripts/layers.js`)? Und braucht er die fremde Tabelle *in* seiner eigenen Abfrage
+(Join, Filter, Zählung in einem Statement) oder nur fertige Zeilen?
 
-- Liegt der Leser über dem Besitzer, importiert er den Baustein.
-- Liegt er darunter (Einstellungen, Aufträge, Haushalt, Geräte, Bilder, Katalog,
-  Finanzen, Bestand), nennt er in `src/<bereich>/readContract.ts` die Form, die er
-  braucht (Unterabfragen mit festen Spalten), und bekommt sie als `readContract` im
-  Kontext. Gefüllt wird der Vertrag aus `READ_CONTRACT` in `src/services.ts`
-  (Stufe 19, über jedem Besitzer); die Repositories nehmen ihn nach dem Zugang
-  (`withContract`). Wer eine Tabelle umbaut, passt den Baustein an, der Vertrag
-  des Lesers bleibt.
-- Die Kontobedingung eines Bausteins ist nur ein Platzhalter (`db/accounts.ts`:
-  `= $n` oder `= ANY($n)`).
+| Leser | braucht | Weg | Beispiel |
+|---|---|---|---|
+| über dem Besitzer | Zeilen oder eine Antwort | Dienst des Besitzers (`k.<bereich>.…`) | Sammlung fragt `k.sets` |
+| über dem Besitzer | die Tabelle in der eigenen Abfrage | SQL-Baustein `db/<besitzer>View.ts` bzw. `db/stockQuantity.ts` | `src/minifigs/repository/minifigsList.ts` mit `inventoryView` |
+| unter dem Besitzer | die Tabelle in der eigenen Abfrage | Form in `src/<leser>/readContract.ts`, gefüllt von `READ_CONTRACT` (`src/services.ts`) aus denselben `db/*View.ts` | Katalog: `CatalogReadContract` |
+| unter dem Besitzer | nur Zeilen, die Rechnung soll kein fremdes SQL kennen | Lesemodell `src/<leser>/readModel.ts`, umgesetzt im Repository des Besitzers (`financeReadModel.ts`) | Finanzen lesen Bestand und Wunschliste |
 
-`test/shared-tables-db.test.js` teilt die Lesestellen ein: Aufwärts gibt es keine,
-weder direkt noch über `db/` (was ein Baustein liest, zeigt sein Ergebnis); Lesen
-des Katalogs und direkt abwärts zählen je eine Ratsche, die nur sinken darf. Ein
-Trigger schreibt nur in Tabellen seines Besitzers; die Ausnahmen (Teilezähler,
-Vormerkung für die Teile-Zusammenfassung) stehen begründet in
-`TRIGGER_FREMDZIELE` desselben Tests. Einzige schreibende Ausnahme: Der
-Schemastart (`db/schemaStart.ts`) setzt die Zeitzone in `global_settings`, bevor
-es Dienste gibt. Die Tabelle hier ist die Quelle für den Test.
-
-Die Bestandszeilen eines Kontos (Sets, Teile, Figuren, ihre Käufe, Orte,
-Papierkorb) gehören `src/inventory`: Papierkorb, Lagerorte und Tageserfassung
-arbeiten über alle drei Arten, und nur der tiefste Bereich, der sie schreibt, kann
-von den anderen gerufen werden. Sets, Teile und Figuren schreiben über
-`t.inventory`. Wählt eine Datei den Tabellennamen zur Laufzeit, misst der Test,
-was sie liest und schreibt (`DYNAMIC`); dafür gelten dieselben Regeln.
+Der Dienst ist der Normalfall; ein SQL-Baustein nur, wenn eine Abfrage sonst in
+zwei Schritte zerfiele. Ein neuer Leser unter dem Besitzer nimmt das Lesemodell,
+ausser er muss joinen. dependency-cruiser hält die Ränder: `read-model-implemented-by-owner`,
+`finances-read-no-holding-sql`, `foreign-repository`.
 
 | Besitzer | Tabellen |
 |---|---|
@@ -373,94 +147,83 @@ was sie liest und schreibt (`DYNAMIC`); dafür gelten dieselben Regeln.
 
 ## API-Vertrag
 
-`src/contract/` beschreibt jede Route mit zod: Antwort und, für jede
-schreibende Route, die Eingabe. Daraus entstehen die Routentypen (tsc),
-`docs/openapi-v2.json` (`npm run contract:openapi`), die Typen der Oberfläche
-(`frontend-types/contract.d.ts`) und die Kotlin-Antworttypen der App (aus `docs/openapi-v2.json`). Der
-Vertrag ist die einzige Eingabeprüfung und liefert das Fachformat: Was eine
-Route liest, hat der Vertrag schon umgeformt (`z.transform`); eine Route wandelt
-ihre geprüfte Eingabe nicht nach (`test/layers.test.js`).
+`src/contract/` beschreibt jede Route mit zod. Daraus schreibt `npm run contract`
+`docs/openapi-v2.json`, die Typen der Oberfläche (`frontend-types/contract.d.ts`),
+die Kotlin-Typen der App, mit der Routenliste `Android-App/tools/contract/app-api.json`
+auch ihre Retrofit-Schnittstellen und `shared/app-interface.json`; die CI ist rot, wenn
+danach etwas abweicht. Der Vertrag ist die einzige Eingabeprüfung. Eine Route registriert
+sich über ihren Schlüssel (`router.endpoint('GET /api/v2/sets/:setNumber', …)`),
+der Router setzt `{ success: true, … }` davor. Unter `/api/v2` ist alles englisch;
+Server und App werden zusammen aktualisiert. Neue Pfade englisch im Plural mit
+Bindestrich, Pfadparameter `:setNumber`, `:partNumber`, `:figNumber`, `:id` (eigene Formate:
+`:tokenId`, `:jobId`), Felder `snake_case`. `npm run contract` prüft die Feldnamen
+(`scripts/contract-naming.js`) und bricht bei einem neuen `camelCase`-Feld ab; veraltete
+Felder (`outdated()`) gehen durch. Die Ausnahmeliste dort nennt je Feld den Grund und
+enthält nur Felder, die die veröffentlichte App (android-v2026.11.30, ihre erzeugten
+Kotlin-Typen) als Pflichtfeld dekodiert, liest oder sendet (`loggedIn`, `mustChangePassword`,
+`secondFactorRequired`, `emailChanged`, `emailSent`, `waitSeconds`, `firstRealIndex`, `jobId`,
+`etaSeconds`, `missingImages`, Eingabe `newPassword`), dazu das gespeicherte `isWarning` der
+Importergebnisse und die BrickLink-Zustände `N`/`U`. Ein Eintrag, der im Vertrag nicht mehr
+vorkommt, ist ebenfalls ein Fehler. Weitere Abweichungen, die bleiben:
+`currency`/`currency_code`, `total_value` neben `value_total`, `parts-list` neben `partslist-pdf`.
+Solche Felder markiert `outdated()` als `deprecated`: die Kotlin-Typen tragen dann
+`@Deprecated(level = ERROR)` und lesen sie optional, `contract.d.ts` trägt
+`@deprecated`, und `scripts/check-deprecated.js` (in `typecheck:frontend`) lässt die
+Oberfläche sie nicht lesen. Der Server sendet sie bis API-Version 3 weiter.
 
-Was die App vom Server braucht (Routen, Abfrage, Rumpffelder, die Felder ihrer
-Modelle), steht in `shared/app-interface.json`. Der Android-Lauf erzeugt und
-prüft die Datei aus dem Kotlin-Quelltext (`Android-App/tools/contract/`), die
-Web-Suite prüft den Server gegen sie (`test/app-interface.test.js`,
-`test/contract-read-db.test.js`, `test/contract-write-db.test.js`).
-Kotlin-Quelltext liest die Web-Suite nicht (`test/ratschen.test.js`).
+## Deutsche Namen, die bleiben
 
-Eine Route registriert sich über ihren Schlüssel:
-`router.endpoint('GET /api/v2/sets/:setNumber', requireToken, async req => …)`.
-Methode, Pfad und die Typen von `req`/`res` kommen aus ihm; der Router kennt sein
-Präfix (`contractRouter('/api/v2')`), ein Schlüssel ausserhalb kompiliert nicht,
-und unter fremdem Präfix eingehängt antwortet er 500. Die Route gibt ihr Ergebnis
-zurück, der Router setzt `{ success: true, … }` davor (die App liest `success`);
-eine Route, deren Vertrag kein `success` nennt, antwortet selbst. Die Typprobe
-steht in `test/types/contractRouter.typprobe.ts`.
+Der Code ist englisch (CLAUDE.md, „Sprache“). Deutsch bleiben nur Werte, die
+gespeichert sind oder von einem älteren Gegenüber gelesen werden; eine Umbenennung
+bräche dort etwas:
 
-### Namen
-
-Pfade und Feldnamen der API sind Vertrag: App und Webapp hängen daran. Unter
-`/api/v2` sind Pfade, Felder, Werte und Fehlercodes englisch. `/api/v1` mit den
-früheren, teils deutschen Namen ist entfernt (UPGRADE.md): Server und App werden
-immer zusammen aktualisiert.
-Neue Routen und Felder folgen der Mehrheit: Pfade englisch im Plural mit
-Bindestrich, Pfadparameter `:setNumber`, `:partNumber`, `:figNumber`, `:id`;
-Felder `snake_case`. Verbliebene Abweichungen unter v2 (Stand 22.11.2026):
-
-| Art | Beispiele |
-|---|---|
-| gleiche Sache, zwei Namen | `currency`/`currency_code`; „Job“ für die Hintergrundarbeit (`/admin/jobs`, `/admin/job-status` neben `/admin/job-queue`) |
-| Parameter | `:sn` (`/sets/:sn/move`) statt `:setNumber`; Abkürzungen `:acqId`, `:instrId`, `:tokenId`, `:jobId` |
-| Schreibweise | `camelCase` in einigen Antworten (`isAdmin`, `mustChangePassword`, `jobId`, `etaSeconds`) |
-| Form | `/sets/:setNumber/alert` neben `/alerts`; `parts-list`, `minifigs-list`, aber `partslist-pdf`; `/wanted-list/import/xml` neben `/wanted/import/csv`; `/finance/pnl` |
-
-Innen (Bezeichner, Kommentare, Dateinamen, Schema) ist der Code seit Runde 30
-englisch (CLAUDE.md). Eine Regel hat einen Namen: Setnummern normalisiert nur
-`normalizeSetNumber` (`src/infra/setNumber.ts`), Sets verschiebt `moveSet`;
-Bild- und Quellenhelfer importiert man aus `src/images` bzw.
-`src/externalSources`, nicht über `src/catalog`.
-
-## Begründungen
-
-Im Code steht das Warum in wenigen Zeilen; lange Begründungen und die
-Geschichte einer Stelle stehen in der Commit-Nachricht (CLAUDE.md).
+| Wert | Wo | Warum er bleibt |
+|---|---|---|
+| `X-Token-Rotation: faellig` | `markRotationDue()` | die veröffentlichte App vergleicht den Wert |
+| `/anmeldung-freigeben`, `/email-nicht-ich`, `/uebernahme-abbrechen`, `/konto-sperren` | Mail-Links (`src/mail/mailer.ts`), `public/js/mail-link.js` | Links in schon versandten Mails |
+| Drosselschlüssel (`login-tag\|konto:…`, `login-bekannt`, `login-freigabe`, `login-freigabe-benutzt`, `konto-sperren-benutzt`, `passwort-bestaetigen`, `faktor-bestaetigen`, `faktor-anmeldung-konto`, `zweiter-faktor-code`, `freigabe-mail`, `profil-vergabe`, `sperr-hinweis`, `bestaetigung-erneut`, `email-vorschau`, `haushalt-pruefen`, `anleitung-neu` …) und HMAC-Kontexte (`anmeldename`, `anmeldeadresse`, `anmeldefreigabe`) | `src/account/loginLimiter.ts`, `loginCheck.ts`, `changeProfile.ts` | in `rate_limit_attempts` gespeichert (bis 30 Tage); ein neuer Kontext vergässe bekannte Adressen |
+| `einrichtung_erledigt` | `global_settings` | gespeicherte Einstellung |
+| `attestation_widerruf`, Auftragsarten `zweit`, `neu`, `csv`, `ergaenzen` | Auftragszustand, Auftragsdaten | in `jobs`/`run_state` gespeichert |
+| AAD-Kontext `gutschein-pdf` | `src/vouchers/voucherFiles.ts` | Teil der Verschlüsselung gespeicherter Gutschein-PDFs |
+| `zeit`, `ergebnis` in `run_state.imgqueue_last_run` | `src/images/imageDemandRun.ts`, `src/management/jobMonitor.ts` | in `run_state` gespeichert |
+| Kacheltexte `label`, `sub` (`GET /api/v2/admin/jobs`) und `progress.text`, `progress.step` der Aufträge | `src/management/tiles.ts`, `jobMonitor.ts`, Aufträge mit Fortschritt | die veröffentlichte App (android-v2026.11.30) zeigt sie; im Vertrag veraltet, Clients lesen `sub_parts`/`parts` (Codes), fallen mit API-Version 3 |
+| Kanal `token_widerrufen` | `src/account/tokenCache.ts` | beim Update laufen alte und neue Prozesse nebeneinander |
+| Sitzungsfelder `angemeldetAm`, `sitzungsVersion` | `establishSession()` | im Sitzungsspeicher |
+| Dateinamen der Migrationen | `db/migrations/` | in der Migrationstabelle verbucht |
+| Nachlaufschritte `geheimnisse`, `vorschauen`, `katalog`, `anleitungen`, `set_bilder`, `kaufpreise` (Feld `schritt`), Auftragsschlüssel `images:…:nur` | `src/management/startFollowUpRuns.ts`, `src/minifigs/service.ts` | in `jobs` gespeichert |
+| `vorschauen_eingepasst`, `preis_job_stand` samt seinen Feldern (`lastRun`, `lastDuration` …) | `src/images/fitPreviews.ts`, `src/finances/priceRun.ts` | in `run_state` gespeichert; `GET /api/v2/admin/job-status` nennt die Felder auf der Leitung `snake_case` |
+| Sperrgründe `konto`, `abstand`, `botschutz` der Guthabenabfrage | `src/vouchers/balanceThrottle.ts`, `routes/api/vouchers.ts` | die veröffentlichte App vergleicht `reason` |
+| Signierter Text `BrickInventory-Schritt/1` | `src/devices/deviceChallenge.ts` | die App signiert genau diesen Text |
+| `isWarning` in Importergebnissen | `src/jobQueue/importJob.ts` | in den Ergebnissen abgeschlossener Importe gespeichert |
+| `backup-empfaenger.txt`, `vars.ANDROID_SIGNIERWEG`, Artefakte `apk-unsigniert`, `signiert-<Tag>` | Betrieb, Release | vom Betreiber angelegt bzw. in `docs/ANDROID-RELEASE.md` beschrieben |
 
 ## Oberfläche
 
-`public/` ist eine Seite (`index.html`) mit einem Bündel. `npm run build:frontend`
-(esbuild, `scripts/build-frontend.js`) macht aus `public/js/main.js` und allem,
-was es importiert, `public/js/app.bundle.js` (IIFE, minifiziert; ein Erzeugnis,
-nicht in git — `npm run build`, Dockerfile, CI und `npm test` bauen es). Ausserhalb des Bündels laufen nur
-`public/js/theme-boot.js` (Design vor dem ersten Bild), die Wörterbücher
-`public/locales/de.js` und `public/locales/en.js`, `public/js/pdfjs-boot.js`
-und `public/js/logviewer.js`.
-
-Die Dateien tragen sprechende Namen ohne Zahlpräfix. Die Ladereihenfolge steht
-explizit in `public/js/main.js` (Importliste), die Schichten in
-`scripts/build-frontend.js` (`CORE`, `BUILDING_BLOCKS`); alles übrige ist Ansicht.
+`public/` ist eine Seite (`index.html`) mit einem Bündel: `scripts/build-frontend.js`
+(esbuild) baut aus `public/js/main.js` `public/js/app.bundle.js` (ein Erzeugnis, nicht
+in git). Ausserhalb des Bündels laufen nur `theme-boot.js`, die Wörterbücher in
+`public/locales/`, `pdfjs-boot.js` und `logviewer.js`.
 
 | Schicht | Dateien | Regel |
 |---|---|---|
-| Kern | `CORE` (`state.js`, `events.js`, `escaping.js` …), `public/i18n.js` | kennt keine Ansicht |
-| Bausteine | `BUILDING_BLOCKS` (`api.js`, `dom.js`, `format.js` …) | kennt keine Ansicht; `api.js` ist der einzige Weg zum Server |
-| Ansichten | alle übrigen Module unter `public/js/` | dürfen Kern und Bausteine importieren |
+| Kern | `CORE` in `scripts/build-frontend.js` (`state.js`, `view-state.js`, `events.js` …), `public/i18n.js` | importiert nur Kern (`ui-core-imports-only-core`), kennt also auch keine Ansicht |
+| Allgemein | `GENERIC` (`api.js`, `dom.js`, `format.js`, `dialogs.js` …) | ohne Fachwissen; kennt keine Komponente (`ui-generic-imports-no-component`) und keine Ansicht; `api.js` ist der einzige Weg zum Server; `actions.js` ist nur der Verteiler, Fach-Handler meldet ihr Modul an |
+| Komponenten | `COMPONENTS` (`set-cards.js`, `finance-rows.js`, `trash.js` …) | geteilte Fach-Bausteine ohne eigenen Tab; kennen keine Ansicht |
+| Ansichten | alle übrigen | Kern, Allgemein und Komponenten, keine andere Ansicht (`ui-view-to-view`) |
 
+- **Zustand:** Geteilter Zustand steht in `state.js` (mit Settern), der eigene
+  Zustand eines Moduls in einem `viewState()` (`view-state.js`); lose Modul-`let`
+  verbietet `biome/view-state.grit`. Meldet sich ein anderes Konto an, lädt die
+  Seite neu (`previousAccount` in `session.js`): kein Modulzustand überlebt.
 - **Handler:** Markup nennt Aktionen nur als `data-click`, `data-change` …;
-  `public/js/registry.js` ordnet sie den registrierten Funktionen zu (die CSP
-  verbietet Inline-Handler).
-- **Rückwege ohne Importkreis:** Ansichten melden Ereignisse
-  (`public/js/events.js`, `emit`/`subscribe`) statt einander zu importieren.
-- **Geteilter Zustand** steht nur in `public/js/state.js` (mit Settern).
-- **Markup** entsteht mit dem Tag `html` (`public/js/escaping.js`, maskiert jeden
-  Wert) und kommt nur über `setHtml()`/`insertHtml()` (`public/js/dom.js`)
-  in die Seite. Inline-Stile heissen `data-style` und werden von
-  `public/js/styles.js` gegen eine beim Bauen erzeugte Freigabeliste gesetzt.
-- **Texte:** `t()` maskiert eingesetzte Werte für Markup, `tRaw()` nicht (für
-  `textContent`); beide aus `public/i18n.js`.
-- **Typen:** `tsconfig.frontend.json` prüft die Module streng (JSDoc, `strict`),
-  die Routentypen kommen aus `frontend-types/contract.d.ts` (aus dem API-Vertrag erzeugt).
-
-Die Schichten prüft `test/frontend-architektur.test.js`, das Verhalten prüfen
-die jsdom-Tests über `test/helpers/ui.js` (echtes `index.html`,
-echtes Bündel, Antworten gegen den Vertrag) und die Chrome-Tests über
-`test/helpers/app-browser.js`.
+  `registry.js` ordnet sie zu (die CSP verbietet Inline-Handler), und der Build
+  bricht ab, wenn ein Name im Markup nirgends registriert ist.
+- **Ansichten untereinander:** Ereignisse (`events.js`), Haken der Navigation
+  (`view-hooks.js`), Sprungziele (`targets.js`).
+- **Markup:** Tag `html` (maskiert jeden Wert), nur über `setHtml()`/`insertHtml()`
+  in die Seite (`biome/ui-markup.grit`); Inline-Stile als `data-style` gegen eine
+  beim Bauen erzeugte Freigabeliste.
+- **Texte:** `t()` maskiert eingesetzte Werte, `tRaw()` nicht (für `textContent`).
+- **Prüfung:** jsdom-Tests über das echte Bündel (`test/helpers/ui.js`) oder echte
+  Module (`moduleWindow()` in `test/helpers/bundle.js`), Chrome-Tests über
+  `test/helpers/app-browser.js`.

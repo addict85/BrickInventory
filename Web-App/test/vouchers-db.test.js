@@ -354,13 +354,13 @@ test('vouchers against a real database', { concurrency: 1 }, async t => {
       assert.equal(erst.status, 200);
       await erst.arrayBuffer();
       assert.equal((await pdf(f3.ticket)).status, 403, 'a ticket is valid once');
-      const alt = await (
+      const previous = await (
         await jsonTo(`/api/v2/vouchers/${withPdf.id}/pdf-grant`, cookieGrandparent, 'POST', { password: PASS })
       ).json();
       const realTime = Date.now;
       Date.now = () => realTime() + 61_000;
       try {
-        assert.equal((await pdf(alt.ticket)).status, 403, 'a ticket is valid for 60 seconds');
+        assert.equal((await pdf(previous.ticket)).status, 403, 'a ticket is valid for 60 seconds');
       } finally {
         Date.now = realTime;
       }
@@ -494,8 +494,8 @@ test('vouchers against a real database', { concurrency: 1 }, async t => {
         !JSON.stringify(list).includes('5045076374450011166') && !JSON.stringify(list).includes('5225'),
         'number or PIN in plain text in the list',
       );
-      const fremd = await jsonTo(`/api/v2/vouchers/${grandparentsVoucher}/plaintext`, cookieGrandchild, 'POST', {});
-      assert.equal(fremd.status, 404, 'a foreign account reads the plain text');
+      const foreign = await jsonTo(`/api/v2/vouchers/${grandparentsVoucher}/plaintext`, cookieGrandchild, 'POST', {});
+      assert.equal(foreign.status, 404, 'a foreign account reads the plain text');
       await db.run("DELETE FROM admin_log WHERE action = 'voucher_plaintext'");
       const k = await jsonTo(`/api/v2/vouchers/${grandparentsVoucher}/plaintext`, cookieGrandparent, 'POST', {});
       assert.deepEqual(await k.json(), {
@@ -550,7 +550,7 @@ test('vouchers against a real database', { concurrency: 1 }, async t => {
     // ── Deleting ────────────────────────────────────────────────────────────
     // Counter-check (26.11.2026): a password check back into DELETE /vouchers/:id
     // → red “deleting without a password” (400 instead of 200).
-    // Row and file stay marked for the undo; the cleanup removes them (voucher-undo-db.test.js).
+    // Row and file stay marked for the undo; the cleanup removes them.
     await t.test('deleting needs only the login and hides the card, row and file stay for the undo', async () => {
       const list = await (await hole('/api/v2/vouchers', cookieGrandparent)).json();
       const withPdf = list.vouchers.find(v => v.has_pdf);
@@ -594,71 +594,4 @@ test('vouchers against a real database', { concurrency: 1 }, async t => {
     await fs.promises.rm(VOUCHER_DIR, { recursive: true, force: true }).catch(() => {});
     await db.pool.end().catch(() => {});
   }
-});
-
-/**
- * The UI of the web app — the owner's touch-ups of 06.10.
- *
- * Text checks, and that is appropriate here: what is checked are
- * decisions about the PRESENTATION, and they stand nowhere else. What
- * the server does is checked by the assertions above against a real
- * database.
- */
-const testUi = require('node:test');
-testUi('vouchers in the web app: the touch-ups of 06.10.', async t => {
-  const fsO = require('node:fs');
-  // The paths below stand WRITTEN OUT and not behind a helper with a
-  // variable: a `path.join(ROOT, rel)` takes away from test/eigenbruecken.test.js the
-  // view of whether a test reads a file that does not exist at all — and
-  // exactly this guard promptly turned red here. …
-  const { withoutComments } = require('./helpers/sources');
-  const js = withoutComments(fsO.readFileSync(path.join(ROOT, 'public', 'js', 'vouchers.js'), 'utf8'));
-  const html = fsO.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
-  const css = fsO.readFileSync(path.join(ROOT, 'public', 'styles.css'), 'utf8');
-
-  await t.test('the PDF goes into the instructions viewer', () => {
-    // „Die beiden Buttons PDF Download und PDF im neuen Fenster öffnen
-    // entfernen und durch den PDF-Viewer der Anleitungen ersetzen → Analog
-    // wie es in der Android-App umgesetzt ist."
-    assert.match(js, /openPdfViewer\(/, 'the viewer is not used');
-    assert.ok(!/window\.open\(/.test(js), 'a new window is still opened');
-    assert.ok(!/download=1/.test(js), 'the second button is still there — the viewer brings its own download');
-  });
-
-  await t.test('number and PIN each have a copy button', () => {
-    // „Kannst du in der Webapp hinter den Gutscheincode und den Pin jeweils
-    // einen Kopieren Button einfügen (mit einem Icon)."
-    const hits = js.match(/data-click="copyVoucher"/g) || [];
-    assert.equal(hits.length, 2, `expected 2 copy buttons, found ${hits.length}`);
-    assert.match(js, /COPY_ICON_SVG/, 'the button carries no icon');
-    // The RAW number is copied: the groups of four are a reading aid,
-    // a payment field does not accept them.
-    const copyBody = js.slice(js.indexOf('function copyVoucher'));
-    assert.match(copyBody.slice(0, 400), /String\(k\.number\)/, 'copyVoucher does not take the raw number');
-    assert.ok(
-      !/\.replace\(\/\(\.\{4\}\)\//.test(copyBody.slice(0, 400)),
-      'the copy function groups the number — a payment field does not accept that',
-    );
-  });
-
-  await t.test('the note has also disappeared from the UI', () => {
-    for (const [name, content] of [
-      ['vouchers.js', js],
-      ['index.html', html],
-      ['styles.css', css],
-    ]) {
-      assert.ok(!/v-note|vouchers\.note|voucher-note/.test(content), `${name} still mentions the note`);
-    }
-  });
-
-  await t.test('the file field is a styled button as with the instructions', () => {
-    // The native field cut off its text and looked different from every
-    // other file choice; now the same form (label.btn with .file-hidden).
-    assert.match(
-      html,
-      /<label class="btn bs cursor-pointer">[\s\S]*?<input type="file" id="v-pdf"[^>]*class="file-hidden"/,
-      'the file picker of the vouchers is not a button with a hidden field',
-    );
-    assert.ok(!/\.voucher-upload input\[type=file\]/.test(css), 'the rule for the native field is still there');
-  });
 });

@@ -5,6 +5,7 @@ import ch.brickinventoryapp.contract.OverviewChart
 import ch.brickinventoryapp.contract.OverviewSection
 import ch.brickinventoryapp.model.domain.ChartChangeView
 import ch.brickinventoryapp.model.domain.ChartPointView
+import ch.brickinventoryapp.model.domain.DayChangeView
 import ch.brickinventoryapp.model.domain.FinanceOverviewView
 import ch.brickinventoryapp.model.domain.OverviewCardsView
 import ch.brickinventoryapp.model.domain.OverviewChartView
@@ -22,7 +23,7 @@ import ch.brickinventoryapp.model.util.parseInstant
 // The finance overview: cards, sections and chart as the server computed them.
 // A day the app cannot read drops the point instead of placing it at an invented time.
 
-fun FinanceOverviewResponse.asView() = FinanceOverviewView(
+public fun FinanceOverviewResponse.asView(): FinanceOverviewView = FinanceOverviewView(
     asOf = parseInstant(asOf),
     currency = currency,
     pricesOldestAt = parseInstant(pricesOldestAt),
@@ -39,11 +40,12 @@ fun FinanceOverviewResponse.asView() = FinanceOverviewView(
     sections = OverviewSectionsView(sections.sets.asView(), sections.parts.asView(), sections.figs.asView()),
     priceRange = priceRange?.let { PriceRangeView(it.min.asMoneyRequired(), it.avg.asMoneyRequired(), it.max.asMoneyRequired()) },
     chart = chart.asView(),
+    dayChange = dayChange?.let { DayChangeView(it.amount.asMoneyRequired(), it.percent) },
 )
 
-fun OverviewSection.asView() = SectionSumView(purchase.asMoneyRequired(), value.asMoneyRequired())
+public fun OverviewSection.asView(): SectionSumView = SectionSumView(purchase.asMoneyRequired(), value.asMoneyRequired())
 
-fun OverviewChart.asView() = OverviewChartView(
+public fun OverviewChart.asView(): OverviewChartView = OverviewChartView(
     period = period,
     monthly = resolution == "month",
     enoughHistory = enoughHistory,

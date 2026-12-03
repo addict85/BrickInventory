@@ -82,13 +82,13 @@ export async function moveSet(
   uid: number,
   raw: string,
   fromValue: AccountWish,
-  nach: AccountWish,
+  toValue: AccountWish,
   acquisitions: number[],
 ) {
   if (!acquisitions.length) failDomain('invalid', 'purchase_prices_required');
   const sn = withVersion(raw);
   const fromId = await sk.household.writeTarget(uid, fromValue ?? uid);
-  const toId = await sk.household.writeTarget(uid, nach);
+  const toId = await sk.household.writeTarget(uid, toValue);
   if (fromId === toId) failDomain('invalid', 'source_equals_target');
   // Two moves in opposite directions lock the rows of both accounts in reverse order.
   const r = await sk.transact(t => setEntriesReassign(t, sn, fromId, toId, acquisitions), {

@@ -1,5 +1,5 @@
 import { genuine, registerActions } from './registry.js';
-import { tRaw } from '../i18n.js';
+import { colorName, tRaw } from '../i18n.js';
 import { api } from './api.js';
 import { ico, G, setHtml } from './dom.js';
 import { fmtDate } from './format.js';
@@ -22,11 +22,13 @@ const ICON = { set: 'set', teil: 'part', figur: 'minifig' };
 function row(e, accounts) {
   const deadline = fmtDate(e.purge_at);
   const account = accounts.get(e.user_id);
-  const was = [e.number, e.label, tRaw('trash.quantity', { n: e.count }), account].filter(Boolean).join(' · ');
+  const color = e.color_name ? colorName(e.color_name) : '';
+  const was = [e.number, e.label, color, tRaw('trash.quantity', { n: e.count }), account].filter(Boolean).join(' · ');
   return html`<div class="pk-row" data-pk-id="${e.id}">
     <span aria-hidden="true">${ico(ICON[e.type] || 'delete')}</span>
     <span class="pk-name"><span class="pk-nr">${e.number}</span>
       ${e.label ? html`${' · '}${e.label}` : ''}
+      ${color ? html`${' · '}${color}` : ''}
       <span>${' · '}${tRaw('trash.quantity', { n: e.count })}</span>
       ${account ? html`<span>${' · '}${account}</span>` : ''}</span>
     <span class="pk-deadline">${tRaw('trash.until', { date: deadline })}</span>
@@ -40,7 +42,7 @@ async function accountsNames() {
   const d = await api('GET', '/v2/sets/household-members');
   const m = d?.success ? d.members : [];
   return new Map(
-    m.length > 1 ? m.map(k => [k.id, k.is_self ? `${k.username} ${tRaw('household.ich')}` : k.username]) : [],
+    m.length > 1 ? m.map(k => [k.id, k.is_self ? `${k.username} ${tRaw('household.me')}` : k.username]) : [],
   );
 }
 

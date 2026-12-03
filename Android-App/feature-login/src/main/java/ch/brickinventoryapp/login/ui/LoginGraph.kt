@@ -23,20 +23,19 @@ import ch.brickinventoryapp.login.ui.viewmodel.LoginViewModel
 import ch.brickinventoryapp.model.domain.StartStateView
 
 /** What sign-in needs from the app: only the app knows where it goes after signing in. */
-interface LoginNavigation {
-    val navController: NavHostController
+public interface LoginNavigation {
+    public val navController: NavHostController
 
     /** Sign-in succeeded; the sign-in destinations leave the stack. */
-    fun loggedIn()
+    public fun loggedIn()
 }
 
 /**
- * Setup and sign-in as their own subgraph ([LoginTarget.Area]): a
- * QR sign-in begins in setup and continues after switching to sign-in.
- * The ViewModel is therefore tied to the subgraph's entry and ends with it.
+ * Setup and sign-in as their own subgraph ([LoginTarget.Area]): a QR sign-in begins in setup and continues
+ * after switching to sign-in. The ViewModel is therefore tied to the subgraph's entry and ends with it.
  * [begin] is setup or sign-in.
  */
-fun NavGraphBuilder.loginGraph(navigation: LoginNavigation, begin: LoginTarget) {
+public fun NavGraphBuilder.loginGraph(navigation: LoginNavigation, begin: LoginTarget) {
     navigation<LoginTarget.Area>(startDestination = begin) {
         setupTarget(navigation.navController)
         loginTarget(navigation)
@@ -139,6 +138,7 @@ private class GraphLoginActions(
         loginVm.forms.register(username, email, firstName, lastName, password)
     override fun forgotPassword(email: String) = loginVm.forms.passwordForget(email)
     override fun setFullAccess(on: Boolean) = loginVm.setFullAccess(on)
+    override fun forgetCode() = loginVm.password.forgetCode()
     override val offersPasskey get() = true
     override fun loginPasskey() = loginVm.password.loginPasskey(passkeys)
     override fun passkeyInsteadOfCode(username: String, password: String) =

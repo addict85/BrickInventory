@@ -2,6 +2,7 @@ package ch.brickinventoryapp.state.ui.viewmodel
 
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.ItemKind
+import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.NO_COLOR
 
 /**
@@ -9,23 +10,23 @@ import ch.brickinventoryapp.model.domain.NO_COLOR
  * The screens know only this interface; a test or a preview
  * supplies a fake instead of the ViewModel.
  */
-interface PurchasesActions {
-    fun loadAcquisitions(setNumber: String)
-    fun loadManualAcquisitions(type: ItemKind, id: String, colorId: Int = NO_COLOR)
-    fun updateAcquisition(setNumber: String, acqId: Int, purchasePrice: Double? = null, condition: Condition? = null,
+public interface PurchasesActions {
+    public fun loadAcquisitions(setNumber: String)
+    public fun loadManualAcquisitions(type: ItemKind, id: String, colorId: Int = NO_COLOR)
+    public fun updateAcquisition(setNumber: String, acqId: Int, purchasePrice: Money? = null, condition: Condition? = null,
                           quantity: Int? = null, date: String? = null)
-    fun deleteAcquisition(setNumber: String, acqId: Int)
-    fun updateManualAcquisition(
+    public fun deleteAcquisition(setNumber: String, acqId: Int)
+    public fun updateManualAcquisition(
         type: ItemKind, id: String, colorId: Int, acqId: Int,
-        unitPrice: Double? = null, condition: Condition? = null, quantity: Int? = null, date: String? = null,
+        unitPrice: Money? = null, condition: Condition? = null, quantity: Int? = null, date: String? = null,
     )
-    fun deleteManualAcquisition(type: ItemKind, id: String, colorId: Int, acqId: Int)
+    public fun deleteManualAcquisition(type: ItemKind, id: String, colorId: Int, acqId: Int)
     /** Delete with „undo“; without a snackbar offering it, delete right away. */
-    fun purchaseDeleteReserve(type: ItemKind, id: String, colorId: Int, acqId: Int) =
+    public fun purchaseDeleteReserve(type: ItemKind, id: String, colorId: Int, acqId: Int): Unit =
         if (type == ItemKind.SET) deleteAcquisition(id, acqId) else deleteManualAcquisition(type, id, colorId, acqId)
-    fun changeAcquisitionOwner(
+    public fun changeAcquisitionOwner(
         type: ItemKind, id: String, colorId: Int, acqId: Int,
         toUserId: Int, onDone: (String?, Int, Int) -> Unit = { _, _, _ -> },
     )
-    fun setManualLocation(type: ItemKind, id: String, color: Int, location: String)
+    public fun setManualLocation(type: ItemKind, id: String, color: Int, location: String)
 }

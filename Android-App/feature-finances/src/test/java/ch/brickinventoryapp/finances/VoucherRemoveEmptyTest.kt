@@ -30,7 +30,7 @@ import org.junit.Test
  * and after the app's own balance run (or a single query) the cards the server removed at
  * 0.00 are named in the one snackbar and vanish with the reload.
  *
- * Counter-checks (measured red as patches 27.11.2026 with tools/counter-checks.py, each red):
+ * Counter-checks (measured red as patches 27.11.2026, each red):
  *  - voucher-remove-empty-not-read: loadRemoveEmpty() ignores the answer → red „the switch
  *    reads and saves …“ (stays off).
  *  - voucher-remove-empty-saved-inverted: setRemoveEmptyVouchers() sends "0" for on → red

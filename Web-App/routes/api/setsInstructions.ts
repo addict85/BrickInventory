@@ -47,6 +47,10 @@ export function buildSetsInstructionsRouter(d: Pick<Services, 'account' | 'sets'
     return { instructions, count: instructions.length, job_id: job };
   });
 
+  router.endpoint('GET /api/v2/sets/:setNumber/instructions/fetch', requireToken, async req => {
+    return { state: await d.sets.instructionFetchState(req.pathArgs.setNumber) };
+  });
+
   const uploadInstr = privateReceive({
     folder: req => privateFolder(INSTRUCTION_ROOT, String(signedInUserId(req))),
     prefix: req => pathParam(req, 'setNumber'),
@@ -72,8 +76,8 @@ export function buildSetsInstructionsRouter(d: Pick<Services, 'account' | 'sets'
     },
   );
 
-  router.endpoint('DELETE /api/v2/sets/:setNumber/instructions/:instrId', requireToken, async req => {
-    await d.sets.deleteInstruction(signedInUserId(req), req.pathArgs.instrId);
+  router.endpoint('DELETE /api/v2/sets/:setNumber/instructions/:id', requireToken, async req => {
+    await d.sets.deleteInstruction(signedInUserId(req), req.pathArgs.id);
     return {};
   });
   return router;

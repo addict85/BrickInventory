@@ -24,6 +24,8 @@ import ch.brickinventoryapp.data.collection.SetsRepositoryImpl
 import ch.brickinventoryapp.data.collection.WantedRepositoryImpl
 import ch.brickinventoryapp.data.device.NetworkState
 import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
+import ch.brickinventoryapp.data.device.SecurityPasskeyOrigin
+import ch.brickinventoryapp.data.device.ServerTrustRepository
 import ch.brickinventoryapp.data.finances.FinancesRepositoryImpl
 import ch.brickinventoryapp.data.finances.VouchersRepositoryImpl
 import ch.brickinventoryapp.data.local.StoreStockReconciliation
@@ -39,6 +41,8 @@ import ch.brickinventoryapp.dataapi.collection.AlarmRepository
 import ch.brickinventoryapp.dataapi.collection.SetFilesRepository
 import ch.brickinventoryapp.dataapi.collection.SetsRepository
 import ch.brickinventoryapp.dataapi.collection.WantedRepository
+import ch.brickinventoryapp.dataapi.device.PasskeyOrigin
+import ch.brickinventoryapp.dataapi.device.TrustRepository
 import ch.brickinventoryapp.dataapi.finances.FinancesRepository
 import ch.brickinventoryapp.dataapi.finances.VouchersRepository
 import ch.brickinventoryapp.dataapi.language.AppLanguage
@@ -50,7 +54,9 @@ import ch.brickinventoryapp.offline.Outbox
 import ch.brickinventoryapp.offline.OutboxPlanner
 import ch.brickinventoryapp.offline.testing.OutboxStorage
 import ch.brickinventoryapp.offline.testing.StorageInventory
+import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.TrustCipher
+import ch.brickinventoryapp.security.TrustStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 
@@ -119,6 +125,13 @@ fun testTrustCipher(key: Byte = 7): TrustCipher = TrustCipher { ByteArray(32) { 
 
 /** A network situation the test sets; the device measures it via the ConnectivityManager. */
 fun testNetworkState(kind: () -> NetworkState.Kind): NetworkState = NetworkState(kind)
+
+/** The trust decisions over [store] and [question], as Hilt binds them. */
+fun testTrustRepository(store: TrustStore, question: CertificateQuestion = CertificateQuestion()): TrustRepository =
+    ServerTrustRepository(store, question)
+
+/** The real rpId rule: tests check that a foreign server's options are refused. */
+fun testPasskeyOrigin(): PasskeyOrigin = SecurityPasskeyOrigin()
 
 /** The app language as tests see it: no AppCompat locale switch, texts from the context as given. */
 object TestAppLanguage : AppLanguage {

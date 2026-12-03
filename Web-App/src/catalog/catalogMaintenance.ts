@@ -115,8 +115,8 @@ function perKey<T>(rows: T[], key: (z: T) => string, mix?: (a: T, b: T) => T): T
   const m = new Map<string, T>();
   for (const z of rows) {
     const k = key(z),
-      alt = m.get(k);
-    m.set(k, alt === undefined ? z : mix ? mix(alt, z) : alt);
+      previous = m.get(k);
+    m.set(k, previous === undefined ? z : mix ? mix(previous, z) : previous);
   }
   return [...m.values()];
 }

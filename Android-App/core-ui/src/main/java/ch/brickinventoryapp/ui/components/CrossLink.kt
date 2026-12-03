@@ -19,7 +19,7 @@ import ch.brickinventoryapp.ui.theme.Spacing
  * a text button with an arrow, so it reads as „go there“, not as an action on this page.
  */
 @Composable
-fun CrossLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+public fun CrossLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     TextButton(onClick = onClick, modifier = modifier.heightIn(min = 48.dp)) {
         Text(text)
         Spacer(Modifier.width(Spacing.tiny))

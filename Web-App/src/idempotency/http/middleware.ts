@@ -53,13 +53,13 @@ export function idempotency(d: IdempotencyServices) {
       recorded = true;
       void d
         .end(uid, key, res.statusCode, secret ? null : JSON.stringify(body))
-        .catch((e: unknown) => reportError('idempotenz:merken', e))
+        .catch((e: unknown) => reportError('idempotency:remember', e))
         .finally(() => json(body));
       return res;
     };
     // No JSON response (file, stream): nothing to replay, the key is released.
     res.on('finish', () => {
-      if (!recorded) d.release(uid, key, res.statusCode).catch((e: unknown) => reportError('idempotenz:freigeben', e));
+      if (!recorded) d.release(uid, key, res.statusCode).catch((e: unknown) => reportError('idempotency:release', e));
     });
     // Every transaction of the route marks its effect on the key, in the same COMMIT.
     d.withEffectMark(uid, key, next);

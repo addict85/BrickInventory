@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,6 +30,7 @@ import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.components.TileBalance
+import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.movementReduced
 import ch.brickinventoryapp.ui.components.readAloudAs
 import ch.brickinventoryapp.ui.components.withFont
@@ -54,19 +56,21 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 
 @Composable
-fun CatalogSetCard(
+public fun CatalogSetCard(
     set: CatalogSetView,
     imageLoader: ImageLoader,
     serverUrl: String,
     onClick: (String) -> Unit,
     /** Position in the tile wall — only for the cap color of the `noppe` design. */
-    position: Int = 0
+    position: Int = 0,
+    /** The plus in the image corner: adding without reading the detail first. Without it, no plus. */
+    onAdd: ((String) -> Unit)? = null,
 ) {
     val isBrick = LocalIsBrickTheme.current
     val isStud = LocalIsStudTheme.current
     val isGloss = LocalIsGloss.current
     // The theme tone of the `farbfaecher` design — the same formula as
-    // --faecher-ton in `js/katalog.js`. Without a theme number there is no
+    // --fan-hue in `public/js/catalog-card.js`. Without a theme number there is no
     // stripe, instead of a wrong one.
     val tone = if (LocalIsColorSlotsTheme.current) slotsTone(set.themeId) else null
     val ownership = set.ownedQuantity.coerceAtLeast(1)
@@ -94,6 +98,7 @@ fun CatalogSetCard(
                 // in the tile on the tablet.
                 Box(Modifier.fillMaxWidth().aspectRatio(CATALOG_IMAGE_RATIO)) {
                     CatalogCardImage(set, imageLoader, serverUrl, isBrick, isGloss)
+                    if (onAdd != null) CatalogQuickAdd(set, onAdd)
                 }
                 CatalogCardText(set, ownershipAnnouncement)
             }
@@ -136,11 +141,24 @@ private fun BoxScope.CatalogCardImage(set: CatalogSetView, imageLoader: ImageLoa
             modifier = Modifier.align(Alignment.TopEnd).padding(CATALOG_BADGE_EDGE).clearAndSetSemantics {}
         ) {
             Text(
-                if (set.ownedQuantity > 1) "✓ ×${set.ownedQuantity}" else "✓",
+                // In words, as on the web: a bare „✓ ×2“ left open what the 2 counts.
+                "✓ " + pluralStringResource(R.plurals.catalog_owned_badge, ownership(set), ownership(set)),
                 color = MaterialTheme.colorScheme.onPrimary,
                 style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 6.dp, vertical = Spacing.hairline),
             )
+        }
+    }
+}
+
+/** The plus at the image's bottom edge; its name says which set it adds. */
+@Composable
+private fun BoxScope.CatalogQuickAdd(set: CatalogSetView, onAdd: (String) -> Unit) {
+    val label = stringResource(R.string.catalog_add_to_gallery)
+    val name = stringResource(R.string.action_for, label, set.name ?: set.setNumber)
+    WithTooltip(label, Modifier.align(Alignment.BottomEnd).padding(CATALOG_BADGE_EDGE)) {
+        FilledTonalIconButton(onClick = { onAdd(set.setNumber) }) {
+            Icon(Icons.Default.Add, contentDescription = name)
         }
     }
 }
@@ -205,3 +223,6 @@ internal fun CatalogPlaceholderCard() {
 
 /** A slot without its set yet; the tests compare its height with a tile's. */
 internal const val PLACEHOLDER_TAG = "catalog-placeholder"
+
+/** How many copies the badge names; an owned set without a count is one. */
+private fun ownership(set: CatalogSetView) = set.ownedQuantity.coerceAtLeast(1)

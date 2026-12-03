@@ -27,6 +27,8 @@
  *      (the message shows the raw key; 08.11.2026)
  *   H  (16.11.2026) showImportCompletion() without hiding “minimize” → red: “result list with
  *      lines” (after completion still “minimize”)
+ *   I  (30.11.2026) finishCsvImport without setting `failedButton.hidden` → red: “result list with lines”
+ *      (no „Fehler als CSV“)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -133,6 +135,23 @@ test('result list with rows, colors and read rows', async () => {
     assert.equal(d.getElementById('prog-bar-wrap').getAttribute('aria-valuenow'), '100');
     assert.equal(ovl.querySelector('.prog-minimize').hidden, true, 'still „Minimieren“ after completion');
     assert.notEqual(d.getElementById('btn-close-import').style.display, 'none', 'no „Schliessen“');
+    // The failed rows as a file to fix and read in again.
+    const failed = d.getElementById('btn-failed-rows');
+    assert.equal(failed.hidden, false, 'no „Fehler als CSV“');
+    const files = [];
+    w.URL.createObjectURL = blob => {
+      files.push(blob);
+      return 'blob:x';
+    };
+    w.URL.revokeObjectURL = () => {};
+    failed.click();
+    assert.equal(files.length, 1, 'no file offered');
+    assert.deepEqual((await files[0].text()).trim().split('\n'), [
+      '"set_number","error"',
+      '"abc","Das ist keine Setnummer"',
+      '"10312-1","Menge „x“ ungültig"',
+      '"","keine Setnummer"',
+    ]);
   } finally {
     w.close();
   }
@@ -153,8 +172,8 @@ test('after reloading: the last import in the menu', async () => {
 });
 
 test('an old import stays out of the menu', async () => {
-  const alt = { ...DONE, finished_at: new Date(Date.now() - 25 * 3600_000).toISOString() };
-  const { w, d, settle } = await openUi({ '/v2/sets/import/csv/status': alt });
+  const previous = { ...DONE, finished_at: new Date(Date.now() - 25 * 3600_000).toISOString() };
+  const { w, d, settle } = await openUi({ '/v2/sets/import/csv/status': previous });
   try {
     await settle();
     assert.equal(d.getElementById('last-import').hidden, true);

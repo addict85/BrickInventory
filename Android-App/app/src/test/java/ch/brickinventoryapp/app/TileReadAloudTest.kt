@@ -17,10 +17,10 @@ import ch.brickinventoryapp.model.domain.FigureView
 import ch.brickinventoryapp.model.domain.PartView
 import ch.brickinventoryapp.parts.ui.screens.MinifigCard
 import ch.brickinventoryapp.parts.ui.screens.PartCard
-import ch.brickinventoryapp.shared.ui.TableRow
 import ch.brickinventoryapp.ui.testing.SampleImages
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.util.fmtInt
+import ch.brickinventoryapp.uiinventory.ui.TableRow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -120,7 +120,7 @@ class TileReadAloudTest {
         }
         compose.waitForIdle()
         listOf("1 Teil", "${fmtInt(4514)} Teile").forEach { text ->
-            compose.onNode(androidx.compose.ui.test.hasText(text), useUnmergedTree = true).fetchSemanticsNode("„$text“ steht nicht sichtbar da")
+            compose.onNode(androidx.compose.ui.test.hasText(text), useUnmergedTree = true).fetchSemanticsNode("„$text“ is not visible")
         }
     }
 

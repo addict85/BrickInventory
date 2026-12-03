@@ -38,6 +38,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
@@ -137,6 +138,8 @@ import java.util.Locale
  *   single-choice-chips-at-200       single choice at 200 % again as chips → red “single choice stands as
  *                                   segments …”
  *   finances-purchase-per-piece         purchase of the row again per piece → red “finances name …”
+ *   wanted-detail-image-full-width  wishlist detail image again fillMaxWidth (measured 02.12.2026)
+ *                                   → red “tablet shows wishlist and detail …” (image wider than the cards)
  *   tile-source-ignored         tile shows the purchase price as „Marktpreis“ again → red “gallery tile …”
  *   tile-falls-back-to-purchase tile without market price shows the own purchase price → red “gallery tile …”
  *   more-without-comparison             comparison not under “More” → red “comparison and build list mark …”
@@ -324,6 +327,21 @@ class UisRulesTest {
         compose.onNodeWithText("Serverfehler (500)").fetchSemanticsNode()
     }
 
+    /**
+     * The data layer's generic sentence only repeated heading and advice: one sentence, the
+     * button, and the code small below. Counter-check: `generic` always false in ErrorHint →
+     * red here (the sentence twice, no code line).
+     */
+    @Test
+    fun `a generic server error says it once and names only the code`() {
+        val generic = ctx.getString(R.string.err_server, 500)
+        show { ErrorHint(generic, {}, ErrorClass.SERVER) }
+        compose.onNodeWithText(ctx.getString(R.string.error_server_text)).fetchSemanticsNode()
+        assertTrue("the generic sentence repeats the heading",
+            compose.onAllNodesWithText(generic).fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithText(ctx.getString(R.string.error_code_detail, "500")).fetchSemanticsNode()
+    }
+
     /** The world responds in ticks; drive the main looper until [done] holds. */
     private fun wait(name: String, done: () -> Boolean) {
         driveUntil(name, ready = done)
@@ -369,7 +387,7 @@ class UisRulesTest {
             val density = ctx.resources.displayMetrics.density
             val title = ctx.getString(R.string.detail_section_price_history)
             // Inside, the tile lies 12 dp (medium), the title 16 dp (large) from the edge of its surface.
-            val tile = compose.onAllNodes(hasText(ctx.getString(R.string.detail_section_market)))[0]
+            val tile = compose.onAllNodes(hasText(ctx.getString(R.string.detail_section_market), substring = true))[0]
                 .fetchSemanticsNode().boundsInRoot.left - 12 * density
             compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(hasText(title, ignoreCase = true))
             // The heading, not its text in capitals below: the section title carries both.
@@ -507,7 +525,7 @@ class UisRulesTest {
             compose.waitForIdle()
             compose.onNodeWithText(content).fetchSemanticsNode()
             compose.onNode(hasText(more) and androidx.compose.ui.test.isSelected())
-                .fetchSemanticsNode("„Mehr“ ist auf ${ctx.getString(entry)} nicht gewählt")
+                .fetchSemanticsNode("„Mehr“ is not selected on ${ctx.getString(entry)}")
             compose.onNodeWithContentDescription(back).performClick()
             compose.waitForIdle()
             // Back on “More”: its entries are there again.
@@ -557,7 +575,7 @@ class UisRulesTest {
         compose.onNodeWithText("Baulistenseite").fetchSemanticsNode()
         compose.onNodeWithContentDescription(ctx.getString(R.string.common_back)).performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Galerieseite").fetchSemanticsNode("Der Pfeil führte nicht dorthin, wohin Zurück führt")
+        compose.onNodeWithText("Galerieseite").fetchSemanticsNode("the arrow did not lead where Back leads")
         compose.onAllNodesWithText(ctx.getString(R.string.vouchers_title)).assertCountEquals(0)
     }
 
@@ -763,7 +781,7 @@ class UisRulesTest {
             val chips = listOf(R.string.filter_condition_all, R.string.condition_new, R.string.condition_used).map {
                 compose.onNode(hasText(ctx.getString(it)) and
                     SemanticsMatcher.expectValue(SemanticsProperties.Role,
-                        Role.Checkbox)).fetchSemanticsNode("${ctx.getString(it)} ist kein Filterchip").boundsInRoot
+                        Role.Checkbox)).fetchSemanticsNode("${ctx.getString(it)} is not a filter chip").boundsInRoot
             }
             val density = ctx.resources.displayMetrics.density
             chips.zipWithNext().forEach { (a, b) ->
@@ -807,9 +825,19 @@ class UisRulesTest {
             compose.onNode(hasText("Titanic", substring = true) and hasClickAction() and
                 SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
                 .fetchSemanticsNode()
+            // The image as wide as the cards below it (reading width), centred like them.
+            wait("detail image") { compose.onAllNodes(zoom).fetchSemanticsNodes().isNotEmpty() }
+            val image = compose.onNode(zoom).fetchSemanticsNode().boundsInRoot
+            val density = ctx.resources.displayMetrics.density
+            assertEquals("image width", ch.brickinventoryapp.ui.theme.ReadingWidth.form.value, image.width / density, 1f)
         } finally {
             world.close()
         }
+    }
+
+    private val zoom = SemanticsMatcher("zooms the image") {
+        it.config.getOrNull(SemanticsActions.OnClick)?.label == ApplicationProvider.getApplicationContext<android.content.Context>()
+            .getString(R.string.cd_image_enlarge)
     }
 
     @Test
@@ -888,7 +916,7 @@ class UisRulesTest {
             kotlin.math.abs(bottom.top - top.bottom) <= 2 * density)
     }
 
-    /** Titanic ×2: market value and purchase both for two pieces, the profit as its percentage (as on the web). */
+    /** Titanic ×2: market value and purchase both for two pieces, the price of one in brackets (as on the web). */
     @Test
     fun `finances name the purchase total for two pieces`() {
         val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
@@ -899,8 +927,9 @@ class UisRulesTest {
             val row = setRows(vm.financeState.value.valuation!!.sets).map { it.second }
                 .first { it.quantity > 1 && it.purchasePrice != null && it.value != null }
             // Computed ourselves, not from purchaseTotal: otherwise the test would check the calculation with itself.
-            val total = row.purchasePrice!! * row.quantity
-            val purchase = ctx.getString(R.string.finance_purchase_total, fmtMoney(total, CurrencyCode("CHF")))
+            val total = Money(row.purchasePrice!!.tenThousandths * row.quantity)
+            val purchase = ctx.getString(R.string.finance_purchase_total, fmtMoney(total, CurrencyCode("CHF")),
+                fmtMoney(row.purchasePrice!!, CurrencyCode("CHF")))
             compose.onNode(hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
                 .performScrollToNode(hasText(purchase))
             compose.onNodeWithText(purchase, useUnmergedTree = true).fetchSemanticsNode()
@@ -923,6 +952,9 @@ class UisRulesTest {
             val vm = world.finances().also { it.loadValuation() }
             show { FinanceRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build()) }
             wait("finances") { vm.financeState.value.let { it.valuation != null && it.overview != null && !it.overviewLoad.loading } }
+            compose.waitForIdle()
+            // The purchase sums and the note stand folded below the leading pair.
+            compose.onNodeWithText(ctx.getString(R.string.finance_details)).performScrollTo().performClick()
             compose.waitForIdle()
             // The numbers of the examples (SampleWorld's overview), not read back from the state.
             val chf = CurrencyCode("CHF")

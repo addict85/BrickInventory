@@ -1,5 +1,6 @@
 import { errorMessage } from '../infra/error';
 import type { SetsContext } from './context';
+import { log } from '../infra/log';
 
 /** Catalog and inventory in one transaction; throws on errors, the job then retries. */
 export async function importMinifigs(k: SetsContext, setNumber: string, userId: number): Promise<number> {
@@ -10,14 +11,19 @@ export async function importMinifigs(k: SetsContext, setNumber: string, userId: 
     await t.inventory.setContent.enterMinifigs(userId, setNumber, numbers);
     await t.catalog.rememberSetFigs(setNumber, minifigs, fromSource);
   });
-  console.log(`[minifigs] ${setNumber}: ${minifigs.length} importiert`);
+  log.info(`[minifigs] ${setNumber}: ${minifigs.length} imported`);
   return minifigs.length;
 }
 
 /** In one transaction, so that an error never leaves a set without parts. */
-export async function importParts(k: SetsContext, setNumber: string, userId: number): Promise<number> {
+/** `count` is part kinds (rows), `pieces` their quantities: "4 parts imported" for 36 pieces read wrong. */
+export async function importParts(
+  k: SetsContext,
+  setNumber: string,
+  userId: number,
+): Promise<{ count: number; pieces: number }> {
   const loaded = await k.catalog.loadSetParts(setNumber);
-  if (!loaded) return 0;
+  if (!loaded) return { count: 0, pieces: 0 };
   const { n, rows } = loaded;
   const parts = rows.map(z => z.partNumber),
     colors = rows.map(z => z.colorId);
@@ -31,11 +37,12 @@ export async function importParts(k: SetsContext, setNumber: string, userId: num
     } catch (e) {
       // The fixed order makes deadlocks rare, but does not rule them out entirely.
       if (!errorMessage(e)?.includes('deadlock') || attempt >= 3) throw e;
-      console.warn(`[parts] Deadlock bei ${n}, Versuch ${attempt}/3`);
+      log.warn(`[parts] deadlock at ${n}, attempt ${attempt}/3`);
       await new Promise(r => setTimeout(r, 200 * attempt));
     }
   }
   await k.catalog.enqueueSetPartImages(n, rows);
-  console.log(`[parts] ${n}: ${rows.length} importiert`);
-  return rows.length;
+  log.info(`[parts] ${n}: ${rows.length} imported`);
+  // Spare parts are not part of the set's piece count, as in the catalog.
+  return { count: rows.length, pieces: rows.reduce((sum, z) => sum + (z.isSpare ? 0 : z.quantity), 0) };
 }

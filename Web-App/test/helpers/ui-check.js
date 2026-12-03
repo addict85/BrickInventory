@@ -13,7 +13,7 @@
  *      (axe nested-interactive)
  *   E  phone rule of the import menu removed → “import menu” (overflow)
  * Counter-checks (01.11.2026, each alone, measured on classic/desktop):
- *   F  `summary` out of FOKUSSIERBAR (dialoge.js) → “set detail” (“more
+ *   F  `summary` out of FOKUSSIERBAR (dialogs.js) → “set detail” (“more
  *      actions” not reachable via Tab)
  *   G  file field of the instructions back to display:none → “set detail” (button without keyboard)
  *   H  --field-border back to var(--bdr) → almost every view (field border 1.18:1)
@@ -234,7 +234,7 @@ function checkUi(design, device) {
 
 /** Findings that concern large font: overflow, cut-off, overlap, tap target, bar, narrow or obscured text, word break.
  * A shortened select field only counts at normal font: at 200 % not every entry fits into 320 px. */
-const GROSS = /^(Überlauf|abgeschnitten|Überlappung|Tippziel|Leiste|schmal|verdeckt|Wortbruch)/;
+const LARGE = /^(Überlauf|abgeschnitten|Überlappung|Tippziel|Leiste|schmal|verdeckt|Wortbruch)/;
 const BAR = `[...document.querySelectorAll('nav .ntab')].filter(t => t.checkVisibility()).map(t => t.querySelector('.tab-label'))
   .filter(l => l.getBoundingClientRect().width <= 1 || l.scrollWidth > l.clientWidth + 1).map(l => 'Leiste: „' + l.textContent.trim() + '“ abgeschnitten')`;
 
@@ -296,7 +296,7 @@ function checkLargeFont(mode, width = 320) {
           await b.evaluate(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))`);
           const where = `${design} ${dark ? 'dark' : 'hell'}`;
           for (const f of [...(await b.evaluate(LAYOUT(mobileView))), ...(await b.evaluate(BAR))])
-            if (GROSS.test(f) || (mode === 'schmal' && f.startsWith('Auswahl'))) findings.push(`${where}: ${f}`);
+            if (LARGE.test(f) || (mode === 'schmal' && f.startsWith('Auswahl'))) findings.push(`${where}: ${f}`);
         }
       await t.test(viewName, () => assert.deepEqual(findings, []));
     }

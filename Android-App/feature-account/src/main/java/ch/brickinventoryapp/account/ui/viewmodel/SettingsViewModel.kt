@@ -8,10 +8,12 @@ import ch.brickinventoryapp.dataapi.alarm.AlarmInput
 import ch.brickinventoryapp.dataapi.collection.AlarmRepository
 import ch.brickinventoryapp.dataapi.parts.StorageLocationsRepository
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
+import ch.brickinventoryapp.model.domain.AccountSelection
 import ch.brickinventoryapp.model.domain.AlarmDirection
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.LocationEntryView
+import ch.brickinventoryapp.model.domain.LocationView
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.resources.R
@@ -40,14 +42,11 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Settings and management: currency and condition, overview of price alerts,
- * own storage locations. The CSV import is its own destination (CsvUploadViewModel).
- *
- * What's tied to the device (language, design in the dark, notifications, prewarming)
- * lives in AppViewModel; this ViewModel only talks to the server.
+ * Settings that live on the server: currency, condition, price alerts, storage locations. What belongs to the
+ * device (language, dark design, notifications) is in AppViewModel.
  */
 @HiltViewModel
-class SettingsViewModel @Inject constructor(
+public class SettingsViewModel @Inject constructor(
     area: AreaContext,
     private val sync: StockReconciliation,
     private val account: AccountSettingsRepository,
@@ -59,25 +58,34 @@ class SettingsViewModel @Inject constructor(
     private val messages: Messages = area.messages
 
     /** On opening settings, once per server address, not as a standing subscription: the state barely changes outside it. */
-    val state: StateFlow<AppUiState> = session.state.refreshingOn(session.servers()) { session.loadSettings(account) }
+    public val state: StateFlow<AppUiState> = session.state.refreshingOn(session.servers()) { session.loadSettings(account) }
         .stateIn(viewModelScope, WHILE_SHOWN, session.state.value)
 
     /** A storage location that's only deleted once the snackbar ends without "Undo". */
-    val locationRoute = DeletionMark<LocationEntryView>(viewModelScope) { deleteLocation(it.id) }
+    public val locationRoute: DeletionMark<LocationEntryView> = DeletionMark<LocationEntryView>(viewModelScope) { deleteLocation(it.id) }
 
     /** The storage-locations page reads it; whoever opens it gets their own locations fresh. */
     private fun withoutGone(st: StorageUiState, gone: LocationEntryView?): StorageUiState =
         if (gone == null) st else st.copy(own = st.own.filterNot { it.id == gone.id })
-    override val storageState: StateFlow<StorageUiState> = combine(filter.storageState, locationRoute.value, ::withoutGone)
-        .refreshingOn(flowOf(Unit)) { loadOwnLocations() }
-        .stateIn(viewModelScope, WHILE_SHOWN, withoutGone(filter.storageState.value, locationRoute.value.value))
+    /** Own scope only, as on the web: the page manages one's own locations, not the household's. */
+    private val occupancy = MutableStateFlow<Map<String, LocationView>?>(null)
+
+    private suspend fun loadOccupancy() {
+        val r = parts.getLocations(AccountSelection.Own)
+        if (r is Outcome.Success) occupancy.value = r.data.associateBy { it.location }
+    }
+
+    override val storageState: StateFlow<StorageUiState> =
+        combine(filter.storageState, locationRoute.value, occupancy) { st, gone, occ -> withoutGone(st, gone).copy(occupancy = occ) }
+            .refreshingOn(flowOf(Unit)) { loadOwnLocations(); viewModelScope.launch { loadOccupancy() } }
+            .stateIn(viewModelScope, WHILE_SHOWN, withoutGone(filter.storageState.value, locationRoute.value.value))
 
     init {
         logoutSequence(session) { reset() }
     }
 
     private val _alarmOverview = MutableStateFlow(AlarmOverviewUiState())
-    val alarmOverview: StateFlow<AlarmOverviewUiState> = _alarmOverview.refreshingOn(flowOf(Unit)) { loadAlarmOverview() }
+    public val alarmOverview: StateFlow<AlarmOverviewUiState> = _alarmOverview.refreshingOn(flowOf(Unit)) { loadAlarmOverview() }
         .stateIn(viewModelScope, WHILE_SHOWN, _alarmOverview.value)
 
     // ── Currency and condition ──────────────────────────────────────────────────
@@ -133,10 +141,9 @@ class SettingsViewModel @Inject constructor(
     private val waitingThresholds = mutableMapOf<Pair<String, Condition>, Job>()
 
     /**
-     * Saves while typing, debounced like in the set detail (AlarmInput.QUIET_MS): every
-     * alert field behaves the same, without a save button. In the ViewModel, so the
-     * input survives leaving the page.
-     * An empty field doesn't delete here — the trash icon next to it is for that.
+     * Saves while typing, debounced like in the set detail (AlarmInput.QUIET_MS): every alert field behaves
+     * the same, without a save button. In the ViewModel, so the input survives leaving the page. An empty
+     * field doesn't delete here — the trash icon next to it is for that.
      */
     override fun setAlarmThreshold(setNumber: String, condition: Condition, direction: AlarmDirection, raw: String) {
         val key = setNumber to condition
@@ -149,7 +156,7 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    override fun deleteAlarm(setNumber: String, condition: Condition) =
+    override fun deleteAlarm(setNumber: String, condition: Condition): Unit =
         alarmLock { alerts.deletePriceAlert(setNumber, condition) }
 
     /** Without a hyphen, the first version applies ("10294" → "10294-1"), as when entering. */
@@ -176,7 +183,7 @@ class SettingsViewModel @Inject constructor(
 
     // ── Lagerorte ────────────────────────────────────────────────────────────
 
-    override fun createLocation(name: String) = locationLock { parts.createLocation(name).evaluate() }
+    override fun createLocation(name: String): Unit = locationLock { parts.createLocation(name).evaluate() }
 
     /** Renaming changes what's on sets, parts and figures; the repository pulls the cache along. */
     override fun renameLocation(id: Int, name: String) {
@@ -185,18 +192,20 @@ class SettingsViewModel @Inject constructor(
     }
 
     /** The star: if the location is already the default, a second tap takes it away again. */
-    override fun switchLocationDefault(id: Int, isDefault: Boolean) =
+    override fun switchLocationDefault(id: Int, isDefault: Boolean): Unit =
         locationLock { parts.setLocationDefault(if (isDefault) null else id).evaluate() }
 
-    override fun locationDeleteReserve(location: LocationEntryView) = locationRoute.reserve(location)
+    override fun locationDeleteReserve(location: LocationEntryView): Unit = locationRoute.reserve(location)
 
-    override fun deleteLocation(id: Int) = locationLock { parts.deleteLocation(id).evaluate() }
+    override fun deleteLocation(id: Int): Unit = locationLock { parts.deleteLocation(id).evaluate() }
 
     private fun locationLock(perform: suspend () -> Pair<Boolean, String?>) {
         viewModelScope.launch {
             val (succeeded, error) = perform()
             if (!succeeded) { messages.show(error); return@launch }
             filter.ownLocationsNew()
+            // A rename moves the occupancy to the new name.
+            loadOccupancy()
         }
     }
 
@@ -208,5 +217,6 @@ class SettingsViewModel @Inject constructor(
 
     private fun reset() {
         _alarmOverview.value = AlarmOverviewUiState()
+        occupancy.value = null
     }
 }

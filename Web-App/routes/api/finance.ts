@@ -3,7 +3,7 @@ import { viewOf, guardFor } from './middleware';
 import { singleValue } from '../../src/infra/validate';
 import { pageFrom } from '../../src/infra/page';
 import { contractRouter } from '../../src/http/contractRouter';
-import { legacyPortfolioHistory, periodFrom } from '../../src/finances';
+import { periodFrom } from '../../src/finances';
 import type { Services } from '../../src/services';
 
 /** Price errors come with a code from the valuation; the text follows the request's language, not the server's. */
@@ -28,6 +28,8 @@ export function buildFinanceRouter(d: Pick<Services, 'account' | 'finances'>) {
     // No `rate_limit` in the response: it cost three queries per call and
     // is shown in the monitoring.
     const { entries: sets, ...page } = pageFrom(translated(data.sets, req), req.queryArgs);
+    // total_value is a required field of the released app (android-v2026.11.30): without it the
+    // whole response fails to decode there. It goes once that version is no longer in use.
     return { total_value: data.totals.qty_avg, value_total: Number(data.totals.qty_avg), ...data, sets, ...page };
   });
 
@@ -47,14 +49,6 @@ export function buildFinanceRouter(d: Pick<Services, 'account' | 'finances'>) {
     const data = await d.finances.gainAndLoss(req.apiUser.user_id, viewOf(req));
     const { entries: sets, ...page } = pageFrom(data.sets, req.queryArgs);
     return { ...data, sets, ...page };
-  });
-
-  router.endpoint('GET /api/v2/finance/portfolio-history', requireToken, async req => {
-    const uid = req.apiUser.user_id;
-    // einzelwert(): ?period=a&period=b arrives as an array and would otherwise go
-    // back into the response unchanged.
-    const period = singleValue(req.queryArgs.period, 'week');
-    return legacyPortfolioHistory(await d.finances.financeOverview(uid, viewOf(req), periodFrom(period)), period);
   });
 
   router.endpoint('GET /api/v2/finance/overview', requireToken, async req => {

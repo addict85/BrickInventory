@@ -1,4 +1,4 @@
-/** The imports other than the set CSV (which continues row-by-row in setCsvImport.ts).
+/** The imports other than the set CSV (which continues row-by-row in csvImportRun.ts).
  * The route submits and waits (runImport). */
 import { csvImportReport } from '../infra/csvExport';
 import { DomainError } from '../infra/errorTexts';
@@ -14,10 +14,10 @@ const text = z.string();
 /** A correction to the wanted-list preview; the import matches `blId` against the entry. */
 export const WantedCorrection = z.object({
   index: z.number().int().min(0),
-  blId: z.string().max(64),
+  bl_id: z.string().max(64),
   kind: z.enum(['part', 'fig', 'set']),
-  rbId: z.string().max(64).nullish(),
-  rbColor: z.number().int().nullish(),
+  rb_id: z.string().max(64).nullish(),
+  rb_color: z.number().int().nullish(),
   quantity: z.number().optional(),
   condition: z.string().max(16).nullish(),
   purchase_price: z.number().nullish(),

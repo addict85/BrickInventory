@@ -49,7 +49,7 @@ export async function changePartColor(
   newColor: number,
   details: { color_name?: string | null; color_hex?: string | null } = {},
 ): Promise<ColorChange> {
-  const alt = colorId(oldColor);
+  const previous = colorId(oldColor);
   const fresh = colorId(newColor);
 
   // rb_colors first, because the catalog applies to all accounts; the caller's
@@ -57,13 +57,13 @@ export async function changePartColor(
   const catalogColor = await k.partColor.rbColor(fresh);
 
   const change = await k.transact(async (t): Promise<Omit<ColorChange, 'image'>> => {
-    const source = await repo.lockManualPartRow(t.db, uid, partNumber, alt);
+    const source = await repo.lockManualPartRow(t.db, uid, partNumber, previous);
     if (!source) {
       failDomain('not_found', 'part_not_manual');
     }
     // Same color is REPORTED rather than treated as success: otherwise a misclick
     // would look like a real change.
-    if (alt === fresh) return { combined: false, moved: 0, united: 0 };
+    if (previous === fresh) return { combined: false, moved: 0, united: 0 };
 
     // The TARGET color's catalog entry must exist before the move: the parts list
     // reads name and color code from there, otherwise a color dot with no label.
@@ -75,7 +75,7 @@ export async function changePartColor(
     const { united, moved } = await t.inventory.manual.recolorPartRow(
       uid,
       partNumber,
-      { ...source, color: alt },
+      { ...source, color: previous },
       target ?? null,
       fresh,
     );

@@ -1,10 +1,10 @@
 /** /api/v2/wanted — the wanted list. The rules sit in src/wanted/; here
  * only scope, write permission and error translation. */
 import type express from 'express';
-import { publicError } from '../../src/infra/error';
+import { failedRow } from '../../src/infra/error';
 import { accountGate, viewOf, guardFor } from './middleware';
 import { watchViaAccess } from '../../src/account/http/accessWatch';
-import { errorText, responseLanguage, failDomain } from '../../src/infra/errorTexts';
+import { failDomain } from '../../src/infra/errorTexts';
 import type { Correction } from '../../src/wanted';
 import { csvReceive, xmlReceive } from '../../src/http/fileUpload';
 import { WantedCorrections, type ImportInput } from '../../src/collection';
@@ -16,6 +16,7 @@ import { jsonOrNull } from '../../src/infra/validate';
 import { pageFrom } from '../../src/infra/page';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
+import { DEFAULT_CURRENCY } from '../../src/contract/currencies';
 type WantedXmlReport = Pick<
   z.infer<typeof WantedXmlResult>,
   'preview' | 'parsed' | 'created' | 'topped_up' | 'failed' | 'items' | 'open'
@@ -50,12 +51,12 @@ async function importInStream(
     (res as unknown as { flush?: () => void }).flush?.();
   };
   const watch = watchViaAccess(d.account, req, () => {
-    row({ success: false, error: errorText('access_ended', responseLanguage(req)), code: 'access_ended' });
+    row(failedRow({ code: 'access_ended' }, 'wanted-import:stream', req));
     res.end();
   });
   await d.collection.runImport(uid, 'wanted_xml', eingabe, { progress: f => row({ progress: f }) }).then(
     r => row({ success: true, ...r }),
-    (e: unknown) => row({ success: false, ...publicError(e, 'wanted-import:strom', req) }),
+    (e: unknown) => row(failedRow(e, 'wanted-import:stream', req)),
   );
   watch();
   if (!res.writableEnded) res.end();
@@ -70,7 +71,7 @@ export function buildWantedRouter(d: Pick<Services, 'settings' | 'household' | '
     const ids = viewOf(req);
     // The READER's currency; price_cache is keyed per currency, so it
     // belongs in the query.
-    const currency = await d.settings.userValue(req.apiUser.user_id, 'currency', 'EUR');
+    const currency = await d.settings.userValue(req.apiUser.user_id, 'currency', DEFAULT_CURRENCY);
     const item = await d.wanted.wantedItemsOf(ids, undefined, currency, {
       search: req.queryArgs.search,
       condition: req.queryArgs.condition,
@@ -143,8 +144,8 @@ export function buildWantedRouter(d: Pick<Services, 'settings' | 'household' | '
     },
   );
 
-  /** The preview is the DEFAULT: without `schreiben=1` nothing is created, because the third confidence level of the
-   * mapping is only a guess. The computation happens in the job (src/collection/wantedXmlImport.ts); with `strom=1` its
+  /** The preview is the DEFAULT: without `write=1` nothing is created, because the third confidence level of the
+   * mapping is only a guess. The computation happens in the job (src/collection/wantedXmlImport.ts); with `stream=1` its
    * intermediate states go out as NDJSON lines instead of one JSON response (app). */
   router.endpoint(
     'POST /api/v2/wanted-list/import/xml',

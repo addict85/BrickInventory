@@ -1,0 +1,368 @@
+package ch.brickinventoryapp.collection.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.TrendingDown
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import ch.brickinventoryapp.model.domain.CurrencyCode
+import ch.brickinventoryapp.model.domain.Money
+import ch.brickinventoryapp.model.domain.SetView
+import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.components.ProductImage
+import ch.brickinventoryapp.ui.components.SharedImage
+import ch.brickinventoryapp.ui.components.TileBalance
+import ch.brickinventoryapp.ui.components.movementReduced
+import ch.brickinventoryapp.ui.components.readAloudAs
+import ch.brickinventoryapp.ui.components.withFont
+import ch.brickinventoryapp.ui.theme.AppCard
+import ch.brickinventoryapp.ui.theme.BrickEdgesHistory
+import ch.brickinventoryapp.ui.theme.BrickStudCap
+import ch.brickinventoryapp.ui.theme.LocalBrickDecor
+import ch.brickinventoryapp.ui.theme.LocalStatusColors
+import ch.brickinventoryapp.ui.theme.Shapes
+import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.ui.theme.StudsMass
+import ch.brickinventoryapp.ui.theme.StudsSeries
+import ch.brickinventoryapp.ui.theme.brickTone
+import ch.brickinventoryapp.ui.theme.lightStrip
+import ch.brickinventoryapp.ui.util.fmtInt
+import ch.brickinventoryapp.ui.util.fmtMoney
+import ch.brickinventoryapp.ui.util.fmtPercent
+import ch.brickinventoryapp.uiinventory.ui.ConditionBadges
+import ch.brickinventoryapp.uiinventory.ui.OwnerBadges
+import coil3.ImageLoader
+import coil3.compose.AsyncImagePainter
+import coil3.request.ImageRequest
+import coil3.request.crossfade
+
+// The parts of a gallery tile: image, texts, amounts, badges and the frame that carries the design.
+// SetCard composes them; apart so the tile's layout reads in one screen.
+
+/** The design's look of a tile: brick edge, stud cap, glass, theme tone, and whether it is a list row. */
+internal class TileLook(val isBrick: Boolean, val isStud: Boolean, val isGloss: Boolean, val tone: Color?, val row: Boolean)
+
+/** P&L and quantity badges; on the image, or before the condition in the list row. */
+internal class TileBadges(val pnl: (@Composable () -> Unit)?, val quantity: (@Composable () -> Unit)?,
+                          val waiting: (@Composable () -> Unit)? = null)
+
+/** Where the tile's image comes from; [retryNonce] makes Coil fetch it once more after an error. */
+internal class TileImageSource(val imageUrl: String?, val imageLoader: ImageLoader, val retryNonce: Int)
+
+/** The tile's market price; [amount] is null without one. */
+internal class TileMoney(val amount: Money?, val currency: CurrencyCode)
+
+/**
+ * P&L as a badge: in the price line it wrapped next to "each", and the tile
+ * grew taller than its neighbor. Arrow and "Profit …" announcement: a bare
+ * number only told whoever already understands finance.
+ */
+@Composable
+internal fun PnlBadge(pct: Double) {
+    val color = if (pct >= 0) LocalStatusColors.current.success else MaterialTheme.colorScheme.error
+    val announcement = stringResource(if (pct >= 0) R.string.gallery_pnl_profit else R.string.gallery_pnl_loss,
+        fmtPercent(pct))
+    Surface(color = MaterialTheme.colorScheme.surface, shape = Shapes.tag) {
+        Row(Modifier.padding(horizontal = Spacing.tiny + Spacing.hairline, vertical = Spacing.hairline),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.hairline)) {
+            Icon(if (pct >= 0) Icons.AutoMirrored.Filled.TrendingUp else Icons.AutoMirrored.Filled.TrendingDown,
+                null, Modifier.size(withFont(12.dp)), tint = color)
+            Text(fmtPercent(pct), Modifier.semantics { contentDescription = announcement },
+                style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
+                color = color, maxLines = 1, softWrap = false)
+        }
+    }
+}
+
+/**
+ * „wartet“: the set was added or counted offline and the server does not know it yet. Outlined, not filled:
+ * nothing is wrong, the change is safely stored.
+ */
+@Composable
+internal fun WaitingBadge() {
+    Surface(color = MaterialTheme.colorScheme.surface, shape = Shapes.tag,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+        Row(Modifier.padding(horizontal = Spacing.tiny + Spacing.hairline, vertical = Spacing.hairline),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.hairline)) {
+            Icon(Icons.Default.CloudUpload, null, Modifier.size(withFont(12.dp)), tint = MaterialTheme.colorScheme.primary)
+            Text(stringResource(R.string.gallery_waiting), style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+        }
+    }
+}
+
+/** The quantity as a badge, read aloud as units instead of as "x2". */
+@Composable
+internal fun QuantityBadge(set: SetView) {
+    Surface(color = MaterialTheme.colorScheme.primary, shape = Shapes.tag) {
+        Text(stringResource(R.string.gallery_quantity_badge, set.quantity), Modifier.padding(horizontal = 6.dp, vertical = Spacing.hairline)
+            .readAloudAs(pluralStringResource(R.plurals.gallery_stat_units, set.quantity, fmtInt(set.quantity))),
+            color = MaterialTheme.colorScheme.onPrimary,
+            style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** The tile's image with reflection and, except in the row, the badges on it. */
+@Composable
+internal fun TileImage(
+    modifier: Modifier,
+    set: SetView,
+    source: TileImageSource,
+    look: TileLook,
+    badges: TileBadges,
+    onState: (AsyncImagePainter.State) -> Unit,
+) {
+    val row = look.row
+    val pnl = badges.pnl
+    val quantity = badges.quantity
+    val ctx = LocalContext.current
+    // Fade in softly only if motion is wanted (movementReduced).
+    val soft = !movementReduced()
+    Box(modifier) {
+        SharedImage(set.setNumber) { image ->
+            ProductImage(
+                model = source.imageUrl?.let { ImageRequest.Builder(ctx).data(it)
+                    .memoryCacheKeyExtra("retry", source.retryNonce.toString())
+                    .crossfade(soft).build() },
+                imageLoader = source.imageLoader,
+                // Without a description: the tile summarizes its content, and the
+                // name already stood below it as text — TalkBack would read it twice.
+                contentDescription = null,
+                onState = onState,
+                // Edge to edge, flush with the card's corners: the white image background fills the
+                // space ContentScale.Fit leaves free next to the image.
+                modifier = image
+                    .fillMaxSize()
+                    .then(when {
+                        look.isBrick -> Modifier
+                        row -> Modifier.clip(RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp))
+                        else -> Modifier.clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                    }),
+                contentScale = ContentScale.Fit,
+                fallbackSize = if (row) 32.dp else 48.dp,
+                imageBackground = true,
+                innerGap = Spacing.small,
+            )
+        }
+        // The reflection on the glass pane: above the image, but UNDER badges and
+        // menu, so the controls sit on their own surface (lightStrip()).
+        if (look.isGloss) Box(Modifier.matchParentSize().background(lightStrip()))
+        // The tile carries no destructive action: deletion happens in the detail,
+        // with a confirmation and "Undo" after. Badges with padding inside
+        // the image (BADGE_EDGE): on its edge they sat over the corner.
+        if (!row) {
+            if (pnl != null) Box(Modifier.align(Alignment.TopStart).padding(BADGE_EDGE).clearAndSetSemantics {}) { pnl() }
+            if (quantity != null) Box(Modifier.align(Alignment.TopEnd).padding(BADGE_EDGE).clearAndSetSemantics {}) { quantity() }
+            val waiting = badges.waiting
+            if (waiting != null) Box(Modifier.align(Alignment.BottomStart).padding(BADGE_EDGE).clearAndSetSemantics {}) { waiting() }
+        }
+    }
+}
+
+/**
+ * Condition and owner below the image instead of above: above the image they needed
+ * a free stripe, which sat as a gap between the image and "New".
+ * The name first, visibly as it's read aloud: TalkBack reads the card in this order.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun TileTexts(
+    modifier: Modifier,
+    set: SetView,
+    look: TileLook,
+    badges: TileBadges,
+    money: TileMoney,
+    /** What the image badges say; TalkBack reads it after the price. */
+    announce: List<String>,
+) {
+    val row = look.row
+    val tone = look.tone
+    // A one-line name leaves no blank line below it; so the grid row stays the same
+    // height, the missing line sits at the foot of the tile (TileBalance).
+    var namedRows by remember { mutableIntStateOf(2) }
+    Box(modifier) {
+        Column(Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.small), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(set.name ?: set.setNumber, fontWeight = FontWeight.SemiBold,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+                // A long word in a narrow tile (side bar at large font) breaks at a syllable, not anywhere.
+                style = MaterialTheme.typography.bodyMedium.copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph),
+                onTextLayout = { namedRows = it.lineCount })
+            Text(set.setNumber, style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.padding(vertical = Spacing.hairline), verticalArrangement = Arrangement.spacedBy(Spacing.hairline)) {
+                // In the row, the badges sit before the condition in one line: each
+                // on its own line cost a third of the next line at 200%.
+                if (row) FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.tiny),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.hairline),
+                ) {
+                    badges.pnl?.invoke()
+                    badges.quantity?.invoke()
+                    badges.waiting?.invoke()
+                    ConditionBadges(set.conditions, set.condition, exceptionOnly = true)
+                } else ConditionBadges(set.conditions, set.condition, exceptionOnly = true)
+                // Who owns this copy? Without that information, you'd
+                // move the wrong one in the household.
+                OwnerBadges(set.owners)
+            }
+            // Theme and part count in one line: separate, usually one of them sat empty.
+            // In `farbfaecher`, a dot in the card bar's tone before it: that way the
+            // bar reads as a theme, not just a color.
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
+                if (tone != null && !set.theme.isNullOrBlank()) Box(Modifier.size(8.dp).background(tone, CircleShape))
+                Text(themeAndParts(set.theme, set.pieces?.let { fmtInt(it) + stringResource(R.string.gallery_pieces_suffix) }),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            TileAmountRows(set, row, money.amount, money.currency)
+            if (!row) TileBalance(2 - namedRows)
+        }
+        // Without a surface: only the image badges' announcement, after the price.
+        val badges = announce.takeIf { !row && it.isNotEmpty() }
+        if (badges != null) Box(Modifier.semantics { contentDescription = badges.joinToString(", ") })
+    }
+}
+
+/** "Marktpreis", below it the amount and, for more than one piece, "each"; without one "kein Marktpreis". */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TileAmountRows(set: SetView, row: Boolean, amount: Money?, currency: CurrencyCode) {
+    // Every tile names the same value. Falling back to the purchase price made
+    // neighboring tiles look comparable when they were not.
+    val label = stringResource(R.string.gallery_card_market)
+    if (!row) Text(if (amount != null) label else "", style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1, overflow = TextOverflow.Ellipsis)
+    // FlowRow with one line each: if the width doesn't suffice, "each" moves under
+    // the amount instead of wrapping character by character.
+    if (amount != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        if (row) Text(label, style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false,
+            modifier = Modifier.align(Alignment.CenterVertically))
+        Text(fmtMoney(amount, currency), style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.CenterVertically))
+        // The amount applies per piece; the finances show the same set with the value
+        // of all pieces, and without the hint the numbers wouldn't match up.
+        if (set.quantity > 1) Text(stringResource(R.string.gallery_price_each),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1, softWrap = false, modifier = Modifier.align(Alignment.CenterVertically))
+    } else Text(stringResource(R.string.gallery_card_no_market), style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
+/**
+ * The studs sit above the card: a Material Card clips to its shape.
+ * That's why the card moves down by the stud height, and the row is drawn
+ * next to it and laid on top — like `top:-6px` in the CSS.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun TileFrame(
+    look: TileLook,
+    position: Int,
+    picked: Boolean,
+    onClick: () -> Unit,
+    canvas: @Composable (Modifier) -> Unit,
+    texts: @Composable (Modifier) -> Unit,
+) {
+    val isBrick = look.isBrick
+    val tone = look.tone
+    val row = look.row
+    Box {
+        AppCard(
+            modifier = Modifier
+                .then(if (isBrick) Modifier.padding(top = StudsMass.Brick.height) else Modifier)
+                .semantics { selected = picked }
+                .then(if (picked) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, Shapes.card) else Modifier),
+            onClick = onClick,
+            onClickLabel = stringResource(R.string.cd_details_open),
+        ) {
+            Column {
+                // The brick edge with the dimensions from `themes/brick.css` (StudsMass.Stein), as in
+                // the web across the full width. Only the edge sits in the card; the studs are drawn
+                // next to it, because the Card would clip them.
+                // A slimmer edge on the narrow phone tile: 22 dp there visibly took room from the
+                // image; from tablet width the full height as in the web.
+                if (isBrick) BoxWithConstraints {
+                    BrickStudCap(mass = StudsMass.Brick, history = BrickEdgesHistory,
+                        height = if (maxWidth < 240.dp) 12.dp else null)
+                }
+                // The `noppe` design's brick cap — position modulo six,
+                // exactly like `.sc:nth-child(6n+…)` in `themes/noppe.css`. The same
+                // building block as the brick design, only taller and in
+                // varying color; hence the same component instead of a second one.
+                if (look.isStud) BrickStudCap(color = brickTone(position), gloss = look.isGloss)
+                if (tone != null) Box(Modifier.fillMaxWidth().height(5.dp).background(tone))
+                // 4:3 like the set images themselves: a fixed height left a gap between the image
+                // and text with ContentScale.Fit.
+                if (row) Row(verticalAlignment = Alignment.Top) {
+                    canvas(Modifier.width(ROW_IMAGE_WIDTH).aspectRatio(IMAGE_ASPECT_RATIO))
+                    texts(Modifier.weight(1f))
+                } else {
+                    canvas(Modifier.fillMaxWidth().aspectRatio(IMAGE_ASPECT_RATIO))
+                    texts(Modifier)
+                }
+            }
+        }
+        if (isBrick) StudsSeries(
+            mass = StudsMass.Brick,
+            modifier = Modifier.align(Alignment.TopStart),
+            color = LocalBrickDecor.current.studs,
+        )
+    }
+}
+
+/** Width of the preview image when the tile is a list row at large font size. */
+private val ROW_IMAGE_WIDTH = 96.dp
+
+/** Aspect ratio of a tile's image area — that of the set images. */
+internal const val IMAGE_ASPECT_RATIO = 4f / 3f
+
+/** Badges on the image: the image's inner padding plus a margin, so they don't sit on its corner. */
+private val BADGE_EDGE = Spacing.small + Spacing.tiny
+
+/**
+ * "Star Wars · 7,541 parts" — the theme in semibold instead of blue: blue means
+ * "tappable" in the app, and the theme on the tile isn't (filter is in the sheet).
+ */
+@Composable
+private fun themeAndParts(theme: String?, parts: String?): androidx.compose.ui.text.AnnotatedString =
+    androidx.compose.ui.text.buildAnnotatedString {
+        if (!theme.isNullOrBlank()) {
+            pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.SemiBold))
+            append(theme)
+            pop()
+        }
+        if (!theme.isNullOrBlank() && parts != null) append(" · ")
+        if (parts != null) append(parts)
+    }

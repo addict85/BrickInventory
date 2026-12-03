@@ -383,6 +383,8 @@ exportiere
 exportiert
 externe
 fach
+fachmodell
+fachmodelle
 fachtyp
 fachtypen
 fachwert
@@ -606,6 +608,7 @@ keine
 keiner
 keks
 kenner
+kennt
 kennung
 kennzahlen
 kerne
@@ -792,6 +795,7 @@ passwort
 pausen
 pflicht
 plakette
+plane
 platte
 platz
 platzhalter

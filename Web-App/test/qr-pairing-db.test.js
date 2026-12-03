@@ -93,12 +93,12 @@ test('QR pairing with confirmation', { concurrency: 1, timeout: 60_000 }, async 
       ['waiting', 'Pixel Probe', '127.0.0.0/24'],
     );
     assert.equal((await confirm(qr, m.code)).status, 200);
-    const da = await pickUp(m);
-    assert.equal(da.status, 200, JSON.stringify(da.body));
-    assert.equal(da.body.userId, ids[0]);
-    assert.equal(da.body.token_info.scope, 'app');
+    const found = await pickUp(m);
+    assert.equal(found.status, 200, JSON.stringify(found.body));
+    assert.equal(found.body.user.id, ids[0]);
+    assert.equal(found.body.token_info.scope, 'app');
     const row = await db.get('SELECT label FROM api_tokens WHERE token = $1', [
-      _req('src/account/deviceToken.js').tokenDigest(da.body.token),
+      _req('src/account/deviceToken.js').tokenDigest(found.body.token),
     ]);
     assert.equal(row.label, 'Pixel Probe');
     assert.equal((await pickUp(m)).status, 401, 'A second pickup gives no second token');

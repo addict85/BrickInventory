@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material3.Icon
@@ -18,13 +20,16 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.model.util.fmtStatus
@@ -35,23 +40,25 @@ import ch.brickinventoryapp.ui.util.appNumberLocale
 import ch.brickinventoryapp.ui.util.twentyFourHours
 
 /** How many changes are waiting in the outbox — the scaffold sets it, the offline hint names it along. */
-val LocalOpenChanges = compositionLocalOf { 0 }
+public val LocalOpenChanges: ProvidableCompositionLocal<Int> = compositionLocalOf { 0 }
+
+/** Opens the list „Wartende Änderungen“; the scaffold sets it, both banners use it while something waits. */
+public val LocalShowWaiting: ProvidableCompositionLocal<(() -> Unit)?> = compositionLocalOf { null }
 
 /**
  * Counts the offline hints currently shown. If one is shown, it names the waiting
  * changes itself, and the scaffold's outbox bar steps back: two loose
  * rows stacked contradicted each other („sending" over „offline“).
  */
-val LocalOfflineHints = staticCompositionLocalOf<MutableIntState?> { null }
+public val LocalOfflineHints: ProvidableCompositionLocal<MutableIntState?> = staticCompositionLocalOf<MutableIntState?> { null }
 
 /**
- * A banner over a list that doesn't come from the server but from
- * disk storage, together with the changes waiting for the next connection.
- * Without a surface it got lost between the switcher and the search field; with `null`, nothing.
- * [onAgain] fetches the list again: pull-to-refresh alone cannot be seen.
+ * A banner over a list that doesn't come from the server but from disk storage, together with the changes
+ * waiting for the next connection. Without a surface it got lost between the switcher and the search field;
+ * with `null`, nothing. [onAgain] fetches the list again: pull-to-refresh alone cannot be seen.
  */
 @Composable
-fun OfflineHint(state: Long?, modifier: Modifier = Modifier, onAgain: (() -> Unit)? = null) {
+public fun OfflineHint(state: Long?, modifier: Modifier = Modifier, onAgain: (() -> Unit)? = null) {
     if (state == null) return
     val counter = LocalOfflineHints.current
     if (counter != null) DisposableEffect(counter) {
@@ -66,6 +73,7 @@ fun OfflineHint(state: Long?, modifier: Modifier = Modifier, onAgain: (() -> Uni
         text = if (open > 0) pluralStringResource(R.plurals.offline_wait, open, open) else null,
         modifier = modifier,
         action = onAgain?.let { stringResource(R.string.common_retry) to it },
+        onShow = LocalShowWaiting.current.takeIf { open > 0 },
     )
 }
 
@@ -75,13 +83,14 @@ fun OfflineHint(state: Long?, modifier: Modifier = Modifier, onAgain: (() -> Uni
  * the number when it changes.
  */
 @Composable
-fun OutboxBar(count: Int, modifier: Modifier = Modifier) {
+public fun OutboxBar(count: Int, modifier: Modifier = Modifier) {
     if (count <= 0) return
     NoticeBanner(
         symbol = Icons.Default.CloudUpload,
         title = pluralStringResource(R.plurals.offline_wait, count, count),
         text = null,
         modifier = modifier,
+        onShow = LocalShowWaiting.current,
     )
 }
 
@@ -97,9 +106,14 @@ private fun NoticeBanner(
     text: String?,
     modifier: Modifier = Modifier,
     action: Pair<String, () -> Unit>? = null,
+    /** Tapping the banner lists what waits; a chevron says it leads somewhere. */
+    onShow: (() -> Unit)? = null,
 ) {
+    val show = stringResource(R.string.outbox_show)
     Surface(
-        modifier.fillMaxWidth().padding(horizontal = Spacing.medium, vertical = Spacing.tiny).announce(),
+        modifier.fillMaxWidth().padding(horizontal = Spacing.medium, vertical = Spacing.tiny).announce()
+            .then(if (onShow != null) Modifier.clip(Shapes.bar).clickable(onClickLabel = show, role = Role.Button) { onShow() }
+                  else Modifier),
         shape = Shapes.bar,
         color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -118,6 +132,8 @@ private fun NoticeBanner(
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (action != null) TextButton(onClick = action.second) { Text(action.first) }
+            if (onShow != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

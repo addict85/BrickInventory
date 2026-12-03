@@ -68,7 +68,8 @@ internal fun ColorChoiceField(
             value = name,
             onValueChange = {},
             readOnly = true,
-            leadingIcon = { ColorPoint(hex, Modifier.padding(start = Spacing.medium)) },
+            // Without a readable color no slot: an empty one still took 48 dp and cut „Unbekannte Farbe“.
+            leadingIcon = if (colorFromHex(hex) != null) ({ ColorPoint(hex, Modifier.padding(start = Spacing.medium)) }) else null,
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) },
             modifier = Modifier.fillMaxWidth()
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true),

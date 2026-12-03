@@ -16,10 +16,10 @@
  *      red: „Einrichtungscode beliebig oft ratbar"
  *   J  (02.11.) in DELETE /users/:id/zweiter-faktor the check for the own account
  *      removed → red: „own factor removed only with a password“
- *   K  (26.11.2026) a password check back into /second-factor/disable → red:
- *      “switching off needs only the login” (400 instead of 200)
- * Setting up, switching off and new recovery codes need no password or code
- * inside the session (docs/SICHERHEIT.md); the login itself still asks for the code.
+ *   K  (30.11.2026) requireStepUp() removed from /second-factor/disable → red:
+ *      “switching off without the code” (200 instead of 400)
+ * Setting up (password), switching off and new recovery codes (code) take the step-up
+ * proof (docs/SICHERHEIT.md, step-up-db); the login itself still asks for the code.
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -127,7 +127,7 @@ test('login with second factor — played through', { concurrency: 1 }, async t 
   /** Set up until active; returns the token and the recovery codes. */
   const setUpAccount = async name => {
     const token = (await signIn(name)).body.token;
-    const e = await callFn('/second-factor/setup', {}, token);
+    const e = await callFn('/second-factor/setup', { password: PASS }, token);
     assert.equal(e.status, 200, JSON.stringify(e.body));
     assert.match(e.body.otpauth, /^otpauth:\/\/totp\/BrickInventory%3A/);
     // Before the confirmation the factor does not apply: logging in still works without a code.
@@ -141,10 +141,10 @@ test('login with second factor — played through', { concurrency: 1 }, async t 
 
   try {
     // An access from before — after switching on it must be gone.
-    const alt = (await signIn(NAME)).body.token;
+    const previous = (await signIn(NAME)).body.token;
     const { token, codes } = await setUpAccount(NAME);
     assert.equal(
-      (await callFn('/second-factor', null, alt)).status,
+      (await callFn('/second-factor', null, previous)).status,
       401,
       'A token from before enabling stays valid — an intruder would stay in',
     );
@@ -185,14 +185,19 @@ test('login with second factor — played through', { concurrency: 1 }, async t 
     assert.ok(withIt.body.token);
     const again = await signIn(NAME, code);
     assert.equal(again.status, 401, 'the same code twice');
-    assert.equal(again.body.code, 'second_factor_wrong');
+    assert.equal(again.body.code, 'credentials_or_code_invalid', 'the refusal names neither part');
 
     // Recovery code: applies once, even with a different notation.
     assert.equal((await signIn(NAME, codes[0].toUpperCase().replace('-', ' '))).status, 200);
     assert.equal((await signIn(NAME, codes[0])).status, 401, 'recovery code valid twice');
     assert.equal((await callFn('/second-factor', null, token)).body.codes_left, 9);
 
-    assert.equal((await callFn('/second-factor/disable', {}, token)).status, 200, 'switching off needs only the login');
+    assert.equal((await callFn('/second-factor/disable', {}, token)).status, 400, 'switching off without the code');
+    assert.equal(
+      (await callFn('/second-factor/disable', { code: codes[1] }, token)).status,
+      200,
+      'switching off with a code',
+    );
     assert.equal((await signIn(NAME)).status, 200, 'after disabling, without a code again');
     assert.equal(
       (
@@ -209,15 +214,15 @@ test('login with second factor — played through', { concurrency: 1 }, async t 
     for (let i = 0; i < 5; i++) await signIn(LOCK, String(100000 + i));
     const locked = await signIn(LOCK, await codeFor(LOCK));
     assert.equal(locked.status, 429, `no lock after five wrong codes: ${JSON.stringify(locked.body)}`);
-    // New recovery codes need only the login, too; the old ones stop applying.
-    const fresh = await callFn('/second-factor/codes', {}, tS);
+    // New recovery codes take a code of the step-up brake, not of the login lock; the old ones stop applying.
+    const fresh = await callFn('/second-factor/codes', { code: cS[1] }, tS);
     assert.equal(fresh.status, 200, JSON.stringify(fresh.body));
     assert.equal(fresh.body.codes.length, 10);
     assert.ok(!fresh.body.codes.includes(cS[0]), 'the old codes are renewed');
 
     // Confirming the setup throttles just the same.
     const tB = (await signIn(BRAKE)).body.token;
-    assert.equal((await callFn('/second-factor/setup', {}, tB)).status, 200);
+    assert.equal((await callFn('/second-factor/setup', { password: PASS }, tB)).status, 200);
     for (let i = 0; i < 5; i++) await callFn('/second-factor/confirm', { code: String(300000 + i) }, tB);
     const late = await callFn('/second-factor/confirm', { code: await codeFor(BRAKE) }, tB);
     assert.equal(late.status, 429, `Einrichtungscode beliebig oft ratbar: ${late.status}`);

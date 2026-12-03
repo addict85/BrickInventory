@@ -1,0 +1,99 @@
+/** BrickLink numbers for Rebrickable parts and colours, cached for minutes: a price run asks
+ * for the same few thousand again and again. */
+import { NO_COLOR } from '../../infra/validate';
+import { attempts } from '../../infra/result';
+import type { FinancesContext } from '../context';
+import type { Clock } from '../../infra/clock';
+
+// Memory for two translation tables that do not change during
+// a valuation; per part the query would otherwise cost most of the time.
+const SUPPLEMENT_TTL_MS = 10 * 60 * 1000;
+// When exceeded it is cleared instead of evicted one by one: a handful of
+// users, small tables (like _tokenCache in src/account/tokenCache.ts).
+const SUPPLEMENT_MAX = 5000;
+
+/** A `null` (nothing found) is not remembered. */
+function lookupTable<S, W>(clock: Clock, hole: (key: S) => Promise<W | null>) {
+  const memo = new Map<S, { value: W; time: number }>();
+  const ask = async (key: S): Promise<W | null> => {
+    const now = clock.now();
+    const hits = memo.get(key);
+    if (hits && now - hits.time < SUPPLEMENT_TTL_MS) return hits.value;
+    const value = await hole(key);
+    if (value == null) {
+      memo.delete(key);
+      return null;
+    }
+    if (memo.size >= SUPPLEMENT_MAX) memo.clear();
+    memo.set(key, { value, time: now });
+    return value;
+  };
+  // No clearing: the source tables are only extended, a hit stays correct.
+  ask.has = (key: S) => {
+    const hits = memo.get(key);
+    return !!hits && clock.now() - hits.time < SUPPLEMENT_TTL_MS;
+  };
+  ask.remember = (key: S, value: W) => {
+    if (memo.size >= SUPPLEMENT_MAX) memo.clear();
+    memo.set(key, { value, time: clock.now() });
+  };
+  return ask;
+}
+
+/** The whole table (about 200 rows), loaded once per access and shared: per key
+ * every unknown color would remain a query of its own, parallel valuators would each load it themselves. */
+type ColorState = { memo: Map<number, number> | null; time: number; load: Promise<Map<number, number>> | null };
+export async function colorChart(k: FinancesContext): Promise<Map<number, number>> {
+  const st = k.compartments.slot<ColorState>('farbkarte', () => ({ memo: null, time: 0, load: null }));
+  const now = k.clock.now();
+  if (st.memo && now - st.time < SUPPLEMENT_TTL_MS) return st.memo;
+  if (st.load) return st.load;
+  st.load = (async () => {
+    const rows = await k.priceCache.blColors();
+    const memo = new Map<number, number>();
+    for (const r of rows) memo.set(Number(r.id), r.bl_color_id);
+    // An EMPTY table is NOT remembered: before the first reconciliation it is empty,
+    // and refusing every translation for ten minutes would mean ignoring the reconciliation.
+    if (memo.size) Object.assign(st, { memo, time: now });
+    return memo;
+  })();
+  try {
+    return await st.load;
+  } finally {
+    st.load = null;
+  }
+}
+
+/** KEINE_FARBE is 0 at BrickLink, Rebrickable's 0 is black. @returns null if the map
+ * is not readable: with the Rebrickable color the price of another part would come back. */
+export async function resolveBlColorId(k: FinancesContext, rbColorId: number): Promise<number | null> {
+  if (rbColorId == null || rbColorId === NO_COLOR) return 0;
+  const memo = await attempts('prices:color-map', colorChart(k));
+  if (!memo.ok) return null;
+  const hits = memo.value.get(Number(rbColorId));
+  return hits != null ? Number(hits) : rbColorId;
+}
+
+// Without translation BrickLink answers RB numbers with 404. One source
+// (bl_mapping), so that two places do not drift apart. One memory per set of services.
+const blPart = (k: FinancesContext) =>
+  k.compartments.slot('blPart', () =>
+    lookupTable(k.clock, (partNumber: string) => k.catalog.blFetchNumber('part', partNumber)),
+  );
+
+/** With `account`, that account's own mapping first (migration 0094); it bypasses the
+ * shared memory because it only applies to this account. */
+export async function resolveBlPartNumber(k: FinancesContext, partNumber: string, account: number | null = null) {
+  // No catch: with the Rebrickable number the price of another part would come back.
+  if (account !== null) return (await k.catalog.blFetchNumber('part', partNumber, account)) ?? partNumber;
+  return (await blPart(k)(partNumber)) ?? partNumber;
+}
+
+/** In two queries, because the memory does not help within a valuation:
+ * every part has a different number. */
+export async function loadBlNumbersBefore(k: FinancesContext, partNumbers: string[]): Promise<void> {
+  const open = [...new Set(partNumbers.filter(Boolean).map(String))].filter(n => !blPart(k).has(n));
+  if (!open.length) return;
+  // The query lives in src/catalog/blMapping.ts.
+  for (const [rb, bl] of await k.catalog.blFetchNumbers('part', open)) blPart(k).remember(rb, bl);
+}

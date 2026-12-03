@@ -13,6 +13,8 @@
       /* A darker red for red TEXT on light surfaces: --r500 on #fff measures 3.76:1, 4.5:1 is required;
          #b91c1c measures 6.47:1. --r500 stays the colour for surfaces and borders. */
       --r700:#b91c1c;
+      /* The warning triangle of the sprite (#i-warning) as a mask, for messages built in CSS. */
+      --warn-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l10 18H2z'/%3E%3Cpath d='M12 10v5M12 18h.01'/%3E%3C/svg%3E");
       --g50:#f0fdf4;--g100:#dcfce7;--g300:#86efac;--g500:#22c55e;--g600:#16a34a;
       /* Green TEXT on light surfaces: --g600 on --g100 only reaches 3:1. */
       --g700:#15803d;
@@ -56,9 +58,11 @@
     .llogo .llogo-name{font-size:var(--fs-6);font-weight:800;min-width:0;text-align:center;overflow-wrap:break-word;hyphens:auto}
     .llogo .llogo-name span{color:var(--b600)}
     /* In the code field and its description: focus jumps there, and the sentence is read aloud. */
-    .lc-status{margin:0 0 var(--sp-1);font-size:var(--fs-2);font-weight:600;color:var(--txt)}.lc-status:empty{display:none}
+    .lc-status{margin:0 0 var(--sp-1);font-size:var(--fs-2);font-weight:600;color:var(--r700)}.lc-status:empty{display:none}
     /* Error message directly at the field (fieldError). */
     .field-error{color:var(--r700);font-size:var(--fs-2);margin-top:4px;flex-basis:100%;grid-column:1/-1;contain:inline-size;min-width:100%}
+    /* A warning sign before every field error, so the message is not told apart by colour alone. */
+    .field-error:not(:empty)::before,.lc-status:not(:empty)::before{content:"";display:inline-block;width:1em;height:1em;margin-right:.35em;vertical-align:-.15em;background:currentColor;-webkit-mask:var(--warn-mask) center/contain no-repeat;mask:var(--warn-mask) center/contain no-repeat}
     /* Message below a table row (fieldError): across all columns, close to the row above. */
     .field-error-row > td{padding-top:0;white-space:normal}
     .field-error-row > td > .field-error{margin-top:0}
@@ -66,6 +70,8 @@
     input[aria-invalid="true"]{border-color:var(--r500)}
     .login-hint{background:var(--b50);color:var(--b700);border:1px solid var(--b200);padding:10px 14px;border-radius:8px;font-size:var(--fs-3);margin-bottom:1rem}
     .login-hint[hidden]{display:none}
+    /* While the code row is open it carries the passkey choice (login-panels.js showCodeRow). */
+    #btn-passkey[data-code-asked]{display:none}
     .login-warning{background:var(--a100);color:var(--a-text);border-color:var(--a500)}
     .lerr{background:var(--r100);color:var(--r700);padding:10px 14px;border-radius:8px;font-size:var(--fs-3);margin-bottom:1rem;display:none}
 
@@ -232,6 +238,7 @@
     .ctitle{font-size:var(--fs-3);font-weight:700;color:var(--txt);margin-bottom:1rem}
     .frow{display:flex;gap:var(--sp-3);align-items:flex-end;flex-wrap:wrap}
     .fg{display:flex;flex-direction:column;gap:var(--sp-1);flex:1;min-width:145px}
+    .fg[hidden]{display:none}
     .fg input,.fg select,.fg textarea{box-sizing:border-box;height:max(38px,2.6em);padding:.5rem .75rem;border:1px solid var(--field-border);border-radius:var(--rad);background:var(--sur);color:var(--txt);font-size:var(--fs-3);font-family:inherit;width:100%}
     .fg input[type=email]{height:max(38px,2.6em)}
     label{font-size:var(--fs-1);font-weight:600;color:var(--s600)}
@@ -269,6 +276,8 @@
     .btn-sm{padding:5px 11px;font-size:var(--fs-1)}
     /* Target size on desktop at least 24 × 24 px (WCAG 2.5.8); on the phone the 44 px rule from mobile.css applies. */
     .btn{min-height:24px;min-width:24px;justify-content:center}
+    /* display:inline-flex above beats the browser's [hidden]: a hidden passkey button stood visible. */
+    .btn[hidden]{display:none}
     label:has(> input[type="checkbox"]),label:has(> input[type="radio"]),summary{min-height:24px}
     .ibox a[href]{display:inline-flex;align-items:center;min-height:24px}
     :where(.job-sched-input){min-height:24px}
@@ -360,7 +369,9 @@
     .ibadge{background:var(--g100);color:var(--g700);font-weight:600;font-size:var(--fs-0);padding:2px 5px;border-radius:999px}
     .ca{position:absolute;top:6px;right:6px;opacity:0;transition:opacity .15s}
     /* Manual part and minifig tiles behave like set tiles: the delete button only appears on hover. */
-    /* The wanted row is no tile but shows the trash button the same way. */
+    /* A wanted row is a plain list line, not a picture tile: a button that only shows under the pointer
+       looked like the row could not be deleted at all, so it stays visible, just quieter. */
+    @media (hover:hover){.mk-row .ca{opacity:.6}.mk-row:focus-within .ca{opacity:1}}
     @media (hover:hover){.sc:hover .ca, .man-tile:hover .ca, .mk-row:hover .ca{opacity:1}}
     :is(.sc, .man-tile, .mk-row, .part-card):focus-visible > .ca{opacity:1}
     /* With the keyboard Delete removes; the trash icon is no button (not allowed inside the tile), so a label next to it says so. */
@@ -375,6 +386,9 @@
        Red is kept for the confirmation; on hovering the button it shows what it does. */
     @media (hover:hover){.delbtn:hover{background:var(--s500);color:var(--sur);border-color:var(--s500)}}
     .delbtn:focus-visible{outline:2px solid var(--s500);outline-offset:1px}
+    /* The catalog's plus adds instead of deleting: the accent colour, not the subdued grey. */
+    .addbtn{color:var(--p600)}
+    @media (hover:hover){.addbtn:hover{background:var(--p600);color:var(--sur);border-color:var(--p600)}}
     /* Trash icon instead of ✕: it inherits the colour via currentColor and follows the button's font size. */
     .delbtn svg{width:16px;height:16px}
     /* Purchase price tables: widths in em so the fields grow with the font. */
@@ -447,7 +461,7 @@
     .fstat.hi{border-color:var(--b300);background:var(--b50)}
     .flbl{font-size:var(--fs-2);font-weight:600;color:var(--mut);margin-bottom:5px}
     /* Money in the price colour: in "noppe" and "hochglanz" the brand is red. */
-    .fval{font-variant-numeric:tabular-nums;font-size:var(--fs-6);font-weight:600;color:var(--price,var(--b700))}
+    .fval{font-variant-numeric:tabular-nums;font-size:var(--fs-6);font-weight:600;color:var(--price,var(--txt))}
     .fstat.hi .fval{color:var(--price,var(--b600))}
     .fstat.hi .fsub{color:var(--s600)}
     /* Save buttons of the settings: one shape, left below their fields. */
@@ -458,6 +472,8 @@
     /* Actions of the user table: icon and word. */
     .user-actions{display:flex;gap:5px;flex-wrap:wrap}
     .fsub{font-size:var(--fs-1);color:var(--mut);margin-top:4px}
+    /* As tall as the other controls of the finances on a desktop. */
+    .fsub .access-enter{min-height:32px}
     .fsub:empty{display:none}
     /* Basis of the four cards: what is computed and what is not. */
     .fin-basis{display:flex;gap:8px;align-items:flex-start;margin:-0.5rem 0 1.5rem;font-size:var(--fs-2);color:var(--mut);line-height:1.45}
@@ -465,6 +481,16 @@
     .fin-basis .ico{flex:none;width:16px;height:16px;margin-top:2px}
     .fin-basis strong{color:var(--txt);font-weight:600}
     /* Today's price range of the same positions as the cards: three amounts side by side, wrapping when narrow. */
+    /* One leading figure: value and profit side by side, larger than the folded purchase sums. */
+    .fin-hero{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));margin-bottom:.75rem}
+    .fin-hero .fval{font-size:min(var(--fs-7,2rem),11vw)}
+    .fin-more{margin:0 0 1.5rem;background:var(--sur);border:1.5px solid var(--bdr);border-radius:var(--rad);padding:0 1.1rem}
+    .fin-more>summary{cursor:pointer;font-weight:600;color:var(--s700);min-height:48px;display:flex;align-items:center;gap:.5rem;list-style:none}
+    .fin-more>summary::-webkit-details-marker{display:none}
+    .fin-more>summary::before{content:"";width:.5rem;height:.5rem;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+    .fin-more[open]>summary::before{transform:rotate(45deg)}
+    .fin-more .fgrid,.fin-more .fin-basis,.fin-more .fin-range{margin:0 0 .75rem}
+    .period-choice[hidden]{display:none}
     .fin-range{background:var(--sur);border:1.5px solid var(--bdr);border-radius:var(--rad);padding:.9rem 1.35rem;margin:-0.5rem 0 1.5rem}
     .fin-range[hidden]{display:none}
     .fin-range-title{font-size:var(--fs-2);font-weight:600;color:var(--mut);margin:0 0 .5rem}
@@ -472,7 +498,7 @@
     .fin-range-col{display:flex;flex-direction:column;align-items:center;min-width:0}
     .fin-range-lbl{font-size:var(--fs-1);color:var(--mut)}
     .fin-range-age{margin:.5rem 0 0;font-size:var(--fs-1);color:var(--mut);text-align:center}
-    .fin-range-val{font-variant-numeric:tabular-nums;font-weight:600;color:var(--price,var(--b700))}
+    .fin-range-val{font-variant-numeric:tabular-nums;font-weight:600;color:var(--price,var(--txt))}
     .fin-footnote{margin:8px 13px 0;font-size:var(--fs-1);color:var(--mut);text-align:right}
     .fval-hint{display:block;font-size:var(--fs-4);font-weight:600;color:var(--a-text);line-height:1.35}
     /* Sum rows of the finance tables: cost basis and market value. */
@@ -619,7 +645,9 @@
     }
     .mimg{width:100%;aspect-ratio:4/3;object-fit:contain;background:var(--s50);border-radius:8px;border:1px solid var(--bdr);margin-bottom:1rem}
     /* Without an image a flat placeholder is enough; at 4:3 it took half the dialog. */
-    #mk-detail-modal .mimg[src$="set-placeholder.svg"]{aspect-ratio:auto;height:7rem;padding:1.5rem}
+    /* One fixed height for photo and placeholder: the box no longer jumps when the image fails or arrives. */
+    #mk-detail-modal .mimg{aspect-ratio:auto;height:13rem}
+    #mk-detail-modal .mimg[src$="set-placeholder.svg"]{padding:3rem}
     .dr{display:flex;justify-content:space-between;gap:.25rem .75rem;padding:7px 0;border-bottom:1px solid var(--bdr);font-size:var(--fs-3)}
     .dr:last-child{border-bottom:none}
     .dl{color:var(--mut);font-weight:500}.dv{font-weight:600;min-width:0;text-align:right}
@@ -653,6 +681,9 @@
 
     /* TOAST */
     #toasts{position:fixed;bottom:1.25rem;right:1.25rem;display:flex;flex-direction:column;gap:7px;z-index:9999}
+    /* Wide screens: bottom centre. At the top right they covered the banner's and the set dialog's
+       buttons; a dialog's footer keeps its buttons at the sides, so the middle is free. */
+    @media (min-width:641px){#toasts{left:50%;right:auto;transform:translateX(-50%);align-items:center}}
     .toast{background:var(--sur);border:1px solid var(--bdr);border-radius:10px;padding:11px 15px;font-size:var(--fs-3);min-width:240px;max-width:360px;display:flex;align-items:center;gap:9px;box-shadow:var(--sh2);animation:tIn .25s ease}
     /* Closing stays at the top right, however the rest wraps. */
     .toast{cursor:default;flex-wrap:wrap;position:relative}
@@ -678,7 +709,7 @@
     tfoot td{background:var(--b50)!important;font-weight:600}
     /* Amounts neutral: green made a purchase price look like a profit; the P&L column shows profit and loss. */
     .price-cell{font-variant-numeric:tabular-nums;color:var(--txt);font-size:var(--fs-2)}
-    .price-total{font-variant-numeric:tabular-nums;color:var(--price,var(--b700));font-weight:600}
+    .price-total{font-variant-numeric:tabular-nums;color:var(--price,var(--txt));font-weight:600}
     /* Price status in the finance table: check mark = price present, warning triangle = none.
        cursor:help shows that a tooltip is attached. */
     .pst{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:999px;font-size:var(--fs-1);font-weight:700;cursor:help}
@@ -690,19 +721,7 @@
     .user-tbl td,.user-tbl th{vertical-align:middle}
     .rb{display:inline-flex;padding:2px 8px;border-radius:999px;font-size:var(--fs-0);font-weight:600}
     .ra{background:var(--a100);color:var(--a-text)}.rv{background:var(--p100);color:var(--p600)}.ru{background:var(--s100);color:var(--s600)}
-    /* Role as a chip: the X inherits the chip's text colour, so it is as readable as the word in every theme;
-       negative margins keep the chip flat despite its 24 px target. */
     .roles-cell{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-    .role-chip{align-items:center;gap:4px;max-width:100%}
-    /* At 320 px and 200 % "Administrator" is wider than the card: then the word breaks instead of sticking out. */
-    /* break-word and no hyphenation: in the desktop table the column keeps the whole word (it scrolls in .tw);
-       only where nothing scrolls, in the card, does the word break. */
-    .role-word{min-width:0;overflow-wrap:break-word}
-    .role-chip:has(> .chip-remove){padding-right:2px}
-    .chip-remove{background:none;border:none;cursor:pointer;color:inherit;padding:0;margin:-4px 0;display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;border-radius:999px}
-    @media (hover:hover){.chip-remove:hover{background:color-mix(in srgb,currentColor 15%,transparent)}}
-    .chip-remove:focus-visible{outline-offset:0}
-    .chip-remove .ico{width:1rem;height:1rem}
     .cond-badge{font-size:var(--fs-0);padding:1px 5px;border-radius:10px;font-weight:600;display:inline-block;white-space:nowrap}
     .cond-new{background:var(--b100);color:var(--b700)}
     /* clip instead of hidden: with hidden the bottom edge counts as baseline and the badge sat lower next to "New". */
@@ -804,6 +823,8 @@ html{scroll-padding-top:calc(var(--bar-top,0px) + .5rem);scroll-padding-bottom:c
     .voucher-pin-label{color:var(--mut);text-transform:uppercase;
                        letter-spacing:.5px;font-size:var(--fs-0)}
     .voucher-pin code{font-size:var(--fs-2);letter-spacing:.08em}
+    /* The check code the app asks for: large and in blocks, so it can be read across a desk and typed. */
+    .check-code{display:inline-block;font-family:var(--mono);font-size:var(--fs-5);font-weight:600;letter-spacing:.06em;padding:.35rem .6rem;border:1px solid var(--bdr);border-radius:6px;background:var(--sur);user-select:all}
     .voucher-nopdf{white-space:nowrap}
     .v-btn.v-btn-danger{color:var(--r700)}
     [data-only-with-vouchers][hidden]{display:none}
@@ -913,21 +934,27 @@ input.search-field{width:220px}
    loading visibly shrank the search field next to them. */
 @media (min-width:641px){#gtheme{width:14rem}:is(#parts-color,#parts-cat){width:12rem}}
 .height-38,.fg .height-38{height:max(38px,2.6em)}
-.min-100{min-width:min(100px,100%)}
+.min-100{min-width:min(100px,100%)}.min-180{min-width:min(180px,100%)}
 .max-82{max-width:82px}.max-110{max-width:110px}.max-120{max-width:120px}.max-150{max-width:150px}
 .max-160{max-width:160px}.max-220{max-width:220px}.max-240{max-width:240px}.max-360{max-width:360px}
 .max-420{max-width:420px}.max-440{max-width:440px}.max-480{max-width:480px}.max-520{max-width:520px}
 .max-560{max-width:560px}.max-620{max-width:620px}.max-720{max-width:720px}.max-780{max-width:780px}
 .without-border{margin:0}
+/* Step-up proof: above the question it may interrupt, label above the field. */
+.ovl-step-up{z-index:410}
+.step-up-field{margin:0 0 1.25rem;text-align:left}
 .text-1,.btn.text-1{font-size:var(--fs-1)}.text-2,.btn.text-2{font-size:var(--fs-2)}.text-3,.btn.text-3{font-size:var(--fs-3)}
 .text-small{font-size:var(--fs-1);color:var(--mut)}
 .text-medium{font-size:var(--fs-2);color:var(--mut)}
 .text-3-mut{font-size:var(--fs-3);color:var(--mut)}
 .color-mut{color:var(--mut)}
 .color-primary{color:var(--b600)}
-.value-primary{font-weight:700;color:var(--price,var(--b600))}
-/* Prices in the brand colour — except where the brand is red (--price in the theme). */
-.price{font-weight:600;color:var(--price,var(--b600))}
+.value-primary{font-weight:700;color:var(--price,var(--txt))}
+/* The chart's current value doubles as the legend of the value line, so it takes the line's colour. */
+#portfolio-current{color:var(--chart-value)}
+/* Amounts in the text colour: blue is for links, and a blue figure invited a click that did nothing.
+   The highlighted finance tile keeps the accent; a theme may still set --price. */
+.price{font-weight:600;color:var(--price,var(--txt))}
 .price-strong{font-weight:700}
 .more-menu{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .more-menu > summary{list-style:none}
@@ -943,6 +970,8 @@ input.search-field{width:220px}
 .wanted-box:not([open]){padding-block:.5rem}
 /* Field, select and buttons of a row equally high — like the fields (38 px). */
 .wanted-capture > .btn{height:max(38px,2.6em);box-sizing:border-box}
+/* The set field searches names: wide enough for a suggestion line, on the phone a row of its own. */
+.wanted-capture > .fg:first-child{flex:1 1 16rem;min-width:min(16rem,100%)}
 /* Secrets hidden, with a button to show them next to them. */
 .secret-field{display:flex;gap:6px;align-items:stretch}
 .secret-field input{flex:1;min-width:0}
@@ -1094,6 +1123,9 @@ body:not(:has(:is(#tab-gallery,#tab-parts,#tab-minifigs,#tab-partslist,#tab-cata
 /* ── Amounts ── */
 .man-price{font-size:var(--fs-2);margin-top:3px}
 .mk-price{white-space:nowrap}
+/* A bare amount said neither what it is nor for which condition; the caption sits above it. */
+.mk-price-box{display:inline-flex;flex-direction:column;line-height:1.25}
+.mk-price-box .price-kind{font-size:var(--fs-0);color:var(--mut);font-weight:500}
 .mk-price.price{font-weight:700}
 
 /* ── Diagramme ───────────────────────────────────────────────────────── */
@@ -1101,7 +1133,7 @@ body:not(:has(:is(#tab-gallery,#tab-parts,#tab-minifigs,#tab-partslist,#tab-cata
 .chart-value{width:100%;height:auto;display:block}
 
 /* ── Wanted list: the row ── */
-.mk-row{position:relative;display:flex;gap:12px;align-items:center;padding:10px 44px 10px 10px;border:1px solid var(--bdr);
+.mk-row{position:relative;display:flex;gap:12px;align-items:center;padding:10px 58px 10px 10px;border:1px solid var(--bdr);
   border-radius:var(--rad);background:var(--sur);margin-bottom:8px;cursor:pointer}
 .mk-text{flex:1 1 10rem;min-width:0}
 .mk-title{font-weight:600}
@@ -1122,6 +1154,14 @@ body:not(:has(:is(#tab-gallery,#tab-parts,#tab-minifigs,#tab-partslist,#tab-cata
 /* ── Dialog "Add set": two columns, button at the bottom right ── */
 .capture-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(10em,calc(50% - .5rem))),1fr));gap:.75rem 1rem;align-items:start}
 .capture-grid .fg{min-width:0}
+.suggest-anchor{position:relative;display:block}
+.suggest-list{position:absolute;top:100%;left:0;right:0;z-index:20;margin:2px 0 0;padding:4px;list-style:none;background:var(--sur);border:1px solid var(--bdr);border-radius:8px;box-shadow:var(--sh2);max-height:16rem;overflow-y:auto}
+.suggest-item{display:flex;gap:.5rem;align-items:baseline;padding:8px 10px;border-radius:6px;cursor:pointer;min-height:24px}
+.suggest-item[aria-selected="true"]{background:var(--b50,var(--s100));outline:2px solid var(--b600);outline-offset:-2px}
+@media (hover:hover){.suggest-item:hover{background:var(--s100)}}
+.suggest-nr{font-variant-numeric:tabular-nums;color:var(--b600);white-space:nowrap}
+.suggest-name{flex:1;min-width:0}
+.suggest-year{font-size:var(--fs-2)}
 .capture-grid .fg select,.capture-grid .fg input{width:100%}
 .capture-grid .row > select{flex:1 1 auto;min-width:0}
 .capture-grid .price-with-currency input{width:auto;flex:1 1 8em}
@@ -1292,7 +1332,8 @@ p.mon-quiet{margin:0 0 .35rem}
   min-width:min(14rem, calc(100vw - 1rem));max-width:calc(100vw - 1rem);padding:6px;background:var(--sur);border:1px solid var(--bdr);border-radius:var(--rad);box-shadow:var(--sh2)}
 .v-more > .more-list .btn{justify-content:flex-start;text-align:left}
 .v-more:not([open]) > .more-list{display:none}
-.v-more.nach-top > .more-list{top:auto;bottom:calc(100% + 4px);left:0;right:auto}
+.v-more.open-up > .more-list{top:auto;bottom:calc(100% + 4px);left:0;right:auto}
+.user-actions .v-more.open-up > .more-list{left:auto;right:0}
 
 /* Views from the account menu: on a wide screen two columns of cards instead of one narrow column next to empty space. */
 .fg[hidden]{display:none}
@@ -1372,10 +1413,16 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 #btn-pl-reset:disabled,#btn-pl-gen[hidden]{display:none}
 /* Build list in three steps: choose sets, create, export. */
 .pl-bar{display:flex;flex-direction:column;gap:.75rem;align-items:flex-start;align-self:stretch}
+/* Narrow side padding: at 320 px and 200 % font the widest button barely fits the card's inner width. */
+.pl-card{margin-bottom:var(--sp-4);min-width:0;padding-inline:var(--sp-3)}
+/* Buttons of the bar may wrap their label: a CI font wider than the local one pushed the row 4 px over. */
+.pl-bar .row{max-width:100%}
+#btn-pl-gen.fest,#btn-pl-reset.fest{white-space:normal;flex-shrink:1;min-width:0;max-width:100%}
 /* Several numbers with commas need room: the field takes up to 40rem, on the phone the whole row. */
 .pl-field{display:flex;flex-direction:column;gap:.3rem;width:min(100%,40rem)}
 .pl-field label,.pl-state label{font-size:var(--fs-2);font-weight:600}
 .pl-setnr{width:auto;min-width:0;flex:1 1 12em}
+.comparison-field{flex:1 1 14rem}
 /* Build list: set chips (name in text colour: --mut on --b50 only reached 4.4:1) and options. */
 .pl-chips{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem;min-height:32px}
 .pl-chip{display:inline-flex;align-items:center;gap:6px;background:var(--b50);border:1px solid var(--b200);border-radius:20px;padding:3px 10px 3px 8px;font-size:var(--fs-3);max-width:100%}
@@ -1401,7 +1448,7 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 .tab.collection-empty :is(.filter-bar,.brick-stats){display:none}
 /* Empty: the main button is in the empty state; at the top it would be doubled. */
 .tab.collection-empty .capture-bar > .btn.bp{display:none}
-.import-more,.only-phone{display:none}
+.import-more,.only-phone,.hint-phone{display:none}
 #tab-finance.finances-empty :is(#portfolio-chart-section,#fin-sum,#fin-basis,#fin-filter,.fin-search-row){display:none}
 #tab-finance.finances-error :is(.period-choice,#fin-filter,.fin-search-row){display:none}
 
@@ -1570,3 +1617,44 @@ html:has(#tab-profile.active,#tab-monitor.active){scroll-padding-top:calc(var(--
 .v-btn-text{display:none}
 .rows-actions{white-space:nowrap}
 .rows-actions > .btn + .btn{margin-left:4px}
+
+/* Layout of single elements in index.html; markup carries no inline styles besides display:none. */
+.startup-box{width:360px}
+.login-links{display:flex;justify-content:space-between;margin-top:.85rem;font-size:var(--fs-2)}
+#link-register{color:var(--b600);font-weight:600}
+#verified-msg{margin-top:.75rem;padding:.65rem .9rem;background:var(--g50);border:1px solid var(--g300);border-radius:7px;font-size:var(--fs-2);color:var(--g700)}
+#prog-bar{width:0%}
+#gib-text{font-size:var(--fs-1);font-weight:600;color:var(--s700);white-space:nowrap;cursor:pointer}
+#gib-chevron{font-size:var(--fs-1);color:var(--mut);cursor:pointer}
+.registration-box{display:flex;align-items:center;justify-content:space-between;padding:.65rem .9rem;background:var(--s50);border:1px solid var(--bdr);border-radius:var(--rad);margin-bottom:1rem}
+.registration-toggle{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:var(--fs-3)}
+.registration-hint{font-size:var(--fs-1);color:var(--mut);margin-left:24px}
+#smtp-test-result{font-size:var(--fs-2);margin-top:.5rem;padding:.5rem .75rem;border-radius:6px}
+.location-add-row{gap:.5rem;grid-template-columns:1fr auto}
+#qr-container{display:flex;flex-direction:column;align-items:flex-start;gap:.75rem}
+#qr-code{background:#fff;padding:12px;border-radius:8px;border:1px solid var(--bdr);display:inline-block}
+#confirm-modal{z-index:400}
+#ap-color-dot{width:20px;height:20px;border-radius:50%;background:var(--s200);border:1px solid var(--bdr);flex-shrink:0}
+#ap-color-select{height:max(38px,2.6em);padding:.45rem .7rem;flex:1}
+.wanted-detail-links{display:flex;flex-wrap:wrap;gap:.25rem 1.25rem;margin-top:.5rem}
+.wanted-detail-links a{font-weight:600;display:inline-flex;align-items:center;gap:4px;min-height:24px}
+/* One row where it fits; with large text the primary button moves below instead of breaking its words. */
+.wanted-detail-footer{flex-wrap:wrap;align-items:center}
+.skeleton-value{display:inline-block;width:4.5rem;height:.9em;margin:0;vertical-align:middle}
+.wanted-take-row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;padding:12px}
+.catalog-detail-buttons{display:flex;width:100%}
+.catalog-detail-row{display:flex;gap:8px;align-items:stretch;width:100%}
+#wxml-tit{display:flex;align-items:center;gap:7px}
+#wanted-xml-progress{margin-bottom:.6rem}
+#wanted-xml-bar{width:0%}
+#wanted-xml-report{font-size:var(--fs-2);margin-bottom:.6rem}
+#wanted-xml-table{max-height:52vh;overflow:auto;padding-right:14px}
+.wanted-xml-options{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:.8rem}
+.wanted-xml-rb{display:flex;align-items:center;gap:5px;font-size:var(--fs-2);cursor:pointer}
+#man-detail-img{width:100%;max-height:160px;object-fit:contain;background:var(--s50);border-radius:8px;border:1px solid var(--bdr);margin-bottom:1rem}
+#setitem-img{width:100%;max-height:160px;object-fit:contain;background:var(--s50);border-radius:8px;border:1px solid var(--bdr);margin-bottom:1rem;cursor:zoom-in}
+#pdf-viewer-modal{z-index:500}
+/* Devices: the wide table shows every column, so the phone's summary line is not needed there. */
+.dt-devices .device-summary{display:none}
+.dt-devices .rb{white-space:nowrap}
+.location-preset{margin-left:6px}

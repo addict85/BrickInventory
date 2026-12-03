@@ -30,7 +30,6 @@ import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.model.util.resolveFullUrl
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
-import ch.brickinventoryapp.shared.ui.LocalColumnMap
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.components.DetailTopAppBar
 import ch.brickinventoryapp.ui.components.ErrorHint
@@ -47,6 +46,7 @@ import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.ui.twoColumn
 import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.ui.util.fmtTag
+import ch.brickinventoryapp.uiinventory.ui.LocalColumnMap
 import ch.brickinventoryapp.uistate.Load
 import coil3.ImageLoader
 import kotlinx.coroutines.launch
@@ -54,7 +54,7 @@ import java.time.Instant
 
 /** The set detail at the navigation destination: gathers the flows and passes them to [SetDetailScreen]. */
 @Composable
-fun SetDetailRoute(
+public fun SetDetailRoute(
     setNumber: String,
     vm: SetDetailViewModel,
     preview: SetView? = null,
@@ -261,10 +261,9 @@ private fun SetDetailTopBar(title: String, onBack: () -> Unit, onDelete: () -> U
 }
 
 /**
- * Two columns from "expanded" on — image and prices on the left, details, alert and
- * manuals on the right: single-column, a row's label and value sat an
- * arm's length apart on the tablet. Single-column, the prices come before the details:
- * the value is the first question about a set, not the entry date.
+ * Two columns from "expanded" on — image and prices on the left, details, alert and manuals on the right:
+ * single-column, a row's label and value sat an arm's length apart on the tablet. Single-column, the prices
+ * come before the details: the value is the first question about a set, not the entry date.
  */
 @Composable
 private fun SetDetailColumns(modifier: Modifier, left: LazyListScope.() -> Unit, right: LazyListScope.() -> Unit) {

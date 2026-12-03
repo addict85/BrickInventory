@@ -6,10 +6,13 @@ import { ico, G, setHtml, ifVisible } from './dom.js';
 import { fmtDate } from './format.js';
 import { toast, showError } from './messages.js';
 import { html } from './escaping.js';
+import { registerView } from './view-hooks.js';
+import { viewState } from './view-state.js';
 
-// ── JOB STATUS ───────────────────────────────────────────
-/** @type {ReturnType<typeof setInterval> | null} */
-let jobPollTimer = null;
+const adminState = viewState(() => ({
+  /** @type {ReturnType<typeof setInterval> | null} */
+  jobPollTimer: null,
+}));
 
 /** Duration in the UI's own style ("1.5 s", "2 min 5 s"), not as "1.5s". @param {number | null | undefined} ms */
 function formatDuration(ms) {
@@ -36,19 +39,19 @@ function showLastJobRun(j) {
   const dot = G('job-dot');
   const stxt = G('job-status-txt');
   const sdet = G('job-status-detail');
-  const nextRun = j.nextRun ? `${tRaw('monitor.next_run')} ${fmtDate(j.nextRun, 'when')}` : '';
-  if (!j.lastRun) {
+  const nextRun = j.next_run ? `${tRaw('monitor.next_run')} ${fmtDate(j.next_run, 'when')}` : '';
+  if (!j.last_run) {
     dot.style.background = 'var(--s300)';
     stxt.textContent = tRaw('monitor.waiting_first');
     sdet.textContent = nextRun;
     return;
   }
-  dot.style.background = j.lastErrors > 0 ? 'var(--a500)' : 'var(--g500)';
-  stxt.textContent = tRaw('monitor.last_run_at', { time: fmtDate(j.lastRun, 'datetime') });
+  dot.style.background = j.last_errors > 0 ? 'var(--a500)' : 'var(--g500)';
+  stxt.textContent = tRaw('monitor.last_run_at', { time: fmtDate(j.last_run, 'datetime') });
   const parts = [];
-  if (j.lastUpdated) parts.push(`${j.lastUpdated} ${tRaw('common.updated')}`);
-  if (j.lastErrors) parts.push(tRaw('monitor.errors_n', { n: j.lastErrors }));
-  if (j.lastDuration) parts.push(formatDuration(Number(j.lastDuration)));
+  if (j.last_updated) parts.push(`${j.last_updated} ${tRaw('common.updated')}`);
+  if (j.last_errors) parts.push(tRaw('monitor.errors_n', { n: j.last_errors }));
+  if (j.last_duration) parts.push(formatDuration(Number(j.last_duration)));
   sdet.textContent = parts.join(' · ') + (nextRun ? ` · ${nextRun}` : '');
 }
 
@@ -74,9 +77,9 @@ export async function pollJobStatus() {
 }
 /** Fast while the price run is active; polling rests in a hidden tab (ifVisible). @param {number} ms */
 function nextJobPoll(ms) {
-  if (jobPollTimer) clearTimeout(jobPollTimer);
-  const timer = setTimeout(() => ifVisible(() => jobPollTimer === timer && pollJobStatus()), ms);
-  jobPollTimer = timer;
+  if (adminState.jobPollTimer) clearTimeout(adminState.jobPollTimer);
+  const timer = setTimeout(() => ifVisible(() => adminState.jobPollTimer === timer && pollJobStatus()), ms);
+  adminState.jobPollTimer = timer;
 }
 
 /** @param {HTMLButtonElement} btn */
@@ -317,6 +320,15 @@ registerActions({
 
 /** Stop the running job-status poll (tab switch). */
 export function stopJobPolling() {
-  if (jobPollTimer) clearTimeout(jobPollTimer);
-  jobPollTimer = null;
+  if (adminState.jobPollTimer) clearTimeout(adminState.jobPollTimer);
+  adminState.jobPollTimer = null;
 }
+
+// The job status polls only while the monitor tab is open.
+registerView('monitor', {
+  open: () => {
+    stopJobPolling();
+    pollJobStatus();
+  },
+  leave: stopJobPolling,
+});

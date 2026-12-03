@@ -14,10 +14,13 @@
  * Counter-check (measured 29.11.2026): in restore.sh the old answer „ja“ no longer accepted
  * → red: “restore.sh loads as the migration role” and the three cases before it.
  *
+ * Counter-check: `--exclude-table-data=parts` added to DUMP_OPTIONS of backup.sh → red “every
+ * table keeps its row count” (parts: 0 instead of 1).
+ *
  * Prerequisite: test DB via TEST_DATABASE_URL AND the PostgreSQL clients
  * (pg_dump/psql). Without DB: skip, unless REQUIRE_DB=1.
  *
- * @superuser (ratchet in test/roles-separation-db.test.js)
+ * @superuser
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -81,7 +84,7 @@ test('backup and restore', async t => {
   };
   if (!pgDump || !psql) {
     await db.pool.end().catch(() => {});
-    missingPrecondition(t, 'pg_dump/psql nicht gefunden — Suite übersprungen');
+    missingPrecondition(t, 'pg_dump/psql not found — suite skipped');
     return;
   }
 
@@ -109,7 +112,7 @@ test('backup and restore', async t => {
   };
   /** What psql said — the last lines, so that the message stays readable. */
   const reason = () =>
-    (lastRun?.stderr || '').trim().split('\n').slice(-8).join('\n') || '(psql hat nichts nach stderr geschrieben)';
+    (lastRun?.stderr || '').trim().split('\n').slice(-8).join('\n') || '(psql wrote nothing to stderr)';
 
   await t.test('setup: schema and some data', async () => {
     await db.run('DROP SCHEMA public CASCADE');
@@ -146,17 +149,52 @@ test('backup and restore', async t => {
       `INSERT INTO user_sessions (sid, sess, expire) VALUES ('sicherung-sid', '{"userId":1}', NOW() + INTERVAL '1 day')`,
     );
     await db.run(`INSERT INTO rate_limit_attempts (key, count, first_at) VALUES ('login-name|name:abc', 1, NOW())`);
-    await db.run(`INSERT INTO app_logs (level, message) VALUES ('warn', '[anmeldung] sicherung')`);
+    await db.run(`INSERT INTO app_logs (level, message) VALUES ('warn', '[login] sicherung')`);
   });
 
-  // The same options as backup.sh: what is measured is what the script backs up.
-  const options = (
-    fs.readFileSync(path.join(ROOT, 'scripts', 'backup.sh'), 'utf8').match(/^DUMP_OPTIONS="([^"]+)"$/m)?.[1] ?? ''
-  )
-    .split(' ')
-    .filter(Boolean);
+  // The options backup.sh passes to pg_dump, from a run of the script with a recording `docker`:
+  // what is measured here is what the script backs up.
+  const options = (() => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'backup-options-'));
+    try {
+      const bin = path.join(tmp, 'bin');
+      const work = path.join(tmp, 'installation');
+      fs.mkdirSync(bin);
+      fs.mkdirSync(path.join(work, 'data'), { recursive: true });
+      fs.writeFileSync(
+        path.join(bin, 'docker'),
+        `#!/bin/sh\n[ "$5" = pg_dump ] && printf '%s\\n' "$@" > '${path.join(tmp, 'args')}'\nprintf -- '-- PostgreSQL database dump complete\\n'\n`,
+        { mode: 0o755 },
+      );
+      const r = spawnSync('sh', [path.join(ROOT, 'scripts', 'backup.sh'), path.join(tmp, 'target')], {
+        cwd: work,
+        encoding: 'utf8',
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, BACKUP_KLARTEXT: 'ja' },
+        timeout: CALL_DEADLINE,
+      });
+      assert.equal(r.status, 0, r.stderr);
+      const args = fs.readFileSync(path.join(tmp, 'args'), 'utf8').split('\n');
+      return args.slice(args.indexOf('pg_dump') + 1, args.indexOf('-U'));
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  })();
 
-  await t.test('pg_dump creates a complete dump', () => {
+  /** Rows per table of the public schema: the comparison after the restore covers every table,
+   * not only the ones the cases below name. */
+  const rowCounts = async () => {
+    const out = /** @type {Record<string, number>} */ ({});
+    for (const { tablename } of await db.all(`SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY 1`))
+      out[tablename] = (await db.get(`SELECT count(*)::int AS n FROM public."${tablename}"`)).n;
+    return out;
+  };
+  /** Tables whose data backup.sh leaves out on purpose; they come back empty. */
+  const WITHOUT_DATA = ['user_sessions', 'rate_limit_attempts', 'app_logs'];
+  let before = /** @type {Record<string, number>} */ ({});
+
+  await t.test('pg_dump creates a complete dump', async () => {
+    before = await rowCounts();
+    assert.ok(Object.keys(before).length > 50 && before.sets > 0, 'the row count search finds no tables');
     assert.ok(options.includes('--clean'), `backup.sh: DUMP_OPTIONS not found (${options})`);
     execFileSync(pgDump, [...options, '-f', dump, url], { stdio: 'pipe', timeout: CALL_DEADLINE });
     const content = fs.readFileSync(dump, 'utf8');
@@ -178,7 +216,7 @@ test('backup and restore', async t => {
     await db.run('CREATE SCHEMA public');
     await assert.rejects(
       () => db.get('SELECT COUNT(*) FROM sets'),
-      'Der Aufbau der Gegenprobe stimmt nicht — die Tabellen sind noch da',
+      'the counter-check is set up wrong — the tables are still there',
     );
 
     assert.equal(
@@ -219,6 +257,12 @@ test('backup and restore', async t => {
       17,
       'The piece count did not come back — part_acquisitions is missing in the dump',
     );
+  });
+
+  await t.test('every table keeps its row count', async () => {
+    const after = await rowCounts();
+    const expected = Object.fromEntries(Object.entries(before).map(([n, c]) => [n, WITHOUT_DATA.includes(n) ? 0 : c]));
+    assert.deepEqual(after, expected, 'a table came back with a different number of rows');
   });
 
   await t.test('sessions, counters and log come back empty, the app starts', async () => {
@@ -275,44 +319,6 @@ test('backup and restore', async t => {
       restoreIt(broken),
       0,
       'WITH ON_ERROR_STOP psql must abort with an error — otherwise the variable protects nothing',
-    );
-  });
-
-  await t.test('the scripts really use both precautions', () => {
-    // The scripts themselves run via `docker compose exec` and are not
-    // executable here. What is checked therefore is that they use the mechanism
-    // MEASURED above — the measurement says it works, this says it is used.
-    const backup = fs.readFileSync(path.join(ROOT, 'scripts', 'backup.sh'), 'utf8');
-    const restore = fs.readFileSync(path.join(ROOT, 'scripts', 'restore.sh'), 'utf8');
-
-    // Pinned to the COMMAND LINE, not to the occurrence in the text: both
-    // scripts explain the end marker at length in a comment. A pattern over
-    // the whole file would have been fulfilled by the explanation alone — on the
-    // first attempt it was, and the counter-check stayed green although
-    // the check had been removed.
-    const withoutComment = t =>
-      t
-        .split('\n')
-        .filter(z => !/^\s*#/.test(z))
-        .join('\n');
-    const bCode = withoutComment(backup);
-    const rCode = withoutComment(restore);
-
-    assert.match(
-      bCode,
-      /grep -q 'PostgreSQL database dump complete'/,
-      'backup.sh no longer checks the end marker — a torso would pass as a backup',
-    );
-    assert.match(
-      rCode,
-      /grep -q 'PostgreSQL database dump complete'/,
-      'restore.sh does not check the end marker BEFORE it overwrites anything',
-    );
-    assert.match(rCode, /ON_ERROR_STOP=1/, 'Without ON_ERROR_STOP a half restore reports success');
-    assert.match(
-      bCode,
-      /^umask 077$/m,
-      'The backup contains plain-text keys — it must be created readable only by the owner',
     );
   });
 

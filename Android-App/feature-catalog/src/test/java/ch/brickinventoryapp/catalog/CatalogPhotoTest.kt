@@ -88,7 +88,7 @@ class CatalogPhotoTest {
         condition: CatalogUiState = CatalogUiState(loadedPages = mapOf(1 to catalogSets), total = catalogSets.size),
     ) {
         studio.show(name, dark = dark, device = device, font = font) {
-            CatalogScreen(condition, serverUrl = "", catalog = NoCatalogActions, imageLoader = images, onSetClick = {})
+            CatalogScreen(condition, serverUrl = "", catalog = NoCatalogActions, imageLoader = images, onSetClick = {}, onAddClick = {})
         }
         studio.pause()
         studio.photo(name, dark = dark, device = device)

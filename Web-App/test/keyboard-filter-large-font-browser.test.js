@@ -23,6 +23,8 @@
  *   O  focusIfDa() without el.focus() → red: “focus after undo” (stays on the heading)
  *   P  #tab-monitor .mon-buttons .btn without hyphens:manual → red: “cancel in one line” (42 > 33 px)
  *   Q  phone text back to “neben dem Titel” → red: “empty collection on the phone”
+ *   R  (01.12.) `.empty .hint-wide { display: none; }` out of mobile.css → red: “empty collection
+ *      on the phone” (the „Importieren“ text shows next to the ••• text)
  *
  * N16 (date field 11/14/2026): the native field formats by the browser's language, not by `lang`;
  * what is checked is only that the page sets its language correctly.
@@ -47,7 +49,7 @@ async function size(b, width, phone, height) {
   });
 }
 
-async function geh(a, hash, ready, was) {
+async function go(a, hash, ready, was) {
   await a.b.evaluate(CLOSE);
   await a.b.evaluate(`location.hash = ${JSON.stringify(hash)}; true`);
   await a.until(ready, was, 200);
@@ -70,7 +72,7 @@ const addOpenSet = `(() => { document.querySelector('#tab-gallery [data-click="o
 
 async function enterFromEachField(_t, a) {
   const { b, until } = a;
-  await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
+  await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
   const requests = () =>
     b.eventList.filter(
       e =>
@@ -96,7 +98,7 @@ async function enterFromEachField(_t, a) {
     ['#/teile', 'part', 'ap-price-inline', 'ap-inline-result', 'Teilenummer erforderlich'],
     ['#/minifiguren', 'fig', 'af-price-inline', 'af-inline-result', 'Figur-Nummer erforderlich'],
   ]) {
-    await geh(a, hash, `document.querySelector('.tab.active [data-arg="${type}"][data-click="openCapture"]')`, type);
+    await go(a, hash, `document.querySelector('.tab.active [data-arg="${type}"][data-click="openCapture"]')`, type);
     await b.evaluate(`(() => { document.querySelector('.tab.active [data-click="openCapture"][data-arg="${type}"]').click();
       document.getElementById('${result}').textContent = ''; document.getElementById('${field}').focus(); return true; })()`);
     await taste(b, 'Enter', 13);
@@ -108,7 +110,7 @@ async function enterFromEachField(_t, a) {
 
 async function draftDiscarded(_t, a) {
   const { b, until } = a;
-  await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
+  await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
   await b.evaluate(addOpenSet);
   await until(`document.getElementById('add-set-modal').classList.contains('open')`, 'Dialog open');
   await b.evaluate(`(() => { document.getElementById('add-num').value = '10276-1';
@@ -172,13 +174,13 @@ async function filterButton(_t, a) {
   try {
     for (const width of [390, 320]) {
       await size(b, width, true);
-      await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
+      await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
       const pattern = await rowList('#tab-gallery');
       for (const [hash, tab, ready] of [
         ['#/katalog', '#tab-catalog', '#catalog-grid .sc'],
         ['#/merkliste', '#tab-wanted', '#mk-list .mk-row'],
       ]) {
-        await geh(a, hash, `!!document.querySelector('${ready}')`, tab);
+        await go(a, hash, `!!document.querySelector('${ready}')`, tab);
         assert.deepEqual(await rowList(tab), pattern, `${tab} at ${width} px`);
         await b.evaluate(`document.querySelector('${tab} .filter-button').click(); true`);
         await until(
@@ -195,7 +197,7 @@ async function filterButton(_t, a) {
 
 async function entfDeletes(_t, a) {
   const { b, until } = a;
-  await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
+  await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
   await b.evaluate(`document.getElementById('gs').focus(); true`);
   for (let i = 0; i < 12; i++) {
     await taste(b, 'Tab', 9);
@@ -211,7 +213,7 @@ async function entfDeletes(_t, a) {
 
 async function setsTable(_t, a) {
   const { b, until } = a;
-  await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
+  await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
   await b.evaluate(`document.getElementById('vl').click(); true`);
   await until(`!!document.querySelector('#gallery table')`, 'Table');
   try {
@@ -259,7 +261,7 @@ async function setsTable(_t, a) {
 
 async function giftAndMinifigs(_t, a) {
   const { b, until } = a;
-  await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
+  await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
   await b.evaluate(`document.getElementById('vl').click(); true`);
   await until(`!!document.querySelector('#gallery tr[data-arg="10300-1"]')`, 'Table');
   const table =
@@ -280,12 +282,12 @@ async function giftAndMinifigs(_t, a) {
 
 async function brick320(_t, a) {
   const { b, until } = a;
-  const alt = await b.evaluate(`document.documentElement.getAttribute('data-theme')`);
+  const previous = await b.evaluate(`document.documentElement.getAttribute('data-theme')`);
   await b.evaluate(`(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('bim_rb_hint_dismissed')) localStorage.removeItem(k);
     document.documentElement.setAttribute('data-theme', 'brick'); return true; })()`);
   await size(b, 320, true);
   try {
-    await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
+    await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
     await until(`document.getElementById('rb-hint').checkVisibility()`, 'Rebrickable-Hinweis');
     const m =
       await b.evaluate(`(() => { const l = document.querySelector('nav .ntab.group-active .tab-label, nav .ntab.active .tab-label');
@@ -299,7 +301,9 @@ async function brick320(_t, a) {
     assert.ok(Math.abs(m.closed - m.button) < 2 && m.band < 70, `× in its own row: ${JSON.stringify(m)}`);
     assert.ok(m.breit <= 320, `Page wider than the window: ${m.breit}`);
   } finally {
-    await b.evaluate(`document.documentElement.setAttribute('data-theme', ${JSON.stringify(alt || 'classic')}); true`);
+    await b.evaluate(
+      `document.documentElement.setAttribute('data-theme', ${JSON.stringify(previous || 'classic')}); true`,
+    );
     await size(b, 1280, false);
   }
 }
@@ -307,7 +311,7 @@ async function brick320(_t, a) {
 async function addLargeFont(_t, a) {
   const { b, until } = a;
   await size(b, 320, true);
-  await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
+  await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
   try {
     await b.evaluate(`document.documentElement.style.fontSize = '32px'; true`);
     await b.evaluate(addOpenSet);
@@ -326,7 +330,7 @@ async function addLargeFont(_t, a) {
 async function largeFontDetail(_t, a) {
   const { b, until } = a;
   await size(b, 320, true, 700);
-  await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="21318-1"]')`, 'Sammlung');
+  await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="21318-1"]')`, 'Sammlung');
   try {
     await b.evaluate(`document.documentElement.style.fontSize = '32px'; true`);
     await b.evaluate(`document.querySelector('#gallery .sc[data-arg="21318-1"]').click(); true`);
@@ -348,7 +352,7 @@ async function offlineBand(_t, a) {
   await b.evaluate(
     `(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('bim_rb_hint_dismissed')) localStorage.removeItem(k); return true; })()`,
   );
-  await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
+  await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc')`, 'Sammlung');
   await b.tab('Network.emulateNetworkConditions', {
     offline: true,
     latency: 0,
@@ -375,10 +379,10 @@ async function offlineBand(_t, a) {
   await until(`document.getElementById('offline-band').hidden`, 'connected again', 300).catch(() => {});
 }
 
-async function wertlinie(_t, a) {
+async function valueLine(_t, a) {
   const { b } = a;
-  await geh(a, '#/finanzen', `!!document.querySelector('#portfolio-chart svg polyline')`, 'Wertdiagramm');
-  const alt = await b.evaluate(`document.documentElement.getAttribute('data-theme')`);
+  await go(a, '#/finanzen', `!!document.querySelector('#portfolio-chart svg polyline')`, 'Wertdiagramm');
+  const previous = await b.evaluate(`document.documentElement.getAttribute('data-theme')`);
   try {
     // Werkbank deliberately draws the line in brass (round 11).
     for (const design of ['classic', 'brick', 'farbfaecher', 'noppe', 'hochglanz']) {
@@ -390,7 +394,9 @@ async function wertlinie(_t, a) {
       if (design === 'noppe' || design === 'hochglanz') assert.equal(m.bar, m.line, `${design}: Marktwert-Leiste`);
     }
   } finally {
-    await b.evaluate(`document.documentElement.setAttribute('data-theme', ${JSON.stringify(alt || 'classic')}); true`);
+    await b.evaluate(
+      `document.documentElement.setAttribute('data-theme', ${JSON.stringify(previous || 'classic')}); true`,
+    );
   }
 }
 
@@ -400,9 +406,9 @@ async function language(_t, a) {
   assert.deepEqual(m, { lang: 'de', own: 'HTML' });
 }
 
-async function rueckgaengig(_t, a) {
+async function undoFocus(_t, a) {
   const { b, until } = a;
-  await geh(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="75192-1"]')`, 'Sammlung');
+  await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="75192-1"]')`, 'Sammlung');
   await b.evaluate(`(() => { const k = document.querySelector('#gallery .sc[data-arg="75192-1"]'); k.focus();
     k.querySelector('.delbtn').click(); return true; })()`);
   // Restorable: no question (js/deletion.js).
@@ -417,7 +423,7 @@ async function rueckgaengig(_t, a) {
 
 async function cancelSingleLine(_t, a) {
   const { b, until } = a;
-  await geh(a, '#/hintergrund', `!!document.querySelector('#jobs-card .mon-single')`, 'Hintergrund');
+  await go(a, '#/hintergrund', `!!document.querySelector('#jobs-card .mon-single')`, 'Hintergrund');
   await b.evaluate(`document.querySelectorAll('#tab-monitor details').forEach(d => { d.open = true; }); true`);
   await until(
     `[...document.querySelectorAll('#jobs-card .mon-buttons .btn')].some(k => k.textContent.trim() === 'Abbrechen')`,
@@ -435,15 +441,16 @@ async function emptyCollection(_t, a, kid) {
   await a.db.run('DELETE FROM sets WHERE user_id = ANY($1)', [[a.uid, kid]]);
   await size(b, 390, true);
   try {
-    await geh(a, '#/finanzen', `document.getElementById('tab-finance').classList.contains('active')`, 'Finanzen');
-    await geh(a, '#/sammlung', `!!document.querySelector('#gallery .empty p')`, 'leere Sammlung');
+    await go(a, '#/finanzen', `document.getElementById('tab-finance').classList.contains('active')`, 'Finanzen');
+    await go(a, '#/sammlung', `!!document.querySelector('#gallery .empty p')`, 'leere Sammlung');
     const m =
       await b.evaluate(`(() => { const s = document.querySelector('#tab-gallery .import-menu > summary').getBoundingClientRect();
       const w = document.querySelector('#tab-gallery .collection-choice').getBoundingClientRect();
-      return { text: ${text('#gallery .empty p')}, right: innerWidth - s.right, upper: s.top - w.top,
+      return { text: ${text('#gallery .empty p .hint-phone')}, wide: getComputedStyle(document.querySelector('#gallery .empty .hint-wide')).display, right: innerWidth - s.right, upper: s.top - w.top,
         title: getComputedStyle(document.querySelector('#tab-gallery .ph h1')).opacity }; })()`);
     assert.equal(m.title, '0', 'Test data: title invisible on the phone');
-    assert.match(m.text, /••• oben rechts/);
+    assert.match(m.text, /Knopf ••• oben rechts/);
+    assert.equal(m.wide, 'none', 'the wide-screen text („Importieren“) shows on the phone');
     assert.ok(m.right < 40 && Math.abs(m.upper) < 20, `••• not at the top right: ${JSON.stringify(m)}`);
   } finally {
     await size(b, 1280, false);
@@ -468,24 +475,24 @@ test('keyboard in forms, filter bar, large font', { concurrency: 1, timeout: 600
   t.after(() => a.db.run(`DELETE FROM jobs WHERE type = 'exchange_rates' AND status = 'pending'`).catch(() => {}));
   await a.settle();
   /** @type {[string, (t: import('node:test').TestContext, a: object, kid: number) => Promise<void>][]} */
-  const pruefungen = [
-    ['Enter aus jedem Feld', enterFromEachField],
-    ['Esc verwirft den Entwurf, „Abbrechen“', draftDiscarded],
-    ['Filter hinter dem Knopf', filterButton],
-    ['Entf löscht', entfDeletes],
-    ['Tabelle der Sets', setsTable],
-    ['Geschenk und Figurenzahl', giftAndMinifigs],
+  const checks = [
+    ['Enter from every field', enterFromEachField],
+    ['Esc discards the draft, “cancel”', draftDiscarded],
+    ['filters behind the button', filterButton],
+    ['Delete deletes', entfDeletes],
+    ['table of the sets', setsTable],
+    ['gift and minifig count', giftAndMinifigs],
     ['Brick bei 320 px', brick320],
-    ['Grosse Schrift: Set hinzufügen', addLargeFont],
-    ['Grosse Schrift: Set-Detail', largeFontDetail],
-    ['Offline-Band allein', offlineBand],
-    ['Wertlinie in der Farbe der Beträge', wertlinie],
-    ['Sprache der Seite', language],
-    ['Fokus nach Rückgängig', rueckgaengig],
-    ['Abbrechen in einer Zeile', cancelSingleLine],
+    ['large font: add set', addLargeFont],
+    ['large font: set detail', largeFontDetail],
+    ['offline band alone', offlineBand],
+    ['value line in the color of the amounts', valueLine],
+    ['language of the page', language],
+    ['focus after undo', undoFocus],
+    ['cancel on one line', cancelSingleLine],
     // Reloads the page and thereby loses the other design stylesheets: after the design checks.
-    ['Finanzen bei Serverfehler', financesError],
-    ['Leere Sammlung am Telefon', emptyCollection],
+    ['finances on a server error', financesError],
+    ['empty collection on the phone', emptyCollection],
   ];
-  for (const [title, fn] of pruefungen) await t.test(title, () => fn(t, a, kid));
+  for (const [title, fn] of checks) await t.test(title, () => fn(t, a, kid));
 });

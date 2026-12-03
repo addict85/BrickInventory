@@ -1,13 +1,17 @@
 package ch.brickinventoryapp.account
 
-import ch.brickinventoryapp.account.ui.viewmodel.AccountViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.CsvUploadViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.DevicesViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.HouseholdViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.PasskeysViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.ProfileViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.SecondFactorViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testHouseholdRepository
 import ch.brickinventoryapp.data.testing.testManagementRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
+import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.session.testing.SessionFake
 import ch.brickinventoryapp.state.testing.SampleWorld
 import ch.brickinventoryapp.state.testing.shown
@@ -23,9 +27,22 @@ internal class AccountWorld(texts: Texts) : SampleWorld(texts) {
 
     fun household() = t.track(HouseholdViewModel(t.session, t.filter(), t.sync, testHouseholdRepository(t.api)))
 
-    fun account() = t.track(AccountViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, SessionFake()))
+    fun account() = AccountPage(
+        t.track(ProfileViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, SessionFake(), testPasskeyOrigin())),
+        t.track(DevicesViewModel(testAccountRepository(t.api, t.io), t.messages)),
+        t.track(SecondFactorViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin())),
+        t.track(PasskeysViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin())),
+    )
 
     /** Drives the main looper until the world rests: it answers in ticks, the images load there too. */
     fun settle(name: String, ready: () -> Boolean, condition: () -> Any?) =
         driveUntil(name, requests = { paths.requests.size }, condition = condition, ready = ready)
 }
+
+/** The account page's ViewModels, one per card, as AccountRoute takes them. */
+internal class AccountPage(
+    val profile: ProfileViewModel,
+    val devices: DevicesViewModel,
+    val secondFactor: SecondFactorViewModel,
+    val passkeys: PasskeysViewModel,
+)

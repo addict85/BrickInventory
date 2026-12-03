@@ -16,6 +16,7 @@ import { MAX_PAGES, readInBackground } from './pdfReader';
 import type { VoucherContext } from './context';
 import { PIN_MASK, voucherNumber, voucherPin, voucherCurrency, numberMask } from '../infra/voucherValues';
 import { fillTemplate } from './templatePdf';
+import { DEFAULT_CURRENCY } from '../contract/currencies';
 
 export type { VoucherRow } from './repository/vouchers';
 
@@ -129,14 +130,14 @@ export async function createVoucherWithPdf(
       return { ...z, pdf_path: relPath };
     });
   } catch (e) {
-    for (const file of written) await fs.promises.unlink(file).catch(withoutMissingFile('gutschein:pdf zurücknehmen'));
+    for (const file of written) await fs.promises.unlink(file).catch(withoutMissingFile('voucher:revert-pdf'));
     throw e;
   }
 }
 
 export type FromPdf =
   | { kind: 'stapel'; report: Awaited<ReturnType<typeof batchCreate>> }
-  | { kind: 'angelegt'; row: VoucherRow; parsed: ParsedVoucher };
+  | { kind: 'created'; row: VoucherRow; parsed: ParsedVoucher };
 
 /** The form fields: how the frontend prefills them after a rejection. */
 export const readAs = (g: ParsedVoucher) => ({
@@ -174,12 +175,12 @@ export async function voucherFromPdf(
     currency: typed.currency ?? read.currency,
   };
   const w = checkValues(raw);
-  if (w.ok) return { kind: 'angelegt', row: await createVoucherWithPdf(k, uid, w, pdf), parsed: read };
+  if (w.ok) return { kind: 'created', row: await createVoucherWithPdf(k, uid, w, pdf), parsed: read };
   // Three rejections, because the user has to do something different for each.
   const nothingTyped = !typed.number && !typed.pin && !typed.amount;
   const nothingRead = read.number == null && read.amount == null;
   const code: ErrorCode =
-    reading.single === 'fehler' ? 'pdf_unreadable' : nothingRead && nothingTyped ? 'no_voucher_in_pdf' : w.code;
+    reading.single === 'error' ? 'pdf_unreadable' : nothingRead && nothingTyped ? 'no_voucher_in_pdf' : w.code;
   // 422: the request was fine, only the PDF did not give up everything; `gelesen` prefills the fields.
   throw new DomainError('unprocessable', code, undefined, { parsed: readAs(read) });
 }
@@ -235,7 +236,7 @@ export async function purgeDeletedVouchers(k: VoucherContext): Promise<number> {
   const rows = await repo(k).purgeDeleted(restoreWindowStart(k));
   for (const z of rows) {
     const file = z.pdf_path ? voucherFile(z.user_id, z.pdf_path) : null;
-    if (file) await fs.promises.unlink(file).catch(withoutMissingFile('gutschein:pdf löschen'));
+    if (file) await fs.promises.unlink(file).catch(withoutMissingFile('voucher:delete-pdf'));
   }
   return rows.length;
 }
@@ -264,7 +265,7 @@ export async function releasePdf(k: VoucherContext, uid: number, id: number | nu
 export async function voucherPdf(k: VoucherContext, uid: number, id: number): Promise<Buffer> {
   const z = await existing(k, uid, id);
   const file = z.pdf_path ? voucherFile(uid, z.pdf_path) : null;
-  const pdf = file ? await readVoucherPdf(file).catch(withoutMissingFile('gutschein:pdf lesen', null)) : null;
+  const pdf = file ? await readVoucherPdf(file).catch(withoutMissingFile('voucher:read-pdf', null)) : null;
   // Without an original (or with a lost one) the voucher is still downloadable, in LEGO's layout.
   return pdf ?? fillTemplate({ number: z.number, pin: z.pin, amount: Number(z.amount), currency: z.currency });
 }
@@ -287,8 +288,8 @@ export async function exportVouchers(k: VoucherContext, uid: number) {
 }
 
 export type BalanceResult =
-  | ({ kind: 'gesperrt' } & Locked)
-  | { kind: 'guthaben'; row: VoucherRow; displayed: string | null; currencyChanged: boolean; removed: boolean };
+  | ({ kind: 'locked' } & Locked)
+  | { kind: 'balance'; row: VoucherRow; displayed: string | null; currencyChanged: boolean; removed: boolean };
 
 /** The account's switch "remove empty vouchers"; off unless set. */
 export const REMOVE_EMPTY_SETTING = 'remove_empty_vouchers';
@@ -309,15 +310,15 @@ export async function checkBalance(k: VoucherContext, uid: number, id: number): 
   if (!old.pin) failDomain('invalid', 'balance_pin_missing');
   const country = String(
     (await k.settings.globalValue('voucher_country', '')) ||
-      countryForCurrency(await k.settings.userValue(uid, 'currency', 'EUR')),
+      countryForCurrency(await k.settings.userValue(uid, 'currency', DEFAULT_CURRENCY)),
   );
   if (!countryAllowed(country)) failDomain('invalid', 'balance_country_invalid');
   const result = await checkBalanceThrottled(k, uid, old.number, old.pin, { locale: country });
-  if (result.kind === 'gesperrt') return result;
+  if (result.kind === 'locked') return result;
   const g = result.balance;
   // The other side's currency wins; a useless value would otherwise ruin the list's total.
   const currency = /^[A-Z]{3}$/.test(g.currency) ? g.currency : old.currency;
   const row = (await repo(k).rememberBalance(uid, id, g.amount, currency)) ?? failDomain('not_found', 'not_found');
   const removed = await removeIfEmpty(k, uid, id, g.amount);
-  return { kind: 'guthaben', row, displayed: g.formatted, currencyChanged: currency !== old.currency, removed };
+  return { kind: 'balance', row, displayed: g.formatted, currencyChanged: currency !== old.currency, removed };
 }

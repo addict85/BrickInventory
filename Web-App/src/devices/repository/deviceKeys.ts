@@ -7,18 +7,18 @@ export interface Family {
   since: string;
 }
 
-/** An unconfirmed key (registered before the attestation) only applies until [altBis]. */
+/** An unconfirmed key (registered before the attestation) only applies until [unconfirmedUntil]. */
 /** The family of a token just issued, to the millisecond like familyAlive. */
 export async function familyOfTokens(db: DbInterface, l: DevicesReadContract, hash: string): Promise<Family | null> {
   const z = await db.get<{ uid: number; since: Date }>(l.tokenFamilySql('$1'), [hash]);
   return z ? { uid: z.uid, since: new Date(z.since).toISOString() } : null;
 }
 
-export async function keyThe(db: DbInterface, f: Family, altBis: Date): Promise<string | null> {
+export async function keyThe(db: DbInterface, f: Family, unconfirmedUntil: Date): Promise<string | null> {
   const z = await db.get<{ public_key: string }>(
     `SELECT public_key FROM device_keys WHERE user_id = $1 AND token_family = $2::timestamptz
        AND (attested OR NOW() < $3)`,
-    [f.uid, f.since, altBis],
+    [f.uid, f.since, unconfirmedUntil],
   );
   return z?.public_key ?? null;
 }
@@ -56,7 +56,7 @@ export async function createKey(
   ));
 }
 
-/** A nonce for the attestation challenge; at most [offen] per family, only for a young family. */
+/** A nonce for the attestation challenge; at most `open` per family, only for a young family. */
 export async function createNonce(
   db: DbInterface,
   l: DevicesReadContract,
@@ -98,7 +98,7 @@ export async function takeNonce(db: DbInterface, f: Family, nonce: string): Prom
   ));
 }
 
-/** At most [offen] at the same time per family: picking up without redeeming does not fill the table. */
+/** At most `open` at the same time per family: picking up without redeeming does not fill the table. */
 export async function createChallenge(
   db: DbInterface,
   f: Family,
@@ -118,7 +118,7 @@ export async function createChallenge(
      VALUES ($1, $2, $3::timestamptz, $4, NOW() + make_interval(secs => $5)) RETURNING expires_at`,
     [challenge, f.uid, f.since, action, deadlineS],
   );
-  if (!z) throw new Error('step_up_challenges: INSERT ohne Zeile');
+  if (!z) throw new Error('step_up_challenges: INSERT without a row');
   return z.expires_at;
 }
 
@@ -146,7 +146,7 @@ export async function openRelease(
      RETURNING until_at`,
     [f.uid, f.since, action, idleS, atMostS],
   );
-  if (!z) throw new Error('step_up_approvals: UPSERT ohne Zeile');
+  if (!z) throw new Error('step_up_approvals: UPSERT without a row');
   return z.until_at;
 }
 

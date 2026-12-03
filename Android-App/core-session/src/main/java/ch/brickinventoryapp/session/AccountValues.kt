@@ -18,11 +18,11 @@ import javax.inject.Singleton
  * them from it and never mirrors anything back: two paths in both directions would let
  * an old value overwrite the new one.
  */
-interface AccountValues {
-    val currency: StateFlow<CurrencyCode>
-    val design: StateFlow<Design>
-    fun setCurrency(w: CurrencyCode)
-    fun setDesign(d: Design)
+public interface AccountValues {
+    public val currency: StateFlow<CurrencyCode>
+    public val design: StateFlow<Design>
+    public fun setCurrency(w: CurrencyCode)
+    public fun setDesign(d: Design)
 }
 
 /**
@@ -30,12 +30,12 @@ interface AccountValues {
  * mirror, because the first frame is rendered before the first DataStore value arrives.
  */
 @Singleton
-class StoreAccountValues @Inject constructor(
+public class StoreAccountValues @Inject constructor(
     private val store: SessionStore,
     appearance: AppearanceStore,
     @param:ApplicationScope private val area: CoroutineScope,
 ) : AccountValues {
-    override val currency: StateFlow<CurrencyCode> = store.currency.stateIn(area, SharingStarted.Eagerly, CurrencyCode.EUR)
+    override val currency: StateFlow<CurrencyCode> = store.currency.stateIn(area, SharingStarted.Eagerly, CurrencyCode.DEFAULT)
     override val design: StateFlow<Design> =
         store.appTheme.stateIn(area, SharingStarted.Eagerly, appearance.rememberedDesign())
 

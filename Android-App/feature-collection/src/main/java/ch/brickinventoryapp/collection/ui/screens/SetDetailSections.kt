@@ -32,16 +32,6 @@ import ch.brickinventoryapp.model.domain.PurchaseView
 import ch.brickinventoryapp.model.domain.SetPriceView
 import ch.brickinventoryapp.model.domain.SetView
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.AcquisitionSummarySection
-import ch.brickinventoryapp.shared.ui.DetailRow2
-import ch.brickinventoryapp.shared.ui.LocationField
-import ch.brickinventoryapp.shared.ui.MarketPriceByCondition
-import ch.brickinventoryapp.shared.ui.MetricsSeries
-import ch.brickinventoryapp.shared.ui.PriceChart
-import ch.brickinventoryapp.shared.ui.PriceLoadsRow
-import ch.brickinventoryapp.shared.ui.SectionCard
-import ch.brickinventoryapp.shared.ui.StatChipV2
-import ch.brickinventoryapp.shared.ui.ValueTiles
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.components.CrossLink
 import ch.brickinventoryapp.ui.components.ErrorHint
@@ -58,6 +48,16 @@ import ch.brickinventoryapp.ui.util.NumericInput
 import ch.brickinventoryapp.ui.util.fmtInput
 import ch.brickinventoryapp.ui.util.fmtInt
 import ch.brickinventoryapp.ui.util.fmtMoney
+import ch.brickinventoryapp.uiinventory.ui.AcquisitionSummarySection
+import ch.brickinventoryapp.uiinventory.ui.DetailRow2
+import ch.brickinventoryapp.uiinventory.ui.LocationField
+import ch.brickinventoryapp.uiinventory.ui.MarketPriceByCondition
+import ch.brickinventoryapp.uiinventory.ui.MetricsSeries
+import ch.brickinventoryapp.uiinventory.ui.PriceChart
+import ch.brickinventoryapp.uiinventory.ui.PriceLoadsRow
+import ch.brickinventoryapp.uiinventory.ui.SectionCard
+import ch.brickinventoryapp.uiinventory.ui.StatChipV2
+import ch.brickinventoryapp.uiinventory.ui.ValueTiles
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.loading
 import coil3.ImageLoader
@@ -223,13 +223,20 @@ internal fun LazyListScope.setDetailValueTiles(set: SetView, price: SetPriceView
         // avg_price first: the market price is the plain average, not the quantity-weighted one.
         val marketPrice = price?.takeUnless { it.noPrice }?.let { it.avgPrice ?: it.qtyAvgPrice }
         val purchasePrice = set.displayPurchasePrice
-        val difference = if (marketPrice != null && purchasePrice != null) marketPrice - purchasePrice else null
+        // The gain in money comes from the server (pnl_amount), like every other gain.
+        val difference = price?.pnlAmount
         ValueTiles(
             // The same words as finances and watchlist instead of a dash that looked like a value.
-            market = marketPrice?.let(fmtPrice) ?: stringResource(R.string.detail_price_none_yet),
+            market = marketPrice?.let(fmtPrice) ?: stringResource(R.string.gallery_card_no_market),
             purchase = purchasePrice?.let(fmtPrice) ?: stringResource(R.string.detail_purchase_none),
             pnl = pnlPct,
             pnlAmount = difference?.let { (if (it.positive) "+" else "") + fmtPrice(it) },
+            // The server prices the set in its stock condition; without one the plain word.
+            marketLabel = stringResource(when (set.condition) {
+                Condition.NEW -> R.string.detail_market_new
+                Condition.USED -> R.string.detail_market_used
+                null -> R.string.detail_section_market
+            }),
             modifier = Modifier.padding(horizontal = Spacing.large).padding(bottom = Spacing.medium),
         )
     }
@@ -316,11 +323,9 @@ internal fun LazyListScope.setDetailHeroImage(
 }
 
 /**
- * Price alert — "let me know when this set falls below X". Its own card, because the
- * alert belongs to the account, not the set, and doesn't move with it on a move.
- * Saved on typing after a quiet period (AlarmInput.QUIET_MS, in the
- * ViewModel so it survives leaving): on the phone the focus change
- * often never happens.
+ * Price alert — "let me know when this set falls below X". Its own card, because the alert belongs to the account, not
+ * the set, and doesn't move with it on a move. Saved on typing after a quiet period (AlarmInput.QUIET_MS, in the
+ * ViewModel so it survives leaving): on the phone the focus change often never happens.
  */
 internal fun LazyListScope.setDetailAlarmSection(
     setNumber: String,

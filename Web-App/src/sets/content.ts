@@ -38,9 +38,9 @@ export const SOURCE_DISRUPTED = 'quelle_gestoert';
 
 /** If Rebrickable is disrupted, the response says so; an empty list would mean "the set has no parts". */
 async function partsFromRebrickable(sk: SetsContext, n: string, bare: string) {
-  const fetched = await attempts('sets:alleTeileDesSets', sk.catalog.allSetParts(n));
+  const fetched = await attempts('sets:all-parts-of-set', sk.catalog.allSetParts(n));
   const rb =
-    fetched.ok && fetched.value ? fetched : await attempts('sets:alleTeileDesSets', sk.catalog.allSetParts(bare));
+    fetched.ok && fetched.value ? fetched : await attempts('sets:all-parts-of-set', sk.catalog.allSetParts(bare));
   if (!rb.ok) return rb;
   const parts: ListedPart[] = (rb.value || []).map((r: RbSetPart) => ({
     part_number: r.part.part_num,
@@ -79,9 +79,9 @@ function mergedRows(parts: ListedPart[], catalog: Map<string, CatalogPart>) {
     const cat = catalog.get(key);
     const quantity = parseInt(String(p.total_quantity), 10) || 0;
     const image = cat?.image_local || (cat?.image_url ? proxyImageUrl(cat.image_url) : null) || p.rb_image_url || null;
-    const da = rows.get(key);
-    if (da) {
-      da.total_quantity += quantity;
+    const found = rows.get(key);
+    if (found) {
+      found.total_quantity += quantity;
       continue;
     }
     rows.set(key, {
@@ -176,7 +176,7 @@ export async function minifigsListOfSets(sk: SetsContext, setNum: string) {
   }
   if (!figs.length) return { figs: [], source: 'not_found' };
   setImmediate(() => {
-    void attempts('sets:figurenkatalog schreiben', storeSetMinifigs(sk, n, figs));
+    void attempts('sets:store-minifig-catalog', storeSetMinifigs(sk, n, figs));
   });
   return { figs: figs.map(output), source: 'csv_cache' };
 }
@@ -190,7 +190,7 @@ async function storeSetMinifigs(
     let image = f.image_url || null;
     if (!image)
       image =
-        valueOr(await attempts('sets:minifigur-info', k.externalSources.sources.getMinifigInfo(f.fig_number)), null)
+        valueOr(await attempts('sets:minifig-info', k.externalSources.sources.getMinifigInfo(f.fig_number)), null)
           ?.image_url || null;
     await k.catalog.rememberMinifig(f.fig_number, f.fig_name, image);
     await k.catalog.rememberSetMinifigs(n, [{ figNumber: f.fig_number, quantity: f.quantity }]);
@@ -198,7 +198,11 @@ async function storeSetMinifigs(
 }
 
 /** Only for sets in scope and throttled: every import can cost Rebrickable quota. */
-export async function importPartsOfSets(sk: SetsContext, uid: number, sn: string): Promise<number> {
+export async function importPartsOfSets(
+  sk: SetsContext,
+  uid: number,
+  sn: string,
+): Promise<{ count: number; pieces: number }> {
   const set = await findSetInScope(sk, uid, sn);
   if (!set) failDomain('not_found', 'set_not_found');
   const tick = await sk.account.countRequest('teile-import', `konto:${uid}`, 60 * 60 * 1000);

@@ -6,19 +6,19 @@ package ch.brickinventoryapp.uistate
  * state layer knows no Compose module.
  */
 
-interface ScrollMemory {
-    fun read(key: String): Pair<Int, Int>
-    fun track(key: String, index: Int, offset: Int)
+public interface ScrollMemory {
+    public fun read(key: String): Pair<Int, Int>
+    public fun track(key: String, index: Int, offset: Int)
 
     /** After a filter change: the old position points to entries that no longer exist. */
-    fun forgetNow(key: String)
+    public fun forgetNow(key: String)
 }
 
 /** For tests without Hilt. */
-fun ScrollMemory(): ScrollMemory = ScrollStorage()
+public fun ScrollMemory(): ScrollMemory = ScrollStorage()
 
 /** One instance for the whole app; Hilt binds it as singleton in the state module. */
-class ScrollStorage : ScrollMemory {
+public class ScrollStorage : ScrollMemory {
     private val positions = mutableMapOf<String, Pair<Int, Int>>()
 
     override fun read(key: String): Pair<Int, Int> = positions[key] ?: (0 to 0)

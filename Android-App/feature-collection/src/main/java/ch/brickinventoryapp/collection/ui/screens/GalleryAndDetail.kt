@@ -22,7 +22,7 @@ import coil3.ImageLoader
  * tap revealed that list and detail sit side by side there.
  */
 @Composable
-fun GalleryAndDetail(
+public fun GalleryAndDetail(
     gallery: GalleryViewModel,
     entryVm: EntryViewModel,
     imageLoader: ImageLoader,
@@ -32,6 +32,8 @@ fun GalleryAndDetail(
     onScanBarcode: () -> Unit,
     gridState: LazyGridState = rememberLazyGridState(),
     onSearchBarcode: () -> Unit = {},
+    /** Only an admin can enter the Rebrickable key; the empty collection says so to the others. */
+    admin: Boolean = false,
     detail: @Composable () -> Unit,
 ) {
     ListAndDetail(
@@ -39,7 +41,7 @@ fun GalleryAndDetail(
             CompositionLocalProvider(LocalOpenDetail provides open) {
                 GalleryRoute(vm = gallery, entryVm = entryVm, imageLoader = imageLoader,
                     onScanBarcode = onScanBarcode, onSetClick = onSetClick, gridState = gridState,
-                    onSearchBarcode = onSearchBarcode)
+                    onSearchBarcode = onSearchBarcode, admin = admin)
             }
         },
         detail = {

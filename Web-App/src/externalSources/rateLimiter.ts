@@ -75,14 +75,14 @@ export async function waitOnTick(tick: Tick): Promise<void> {
     if (wait > 0) await new Promise(res => setTimeout(res, wait));
   } catch (e) {
     tick.disruptedUntil = clock.now() + 60_000;
-    reportError('drossel:gemeinsamer-takt', e);
+    reportError('throttle:shared-cadence', e);
   }
 }
 
 /** A 429 applies to all processes. */
 function suspendTick({ api, apiTick, disruptedUntil, clock = systemClock }: Tick, waitMs: number) {
   if (clock.now() < disruptedUntil) return;
-  apiTick.pushTick(api, waitMs).catch(e => reportError('drossel:takt-aussetzen', e));
+  apiTick.pushTick(api, waitMs).catch(e => reportError('throttle:pause-cadence', e));
 }
 
 /** One call per second for all processes together: the throttles only order within the process, the spacing
@@ -105,7 +105,7 @@ export function throttleRebrickable(apiTick: Tick['apiTick'], clock: Clock) {
 
 // Counted in the database: counted per process, the limit would multiply.
 export async function consumeRebrickableDaily(k: ForeignSourcesContext): Promise<boolean> {
-  const rl = await attempts('takt:kontingentPruefenUndZaehlen', checkAndCountQuota(k, 'rebrickable'));
+  const rl = await attempts('pace:check-and-count-quota', checkAndCountQuota(k, 'rebrickable'));
   // When in doubt let it through: an exceeded daily quota merely costs
   // calls — the opposite of the login counter, where the fallback locks.
   return rl.ok ? rl.value.allowed : true;

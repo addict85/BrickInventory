@@ -13,6 +13,8 @@ import ch.brickinventoryapp.data.collection.AlarmRepositoryImpl
 import ch.brickinventoryapp.data.collection.SetFilesRepositoryImpl
 import ch.brickinventoryapp.data.collection.SetsRepositoryImpl
 import ch.brickinventoryapp.data.collection.WantedRepositoryImpl
+import ch.brickinventoryapp.data.device.SecurityPasskeyOrigin
+import ch.brickinventoryapp.data.device.ServerTrustRepository
 import ch.brickinventoryapp.data.finances.FinancesRepositoryImpl
 import ch.brickinventoryapp.data.finances.VouchersRepositoryImpl
 import ch.brickinventoryapp.data.local.StoreStockReconciliation
@@ -36,6 +38,8 @@ import ch.brickinventoryapp.dataapi.collection.AlarmRepository
 import ch.brickinventoryapp.dataapi.collection.SetFilesRepository
 import ch.brickinventoryapp.dataapi.collection.SetsRepository
 import ch.brickinventoryapp.dataapi.collection.WantedRepository
+import ch.brickinventoryapp.dataapi.device.PasskeyOrigin
+import ch.brickinventoryapp.dataapi.device.TrustRepository
 import ch.brickinventoryapp.dataapi.finances.FinancesRepository
 import ch.brickinventoryapp.dataapi.finances.PriceHistoryRepository
 import ch.brickinventoryapp.dataapi.finances.ValuationRepository
@@ -87,4 +91,6 @@ internal abstract class RepositoryModule {
     @Binds abstract fun accountView(v: StoreAccountView): AccountView
     @Binds abstract fun appLanguage(l: AppCompatLanguage): AppLanguage
     @Binds abstract fun instructionFiles(s: InstructionStore): InstructionFiles
+    @Binds abstract fun trust(t: ServerTrustRepository): TrustRepository
+    @Binds abstract fun passkeyOrigin(o: SecurityPasskeyOrigin): PasskeyOrigin
 }

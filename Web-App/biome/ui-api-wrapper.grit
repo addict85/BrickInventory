@@ -1,0 +1,16 @@
+// Calls to the own API go through api(), apiRaw() or the stream helper in js/api.js: they add the
+// CSRF header, the session expiry and the error texts. Shared mutable state lives in state.js.
+language js
+
+or {
+  `fetch($...)` as $hit where {
+    register_diagnostic(span=$hit, message="Use api()/apiRaw() from js/api.js.", severity="error")
+  },
+  `new EventSource($...)` as $hit where {
+    register_diagnostic(span=$hit, message="Use the stream helper from js/api.js.", severity="error")
+  },
+  JsExport() as $hit where {
+    $hit <: r"(?s)export\s+let\b.*",
+    register_diagnostic(span=$hit, message="Shared mutable state only in state.js.", severity="error")
+  }
+}

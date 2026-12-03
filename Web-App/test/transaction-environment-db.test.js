@@ -56,7 +56,7 @@ test('transaction in the call path', { concurrency: 1 }, async t => {
     await assert.rejects(
       transaction(async tx => {
         await write(tx, 'a', 'eins');
-        await assert.rejects(getGlobalSetting(`${S}a`), { name: 'Error', message: /ungebundenen Zugang/ });
+        await assert.rejects(getGlobalSetting(`${S}a`), { name: 'Error', message: /unbound access/ });
         seen = await in_(tx).globalValue(`${S}a`);
         throw new Error('zurück');
       }),

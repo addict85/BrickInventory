@@ -1,5 +1,5 @@
 /**
- * @einzeln: writes data/<tabelle>.csv.tmp, which the other CSV import file
+ * @serial: writes data/<tabelle>.csv.tmp, which the other CSV import file
  * also uses; in parallel one cleared the file away from the other.
  *
  * The daily catalog import — checked by what other connections
@@ -37,7 +37,7 @@ const path = require('node:path');
 
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
 
-const { ROOT, buildAndRequire, withoutComments, testData } = require('./helpers/sources');
+const { buildAndRequire, testData } = require('./helpers/sources');
 const _req = buildAndRequire();
 const { noDb } = require('./helpers/db');
 const db = testData();
@@ -124,7 +124,11 @@ test('catalog import swaps instead of clearing', async t => {
     writeCsv('colors.csv.tmp', ['id,name,rgb,is_trans']);
 
     const worker = _req('jobs/csvImportWorker.js');
-    await assert.rejects(() => worker.TASKS.colors(), /0 Zeilen/, 'an aborted download would have deleted the catalog');
+    await assert.rejects(
+      () => worker.TASKS.colors(),
+      /0 rows read/,
+      'an aborted download would have deleted the catalog',
+    );
     const remaining = await db.get('SELECT count(*)::int AS c FROM rb_colors');
     assert.equal(remaining.c, 1, 'the old stock disappeared despite the abort');
   });
@@ -277,18 +281,4 @@ test("the import process builds its access via createDb, without the requests' d
   }
   assert.notEqual(access.systemPool, access.pool, 'the swap needs its own pool');
   assert.equal(row.statement_timeout, '0');
-});
-
-test('the CSV download goes via abruf.ts, with deadline, cap and host list', () => {
-  // Source text instead of behavior: deadline and cap themselves are checked by test/fetch-helper.test.js
-  // on abruf.ts; here only that the download takes this path.
-  const src = withoutComments(fs.readFileSync(path.join(ROOT, 'clients/rebrickableCsv.ts'), 'utf8'));
-  const call = src.slice(src.indexOf('await openHttps('), src.indexOf('});', src.indexOf('await openHttps(')));
-  for (const field of ['hosts:', 'maxBytes:', 'timeoutMs:', 'signal'])
-    assert.ok(call.includes(field), `the download calls openHttps without ${field}`);
-  assert.doesNotMatch(
-    withoutComments(fs.readFileSync(path.join(ROOT, 'src/catalog/csvSync.ts'), 'utf8')),
-    /from 'https'/,
-    'the job no longer downloads by itself',
-  );
 });

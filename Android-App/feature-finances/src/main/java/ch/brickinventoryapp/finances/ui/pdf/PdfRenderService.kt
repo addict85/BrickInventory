@@ -33,10 +33,9 @@ private const val DIMENSIONS = IBinder.FIRST_CALL_TRANSACTION + 2
 private const val MISSING = -1
 
 /**
- * PDFs come in content from third parties, pdfium is native code. Rendering therefore happens in
- * an isolated process (manifest: isolatedProcess) without permissions, files,
- * tokens or storage keys. It gets the descriptor read-only and writes pixels into
- * a buffer whose size the main process sets; it returns no objects.
+ * PDFs come in content from third parties, pdfium is native code. Rendering therefore happens in an isolated process
+ * (manifest: isolatedProcess) without permissions, files, tokens or storage keys. It gets the descriptor read-only and
+ * writes pixels into a buffer whose size the main process sets; it returns no objects.
  */
 internal class PdfRenderService : Service() {
     override fun onBind(intent: Intent?): IBinder = Renderer()

@@ -10,7 +10,7 @@ import java.time.Instant
  * The response to a sign-in. [admin] applies only with a full token; [error] is the
  * server's sentence, e.g. on a wrong code.
  */
-data class Login(
+public data class Login(
     val success: Boolean,
     val token: String? = null,
     val user: String? = null,
@@ -23,7 +23,7 @@ data class Login(
  * Who is signed in, as the server sees it. [tokenEndsAt]: the token's hard end from /auth/me
  * (token_info.hard_expires_at, ISO instant); the swap does not move it.
  */
-data class AccountOwner(
+public data class AccountOwner(
     val id: Int,
     val user: String,
     val admin: Boolean,
@@ -32,10 +32,10 @@ data class AccountOwner(
 )
 
 /** A started QR pairing: [code] is shown by the app for comparison with the browser. */
-data class QrPairing(val pickup: String, val code: String, val validSeconds: Int)
+public data class QrPairing(val pickup: String, val code: String, val validSeconds: Int)
 
 /** A look at the pickup of a QR pairing: waiting, as a preview of the account or with token. */
-data class QrPickupState(
+public data class QrPickupState(
     val token: String? = null,
     val user: String? = null,
     val waiting: Boolean = false,
@@ -44,13 +44,13 @@ data class QrPickupState(
 )
 
 /** What the server offers without sign-in. */
-data class RegistrationState(val open: Boolean, val passkey: Boolean, val passwordForget: Boolean, val mailSending: Boolean)
+public data class RegistrationState(val open: Boolean, val passkey: Boolean, val passwordForget: Boolean, val mailSending: Boolean)
 
 /** A new account; [withoutMailSending]: the link stands in the server log instead of in an email. */
-data class Registration(val message: String?, val withoutMailSending: Boolean)
+public data class Registration(val message: String?, val withoutMailSending: Boolean)
 
 /** The details of a new account; empty names mean „not given“. */
-data class AccountCreation(
+public data class AccountCreation(
     val user: String,
     val email: String,
     val firstName: String?,
@@ -59,26 +59,37 @@ data class AccountCreation(
     val language: String,
 )
 
-/** A profile change; the signed-in token is enough, the server asks for no password. */
-data class ProfileChange(
+/** A profile change; a new address needs the step-up proof ([StepUpProof]). */
+public data class ProfileChange(
     val user: String,
     val email: String,
     val firstName: String?,
     val lastName: String?,
 )
 
+/**
+ * The fresh proof of the four account-takeover steps (address, password, second factor,
+ * deleting the account): the code with an active second factor, otherwise the password.
+ */
+public data class StepUpProof(
+    val password: String? = null,
+    val code: String? = null,
+    /** A passkey assertion as WebAuthn JSON, instead of the code (the server checks user verification). */
+    val passkey: String? = null,
+)
+
 /** A new address applies only after the link; [mailSent] says whether it is on its way. */
-data class ProfileSaved(val newAddress: Boolean, val mailSent: Boolean)
+public data class ProfileSaved(val newAddress: Boolean, val mailSent: Boolean)
 
 /** Effective design, the admin's default and own choice; without [default] the server knows no design per account. */
-data class DesignState(val effective: Design?, val default: Design?, val own: Design?)
+public data class DesignState(val effective: Design?, val default: Design?, val own: Design?)
 
-data class SecondFactorStatus(val active: Boolean, val codesRemaining: Int)
+public data class SecondFactorStatus(val active: Boolean, val codesRemaining: Int)
 
-data class SecondFactorSetup(val secret: String?, val otpauth: String?)
+public data class SecondFactorSetup(val secret: String?, val otpauth: String?)
 
 /** The account's settings; [effectiveState] is the own default or that of the server. */
-data class AccountSettings(
+public data class AccountSettings(
     val currency: CurrencyCode,
     val priceState: Condition,
     val defaultState: Condition,

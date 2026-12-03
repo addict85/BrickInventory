@@ -46,13 +46,13 @@ test.after(async () => {
 
 let MAIN = 0,
   KIND = 0,
-  FREMD = 0;
+  FOREIGN = 0;
 
 /** The three wishlist items of the setup — two sets, one in both conditions. */
 const ITEM = [
-  { sn: '75192-1', c: 'N', am: '2024-03-01' },
-  { sn: '75192-1', c: 'U', am: '2024-05-17' },
-  { sn: '10179-1', c: 'N', am: '2025-01-09' },
+  { sn: '75192-1', c: 'N', addedAt: '2024-03-01' },
+  { sn: '75192-1', c: 'U', addedAt: '2024-05-17' },
+  { sn: '10179-1', c: 'N', addedAt: '2025-01-09' },
 ];
 
 async function setup() {
@@ -70,14 +70,14 @@ async function setup() {
   const id = async n => (await db.get(`SELECT id FROM users WHERE username=$1`, [n])).id;
   MAIN = await id('haupt');
   KIND = await id('kind');
-  FREMD = await id('fremd');
+  FOREIGN = await id('fremd');
   await db.run(`INSERT INTO account_links (main_user_id,sub_user_id) VALUES ($1,$2)`, [MAIN, KIND]);
   for (const p of ITEM) {
     await catalogSet(db, p.sn, { name: p.sn });
     await db.run(
       `INSERT INTO wanted (user_id,set_number,condition,created_at)
                   VALUES ($1,$2,$3,$4::timestamptz)`,
-      [MAIN, p.sn, p.c, p.am],
+      [MAIN, p.sn, p.c, p.addedAt],
     );
   }
 }
@@ -113,7 +113,7 @@ function fromZip(buf, name) {
  * coupled, it is the round trip.
  */
 function csvFromItem() {
-  return 'set_number,condition,created_at\n' + ITEM.map(p => `${p.sn},${p.c},${p.am}`).join('\n') + '\n';
+  return 'set_number,condition,created_at\n' + ITEM.map(p => `${p.sn},${p.c},${p.addedAt}`).join('\n') + '\n';
 }
 
 /** Rows of a CSV as objects — the header row determines the keys. */
@@ -178,8 +178,8 @@ test('wishlist: round trip over the real addresses', { concurrency: 1 }, async t
       );
       assert.equal(
         z.created_at,
-        p.am,
-        `The date added of (${p.sn}, ${p.c}) came out as „${z.created_at}", ` + `expected ${p.am}`,
+        p.addedAt,
+        `The date added of (${p.sn}, ${p.c}) came out as „${z.created_at}", ` + `expected ${p.addedAt}`,
       );
     }
   });
@@ -198,7 +198,7 @@ test('wishlist: round trip over the real addresses', { concurrency: 1 }, async t
 
     const again = await db.all(
       `SELECT set_number, condition,
-              TO_CHAR(created_at AT TIME ZONE 'UTC','YYYY-MM-DD') AS am
+              TO_CHAR(created_at AT TIME ZONE 'UTC','YYYY-MM-DD') AS "addedAt"
          FROM wanted WHERE user_id=$1 ORDER BY set_number, condition`,
       [MAIN],
     );
@@ -211,9 +211,10 @@ test('wishlist: round trip over the real addresses', { concurrency: 1 }, async t
       // itself — an import that sets it to today loses it for
       // the whole list at once.
       assert.equal(
-        z.am,
-        p.am,
-        `(${p.sn}, ${p.c}) is now at „${z.am}" instead of ${p.am} — the ` + 'date added was overwritten on import',
+        z.addedAt,
+        p.addedAt,
+        `(${p.sn}, ${p.c}) is now at „${z.addedAt}" instead of ${p.addedAt} — the ` +
+          'date added was overwritten on import',
       );
     }
   });
@@ -248,11 +249,11 @@ test('wishlist: round trip over the real addresses', { concurrency: 1 }, async t
     // file would write into every account of the installation.
     const fd = new FormData();
     fd.append('file', new Blob([csvFromItem()], { type: 'text/csv' }), 'merkliste.csv');
-    fd.append('owner_user_id', String(FREMD));
+    fd.append('owner_user_id', String(FOREIGN));
     const r = await fetch(`${srv.base}/api/v2/wanted/import/csv`, { method: 'POST', body: fd });
     assert.equal(r.status, 403, `expected 403, got ${r.status}`);
     assert.equal(
-      (await db.get('SELECT COUNT(*)::int c FROM wanted WHERE user_id=$1', [FREMD])).c,
+      (await db.get('SELECT COUNT(*)::int c FROM wanted WHERE user_id=$1', [FOREIGN])).c,
       0,
       'The foreign account got wanted items despite the rejection',
     );

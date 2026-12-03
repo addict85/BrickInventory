@@ -1,5 +1,5 @@
 // Generated from Web-App/docs/openapi-v2.json by Web-App/scripts/contract-kotlin-dtos.js.
-// Do not edit by hand: npm run contract:kotlin (in the Web-App folder).
+// Do not edit by hand: npm run contract (in the Web-App folder).
 @file:Suppress("ConstructorParameterNaming", "MatchingDeclarationName", "LongParameterList")
 @file:OptIn(ExperimentalSerializationApi::class)
 
@@ -13,14 +13,14 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
 @Serializable
-data class AccountActive(
+public data class AccountActive(
     @SerialName("success") val success: Boolean,
     @SerialName("is_active") val isActive: Boolean,
     @SerialName("effective_at") val effectiveAt: String = "",
 )
 
 @Serializable
-data class AccountInList(
+public data class AccountInList(
     @SerialName("id") val id: Int,
     @SerialName("username") val username: String,
     @SerialName("is_admin") val isAdmin: Boolean,
@@ -32,19 +32,19 @@ data class AccountInList(
 )
 
 @Serializable
-data class AccountInListAnnouncedEntry(
+public data class AccountInListAnnouncedEntry(
     @SerialName("type") val type: String,
     @SerialName("effective_at") val effectiveAt: String,
 )
 
 @Serializable
-data class AccountList(
+public data class AccountList(
     @SerialName("success") val success: Boolean,
     @SerialName("users") val users: List<AccountInList>,
 )
 
 @Serializable
-data class AppToken(
+public data class AppToken(
     @SerialName("token_id") val tokenId: String,
     @SerialName("label") val label: String?,
     @SerialName("created_at") val createdAt: String?,
@@ -60,19 +60,29 @@ data class AppToken(
 )
 
 @Serializable
-data class Deleted(
+public data class BrowserSession(
+    @SerialName("session_id") val sessionId: String,
+    @SerialName("device") val device: String,
+    @SerialName("signed_in_at") val signedInAt: String,
+    @SerialName("last_used") val lastUsed: String,
+    @SerialName("expires_at") val expiresAt: String,
+    @SerialName("current") val current: Boolean,
+)
+
+@Serializable
+public data class Deleted(
     @SerialName("success") val success: Boolean,
     @SerialName("deleted") val deleted: Int,
 )
 
 @Serializable
-data class EmailPreview(
+public data class EmailPreview(
     @SerialName("success") val success: Boolean,
     @SerialName("username") val username: String,
 )
 
 @Serializable
-data class EndOthersRequest(
+public data class EndOthersRequest(
     @SerialName("accesses") val accesses: Boolean = true,
     @SerialName("password") val password: String? = null,
     @SerialName("code") val code: String? = null,
@@ -80,19 +90,19 @@ data class EndOthersRequest(
 )
 
 @Serializable
-data class ForgotPasswordRequest(
+public data class ForgotPasswordRequest(
     @SerialName("email") val email: String,
 )
 
 @Serializable
-data class ForgotPasswordResponse(
+public data class ForgotPasswordResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("message") val message: String?,
     @SerialName("error") val error: String? = null,
 )
 
 @Serializable
-data class LoginRequest(
+public data class LoginRequest(
     @SerialName("username") val username: String,
     @SerialName("password") val password: String,
     @SerialName("code") @EncodeDefault(EncodeDefault.Mode.NEVER) val code: String? = null,
@@ -104,7 +114,7 @@ data class LoginRequest(
 )
 
 @Serializable
-data class LoginResponse(
+public data class LoginResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("token") val token: String? = null,
     @SerialName("user") val user: User? = null,
@@ -116,7 +126,7 @@ data class LoginResponse(
 )
 
 @Serializable
-data class MeResponse(
+public data class MeResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("loggedIn") val loggedIn: Boolean,
     @SerialName("user") val user: User? = null,
@@ -126,14 +136,14 @@ data class MeResponse(
 )
 
 @Serializable
-data class OthersEnded(
+public data class OthersEnded(
     @SerialName("success") val success: Boolean,
     @SerialName("deleted") val deleted: Int,
     @SerialName("accesses") val accesses: Int,
 )
 
 @Serializable
-data class Passkey(
+public data class Passkey(
     @SerialName("id") val id: Int,
     @SerialName("name") val name: String?,
     @SerialName("transports") val transports: String?,
@@ -142,26 +152,26 @@ data class Passkey(
 )
 
 @Serializable
-data class PasskeyCreated(
+public data class PasskeyCreated(
     @SerialName("success") val success: Boolean,
     @SerialName("passkey") val passkey: PasskeyCreatedPasskey,
 )
 
 @Serializable
-data class PasskeyCreatedPasskey(
+public data class PasskeyCreatedPasskey(
     @SerialName("id") val id: Int,
     @SerialName("name") val name: String,
 )
 
 @Serializable
-data class PasskeyList(
+public data class PasskeyList(
     @SerialName("success") val success: Boolean,
     @SerialName("available") val available: Boolean,
     @SerialName("passkeys") val passkeys: List<Passkey>,
 )
 
 @Serializable
-data class PasskeyLoginRequest(
+public data class PasskeyLoginRequest(
     @SerialName("response") @EncodeDefault(EncodeDefault.Mode.NEVER) val response: JsonObject? = null,
     @SerialName("with_token") val withToken: Boolean = true,
     @SerialName("label") val label: String = "Android App",
@@ -170,18 +180,18 @@ data class PasskeyLoginRequest(
 )
 
 @Serializable
-data class PasskeyOptions(
+public data class PasskeyOptions(
     @SerialName("success") val success: Boolean,
     @SerialName("options") val options: JsonObject,
 )
 
 @Serializable
-data class PasskeyOptionsRequest(
+public data class PasskeyOptionsRequest(
     @SerialName("purpose") val purpose: String,
 )
 
 @Serializable
-data class PasswordChange(
+public data class PasswordChange(
     @SerialName("newPassword") val newPassword: String,
     @SerialName("passkeys_revoked") @EncodeDefault(EncodeDefault.Mode.NEVER) val passkeysRevoked: Boolean? = null,
     @SerialName("current") val current: String,
@@ -190,13 +200,13 @@ data class PasswordChange(
 )
 
 @Serializable
-data class PasswordSet(
+public data class PasswordSet(
     @SerialName("success") val success: Boolean,
     @SerialName("effective_at") val effectiveAt: String = "",
 )
 
 @Serializable
-data class Profile(
+public data class Profile(
     @SerialName("id") val id: Int,
     @SerialName("username") val username: String,
     @SerialName("email") val email: String?,
@@ -207,7 +217,7 @@ data class Profile(
 )
 
 @Serializable
-data class ProfileRequest(
+public data class ProfileRequest(
     @SerialName("username") val username: String,
     @SerialName("email") val email: String,
     @SerialName("first_name") val firstName: String? = null,
@@ -219,38 +229,38 @@ data class ProfileRequest(
 )
 
 @Serializable
-data class ProfileResponse(
+public data class ProfileResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("user") val user: Profile?,
     @SerialName("error") val error: String? = null,
 )
 
 @Serializable
-data class ProfileSavedResponse(
+public data class ProfileSavedResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("emailChanged") val emailChanged: Boolean? = null,
     @SerialName("emailSent") val emailSent: Boolean? = null,
 )
 
 @Serializable
-data class QrCollectRequest(
+public data class QrCollectRequest(
     @SerialName("pickup") val pickup: String,
     @SerialName("preview") val preview: Boolean = false,
 )
 
 @Serializable
-data class QrDiscard(
+public data class QrDiscard(
     @SerialName("pickup") val pickup: String,
 )
 
 @Serializable
-data class QrLoginRequest(
+public data class QrLoginRequest(
     @SerialName("token") val token: String,
     @SerialName("label") val label: String = "Android App",
 )
 
 @Serializable
-data class QrMessage(
+public data class QrMessage(
     @SerialName("success") val success: Boolean,
     @SerialName("waiting") val waiting: Boolean,
     @SerialName("pickup") val pickup: String,
@@ -259,7 +269,7 @@ data class QrMessage(
 )
 
 @Serializable
-data class QrPairingState(
+public data class QrPairingState(
     @SerialName("success") val success: Boolean,
     @SerialName("state") val state: String,
     @SerialName("device") val device: String?,
@@ -267,7 +277,7 @@ data class QrPairingState(
 )
 
 @Serializable
-data class QrPickup(
+public data class QrPickup(
     @SerialName("success") val success: Boolean,
     @SerialName("token") val token: String? = null,
     @SerialName("user") val user: User? = null,
@@ -277,14 +287,12 @@ data class QrPickup(
     @SerialName("token_info") val tokenInfo: TokenInfo? = null,
     @SerialName("waiting") val waiting: Boolean,
     @SerialName("username") val username: String? = null,
-    @SerialName("isAdmin") val isAdmin: Boolean = false,
-    @SerialName("userId") val userId: Int = 0,
     @SerialName("preview") val preview: Boolean = false,
     @SerialName("key_nonce") val keyNonce: String? = null,
 )
 
 @Serializable
-data class QrToken(
+public data class QrToken(
     @SerialName("success") val success: Boolean,
     @SerialName("token") val token: String,
     @SerialName("pairing") val pairing: Int,
@@ -297,7 +305,7 @@ data class QrToken(
 )
 
 @Serializable
-data class RegisterRequest(
+public data class RegisterRequest(
     @SerialName("username") val username: String,
     @SerialName("email") val email: String,
     @SerialName("first_name") val firstName: String? = null,
@@ -307,7 +315,7 @@ data class RegisterRequest(
 )
 
 @Serializable
-data class RegisterResponse(
+public data class RegisterResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("message") val message: String,
     @SerialName("email_sent") val emailSent: Boolean,
@@ -316,7 +324,7 @@ data class RegisterResponse(
 )
 
 @Serializable
-data class RegistrationStatusResponse(
+public data class RegistrationStatusResponse(
     @SerialName("enabled") val enabled: Boolean,
     @SerialName("passkey") val passkey: Boolean = false,
     @SerialName("forgot_password") val forgotPassword: Boolean = false,
@@ -324,14 +332,14 @@ data class RegistrationStatusResponse(
 )
 
 @Serializable
-data class SecondFactorCodes(
+public data class SecondFactorCodes(
     @SerialName("success") val success: Boolean,
     @SerialName("codes") val codes: List<String>,
     @SerialName("error") val error: String? = null,
 )
 
 @Serializable
-data class SecondFactorSetupResponse(
+public data class SecondFactorSetupResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("secret") val secret: String?,
     @SerialName("otpauth") val otpauth: String?,
@@ -339,7 +347,7 @@ data class SecondFactorSetupResponse(
 )
 
 @Serializable
-data class SecondFactorStateResponse(
+public data class SecondFactorStateResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("active") val active: Boolean,
     @SerialName("codes_left") val codesLeft: Int,
@@ -348,7 +356,13 @@ data class SecondFactorStateResponse(
 )
 
 @Serializable
-data class TokenCreated(
+public data class SessionsResponse(
+    @SerialName("success") val success: Boolean,
+    @SerialName("sessions") val sessions: List<BrowserSession>,
+)
+
+@Serializable
+public data class TokenCreated(
     @SerialName("success") val success: Boolean,
     @SerialName("token") val token: String,
     @SerialName("label") val label: String?,
@@ -357,7 +371,7 @@ data class TokenCreated(
 )
 
 @Serializable
-data class TokenInfo(
+public data class TokenInfo(
     @SerialName("scope") val scope: String,
     @SerialName("expires_at") val expiresAt: String? = null,
     @SerialName("hard_expires_at") val hardExpiresAt: String?,
@@ -367,13 +381,13 @@ data class TokenInfo(
 )
 
 @Serializable
-data class TokenRevocation(
+public data class TokenRevocation(
     @SerialName("success") val success: Boolean,
     @SerialName("deleted") val deleted: Int,
 )
 
 @Serializable
-data class TokenRotation(
+public data class TokenRotation(
     @SerialName("success") val success: Boolean,
     @SerialName("token") val token: String?,
     @SerialName("token_info") val tokenInfo: TokenInfo?,
@@ -382,14 +396,14 @@ data class TokenRotation(
 )
 
 @Serializable
-data class TokensResponse(
+public data class TokensResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("tokens") val tokens: List<AppToken>,
     @SerialName("error") val error: String? = null,
 )
 
 @Serializable
-data class User(
+public data class User(
     @SerialName("id") val id: Int,
     @SerialName("username") val username: String,
     @SerialName("is_admin") val isAdmin: Boolean = false,

@@ -50,7 +50,7 @@ class BackgroundButtonsTest {
 
     private fun job(id: String, kind: String, status: JobStatus, set: String?) = JobView(
         id = id, kind = kind, status = status, attempt = 1, maxAttempts = 3, scheduled = false,
-        dueFrom = null, progressText = null, error = null, setNumber = set)
+        dueFrom = null, progressCount = null, error = null, setNumber = set)
 
     private val emptied = mutableListOf<String>()
     private val cancelled = mutableListOf<String>()
@@ -75,7 +75,7 @@ class BackgroundButtonsTest {
     private fun inDialog(text: String) = compose.onNode(hasText(text) and hasClickAction() and hasAnyAncestor(isDialog()))
 
     private fun button(name: String) =
-        compose.onNode(hasContentDescription(name) and hasClickAction()).also { it.fetchSemanticsNode("Kein Knopf „$name“") }
+        compose.onNode(hasContentDescription(name) and hasClickAction()).also { it.fetchSemanticsNode("no button „$name“") }
 
     @Test
     fun `clearing asks first and then clears the one job kind`() {

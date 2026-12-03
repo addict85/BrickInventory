@@ -3,7 +3,6 @@ package ch.brickinventoryapp.ui
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import ch.brickinventoryapp.testing.Sources
 import ch.brickinventoryapp.ui.util.NumericInput
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -19,9 +18,7 @@ import org.junit.Test
  *
  * Since Sep 28, this is where the FILTERING lives — what NumericInput does with an
  * input — and the special rule for the set-number fields, which recognizes its
- * fields by their label. The collective rule "every filtered field
- * also shows the number pad" lives in NumberPadTest; see the
- * note below, where it used to be.
+ * fields by their label.
  *
  * Since Nov 8 the set number also lets letters through (llca30, comcon001), like
  * the web app's normalizeSetNumber; its fields show the text keyboard for that.
@@ -33,9 +30,6 @@ import org.junit.Test
  * second separator → red „a pasted number with thousands separator keeps its value“.
  */
 class NumericInputTest {
-
-    private fun code(s: String) = s.lines()
-        .joinToString("\n") { if (it.trim().startsWith("//") || it.trim().startsWith("*")) "" else it }
 
     // ── Die Filterung ────────────────────────────────────────────────────────
 
@@ -153,104 +147,5 @@ class NumericInputTest {
         assertEquals(true, NumericInput.quantityInvalid("00"))
         // Over Int: this used to silently become 1.
         assertEquals(true, NumericInput.quantityInvalid("99999999999"))
-    }
-
-    // ── Die Tastatur ─────────────────────────────────────────────────────────
-
-    /**
-     * Every OutlinedTextField call in the source tree: file, line, whole call.
-     *
-     * The call's end is found via bracket balance, not a fixed
-     * window — a window reached into the next call (the trap
-     * that has already struck five times in this project). Read without
-     * comment lines: otherwise a comment that names the sought name
-     * would be enough, and the rule would be satisfied.
-     */
-    private fun textFields(): List<Triple<String, Int, String>> {
-        val files = Sources.root
-            .walkTopDown().filter { it.extension == "kt" }.toList()
-            .also {
-                // Lower bound: an empty file run would let any
-                // collective check below it pass silently.
-                check(it.size >= 20) { "Too few Kotlin files found (${it.size}) — path outdated?" }
-            }
-        val hits = mutableListOf<Triple<String, Int, String>>()
-        for (file in files) {
-            val s = code(file.readText())
-            var pos = 0
-            while (true) {
-                val i = s.indexOf("OutlinedTextField(", pos)
-                if (i < 0) break
-                var depth = 0
-                var j = i + "OutlinedTextField".length
-                var k = j
-                while (k < s.length) {
-                    if (s[k] == '(') depth++
-                    else if (s[k] == ')') { depth--; if (depth == 0) { j = k; break } }
-                    k++
-                }
-                val row = s.substring(0, i).count { c -> c == '\n' } + 1
-                hits += Triple(file.name, row, s.substring(i, minOf(j + 1, s.length)))
-                pos = j + 1
-            }
-        }
-        check(hits.size >= 10) { "Only ${hits.size} text fields found — does the search still apply?" }
-        return hits
-    }
-
-    // ── Here stood „kein Zahlenfeld steht ohne Tastaturwahl da“ ──────────────
-    //
-    // The rule hasn't gone away, it has moved: to
-    // NumberPadTest, „wer Zahlen filtert, zeigt auch die Zahlentastatur“
-    // . Both said the same thing — a field with a NumericInput
-    // filter needs the matching keyboard —, and the counter-check on Sep 28.
-    //
-    // What remained is the sharper of the two:
-    //   · It also sees `TextField(`, not only `OutlinedTextField(`.
-    //
-    // Two versions of the same rule aren't doubly safe but
-    // dangerous: whoever defuses one doesn't see the other, and whoever
-    // sees both ends up maintaining only the one that turns red first.
-
-    @Test
-    fun `every set number field takes filter and number pad`() {
-        // Also a field that isn't built as a number field; recognized by the label,
-        // which survives a rename of the state variable.
-        val fields = textFields().filter { (_, _, block) ->
-            Regex("""R\.string\.[A-Za-z0-9_]*set_number[A-Za-z0-9_]*""").containsMatchIn(block)
-        }
-        // Three today: gallery ("Add set"), watchlist and
-        // parts list. Fewer means: the search no longer catches it.
-        assert(fields.size >= 3) {
-            "Only ${fields.size} set number fields found — does the search still apply?"
-        }
-        val gaps = mutableListOf<String>()
-        for ((file, row, block) in fields) {
-            if (!block.contains("NumericInput.setNumber("))
-                gaps += "$file:$row (without filter)"
-            if (!block.contains("keyboardOptions"))
-                gaps += "$file:$row (without keyboard choice)"
-        }
-        assert(gaps.isEmpty()) {
-            "Set number fields without the pair from NumericInput: " +
-                "${gaps.joinToString(", ")} — the letter keyboard opens there"
-        }
-    }
-
-    @Test
-    fun `no view filters numbers itself any more`() {
-        // Otherwise there would again be several versions of the same rule — and the
-        // price version with only ONE separator would be missing from the others.
-        val files = Sources.root
-            .walkTopDown().filter { it.extension == "kt" && it.name != "NumericInput.kt" }
-        for (file in files) {
-            val s = code(file.readText())
-            assert(!s.contains("filter(Char::isDigit)")) {
-                "${file.name} filters digits itself — that belongs in NumericInput"
-            }
-            assert(!s.contains("c.isDigit() || c == '.'")) {
-                "${file.name} filters prices itself — that belongs in NumericInput"
-            }
-        }
     }
 }

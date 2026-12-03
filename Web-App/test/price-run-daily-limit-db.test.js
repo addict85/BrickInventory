@@ -44,10 +44,10 @@ test('price run at the daily limit', { concurrency: 1 }, async t => {
   t.mock.restoreAll();
 
   await t.test('one line instead of one per set', () => {
-    assert.equal(lines.filter(z => /Tageslimit erreicht/.test(z)).length, 1, lines.join('\n'));
+    assert.equal(lines.filter(z => /daily limit reached/.test(z)).length, 1, lines.join('\n'));
   });
   await t.test('the closing line names the skipped sets', () => {
     const end = lines.find(z => z.includes('Done:')) ?? '';
-    assert.match(end, /0 errors, [3-9]\d* wegen Tageslimit ausgelassen/, end);
+    assert.match(end, /0 errors, [3-9]\d* left out because of the daily limit/, end);
   });
 });

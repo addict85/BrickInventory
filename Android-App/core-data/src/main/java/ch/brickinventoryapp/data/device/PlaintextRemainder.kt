@@ -6,9 +6,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 
 /**
- * What the abolished cleartext permission left on the device. It is no longer
- * read; it goes away so that no old release for hosts and networks stays
- * that a later state could accidentally evaluate again. Likewise the
+ * What the abolished cleartext permission left on the device. It is no longer read; it goes away so that no
+ * old release for hosts and networks stays that a later state could accidentally evaluate again. Likewise the
  * account and storage location filters of earlier versions: they named accounts and locations in plaintext
  * and now live only in memory (ScopeFilterStorage).
  */

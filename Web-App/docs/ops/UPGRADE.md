@@ -1,0 +1,339 @@
+# Upgrade-Hinweise
+
+Diese Seite sagt, wie eine Installation heute aussehen muss, was der Server beim
+Start prüft und welche Schritte ein Update von Hand braucht. Wie man neu
+installiert, steht in `README.md` („Docker“).
+
+Die frühere Fassung dieser Seite führte jede Änderung seit Abschnitt 13 mit
+ihrer Herleitung auf (83 Abschnitte, 2 759 Zeilen). Sie steht vollständig in
+git: `git show 83d65e5d:Web-App/docs/ops/UPGRADE.md`; ältere Stände mit
+`git log -p -- Web-App/UPGRADE.md Web-App/docs/ops/UPGRADE.md`.
+
+## Update
+
+```bash
+sh scripts/check-image.sh      # prüft die Signatur, trägt BRICK_IMAGE und CADDY_IMAGE als Digest ein
+docker compose up -d           # db-rolle, migration, dann app und jobs
+```
+
+**Server und Android-App immer zusammen aktualisieren**: Die App spricht nur
+`/api/v2` in der Fassung desselben Stands. Zuerst den Server, dann gleich die
+App.
+
+Unterstützt wird ein Update von jeder Datenbank ab Migration 0050. Älteres
+siehe [Stichtag 0050](#stichtag-0050).
+
+## Sollzustand einer Docker-Installation
+
+| Was | Wo | Abschnitt |
+| --- | --- | --- |
+| App- und Caddy-Image als signaturgeprüfter Digest | `.env`: `BRICK_IMAGE`, `CADDY_IMAGE` | [Images](#image-digest) |
+| Passwörter als Docker-Secrets | `./geheimnisse/` (700, Dateien 444) | [Geheimnisse](#geheimnisse) |
+| Datenschlüssel ausserhalb von `data/` | `./schluessel/datenschluessel` oder Secret `data_key` | [Datenschlüssel](#datenschluessel-ort) |
+| Vier Datenbankrollen: Migration, Laufzeit, System, Web-System | `postgres/app-role.sh` (Dienst `db-rolle`) | [Rollen](#eigene-datenbankrolle) |
+| Migrationen nur über den Dienst `migration` | `compose.yaml` | [Migrationsrolle](#migrationsrolle) |
+| Zertifikat aus eigener, auf `BRICK_HOST` beschränkter CA oder Let's Encrypt | `./caddy/ca/` bzw. `BRICK_TLS=acme` | [CA](#ca-einrichten) |
+| `VORGELAGERTER_PROXY` gesetzt (`keiner` oder Adresse) | `.env` | [Proxy](#vorgelagerter-proxy) |
+| `APP_BASE_URL` gesetzt | `.env` | [Startprüfungen](#startpruefungen) |
+| Sicherungen verschlüsselt an einen age-Empfänger | `./backup-empfaenger.txt` | [Sicherung](#backup-empfaenger) |
+
+Ohne Docker (`npm start` mit eigener Datenbank) gilt dasselbe sinngemäss:
+`postgres/app-role.sh` einmal als Superuser mit den Passwörtern der Rollen
+ausführen, Migrationen mit `node dist/startup/migrate.js` als Migrationsrolle,
+den Server als `brickinventory_app` mit `PGSYSTEM_USER`/`PGSYSTEM_PASSWORD`
+und `PGSYSTEM_WEB_USER`/`PGSYSTEM_WEB_PASSWORD`.
+
+<a id="startpruefungen"></a>
+## Was der Server beim Start prüft
+
+Im Betrieb (jede Umgebung ausser `NODE_ENV=development` oder `test`, also auch
+ohne `NODE_ENV`) verweigert der Server den Start und nennt den Grund im
+Protokoll, wenn:
+
+- `SESSION_SECRET` fehlt, noch den Beispielwert trägt oder kürzer als 32 Zeichen ist;
+- die Datenbank das Beispielpasswort `brickinventory_secret` benutzt;
+- `TRUST_PROXY` ein Netz über 8 Adressen nennt (mit `PROXY_NETWORK_CONFIRMED=1`
+  bis `/16` bzw. `/64`);
+- `APP_BASE_URL` fehlt (bewusst ohne: `APP_BASE_URL_MISSING_OK=1`);
+- `MAIL_CONSOLE_WITH_TOKEN=1` gesetzt ist;
+- die App als Datenbank-Superuser verbindet oder die Laufzeitrolle den
+  Zeilenschutz umgeht (Eigentümerin der Tabellen oder `BYPASSRLS`) — siehe
+  [Superuser-Ausnahme](#superuser-ausnahme);
+- die Systemrolle dem Zeilenschutz unterliegt ([Systemrolle](#systemrolle));
+- die Datenbank älter als Migration 0050 ist ([Stichtag](#stichtag-0050)) oder
+  Migrationen offen sind, die nur der Dienst `migration` einspielen darf;
+- der Datenschlüssel fehlt, kein gültiger Schlüssel ist, in `data/` und in
+  `schluessel/` verschieden liegt, oder das angegebene Docker-Secret fehlt
+  ([Datenschlüssel](#datenschluessel-ort)).
+
+Laut, aber erlaubt (Warnung bei jedem Start): `DB_SUPERUSER_ALLOWED=1`,
+`CA_OHNE_NAMENSBESCHRAENKUNG=ja`, ein Datenschlüssel noch in `data/`.
+
+## Einrichten und Umstellen
+
+<a id="image-digest"></a>
+### Images als geprüfter Digest
+
+`compose.yaml` zieht `app`, `jobs`, `schluessel` über `BRICK_IMAGE` und `caddy`
+über `CADDY_IMAGE` aus `.env`, beide als Digest. `sh scripts/check-image.sh`
+prüft mit `cosign verify` die Signatur gegen `docker-publish.yml` auf `main`,
+trägt erst dann beide Digests ein und zieht die Images; scheitert eine
+Prüfung, ändert es nichts. `cosign` muss auf dem Docker-Rechner liegen.
+Selbst gebaut: `BRICK_IMAGE=brickinventory:lokal` bzw.
+`CADDY_IMAGE=brickinventory-caddy:lokal`, dann `docker compose up -d --build`.
+
+<a id="caddy-image"></a>
+Das Caddy-Image entsteht im selben Workflow (amd64, arm64, Trivy, cosign,
+SLSA-Herkunft). Von Hand prüfen:
+`cosign verify addict85/brickinventory-caddy:latest --certificate-identity
+https://github.com/addict85/BrickInventory/.github/workflows/docker-publish.yml@refs/heads/main
+--certificate-oidc-issuer https://token.actions.githubusercontent.com`.
+
+<a id="geheimnisse"></a>
+### Geheimnisse
+
+`SESSION_SECRET`, `DB_PASSWORD`, `DB_APP_PASSWORD`, die Passwörter von
+Migrations-, System- und Web-Systemrolle (und von pgweb) liegen als Dateien in
+`./geheimnisse/` und kommen als Docker-Secrets unter `/run/secrets/` in die
+Container, nicht in die Umgebung. `sh scripts/setup-secrets.sh` legt fehlende
+Dateien an (aus einer alten `.env` übernommen, sonst zufällig) und
+überschreibt nie; `check-image.sh` ruft es mit auf. Die alten Zeilen aus
+`.env` danach löschen. `./geheimnisse/` wie `./schluessel/` behandeln: nicht
+ins Repository, nicht neben die Sicherungen.
+
+<a id="datenschluessel-ort"></a>
+### Datenschlüssel
+
+Der Schlüssel der verschlüsselten Werte (API-Schlüssel, SMTP-Passwort,
+Gutscheine, zweiter Faktor) liegt in `./schluessel/datenschluessel`; der
+Dienst `schluessel` legt ihn beim ersten Start an. Liegt noch einer in
+`data/.datenschluessel`, nimmt der Start ihn und warnt. Umzug:
+
+```
+docker compose down
+mkdir -p schluessel
+mv data/.datenschluessel schluessel/datenschluessel
+docker compose up -d
+```
+
+`scripts/backup.sh` nimmt ihn nie ins Archiv; `BACKUP_SCHLUESSEL_ZIEL` legt ihn
+getrennt ab.
+
+<a id="datenschluessel-secret"></a>
+**Als Docker-Secret** (wahlweise): `docker compose down`, den **bisherigen**
+Schlüssel übernehmen (`install -m 0400 ./schluessel/datenschluessel
+./geheimnisse/data_key`), dann `docker compose -f compose.yaml -f
+compose.data-key-secret.yaml up -d`. Fehlt die Datei, verweigert der Server
+den Start, statt einen neuen Schlüssel anzulegen.
+
+<a id="datenschluessel-wechseln"></a>
+**Wechseln** (Verdacht auf Abfluss):
+
+```bash
+sudo sh scripts/rotate-data-key.sh            # alter Schlüssel → datenschluessel.alt, neuer entsteht
+docker compose logs jobs | grep "key rotation"
+sudo sh scripts/rotate-data-key.sh finish
+```
+
+Der Dienst `jobs` schreibt beim Start alles neu, was nur der alte Schlüssel
+öffnet. Wiederherstellungscodes des zweiten Faktors lassen sich nicht
+umrechnen: Vor `finish` erzeugt jedes Konto mit zweitem Faktor neue Codes.
+Gespeicherte Idempotenz-Antworten werden dabei verworfen.
+
+<a id="eigene-datenbankrolle"></a>
+### Datenbankrollen
+
+| Rolle | Wer | Darf |
+| --- | --- | --- |
+| `brickinventory_migration` | Dienst `migration` | besitzt Datenbank, Schema, Tabellen; spielt Migrationen ein |
+| `brickinventory_app` | `app`, `jobs` | Zeilen lesen und schreiben, unter Zeilenschutz |
+| `brickinventory_system` | `jobs` (und Aufträge) | wie app, mit `BYPASSRLS` |
+| `brickinventory_system_web` | `app` | `BYPASSRLS`, nur Zugangs-, Verwaltungs- und kontolose Tabellen |
+
+Der einmalige Dienst `db-rolle` (`postgres/app-role.sh`) legt die Rollen bei
+jedem `docker compose up -d` an, setzt ihre Passwörter aus `./geheimnisse/`
+und richtet die Rechte nach. Sicherungen laufen als Superuser,
+`scripts/restore.sh` richtet danach Rechte und Migrationen erneut ein.
+
+<a id="superuser-ausnahme"></a>
+**Superuser-Ausnahme:** Als Superuser oder als Rolle, die den Zeilenschutz
+umgeht, startet der Server im Betrieb nicht (`COPY … PROGRAM` hiesse bei einer
+Lücke Codeausführung auf dem Datenbankhost; Zeilenschutz schützte nichts).
+Wer das bewusst so betreibt, setzt `DB_SUPERUSER_ALLOWED=1`; der Start warnt
+dann bei jedem Lauf.
+
+<a id="migrationsrolle"></a>
+**Migrationsrolle:** Nur der Dienst `migration` kennt ihr Passwort; er spielt
+beim ersten Start das Grundschema samt erstem Verwalter ein (Startpasswort in
+`docker compose logs migration` und `data/admin-startpasswort.txt`), danach
+offene Migrationen, und endet. `app` und `jobs` warten auf ihn und starten
+nicht, solange Migrationen offen sind. Eine ältere Installation stellt mit
+`sh scripts/separate-roles.sh` um (wiederholbar). Prüfen:
+
+```bash
+docker compose exec postgres psql -U brickinventory -d brickinventory -c \
+  "SELECT pg_get_userbyid(relowner), count(*) FROM pg_class WHERE relnamespace = 'public'::regnamespace GROUP BY 1"
+```
+
+<a id="systemrolle"></a>
+**Systemrolle:** Den Zeilenschutz der Kontotabellen hebt nur
+`brickinventory_system` auf (Passwort `./geheimnisse/db_system_password`).
+Ohne Docker mit getrennten Rollen `postgres/app-role.sh` mit
+`DB_SYSTEM_PASSWORD` aufrufen und `PGSYSTEM_USER`/`PGSYSTEM_PASSWORD` setzen.
+
+<a id="systemrolle-web"></a>
+**Web-Systemrolle:** Der Dienst `app` verbindet sich für Anmeldung und
+Verwaltung als `brickinventory_system_web` (Passwort
+`./geheimnisse/db_system_web_password`). Gutscheine, Sammlung, Kaufpreise und
+die Kopien vor Migrationen erreicht nur `jobs`; die Umschlüsselung alter Werte
+läuft nur dort, `app` wartet beim Start darauf. Ohne Docker
+`PGSYSTEM_WEB_USER`/`PGSYSTEM_WEB_PASSWORD` setzen.
+
+<a id="ca-einrichten"></a>
+### Zertifikat
+
+Caddy startet nur mit einer von drei Angaben:
+
+- **Eigene, auf `BRICK_HOST` beschränkte CA (empfohlen im Heimnetz):**
+  `sudo sh scripts/setup-ca.sh` schreibt Wurzel und Zwischenstelle nach
+  `./caddy/ca/` und verwirft den Schlüssel der Wurzel (behalten:
+  `WURZEL_SCHLUESSEL=/media/usb/…`). Danach Caddy anhalten, die alte CA
+  entfernen (`sudo rm -rf caddy/data/caddy/pki/authorities/local
+  caddy/data/caddy/certificates/local`), Caddy starten, auf jedem Gerät die
+  neue Wurzel installieren und die Android-App einmal neu verknüpfen.
+- **Öffentlicher Name:** `BRICK_TLS=acme` (optional `ACME_EMAIL`) — Let's
+  Encrypt, keine Wurzel auf den Geräten.
+- **Übergang, bewusst:** `CA_OHNE_NAMENSBESCHRAENKUNG=ja` — Caddys eigene CA,
+  Warnung bei jedem Start.
+
+<a id="wurzelzertifikat"></a>
+**Wurzel auf Geräte bringen:** von `https://<BRICK_HOST>/ca.crt` laden und vor
+dem Installieren den Fingerabdruck vergleichen:
+
+```
+openssl x509 -in caddy/ca/root.crt -pubkey -noout \
+  | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64
+```
+
+Derselbe Wert steht in der Web-App unter Einstellungen → Sicherheit und als
+`fp` im QR-Code. Die Android-App pinnt ihn und braucht keine Installation im
+System.
+
+<a id="schluessel-behalten"></a>
+**Schlüssel behalten:** Das Caddyfile setzt `reuse_private_keys`, weil die
+Android-App unter einer öffentlichen CA den Schlüssel pinnt. Bewusst wechseln:
+Caddy anhalten, unter `caddy/data/caddy/certificates/<aussteller>/<BRICK_HOST>/`
+`.key`, `.crt` und `.json` löschen, Caddy starten; jede App fragt einmal nach.
+
+<a id="vorgelagerter-proxy"></a>
+### Proxy vor Caddy
+
+`.env` braucht `VORGELAGERTER_PROXY=keiner` (Caddy direkt erreichbar) oder die
+Adresse des Proxys davor, wie Caddy sie sieht (README.md, „Proxy vor Caddy“).
+Sonst bricht `docker compose` ab.
+
+<a id="runde-24"></a>
+`TRUST_PROXY` und `VORGELAGERTER_PROXY` nehmen ohne Weiteres nur einzelne
+Adressen oder Netze bis 8 Adressen (IPv4 `/29`, IPv6 `/120`); ein weiteres Netz
+braucht zusätzlich `PROXY_NETWORK_CONFIRMED=1` in `.env` (gilt für App und
+Caddy), höchstens `/16` bzw. `/64`.
+
+<a id="backup-empfaenger"></a>
+### Sicherung
+
+`scripts/backup.sh` sichert nur verschlüsselt an einen age-Empfänger:
+
+1. Auf einem **anderen** Rechner `age-keygen -o backup-schluessel.txt`, die
+   Datei offline aufbewahren.
+2. Den öffentlichen Schlüssel (`age1…`) in `./backup-empfaenger.txt`
+   eintragen, einen je Zeile.
+3. `apt install age`, dann `./scripts/backup.sh`.
+4. Probe: `BACKUP_AGE_IDENTITAET=backup-schluessel.txt ./scripts/restore.sh
+   backups/db_….sql.gz.age backups/data_….tar.gz.age`.
+
+Unverschlüsselt nur mit `BACKUP_KLARTEXT=ja`.
+
+<a id="backup-vollstaendig"></a>
+Das Skript bricht ab, statt unvollständig zu sichern: Ist unter `data/` etwas
+nicht lesbar oder scheitert `tar`, endet es mit Exit 1 und entfernt das halbe
+Archiv. Es muss als root oder unter der UID von `brickinv` laufen (Cron als
+root, Beispiel im Kopf von `scripts/backup.sh`).
+
+<a id="heimnetz-sperre"></a>
+### Kein Weg ins Heimnetz (optional)
+
+`postgres`, `db-rolle` und `migration` hängen nur am internen Netz `db-net`;
+`schluessel`, `daten-rechte` und `caddy-rechte` laufen ohne Netz. `app`,
+`jobs` und `caddy` brauchen das Internet; den Ausgang ins LAN sperrt eine
+Regel in `DOCKER-USER`. Das Netz von `app`, `jobs` und `caddy` ist fest
+`172.28.73.0/24`. Als root, mit der Adresse des eigenen Routers:
+
+```bash
+N=172.28.73.0/24 ROUTER=192.168.1.1
+iptables -N BRICK-LAN 2>/dev/null || iptables -F BRICK-LAN
+# Antworten auf Verbindungen von aussen (Caddy), Verkehr im eigenen Netz, DNS über den Router
+iptables -A BRICK-LAN -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
+iptables -A BRICK-LAN -d "$N" -j RETURN
+iptables -A BRICK-LAN -d "$ROUTER" -p udp --dport 53 -j RETURN
+iptables -A BRICK-LAN -d "$ROUTER" -p tcp --dport 53 -j RETURN
+# Alles andere in private Netze: abgewiesen
+for z in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 100.64.0.0/10; do
+  iptables -A BRICK-LAN -d "$z" -j REJECT
+done
+iptables -C DOCKER-USER -s "$N" -j BRICK-LAN 2>/dev/null || iptables -I DOCKER-USER -s "$N" -j BRICK-LAN
+```
+
+Ein Mailserver im LAN braucht vor der Schleife eine eigene `RETURN`-Regel.
+Nach einem Neustart sind die Regeln weg (`netfilter-persistent save`).
+Rücknahme: `iptables -D DOCKER-USER -s 172.28.73.0/24 -j BRICK-LAN`.
+
+<a id="ein-web-prozess"></a>
+<a id="mehrere-web-prozesse"></a>
+### Mehrere Web-Prozesse
+
+Anfragebudget und PDF-Tickets liegen in PostgreSQL; mehrere `app`-Prozesse
+hinter einem Lastverteiler teilen sie (`docker compose up --scale app=2`). Je
+Prozess zählt nur die Kontoschranke für gleichzeitige Uploads.
+
+## Brechende Schritte je Fassung
+
+Ab Migration 0050; eine Zeile je Änderung, die von Hand etwas verlangt oder
+eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
+
+<a id="stichtag-0050"></a>
+- **Stichtag Migration 0050.** Eine Datenbank älter als
+  `0050-teilezaehler-nur-bestehende-konten.sql` startet nicht. Zuerst auf eine
+  Fassung vor dem Entfernen der Startstufen aktualisieren (etwa `main` bei
+  `a529cb3`), einmal starten, bis „schema up to date“ im Log steht, dann auf
+  diese. Stand: `docker compose exec postgres psql -U brickinventory -c
+  "SELECT max(name) FROM schema_migrations"`.
+- **Migration 0105/0106:** Set-Stammdaten nur aus `rb_sets`; Geräteschlüssel nur
+  mit Android Key Attestation — alte App-Geräte koppeln neu.
+- **`./data` und Image ohne root:** ein eigener Dienst `daten-rechte` richtet
+  `./data` ein; `BRICKINV_CHOWN=never` verlangt, dass die Einhängung `brickinv`
+  gehört.
+- **Migrationsrolle getrennt** ([Migrationsrolle](#migrationsrolle)):
+  `sh scripts/separate-roles.sh`.
+- **Caddy als signiertes Image** ([Images](#image-digest)): `CADDY_IMAGE` in `.env`.
+- **Systemrolle (0112)** und **Web-Systemrolle (0119)**: neue Passwortdateien,
+  von `check-image.sh` angelegt; wer selbst baut, ruft `setup-secrets.sh`.
+- **`VORGELAGERTER_PROXY` Pflicht**; Proxy-Netze nur klein oder bestätigt
+  ([Proxy](#vorgelagerter-proxy)).
+<a id="runde-25"></a>
+- **Rechte der Laufzeitrolle (0114–0118, 0121–0123):** Passwort-Hashes,
+  Sitzungen, Schreiben in `users`, `global_settings` und Verwaltungsprotokoll nur
+  über die Systemrolle. Eigene Werkzeuge mit der Laufzeitrolle stellen um; ohne
+  Docker einmal `postgres/app-role.sh`.
+- **Schema, Vertrag, Umgebungsvariablen englisch (0124, 0127):** alte
+  Variablennamen nimmt die Konfiguration noch an und meldet sie als umbenannt.
+- **API v1 entfernt (0143):** nur noch `/api/v2`; eigene Skripte und
+  Caddyfile-Regeln umstellen. Server und App zusammen aktualisieren.
+- **Step-up:** E-Mail, Passwort, zweiter Faktor und Konto löschen verlangen
+  einen frischen Beweis; ältere Apps bekommen 400.
+- **HSTS:** `includeSubDomains` nur mit `HSTS_INCLUDE_SUBDOMAINS=1`.
+- **Diese Fassung:**
+  - Die JSON-Protokollzeile heisst jetzt `time`, `level`, `message`, `pid`,
+    `rid`, `context` (bisher `zeit`, `stufe`, `kontext`). Log-Werkzeuge und
+    Filter, die die alten Schlüssel lesen, umstellen.
+  - Der Server hält `Idempotency-Key`s 72 statt 24 Stunden, länger als die
+    App wiederholt (`shared/idempotency.json`). Nichts zu tun.

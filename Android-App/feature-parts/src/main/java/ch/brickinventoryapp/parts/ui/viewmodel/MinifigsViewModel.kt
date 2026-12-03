@@ -12,6 +12,7 @@ import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.FigureEntry
 import ch.brickinventoryapp.model.domain.FigureOrder
 import ch.brickinventoryapp.model.domain.ItemKind
+import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.parts.ui.MinifigsUiState
@@ -62,7 +63,7 @@ import javax.inject.Inject
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
-class MinifigsViewModel @Inject constructor(
+public class MinifigsViewModel @Inject constructor(
     area: AreaContext,
     private val changes: StockReconciliation,
     private val figures: MinifigsRepository,
@@ -123,9 +124,9 @@ class MinifigsViewModel @Inject constructor(
     }
 
     /** A manual figure that is only deleted once the snackbar ends without „Rückgängig“. */
-    data class ReservedMinifig(val figNumber: String, val owner: Int?, val name: String)
+    public data class ReservedMinifig(val figNumber: String, val owner: Int?, val name: String)
 
-    val delete = DeletionMark<ReservedMinifig>(viewModelScope) { v ->
+    public val delete: DeletionMark<ReservedMinifig> = DeletionMark<ReservedMinifig>(viewModelScope) { v ->
         val r = figures.deleteMinifig(v.figNumber, v.owner)
         if (r is Outcome.Failure) messages.show(messages.messageForSnackbar(r))
     }
@@ -137,7 +138,7 @@ class MinifigsViewModel @Inject constructor(
             it.figNumber == v.figNumber && (v.owner == null || it.userId == v.owner) })
     }
 
-    val minifigsState: StateFlow<MinifigsUiState> = combine(
+    public val minifigsState: StateFlow<MinifigsUiState> = combine(
         figuresState(search, view, listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loads)) },
             metrics.onStart { emit(Fetched(null, Load.Data(Unit))) }),
         order, delete.value, ::shown,
@@ -169,29 +170,29 @@ class MinifigsViewModel @Inject constructor(
         }
     }
 
-    override fun updateMinifig(figNumber: String, quantity: Int, unitPrice: Double?, blFigNumber: String?,
-                      condition: Condition?, owner: Int?) =
+    override fun updateMinifig(figNumber: String, quantity: Int, unitPrice: Money?, blFigNumber: String?,
+                      condition: Condition?, owner: Int?): Unit =
         applyChangeTo(messages, messages.text(R.string.vm_saved)) {
             figures.updateMinifig(figNumber, quantity, unitPrice, blFigNumber, condition, owner)
         }
 
-    override fun minifigDeleteReserve(figNumber: String, owner: Int?, name: String) =
+    override fun minifigDeleteReserve(figNumber: String, owner: Int?, name: String): Unit =
         delete.reserve(ReservedMinifig(figNumber, owner, name))
 
     override fun setMinifigsOrder(value: FigureOrder) {
         wanted[F_ORDER] = value
     }
 
-    override fun deleteMinifig(figNumber: String, owner: Int?) =
+    override fun deleteMinifig(figNumber: String, owner: Int?): Unit =
         applyChangeTo(messages, messages.text(R.string.vm_minifig_deleted)) {
             figures.deleteMinifig(figNumber, owner)
         }
 
-    override fun openSetItem(number: String, colorId: Int) = inSets.open(number, colorId)
+    override fun openSetItem(number: String, colorId: Int): Unit = inSets.open(number, colorId)
 
-    override fun closeSetItem() = inSets.shutDown()
+    override fun closeSetItem(): Unit = inSets.shutDown()
 
-    override fun setPartLocation(number: String, color: Int, location: String) = Unit
+    override fun setPartLocation(number: String, color: Int, location: String): Unit = Unit
 
     private fun reset() {
         inSets.shutDown()

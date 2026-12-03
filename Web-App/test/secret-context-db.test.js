@@ -154,12 +154,12 @@ test('secrets with context', { concurrency: 1, timeout: 120_000 }, async t => {
     assert.equal((await stumm(() => idem.begin(b, 'k-1', 'abdruck'))).kind, 'not_replayable');
 
     // Voucher PDF of a into the folder of b.
-    const da = path.join(files.VOUCHER_DIR, String(a), `${ga.id}.pdf`),
+    const found = path.join(files.VOUCHER_DIR, String(a), `${ga.id}.pdf`),
       db_ = path.join(files.VOUCHER_DIR, String(b), `${gb.id}.pdf`);
-    await files.writeVoucherPdf(da, PDF);
-    assert.ok((await files.readVoucherPdf(da)).equals(PDF), 'precondition: readable at its own place');
+    await files.writeVoucherPdf(found, PDF);
+    assert.ok((await files.readVoucherPdf(found)).equals(PDF), 'precondition: readable at its own place');
     fs.mkdirSync(path.dirname(db_), { recursive: true });
-    fs.copyFileSync(da, db_);
+    fs.copyFileSync(found, db_);
     assert.equal(await stumm(() => files.readVoucherPdf(db_)), null, 'PDF readable at a foreign place');
   });
 
@@ -196,7 +196,7 @@ test('secrets with context', { concurrency: 1, timeout: 120_000 }, async t => {
     await db.run("UPDATE global_settings SET value = $1 WHERE key = 'smtp_pass'", [asV1('Smtp-Alt-2')]);
     const totp = zf.base32(crypto.randomBytes(20));
     await db.run('INSERT INTO second_factor (user_id, secret, active) VALUES ($1, $2, true)', [b, asV1(totp)]);
-    const fingerprint = idem.fingerprint('PUT', '/api/v2/x', { alt: true });
+    const fingerprint = idem.fingerprint('PUT', '/api/v2/x', { previous: true });
     await db.run(
       `INSERT INTO idempotency (user_id, key, request, status, response) VALUES ($1, 'alt-1', $2, 200, $3)`,
       [a, fingerprint, asV1('{"alt":true}')],

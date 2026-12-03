@@ -4,8 +4,13 @@ import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.account.ui.viewmodel.AccountViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.AccountDesignViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.DevicesViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.PasskeysViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.ProfileViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.SecondFactorViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.TrashViewModel
 import ch.brickinventoryapp.app.BrickInventoryRoute
 import ch.brickinventoryapp.app.csv.CsvImportCoordinator
 import ch.brickinventoryapp.app.csv.CsvImportViewModel
@@ -14,6 +19,9 @@ import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
 import ch.brickinventoryapp.data.stream.CsvImportRepository
 import ch.brickinventoryapp.data.testing.TestAppLanguage
 import ch.brickinventoryapp.data.testing.testAccountRepository
+import ch.brickinventoryapp.data.testing.testPasskeyOrigin
+import ch.brickinventoryapp.data.testing.testTrashRepository
+import ch.brickinventoryapp.data.testing.testTrustRepository
 import ch.brickinventoryapp.dataapi.device.AppearanceStore
 import ch.brickinventoryapp.dataapi.session.PasswordRequired
 import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
@@ -24,7 +32,6 @@ import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.parts.ui.PlPart
 import ch.brickinventoryapp.parts.ui.viewmodel.PartListViewModel
-import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.TrustStore
 import ch.brickinventoryapp.services.service.CsvImportRunner
 import ch.brickinventoryapp.session.SessionRepository
@@ -75,7 +82,7 @@ class TestApp(
             csvImport = t.track(CsvImportViewModel(CsvImportCoordinator(NoCsvImport, NoCsvImport, t.sync), NoCsvImport, texts,
                 t.messages, t.session)),
             appearance = t.track(AppearanceViewModel(InMemoryAppearance, t.session, TestAppLanguage) {}),
-            trust = t.track(TrustViewModel(InMemoryTrust(), {}, CertificateQuestion())),
+            trust = t.track(TrustViewModel(testTrustRepository(InMemoryTrust()), {})),
             appLanguage = TestAppLanguage,
         )
         viewModels.apply {
@@ -89,8 +96,13 @@ class TestApp(
             put { world.finances(it) }
             put<VoucherViewModel> { world.vouchers(it) }
             put<SettingsViewModel> { world.settings() }
-            put<AccountViewModel> { t.track(AccountViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, NoSession)) }
+            put<ProfileViewModel> { t.track(ProfileViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, NoSession, testPasskeyOrigin())) }
+            put<DevicesViewModel> { t.track(DevicesViewModel(testAccountRepository(t.api, t.io), t.messages)) }
+            put<SecondFactorViewModel> { t.track(SecondFactorViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin())) }
+            put<PasskeysViewModel> { t.track(PasskeysViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin())) }
+            put<AccountDesignViewModel> { t.track(AccountDesignViewModel(testAccountRepository(t.api, t.io), t.session)) }
             put<PurchasesViewModel> { world.purchases() }
+            put<TrashViewModel> { t.track(TrashViewModel(testTrashRepository(t.api), t.sync, t.messages)) }
         }
     }
 

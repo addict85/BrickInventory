@@ -3,21 +3,28 @@ import { registerActions } from './registry.js';
 import { G, setHtml } from './dom.js';
 import { tRaw } from '../i18n.js';
 import { html } from './escaping.js';
+import { attachZoomGestures } from './zoom-gestures.js';
+import { viewState } from './view-state.js';
 
-/** @type {PdfDocument | null} */
-let _pdfDoc = null;
-/** @type {IntersectionObserver | null} */
-let _pdfObserver = null;
-/** @type {string | null} */
-let _pdfCurrentUrl = null;
+const pdfviewerState = viewState(() => ({
+  /** @type {PdfDocument | null} */
+  doc: null,
+  /** @type {IntersectionObserver | null} */
+  observer: null,
+  /** @type {string | null} */
+  currentUrl: null,
+  zoom: 1,
+  baseScale: 1, // factor "page fills the width"
+  pageW: 0,
+  pageH: 0, // page size at scale 1, from PDF.js
+  // Counts every zoom change. A render that runs across a change would otherwise hang its canvas into
+  // a placeholder that has a different size by now — the page would be distorted. See _renderPdfPage.
+  zoomGen: 0,
+}));
 const _pdfRenderTasks = new Map();
 
-// ── Zoom ─────────────────────────────────────────────────────────────────────
-//
-// `_pdfZoom` is the factor on the base size, and the base size is
-// "page fills the width" (_pdfBaseScale). 1 is therefore the lower stop: further out there is nothing
-// to see, the width is already fully there. The app's image zoom has the same lower limit
-// (ZoomableImageDialog.kt).
+// The zoom is a factor on "page fills the width" (baseScale), so 1 is the lower stop: further out
+// there is nothing more to see. The app's image zoom has the same lower limit.
 const PDF_ZOOM_MIN = 1;
 const PDF_ZOOM_MAX = 5;
 const PDF_ZOOM_STEP = 1.25; // one press on + or −
@@ -25,14 +32,6 @@ const PDF_ZOOM_STEP = 1.25; // one press on + or −
 // Upper bound of the canvas in pixels of area. The bar is memory, not the browser's limit
 // (16384 per side): 16 MPixel are about 60 MB and suffice for every zoom level one wants to read.
 const PDF_CANVAS_MAX_PX = 16e6;
-
-let _pdfZoom = 1;
-let _pdfBaseScale = 1; // factor "page fills the width"
-let _pdfPageW = 0,
-  _pdfPageH = 0; // page size at scale 1, from PDF.js
-// Counts every zoom change. A render that runs across a change would otherwise hang its canvas into
-// a placeholder that has a different size by now — the page would be distorted. See _renderPdfPage.
-let _pdfZoomGen = 0;
 
 /**
  * Load PDF.js (about 400 KB) only on the first PDF, not on every page view. The address stands as an inert
@@ -66,9 +65,9 @@ export async function openPdfViewer(url, title, opt = {}) {
   const fname = opt.fileName || decodeURIComponent(url.split('?')[0].split('/').pop() || 'anleitung.pdf');
   dl.href = url;
   dl.setAttribute('download', fname);
-  _pdfCurrentUrl = url;
-  _pdfZoom = 1;
-  _pdfZoomGen++;
+  pdfviewerState.currentUrl = url;
+  pdfviewerState.zoom = 1;
+  pdfviewerState.zoomGen++;
   _pdfShowFactor();
   if (pages) {
     pages.replaceChildren();
@@ -104,9 +103,9 @@ export async function openPdfViewer(url, title, opt = {}) {
             enableScripting: false,
           },
     );
-    _pdfDoc = await task.promise;
+    pdfviewerState.doc = await task.promise;
     if (loading) loading.style.display = 'none';
-    await _renderPdfLazy(_pdfDoc, pages);
+    await _renderPdfLazy(pdfviewerState.doc, pages);
   } catch (e) {
     if (loading) {
       loading.style.display = 'flex';
@@ -121,8 +120,8 @@ export async function openPdfViewer(url, title, opt = {}) {
 /** Placeholder size at the current zoom, in CSS pixels. */
 function _pdfMeasures() {
   return {
-    w: Math.round(_pdfPageW * _pdfBaseScale * _pdfZoom),
-    h: Math.round(_pdfPageH * _pdfBaseScale * _pdfZoom),
+    w: Math.round(pdfviewerState.pageW * pdfviewerState.baseScale * pdfviewerState.zoom),
+    h: Math.round(pdfviewerState.pageH * pdfviewerState.baseScale * pdfviewerState.zoom),
   };
 }
 
@@ -142,9 +141,9 @@ async function _renderPdfLazy(pdf, container) {
   const first = await pdf.getPage(1);
   const vp1 = first.getViewport({ scale: 1 });
   const containerWidth = Math.min((container.clientWidth || 800) - 28, 1000);
-  _pdfPageW = vp1.width;
-  _pdfPageH = vp1.height;
-  _pdfBaseScale = containerWidth / vp1.width;
+  pdfviewerState.pageW = vp1.width;
+  pdfviewerState.pageH = vp1.height;
+  pdfviewerState.baseScale = containerWidth / vp1.width;
 
   for (let n = 1; n <= pdf.numPages; n++) {
     const ph = document.createElement('div');
@@ -158,8 +157,8 @@ async function _renderPdfLazy(pdf, container) {
     container.appendChild(ph);
   }
 
-  if (_pdfObserver) _pdfObserver.disconnect();
-  _pdfObserver = new IntersectionObserver(
+  if (pdfviewerState.observer) pdfviewerState.observer.disconnect();
+  pdfviewerState.observer = new IntersectionObserver(
     entries => {
       entries.forEach(entry => {
         const n = parseInt(/** @type {HTMLElement} */ (entry.target).dataset.page ?? '', 10);
@@ -175,7 +174,7 @@ async function _renderPdfLazy(pdf, container) {
 /** Observe all placeholders (anew). */
 /** @param {HTMLElement | null} container */
 function _pdfObserveAll(container) {
-  const observer = _pdfObserver;
+  const observer = pdfviewerState.observer;
   if (!observer || !container) return;
   container.querySelectorAll('.pdf-page-ph').forEach((/** @type {Element} */ ph) => {
     observer.observe(ph);
@@ -186,14 +185,14 @@ function _pdfObserveAll(container) {
 async function _renderPdfPage(pdf, n, ph) {
   if (ph.querySelector('canvas') || ph.dataset.rendering === '1') return;
   ph.dataset.rendering = '1';
-  const gen = _pdfZoomGen;
+  const gen = pdfviewerState.zoomGen;
   try {
     const page = await pdf.getPage(n);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     // The bar acts on the AREA, not on a side length: a landscape page has the same
     // pixel count as a portrait one, only distributed differently.
-    let scale = _pdfBaseScale * _pdfZoom * dpr;
-    const surface = _pdfPageW * scale * (_pdfPageH * scale);
+    let scale = pdfviewerState.baseScale * pdfviewerState.zoom * dpr;
+    const surface = pdfviewerState.pageW * scale * (pdfviewerState.pageH * scale);
     if (surface > PDF_CANVAS_MAX_PX) scale *= Math.sqrt(PDF_CANVAS_MAX_PX / surface);
     const vp = page.getViewport({ scale });
     const canvas = document.createElement('canvas');
@@ -208,7 +207,7 @@ async function _renderPdfPage(pdf, n, ph) {
     _pdfRenderTasks.delete(n);
     // Zoomed in the meantime: this canvas has the old resolution. Once hung in, the new pass
     // would abort above (canvas already there), and the page would stay coarse until the next zoom.
-    if (gen !== _pdfZoomGen) {
+    if (gen !== pdfviewerState.zoomGen) {
       canvas.width = 0;
       canvas.height = 0;
       ph.dataset.rendering = '0';
@@ -244,21 +243,16 @@ function _unloadPdfPage(n, ph) {
 }
 
 /**
- * Set the zoom and keep one point in place.
- *
- * @param {number} newValue desired factor; clamped to [MIN, MAX].
- * @param {number|null} anchorX point in the viewport that should stay in place, in
- *        CSS pixels from the left container edge. null = center of the viewport.
- * @param {number|null} anchorY like anchorX, vertically.
- *
- * Without an anchor the display jumps to another page when zooming: whoever zooms in at
- * page 12 lands at page 40, because the same scrollTop gets four times less far in a
- * document four times as tall.
+ * Set the zoom and keep one point in place: the same scrollTop reaches four times less far in a
+ * document four times as tall, so without an anchor zooming in at page 12 lands at page 40.
+ * @param {number} newValue desired factor; clamped to [MIN, MAX]
+ * @param {number|null} anchorX point to keep, in CSS pixels from the container's left edge; null = center
+ * @param {number|null} anchorY like anchorX, vertically
  */
 function _pdfSetZoom(newValue, anchorX, anchorY) {
   const container = G('pdf-viewer-pages');
   if (!container) return;
-  const alt = _pdfZoom;
+  const alt = pdfviewerState.zoom;
   const target = Math.min(PDF_ZOOM_MAX, Math.max(PDF_ZOOM_MIN, newValue));
   if (Math.abs(target - alt) < 1e-4) return;
 
@@ -268,8 +262,8 @@ function _pdfSetZoom(newValue, anchorX, anchorY) {
   const docX = (container.scrollLeft + ax) / alt;
   const docY = (container.scrollTop + ay) / alt;
 
-  _pdfZoom = target;
-  _pdfZoomGen++;
+  pdfviewerState.zoom = target;
+  pdfviewerState.zoomGen++;
 
   // First remove all canvases, then resize the placeholders: a canvas with width:100% would otherwise briefly
   // state distorted.
@@ -284,8 +278,8 @@ function _pdfSetZoom(newValue, anchorX, anchorY) {
   // The observer does NOT report by itself when an observed element only changes size and
   // stays visible — the visible pages would stay empty. observe() however always delivers a first
   // callback, so register anew. (disconnect() before, otherwise double registration.)
-  if (_pdfObserver) {
-    _pdfObserver.disconnect();
+  if (pdfviewerState.observer) {
+    pdfviewerState.observer.disconnect();
     _pdfObserveAll(container);
   }
   _pdfShowFactor();
@@ -296,42 +290,25 @@ function _pdfShowFactor() {
   const el = G('pdf-viewer-zoom');
   // The name starts with the visible number (WCAG 2.5.3): voice control hits the button with "100 %".
   if (el) {
-    el.textContent = Math.round(_pdfZoom * 100) + '%';
+    el.textContent = Math.round(pdfviewerState.zoom * 100) + '%';
     el.setAttribute('aria-label', tRaw('pdf.zoom_reset_n', { p: el.textContent }));
   }
   const minus = G('pdf-viewer-zoom-out'),
     plus = G('pdf-viewer-zoom-in');
   // Disable at the stop. `disabled` is binding for screen readers and keyboard; the greying out is only
   // its accompaniment, not the signal.
-  if (minus) minus.disabled = _pdfZoom <= PDF_ZOOM_MIN + 1e-4;
-  if (plus) plus.disabled = _pdfZoom >= PDF_ZOOM_MAX - 1e-4;
+  if (minus) minus.disabled = pdfviewerState.zoom <= PDF_ZOOM_MIN + 1e-4;
+  if (plus) plus.disabled = pdfviewerState.zoom >= PDF_ZOOM_MAX - 1e-4;
 }
 
 function pdfZoomIn() {
-  _pdfSetZoom(_pdfZoom * PDF_ZOOM_STEP, null, null);
+  _pdfSetZoom(pdfviewerState.zoom * PDF_ZOOM_STEP, null, null);
 }
 function pdfZoomOut() {
-  _pdfSetZoom(_pdfZoom / PDF_ZOOM_STEP, null, null);
+  _pdfSetZoom(pdfviewerState.zoom / PDF_ZOOM_STEP, null, null);
 }
 function pdfZoomReset() {
   _pdfSetZoom(1, null, null);
-}
-
-/**
- * Ctrl/⌘ + wheel zooms the PDF instead of the whole UI; without a modifier key the wheel keeps scrolling, because one
- * mostly pages through instructions. The pointer is the anchor.
- */
-/** @param {WheelEvent} ev */
-function _pdfRad(ev) {
-  if (!ev.ctrlKey && !ev.metaKey) return;
-  ev.preventDefault();
-  const container = G('pdf-viewer-pages');
-  if (!container) return;
-  const r = container.getBoundingClientRect();
-  // Depending on the device deltaY is pixels, lines or pages — only the sign is reliable everywhere, the
-  // magnitude is not. Hence a fixed step.
-  const f = ev.deltaY < 0 ? PDF_ZOOM_STEP : 1 / PDF_ZOOM_STEP;
-  _pdfSetZoom(_pdfZoom * f, ev.clientX - r.left, ev.clientY - r.top);
 }
 
 /** Keyboard: + / − / 0, while the PDF window is open. */
@@ -354,50 +331,6 @@ function _pdfKey(ev) {
   }
 }
 
-// ── Two-finger gesture ──────────────────────────────────────────────────────
-//
-// The browser can zoom by itself (the page has no user-scalable=no), but it zooms the viewport:
-// header and buttons grow along, and the image becomes soft because the canvas stays the same. Here
-// the PAGE is zoomed and re-rendered instead, which is why the viewer intercepts the gesture.
-let _pdfPinchGap = 0,
-  _pdfPinchZoom = 1;
-
-/** @param {Touch} t1 @param {Touch} t2 */
-function _pdfGap(t1, t2) {
-  const dx = t1.clientX - t2.clientX,
-    dy = t1.clientY - t2.clientY;
-  return Math.sqrt(dx * dx + dy * dy);
-}
-
-/** @param {TouchEvent} ev */
-function _pdfTouchStart(ev) {
-  if (ev.touches.length !== 2) {
-    _pdfPinchGap = 0;
-    return;
-  }
-  _pdfPinchGap = _pdfGap(ev.touches[0], ev.touches[1]);
-  _pdfPinchZoom = _pdfZoom;
-}
-
-/** @param {TouchEvent} ev */
-function _pdfTouchMove(ev) {
-  if (ev.touches.length !== 2 || !_pdfPinchGap) return;
-  ev.preventDefault();
-  const container = G('pdf-viewer-pages');
-  if (!container) return;
-  const r = container.getBoundingClientRect();
-  const now = _pdfGap(ev.touches[0], ev.touches[1]);
-  // The anchor is the middle between the fingers — the point both enclose.
-  const mx = (ev.touches[0].clientX + ev.touches[1].clientX) / 2 - r.left;
-  const my = (ev.touches[0].clientY + ev.touches[1].clientY) / 2 - r.top;
-  _pdfSetZoom(_pdfPinchZoom * (now / _pdfPinchGap), mx, my);
-}
-
-/** @param {TouchEvent} ev */
-function _pdfTouchEnd(ev) {
-  if (ev.touches.length < 2) _pdfPinchGap = 0;
-}
-
 /**
  * Register listeners on the container once, not on every openPdfViewer(): otherwise after ten PDFs one
  * wheel turn would zoom tenfold. passive:false, so that preventDefault() applies and the browser does not zoom along.
@@ -406,11 +339,7 @@ function _pdfAttachListenerOne() {
   const container = G('pdf-viewer-pages');
   if (!container || container.dataset.zoomReady === '1') return;
   container.dataset.zoomReady = '1';
-  container.addEventListener('wheel', _pdfRad, { passive: false });
-  container.addEventListener('touchstart', _pdfTouchStart, { passive: true });
-  container.addEventListener('touchmove', _pdfTouchMove, { passive: false });
-  container.addEventListener('touchend', _pdfTouchEnd, { passive: true });
-  container.addEventListener('touchcancel', _pdfTouchEnd, { passive: true });
+  attachZoomGestures(container, { zoom: () => pdfviewerState.zoom, setZoom: _pdfSetZoom, step: PDF_ZOOM_STEP });
   document.addEventListener('keydown', _pdfKey);
 }
 
@@ -422,9 +351,9 @@ if (typeof document !== 'undefined') {
 function closePdfViewer() {
   const modal = G('pdf-viewer-modal');
   if (!modal) return;
-  if (_pdfObserver) {
-    _pdfObserver.disconnect();
-    _pdfObserver = null;
+  if (pdfviewerState.observer) {
+    pdfviewerState.observer.disconnect();
+    pdfviewerState.observer = null;
   }
   _pdfRenderTasks.forEach(task => {
     try {
@@ -434,11 +363,11 @@ function closePdfViewer() {
   _pdfRenderTasks.clear();
   const pages = G('pdf-viewer-pages');
   if (pages) pages.replaceChildren();
-  if (_pdfDoc) {
+  if (pdfviewerState.doc) {
     try {
-      _pdfDoc.destroy();
+      pdfviewerState.doc.destroy();
     } catch (_) {}
-    _pdfDoc = null;
+    pdfviewerState.doc = null;
   }
   modal.style.display = 'none';
   document.body.style.overflow = '';
@@ -447,12 +376,24 @@ function closePdfViewer() {
 // Printing: open the native viewer in a new tab (prints all pages reliably, without having to render the whole
 // PDF in memory for printing).
 function printPdfViewer() {
-  if (_pdfCurrentUrl) {
+  if (pdfviewerState.currentUrl) {
     try {
-      window.open(_pdfCurrentUrl, '_blank');
+      window.open(pdfviewerState.currentUrl, '_blank');
     } catch (_) {}
   }
 }
 
 // The buttons in the PDF window register here: the handler belongs to the module that implements it.
 registerActions({ closePdfViewer, printPdfViewer, pdfZoomIn, pdfZoomOut, pdfZoomReset });
+
+/**
+ * @param {string} href
+ * @param {string} desc
+ * @param {Event | undefined} ev
+ */
+export function openPdfViewerLink(href, desc, ev) {
+  ev?.preventDefault();
+  openPdfViewer(href, desc || '');
+}
+
+registerActions({ openPdfViewerLink });

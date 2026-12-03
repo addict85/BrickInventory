@@ -53,8 +53,10 @@ android {
     testOptions.unitTests.isIncludeAndroidResources = true
     // The app's graphs with sample world and test ViewModels, for every test that runs a destination.
     testFixtures.enable = true
-    // ModuleBoundariesTest runs the same edge rule as the task moduleEdgesCheck.
+    // moduleEdgesCheck runs the same edge rule as the task moduleEdgesCheck.
     sourceSets.getByName("test").kotlin.directories.add("../build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/edges")
+    // MorePageTest compares the page with the list the web page renders too (shared/more-menu.json).
+    sourceSets.getByName("test").resources.directories.add("../../shared")
 
     namespace  = "ch.brickinventoryapp"
 
@@ -67,7 +69,7 @@ android {
     }
 
     // Device tests on an emulator that Gradle creates itself (android.yml, job
-    // geraetetests): ATD image without Play, only the debug variant, nothing signed.
+    // device-tests): ATD image without Play, only the debug variant, nothing signed.
     testOptions.managedDevices.allDevices.create("pixel6Api34", com.android.build.api.dsl.ManagedVirtualDevice::class.java) {
         device = "Pixel 6"
         apiLevel = 34
@@ -125,16 +127,13 @@ android {
     }
 
     lint {
-        // Lint runs on release builds and aborts on an error: a
-        // finding of level Error is not a report but a defect. Warnings
-        // are counted by `tools/lint-count.py` against an upper limit. No baseline —
-        // what is reported gets fixed.
+        // Lint runs on release builds and aborts on every finding, warnings included: no
+        // baseline, what is reported gets fixed.
         checkReleaseBuilds = true
         abortOnError = true
-        warningsAsErrors = false
+        warningsAsErrors = true
         // A run here checks all modules as if they were one: resources from
-        // core-resources count as used when an area reads them, and the
-        // report stays the one file that `tools/lint-count.py` counts.
+        // core-resources count as used when an area reads them.
         checkDependencies = true
     }
 
@@ -237,6 +236,7 @@ dependencies {
     implementation(project(":core-security"))
     implementation(project(":core-services"))
     implementation(project(":core-ui"))
+    implementation(project(":core-auth"))
     implementation(project(":core-ui-inventory"))
     implementation(project(":core-state"))
     implementation(project(":core-navigation"))
@@ -248,7 +248,6 @@ dependencies {
     implementation(project(":feature-finances"))
     implementation(project(":feature-account"))
     implementation(project(":feature-management"))
-    testImplementation(project(":core-testing"))
     testImplementation(testFixtures(project(":core-state")))
     // Photo studio, sample images and recorded image requests (core-ui testFixtures).
     testImplementation(testFixtures(project(":core-ui")))
@@ -273,6 +272,8 @@ dependencies {
     // The test servers respond in wire format.
     testImplementation(project(":core-contract"))
     testImplementation(testFixtures(project(":core-contract")))
+    // The offline photo puts a real waiting change into the store.
+    testImplementation(project(":core-offline"))
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
     // The device tests drive the screens through Compose's test rule (SetupOnTheDeviceTest, CoreFlowsOnTheDeviceTest).
@@ -286,8 +287,7 @@ dependencies {
     // Installs the Baseline Profile on devices without Play's cloud profiles (sideloaded APK).
     implementation(libs.androidx.profileinstaller)
     baselineProfile(project(":baselineprofile"))
-    // junit, org.json, coroutines-test and mockwebserver: brickinventory.android.unittests;
-    // Retrofit including converters comes with core-testing.
+    // junit, org.json, coroutines-test and mockwebserver: brickinventory.android.unittests.
     // Compose BOM and the compose group (ui, material3, hilt-navigation-compose,
     // coil-compose …): brickinventory.android.compose; Hilt: …android.hilt.
     implementation(libs.androidx.lifecycle.runtime.ktx)

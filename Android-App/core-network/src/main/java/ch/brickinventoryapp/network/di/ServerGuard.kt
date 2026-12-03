@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.network.di
 
+import ch.brickinventoryapp.model.api.ApiAddresses
 import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.network.data.api.ErrorBody
 import ch.brickinventoryapp.network.util.APP_API_VERSION
@@ -21,35 +22,35 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Context provide it (ServerClient.kt); as an interface, the guard runs on
  * the JVM against a test server.
  */
-interface AccessState {
-    fun serverUrl(): String
-    fun token(): String
+public interface AccessState {
+    public fun serverUrl(): String
+    public fun token(): String
     /** The origin the token is bound to; null means: send to no server. */
-    fun tokenOrigin(): String?
+    public fun tokenOrigin(): String?
     /**
      * Counts sign-in, sign-out and server changes (data/TokenLimit). Read
      * before the token and compared afterwards: what a response triggers only
      * applies to the session the request went out in.
      */
-    fun generation(): Long
+    public fun generation(): Long
 }
 
 /** The placeholder Retrofit is built against; the guard rewrites it to the server. */
-const val PLACEHOLDER_BASE = "http://localhost:3000/"
+public const val PLACEHOLDER_BASE: String = "http://localhost:3000/"
 
 /**
  * The token's rotation, seen from outside (data/TokenSwap). [due] does
  * not wait — the request succeeded; [needed] rotates and returns the new
  * token so the rejected request can be retried once.
  */
-interface RotationReason {
-    fun due(oldToken: String)
+public interface RotationReason {
+    public fun due(oldToken: String)
     /** Only a token with [origin] and from [generation]; a newer one belongs to another session. */
-    fun needed(oldToken: String, origin: String?, generation: Long): String?
+    public fun needed(oldToken: String, origin: String?, generation: Long): String?
 }
 
 /** Path of the rotation itself: its own response triggers no further one. */
-private const val ROTATIONS_PATH = "/api/v2/auth/rotate-token"
+private const val ROTATIONS_PATH = "/${ApiAddresses.ROTATE_TOKEN}"
 
 /**
  * A 401 with these codes means "confirmation wrong or missing", not "token
@@ -59,12 +60,11 @@ private val CONFIRMATION_NEEDED = setOf(ErrorCode.CURRENT_PASSWORD_WRONG, ErrorC
     ErrorCode.SECOND_FACTOR_WRONG, ErrorCode.SECOND_FACTOR_NEEDED, ErrorCode.PASSKEY_INVALID)
 
 /**
- * Token, language and the plain-text ban for every request of the server
- * clients. A request without TLS stops here before a header is built; the
- * release build's network-security-config is the second line behind it.
+ * Token, language and the plain-text ban for every request of the server clients. A request without TLS stops
+ * here before a header is built; the release build's network-security-config is the second line behind it.
  * [development]: debug build, http only to NetworkPolicy.DEVELOPMENT_HOSTS.
  */
-class ServerGuard(
+public class ServerGuard(
     private val situation: AccessState,
     private val isApiClient: Boolean,
     private val development: Boolean,
@@ -233,10 +233,9 @@ class ServerGuard(
     }
 
     /**
-     * The client does not follow redirects (ServerClient.kt): it would send
-     * method and body — password, voucher PIN — to any host a proxy points to.
-     * Here only within the same origin; any other redirect reaches the caller
-     * as 3xx and so as an error.
+     * The client does not follow redirects (ServerClient.kt): it would send method and body — password,
+     * voucher PIN — to any host a proxy points to. Here only within the same origin; any other redirect
+     * reaches the caller as 3xx and so as an error.
      */
     private fun send(chain: Interceptor.Chain, request: Request, basePath: String): Response {
         var out = request
@@ -256,10 +255,9 @@ class ServerGuard(
 }
 
 /**
- * Where a response redirects to, as the next request — only for the same origin
- * (scheme, host, port) and under [basePath] (empty: the whole host). Like a
- * browser: 307/308 keep method and body, 301/302/303 become GET without a
- * body (HEAD stays HEAD).
+ * Where a response redirects to, as the next request — only for the same origin (scheme, host, port) and
+ * under [basePath] (empty: the whole host). Like a browser: 307/308 keep method and body, 301/302/303 become
+ * GET without a body (HEAD stays HEAD).
  */
 internal fun nextRedirect(request: Request, response: Response, basePath: String = ""): Request? {
     if (response.code !in setOf(301, 302, 303, 307, 308)) return null

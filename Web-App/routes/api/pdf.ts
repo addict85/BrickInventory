@@ -1,12 +1,11 @@
 /** Asynchronous: the route only enqueues a job; images are fetched and drawn by
  * the job process in a thread of its own, so the web process stays free. */
-import { reportError, withoutMissingFile } from '../../src/infra/error';
+import { reportError } from '../../src/infra/error';
 import { streamFileToResponse } from '../../src/http/httpResponse';
 import { accountGate, guardFor } from './middleware';
 import { openStream, type Stream } from '../../src/account/http/stream';
-import _pdfFs from 'node:fs/promises';
 import { pdfKey } from '../../src/catalog';
-import { responseLanguage, failDomain, notFound } from '../../src/infra/errorTexts';
+import { failDomain, notFound } from '../../src/infra/errorTexts';
 import type { Request, Response } from 'express';
 import { inShell, contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
@@ -28,16 +27,6 @@ function streamStatus(job: {
 /** The only way of the three fetch routes to a job: only the own one; a read error goes on. */
 function pdfJobReadFor(d: Pick<Services, 'jobQueue' | 'catalog' | 'account'>, id: string, userId: number) {
   return d.catalog.pdf.read(id, userId);
-}
-/** The inflection is a placeholder in the table, not here. */
-function runningInflection(count: number, language: string) {
-  const en = language === 'en',
-    one = count === 1;
-  return {
-    count,
-    runVerb: one ? (en ? 'is' : 'läuft') : en ? 'are' : 'laufen',
-    jobWord: one ? (en ? 'job' : 'Auftrag') : en ? 'jobs' : 'Aufträge',
-  };
 }
 
 const finished = (s: string | undefined) => s === 'done' || s === 'error';
@@ -74,8 +63,7 @@ function deliverAndCleanOn(
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', 'attachment; filename="teileliste.pdf"');
   const cleanUp = () => {
-    _pdfFs.unlink(pdfPath).catch(withoutMissingFile('pdf:datei loeschen'));
-    d.catalog.pdf.remove(jobId, uid).catch((e: unknown) => reportError('pdf:auftrag-loeschen', e));
+    d.catalog.pdf.remove(jobId, uid).catch((e: unknown) => reportError('pdf:delete-job', e));
   };
   streamFileToResponse(res, pdfPath, cleanUp, req);
 }
@@ -91,7 +79,7 @@ export function buildPdfRouter(d: Pick<Services, 'jobQueue' | 'catalog' | 'accou
 
     const r = await d.catalog.pdf.start(uid, sets, parts);
     if ('running' in r) {
-      failDomain('too_many', 'pdf_job_running', runningInflection(r.running, responseLanguage(req)));
+      failDomain('too_many', 'pdf_job_running', { count: r.running });
     }
 
     return { jobId: r.jobId };

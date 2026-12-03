@@ -12,7 +12,7 @@ import javax.inject.Inject
  * the search the page still has to open in the browser; it acknowledges it with [queryOpened],
  * so a rotation does not open it twice.
  */
-data class ComparisonUiState(
+internal data class ComparisonUiState(
     val searchText: String = "",
     val scannedBarcode: String? = null,
     val showScanner: Boolean = false,
@@ -29,7 +29,7 @@ data class ComparisonUiState(
 }
 
 /** What the comparison page triggers; the screen knows only this interface. */
-interface ComparisonActions {
+internal interface ComparisonActions {
     fun setSearch(text: String)
     fun clearSearch()
     fun openScanner()

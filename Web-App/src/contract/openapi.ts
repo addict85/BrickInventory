@@ -23,7 +23,7 @@ export function namedSchemas(): Map<string, z.ZodType> {
   for (const [area, mod] of Object.entries(AREAS)) {
     for (const [name, value] of Object.entries(mod)) {
       if (!(value instanceof z.ZodType) || from.get(name) === value) continue;
-      if (from.has(name)) throw new Error(`Schema ${name} gibt es zweimal (zuletzt in ${area})`);
+      if (from.has(name)) throw new Error(`schema ${name} exists twice (last in ${area})`);
       from.set(name, value);
     }
   }
@@ -114,6 +114,7 @@ function operation(
   if (body) op.requestBody = body;
   if (r.secret) op['x-secret'] = true;
   if (r.small) op['x-small'] = true;
+  if (r.stepUp) op['x-step-up'] = r.stepUp;
   return op;
 }
 
@@ -142,7 +143,7 @@ export function openapi(): Record<string, unknown> {
     info: {
       title: 'BrickInventory API',
       version: String(API_VERSION),
-      description: 'API v2, generated from src/contract/ (npm run contract:openapi). Do not edit by hand.',
+      description: 'API v2, generated from src/contract/ (npm run contract). Do not edit by hand.',
     },
     paths: sorted(paths),
     components: { schemas: sorted(schemas) },

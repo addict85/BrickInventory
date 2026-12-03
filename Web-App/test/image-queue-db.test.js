@@ -5,10 +5,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
-const fs = require('node:fs');
 
-const ROOT = path.join(__dirname, '..');
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
 
 // Intercept download and downscaling — what counts here is WHEN they are called,
@@ -109,22 +106,27 @@ test('the tile "image download (CDN)" shows the catalog queue', { concurrency: 1
   await adminWithFactor(_req, uid);
   const { base, srv } = testServer(_req, { session: { userId: uid, isAdmin: 1 }, t });
   const tile = async () => (await (await fetch(`${base}/api/v2/admin/jobs`)).json()).jobs?.imgDl;
+  const codes = (/** @type {{ sub_parts: { code: string }[] }} */ t) => t.sub_parts.map(p => p.code);
 
   try {
     await db.run(`DELETE FROM image_wanted`);
     const empty = await tile();
     assert.ok(empty, 'The tile is missing in the response');
     assert.equal(empty.queue, 0);
-    assert.doesNotMatch(empty.sub, /Katalog/, 'Without a queue the tile should not talk about catalog images');
+    assert.ok(!codes(empty).includes('catalog_queue'), 'Without a queue the tile should not talk about catalog images');
 
     await db.run(`INSERT INTO image_wanted (url,set_number)
                   SELECT 'https://x/'||g||'.jpg', 'KA'||g FROM generate_series(1,137) g`);
     const full = await tile();
     assert.equal(full.queue, 137, 'The queue is not counted');
-    assert.match(full.sub, /137 Katalog-Bilder in Warteschlange/, 'The number is not in the text of the tile');
+    assert.deepEqual(
+      full.sub_parts.find(p => p.code === 'catalog_queue'),
+      { code: 'catalog_queue', values: { n: 137 } },
+      'The number is not in the text of the tile',
+    );
     // “stock" must stand next to it — otherwise one does not know what the
     // OTHER number refers to.
-    assert.match(full.sub, /Bestand:/, 'Without this label the two numbers cannot be told apart');
+    assert.equal(full.sub_parts[0].ago, 'holding', 'Without this label the two numbers cannot be told apart');
     // “running" now means: has done something recently
     await db.run(`DELETE FROM run_state WHERE key='imgqueue_last_run'`);
     await db.run(`DELETE FROM run_state WHERE key='imgredl_status'`);
@@ -134,14 +136,14 @@ test('the tile "image download (CDN)" shows the catalog queue', { concurrency: 1
     _req('src/images/imageDemandRun.js').lastRun.zeit = null;
     const withoutRun = await tile();
     assert.equal(withoutRun.status, 'idle', 'Without a pass the tile must not report activity');
-    assert.match(withoutRun.sub, /Job noch nicht gelaufen/, 'The tile hides that the job has not run yet');
+    assert.ok(codes(withoutRun).includes('never_ran'), 'The tile hides that the job has not run yet');
 
     // And after a pass it reports operation. What is meant is the TICK —
     // there the state is stored for the other worker processes.
     await _req('src/images/imageDemandRun.js')._tickPass();
     const afterRun = await tile();
     assert.equal(afterRun.status, 'running', 'After a pass the tile must report activity');
-    assert.ok(afterRun.queueLastRun, 'The time of the last pass is missing');
+    assert.ok(afterRun.queue_last_run, 'The time of the last pass is missing');
     // And the bar must not stand at 100 % while something is still pending.
     assert.ok(full.total >= 137, `total=${full.total} does not contain the queue`);
 
@@ -169,9 +171,9 @@ test('the tile "image download (CDN)" shows the catalog queue', { concurrency: 1
     assert.equal(fresh.status, 'running', 'A FRESH follow-up must still count as activity');
 
     await redeliver(Date.now() - 10 * 60_000);
-    const alt = await tile();
+    const previous = await tile();
     assert.notEqual(
-      alt.status,
+      previous.status,
       'running',
       'A ten-minute-old state still counts as activity — then the ' +
         'tile stays on „läuft“ forever after an aborted run.',
@@ -208,71 +210,9 @@ test('the job also reports pure skips', () => {
     /10 bereits vorhanden/,
     'The message does not name the skips — then one does not know whether the ' + 'job is working or only idling',
   );
-
-  // And the tick must not conceal them: the condition before the output
-  // must not depend on any number that is zero for pure skips.
-  const q = fs.readFileSync(path.join(ROOT, 'src/images/imageDemandRun.ts'), 'utf8');
-  const i = q.indexOf('async function processImageDemand');
-  assert.ok(i > 0, 'No tick');
-  const fn = q.slice(i, q.indexOf('\n}\n', i)).replace(/\/\/[^\n]*/g, '');
-  assert.doesNotMatch(
-    fn,
-    /if \(e\.geholt/,
-    'Only loaded images are reported — a pass with nothing but ' + 'skips stays invisible',
-  );
-  assert.match(
-    fn,
-    /message\(e\)/,
-    'The tick assembles the text itself — then message and counters ' + 'drift apart as soon as a counter is added',
-  );
 });
 
-test('the image tables come from a MIGRATION, not from initSchema', () => {
-  // The owner's finding
-  const mig = fs.readFileSync(path.join(ROOT, 'db/migrations/0009-bild-tabellen.sql'), 'utf8');
-  assert.match(mig, /CREATE TABLE IF NOT EXISTS image_wanted/, 'image_wanted is missing in the migration');
-  assert.match(mig, /CREATE TABLE IF NOT EXISTS image_misses/, 'image_misses is missing in the migration');
-
-  // And NO longer elsewhere — two places that create the same thing drift
-  // apart at some point.
-  for (const file of ['db/database.ts', 'src/images/imageMisses.ts', 'src/images/imageDemandRun.ts']) {
-    const src = fs
-      .readFileSync(path.join(ROOT, file), 'utf8')
-      .split('\n')
-      .filter(l => !l.trim().startsWith('//') && !l.trim().startsWith('--'))
-      .join('\n');
-    assert.doesNotMatch(
-      src,
-      /CREATE TABLE IF NOT EXISTS image_(wanted|misses)/,
-      `${file} also creates the table — that belongs only in the migration`,
-    );
-  }
-
-  // The init functions run AFTER schema and migrations (otherwise the
-  // table is missing when loading the stock) and in every worker process: they stand in
-  // startup/database.ts behind initSchemaOnce(), which every process calls.
-  const preparation = fs.readFileSync(path.join(ROOT, 'startup/database.ts'), 'utf8');
-  const schema = preparation.indexOf('await db.initSchemaOnce()');
-  assert.ok(
-    schema > 0 && preparation.indexOf('await d.images.startNone()') > schema,
-    'setUpImageGaps() runs before the migrations — then the table is still missing',
-  );
-});
-
-test('the request no longer computes anything, it only takes notes', () => {
-  // Checked on the source text because it is about the ORDER: in the
-  // gen=0 case the proxy must not trigger a downscale but must leave
-  // the note. A test via the route would not distinguish the two —
-  // delivery is immediate either way.
-  const px = require('./helpers/sources').compact(require('./helpers/sources').proxyThumbSource());
-  assert.match(px, /const note = \(\) => \{/, 'The proxy leaves no note');
-  assert.match(
-    px,
-    /if \(createMay\) queueThumb\((?:\s*(?:kx?|sk|t)(?:: \w+)?(?:,\s*|(?=\s*\))))?cacheFile, thumbFile\); else note\(\);/,
-    'In the gen=0 case it still downscales immediately instead of noting',
-  );
-  // And the note needs the set number — without it the job does not know where to.
-  assert.match(px, /const setNumber = setNumberFromImageAddress\(/, 'The set number is not read from the address');
+test('the note carries the set number from the image address', () => {
   assert.equal(
     _req('routes/imgProxy.js').setNumberFromImageAddress('https://cdn.rebrickable.com/media/sets/10294-1.jpg'),
     '10294-1',

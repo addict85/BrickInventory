@@ -21,14 +21,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.model.domain.AlarmDirection
 import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.CurrencyCode
+import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.model.util.resolveThumbUrl
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.InfoBadge
 import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.fmtMoney
+import ch.brickinventoryapp.uiinventory.ui.InfoBadge
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -54,9 +56,8 @@ internal fun WantedItemRow(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = Shapes.cardElevation),
     ) {
-        // Without a price in the cache, the price job hasn't run since it was entered. "Price
-        // coming" then sits in the row with number and year: alone at the bottom right it left
-        // an empty line in the card.
+        // A missing price sits in the price slot, muted, as on the web: in the metadata line it read
+        // as a fourth attribute of the set and the slot stood empty.
         val price = w.marketPrice
         Column(Modifier.padding(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small),
@@ -83,7 +84,6 @@ internal fun WantedItemRow(
                             w.year?.toString(),
                             stringResource(if (w.condition == Condition.USED) R.string.condition_used
                                            else R.string.condition_new),
-                            if (price == null) stringResource(R.string.detail_price_none_yet) else null,
                         ).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -107,12 +107,22 @@ internal fun WantedItemRow(
                 if (w.owned) InfoBadge(stringResource(R.string.wanted_owned), icon = Icons.Default.Check)
                 Spacer(Modifier.weight(1f))
                 // Market price instead of a button: taking it into the collection happens in the watchlist-item detail.
-                if (price != null) {
-                    Text(fmtMoney(price, w.currency), fontWeight = FontWeight.Bold,
-                         maxLines = 1, softWrap = false, modifier = Modifier.align(Alignment.CenterVertically))
-                }
+                PriceSlot(price, w.currency)
             }
         }
+    }
+}
+
+/** The market price, or muted „Kein Marktpreis“ in its place. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FlowRowScope.PriceSlot(price: Money?, currency: CurrencyCode) {
+    val centered = Modifier.align(Alignment.CenterVertically)
+    if (price != null) {
+        Text(fmtMoney(price, currency), fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = centered)
+    } else {
+        Text(stringResource(R.string.gallery_card_no_market), style = MaterialTheme.typography.bodySmall,
+             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false, modifier = centered)
     }
 }
 

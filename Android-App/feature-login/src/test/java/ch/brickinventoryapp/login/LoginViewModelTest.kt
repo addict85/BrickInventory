@@ -15,10 +15,10 @@ import ch.brickinventoryapp.login.ui.viewmodel.LoginSession
 import ch.brickinventoryapp.login.ui.viewmodel.LoginViewModel
 import ch.brickinventoryapp.login.ui.viewmodel.QrPinRules
 import ch.brickinventoryapp.model.text.Message
+import ch.brickinventoryapp.model.trust.CertificateUnresolved
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.security.CertificateQuestion
-import ch.brickinventoryapp.security.CertificateUnresolved
 import ch.brickinventoryapp.security.PinStore
 import ch.brickinventoryapp.session.testing.SessionFake
 import ch.brickinventoryapp.state.testing.StorageStore
@@ -101,7 +101,6 @@ import java.util.concurrent.ConcurrentHashMap
  *   X  mustTypeIn() without a pin back to `false` (the state before: a tap
  *      was enough on first setup) → red “a private key from the
  *      QR code only counts, on first setup, once typed off”;
- *      counter-checks/qr-pin-without-typing.patch
  *   Y  in pairQr() the question about the account skipped (always yes) →
  *      red “a QR sign-in shows the account and server …”; patch qr-without-account-question
  *   Z  on a no, discardQr() not called → red “a no to the shown
@@ -119,6 +118,9 @@ import java.util.concurrent.ConcurrentHashMap
  *      checkbox survive a process death”; patch login-form-not-saved
  *   AG the line with holdLeafBefore() removed in loginWithQrToken() → red “a QR code
  *      with a server key holds it …” (the comparison in PinTrust itself: CertificatePinTest AI)
+ *   AH afterCertificateQuestion() without `confirmByLeaf` → red “the server key from the QR code
+ *      answers the first contact …”; confirmByLeaf adopting without the comparison → red “a QR
+ *      code naming a different server key …” (run locally, seen red)
  *
  * Counter-checks, measured red as patches (patch since removed):
  *   qr-first-contact-without-retry  after the yes to the first contact the QR sign-in is not repeated
@@ -238,6 +240,19 @@ class LoginViewModelTest {
         assertTrue(store.log.none { it.startsWith("token:") })
     }
 
+    /** Counter-check (01.12.2026): forgetCode() left empty → red here (the code field stayed). */
+    @Test
+    fun `another name forgets the code field, the server asks unknown names too`() {
+        paths.responses["/api/v2/auth/login"] = """{"success":false,"second_factor":true,"passkey":true,"error":"Code fehlt"}"""
+        paths.codes["/api/v2/auth/login"] = 401
+        val vm = vm()
+        vm.password.login("brickfna", "geheim")
+        assertTrue("Codefeld", vm.loginState.value.codeNeeded)
+        vm.password.forgetCode()
+        assertFalse("the code field belonged to the mistyped name", vm.loginState.value.codeNeeded)
+        assertFalse(vm.loginState.value.passkeyInsteadOfCode)
+    }
+
     @Test
     fun `a second QR attempt after a successful sign-in reports no error`() {
         paths.responses["/api/v2/auth/qr-login"] = """{"success":false,"error":"Ungültiges oder abgelaufenes Token"}"""
@@ -246,7 +261,24 @@ class LoginViewModelTest {
         vm.qr.loginWithQrToken("https://server/", "einmalig")
         assertTrue("Response", paths.requestsTo("qr-login").isNotEmpty() && !vm.loginState.value.login.running)
         assertNull(vm.loginState.value.login.errorMessage)
-        assertEquals("The same server: no sign-out", "url:https://server", store.log.first())
+        assertFalse("The same server: no sign-out: ${store.log}", store.log.contains("abmelden"))
+    }
+
+    /**
+     * Signed out, a failed or planted code must not leave its address behind: the next password
+     * sign-in on the normal form would go to that host.
+     * Counter-check (01.12.2026): loginWithQrToken() back to saveServerUrl(newValue) before qr-login
+     * for the non-switch case → red here (address B stayed), seen red.
+     */
+    @Test
+    fun `a failed QR code while signed out keeps the previous server address`() {
+        paths.responses["/api/v2/auth/qr-login"] = """{"success":false,"error":"Ungültiges oder abgelaufenes Token"}"""
+        store.url = "https://a.example"
+        val vm = vm()
+        vm.qr.loginWithQrToken("https://b.example", "bim:x")
+        assertTrue("Response", paths.requestsTo("qr-login").isNotEmpty() && !vm.loginState.value.login.running)
+        assertEquals("https://a.example", store.url)
+        assertEquals("Only the pairing target, ended: ${store.log}", listOf("ziel:https://b.example", "ziel:null"), store.log.toList())
     }
 
     private val fp = Base64.getEncoder().encodeToString(ByteArray(32) { 7 })
@@ -285,14 +317,14 @@ class LoginViewModelTest {
     }
 
     /** The first qr-login's handshake asks for the certificate and aborts (503 instead of TLS). */
-    private fun firstContactOnFirstQrLogin() {
+    private fun firstContactOnFirstQrLogin(sheet: String? = null) {
         paths.responses["/api/v2/auth/qr-login"] = """{"success":true,"waiting":true,"pickup":"h","code":"123456","expires_in":300}"""
         paths.responses["/api/v2/auth/qr-login/collect"] = """{"success":true,"waiting":false,"token":"abc","user":{"id":1,"username":"brickfan"}}"""
         var first = true
         paths.priority = { _, path ->
             if (first && path == "/api/v2/auth/qr-login") {
                 first = false
-                question.report(CertificateUnresolved("brick.example.org:443", fp, CertificateUnresolved.Kind.FIRST_CONTACT))
+                question.report(CertificateUnresolved("brick.example.org:443", fp, CertificateUnresolved.Kind.FIRST_CONTACT, sheet = sheet))
                 503 to """{"success":false}"""
             } else null
         }
@@ -316,6 +348,31 @@ class LoginViewModelTest {
         vm.qr.decideQrAccount(true)
         assertTrue("signed in: ${store.log}", t.session.state.value.isLoggedIn)
         assertNull(vm.loginState.value.login.errorMessage)
+    }
+
+    @Test
+    fun `the server key from the QR code answers the first contact, no second scan and no typing`() {
+        firstContactOnFirstQrLogin(sheet = fpOld)
+        val vm = vm()
+        vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", leaf = fpOld)
+        assertNull("the question is answered by the code", question.open.value)
+        assertEquals("Second attempt", 2, paths.requests.count { it == "POST /api/v2/auth/qr-login" })
+        assertEquals("the root as the pin", fp, store.pins["brick.example.org:443"])
+        assertEquals("the server key as the second pin", fpOld, store.pins["brick.example.org:443#blatt"])
+        vm.qr.decideQrAccount(true)
+        assertTrue("signed in: ${store.log}", t.session.state.value.isLoggedIn)
+    }
+
+    @Test
+    fun `a QR code naming a different server key leaves the first contact to the user`() {
+        firstContactOnFirstQrLogin(sheet = fpOld)
+        val vm = vm()
+        vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", leaf = fp)
+        assertNotNull("the question stays open", question.open.value)
+        assertTrue(vm.loginState.value.login.running)
+        assertTrue("no pin: ${store.log}", store.pins.isEmpty())
+        question.discard()
+        assertEquals(1, paths.requests.count { it == "POST /api/v2/auth/qr-login" })
     }
 
     @Test
@@ -359,7 +416,7 @@ class LoginViewModelTest {
 
         // A tap with a wrongly typed-off value is just as insufficient.
         vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
-            pinSwitchInput = "09:09:09:09:09:09:09:09:09:09:09:09")
+            pinSwitchInput = "09:09:09:09:09:09:09:09:09:09:09:09:09:09:09:09")
         assertEquals("t${R.string.setup_qr_pin_switch_declined}", vm.loginState.value.login.errorMessage.text)
         assertTrue("Copied wrongly: nothing", paths.requestsTo("qr-login").isEmpty())
 
@@ -367,10 +424,13 @@ class LoginViewModelTest {
         vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
             pinSwitchInput = "07:07:07:07:07:07:07:07")
         assertEquals("t${R.string.setup_qr_pin_switch_declined}", vm.loginState.value.login.errorMessage.text)
-
-        // The last 24 hex characters of the new fingerprint, as typed off from the web app.
         vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
             pinSwitchInput = "07:07:07:07:07:07:07:07:07:07:07:07")
+        assertTrue("24 characters (96 bits) neither", paths.requestsTo("qr-login").isEmpty())
+
+        // The last 32 hex characters of the new fingerprint, as typed off from the web app.
+        vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
+            pinSwitchInput = "07:07:07:07:07:07:07:07:07:07:07:07:07:07:07:07")
         vm.qr.decideQrAccount(true)
         assertTrue("signed in", t.session.state.value.isLoggedIn)
         assertEquals("After confirmation and sign-in the new one applies", fp, store.pins["brick.example.org:443"])
@@ -391,11 +451,11 @@ class LoginViewModelTest {
         assertTrue(paths.requestsTo("qr-login").isEmpty())
 
         vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
-            pinSwitchInput = "09:09:09:09:09:09:09:09:09:09:09:09")
+            pinSwitchInput = "09:09:09:09:09:09:09:09:09:09:09:09:09:09:09:09")
         assertTrue("Copied wrongly: nothing", paths.requestsTo("qr-login").isEmpty())
 
         vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
-            pinSwitchInput = "07:07:07:07:07:07:07:07:07:07:07:07")
+            pinSwitchInput = "07:07:07:07:07:07:07:07:07:07:07:07:07:07:07:07")
         vm.qr.decideQrAccount(true)
         assertTrue("signed in", t.session.state.value.isLoggedIn)
         assertEquals(fp, store.pins["brick.example.org:443"])
@@ -553,8 +613,8 @@ class LoginViewModelTest {
         assertEquals(1, paths.requestsTo("qr-login/discard").size)
         assertEquals("""{"pickup":"h"}""", paths.bodyBytes.last())
         assertEquals("Only the preview was fetched", 1, paths.requestsTo("qr-login/collect").size)
-        assertTrue("No token, no pin: ${store.log}",
-            store.log.none { it.startsWith("token:") || it.startsWith("pin:") })
+        assertTrue("No token, no pin, no address: ${store.log}",
+            store.log.none { it.startsWith("token:") || it.startsWith("pin:") || it.startsWith("url:") })
         assertEquals("vergiss:brick.example.org:443", store.log.last())
         assertFalse(t.session.state.value.isLoggedIn)
         assertNull(vm.loginState.value.qrAccount)

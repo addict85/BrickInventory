@@ -43,8 +43,8 @@ function partsFilter(query: Record<string, unknown>): repo.PartsFilter {
 async function partsFallbackSource(k: PartsContext, set_number: string, ab: Degradations) {
   // Rebrickable knows some sets only without the version suffix.
   const n = withVersion(set_number),
-    alt = withoutVersion(n);
-  const invId = await ab.orElse('katalog_inventar', k.catalog.newestInventory(set_number), null);
+    previous = withoutVersion(n);
+  const invId = await ab.orElse('catalog-inventory', k.catalog.newestInventory(set_number), null);
   if (invId) {
     const csvParts = await k.partsList.inventoryAsParts(invId, set_number);
     if (csvParts.length > 0)
@@ -62,8 +62,8 @@ async function partsFallbackSource(k: PartsContext, set_number: string, ab: Degr
   // Fallback via runCatalogFollowUp-style lookups, only with a Rebrickable key.
   const rbKey = await k.settings.globalValue('rebrickable_api_key');
   if (rbKey) {
-    for (const sn of [n, alt]) {
-      const items = await ab.orElse('rebrickable_teile', k.catalog.allSetParts(sn), []);
+    for (const sn of [n, previous]) {
+      const items = await ab.orElse('rebrickable-parts', k.catalog.allSetParts(sn), []);
       if (!items?.length) continue;
       const rbParts = items
         .filter((it: RbSetPart) => !it.is_spare && it.part?.part_num)
@@ -221,7 +221,7 @@ export async function blColorMapQuery(k: PartsContext) {
   }
   const key = await k.externalSources.sources.getRbKey();
   if (!key) return { map: {}, source: 'empty' };
-  // If the fetch breaks off, the table is incomplete; `degradiert` says so.
+  // If the fetch breaks off, the table is incomplete; `degraded` says so.
   const ab = new Degradations();
   // Typed, otherwise TypeScript would see `{}` as empty and `map[c.id] = …` as an error.
   let page = 1,
@@ -243,7 +243,7 @@ export async function blColorMapQuery(k: PartsContext) {
       const blId = blColorNumberFrom(c);
       if (blId != null) {
         map[c.id] = blId;
-        k.catalog.rememberBlColorNumber(c.id, blId).catch(logAndContinue('parts:merkeBlFarbnummer'));
+        k.catalog.rememberBlColorNumber(c.id, blId).catch(logAndContinue('parts:remember-bl-color-number'));
       }
     }
     hasNext = !!data.next;
@@ -273,7 +273,7 @@ export async function manualPartsList(
   const rows = await k.partsList.manualParts(uids, { search, storage }, pageNo);
   const withState = await k.inventory.setManualCondition(uids, rows, 'part');
   // One query for the whole list; the app reads `avg_price` in the detail view. Without
-  // prices the list stays usable; `ab` collects why for `degradiert`.
+  // prices the list stays usable; `ab` collects why for `degraded`.
   const prices = await ab.orElse(
     'marktpreise',
     k.finances.marketPricesFromCacheForParts(withState, viewerId),

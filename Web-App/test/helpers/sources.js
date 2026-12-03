@@ -1,49 +1,11 @@
 /**
- * Shared source text accesses for the static tests. The views name
- * the SUBJECT of a check, not the storage location: if code moves, one
- * place changes here instead of twenty checks.
+ * The built server for tests: buildAndRequire() compiles to dist/ and loads modules with this test file's
+ * services, database access and clock; mounting() and mountRouters() take the API routers from startup/app.ts.
  */
-const { isAppModule } = require('../../scripts/build-frontend');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..');
-
-/** The app (startup/app.ts, middleware in its order) and server.ts:
- *  for checks where the ORDER counts. Whoever means the start takes startSource(). */
-const serverOnly = () =>
-  fs.readFileSync(path.join(ROOT, 'startup/app.ts'), 'utf8') +
-  '\n' +
-  fs.readFileSync(path.join(ROOT, 'server.ts'), 'utf8');
-
-const imgProxy = () =>
-  fs.readFileSync(path.join(ROOT, 'src/images/http/imageProxy.ts'), 'utf8') +
-  '\n' +
-  fs.readFileSync(path.join(ROOT, 'routes/imgProxy.ts'), 'utf8');
-
-/** Server, image proxy and preview path: for “does X occur anywhere". The
- *  order across file boundaries is meaningless — for indexOf comparisons
- *  take serverOnly() or imgProxy(). */
-const serverAll = () => serverOnly() + '\n' + imgProxy() + '\n' + proxyThumbSource() + '\n' + startSource();
-
-/** The whole finance layer concatenated: the rules (“only ONE
- *  condition resolution") apply to the layer, not to the facade financeCalc.ts. */
-const financeSource = () => {
-  const folder = path.join(ROOT, 'src/finances/calculation');
-  const parts = [serviceSource('src/finances/financeCalc.ts')];
-  for (const n of fs
-    .readdirSync(folder)
-    .filter(x => x.endsWith('.ts'))
-    .sort()) {
-    parts.push(serviceSource('src/finances/calculation/' + n));
-  }
-  // Self-proof: if the helper did not find the modules, the rules would only check the
-  // facade and be silently green.
-  if (parts.length < 4) {
-    throw new Error(`finanzQuelle(): only ${parts.length} files found — is src/finances/calculation/ still there?`);
-  }
-  return parts.join('\n');
-};
 
 /**
  * Builds the .ts sources to dist/ (never next to the sources) and returns a
@@ -139,7 +101,7 @@ function replaceServices(area, spare) {
 }
 
 /** The public side of a scope (index.js) together with its services of this test file:
- *  whatever index.js does not export is passed on to testServices()[bereich] on call,
+ *  whatever index.js does not export is passed on to testServices()[area] on call,
  *  so that a file only builds the services when a test calls them. */
 /** @param {string} area @returns {any} */
 function areaPage(area) {
@@ -153,7 +115,7 @@ function areaPage(area) {
  *  itself, so that every path there counts. `ende()` stops again. */
 /** @param {any} [context] @returns {{ notes: [string, string][], end: () => void }} */
 function imageNotes(context = testContext('images')) {
-  const buffer = context.compartments.slot('image_demand:puffer', () => new Map());
+  const buffer = context.compartments.slot('image_demand:buffer', () => new Map());
   /** @type {[string, string][]} */
   const notes = [];
   buffer.set = (/** @type {string} */ url, /** @type {string} */ sn) => {
@@ -200,8 +162,8 @@ const _imageWorker = {
 /** The replaced clients of the services (src/externalSources/sources.ts): empty means real. */
 const _sources = {};
 
-/** The clock of this test file's services (k.uhr, settableClock from src/infra/clock.ts): it runs
- *  with the system time, a test jumps over a deadline with vor(ms) instead of waiting it out. */
+/** The clock of this test file's services (k.clock, settableClock from src/infra/clock.ts): it runs
+ *  with the system time, a test jumps over a deadline with ago(ms) instead of waiting it out. */
 let _clock = null;
 function testClock() {
   if (!_clock) _clock = require(path.join(ROOT, 'dist', 'src/infra/clock.js')).settableClock();
@@ -226,7 +188,7 @@ function buildAndRequire() {
   _serviceFactory = () => {
     const contexts = {};
     // The configuration that buildServices passes reads on access: a test that
-    // changes a value with umgebung()/setConfig() also sees it in k.konfig.
+    // changes a value with environment()/setConfig() also sees it in k.config.
     const K = require(path.join(ROOT, 'dist', 'src/infra/config.js'));
     const config = {};
     for (const n of Object.keys(K.config()))
@@ -254,16 +216,20 @@ function buildAndRequire() {
  *  A test that loads such a module directly calls them with the context of this test file. */
 const _withContext = new Map();
 const CONTEXT_FN =
-  /^(?:export )?(?:async )?function (\w+)(?:<[^(]*>)?\(\s*kx?: \w+(?:Kontext|Context)\b|^(?:export )?const (\w+) = (?:async )?\(\s*kx?: \w+(?:Kontext|Context)\b/gm;
+  /^(?:export )?(?:async )?function (\w+)(?:<[^(]*>)?\(\s*kx?: \w+Context\b|^(?:export )?const (\w+) = (?:async )?\(\s*kx?: \w+Context\b/gm;
 /** The names of the context services of a source, also passed-on ones (export { a as b } [from './x']). */
 function contextNames(ts, depth = 0) {
   const source = fs.existsSync(ts) ? fs.readFileSync(ts, 'utf8') : '';
   const names = new Set([...source.matchAll(CONTEXT_FN)].map(x => x[1] || x[2]));
   if (depth < 2)
     for (const i of source.matchAll(/^import \{([^}]*)\} from '(\.[^']+)';/gm)) {
-      const dort = contextNames(path.join(path.dirname(ts), `${i[2]}.ts`), depth + 1);
-      for (const n of i[1].split(',').map(x => x.trim())) if (dort.has(n)) names.add(n);
+      const there = contextNames(path.join(path.dirname(ts), `${i[2]}.ts`), depth + 1);
+      for (const n of i[1].split(',').map(x => x.trim())) if (there.has(n)) names.add(n);
     }
+  // `export * from './x'`: a module split in two still offers the services of both halves.
+  if (depth < 2)
+    for (const e of source.matchAll(/^export \* from '(\.[^']+)';/gm))
+      for (const n of contextNames(path.join(path.dirname(ts), `${e[1]}.ts`), depth + 1)) names.add(n);
   for (const e of source.matchAll(/^export \{([^}]*)\}(?: from '(\.[^']+)')?;/gm)) {
     const quellNames = e[2] && depth < 2 ? contextNames(path.join(path.dirname(ts), `${e[2]}.ts`), depth + 1) : names;
     for (const part of e[1].split(',')) {
@@ -274,18 +240,8 @@ function contextNames(ts, depth = 0) {
   return names;
 }
 function withContext(rel, mod) {
-  const m =
-    /^src\/(\w+)\/(?!index\.js$|bereich\.js$|kontext\.js$|area\.js$|context\.js$|repository\/|http\/)[\w/]+\.js$/.exec(
-      rel,
-    );
-  if (
-    !m ||
-    !(
-      fs.existsSync(path.join(ROOT, 'src', m[1], 'bereich.ts')) ||
-      fs.existsSync(path.join(ROOT, 'src', m[1], 'area.ts'))
-    )
-  )
-    return mod;
+  const m = /^src\/(\w+)\/(?!index\.js$|area\.js$|context\.js$|repository\/|http\/)[\w/]+\.js$/.exec(rel);
+  if (!m || !fs.existsSync(path.join(ROOT, 'src', m[1], 'area.ts'))) return mod;
   if (!_withContext.has(rel)) {
     const names = contextNames(path.join(ROOT, rel.replace(/\.js$/, '.ts')));
     const area = () => testContext(m[1]);
@@ -335,7 +291,8 @@ function withAccountTheRequest(m) {
   const nextPos = (req, res, next) => e =>
     e && e !== 'route' && e !== 'router' ? errorResponse(e, req, res, next) : next();
   return new Proxy(m, {
-    apply: (target, ich, [req, res, next]) => asRequest(req, () => target.call(ich, req, res, nextPos(req, res, next))),
+    apply: (target, thisArg, [req, res, next]) =>
+      asRequest(req, () => target.call(thisArg, req, res, nextPos(req, res, next))),
   });
 }
 
@@ -394,14 +351,14 @@ function testData() {
 }
 const _dataHandle = new Proxy(/** @type {any} */ ({}), { get: (_z, k) => _dataFactory()[k] });
 
-/** Switches environment variables (undefined deletes) and lets konfig() reread
+/** Switches environment variables (undefined deletes) and lets config() reread
  *  them: the server reads them once at startup (src/infra/config.ts). */
 function environment(values) {
   for (const [k, v] of Object.entries(values)) {
     if (v === undefined) delete process.env[k];
     else process.env[k] = v;
   }
-  // Not loaded yet: the first konfig() call reads the new values anyway.
+  // Not loaded yet: the first config() call reads the new values anyway.
   const filePath = path.join(ROOT, 'dist', 'src/infra/config.js');
   if (require.cache[filePath]) require(filePath).readConfigNew();
 }
@@ -420,35 +377,6 @@ function loadTranslations() {
   return { de: ctx.window.I18N_DE, en: ctx.window.I18N_EN };
 }
 
-const localeSource = lang => fs.readFileSync(path.join(ROOT, 'public', 'locales', `${lang}.js`), 'utf8');
-
-const i18nAll = () =>
-  fs.readFileSync(path.join(ROOT, 'public', 'i18n.js'), 'utf8') + '\n' + localeSource('de') + '\n' + localeSource('en');
-
-/**
- * Source text without comments so that an explanatory comment with the searched name
- * does not keep a check green. Only block comments at the start of a line: a `/*`
- * in a string (`'/images/*pfad'`) would otherwise tear holes into the file.
- */
-function withoutComments(src) {
-  return String(src)
-    .replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, '')
-    .replace(/^[ \t]*\/\/[^\n]*$/gm, '');
-}
-
-/**
- * Source text in one line, as the formatter would write it at any line width:
- * a pattern on a statement should not depend on where Biome wraps
- * (brackets over several lines, comma before the closing bracket).
- */
-function compact(src) {
-  return String(src)
-    .replace(/\s+/g, ' ')
-    .replace(/([([]) /g, '$1')
-    .replace(/,? ([)\]])/g, '$1')
-    .replace(/, \}/g, ' }');
-}
-
 /** HTML comments until the fixed point: a leftover like “<!<!---->--” would otherwise form a new one. */
 function withoutHtmlComments(src) {
   let s = String(src);
@@ -457,67 +385,6 @@ function withoutHtmlComments(src) {
     s = s.replace(/<!--[\s\S]*?-->/g, '');
   }
   return s;
-}
-
-/** For `new RegExp`: every special character literally. */
-const regexLiteral = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-/** The preview path of the image proxy (src/images/proxyThumbs.ts). */
-function proxyThumbSource() {
-  return [
-    'src/images/http/imageProxy.ts',
-    'routes/imgProxy.ts',
-    'src/images/proxyThumbs.ts',
-    'src/images/imgCacheServe.ts',
-    'src/images/http/imageCacheDelivery.ts',
-  ]
-    .map(serviceSource)
-    .join('\n');
-}
-
-/** The UI around entries: set detail, purchase price modal, detail window
- *  and their building blocks (storage location, price alert, charts, confirmations). */
-function adminSource() {
-  const path = require('node:path'),
-    fs = require('node:fs');
-  const ROOT = path.join(__dirname, '..', '..');
-  return [
-    'admin.js',
-    'set-detail.js',
-    'detail-fields.js',
-    'charts.js',
-    'time-axis.js',
-    'crosshair.js',
-    'confirm-prompt.js',
-    'purchase-dialogs.js',
-    'manual-detail.js',
-    'entry-state.js',
-    'purchase-price-display.js',
-  ]
-    .map(f => fs.readFileSync(path.join(ROOT, 'public', 'js', f), 'utf8'))
-    .join('\n');
-}
-
-/** The path on which a set is created or changes, including catalog work. */
-function setCoreSource() {
-  return [
-    ['routes/api/sets.ts'],
-    ['routes/api/setsImport.ts'],
-    ['routes/api/setsInstructions.ts'],
-    ['routes/api/setsStorage.ts'],
-    ['src/sets/service.ts'],
-    ['src/sets/content.ts'],
-    ['src/sets/barcode.ts'],
-    ['src/sets/csvImport.ts'],
-    ['src/sets/instructions.ts'],
-    ['src/sets/prices.ts'],
-    ['src/sets/addSet.ts'],
-    ['src/catalog/partsImport.ts'],
-    ['src/catalog/minifigsImport.ts'],
-    ['src/sets/setContentImport.ts'],
-  ]
-    .map(p => serviceSource(p[0]))
-    .join('\n');
 }
 
 /** The read queries per domain area as ONE source text. */
@@ -530,9 +397,6 @@ const HANDLER_MODULE = [
   'src/minifigs/queries',
   'src/inventory/metrics',
 ];
-function handlerSource() {
-  return HANDLER_MODULE.map(m => serviceSource(m + '.ts')).join('\n');
-}
 
 /** The built module for a name from the read queries. */
 function handlerModule(_req) {
@@ -540,407 +404,24 @@ function handlerModule(_req) {
   return Object.assign({}, ...(_req && HANDLER_MODULE.map(m => _req(`${m}.js`))), _req && testServices().sets);
 }
 
-/** server.ts including the start of the job process and the runs there: for “does X
- *  start up at startup". */
-function startSource() {
-  const path = require('node:path'),
-    fs = require('node:fs');
-  const ROOT = path.join(__dirname, '..', '..');
-  const dir = path.join(ROOT, 'startup');
-  const parts = [
-    'server.ts',
-    'src/catalog/imageFollowUp.ts',
-    'src/management/startFollowUpRuns.ts',
-    'src/management/cleanup.ts',
-    'src/catalog/imageState.ts',
-  ].map(f => serviceSource(f));
-  if (fs.existsSync(dir)) {
-    for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.ts'))) {
-      parts.push(serviceSource('startup/' + f));
-    }
-  }
-  return parts.join('\n');
-}
-
-/** The basic equipment of the frontend including the outsourced sections. */
-function coreSource() {
-  const path = require('node:path'),
-    fs = require('node:fs');
-  const dir = path.join(__dirname, '..', '..', 'public', 'js');
-  // escaping.js FIRST: esc() belongs to the basic equipment, and
-  // test/frontend-escaping.test.js cuts its sandbox from `function esc(s)`.
-  return [
-    'escaping.js',
-    'state.js',
-    'events.js',
-    'dom.js',
-    'format.js',
-    'messages.js',
-    'connection.js',
-    'api.js',
-    'images.js',
-    'form.js',
-    'account.js',
-    'progress.js',
-    'monitor.js',
-    'account-filter.js',
-    'scrollbar.js',
-    'session.js',
-  ]
-    .map(f => fs.readFileSync(path.join(dir, f), 'utf8'))
-    .join('\n');
-}
-
 /**
- * The head of a function up to the closing parenthesis of the parameter list.
- * That way a check names the parameter, not order and spelling
- * of all the others — those would break with every type tightening.
- * @returns {string} e.g. "function f(a, b: string | null = null)"
- */
-function functionHeader(src, name) {
-  // Also with type parameters (`function f<T>(`).
-  const i = Math.max(src.indexOf(`function ${name}(`), src.indexOf(`function ${name}<`));
-  if (i < 0) throw new Error(`function ${name} does not exist (any more)`);
-  let depth = 0;
-  for (let j = src.indexOf('(', i); j < src.length; j++) {
-    if (src[j] === '(') depth++;
-    else if (src[j] === ')' && --depth === 0) return src.slice(i, j + 1);
-  }
-  throw new Error(`parameter list of ${name} is not closed`);
-}
-
-/**
- * The BODY of a function without the enclosing braces. What is searched for is
- * `function name(` (regardless of annotations), and it THROWS if nothing
- * is found — a -1 from indexOf would otherwise silently yield an empty function.
- * The end is the closing brace in COLUMN 0.
- */
-function functionBody(src, name) {
-  const head = functionHeader(src, name);
-  const afterHeader = src.indexOf(head) + head.length;
-  const opened = src.indexOf('{', afterHeader);
-  if (opened < 0) throw new Error(`body of ${name} does not start with {`);
-  const closed = src.indexOf('\n}', opened);
-  if (closed < 0) throw new Error(`body of ${name} is not closed`);
-  return src.slice(opened + 1, closed);
-}
-
-/** Regardless of type annotation and position; with `withDefaultNull` additionally
- *  the default null (then callers may omit it). */
-function hasParameter(src, name, param, withDefaultNull = false) {
-  const head = functionHeader(src, name);
-  const inside = new RegExp(`\\b${param}\\b`).test(head);
-  if (!inside) return false;
-  if (!withDefaultNull) return true;
-  return new RegExp(`\\b${param}\\b[^,)]*=\\s*null`).test(head);
-}
-
-/**
- * Exactly these parameters, in order, regardless of type annotations,
- * default values or line breaks: `checkParameter(src, 'attachOwners',
- * ['uids', 'rows'])`. A pattern over the whole head would break as soon as someone
- * tightens a type.
- * @param {string} [hint] addition for the error message
- */
-function checkParameter(src, name, params, hint = '') {
-  const assert = require('node:assert/strict');
-  const head = functionHeader(src, name);
-  const innerPart = head.slice(head.indexOf('(') + 1, head.length - 1);
-
-  let lastly = -1;
-  for (const p of params) {
-    const hits = new RegExp(`\\b${p}\\b`).exec(innerPart.slice(lastly + 1));
-    assert.ok(hits, `${name} no longer accepts '${p}'${hint ? ' — ' + hint : ''}: ${head}`);
-    lastly = lastly + 1 + hits.index;
-  }
-}
-
-/**
- * Where which router hangs — READ from server.ts, not copied: a
- * check that copies the wiring does not check the wiring.
- * @returns [{ mount: '/api/v2/sets', file: '<abs>/routes/sets.ts', name: 'sets' }]
- *          without routes/api/* — that is the index itself.
- */
-/** @param {{ withoutParts?: boolean }} [o] withoutParts: only the mounted modules, not the files of an assembly */
-function routerMounts(o = {}) {
-  const src = withoutComments(fs.readFileSync(path.join(ROOT, 'startup/app.ts'), 'utf8'));
-  // `import xRouter from '../routes/x'` at the top, `app.use('/api/…', xRouter)` below.
-  const filePerName = new Map(
-    [...src.matchAll(/import\s+(?:\{\s*)?(\w+)(?:\s*\})?\s+from\s+['"](?:\.\.?\/)+(routes\/[^'"]+)['"]/g)].map(m => [
-      m[1],
-      m[2],
-    ]),
-  );
-  const out = [];
-  // A router with a factory is mounted as `baueXRouter(d)`.
-  for (const m of src.matchAll(/app\.use\(\s*['"](\/api[^'"]*)['"]\s*,\s*(\w+)(?:\(\w+\))?\s*\)/g)) {
-    const filePath = filePerName.get(m[2]);
-    if (!filePath || filePath.startsWith('routes/api')) continue;
-    out.push({
-      mount: m[1].replace(/\/+$/, ''),
-      file: path.join(ROOT, filePath + '.ts'),
-      name: filePath.replace(/^routes\//, ''),
-    });
-    // An assembly (routes/auth.ts) mounts its parts under the same address.
-    const parts = path.join(ROOT, filePath);
-    if (!o.withoutParts && fs.existsSync(parts) && fs.statSync(parts).isDirectory())
-      for (const n of fs
-        .readdirSync(parts)
-        .filter(n => n.endsWith('.ts'))
-        .sort())
-        out.push({
-          mount: m[1].replace(/\/+$/, ''),
-          file: path.join(parts, n),
-          name: `${filePath.replace(/^routes\//, '')}/${n.replace(/\.ts$/, '')}`,
-        });
-  }
-  return out;
-}
-
-/**
- * The address in ONE place (startup/app.ts): a test bench that mounts routers by hand
- * would stay green after a move.
- * @param {string} name file name without routes/ and without .ts, e.g. 'auth'.
+ * The address of an API router as startup/app.ts mounts it (its ROUTERS table).
+ * @param {'health' | 'api' | 'auth'} name
  */
 function mounting(name) {
-  const hits = routerMounts().filter(r => r.name === name);
-  if (hits.length !== 1)
-    throw new Error(`routes/${name}.ts is mounted ${hits.length} times in startup/app.ts — expected: exactly once`);
-  return hits[0].mount;
+  buildDist();
+  return require(path.join(ROOT, 'dist', 'startup', 'app.js')).ROUTERS[name].mount;
 }
 
-/**
- * Cut a section — and THROW if an anchor is missing: `slice(-1)`
- * would otherwise give an empty section on which `assert.doesNotMatch` is silently green.
- * @param {string} [until]   up to here (must occur if given), otherwise to the end
- * @param {string} [purpose]  what the section is needed for, for the message
- */
-function section(source, ab, until, purpose = '') {
-  const i = String(source).indexOf(ab);
-  if (i < 0)
-    throw new Error(
-      `anchor text not found${purpose ? ` (${purpose})` : ''}: ${JSON.stringify(ab).slice(0, 90)}\n` +
-        'The excerpt would be empty, and assertions on it would check nothing.',
-    );
-  if (until === undefined) return String(source).slice(i);
-  const j = String(source).indexOf(until, i);
-  if (j < 0)
-    throw new Error(`end anchor not found${purpose ? ` (${purpose})` : ''}: ${JSON.stringify(until).slice(0, 90)}`);
-  return String(source).slice(i, j);
-}
-
-/**
- * Bring a path literal of the frontend into its SHAPE, once for all
- * checks. `[^}]*` would not get past a nested `${…}`.
- * A `${…}` is only a path segment if a `/` stands directly before it:
- *     `/v2/parts/${nr}/${farbe}`            → /v2/parts/:X/:X
- *     `/v2/minifigs/${nr}${owner ? …: ''}`  → /v2/minifigs/:X
- * @param {string} [mark]   placeholder per segment — ':X' or ':x'
- */
-function pathForm(raw, mark = ':X') {
-  let s = String(raw);
-  let ago = null;
-  // Innermost first until nothing matches anymore — so a nested expression
-  // also disappears completely.
-  while (ago !== s) {
-    ago = s;
-    s = s.replace(/\$\{[^{}]*\}/g, '\u0000');
-  }
-  let out = '';
-  for (let i = 0; i < s.length; i++) {
-    if (s[i] !== '\u0000') {
-      out += s[i];
-      continue;
-    }
-    if (out.endsWith('/')) {
-      out += mark;
-      continue;
-    }
-    break; // suffix, not a segment → the path ends here
-  }
-  return out.split('?')[0].replace(/'\s*\+.*$/, '');
-}
-
-/**
- * A literal from `i` with NESTED template expressions: a path can
- * carry backticks inside, and every `[^`]*` would break off there.
- * @returns {{text: string, end: number}|null} content without quotes
- *   and the position AFTER the literal; null if none starts at `i`.
- */
-function readLiteral(src, i) {
-  const anf = src[i];
-  if (anf !== '`' && anf !== "'" && anf !== '"') return null;
-  let j = i + 1,
-    depth = 0;
-  while (j < src.length) {
-    const c = src[j];
-    if (c === '\\') {
-      j += 2;
-      continue;
-    }
-    if (anf === '`' && c === '$' && src[j + 1] === '{') {
-      depth++;
-      j += 2;
-      continue;
-    }
-    if (depth > 0) {
-      if (c === '{') depth++;
-      else if (c === '}') depth--;
-      // A literal in ${…} is read along so that it does not confuse the count.
-      else if (c === '`' || c === "'" || c === '"') {
-        const inner = readLiteral(src, j);
-        if (inner) {
-          j = inner.end;
-          continue;
-        }
-      }
-      j++;
-      continue;
-    }
-    if (c === anf) return { text: src.slice(i + 1, j), end: j + 1 };
-    j++;
-  }
-  return null;
-}
-
-/**
- * The routes of a router file like a hit of `router.<verb>('<pfad>'`: [whole, verb, path
- * relative to `mount`]. Contract routers name the full path in the key (`endpoint('GET /api/v2/…'`).
- * @param {string} src @param {string} mount @returns {string[][]}
- */
-function routesFromSource(src, mount) {
-  const result = [];
-  for (const m of src.matchAll(/router\.(get|post|put|patch|delete)\(\s*['"`]([^'"`]*)['"`]/g)) result.push([...m]);
-  for (const m of src.matchAll(/\.endpoint\(\s*['"`](GET|POST|PUT|PATCH|DELETE) ([^'"`]+)['"`]/g)) {
-    const full = m[2];
-    const rel = full === mount ? '/' : full.startsWith(`${mount}/`) ? full.slice(mount.length) : null;
-    if (rel !== null) result.push([m[0], m[1].toLowerCase(), rel]);
-  }
-  return result;
-}
-
-/** The file list stands here so that test/api-inbox-db.test.js reads no
- *  variable path (test/eigenbruecken.test.js counts those). */
-function v1Routes() {
-  const found = [];
-  const read = (filePath, front) => {
-    const s = fs.readFileSync(path.join(ROOT, filePath), 'utf8');
-    for (const m of s.matchAll(/(?:router|app)\.(get|post|put|patch|delete)\(\s*['"`]([^'"`]+)['"`]/g))
-      found.push([m[1].toUpperCase(), front + m[2]]);
-    // Contract routers: the key names method and full path.
-    for (const m of s.matchAll(/\.endpoint\(\s*['"`](GET|POST|PUT|PATCH|DELETE) ([^'"`]+)['"`]/g))
-      found.push([m[1], m[2]]);
-  };
-  for (const f of fs.readdirSync(path.join(ROOT, 'routes/api')).filter(f => f.endsWith('.ts')))
-    read(`routes/api/${f}`, '/api/v2');
-  // The routers mounted in server.ts (auth including parts, gesundheit).
-  for (const r of routerMounts().filter(r => r.mount.startsWith('/api/v2'))) read(path.relative(ROOT, r.file), r.mount);
-  read('server.ts', '');
-  return found.filter(([, p]) => p.startsWith('/api/v2'));
-}
-
-/** For checks that require a property everywhere instead of keeping
- *  a file list that goes stale with the next move. */
-function allSources() {
-  const result = [];
-  const run = rel => {
-    for (const e of fs.readdirSync(path.join(ROOT, rel), { withFileTypes: true })) {
-      const kind = rel ? path.posix.join(rel, e.name) : e.name;
-      if (e.isDirectory()) {
-        if (!['node_modules', 'dist', 'test', 'scripts', 'public', 'docs', '.git'].includes(e.name)) run(kind);
-      } else if (e.name.endsWith('.ts') && !e.name.endsWith('.d.ts')) result.push(kind);
-    }
-  };
-  run('');
-  return result;
-}
-
-/** Checks on a service's SQL mean its path to the database,
- *  not the file.
- * @param {string} rel path relative to ROOT, e.g. 'src/sets/setMove.ts' */
-function serviceSource(rel) {
-  const s = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-  const repos = new Set(
-    [...withoutComments(s).matchAll(/(?:from\s+|import\(\s*|require\(\s*)['"](\.[^'"]*repository[^'"]*)['"]/g)]
-      .map(m => path.posix.normalize(path.posix.join(path.posix.dirname(rel), m[1])).replace(/\.js$/, ''))
-      .map(z => (fs.existsSync(path.join(ROOT, z + '.ts')) ? z + '.ts' : z + '/index.ts')),
-  );
-  // The catalog binds its repositories in a factory (src/catalog/area.ts).
-  for (const m of withoutComments(s).matchAll(/\bkatalog\(\)\.(\w+)\./g))
-    if (fs.existsSync(path.join(ROOT, `src/catalog/repository/${m[1]}.ts`)))
-      repos.add(`src/catalog/repository/${m[1]}.ts`);
-  // The other scopes likewise (src/<b>/bereich.ts, access via <b>Bereich()).
-  for (const m of withoutComments(s).matchAll(/\b(\w+)Bereich\(\)\.(\w+)\./g)) {
-    const factoryFile = ['bereich.ts', 'area.ts'].find(f => fs.existsSync(path.join(ROOT, `src/${m[1]}/${f}`)));
-    if (!factoryFile) continue;
-    const factory = path.join(ROOT, `src/${m[1]}/${factoryFile}`);
-    const target = fs.readFileSync(factory, 'utf8').match(new RegExp(`import \\* as ${m[2]} from '\\./([^']+)'`));
-    if (target && /repository/.test(target[1])) repos.add(`src/${m[1]}/${target[1]}.ts`);
-  }
-  // Via the service's context (k.repo., k.<bereich>.repo.; t in a transaction).
-  const ownOne = /^src\/(\w+)\//.exec(rel)?.[1];
-  const over = (b, name) => {
-    const factoryFile = b && ['kontext.ts', 'context.ts'].find(f => fs.existsSync(path.join(ROOT, `src/${b}/${f}`)));
-    const factory = factoryFile && path.join(ROOT, `src/${b}/${factoryFile}`);
-    if (!factory) return;
-    const target = fs.readFileSync(factory, 'utf8').match(new RegExp(`import \\* as ${name} from '\\./([^']+)'`));
-    if (target && /repository/.test(target[1])) repos.add(`src/${b}/${target[1]}.ts`);
-  };
-  for (const m of withoutComments(s).matchAll(/\b(?:k|kx|sk|t)\.(\w+)\.(\w+)?/g)) {
-    over(ownOne, m[1]);
-    if (m[2]) over(m[1], m[2]);
-  }
-  return [s, ...[...repos].map(r => fs.readFileSync(path.join(ROOT, r), 'utf8'))].join('\n');
-}
-
-/** All sources of the UI (public/js without the bundle, plus i18n.js) as ONE
- *  text: for checks that should not depend on the file in which a
- *  function currently stands. */
-function frontendSource() {
-  const path = require('node:path'),
-    fs = require('node:fs');
-  const pub = path.join(__dirname, '..', '..', 'public');
-  return [
-    ...fs
-      .readdirSync(path.join(pub, 'js'))
-      .filter(f => isAppModule(f))
-      .sort()
-      .map(f => path.join(pub, 'js', f)),
-    path.join(pub, 'i18n.js'),
-  ]
-    .map(f => fs.readFileSync(f, 'utf8'))
-    .join('\n');
-}
-
-/** The login routes: routes/auth.ts assembles them from routes/auth/*.ts. */
-function loginSource() {
-  const parts = fs
-    .readdirSync(path.join(ROOT, 'routes', 'auth'))
-    .filter(n => n.endsWith('.ts'))
-    .sort();
-  // The flows after the check have been in src/account/loginFlow.ts since 09.11.2026.
-  return ['routes/auth.ts', ...parts.map(n => `routes/auth/${n}`), 'src/account/loginFlow.ts']
-    .map(f => fs.readFileSync(path.join(ROOT, f), 'utf8'))
-    .join('\n');
-}
-
-/** The files per view; a split view thus stays checkable under one name. */
-const VIEWS = {
-  settings: ['settings.js', 'accesses.js', 'household.js', 'user-management.js', 'alerts.js', 'storage-locations.js'],
-};
-
-/** All files of a view (key from VIEWS) as ONE text. */
-function viewSource(/** @type {keyof typeof VIEWS} */ name) {
-  const js = path.join(ROOT, 'public', 'js');
-  return VIEWS[name].map(f => fs.readFileSync(path.join(js, f), 'utf8')).join('\n');
+/** All API routers of startup/app.ts on a test bench, with the services of this test file. */
+function mountRouters(/** @type {import('express').Express} */ app) {
+  buildDist();
+  for (const r of Object.values(require(path.join(ROOT, 'dist', 'startup', 'app.js')).ROUTERS))
+    app.use(r.mount, withAccountTheRequest(r.build(testServices())));
 }
 
 module.exports = {
   ROOT,
-  serverOnly,
-  imgProxy,
-  serverAll,
-  financeSource,
   environment,
   buildAndRequire,
   testAccess,
@@ -957,35 +438,9 @@ module.exports = {
   routerFrom,
   buildDist,
   loadTranslations,
-  localeSource,
-  i18nAll,
-  withoutComments,
-  compact,
   withoutHtmlComments,
-  regexLiteral,
-  proxyThumbSource,
-  adminSource,
-  setCoreSource,
-  handlerSource,
   handlerModule,
-  startSource,
-  coreSource,
-  functionHeader,
-  functionBody,
-  hasParameter,
-  checkParameter,
-  routerMounts,
+  mountRouters,
   mounting,
-  section,
-  pathForm,
-  readLiteral,
-  routesFromSource,
-  v1Routes,
-  allSources,
-  serviceSource,
-  frontendSource,
-  loginSource,
-  viewSource,
-  testClock,
   DIST: path.join(ROOT, 'dist'),
 };

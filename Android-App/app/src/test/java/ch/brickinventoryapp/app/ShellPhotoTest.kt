@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasClickAction
@@ -34,9 +35,9 @@ import ch.brickinventoryapp.app.ui.components.CsvProgress
 import ch.brickinventoryapp.collection.ui.CollectionTarget
 import ch.brickinventoryapp.collection.ui.screens.GalleryRoute
 import ch.brickinventoryapp.collection.ui.viewmodel.GalleryViewModel
+import ch.brickinventoryapp.model.trust.CertificateUnresolved
+import ch.brickinventoryapp.model.trust.CodeCheck
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.security.CertificateQuestion.CodeCheck
-import ch.brickinventoryapp.security.CertificateUnresolved
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.ui.components.OfflineHint
 import ch.brickinventoryapp.ui.testing.PhotoStudio
@@ -109,6 +110,8 @@ class ShellPhotoTest {
             snackbarHostState = snackbar,
             onTabTapped = {},
             pendingChanges = pendingChanges,
+            // As in the app: the bar opens the list, hence its chevron.
+            waiting = WaitingList(emptyList()) {},
         ) {
             NavHost(nav, startDestination = CollectionTarget.Gallery) {
                 composable<CollectionTarget.Gallery> {
@@ -222,14 +225,15 @@ class ShellPhotoTest {
     @Test fun csvImportRunningPhone() = csvRunningPhoto(false, "phone")
     @Test fun csvImportRunningTabletDark() = csvRunningPhoto(true, "tablet")
 
-    /** The question about a new server certificate with a fingerprint to compare. */
+    /** First contact: the QR code from the web app as the main path, typing folded behind „Ohne QR-Code“. */
     private fun certificatePhoto(dark: Boolean, font: Float) {
         val name = level("dialog-certificate", font)
         val question = CertificateUnresolved("brick.example.org:443",
             "3F:A1:09:7C:22:5D:E8:41:9B:0C:66:D2:7A:13:F4:88:51:2E:C9:07:B6:4D:30:9A:E1:75:2C:68:0F:D3:4B:91",
             CertificateUnresolved.Kind.FIRST_CONTACT)
         studio.showDialog(name, dark = dark, font = font) {
-            CertificateDialog(question, userCaEnabled = false, trustOn = { true }, onUserCa = {}, onCancel = {})
+            CertificateDialog(question, userCaEnabled = false, trustOn = { true }, onUserCa = {}, onCancel = {},
+                codeScan = CodeScan(trust = { CodeCheck.FITS_NOT }) { _, _ -> })
         }
         studio.dialogPhoto(name, "classic", dark, "phone", font)
     }
@@ -237,6 +241,17 @@ class ShellPhotoTest {
     @Test fun dialogCertificateLight() = certificatePhoto(false, 1f)
     @Test fun dialogCertificateDark() = certificatePhoto(true, 1f)
     @Test fun dialogCertificateFont200() = certificatePhoto(false, 2f)
+
+    /** The way without a QR code, as it opens behind „Ohne QR-Code“: the field and its instructions. */
+    @Test fun dialogCertificateManualLight() {
+        val name = "dialog-certificate-manual"
+        val question = CertificateUnresolved("brick.example.org:443",
+            "P6EJfCJd6EGbDGbSehP0iFEuyQe2TTCa4XUsaA/TS5E=", CertificateUnresolved.Kind.FIRST_CONTACT)
+        studio.showDialog(name, dark = false, font = 1f) {
+            CertificateDialog(question, userCaEnabled = false, trustOn = { true }, onUserCa = {}, onCancel = {})
+        }
+        studio.dialogPhoto(name, "classic", false, "phone", 1f)
+    }
 
     /** Without a known CA: scanning the web app's code first, the manual comparison below it. */
     @Test fun dialogCertificateScanLight() {
@@ -250,13 +265,18 @@ class ShellPhotoTest {
         studio.dialogPhoto(name, "classic", false, "phone", 1f)
     }
 
-    /** Added without network: hint with state, one pending change and the message for it. */
+    /** Added without network: hint with state, one pending change, the set marked „wartet“ and the message. */
     private fun addOfflinePhoto(dark: Boolean, font: Float) {
         val name = level("add-offline", font)
+        kotlinx.coroutines.runBlocking {
+            world.t.store.queue.buffer(ch.brickinventoryapp.offline.Editing.RecordSet(
+                ch.brickinventoryapp.model.domain.EntryRequest(setNumber = "10276-1")))
+        }
         val gallery = world.gallery().also { it.loadSets() }
         val message = SnackbarHostState()
-        val text = ctx.resources.getQuantityString(R.plurals.offline_outbox, 1, 1)
         studio.show(name, dark = dark, font = font, ready = galleryDone(gallery), condition = { gallery.galleryState.value }) {
+            // Resolved in the photo's configuration (de-CH): read from ctx before show(), it came in English.
+            val text = pluralStringResource(R.plurals.offline_outbox, 1, 1)
             Scaffold(gallery, snackbar = message, pendingChanges = 1, offlineStatus = 1_793_000_000_000L)
             LaunchedEffect(Unit) { message.showSnackbar(text, duration = SnackbarDuration.Indefinite) }
         }

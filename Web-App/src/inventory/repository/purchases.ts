@@ -52,7 +52,7 @@ export function deleteMinifigEntries(tx: DbInterface, owner: number, figNumber: 
 }
 
 /** Recoloring: identical purchases of the same day merge into the new color (unique index). */
-export function stallSameEntriesOn(tx: DbInterface, uid: number, partNumber: string, alt: number, fresh: number) {
+export function stallSameEntriesOn(tx: DbInterface, uid: number, partNumber: string, previous: number, fresh: number) {
   return tx.run(
     `UPDATE part_acquisitions z
           SET quantity = z.quantity + a.quantity
@@ -62,11 +62,17 @@ export function stallSameEntriesOn(tx: DbInterface, uid: number, partNumber: str
           AND ${acquisitionDaySql('z')} = ${acquisitionDaySql('a')}
           AND z.condition = a.condition AND z.price_estimated = a.price_estimated
           AND z.currency = a.currency AND COALESCE(z.unit_price, -1) = COALESCE(a.unit_price, -1)`,
-    [uid, partNumber, alt, fresh],
+    [uid, partNumber, previous, fresh],
   );
 }
 
-export function deleteToppedUpEntries(tx: DbInterface, uid: number, partNumber: string, alt: number, fresh: number) {
+export function deleteToppedUpEntries(
+  tx: DbInterface,
+  uid: number,
+  partNumber: string,
+  previous: number,
+  fresh: number,
+) {
   return tx.run(
     `DELETE FROM part_acquisitions a
         WHERE a.user_id = $1 AND a.part_number = $2 AND a.color_id = $3
@@ -75,14 +81,14 @@ export function deleteToppedUpEntries(tx: DbInterface, uid: number, partNumber: 
                          AND ${acquisitionDaySql('z')} = ${acquisitionDaySql('a')}
                          AND z.condition = a.condition AND z.price_estimated = a.price_estimated
                          AND z.currency = a.currency AND COALESCE(z.unit_price, -1) = COALESCE(a.unit_price, -1))`,
-    [uid, partNumber, alt, fresh],
+    [uid, partNumber, previous, fresh],
   );
 }
 
-export function recolorEntries(tx: DbInterface, uid: number, partNumber: string, alt: number, fresh: number) {
+export function recolorEntries(tx: DbInterface, uid: number, partNumber: string, previous: number, fresh: number) {
   return tx.run(
     `UPDATE part_acquisitions SET color_id = $4
         WHERE user_id = $1 AND part_number = $2 AND color_id = $3`,
-    [uid, partNumber, alt, fresh],
+    [uid, partNumber, previous, fresh],
   );
 }

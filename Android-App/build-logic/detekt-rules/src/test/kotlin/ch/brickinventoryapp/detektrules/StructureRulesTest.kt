@@ -1,0 +1,101 @@
+package ch.brickinventoryapp.detektrules
+
+import io.gitlab.arturbosch.detekt.api.Config
+import io.gitlab.arturbosch.detekt.api.Rule
+import org.jetbrains.kotlin.config.CommonConfigurationKeys
+import org.jetbrains.kotlin.cli.common.messages.MessageCollector
+import org.jetbrains.kotlin.cli.jvm.compiler.EnvironmentConfigFiles
+import org.jetbrains.kotlin.cli.jvm.compiler.KotlinCoreEnvironment
+import org.jetbrains.kotlin.com.intellij.openapi.util.Disposer
+import org.jetbrains.kotlin.config.CompilerConfiguration
+import org.jetbrains.kotlin.psi.KtPsiFactory
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/**
+ * Table tests of the structure rules: each row is a piece of Kotlin and the findings it must give.
+ *
+ * Counter-checks (each alone, this test red on the named row):
+ *   StateWidth without the size check → "eleven properties"; with `forbiddenNames` ignored → "a token field";
+ *   body properties not counted → "a stored body property counts".
+ *   MoneyAsDouble without `removeSuffix("?")` → "a nullable Double"; without visitTypeAlias → "an alias to Double".
+ *   RepositoryArea comparing only the first parameter → "a second area"; generics ignored → "an area behind Lazy".
+ */
+class StructureRulesTest {
+
+    private val width = config("StateWidth" to mapOf("className" to "AppUiState", "maxProperties" to 10, "forbiddenNames" to "(?i)token"))
+
+    @Test
+    fun `StateWidth keeps the shared state narrow and without a token`() {
+        val ten = (1..10).joinToString { "val f$it: Int = 0" }
+        table(StateWidth(width),
+            "ten properties" to ("data class AppUiState($ten)" to 0),
+            "eleven properties" to ("data class AppUiState($ten, val sets: List<Int> = emptyList())" to 1),
+            "a stored body property counts" to ("data class AppUiState($ten) { val extra = 1 }" to 1),
+            "a computed body property does not" to ("data class AppUiState($ten) { val extra get() = 1 }" to 0),
+            "a token field" to ("data class AppUiState(val authToken: String)" to 1),
+            "another class is free" to ("data class GalleryUiState($ten, val authToken: String)" to 0),
+        )
+    }
+
+    @Test
+    fun `MoneyAsDouble finds prices and amounts typed as Double`() {
+        table(MoneyAsDouble(config("MoneyAsDouble" to mapOf("names" to "(?i)price|amount|value|money"))),
+            "a Money price" to ("interface R { fun buy(unitPrice: Money) }" to 0),
+            "a Double price" to ("interface R { fun buy(unitPrice: Double) }" to 1),
+            "a nullable Double" to ("interface R { fun buy(amount: Double? = null) }" to 1),
+            "a constructor property" to ("data class Q(val maxValue: Double)" to 1),
+            "a Double that is no money" to ("interface R { fun zoom(factor: Double) }" to 0),
+            "an alias to Double" to ("typealias Francs = Double" to 1),
+        )
+    }
+
+    @Test
+    fun `RepositoryArea lets a repository see only its own area`() {
+        table(RepositoryArea(config("RepositoryArea" to mapOf("areas" to listOf("StepBindingImpl:DeviceApi")))),
+            "its own area" to ("class SetsRepositoryImpl(private val api: SetsApi, store: Store)" to 0),
+            "a foreign area" to ("class SetsRepositoryImpl(private val api: AccountApi)" to 1),
+            "a second area" to ("class SetsRepositoryImpl(private val api: SetsApi, private val more: PartsApi)" to 1),
+            "an area behind Lazy" to ("class SetsRepositoryImpl(private val api: dagger.Lazy<PartsApi>)" to 1),
+            "a named exception" to ("class StepBindingImpl(private val api: DeviceApi)" to 0),
+            "the exception with another area" to ("class StepBindingImpl(private val api: SetsApi)" to 1),
+            "no repository" to ("class Wiring(private val a: SetsApi, private val b: PartsApi)" to 0),
+        )
+    }
+
+    /** Each row: name → (code, number of findings). */
+    private fun table(rule: Rule, vararg rows: Pair<String, Pair<String, Int>>) {
+        val wrong = rows.mapNotNull { (name, row) ->
+            val (code, expected) = row
+            rule.clearFindings()
+            rule.visitFile(psi.createFile("Probe.kt", code))
+            val found = rule.findings.map { it.message }
+            if (found.size == expected) null else "$name: expected $expected, found $found"
+        }
+        assertEquals(emptyList<String>(), wrong)
+    }
+
+    /** The rule set's configuration as detekt hands it over: one sub-configuration per rule. */
+    private fun config(vararg rules: Pair<String, Map<String, Any>>): Config =
+        MapConfig(rules.associate { (id, values) -> id to (values + ("active" to true)) })
+
+    private class MapConfig(private val values: Map<String, Any>) : Config {
+        @Suppress("UNCHECKED_CAST")
+        override fun subConfig(key: String): Config = MapConfig(values[key] as? Map<String, Any> ?: emptyMap())
+
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : Any> valueOrDefault(key: String, default: T): T = values[key] as? T ?: default
+
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : Any> valueOrNull(key: String): T? = values[key] as? T
+    }
+
+    private companion object {
+        val psi: KtPsiFactory by lazy {
+            val configuration = CompilerConfiguration().apply { put(CommonConfigurationKeys.MESSAGE_COLLECTOR_KEY, MessageCollector.NONE) }
+            val environment = KotlinCoreEnvironment.createForProduction(
+                Disposer.newDisposable(), configuration, EnvironmentConfigFiles.JVM_CONFIG_FILES)
+            KtPsiFactory(environment.project, markGenerated = false)
+        }
+    }
+}

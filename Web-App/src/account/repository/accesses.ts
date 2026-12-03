@@ -1,3 +1,4 @@
+import { log } from '../../infra/log';
 import type { Row, DbInterface } from '../../../db/database';
 /** Tokens are only stored as SHA-256 in the table; every function takes the hash, never the plaintext. */
 
@@ -135,11 +136,11 @@ export function lockSwapSource(tx: DbInterface, hash: string) {
 }
 
 /** The still unused successor of a swap: when and from which network it was created. */
-export function unusedSuccessor(tx: DbInterface, successor: string, alt: string) {
-  return tx.get<{ alter_s: number; ip_range: string | null }>(
-    `SELECT EXTRACT(EPOCH FROM NOW() - rotated_at)::float AS alter_s, ip_range
+export function unusedSuccessor(tx: DbInterface, successor: string, previous: string) {
+  return tx.get<{ age_s: number; ip_range: string | null }>(
+    `SELECT EXTRACT(EPOCH FROM NOW() - rotated_at)::float AS age_s, ip_range
        FROM api_tokens WHERE token = $1 AND previous_token = $2`,
-    [successor, alt],
+    [successor, previous],
   );
 }
 
@@ -151,15 +152,15 @@ export async function deleteFamily(tx: DbInterface, userId: number, since: Date)
   ]);
 }
 
-export async function deleteUnusedSuccessor(tx: DbInterface, successor: string, alt: string): Promise<void> {
-  await tx.run('DELETE FROM api_tokens WHERE token = $1 AND previous_token = $2', [successor, alt]);
+export async function deleteUnusedSuccessor(tx: DbInterface, successor: string, previous: string): Promise<void> {
+  await tx.run('DELETE FROM api_tokens WHERE token = $1 AND previous_token = $2', [successor, previous]);
 }
 
 /** The successor inherits label, scope and deadlines; the sliding deadline starts again. */
 export function createSuccessor(
   tx: DbInterface,
   fresh: string,
-  alt: string,
+  previous: string,
   z: SwapSource,
   idleDays: number,
   area: string | null,
@@ -183,18 +184,18 @@ export function createSuccessor(
       z.never_expires,
       z.scope,
       area,
-      alt,
+      previous,
     ],
   );
 }
 
-export function limitTimePredecessor(tx: DbInterface, alt: string, fresh: string, seconds: number) {
+export function limitTimePredecessor(tx: DbInterface, previous: string, fresh: string, seconds: number) {
   return tx.get<{ expires_at: Date }>(
     `UPDATE api_tokens
         SET replaced_by = $2, sliding = FALSE, never_expires = FALSE,
             expires_at = LEAST(COALESCE(expires_at, 'infinity'::timestamptz), NOW() + make_interval(secs => $3))
       WHERE token = $1 RETURNING expires_at`,
-    [alt, fresh, seconds],
+    [previous, fresh, seconds],
   );
 }
 
@@ -274,6 +275,39 @@ export async function deleteSessionsOfAccount(
     ]);
 }
 
+export interface SessionRow {
+  sid: string;
+  device: string | null;
+  signed_in_ms: string | null;
+  is_admin: boolean;
+  expire: Date;
+}
+
+/** The account's browser sessions; `sid` is the stored hash, never the cookie value. */
+export function sessionsOfAccount(db: DbInterface, userId: number): Promise<SessionRow[]> {
+  return db.all<SessionRow>(
+    `SELECT sid, sess::jsonb->>'device' AS device, sess::jsonb->>'angemeldetAm' AS signed_in_ms,
+            COALESCE(sess::jsonb->>'isAdmin' = 'true', false) AS is_admin, expire
+       FROM user_sessions WHERE sess::jsonb->>'userId' = $1 AND expire > NOW() ORDER BY expire DESC`,
+    [String(userId)],
+  );
+}
+
+/** Deletes one session and moves the account's others to the new version, so that only the ended one
+ * fails the version check if a running request writes it back. */
+export async function endSessionRow(db: DbInterface, userId: number, sid: string, version: number): Promise<number> {
+  const gone = (
+    await db.run("DELETE FROM user_sessions WHERE sid = $2 AND sess::jsonb->>'userId' = $1", [String(userId), sid])
+  ).changes;
+  if (gone)
+    await db.run(
+      `UPDATE user_sessions SET sess = jsonb_set(sess::jsonb, '{sitzungsVersion}', to_jsonb($2::int))::json
+        WHERE sess::jsonb->>'userId' = $1`,
+      [String(userId), version],
+    );
+  return gone || 0;
+}
+
 /** null: account missing or locked. */
 export async function sessionVersion(db: DbInterface, uid: number): Promise<number | null> {
   const r = await db.get<{ v: number | null }>(
@@ -346,14 +380,23 @@ export async function accountToLogin(db: DbInterface, name: string) {
       registration_pending: boolean;
     }>
   >('SELECT * FROM users WHERE LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($1) LIMIT 2', [name]);
-  if (hits.length > 1)
-    console.warn('[anmeldung] Name passt auf zwei Konten (Benutzername und Adresse) — Anmeldung abgewiesen');
+  if (hits.length > 1) log.warn('[login] name matches two accounts (username and address) — login refused');
   return hits.length === 1 ? hits[0] : undefined;
 }
 
 /** Only if the old hash still applies: a password changed concurrently stays. */
-export async function replacePasswordHash(db: DbInterface, id: number, alt: string, fresh: string): Promise<void> {
-  await db.run('UPDATE users SET password_hash = $3 WHERE id = $1 AND password_hash = $2', [id, alt, fresh]);
+export async function replacePasswordHash(db: DbInterface, id: number, previous: string, fresh: string): Promise<void> {
+  await db.run('UPDATE users SET password_hash = $3 WHERE id = $1 AND password_hash = $2', [id, previous, fresh]);
+}
+
+/** The highest bcrypt cost among hashes that are not argon2 yet, null when there are none.
+ * A non-argon2 hash of another form counts as the old default cost 12. */
+export async function legacyHashCost(db: DbInterface): Promise<number | null> {
+  const row = await db.get<{ cost: number | null }>(
+    `SELECT max(COALESCE(substring(password_hash from '^\\$2[abxy]?\\$(\\d\\d)\\$')::int, 12)) AS cost
+       FROM users WHERE password_hash NOT LIKE '$argon2%'`,
+  );
+  return row?.cost ?? null;
 }
 
 export function passwordHash(db: DbInterface, id: number) {

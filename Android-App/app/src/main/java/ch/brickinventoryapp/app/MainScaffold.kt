@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -44,10 +45,12 @@ import ch.brickinventoryapp.collection.ui.CollectionTarget
 import ch.brickinventoryapp.management.ui.ManagementTarget
 import ch.brickinventoryapp.parts.ui.PartsTarget
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.MIDDLE_WIDTH_DP
 import ch.brickinventoryapp.ui.NavigationMode
 import ch.brickinventoryapp.ui.TabTarget
 import ch.brickinventoryapp.ui.components.LocalOfflineHints
 import ch.brickinventoryapp.ui.components.LocalOpenChanges
+import ch.brickinventoryapp.ui.components.LocalShowWaiting
 import ch.brickinventoryapp.ui.components.LocalSnackbarSpace
 import ch.brickinventoryapp.ui.components.OutboxBar
 import ch.brickinventoryapp.ui.components.WithTooltip
@@ -68,10 +71,9 @@ import kotlin.reflect.KClass
 class CsvImportBar(val state: StateFlow<CsvImportUiState>, val onCancel: () -> Unit)
 
 /**
- * Common scaffold of all signed-in screens: top bar with title and
- * tab icon, bottom navigation (side bar on wide windows), snackbar
- * and the CSV import bar. It gets everything via its parameters and accesses
- * nothing from the surrounding composable.
+ * Common scaffold of all signed-in screens: top bar with title and tab icon, bottom navigation (side bar on
+ * wide windows), snackbar and the CSV import bar. It gets everything via its parameters and accesses nothing
+ * from the surrounding composable.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,19 +83,20 @@ fun MainScaffold(
     bottomNavItems: List<Tab>,
     snackbarHostState: SnackbarHostState,
     /**
-     * A tab was tapped at the bottom — discard its remembered scroll position. “I
-     * come back” keeps the position, “I go to this tab” starts at the top
-     * (where the manually added entries are); this can only be distinguished
-     * here. Without a default value, so that an integration that forgets it does not
-     * compile.
+     * A tab was tapped at the bottom — discard its remembered scroll position. “I come back” keeps the
+     * position, “I go to this tab” starts at the top (where the manually added entries are); this can only be
+     * distinguished here. Without a default value, so that an integration that forgets it does not compile.
      */
     onTabTapped: (Any) -> Unit,
     /** The running CSV import, shown on every tab as in the web app; null: no import bar. */
     csvImport: CsvImportBar? = null,
     /** Changes saved offline that still have to go to the server; 0 hides the bar. */
     pendingChanges: Int = 0,
+    /** What the bar opens on a tap; null: the bar is only a notice. */
+    waiting: WaitingList? = null,
     content: @Composable () -> Unit
 ) {
+    var showWaiting by rememberSaveable { mutableStateOf(false) }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDest = navBackStackEntry?.destination
     // The app bar yields when scrolling down and comes back when scrolling back:
@@ -124,11 +127,14 @@ fun MainScaffold(
     // The snackbar lies above the content; its height lifts the add button above it.
     var snackbarHeight by remember { mutableIntStateOf(0) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val kind = navigationMode(maxWidth.value)
+        val kind = navigationMode(maxWidth.value, LocalDensity.current.fontScale)
+        val narrow = maxWidth.value < MIDDLE_WIDTH_DP
+        val railCap = maxWidth / 4
         // On wide windows the side bar stands at full height on the left, app bar
         // and content to the right of it — the same destinations as below, “More” included.
         Row(Modifier.fillMaxSize()) {
-        if (kind == NavigationMode.SIDEBAR) TabSidebar(bottomNavItems, ::isSelected, ::tabChoose)
+        if (kind == NavigationMode.SIDEBAR) TabSidebar(bottomNavItems, ::isSelected, ::tabChoose,
+            iconsOnly = narrow, widthCap = railCap)
         Scaffold(
             modifier = Modifier.weight(1f).nestedScroll(collapse.nestedScrollConnection),
             topBar = {
@@ -153,12 +159,14 @@ fun MainScaffold(
                     if (kind == NavigationMode.SIDEBAR && currentDest?.isOneOf(COLLECTION + CollectionTarget.SetDetail::class) == true) {
                         CollectionToggle(collectionTarget(currentDest), onChoice = toggle)
                     }
-                    MainContent(csvImport, pendingChanges, with(LocalDensity.current) { snackbarHeight.toDp() }, content)
+                    MainContent(csvImport, pendingChanges, with(LocalDensity.current) { snackbarHeight.toDp() },
+                        waiting?.let { { showWaiting = true } }, content)
                 }
             }
         }
         }
     }
+    if (showWaiting && waiting != null) WaitingChangesDialog(waiting) { showWaiting = false }
 }
 
 /**
@@ -204,8 +212,9 @@ private fun MainContent(
     csvImport: CsvImportBar?,
     pendingChanges: Int,
     snackbarSpace: Dp,
+    onShowWaiting: (() -> Unit)?,
     content: @Composable () -> Unit,
-) {
+) = CompositionLocalProvider(LocalShowWaiting provides onShowWaiting) {
     val offlineHints = remember { mutableIntStateOf(0) }
     // If an offline hint is shown, it names the pending changes itself.
     if (offlineHints.intValue == 0) OutboxBar(pendingChanges)
@@ -231,10 +240,9 @@ private fun MainContent(
     }
 }
 /**
- * The scaffold for a tab destination with everything that is the same in every destination
- * (discarding the scroll position, pending changes). A new destination thus cannot
- * forget anything, because there is nothing to pass on. MainScaffold itself stays
- * for destinations that must deviate.
+ * The scaffold for a tab destination with everything that is the same in every destination (discarding the
+ * scroll position, pending changes). A new destination thus cannot forget anything, because there is nothing
+ * to pass on. MainScaffold itself stays for destinations that must deviate.
  */
 @Composable
 fun TabScaffold(
@@ -244,6 +252,7 @@ fun TabScaffold(
 ) {
     val vm = environment.activity.app
     val open by vm.pendingChanges.collectAsStateWithLifecycle()
+    val waiting by vm.waitingChanges.collectAsStateWithLifecycle()
     val csvImport = environment.activity.csvImport
     MainScaffold(
         title = title,
@@ -254,6 +263,7 @@ fun TabScaffold(
         // Tab tapped → start at the top.
         onTabTapped = { target -> vm.scrollMemory.forgetTab(rollKey(target)) },
         pendingChanges = open,
+        waiting = WaitingList(waiting, vm::discardChange),
         content = content
     )
 }
@@ -283,7 +293,7 @@ internal fun TabTarget(
             // Bold and in the primary color: the selected destination also differs in shape.
             fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium,
             color = if (chosen) colors.chosen else colors.unselected,
-            maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
+            maxLines = 1, overflow = TextOverflow.Clip,
         )
     }
 }

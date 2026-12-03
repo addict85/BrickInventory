@@ -26,13 +26,13 @@ export async function countFailedAttempt(
   if (st.count <= FAILED_ATTEMPT_MAX) return;
   const lockedUntil = locked();
   lockedUntil.set(throttleAddress(ip), now + Math.min(st.waitMin * 60_000, FAILED_ATTEMPT_WINDOW_MS));
-  if (lockedUntil.size > 5000) for (const [k, bis] of lockedUntil) if (bis <= now) lockedUntil.delete(k);
+  if (lockedUntil.size > 5000) for (const [k, until] of lockedUntil) if (until <= now) lockedUntil.delete(k);
 }
 
 export function toManyFailedAttempts(ip: string | null | undefined, now = Date.now()): boolean {
   if (!ip) return false;
-  const bis = locked().get(throttleAddress(ip));
-  return bis !== undefined && now < bis;
+  const until = locked().get(throttleAddress(ip));
+  return until !== undefined && now < until;
 }
 
 /** Only this process's shortcut; another process has its own. */
@@ -44,5 +44,5 @@ export async function forgetFailedAttempts(k: AccountContext): Promise<void> {
   locked().clear();
   await k.throttle
     .forgetCounter(BUCKET, { alsoBelow: true })
-    .catch((e: unknown) => reportError('token-fehlversuch:vergessen', e));
+    .catch((e: unknown) => reportError('token-failure:forget', e));
 }

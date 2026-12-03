@@ -41,11 +41,9 @@ import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.util.fmtInt
 
 /**
- * The year bar on the right edge, as in the web app. Position is the spot in
- * the list, not a linearly distributed year: the catalog comes mostly from
- * the last few decades, and the label should show the year that's actually at
- * that spot (CatalogYearMath.yearAnPosition). As a Row, so the
- * label can stick out over the tiles without catching touches.
+ * The year bar on the right edge, as in the web app. Position is the spot in the list, not a linearly distributed year:
+ * the catalog comes mostly from the last few decades, and the label should show the year that's actually at that spot
+ * (CatalogYearMath.yearAnPosition). As a Row, so the label can stick out over the tiles without catching touches.
  */
 @Composable
 internal fun YearScrubber(
@@ -70,7 +68,7 @@ internal fun YearScrubber(
     val thumbOffsetY = CatalogYearMath.thumbOffset(share, heightPx, thumbHeightPx)
     val tag = CatalogYearMath.yearFor(share, total, distribution, yearLoaded)
 
-    /** Touch → share → scroll, as in `js/rollbalken.js`. */
+    /** Touch → share → scroll, as in `public/js/scrollbar.js`. */
     fun roles(y: Float) {
         dragShare = CatalogYearMath.shareFrom(y, heightPx, thumbHeightPx)
         onScrollTo(CatalogYearMath.numberFrom(dragShare, total))

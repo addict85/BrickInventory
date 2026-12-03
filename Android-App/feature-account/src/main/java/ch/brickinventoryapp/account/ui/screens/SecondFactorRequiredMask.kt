@@ -39,6 +39,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.account.ui.SecondFactorUiState
+import ch.brickinventoryapp.auth.SecretClipboard
+import ch.brickinventoryapp.auth.forTarget
+import ch.brickinventoryapp.auth.secretCopyable
 import ch.brickinventoryapp.model.step.StepAction
 import ch.brickinventoryapp.model.util.otpauthAddress
 import ch.brickinventoryapp.resources.R
@@ -52,7 +55,6 @@ import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.components.PasswordField
 import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.charByChar
-import ch.brickinventoryapp.ui.components.forTarget
 import ch.brickinventoryapp.ui.components.readAloudAs
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
@@ -62,19 +64,16 @@ import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.centeredUntil
 import ch.brickinventoryapp.ui.util.LocalSdkLevel
 import ch.brickinventoryapp.ui.util.NumericInput
-import ch.brickinventoryapp.ui.util.SecretClipboard
-import ch.brickinventoryapp.ui.util.secretCopyable
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.loading
 
 /**
- * Admin rights without a second factor: the server rejects almost every
- * request with 403 `second_factor_required` until it's set up. Instead of an app
- * full of errors, only this mask stands there, needing only what the server
- * still allows. After the emergency codes, it continues with the same token ([onNext]).
+ * Admin rights without a second factor: the server rejects almost every request with 403 `second_factor_required` until
+ * it's set up. Instead of an app full of errors, only this mask stands there, needing only what the server still
+ * allows. After the emergency codes, it continues with the same token ([onNext]).
  */
 @Composable
-fun SecondFactorRequiredMask(
+public fun SecondFactorRequiredMask(
     condition: SecondFactorUiState,
     onSetUp: (password: String) -> Unit,
     onConfirm: (code: String) -> Unit,

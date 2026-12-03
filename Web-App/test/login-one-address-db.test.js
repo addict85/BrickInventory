@@ -90,7 +90,7 @@ test('one address, two credentials — played through', { concurrency: 1 }, asyn
     // 2. The app: sliding deadline instead of none at all
     const app1 = await callFn('/login', {
       method: 'POST',
-      // Scope `voll`: a token only gets admin rights on explicit request.
+      // Scope `voll` asked for, but a bare password mints only `app` (full-scope-token-db).
       body: { username: NAME, password: PASS, label: 'Android App', never_expires: true, scope: 'voll' },
     });
     assert.equal(app1.status, 200, `Sign-in of the app failed: ${JSON.stringify(app1.body)}`);
@@ -130,7 +130,7 @@ test('one address, two credentials — played through', { concurrency: 1 }, asyn
     const withToken = await callFn('/me', { headers: { authorization: `Bearer ${appToken}` } });
     assert.equal(withToken.status, 200);
     assert.equal(withToken.body.loggedIn, true, 'The app token is not recognized');
-    assert.equal(withToken.body.user.is_admin, true);
+    assert.equal(withToken.body.user.is_admin, false, 'a password-only token carries no admin rights');
 
     // Without anything: 200 and „no". The browser asks this BEFORE every login —
     // a 401 there would be the normal answer to a normal question.

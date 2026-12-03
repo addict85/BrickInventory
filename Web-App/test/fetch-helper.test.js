@@ -1,7 +1,7 @@
 /**
  * src/infra/fetch.ts against a real TLS server on 127.0.0.1: redirects
  * with relative, http and foreign addresses, loops, too large bodies and
- * silence must not end the process; they become AbrufFehler.
+ * silence must not end the process; they become FetchError.
  * downloadSetImage runs via an agent that directs every host to the test server
  * — so the test sees the real caller, not only the helper.
  *
@@ -9,12 +9,12 @@
  *   A  in src/images/setImages.ts the old fetch (https.get with
  *      tryGet(res.headers.location)) brought back → red: “downloadSetImage
  *      survives every redirect" (uncaughtException ERR_INVALID_URL)
- *   B  in abruf.ts the host list only checked for the start address
+ *   B  in fetch.ts the host list only checked for the start address
  *      (nextRedirect without o.hosts, sprung() only at u === start) → red:
  *      “foreign host is rejected" and “downloadSetImage survives …"
- *   C  in abruf.ts the count in the data handler of holeHttps removed → red:
+ *   C  in fetch.ts the count in the data handler of holeHttps removed → red:
  *      “body without length over the limit"
- *   D  in fremdeAdressen.ts the header filter on host change removed → red:
+ *   D  in foreignAddresses.ts the header filter on host change removed → red:
  *      “Authorization does not stay on host change"
  */
 const test = require('node:test');
@@ -104,8 +104,8 @@ async function reason(promise) {
   try {
     await promise;
   } catch (e) {
-    assert.ok(e instanceof FetchError, `no AbrufFehler: ${e}`);
-    return e.reason;
+    if (!(e instanceof FetchError)) throw new Error(`no FetchError: ${e}`);
+    return /** @type {{ reason: unknown }} */ (e).reason;
   }
   assert.fail('no error');
 }
@@ -117,7 +117,7 @@ test('a relative redirect is resolved against the starting address', async () =>
   assert.equal(r.body.length, IMAGE.length);
 });
 
-// Counter-check (measured 02.11.2026): in abruf.ts the condition “only GET follows”
+// Counter-check (measured 02.11.2026): in fetch.ts the condition “only GET follows”
 // removed → red (the POST lands as GET on /bild.jpg, status 200).
 test('a POST follows no redirect', async () => {
   const prior = seen.length;
@@ -131,26 +131,26 @@ test('a POST follows no redirect', async () => {
 
 test('http redirect, missing and unreadable target are rejected', async () => {
   for (const path of ['/http', '/ohne-ziel', '/kaputt'])
-    assert.equal(await reason(holeHttps(`${basis()}${path}`, opt())), 'umleitung', path);
+    assert.equal(await reason(holeHttps(`${basis()}${path}`, opt())), 'redirect', path);
 });
 
 test('a foreign host is rejected', async () => {
   const prior = seen.length;
-  assert.equal(await reason(holeHttps(`${basis()}/fremd`, opt())), 'umleitung');
+  assert.equal(await reason(holeHttps(`${basis()}/fremd`, opt())), 'redirect');
   assert.equal(seen.slice(prior).filter(g => g.host.startsWith('example.org')).length, 0, 'foreign host was fetched');
 });
 
 test('a start address outside the list or without https does not go out', async () => {
   const prior = seen.length;
-  assert.equal(await reason(holeHttps(`http://localhost:${port}/bild.jpg`, opt())), 'adresse');
-  assert.equal(await reason(holeHttps(`https://127.0.0.1:${port}/bild.jpg`, opt())), 'adresse');
-  assert.equal(await reason(holeHttps('kein url', opt())), 'adresse');
+  assert.equal(await reason(holeHttps(`http://localhost:${port}/bild.jpg`, opt())), 'address');
+  assert.equal(await reason(holeHttps(`https://127.0.0.1:${port}/bild.jpg`, opt())), 'address');
+  assert.equal(await reason(holeHttps('kein url', opt())), 'address');
   assert.equal(seen.length, prior);
 });
 
 test('a redirect loop ends at the limit', async () => {
   const prior = seen.length;
-  assert.equal(await reason(holeHttps(`${basis()}/schleife`, opt({ redirects: 3 }))), 'umleitung');
+  assert.equal(await reason(holeHttps(`${basis()}/schleife`, opt({ redirects: 3 }))), 'redirect');
   assert.equal(seen.length - prior, 4);
 });
 
@@ -167,10 +167,10 @@ test('Authorization does not stay on a host change', async () => {
 });
 
 test('body above the limit, announced or without a length', async () => {
-  assert.equal(await reason(holeHttps(`${basis()}/gross-angesagt`, opt())), 'zu-gross');
+  assert.equal(await reason(holeHttps(`${basis()}/gross-angesagt`, opt())), 'too-large');
   assert.equal(
     await reason(holeHttps(`${basis()}/gross-still`, opt())),
-    'zu-gross',
+    'too-large',
     'Body without length header above the limit',
   );
   const a = await openHttps(`${basis()}/gross-still`, opt());
@@ -180,7 +180,7 @@ test('body above the limit, announced or without a length', async () => {
     s.on('error', done);
     s.on('end', () => done(null));
   });
-  assert.equal(error?.reason, 'zu-gross', 'the stream does not end with an error');
+  assert.equal(error?.reason, 'too-large', 'the stream does not end with an error');
 });
 
 test('a silent server runs into the timeout', async () => {

@@ -22,7 +22,7 @@ class StateDomainBoundaryTest {
 
     /** Step of the session → fields it may set. */
     private val allowed = mapOf(
-        "angemeldet" to setOf("isLoggedIn", "isAdmin"),
+        "loggedIn" to setOf("isLoggedIn", "isAdmin"),
         "loginChanged" to setOf("serverUrl", "isLoggedIn"),
         "adminChanged" to setOf("isAdmin"),
         "settingsSaved" to setOf("currency", "priceCondition"),
@@ -43,12 +43,12 @@ class StateDomainBoundaryTest {
 
     /** Every step with values that differ from the default. */
     private val steps: Map<String, (Session) -> Unit> = mapOf(
-        "angemeldet" to { it.loggedIn(admin = true) },
+        "loggedIn" to { it.loggedIn(admin = true) },
         "loginChanged" to { it.loginChanged("https://brick.example", true) },
         "adminChanged" to { it.adminChanged(true) },
-        "settingsSaved" to { it.settingsSaved(CurrencyCode.CHF, Condition.USED) },
-        "settingsLoaded" to { it.settingsLoaded(CurrencyCode.CHF, Condition.USED, Condition.USED, Condition.USED) },
-        "currencyAdopted" to { it.currencyAdopted(CurrencyCode.CHF) },
+        "settingsSaved" to { it.settingsSaved(CurrencyCode.EUR, Condition.USED) },
+        "settingsLoaded" to { it.settingsLoaded(CurrencyCode.EUR, Condition.USED, Condition.USED, Condition.USED) },
+        "currencyAdopted" to { it.currencyAdopted(CurrencyCode.EUR) },
         "languageChanged" to { it.languageChanged("fr") },
         "setDesign" to { it.setDesign(Design.STUD) },
         "serverStartChanged" to { it.serverStartChanged(StartStateView(false, "Katalog", null, 2.0, 8)) },
@@ -64,8 +64,8 @@ class StateDomainBoundaryTest {
             step(session)
             val after = session.state.value
             val changed = fields.filter { (_, f) -> f(before) != f(after) }.keys
-            if (changed.isEmpty()) error += "$name ändert nichts"
-            (changed - allowed.getValue(name)).forEach { error += "$name setzt $it" }
+            if (changed.isEmpty()) error += "$name changes nothing"
+            (changed - allowed.getValue(name)).forEach { error += "$name sets $it" }
         }
         assert(error.isEmpty()) {
             "The session writes at an unexpected place:\n  " + error.joinToString("\n  ") +

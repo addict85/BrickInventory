@@ -18,13 +18,13 @@ dependencies {
     api(project(":core-model"))
     implementation(project(":core-ui-state"))
     implementation(project(":core-resources"))
+    // App lock and step guard: the screens here draw what core-auth decides.
+    implementation(project(":core-auth"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.bundles.camera)
     implementation(libs.androidx.appcompat)
-    implementation(libs.androidx.biometric)
 
-    testImplementation(project(":core-testing"))
     // Clipboard and dialog windows are checked under Robolectric.
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)

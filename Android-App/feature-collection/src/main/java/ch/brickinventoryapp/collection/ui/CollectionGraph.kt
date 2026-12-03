@@ -36,16 +36,16 @@ import ch.brickinventoryapp.ui.listAndDetail
 import ch.brickinventoryapp.uistate.ScannerOrigin
 
 /** What the collection needs from the app; the entry flow hangs on the destination that scans. */
-interface CollectionNavigation : AreaEnvironment {
+public interface CollectionNavigation : AreaEnvironment {
     /** The finance page holds the PDF viewer. */
-    fun openPdf(url: String, title: String)
+    public fun openPdf(url: String, title: String)
 
     /** All price alerts live in the settings (account area). */
-    fun openPriceAlerts()
+    public fun openPriceAlerts()
 }
 
 /** Gallery, set detail, purchases, watchlist, scanner and price comparison. */
-fun NavGraphBuilder.collectionGraph(navigation: CollectionNavigation) {
+public fun NavGraphBuilder.collectionGraph(navigation: CollectionNavigation) {
     galleryTarget(navigation)
     setDetailTarget(navigation)
     wantedTargets(navigation)
@@ -73,6 +73,7 @@ private fun NavGraphBuilder.galleryTarget(navigation: CollectionNavigation) {
     val navController = navigation.navController
     composable<CollectionTarget.Gallery> { entry ->
         val galleryVm: GalleryViewModel = hiltViewModel()
+        val session by navigation.session.collectAsStateWithLifecycle()
         // The gallery loads while observing its state (GalleryViewModel).
         val gallery by galleryVm.galleryState.collectAsStateWithLifecycle()
         val entryVm: EntryViewModel = hiltViewModel()
@@ -104,10 +105,12 @@ private fun NavGraphBuilder.galleryTarget(navigation: CollectionNavigation) {
             BoxWithConstraints {
                 if (listAndDetail(maxWidth.value)) {
                     GalleryAndDetail(galleryVm, entryVm, navigation.images, open = null, onSetClick = open,
-                        onScanBarcode = scan, gridState = galleryGridState, onSearchBarcode = searchScan) {}
+                        onScanBarcode = scan, gridState = galleryGridState, onSearchBarcode = searchScan,
+                        admin = session.isAdmin) {}
                 } else {
                     GalleryRoute(vm = galleryVm, entryVm = entryVm, imageLoader = navigation.images,
-                        onScanBarcode = scan, onSetClick = open, gridState = galleryGridState, onSearchBarcode = searchScan)
+                        onScanBarcode = scan, onSetClick = open, gridState = galleryGridState, onSearchBarcode = searchScan,
+                        admin = session.isAdmin)
                 }
             }
             }
@@ -177,6 +180,7 @@ private fun GalleryBesideDetailRoute(
     // shared with the gallery destination via ScrollMemory.
     val gallery: GalleryViewModel = hiltViewModel(galleryEntry)
     val galleryUiState by gallery.galleryState.collectAsStateWithLifecycle()
+    val session by navigation.session.collectAsStateWithLifecycle()
     val gridState = remember { LazyGridState() }
     ScrollPositionKeeper(CollectionTarget.Gallery.rollKey, gridState, galleryUiState.sets.isNotEmpty(),
         navigation.scrollMemory)
@@ -191,6 +195,7 @@ private fun GalleryBesideDetailRoute(
             entryVm = entryVm,
             imageLoader = navigation.images,
             open = setNumber,
+            admin = session.isAdmin,
             onScanBarcode = { navController.navigate(CollectionTarget.BarcodeScanner(ScannerOrigin.GALLERY_SEARCH)) },
             onSearchBarcode = { navController.navigate(CollectionTarget.BarcodeScanner(ScannerOrigin.GALLERY_FILTER)) },
             onSetClick = { sn ->

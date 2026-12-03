@@ -1,6 +1,7 @@
-/** Every console line as a JSON line for Docker and log collectors, and additionally into
- * app_logs for the admin. Report write errors there at most once per
- * minute. */
+/** The server's logger: modules call `log.info(…)` explicitly instead of a patched console, so a
+ * log line is visible at its call site and nothing depends on load order. Installed (server.ts),
+ * every line is a JSON line for Docker and log collectors and also goes into app_logs for the
+ * admin; without it (tests, scripts) the line goes to the console as before. */
 import { format } from 'node:util';
 import * as logs from './repository/appLogs';
 import { processWide } from './processWide';
@@ -22,14 +23,6 @@ export function requestId(raw: unknown): string {
 }
 
 type Level = 'debug' | 'info' | 'warn' | 'error';
-const LEVELS: Level[] = ['debug', 'info', 'warn', 'error'];
-const LOG_LEVEL: Record<Level | 'log', Level> = {
-  log: 'info',
-  debug: 'debug',
-  info: 'info',
-  warn: 'warn',
-  error: 'error',
-};
 
 /** Replaced in tests. */
 export interface Output {
@@ -109,17 +102,17 @@ interface State {
 const P = processWide('log', () => ({ z: null as State | null }));
 const pidTag = String(process.pid).slice(-4);
 
-/** Fields in a fixed order. The keys are the documented line format (README) that log tools
- * of the operators read; they stay as they are. */
+/** Fields in a fixed order: the documented line format (README, docs/ops/METRICS.md) that the
+ * operators' log tools read. A rename is a breaking step in UPGRADE.md. */
 export function jsonRow(level: Level, args: unknown[], time: number, rid?: string): string {
   const { message, context } = split(args);
   return JSON.stringify({
-    zeit: new Date(time).toISOString(),
-    stufe: level,
+    time: new Date(time).toISOString(),
+    level,
     message,
     pid: process.pid,
     ...(rid ? { rid } : {}),
-    ...(context ? { kontext: context } : {}),
+    ...(context ? { context } : {}),
   });
 }
 
@@ -137,7 +130,7 @@ function writeError(count: number, e: unknown): void {
   }
 }
 
-/** Directly to stderr, not via console — otherwise back into app_logs. */
+/** Directly to stderr, not via log — otherwise the report about app_logs would go back into it. */
 export function reportWriteError(): void {
   if (!P.z) return;
   if (P.z.reportTimer) {
@@ -146,11 +139,7 @@ export function reportWriteError(): void {
   }
   if (!P.z.failed) return;
   P.z.output.err(
-    jsonRow(
-      'warn',
-      [`app_logs: ${P.z.failed} Zeile(n) nicht geschrieben`, { last_error: P.z.lastError }],
-      P.z.output.now(),
-    ),
+    jsonRow('warn', [`app_logs: ${P.z.failed} row(s) not written`, { last_error: P.z.lastError }], P.z.output.now()),
   );
   P.z.failed = 0;
   P.z.lastlyReported = P.z.output.now();
@@ -207,7 +196,6 @@ function buffer(z: NonNullable<typeof P.z>, level: string, args: unknown[], rid:
 
 /** Returns a function that restores the old state (tests). */
 export function installLog(output: Output = PROCESS): () => void {
-  const alt = { log: console.log, debug: console.debug, info: console.info, warn: console.warn, error: console.error };
   P.z = {
     output,
     pool: null,
@@ -219,21 +207,30 @@ export function installLog(output: Output = PROCESS): () => void {
     reportTimer: null,
     onCleanupTick: null,
   };
-  for (const name of ['log', ...LEVELS] as const) {
-    const level = LOG_LEVEL[name];
-    console[name] = (...args: unknown[]) => {
-      if (!P.z) return;
-      const rid = requestContext.getStore()?.rid;
-      const row = jsonRow(level, args, P.z.output.now(), rid);
-      (level === 'warn' || level === 'error' ? P.z.output.err : P.z.output.out)(row);
-      buffer(P.z, name === 'log' ? 'log' : level, args, rid);
-    };
-  }
   return () => {
     if (P.z?.timer) clearTimeout(P.z.timer);
     if (P.z?.reportTimer) clearTimeout(P.z.reportTimer);
     if (P.z?.onCleanupTick) clearInterval(P.z.onCleanupTick);
     P.z = null;
-    Object.assign(console, alt);
   };
 }
+
+/** Without an installed sink the console is the output: tests read it, scripts print it. This
+ * module is the only place in src/ that touches the console (review rule). */
+function emit(level: Level, args: unknown[]): void {
+  if (!P.z) {
+    console[level === 'info' ? 'log' : level](...args);
+    return;
+  }
+  const rid = requestContext.getStore()?.rid;
+  const row = jsonRow(level, args, P.z.output.now(), rid);
+  (level === 'warn' || level === 'error' ? P.z.output.err : P.z.output.out)(row);
+  buffer(P.z, level, args, rid);
+}
+
+export const log = {
+  debug: (...args: unknown[]) => emit('debug', args),
+  info: (...args: unknown[]) => emit('info', args),
+  warn: (...args: unknown[]) => emit('warn', args),
+  error: (...args: unknown[]) => emit('error', args),
+};

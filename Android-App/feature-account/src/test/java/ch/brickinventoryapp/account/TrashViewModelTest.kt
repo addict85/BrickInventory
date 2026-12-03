@@ -31,6 +31,7 @@ import org.junit.Test
  *   deleteFinally() without dropping the row → red "deleting for good removes the row …"
  *   empty() without load() afterwards → red "emptying sends one delete and reloads …"
  *   a failed delete still drops the row (filterNot moved before the when) → red "a failed delete keeps …"
+ *   deleteOwnInventory() without stock.stock() → red "everything own goes to the trash …" (no fetch)
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TrashViewModelTest {
@@ -112,6 +113,17 @@ class TrashViewModelTest {
         assertEquals(1, paths.requestsTo("DELETE /api/v2/trash").size)
         assertEquals(emptyList<Int>(), vm.state.value.entries.map { it.id })
         assertEquals("t${R.string.trash_cleared}", t.messages.text)
+        assertFalse(vm.state.value.busy)
+    }
+
+    @Test
+    fun `everything own goes to the trash in one request, the count is said and the stock fetched`() {
+        paths.responses["/api/v2/inventory"] = """{"success":true,"sets":3,"parts":1,"minifigs":0,"trash":[11,12,13,14]}"""
+        val vm = vm()
+        vm.deleteOwnInventory()
+        assertEquals(1, paths.requestsTo("DELETE /api/v2/inventory").size)
+        assertEquals("m${R.plurals.data_deleted}:4", t.messages.text)
+        assertTrue("stock fetched", paths.requestsTo("GET /api/v2/sets?").isNotEmpty())
         assertFalse(vm.state.value.busy)
     }
 }

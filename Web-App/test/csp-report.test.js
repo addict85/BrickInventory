@@ -64,7 +64,7 @@ test('CSP reports', async t => {
     assert.equal(log.length, 1);
     assert.match(
       log[0],
-      /\[csp\] require-trusted-types-for blockierte trusted-types-sink auf https:\/\/lego\.test\/reset \(Element innerHTML\|<b>x\)/,
+      /\[csp\] require-trusted-types-for blocked trusted-types-sink on https:\/\/lego\.test\/reset \(Element innerHTML\|<b>x\)/,
     );
     assert.doesNotMatch(log[0], /geheim/);
   });
@@ -84,7 +84,7 @@ test('CSP reports', async t => {
       ],
       'application/reports+json',
     );
-    assert.deepEqual(log, ['[csp] script-src-elem blockierte https://fremd.example/x.js auf https://lego.test/']);
+    assert.deepEqual(log, ['[csp] script-src-elem blocked https://fremd.example/x.js on https://lego.test/']);
   });
 
   await t.test('an address reports at most ten per minute', async () => {
@@ -124,7 +124,7 @@ test('CSP reports', async t => {
     free.push(cspMessageFree('2001:db8:1:2::8', morgen));
     assert.equal(free.filter(Boolean).length, 10);
     assert.equal(cspMessageFree('10.1.1.1', morgen + 60_000), true);
-    assert.deepEqual(log, ['[csp] 3 gedrosselt']);
+    assert.deepEqual(log, ['[csp] 3 throttled']);
   });
 
   await t.test('shortened IPv6 addresses from one /64 count as one sender', () => {
@@ -154,7 +154,7 @@ test('CSP reports', async t => {
       },
       'application/csp-report',
     );
-    assert.deepEqual(log, ['[csp] script-src blockierte ? auf ?']);
+    assert.deepEqual(log, ['[csp] script-src blocked ? on ?']);
     await notify({ 'csp-report': { 'effective-directive': 'Freitext mit Leerzeichen!' } }, 'application/csp-report');
     await notify({ 'csp-report': { 'effective-directive': 'X'.repeat(30) } }, 'application/csp-report');
     assert.deepEqual(log, [], 'no directive, no line');
@@ -167,6 +167,6 @@ test('CSP reports', async t => {
     await notify(report('https://lego.test/images/sets/11515-1.jpg'), 'application/csp-report');
     assert.deepEqual(log, []);
     await notify(report('https://lego.test/images/sets/x.svg'), 'application/csp-report');
-    assert.deepEqual(log, ['[csp] style-src-attr blockierte inline auf https://lego.test/images/sets/x.svg']);
+    assert.deepEqual(log, ['[csp] style-src-attr blocked inline on https://lego.test/images/sets/x.svg']);
   });
 });

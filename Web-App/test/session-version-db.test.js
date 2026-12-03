@@ -111,8 +111,8 @@ test('ended sessions stay ended, even when written back', { concurrency: 1 }, as
       const chef = await signIn('sv_chef');
       const secondOne = await signIn('sv_second');
       assert.equal((await callFn('/api/v2/auth/users', secondOne)).status, 200, 'precondition: admin');
-      const alt = await row(secondOne);
-      assert.ok(alt, 'precondition: session row exists');
+      const previous = await row(secondOne);
+      assert.ok(previous, 'precondition: session row exists');
 
       const r = await callFn(`/api/v2/auth/users/${id.sv_second}/admin`, chef, {
         method: 'PUT',
@@ -125,7 +125,7 @@ test('ended sessions stay ended, even when written back', { concurrency: 1 }, as
       ]);
       assert.equal(await _req('src/account/adminActions.js').runDueTakeoversFrom(), 1);
       assert.equal(await row(secondOne), undefined, 'precondition: row deleted');
-      await writeBack(alt);
+      await writeBack(previous);
 
       const afterwards = await callFn('/api/v2/auth/users', secondOne);
       assert.equal(afterwards.status, 401, 'the written-back admin session is no longer valid');
@@ -137,13 +137,13 @@ test('ended sessions stay ended, even when written back', { concurrency: 1 }, as
     await t.test('end other windows: the own one stays, the other stays out', async () => {
       const a = await signIn('sv_nutzer');
       const b = await signIn('sv_nutzer');
-      const altB = await row(b);
+      const oldB = await row(b);
       const r = await callFn('/api/v2/settings/sessions/end-others', a, {
         method: 'POST',
         body: JSON.stringify({ password: PW }),
       });
       assert.equal(r.status, 200, await r.text());
-      await writeBack(altB);
+      await writeBack(oldB);
       assert.equal(await signedIn(b), false, 'the other window stays out');
       assert.equal(await signedIn(a), true, 'the own window stays logged in');
       assert.equal((await callFn('/api/v2/settings/tokens', a)).status, 200, 'the own window keeps working');

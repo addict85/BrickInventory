@@ -107,6 +107,15 @@ export function amountForField(v) {
 }
 
 /**
+ * An amount as the active locale writes it in a field hint ("1’299.00" de-CH, "1.299,00" de-DE), so the
+ * example in an error matches the amounts the user sees everywhere else.
+ * @param {number} v
+ */
+export function amountExample(v) {
+  return new Intl.NumberFormat(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
+}
+
+/**
  * Percent in the UI's form (de-DE "+51,1 %", en-GB "+51.1%"), so that it does not state in a second notation next to the amounts from
  * fmtN().
  * @param {number|string} v  percentage value (51.1, not 0.511)
@@ -180,8 +189,7 @@ function dateOptions(kind) {
 }
 
 /**
- * A date the same everywhere: "05.01.2024" (de), "5 Jan 2024" (en). Before, every place had toLocaleDateString()
- * ("5.1.2024") next to its own forms.
+ * A date the same everywhere: "05.01.2024" (de), "5 Jan 2024" (en), not the browser's toLocaleDateString().
  * @param {string|number|Date|null|undefined} v
  * @param {'tag'|'time'|'datetime'|'lang'|'when'} [kind]  lang: "1. Juni 2026"; when: "10:03" today, otherwise
  *   "tomorrow 10:03", "yesterday 10:03" or date with time
@@ -194,4 +202,10 @@ export function fmtDate(v, kind = 'tag') {
   if (Number.isNaN(d.getTime())) return '';
   if (kind === 'when') return whenText(d);
   return new Intl.DateTimeFormat(locale(), dateOptions(kind)).format(d);
+}
+
+/** Today as YYYY-MM-DD in the device's calendar. */
+export function todayIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }

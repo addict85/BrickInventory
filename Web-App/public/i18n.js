@@ -1,5 +1,7 @@
 import { emit } from './js/events.js';
 import { SafeHtml } from './js/escaping.js';
+import { COLOR_WORDS_DE, COLOR_PREFIX_DE } from './color-words.js';
+import { CATEGORY_WORDS_DE, CATEGORY_PREFIX_DE } from './category-words.js';
 
 // Minimal translation system: t('key', {name}) delivers the text. The language is remembered in localStorage
 // so that nothing is delayed on the next load. Only the active language is delivered.
@@ -154,106 +156,8 @@ export function tRaw(key, vars) {
 /** @type {string | null} */
 let _langApplied = null;
 
-/**
- * Translate color names only in the display: data and BrickLink queries need the English names. A
- * vocabulary instead of a list of all colors, so that new Rebrickable colors become readable too.
- */
-/** @type {Record<string, string>} */
-const COLOR_WORDS_DE = {
-  // Modifiers
-  dark: 'Dunkel',
-  light: 'Hell',
-  medium: 'Mittel',
-  bright: 'Leucht',
-  very: 'Sehr',
-  reddish: 'Rötlich',
-  bluish: 'Bläulich',
-  yellowish: 'Gelblich',
-  'dark-': 'Dunkel',
-  trans: 'Trans',
-  transparent: 'Transparent',
-  neon: 'Neon',
-  glitter: 'Glitzer',
-  speckle: 'Gesprenkelt',
-  metallic: 'Metallic',
-  pearl: 'Perl',
-  satin: 'Satin',
-  chrome: 'Chrom',
-  flat: 'Matt',
-  opal: 'Opal',
-  milky: 'Milchig',
-  glow: 'Leucht',
-  in: 'im',
-  the: '',
-  dark2: 'Dunkeln',
-  fabuland: 'Fabuland',
-  modulex: 'Modulex',
-  // Base colors
-  red: 'Rot',
-  blue: 'Blau',
-  green: 'Grün',
-  yellow: 'Gelb',
-  white: 'Weiss',
-  black: 'Schwarz',
-  gray: 'Grau',
-  grey: 'Grau',
-  brown: 'Braun',
-  orange: 'Orange',
-  purple: 'Violett',
-  violet: 'Violett',
-  pink: 'Rosa',
-  tan: 'Beige',
-  lime: 'Limette',
-  azure: 'Azur',
-  aqua: 'Aquamarin',
-  magenta: 'Magenta',
-  olive: 'Oliv',
-  sand: 'Sand',
-  salmon: 'Lachs',
-  gold: 'Gold',
-  silver: 'Silber',
-  copper: 'Kupfer',
-  bronze: 'Bronze',
-  clear: 'Klar',
-  nougat: 'Nougat',
-  lavender: 'Lavendel',
-  turquoise: 'Türkis',
-  coral: 'Koralle',
-  maroon: 'Kastanie',
-  teal: 'Petrol',
-  beige: 'Beige',
-  rust: 'Rost',
-  khaki: 'Khaki',
-  ochre: 'Ocker',
-  plum: 'Pflaume',
-  burgundy: 'Bordeaux',
-  unknown: 'Unbekannt',
-  none: 'Ohne',
-  no: 'Kein',
-  color: 'Farbe',
-  colour: 'Farbe',
-};
-
-/** Words that are written together with the following one in German. */
-const COLOR_PREFIX_DE = new Set([
-  'Dunkel',
-  'Hell',
-  'Mittel',
-  'Leucht',
-  'Perl',
-  'Matt',
-  'Neon',
-  'Rötlich',
-  'Bläulich',
-  'Gelblich',
-  'Sand',
-  'Metallic',
-  'Chrom',
-  'Satin',
-  'Opal',
-  'Milchig',
-  'Glitzer',
-]);
+// Colour names are translated only in the display: data and BrickLink queries need the English names.
+// The vocabulary is generated from shared/color-words.json, the same source as the app's.
 
 /**
  * Color name in the UI language; without a name an empty text.
@@ -299,6 +203,33 @@ export function colorName(en) {
     joinNext = COLOR_PREFIX_DE.has(cur);
   }
   return res.replace(/\s{2,}/g, ' ').trim();
+}
+
+/**
+ * Part category name in the UI language, word by word like the app's CategoryGerman: „Bricks Sloped“ →
+ * „Steine schräg“. Commas and dashes stay as separators; unknown words stay English. The vocabulary is
+ * generated from shared/category-words.json, the same source as the app's.
+ * @param {string | null | undefined} en
+ * @returns {string}
+ */
+export function categoryName(en) {
+  if (!en) return '';
+  if (LANG !== 'de') return en;
+  const text = String(en).trim();
+  const words = text.split(/\s+|,|-/).filter(w => w.trim());
+  const separators = [...text.matchAll(/\s*(,|-)\s*|\s+/g)].map(m => m[0].trim());
+  const german = (/** @type {string} */ w) =>
+    Object.hasOwn(CATEGORY_WORDS_DE, w.toLowerCase()) ? CATEGORY_WORDS_DE[w.toLowerCase()] : undefined;
+  let res = '';
+  words.forEach((word, i) => {
+    const before = i > 0 ? german(words[i - 1]) : undefined;
+    if (i > 0 && !(before && CATEGORY_PREFIX_DE.has(before))) {
+      const sep = separators[i - 1] ?? '';
+      res += sep === '' ? ' ' : sep === ',' ? ', ' : ` ${sep} `;
+    }
+    res += german(word) ?? word;
+  });
+  return res;
 }
 
 /** Rewrite an element with data-i18n. @param {HTMLElement} el */
@@ -411,12 +342,8 @@ export function applyLang(lang, persist) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * Set the active language without the full retranslation of applyLang().
- *
- * session.js needs this at startup to adopt the value stored in localStorage before the
- * UI is in place. Imported bindings are read-only in ES modules, hence this path instead of `LANG
- * = …`.
- *
+ * Set the active language without applyLang()'s retranslation: session.js adopts the stored value
+ * at startup, before the UI is in place, and an imported binding cannot be assigned.
  * @param {string} lang
  */
 export function setLangValue(lang) {

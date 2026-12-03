@@ -1,0 +1,22 @@
+# Änderungen
+
+Was sich für Betreiber ändert, steht in [`docs/ops/UPGRADE.md`](docs/ops/UPGRADE.md)
+(„Brechende Schritte je Fassung“). Warum sich der Code geändert hat, steht in der
+Commit-Nachricht der Änderung: `git log -p -- <datei>` und `git blame` finden sie.
+
+Die frühere Änderungsgeschichte (Ordner `CHANGELOG/`, 13 Teile, Nachträge bis 154,
+rund 14 600 Zeilen) liegt vollständig in git:
+
+```sh
+git show 83d65e5d:Web-App/CHANGELOG/README.md          # Inhaltsverzeichnis
+git ls-tree --name-only 83d65e5d Web-App/CHANGELOG/    # die Teile
+git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
+```
+
+## Jüngste Fassung
+
+- Protokollzeile mit englischen Schlüsseln (`time`, `level`, `context`).
+- `Idempotency-Key` gilt 72 Stunden, länger als die App wiederholt.
+- Ein Startverbot (Superuser, Zeilenschutz umgangen) erscheint als eigene Meldung,
+  ohne den Hinweis auf die Verbindungsdaten.
+- Die Web-CI prüft die Suite in vier Teilen parallel.

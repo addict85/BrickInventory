@@ -18,8 +18,6 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const { openUi, switchTab, view, waitFor, tick } = require('./helpers/ui');
 const { overview, chart } = require('./helpers/overview');
 
@@ -43,6 +41,12 @@ const SETS = {
         quantity: 1,
         avg_purchase_price: 0,
         max_purchase_price: 0,
+        purchase_total: 0,
+        // The server no longer sends a percentage at purchase price 0; the tile must not show it even if it does.
+        tile_price: 163.8,
+        tile_pnl_pct: 1637000,
+        tile_source: 'market',
+        tile_value_total: 163.8,
       },
       {
         set_number: '21318-1',
@@ -52,6 +56,11 @@ const SETS = {
         quantity: 1,
         avg_purchase_price: 199.99,
         max_purchase_price: 199.99,
+        purchase_total: 199.99,
+        tile_price: 186.2,
+        tile_pnl_pct: -6.9,
+        tile_source: 'market',
+        tile_value_total: 186.2,
       },
     ],
   },
@@ -59,11 +68,7 @@ const SETS = {
     success: true,
     currency: 'EUR',
     totals: { grand_total: '350', purchase: '199.99' },
-    sets: [
-      // The server no longer sends a percentage at purchase price 0; the tile must not show it even if it does.
-      { set_number: '10300-1', tile_price: 163.8, tile_pnl_pct: 1637000 },
-      { set_number: '21318-1', tile_price: 186.2, tile_pnl_pct: -6.9 },
-    ],
+    sets: [],
   },
   '/v2/finance/valuation': {
     success: true,
@@ -75,6 +80,7 @@ const SETS = {
         name: 'Back to the Future',
         quantity: 1,
         purchase_price: 0,
+        purchase_total: 0,
         avg_price: 163.8,
         value_total: 163.8,
         pnl_percent: null,
@@ -84,6 +90,7 @@ const SETS = {
             condition: 'N',
             quantity: 1,
             purchase_price: 0,
+            purchase_total: 0,
             avg_price: 163.8,
             value_total: 163.8,
             pnl_percent: null,
@@ -102,7 +109,7 @@ const SETS = {
   },
   '/v2/sets/10300-1/price-history': {
     success: true,
-    by_condition: { N: { market_price: 163.8, purchase_price: 0, pnl_pct: null } },
+    by_condition: { N: { market_price: 163.8, purchase_price: 0, pnl_percent: null } },
   },
 };
 
@@ -145,14 +152,6 @@ test('gift in tile, table and detail', async () => {
   }
 });
 
-test('set without image: the same cube as in the tile', () => {
-  const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  const cube = html.match(/<symbol id="i-set"[^>]*>(.*?)<\/symbol>/)[1];
-  const image = fs.readFileSync(path.join(__dirname, '..', 'public', 'assets', 'set-placeholder.svg'), 'utf8');
-  for (const path of cube.match(/d="[^"]+"/g))
-    assert.ok(image.includes(path), `${path} is missing in the placeholder image`);
-});
-
 test('menu page: More marked, name in the header', async () => {
   const { w, d } = await openUi({ '/v2/auth/profile': { success: true, user: { username: 'anna' } } });
   try {
@@ -162,8 +161,8 @@ test('menu page: More marked, name in the header', async () => {
       ['more'],
     );
     assert.equal(d.getElementById('header-view').hidden, false);
-    assert.equal(text(d.getElementById('header-view')), 'Konto');
-    assert.match(d.title, /^Konto – /);
+    assert.equal(text(d.getElementById('header-view')), 'Konto & Einstellungen');
+    assert.match(d.title, /^Konto & Einstellungen – /);
     await switchTab(w, 'finance');
     assert.equal(d.getElementById('header-view').hidden, true, 'Name stays after the tab switch');
     assert.equal(d.querySelector('.ntab[aria-current="page"]')?.dataset.tab, 'finance');

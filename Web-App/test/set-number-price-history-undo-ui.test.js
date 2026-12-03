@@ -177,7 +177,7 @@ test('vouchers: currency of the issuing country, deviation named', async () => {
     await view(w, 'vouchers');
     await waitFor(() => d.querySelector('.voucher-row'));
     assert.equal(d.getElementById('v-currency').value, 'CHF');
-    assert.match(text(d.querySelector('.voucher-deviation')), /nicht CHF wie das Ausgabeland/);
+    assert.match(text(d.querySelector('.voucher-deviation')), /Andere Währung als das Ausgabeland \(CHF\)/);
     assert.match(text(d.getElementById('voucher-country-currency')), /CHF/);
   } finally {
     w.close();
@@ -207,7 +207,7 @@ test('background jobs: labeled columns, error in the row, time in 24 h', async (
       success: true,
       jobs: { csvImport: { status: 'done', label: 'CSV' } },
       schedules: { csvImport: { type: 'daily', time: '03:00' } },
-      db: { csvCache: { parts: 5 }, blMapping: {} },
+      db: { csv_cache: { parts: 5 }, bl_mapping: {} },
     },
     '/v2/admin/job-queue': {
       success: true,

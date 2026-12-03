@@ -1,3 +1,4 @@
+import { log } from '../infra/log';
 import type { Client } from 'pg';
 import { errorMessage, reportError } from '../infra/error';
 import fs from 'node:fs';
@@ -21,7 +22,7 @@ const THUMB_MAX_PARALLEL = 1;
 const THUMB_MAX_QUEUE = 40;
 /** Queue and lock connection per set of services; the lock itself applies to the server. */
 const state = (k: ImagesContext) =>
-  k.compartments.slot('vorschauen', () => ({
+  k.compartments.slot('thumbnails', () => ({
     running: 0,
     _thumbQueue: [] as [string, string][],
     _thumbInFlight: new Set<string>(),
@@ -48,7 +49,7 @@ export function drainThumbQueue(k: ImagesContext) {
     const [src, dst] = _thumbQueue.shift()!;
     st.running++;
     createProxyPreview(k, src, dst)
-      .catch(e => countProxyError('proxy-vorschau:erzeugen', e))
+      .catch(e => countProxyError('proxy-preview:create', e))
       .finally(() => {
         st.running--;
         _thumbInFlight.delete(dst);
@@ -81,9 +82,9 @@ export async function withPreviewLock<T>(k: ImagesContext, work: () => Promise<T
     } finally {
       // If the lock gets stuck, nobody would compute any more: the connection closes and releases it.
       await lock.giveLockFree(client, THUMB_LOCK_KEY).catch(e => {
-        reportError('proxy-vorschau:pg_advisory_unlock', e);
+        reportError('proxy-preview:pg_advisory_unlock', e);
         st.lockClient = null;
-        void client.end().catch(f => reportError('proxy-vorschau:verbindung schliessen', f));
+        void client.end().catch(f => reportError('proxy-preview:close-connection', f));
       });
     }
   } catch (_) {
@@ -109,7 +110,7 @@ export async function createProxyPreview(k: ImagesContext, srcFile: string, thum
       return true;
     } catch (e) {
       // No silent false: a permanently failing generator would stay invisible.
-      console.error(`[img-proxy] Vorschau fehlgeschlagen für ${srcFile}: ${errorMessage(e)}`);
+      log.error(`[img-proxy] preview failed for ${srcFile}: ${errorMessage(e)}`);
       rememberMissing(k, 'thumb:' + thumbFile);
       imgProxyFailures.other++;
       imgProxyFailures.lastError = `Vorschau fehlgeschlagen: ${errorMessage(e)}`;

@@ -1,4 +1,5 @@
 /** Every path that changes a password ends all accesses afterwards — in one place, so no path forgets the step. */
+import { log } from '../infra/log';
 import { hashPassword } from './passwordHash';
 import * as repo from './repository/accounts';
 import { emptyTokenCache } from './tokenCache';
@@ -18,9 +19,9 @@ import type { TakeoverKind } from './repository/takeovers';
 export async function reportInvalidAddresses(k: AccountContext): Promise<number[]> {
   const ids = (await k.accounts.allAddresses()).filter(z => !emailValid(z.email)).map(z => z.id);
   if (ids.length)
-    console.warn(
-      `⚠️  [konto] ${ids.length} Konto/Konten mit einer E-Mail-Adresse, die keine einzelne reine Adresse ist ` +
-        `(IDs ${ids.join(', ')}). An sie geht keine Mail; Adresse im Konto neu eintragen oder das Konto löschen (UPGRADE.md).`,
+    log.warn(
+      `⚠️  [account] ${ids.length} account(s) with an email address that is not a single plain address ` +
+        `(IDs ${ids.join(', ')}). No mail goes to them; enter the address again in the account or delete it (UPGRADE.md).`,
     );
   return ids;
 }
@@ -29,9 +30,9 @@ export async function reportInvalidAddresses(k: AccountContext): Promise<number[
 export async function reportPendingAddresses(k: AccountContext): Promise<number[]> {
   const ids = await k.accounts.pendingWithoutLink();
   if (ids.length)
-    console.warn(
-      `⚠️  [konto] ${ids.length} Konto/Konten mit einer nie bestätigten Adresse (IDs ${ids.join(', ')}). ` +
-        'Sie gilt erst nach Bestätigung; im Profil neu eintragen, dann kommt der Link (UPGRADE.md).',
+    log.warn(
+      `⚠️  [account] ${ids.length} account(s) with a never confirmed address (IDs ${ids.join(', ')}). ` +
+        'It counts only once confirmed; enter it again in the profile to receive the link (UPGRADE.md).',
     );
   return ids;
 }
@@ -201,7 +202,7 @@ export async function register(
     last_name?: string | null | undefined;
     password: string;
     tokenHash: string;
-    bis: Date;
+    until: Date;
   },
 ): Promise<number | null> {
   return k.accounts.registerAccount({
@@ -211,7 +212,7 @@ export async function register(
     last_name: d.last_name,
     hash: await hashOf(d.password),
     tokenHash: d.tokenHash,
-    bis: d.bis,
+    until: d.until,
   });
 }
 

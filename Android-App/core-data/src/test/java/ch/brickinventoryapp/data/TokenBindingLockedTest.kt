@@ -35,7 +35,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * the server switch and memory therefore reports „no token“.
  * Real TokenStore on Robolectric, a restart is a new instance.
  *
- * Counter-checks (Robolectric, measured by CI; job `counter-checks`):
+ * Counter-checks (Robolectric, each measured red once):
  *   switch-after-save        saveServerUrl decides via tokenNow() again →
  *                                red “a locked keystore …” (the token of A is still there)
  *   discarded-token-forgotten  no job for the discarded token → red, the same test

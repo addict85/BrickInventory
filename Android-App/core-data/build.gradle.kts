@@ -41,7 +41,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
     // Network only as implementation: no module above should see OkHttp or Retrofit,
-    // it takes the repositories. Tests get both via core-testing.
+    // it takes the repositories. Tests get both via its testFixtures.
     implementation(libs.retrofit)
     implementation(libs.retrofit.kotlinx.serialization)
     implementation(libs.okhttp.logging)
@@ -66,9 +66,13 @@ dependencies {
     testFixturesApi(libs.bundles.unit.tests)
     testFixturesApi(libs.retrofit)
     testFixturesApi(libs.retrofit.kotlinx.serialization)
-    testImplementation(project(":core-testing"))
     testImplementation(testFixtures(project(":core-offline")))
     // Robolectric-Tests (InventoryDatabaseTest, stores, network clients).
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)
+}
+
+// OutboxRetryWindowTest reads the server's key lifetime; a change there must rerun the tests.
+tasks.withType<Test>().configureEach {
+    inputs.file(rootProject.file("../shared/idempotency.json")).withPathSensitivity(PathSensitivity.RELATIVE)
 }

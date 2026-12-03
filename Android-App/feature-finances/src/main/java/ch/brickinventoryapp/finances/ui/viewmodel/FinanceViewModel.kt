@@ -43,15 +43,14 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * The finance tab: rows from the valuations, every number around them from the server's
- * overview. One's own scope shows from the store at once; selected accounts only the server
- * splits. A failed refresh stays visible next to the stored numbers, which then name their
- * time, because a silent stale number looks current. Row kinds and period live in the
- * [SavedStateHandle].
+ * The finance tab: rows from the valuations, every number around them from the server's overview. One's own
+ * scope shows from the store at once; selected accounts only the server splits. A failed refresh stays
+ * visible next to the stored numbers, which then name their time, because a silent stale number looks
+ * current. Row kinds and period live in the [SavedStateHandle].
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
-class FinanceViewModel @Inject constructor(
+public class FinanceViewModel @Inject constructor(
     area: AreaContext,
     private val changes: StockReconciliation,
     private val finances: FinancesRepository,
@@ -61,7 +60,7 @@ class FinanceViewModel @Inject constructor(
     private val filter: FilterChoice = area.filter
     private val messages: Messages = area.messages
 
-    val state: StateFlow<AppUiState> = session.state
+    public val state: StateFlow<AppUiState> = session.state
 
     init {
         logoutSequence(session) { reset() }
@@ -152,7 +151,7 @@ class FinanceViewModel @Inject constructor(
         combine(values, load) { v, (l, fresh) -> Overview(v, l, fresh) }.collect { send(it) }
     }
 
-    val financeState: StateFlow<FinanceUiState> = combine(
+    public val financeState: StateFlow<FinanceUiState> = combine(
         account.flatMapLatest { valuations(it) }.onStart { emit(Valuations()) },
         combine(account, period) { a, p -> a to p }.flatMapLatest { (a, p) -> overview(a, p) }.onStart { emit(Overview()) },
         period, categories,

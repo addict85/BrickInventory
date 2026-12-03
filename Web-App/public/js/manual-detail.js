@@ -1,36 +1,36 @@
 import { emit } from './events.js';
 import { detailRow } from './components.js';
-import { genuine, registerActions } from './registry.js';
+import { registerActions } from './registry.js';
 import { colorName, t, tRaw } from '../i18n.js';
-import { escHex, escJs, rawHex, esc, html, rawHtml, joinHtml } from './escaping.js';
+import { escHex, escJs, rawHex, esc, html, joinHtml } from './escaping.js';
 import { api } from './api.js';
 import { fullUrl, imgUrl } from './images.js';
 import { ico, G, activeTab, setHtml, insertHtml } from './dom.js';
-import { amountForField } from './format.js';
-import { amountFromField, quantityFromField, purchaseDateValid } from './form.js';
 import { toast, showError } from './messages.js';
-import { deleteManualFig, loadManualFigsTable, manualMinifigs, updateManualFig } from './minifigs.js';
-import { loggedInAccount } from './state.js';
+import {
+  deleteManualFig,
+  deleteManualPart,
+  manualMinifigs,
+  manualParts,
+  updateManualFig,
+  updateManualPart,
+} from './manual-items.js';
 import { locationBlock, loadLocationSelection } from './detail-fields.js';
-import { deleteFinal } from './deletion.js';
-import { acqSummary, renderManAcqSummary, summaryMan } from './purchase-price-display.js';
-import { chartWidth, priceChartSVG, renderMarketRows } from './charts.js';
-import { deleteManualPart, loadManualParts, manualParts, updateManualPart } from './parts.js';
-import { loadBrickColors } from './part-add.js';
-import { acquisition, saved, setWithFocus, isoTag, dateField, savedBrand, showSaved } from './entry-state.js';
-import { closeAcqModal } from './purchase-dialogs.js';
+import { renderManAcqSummary, summaryMan } from './purchase-price-display.js';
+import { priceChartSVG, renderMarketRows } from './charts.js';
+import { chartWidth } from './chart-axes.js';
+import { loadBrickColors } from './brick-colors.js';
+import { closeManDetail, manualItem } from './manual-items.js';
+import { registerTarget } from './targets.js';
+import { renderManAcqBody } from './manual-acquisitions.js';
+import { background } from './error-capture.js';
+import { reportTo } from './error-capture.js';
 /** @typedef {import('../../frontend-types/contract').AcquisitionTotals} AcquisitionTotals */
 /** @typedef {import('../../frontend-types/contract').Acquisition} Acquisition */
 
 // Detail dialog and acquisitions of manually recorded parts and minifigs; the #acq-modal window is
 // shared with the set's acquisition dialog (purchase-dialogs.js).
 // ── MANUAL ITEM DETAIL MODAL (parts + minifigs) ─────────────────────────
-/** @type {{ type: string, id: string, colorId: number, owner?: number } | null} */
-let _manItem = null; // { type:'part'|'fig', id, colorId:int, owner:int|undefined }
-/** Another dialog is taking over: the state of the item dialog no longer applies. */
-export function forgetManualItem() {
-  _manItem = null;
-}
 
 /** The rows of the detail dialog for a manually recorded part or minifig.
  * @param {string} type @param {string} id @param {number} colorId @param {{ quantity?: number, user_id?: number | null, bl_fig_number?: string | null, color_hex?: string | null, color_name?: string | null, storage?: string | null }} item @param {Acquisition[]} acqs @param {{ totals?: { priced_rows?: number, quantity?: number } } | null | undefined} ad
@@ -87,7 +87,7 @@ function manDetailRows(type, id, colorId, item, acqs, ad) {
   // Storage location also in the detail of manually recorded parts and minifigs: the same control and
   // the same save path as for parts from sets, only the address depends on the type. The location list
   // belongs to the owner.
-  loadLocationSelection(item?.user_id != null ? [item.user_id] : []).catch(() => {});
+  background(loadLocationSelection(item?.user_id != null ? [item.user_id] : []), 'manual-detail:loadLocationSelection');
   rows.push(
     detailRow(
       t('detail.storage'),
@@ -169,12 +169,12 @@ function loadManPriceHistory(type, id, colorId) {
  * @param {string | number} colorId
  */
 export async function openManDetail(type, id, colorId) {
-  const target = /** @type {NonNullable<typeof _manItem>} */ ({
+  const target = /** @type {NonNullable<typeof manualItem.current>} */ ({
     type,
     id,
     colorId: parseInt(String(colorId), 10) || 0,
   });
-  _manItem = target;
+  manualItem.current = target;
   const modal = G('man-detail-modal');
   const bodyEl = G('man-detail-body');
   const imgEl = G('man-detail-img');
@@ -223,13 +223,13 @@ export async function openManDetail(type, id, colorId) {
   modal.classList.add('open');
 
   // Fill in the color choices — see the reasoning at the row above.
-  if (type === 'part') fillColorChoices(target.colorId).catch(() => {});
+  if (type === 'part') background(fillColorChoices(target.colorId), 'manual-detail:fillColorChoices');
 
   loadManPriceHistory(type, id, colorId);
 
   // Wire delete button — deleteManualFig/deleteManualPart already have their own confirmDelete
   G('man-detail-del').onclick = async () => {
-    const mi = /** @type {NonNullable<typeof _manItem>} */ (_manItem);
+    const mi = /** @type {NonNullable<typeof manualItem.current>} */ (manualItem.current);
     if (type === 'fig') {
       const ok = await deleteManualFig(id);
       if (ok !== false) closeManDetail();
@@ -295,20 +295,14 @@ async function savePartColor() {
     showError(d);
     return;
   }
-  // `image` says where the new color's image comes from (src/parts/changeColor.ts).
-  // null means: none found — then the placeholder shows up after reopening, and that was exactly
-  // The owner's finding. The message says so instead of leaving him facing an empty spot a second time.
+  // `image` null: no image for the new color, so the placeholder will show; the message says so.
   if (d.image === null) toast(tRaw('parts.color.saved_no_image'), 'info');
   else toast(tRaw('settings.saved'), 'success');
-  await loadManualParts().catch(() => {});
+  emit('manualPartsChanged');
   if (activeTab() === 'finance') emit('financesLoad');
   await openManDetail('part', number, newValue);
 }
 
-function closeManDetail() {
-  G('man-detail-modal').classList.remove('open');
-  _manItem = null;
-}
 G('man-detail-modal').addEventListener('click', e => e.target === e.currentTarget && closeManDetail());
 
 /**
@@ -325,8 +319,8 @@ function manQtyChange(delta) {
 
 async function manQtySave() {
   const inp = G('man-det-qty');
-  if (!inp || !_manItem) return;
-  const { type, id, colorId, owner } = _manItem;
+  if (!inp || !manualItem.current) return;
+  const { type, id, colorId, owner } = manualItem.current;
   const qty = parseInt(inp.value, 10) || 1;
   if (type === 'fig') {
     await updateManualFig(id, { quantity: qty }, owner);
@@ -347,279 +341,20 @@ async function manQtySave() {
       if (sumEl) setHtml(sumEl, summaryMan(acqs2, type, id, colorId));
       if (G('acq-modal').classList.contains('open')) renderManAcqBody(type, id, colorId, acqs2, ad2?.totals);
     })
-    .catch(() => {});
+    .catch(reportTo('manual-detail'));
 
   // Refresh the tile cache
-  if (type === 'fig') loadManualFigsTable();
-  else loadManualParts();
-}
-
-// Opens the shared acquisition-editing dialog for manual parts and minifigs
-function openManAcqModal() {
-  if (!_manItem) return;
-  const { type, id, colorId } = _manItem;
-  const title =
-    type === 'fig'
-      ? manualMinifigs().find(f => f.fig_number === id)?.fig_name || id
-      : manualParts().find(p => p.part_number === id)?.part_name || id;
-  G('acq-modal-tit').textContent = tRaw('detail.edit_prices');
-  G('acq-modal-sub').textContent = title;
-  setHtml(
-    G('acq-modal-body'),
-    html`<div data-style="color:var(--mut);font-size:var(--fs-2)">${tRaw('common.loading')}</div>`,
-  );
-  G('man-detail-modal').classList.remove('open');
-  saved.clear();
-  G('acq-modal').classList.add('open');
-  // Closing leads back to this dialog instead of to the set.
-  acquisition.sn = null;
-  const mi = _manItem;
-  acquisition.back = () => {
-    if (mi.type === 'fig') loadManualFigsTable();
-    else loadManualParts();
-    openManDetail(mi.type, mi.id, mi.colorId);
-  };
-  loadManAcqModal(type, id, colorId);
-}
-
-/**
- * @param {string} type
- * @param {string} id
- * @param {number} colorId
- */
-async function loadManAcqModal(type, id, colorId) {
-  const url =
-    type === 'fig'
-      ? `/v2/minifigs/${encodeURIComponent(id)}/acquisitions`
-      : `/v2/parts/${encodeURIComponent(id)}/${colorId}/acquisitions`;
-  const ad = await api('GET', url);
-  // Same as in the set dialog: without the member list and without owner_user_id, the owner picker
-  // would not know what it stands on.
-  if (!acquisition.members.length) {
-    const hm = await api('GET', '/v2/sets/household-members');
-    acquisition.members = hm?.members || [];
-  }
-  acquisition.owner = ad?.owner_user_id ?? loggedInAccount?.id ?? null;
-  renderManAcqBody(type, id, colorId, ad?.acquisitions || [], ad?.totals);
-}
-
-/**
- * @param {string} type
- * @param {string} id
- * @param {number} colorId
- * @param {Acquisition[]} acqs
- * @param {AcquisitionTotals | undefined} totals
- */
-function renderManAcqBody(type, id, colorId, acqs, totals) {
-  // Same table builder, with save and delete per kind
-  if (!acqs.length) {
-    setHtml(
-      G('acq-modal-body'),
-      html`<div data-style="color:var(--mut);font-size:var(--fs-3);padding:.5rem 0">—</div>`,
-    );
-    return;
-  }
-  let markup = html`<div class="tw"><table class="dt acq-table" aria-label="${tRaw('detail.purchase_price')}">
-    <thead><tr>
-      <th>${tRaw('detail.qty')}</th><th>${tRaw('detail.added')}</th>
-      <th>${tRaw('common.condition')}</th>
-      <th class="number">${tRaw('figs.price_label')}</th>
-      ${acquisition.members.length > 1 ? html`<th>${tRaw('household.owner')}</th>` : ''}
-      <th><span class="vh">${tRaw('common.actions')}</span></th>
-    </tr></thead><tbody>`;
-
-  acqs.forEach(a => {
-    const dateIso = isoTag(a.created_at);
-    const t_ = type,
-      i_ = id,
-      c_ = colorId,
-      ai_ = a.id;
-    const args = `data-arg="${esc(t_)}" data-arg2="${esc(i_)}" data-arg3="${esc(c_)}" data-arg4="${ai_}"`;
-    markup = html`${markup}${html`<tr id="acq-row-${ai_}">
-      <td>
-        <input class="acq-field acq-quantity" id="acq-quantity-${ai_}" inputmode="numeric" type="number" min="1" value="${a.quantity}" aria-label="${tRaw('detail.qty')}"
-          data-blur="manAcqSave" ${rawHtml(args)} data-arg5="qty" data-val="1"
-          data-keydown="blurOnEnter" />
-      </td>
-      <td>${dateField(`id="acq-date-field-${ai_}" data-change="manAcqSave" ${args} data-arg5="date" data-val="1"`, dateIso, `acq-date-${ai_}`)}</td>
-      <td>
-        <select class="acq-field" aria-label="${tRaw('common.condition')}" data-change="manAcqSave" ${rawHtml(args)} data-arg5="cond" data-val="1">
-          <option value="N" ${a.condition !== 'U' ? 'selected' : ''}>${tRaw('common.condition_new')}</option>
-          <option value="U" ${a.condition === 'U' ? 'selected' : ''}>${tRaw('common.condition_used')}</option>
-        </select>
-      </td>
-      <td class="number">
-        <input class="acq-field acq-price" id="acq-price-${ai_}" type="text" inputmode="decimal" autocomplete="off" value="${amountForField(a.unit_price)}" aria-label="${tRaw('detail.purchase_price')}"
-          data-blur="manAcqSave" ${rawHtml(args)} data-arg5="price" data-val="1"
-          data-keydown="blurOnEnter" />
-      </td>
-      ${
-        acquisition.members.length > 1
-          ? html`<td>
-        <select class="acq-field" aria-label="${tRaw('household.owner')}" data-change="manAcqSave" ${rawHtml(args)} data-arg5="owner" data-val="1">
-          ${acquisition.members.map(m => html`<option value="${m.id}"${m.id === (a.owner_user_id ?? acquisition.owner) ? ' selected' : ''}>${m.username}</option>`)}
-        </select>
-      </td>`
-          : ''
-      }
-      <td class="acq-action">
-        ${savedBrand(ai_)}
-        <button class="acq-delete" data-click="manAcqDelete"${genuine()} ${rawHtml(args)}
-          title="${tRaw('gallery.delete.title')}" aria-label="${tRaw('gallery.delete.title')}">${ico('delete')}</button>
-      </td>
-    </tr>`}`;
-  });
-
-  markup = html`${markup}${html`</tbody></table></div>`}`;
-  markup = html`${markup}${acqSummary(totals)}`;
-  setWithFocus(G('acq-modal-body'), markup);
-}
-
-/** The request body for one field; null if the field's value is not valid (the field says why).
- * @param {string} acqId @param {string} field @param {string} value */
-function manAcqBody(acqId, field, value) {
-  /** @type {{ unit_price?: number | null, quantity?: number, date?: string, condition?: string, owner_user_id?: number }} */
-  const body = {};
-  if (field === 'price') {
-    const price = amountFromField(`acq-price-${acqId}`);
-    if (!price.ok) return null;
-    body.unit_price = price.value;
-  } else if (field === 'qty') {
-    const quantity = quantityFromField(`acq-quantity-${acqId}`);
-    if (!quantity.ok) return null;
-    body.quantity = quantity.value;
-  } else if (field === 'date') {
-    if (!purchaseDateValid(`acq-date-field-${acqId}`)) return null;
-    body.date = value;
-  } else if (field === 'owner') {
-    // Owner change = moving exactly this acquisition row. A manually recorded item has no content —
-    // only quantity and acquisition move (src/sets/setMove.ts, moveManualAcquisition). NO
-    // from_user_id: the server reads the sender from the row itself (moveSource) — here it was
-    // the viewer, see acqSave().
-    body.owner_user_id = parseInt(value, 10);
-  } else body.condition = value;
-  return body;
-}
-
-/** @param {string} type */
-const reloadManualTable = type => (type === 'fig' ? loadManualFigsTable() : loadManualParts());
-
-/** Reload market-price rows: when a purchase price is recorded for the first time in a condition, a
- * new row appears for it. */
-function reloadManMarketRows() {
-  const mi = _manItem;
-  if (!mi) return;
-  const u =
-    mi.type === 'fig'
-      ? `/v2/minifigs/${encodeURIComponent(mi.id)}/price-history`
-      : `/v2/parts/${encodeURIComponent(mi.id)}/${mi.colorId || 0}/price-history`;
-  api('GET', u)
-    .then(ph => renderMarketRows(ph, 'man-market-rows'))
-    .catch(() => {});
-}
-
-/**
- * @param {string} type @param {string} id @param {number} colorId @param {string} acqId @param {string} field
- * @param {string} value @returns {Promise<boolean>} whether the market rows are to be reloaded
- */
-async function manAcqWrite(type, id, colorId, acqId, field, value) {
-  const body = manAcqBody(acqId, field, value);
-  if (!body) return false;
-  const url =
-    type === 'fig'
-      ? `/v2/minifigs/${encodeURIComponent(id)}/acquisitions/${acqId}`
-      : `/v2/parts/${encodeURIComponent(id)}/${colorId}/acquisitions/${acqId}`;
-  const d = await api('PUT', url, body);
-  if (!d?.success) {
-    showError(d);
-    if (field === 'date' || field === 'owner') await loadManAcqModal(type, id, colorId);
-    return false;
-  }
-  showSaved(acqId);
-  if (field === 'owner') {
-    // After this almost nothing on screen still matches: quantities, totals, owner badges. Easier to
-    // reload than to update four spots by hand.
-    toast(tRaw('household.owner_moved', { parts: 0, figs: 0 }), 'success');
-    closeAcqModal();
-    closeManDetail();
-    reloadManualTable(type);
-    return false;
-  }
-  // Reload the dialog on price (fetched market price), quantity (a new row is possible) or date (ordering)
-  if ((field === 'price' && (value === '' || value === null)) || field === 'qty' || field === 'date') {
-    await loadManAcqModal(type, id, colorId);
-  }
-  // Always refresh the tile so the badge and price match
-  reloadManualTable(type);
-  return true;
-}
-
-/**
- * @param {string} type
- * @param {string} id
- * @param {number} colorId
- * @param {string} acqId
- * @param {string} field
- * @param {string} value
- */
-async function manAcqSave(type, id, colorId, acqId, field, value) {
-  try {
-    if (!(await manAcqWrite(type, id, colorId, acqId, field, value))) return;
-  } catch (e) {
-    console.error('[manAcqSave]', e);
-    showError(null);
-  }
-  reloadManMarketRows();
-}
-
-/**
- * @param {string} type
- * @param {string} id
- * @param {number} colorId
- * @param {string} acqId
- */
-async function manAcqDelete(type, id, colorId, acqId) {
-  const delUrl =
-    type === 'fig'
-      ? `/v2/minifigs/${encodeURIComponent(id)}/acquisitions/${acqId}`
-      : `/v2/parts/${encodeURIComponent(id)}/${colorId}/acquisitions/${acqId}`;
-  const listUrl =
-    type === 'fig'
-      ? `/v2/minifigs/${encodeURIComponent(id)}/acquisitions`
-      : `/v2/parts/${encodeURIComponent(id)}/${colorId}/acquisitions`;
-  const d = await deleteFinal({
-    title: tRaw('acq.delete_title'),
-    text: tRaw('acq.delete_text'),
-    icon: 'delete',
-    request: () => api('DELETE', delUrl),
-  });
-  if (!d) return;
-  // Update the quantity field in the detail dialog
-  const qEl = G('man-det-qty');
-  if (qEl && d.new_quantity !== undefined) qEl.value = d.new_quantity;
-  const ad = await api('GET', listUrl);
-  const acqs = ad?.acquisitions || [];
-  // Refresh the summary in the detail dialog
-  const sumEl = G('man-acq-summary');
-  if (sumEl) setHtml(sumEl, summaryMan(acqs, type, id, colorId));
-  if (!acqs.length) {
-    closeAcqModal();
-    return;
-  }
-  renderManAcqBody(type, id, colorId, acqs, ad?.totals);
-  if (type === 'fig') loadManualFigsTable();
-  else loadManualParts();
+  if (type === 'fig') emit('figsChanged');
+  else emit('manualPartsChanged');
 }
 
 // ── Register handlers with the dispatcher (see js/registry.js) ──────────────
 // Names below are registry-exposed (data-click/data-change in index.html, or connection.js) — kept unchanged.
 registerActions({
   closeManDetail,
-  manAcqDelete,
-  manAcqSave,
   manQtyChange,
   manQtySave,
-  openManAcqModal,
   openManDetail,
   savePartColor,
 });
+registerTarget({ manualDetail: openManDetail });

@@ -34,7 +34,7 @@ export interface TemplateVoucher {
   currency: string;
 }
 
-// Read per download: rare, and module-wide state is not allowed here (test/ratschen.test.js).
+// Read per download: rare, and module-wide state stays out of the services.
 const templateBytes = (): Buffer => fs.readFileSync(findTemplate());
 
 /** Same sentence and number format as on a real card, so readPageByPage reads it back. */

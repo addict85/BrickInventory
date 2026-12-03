@@ -7,7 +7,7 @@ import android.provider.Settings
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import androidx.core.content.edit
-import ch.brickinventoryapp.ui.components.AppLock
+import ch.brickinventoryapp.auth.AppLock
 import java.security.KeyStore
 import java.security.MessageDigest
 import java.util.Base64
@@ -16,12 +16,9 @@ import javax.crypto.Mac
 import javax.crypto.SecretKey
 
 /**
- * The app lock per device, synchronous because already the first frame after the start
- * depends on it. No account is in it: sign-out leaves it in place.
- *
- * The values are sealed with a Keystore HMAC ([seal]): whoever edits the file (backup
- * restore, root) to „unlocked“ or „0 minutes“ breaks the seal, and a broken seal locks
- * (fail closed). Only the signature of the app lock's key opens it again (AppUnlocking).
+ * The app lock per device, synchronous because the first frame depends on it; sign-out leaves it. The values
+ * are sealed with a Keystore HMAC ([seal]): an edited file (backup restore, root) breaks the seal and a
+ * broken seal locks; only the app lock key's signature opens it again.
  */
 internal class AppLockStore(context: Context, private val seal: LockSeal = KeystoreLockSeal) : AppLock.Store {
     private val app = context.applicationContext

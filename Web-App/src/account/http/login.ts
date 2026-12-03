@@ -9,12 +9,18 @@ import { userId, signedInUserId } from '../../http/userId';
 import { sendError } from '../../http/httpResponse';
 import { attempts } from '../../infra/result';
 import type { AccountServices } from '../area';
+import { deviceSummary } from '../deviceSummary';
 
 /** Until the factor is set up only this works (loginAtInbox); the rule lives in openFactorRequired. */
 export async function secondFactorRequired(account: AccountServices, req: Request): Promise<boolean> {
   const uid = userId(req);
   const admin = req.session?.userId ? !!req.session.isAdmin : !!req.apiUser?.is_admin;
   return uid !== null && (await account.openFactorRequired(uid, admin));
+}
+
+/** The one place that tells an app to swap its token; the value is the released app's wire word. */
+export function markRotationDue(res: Response): void {
+  res.setHeader('X-Token-Rotation', 'faellig');
 }
 
 /** req.ip instead of X-Forwarded-For: Express only evaluates the header when it comes from a trusted proxy. */
@@ -49,23 +55,22 @@ export async function establishSession(
     (await account.sessions
       .versionFromDb(data.userId)
       .catch(reportAndDeliver<number | null>('anmeldung:sitzungsVersion', 0))) ?? 0;
+  const device = deviceSummary(req.get?.('user-agent'));
+  const extra = { angemeldetAm: Date.now(), sitzungsVersion, ...(device ? { device } : {}) };
   return new Promise((resolve, reject) => {
     if (!req.session?.regenerate) {
       // Only in tests without express-session: in operation the middleware sits in front.
       if (!req.session) req.session = {} as typeof req.session;
-      Object.assign(req.session, data, {
-        angemeldetAm: Date.now(),
-        sitzungsVersion,
-      });
+      Object.assign(req.session, data, extra);
       return resolve(undefined);
     }
     req.session.regenerate((err?: Error) => {
       if (err) return reject(err);
-      Object.assign(req.session, data, { angemeldetAm: Date.now(), sitzungsVersion });
+      Object.assign(req.session, data, extra);
       req.session.save((e2?: Error) =>
         e2
           ? reject(e2)
-          : attempts('anmeldung:sitzungen-begrenzen', account.sessions.limit(data.userId, req.sessionID)).then(() =>
+          : attempts('login:limit-sessions', account.sessions.limit(data.userId, req.sessionID)).then(() =>
               resolve(undefined),
             ),
       );
@@ -86,7 +91,7 @@ export async function userIdTheRequest(account: AccountServices, req: Request): 
   const user = check.user;
   if (check.reason) req.tokenRejection = check.reason;
   // The notice travels with every response; the app then swaps by itself.
-  if (user && rotationDue(user)) req.res?.setHeader('X-Token-Rotation', 'faellig');
+  if (user && rotationDue(user) && req.res) markRotationDue(req.res);
   if (user) req.apiUser = { ...user, is_admin: !!user.is_admin };
   return user ? user.user_id : null;
 }

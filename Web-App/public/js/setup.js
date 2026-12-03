@@ -1,24 +1,30 @@
 import { registerActions } from './registry.js';
 import { tRaw } from '../i18n.js';
 import { api } from './api.js';
+import { withStepUp } from './confirm-prompt.js';
 import { ico, G, queryAll, queryOne, setHtml, insertHtml } from './dom.js';
 import { passwordRuleText, formError } from './form.js';
 import { hideRbHint, showRbHint } from './account.js';
 import { toast, discardToasts, showError } from './messages.js';
 import { openCapture, clearerReason } from './components.js';
 import { html } from './escaping.js';
+import { accountCurrency, loggedInAccount, setAccountCurrency } from './state.js';
+import { subscribe } from './events.js';
+import { viewState } from './view-state.js';
 
-// ═══ First-run setup wizard (server: routes/api/settings.ts /settings/einrichtung) ═
-// Admins only, and only while something is still missing. "Later" just closes it — the wizard comes back
-// on the next login, until it is completed.
-
-/** The steps of this pass; "password" only while the start password still applies. */
-/** @type {string[]} */
-let _steps = [];
-let _now = 0;
-/** Which sources already have a saved credential; then an empty field re-checks that one. */
-/** @type {Record<string, boolean>} */
-let _saved = {};
+const setupState = viewState(() => ({
+  // ═══ First-run setup wizard (server: routes/api/settings.ts /settings/einrichtung) ═
+  // Admins only, and only while something is still missing. "Later" just closes it — the wizard comes back
+  // on the next login, until it is completed.
+  /** The steps of this pass; "password" only while the start password still applies. */
+  /** @type {string[]} */
+  steps: [],
+  now: 0,
+  /** Which sources already have a saved credential; then an empty field re-checks that one. */
+  /** @type {Record<string, boolean>} */
+  saved: {},
+  currencySaved: false,
+}));
 
 /** @type {Record<string, Record<string, string>>} */
 const SOURCE_FIELDS = {
@@ -34,11 +40,13 @@ const SOURCE_FIELDS = {
 
 function render() {
   const modal = G('setup-modal');
-  for (const el of queryAll('.wiz-step', modal)) el.classList.toggle('active', el.dataset.step === _steps[_now]);
-  G('wiz-steps').textContent = tRaw('setup.step', { n: _now + 1, of: _steps.length });
-  G('wiz-later').hidden = _now === _steps.length - 1;
-  G('wiz-back').style.display = _now > 0 ? '' : 'none';
-  G('wiz-next').textContent = _now === _steps.length - 1 ? tRaw('setup.finish') : tRaw('setup.next');
+  for (const el of queryAll('.wiz-step', modal))
+    el.classList.toggle('active', el.dataset.step === setupState.steps[setupState.now]);
+  G('wiz-steps').textContent = tRaw('setup.step', { n: setupState.now + 1, of: setupState.steps.length });
+  G('wiz-later').hidden = setupState.now === setupState.steps.length - 1;
+  G('wiz-back').style.display = setupState.now > 0 ? '' : 'none';
+  G('wiz-next').textContent =
+    setupState.now === setupState.steps.length - 1 ? tRaw('setup.finish') : tRaw('setup.next');
   // Toasts belong to the step they arose in; they're shown at the field anyway.
   discardToasts();
 }
@@ -86,10 +94,18 @@ export async function checkSetup() {
     const total = s ? (s.total_sets || 0) + (s.total_parts || 0) + (s.total_minifigs || 0) : 0;
     if (total > 0) return;
   }
-  _steps = [...(d.change_password ? ['password'] : []), 'rebrickable', 'bricklink', 'brickset', 'first-set'];
-  _now = 0;
-  _saved = Object.fromEntries(Object.entries(d.sources || {}).map(([q, ok]) => [q, !!ok]));
-  for (const [q, ok] of Object.entries(_saved)) setStatus(q, ok ? true : null);
+  setupState.steps = [
+    ...(d.change_password ? ['password'] : []),
+    'currency',
+    'rebrickable',
+    'bricklink',
+    'brickset',
+    'first-set',
+  ];
+  G('wiz-currency').value = accountCurrency;
+  setupState.now = 0;
+  setupState.saved = Object.fromEntries(Object.entries(d.sources || {}).map(([q, ok]) => [q, !!ok]));
+  for (const [q, ok] of Object.entries(setupState.saved)) setStatus(q, ok ? true : null);
   render();
   G('setup-modal').classList.add('open');
   hideRbHint();
@@ -112,15 +128,16 @@ export function setupLater() {
 }
 
 export function setupBack() {
-  if (_now > 0) {
-    _now--;
+  if (setupState.now > 0) {
+    setupState.now--;
     render();
   }
 }
 
 export async function setupNext() {
-  if (_now < _steps.length - 1) {
-    _now++;
+  if (setupState.steps[setupState.now] === 'currency' && !(await saveCurrencyStep())) return;
+  if (setupState.now < setupState.steps.length - 1) {
+    setupState.now++;
     render();
     return;
   }
@@ -141,8 +158,12 @@ export async function setupPassword() {
     formError(box, tRaw('settings.password.mismatch'), ['wiz-pw-repeat']);
     return;
   }
-  const d = await api('POST', '/v2/auth/change-password', { newPassword: newValue });
-  if (!d?.success) {
+  const d = await withStepUp(
+    proof => api('POST', '/v2/auth/change-password', { newPassword: newValue, ...proof }),
+    'current',
+  );
+  if (!d) return;
+  if (!d.success) {
     formError(box, d?.error || tRaw('settings.error'), ['wiz-pw-new']);
     return;
   }
@@ -151,6 +172,21 @@ export async function setupPassword() {
   });
   toast(tRaw('setup.pw_done'), 'success');
   await setupNext();
+}
+
+/** The admin's own currency and the default for accounts created later, in one write: a
+ * fresh installation holds no prices yet, so the switch needs no confirmation. */
+async function saveCurrencyStep() {
+  const value = G('wiz-currency').value;
+  if (value === accountCurrency && setupState.currencySaved) return true;
+  const d = await api('POST', '/v2/settings', { currency: value, default_currency: value });
+  if (!d?.success) {
+    formError(G('wiz-currency-error'), d?.error || tRaw('settings.error'), ['wiz-currency']);
+    return false;
+  }
+  setupState.currencySaved = true;
+  setAccountCurrency(value);
+  return true;
 }
 
 /**
@@ -171,7 +207,7 @@ export async function setupSource(source) {
   }
   sourceError(source, '');
   // Empty and nothing saved: say so at the field, instead of letting the server report "not configured".
-  if (empty.length && !_saved[source]) {
+  if (empty.length && !setupState.saved[source]) {
     sourceError(source, tRaw(empty.length > 1 ? 'setup.fields_missing' : 'setup.key_missing'), '', empty);
     setStatus(source, null);
     return;
@@ -195,7 +231,7 @@ async function saveSourceValues(source, fields, values, empty) {
     sourceError(source, s?.error || tRaw('settings.error'), '', Object.values(fields));
     return false;
   }
-  if (!empty.length) _saved[source] = true;
+  if (!empty.length) setupState.saved[source] = true;
   return true;
 }
 
@@ -238,4 +274,9 @@ registerActions({
   setupPassword,
   setupSource,
   setupTarget,
+});
+
+subscribe('appShown', () => {
+  // The wizard is for a fresh installation and only for administrators.
+  if (loggedInAccount?.isAdmin) checkSetup();
 });

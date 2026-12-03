@@ -1,45 +1,22 @@
-// Tabs, user menu, views and the filters that reload several lists. Stands above all views and
-// may load each; the router reaches the views via targets.js, not via an import.
+// Tabs, user menu, views and the filters that reload several lists. Each view registers what it
+// does on open, reset and reload (view-hooks.js); the router reaches the views via targets.js.
 import { registerTarget } from './targets.js';
 import { registerActions } from './registry.js';
 import { G, emptyState, queryAll, queryOne, setHtml, rollKind } from './dom.js';
 import { loggedInAccount, lastImportAt } from './state.js';
-import { loadSchedules, loadMonitor, stopMonitor } from './monitor.js';
-import { resetMinifigsFilter, loadManualFigsTable, loadMinifigs } from './minifigs.js';
-import { initCatalog, resetCatalog } from './catalog.js';
-import { pollJobStatus, stopJobPolling } from './admin.js';
-import { loadAlertOverview } from './alerts.js';
-import { loadLocationManagement } from './storage-locations.js';
-import {
-  loadApiLimits,
-  loadCacheStats,
-  loadCacheTtl,
-  loadProfile,
-  loadRateLimitStats,
-  loadSettings,
-} from './settings.js';
-import { loadTls, loadTokens } from './accesses.js';
-import { loadHousehold } from './household.js';
-import { loadVouchers } from './vouchers.js';
-import { loadWanted, resetWantedFilter } from './wanted.js';
 import { loadTrash } from './trash.js';
-import { loadPasskeys } from './passkeys.js';
-import { loadSecondFactor } from './second-factor.js';
-import { loadParts, resetPartsFilter, loadManualParts } from './parts.js';
-import { loadBrickColors } from './part-add.js';
-import { reportView, reportFilter } from './router.js';
-import { setLocationMode, setScopeMode } from './account-filter.js';
-import { collectionSubtitle } from './account-locations.js';
+import { registerView, runView } from './view-hooks.js';
+import { reportView } from './router.js';
 import { setScrollLabel } from './scrollbar.js';
 import { tRaw } from '../i18n.js';
 import { subscribe, emit } from './events.js';
 import { esc } from './escaping.js';
+import { toast } from './messages.js';
+import { api } from './api.js';
+import { closeMenu } from './menus.js';
+import { viewState } from './view-state.js';
 
-// Mirror the tab's icon into the page title (left of the text), so that the same icon as in the nav tab appears
-// at the top. The source is the nav tab itself — emoji OR inline SVG —, that way both stay in sync automatically.
-/**
- * @param {string | undefined} tab
- */
+/** The nav tab's icon also before the page title, copied from the tab so both stay alike. @param {string | undefined} tab */
 function syncTabTitleIcon(tab) {
   const nav = document.querySelector(`.ntab[data-tab="${tab}"]`);
   const slot = document.querySelector(`.ptitle[data-tab-title="${esc(tab)}"] .ptitle-icon`);
@@ -66,16 +43,14 @@ const COLLECTION = ['gallery', 'parts', 'minifigs'];
 /** Pages reached through "More" (besides the VIEWS): while one is open, "More" stays marked in the bar. */
 const MORE_TABS = ['more', 'partslist', 'settings', 'monitor'];
 
-/**
- * @param {string | null | undefined} tab
- */
+/** @param {string | null | undefined} tab */
 function markGroup(tab) {
   // An own class instead of .active: `.ntab.active` everywhere names the open tab.
   const collection = document.querySelector('.ntab[data-tab="gallery"]');
   collection?.classList.toggle('group-active', !!tab && COLLECTION.includes(tab));
   document
     .querySelector('.ntab[data-tab="more"]')
-    ?.classList.toggle('group-active', !!tab && (MORE_TABS.includes(tab) || tab in VIEWS));
+    ?.classList.toggle('group-active', !!tab && (MORE_TABS.includes(tab) || VIEWS.has(tab)));
   // The three buttons switch the view; the open one is the current page.
   queryAll('.collection-choice [data-arg]').forEach(b => {
     if (b.dataset.arg === tab) b.setAttribute('aria-current', 'page');
@@ -113,10 +88,7 @@ function showSettingAccess() {
   );
 }
 
-/**
- * Open a tab — from the collection's switch or the menu.
- * @param {string} name
- */
+/** Open a tab — from the collection's switch or the menu. @param {string} name */
 export function openTab(name) {
   const fromMenu = fromList();
   closeMenu();
@@ -150,46 +122,19 @@ const afterImportAgain = load => {
   if (Date.now() - lastImportAt < 30000) setTimeout(load, 5000);
 };
 
-/** What a tab loads when it is opened. @type {Record<string, () => void>} */
-const TAB_LOADERS = {
+/** What a tab loads when it is opened; a list fed by an import that just ran loads once more.
+ * @param {string} tab */
+function loadTab(tab) {
   // loadGallery() loads the metrics itself; a second call cost double on the budget (apiThrottle.ts).
-  gallery: () => emit('collectionLoad'),
-  catalog: () => initCatalog(),
-  wanted: () => loadWanted(),
-  parts: () => {
-    loadParts();
-    loadManualParts();
-    loadBrickColors();
-    afterImportAgain(() => {
-      loadParts();
-      loadManualParts();
-    });
-  },
-  minifigs: () => {
-    loadMinifigs();
-    afterImportAgain(loadMinifigs);
-  },
+  if (tab === 'gallery') emit('collectionLoad');
   // loadFinance already fetches parts+minifigs valuation in parallel
-  finance: () => emit('financesLoad'),
-  // The tab only carries the admin sections; whatever used to be loaded along here is fetched by the
-  // respective view when opening (see openView below). Whoever looks up the API keys needs no voucher list.
-  settings: () => {
-    showSettingAccess();
-    loadSettings();
-    if (loggedInAccount?.isAdmin) {
-      loadApiLimits();
-      loadCacheTtl();
-      loadSchedules();
-    }
-  },
-  monitor: () => {
-    loadMonitor();
-    loadCacheStats();
-    loadRateLimitStats();
-    stopJobPolling();
-    pollJobStatus();
-  },
-};
+  else if (tab === 'finance') emit('financesLoad');
+  else {
+    if (tab === 'settings') showSettingAccess();
+    runView(tab, 'open');
+  }
+  if (tab === 'parts' || tab === 'minifigs') afterImportAgain(() => runView(tab, 'reload'));
+}
 
 export function bindTabs() {
   queryAll('.ntab').forEach(t => {
@@ -215,49 +160,33 @@ export function bindTabs() {
       // The year label at the scroll bar belongs ONLY in the catalog. Without this unregistering the function registered there
       // kept delivering a year — even in the gallery, where the number means nothing.
       if (tab !== 'catalog') setScrollLabel(null);
-      TAB_LOADERS[tab]?.();
-      if (tab !== 'monitor' && stopMonitor()) stopJobPolling();
+      loadTab(tab);
+      if (tab !== 'monitor') runView('monitor', 'leave');
     });
   });
-  // Fill all page title icons — runs on every bindTabs() call, i.e. also after login (showApp calls
-  // bindTabs again), when the content becomes visible. That way the icon appears left of the title on all tabs,
-  // not only after a click.
+  // On every bindTabs() call (also after login), so every title has its icon before the first click.
   queryAll('.ptitle[data-tab-title]').forEach(h => {
     syncTabTitleIcon(h.dataset.tabTitle);
   });
 }
 
-// Call moved to startApp() (js/init.js), which js/main.js calls AFTER all modules have been evaluated.
-// In the module body it ran too early: with mutual imports the translation object from i18n.js is then not
-// initialized yet, and t() throws.
+// The views behind "More", as in the Android app; each loads only what it shows (its 'open' hook).
+const VIEWS = new Set([
+  'profile',
+  'vouchers',
+  'alerts',
+  'locations',
+  'household',
+  'data',
+  'trash',
+  'comparison',
+  'app',
+]);
+registerView('trash', { open: loadTrash });
 
-// The views behind the user menu, as in the Android app. Every view only loads what it shows: before,
-// the settings tab fetched five areas on every opening, of which one usually wanted to see one.
-/** @type {Record<string, () => unknown>} */
-const VIEWS = {
-  profile: () => {
-    loadSettings();
-    loadProfile();
-    loadSecondFactor();
-    loadPasskeys();
-  },
-  vouchers: () => loadVouchers(),
-  alerts: () => loadAlertOverview(),
-  locations: () => loadLocationManagement(),
-  household: () => loadHousehold(),
-  data: () => loadTrash(),
-  app: () => {
-    loadTokens();
-    loadTls();
-  },
-};
-
-/**
- * Open a view from the menu.
- * @param {string} name
- */
+/** Open a view from the menu. @param {string} name */
 export function openView(name) {
-  if (!VIEWS[name]) return;
+  if (!VIEWS.has(name)) return;
   const surface = G('tab-' + name);
   if (!surface) return;
   const fromMenu = fromList();
@@ -276,7 +205,7 @@ export function openView(name) {
   // middle of a foreign page.
   window.scrollTo({ top: 0, behavior: rollKind() });
   if (fromMenu) focusOnTitle(surface);
-  VIEWS[name]();
+  runView(name, 'open');
 }
 
 /**
@@ -297,8 +226,16 @@ function showPageName(surface, inHeader) {
   observeTitle(surface);
 }
 
-/** @type {MutationObserver | null} */
-let _setDetailObserver = null;
+const navigationState = viewState(() => ({
+  /** @type {MutationObserver | null} */
+  setDetailObserver: null,
+  /**
+   * On the phone the page name only stands in the header once the heading has scrolled out; otherwise it would state
+   * twice below each other.
+   * @type {IntersectionObserver | null}
+   */
+  titleObserver: null,
+}));
 /**
  * Open set detail: the window title names the set, after closing the page again. Observed
  * instead of set at every closing path: button, Esc, background and the purchase price dialog close it.
@@ -306,7 +243,7 @@ let _setDetailObserver = null;
 function observeSetDetail() {
   const dialog = G('set-modal'),
     title = G('m-tit');
-  if (_setDetailObserver || !dialog || !title || typeof MutationObserver !== 'function') return;
+  if (navigationState.setDetailObserver || !dialog || !title || typeof MutationObserver !== 'function') return;
   let open = false;
   const setUp = () => {
     const name = (title.textContent || '').trim();
@@ -318,9 +255,9 @@ function observeSetDetail() {
       refreshPageName();
     }
   };
-  _setDetailObserver = new MutationObserver(setUp);
-  _setDetailObserver.observe(dialog, { attributes: true, attributeFilter: ['class'] });
-  _setDetailObserver.observe(title, { childList: true, characterData: true, subtree: true });
+  navigationState.setDetailObserver = new MutationObserver(setUp);
+  navigationState.setDetailObserver.observe(dialog, { attributes: true, attributeFilter: ['class'] });
+  navigationState.setDetailObserver.observe(title, { childList: true, characterData: true, subtree: true });
 }
 
 /** At startup the collection is already open without a tab having been clicked: set the title anyway. */
@@ -331,19 +268,11 @@ export function refreshPageName() {
   showPageName(surface, !tab || tab.classList.contains('ntab-sub'));
 }
 
-/**
- * On the phone the page name only stands in the header once the heading has scrolled out; otherwise it would state
- * twice below each other.
- * @type {IntersectionObserver | null}
- */
-let _titleObserver = null;
-/**
- * @param {Element | null} surface
- */
+/** @param {Element | null} surface */
 function observeTitle(surface) {
   const header = G('header-view'),
     h1 = surface?.querySelector('.ptitle');
-  _titleObserver?.disconnect();
+  navigationState.titleObserver?.disconnect();
   if (!header || !h1 || typeof IntersectionObserver !== 'function') return;
   // Measured on the real header bar (taller than 64 px at 200 % font) and immediately, not only in the first
   // callback: until then the previous page's state applied, and the title briefly stood twice below each other.
@@ -351,87 +280,14 @@ function observeTitle(surface) {
   // rejects the resulting "--Npx" with an exception, so the margin never goes below 0.
   const bar = Math.max(0, document.querySelector('header')?.getBoundingClientRect().bottom ?? 64);
   header.classList.toggle('title-visible', h1.getBoundingClientRect().bottom > bar);
-  _titleObserver = new IntersectionObserver(([e]) => header.classList.toggle('title-visible', e.isIntersecting), {
-    rootMargin: `-${Math.round(bar)}px 0px 0px 0px`,
-  });
-  _titleObserver.observe(h1);
-}
-
-function closeMenu(focusBack = false) {
-  const pop = G('umenu-pop');
-  const inside = !!pop && pop.contains(document.activeElement);
-  if (pop) pop.style.display = 'none';
-  const button = G('btn-umenu');
-  if (button) button.setAttribute('aria-expanded', 'false');
-  if (button && focusBack && inside) button.focus();
-}
-
-/** The visible entries; `admin-only` is hidden for other accounts. */
-function menuEntries() {
-  return /** @type {HTMLElement[]} */ ([...(G('umenu-pop')?.querySelectorAll('[role="menuitem"]') ?? [])]).filter(
-    e => e.style.display !== 'none',
+  navigationState.titleObserver = new IntersectionObserver(
+    ([e]) => header.classList.toggle('title-visible', e.isIntersecting),
+    {
+      rootMargin: `-${Math.round(bar)}px 0px 0px 0px`,
+    },
   );
+  navigationState.titleObserver.observe(h1);
 }
-
-/** Opens the menu and sets the focus on the first (or last) entry. */
-function openMenu(last = false) {
-  const pop = G('umenu-pop');
-  if (!pop) return;
-  pop.style.display = 'block';
-  G('btn-umenu')?.setAttribute('aria-expanded', 'true');
-  const e = menuEntries();
-  (last ? e[e.length - 1] : e[0])?.focus();
-}
-
-/** Open and close the menu. */
-export function userMenu() {
-  const pop = G('umenu-pop');
-  if (!pop) return;
-  if (pop.style.display !== 'none') {
-    closeMenu();
-    return;
-  }
-  openMenu();
-}
-
-// Keyboard according to the APG pattern "Menu Button": a screen reader announces role=menu, and users then expect
-// arrow keys instead of Tab.
-document.addEventListener('keydown', ev => {
-  const target = ev.target instanceof Element ? ev.target : null;
-  if (target?.id === 'btn-umenu' && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp')) {
-    ev.preventDefault();
-    openMenu(ev.key === 'ArrowUp');
-    return;
-  }
-  if (!target?.closest('#umenu-pop')) return;
-  const e = menuEntries(),
-    i = e.indexOf(/** @type {HTMLElement} */ (target));
-  const nach = { ArrowDown: (i + 1) % e.length, ArrowUp: (i - 1 + e.length) % e.length, Home: 0, End: e.length - 1 }[
-    ev.key
-  ];
-  if (nach !== undefined) {
-    ev.preventDefault();
-    e[nach]?.focus();
-    return;
-  }
-  if (ev.key === 'Tab') closeMenu();
-});
-
-// Close when someone taps next to it or presses Escape. Escape brings the focus back to the menu button,
-// otherwise it would fall to the page start.
-document.addEventListener('click', ev => {
-  const pop = G('umenu-pop');
-  if (!pop || pop.style.display === 'none') return;
-  if (ev.target instanceof Element && ev.target.closest('.umenu-wrap')) return;
-  closeMenu();
-});
-
-document.addEventListener('keydown', ev => {
-  if (ev.key === 'Escape') {
-    closeMenu(true);
-    closeImportMenus(null, true);
-  }
-});
 
 // Logged out, #content is hidden; the skip link then leads into the login form instead of nowhere.
 document.querySelector('.skip-link')?.addEventListener('click', ev => {
@@ -445,147 +301,62 @@ document.querySelector('.skip-link')?.addEventListener('click', ev => {
   field.focus();
 });
 
-/**
- * Close open import menus, except the one in which `except` lies.
- * @param {Node | null} except
- */
-function closeImportMenus(except, focusBack = false) {
-  /** @type {NodeListOf<HTMLDetailsElement>} */ (document.querySelectorAll('details.import-menu[open]')).forEach(d => {
-    if (except && d.contains(except)) return;
-    d.open = false;
-    if (focusBack && d.contains(document.activeElement)) d.querySelector('summary')?.focus();
-  });
-}
-
-// A click next to it closes the menu; a choice within it (file, template) as well.
-document.addEventListener('click', ev => {
-  const target = ev.target instanceof Element ? ev.target : null;
-  closeImportMenus(target);
-  const d = /** @type {HTMLDetailsElement|null} */ (target?.closest('.import-toggle a')?.closest('details') ?? null);
-  if (d) d.open = false;
-});
-
-document.addEventListener('change', ev => {
-  const d =
-    ev.target instanceof Element
-      ? /** @type {HTMLDetailsElement|null} */ (ev.target.closest('details.import-menu'))
-      : null;
-  if (d) d.open = false;
-});
-
-/**
- * Clear all filters of a view (button in the empty state without hits).
- * @param {string} view
- */
-function resetFilter(view) {
-  if (view === 'gallery') {
-    G('gs').value = '';
-    G('gtheme').value = '';
-    setLocationMode('gallery', '');
-    if (G('storage-gallery')) G('storage-gallery').value = '';
-    emit('collectionLoad');
-  } else if (view === 'wanted') resetWantedFilter();
-  else if (view === 'catalog') resetCatalog();
-  else if (view === 'parts') resetPartsFilter();
-  else if (view === 'minifigs') resetMinifigsFilter();
-  reportFilter();
-}
-
-/**
- * Switch — reloads ONLY the affected view, as with the account filter.
- *
- * In the parts tab BOTH lists: since the storage location filter also hits the manually captured parts
- * (getManualParts), switching without loadManualParts() would be a half-applied filter — at the top
- * unfiltered, at the bottom filtered. The same reasoning as for onScopeChange() below.
- * @param {string} view
- */
-export function onStorageChange(view) {
-  const el = G('storage-' + view);
-  if (!el) return;
-  setLocationMode(view, el.value);
-  if (view === 'gallery') emit('collectionLoad');
-  if (view === 'parts') {
-    loadParts();
-    loadManualParts();
-  }
-}
-
-/**
- * Switch — reloads ONLY the affected view.
- *
- * The choice applies per view; reloading all four at the same time would touch three views nobody
- * is looking at right now, and trigger price fetches along the way.
- * @param {string} view
- */
-export function onScopeChange(view) {
-  const el = G('scope-' + view);
-  if (!el) return;
-  setScopeMode(view, el.value);
-  collectionSubtitle(view);
-  if (view === 'gallery') emit('collectionLoad');
-  // The parts and minifigures tabs each have TWO lists: the one from sets and the manually captured one. Only
-  // reloading loadParts() left the manual area unfiltered — it loads via an endpoint of its
-  // own.
-  if (view === 'parts') {
-    loadParts();
-    loadManualParts();
-  }
-  // The minifigures tab has the same two lists — yet only loadMinifigs() stood here. The manual
-  // cards thus depended on the account filter of the LAST load: loadManualFigsTable() sends the filter along,
-  // but was never called when switching. Exactly the gap the sentence above describes for both
-  // tabs.
-  if (view === 'minifigs') {
-    loadMinifigs();
-    loadManualFigsTable();
-  }
-  if (view === 'finance') emit('financesLoad');
-  // The wishlist loads ONE list and has no metrics above it — unlike the gallery, where loadStats()
-  // mitmuss.
-  if (view === 'wanted') loadWanted();
-}
-
-// A real language change rebuilds the open tab. The gallery is only redrawn: a reload
-// emptied the grid in between.
-subscribe('languageChanged', ({ realSwitch }) => {
-  if (!realSwitch) return;
-  const active = /** @type {HTMLElement|null} */ (document.querySelector('.ntab.active'))?.dataset?.tab;
-  if (active === 'parts') {
-    loadParts();
-    loadManualParts();
-  }
-  if (active === 'minifigs') loadMinifigs();
-  if (active === 'finance') emit('financesLoad');
-  if (active === 'settings') {
-    loadSettings();
-    loadProfile();
-  }
-  if (active === 'monitor') {
-    loadMonitor();
-    loadCacheStats();
-  }
-  if (active === 'gallery') emit('collectionDraw');
-});
-
-/**
- * From a dialog to a menu page (set detail → price alerts). First the dialog closes via its own
- * close button, so that it cleans up as usual; only then the page.
- * @this {HTMLElement} @param {string} name
- */
+/** From a dialog to a page; the dialog's own close button runs first, so it cleans up as usual.
+ * @this {HTMLElement} @param {string} name */
 function viewFromDialog(name) {
   const close = this.closest('.ovl')?.querySelector('[data-dialog-close]');
   if (close instanceof HTMLElement) close.click();
   openView(name);
 }
 
+/** Opens the import menu on the page the rows end up in, next to its template and column help.
+ * @param {string} tab */
+export function importInto(tab) {
+  openTab(tab);
+  const menu = /** @type {HTMLDetailsElement | null} */ (G('tab-' + tab)?.querySelector('details.import-menu') ?? null);
+  if (!menu) return;
+  // After the click has bubbled: the document listener closes every import menu the click is outside of.
+  setTimeout(() => {
+    menu.open = true;
+    menu.querySelector('summary')?.focus();
+  });
+}
+
+/** Shop prices for one set; the address comes from the server's catalog entry, the one place
+ * that knows the provider. A name finds its set through the catalog search first. */
+export async function openComparison() {
+  const field = /** @type {HTMLInputElement | null} */ (G('comparison-query'));
+  const query = field?.value.trim() ?? '';
+  if (!query) {
+    field?.focus();
+    toast(tRaw('comparison.empty'), 'error');
+    return;
+  }
+  let number = /^\d{3,7}(-\d+)?$/.test(query) ? (query.includes('-') ? query : `${query}-1`) : '';
+  if (!number) {
+    const found = await api('GET', `/v2/catalog/sets?q=${encodeURIComponent(query)}&page_size=1`);
+    number = found?.sets?.[0]?.set_number ?? '';
+  }
+  const d = number ? await api('GET', `/v2/catalog/sets/${encodeURIComponent(number)}`) : null;
+  const url = d?.set?.price_comparison_url;
+  if (!url) {
+    toast(tRaw('comparison.unknown'), 'error');
+    return;
+  }
+  window.open(url, '_blank', 'noopener');
+}
+
 registerTarget({ view: openView });
 
 registerActions({
   toggleFilter,
-  resetFilter,
-  userMenu,
   openView,
   openTab,
+  importInto,
+  openComparison,
   viewFromDialog,
-  onScopeChange,
-  onStorageChange,
 });
+
+subscribe('appStart', () => bindTabs());
+subscribe('appShown', () => bindTabs());
+subscribe('appRouted', () => refreshPageName());

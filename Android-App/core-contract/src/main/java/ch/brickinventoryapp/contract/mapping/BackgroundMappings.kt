@@ -7,19 +7,15 @@ import ch.brickinventoryapp.model.domain.JobPauseView
 import ch.brickinventoryapp.model.domain.JobStatus
 import ch.brickinventoryapp.model.domain.JobView
 
-fun Job.asView() = JobView(
+public fun Job.asView(): JobView = JobView(
     id = id, kind = type, status = JobStatus.from(status),
     attempt = attempts, maxAttempts = maxAttempts, scheduled = scheduled, dueFrom = dueAt,
-    progressText = progress?.let { f ->
-        listOfNotNull(
-            if (f.done != null && f.total != null) "${f.done}/${f.total}" else null,
-            f.text?.takeIf { it.isNotBlank() },
-        ).joinToString(" · ").ifBlank { null }
-    },
+    progressCount = progress?.let { f -> if (f.done != null && f.total != null) "${f.done}/${f.total}" else null },
+    progressParts = progress?.parts.orEmpty().map { it.asView() },
     error = errorMessage?.takeIf { it.isNotBlank() }, setNumber = setNumber,
 )
 
-fun JobQueueResponse.asView() = BackgroundView(
+public fun JobQueueResponse.asView(): BackgroundView = BackgroundView(
     jobs = jobs.map { it.asView() },
     pauses = pauses.map { JobPauseView(it.type, it.untilAt, it.reason.orEmpty()) },
     imageDemand = imageDemand,

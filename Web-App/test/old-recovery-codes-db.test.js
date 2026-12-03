@@ -7,7 +7,7 @@
  * Counter-checks (measured 16.11.2026, each on its own):
  *   A  in verbraucheCode the condition `old_valid_until > NOW()` deleted → red: “an expired
  *      code of the old kind no longer applies” (200 instead of 401)
- *   B  in anmeldepruefung.ts the mail for 'wiederherstellung_alt' deleted → red: “a code
+ *   B  in loginCheck.ts the mail for 'wiederherstellung_alt' deleted → red: “a code
  *      of the old kind applies until the deadline, with mail …”
  *   C  pruefeCode without codesSindNeu() → red: “a code of the new kind lifts the deadline …”
  *   D  in 0122 the check for the already existing column deleted → red: “the migration
@@ -33,7 +33,7 @@ const sent = [];
 S.replaceServices('mail', {
   mailConfigured: async () => true,
   mailAccountNotice: async (_an, _name, type, o) => {
-    sent.push({ type, until: o.bis });
+    sent.push({ type, until: o.until });
     return { success: true };
   },
 });
@@ -59,7 +59,7 @@ test('recovery codes of the old kind expire', { concurrency: 1, timeout: 120_000
     await db.run('DELETE FROM rate_limit_attempts').catch(() => {});
     await db.pool.end().catch(() => {});
   });
-  const alt = code => crypto.createHash('sha256').update(code.replace(/-/g, '')).digest('hex');
+  const previous = code => crypto.createHash('sha256').update(code.replace(/-/g, '')).digest('hex');
   const code = async (hash, deadline) =>
     db.run('INSERT INTO second_factor_codes (user_id, code_hash, old_valid_until) VALUES ($1, $2, $3)', [
       uid,
@@ -83,8 +83,8 @@ test('recovery codes of the old kind expire', { concurrency: 1, timeout: 120_000
 
   await t.test('a code of the old kind applies until the deadline, with mail and hint in the profile', async () => {
     const until = new Date(Date.now() + 3 * 86_400_000);
-    await code(alt('abcde12345'), until);
-    await code(alt('fghij67890'), until);
+    await code(previous('abcde12345'), until);
+    await code(previous('fghij67890'), until);
     sent.length = 0;
     assert.equal(await signIn('abcde-12345'), 200);
     await waitOnMail();
@@ -97,7 +97,7 @@ test('recovery codes of the old kind expire', { concurrency: 1, timeout: 120_000
   });
 
   await t.test('an expired code of the old kind no longer applies', async () => {
-    await code(alt('klmno13579'), new Date(Date.now() - 60_000));
+    await code(previous('klmno13579'), new Date(Date.now() - 60_000));
     assert.equal(await signIn('klmno-13579'), 401);
   });
 

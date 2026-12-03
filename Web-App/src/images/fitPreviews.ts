@@ -1,5 +1,6 @@
 /** Once per installation: refit previews from the time of the square crop. Otherwise they are
  * never recreated, because an existing preview counts as finished. */
+import { log } from '../infra/log';
 import fs from 'node:fs';
 import path from 'node:path';
 import { previewFrom } from './thumbs';
@@ -13,7 +14,7 @@ export const FITTED_MARKER = 'vorschauen_eingepasst';
 const OLD_EDGE = 200;
 
 async function dimensions(file: string): Promise<{ width: number; height: number } | null> {
-  const fd = await fs.promises.open(file, 'r').catch(withoutMissingFile('vorschau:masse', null));
+  const fd = await fs.promises.open(file, 'r').catch(withoutMissingFile('preview:dimensions', null));
   if (!fd) return null;
   try {
     const buf = Buffer.alloc(65536);
@@ -49,11 +50,11 @@ export async function fitTailoredPreviews(
     if (++checked % 10 === 0) await pause();
     if (!(await cropped(file, preview))) continue;
     await fs.promises.rm(preview, { force: true });
-    if ((await attempts('vorschau:einpassen', previewFrom(web))).ok) replaced++;
+    if ((await attempts('preview:fit', previewFrom(web))).ok) replaced++;
   }
   const names = await fs.promises
     .readdir(proxyFolder)
-    .catch(withoutMissingFile('vorschau:proxy-ordner', [] as string[]));
+    .catch(withoutMissingFile('preview:proxy-folder', [] as string[]));
   for (const name of names.filter(n => n.endsWith('_thumb.jpg'))) {
     if (++checked % 10 === 0) await pause();
     const preview = path.join(proxyFolder, name);
@@ -62,6 +63,6 @@ export async function fitTailoredPreviews(
     replaced++;
   }
   await k.jobQueue.setState(FITTED_MARKER, k.clock.date().toISOString());
-  if (replaced) console.log(`  🖼️  ${replaced} zugeschnittene Vorschauen neu eingepasst`);
+  if (replaced) log.info(`  🖼️  ${replaced} cropped previews fitted again`);
   return replaced;
 }

@@ -215,17 +215,17 @@ test('transaction: retry on deadlock and serialization failure', { concurrency: 
     const { moveSet } = require('./helpers/sources').areaPage('sets');
     const { holdsSet, quantityOf } = require('./helpers/inventory');
     const from = await account('wv_von');
-    const nach = await account('wv_nach');
+    const afterwards = await account('wv_nach');
     await holdsSet(db, from, '10179-1', 2);
     // Moving only happens in the household: nach is a sub-account of von.
-    await db.run('INSERT INTO account_links (main_user_id, sub_user_id) VALUES ($1, $2)', [from, nach]);
-    const probe = await onceError('sets', 'INSERT', `NEW.user_id = ${nach}`);
+    await db.run('INSERT INTO account_links (main_user_id, sub_user_id) VALUES ($1, $2)', [from, afterwards]);
+    const probe = await onceError('sets', 'INSERT', `NEW.user_id = ${afterwards}`);
     try {
       const ids = (await db.all('SELECT id FROM set_acquisitions WHERE user_id = $1', [from])).map(z => z.id);
-      const r = await moveSet(from, '10179-1', from, nach, ids);
+      const r = await moveSet(from, '10179-1', from, afterwards, ids);
       assert.equal(r.quantity, 2);
       assert.equal(await probe.calls(), 2, 'first attempt failed, second went through');
-      assert.equal(await quantityOf(db, nach, '10179-1'), 2);
+      assert.equal(await quantityOf(db, afterwards, '10179-1'), 2);
       assert.equal(await quantityOf(db, from, '10179-1'), 0);
     } finally {
       await probe.route();

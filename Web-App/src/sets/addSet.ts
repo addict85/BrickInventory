@@ -189,7 +189,7 @@ async function fetchCatalog(sk: SetsContext, sn: string, withBrickset: boolean, 
   }
   if (withBrickset) {
     const bs = valueOr(
-      await attempts('set-anlegen:brickset-info', sk.externalSources.sources.brickset.setDetails(sn)),
+      await attempts('set-create:brickset-info', sk.externalSources.sources.brickset.setDetails(sn)),
       null,
     );
     if (bs) {
@@ -203,12 +203,9 @@ async function fetchCatalog(sk: SetsContext, sn: string, withBrickset: boolean, 
   imageUrl ??= rebrickableSetImage(sn);
   if (sendProgress) sendProgress({ step: 'image', set: sn });
   const deadline = new Promise<never>((_, rej) => setTimeout(() => rej(new Error('Image timeout')), 15000).unref());
-  const image = await attempts(
-    'set-anlegen:bild-laden',
-    Promise.race([sk.images.loadSetImage(imageUrl, sn), deadline]),
-  );
+  const image = await attempts('set-create:load-image', Promise.race([sk.images.loadSetImage(imageUrl, sn), deadline]));
   const local = valueOr(image, null);
-  if (local) void attempts('set-anlegen:vorschau', sk.images.createPreview(local));
+  if (local) void attempts('set-create:preview', sk.images.createPreview(local));
   // No catch: the catalog is the only place with name, year and image.
   await sk.catalog.rememberSetCatalog(sn, name, year, theme || null, pieces, minifigs, imageUrl, local, themeId);
   return { name, disrupted: !rbResult.ok, image: !!local };
@@ -225,14 +222,26 @@ export async function setSupplement(
 ): Promise<{ name: string | null }> {
   const state = await sk.catalog.catalogStatus(sn);
   let name = state && !state.placeholder ? state.name : null;
+  let catalogFailure: unknown = null;
   if (!state || state.placeholder || !state.image_local) {
-    const k = await fetchCatalog(sk, sn, withBrickset, sendProgress);
-    if (k.disrupted && !k.name) throw new Error(`Katalog für ${sn} nicht erreichbar`);
-    name = k.name ?? name;
+    try {
+      const k = await fetchCatalog(sk, sn, withBrickset, sendProgress);
+      if (k.disrupted && !k.name) throw new Error(`catalog unreachable for ${sn}`);
+      name = k.name ?? name;
+    } catch (e) {
+      catalogFailure = e;
+    }
   }
+  // The price does not need the catalog: a known market price must not wait for
+  // Rebrickable or the image, or the set stays "Kaufpreis unbekannt" while offline.
+  await fillEstimatedPrices(sk, sn, account);
+  if (catalogFailure) throw catalogFailure;
+  return { name };
+}
+
+async function fillEstimatedPrices(sk: SetsContext, sn: string, account: number) {
   for (const z of await repo.entriesWithoutPriceOfSets(sk.db, account, sn)) {
     const price = await sk.finances.currentMarketPrice(sn, account, z.condition || null);
     if (price) await sk.inventory.setEstimatedPrice('set', z.id, price);
   }
-  return { name };
 }

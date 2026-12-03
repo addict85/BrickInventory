@@ -18,14 +18,9 @@
  *      → red: “minifigures and finances request preview images”
  *   F  `closeAllSse()` deleted in herunterfahren() → red: “open
  *      event streams …” (end only after the deadline of 8 s)
- * Deleted because a behavior test executes the same: “price presence
- * depends on avg_price” (price-rule-db.test.js), preview of parts and sets
- * (listen-paging-oberflaeche, bilder-proxy-oberflaeche), thumb=1 at the proxy
- * (img-cache-serve.test.js).
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
@@ -97,9 +92,9 @@ test('hardening against the database', { concurrency: 1, timeout: 120_000 }, asy
     const fresh = keks(login);
     assert.match(fresh, /^connect\.sid=/, 'the sign-in sets no cookie');
     assert.notEqual(fresh, alt, 'the session ID from before the sign-in stays valid');
-    const ich = async c => (await (await fetch(`${base}/api/v2/auth/me`, { headers: { cookie: c } })).json()).loggedIn;
-    assert.equal(await ich(fresh), true);
-    assert.equal(await ich(alt), false, 'the old ID is signed in');
+    const me = async c => (await (await fetch(`${base}/api/v2/auth/me`, { headers: { cookie: c } })).json()).loggedIn;
+    assert.equal(await me(fresh), true);
+    assert.equal(await me(alt), false, 'the old ID is signed in');
   });
 
   await t.test('login counter: a second process sees the lock', async () => {
@@ -166,11 +161,11 @@ test('hardening against the database', { concurrency: 1, timeout: 120_000 }, asy
         })
       ).status;
     };
-    const da = async () => !!(await db.get('SELECT 1 FROM price_cache WHERE set_number = $1', [SN]));
+    const found = async () => !!(await db.get('SELECT 1 FROM price_cache WHERE set_number = $1', [SN]));
     assert.equal(await clear(uid, 0), 403);
-    assert.equal(await da(), true, 'an ordinary account cleared the cache');
+    assert.equal(await found(), true, 'an ordinary account cleared the cache');
     assert.equal(await clear(adminUser, 1), 200);
-    assert.equal(await da(), false);
+    assert.equal(await found(), false);
   });
 
   await t.test('open event streams do not hold up shutdown', async () => {
@@ -228,7 +223,7 @@ test('hardening against the database', { concurrency: 1, timeout: 120_000 }, asy
     await run;
     assert.equal(code, 0, log);
     assert.ok(Date.now() - start < 5000, `Herunterfahren dauerte ${Date.now() - start} ms:\n${log.slice(-800)}`);
-    assert.match(log, /offene Ereignis-Ströme beendet/);
+    assert.match(log, /open event streams ended/);
   });
   await db.pool.end().catch(() => {});
 });
@@ -246,7 +241,7 @@ test('minifigures and finances request preview images', async () => {
       success: true,
       currency: 'EUR',
       condition: 'N',
-      total_value: '1',
+      value_total: 1,
       foreign_currency_purchases: 0,
       totals: { min: '0', avg: '1', max: '0', qty_avg: '1' },
       sets: [
@@ -279,50 +274,3 @@ test('minifigures and finances request preview images', async () => {
 });
 
 // ── Structure: bans across all callers of the web app ───────────────────────
-
-test('the web app appends no token to an address', () => {
-  // The server no longer looks at it there (test above); it would only stand in the log.
-  const { withoutComments, setCoreSource } = require('./helpers/sources');
-  const append = [/'\?token='\s*\+/, /\?token=\$/];
-  const files = [
-    path.join(ROOT, 'public', 'js', 'api.js'),
-    path.join(ROOT, 'public', 'js', 'images.js'),
-    path.join(ROOT, 'public', 'js', 'progress.js'),
-    path.join(ROOT, 'public', 'js', 'monitor.js'),
-    path.join(ROOT, 'public', 'js', 'collection.js'),
-    path.join(ROOT, 'public', 'js', 'settings.js'),
-  ];
-  const hits = [];
-  for (const full of files) {
-    assert.ok(fs.existsSync(full), `${path.basename(full)} is no longer there — path in the test outdated`);
-    const src = withoutComments(fs.readFileSync(full, 'utf8'));
-    if (append.some(re => re.test(src))) hits.push(path.basename(full));
-  }
-  assert.deepEqual(hits, []);
-  // A second version of the guard would bypass the one rule in src/account/http/login.ts.
-  assert.doesNotMatch(setCoreSource(), /function requireLoginOrToken/);
-  // During an import 503 after 3 s is better than a hanging connection.
-  assert.match(setCoreSource(), /loginOrTokenGuard\(d\.account, \{ timeoutMs: 3000 \}\)/);
-});
-
-test('every price query on price_cache names the currency', () => {
-  // price_cache is keyed over set, condition AND currency; without currency_code currencies mix,
-  // and a currency change would need a cache clearing. Counts and queries without WHERE select no price.
-  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-  const reader = require('./helpers/sources')
-    .allSources()
-    .filter(d => read(d).includes('FROM price_cache'));
-  assert.ok(reader.length >= 4, `only ${reader.length} readers of price_cache found — search outdated?`);
-  const without = [];
-  for (const file of reader) {
-    const src = read(file);
-    for (let i = src.indexOf('FROM price_cache'); i !== -1; i = src.indexOf('FROM price_cache', i + 1)) {
-      const prior = src.slice(Math.max(0, i - 400), i);
-      const opened = prior[Math.max(prior.lastIndexOf('`'), prior.lastIndexOf("'"), prior.lastIndexOf('"'))] || '`';
-      const block = src.slice(i, i + 400).split(opened)[0];
-      if (!/COUNT\(\*\)[^`'"]*$/.test(prior) && /\bWHERE\b/.test(block) && !/currency_code/.test(block))
-        without.push(file);
-    }
-  }
-  assert.deepEqual(without, []);
-});

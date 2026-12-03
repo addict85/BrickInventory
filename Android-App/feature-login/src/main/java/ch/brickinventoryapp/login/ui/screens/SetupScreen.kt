@@ -41,7 +41,7 @@ import ch.brickinventoryapp.ui.theme.Spacing
  * http address from an older version is still there, a card at the top explains the path.
  */
 @Composable
-fun SetupScreen(
+public fun SetupScreen(
     currentUrl: String,
     onSave: (url: String) -> Unit,
     /** Second value: the typed-off fingerprint, if [mustTypeIn] demands it, otherwise null. */

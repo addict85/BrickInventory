@@ -9,6 +9,8 @@
  *      secret as environment variable (SESSION_SECRET)”
  *   B  for jobs `secrets: [db_app_password]` deleted → red: “jobs:
  *      PGPASSWORD_FILE points to a secret that is not mounted”
+ *   C  (30.11.2026) in compose.data-key-secret.yaml `data_key` dropped from the secrets of jobs
+ *      → red: “the data key as a Docker secret …” (jobs: DATA_KEY_FILE not mounted)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -17,22 +19,19 @@ const { spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
 
-function config() {
-  const r = spawnSync(
-    'docker',
-    ['compose', '-f', path.join(ROOT, 'compose.yaml'), '--profile', 'tools', 'config', '--format', 'json'],
-    {
-      encoding: 'utf8',
-      env: {
-        PATH: process.env.PATH,
-        HOME: process.env.HOME,
-        BRICK_HOST: 'nas.example.lan',
-        VORGELAGERTER_PROXY: 'keiner',
-        BRICK_IMAGE: `addict85/brickinventory@sha256:${'0'.repeat(64)}`,
-        CADDY_IMAGE: 'brickinventory-caddy:probe',
-      },
+function config(extra = []) {
+  const files = ['compose.yaml', ...extra].flatMap(f => ['-f', path.join(ROOT, f)]);
+  const r = spawnSync('docker', ['compose', ...files, '--profile', 'tools', 'config', '--format', 'json'], {
+    encoding: 'utf8',
+    env: {
+      PATH: process.env.PATH,
+      HOME: process.env.HOME,
+      BRICK_HOST: 'nas.example.lan',
+      VORGELAGERTER_PROXY: 'keiner',
+      BRICK_IMAGE: `addict85/brickinventory@sha256:${'0'.repeat(64)}`,
+      CADDY_IMAGE: 'brickinventory-caddy:probe',
     },
-  );
+  });
   if (r.error || r.status !== 0) return { error: r.error?.message || r.stderr };
   return { j: JSON.parse(r.stdout) };
 }
@@ -71,4 +70,21 @@ test('secrets only as files under /run/secrets', t => {
   }
   assert.ok(files >= 8, `only ${files} *_FILE entries — does the test still read the right file?`);
   for (const s of Object.values(j.secrets)) assert.match(s.file, /[\\/]geheimnisse[\\/][a-z_]+$/);
+});
+
+test('the data key as a Docker secret: app and jobs read the mounted file', t => {
+  const { j, error } = config(['compose.data-key-secret.yaml']);
+  if (!j) {
+    if (process.env.CI) assert.fail(`docker compose config in the CI run: ${error}`);
+    t.skip(`no docker compose: ${error}`);
+    return;
+  }
+  for (const name of ['app', 'jobs']) {
+    const d = j.services[name];
+    const mounted = (d.secrets || []).map(s => s.target || `/run/secrets/${s.source}`);
+    assert.equal(d.environment.DATA_KEY_FILE, '/run/secrets/data_key');
+    assert.ok(mounted.includes('/run/secrets/data_key'), `${name}: DATA_KEY_FILE not mounted`);
+    assert.ok(mounted.length >= 3, `${name}: the other secrets stay (${mounted})`);
+  }
+  assert.match(j.secrets.data_key.file, /[\\/]geheimnisse[\\/]data_key$/);
 });

@@ -6,4 +6,4 @@ package ch.brickinventoryapp.model.util
  * LocalAppVersion (UI).
  */
 
-data class AppVersion(val name: String, val code: Int)
+public data class AppVersion(val name: String, val code: Int)

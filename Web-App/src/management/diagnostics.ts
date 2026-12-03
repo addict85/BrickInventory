@@ -11,17 +11,19 @@ import { errorMessage, withoutMissingFile } from '../infra/error';
 import { Degradations } from '../infra/result';
 import { withoutBricklinkPrice } from '../infra/setNumber';
 import { failDomain } from '../infra/errorTexts';
+import { type TextPart, textPart } from '../jobQueue';
 import type { ManagementContext } from './context';
+import { DEFAULT_CURRENCY } from '../contract/currencies';
 
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 const VARIANTS = [
   {
-    name: 'mit Referer',
+    name: 'with_referer',
     headers: { 'User-Agent': UA, Referer: 'https://rebrickable.com/', Accept: 'image/*,*/*;q=0.8' },
   },
-  { name: 'ohne Referer', headers: { 'User-Agent': UA, Accept: 'image/*,*/*;q=0.8' } },
-  { name: 'nackt', headers: {} },
+  { name: 'without_referer', headers: { 'User-Agent': UA, Accept: 'image/*,*/*;q=0.8' } },
+  { name: 'bare', headers: {} },
 ];
 
 /** Reports what the proxy would deliver of it — with and without referer. */
@@ -129,8 +131,8 @@ function firstBytes(k: ManagementContext, url: string) {
 function imageKind(b: Buffer): string {
   if (b[0] === 0xff && b[1] === 0xd8) return 'JPEG';
   if (b[0] === 0x89 && b[1] === 0x50) return 'PNG';
-  if (b[0] === 0x1f && b[1] === 0x8b) return 'gzip (komprimiert!)';
-  return b.slice(0, 5).toString().toLowerCase().startsWith('<') ? 'HTML/XML statt Bild' : 'unbekannt';
+  if (b[0] === 0x1f && b[1] === 0x8b) return 'gzip (compressed!)';
+  return b.slice(0, 5).toString().toLowerCase().startsWith('<') ? 'HTML/XML instead of an image' : 'unknown';
 }
 
 /** With `live` also BrickLink's response. */
@@ -142,7 +144,7 @@ export async function priceProbe(k: ManagementContext, uid: number, setNumber: s
     k.management.samplePriceCache(setNumber),
     k.management.samplePriceHistory(setNumber),
     ab.orElse(
-      'waehrung',
+      'currency',
       k.settings.foreignUserValue(uid, 'currency').then(value => (value === null ? undefined : { value })),
       null,
     ),
@@ -160,20 +162,16 @@ export async function priceProbe(k: ManagementContext, uid: number, setNumber: s
     condition_logic: {
       any_acquisition_used: anyUsed,
       chosen_for_price: chosen,
-      hint:
-        'Eine gebrauchte Erfassung macht das Set gebraucht, sonst ist es neu. ' +
-        'Der Zustand steht seit Migration 0032 nur in den Erfassungen; das Feld ' +
-        'mit dem gespeicherten Wert, das hier vorher stand, ist weggefallen. ' +
-        'Weicht "chosen_for_price" von der Anzeige ab, liegt der Fehler dort.',
+      hint: 'One used acquisition makes the set used, otherwise new; if the UI differs from chosen_for_price, the UI is wrong.',
     },
-    currency: currRow?.value || 'EUR',
+    currency: currRow?.value || (await k.settings.globalValue('default_currency')) || DEFAULT_CURRENCY,
     ttl_hours: parseInt(ttlRow || '24', 10),
     price_cache: cacheRows,
     price_history_last5: histRows,
   };
 
   // The same currency as the valuation, otherwise the probe would show other cache rows.
-  out.currency = await k.settings.userValue(uid, 'currency', 'EUR');
+  out.currency = await k.settings.userValue(uid, 'currency', DEFAULT_CURRENCY);
   // "BrickLink does not know the set": if it is set, fetchPrice silently delivers 0.
   const catalog = await k.catalog.catalogEntry(setNumber);
   out.katalog = catalog ? { ...catalog, applies_as_unknown: withoutBricklinkPrice(catalog) } : null;
@@ -209,7 +207,7 @@ export async function priceProbe(k: ManagementContext, uid: number, setNumber: s
 /** The recurring questions about an empty tile in one response: database, disk, proxy, negative result. */
 type FileState = { existing: boolean; bytes: number; changed: Date | null };
 
-function imageHints(h: {
+function imageFindings(h: {
   unreadable: string[];
   accounts: AccountImageRow;
   cdnUrl: string | null;
@@ -217,43 +215,40 @@ function imageHints(h: {
   preview: FileState;
   marker: { checked_at: string | Date | number; reason?: string | null } | null | undefined;
   previewMarker: unknown;
-}): string[] {
+}): TextPart[] {
   const { unreadable, accounts, cdnUrl, original, preview, marker, previewMarker } = h;
   // A diagnosis from substitute values would mislead: say first what was not readable.
-  const hints: string[] = unreadable.length ? [`Nicht lesbar, dort stehen Ersatzwerte: ${unreadable.join(', ')}.`] : [];
-  if (!accounts.account_count) hints.push('Kein Konto führt dieses Set.');
-  if (accounts.account_count && !accounts.image_local && !cdnUrl)
-    hints.push('Weder lokale Datei noch CDN-Adresse bekannt — die Clients können nichts anzeigen.');
-  if (accounts.image_local && !original.existing)
-    hints.push('image_local ist gesetzt, die Datei fehlt aber — die Bildroute weicht auf den Proxy aus.');
-  if (original.existing && !preview.existing)
-    hints.push('Original da, Vorschau fehlt — sie entsteht beim nächsten Abruf oder über den Bilder-Nachlauf.');
-  if (preview.existing && preview.bytes < 200)
-    hints.push('Die Vorschau ist unbrauchbar klein und wird beim Ausliefern verworfen.');
+  const found: TextPart[] = unreadable.length ? [textPart('unreadable', { parts: unreadable.join(', ') })] : [];
+  if (!accounts.account_count) found.push(textPart('no_account_holds_set'));
+  if (accounts.account_count && !accounts.image_local && !cdnUrl) found.push(textPart('no_file_no_cdn_address'));
+  if (accounts.image_local && !original.existing) found.push(textPart('local_file_missing_proxy_serves'));
+  if (original.existing && !preview.existing) found.push(textPart('preview_missing'));
+  if (preview.existing && preview.bytes < 200) found.push(textPart('preview_too_small'));
+  // Until the marker is gone the image is not fetched; POST /api/v2/admin/forget-image-misses removes it.
   if (marker)
-    hints.push(
-      `Gilt seit ${new Date(marker.checked_at).toLocaleString()} als fehlend` +
-        (marker.reason ? ` (${marker.reason})` : ' (Grund nicht vermerkt — Altbestand)') +
-        '. Solange der Eintrag steht, wird das Bild NICHT geholt. ' +
-        'Zurücknehmen: POST /api/v2/admin/forget-image-misses',
+    found.push(
+      textPart('marked_missing', {
+        since: new Date(marker.checked_at).toISOString(),
+        reason: marker.reason || 'not_recorded',
+      }),
     );
-  if (previewMarker) hints.push('Für die Vorschau ist ein Fehlschlag vermerkt — sie wird nicht erneut versucht.');
-  if (!hints.length) hints.push('Alles vorhanden: Original und Vorschau liegen bereit.');
-  return hints;
+  if (previewMarker) found.push(textPart('preview_marked_failed'));
+  if (!found.length) found.push(textPart('all_present'));
+  return found;
 }
 
 export async function imageDiagnostics(kx: ManagementContext, sn: string) {
   const ab = new Degradations();
-  const accounts: AccountImageRow = await ab.orElse('konten', kx.management.accountImageRows(sn), {
+  const accounts: AccountImageRow = await ab.orElse('accounts', kx.management.accountImageRows(sn), {
     account_count: 0,
     image_local: null,
     image_url: null,
   });
-  const catalog = await ab.orElse('katalog', kx.management.catalogImage(sn), null);
+  const catalog = await ab.orElse('catalog', kx.management.catalogImage(sn), null);
 
   const safe = sn.replace(/[^a-z0-9-]/gi, '_');
   const file = async (p: string) => {
-    const st = await fs.promises.stat(p).catch(withoutMissingFile('management:bilddatei', null));
+    const st = await fs.promises.stat(p).catch(withoutMissingFile('management:image-file', null));
     return st ? { existing: true, bytes: st.size, changed: st.mtime } : { existing: false, bytes: 0, changed: null };
   };
   const original = await file(path.join(SET_IMAGES_DIR, `${safe}.jpg`));
@@ -269,10 +264,10 @@ export async function imageDiagnostics(kx: ManagementContext, sn: string) {
     }
   }
 
-  const marker = await ab.orElse('fehlanzeige', kx.management.setImageMiss(sn), null);
-  const previewMarker = await ab.orElse('fehlanzeige', kx.management.thumbnailImageMiss(safe), null);
+  const marker = await ab.orElse('image-miss', kx.management.setImageMiss(sn), null);
+  const previewMarker = await ab.orElse('image-miss', kx.management.thumbnailImageMiss(safe), null);
 
-  const hints = imageHints({ unreadable: ab.parts, accounts, cdnUrl, original, preview, marker, previewMarker });
+  const findings = imageFindings({ unreadable: ab.parts, accounts, cdnUrl, original, preview, marker, previewMarker });
 
   return {
     set_number: sn,
@@ -280,6 +275,6 @@ export async function imageDiagnostics(kx: ManagementContext, sn: string) {
     local: { original, preview },
     marker: marker ? { since: marker.checked_at, reason: marker.reason || null } : null,
     proxy,
-    hints,
+    findings,
   };
 }

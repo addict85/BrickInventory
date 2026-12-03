@@ -68,6 +68,9 @@ test('voucher PDFs encrypted, account files go with the account', { concurrency:
     TARGET = 'kd-ziel',
     ADMIN_PW = 'verwalterPasswort1';
   await db.run('DELETE FROM users WHERE username IN ($1, $2)', [ADMIN, TARGET]);
+  // data/ is shared by all test files while each has its own database copy with the same ids;
+  // another file deleting its user 3 would remove data/vouchers/3 mid-test. Ids far apart avoid that.
+  await db.run(`SELECT setval(pg_get_serial_sequence('users', 'id'), $1)`, [700000 + (process.pid % 100000) * 2]);
   await db.run(
     `INSERT INTO users (username, password_hash, is_admin, is_active) VALUES ($1,$3,true,true), ($2,$3,false,true)`,
     [ADMIN, TARGET, await bcrypt.hash(ADMIN_PW, 4)],
@@ -123,12 +126,12 @@ test('voucher PDFs encrypted, account files go with the account', { concurrency:
   });
 
   await t.test('the plaintext legacy data is encrypted at startup', async () => {
-    const alt = path.join(vouchers, '999999.pdf');
-    fs.writeFileSync(alt, original);
+    const previous = path.join(vouchers, '999999.pdf');
+    fs.writeFileSync(previous, original);
     const { encryptLegacyVoucherFiles, readVoucherPdf } = _req('src/vouchers/voucherFiles.js');
     assert.ok((await encryptLegacyVoucherFiles()) >= 1);
-    assert.notEqual(readable(fs.readFileSync(alt)).pin, PIN, 'the existing files stay plain text');
-    assert.ok((await readVoucherPdf(alt)).equals(original));
+    assert.notEqual(readable(fs.readFileSync(previous)).pin, PIN, 'the existing files stay plain text');
+    assert.ok((await readVoucherPdf(previous)).equals(original));
     assert.equal(await encryptLegacyVoucherFiles(), 0, 'a second run encrypts twice');
   });
 

@@ -20,7 +20,7 @@ import org.junit.Test
 /**
  * Changing a manually entered part's color, the ViewModel side: the old color in the path, the new
  * one in the body, the card's owner along — the web app's service. What the change does on the
- * server is checked there (Web-App/test/part-color-change-db.test.js); the page and the
+ * server is not checked here; the page and the
  * navigation run in the app's PartColorFlowTest.
  *
  * Counter-check: in PartsApi the address to "…/colour" → red “the app calls the same service as the web app”.

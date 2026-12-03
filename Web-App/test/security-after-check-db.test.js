@@ -116,24 +116,24 @@ test('verification on the real server', { concurrency: 1, timeout: 180_000 }, as
       );
       assert.doesNotMatch(text, /position|Unexpected|Expected|SyntaxError|body-parser/i, path);
     }
-    const gross = await fetch(`${basis}/api/v2/auth/login`, {
+    const large = await fetch(`${basis}/api/v2/auth/login`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ username: 'x'.repeat(300 * 1024) }),
     });
-    assert.deepEqual([gross.status, (await gross.json()).code], [413, 'request_too_large']);
+    assert.deepEqual([large.status, (await large.json()).code], [413, 'request_too_large']);
   });
 
   await t.test('too large IDs in path and body yield 400, not 500', async () => {
-    const GROSS = '99999999999999999999';
+    const LARGE = '99999999999999999999';
     const cases = [
-      ['GET', `/api/v2/vouchers/${GROSS}/pdf`],
-      ['PUT', `/api/v2/storage/locations/${GROSS}`, { name: 'Estrich' }],
+      ['GET', `/api/v2/vouchers/${LARGE}/pdf`],
+      ['PUT', `/api/v2/storage/locations/${LARGE}`, { name: 'Estrich' }],
       ['DELETE', '/api/v2/trash/2147483648'],
-      ['PUT', `/api/v2/sets/10294-1/acquisitions/${GROSS}`, { quantity: 1 }],
-      ['PUT', `/api/v2/auth/users/${GROSS}/active`, { is_active: true }],
+      ['PUT', `/api/v2/sets/10294-1/acquisitions/${LARGE}`, { quantity: 1 }],
+      ['PUT', `/api/v2/auth/users/${LARGE}/active`, { is_active: true }],
       ['POST', '/api/v2/settings/household/unlink', { sub_user_id: 99999999999 }],
-      ['POST', '/api/v2/settings/household/former/dismiss', { sub_user_id: GROSS }],
+      ['POST', '/api/v2/settings/household/former/dismiss', { sub_user_id: LARGE }],
     ];
     const outcome = [];
     for (const [method, path, reqBody] of cases) {

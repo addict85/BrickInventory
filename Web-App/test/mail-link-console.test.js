@@ -37,15 +37,15 @@ test('without switch without token', () => {
 });
 
 test('NODE_ENV opens nothing — not even development', () => {
-  const alt = process.env.NODE_ENV;
+  const previous = process.env.NODE_ENV;
   try {
     for (const kind of ['development', 'test', 'production']) {
       environment({ NODE_ENV: kind });
       assert.equal(linkForConsole(TEXT), 'https://lego.example.org/reset?token=…', kind);
     }
   } finally {
-    if (alt === undefined) environment({ NODE_ENV: undefined });
-    else environment({ NODE_ENV: alt });
+    if (previous === undefined) environment({ NODE_ENV: undefined });
+    else environment({ NODE_ENV: previous });
   }
 });
 

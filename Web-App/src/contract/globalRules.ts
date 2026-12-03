@@ -1,8 +1,9 @@
 import crypto from 'node:crypto';
 import { input } from '../infra/validate';
 import { failDomain, type ErrorCode } from '../infra/errorTexts';
+import { CURRENCY_LIST } from './currencies';
 
-/** The same list as ALLOWED in public/js/theme-boot.js (theme.test.js). */
+/** The same list as ALLOWED in public/js/theme-boot.js, which runs before the bundle and cannot import it. */
 export const DESIGNS: readonly string[] = ['classic', 'brick', 'werkbank', 'farbfaecher', 'noppe', 'hochglanz'];
 
 /** A global value is stored as text, even if it comes as a number. */
@@ -70,6 +71,7 @@ export const GLOBAL_RULES = {
     { type: 'string', maxLength: 20_000 },
   ),
   default_price_condition: selection(['N', 'U'], 'condition_n_or_u'),
+  default_currency: selection(CURRENCY_LIST),
   voucher_country: value(v => v === '' || /^[A-Z]{2}$/.test(v), { type: 'string', pattern: '^([A-Z]{2})?$' }),
   app_theme: selection(DESIGNS, 'theme_invalid'),
   job_time_brickset_retry: TIME_OF_DAY,

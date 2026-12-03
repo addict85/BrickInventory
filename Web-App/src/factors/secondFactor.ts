@@ -1,6 +1,6 @@
 /** RFC 6238 (TOTP, SHA-1, 6 digits, 30 s): the form every authenticator app
  * understands. No third-party package, with node:crypto. */
-import { encrypt, decrypt, context, searchValue, searchValueAlt } from '../infra/secret';
+import { encrypt, decrypt, context, searchValue, searchValueOld } from '../infra/secret';
 import crypto from 'node:crypto';
 import type { DbInterface } from '../../db/database';
 import * as repo from './repository/secondFactor';
@@ -172,7 +172,7 @@ export async function checkCode(
     return (await k.secondFactor.consumeStep(uid, step)) ? 'totp' : null;
   }
   // Codes from before a key change: their plaintext isn't stored, rehashing isn't possible.
-  const beforeSwitch = searchValueAlt('zweiter-faktor-code', `${uid}:${normalizeCode(input)}`);
+  const beforeSwitch = searchValueOld('zweiter-faktor-code', `${uid}:${normalizeCode(input)}`);
   if (
     (await k.secondFactor.consumeCode(uid, hashCode(uid, input))) ||
     (beforeSwitch && (await k.secondFactor.consumeCode(uid, beforeSwitch)))

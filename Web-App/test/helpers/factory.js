@@ -27,19 +27,4 @@ async function subAccount(main, sub) {
   if (r?.error) throw new Error(`Redeeming rejected: ${r.error}`);
 }
 
-/** A set with one entry via sets.acquireSet, booked at the account `owner`.
- * @param {number} owner @param {string} setNumber
- * @param {{ quantity?: number, price?: number | null, condition?: 'N' | 'U' }} [o] */
-async function setRecorded(owner, setNumber, o = {}) {
-  return testServices().sets.acquireSet({
-    requester: owner,
-    ownerWish: owner,
-    setNumber,
-    quantity: o.quantity ?? 1,
-    purchasePrice: o.price ?? null,
-    condition: o.condition ?? 'N',
-    ifPresent: 'aufstocken',
-  });
-}
-
-module.exports = { konto: account, subAccount, setRecorded, PASSWORD };
+module.exports = { konto: account, subAccount, PASSWORD };

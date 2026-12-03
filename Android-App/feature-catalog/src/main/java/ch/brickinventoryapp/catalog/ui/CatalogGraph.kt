@@ -27,20 +27,20 @@ import ch.brickinventoryapp.uistate.Load
  * destinations to the collection's watchlist. The CatalogViewModel reads and creates the
  * watchlist item itself via the cache; a watchlist ViewModel doesn't need it for that.
  */
-interface CatalogNavigation : AreaEnvironment {
+public interface CatalogNavigation : AreaEnvironment {
     /** Add a set to the gallery; entering hangs on [entry], its check display above it. */
     @Composable
-    fun record(entry: NavBackStackEntry): (EntryRequest) -> Unit
+    public fun record(entry: NavBackStackEntry): (EntryRequest) -> Unit
 
     /** The set in the gallery. */
-    fun openSet(setNumber: String)
+    public fun openSet(setNumber: String)
 
     /** The watchlist item above the watchlist: the snackbar runs there when it's deleted. */
-    fun openWantedItem(setNumber: String, condition: Condition)
+    public fun openWantedItem(setNumber: String, condition: Condition)
 }
 
 /** The catalog's destinations. */
-fun NavGraphBuilder.catalogGraph(navigation: CatalogNavigation) {
+public fun NavGraphBuilder.catalogGraph(navigation: CatalogNavigation) {
     val navController = navigation.navController
     navigation<CatalogTarget.Area>(startDestination = CatalogTarget.Catalog) {
         composable<CatalogTarget.Catalog> { entry ->
@@ -53,6 +53,7 @@ fun NavGraphBuilder.catalogGraph(navigation: CatalogNavigation) {
                     imageLoader = navigation.images,
                     scrollMemory = navigation.scrollMemory,
                     onSetClick = { navController.navigate(CatalogTarget.CatalogDetail(it)) },
+                    onAddClick = { navController.navigate(CatalogTarget.CatalogDetail(it, add = true)) },
                 )
             }
         }
@@ -67,7 +68,8 @@ private fun CatalogDetailTarget(navigation: CatalogNavigation, backStack: NavBac
     val catalog = catalogViewModel(navController, backStack)
     val state by navigation.session.collectAsStateWithLifecycle()
     val glance by navigation.viewport.collectAsStateWithLifecycle()
-    val catSetNumber = backStack.toRoute<CatalogTarget.CatalogDetail>().setNumber
+    val route = backStack.toRoute<CatalogTarget.CatalogDetail>()
+    val catSetNumber = route.setNumber
     val catalogState by catalog.state.collectAsStateWithLifecycle()
     val storageUiState by navigation.storage.collectAsStateWithLifecycle()
     // Is the set already on the watchlist? Then the detail shows the item instead of "Add to watchlist".
@@ -88,6 +90,7 @@ private fun CatalogDetailTarget(navigation: CatalogNavigation, backStack: NavBac
         storageLocations = storageUiState.own.map { it.name },
         locationDefault = storageUiState.default?.name ?: "",
         wanted = wanted,
+        startAdding = route.add,
         actions = object : CatalogDetailActions {
             override fun load(setNumber: String) = catalog.loadCatalogDetail(setNumber)
             override fun addToGallery(request: EntryRequest) {

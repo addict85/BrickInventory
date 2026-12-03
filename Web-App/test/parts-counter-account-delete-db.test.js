@@ -23,7 +23,7 @@ const { dataOrSkip } = require('./helpers/db');
 const db = testData();
 const { holdsPart } = require('./helpers/inventory');
 
-const ALT = (name, source) => `
+const OLD = (name, source) => `
   CREATE OR REPLACE FUNCTION ${name}() RETURNS trigger AS $$
   BEGIN
     INSERT INTO parts_version_user (user_id, v)
@@ -45,8 +45,8 @@ test('parts counter and account deletion', { concurrency: 1 }, async t => {
   await migrateIt();
 
   // The state of a database before this update.
-  await db.run(ALT('bump_parts_version_ins', 'neu'));
-  await db.run(ALT('bump_parts_version_del', 'alt'));
+  await db.run(OLD('bump_parts_version_ins', 'neu'));
+  await db.run(OLD('bump_parts_version_del', 'alt'));
   await db.run(`DELETE FROM schema_migrations WHERE name = '0050-teilezaehler-nur-bestehende-konten.sql'`);
   await migrateIt();
 

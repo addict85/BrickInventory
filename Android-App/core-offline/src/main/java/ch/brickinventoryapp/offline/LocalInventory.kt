@@ -5,12 +5,11 @@ import ch.brickinventoryapp.model.local.StockKind
 import kotlinx.coroutines.flow.Flow
 
 /**
- * The columns the server filters by — on a row their values, in a
- * query the pattern: what is set must be equal, [searchText] contained
- * (case-insensitive). On the row [searchText] carries the searched fields,
+ * The columns the server filters by — on a row their values, in a query the pattern: what is set must be
+ * equal, [searchText] contained (case-insensitive). On the row [searchText] carries the searched fields,
  * separated by line breaks, so that no hit reaches across a field boundary.
  */
-data class FilterColumns(
+public data class FilterColumns(
     val searchText: String? = null,
     val theme: String? = null,
     val storageLocation: String? = null,
@@ -20,7 +19,7 @@ data class FilterColumns(
     val condition: String? = null,
 ) {
     /** Like the query in Room, for the in-memory store. */
-    fun hits(row: FilterColumns): Boolean =
+    public fun hits(row: FilterColumns): Boolean =
         (searchText == null || row.searchText.orEmpty().contains(searchText.lowercase())) &&
             (theme == null || row.theme == theme) && (storageLocation == null || row.storageLocation == storageLocation) &&
             (color == null || row.color == color) && (category == null || row.category == category) &&
@@ -28,24 +27,23 @@ data class FilterColumns(
 }
 
 /** A row: key, the model as the server delivered it (JSON), and its filter columns. */
-data class LocalRow(val key: String, val content: String, val columns: FilterColumns = FilterColumns())
+public data class LocalRow(val key: String, val content: String, val columns: FilterColumns = FilterColumns())
 
 /**
- * The local store of the stock, separated per area (server and account). On the
- * device Room ([ch.brickinventoryapp.offline.room.RoomInventory]); the
- * interface keeps the sync logic testable without Android. A list comes
- * as [Local] with the point in time at which the server last delivered it.
+ * The local store of the stock, separated per area (server and account). On the device Room
+ * ([ch.brickinventoryapp.offline.room.RoomInventory]); the interface keeps the sync logic testable without
+ * Android. A list comes as [Local] with the point in time at which the server last delivered it.
  */
-interface LocalInventory {
-    fun observe(area: String, kind: StockKind): Flow<Local<LocalRow>>
-    suspend fun read(area: String, kind: StockKind): Local<LocalRow>
+public interface LocalInventory {
+    public fun observe(area: String, kind: StockKind): Flow<Local<LocalRow>>
+    public suspend fun read(area: String, kind: StockKind): Local<LocalRow>
     /** Only the rows that [filter] matches, in the order of the list. */
-    suspend fun filter(area: String, kind: StockKind, filter: FilterColumns): Local<LocalRow>
+    public suspend fun filter(area: String, kind: StockKind, filter: FilterColumns): Local<LocalRow>
     /** Replaces the list; [state] null means „changed locally, server state stays“. */
-    suspend fun replace(area: String, kind: StockKind, rows: List<LocalRow>, state: Long?)
+    public suspend fun replace(area: String, kind: StockKind, rows: List<LocalRow>, state: Long?)
     /** Like [replace] without state, but writes only new, changed and deleted rows. */
-    suspend fun syncRows(area: String, kind: StockKind, rows: List<LocalRow>)
+    public suspend fun syncRows(area: String, kind: StockKind, rows: List<LocalRow>)
     /** Delete everything that does not belong to [area] — on the device only one account is ever signed in. */
-    suspend fun cleanOther(area: String)
-    suspend fun empty()
+    public suspend fun cleanOther(area: String)
+    public suspend fun empty()
 }

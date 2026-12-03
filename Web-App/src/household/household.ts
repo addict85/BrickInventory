@@ -26,12 +26,13 @@ import {
   type Writer,
   type Viewer,
 } from './rules';
+import { DEFAULT_CURRENCY } from '../contract/currencies';
 
 /** Per set of services: the state counts the changes, the dependents (images) listen in. */
-const state = (k: HouseholdContext) => k.compartments.slot('haushaltStand', () => ({ value: 0 }));
+const state = (k: HouseholdContext) => k.compartments.slot('householdVersion', () => ({ value: 0 }));
 const householdChange = (k: HouseholdContext) =>
-  k.compartments.slot('haushaltsaenderung', () => {
-    const e = processEvent('haushaltsaenderung', HOUSEHOLD_CHANNEL);
+  k.compartments.slot('householdChange', () => {
+    const e = processEvent('householdChange', HOUSEHOLD_CHANNEL);
     e.listen(() => {
       state(k).value++;
     });
@@ -52,7 +53,7 @@ export function listenOnChanges(k: HouseholdContext): () => void {
 function memory(k: HouseholdContext): Cache<number, Household> {
   if (k.db.inTransaction()) return new Cache<number, Household>(HOUSEHOLD_MAX, HOUSEHOLD_TTL_MS);
   const now = state(k).value;
-  const g = k.compartments.slot('haushalt', () => ({
+  const g = k.compartments.slot('household', () => ({
     state: now,
     store: new Cache<number, Household>(HOUSEHOLD_MAX, HOUSEHOLD_TTL_MS),
   }));
@@ -157,7 +158,7 @@ export async function redeemInvitation(k: HouseholdContext, uid: number, code: s
 
   /** A refusal frees the code again. */
   const refusal = async (code: ErrorCode, vars?: Record<string, string>): Promise<never> => {
-    await k.repository.giveInvitationFree(th).catch(logAndContinue('haushalt:release'));
+    await k.repository.giveInvitationFree(th).catch(logAndContinue('household:release'));
     return failDomain('conflict', code, vars);
   };
 
@@ -181,8 +182,8 @@ export async function redeemInvitation(k: HouseholdContext, uid: number, code: s
     k.transact(async t => {
       await lockHouseholdCurrency(t.db);
       const [curMain, curSub] = await Promise.all([
-        t.settings.userValue(mainId, 'currency', 'EUR'),
-        t.settings.userValue(subId, 'currency', 'EUR'),
+        t.settings.userValue(mainId, 'currency', DEFAULT_CURRENCY),
+        t.settings.userValue(subId, 'currency', DEFAULT_CURRENCY),
       ]);
       if (String(curMain) !== String(curSub)) return { main: String(curMain), sub: String(curSub) };
       await t.repository.link(mainId, subId);
@@ -193,7 +194,7 @@ export async function redeemInvitation(k: HouseholdContext, uid: number, code: s
   reportHouseholdChange(k);
   // The link already exists; if only the name is missing, the response carries the ID and says so.
   const ab = new Degradations();
-  const name = await ab.orElse('kontoname', k.repository.accountName(mainId), null);
+  const name = await ab.orElse('account-name', k.repository.accountName(mainId), null);
   return { linked_to: { id: mainId, username: name || String(mainId) }, ...ab.detail() };
 }
 
@@ -238,8 +239,8 @@ export async function householdStatus(k: HouseholdContext, uid: number) {
   const ab = new Degradations();
   const [parents, openInvites, currency, separated] = await Promise.all([
     k.repository.accountNames(h.parentIds, 'username'),
-    ab.orElse('einladungen', k.repository.openInvitations(id), 0),
-    k.settings.userValue(id, 'currency', 'EUR'),
+    ab.orElse('invitations', k.repository.openInvitations(id), 0),
+    k.settings.userValue(id, 'currency', DEFAULT_CURRENCY),
     k.repository.separateChains(id),
   ]);
   const parentList = parents;

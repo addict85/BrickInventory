@@ -99,8 +99,8 @@ export function tokenForgotten(k: AccountContext, token: string | null | undefin
  * only the database counts (fail closed). */
 const REVOCATION_CHANNEL = 'token_widerrufen';
 const revocation = (k: AccountContext) =>
-  k.compartments.slot('tokenWiderruf', () => {
-    const e = processEvent('tokenWiderruf', REVOCATION_CHANNEL);
+  k.compartments.slot('tokenRevocation', () => {
+    const e = processEvent('tokenRevocation', REVOCATION_CHANNEL);
     e.listen(() => empty(k));
     return e;
   });

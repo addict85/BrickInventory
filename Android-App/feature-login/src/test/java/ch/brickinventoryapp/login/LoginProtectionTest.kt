@@ -30,7 +30,7 @@ import org.robolectric.RobolectricTestRunner
  * app overview's preview image (FLAG_SECURE). The request "hide preview"
  * stays in effect once the password is hidden again.
  *
- * Counter-checks (Robolectric, measurable only in the CI; job `counter-checks`):
+ * Counter-checks (Robolectric, each measured red once):
  *   (a) OverlayGuard() removed from LoginScreen → red “sign-in is
  *       protected against overlay …” (patch login-without-overlay-protection)
  *   (b) PrivacyShield() removed for the visible password → red “a visible

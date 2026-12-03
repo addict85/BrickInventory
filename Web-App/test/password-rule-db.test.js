@@ -300,7 +300,7 @@ test('password rule on all paths', { concurrency: 1, timeout: 120_000 }, async t
     assert.equal(await passwordFits('passwort123', admin.password_hash), false, 'the weak password counts');
     assert.equal(admin.must_change_password, true);
     assert.ok(
-      warnings.some(w => /ADMIN_PASSWORD wird nicht verwendet/.test(w)),
+      warnings.some(w => /ADMIN_PASSWORD is not used/.test(w)),
       warnings.join('\n'),
     );
   });

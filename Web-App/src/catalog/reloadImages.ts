@@ -9,6 +9,7 @@ import path from 'node:path';
 import { PART_IMAGES_DIR, MINIFIG_IMAGES_DIR, SET_IMAGES_DIR } from '../infra/appPaths';
 import { attempts } from '../infra/result';
 import type { CatalogContext } from './context';
+import { log } from '../infra/log';
 
 // "Missing" = image_local set, file missing. Unrecoverable
 // entries are cleared so that the UIs fall back to the CDN address.
@@ -36,11 +37,11 @@ function _fsPathFromLocal(imageLocal: string) {
 async function _redownloadSetStatus(k: CatalogContext, obj: Record<string, unknown>) {
   await k.jobQueue
     .setState('imgredl_status', JSON.stringify({ ...obj, at: k.clock.now() }))
-    .catch(logAndContinue('teile-enrich:setzeZustand'));
+    .catch(logAndContinue('parts-enrich:set-state'));
 }
 
 async function redownloadMissingImages(k: CatalogContext, run?: JobRun) {
-  const run_ = k.compartments.slot('bilderNachladen', () => ({ running: false }));
+  const run_ = k.compartments.slot('imageReload', () => ({ running: false }));
   if (run_.running) return { alreadyRunning: true };
   // Lock on an OWN connection: advisory locks are bound to the session.
   let lockClient: PoolClient;
@@ -63,7 +64,7 @@ async function redownloadMissingImages(k: CatalogContext, run?: JobRun) {
     return await _redownloadMissingImages(k, run);
   } finally {
     run_.running = false;
-    await repo.giveFollowUpLockFree(lockClient).catch(logAndContinue('teile-enrich:pg_advisory_unlock'));
+    await repo.giveFollowUpLockFree(lockClient).catch(logAndContinue('parts-enrich:pg_advisory_unlock'));
     lockClient.release();
   }
 }
@@ -103,14 +104,14 @@ async function _redownloadMissingImages(k: CatalogContext, run?: JobRun) {
       cleared,
       thumbs: thumbsCreated,
     });
-    console.log(
-      `[img-redl] fertig: ${redownloaded} neu geladen, ${cleared} geleert (von ${total} fehlenden), ${thumbsCreated} Vorschauen erzeugt`,
+    log.info(
+      `[img-redl] done: ${redownloaded} reloaded, ${cleared} cleared (of ${total} missing), ${thumbsCreated} previews created`,
     );
     return { total, redownloaded, cleared, thumbs: thumbsCreated };
   } catch (e) {
     await _redownloadSetStatus(k, { running: false, phase: 'error', error: errorMessage(e) });
     if (run?.signal?.aborted) throw e;
-    console.error('[img-redl] Fehler:', errorMessage(e));
+    log.error('[img-redl] error:', errorMessage(e));
     return { error: errorMessage(e) };
   }
 }
@@ -119,7 +120,7 @@ const givesFile = (fp: string) =>
   fs.promises
     .access(fp)
     .then(() => true)
-    .catch(withoutMissingFile('teile-enrich:access', false));
+    .catch(withoutMissingFile('parts-enrich:access', false));
 
 /** Missing previews too: otherwise they only arise on capture and would have
  * no second chance. */
@@ -152,10 +153,10 @@ async function catchUpPreviews(k: CatalogContext, withoutPreview: string[]): Pro
     cleared: 0,
   });
   for (const web of withoutPreview) {
-    const r = await attempts('teile-enrich:vorschau', () => k.images.createPreview(web));
+    const r = await attempts('parts-enrich:preview', () => k.images.createPreview(web));
     if (r.ok && r.value) thumbsCreated++;
   }
-  console.log(`[img-redl] ${thumbsCreated} fehlende Vorschauen erzeugt (von ${withoutPreview.length})`);
+  log.info(`[img-redl] ${thumbsCreated} missing previews created (of ${withoutPreview.length})`);
   return thumbsCreated;
 }
 
@@ -183,7 +184,7 @@ async function reloadMissing(k: CatalogContext, missing: MissingImage[], run?: J
       else {
         // The list MUST match the tables that really have the column.
         for (const tbl of repo.CATALOGS_WITH_IMAGE) {
-          await k.partsEnrichment.forgetLocalImage(tbl, m.image_local).catch(logAndContinue(`img-redl:leeren ${tbl}`));
+          await k.partsEnrichment.forgetLocalImage(tbl, m.image_local).catch(logAndContinue(`img-redl:clear ${tbl}`));
         }
         cleared++;
       }
@@ -202,13 +203,13 @@ async function reloadImage(k: CatalogContext, m: MissingImage): Promise<boolean>
     await k.cdnThrottle.acquire();
     try {
       // An error counts like a fruitless fetch; the counter names both.
-      const r = await attempts('teile-enrich:downloadFile', k.externalSources.sources.downloadFile(m.image_url, m.fp));
+      const r = await attempts('parts-enrich:download-file', k.externalSources.sources.downloadFile(m.image_url, m.fp));
       ok = r.ok && r.value === true;
     } finally {
       k.cdnThrottle.release();
     }
   }
-  if (ok) await k.images.createPreview(m.image_local).catch(logAndContinue('teile-enrich:vorschauErzeugenAus'));
+  if (ok) await k.images.createPreview(m.image_local).catch(logAndContinue('parts-enrich:create-preview'));
   return ok;
 }
 

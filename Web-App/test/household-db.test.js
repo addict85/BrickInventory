@@ -13,6 +13,10 @@
  *   E  (31.10.2026) the view filter applied in storageAccounts()
  *      (`scopeIds(uid, scopeKind(req.query.accounts))`) → red: “the
  *      storage locations of a sub-account follow the right …”
+ *   G  (01.12.2026) dayChange() against the curve's first point instead of the day before → red:
+ *      “the day change …” (190 instead of 100)
+ *   F  (01.12.2026) readSets() without the tile spread, or purchase_total from MAX() instead
+ *      of the weighted average → red: “the same set in two accounts becomes ONE row”
  *
  * Prerequisite: test DB (content is emptied!) via TEST_DATABASE_URL,
  * default postgres://tester:test@localhost/cattest. Without DB: skip.
@@ -33,8 +37,7 @@ const express = require(path.join(ROOT, 'node_modules', 'express'));
 const { holdsMinifig, holdsSet, holdsPart, quantityOf, catalogSet } = require('./helpers/inventory');
 
 /**
- * Call the REAL move route — with an injected session, as in
- * test/api-parity.test.js. The path via the route is the point: rights check,
+ * Call the REAL move route with an injected session. The path via the route is the point: rights check,
  * lock and merging only come together there; rebuilding them in the test
  * would mean checking something other than what runs in production.
  */
@@ -86,7 +89,7 @@ async function dbReachable() {
   }
 }
 
-const U = {}; // eltern, kindA, kindB, fremd
+const U = {}; // eltern, kindA, kindB, foreign
 
 async function seed() {
   await db.run('DROP SCHEMA public CASCADE');
@@ -108,7 +111,7 @@ async function seed() {
     ['parents', 'eltern'],
     ['kindA', 'kindA'],
     ['kindB', 'kindB'],
-    ['fremd', 'fremd'],
+    ['stranger', 'stranger'],
     ['grandchild', 'enkel'],
   ]) {
     await db.run(`INSERT INTO users (username, password_hash) VALUES ($1,'x')`, [name]);
@@ -131,7 +134,7 @@ async function giveSet(uid, sn, qty, price, cond = 'N', day = null) {
   // formerly needed `DO UPDATE SET quantity = sets.quantity + $3` is thus
   // dropped: two calls for the same set now add up because
   // TWO entries are created.
-  await holdsSet(db, uid, sn, 0, { anywayIfDa: true });
+  await holdsSet(db, uid, sn, 0, { anywayIfPresent: true });
   // Since migration 0033 the name belongs in the catalog, and for every set in the
   // stock a row MUST stand there (the migration fills it in and
   // checks that). So the template creates the situation that really exists.
@@ -204,7 +207,7 @@ test('household against a real database', async t => {
     assert.equal(await household.mayWriteFor(U.parents, U.kindA), true);
     assert.equal(await household.mayWriteFor(U.kindA, U.kindB), false, 'Siblings may not');
     assert.equal(await household.mayWriteFor(U.kindA, U.parents), false, 'Child may not go into the parent account');
-    assert.equal(await household.mayWriteFor(U.parents, U.fremd), false);
+    assert.equal(await household.mayWriteFor(U.parents, U.stranger), false);
   });
 
   await t.test('rights only apply along a direct link', async () => {
@@ -291,8 +294,8 @@ test('household against a real database', async t => {
     await assert.rejects(household.redeemInvitation(U.parents, inv.code), { code: 'link_creates_cycle' });
     // The code is free again after the refusal.
     // The refusal did not use up the code.
-    await household.redeemInvitation(U.fremd, inv.code);
-    await household.unlinkAccounts(U.fremd);
+    await household.redeemInvitation(U.stranger, inv.code);
+    await household.unlinkAccounts(U.stranger);
   });
 
   await t.test('the conversion separates chains and leaves a hint', async () => {
@@ -334,6 +337,10 @@ test('household against a real database', async t => {
     await giveSet(U.kindB, '75192-1', 2, 160);
     await giveSet(U.kindA, '10290-1', 1, 50);
 
+    await db.run(
+      `INSERT INTO price_cache (set_number, condition, currency_code, avg_price, qty_avg_price)
+       VALUES ('75192-1', 'N', 'CHF', 333.3333, 333.3333)`,
+    );
     const r = await handlers.readSets(await household.scopeIds(U.parents, 'all'), {});
     const falcon = r.sets.filter(s => s.set_number === '75192-1');
     assert.equal(falcon.length, 1, 'Set appears several times');
@@ -346,6 +353,17 @@ test('household against a real database', async t => {
 
     // Purchase price quantity-weighted: (1x100 + 2x160)/3 = 140
     assert.equal(Math.round(falcon[0].avg_purchase_price), 140);
+    // The server multiplies, not the client: purchase for the quantity and the tile's market value.
+    assert.equal(falcon[0].purchase_total, 420);
+    assert.deepEqual(
+      {
+        price: falcon[0].tile_price,
+        source: falcon[0].tile_source,
+        total: falcon[0].tile_value_total,
+        pnl: falcon[0].tile_pnl_pct,
+      },
+      { price: 333.33, source: 'market', total: 1000, pnl: 138.1 },
+    );
 
     // Filter: the parent account's own view is empty, 'subs' shows both sets.
     assert.equal((await handlers.readSets(await household.scopeIds(U.parents, 'own'), {})).sets.length, 0);
@@ -454,7 +472,6 @@ test('household against a real database', async t => {
         '/api/v2/finance/parts-valuation',
         '/api/v2/finance/minifigs-valuation',
         '/api/v2/finance/pnl',
-        '/api/v2/finance/portfolio-history?period=month',
         '/api/v2/finance/overview?period=month',
       ]) {
         const path = ep.includes('?') ? ep + q.replace('?', '&') : ep + q;
@@ -469,6 +486,23 @@ test('household against a real database', async t => {
     const subs = await apiGet(U.parents, '/api/v2/finance/valuation?accounts=subs');
     assert.equal(subs.body.currency, 'SEK', 'The currency came from a sub-account instead of the asking account');
     await db.run(`UPDATE user_settings SET value='CHF' WHERE user_id=$1 AND key='currency'`, [U.parents]);
+  });
+
+  await t.test('the day change comes from the server, whatever the period', async () => {
+    const { day } = await db.get(
+      `INSERT INTO price_history (set_number, condition, currency_code, avg_price, qty_avg_price, recorded_at)
+       VALUES ('75192-1', 'N', 'CHF', 300, 300, NOW() - interval '1 day') RETURNING to_char(recorded_at, 'YYYY-MM-DD') AS day`,
+    );
+    await db.run(
+      `INSERT INTO price_history (set_number, condition, currency_code, avg_price, qty_avg_price, recorded_at)
+       VALUES ('75192-1', 'N', 'CHF', 250, 250, NOW() - interval '60 days'),
+              ('75192-1', 'N', 'CHF', 270, 270, NOW() - interval '3 days')`,
+    );
+    for (const period of ['week', 'max']) {
+      const r = await apiGet(U.parents, `/api/v2/finance/overview?period=${period}`);
+      // 3 × 333.3333 today against 3 × 300 yesterday.
+      assert.deepEqual(r.body.day_change, { amount: 100, percent: 11.11, since: day }, period);
+    }
   });
 
   await t.test('unlinking leaves the data with the owner', async () => {
@@ -609,7 +643,7 @@ test('household against a real database', async t => {
     // filter would be an access path instead of a view aid.
     assert.deepEqual(await household.scopeIds(U.parents, U.kindA), [U.kindA]);
     assert.deepEqual(
-      await household.scopeIds(U.parents, U.fremd),
+      await household.scopeIds(U.parents, U.stranger),
       await household.scopeIds(U.parents, 'all'),
       'an ID outside the accounts must fall back to the whole view',
     );
@@ -720,8 +754,8 @@ test('household against a real database', async t => {
       assert.equal(backward.status, 403, `${f.name}: sub-account wrote into the main account`);
 
       // 4. Account from outside the household: forbidden.
-      const fremd = await create(U.fremd, f.path, { ...f.payload, owner_user_id: U.parents });
-      assert.equal(fremd.status, 403, `${f.name}: a foreign account wrote into the household`);
+      const foreign = await create(U.stranger, f.path, { ...f.payload, owner_user_id: U.parents });
+      assert.equal(foreign.status, 403, `${f.name}: a foreign account wrote into the household`);
 
       // 5. And in NONE of the three rejected cases may something silently be created —
       //    neither at the target nor at the sender. Exactly that is the difference
@@ -732,7 +766,7 @@ test('household against a real database', async t => {
         `${f.name}: despite 403 something was created at the target account`,
       );
       assert.equal(
-        await count(f.table, f.where, U.fremd),
+        await count(f.table, f.where, U.stranger),
         0,
         `${f.name}: despite 403 something was created at the foreign account`,
       );

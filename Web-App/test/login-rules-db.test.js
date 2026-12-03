@@ -66,7 +66,7 @@ test('rules of the login', { concurrency: 1, timeout: 60_000 }, async t => {
     assert.doesNotMatch(JSON.stringify(qr.body), /\$2[aby]\$/, 'A bcrypt hash in the QR code can be cracked offline');
     const erst = await pairQr((p, body) => callFn('POST', p, body), qr.body);
     assert.equal(erst.status, 200, JSON.stringify(erst.body));
-    assert.equal(erst.body.userId, uid);
+    assert.equal(erst.body.user.id, uid);
     const secondTry = await callFn('POST', '/qr-login', { token: qr.body.token });
     assert.equal(secondTry.status, 401, 'The same code opens the account a second time');
   });

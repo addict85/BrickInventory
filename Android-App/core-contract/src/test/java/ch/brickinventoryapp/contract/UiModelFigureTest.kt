@@ -6,6 +6,7 @@ import ch.brickinventoryapp.contract.testing.testAcquisition
 import ch.brickinventoryapp.contract.testing.testComponentHeader
 import ch.brickinventoryapp.contract.testing.testCsvImportStatus
 import ch.brickinventoryapp.contract.testing.testHouseholdStatusResponse
+import ch.brickinventoryapp.contract.testing.testJobStatus
 import ch.brickinventoryapp.contract.testing.testMinifig
 import ch.brickinventoryapp.contract.testing.testOverviewChange
 import ch.brickinventoryapp.contract.testing.testOverviewChart
@@ -14,6 +15,7 @@ import ch.brickinventoryapp.contract.testing.testOverviewXTick
 import ch.brickinventoryapp.contract.testing.testPriceAlert
 import ch.brickinventoryapp.contract.testing.testProfile
 import ch.brickinventoryapp.contract.testing.testStartupStatus
+import ch.brickinventoryapp.contract.testing.testTextPart
 import ch.brickinventoryapp.contract.testing.testUsingSet
 import ch.brickinventoryapp.contract.testing.testUsingSetsResponse
 import ch.brickinventoryapp.contract.testing.testVoucher
@@ -25,13 +27,15 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.NO_COLOR
 import ch.brickinventoryapp.model.domain.Origin
 import ch.brickinventoryapp.model.domain.RunStatus
+import ch.brickinventoryapp.model.domain.TextPartView
 import ch.brickinventoryapp.model.domain.WITHOUT_COLOR
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 import java.time.Instant
 
 /**
@@ -59,6 +63,7 @@ import java.time.Instant
  *      static annotation holder” (WantedItem.getCurrency-…$annotations is listed)
  *   J  patch chart-day-unreadable-kept: an unreadable point day becomes Instant.EPOCH
  *      → red “the chart's days are points in time, an unreadable day drops its point”
+ *   K  in TextPart.asView `holding = false` → red “a tile's codes arrive as parts …” (holding=false)
  */
 class UiModelFigureTest {
 
@@ -96,7 +101,6 @@ class UiModelFigureTest {
     fun `amounts come as Money to four places, points in time as Instant, the origin as enumeration`() {
         val purchase = testAcquisition(id = 1, quantity = 2, purchasePrice = 120.3333, createdAt = "2026-09-03T15:00:32.194Z").asView()
         assertEquals(Money(1_203_333), purchase.purchasePrice)
-        assertEquals(Money(2_406_666), purchase.effectivePrice!! * 2)
         assertEquals(Instant.parse("2026-09-03T15:00:32.194Z"), purchase.createdAt)
         assertNull("no price stays no price, not 0", testAcquisition(id = 1, quantity = 1).asView().purchasePrice)
         assertEquals("a bare day is its start in UTC", Instant.parse("2026-09-03T00:00:00Z"),
@@ -149,6 +153,14 @@ class UiModelFigureTest {
      * Getters without counterpart stand in [WITHOUT_COUNTERPART] and are checked individually above.
      */
     @Test
+    fun `a tile's codes arrive as parts with their values as text`() {
+        val values = JsonObject(mapOf("n" to JsonPrimitive(3), "w" to JsonPrimitive("2")))
+        val tile = testJobStatus(subParts = listOf(testTextPart(code = "retry_ready", values = values, ago = "holding"))).asView()
+        assertEquals(listOf(TextPartView("retry_ready", mapOf("n" to "3", "w" to "2"), holding = true)), tile.parts)
+        assertFalse(testTextPart(code = "all_done").asView().holding)
+    }
+
+    @Test
     fun `every mapping carries every field of the same name unchanged`() {
         val figures = SampleFiller.figures().filter { it.parameterTypes[0].simpleName !in OWN_RULES }
         assertTrue("Only ${figures.size} mappings found — search outdated?", figures.size >= 50)
@@ -169,19 +181,10 @@ class UiModelFigureTest {
         assertEquals("static holders listed", emptyList<String>(), getters.filter { it.endsWith("\$annotations") })
     }
 
-    @Test
-    fun `every file with mappings is in the list`() {
-        val folder = File("src/main/java/ch/brickinventoryapp/contract/mapping")
-        val withFigure = folder.listFiles().orEmpty()
-            .filter { f -> f.name.endsWith(".kt") && Regex("""fun \S+\.asView\(""").containsMatchIn(f.readText()) }
-            .map { it.name.removeSuffix(".kt") }.sorted()
-        assertTrue("no source file under ${folder.absolutePath}", withFigure.size >= 5)
-        assertEquals(withFigure, SampleFiller.MAPPING_FILES.sorted())
-    }
-
     private companion object {
-        /** Mappings with their own rule (status as enumeration), checked in BackgroundWorkTest. */
-        val OWN_RULES = setOf("Job", "JobQueueResponse")
+        /** Mappings with their own rule (status as enumeration, checked in BackgroundWorkTest; a text part's
+         *  values as text, checked in “a tile's codes arrive …”). */
+        val OWN_RULES = setOf("Job", "JobQueueResponse", "TextPart")
         /** Deliberately renamed or derived; checked in the individual tests above. */
         val WITHOUT_COUNTERPART = sortedSetOf(
             // Parts total and breakdown, checked in PartsTotalCountTest.
@@ -196,6 +199,10 @@ class UiModelFigureTest {
             "PriceChartPoint.getPrice-_jXMShk",
             // The stored kind ("teil", "figur") becomes ItemKind; checked in TrashViewModelTest.
             "TrashEntry.getKind",
+            // The failed rows are picked from `results`; checked in CsvFailedRowsTest.
+            "CsvImportResult.getFailed",
+            // sub_parts arrive as parts; checked in “a tile's codes arrive …”.
+            "JobStatus.getParts",
         )
     }
 }

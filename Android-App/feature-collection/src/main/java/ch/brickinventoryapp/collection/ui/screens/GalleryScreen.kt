@@ -28,14 +28,11 @@ import ch.brickinventoryapp.collection.ui.galleryDisplay
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
 import ch.brickinventoryapp.collection.ui.viewmodel.GalleryViewModel
 import ch.brickinventoryapp.model.data.ScopeFilter
+import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.SetSort
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
-import ch.brickinventoryapp.shared.ui.ActiveFilter
-import ch.brickinventoryapp.shared.ui.SearchWithFilter
-import ch.brickinventoryapp.shared.ui.accountFilter
-import ch.brickinventoryapp.shared.ui.storageFilter
 import ch.brickinventoryapp.state.ui.FilterCount
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
@@ -57,6 +54,10 @@ import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.uiinventory.ui.ActiveFilter
+import ch.brickinventoryapp.uiinventory.ui.SearchWithFilter
+import ch.brickinventoryapp.uiinventory.ui.accountFilter
+import ch.brickinventoryapp.uiinventory.ui.storageFilter
 import ch.brickinventoryapp.uistate.errorKind
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.loading
@@ -83,6 +84,8 @@ internal class GalleryEvents(
     val refresh: () -> Unit,
     val setRecord: (EntryRequest) -> Unit,
     val manualEntryAcknowledged: () -> Unit,
+    /** Catalog sets for what is typed in the add dialog; without, it takes numbers only. */
+    val suggest: (suspend (String) -> List<CatalogSetView>)? = null,
 )
 
 /**
@@ -109,7 +112,7 @@ internal fun GalleryUndoRoute(vm: GalleryViewModel, snackbarHostState: SnackbarH
 
 /** The gallery at the navigation destination: gathers the flows and passes state and events on. */
 @Composable
-fun GalleryRoute(
+public fun GalleryRoute(
     vm: GalleryViewModel,
     /** This destination's entry flow; the graph binds it to its entry. */
     entryVm: EntryViewModel,
@@ -122,6 +125,8 @@ fun GalleryRoute(
     gridState: LazyGridState = rememberLazyGridState(),
     /** The scanner for the search field (the scan next to the filter), not for adding. */
     onSearchBarcode: () -> Unit = {},
+    /** Only an admin can enter the Rebrickable key; the empty collection says so to the others. */
+    admin: Boolean = false,
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val glance by vm.viewport.collectAsStateWithLifecycle()
@@ -142,6 +147,7 @@ fun GalleryRoute(
             refresh = vm::refresh,
             setRecord = entryVm::addSet,
             manualEntryAcknowledged = { entryVm.acknowledgeManualEntry() },
+            suggest = entryVm::suggestSets,
         )
     }
     GalleryScreen(
@@ -152,6 +158,7 @@ fun GalleryRoute(
         onSearchBarcode = onSearchBarcode,
         onSetClick = onSetClick,
         gridState = gridState,
+        admin = admin,
     )
 }
 
@@ -165,6 +172,7 @@ internal fun GalleryScreen(
     onSetClick: (String) -> Unit,
     gridState: LazyGridState = rememberLazyGridState(),
     onSearchBarcode: () -> Unit = {},
+    admin: Boolean = false,
 ) {
     val gallery = condition.gallery
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
@@ -213,7 +221,7 @@ internal fun GalleryScreen(
             PullToRefreshBox(isRefreshing = gallery.fetch.loading && display == GalleryDisplay.LIST,
                              onRefresh = events.refresh, modifier = Modifier.fillMaxSize()) {
                 GalleryContent(display, condition, searchInput, onRefresh = events.refresh,
-                    empty = { GalleryEmpty(addOn = { showAddDialog = true }, onScanBarcode) },
+                    empty = { GalleryEmpty(admin, addOn = { showAddDialog = true }, onScanBarcode) },
                 ) { GalleryRaster(condition, imageLoader, gridState, onSetClick) }
             }
         }
@@ -243,7 +251,8 @@ internal fun GalleryScreen(
     }
 
     if (showFilter) GalleryFilter(condition, events, onClose = { showFilter = false })
-    if (showAddDialog) GalleryRecord(condition, events, onClose = { showAddDialog = false })
+    if (showAddDialog) GalleryRecord(condition, events, onClose = { showAddDialog = false },
+        onScan = { showAddDialog = false; onScanBarcode() })
 }
 
 /** Search, filter button, scan and sort above the grid. */
@@ -315,13 +324,16 @@ private fun GalleryContent(
     }
 }
 
-/** The empty collection: add and scan, the same dialog as the plus button. */
+/**
+ * The empty collection: add and scan, the same dialog as the plus button. The missing-key hint
+ * tells an admin what to do; everyone else only that the server's admin enters it.
+ */
 @Composable
-private fun GalleryEmpty(addOn: () -> Unit, onScanBarcode: () -> Unit) {
+private fun GalleryEmpty(admin: Boolean, addOn: () -> Unit, onScanBarcode: () -> Unit) {
     GalleryHint {
         Image(painterResource(R.drawable.ic_logo), null, Modifier.size(64.dp))
         Text(stringResource(R.string.gallery_no_sets), fontWeight = FontWeight.SemiBold)
-        Text(stringResource(R.string.gallery_empty_hint),
+        Text(stringResource(if (admin) R.string.gallery_empty_hint_admin else R.string.gallery_empty_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center)
@@ -377,7 +389,7 @@ private fun GalleryRaster(
             Moved {
                 SetCard(set, condition.app.serverUrl, imageLoader, onSetClick, index,
                     price = condition.prices[set.setNumber], currency = condition.app.currency,
-                    picked = set.setNumber == chosen, row = row)
+                    picked = set.setNumber == chosen, row = row, waiting = set.setNumber in gallery.waiting)
             }
         }
     }

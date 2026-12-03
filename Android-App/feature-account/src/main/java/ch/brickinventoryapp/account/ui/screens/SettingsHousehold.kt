@@ -16,6 +16,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.account.ui.HouseholdUiState
+import ch.brickinventoryapp.auth.SecretClipboard
+import ch.brickinventoryapp.auth.secretCopyable
 import ch.brickinventoryapp.model.domain.HouseholdStatusView
 import ch.brickinventoryapp.model.util.DateYear
 import ch.brickinventoryapp.model.util.fmtStatus
@@ -34,26 +36,21 @@ import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.ui.util.LocalSdkLevel
-import ch.brickinventoryapp.ui.util.SecretClipboard
 import ch.brickinventoryapp.ui.util.appNumberLocale
-import ch.brickinventoryapp.ui.util.secretCopyable
 import ch.brickinventoryapp.ui.util.twentyFourHours
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.loading
 
 /**
- * Household: linked accounts, invite an account, accept an invitation — three sections
- * with a heading. In one card both flows sat ungrouped one below the other,
- * and no one could tell which was meant for which account.
- *
- * Any account may invite and accept (sub-accounts and main accounts of
- * several sub-accounts included); whatever the server doesn't allow, its message says.
+ * Household: linked accounts, invite, accept, each under its own heading so it is clear which flow is meant
+ * for which account. Any account may try; what the server refuses, its message says.
  */
 @Composable
 internal fun HouseholdCard(
     state: HouseholdUiState,
     onCreateInvite: () -> Unit,
     onRedeemInvite: (code: String) -> Unit,
+    onAnswerInvite: (yes: Boolean) -> Unit,
     onUnlink: (Int) -> Unit,
     onUnlinkParent: (Int) -> Unit,
     onDiscard: (Int) -> Unit,
@@ -84,6 +81,18 @@ internal fun HouseholdCard(
         LinkedSection(st, onDiscard) { id, parent -> separate = id; separateParent = parent }
         InviteSection(state, onCreateInvite)
         RedeemSection(state, redeem, onRedeemInvite)
+    }
+
+    // The yes names who gets access; the step-up for the password follows only after it.
+    state.pendingInvite?.let { invite ->
+        Prompt(
+            title = stringResource(R.string.household_redeem_question, invite.inviter),
+            text = stringResource(R.string.household_redeem_confirm_text, invite.inviter),
+            confirm = stringResource(R.string.household_redeem_submit),
+            onConfirm = { onAnswerInvite(true) },
+            onCancel = { onAnswerInvite(false) },
+            symbol = Icons.Default.Link,
+        )
     }
 
     separate?.let { id ->
@@ -225,7 +234,7 @@ private fun InviteHandOver(c: String) {
     }
 }
 
-/** Accept an invitation: only its code, the login is enough (no password, no second factor). */
+/** Accept an invitation: the code first, then a question naming the inviter, then the step-up. */
 @Composable
 private fun RedeemSection(
     state: HouseholdUiState,

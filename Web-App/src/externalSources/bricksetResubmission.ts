@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { jobKind, nextTimeOfDay, type Login, type Handler } from '../jobQueue';
+import { jobKind, nextTimeOfDay, type JobKindRegistration, type Handler } from '../jobQueue';
 import type { ForeignSourcesContext } from './context';
 
 /** One job per set, due at the configured time of day. `versuch` counts across
@@ -18,7 +18,7 @@ declare module '../jobQueue/jobs' {
 }
 
 /** The kind's type and registration live here, where it is queued; the run is provided by the catalog, which knows the sets. */
-export function bricksetJobType(run: Handler<'brickset'>['run']): Login {
+export function bricksetJobKind(run: Handler<'brickset'>['run']): JobKindRegistration {
   return jobKind({ kind: 'brickset', payload: BricksetPayload, run, exclusive: true });
 }
 
@@ -56,8 +56,8 @@ export async function bricksetNow(k: ForeignSourcesContext, sn?: string): Promis
   await k.jobQueue.resubmission.now('brickset', sn ? key(sn) : undefined);
 }
 
-export function bricksetPrefer(k: ForeignSourcesContext, bis: Date): Promise<void> {
-  return k.jobQueue.resubmission.prefer('brickset', bis);
+export function bricksetPrefer(k: ForeignSourcesContext, dueBy: Date): Promise<void> {
+  return k.jobQueue.resubmission.prefer('brickset', dueBy);
 }
 
 export function bricksetNumbers(k: ForeignSourcesContext) {

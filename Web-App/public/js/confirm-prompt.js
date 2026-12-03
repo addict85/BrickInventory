@@ -1,8 +1,9 @@
-// Questions before destructive steps: confirm, or choose. No password: a login is enough
-// (docs/SICHERHEIT.md). One level above the core, so that every view can use them.
+// Questions before destructive steps: confirm, choose, and the step-up proof of the four
+// account-takeover steps (docs/SICHERHEIT.md). One level above the core, so every view can use them.
 import { G, ico, setHtml } from './dom.js';
 import { html } from './escaping.js';
 import { tRaw } from '../i18n.js';
+import { viewState } from './view-state.js';
 
 /**
  * Without `button` the main button is red "delete"; whoever confirms something else names their verb.
@@ -78,6 +79,107 @@ function openDialog(title, msg, icon, button = null) {
     btnNo.onclick = () => cleanup(null);
     modal.onclick = e => {
       if (e.target === modal) cleanup(null);
+    };
+  });
+}
+
+const confirmPromptState = viewState(() => ({
+  /** passkeys.js registers here when the browser can do passkeys: an import the other way
+   * round would make this core module load a view.
+   * @type {(() => Promise<object | null>) | null} */
+  fetchPasskey: null,
+}));
+/** @param {() => Promise<object | null>} fn */
+export function setPasskeyFetch(fn) {
+  confirmPromptState.fetchPasskey = fn;
+}
+
+/**
+ * The steps that need a fresh proof (account takeover, new lasting access): the server names
+ * the proof it wants (`step_up`), the dialog asks for exactly that and repeats.
+ * @template T
+ * @param {(proof: Record<string, unknown>) => Promise<T>} call
+ * @param {string} [passwordField] the route's name for the password
+ * @param {string} [codeField] the route's name for the factor's code
+ * @param {{ title: string, text: string, confirm?: string }} [about] what is being confirmed: the proof's dialog then is
+ *   the only question, instead of a yes/no dialog followed by a second one for the proof
+ * @returns {Promise<T | null>} the response, or null when cancelled
+ */
+export async function withStepUp(call, passwordField = 'password', codeField = 'code', about) {
+  let d = await call({});
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const a = /** @type {{ step_up?: string, passkey?: boolean, code?: string, error?: string } | null} */ (d);
+    if (!a?.step_up || a.code === 'too_many_failed_attempts') return d;
+    const proof = await askProof(
+      a.step_up === 'password',
+      !!a.passkey && !!confirmPromptState.fetchPasskey,
+      attempt ? (a.code === 'current_password_wrong' ? tRaw('stepup.password_wrong') : a.error) : '',
+      about,
+    );
+    if (!proof) return null;
+    d = await call(
+      'password' in proof ? { [passwordField]: proof.password } : 'code' in proof ? { [codeField]: proof.code } : proof,
+    );
+  }
+  return d;
+}
+
+/** The refusal under its field, linked for screen readers; an empty text clears it.
+ * @param {HTMLInputElement} field @param {string} text */
+function proofError(field, text) {
+  const message = G(`${field.id}-error`);
+  message.textContent = text;
+  message.hidden = !text;
+  if (text) {
+    field.setAttribute('aria-invalid', 'true');
+    field.setAttribute('aria-describedby', message.id);
+  } else {
+    field.removeAttribute('aria-invalid');
+    field.removeAttribute('aria-describedby');
+  }
+}
+
+/**
+ * @param {boolean} password @param {boolean} passkey @param {string | undefined} error
+ * @param {{ title: string, text: string, confirm?: string }} [about]
+ * @returns {Promise<{ password: string } | { code: string } | { passkey: object } | null>}
+ */
+function askProof(password, passkey, error, about) {
+  return new Promise(resolve => {
+    const modal = G('stepup-modal');
+    const pw = /** @type {HTMLInputElement} */ (G('su-pw')),
+      code = /** @type {HTMLInputElement} */ (G('su-code'));
+    G('su-pw-wrap').hidden = !password;
+    G('su-code-wrap').hidden = password;
+    G('su-passkey').hidden = !passkey;
+    pw.value = code.value = '';
+    const text = password ? 'stepup.password_text' : passkey ? 'stepup.code_or_passkey' : 'stepup.code_text';
+    G('su-title').textContent = about?.title ?? tRaw('stepup.title');
+    // A consent names its action on the button; a bare "Bestätigen" left open what is agreed to.
+    G('su-confirm').textContent = about?.confirm ?? tRaw('stepup.confirm');
+    // The explanation stays; a refusal stands under the field it concerns, like any field error.
+    G('su-msg').textContent = about ? `${about.text} ${tRaw(text)}` : tRaw(text);
+    const field = password ? pw : code;
+    for (const f of [pw, code]) proofError(f, f === field ? error || '' : '');
+    modal.style.display = 'flex';
+    setTimeout(() => field.focus(), 0);
+    /** @param {{ password: string } | { code: string } | { passkey: object } | null} result */
+    const done = result => {
+      pw.value = code.value = '';
+      // A revealed password must not greet the next confirmation in plain text.
+      pw.type = 'password';
+      const eye = document.querySelector('[data-click="toggleSecret"][data-arg="su-pw"]');
+      eye?.setAttribute('aria-pressed', 'false');
+      eye?.querySelector('use')?.setAttribute('href', '#i-eye');
+      modal.style.display = 'none';
+      for (const id of ['su-confirm', 'su-cancel', 'su-passkey']) G(id).onclick = null;
+      resolve(result);
+    };
+    G('su-confirm').onclick = () => done(password ? { password: pw.value } : { code: code.value.trim() });
+    G('su-cancel').onclick = () => done(null);
+    G('su-passkey').onclick = async () => {
+      const assertion = await confirmPromptState.fetchPasskey?.();
+      if (assertion) done({ passkey: assertion });
     };
   });
 }

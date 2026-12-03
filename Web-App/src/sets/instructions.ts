@@ -32,8 +32,8 @@ export async function deleteInstruction(sk: SetsContext, uid: number, id: number
   const filePath = instr.local_path;
   const rest = valueOr(
     await attempts(
-      'sets:anleitung-noch-benutzt',
-      inSystemContext('geteilte Anleitungsdatei', () => repo.instructionFileUsed(sk.db, filePath)),
+      'sets:instruction-still-used',
+      inSystemContext('shared instruction file', () => repo.instructionFileUsed(sk.db, filePath)),
     ),
     { ok: 1 },
   );
@@ -41,7 +41,7 @@ export async function deleteInstruction(sk: SetsContext, uid: number, id: number
   if (!rest)
     await fs.promises
       .unlink(path.join(APP_ROOT, instr.local_path.slice(1)))
-      .catch(withoutMissingFile('instructions:datei-loeschen'));
+      .catch(withoutMissingFile('instructions:delete-file'));
 }
 
 /** The instructions are shared: only the admin may replace them (an empty

@@ -1,13 +1,12 @@
 package ch.brickinventoryapp.model.util
 
+import ch.brickinventoryapp.model.api.ApiAddresses
 import java.net.URLEncoder
 
 /**
- * Resolving image addresses — the same logic as thumbUrl()/imgUrl() in
- * `public/js/images.js`. Everything without `imageLocal` runs via the server's image proxy:
- * it delivers a small preview, brings referer fallback, unpacking and
- * negative cache against Cloudflare along, and its disk cache also fills through
- * the app.
+ * Resolving image addresses — the same logic as thumbUrl()/imgUrl() in `public/js/images.js`. Everything without
+ * `imageLocal` runs via the server's image proxy: it delivers a small preview, brings referer fallback, unpacking and
+ * negative cache against Cloudflare along, and its disk cache also fills through the app.
  */
 
 /**
@@ -15,22 +14,17 @@ import java.net.URLEncoder
  * serves no other spelling. A saved value starts with „/“ and only gets the server address in
  * front, therefore no detection is needed here.
  */
-const val IMG_PROXY = "/api/v2/img-proxy"
+public const val IMG_PROXY: String = "/${ApiAddresses.IMG_PROXY}"
 
 /**
- * Image address for a tile or list — small, with thumbnail where possible.
- *
- * @param serverUrl base URL of the server, without trailing slash
- * @param imageLocal path stored locally on the server (e.g. "/images/sets/…"),
- *         or null
- * @param imageUrl raw address from the catalog (mostly an absolute CDN URL) or a
- *         relative server path
+ * Small image address for a tile or list, with thumbnail where possible: [imageLocal] is the path stored on
+ * the server, [imageUrl] the catalog's address (absolute CDN URL or relative server path).
  */
-fun resolveThumbUrl(serverUrl: String, imageLocal: String?, imageUrl: String?): String? =
+public fun resolveThumbUrl(serverUrl: String, imageLocal: String?, imageUrl: String?): String? =
     resolveImageUrl(serverUrl, imageLocal, imageUrl, thumb = true)
 
 /** Image address in full resolution — for detail view and zoom. */
-fun resolveFullUrl(serverUrl: String, imageLocal: String?, imageUrl: String?): String? =
+public fun resolveFullUrl(serverUrl: String, imageLocal: String?, imageUrl: String?): String? =
     resolveImageUrl(serverUrl, imageLocal, imageUrl, thumb = false)
 
 private fun resolveImageUrl(serverUrl: String, imageLocal: String?, imageUrl: String?, thumb: Boolean): String? {
@@ -77,7 +71,7 @@ private fun resolveImageUrl(serverUrl: String, imageLocal: String?, imageUrl: St
  * Full resolution via the server proxy — the fallback for parts and minifigures.
  * Since resolveFullUrl() also goes via the proxy, both deliver the same address.
  */
-fun resolveFullUrlViaProxy(serverUrl: String, imageLocal: String?, imageUrl: String?): String? {
+public fun resolveFullUrlViaProxy(serverUrl: String, imageLocal: String?, imageUrl: String?): String? {
     val base = serverUrl.trimEnd('/')
     return when {
         // The same "_thumb" removal as in resolveFullUrl() above is needed —

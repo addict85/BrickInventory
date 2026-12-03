@@ -26,19 +26,19 @@ class LogWithoutAndroidTest {
         val buffer = ByteArrayOutputStream()
         System.setErr(PrintStream(buffer, true, "UTF-8"))
         try {
-            AppLog.default()(AppLog.Level.WARNING, "Abmelden", "Token nicht entwertet", IllegalStateException("weg"))
+            AppLog.default()(AppLog.Level.WARNING, "Logout", "Token not revoked", IllegalStateException("gone"))
             AppLog.default()(AppLog.Level.NOTE, "OkHttp", "--> GET", null)
         } finally {
             System.setErr(before)
         }
         assertEquals(
-            listOf("WARNING Abmelden: Token nicht entwertet (java.lang.IllegalStateException: weg)", "NOTE OkHttp: --> GET"),
+            listOf("WARNING Logout: Token not revoked (java.lang.IllegalStateException: gone)", "NOTE OkHttp: --> GET"),
             buffer.toString("UTF-8").lines().filter { it.isNotBlank() },
         )
     }
 
     @Test
     fun `an Android method throws in the JVM test instead of silently returning a default value`() {
-        assertThrows(Throwable::class.java) { Log.i("Probe", "ohne Robolectric") }
+        assertThrows(Throwable::class.java) { Log.i("Probe", "without Robolectric") }
     }
 }

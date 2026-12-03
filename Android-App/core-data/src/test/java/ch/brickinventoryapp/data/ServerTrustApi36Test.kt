@@ -11,11 +11,11 @@ import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.data.util.AppCompatLanguage
 import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
+import ch.brickinventoryapp.model.trust.CertificateUnresolved
+import ch.brickinventoryapp.model.trust.sheetPinKey
 import ch.brickinventoryapp.security.CertificateQuestion
-import ch.brickinventoryapp.security.CertificateUnresolved
 import ch.brickinventoryapp.security.TokenEncryption
 import ch.brickinventoryapp.security.fingerprintReadable
-import ch.brickinventoryapp.security.sheetPinKey
 import ch.brickinventoryapp.security.spkiFingerprint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -53,7 +53,7 @@ import javax.net.ssl.SSLContext
  * built as NetworkModule builds it; the "system" roots are a trust store with one test root,
  * so the chain is publicly valid for the system check.
  *
- * Counter-check (counter-checks/api36-first-contact-one-tap.patch): transcriptNeeded for
+ * Counter-check: transcriptNeeded for
  * FIRST_CONTACT and KEY_NEW again `SDK_INT < 36` → red “on API 36 first contact and a new server
  * key …” (“a tap is not enough on first contact”).
  *
@@ -134,7 +134,7 @@ class ServerTrustApi36Test {
         client.newCall(Request.Builder().url(server.url("/api/v2/sets")).build()).execute().use { it.isSuccessful }
     } catch (_: IOException) { false }
 
-    private fun copied() = fingerprintReadable(question.open.value!!.fingerprint).takeLast(35)
+    private fun copied() = fingerprintReadable(question.open.value!!.fingerprint).takeLast(47)
 
     @Test
     fun `on API 36 first contact and a new server key need the transcript, a tap is not enough`() {

@@ -42,19 +42,19 @@ open class SampleWorld(val texts: Texts = NumbersTexts) : AutoCloseable {
                 {"set_number":"75192-1","quantity":1,"current_price":812.5,"baseline_price":700,"pnl_pct":"16.1","tile_price":812.5,"tile_pnl_pct":16.1,"tile_source":"market"},
                 {"set_number":"10294-1","quantity":2,"current_price":449.95,"baseline_price":400,"pnl_pct":"12.5","tile_price":449.95,"tile_pnl_pct":12.5,"tile_source":"market"},
                 {"set_number":"21318-1","quantity":1,"current_price":null,"baseline_price":180,"tile_price":180.0,"tile_pnl_pct":null,"tile_source":"purchase"}]}""",
-            // Like the server (`finances/rechnung/bewertung.ts`): wert_gesamt, purchase price, P&L and
+            // Like the server (`src/finances/calculation/valuation.ts`): wert_gesamt, purchase price, P&L and
             // one row per acquisition with condition. Without wert_gesamt every row shows „noch kein Preis“ below a filled header tile.
             "/api/v2/finance/valuation" to """{"success":true,"currency":"CHF","sets":[
                 {"set_number":"75192-1","image_local":"/beispiel/set1.png","name":"Millennium Falcon","quantity":1,"avg_price":812.5,"qty_avg_price":812.5,
-                 "min_price":760.0,"max_price":880.0,"total_avg":"812.50","value_total":812.5,"purchase_price":700.0,"pnl_percent":16.1,
-                 "acquisitions":[{"id":1,"condition":"N","quantity":1,"purchase_price":700.0,"avg_price":812.5,
+                 "min_price":760.0,"max_price":880.0,"total_avg":"812.50","value_total":812.5,"purchase_price":700.0,"purchase_total":700.0,"pnl_percent":16.1,
+                 "acquisitions":[{"id":1,"condition":"N","quantity":1,"purchase_price":700.0,"purchase_total":700.0,"avg_price":812.5,
                                   "total_avg":"812.50","value_total":812.5,"pnl_percent":16.1}]},
                 {"set_number":"10294-1","image_local":"/beispiel/set2.png","name":"Titanic","quantity":2,"avg_price":449.95,"qty_avg_price":449.95,
-                 "min_price":420.0,"max_price":480.0,"total_avg":"899.90","value_total":899.9,"purchase_price":400.0,"pnl_percent":12.5,
-                 "acquisitions":[{"id":2,"condition":"N","quantity":2,"purchase_price":400.0,"avg_price":449.95,
+                 "min_price":420.0,"max_price":480.0,"total_avg":"899.90","value_total":899.9,"purchase_price":400.0,"purchase_total":800.0,"pnl_percent":12.5,
+                 "acquisitions":[{"id":2,"condition":"N","quantity":2,"purchase_price":400.0,"purchase_total":800.0,"avg_price":449.95,
                                   "total_avg":"899.90","value_total":899.9,"pnl_percent":12.5}]},
-                {"set_number":"21318-1","image_local":"/beispiel/set3.png","name":"Baumhaus","quantity":1,"purchase_price":180.0,"no_price":true,
-                 "acquisitions":[{"id":3,"condition":"N","quantity":1,"purchase_price":180.0}]}],
+                {"set_number":"21318-1","image_local":"/beispiel/set3.png","name":"Baumhaus","quantity":1,"purchase_price":180.0,"purchase_total":180.0,"no_price":true,
+                 "acquisitions":[{"id":3,"condition":"N","quantity":1,"purchase_price":180.0,"purchase_total":180.0}]}],
                 "totals":{"min":"1600.00","avg":"1712.40","max":"1840.00","qty_avg":"1712.40"}}""",
             // Like the server's overview: the same basis as /pnl above, chart, ticks and price range placed by it.
             "/api/v2/finance/overview" to """{"success":true,"as_of":"2026-10-29T08:00:00.000Z","currency":"CHF",
@@ -98,7 +98,7 @@ open class SampleWorld(val texts: Texts = NumbersTexts) : AutoCloseable {
                 {"set_number":"10294-1","image_local":"/beispiel/set2.png","name":"Titanic","year":2021,"condition":"N","user_id":1,"created_at":"2026-10-12T07:15:00Z","market_price":449.95,"currency":"CHF","owned":true}]}""",
             "/api/v2/sets/75192-1" to """{"success":true,"quantity":1,"set":{"set_number":"75192-1","image_local":"/beispiel/set1.png","name":"Millennium Falcon","year":2017,
                 "theme":"Star Wars","quantity":1,"num_parts":7541,"minifigs":7,"added_at":"2026-03-14T10:00:00Z","avg_purchase_price":700.0}}""",
-            "/api/v2/sets/75192-1/price" to """{"success":true,"set_number":"75192-1","currency":"CHF","avg_price":812.5,"min_price":760.0,"max_price":880.0,"qty_avg_price":812.5}""",
+            "/api/v2/sets/75192-1/price" to """{"success":true,"set_number":"75192-1","currency":"CHF","avg_price":812.5,"min_price":760.0,"max_price":880.0,"qty_avg_price":812.5,"pnl_amount":112.5}""",
             "/api/v2/sets/75192-1/price-history" to """{"success":true,"set_number":"75192-1","currency":"CHF",
                 "by_condition":{"N":{"market_price":812.5,"purchase_price":700.0,"pnl_pct":"16.1","pnl_percent":16.1}},
                 "chart":{"values":[{"name":"N","values":[{"x":"2026-08-01","y":790.0},{"x":"2026-09-01","y":801.0},{"x":"2026-10-01","y":812.5}],"firstRealIndex":0}],

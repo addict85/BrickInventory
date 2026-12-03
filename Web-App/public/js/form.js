@@ -1,17 +1,11 @@
 import { tRaw, locale } from '../i18n.js';
 import { G } from './dom.js';
 import { toast } from './messages.js';
-import { readAmount } from './format.js';
-import { todayIso } from './components.js';
+import { readAmount, amountExample, todayIso } from './format.js';
+import { PASSWORD_MIN_CHARS } from '../password-rule.js';
 
 // Forms: messages at the field, password rules, amounts from inputs. One version for all dialogs, so that
 // screen readers and highlighting react the same everywhere.
-
-/**
- * Minimum length of a password. The server enforces it, the browser says it beforehand;
- * test/password-length.test.js keeps server, web and app the same.
- */
-export const PASSWORD_MIN_CHARS = 12;
 
 /**
  * The web app checked the length at none of the five places that set a password, and ran into the
@@ -256,7 +250,12 @@ export function amountFromField(field, negative = 'common.amount_negative') {
   if (value !== null && !(value >= 0)) {
     // "-5" is readable, just not allowed: "is not an amount" was misleading there.
     const minus = /^[-−]/.test(raw) && Number.isFinite(readAmount(raw.slice(1)));
-    const message = minus ? tRaw(negative) : tRaw('common.amount_invalid', { value: raw });
+    const message = minus
+      ? tRaw(negative)
+      : tRaw('common.amount_invalid', {
+          value: raw,
+          example: tRaw('common.amount_example', { a: amountExample(149.95), b: amountExample(1299) }),
+        });
     if (el.id) fieldError(el.id, message);
     else toast(message, 'error');
     return { ok: false, value: null };

@@ -4,65 +4,48 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.model.domain.MemberView
+import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PurchaseSumsView
 import ch.brickinventoryapp.model.domain.PurchaseView
 import ch.brickinventoryapp.model.domain.WITHOUT_COLOR
-import ch.brickinventoryapp.model.util.calendarDay
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
-import ch.brickinventoryapp.shared.ui.ConditionToggle
-import ch.brickinventoryapp.shared.ui.OwnerPicker
 import ch.brickinventoryapp.state.ui.ManualItemDetailUiState
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.viewmodel.PurchasesActions
 import ch.brickinventoryapp.state.ui.viewmodel.PurchasesViewModel
 import ch.brickinventoryapp.ui.components.DetailTopAppBar
 import ch.brickinventoryapp.ui.components.UndoMessage
-import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.theme.ReadingWidth
-import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.centeredUntil
-import ch.brickinventoryapp.ui.util.NumericInput
-import ch.brickinventoryapp.ui.util.fmtInput
 import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.ui.util.fmtTag
+import ch.brickinventoryapp.uiinventory.ui.OwnerPicker
 import ch.brickinventoryapp.uistate.loading
 import java.time.Instant
-import java.time.ZoneOffset
 
 /**
- * Its own screen for purchase-price management — analogous to the web app's acq-modal,
- * for sets, parts and minifigures. The
- * editable rows live in this file (AcquisitionManagementRow further
- * below).
+ * Its own screen for purchase-price management — analogous to the web app's acq-modal, for sets, parts and
+ * minifigures. The editable rows live in this file (AcquisitionManagementRow further below).
  */
 @Composable
-fun AcquisitionManagementRoute(
+public fun AcquisitionManagementRoute(
     vm: PurchasesViewModel,
     type: ItemKind,
     id: String,
@@ -167,7 +150,7 @@ private class PurchaseItem(val type: ItemKind, val id: String, val colorId: Int)
         else actions.loadManualAcquisitions(type, id, colorId)
     }
 
-    fun save(actions: PurchasesActions, acqId: Int, price: Double?, cond: Condition?, qty: Int?, date: String?) {
+    fun save(actions: PurchasesActions, acqId: Int, price: Money?, cond: Condition?, qty: Int?, date: String?) {
         when (type) {
             ItemKind.SET  -> actions.updateAcquisition(id, acqId, price, cond, qty, date)
             else   -> actions.updateManualAcquisition(type, id, colorId, acqId, price, cond, qty, date)
@@ -257,7 +240,7 @@ private fun AcquisitionTotals(totals: PurchaseSumsView, currency: CurrencyCode) 
  * that tapping changes it. The form follows the app language like every date (fmtTag).
  */
 @Composable
-internal fun PurchaseDate(createdAt: Instant?, changeOn: () -> Unit) {
+internal fun PurchaseDate(createdAt: Instant?, empty: String = "—", changeOn: () -> Unit) {
     Row(
         // heightIn instead of minimumInteractiveComponentSize: that only enlarges the tap area around the
         // button, the button surface itself stayed 44 dp (PurchaseDateTest).
@@ -270,176 +253,7 @@ internal fun PurchaseDate(createdAt: Instant?, changeOn: () -> Unit) {
     ) {
         Text(stringResource(R.string.acq_bought_at), style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(fmtTag(createdAt) ?: "—", style = MaterialTheme.typography.bodyMedium,
+        Text(fmtTag(createdAt) ?: empty, style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
     }
 }
-
-@Composable
-@OptIn(ExperimentalMaterial3Api::class)
-private fun AcquisitionManagementRow(
-    acquisition: PurchaseView,
-    onSave: (price: Double?, cond: Condition?, qty: Int?, date: String?) -> Unit,
-    onDelete: () -> Unit
-) {
-    var qtyText   by remember(acquisition.id) { mutableStateOf(acquisition.quantity.toString()) }
-    var priceText by remember(acquisition.id) {
-        mutableStateOf(acquisition.effectivePrice?.let { fmtInput(it) } ?: "")
-    }
-    var condition by remember(acquisition.id) { mutableStateOf(acquisition.condition) }
-
-    // Capture unsaved input: onFocusChanged for the normal case,
-    // DisposableEffect for navigating back. lastSaved prevents a double save
-    // and deletion just by tapping an empty field.
-    var lastSavedPrice by remember(acquisition.id) {
-        mutableStateOf(acquisition.effectivePrice?.let { fmtInput(it) } ?: "")
-    }
-    var lastSavedQty by remember(acquisition.id) { mutableStateOf(acquisition.quantity.toString()) }
-
-    // Mirror the current input in a holder: onDispose runs AFTER the
-    // last redraw, a directly captured priceText would be stale
-    // there.
-    val pending = remember(acquisition.id) { mutableStateOf(Pair("", "")) }
-    pending.value = Pair(priceText, qtyText)
-
-    /** Saves what has changed — and remembers the new state. */
-    fun flushPending() {
-        val (curPrice, curQty) = pending.value
-        if (curPrice != lastSavedPrice) {
-            lastSavedPrice = curPrice
-            onSave(NumericInput.readAmount(curPrice), null, null, null)
-        }
-        if (curQty != lastSavedQty) {
-            lastSavedQty = curQty
-            onSave(null, null, curQty.toIntOrNull()?.coerceAtLeast(1), null)
-        }
-    }
-
-    DisposableEffect(acquisition.id) { onDispose { flushPending() } }
-
-    PurchaseDateEdit(acquisition, onSave)
-
-    Column(Modifier.fillMaxWidth()) {
-        // Deletes at once: the page's snackbar offers „Rückgängig“ (purchaseDeleteReserve).
-        QuantityPriceRow(acquisition, qtyText, { qtyText = it }, priceText, { priceText = it }, ::flushPending, onDelete)
-        // The condition below quantity and price, full width: in the row the
-        // segmented button left the price barely any room on the phone.
-        ConditionToggle(
-            selected = condition,
-            onSelect = { newCond -> condition = newCond; onSave(null, newCond, null, null) },
-            modifier = Modifier.padding(bottom = Spacing.small),
-        )
-    }
-}
-
-/** Quantity and price side by side, saved on losing focus or "Done"; the delete button at the end. */
-@Composable
-private fun QuantityPriceRow(
-    acquisition: PurchaseView,
-    qtyText: String,
-    onQty: (String) -> Unit,
-    priceText: String,
-    onPrice: (String) -> Unit,
-    flush: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    val focusManager = LocalFocusManager.current
-    val estimatedText = stringResource(R.string.acq_price_estimated)
-    Row(
-        Modifier.fillMaxWidth().padding(bottom = Spacing.tiny),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // Qty
-        OutlinedTextField(
-            value = qtyText,
-            onValueChange = { onQty(NumericInput.quantity(it)) },
-            label = { Text(stringResource(R.string.common_quantity)) },
-            prefix = { Text(stringResource(R.string.common_times), fontWeight = FontWeight.Bold) },
-            // onFocusChanged in addition to onDone: whoever changes the value and taps back without
-            // pressing "Done" would lose the input. Only saved on losing focus
-            // if the value has actually changed.
-            modifier = Modifier
-                .width(COUNT_WIDTH)
-                .onFocusChanged { st -> if (!st.isFocused) flush() },
-            singleLine = true,
-            keyboardOptions = NumericInput.integerKeyboard(ImeAction.Done),
-            keyboardActions = KeyboardActions(
-                onDone = { focusManager.clearFocus(); flush() }
-            ),
-            shape = Shapes.tag
-        )
-
-        // Price
-        OutlinedTextField(
-            value = priceText,
-            onValueChange = { onPrice(NumericInput.price(it)) },
-            // See the reasoning at the quantity field: without saving on
-            // losing focus, every input would be lost where the user didn't
-            // explicitly press "Done" on the keyboard.
-            modifier = Modifier
-                .weight(1f)
-                .onFocusChanged { st -> if (!st.isFocused) flush() },
-            singleLine = true,
-            label = { Text(stringResource(R.string.detail_purchase_price)) },
-            placeholder = { Text(stringResource(R.string.detail_price_placeholder), style = MaterialTheme.typography.bodySmall) },
-            // A market price the server has filled in is not a paid
-            // amount; the "≈" says so, until someone enters the real price.
-            prefix = if (acquisition.priceEstimated && priceText.isNotEmpty()) {
-                { Text("≈", modifier = Modifier.semantics {
-                    contentDescription = estimatedText }) }
-            } else null,
-            suffix = acquisition.currency?.let { w -> { Text(w.code, style = MaterialTheme.typography.bodySmall) } },
-            keyboardOptions = NumericInput.priceKeyboard(),
-            keyboardActions = KeyboardActions(
-                onDone = { focusManager.clearFocus(); flush() }
-            ),
-            shape = Shapes.tag
-        )
-
-        // Delete
-        WithTooltip(stringResource(R.string.acq_delete_title)) {
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, stringResource(R.string.acq_delete_title),
-                    tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
-            }
-        }
-    }
-}
-
-/** The purchase date and its picker; the chosen day goes to the server as YYYY-MM-DD. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PurchaseDateEdit(
-    acquisition: PurchaseView,
-    onSave: (price: Double?, cond: Condition?, qty: Int?, date: String?) -> Unit,
-) {
-    var showDatePicker by remember(acquisition.id) { mutableStateOf(false) }
-    PurchaseDate(acquisition.createdAt) { showDatePicker = true }
-    if (showDatePicker) {
-        val initialMillis = remember(acquisition.createdAt) {
-            acquisition.createdAt?.calendarDay()?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli()
-        }
-        val dpState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    showDatePicker = false
-                    dpState.selectedDateMillis?.let { ms ->
-                        val d = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneOffset.UTC).toLocalDate()
-                        onSave(null, null, null, "%04d-%02d-%02d".format(d.year, d.monthValue, d.dayOfMonth))
-                    }
-                }) { Text(stringResource(R.string.common_ok)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text(stringResource(R.string.common_cancel)) }
-            }
-        ) {
-            DatePicker(state = dpState)
-        }
-    }
-}
-
-/** Width of the quantity field: room for "×", three digits and the "Quantity" label. */
-private val COUNT_WIDTH = 96.dp

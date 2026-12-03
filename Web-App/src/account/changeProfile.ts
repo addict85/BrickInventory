@@ -12,6 +12,7 @@ import { endAccesses } from './accounts';
 import { hintInBackground } from './accountNotice';
 import type { Account as AccountRow } from './repository/accounts';
 import type { AccountContext } from './context';
+import { USERNAME_RE, nameValid, emailValid } from './nameRules';
 
 type Account = AccountRow;
 export interface ProfileInput {
@@ -25,13 +26,28 @@ export function emailWillChange(user: Account, email: string | null | undefined)
   return !!email && email.toLowerCase() !== String(user.email || '').toLowerCase();
 }
 
-/** A login is enough (owner's decision); the mail to the old address carries the way back.
- * A new address only applies after its link; until then the old one applies, the new one occupies nothing. */
+/** The rules of a profile change, checked before the route asks for a proof; true when the address changes.
+ * The username follows the login's rule, or a foreign address could become a name the login also finds;
+ * an unchanged old address is not checked again, so an account from before the rule can still save. */
+export function checkProfileChange(user: Account, e: ProfileInput & { password?: string | undefined }): boolean {
+  // The password only via /change-password: only there do all other accesses end afterwards.
+  if (e.password) failDomain('invalid', 'password_via_change_password');
+  if (e.username !== undefined && !USERNAME_RE.test(String(e.username || '')))
+    failDomain('invalid', 'username_invalid');
+  if (!nameValid(e.first_name) || !nameValid(e.last_name)) failDomain('invalid', 'name_invalid');
+  const emailChanges = emailWillChange(user, e.email);
+  if (emailChanges && !emailValid(e.email)) failDomain('invalid', 'email_invalid');
+  return emailChanges;
+}
+
+/** Names change with a login; a new address needs the owner's proof (the route's step-up), because it
+ * takes over "forgot password". It only applies after its link, and the old address gets a way back. */
 export async function changeProfile(
   k: AccountContext,
   user: Account,
   e: ProfileInput,
 ): Promise<{ emailChanged: boolean; emailSent?: boolean }> {
+  checkProfileChange(user, e);
   const nameNew = !!e.username && e.username.toLowerCase() !== String(user.username || '').toLowerCase();
   const newEmail = emailWillChange(user, e.email);
   if (nameNew || newEmail) {
@@ -96,7 +112,7 @@ async function addressMails(
     String(
       valueOr(
         await attempts(
-          'anmeldung:sprache',
+          'login:language',
           inSystemContext('adressmail', () => k.settings.userValue(uid, 'language', 'de')),
         ),
         'de',
@@ -110,21 +126,21 @@ async function addressMails(
     if (basis)
       sent = valueOr(
         await attempts(
-          'anmeldung:versuchsmail',
+          'login:attempt-mail',
           k.mail.mailRegistrationAttempt(holder.email, await language(holder.id), 'adresse'),
         ),
         { success: false },
       ).success;
   } else if (basis) {
     sent = valueOr(
-      await attempts('anmeldung:bestaetigungsmail', k.mail.mailVerification(email, token, basis, lang, 'adresse')),
+      await attempts('login:confirmation-mail', k.mail.mailVerification(email, token, basis, lang, 'adresse')),
       { success: false },
     ).success;
   }
   // The old address learns about it — if it was not the owner, they notice that way.
   if (user.email)
     await attempts(
-      'anmeldung:hinweis-alte-adresse',
+      'login:notice-old-address',
       k.mail.mailEmailChanged(
         user.email,
         user.username,

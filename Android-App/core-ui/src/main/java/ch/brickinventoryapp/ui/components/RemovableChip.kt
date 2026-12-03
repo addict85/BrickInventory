@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
  * „Undo“, because a tap while scrolling is quickly made.
  */
 @Composable
-fun RemovableChip(label: String, removeLabel: String, onRemove: () -> Unit, modifier: Modifier = Modifier) {
+public fun RemovableChip(label: String, removeLabel: String, onRemove: () -> Unit, modifier: Modifier = Modifier) {
     InputChip(
         selected = false,
         onClick = onRemove,

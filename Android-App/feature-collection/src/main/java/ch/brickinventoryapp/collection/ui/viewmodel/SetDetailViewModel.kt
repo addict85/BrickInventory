@@ -9,6 +9,7 @@ import ch.brickinventoryapp.dataapi.collection.SetFilesRepository
 import ch.brickinventoryapp.dataapi.collection.SetsRepository
 import ch.brickinventoryapp.model.domain.AlarmDirection
 import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetView
 import ch.brickinventoryapp.model.file.FileReader
 import ch.brickinventoryapp.model.file.FileRef
@@ -43,26 +44,23 @@ import javax.inject.Inject
 
 /**
  * How large an instruction manual may be — the same value as `limits.fileSize` in
- * `routes/sets.ts`. The app must know the limit before it sends 80 MB over
+ * `src/http/fileUpload.ts`. The app must know the limit before it sends 80 MB over
  * the mobile network.
  */
 internal const val INSTRUCTION_MAX_BYTES = 50L * 1024 * 1024
 
 /**
- * The types the server accepts (INSTR_EXT_BY_MIME in `routes/sets.ts`). It
+ * The types the server accepts (`src/http/fileUpload.ts`). It
  * derives the file extension from them; the app already filters the selection.
  */
 internal val INSTRUCTION_TYPES = arrayOf("application/pdf", "image/jpeg", "image/png")
 
 /**
- * The detail view of a set: master data, price and history, purchases,
- * price alerts, instructions, quantity and storage location.
- *
- * Which set, lives in the [SavedStateHandle] (navigation argument `setNumber`):
- * after a process death the view opens the same set again.
+ * The detail view of a set. The set number comes from the [SavedStateHandle], so after process death the
+ * same set opens again.
  */
 @HiltViewModel
-class SetDetailViewModel @Inject constructor(
+public class SetDetailViewModel @Inject constructor(
     area: AreaContext,
     private val sets: SetsRepository,
     private val sources: SetDetailSources,
@@ -74,10 +72,10 @@ class SetDetailViewModel @Inject constructor(
     private val filter: FilterChoice = area.filter
     private val messages: Messages = area.messages
 
-    val state: StateFlow<AppUiState> = session.state
+    public val state: StateFlow<AppUiState> = session.state
 
     /** From the route set_detail/{setNumber}. */
-    val setNumber: String = wanted[ARG_SET] ?: ""
+    public val setNumber: String = wanted[ARG_SET] ?: ""
 
     private val _setDetailState = MutableStateFlow(SetDetailUiState())
 
@@ -88,7 +86,7 @@ class SetDetailViewModel @Inject constructor(
      * Everything on showing, and again when this set changes in the store — here or elsewhere —
      * because detail and purchases are then no longer valid. Only while the detail is shown.
      */
-    val setDetailState: StateFlow<SetDetailUiState> = channelFlow {
+    public val setDetailState: StateFlow<SetDetailUiState> = channelFlow {
         if (setNumber.isNotBlank()) for (s in Section.entries) launch {
             requests.onStart { emit(s) }.filter { it == s }.collectLatest { fetch(s) }
         }
@@ -105,7 +103,7 @@ class SetDetailViewModel @Inject constructor(
      * This set, as the gallery shows it from the store: the tile stands there until the
      * detail is loaded. From the same source instead of from the gallery's ViewModel.
      */
-    val preview: StateFlow<SetView?> = sets.observeSets()
+    public val preview: StateFlow<SetView?> = sets.observeSets()
         .map { l -> l.list.firstOrNull { it.setNumber == setNumber } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(PREVIEW_HOLD_MS), null)
 
@@ -140,18 +138,18 @@ class SetDetailViewModel @Inject constructor(
         Section.ALERTS -> sources.priceAlerts(setNumber, _setDetailState)
     }
 
-    override fun setPriceAlert(setNumber: String, direction: AlarmDirection, raw: String, condition: Condition) =
+    override fun setPriceAlert(setNumber: String, direction: AlarmDirection, raw: String, condition: Condition): Unit =
         alarmInput.set(setNumber, direction, raw, condition)
 
     /**
      * Change the quantity. The new number appears in the view right away; the other
      * stock views follow the store, into which the repository writes it.
      */
-    fun setQuantity(setNumber: String, quantity: Int, purchasePrice: Double? = null, condition: Condition? = null) =
+    public fun setQuantity(setNumber: String, quantity: Int, purchasePrice: Money? = null, condition: Condition? = null): Unit =
         changeQuantity(setNumber) { sets.setQuantity(setNumber, quantity, purchasePrice, condition) }
 
     /** The slider: one step, so that simultaneous clicks on two devices add up. */
-    override fun changeQuantityBy(setNumber: String, step: Int) =
+    override fun changeQuantityBy(setNumber: String, step: Int): Unit =
         changeQuantity(setNumber) { sets.changeQuantityBy(setNumber, step) }
 
     private fun changeQuantity(setNumber: String, call: suspend () -> Outcome<Int?>) {
@@ -182,7 +180,7 @@ class SetDetailViewModel @Inject constructor(
         }
     }
 
-    fun deleteSet(setNumber: String) {
+    public fun deleteSet(setNumber: String) {
         viewModelScope.launch {
             messages.show(setDelete(sets, messages, setNumber).second)
         }

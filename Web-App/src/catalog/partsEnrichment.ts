@@ -1,5 +1,5 @@
 /** Fills set_parts_catalog from the Rebrickable API so that a set's parts list
- * has names and images. setBilderLaden.ts loads images in the background; until
+ * has names and images. loadSetImages.ts loads images in the background; until
  * then the CDN address applies. */
 import { newestInventory } from './rbInventory';
 import { withVersion } from '../infra/setNumber';
@@ -20,6 +20,7 @@ import { pathSegment, numbersList } from '../infra/foreignAddresses';
 import type * as repo from './repository/partsEnrichment';
 import { NO_COLOR } from '../infra/validate';
 import type { CatalogContext } from './context';
+import { log } from '../infra/log';
 
 async function apiGet(k: CatalogContext, url: string, rbKey: string) {
   let serverErrors = 0;
@@ -83,7 +84,7 @@ async function enrichSetParts(k: CatalogContext, setNumber: string) {
 
   const rbKey = await k.externalSources.sources.getRbKey();
   if (!rbKey) {
-    console.log('[parts-enrich] No API key');
+    log.info('[parts-enrich] No API key');
     return;
   }
 

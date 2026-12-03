@@ -24,7 +24,7 @@ import javax.inject.Inject
  * stays with the ViewModel. A failure stays silent: the list carries the tab's error.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class GalleryFigures @Inject constructor(
+public class GalleryFigures @Inject constructor(
     private val finances: FinancesRepository,
     private val changes: StockReconciliation,
 ) {

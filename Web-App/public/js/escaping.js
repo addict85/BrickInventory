@@ -1,15 +1,11 @@
+import { viewState } from './view-state.js';
 // One single version of escaping, with no access to document: the DOM-free bricklink-xml.js needs
 // it too, and a second escaper next to it is exactly the duplication that already drifted apart
 // once before.
 
 /**
- * Make text safe for HTML and XML: the five entities.
- *
- * `&` FIRST, otherwise it doubles the ones that follow: `<` would first become `&lt;`
- * and that then `&amp;lt;` — displayed literally as "&lt;".
- *
- * `&#39;` instead of `&apos;` for the apostrophe: both are valid in XML, the numeric
- * form is additionally valid in HTML 4. One form, both uses.
+ * Make text safe for HTML and XML: the five entities. `&` first, otherwise `<` would end up as
+ * `&amp;lt;`; `&#39;` for the apostrophe because it is valid in both HTML and XML.
  * @param {unknown} s
  */
 export function esc(s) {
@@ -102,12 +98,15 @@ const tt =
   /** @type {{ trustedTypes?: { createPolicy(n: string, r: object): { createHTML(s: string): unknown } } }} */ (
     /** @type {unknown} */ (globalThis)
   ).trustedTypes;
-/** @type {string | null} */
-let _approved = null;
+const escapingState = viewState(() => ({
+  /** @type {string | null} */
+  approved: null,
+}));
 const policy = tt?.createPolicy('app', {
   createHTML: (/** @type {string} */ s) => {
-    if (_approved === null || s !== _approved) throw new TypeError('Trusted Types: markup only from html``');
-    _approved = null;
+    if (escapingState.approved === null || s !== escapingState.approved)
+      throw new TypeError('Trusted Types: markup only from html``');
+    escapingState.approved = null;
     return s;
   },
 });
@@ -136,11 +135,11 @@ tt?.createPolicy('default', {
 export function asHtml(content) {
   const text = toText(content);
   if (!policy) return text;
-  _approved = text;
+  escapingState.approved = text;
   try {
     return /** @type {string} */ (policy.createHTML(text));
   } finally {
-    _approved = null;
+    escapingState.approved = null;
   }
 }
 
@@ -202,7 +201,7 @@ export function joinHtml(parts, separator = '') {
 
 /**
  * Markup without checking — only for strings that were already built pre-escaped. Every call site
- * counts in test/ratschen.test.js; new templates use html``.
+ * is reviewed; biome/ui-markup.grit rejects a template or join() inside; new templates use html``.
  * @param {unknown} text
  */
 export function rawHtml(text) {

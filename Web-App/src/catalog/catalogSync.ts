@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import { PART_IMAGES_DIR as IMG_DIR } from '../infra/appPaths';
 import { NO_COLOR } from '../infra/validate';
 import type { CatalogContext } from './context';
+import { log } from '../infra/log';
 /** The part image on disk, downloaded if missing; null without an image or after a failed download. */
 async function partImageFile(
   k: CatalogContext,
@@ -27,9 +28,9 @@ async function partImageFile(
   const rel = `/images/parts/${imgFile}`;
   if (fs.existsSync(dest)) return rel;
   await k.externalSources.throttle.background.waitForSlot();
-  await k.externalSources.sources.downloadFile(p.image_url, dest).catch(logAndContinue('katalog-sync:downloadFile'));
+  await k.externalSources.sources.downloadFile(p.image_url, dest).catch(logAndContinue('catalog-sync:download-file'));
   if (!fs.existsSync(dest)) return null;
-  await k.images.createPreview(rel).catch(logAndContinue('katalog-sync:vorschauErzeugenAus'));
+  await k.images.createPreview(rel).catch(logAndContinue('catalog-sync:create-preview'));
   return rel;
 }
 
@@ -97,7 +98,7 @@ async function syncAllMissing(k: CatalogContext) {
 async function backfillPartColorsImages(k: CatalogContext) {
   const rows = await k.csvCatalog.manualColorParts();
   if (!rows.length) return;
-  console.log(`  [purchase-price-backfill] Teile mit Farbbild zu prüfen: ${rows.length}`);
+  log.info(`  [purchase-price-backfill] parts with a colour image to check: ${rows.length}`);
   let done = 0;
   for (const row of rows) {
     try {
@@ -107,11 +108,11 @@ async function backfillPartColorsImages(k: CatalogContext) {
         done++;
       }
     } catch (e) {
-      reportError('kaufpreis-nachtrag:teilebild', e);
+      reportError('purchase-price-addendum:part-image', e);
     }
     await sleep(1500);
   }
-  console.log(`  [purchase-price-backfill] Teile-Bilder aktualisiert: ${done}/${rows.length}`);
+  log.info(`  [purchase-price-backfill] part images updated: ${done}/${rows.length}`);
 }
 
 export { syncSetCatalog, syncAllMissing, backfillPartColorsImages };

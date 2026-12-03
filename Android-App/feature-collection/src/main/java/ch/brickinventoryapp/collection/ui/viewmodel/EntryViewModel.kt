@@ -11,6 +11,7 @@ import ch.brickinventoryapp.dataapi.collection.SetCreateStep
 import ch.brickinventoryapp.dataapi.collection.SetCreator
 import ch.brickinventoryapp.dataapi.collection.SetsRepository
 import ch.brickinventoryapp.dataapi.collection.WantedRepository
+import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.ErrorCode
@@ -37,15 +38,11 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Entering sets: barcode and text recognition, entering via the set number
- * (gallery, catalog) and the "checking" display.
- *
- * Tied to the destination that scans or enters (EntryFrame): the scanner
- * hands its result back there, checking and confirmation sit above that
- * destination, and no other destination reads the results.
+ * Entering sets by barcode, text recognition or number. Tied to the destination that scans (EntryFrame):
+ * the scanner hands its result back there, and no other destination reads it.
  */
 @HiltViewModel
-class EntryViewModel @Inject constructor(
+public class EntryViewModel @Inject constructor(
     area: AreaContext,
     private val sets: SetsRepository,
     private val lookup: ScanLookup,
@@ -57,14 +54,14 @@ class EntryViewModel @Inject constructor(
     private val filter: FilterChoice = area.filter
     private val messages: Messages = area.messages
 
-    val state: StateFlow<AppUiState> = session.state
+    public val state: StateFlow<AppUiState> = session.state
 
     init {
         logoutSequence(session) { reset() }
     }
 
     private val _barcodeState = MutableStateFlow(saved.pendingScan() ?: BarcodeUiState())
-    val barcodeState: StateFlow<BarcodeUiState> = _barcodeState.asStateFlow()
+    public val barcodeState: StateFlow<BarcodeUiState> = _barcodeState.asStateFlow()
 
     init {
         // A scanned set waiting for "add" survives a process death: scanning again in a shop
@@ -76,10 +73,8 @@ class EntryViewModel @Inject constructor(
     internal val entryState: StateFlow<EntryUiState> = entryVm.state
 
     /**
-     * A scan's running check, so it can be canceled —
-     * the other end hangs if you want to keep scanning anyway. Creating
-     * itself isn't here: it already writes and can't be
-     * canceled without consequences.
+     * A scan's running check, so it can be canceled — the other end hangs if you want to keep scanning
+     * anyway. Creating itself isn't here: it already writes and can't be canceled without consequences.
      */
     private var entryJob: Job? = null
 
@@ -88,7 +83,7 @@ class EntryViewModel @Inject constructor(
      * a new scan cancels the old one, otherwise the display would answer
      * a question nobody is asking anymore.
      */
-    fun resolveBarcode(value: String, origin: ScannerOrigin = ScannerOrigin.GALLERY) {
+    public fun resolveBarcode(value: String, origin: ScannerOrigin = ScannerOrigin.GALLERY) {
         entryJob?.cancel()
         _barcodeState.update { it.copy(source = origin) }
         entryJob = viewModelScope.launch {
@@ -146,7 +141,7 @@ class EntryViewModel @Inject constructor(
      * server is asked whether the set is already in view — not the loaded list,
      * which only knows one page and not the sub-accounts.
      */
-    fun useScannedSetNumber(raw: String, origin: ScannerOrigin = ScannerOrigin.GALLERY) {
+    public fun useScannedSetNumber(raw: String, origin: ScannerOrigin = ScannerOrigin.GALLERY) {
         entryJob?.cancel()
         _barcodeState.update { it.copy(source = origin) }
         entryJob = viewModelScope.launch {
@@ -237,8 +232,8 @@ class EntryViewModel @Inject constructor(
         }
         _barcodeState.update { withoutResult(it).copy(add = Operation.Running) }
         viewModelScope.launch {
-            when (val r = sets.addSet(setNum, wish.quantity.coerceAtLeast(1), wish.purchasePrice, wish.condition,
-                                      wish.owner, wish.storageLocation?.trim()?.takeIf { it.isNotEmpty() })) {
+            when (val r = sets.addSet(wish.copy(setNumber = setNum, quantity = wish.quantity.coerceAtLeast(1),
+                                      storageLocation = wish.storageLocation?.trim()?.takeIf { it.isNotEmpty() }))) {
                 is Outcome.Success -> {
                     // Saved offline: the outbox reporter gives the notice, with a count.
                     if (!r.buffered) messages.show(messages.text(
@@ -275,23 +270,22 @@ class EntryViewModel @Inject constructor(
     }
 
     /**
-     * Add a set by its set number (gallery, catalog).
-     *
-     * Whether it is already in view is answered by the server in the call itself
-     * (`action = "exists"`, without writing); the check display shows the
-     * steps of the event stream and disappears with the answer, not only
-     * after the reload.
+     * Add a set by number. The server answers „already there“ in the same call (`action = "exists"`), so the
+     * check display follows the event stream and closes with the answer, not after a reload.
      */
-    fun addSet(wish: EntryRequest) {
+    /** Sets from the catalog for what is typed in the add dialog: most people know the name, not the number. */
+    public suspend fun suggestSets(text: String): List<CatalogSetView> = lookup.suggestions(text)
+
+    public fun addSet(wish: EntryRequest) {
         viewModelScope.launch {
             val input = wish.setNumber.trim()
-            val storageLocation = wish.storageLocation?.trim()?.takeIf { it.isNotEmpty() }
+            val sent = wish.copy(setNumber = input, storageLocation = wish.storageLocation?.trim()?.takeIf { it.isNotEmpty() })
             // Only for display, reduced to the base variant; it is created with the entered value.
             val sn = if (input.contains("-")) input else "$input-1"
             val streamed = try {
                 entryVm.show(sn, CheckPhase.STOCK)
                 var last: Outcome<SetRecorded> = Outcome.Failure.EmptyResponse()
-                creator.create(input, wish.quantity, wish.purchasePrice, wish.condition, wish.owner, storageLocation)
+                creator.create(sent)
                     .collect { step ->
                         when (step) {
                             is SetCreateStep.MasterData -> entryVm.show(step.name ?: sn, CheckPhase.CREATE_MASTER_DATA)
@@ -311,7 +305,7 @@ class EntryViewModel @Inject constructor(
             // Without a connection there is no event stream: then the ordinary call, which
             // goes into the outbox, instead of letting the add fail.
             val r = if (streamed is Outcome.Failure && streamed.transient)
-                sets.addSet(input, wish.quantity, wish.purchasePrice, wish.condition, wish.owner, storageLocation)
+                sets.addSet(sent)
             else streamed
             when (r) {
                 is Outcome.Success -> when {

@@ -14,15 +14,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * The large icon above an empty state, always on the same round surface:
- * with a surface sometimes and without one other times, the empty states looked like two patterns.
- *
- * Instead of an emoji: those look different depending on the manufacturer, carry their own colors
- * that no theme knows, and TalkBack reads out their name. Without a description,
- * because the text next to it carries the meaning.
+ * The icon above an empty state, always on the same round surface so empty states share one pattern. An
+ * icon, not an emoji: emoji differ per manufacturer, ignore the theme and TalkBack reads their name.
  */
 @Composable
-fun EmptySymbol(image: ImageVector, size: Dp = 40.dp) {
+public fun EmptySymbol(image: ImageVector, size: Dp = 40.dp) {
     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
         Box(Modifier.size(size * 2), contentAlignment = Alignment.Center) {

@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.security
 
-import ch.brickinventoryapp.security.CertificateQuestion.CodeCheck
+import ch.brickinventoryapp.model.trust.CertificateUnresolved
+import ch.brickinventoryapp.model.trust.CodeCheck
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -11,13 +12,15 @@ import java.util.Base64
  * The certificate code from the web app (`brickinventory-cert:v1:spki-sha256:<hex>`): parsed
  * strictly, compared over all 32 bytes.
  *
- * Counter-checks (counter-checks/, job `counter-checks`):
+ * Counter-checks:
  *   (a) check() compares only the last 12 bytes → red “a code that differs only in the front
  *       does not fit” (certificate-code-only-end.patch)
  *   (b) parse() without the version check → red “a different version is refused as unknown”
  *       (certificate-code-any-version.patch)
  *   (c) parse() accepts fewer than 64 hex digits → red “a shortened code is not a code”
  *       (certificate-code-short.patch)
+ *   (d) the sign-in code's leaf compared with `question.fingerprint` instead of `shownLeaf` → red
+ *       “a sign-in code fits by the server's own key …” (run locally, seen red; pitest covers sameKey)
  */
 class CertificateCodeTest {
 
@@ -75,5 +78,39 @@ class CertificateCodeTest {
         assertEquals("the end alone would be the guessable short code", CodeCheck.NOT_A_CODE, CertificateCode.check(end, fp))
         assertEquals(CodeCheck.NOT_A_CODE, CertificateCode.check(code + "00", fp))
         assertEquals(CodeCheck.NOT_A_CODE, CertificateCode.check(code.dropLast(1) + "g", fp))
+    }
+
+    private val root = Base64.getEncoder().encodeToString(ByteArray(32) { (it * 11 + 5).toByte() })
+    private fun signIn(leaf: String?) = """{"url":"https://nas:8443","token":"bim:abc"""" +
+        (leaf?.let { ""","leaf":"$it"""" } ?: "") + "}"
+
+    @Test
+    fun `a sign-in code fits by the server's own key, never by the root`() {
+        val first = CertificateUnresolved("nas:8443", root, CertificateUnresolved.Kind.FIRST_CONTACT, sheet = fp)
+        assertEquals(CodeCheck.MATCHES, CertificateCode.check(signIn(fp), first))
+        assertEquals(CodeCheck.FITS_NOT, CertificateCode.check(signIn(root), first))
+        val back = bytes.copyOf().also { it[31] = (it[31] + 1).toByte() }
+        assertEquals(CodeCheck.FITS_NOT, CertificateCode.check(signIn(Base64.getEncoder().encodeToString(back)), first))
+        assertEquals("16 bytes are not a key", CodeCheck.FITS_NOT,
+            CertificateCode.check(signIn(Base64.getEncoder().encodeToString(bytes.copyOf(16))), first))
+        assertEquals(CodeCheck.FITS_NOT, CertificateCode.check(signIn("not base64!"), first))
+        // A new key: the asked fingerprint is the server's key itself.
+        val keyNew = CertificateUnresolved("nas:8443", fp, CertificateUnresolved.Kind.KEY_NEW, expected = root)
+        assertEquals(CodeCheck.MATCHES, CertificateCode.check(signIn(fp), keyNew))
+        val withoutLeaf = CertificateUnresolved("nas:8443", root, CertificateUnresolved.Kind.UNKNOWN_CA)
+        assertEquals("a question without a server key fits nothing", CodeCheck.FITS_NOT, CertificateCode.check(signIn(fp), withoutLeaf))
+    }
+
+    @Test
+    fun `a sign-in code without the server's key or without a token says so`() {
+        val first = CertificateUnresolved("nas:8443", root, CertificateUnresolved.Kind.FIRST_CONTACT, sheet = fp)
+        assertEquals(CodeCheck.WITHOUT_LEAF, CertificateCode.check(signIn(null), first))
+        assertEquals(CodeCheck.WITHOUT_LEAF, CertificateCode.check("""{"url":"u","token":"bim:a","leaf":32}""", first))
+        assertEquals(CodeCheck.NOT_A_CODE, CertificateCode.check("""{"url":"u","token":"x","leaf":"$fp"}""", first))
+        assertEquals(CodeCheck.NOT_A_CODE, CertificateCode.check("""{"leaf":"$fp"}""", first))
+        assertEquals(CodeCheck.NOT_A_CODE, CertificateCode.check("{not json", first))
+        assertEquals("the certificate code still compares with the question's fingerprint",
+            CodeCheck.MATCHES, CertificateCode.check("brickinventory-cert:v1:spki-sha256:" +
+                Base64.getDecoder().decode(root).joinToString("") { "%02x".format(it) }, first))
     }
 }

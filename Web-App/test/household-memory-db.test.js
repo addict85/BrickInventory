@@ -1,7 +1,7 @@
 /**
  * The view is remembered — and forgotten immediately on every change.
  *
- * @superuser (ratchet in test/roles-separation-db.test.js)
+ * @superuser
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -22,10 +22,10 @@ const MAIN = 990501,
 
 const seen = [];
 let count = false;
-const altQuery = db.pool.query.bind(db.pool);
+const oldQuery = db.pool.query.bind(db.pool);
 db.pool.query = (text, ...rest) => {
   if (count) seen.push(String(typeof text === 'string' ? text : text?.text || '').replace(/\s+/g, ' '));
-  return altQuery(text, ...rest);
+  return oldQuery(text, ...rest);
 };
 const linkQueries = () => seen.filter(q => /account_links/.test(q)).length;
 
@@ -108,9 +108,6 @@ test('scope: remembered, and forgotten immediately on a change', async t => {
     const message = await arrived;
     assert.equal(message.channel, hh.HOUSEHOLD_CHANNEL);
 
-    // That every worker listens on the channel is checked by
-    // signale-zwei-worker-db.test.js on the real cluster.
-
     // ── COUNTER-CHECK ─────────────────────────────────────────────────────
     // Does the counter see the queries at all? After clearing, the
     // next call must make both again — otherwise assertion 1 checks nothing.
@@ -125,7 +122,7 @@ test('scope: remembered, and forgotten immediately on a change', async t => {
       'Counter-check: after reportHouseholdChange() nothing was reread (or the counter does not count)',
     );
   } finally {
-    db.pool.query = altQuery;
+    db.pool.query = oldQuery;
     if (listener) await listener.end().catch(() => {});
     await cleanUp();
     await db.pool.end().catch(() => {});

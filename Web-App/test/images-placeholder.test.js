@@ -6,9 +6,9 @@
  * browser does (first retry, then original size, then placeholder).
  *
  * Counter-checks (measured on 28.10.):
- *   A  in aktionen.js again removeAttribute('src') instead of imagePlaceholder()
+ *   A  in actions.js again removeAttribute('src') instead of imagePlaceholder()
  *      → red: “gallery: broken image becomes the placeholder"
- *   B  the alt omitted in imageTag() (bilder.js) → red: “alt on every image"
+ *   B  the alt omitted in imageTag() (images.js) → red: “alt on every image"
  *   C  (03.11.) placeholderContent('set') again the icon instead of
  *      set-placeholder.svg → red: “gallery: broken image becomes the placeholder"
  */
@@ -73,7 +73,7 @@ const RESPONSES = {
     totals: { min: '0', avg: '0', max: '0' },
     sets: [{ ...SETS[0], purchase_price: 629, avg_price: 0, total_avg: '0' }],
   },
-  '/v2/finance/parts-valuation': { success: true, currency: 'EUR', total_value: '0', parts: PARTS },
+  '/v2/finance/parts-valuation': { success: true, currency: 'EUR', value_total: 0, parts: PARTS },
 };
 
 /** All <img> of an area that come from templates. */

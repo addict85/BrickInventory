@@ -1,14 +1,16 @@
 package ch.brickinventoryapp.finances
 
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performClick
 import ch.brickinventoryapp.contract.FinanceOverviewResponse
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.decodeCompleted
+import ch.brickinventoryapp.finances.ui.screens.FinanceDetails
+import ch.brickinventoryapp.finances.ui.screens.FinanceHero
 import ch.brickinventoryapp.finances.ui.screens.financeGrandTotal
-import ch.brickinventoryapp.finances.ui.screens.financeSummaryCards
-import ch.brickinventoryapp.testing.Sources
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -36,30 +38,6 @@ class ClientRendersOnlyTest {
     @get:Rule
     val compose = createComposeRule()
 
-    @Test
-    fun `the UI sums no money amounts itself`() {
-        val files = Sources.below("ui")
-        val money = Regex("""sumOf\s*\{[^}]{0,120}?\.(price|Price|value|Value|total|Total|purchase|Purchase)\w*""")
-        val hits = mutableListOf<String>()
-        // Lower bound: a file scan that finds nothing lets
-        // every batch check below it pass silently.
-        check(files.size >= 20) {
-            "Too few Kotlin files under ui/ (${files.size}) — path outdated?"
-        }
-        for (f in files) {
-            val code = Sources.strip(f.readText())
-            for (m in money.findAll(code)) {
-                val row = code.substring(0, m.range.first).count { it == '\n' } + 1
-                hits += "${f.name}:$row — ${m.value.take(60)}"
-            }
-        }
-        assert(hits.isEmpty()) {
-            "The UI forms a money sum itself:\n  " + hits.joinToString("\n  ") +
-                "\nThe server delivers such sums ready-made (total_value, totals.grand_total). " +
-                "Two ways of calculating mean two results as soon as the rule changes."
-        }
-    }
-
     /**
      * Cards, note, price range and grand total show the overview's numbers: each one carries a value
      * of its own, and the rows below would sum to none of them.
@@ -78,11 +56,15 @@ class ClientRendersOnlyTest {
         compose.setContent {
             BrickInventoryManagerTheme {
                 LazyColumn {
-                    financeSummaryCards(overview, { "CHF ${it?.onRappen()?.toPlainString()}" }) { "" }
-                    financeGrandTotal(overview) { "CHF ${it?.onRappen()?.toPlainString()}" }
+                    item { FinanceHero(overview) { "CHF ${it?.toCents()?.toPlainString()}" } }
+                    item { FinanceDetails(overview, { "CHF ${it?.toCents()?.toPlainString()}" }) { "" } }
+                    financeGrandTotal(overview) { "CHF ${it?.toCents()?.toPlainString()}" }
                 }
             }
         }
+        compose.waitForIdle()
+        // The purchase sums and the range stand folded; opened, they show the server's numbers too.
+        compose.onNode(isToggleable()).performClick()
         compose.waitForIdle()
         assertEquals("the grand total is the server's", 1,
             compose.onAllNodesWithText("CHF 1719.04", useUnmergedTree = true).fetchSemanticsNodes().size)

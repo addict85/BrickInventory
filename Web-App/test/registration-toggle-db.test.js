@@ -88,7 +88,7 @@ test('registration and yes/no settings', { concurrency: 1 }, async t => {
   const saved = async key => (await db.get('SELECT value FROM global_settings WHERE key = $1', [key]))?.value;
 
   for (const [fall, value] of [
-    ['ohne Zeile bleibt sie zu', null],
+    ['without a row it stays closed', null],
     ['"false" ist zu', 'false'],
     ['"0" ist zu', '0'],
   ]) {
@@ -103,10 +103,10 @@ test('registration and yes/no settings', { concurrency: 1 }, async t => {
   }
 
   await t.test('login methods only when the server supports them', async () => {
-    const alt = process.env.APP_BASE_URL;
+    const previous = process.env.APP_BASE_URL;
     t.after(() => {
-      if (alt === undefined) environment({ APP_BASE_URL: undefined });
-      else environment({ APP_BASE_URL: alt });
+      if (previous === undefined) environment({ APP_BASE_URL: undefined });
+      else environment({ APP_BASE_URL: previous });
     });
     const pathList = async () => {
       const b = (await callIt('GET', '/auth/registration-status')).body;

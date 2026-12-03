@@ -6,7 +6,7 @@ import type { CatalogContext } from './context';
 // Ask with and without the version suffix, not twice the same spelling.
 export async function minifigsFromCatalog(k: CatalogContext, setNumber: string) {
   return k.setContent.minifigsOfSetCatalog(withVersion(setNumber)).catch((e: unknown) => {
-    logAndContinue('minifiguren:katalog lesen')(e);
+    logAndContinue('minifigs:read-catalog')(e);
     return [];
   });
 }
@@ -31,10 +31,10 @@ export async function loadSetMinifigs(
   const perNumber = new Map<string, SetFig>();
   for (const f of raw) {
     if (!f.fig_number) continue;
-    const alt = perNumber.get(f.fig_number);
+    const previous = perNumber.get(f.fig_number);
     perNumber.set(
       f.fig_number,
-      alt ? { ...alt, quantity: alt.quantity + (f.quantity || 1) } : { ...f, quantity: f.quantity || 1 },
+      previous ? { ...previous, quantity: previous.quantity + (f.quantity || 1) } : { ...f, quantity: f.quantity || 1 },
     );
   }
   // From the catalog the quantities are already merged; only what came from the source is written.

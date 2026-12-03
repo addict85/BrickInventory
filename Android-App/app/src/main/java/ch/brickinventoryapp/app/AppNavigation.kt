@@ -34,11 +34,11 @@ import ch.brickinventoryapp.login.ui.LoginTarget
 import ch.brickinventoryapp.login.ui.loginGraph
 import ch.brickinventoryapp.management.ui.managementGraph
 import ch.brickinventoryapp.model.text.Message
-import ch.brickinventoryapp.network.util.NetworkPolicy
 import ch.brickinventoryapp.parts.ui.partsGraph
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.StartTarget
 import ch.brickinventoryapp.state.ui.startTarget
+import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.components.TransitionFrame
 import coil3.ImageLoader
 
@@ -76,7 +76,7 @@ fun BrickInventoryRoute(
     // CSV stream and reloading in the foreground are triggered by ViewModels and
     // activity (CsvImportViewModel, MainActivity.onResume), not by the composition.
 
-    val startDest = startRoute(startTarget(state.serverUrl, state.isLoggedIn, NetworkPolicy.development))
+    val startDest = startRoute(startTarget(state.serverUrl, state.isLoggedIn, LocalAddressRules.current))
     val root: Any = if (startDest == CollectionTarget.Gallery) CollectionTarget.Gallery else LoginTarget.Area
     // The start of the sign-in stays as long as it runs: another one would rebuild the graph
     // and end its ViewModel in the middle of the QR sign-in.
@@ -140,10 +140,9 @@ internal fun startRoute(target: StartTarget): Any = when (target) {
 }
 
 /**
- * Four inventory destinations and “More” — Material provides at most five; the rest stands
- * grouped on “More”. Icons without description: the label stands next to them,
- * otherwise TalkBack reads twice. The wishlist holds data of its own; the price comparison
- * only opens toppreise.ch and sits as an action on set detail and scan result instead.
+ * Four inventory destinations and “More” — Material provides at most five; the rest stands grouped on “More”. Icons
+ * without description: the label stands next to them, otherwise TalkBack reads twice. The wishlist holds data of its
+ * own; the price comparison only opens toppreise.ch and sits as an action on set detail and scan result instead.
  */
 @Composable
 internal fun tabTheBar(): List<Tab> {

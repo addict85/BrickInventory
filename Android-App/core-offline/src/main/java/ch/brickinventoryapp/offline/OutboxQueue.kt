@@ -6,6 +6,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.withLock
 
 /**
@@ -13,7 +14,7 @@ import kotlinx.coroutines.sync.withLock
  * them locally at once), how many wait, and what the server rejected. Part of the
  * [OfflineStore], because an enqueued edit must change its list under the same lock.
  */
-class OutboxQueue internal constructor(
+public class OutboxQueue internal constructor(
     private val outbox: Outbox,
     private val lists: AreaLists,
     private val area: suspend () -> String?,
@@ -23,49 +24,55 @@ class OutboxQueue internal constructor(
 ) {
     /** What the server rejected and has not been reported yet, for the current area. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun discarded(): Flow<List<DiscardedItem>> =
-        current.flatMapLatest { b -> if (b == null) flowOf(emptyList()) else outbox.discarded(b) }
+    public fun discarded(): Flow<List<DiscardedItem>> =
+        current.flatMapLatest { areaId -> if (areaId == null) flowOf(emptyList()) else outbox.discarded(areaId) }
 
     /** The hint for [id] has been shown; the item may go. */
-    suspend fun acknowledgeDiscarded(id: String) {
-        val b = area() ?: return
-        outbox.acknowledgeDiscarded(b, id)
+    public suspend fun acknowledgeDiscarded(id: String) {
+        val areaId = area() ?: return
+        outbox.acknowledgeDiscarded(areaId, id)
     }
 
     /** How many edits are still waiting for the server. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun pending(): Flow<Int> = current.flatMapLatest { b -> if (b == null) flowOf(0) else outbox.count(b) }
+    public fun pending(): Flow<Int> = current.flatMapLatest { areaId -> if (areaId == null) flowOf(0) else outbox.count(areaId) }
+
+    /** The waiting edits themselves, read anew whenever their number changes. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    public fun items(): Flow<List<OutboxItem>> = current.flatMapLatest { areaId ->
+        if (areaId == null) flowOf(emptyList()) else outbox.count(areaId).map { outbox.all(areaId) }
+    }
 
     /**
      * Is something still waiting for the current area (for [kind] or at all)?
      * Then new things must go behind it, otherwise the order tips over.
      */
-    suspend fun waiting(kind: StockKind? = null): Boolean {
-        val b = area() ?: return false
-        return if (kind == null) outbox.first(b) != null else outbox.all(b).any { it.editing.kind == kind }
+    public suspend fun waiting(kind: StockKind? = null): Boolean {
+        val areaId = area() ?: return false
+        return if (kind == null) outbox.first(areaId) != null else outbox.all(areaId).any { it.editing.kind == kind }
     }
 
     /**
      * A new Idempotency-Key. It is created before the first attempt, so that a
      * direct attempt and its retry from the outbox carry the same one.
      */
-    fun newKey(): String = keySource()
+    public fun newKey(): String = keySource()
 
     /**
      * Put an edit into the outbox and apply it locally. false if nobody
      * is signed in — then there is no place it belongs to.
      */
-    suspend fun buffer(editing: Editing, key: String = newKey()): Boolean {
-        val b = area() ?: return false
-        // Enqueue and apply in one go: uebernimm() sees both or neither.
-        lists.lock(b, editing.kind).withLock {
-            outbox.enqueue(b, editing, lists.clock(), key)
-            lists.applyLocked(editing.kind, editing, b)
+    public suspend fun buffer(editing: Editing, key: String = newKey()): Boolean {
+        val areaId = area() ?: return false
+        // Enqueue and apply under one lock: a reader of the list sees both or neither.
+        lists.lock(areaId, editing.kind).withLock {
+            outbox.enqueue(areaId, editing, lists.clock(), key)
+            lists.applyLocked(editing.kind, editing, areaId)
         }
-        runCatching { planner.plane() }
+        runCatching { planner.scheduleWork() }
         return true
     }
 
     /** Trigger sending, e.g. at start, in case something is still waiting from last time. */
-    fun sendPlane() = runCatching { planner.plane() }
+    public fun scheduleSend(): Result<Unit> = runCatching { planner.scheduleWork() }
 }

@@ -238,7 +238,7 @@ export const input = {
     asSchema(v => numberRequired(v, field), { type: 'string', pattern: ITEM_NUMBER_RE.source }, true),
   text: (max = 200) => asSchema(v => optionalText(v, max), { type: ['string', 'null'], maxLength: max }),
   imageUrl: () => asSchema(optionalImageUrl, { type: ['string', 'null'], format: 'uri', pattern: '^https:' }),
-  /** Without `pflicht` the quantity may be missing or null; then it stays as it is. */
+  /** Without `mandatory` the quantity may be missing or null; then it stays as it is. */
   quantity: (min = 0, max = 100_000) =>
     asSchema(v => inventoryQuantity(v, min, max), { type: ['integer', 'string'], minimum: min, maximum: max }, true),
   /** If it is missing or null, the quantity stays as it is. */

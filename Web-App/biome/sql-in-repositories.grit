@@ -1,0 +1,8 @@
+// SQL lives in src/<area>/repository and db/: a service that writes its own statement bypasses
+// the row types (db/rows.ts) and the household scope the repository applies.
+language js
+
+or { JsStringLiteralExpression(), JsTemplateExpression() } as $hit where {
+  $hit <: r"(?s)^.\s*(?:SELECT\s[^`'\"]*\sFROM|INSERT\s+INTO|UPDATE\s+\w+\s+(?:\w+\s+)?SET|DELETE\s+FROM|WITH\s+(?:RECURSIVE\s+)?\w+\s+AS|CREATE\s+(?:TABLE|INDEX|UNIQUE)|ALTER\s+TABLE|DROP\s+(?:TABLE|INDEX)|TRUNCATE)\b.*",
+  register_diagnostic(span=$hit, message="SQL belongs in src/<area>/repository or db/.", severity="error")
+}

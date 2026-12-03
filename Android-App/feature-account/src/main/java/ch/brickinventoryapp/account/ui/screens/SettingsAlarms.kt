@@ -28,8 +28,6 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.PriceAlertView
 import ch.brickinventoryapp.model.util.resolveThumbUrl
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.shared.ui.ConditionRow
-import ch.brickinventoryapp.shared.ui.FinanceImage
 import ch.brickinventoryapp.ui.components.Announcement
 import ch.brickinventoryapp.ui.components.ExplainText
 import ch.brickinventoryapp.ui.components.LockReason
@@ -44,6 +42,8 @@ import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.ui.util.NumericInput
 import ch.brickinventoryapp.ui.util.fmtInput
 import ch.brickinventoryapp.ui.util.fmtMoney
+import ch.brickinventoryapp.uiinventory.ui.ConditionRow
+import ch.brickinventoryapp.uiinventory.ui.FinanceImage
 import coil3.ImageLoader
 
 /**
@@ -295,10 +295,9 @@ private val AMOUNT_WIDTH = 320.dp
 private val PHONE_CARD = 420.dp
 
 /**
- * "Active" or "Triggered" readable without color: word and shape (filled/outlined) carry
- * it each on their own. Color only as an extra, and not green against red — with
- * red-green color blindness that would be the same thing twice. `secondaryContainer` brings
- * every design its own "highlighted, not urgent" look.
+ * "Active" or "Triggered" readable without color: word and shape (filled/outlined) carry it each on their
+ * own. Color only as an extra, and not green against red — with red-green color blindness that would be the
+ * same thing twice. `secondaryContainer` brings every design its own "highlighted, not urgent" look.
  */
 @Composable
 private fun AlarmStateBadge(triggered: Boolean) {

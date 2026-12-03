@@ -1,0 +1,133 @@
+/** Database connection settings and the startup bans and warnings. Apart from the typed AppConfig:
+ * these read process.env directly, because scripts and the worker need them before (or without) it. */
+import { proxyTrust } from './proxyTrust';
+import {
+  developmentEnvironment,
+  flag,
+  readVariable,
+  secretsFromFiles,
+  withRenamedVariables,
+} from './configEnvironment';
+
+/** The example password from compose.yaml; it is in every public clone. */
+export const STANDARD_DB_PASSWORD = 'brickinventory_secret';
+
+/** The same for server, worker and scripts: own defaults connected to a different database
+ * outside of Docker. */
+export function databaseConnection(env: NodeJS.ProcessEnv = process.env) {
+  secretsFromFiles(env);
+  if (env.DATABASE_URL) return { connectionString: env.DATABASE_URL };
+  return {
+    host: env.PGHOST || 'postgres',
+    port: parseInt(env.PGPORT || '5432', 10),
+    user: env.PGUSER || 'brickinventory',
+    password: env.PGPASSWORD || STANDARD_DB_PASSWORD,
+    database: env.PGDATABASE || 'brickinventory',
+  };
+}
+
+/** The system role (BYPASSRLS) for work across account boundaries, otherwise null: with
+ * a single role that owns the tables, row security does not apply. */
+export function systemConnection(env: NodeJS.ProcessEnv = process.env, kind = 'PGSYSTEM') {
+  secretsFromFiles(env);
+  const user = env[`${kind}_USER`]?.trim();
+  if (!user) return null;
+  const password = env[`${kind}_PASSWORD`] ?? '';
+  const basis = databaseConnection(env);
+  if (!('connectionString' in basis)) return { ...basis, user, password };
+  const u = new URL(basis.connectionString);
+  u.username = encodeURIComponent(user);
+  u.password = encodeURIComponent(password);
+  return { connectionString: u.toString() };
+}
+
+export const systemWebConnection = (env: NodeJS.ProcessEnv = process.env) => systemConnection(env, 'PGSYSTEM_WEB');
+
+/** A startup prohibition in production. */
+export function standardPasswordInUse(env: NodeJS.ProcessEnv = process.env): boolean {
+  const v = databaseConnection(env);
+  if (!('connectionString' in v)) return v.password === STANDARD_DB_PASSWORD;
+  try {
+    return decodeURIComponent(new URL(v.connectionString).password) === STANDARD_DB_PASSWORD;
+  } catch {
+    return false;
+  }
+}
+
+/** A publicly known database password or a TRUST_PROXY that lets clients
+ * state their address themselves should stand out on deploy. */
+export function startBans(raw: NodeJS.ProcessEnv = process.env): string[] {
+  const env = withRenamedVariables(raw);
+  if (developmentEnvironment(env)) return [];
+  const reasons: string[] = [];
+  if (standardPasswordInUse(env))
+    reasons.push(
+      '[database] The database uses the example password "brickinventory_secret" from compose.yaml — ' +
+        "start refused. Set your own: in psql `ALTER USER brickinventory PASSWORD '…';` and the same " +
+        'value as DB_PASSWORD in .env (see docs/ops/UPGRADE.md).',
+    );
+  try {
+    proxyTrust(env.TRUST_PROXY, env.PROXY_NETWORK_CONFIRMED?.trim() === '1');
+  } catch (e) {
+    reasons.push(`[proxy] ${(e as Error).message} Start refused.`);
+  }
+  // Without the address the host filter knows no name and accepts only IP addresses; whoever wants that says so.
+  if (
+    !env.APP_BASE_URL?.trim() &&
+    env.ROLE?.trim().toLowerCase() !== 'jobs' &&
+    env.APP_BASE_URL_MISSING_OK?.trim() !== '1'
+  )
+    reasons.push(
+      '[start] APP_BASE_URL is missing in operation: the host filter would accept only IP addresses — start refused. ' +
+        'Set it in .env (README.md); only deliberately without: APP_BASE_URL_MISSING_OK=1 (docs/ops/UPGRADE.md).',
+    );
+  if (env.MAIL_CONSOLE_WITH_TOKEN?.trim() === '1')
+    reasons.push(
+      '[mail] MAIL_CONSOLE_WITH_TOKEN=1 writes reset and confirmation links with their token into the log — ' +
+        'start refused in operation. Set it only on a development machine (NODE_ENV=development).',
+    );
+  return reasons;
+}
+
+/** Allowed, but loud: switches that turn off a protection layer in production. */
+export function startWarnings(raw: NodeJS.ProcessEnv = process.env): string[] {
+  const env = withRenamedVariables(raw);
+  if (developmentEnvironment(env)) return [];
+  const w: string[] = [];
+  if (readVariable(env, 'COOKIE_SECURE', flag, null, []) === false)
+    w.push(
+      '[start] COOKIE_SECURE=0: the session cookie also travels over http, password and session readable on the ' +
+        'network. Meant only for operation without TLS (README.md, “Ohne HTTPS”).',
+    );
+  if (env.HSTS_MAX_AGE?.trim() === '0')
+    w.push(
+      '[start] HSTS_MAX_AGE=0: browsers forget that the server speaks only HTTPS; an attacker on the network ' +
+        'can redirect the first request to http. Meant only for dismantling HTTPS (README.md).',
+    );
+  if (dbWithoutTls(env))
+    w.push(
+      '[database] The database is on another machine, but the connection checks no certificate: ' +
+        'password and data cross the network unprotected. Set PGSSLMODE=verify-full (or sslmode=verify-full ' +
+        'in DATABASE_URL), README.md “Externe Datenbank”.',
+    );
+  return w;
+}
+
+/** Plaintext only on the same machine: loopback, socket or a name without a dot.
+ * Docker assigns those for services and containers in its own network (`postgres`,
+ * `db-brickinventory`); a machine on the LAN usually has a name with a domain. */
+function dbWithoutTls(env: NodeJS.ProcessEnv): boolean {
+  let host = env.PGHOST?.trim() || 'postgres',
+    mode = env.PGSSLMODE?.trim() || '';
+  if (env.DATABASE_URL) {
+    try {
+      const u = new URL(env.DATABASE_URL);
+      host = u.hostname.replace(/^\[|\]$/g, '') || 'localhost';
+      mode = u.searchParams.get('sslmode') || mode;
+    } catch {
+      return false;
+    }
+  }
+  const local = ['127.0.0.1', '::1'].includes(host) || host.startsWith('/') || /^[a-z0-9_-]+$/i.test(host);
+  return !local && !/^verify-(ca|full)$/.test(mode);
+}

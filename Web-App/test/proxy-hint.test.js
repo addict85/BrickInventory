@@ -45,7 +45,7 @@ test('proxy via the gateway is reported, only once — without advice to trust t
   for (const trust of [undefined, '172.28.73.10']) {
     const m = run(trust, [request('::ffff:172.18.0.1', '198.51.100.4'), request('172.18.0.1', '198.51.100.5')]);
     assert.equal(m.length, 1, `TRUST_PROXY=${trust}`);
-    assert.match(m[0], /Docker-Gateway 172\.18\.0\.1/);
+    assert.match(m[0], /Docker gateway 172\.18\.0\.1/);
     assert.doesNotMatch(m[0], /TRUST_PROXY=172\.18\.0\.1/, 'advises trusting the clients behind the gateway');
   }
 });
@@ -90,7 +90,7 @@ const many = (ip, n = ONE_ADDRESS.requests + 10) => Array(n).fill(ip);
 test('a single client address over an hour is reported — once, with VORGELAGERTER_PROXY', () => {
   const m = viaProxy('172.28.73.10', many('::ffff:172.28.73.20', 2 * ONE_ADDRESS.requests), { minutes: 61 });
   assert.equal(m.length, 1, 'a single client address over an hour is reported');
-  assert.match(m[0], /Client-Adresse 172\.28\.73\.20\b/);
+  assert.match(m[0], /client address 172\.28\.73\.20\b/);
   assert.match(m[0], /VORGELAGERTER_PROXY/);
 });
 

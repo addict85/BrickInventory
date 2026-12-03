@@ -150,7 +150,7 @@ test('web and job process', { concurrency: 1, timeout: 180_000 }, async t => {
 
   try {
     for (let i = 0; i < 240 && !/localhost:\d+/.test(web.log); i++) await sleep(250);
-    assert.match(web.log, /Rolle web/, web.log.slice(-1500));
+    assert.match(web.log, /role web/, web.log.slice(-1500));
 
     await t.test('the web process processes no jobs', async () => {
       const id = (
@@ -185,7 +185,7 @@ test('web and job process', { concurrency: 1, timeout: 180_000 }, async t => {
         await sleep(250);
       }
       assert.equal(z.status, 'done', jobs.log.slice(-1500));
-      assert.match(jobs.log, /Rolle jobs/);
+      assert.match(jobs.log, /role jobs/);
       await assert.rejects(hole(jobsPort, '/api/v2/health'), /ECONNREFUSED/, 'The job process listens on a port');
     });
 
@@ -231,8 +231,8 @@ test('web and job process', { concurrency: 1, timeout: 180_000 }, async t => {
       for (let i = 0; i < 150 && (jobs.exitCode === null || web.exitCode === null); i++) await sleep(100);
       assert.equal(jobs.exitCode, 0, jobs.log.slice(-1500));
       assert.equal(web.exitCode, 0, web.log.slice(-1500));
-      for (const p of [jobs, web]) assert.match(p.log, /\[shutdown\] Datenbankverbindungen geschlossen/);
-      assert.match(jobs.log, /\[auftraege\] beendet/, 'The job process did not stop its worker');
+      for (const p of [jobs, web]) assert.match(p.log, /\[shutdown\] database connections closed/);
+      assert.match(jobs.log, /\[jobs\] ended/, 'The job process did not stop its worker');
       const z = await job(id);
       assert.notEqual(z.status, 'running', 'A job stayed claimed');
     });

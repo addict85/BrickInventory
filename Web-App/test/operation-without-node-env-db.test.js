@@ -7,10 +7,11 @@
  * `production` at once): starte() in server.ts → red “MAIL_CONSOLE_WITH_TOKEN=1 …”;
  * warnAtSuperuser() → red “as superuser …”; handleRouteError → red
  * “a 5xx …”. One red part for each place.
+ * (01.12.2026) server.ts without its StartRefused branch → red “server.ts reports StartRefused as itself”.
  *
  * Prerequisite: test DB via TEST_DATABASE_URL (connected as superuser).
  *
- * @superuser (ratchet in test/roles-separation-db.test.js)
+ * @superuser
  */
 const test = require('node:test');
 const { environment } = require('./helpers/sources');
@@ -67,7 +68,7 @@ test('startBans without NODE_ENV', () => {
 test('MAIL_CONSOLE_WITH_TOKEN=1 without NODE_ENV: startup refused', { timeout: 40_000 }, async () => {
   const r = await start({ DATABASE_URL: 'postgres://u:eigenes@127.0.0.1:1/x', MAIL_CONSOLE_WITH_TOKEN: '1' });
   assert.notEqual(r.code, 0, r.log.slice(-400));
-  assert.match(r.log, /❌ \[mail\] MAIL_CONSOLE_WITH_TOKEN=1 .*Start verweigert/);
+  assert.match(r.log, /❌ \[mail\] MAIL_CONSOLE_WITH_TOKEN=1 .*start refused/);
   assert.doesNotMatch(r.log, /Database initialisation failed/, 'the ban comes before the database');
 });
 
@@ -79,11 +80,12 @@ test('as superuser without NODE_ENV: startup refused', { timeout: 60_000 }, asyn
   assert.equal(isSuper, true, 'precondition: the test DB connects as superuser');
   const r = await start({ DATABASE_URL: URL_DB });
   assert.equal(r.code, 1, r.log.slice(-600));
-  assert.match(r.log, /als Superuser — Start verweigert/);
+  assert.match(r.log, /as superuser — start refused/);
+  assert.doesNotMatch(r.log, /Database initialisation failed/, 'server.ts reports StartRefused as itself');
 });
 
 test('a 5xx names no internals without NODE_ENV', () => {
-  const alt = process.env.NODE_ENV;
+  const previous = process.env.NODE_ENV;
   environment({ NODE_ENV: undefined });
   try {
     const { handleRouteError } = _req('src/http/httpResponse.js');
@@ -106,6 +108,6 @@ test('a 5xx names no internals without NODE_ENV', () => {
     assert.equal(response.code, 'internal_error');
     assert.doesNotMatch(response.error, /geheim_intern/);
   } finally {
-    environment({ NODE_ENV: alt });
+    environment({ NODE_ENV: previous });
   }
 });
