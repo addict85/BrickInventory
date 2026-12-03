@@ -50,8 +50,9 @@ sie unter *Settings → Environments* und stellt sie so ein:
   Admin-Konto ohne Freigabe an die Schlüssel. Der Signierlauf prüft es für `release` und
   `release-beschreibung`.
 - Secrets nur als *Environment secrets*, gleichnamige *Repository secrets* löschen: Der
-  aufgerufene Signier-Workflow bekommt keine Secrets mehr durchgereicht (`secrets: inherit`
-  ist weg, zizmor in `security.yml` meldet es, falls es zurückkommt).
+  aufgerufene Signier-Workflow bekommt die Environment-Secrets nur mit `secrets: inherit`
+  im Aufruf (ohne die Zeile kam `REGELN_LESETOKEN` leer an, Lauf vom 3.12.2026); die
+  zizmor-Ausnahme dort ist beabsichtigt, und gleichnamige Repository-Secrets darf es nicht geben.
 - Prüfen ohne Oberfläche (mit einem Token, das die Environments lesen darf):
   `gh api repos/addict85/BrickInventory/environments/<name> --jq '{rules: .protection_rules, branches: .deployment_branch_policy}'`
   und `gh api repos/addict85/BrickInventory/environments/<name>/deployment-branch-policies --jq '.branch_policies'`
