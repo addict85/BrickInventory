@@ -3,6 +3,7 @@ import type { AppConfig } from '../infra/config';
 import path from 'node:path';
 import fs from 'node:fs';
 import { FetchError } from '../infra/fetch';
+import { withoutMissingFile } from '../infra/error';
 import { IMAGE_HEADERS } from '../externalSources';
 import type { ImagesContext } from './context';
 
@@ -10,6 +11,7 @@ import type { ImagesContext } from './context';
 export type ImageWorkerContext = Pick<ImagesContext, 'config' | 'externalSources'>;
 import { SET_IMAGES_DIR } from '../infra/appPaths';
 import { withVersion } from '../infra/setNumber';
+import { proxyCachePathFor } from './images';
 
 // Fetch set images from the CDN; here instead of in the router so that callers import properly.
 
@@ -38,6 +40,20 @@ export async function setImageComplete(setNumber: string): Promise<boolean> {
   return (await present(`${safe}.jpg`)) && (await present(`${safe}_thumb.jpg`));
 }
 
+/** The add dialog already showed this image through the proxy, which keeps only complete images:
+ * a second fetch would cost time, and the CDN refuses the server's own fetch where the proxy's
+ * got through. @returns false without a usable copy */
+async function fromProxyCache(url: string, localPath: string): Promise<boolean> {
+  const cached = proxyCachePathFor(url);
+  const st = cached ? await fs.promises.stat(cached).catch(withoutMissingFile('set-image:proxy-copy', null)) : null;
+  if (!cached || !st?.isFile() || st.size < 100) return false;
+  const part = `${localPath}.${process.pid}.teil`;
+  await fs.promises.mkdir(SET_IMAGES_DIR, { recursive: true });
+  await fs.promises.copyFile(cached, part);
+  await fs.promises.rename(part, localPath);
+  return true;
+}
+
 export async function downloadSetImage(
   k: ImageWorkerContext,
   url: string,
@@ -56,6 +72,7 @@ export async function downloadSetImage(
     )
   )
     return relPath;
+  if (await fromProxyCache(url, localPath)) return relPath;
   const buf = await k.externalSources.sources
     .fetchImage(url, {
       maxBytes: SET_IMG_MAX_BYTES,
