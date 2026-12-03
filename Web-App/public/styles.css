@@ -1413,7 +1413,9 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 #btn-pl-reset:disabled,#btn-pl-gen[hidden]{display:none}
 /* Build list in three steps: choose sets, create, export. */
 .pl-bar{display:flex;flex-direction:column;gap:.75rem;align-items:flex-start;align-self:stretch}
-.pl-card{margin-bottom:var(--sp-4)}
+.pl-card{margin-bottom:var(--sp-4);min-width:0}
+/* At 200 % font one button can be wider than the card: it wraps its label instead of pushing the page. */
+.pl-bar .btn.fest{white-space:normal;flex-shrink:1;max-width:100%}
 /* Several numbers with commas need room: the field takes up to 40rem, on the phone the whole row. */
 .pl-field{display:flex;flex-direction:column;gap:.3rem;width:min(100%,40rem)}
 .pl-field label,.pl-state label{font-size:var(--fs-2);font-weight:600}
