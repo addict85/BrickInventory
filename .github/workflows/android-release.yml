@@ -75,7 +75,10 @@ jobs:
       actions: read
       contents: read
     uses: ./.github/workflows/android-signing.yml
-    # No secrets passed: the signer reads its keys from the environments only.
+    # The called jobs read their keys from the environments release and release-beschreibung; GitHub
+    # hands those environment secrets to a called workflow only with inherit (the run of 3 Dec 2026
+    # failed without it). Repository secrets of the same names must not exist (docs/ANDROID-RELEASE.md).
+    secrets: inherit # zizmor: ignore[secrets-inherit] the callee is a workflow of this repository on main
     with:
       real: true
       run: ${{ needs.tag.outputs.run }}

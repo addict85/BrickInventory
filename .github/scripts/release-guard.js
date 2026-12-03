@@ -76,7 +76,9 @@ must(android.jobs.signing.with.real === false, 'android.yml signs for real');
 const release = wf('android-release.yml');
 for (const c of [...FROM_MAIN_HERE, "github.event.workflow_run.conclusion == 'success'", "github.ref == 'refs/heads/main'"])
   must(release.jobs.tag.if.includes(c), `android-release tag.if lacks: ${c}`);
-must(release.jobs.signing.secrets === undefined, 'android-release passes secrets to the signer');
+// Only `inherit`, no explicit secrets: the environment secrets reach the called jobs only that way,
+// and the caller itself has no environment, so it cannot hold any key to pass on.
+must(release.jobs.signing.secrets === 'inherit', 'android-release passes anything but inherit to the signer');
 must(json(release.jobs.release.needs) === json(['tag', 'signing', 'attest']), 'release does not wait for tag, signing, attest');
 must(release.jobs.release.environment === 'release', 'release publishes without the release environment');
 const filter = android.jobs.changes.steps.find(s => s.id === 'filter')?.with?.filters ?? '';
