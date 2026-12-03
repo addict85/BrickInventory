@@ -1415,6 +1415,9 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 .pl-bar{display:flex;flex-direction:column;gap:.75rem;align-items:flex-start;align-self:stretch}
 /* Narrow side padding: at 320 px and 200 % font the widest button barely fits the card's inner width. */
 .pl-card{margin-bottom:var(--sp-4);min-width:0;padding-inline:var(--sp-3)}
+/* Buttons of the bar may wrap their label: a CI font wider than the local one pushed the row 4 px over. */
+.pl-bar .row{max-width:100%}
+#btn-pl-gen.fest,#btn-pl-reset.fest{white-space:normal;flex-shrink:1;min-width:0;max-width:100%}
 /* Several numbers with commas need room: the field takes up to 40rem, on the phone the whole row. */
 .pl-field{display:flex;flex-direction:column;gap:.3rem;width:min(100%,40rem)}
 .pl-field label,.pl-state label{font-size:var(--fs-2);font-weight:600}
