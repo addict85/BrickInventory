@@ -123,7 +123,7 @@ public class GalleryViewModel @Inject constructor(
      */
     public val galleryState: StateFlow<GalleryUiState> =
         combine(galleryState(filters, listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loads)) }, stats.onStart { emit(null) }),
-            _reserved, ::withoutReserved)
+            _reserved, sets.observeWaiting().onStart { emit(emptySet()) }) { st, v, w -> withWaiting(withoutReserved(st, v), w) }
             .stateIn(viewModelScope, WHILE_SHOWN, GalleryUiState(galleryQuery = search.value, galleryTheme = theme.value,
                 gallerySort = SetSort.from(sorting.value)))
 
@@ -224,6 +224,18 @@ public class GalleryViewModel @Inject constructor(
 private fun withoutReserved(st: GalleryUiState, v: GalleryViewModel.ReservedDelete?): GalleryUiState =
     if (v == null) st else st.copy(sets = st.sets.filterNot { it.setNumber == v.setNumber },
         stats = st.stats?.let { k -> v.set?.let { withoutSet(k, it) } ?: k })
+
+/**
+ * The key figures come from the server and lack a set added offline; its tile would stand next to „3 Sets“.
+ * Only rows the store created itself count (no name yet): a waiting step on a known set changes no set count.
+ */
+private fun withWaiting(st: GalleryUiState, waiting: Set<String>): GalleryUiState {
+    val fresh = st.sets.filter { it.setNumber in waiting && it.name == null }
+    val stats = st.stats?.takeIf { fresh.isNotEmpty() }?.let { k ->
+        k.copy(totalSets = k.totalSets + fresh.size, totalQuantity = k.totalQuantity + fresh.sumOf { it.quantity })
+    } ?: st.stats
+    return st.copy(waiting = waiting, stats = stats)
+}
 
 /** The key figures without [set] — for as long as its deletion is pending. */
 internal fun withoutSet(k: MetricsView, set: SetView): MetricsView {

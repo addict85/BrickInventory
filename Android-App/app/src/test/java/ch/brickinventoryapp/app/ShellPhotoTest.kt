@@ -110,6 +110,8 @@ class ShellPhotoTest {
             snackbarHostState = snackbar,
             onTabTapped = {},
             pendingChanges = pendingChanges,
+            // As in the app: the bar opens the list, hence its chevron.
+            waiting = WaitingList(emptyList()) {},
         ) {
             NavHost(nav, startDestination = CollectionTarget.Gallery) {
                 composable<CollectionTarget.Gallery> {
@@ -263,9 +265,13 @@ class ShellPhotoTest {
         studio.dialogPhoto(name, "classic", false, "phone", 1f)
     }
 
-    /** Added without network: hint with state, one pending change and the message for it. */
+    /** Added without network: hint with state, one pending change, the set marked „wartet“ and the message. */
     private fun addOfflinePhoto(dark: Boolean, font: Float) {
         val name = level("add-offline", font)
+        kotlinx.coroutines.runBlocking {
+            world.t.store.queue.buffer(ch.brickinventoryapp.offline.Editing.RecordSet(
+                ch.brickinventoryapp.model.domain.EntryRequest(setNumber = "10276-1")))
+        }
         val gallery = world.gallery().also { it.loadSets() }
         val message = SnackbarHostState()
         studio.show(name, dark = dark, font = font, ready = galleryDone(gallery), condition = { gallery.galleryState.value }) {

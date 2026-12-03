@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -49,6 +50,8 @@ import org.robolectric.annotation.Config
  *   PasskeyRow / DeviceRow gluing „noch nie“ / „nie“ into the dated template again → red "rows say never used …"
  *   PasswordCard sending `false` instead of the ticked box → red "with passkeys the password change removes them …";
  *     the row shown without passkeys → red "without passkeys the password change offers no removal"
+ *   DeviceRow's button named „Gerät abmelden?“ again (the dialog title) → red "another device is signed out
+ *     with its own button …"; the prompt's onConfirm left out → red there too (no DELETE)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "de-rCH-w411dp-h891dp-port-xxhdpi")
@@ -73,6 +76,7 @@ class AccountAccessCardsTest {
             {"token_id":"b2","label":"Galaxy Tab","created_at":"2026-06-12T10:00:00Z","last_used":null,"scope":"app"}]}"""
         world.paths.responses["/api/v2/auth/passkeys"] = """{"success":true,"available":true,"passkeys":[$passkeys]}"""
         world.paths.responses["/api/v2/auth/change-password"] = """{"success":true}"""
+        world.paths.responses["/api/v2/settings/tokens/b2"] = """{"success":true}"""
         world.paths.responses["/api/v2/auth/passkeys/3"] = """{"success":true,"deleted":1}"""
         world.paths.responses["/api/v2/inventory"] = """{"success":true,"sets":3,"parts":1,"minifigs":0,"trash":[11,12,13,14]}"""
         account = world.account()
@@ -167,5 +171,17 @@ class AccountAccessCardsTest {
         assertEquals("sent before the yes", 0, sent("DELETE /api/v2/inventory"))
         tapInDialog(R.string.data_delete_confirm)
         world.settle("emptied", { sent("DELETE /api/v2/inventory") == 1 }, { world.paths.requests.toList() })
+    }
+
+    @Test
+    fun `another device is signed out with its own button after one question`() {
+        show()
+        world.settle("devices", { account.devices.devicesState.value.devices.isNotEmpty() }, { account.devices.devicesState.value })
+        compose.onNode(hasContentDescription(ctx.getString(R.string.tokens_revoke)) and hasClickAction())
+            .performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals("sent before the yes", 0, sent("DELETE /api/v2/settings/tokens/b2"))
+        tapInDialog(R.string.tokens_revoke_confirm)
+        world.settle("signed out", { sent("DELETE /api/v2/settings/tokens/b2") == 1 }, { world.paths.requests.toList() })
     }
 }

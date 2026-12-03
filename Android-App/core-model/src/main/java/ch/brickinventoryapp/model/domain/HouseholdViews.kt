@@ -62,6 +62,7 @@ public data class LocationView(
     val location: String,
     val sets: Int = 0,
     val parts: Int = 0,
+    val minifigs: Int = 0,
 )
 
 public data class LocationEntryView(

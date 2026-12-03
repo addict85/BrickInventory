@@ -240,6 +240,19 @@
     <string name="storage_add">Add</string>
     <string name="storage_empty">No storage locations yet.</string>
     <string name="storage_default_label">Preselected when adding</string>
+    <string name="storage_unused">not in use</string>
+    <plurals name="storage_used_sets">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
+    </plurals>
+    <plurals name="storage_used_parts">
+        <item quantity="one">%1$d part type</item>
+        <item quantity="other">%1$d part types</item>
+    </plurals>
+    <plurals name="storage_used_minifigs">
+        <item quantity="one">%1$d minifigure</item>
+        <item quantity="other">%1$d minifigures</item>
+    </plurals>
     <string name="storage_add_button">Add storage location</string>
     <string name="storage_name">Location name</string>
     <string name="storage_rename">Rename</string>
@@ -424,6 +437,8 @@
     <string name="detail_set_number">Set number</string>
     <string name="detail_added">Added on</string>
     <string name="detail_section_market">Market price</string>
+    <string name="detail_market_new">Market price · new</string>
+    <string name="detail_market_used">Market price · used</string>
     <string name="detail_instructions_with_count">Instructions (%1$d)</string>
     <string name="detail_instructions">Instructions</string>
     <string name="detail_instruction_default">Instruction</string>
@@ -730,6 +745,7 @@
     <string name="tokens_last_active">last active %1$s</string>
     <string name="tokens_expires">expires %1$s</string>
     <string name="tokens_revoke_title">Sign out device?</string>
+    <string name="tokens_revoke">Sign out device</string>
     <string name="tokens_revoke_text">“%1$s” is signed out. Whoever uses that device has to sign in again.</string>
     <string name="tokens_revoke_confirm">Sign out</string>
     <string name="tokens_revoked">Device signed out</string>
@@ -1173,6 +1189,27 @@
         <item quantity="one">%1$d copy of %2$s and its parts go to the trash for 30 days and can be restored from there.</item>
         <item quantity="other">All %1$d copies of %2$s and their parts go to the trash for 30 days and can be restored from there.</item>
     </plurals>
+    <string name="outbox_show">Show pending changes</string>
+    <string name="outbox_title">Pending changes</string>
+    <string name="outbox_hint">Saved on this device. They go to the server on the next connection, in this order.</string>
+    <string name="outbox_saved_at">saved %1$s</string>
+    <string name="outbox_discard_for">Discard “%1$s”</string>
+    <string name="outbox_discard_title">Discard change?</string>
+    <string name="outbox_discard_text">“%1$s” will not be sent. The list still shows the change until the next connection; then the server state applies again.</string>
+    <string name="outbox_discard_confirm">Discard</string>
+    <string name="outbox_discarded">Change discarded</string>
+    <string name="outbox_set_added">Add set %1$s</string>
+    <string name="outbox_set_quantity">Set %1$s: quantity %2$s</string>
+    <string name="outbox_wanted_added">Add %1$s to the wishlist</string>
+    <string name="outbox_wanted_removed">Remove %1$s from the wishlist</string>
+    <string name="outbox_part_added">Add part %1$s</string>
+    <string name="outbox_part_changed">Change part %1$s</string>
+    <string name="outbox_part_deleted">Delete part %1$s</string>
+    <string name="outbox_figure_added">Add minifigure %1$s</string>
+    <string name="outbox_figure_changed">Change minifigure %1$s</string>
+    <string name="outbox_figure_deleted">Delete minifigure %1$s</string>
+    <string name="gallery_waiting">pending</string>
+    <string name="gallery_waiting_cd">Change waiting for the connection</string>
     <plurals name="offline_wait">
         <item quantity="one">%1$d change is waiting and will be sent on the next connection</item>
         <item quantity="other">%1$d changes are waiting and will be sent on the next connection</item>

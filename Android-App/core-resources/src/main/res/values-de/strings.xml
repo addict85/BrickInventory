@@ -224,6 +224,19 @@
     <string name="storage_add">Hinzufügen</string>
     <string name="storage_empty">Noch keine Lagerorte angelegt.</string>
     <string name="storage_default_label">Vorgabe beim Erfassen</string>
+    <string name="storage_unused">nicht belegt</string>
+    <plurals name="storage_used_sets">
+        <item quantity="one">%1$d Set</item>
+        <item quantity="other">%1$d Sets</item>
+    </plurals>
+    <plurals name="storage_used_parts">
+        <item quantity="one">%1$d Teilesorte</item>
+        <item quantity="other">%1$d Teilesorten</item>
+    </plurals>
+    <plurals name="storage_used_minifigs">
+        <item quantity="one">%1$d Minifigur</item>
+        <item quantity="other">%1$d Minifiguren</item>
+    </plurals>
     <string name="storage_add_button">Lagerort hinzufügen</string>
     <string name="storage_name">Name des Lagerorts</string>
     <string name="storage_rename">Umbenennen</string>
@@ -411,6 +424,8 @@
     <string name="detail_purchase_price">Kaufpreis</string>
     <string name="detail_price_placeholder">Marktpreis</string>
     <string name="detail_section_market">Marktpreis</string>
+    <string name="detail_market_new">Marktpreis · Neuware</string>
+    <string name="detail_market_used">Marktpreis · Gebraucht</string>
     <string name="detail_instructions_with_count">Anleitungen (%1$d)</string>
     <string name="detail_instructions">Anleitungen</string>
     <string name="detail_instruction_default">Anleitung</string>
@@ -717,6 +732,7 @@
     <string name="tokens_last_active">zuletzt aktiv %1$s</string>
     <string name="tokens_expires">läuft ab %1$s</string>
     <string name="tokens_revoke_title">Gerät abmelden?</string>
+    <string name="tokens_revoke">Gerät abmelden</string>
     <string name="tokens_revoke_text">„%1$s“ wird abgemeldet. Wer dieses Gerät benutzt, muss sich neu anmelden.</string>
     <string name="tokens_revoke_confirm">Abmelden</string>
     <string name="tokens_revoked">Gerät abgemeldet</string>
@@ -1150,6 +1166,27 @@
         <item quantity="one">%1$d Exemplar von %2$s kommt mit seinen Teilen für 30 Tage in den Papierkorb und lässt sich von dort zurückholen.</item>
         <item quantity="other">Alle %1$d Exemplare von %2$s kommen mit ihren Teilen für 30 Tage in den Papierkorb und lassen sich von dort zurückholen.</item>
     </plurals>
+    <string name="outbox_show">Wartende Änderungen anzeigen</string>
+    <string name="outbox_title">Wartende Änderungen</string>
+    <string name="outbox_hint">Auf diesem Gerät gespeichert. Sie gehen beim nächsten Verbinden an den Server, in dieser Reihenfolge.</string>
+    <string name="outbox_saved_at">gespeichert %1$s</string>
+    <string name="outbox_discard_for">„%1$s“ verwerfen</string>
+    <string name="outbox_discard_title">Änderung verwerfen?</string>
+    <string name="outbox_discard_text">„%1$s“ wird nicht gesendet. Die Liste zeigt die Änderung noch bis zur nächsten Verbindung; danach gilt wieder der Stand des Servers.</string>
+    <string name="outbox_discard_confirm">Verwerfen</string>
+    <string name="outbox_discarded">Änderung verworfen</string>
+    <string name="outbox_set_added">Set %1$s hinzufügen</string>
+    <string name="outbox_set_quantity">Set %1$s: Anzahl %2$s</string>
+    <string name="outbox_wanted_added">%1$s auf die Merkliste</string>
+    <string name="outbox_wanted_removed">%1$s von der Merkliste entfernen</string>
+    <string name="outbox_part_added">Teil %1$s hinzufügen</string>
+    <string name="outbox_part_changed">Teil %1$s ändern</string>
+    <string name="outbox_part_deleted">Teil %1$s löschen</string>
+    <string name="outbox_figure_added">Minifigur %1$s hinzufügen</string>
+    <string name="outbox_figure_changed">Minifigur %1$s ändern</string>
+    <string name="outbox_figure_deleted">Minifigur %1$s löschen</string>
+    <string name="gallery_waiting">wartet</string>
+    <string name="gallery_waiting_cd">Änderung wartet auf die Verbindung</string>
     <plurals name="offline_wait">
         <item quantity="one">%1$d Änderung wartet und wird beim nächsten Verbinden gesendet</item>
         <item quantity="other">%1$d Änderungen warten und werden beim nächsten Verbinden gesendet</item>

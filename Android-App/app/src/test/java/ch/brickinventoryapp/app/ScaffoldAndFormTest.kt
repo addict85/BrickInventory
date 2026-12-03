@@ -18,8 +18,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
@@ -70,6 +73,7 @@ import ch.brickinventoryapp.catalog.ui.screens.CatalogDetailScreen
 import ch.brickinventoryapp.collection.ui.CollectionTarget
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
+import ch.brickinventoryapp.dataapi.stock.Baseline.WaitingChange
 import ch.brickinventoryapp.finances.ui.screens.FinanceRoute
 import ch.brickinventoryapp.login.ui.screens.LoginActions
 import ch.brickinventoryapp.login.ui.screens.LoginScreen
@@ -185,7 +189,7 @@ class ScaffoldAndFormTest {
 
     /** The scaffold with one tab; [content] is the collection page. */
     @Composable
-    private fun Scaffold(message: SnackbarHostState, open: Int = 0, content: @Composable () -> Unit) {
+    private fun Scaffold(message: SnackbarHostState, open: Int = 0, waiting: WaitingList? = null, content: @Composable () -> Unit) {
         val nav = rememberNavController()
         val tab = remember {
             listOf(
@@ -194,7 +198,7 @@ class ScaffoldAndFormTest {
         MainScaffold(
             title = "Sammlung", navController = nav, bottomNavItems = tab,
             snackbarHostState = message,
-            onTabTapped = {}, pendingChanges = open,
+            onTabTapped = {}, pendingChanges = open, waiting = waiting,
         ) {
             NavHost(nav, startDestination = CollectionTarget.Gallery) { composable<CollectionTarget.Gallery> { content() } }
         }
@@ -237,6 +241,39 @@ class ScaffoldAndFormTest {
         assertEquals("status and pending changes on the same surface", state.parent?.id, row.parent?.id)
         assertTrue("the banner is announced",
             state.parent?.config?.contains(SemanticsProperties.LiveRegion) == true)
+    }
+
+    /**
+     * Counter-checks (measured 02.12.2026, each red on its own): MainContent without LocalShowWaiting → red
+     * (no „Wartende Änderungen anzeigen“ on the banner); the row's button discarding at once without the
+     * Prompt → red "nothing goes before the yes"; the step formatted without its sign → red (no „Anzahl −1“).
+     */
+    @Test
+    fun `the offline banner lists what waits and discards one change after a question`() {
+        val discarded = mutableListOf<Long>()
+        var changes by mutableStateOf(listOf(
+            WaitingChange(7, WaitingChange.Kind.SET_ADDED, "10276-1", 1_793_000_000_000L, 1),
+            WaitingChange(8, WaitingChange.Kind.SET_QUANTITY, "10001-1", 1_793_000_060_000L, -1)))
+        show {
+            Scaffold(remember { SnackbarHostState() }, open = changes.size,
+                waiting = WaitingList(changes) { id -> discarded += id; changes = changes.filterNot { it.id == id } }) {
+                Column { OfflineHint(1_793_000_000_000L) }
+            }
+        }
+        val show = ctx.getString(R.string.outbox_show)
+        compose.onNode(SemanticsMatcher("opens the list") { it.config.getOrNull(SemanticsActions.OnClick)?.label == show })
+            .performClick()
+        compose.waitForIdle()
+        val added = ctx.getString(R.string.outbox_set_added, "10276-1")
+        compose.onNodeWithText(ctx.getString(R.string.outbox_set_quantity, "10001-1", "−1")).fetchSemanticsNode()
+        compose.onNodeWithContentDescription(ctx.getString(R.string.outbox_discard_for, added)).performClick()
+        compose.waitForIdle()
+        assertEquals("nothing goes before the yes", emptyList<Long>(), discarded)
+        compose.onNode(hasText(ctx.getString(R.string.outbox_discard_confirm)) and hasClickAction()).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(7L), discarded)
+        compose.onAllNodesWithText(added).assertCountEquals(0)
+        compose.onNodeWithText(ctx.getString(R.string.outbox_set_quantity, "10001-1", "−1")).fetchSemanticsNode()
     }
 
     @Test

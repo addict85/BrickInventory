@@ -2,6 +2,7 @@ package ch.brickinventoryapp.dataapi.stock
 
 import ch.brickinventoryapp.model.local.StockKind
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 /** What happened during the sync — the UI reloads the affected lists. */
 public sealed class ReconcileEvent {
@@ -21,7 +22,25 @@ public interface Baseline {
     public data class DiscardedChange(val id: String, val target: String, val message: String, val httpCode: Int?,
                                    val unreadable: Boolean = false)
 
+    /**
+     * A change still waiting for the server, for the list „Wartende Änderungen“: [what] it does
+     * to [target], [amount] where it carries one (copies, a step), saved at [created] (ms).
+     */
+    public data class WaitingChange(val id: Long, val what: Kind, val target: String, val created: Long, val amount: Int? = null) {
+        public enum class Kind { SET_ADDED, SET_QUANTITY, WANTED_ADDED, WANTED_REMOVED, PART_ADDED, PART_CHANGED,
+            PART_DELETED, FIGURE_ADDED, FIGURE_CHANGED, FIGURE_DELETED }
+    }
+
     public fun pending(): Flow<Int>
+
+    /** The waiting changes in the order they will be sent. */
+    public fun waiting(): Flow<List<WaitingChange>> = flowOf(emptyList())
+
+    /**
+     * Drop a waiting change before it is sent. false if it is no longer waiting (sent meanwhile).
+     * Like a refused change, the local list keeps it until the server state is fetched again.
+     */
+    public suspend fun discard(id: Long): Boolean = false
     public val events: Flow<ReconcileEvent>
     /** Refused items whose hint is still pending; the oldest first. */
     public fun discarded(): Flow<List<DiscardedChange>>

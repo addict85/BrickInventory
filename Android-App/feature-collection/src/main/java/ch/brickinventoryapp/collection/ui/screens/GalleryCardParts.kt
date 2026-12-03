@@ -68,7 +68,8 @@ import coil3.request.crossfade
 internal class TileLook(val isBrick: Boolean, val isStud: Boolean, val isGloss: Boolean, val tone: Color?, val row: Boolean)
 
 /** P&L and quantity badges; on the image, or before the condition in the list row. */
-internal class TileBadges(val pnl: (@Composable () -> Unit)?, val quantity: (@Composable () -> Unit)?)
+internal class TileBadges(val pnl: (@Composable () -> Unit)?, val quantity: (@Composable () -> Unit)?,
+                          val waiting: (@Composable () -> Unit)? = null)
 
 /** Where the tile's image comes from; [retryNonce] makes Coil fetch it once more after an error. */
 internal class TileImageSource(val imageUrl: String?, val imageLoader: ImageLoader, val retryNonce: Int)
@@ -95,6 +96,24 @@ internal fun PnlBadge(pct: Double) {
             Text(fmtPercent(pct), Modifier.semantics { contentDescription = announcement },
                 style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
                 color = color, maxLines = 1, softWrap = false)
+        }
+    }
+}
+
+/**
+ * „wartet“: the set was added or counted offline and the server does not know it yet. Outlined, not filled:
+ * nothing is wrong, the change is safely stored.
+ */
+@Composable
+internal fun WaitingBadge() {
+    Surface(color = MaterialTheme.colorScheme.surface, shape = Shapes.tag,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+        Row(Modifier.padding(horizontal = Spacing.tiny + Spacing.hairline, vertical = Spacing.hairline),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.hairline)) {
+            Icon(Icons.Default.CloudUpload, null, Modifier.size(withFont(12.dp)), tint = MaterialTheme.colorScheme.primary)
+            Text(stringResource(R.string.gallery_waiting), style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
         }
     }
 }
@@ -161,6 +180,8 @@ internal fun TileImage(
         if (!row) {
             if (pnl != null) Box(Modifier.align(Alignment.TopStart).padding(BADGE_EDGE).clearAndSetSemantics {}) { pnl() }
             if (quantity != null) Box(Modifier.align(Alignment.TopEnd).padding(BADGE_EDGE).clearAndSetSemantics {}) { quantity() }
+            val waiting = badges.waiting
+            if (waiting != null) Box(Modifier.align(Alignment.BottomStart).padding(BADGE_EDGE).clearAndSetSemantics {}) { waiting() }
         }
     }
 }
@@ -204,6 +225,7 @@ internal fun TileTexts(
                 ) {
                     badges.pnl?.invoke()
                     badges.quantity?.invoke()
+                    badges.waiting?.invoke()
                     ConditionBadges(set.conditions, set.condition, exceptionOnly = true)
                 } else ConditionBadges(set.conditions, set.condition, exceptionOnly = true)
                 // Who owns this copy? Without that information, you'd

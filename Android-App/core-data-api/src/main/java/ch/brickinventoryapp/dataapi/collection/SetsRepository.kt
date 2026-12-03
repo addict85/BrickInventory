@@ -17,6 +17,9 @@ import kotlinx.coroutines.flow.Flow
  * a screen depends only on what it needs.
  */
 public interface SetsRepository {
+    /** Set numbers with a change still waiting for the server — the tile says „wartet“. */
+    public fun observeWaiting(): kotlinx.coroutines.flow.Flow<Set<String>>
+
     public suspend fun addSet(setNumber: String, quantity: Int = 1, purchasePrice: Money? = null,
                        condition: Condition? = null, ownerUserId: Int? = null,
                        storage: String? = null): Outcome<SetRecorded>

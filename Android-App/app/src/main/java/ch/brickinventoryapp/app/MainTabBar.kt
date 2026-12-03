@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -111,25 +112,51 @@ internal fun TabSidebar(
     targets: List<Tab>,
     chosen: (Any) -> Boolean, onChoice: (Any) -> Unit,
     /**
-     * A phone at large font: icons only, names for TalkBack and as a tooltip. Labelled at 200 %,
-     * the bar took a third of the width and the content wrapped every second line.
+     * A phone at large font: only the selected destination keeps its label (as in the bottom bar), the
+     * others carry their name for TalkBack and as a tooltip. All labelled at 200 %, the bar took a third
+     * of the width and the content wrapped every second line.
      */
     iconsOnly: Boolean = false,
+    /** With [iconsOnly]: the widest the bar may become; its label shrinks to fit, at most to [TAB_MIN_SCALE]. */
+    widthCap: Dp = Dp.Infinity,
 ) {
     val colors = tabColors(MaterialTheme.colorScheme)
     val size = MaterialTheme.typography.labelMedium.fontSize
+    val compact = if (iconsOnly) compactRail(targets.firstOrNull { chosen(it.target) } ?: targets.maxBy { it.label.length }, widthCap) else null
     Surface(color = MaterialTheme.colorScheme.surface) {
         Column(
-            Modifier.fillMaxHeight().width(IntrinsicSize.Max).widthIn(min = SIDEBAR_WIDTH)
+            Modifier.fillMaxHeight()
+                .then(if (compact != null) Modifier.width(compact.width) else Modifier.width(IntrinsicSize.Max).widthIn(min = SIDEBAR_WIDTH))
                 .windowInsetsPadding(NavigationRailDefaults.windowInsets).padding(top = Spacing.medium).selectableGroup(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             targets.forEach { (screen, icon, name) ->
-                if (iconsOnly) WithTooltip(name, Modifier.fillMaxWidth()) {
-                    TabTarget(chosen(screen), name, null, colors, { onChoice(screen) }, Modifier.fillMaxWidth()) { icon() }
-                } else TabTarget(chosen(screen), name, size, colors, { onChoice(screen) }, Modifier.fillMaxWidth()) { icon() }
+                val selected = chosen(screen)
+                if (compact != null && !selected) WithTooltip(name, Modifier.fillMaxWidth()) {
+                    TabTarget(false, name, null, colors, { onChoice(screen) }, Modifier.fillMaxWidth()) { icon() }
+                } else TabTarget(selected, name, compact?.size ?: size, colors, { onChoice(screen) }, Modifier.fillMaxWidth()) { icon() }
             }
         }
+    }
+}
+
+/** Width and label size of the compact side bar. */
+private class CompactRail(val width: Dp, val size: TextUnit)
+
+/**
+ * As wide as the selected label needs, not the widest: measured over all five, „Sammlung“ made the bar a
+ * quarter of the phone on every tab. A tab change replaces the content anyway, so its width may follow.
+ */
+@Composable
+private fun compactRail(selected: Tab, cap: Dp): CompactRail {
+    val style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+    val meter = rememberTextMeasurer()
+    val label = meter.measure(selected.label, style, softWrap = false, maxLines = 1).size.width.toFloat()
+    return with(LocalDensity.current) {
+        val inner = Spacing.tiny * 2 + LABEL_SLACK
+        val floor = minOf(fontScale, TAB_MIN_SCALE) / fontScale
+        val factor = if (label <= 0f) 1f else ((cap - inner).toPx() / label).coerceIn(floor, 1f)
+        CompactRail(maxOf(SIDEBAR_WIDTH, (label * factor).toDp() + inner), style.fontSize * factor)
     }
 }
 

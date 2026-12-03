@@ -3,16 +3,19 @@ package ch.brickinventoryapp.state.ui
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.dataapi.stock.Baseline
 import ch.brickinventoryapp.dataapi.stock.Baseline.DiscardedChange
+import ch.brickinventoryapp.dataapi.stock.Baseline.WaitingChange
 import ch.brickinventoryapp.dataapi.stock.ReconcileEvent
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -29,6 +32,12 @@ public interface OutboxNotifier {
 
     /** Once per process (the Application); a second call does nothing. */
     public fun launch(scope: CoroutineScope)
+
+    /** What waits, for the list behind the outbox bar. */
+    public val waiting: Flow<List<WaitingChange>> get() = flowOf(emptyList())
+
+    /** Drop one waiting change; false if it already went out. */
+    public suspend fun discard(id: Long): Boolean = false
 }
 
 @Singleton
@@ -40,6 +49,10 @@ public class InitialObserver @Inject constructor(
     private val _open = MutableStateFlow(0)
     override val pending: StateFlow<Int> = _open.asStateFlow()
     private val started = AtomicBoolean(false)
+
+    override val waiting: Flow<List<WaitingChange>> get() = situation.waiting()
+
+    override suspend fun discard(id: Long): Boolean = situation.discard(id)
 
     override fun launch(scope: CoroutineScope) {
         if (!started.compareAndSet(false, true)) return

@@ -154,10 +154,12 @@ class LargeFontAndTabletTest {
     /**
      * Counter-checks (measured 01.12.2026): navigationMode() without its font condition → red
      * here (the bottom bar labels the chosen destination); TabSidebar with iconsOnly = false
-     * → red here (five labels, the bar a third of the width).
+     * → red here (five labels, the bar a third of the width). Measured 02.12.2026: the selected
+     * destination unlabelled again (size null for every one) → red “labelled destinations”;
+     * compactRail without the cap (factor 1) → red “the side bar takes …”.
      */
     @Test
-    fun `on a phone at 200 percent the side bar shows icons with their names and stays narrow`() {
+    fun `on a phone at 200 percent the side bar labels the selected destination and stays narrow`() {
         val targets = fiveTargets
         show(font = 2f) {
             val nav = rememberNavController()
@@ -173,9 +175,10 @@ class LargeFontAndTabletTest {
             }
         }
         // visibleLabels() asserts that each unlabelled destination carries its name and is tappable.
-        assertEquals("labelled destinations", emptyList<String>(), visibleLabels(targets))
+        assertEquals("labelled destinations", listOf(ctx.getString(R.string.nav_finance)), visibleLabels(targets))
+        wholeOneRow(ctx.getString(R.string.nav_finance), "side bar")
         val width = compose.onRoot().fetchSemanticsNode().boundsInRoot.width
-        val bar = compose.onNode(androidx.compose.ui.test.hasContentDescription(ctx.getString(R.string.nav_finance)))
+        val bar = compose.onNode(androidx.compose.ui.test.hasContentDescription(ctx.getString(R.string.nav_more)))
             .fetchSemanticsNode().boundsInRoot
         assertTrue("the side bar takes ${bar.right / width} of the width", bar.right <= width / 4)
     }

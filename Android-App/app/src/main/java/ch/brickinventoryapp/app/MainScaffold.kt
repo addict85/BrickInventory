@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -49,6 +50,7 @@ import ch.brickinventoryapp.ui.NavigationMode
 import ch.brickinventoryapp.ui.TabTarget
 import ch.brickinventoryapp.ui.components.LocalOfflineHints
 import ch.brickinventoryapp.ui.components.LocalOpenChanges
+import ch.brickinventoryapp.ui.components.LocalShowWaiting
 import ch.brickinventoryapp.ui.components.LocalSnackbarSpace
 import ch.brickinventoryapp.ui.components.OutboxBar
 import ch.brickinventoryapp.ui.components.WithTooltip
@@ -90,8 +92,11 @@ fun MainScaffold(
     csvImport: CsvImportBar? = null,
     /** Changes saved offline that still have to go to the server; 0 hides the bar. */
     pendingChanges: Int = 0,
+    /** What the bar opens on a tap; null: the bar is only a notice. */
+    waiting: WaitingList? = null,
     content: @Composable () -> Unit
 ) {
+    var showWaiting by rememberSaveable { mutableStateOf(false) }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDest = navBackStackEntry?.destination
     // The app bar yields when scrolling down and comes back when scrolling back:
@@ -124,11 +129,12 @@ fun MainScaffold(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val kind = navigationMode(maxWidth.value, LocalDensity.current.fontScale)
         val narrow = maxWidth.value < MIDDLE_WIDTH_DP
+        val railCap = maxWidth / 4
         // On wide windows the side bar stands at full height on the left, app bar
         // and content to the right of it — the same destinations as below, “More” included.
         Row(Modifier.fillMaxSize()) {
         if (kind == NavigationMode.SIDEBAR) TabSidebar(bottomNavItems, ::isSelected, ::tabChoose,
-            iconsOnly = narrow)
+            iconsOnly = narrow, widthCap = railCap)
         Scaffold(
             modifier = Modifier.weight(1f).nestedScroll(collapse.nestedScrollConnection),
             topBar = {
@@ -153,12 +159,14 @@ fun MainScaffold(
                     if (kind == NavigationMode.SIDEBAR && currentDest?.isOneOf(COLLECTION + CollectionTarget.SetDetail::class) == true) {
                         CollectionToggle(collectionTarget(currentDest), onChoice = toggle)
                     }
-                    MainContent(csvImport, pendingChanges, with(LocalDensity.current) { snackbarHeight.toDp() }, content)
+                    MainContent(csvImport, pendingChanges, with(LocalDensity.current) { snackbarHeight.toDp() },
+                        waiting?.let { { showWaiting = true } }, content)
                 }
             }
         }
         }
     }
+    if (showWaiting && waiting != null) WaitingChangesDialog(waiting) { showWaiting = false }
 }
 
 /**
@@ -204,8 +212,9 @@ private fun MainContent(
     csvImport: CsvImportBar?,
     pendingChanges: Int,
     snackbarSpace: Dp,
+    onShowWaiting: (() -> Unit)?,
     content: @Composable () -> Unit,
-) {
+) = CompositionLocalProvider(LocalShowWaiting provides onShowWaiting) {
     val offlineHints = remember { mutableIntStateOf(0) }
     // If an offline hint is shown, it names the pending changes itself.
     if (offlineHints.intValue == 0) OutboxBar(pendingChanges)
@@ -243,6 +252,7 @@ fun TabScaffold(
 ) {
     val vm = environment.activity.app
     val open by vm.pendingChanges.collectAsStateWithLifecycle()
+    val waiting by vm.waitingChanges.collectAsStateWithLifecycle()
     val csvImport = environment.activity.csvImport
     MainScaffold(
         title = title,
@@ -253,6 +263,7 @@ fun TabScaffold(
         // Tab tapped → start at the top.
         onTabTapped = { target -> vm.scrollMemory.forgetTab(rollKey(target)) },
         pendingChanges = open,
+        waiting = WaitingList(waiting, vm::discardChange),
         content = content
     )
 }

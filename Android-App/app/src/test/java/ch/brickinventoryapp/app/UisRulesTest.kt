@@ -138,6 +138,8 @@ import java.util.Locale
  *   single-choice-chips-at-200       single choice at 200 % again as chips → red “single choice stands as
  *                                   segments …”
  *   finances-purchase-per-piece         purchase of the row again per piece → red “finances name …”
+ *   wanted-detail-image-full-width  wishlist detail image again fillMaxWidth (measured 02.12.2026)
+ *                                   → red “tablet shows wishlist and detail …” (image wider than the cards)
  *   tile-source-ignored         tile shows the purchase price as „Marktpreis“ again → red “gallery tile …”
  *   tile-falls-back-to-purchase tile without market price shows the own purchase price → red “gallery tile …”
  *   more-without-comparison             comparison not under “More” → red “comparison and build list mark …”
@@ -385,7 +387,7 @@ class UisRulesTest {
             val density = ctx.resources.displayMetrics.density
             val title = ctx.getString(R.string.detail_section_price_history)
             // Inside, the tile lies 12 dp (medium), the title 16 dp (large) from the edge of its surface.
-            val tile = compose.onAllNodes(hasText(ctx.getString(R.string.detail_section_market)))[0]
+            val tile = compose.onAllNodes(hasText(ctx.getString(R.string.detail_section_market), substring = true))[0]
                 .fetchSemanticsNode().boundsInRoot.left - 12 * density
             compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(hasText(title, ignoreCase = true))
             // The heading, not its text in capitals below: the section title carries both.
@@ -823,9 +825,19 @@ class UisRulesTest {
             compose.onNode(hasText("Titanic", substring = true) and hasClickAction() and
                 SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
                 .fetchSemanticsNode()
+            // The image as wide as the cards below it (reading width), centred like them.
+            wait("detail image") { compose.onAllNodes(zoom).fetchSemanticsNodes().isNotEmpty() }
+            val image = compose.onNode(zoom).fetchSemanticsNode().boundsInRoot
+            val density = ctx.resources.displayMetrics.density
+            assertEquals("image width", ch.brickinventoryapp.ui.theme.ReadingWidth.form.value, image.width / density, 1f)
         } finally {
             world.close()
         }
+    }
+
+    private val zoom = SemanticsMatcher("zooms the image") {
+        it.config.getOrNull(SemanticsActions.OnClick)?.label == ApplicationProvider.getApplicationContext<android.content.Context>()
+            .getString(R.string.cd_image_enlarge)
     }
 
     @Test

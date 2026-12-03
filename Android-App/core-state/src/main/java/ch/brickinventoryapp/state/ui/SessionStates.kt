@@ -55,6 +55,11 @@ public data class StorageUiState(
      * Comes with [own] from the same response — stock and star are one piece of information.
      */
     val default: LocationEntryView? = null,
+    /**
+     * What lies in each of [own], by name; only the storage-locations page fetches it. null: not known
+     * (not fetched, offline) — then the rows say nothing instead of a wrong „nicht belegt“.
+     */
+    val occupancy: Map<String, LocationView>? = null,
 )
 
 /**

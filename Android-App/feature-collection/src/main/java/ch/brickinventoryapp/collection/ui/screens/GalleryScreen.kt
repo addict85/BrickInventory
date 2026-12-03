@@ -389,7 +389,7 @@ private fun GalleryRaster(
             Moved {
                 SetCard(set, condition.app.serverUrl, imageLoader, onSetClick, index,
                     price = condition.prices[set.setNumber], currency = condition.app.currency,
-                    picked = set.setNumber == chosen, row = row)
+                    picked = set.setNumber == chosen, row = row, waiting = set.setNumber in gallery.waiting)
             }
         }
     }

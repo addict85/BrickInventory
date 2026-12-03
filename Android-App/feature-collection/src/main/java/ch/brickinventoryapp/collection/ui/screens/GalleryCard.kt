@@ -43,6 +43,8 @@ public fun SetCard(
     picked: Boolean = false,
     /** As a list row instead of a tile; the grid decides it by font size and columns. */
     row: Boolean = largeFont(),
+    /** A change to this set waits for the server (added or counted offline). */
+    waiting: Boolean = false,
 ) {
     // Preview image via the server, with fallback to full resolution as long as
     // the `_thumb` file is missing (the server generates it after a CSV import)
@@ -78,7 +80,9 @@ public fun SetCard(
     val quantity: (@Composable () -> Unit)? = if (set.quantity > 1) ({
         QuantityBadge(set)
     }) else null
-    val badges = TileBadges(pnl, quantity)
+    val waitingBadge: (@Composable () -> Unit)? = if (waiting) ({ WaitingBadge() }) else null
+    val badges = TileBadges(pnl, quantity, waitingBadge)
+    val waitingAnnouncement = if (waiting) stringResource(R.string.gallery_waiting_cd) else null
 
     // The image area; without badges in the row and rounded on the left instead of the top.
     val canvas: @Composable (Modifier) -> Unit = { surface ->
@@ -101,7 +105,7 @@ public fun SetCard(
             })
     }
     val texts: @Composable (Modifier) -> Unit = { column ->
-        TileTexts(column, set, look, badges, TileMoney(amount, currency), listOfNotNull(pnlAnnouncement, quantityAnnouncement))
+        TileTexts(column, set, look, badges, TileMoney(amount, currency), listOfNotNull(pnlAnnouncement, quantityAnnouncement, waitingAnnouncement))
     }
     TileFrame(look, position, picked, onClick = { onClick(set.setNumber) }, canvas = canvas, texts = texts)
 }

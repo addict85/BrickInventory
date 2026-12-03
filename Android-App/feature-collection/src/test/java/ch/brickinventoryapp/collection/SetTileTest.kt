@@ -2,6 +2,7 @@ package ch.brickinventoryapp.collection
 
 import android.content.Context
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -59,6 +60,8 @@ import java.util.Locale
  * Counter-checks (measured red here):
  *   ConditionBadges(…, exceptionOnly = false) on the tile → red “TalkBack reads the tile as one entry …”
  *   (a visible „Neuware“); the condition's contentDescription dropped → red the same check (not read out).
+ *   Measured 02.12.2026: the waiting badge left out of TileImage → red "a set that waits …" (tile);
+ *   left out of the row's FlowRow → red there (row); its announcement dropped → red there.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -170,5 +173,26 @@ class SetTileTest {
         val used = ctx.getString(R.string.condition_used)
         assertEquals("used is the exception and stays visible", 1,
             compose.onAllNodesWithText(used, useUnmergedTree = true).fetchSemanticsNodes().size)
+    }
+
+    /** Added offline, the set says on the tile and to TalkBack that the server does not know it yet. */
+    @Test
+    fun `a set that waits for the server says so as tile and as row`() {
+        val images = coil3.ImageLoader.Builder(ctx).build()
+        show {
+            Column(Modifier.width(380.dp)) {
+                Box(Modifier.width(200.dp)) {
+                    SetCard(SetView(setNumber = "10276-1", quantity = 1), "", images, {}, currency = CurrencyCode.CHF,
+                        row = false, waiting = true)
+                }
+                SetCard(SetView(setNumber = "10277-1", quantity = 1), "", images, {}, currency = CurrencyCode.CHF,
+                    row = true, waiting = true)
+            }
+        }
+        assertEquals("tile and row show it", 2,
+            compose.onAllNodesWithText(ctx.getString(R.string.gallery_waiting), useUnmergedTree = true).fetchSemanticsNodes().size)
+        val tile = compose.onNode(hasText("10276-1") and hasClickAction()).fetchSemanticsNode()
+        assertTrue("the tile reads it out", tile.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+            .any { ctx.getString(R.string.gallery_waiting_cd) in it })
     }
 }

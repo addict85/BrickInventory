@@ -231,6 +231,12 @@ internal fun LazyListScope.setDetailValueTiles(set: SetView, price: SetPriceView
             purchase = purchasePrice?.let(fmtPrice) ?: stringResource(R.string.detail_purchase_none),
             pnl = pnlPct,
             pnlAmount = difference?.let { (if (it.positive) "+" else "") + fmtPrice(it) },
+            // The server prices the set in its stock condition; without one the plain word.
+            marketLabel = stringResource(when (set.condition) {
+                Condition.NEW -> R.string.detail_market_new
+                Condition.USED -> R.string.detail_market_used
+                null -> R.string.detail_section_market
+            }),
             modifier = Modifier.padding(horizontal = Spacing.large).padding(bottom = Spacing.medium),
         )
     }

@@ -186,7 +186,8 @@ private fun WantedItemImage(imageUrl: String?, name: String?, imageLoader: coil3
         model = imageUrl,
         contentDescription = name,
         imageLoader = imageLoader,
-        modifier = Modifier.fillMaxWidth().height(Spacing.huge * 5)
+        // As wide as the cards below it: on the tablet their edges did not line up.
+        modifier = Modifier.centeredUntil(ReadingWidth.form).height(Spacing.huge * 5)
             .clip(MaterialTheme.shapes.medium)
             .clickable(enabled = imageUrl != null, onClickLabel = stringResource(R.string.cd_image_enlarge), role = Role.Button) { onZoom() },
         fallbackSize = Spacing.huge * 2,
