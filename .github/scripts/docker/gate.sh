@@ -1,8 +1,9 @@
 #!/bin/bash
 # Decides whether an image is built: by hand only on main with a green CI run for HEAD, from
 # workflow_run only after green CI and a change under Web-App/ (workflow_run knows no paths
-# filter; the first parent also covers a merge commit). TAG_INPUT only via env, never substituted:
-# a second line would otherwise stand as a further entry in tags/build-args.
+# filter; the first parent also covers a merge commit). No pipe into grep -q: it quits early, the
+# writer dies of SIGPIPE, and pipefail reads that as "no change" on a big merge. TAG_INPUT only via
+# env, never substituted: a second line would otherwise stand as a further entry in tags/build-args.
 set -euo pipefail
 if [ -n "$TAG_INPUT" ] && ! [[ "$TAG_INPUT" =~ ^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$ ]]; then
   echo "::error::Invalid tag (allowed: letters, digits, _ . -, at most 128 characters, one line)."
@@ -24,7 +25,7 @@ if [ "$EVENT" = "workflow_dispatch" ]; then
 elif [ "$RESULT" != "success" ]; then
   echo "CI on this commit: $RESULT — no image."
   echo "build=false" >> "$GITHUB_OUTPUT"
-elif git diff --name-only HEAD^1 HEAD | grep -qE '^(Web-App/|\.github/workflows/docker-publish\.yml|\.github/scripts/docker/)'; then
+elif grep -qE '^(Web-App/|\.github/workflows/docker-publish\.yml|\.github/scripts/docker/)' <<<"$(git diff --name-only HEAD^1 HEAD)"; then
   echo "build=true" >> "$GITHUB_OUTPUT"
 else
   echo "No change to Web-App/ — no image."
