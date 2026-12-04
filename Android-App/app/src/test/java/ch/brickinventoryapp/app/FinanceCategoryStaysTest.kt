@@ -27,11 +27,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The finances' category filter lives in the tab's state: chosen, then away into the vouchers and
- * back, it is still chosen. Run on [TestApp].
+ * The finances' category filter lives in the tab's state: chosen, then away via “Mehr” into the
+ * vouchers and back to the tab, it is still chosen. Run on [TestApp].
  *
- * Counter-check (run here): FinanceScreen keeps the categories in a `remember { mutableStateOf(…) }`
- * of its own → red “the chosen category stays …”.
+ * Counter-check (run here, again on 03.12.2026 with the trip via “Mehr”): FinanceScreen keeps the
+ * categories in a `remember { mutableStateOf(…) }` of its own → red “the chosen category stays …”.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
@@ -62,10 +62,11 @@ class FinanceCategoryStaysTest {
         scrollTo(R.string.finance_filter_parts)
         tap(R.string.finance_filter_parts)
         assertEquals(true, chosen(R.string.finance_filter_parts))
-        scrollTo(R.string.vouchers_title)
+        tap(R.string.nav_more)
         tap(R.string.vouchers_title)
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         idle()
+        tap(R.string.nav_finance)
         scrollTo(R.string.finance_filter_parts)
         assertEquals("the category is lost after the vouchers", true, chosen(R.string.finance_filter_parts))
     }

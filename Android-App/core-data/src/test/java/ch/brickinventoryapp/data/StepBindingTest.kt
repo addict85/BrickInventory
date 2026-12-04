@@ -28,6 +28,9 @@ import java.util.Base64
  *      expected red “a 404 on the challenge stops”;
  *   B  in depositChain() the certificates encoded with the URL alphabet →
  *      expected red “the chain goes to the server as Base64 per certificate …”;
+ *   D  (03.12.2026) in challenge() the branch for `device_key_missing` deleted → red
+ *      “a missing key at the server has its own answer”; the branch for every
+ *      code → red “a refusal of the server stops”
  */
 class StepBindingTest {
 
@@ -54,8 +57,14 @@ class StepBindingTest {
 
     @Test
     fun `a refusal of the server stops`() = runBlocking {
-        server.enqueue(TestApi.response("""{"success":false,"code":"device_key_missing","error":"Bitte neu anmelden."}""", 403))
+        server.enqueue(TestApi.response("""{"success":false,"code":"password_change_required","error":"Bitte neu anmelden."}""", 403))
         assertEquals(StepResponse.Rejected("Bitte neu anmelden."), binding.challenge(StepAction.ADMIN))
+    }
+
+    @Test
+    fun `a missing key at the server has its own answer`() = runBlocking {
+        server.enqueue(TestApi.response("""{"success":false,"code":"device_key_missing","error":"Bitte neu anmelden."}""", 403))
+        assertEquals(StepResponse.NoKey("Bitte neu anmelden."), binding.challenge(StepAction.VOUCHER))
     }
 
     @Test

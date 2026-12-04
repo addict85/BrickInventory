@@ -168,5 +168,9 @@ export type Check = 'released' | 'no_key' | 'approval_needed';
 
 export async function checkApproval(k: DevicesContext, f: Family, action: StepAction): Promise<Check> {
   if (await k.deviceKeys.useRelease(f, action, RELEASE_IDLE_S)) return 'released';
-  return (await k.deviceKeys.keyThe(f, k.config.deviceKeyLegacyUntil)) ? 'approval_needed' : 'no_key';
+  if (await k.deviceKeys.keyThe(f, k.config.deviceKeyLegacyUntil)) return 'approval_needed';
+  // The user's decision: an access without a device key still opens voucher PIN and PDF; the app
+  // asks for the screen lock locally instead. Accepted risk: a stolen unbound app token reads them.
+  // A bound key keeps the challenge above; admin and second factor stay closed.
+  return action === 'voucher' ? 'released' : 'no_key';
 }

@@ -40,7 +40,8 @@ public fun StepGuard.forTarget(action: StepAction): StepGuard {
 /**
  * Strong biometrics, otherwise the device's PIN, pattern or password. Confirmed is only what the Keystore
  * releases and, for a [StepAction] with an identifier, what the server accepts with the signature over its
- * challenge ([StepFlow]). Without a lock [withoutLock] warns instead of letting it through silently.
+ * challenge ([StepFlow]); a step the server opens without a device key ([StepAction.lockWithoutKey]) needs
+ * only the screen lock there. Without a lock [withoutLock] warns instead of letting it through silently.
  * [subtitle] comes from outside: below Android 13 the activity carries the system language, not the app's.
  */
 public class DevicesStepProtection(
@@ -87,23 +88,39 @@ public class DevicesStepProtection(
             withoutLock.question(reason) { deadline.confirmed(); next() }
             return
         }
-        // Without a bound key, no proceeding: a fallback to the bare follow-up question
-        // would be exactly the path a hooked-up callback opens.
-        val signature = runCatching { DevicesKey.signature() }.getOrNull() ?: return noKey()
+        // Without a bound key, no proceeding except where the server needs none (StepFlow.confirmWithoutKey):
+        // a fallback to the bare follow-up question would be exactly the path a hooked-up callback opens.
+        val signature = runCatching { DevicesKey.signature() }.getOrNull()
         activity.lifecycleScope.launch {
-            when (val a = flow.confirm(action) { unlock(reason, signature) }) {
+            val a = if (signature == null) {
+                flow.confirmWithoutKey(action) { unlockWithoutKey(reason) }
+            } else {
+                flow.confirm(action) { unlock(reason, signature) }
+            }
+            when (a) {
                 StepFlow.Verdict.Next -> { deadline.confirmed(); next() }
                 StepFlow.Verdict.Cancelled -> Unit
+                StepFlow.Verdict.NoKey -> noKey()
                 is StepFlow.Verdict.Rejected -> declined(a.message)
             }
         }
     }
 
     /** The signature released by the Keystore; null on cancellation or a lock error. */
-    private suspend fun unlock(reason: String, signature: Signature): Signature? = suspendCancellableCoroutine { next ->
+    private suspend fun unlock(reason: String, signature: Signature): Signature? =
+        prompt(reason, BiometricPrompt.CryptoObject(signature)) { it.cryptoObject?.signature }
+
+    /** Only the screen lock, without a Keystore key: for steps the server opens without one. */
+    private suspend fun unlockWithoutKey(reason: String): Boolean = prompt(reason, null) { true } ?: false
+
+    private suspend fun <T> prompt(
+        reason: String,
+        crypto: BiometricPrompt.CryptoObject?,
+        result: (BiometricPrompt.AuthenticationResult) -> T?,
+    ): T? = suspendCancellableCoroutine { next ->
         val callback = object : BiometricPrompt.AuthenticationCallback() {
-            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                if (next.isActive) next.resume(result.cryptoObject?.signature)
+            override fun onAuthenticationSucceeded(r: BiometricPrompt.AuthenticationResult) {
+                if (next.isActive) next.resume(result(r))
             }
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                 if (next.isActive) next.resume(null)
@@ -116,8 +133,8 @@ public class DevicesStepProtection(
             // the Keystore key can release for both (DevicesKey).
             .setAllowedAuthenticators(BIOMETRIC_STRONG or DEVICE_CREDENTIAL)
             .build()
-        BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), callback)
-            .authenticate(info, BiometricPrompt.CryptoObject(signature))
+        val p = BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), callback)
+        if (crypto == null) p.authenticate(info) else p.authenticate(info, crypto)
     }
 }
 

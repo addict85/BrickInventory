@@ -9,6 +9,7 @@ package ch.brickinventoryapp.model.domain
 public enum class ErrorCode(public val identifier: String) {
     CURRENT_PASSWORD_REQUIRED("current_password_required"),
     CURRENT_PASSWORD_WRONG("current_password_wrong"),
+    DEVICE_KEY_MISSING("device_key_missing"),
     BARCODE_NO_SET("barcode_not_a_set"),
     BALANCE_SPACING("balance_interval"),
     BALANCE_BOT_GUARD("balance_bot_protection"),

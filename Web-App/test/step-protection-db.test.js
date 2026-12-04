@@ -2,7 +2,8 @@
  * The step-up protection of the app on the real server (dist/server.js): an app token
  * only gets to voucher PIN and administration with a signature of the
  * device key over a one-time challenge. The browser session stays
- * with the password.
+ * with the password. By the user's decision an access without a device key
+ * reaches the voucher steps anyway (the app asks for the screen lock).
  *
  * Counter-checks (measured 09.11.2026):
  *   A  in server.ts `app.use('/api/v2', stepProtectionAtInbox)` deleted →
@@ -35,6 +36,12 @@
  *      in contractRouter the check of res.locals.schritt deleted → red: „auch anders
  *      geschrieben …“ (klartext/, DELETE vouchers/n/ and zweiter-faktor/einrichten/ 200). Each line
  *      alone catches the other two (contract-spelling-db, contract-endpoint).
+ *   M  (03.12.2026) in checkApproval() the voucher exception deleted (always
+ *      'no_key') → red: “without a device key an app token opens voucher PIN and
+ *      PDF …” (403 device_key_missing); the exception for every action → red in
+ *      the same test (second factor no longer 403) and “administrator routes …”;
+ *      the exception before the key lookup → red: “with a key but without
+ *      approval …” and five more (PIN 200 despite a bound key).
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -152,37 +159,18 @@ test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, a
   const plaintext = o => callFn(`/vouchers/${gid}/plaintext`, { method: 'POST', body: { password: PASS }, ...o });
   let device;
 
-  await t.test('without a device key an app token does not get to the PIN', async () => {
+  await t.test('without a device key an app token opens voucher PIN and PDF, but no other step', async () => {
     const r = await plaintext({ token });
-    assert.deepEqual([r.status, r.body.code], [403, 'device_key_missing']);
+    assert.deepEqual([r.status, r.body.pin], [200, '4321'], JSON.stringify(r.body));
+    const all = await callFn('/vouchers/export/pdf-grant', { method: 'POST', token, body: { password: PASS } });
+    assert.equal(all.status, 200, JSON.stringify(all.body));
     const c = await callFn('/device/step/challenge', { method: 'POST', token, body: { action: 'voucher' } });
     assert.deepEqual([c.status, c.body.code], [403, 'device_key_missing']);
+    for (const route of ['/auth/second-factor/codes', '/auth/second-factor/setup']) {
+      const x = await callFn(route, { method: 'POST', token, body: { password: PASS, code: '123456' } });
+      assert.deepEqual([x.status, x.body.code], [403, 'device_key_missing'], route);
+    }
   });
-
-  await t.test(
-    'even written differently an app token without approval does not get to PIN, deletion or codes',
-    async () => {
-      const open = [];
-      for (const [method, route] of [
-        ['POST', `/vouchers/${gid}/plaintext`],
-        ['POST', `/vouchers/${gid}/pdf-grant`],
-        ['POST', '/vouchers/export/pdf-grant'],
-        ['DELETE', `/vouchers/${gid}`],
-        ['POST', '/auth/second-factor/codes'],
-        ['POST', '/auth/second-factor/setup'],
-      ]) {
-        const exact = await callFn(route, { method, token, body: { password: PASS, code: '123456' } });
-        assert.deepEqual([exact.status, exact.body.code], [403, 'device_key_missing'], `${method} ${route}`);
-        const large = route.replace(/[a-z-]+$/, x => x.toUpperCase());
-        for (const anders of [`${route}/`, `${route}//`, `${route}%2F`, large]) {
-          const r = await callFn(anders, { method, token, body: { password: PASS, code: '123456' } });
-          if (r.status < 400 || ![403, 404, 400].includes(r.status)) open.push(`${method} ${anders} → ${r.status}`);
-        }
-      }
-      assert.deepEqual(open, []);
-      assert.ok(await db.get('SELECT 1 FROM vouchers WHERE id = $1', [gid]), 'the voucher is still there');
-    },
-  );
 
   await t.test('without a fresh revocation list or with a revoked chain the server accepts no key', async () => {
     const attempt = async reason => {
@@ -281,6 +269,31 @@ test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, a
     assert.equal(h.response.status, 200, JSON.stringify(h.response.body));
   });
 
+  await t.test(
+    'even written differently a bound app token without approval does not get to PIN, deletion or codes',
+    async () => {
+      const open = [];
+      for (const [method, route] of [
+        ['POST', `/vouchers/${gid}/plaintext`],
+        ['POST', `/vouchers/${gid}/pdf-grant`],
+        ['POST', '/vouchers/export/pdf-grant'],
+        ['DELETE', `/vouchers/${gid}`],
+        ['POST', '/auth/second-factor/codes'],
+        ['POST', '/auth/second-factor/setup'],
+      ]) {
+        const exact = await callFn(route, { method, token, body: { password: PASS, code: '123456' } });
+        assert.deepEqual([exact.status, exact.body.code], [403, 'step_approval_required'], `${method} ${route}`);
+        const large = route.replace(/[a-z-]+$/, x => x.toUpperCase());
+        for (const anders of [`${route}/`, `${route}//`, `${route}%2F`, large]) {
+          const r = await callFn(anders, { method, token, body: { password: PASS, code: '123456' } });
+          if (r.status < 400 || ![403, 404, 400].includes(r.status)) open.push(`${method} ${anders} → ${r.status}`);
+        }
+      }
+      assert.deepEqual(open, []);
+      assert.ok(await db.get('SELECT 1 FROM vouchers WHERE id = $1', [gid]), 'the voucher is still there');
+    },
+  );
+
   await t.test('with a key but without approval: still closed', async () => {
     const r = await plaintext({ token });
     assert.deepEqual([r.status, r.body.code], [403, 'step_approval_required']);
@@ -325,9 +338,10 @@ test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, a
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.equal(r.body.pin, '4321');
     const secondOne = (await signIn(NAME)).body.token;
+    assert.equal((await deposit(callFn, secondOne)).response.status, 200);
     assert.equal(
       (await plaintext({ token: secondOne })).body.code,
-      'device_key_missing',
+      'step_approval_required',
       'The approval applies to the token family, not the account',
     );
     await db.run(`UPDATE step_up_approvals SET until_at = NOW() - INTERVAL '1 second' WHERE user_id = $1`, [uid]);

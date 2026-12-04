@@ -284,6 +284,13 @@ handelte der Prozess für jede gerade aktive Sitzung.
   sie älter als `ATTESTATION_REVOCATION_DAYS` (7), nimmt der Server keinen neuen
   Schlüssel an, statt ungeprüft anzunehmen (UPGRADE.md bis 83d65e5d, §60) —
   `devices-attestation`, `step-protection-db`, `attestation-revocation-list-db`.
+  Ausnahme auf Entscheid des Nutzers (03.12.2026): Hat ein App-Zugang keinen
+  Geräteschlüssel, öffnet der Server die Gutscheinschritte (PIN, PDF, Löschen)
+  trotzdem, und die App verlangt dafür nur die Displaysperre des Geräts
+  (`checkApproval` in `src/devices/deviceChallenge.ts`). In Kauf genommen: Ein
+  gestohlenes App-Token ohne Schlüssel liest Gutschein-PIN und -PDF. Ein Zugang
+  mit Schlüssel braucht weiter die Freigabe; Verwaltung und zweiter Faktor
+  bleiben ohne Schlüssel zu (`device_key_missing`) — `step-protection-db`.
 - Passwörter vergleicht nur `passwortPasst` (`src/account/passwordHash.ts`):
   `bcrypt.compare` steht nur im Pool, `@node-rs/argon2` nur dort —
   `login-is-enough-db`. Den Notausgang des Verwalters
@@ -682,8 +689,10 @@ L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
   Schrittschutzes nimmt er nur mit Key Attestation an (TEE oder StrongBox,
   Gerätesperre, App-Paket und Signatur, gesperrter Bootloader und verifizierter
   Start aus RootOfTrust, keine widerrufene Kette, auf Wunsch Mindest-Patchstand;
-  siehe „Anmeldung und Sitzung“). Heikle Schritte (Gutschein-PIN, Verwaltung,
-  zweiter Faktor) gehen damit nur von einem unveränderten Gerät mit echter App.
+  siehe „Anmeldung und Sitzung“). Heikle Schritte (Verwaltung, zweiter Faktor,
+  Gutschein-PIN eines Zugangs mit Schlüssel) gehen damit nur von einem
+  unveränderten Gerät mit echter App; Gutscheine eines Zugangs ohne Schlüssel
+  öffnet der Server auf Entscheid des Nutzers auch so (siehe oben).
   Nicht abgedeckt: Lesen und Ändern auf einem gerooteten oder mit Hooks
   versehenen Gerät ausserhalb dieser Schritte (Anzeige, Bestand) und eine
   Lücke im Gerät selbst, die RootOfTrust nicht verrät.
