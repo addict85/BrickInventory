@@ -12,13 +12,17 @@ const MIN_CHARS = 2;
 const LIMIT = 8;
 const DELAY_MS = 200;
 
+/** @typedef {{ set_number: string, name: string | null, year: number | null,
+ *              image_url?: string | null, image_local?: string | null }} SuggestItem */
+
 /**
  * @param {HTMLInputElement} field
  * @param {HTMLElement} list  an empty <ul> next to the field
- * @param {(setNumber: string) => void} [onPick]
+ * @param {(setNumber: string, item: SuggestItem) => void} [onPick]
+ * @param {(item: SuggestItem) => void} [onFound]  the typed text is a whole set number of the results
  */
-export function attachSetSuggest(field, list, onPick = () => {}) {
-  /** @type {{ set_number: string, name: string | null, year: number | null }[]} */
+export function attachSetSuggest(field, list, onPick = () => {}, onFound = () => {}) {
+  /** @type {SuggestItem[]} */
   let items = [];
   let active = -1;
   let seq = 0;
@@ -58,7 +62,7 @@ export function attachSetSuggest(field, list, onPick = () => {}) {
     if (!it) return;
     field.value = it.set_number;
     close();
-    onPick(it.set_number);
+    onPick(it.set_number, it);
   };
 
   const show = () => {
@@ -89,6 +93,9 @@ export function attachSetSuggest(field, list, onPick = () => {}) {
     // An answer to an older query must not replace a newer one, nor reopen a closed list.
     if (mine !== seq || document.activeElement !== field) return;
     items = d?.success ? (d.sets || []).slice(0, LIMIT) : [];
+    const typed = q.toLowerCase();
+    const exact = items.find(it => [typed, typed + '-1'].includes(it.set_number.toLowerCase()));
+    if (exact) onFound(exact);
     show();
   };
 

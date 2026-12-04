@@ -104,6 +104,17 @@ const VIEWS = [
     [switchTab('gallery'), `document.querySelector('#tab-gallery details.import-menu').open = true; true`],
   ],
   ['Set hinzufügen', [switchTab('gallery'), klick('button[data-click="openCapture"][data-arg="set"]')]],
+  [
+    'Set hinzufügen mit Bild',
+    [
+      switchTab('gallery'),
+      klick('button[data-click="openCapture"][data-arg="set"]'),
+      `(() => { const f = document.getElementById('add-num'); f.focus(); f.value = '10294-1';
+      f.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`,
+      `new Promise(r => { const t0 = Date.now(); (function w() { if (!document.getElementById('add-preview').hidden || Date.now() - t0 > 5000) r(true); else setTimeout(w, 100); })(); })`,
+      `document.getElementById('add-num').blur(); true`,
+    ],
+  ],
   ['Set-Detail', [switchTab('gallery'), klick('#gallery [data-click="openModal"]')]],
   [
     'Kaufpreise',
