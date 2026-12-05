@@ -10,10 +10,13 @@ import ch.brickinventoryapp.session.SessionRepository
 import ch.brickinventoryapp.uistate.ScrollMemory
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -34,6 +37,12 @@ public class AppViewModel @Inject constructor(
 ) : ViewModel() {
 
     public val state: StateFlow<AppUiState> = session.state
+
+    /**
+     * One element per fresh sign-in, for the device-key binding (MainActivity). A recreated
+     * activity collects anew and gets nothing: the server would refuse a key that late.
+     */
+    public val keyBindings: Flow<Unit> = session.keyBinding.let { k -> k.isDue.filter { it && k.take() }.map { } }
 
     public val snackbar: StateFlow<Message?> = notices.snackbar
 

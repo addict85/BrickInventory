@@ -39,6 +39,9 @@ public interface Session {
     /** Sign-in succeeded; the admin right holds until the next response from /auth/me. */
     public fun loggedIn(admin: Boolean)
 
+    /** Set by [loggedIn] only, not by a stored token at app start. */
+    public val keyBinding: KeyBindingDue
+
     /** Address and token have changed (SessionService follows the store). */
     public fun loginChanged(serverUrl: String, loggedIn: Boolean)
 
@@ -95,7 +98,12 @@ public class SessionState @Inject constructor(
     private val _logouts = MutableStateFlow(0L)
     override val logouts: StateFlow<Long> = _logouts.asStateFlow()
 
-    override fun loggedIn(admin: Boolean): Unit = _state.update { it.copy(isLoggedIn = true, isAdmin = admin) }
+    override val keyBinding: KeyBindingDue = KeyBindingDue()
+
+    override fun loggedIn(admin: Boolean) {
+        _state.update { it.copy(isLoggedIn = true, isAdmin = admin) }
+        keyBinding.due.value = true
+    }
 
     override fun loginChanged(serverUrl: String, loggedIn: Boolean): Unit =
         _state.update { it.copy(serverUrl = serverUrl, isLoggedIn = loggedIn) }
@@ -129,8 +137,22 @@ public class SessionState @Inject constructor(
     override fun loggedOut() {
         values.setCurrency(AppUiState().currency)
         _state.update { AppUiState(serverUrl = it.serverUrl, currency = values.currency.value, appTheme = it.appTheme) }
+        keyBinding.due.value = false
         _logouts.update { it + 1 }
     }
+}
+
+/**
+ * Due from a fresh sign-in until [take]. Not `isLoggedIn`: a stored token at app start is also
+ * signed in, but the server accepts a device key only within minutes of the sign-in, so every
+ * later attempt would only end in its refusal.
+ */
+public class KeyBindingDue {
+    internal val due = MutableStateFlow(false)
+    public val isDue: StateFlow<Boolean> = due.asStateFlow()
+
+    /** True exactly once per sign-in, even when an old and a recreated activity both ask. */
+    public fun take(): Boolean = due.compareAndSet(expect = true, update = false)
 }
 
 /**
