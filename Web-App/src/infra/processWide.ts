@@ -6,6 +6,7 @@ import { Compartments } from './cache';
 
 export const REASONS = {
   accountLimit: 'concurrent uploads and streams per account take memory of this process',
+  pageQueue: 'the database pool belongs to this process; one account’s catalog pages wait for it here',
   loginFallback: 'fallback of the sign-in throttle while the database is stuck: counts without it',
   tokenLock: 'shortcut of the failed-attempt lock per address; the count is in the database',
   imageCacheGrowth: 'the image cache is a folder on this machine’s disk, whichever access fills it',

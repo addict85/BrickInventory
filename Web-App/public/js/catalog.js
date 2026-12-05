@@ -1,17 +1,17 @@
 // The catalog: search sets, show details and add them to the collection.
 import { subscribe } from './events.js';
-import { clearerReason, loadDisplay, listLoadError } from './components.js';
-import { toast } from './messages.js';
+import { loadDisplay, listLoadError } from './components.js';
 import { registerActions } from './registry.js';
 import { loadGuard } from './load-guard.js';
 import { locale, tRaw } from '../i18n.js';
 import { api } from './api.js';
-import { reportHits, G, queryAll, queryOne, setHtml, insertHtml } from './dom.js';
+import { reportHits, G, queryAll, setHtml, insertHtml } from './dom.js';
 import { setScrollLabel } from './scrollbar.js';
 import { html, joinHtml } from './escaping.js';
 import { registerView } from './view-hooks.js';
 import { catCard, catalogEmptyState } from './catalog-card.js';
 import { viewState } from './view-state.js';
+import { CAT_LIMIT, resetPages, watchPages } from './catalog-pages.js';
 
 // The data source is /api/v2/catalog/* (local rb_* tables from the daily CSV sync) — paginated
 // on the server side, since the catalog comprises ~25k sets.
@@ -19,16 +19,9 @@ import { viewState } from './view-state.js';
 const _catState = { page: 1, q: '', theme: '', yearFrom: '', yearTo: '', sort: 'year_desc' };
 // _catItems holds the loaded sets for in-place updates (owned badge after adding to the gallery).
 const loadCatalog = loadGuard();
-// Windowed loading instead of infinite scroll: the year bar jumps into the middle of the list, and an appended list
-// would have nothing above and below. One block per page; what comes into view is loaded, placeholders keep
-// the height free.
-const CAT_LIMIT = 60;
 const catalogState = viewState(() => ({
   total: 0,
   pageCount: 0,
-  loadedPages: /** @type {Set<any>} */ (new Set()),
-  loadingPages: /** @type {Set<any>} */ (new Set()),
-  scrollBound: false,
   /** @type {import('../../frontend-types/contract').CatalogSetItem[]} */
   items: [],
   /** Data range from /catalog/meta. @type {number | null} */
@@ -38,26 +31,12 @@ const catalogState = viewState(() => ({
   metaLoaded: false,
   /** Year → number of sets (label on the year slider). @type {Record<number, number>} */
   yearCounts: {},
-  /**
-   * Measure the position of the page blocks once, then from memory: getBoundingClientRect per block and image
-   * forced over 400 layouts, and dragging the bar pushed the CPU to 100 %.
-   */
-  /** @type {{ page: number, top: number, bottom: number }[]} */
-  blockStates: [],
   // Years with their count, in the order of the list — the basis for the label on the scroll bar (see
   // _yearOnPosition).
   /** @type {import('../../frontend-types/contract').YearCount[]} */
   yearDistribution: [],
-  /**
-   * Only load once scrolling rests (150 ms): one drag across the whole bar would otherwise request hundreds of pages,
-   * of which only the last one is looked at. During normal scrolling one does not notice the pause.
-   */
-  /** @type {number | null} */
-  loadTimer: null,
   /** Filter of the loaded year distribution: it does not change when re-entering the tab. */
   yearDistributionFor: '',
-  /** After a 429 no page loads until Retry-After has passed: every scroll pause would ask again. */
-  pausedUntil: 0,
 }));
 
 /** Opened again, the current page reloads too: owned badges are then right after gallery changes. */
@@ -214,8 +193,7 @@ function catalogPages() {
 
 async function loadCatalogSets() {
   loadCatalog.start();
-  catalogState.loadedPages = new Set();
-  catalogState.loadingPages = new Set();
+  resetPages();
   const grid = G('catalog-grid');
   setHtml(grid, loadDisplay(tRaw('catalog.loading')));
   _catState.page = 1;
@@ -241,128 +219,15 @@ async function loadCatalogSets() {
     return;
   }
   setHtml(grid, catalogPages());
-  catalogState.loadedPages.add(1);
   _loadYearDistribution();
-  _setPlaceholderHeight();
-  _observePages();
+  watchPages(
+    catalogState.pageCount,
+    page => loadCatalog.whenCurrent(api('GET', `/v2/catalog/sets?${_catQuery(page)}`)),
+    sets => {
+      catalogState.items = catalogState.items.concat(sets);
+    },
+  );
   _initYearRail();
-}
-
-/**
- * Derive the height of the empty blocks from the FIRST, real page.
- *
- * Measured instead of computed: how many tiles fit side by side is decided by the window width; every
- * estimate would be off for another window. And a wrong height is expensive here — the list jumps
- * when loading more, and one loses the spot one was just at.
- */
-function _setPlaceholderHeight() {
-  const first = queryOne('#catalog-grid .cat-page[data-page="1"]');
-  if (!first) return;
-  const height = first.offsetHeight;
-  if (height < 10) return; // not drawn yet
-  const proTile = height / Math.max(1, catalogState.items.length);
-  for (const el of queryAll('#catalog-grid .cat-page-ph')) {
-    const count = parseInt(el.dataset.count ?? '', 10) || CAT_LIMIT;
-    el.style.height = Math.round(count * proTile) + 'px';
-  }
-}
-
-function _measureBlocks() {
-  catalogState.blockStates = [];
-  for (const el of queryAll('#catalog-grid .cat-page')) {
-    const r = el.getBoundingClientRect();
-    catalogState.blockStates.push({
-      page: parseInt(el.dataset.page ?? '', 10),
-      top: r.top + window.scrollY,
-      bottom: r.bottom + window.scrollY,
-    });
-  }
-}
-
-/**
- * @param {boolean} [immediately]
- */
-function _loadVisiblePages(immediately) {
-  clearTimeout(catalogState.loadTimer);
-  const tun = () => {
-    const top = window.scrollY - 600;
-    const bottom = window.scrollY + window.innerHeight + 600;
-    for (const b of catalogState.blockStates) {
-      if (b.bottom >= top && b.top <= bottom) loadPage(b.page);
-    }
-  };
-  if (immediately) tun();
-  else catalogState.loadTimer = setTimeout(tun, 150);
-}
-
-/**
- * Listen to scrolling and window size: one path that always applies. An IntersectionObserver only reports
- * changes of visibility, so a block that stays visible would never load.
- */
-function _observePages() {
-  _measureBlocks();
-  if (!catalogState.scrollBound) {
-    catalogState.scrollBound = true;
-    let requested = false;
-    const atMovement = () => {
-      if (requested) return;
-      requested = true;
-      // Throttled via requestAnimationFrame: a scroll event fires dozens of times per second.
-      requestAnimationFrame(() => {
-        requested = false;
-        _loadVisiblePages();
-      });
-    };
-    window.addEventListener('scroll', atMovement, { passive: true });
-    window.addEventListener(
-      'resize',
-      () => {
-        _measureBlocks();
-        atMovement();
-      },
-      { passive: true },
-    );
-  }
-  // What is already in view, immediately — that is what the user is waiting for.
-  _loadVisiblePages(true);
-}
-
-/**
- * Load a page and fill its block.
- *
- * Pages already loaded or currently loading are skipped — without this check every
- * scroll step triggered the same fetch several times.
- * @param {number} page
- */
-export async function loadPage(page) {
-  if (page < 1 || page > catalogState.pageCount) return;
-  if (catalogState.loadedPages.has(page) || catalogState.loadingPages.has(page)) return;
-  if (Date.now() < catalogState.pausedUntil) return;
-  catalogState.loadingPages.add(page);
-  try {
-    const d = await loadCatalog.whenCurrent(api('GET', `/v2/catalog/sets?${_catQuery(page)}`));
-    if (d === undefined) return;
-    if (d.status === 429) {
-      catalogState.pausedUntil = Date.now() + (Number(d.waitSec) || 60) * 1000;
-      toast(clearerReason(d).reason, 'error');
-      return;
-    }
-    if (!d.success || !d.sets?.length) return;
-    const block = queryOne(`#catalog-grid .cat-page[data-page="${page}"]`);
-    if (!block) return;
-    block.classList.remove('cat-page-ph');
-    block.classList.add('sgrid');
-    block.style.height = '';
-    block.removeAttribute('data-count');
-    setHtml(block, joinHtml(d.sets.map(catCard)));
-    catalogState.loadedPages.add(page);
-    catalogState.items = catalogState.items.concat(d.sets);
-    // The block heights have changed — measure again, then check what is now additionally in view.
-    _measureBlocks();
-    _loadVisiblePages();
-  } finally {
-    catalogState.loadingPages.delete(page);
-  }
 }
 
 /**

@@ -1,0 +1,226 @@
+// Windowed loading of the catalog instead of infinite scroll: the year bar jumps into the middle of the list,
+// and an appended list would have nothing above and below. One block per page; what comes into view is loaded,
+// placeholders keep the height free.
+import { clearerReason } from './components.js';
+import { toast } from './messages.js';
+import { G, queryAll, queryOne, setHtml } from './dom.js';
+import { joinHtml } from './escaping.js';
+import { catCard } from './catalog-card.js';
+import { viewState } from './view-state.js';
+
+/** @typedef {import('../../frontend-types/api').ApiResponse<'GET', '/v2/catalog/sets'>} PageResponse */
+
+export const CAT_LIMIT = 60;
+/** Each page holds database connections on the server; two at a time keep up with scrolling. */
+const PAGES_AT_ONCE = 2;
+
+const pagesState = viewState(() => ({
+  pageCount: 0,
+  loadedPages: /** @type {Set<number>} */ (new Set()),
+  loadingPages: /** @type {Set<number>} */ (new Set()),
+  scrollBound: false,
+  /**
+   * Measure the position of the page blocks once, then from memory: getBoundingClientRect per block and image
+   * forced over 400 layouts, and dragging the bar pushed the CPU to 100 %.
+   */
+  /** @type {{ page: number, top: number, bottom: number }[]} */
+  blockStates: [],
+  /**
+   * Only load once scrolling rests (150 ms): one drag across the whole bar would otherwise request hundreds of pages,
+   * of which only the last one is looked at. During normal scrolling one does not notice the pause.
+   */
+  /** @type {number | null} */
+  loadTimer: null,
+  /** After a 429 no page loads until Retry-After has passed: every scroll pause would ask again. */
+  pausedUntil: 0,
+  /** Pages in view that still wait for a free slot (_startQueued). @type {number[]} */
+  queue: [],
+  /** Running page fetches, older list builds included: they still occupy the server. */
+  pagesInFlight: 0,
+  /** @type {(page: number) => Promise<PageResponse | undefined>} */
+  fetchPage: async () => undefined,
+  /** @type {(sets: import('../../frontend-types/contract').CatalogSetItem[]) => void} */
+  filled: () => {},
+}));
+
+/** A new list build: nothing of the old one counts as loaded or queued. */
+export function resetPages() {
+  pagesState.loadedPages = new Set();
+  pagesState.loadingPages = new Set();
+  pagesState.queue = [];
+  pagesState.pageCount = 0;
+}
+
+/**
+ * The blocks are in the grid, page 1 filled: from now on load what comes into view.
+ * @param {number} pageCount
+ * @param {(page: number) => Promise<PageResponse | undefined>} fetchPage undefined when the list was rebuilt meanwhile
+ * @param {(sets: import('../../frontend-types/contract').CatalogSetItem[]) => void} filled
+ */
+export function watchPages(pageCount, fetchPage, filled) {
+  pagesState.pageCount = pageCount;
+  pagesState.fetchPage = fetchPage;
+  pagesState.filled = filled;
+  pagesState.loadedPages.add(1);
+  _setPlaceholderHeight();
+  _observePages();
+}
+
+/**
+ * Derive the height of the empty blocks from the FIRST, real page.
+ *
+ * Measured instead of computed: how many tiles fit side by side is decided by the window width; every
+ * estimate would be off for another window. And a wrong height is expensive here — the list jumps
+ * when loading more, and one loses the spot one was just at.
+ */
+function _setPlaceholderHeight() {
+  const first = queryOne('#catalog-grid .cat-page[data-page="1"]');
+  if (!first) return;
+  const height = first.offsetHeight;
+  if (height < 10) return; // not drawn yet
+  const proTile = height / Math.max(1, first.childElementCount);
+  for (const el of queryAll('#catalog-grid .cat-page-ph')) {
+    const count = parseInt(el.dataset.count ?? '', 10) || CAT_LIMIT;
+    el.style.height = Math.round(count * proTile) + 'px';
+  }
+}
+
+/**
+ * Only a drawn catalog has positions worth measuring: in a hidden tab every block reports 0 × 0 at the
+ * same spot, and all 400 of them would count as "in view" at once.
+ */
+function _catalogShown() {
+  const grid = G('catalog-grid');
+  return document.visibilityState === 'visible' && !!grid && grid.getClientRects().length > 0;
+}
+
+function _measureBlocks() {
+  pagesState.blockStates = [];
+  if (!_catalogShown()) return;
+  for (const el of queryAll('#catalog-grid .cat-page')) {
+    const r = el.getBoundingClientRect();
+    pagesState.blockStates.push({
+      page: parseInt(el.dataset.page ?? '', 10),
+      top: r.top + window.scrollY,
+      bottom: r.bottom + window.scrollY,
+    });
+  }
+}
+
+/**
+ * Queue what is in view now, nearest first; what scrolled away meanwhile drops out of the queue.
+ * @param {boolean} [immediately]
+ */
+function _loadVisiblePages(immediately) {
+  clearTimeout(pagesState.loadTimer ?? undefined);
+  const tun = () => {
+    pagesState.queue = [];
+    if (!_catalogShown()) return;
+    const top = window.scrollY - 600;
+    const bottom = window.scrollY + window.innerHeight + 600;
+    const middle = window.scrollY + window.innerHeight / 2;
+    const distance = (/** @type {{ top: number, bottom: number }} */ b) =>
+      Math.max(0, b.top - middle, middle - b.bottom);
+    pagesState.queue = pagesState.blockStates
+      .filter(b => b.bottom >= top && b.top <= bottom)
+      .filter(b => !pagesState.loadedPages.has(b.page) && !pagesState.loadingPages.has(b.page))
+      .sort((a, b) => distance(a) - distance(b))
+      .map(b => b.page);
+    _startQueued();
+  };
+  if (immediately) tun();
+  else pagesState.loadTimer = setTimeout(tun, 150);
+}
+
+function _startQueued() {
+  while (pagesState.pagesInFlight < PAGES_AT_ONCE && pagesState.queue.length) {
+    const page = pagesState.queue.shift();
+    if (page !== undefined) loadPage(page);
+  }
+}
+
+/**
+ * Listen to scrolling and window size: one path that always applies. An IntersectionObserver only reports
+ * changes of visibility, so a block that stays visible would never load.
+ */
+function _observePages() {
+  _measureBlocks();
+  if (!pagesState.scrollBound) {
+    pagesState.scrollBound = true;
+    let requested = false;
+    let resized = false;
+    const atMovement = () => {
+      // While moving nothing new starts; where scrolling stops decides what loads.
+      pagesState.queue = [];
+      if (requested) return;
+      requested = true;
+      // Throttled via requestAnimationFrame: a scroll event fires dozens of times per second.
+      requestAnimationFrame(() => {
+        requested = false;
+        if (resized) {
+          resized = false;
+          _setPlaceholderHeight();
+          _measureBlocks();
+        }
+        _loadVisiblePages();
+      });
+    };
+    const remeasure = () => {
+      resized = true;
+      atMovement();
+    };
+    window.addEventListener('scroll', atMovement, { passive: true });
+    window.addEventListener('resize', remeasure, { passive: true });
+    // A background tab measures nothing; back in front, the positions may have changed meanwhile.
+    document.addEventListener('visibilitychange', remeasure);
+  }
+  // What is already in view, immediately — that is what the user is waiting for.
+  _loadVisiblePages(true);
+}
+
+/**
+ * Load a page and fill its block.
+ *
+ * Pages already loaded or currently loading are skipped — without this check every
+ * scroll step triggered the same fetch several times.
+ * @param {number} page
+ */
+export async function loadPage(page) {
+  if (page < 1 || page > pagesState.pageCount) return;
+  if (pagesState.loadedPages.has(page) || pagesState.loadingPages.has(page)) return;
+  if (Date.now() < pagesState.pausedUntil) return;
+  const loading = pagesState.loadingPages;
+  loading.add(page);
+  pagesState.pagesInFlight++;
+  let filled = false;
+  try {
+    const d = await pagesState.fetchPage(page);
+    if (d === undefined) return;
+    if (d.status === 429) {
+      pagesState.pausedUntil = Date.now() + (Number(d.waitSec) || 60) * 1000;
+      pagesState.queue = [];
+      toast(clearerReason(d).reason, 'error');
+      return;
+    }
+    if (!d.success || !d.sets?.length) return;
+    const block = queryOne(`#catalog-grid .cat-page[data-page="${page}"]`);
+    if (!block) return;
+    block.classList.remove('cat-page-ph');
+    block.classList.add('sgrid');
+    block.style.height = '';
+    block.removeAttribute('data-count');
+    setHtml(block, joinHtml(d.sets.map(catCard)));
+    pagesState.loadedPages.add(page);
+    pagesState.filled(d.sets);
+    filled = true;
+  } finally {
+    loading.delete(page);
+    pagesState.pagesInFlight = Math.max(0, pagesState.pagesInFlight - 1);
+    // The block heights have changed — measure again, then check what is now in view. A failed page waits
+    // for the next scroll pause instead of being asked again right away.
+    if (filled) {
+      _measureBlocks();
+      _loadVisiblePages(true);
+    } else _startQueued();
+  }
+}
