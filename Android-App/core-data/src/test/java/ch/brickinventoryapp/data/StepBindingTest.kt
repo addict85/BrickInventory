@@ -31,6 +31,8 @@ import java.util.Base64
  *   D  (03.12.2026) in challenge() the branch for `device_key_missing` deleted → red
  *      “a missing key at the server has its own answer”; the branch for every
  *      code → red “a refusal of the server stops”
+ *   E  (05.12.2026) bindingMessage() always passes the server's sentence on → red
+ *      “too late or already bound brings no sentence”
  */
 class StepBindingTest {
 
@@ -98,8 +100,19 @@ class StepBindingTest {
         assertEquals("/api/v2/device/key/nonce", server.takeRequest().path)
         server.enqueue(TestApi.response("""{"success":false,"code":"api_pfad_unbekannt","error":"x"}""", 404))
         assertEquals(KeyNonce.Rejected("x"), binding.keyNonce())
-        server.enqueue(TestApi.response("""{"success":false,"code":"device_key_deadline","error":"Bitte neu anmelden."}""", 403))
+        server.enqueue(TestApi.response("""{"success":false,"code":"password_change_required","error":"Bitte neu anmelden."}""", 403))
         assertEquals(KeyNonce.Rejected("Bitte neu anmelden."), binding.keyNonce())
+    }
+
+    @Test
+    fun `too late or already bound brings no sentence`() = runBlocking {
+        val late = """{"success":false,"code":"device_key_deadline","error":"Ein Geräteschlüssel lässt sich nur gleich nach der Anmeldung hinterlegen. Bitte neu anmelden."}"""
+        server.enqueue(TestApi.response(late, 403))
+        assertEquals(KeyNonce.Rejected(null), binding.keyNonce())
+        server.enqueue(TestApi.response(late, 403))
+        assertEquals(StepResponse.Rejected(null), binding.depositChain(listOf(byteArrayOf(1))))
+        server.enqueue(TestApi.response("""{"success":false,"code":"device_key_exists","error":"Bitte neu anmelden."}""", 409))
+        assertEquals(StepResponse.Rejected(null), binding.depositChain(listOf(byteArrayOf(1))))
     }
 
     @Test

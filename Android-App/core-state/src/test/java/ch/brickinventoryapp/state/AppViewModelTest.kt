@@ -14,9 +14,12 @@ import ch.brickinventoryapp.state.ui.OutboxNotifier
 import ch.brickinventoryapp.state.ui.ScaffoldNotices
 import ch.brickinventoryapp.uistate.ScrollMemory
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -34,6 +37,9 @@ import org.junit.Test
  *   app-message-target-unchecked    setFromMessageRequest() without setNumberFromMessage
  *                                  → red „eine angetippte Meldung oeffnet nur eine gueltige Setnummer“
  *   app-message-not-acknowledged    clearSnackbar() doesn't call quittiere() → red „die Snackbar …“
+ *   key-binding-on-every-start      keyBindings derived from `state.isLoggedIn` (the former
+ *                                  MainActivity trigger) → red „only a fresh sign-in binds …“
+ *   key-binding-twice               keyBindings without take() → red „only a fresh sign-in binds …“
  */
 class AppViewModelTest {
 
@@ -70,6 +76,30 @@ class AppViewModelTest {
         session.loggedIn(admin = false)
         vm.inForeground()
         assertEquals(listOf("einstellungen", "mitglieder", "lagerorte"), steps.called)
+    }
+
+    /** What one activity's collector receives in [during]; the next collector is a recreated activity. */
+    private fun bindingsSeen(during: () -> Unit = {}): Int = runBlocking {
+        var seen = 0
+        val activity = launch(Dispatchers.Unconfined) { vm.keyBindings.collect { seen++ } }
+        during()
+        activity.cancel()
+        seen
+    }
+
+    @Test
+    fun `only a fresh sign-in binds the device key, once`() {
+        // The stored token at app start: signed in, but not freshly.
+        session.loginChanged("https://nas.example", loggedIn = true)
+        assertEquals("app start with a stored token", 0, bindingsSeen())
+        assertEquals("recreated activity", 0, bindingsSeen())
+        assertEquals("fresh sign-in", 1, bindingsSeen { session.loggedIn(admin = false) })
+        assertEquals("recreated after the sign-in", 0, bindingsSeen())
+        session.loggedIn(admin = false)
+        assertEquals("a sign-in while no activity collects waits for the next one", 1, bindingsSeen())
+        session.loggedIn(admin = false)
+        session.loggedOut()
+        assertEquals("signed out in between", 0, bindingsSeen())
     }
 
     @Test
