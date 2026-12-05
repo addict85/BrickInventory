@@ -1,4 +1,4 @@
-/** A budget per account for the logged-in API, weighted by cost (PDF, imports, catalog), so that
+/** A budget per account for the logged-in API, weighted by cost (PDF, imports, external fetches), so that
  * an account cannot call expensive paths in rapid succession. Counted in the database (api_budget):
  * every web process on it shares the same budget. */
 import type { Request, Response, NextFunction } from 'express';
@@ -7,12 +7,15 @@ import { sendError } from './httpResponse';
 import { keyForRequest, type Key } from '../contract';
 
 export const WINDOW_MS = 5 * 60 * 1000;
-/** Units per account and window; a read call counts 1. */
-export const BUDGET = 600;
+/** Units per account and window; a read call counts 1. The heaviest browsing session measured
+ * (05.12.2026: admin with household, 400 sets, catalog jumps, wanted details, open monitor) used about
+ * 215 units in 4.5 minutes; 1200 keeps that at a fifth, while a loop of 20 requests/s still hits 429
+ * after one minute. */
+export const BUDGET = 1200;
 /** Job starts per account and window — in addition to the consumption above. */
 export const JOB_BUDGET = 20;
 
-export const COST = { normal: 1, fetch: 5, price: 20, job: 25 } as const;
+export const COST = { normal: 1, fetch: 5, job: 25 } as const;
 
 /** What starts a job, an upload or a run of several seconds.
  * Deliberately enumerated instead of "everything under /admin": a new route should
@@ -32,25 +35,14 @@ const JOBS: ReadonlySet<Key> = new Set<Key>([
   'GET /api/v2/settings/export/data',
 ]);
 
-/** Up to four BrickLink calls per request (two conditions, one fallback each), all from
- * the daily quota that ALL accounts share. */
-const PRICE_FETCH: ReadonlySet<Key> = new Set<Key>([
-  'GET /api/v2/wanted/:setNumber/prices',
-  'GET /api/v2/sets/:setNumber/price',
-]);
-
-/** Trigger a fetch from Rebrickable, Brickset, a barcode service or
- * the voucher shop per request. The catalog asks Rebrickable per search; the daily quota there is finite. */
+/** Calls to a service WITHOUT a daily quota: the image CDN (catalog set image), the UPCitemdb barcode
+ * lookup, the LEGO voucher shop and the instruction PDF download the route queues. BrickLink, Rebrickable
+ * and Brickset are left out on purpose: checkAndCountQuota (src/externalSources/apiQuota.ts) caps them
+ * per account and day, a second weight here only made normal browsing hit 429. */
 const FOREIGN_FETCH: ReadonlySet<Key> = new Set<Key>([
-  'GET /api/v2/sets/info/:setNumber',
+  'GET /api/v2/catalog/sets/:setNumber',
   'GET /api/v2/sets/barcode/:barcode',
-  'POST /api/v2/sets',
-  'POST /api/v2/sets/:setNumber/parts',
   'POST /api/v2/sets/:setNumber/instructions',
-  'POST /api/v2/parts',
-  'PUT /api/v2/parts/:partNumber/:colorId/color',
-  'POST /api/v2/minifigs',
-  'POST /api/v2/wanted/:setNumber/:condition/take-over',
   'POST /api/v2/vouchers/:id/balance',
 ]);
 
@@ -59,8 +51,7 @@ export function classification(method: string, path: string): { cost: number; jo
   const k = keyForRequest(method === 'HEAD' ? 'GET' : method, `/api/v2${path}`);
   if (!k) return { cost: COST.normal, job: false };
   if (JOBS.has(k)) return { cost: COST.job, job: true };
-  if (PRICE_FETCH.has(k)) return { cost: COST.price, job: false };
-  if (FOREIGN_FETCH.has(k) || k.startsWith('GET /api/v2/catalog')) return { cost: COST.fetch, job: false };
+  if (FOREIGN_FETCH.has(k)) return { cost: COST.fetch, job: false };
   return { cost: COST.normal, job: false };
 }
 

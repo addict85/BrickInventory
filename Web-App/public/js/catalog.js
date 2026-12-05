@@ -1,6 +1,7 @@
 // The catalog: search sets, show details and add them to the collection.
 import { subscribe } from './events.js';
-import { loadDisplay, listLoadError } from './components.js';
+import { clearerReason, loadDisplay, listLoadError } from './components.js';
+import { toast } from './messages.js';
 import { registerActions } from './registry.js';
 import { loadGuard } from './load-guard.js';
 import { locale, tRaw } from '../i18n.js';
@@ -55,6 +56,8 @@ const catalogState = viewState(() => ({
   loadTimer: null,
   /** Filter of the loaded year distribution: it does not change when re-entering the tab. */
   yearDistributionFor: '',
+  /** After a 429 no page loads until Retry-After has passed: every scroll pause would ask again. */
+  pausedUntil: 0,
 }));
 
 /** Opened again, the current page reloads too: owned badges are then right after gallery changes. */
@@ -334,10 +337,16 @@ function _observePages() {
 export async function loadPage(page) {
   if (page < 1 || page > catalogState.pageCount) return;
   if (catalogState.loadedPages.has(page) || catalogState.loadingPages.has(page)) return;
+  if (Date.now() < catalogState.pausedUntil) return;
   catalogState.loadingPages.add(page);
   try {
     const d = await loadCatalog.whenCurrent(api('GET', `/v2/catalog/sets?${_catQuery(page)}`));
     if (d === undefined) return;
+    if (d.status === 429) {
+      catalogState.pausedUntil = Date.now() + (Number(d.waitSec) || 60) * 1000;
+      toast(clearerReason(d).reason, 'error');
+      return;
+    }
     if (!d.success || !d.sets?.length) return;
     const block = queryOne(`#catalog-grid .cat-page[data-page="${page}"]`);
     if (!block) return;

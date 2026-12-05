@@ -67,7 +67,8 @@ export async function pollJobStatus() {
     dot.style.animation = 'sp .8s linear infinite';
     G('job-status-txt').textContent = tRaw('monitor.job_running');
     showJobProgress(/** @type {{ total?: number, current?: number, set?: string } | undefined} */ (j.progress));
-    nextJobPoll(2000);
+    // Every 5 s, not 2: a price run over hundreds of sets lasts minutes, and each poll costs a budget unit.
+    nextJobPoll(5000);
     return;
   }
   dot.style.animation = '';
