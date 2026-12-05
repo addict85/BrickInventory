@@ -582,6 +582,9 @@ window.I18N_EN = {
   'pdf.zoom_out': 'Zoom out (key −, or Ctrl + mouse wheel)',
   'pdf.loading': 'Loading PDF…',
   'pdf.error': 'Failed to load',
+  'pdf.file_missing':
+    'The file is missing on the server or cannot be read. An administrator can fetch an automatic instruction again with “Reload”.',
+  'pdf.server_status': 'The server could not deliver the file (error {status}). Please try again later.',
   'instr.delete_tooltip': 'Delete instructions',
   'instr.none_auto': 'No automatic instructions found.',
   'instr.fetch_pending': 'Looking for instructions …',

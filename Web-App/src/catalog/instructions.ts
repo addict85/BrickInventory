@@ -1,5 +1,6 @@
 import path from 'node:path';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import PDFDocument from 'pdfkit';
 import { INSTRUCTIONS_DIR } from '../infra/appPaths';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -284,22 +285,31 @@ async function collectAndBuildPDF(
   }
 }
 
-async function buildImagePDF_fromBuffers(imgBuffers: Buffer[], destPath: string) {
-  if (fs.existsSync(destPath)) return true;
+/** Written beside the target and renamed: a reader never gets half a PDF, and a leftover file
+ * (cut off, or unreadable because another uid wrote it) is replaced instead of counting as done. */
+async function buildImagePDF_fromBuffers(imgBuffers: Buffer[], destPath: string): Promise<boolean> {
+  const pdf = await pdfFromImages(imgBuffers);
+  if (!pdf) return false;
+  const part = `${destPath}.${crypto.randomBytes(4).toString('hex')}.part`;
+  try {
+    await fs.promises.writeFile(part, pdf);
+    await fs.promises.rename(part, destPath);
+    return true;
+  } catch (e) {
+    reportError('instructions:write-pdf', e);
+    await fs.promises.rm(part, { force: true });
+    return false;
+  }
+}
+
+function pdfFromImages(imgBuffers: Buffer[]): Promise<Buffer | null> {
   return new Promise(resolve => {
     try {
       const doc = new PDFDocument({ autoFirstPage: false, margin: 0 });
       const chunks: Buffer[] = [];
       doc.on('data', (d: Buffer) => chunks.push(d));
-      doc.on('end', () => {
-        try {
-          fs.writeFileSync(destPath, Buffer.concat(chunks));
-          resolve(true);
-        } catch (_) {
-          resolve(false);
-        }
-      });
-      doc.on('error', () => resolve(false));
+      doc.on('end', () => resolve(Buffer.concat(chunks)));
+      doc.on('error', () => resolve(null));
       for (const buf of imgBuffers) {
         try {
           doc.addPage({ size: 'A4', layout: 'landscape', margin: 0 });
@@ -310,7 +320,7 @@ async function buildImagePDF_fromBuffers(imgBuffers: Buffer[], destPath: string)
       }
       doc.end();
     } catch (_) {
-      resolve(false);
+      resolve(null);
     }
   });
 }

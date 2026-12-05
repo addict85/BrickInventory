@@ -1,5 +1,6 @@
 import path from 'node:path';
 import type { Response } from 'express';
+import { log } from '../infra/log';
 
 /** For uploaded files: what is only checked in the first bytes thus never runs
  * as a document with scripts under the app's origin, not even inline. */
@@ -17,10 +18,23 @@ function numberFrom(err: unknown): number | null {
   return typeof n === 'number' && n >= 400 && n <= 599 ? n : null;
 }
 
+/** A file the service may not read (written under another uid) is as unusable as a missing
+ * one; `send` would answer 500, which PDF.js and the app show as a server crash. The warning
+ * stays, so that the operator sees the ownership problem. */
+const UNREADABLE = new Set(['EACCES', 'EPERM']);
+
 /** If something has already gone out, the client aborted; a second response
  * would only be an error in the log. */
 export function responseOnFileError(res: Response, err: unknown): void {
   if (res.headersSent || res.writableEnded) return;
+  const code = (err as FileError | null | undefined)?.code;
+  if (code && UNREADABLE.has(code)) {
+    log.warn(
+      `[file] not readable for the service (${code}): ${path.basename(String((err as { path?: unknown }).path ?? ''))}`,
+    );
+    res.status(404).send('Datei nicht gefunden');
+    return;
+  }
   const number = numberFrom(err);
   // Without a number of its own it almost always means "the file is not there" here.
   if (number === null || number === 404) {
