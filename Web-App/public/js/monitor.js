@@ -278,13 +278,14 @@ export async function loadMonitor() {
   if (!el) return;
   stopMonitor();
   const run = ++monitorState.monitorRun;
-  // Calm every 15 s, every 5 s while something is running; a failed fetch still schedules the next round.
+  // Calm every 15 s, every 10 s while something is running; a failed fetch still schedules the next round.
+  // A round is two requests from the account's budget; every 5 s an open monitor during a long job used it up fast.
   const round = async () => {
     const active = await render();
     if (run !== monitorState.monitorRun) return;
     monitorState.monitorTimer = setTimeout(
       () => ifVisible(() => run === monitorState.monitorRun && round()),
-      active ? 5000 : 15000,
+      active ? 10_000 : 15_000,
     );
   };
   const render = async () => {

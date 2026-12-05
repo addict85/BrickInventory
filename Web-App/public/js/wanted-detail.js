@@ -57,15 +57,10 @@ export async function openWantedDetail(arg) {
   setAlertField('mk-m');
   background(loadAlert(set_number), 'wanted-detail:loadAlert');
 
-  // The price right away: /price-history only reads the cache, and nothing else fills it for wanted
-  // items. This route fetches the price (within its TTL) and fills the cache.
-  api('GET', `/v2/wanted/${encodeURIComponent(set_number)}/prices`)
-    .then(pr => {
-      if (wantedDetailState.detail !== arg || !pr?.success) return;
-      // Same shape as `current` in /price-history — so the same render function works here too.
-      renderMarketRows({ by_condition: toDisplayFormat(pr.current) }, 'mk-m-market-rows');
-    })
-    .catch(reportTo('wanted-detail'));
+  // Ask BrickLink only when the cache has no price in this condition: each /prices call draws on the account's
+  // daily BrickLink quota, and the price run keeps the cache of wanted items fresh. Otherwise the cached rows
+  // of /price-history below suffice.
+  if (w.market_price == null) loadMarketPrices(arg, set_number);
 
   // Catalog: theme, parts, minifigs, BrickLink. If it fails (a set rb_sets doesn't know), the block stays
   // as is — the row's own figures are then all there is.
@@ -94,12 +89,32 @@ export async function openWantedDetail(arg) {
   api('GET', `/v2/sets/${encodeURIComponent(set_number)}/price-history`)
     .then(ph => {
       if (wantedDetailState.detail !== arg) return;
+      if (w.market_price != null && ph?.success)
+        renderMarketRows(
+          {
+            by_condition: toDisplayFormat(
+              /** @type {import('../../frontend-types/contract').CurrentByCondition} */ (ph.current),
+            ),
+          },
+          'mk-m-market-rows',
+        );
       setHtml(
         G('mk-m-sparkline-content'),
         ph?.success
           ? priceChartSVG(ph, 'wl' + set_number.replace(/[^a-zA-Z0-9]/g, ''), chartWidth(G('mk-m-sparkline-content')))
           : html`<span class="text-mut text-1">${tRaw(ph?.networkError ? 'chart.offline' : 'detail.no_history')}</span>`,
       );
+    })
+    .catch(reportTo('wanted-detail'));
+}
+
+/** Fetches the price (within its TTL) and fills the cache. @param {string} arg @param {string} set_number */
+function loadMarketPrices(arg, set_number) {
+  api('GET', `/v2/wanted/${encodeURIComponent(set_number)}/prices`)
+    .then(pr => {
+      if (wantedDetailState.detail !== arg || !pr?.success) return;
+      // Same shape as `current` in /price-history — so the same render function works here too.
+      renderMarketRows({ by_condition: toDisplayFormat(pr.current) }, 'mk-m-market-rows');
     })
     .catch(reportTo('wanted-detail'));
 }
