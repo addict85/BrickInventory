@@ -5,7 +5,8 @@ import { pipeline } from 'node:stream/promises';
 import { holeHttps, openHttps, FetchError, type FetchResponse, type FetchStream } from '../src/infra/fetch';
 import path from 'node:path';
 import fs from 'node:fs';
-import { errorMessage, reportAndDeliver, reportError } from '../src/infra/error';
+import { randomUUID } from 'node:crypto';
+import { errorMessage, reportAndDeliver, reportError, withoutMissingFile } from '../src/infra/error';
 import { withVersion } from '../src/infra/setNumber';
 import type { ClientsAccess } from './access';
 import { attempts } from '../src/infra/result';
@@ -264,9 +265,22 @@ async function scrapeInstructions(kl: Rb, setNumber: string) {
  * would otherwise fill the disk. Aborted within the stream. */
 export const DOWNLOAD_MAX_BYTES = 300 * 1024 * 1024;
 
-/** `anfang`: what the file must start with (instructions: `%PDF-`), otherwise it does not land in the shared cache. */
+/** An existing file only counts when the service can read it and it is not a stub: one of
+ * another owner (mode 0600) or a half-written one would otherwise never be fetched again. */
+async function usableFile(file: string): Promise<boolean> {
+  const f = await fs.promises.open(file, 'r').catch(withoutMissingFile('download:existing', null));
+  if (!f) return false;
+  try {
+    return (await f.stat()).size >= 100;
+  } finally {
+    await f.close();
+  }
+}
+
+/** `start`: what the file must start with (instructions: `%PDF-`), otherwise it does not land in the shared cache.
+ * Written under a temporary name and renamed: readers never see a half-written file. */
 async function downloadFile(url: string, destPath: string, maxBytes = DOWNLOAD_MAX_BYTES, start?: Buffer) {
-  if (fs.existsSync(destPath)) return true;
+  if (await usableFile(destPath)) return true;
   fs.mkdirSync(path.dirname(destPath), { recursive: true });
   // What lands here, the server delivers to every account: hence the
   // host list on every hop, not only on the first address.
@@ -290,23 +304,22 @@ async function downloadFile(url: string, destPath: string, maxBytes = DOWNLOAD_M
     reply.discard();
     return false;
   }
+  const part = `${destPath}.${process.pid}.${randomUUID()}.part`;
   try {
-    await pipeline(reply.stream(), fs.createWriteStream(destPath));
+    await pipeline(reply.stream(), fs.createWriteStream(part));
+    if ((await fs.promises.stat(part)).size < 100) return false;
+    if (start && !(await beginsWith(part, start))) {
+      log.warn(`[download] the start of the file does not match, dropped: ${url}`);
+      return false;
+    }
+    await fs.promises.rename(part, destPath);
+    return true;
   } catch (e) {
     log.warn(`[download] aborted: ${errorMessage(e)}`);
-    await fs.promises.rm(destPath, { force: true });
     return false;
+  } finally {
+    await fs.promises.rm(part, { force: true });
   }
-  if ((await fs.promises.stat(destPath)).size < 100) {
-    await fs.promises.rm(destPath, { force: true });
-    return false;
-  }
-  if (start && !(await beginsWith(destPath, start))) {
-    log.warn(`[download] the start of the file does not match, dropped: ${url}`);
-    await fs.promises.rm(destPath, { force: true });
-    return false;
-  }
-  return true;
 }
 
 async function beginsWith(file: string, start: Buffer): Promise<boolean> {

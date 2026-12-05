@@ -1,20 +1,53 @@
 /** ONE logged-in route for all images under /images/: own uploads must not
  * go out without login, a foreign set image answers like a missing one. */
-import fs from 'node:fs';
 import type { Request, Response } from 'express';
 import { userIdTheRequest } from '../../account/http/login';
 import { safeDataPath } from '../../infra/dataPath';
 import { pathSegments } from '../../http/httpResponse';
-import { responseOnFileError, deliverFile, sendFile } from '../../http/serveFile';
+import { responseOnFileError, sendFile } from '../../http/serveFile';
 import { countProxyError } from '../imgProxyStats';
 import { imageReleased } from '../imageScope';
-import { previewFrom, previewType } from '../thumbs';
+import { previewFrom, usablePreviewType } from '../thumbs';
 import { IMG_PROXY_PATH } from '../images';
 import type { ImageServices } from './imageProxy';
 
-/** If the preview is missing, the original goes out immediately and the preview is created
- * on the side; if it failed on capture, there would otherwise be no second chance. */
-async function originalInsteadOfPreview(res: Response, segments: string[]): Promise<boolean> {
+/** At most this many previews are rebuilt on the side at a time: a table of hundreds of rows
+ * would otherwise queue hundreds of sharp jobs in the thread pool that file reads also need.
+ * One left out is rebuilt on its next request; the original goes out meanwhile. */
+const REBUILDS_AT_ONCE = 2;
+const rebuilding = new Set<string>();
+/** A folder the server may not write (NFS with another owner) fails every time: once per
+ * process is enough for the log, the original still goes out. */
+const notRebuildable = new Set<string>();
+
+function rebuildPreview(originalWeb: string): void {
+  if (rebuilding.has(originalWeb) || notRebuildable.has(originalWeb) || rebuilding.size >= REBUILDS_AT_ONCE) return;
+  rebuilding.add(originalWeb);
+  void previewFrom(originalWeb)
+    .then(made => {
+      if (made || notRebuildable.size >= 1000) return;
+      notRebuildable.add(originalWeb);
+    })
+    .catch(e => countProxyError('images:preview', e))
+    .finally(() => rebuilding.delete(originalWeb));
+}
+
+/** Sends the file; calls `unusable` instead of answering when it is missing or cannot be read
+ * (send() reports a read error such as EACCES as 500). An error with its own number (416) stays. */
+function sendOr(res: Response, filePath: string, unusable: () => Promise<unknown>): void {
+  sendFile(res, filePath, async err => {
+    if (!err || res.headersSent) return;
+    const status = (err as { status?: number }).status;
+    if (status && status !== 404 && status !== 500) return responseOnFileError(res, err);
+    // The type of the preview must not travel along with the substitute.
+    res.removeHeader('Content-Type');
+    await unusable();
+  });
+}
+
+/** If the preview cannot be served, the original goes out and the preview is rebuilt on the side;
+ * if that failed on capture, there would otherwise be no second chance. */
+function originalInsteadOfPreview(res: Response, segments: string[], next: () => Promise<unknown>): boolean {
   const rawPath = segments.join('/');
   if (!/_thumb(\.[^.]+)$/.test(rawPath)) return false;
   const originalSegs = rawPath
@@ -22,18 +55,12 @@ async function originalInsteadOfPreview(res: Response, segments: string[]): Prom
     .split('/')
     .filter(Boolean);
   const originalPath = safeDataPath('images', originalSegs);
-  if (
-    !originalPath ||
-    !(await fs.promises.access(originalPath).then(
-      () => true,
-      () => false,
-    ))
-  )
-    return false;
-  setImmediate(() => {
-    void previewFrom('/images/' + originalSegs.join('/')).catch(e => countProxyError('images:preview', e));
+  if (!originalPath) return false;
+  const originalWeb = '/images/' + originalSegs.join('/');
+  sendOr(res, originalPath, next);
+  res.once('finish', () => {
+    if (res.statusCode === 200) rebuildPreview(originalWeb);
   });
-  deliverFile(res, originalPath);
   return true;
 }
 
@@ -45,16 +72,17 @@ export async function deliverImage(d: ImageServices, req: Request, res: Response
   if (!filePath || !(await imageReleased(imgUserId, segments))) return res.status(404).send('Datei nicht gefunden');
   // private: the response depends on a login. max-age=0 so that a replaced image applies immediately.
   res.setHeader('Cache-Control', 'private, max-age=0');
-  if (/_thumb\.jpg$/.test(filePath)) res.type(await previewType(filePath));
-  sendFile(res, filePath, async err => {
-    if (!err || res.headersSent) return;
-    // An error WITH its own number (416, 403) is not a missing file.
-    const status = (err as { status?: number }).status;
-    if (status && status !== 404) return responseOnFileError(res, err);
-    if (await originalInsteadOfPreview(res, segments)) return;
-    // If the file is missing, via the image proxy to the CDN address: heals without cleanup in the DB.
+  // If the file is missing, via the image proxy to the CDN address: heals without cleanup in the DB.
+  const viaCdn = async () => {
     const cdn = await d.images.cdnForMissingImage('/images/' + segments.join('/'));
-    if (cdn && !res.headersSent) return res.redirect(302, IMG_PROXY_PATH + '?url=' + encodeURIComponent(cdn));
-    responseOnFileError(res, err);
-  });
+    if (res.headersSent) return;
+    if (cdn) return res.redirect(302, IMG_PROXY_PATH + '?url=' + encodeURIComponent(cdn));
+    res.status(404).send('Datei nicht gefunden');
+  };
+  if (/_thumb\.jpg$/.test(filePath)) {
+    const type = await usablePreviewType(filePath);
+    if (!type) return originalInsteadOfPreview(res, segments, viaCdn) || viaCdn();
+    res.type(type);
+  }
+  sendOr(res, filePath, () => (originalInsteadOfPreview(res, segments, viaCdn) ? Promise.resolve() : viaCdn()));
 }

@@ -5,7 +5,7 @@
  * does”; repair also in the clean case → red “the owner change does not run on every start”; default
  * `always` instead of `auto` → red “whoever needs it differently can set it”; `mkdir` without su-exec → red
  * “the service creates the created directories itself, not root”; the marker check replaced by `false` →
- * red “a normal start does not even go through the files”; `|| true` removed from setzeMarke() → red
+ * red “a normal start does not go through all files”; `|| true` removed from setzeMarke() → red
  * “the marker aborts no startup”; `-h` removed from the chown of /app/data → red “chown as root follows
  * no symlink”; `/app/cache` added to the mkdir list → red “the service creates the created directories
  * itself, not root” (outside the writable places).
@@ -22,7 +22,7 @@ const ep = fs.readFileSync(path.join(__dirname, '..', 'data-permissions.sh'), 'u
  * Runs data-permissions.sh (or, as root, docker-entrypoint.sh) with /app replaced by a temporary
  * directory and stubs for id, chown, find, mkdir and su-exec. Stubs and the script write into one
  * log, so the order of messages and work is visible.
- * @param {{ env?: Record<string, string>, marker?: string, root?: boolean, findHit?: string, failSu?: boolean }} o
+ * @param {{ env?: Record<string, string>, marker?: string, root?: boolean, findHit?: string, failSu?: boolean, failRepair?: boolean }} o
  */
 function runPermissions(o = {}) {
   const os = require('node:os');
@@ -41,7 +41,7 @@ function runPermissions(o = {}) {
     stub('id', o.root ? 'echo 0' : 'echo 4242');
     stub('chown', '');
     stub('mkdir', '');
-    stub('find', `case "$*" in *-print*) printf '%s' "$FIND_HIT";; esac`);
+    stub('find', `case "$*" in *-print*) printf '%s' "$FIND_HIT";; *-exec*) ${o.failRepair ? 'exit 1' : ':'};; esac`);
     stub('su-exec', o.failSu ? 'exit 1' : '');
     const script = name =>
       fs.writeFileSync(
@@ -91,7 +91,7 @@ test('whoever needs it differently can set it', () => {
   assert.deepEqual([...searches(never.calls), ...repairs(never.calls)], [], 'never still searches or repairs');
   const always = runPermissions({ env: { BRICKINV_CHOWN: 'always' }, marker: '4242' });
   assert.equal(repairs(always.calls).length, 1, 'always does not force the repair');
-  const auto = runPermissions({ marker: '4242', findHit: '/app/data/x' });
+  const auto = runPermissions({ marker: '4242' });
   assert.deepEqual(repairs(auto.calls), [], 'without BRICKINV_CHOWN the default is not auto');
 });
 
@@ -114,10 +114,45 @@ test('the service creates the created directories itself, not root', () => {
   assert.deepEqual(outside, [], 'data-permissions.sh creates directories outside the writable places');
 });
 
-test('a normal start does not even go through the files', () => {
-  // The marker carries the UID: with it no search at all; after a UID change the search runs again.
-  assert.deepEqual(searches(runPermissions({ marker: '4242' }).calls), [], 'the marker saves nothing');
-  assert.equal(searches(runPermissions({ marker: '1000' }).calls).length, 1, 'a marker of another UID is trusted');
+test('a normal start does not go through all files', () => {
+  // The marker carries the UID: with it only images and instructions are searched; after a UID
+  // change the search over everything runs again.
+  const marked = searches(runPermissions({ marker: '4242' }).calls);
+  assert.equal(marked.length, 1, 'with the marker images and instructions are not searched');
+  assert.match(marked[0], /^\+ find \/app\/data\/images \/app\/data\/instructions /, 'the marker saves nothing');
+  const other = searches(runPermissions({ marker: '1000' }).calls);
+  assert.match(other[0] ?? '', /^\+ find \/app\/data -xdev/, 'a marker of another UID is trusted');
+});
+
+// Counter-check (seen red 05.12.2026): the find over images/instructions in the marker branch of
+// data-permissions.sh replaced by `:` → red “a foreign image after the marker is repaired”.
+test('a foreign image after the marker is repaired', () => {
+  // Thumbs written under another UID with mode 0600 answered 500 in the finance table.
+  const r = runPermissions({ marker: '4242', findHit: '/app/data/images/sets/1-1_thumb.jpg' });
+  assert.equal(r.status, 0, r.lines.join('\n'));
+  assert.equal(repairs(r.calls).length, 1, 'a foreign owner under images/ survives the marker');
+});
+
+// Counter-check (seen red 05.12.2026): in berichtige() (data-permissions.sh) `|| true` after the
+// find … -exec chown (its failure unchecked, as before) → red: no warning, and the marker is set.
+test('a refused owner change names the command for the host', () => {
+  // NFS with root_squash refuses root's chown; the start goes on, says what to run, and keeps searching.
+  const r = runPermissions({ findHit: '/app/data/images/sets/1-1_thumb.jpg', failRepair: true });
+  assert.equal(r.status, 0, r.lines.join('\n'));
+  assert.ok(
+    r.lines.some(z => /WARNUNG: 1 Eintraege/.test(z)),
+    `no warning with the number:\n${r.lines.join('\n')}`,
+  );
+  assert.ok(
+    r.lines.some(z => z.includes('chown -R 4242:4242 ')),
+    'the command for the host is missing',
+  );
+  assert.match(r.lines.at(-1), /fertig, mit WARNUNG/);
+  assert.deepEqual(
+    r.calls.filter(z => z.includes('marke')),
+    [],
+    'the marker is set although the repair failed',
+  );
 });
 
 test('the marker aborts no startup', () => {

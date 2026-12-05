@@ -3,7 +3,7 @@
 import { condBadges, ownerBadges, accountDisplay, pnlBadge, estimatedPurchase, rowsButton } from './components.js';
 import { colorName, t, tRaw } from '../i18n.js';
 import { html, joinHtml } from './escaping.js';
-import { imageTag, placeholderContent, imgUrl, thumbUrl } from './images.js';
+import { imageTag, placeholderContent, fullUrl, imgUrl, thumbUrl } from './images.js';
 import { ico } from './dom.js';
 import { fmtDate, fmtMoney, fmtN, fmtPct } from './format.js';
 /** @typedef {{ withoutMarket: number, partial: boolean, valued: number, total: number, costBasis: number | null, marketValue: number }} FinBasis */
@@ -169,6 +169,13 @@ export function pmRows(it, label, ctx) {
   return joinHtml(acqs.map(a => pmRow(it, label, a, ctx, text)));
 }
 
+/** Like the gallery tile: if the preview does not load, the original follows before the placeholder.
+ * @param {string | null | undefined} source */
+function setImage(source) {
+  if (!source) return html`<span class="image-ph" aria-hidden="true">${placeholderContent('set')}</span>`;
+  return imageTag({ src: imgUrl(thumbUrl(source) || source, true), orig: imgUrl(fullUrl(source)), alt: '', ph: 'set' });
+}
+
 // One full row per purchase-price entry, each with the market price for its own condition: otherwise a
 // used entry would also value a newly-bought copy as used. No totals row and no indentation — the rows
 // are peer purchases, not a breakdown.
@@ -187,7 +194,7 @@ export function setRow(s, acq, ctx) {
   // The error message lives in the status symbol (tooltip), not in the total: there it broke the
   // column into five lines.
   return html`<tr class="cursor-pointer" data-click="openModal" data-arg="${s.set_number}">
-  <td class="fin-image">${s.image_local || s.image_url ? imageTag({ src: imgUrl(thumbUrl(s.image_local || s.image_url) || s.image_local || s.image_url, true), alt: '', ph: 'set' }) : html`<span class="image-ph" aria-hidden="true">${placeholderContent('set')}</span>`}</td>
+  <td class="fin-image">${setImage(s.image_local || s.image_url)}</td>
   <td class="fin-detail"><span class="number-small">${s.set_number}</span></td>
     <td class="fin-name">${rowsButton({ click: 'openModal', arg: s.set_number }, s.name || '—', tRaw('row.open', { name: s.name || s.set_number, nr: s.set_number }))}${s.year ? html` <span class="fin-year">${s.year}</span>` : ''}${acq ? html` ${condBadge(acq.condition)}` : ''} ${owners(s, ctx.severalAccounts)}<span class="fin-sub">${s.set_number}${s.year ? html` · ${s.year}` : ''} · ×${qty}${belowPurchase(purchaseTotal, cur)}${belowEstimated(acq)}</span></td>
   <td class="fin-detail number"><span class="qbadge">×${qty}</span></td>

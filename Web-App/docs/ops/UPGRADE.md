@@ -289,6 +289,33 @@ Rücknahme: `iptables -D DOCKER-USER -s 172.28.73.0/24 -j BRICK-LAN`.
 
 <a id="ein-web-prozess"></a>
 <a id="mehrere-web-prozesse"></a>
+<a id="eigentuemer-der-daten"></a>
+### Eigentümer der Daten
+
+`app` und `jobs` laufen als `brickinv` mit **UID 101 und GID 102**, fest im
+Image. Frühere Images vergaben die UID beim Bauen; ein neueres Basis-Image hat
+sie von 100 auf 101 verschoben. Was der Server mit `umask 077` geschrieben hat
+(Vorschaubilder `*_thumb.jpg`, Anleitungen, Uploads), gehört dann der alten UID
+mit Modus 0600 und ist für den Server nicht lesbar: In der Finanzansicht und
+anderswo fehlten viele Bilder.
+
+Der Dienst `daten-rechte` repariert das beim Start (`BRICKINV_CHOWN=auto`).
+Liegt `./data` auf **NFS mit `root_squash`** oder **SMB/CIFS**, darf root im
+Container den Eigentümer nicht ändern; der Start meldet dann
+`[daten-rechte] WARNUNG: … Einträge gehoeren weiterhin nicht brickinv` mit dem
+Befehl für den Host. Einmal auf dem NAS bzw. dem Host ausführen und neu
+starten:
+
+```sh
+chown -R 101:102 /pfad/zu/brickinventory/data
+docker compose up -d
+```
+
+Wer die Reparatur erzwingen will (Laufwerk erlaubt chown):
+`BRICKINV_CHOWN=always docker compose run --rm daten-rechte`, danach
+`docker compose up -d`. Bei SMB/CIFS mit fest eingestelltem Besitzer
+(`BRICKINV_CHOWN=never`) gehören in die Einhängeoptionen `uid=101,gid=102`.
+
 ### Mehrere Web-Prozesse
 
 Anfragebudget und PDF-Tickets liegen in PostgreSQL; mehrere `app`-Prozesse
@@ -324,6 +351,9 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
   Sitzungen, Schreiben in `users`, `global_settings` und Verwaltungsprotokoll nur
   über die Systemrolle. Eigene Werkzeuge mit der Laufzeitrolle stellen um; ohne
   Docker einmal `postgres/app-role.sh`.
+- **`brickinv` fest UID 101 / GID 102:** gehört `./data` einer anderen UID und
+  kann root im Container sie nicht ändern (NFS, SMB/CIFS), einmal auf dem Host
+  `chown -R 101:102` ([Eigentümer der Daten](#eigentuemer-der-daten)).
 - **Schema, Vertrag, Umgebungsvariablen englisch (0124, 0127):** alte
   Variablennamen nimmt die Konfiguration noch an und meldet sie als umbenannt.
 - **API v1 entfernt (0143):** nur noch `/api/v2`; eigene Skripte und
