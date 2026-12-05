@@ -57,7 +57,7 @@ const WITH_ALL_RIGHT = [
   ...['part_price_cache', 'part_price_history', 'parts_catalog_pending', 'price_cache', 'price_history'],
   ...['rb_colors', 'rb_inventories', 'rb_inventory_minifigs', 'rb_inventory_parts', 'rb_part_categories'],
   ...['rb_parts', 'rb_sets', 'rb_themes', 'set_catalog', 'set_minifigs', 'set_parts', 'shared_instructions'],
-  ...['subsets_cache', 'exchange_rates'],
+  ...['subsets_cache', 'exchange_rates', 'set_aliases'],
 ];
 const EXPECTED = {
   ...Object.fromEntries(WITH_ALL_RIGHT.map(t => [t, FULL])),

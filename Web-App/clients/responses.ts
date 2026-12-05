@@ -61,6 +61,8 @@ export const BsSet = z.looseObject({
   pieces: number,
   minifigs: number,
   image: z.looseObject({ imageURL: text, thumbnailURL: text }).nullable().optional(),
+  /** LEGO's regional item numbers; promotional sets are often listed at Rebrickable under one of them. */
+  itemNumber: z.looseObject({ EU: text, NA: text }).nullable().optional(),
 });
 export const BsSets = BsResponse.extend({ sets: z.array(BsSet).optional() });
 export const BsInstructions = BsResponse.extend({

@@ -1,5 +1,5 @@
 import type { DbInterface } from '../../../db/database';
-import { LIKE_ESCAPE as E, containsPattern } from '../../../db/likeSearch';
+import { LIKE_ESCAPE as E, aliasMatches, containsPattern } from '../../../db/likeSearch';
 import { quantityFrom } from '../../../db/stockQuantity';
 import type { CatalogReadContract } from '../readContract';
 import { fromTable } from '../../infra/validate';
@@ -42,7 +42,10 @@ function catalogWhere(f: CatalogChoice, params: unknown[]): string {
   // "75192" also matches "75192-1".
   if (f.q) {
     params.push(containsPattern(f.q));
-    where.push(`(rb.set_num ILIKE $${params.length}${E} OR rb.name ILIKE $${params.length}${E})`);
+    where.push(
+      `(rb.set_num ILIKE $${params.length}${E} OR rb.name ILIKE $${params.length}${E}
+        OR ${aliasMatches('rb.set_num', `$${params.length}`)})`,
+    );
   }
   if (f.themesIds) {
     params.push(f.themesIds);

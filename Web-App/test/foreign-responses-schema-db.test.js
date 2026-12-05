@@ -87,6 +87,7 @@ test('third-party responses against their schema', { concurrency: 1 }, async t =
       theme: null,
       pieces: 9090,
       image_url: null,
+      item_numbers: [],
     });
   });
 

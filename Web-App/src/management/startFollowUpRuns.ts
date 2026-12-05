@@ -17,6 +17,7 @@ export const FOLLOW_UP_STEPS = [
   'anleitungen',
   'set_bilder',
   'kaufpreise',
+  'set_numbers',
 ] as const;
 type FollowUpStep = (typeof FOLLOW_UP_STEPS)[number];
 
@@ -28,6 +29,8 @@ const FOLLOWUP_RUNS = {
   anleitungen: { afterSeconds: 15 },
   set_bilder: { afterSeconds: 45 },
   kaufpreise: { afterSeconds: 45 },
+  // After the CSV sync: the repair asks Rebrickable only for numbers its CSV does not list.
+  set_numbers: { afterSeconds: 120 },
 } as const satisfies Record<FollowUpStep, { afterSeconds: number }>;
 
 function runners(k: ManagementContext): Record<FollowUpStep, () => Promise<unknown>> {
@@ -38,6 +41,7 @@ function runners(k: ManagementContext): Record<FollowUpStep, () => Promise<unkno
     anleitungen: () => k.catalog.backfillInstructions(),
     set_bilder: () => k.catalog.reloadSetImages(),
     kaufpreise: () => k.inventory.backfillPurchasePrices(),
+    set_numbers: () => k.sets.repairSetNumbers(),
   };
 }
 

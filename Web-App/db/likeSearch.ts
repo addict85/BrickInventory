@@ -11,3 +11,9 @@ export function likeLiteral(text: string): string {
 export function containsPattern(text: string): string {
   return `%${likeLiteral(text)}%`;
 }
+
+/** The number a set was renumbered from (migration 0145) finds it too; `param` holds a containsPattern. */
+export function aliasMatches(setNumberColumn: string, param: string): string {
+  return `EXISTS (SELECT 1 FROM set_aliases sa WHERE sa.set_number = ${setNumberColumn}
+                     AND sa.alias ILIKE ${param}${LIKE_ESCAPE})`;
+}

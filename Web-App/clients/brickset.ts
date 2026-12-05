@@ -1,7 +1,7 @@
 // An API client, not a router: key, quota and resubmission come in through ./access.
 
 import type { z } from 'zod';
-import { BsResponse, BsInstructions, BsSets, checkResponse } from './responses';
+import { BsResponse, BsInstructions, type BsSet, BsSets, checkResponse } from './responses';
 import { holeHttps, excerpt } from '../src/infra/fetch';
 import type { ClientsAccess } from './access';
 import { errorMessage, reportError } from '../src/infra/error';
@@ -11,6 +11,12 @@ import { attempts } from '../src/infra/result';
 import { log } from '../src/infra/log';
 
 const BASE = 'https://brickset.com/api/v3.asmx';
+
+/** EU before NA: the order in which the set number resolution tries them at Rebrickable. */
+function itemNumbers(s: z.output<typeof BsSet>): string[] {
+  const n = [s.itemNumber?.EU, s.itemNumber?.NA].map(x => String(x ?? '').trim()).filter(x => /^\d{4,8}$/.test(x));
+  return [...new Set(n)];
+}
 
 async function getApiKey(kl: ClientsAccess) {
   return (await kl.key('brickset_api_key')) || '';
@@ -149,6 +155,7 @@ async function setDetails(kl: ClientsAccess, setNumber: string) {
       pieces: s.pieces || null,
       minifigs: s.minifigs || null,
       image_url: s.image?.imageURL || s.image?.thumbnailURL || null,
+      item_numbers: itemNumbers(s),
     };
   } catch (e) {
     const f = asFetchError(e);
@@ -245,6 +252,7 @@ async function findSetByQuery(kl: ClientsAccess, query: string, origin: string) 
       theme: s.theme ?? null,
       pieces: s.pieces ?? null,
       image_url: s.image?.imageURL || null,
+      item_numbers: itemNumbers(s),
     };
   } catch (e) {
     const f = asFetchError(e);

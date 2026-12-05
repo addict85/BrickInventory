@@ -5,15 +5,18 @@ import { checkAbort, type JobRun } from '../jobQueue';
 import { attempts } from '../infra/result';
 import { setSupplement, type ReworkKind } from './addSet';
 import { importMinifigs, importParts } from './setContentImport';
+import { settleCapturedNumber } from './renumber';
 import type { SetsContext } from './context';
 
 async function pullAfter(
   sk: SetsContext,
-  setNumber: string,
+  captured: string,
   userId: number,
   kindWish: ReworkKind,
   run?: JobRun,
 ): Promise<void> {
+  // The CSV import leaves Brickset to its own follow-up (quota); the repair settles those numbers.
+  const setNumber = kindWish === 'csv' ? captured : await settleCapturedNumber(sk, captured, userId);
   // Every kind: setErfassen() fetches nothing from the network, catalog and estimated price come from here.
   // If the catalog fails, the job tries again.
   await setSupplement(sk, setNumber, userId, null, kindWish !== 'csv');

@@ -9,6 +9,7 @@ import * as repo from './repository/setDetail';
 import type { CatalogPart, ListedPart, SetMaster } from './rows';
 import { attempts, valueOr } from '../infra/result';
 import { importParts } from './setContentImport';
+import { aliasTarget } from './setNumbers';
 import type { SetsContext } from './context';
 
 /** null without an entry. */
@@ -19,7 +20,7 @@ export async function setInfo(sk: SetsContext, setNumber: string): Promise<SetMa
 /** What the asking account may learn about a number: a foreign placeholder
  * answers like a never captured number, otherwise it would reveal another account's acquisition. */
 export async function setInfoForAccount(sk: SetsContext, uid: number, setNumber: string) {
-  const n = withVersion(setNumber);
+  const n = (await aliasTarget(sk, setNumber)) ?? withVersion(setNumber);
   const master = await setInfo(sk, n);
   const foreignPlaceholder = !!master?.placeholder && !(await sk.images.setNumberInScope(uid, n));
   if (!master || foreignPlaceholder) return { set_number: n, name: n, in_catalog: false as const };

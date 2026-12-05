@@ -14,6 +14,7 @@ import * as csvImport from './csvImport';
 import { setsJobKinds } from './jobKinds';
 import * as setsRepo from './repository/sets';
 import * as csvImportRun from './csvImportRun';
+import * as renumber from './renumber';
 
 export function createSets(a: SetsDependencies, inspect?: Inspect<SetsContext>) {
   return buildArea(
@@ -41,6 +42,7 @@ export function createSets(a: SetsDependencies, inspect?: Inspect<SetsContext>) 
       importPartsOfSets: bound(sk)(content.importPartsOfSets),
       partListWithRework: bound(sk)(content.partListWithRework),
       setToBarcode: bound(sk)(barcode.setToBarcode),
+      repairSetNumbers: bound(sk)(renumber.repairSetNumbers),
       setPrice: bound(sk)(prices.setPrice),
       readSetAlerts: bound(sk)(prices.readSetAlerts),
       setAlarmOfSets: bound(sk)(prices.setAlarmOfSets),

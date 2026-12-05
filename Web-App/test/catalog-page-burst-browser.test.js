@@ -92,6 +92,16 @@ test('catalog pages: only what is in view, a few at a time', { timeout: 300000 }
   await t.test('a jump loads only what is in view, two at a time', async () => {
     // A tall window holds several empty blocks at once: more pages in view than slots.
     await size(1280, 9000);
+    // The taller window itself brings the pages at the top into view; they load because of the resize,
+    // not the jump, so the count starts only once they are in (CI saw 4 and 5 counted against the jump).
+    const atTop = await b.evaluate(`[...document.querySelectorAll('#catalog-grid .cat-page')]
+      .filter(el => { const r = el.getBoundingClientRect(); return r.bottom >= 0 && r.top <= innerHeight; })
+      .map(el => Number(el.dataset.page))`);
+    await until(
+      `${JSON.stringify(atTop)}.every(p => !document.querySelector('#catalog-grid .cat-page-ph[data-page="' + p + '"]'))`,
+      `pages ${atTop} at the top filled`,
+      150,
+    );
     await settle();
     const mark = pages.sent.length;
     pages.most = 0;

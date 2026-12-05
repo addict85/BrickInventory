@@ -9,7 +9,7 @@ import {
 } from '../../../db/stockQuantity';
 import { fromTable } from '../../infra/validate';
 import type { DbInterface, Row } from '../../../db/database';
-import { LIKE_ESCAPE as E, containsPattern } from '../../../db/likeSearch';
+import { LIKE_ESCAPE as E, aliasMatches, containsPattern } from '../../../db/likeSearch';
 import { setMasterJoin, SET } from '../../../db/catalogView';
 import { LOCKS } from '../../infra/lockNamespaces';
 import { lockUntilToEnd } from '../../../db/txLock';
@@ -261,7 +261,8 @@ export async function setList(db: DbInterface, uids: number[], f: SetFilter) {
     params.push(containsPattern(String(search).toLowerCase()));
     const i = params.length;
     where.push(`(LOWER(s.set_number) LIKE $${i}${E} OR LOWER(s.name) LIKE $${i}${E}
-                 OR LOWER(COALESCE(s.theme,'')) LIKE $${i}${E} OR COALESCE(s.year,0)::text LIKE $${i}${E})`);
+                 OR LOWER(COALESCE(s.theme,'')) LIKE $${i}${E} OR COALESCE(s.year,0)::text LIKE $${i}${E}
+                 OR ${aliasMatches('s.set_number', `$${i}`)})`);
   }
   const whereSql = where.length ? where.join(' AND ') : 'TRUE';
   // fromTable: direct access also delivers inherited properties.
