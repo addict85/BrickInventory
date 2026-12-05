@@ -26,6 +26,7 @@ import './build-list-state.js';
 import './login-panels.js';
 import './app-shell.js';
 import './catalog-card.js';
+import './catalog-pages.js';
 import './parts-filter.js';
 import './parts-cards.js';
 import './finance-rows.js';
