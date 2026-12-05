@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import { APP_ROOT, IMAGES_DIR } from '../infra/appPaths';
 import path from 'node:path';
 import { Cache } from '../infra/cache';
+import { ALLOWED_IMAGE_HOSTS, hostAllowed } from '../infra/foreignAddresses';
 
 // Positive hits stay valid (previews are never deleted); negative ones
 // are rechecked after 10 min so that freshly created ones appear.
@@ -30,20 +31,12 @@ export function resolveImageLocal(localPath: string | null | undefined) {
 
 export const IMG_PROXY_PATH = '/api/v2/img-proxy';
 
-/** Only images from Rebrickable go via the proxy; a substring would also match foreign hosts. */
-function isRebrickableImage(url: string): boolean {
-  try {
-    const h = new URL(url).hostname;
-    return h === 'rebrickable.com' || h.endsWith('.rebrickable.com');
-  } catch {
-    return false;
-  }
-}
-
+/** Every CDN the proxy may fetch from goes through it (Brickset too, for sets Rebrickable has
+ * no image of): clients never load a foreign host directly. */
 export function proxyImageUrl(url: string | null | undefined) {
   if (!url) return null;
   if (url.startsWith('/')) return url;
-  if (isRebrickableImage(url)) return `${IMG_PROXY_PATH}?url=${encodeURIComponent(url)}`;
+  if (hostAllowed(url, ALLOWED_IMAGE_HOSTS)) return `${IMG_PROXY_PATH}?url=${encodeURIComponent(url)}`;
   return url;
 }
 

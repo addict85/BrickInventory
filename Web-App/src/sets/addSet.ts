@@ -5,6 +5,7 @@ import { normalizeSetNumber, possibleSetNumber } from '../infra/setNumber';
 import { failDomain } from '../infra/errorTexts';
 import * as repo from './repository/sets';
 import { attempts, valueOr } from '../infra/result';
+import { aliasTarget } from './setNumbers';
 import type { SetsContext } from './context';
 
 /** An acquisition: one row in set_acquisitions, the only place for purchase price and condition. */
@@ -108,8 +109,10 @@ export async function acquireSet(sk: SetsContext, e: NewSet): Promise<SetRecorde
   const raw = String(e.setNumber ?? '').trim();
   if (!raw) failDomain('invalid', 'set_number_required');
   if (e.strict && !TYPED_NUMBER.test(raw)) failDomain('invalid', 'set_number_invalid');
-  const sn = normalizeSetNumber(raw);
-  if (!possibleSetNumber(sn)) failDomain('invalid', 'set_number_invalid');
+  const typed = normalizeSetNumber(raw);
+  if (!possibleSetNumber(typed)) failDomain('invalid', 'set_number_invalid');
+  // A number that was renumbered to Rebrickable's (src/sets/renumber.ts) captures the set it became.
+  const sn = (await aliasTarget(sk, typed)) ?? typed;
   const owner = await sk.household.writeTarget(e.requester, e.ownerWish);
   const condition = await sk.settings.conditionForPrice(e.condition ?? null, null, owner);
   const location = await sk.inventory.locationService.locationForNewEntry(owner, e.storage ?? null);
@@ -198,6 +201,9 @@ async function fetchCatalog(sk: SetsContext, sn: string, withBrickset: boolean, 
       theme ??= bs.theme;
       pieces ??= bs.pieces;
       minifigs ??= bs.minifigs;
+      // Rebrickable answered without an image (promotional sets): Brickset's beats a CDN guess.
+      // While Rebrickable is disrupted the guess stays, so a recovered Rebrickable still wins.
+      if (rbResult.ok) imageUrl ??= bs.image_url;
     }
   }
   imageUrl ??= rebrickableSetImage(sn);

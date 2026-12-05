@@ -38,6 +38,7 @@ test('setDetails: a hit with image, the set leaves the queue', async t => {
     pieces: 9090,
     minifigs: null,
     image_url: 'https://images.brickset.com/sets/images/10294-1.jpg',
+    item_numbers: [],
   });
   assert.deepEqual(z.seen.forgotten, ['10294-1']);
   const url = new URL(`https://brickset.com${stub.calls[0].path}`);
@@ -198,6 +199,7 @@ test('search by EAN and barcode', async t => {
     theme: 'Icons',
     pieces: 9090,
     image_url: 'https://images.brickset.com/sets/images/10294-1.jpg',
+    item_numbers: [],
   });
   for (let i = 0; i < 4; i++) assert.equal(await bs.getSetByBarcode('123'), null);
   assert.equal(await createBrickset(clientsAccess({ keys: { brickset_api_key: '' } })).getSetByEan('1'), null);

@@ -1,7 +1,7 @@
 import { setHoldings } from '../../../db/inventoryView';
 import type { DbInterface, Hit } from '../../../db/database';
 import { marketPriceSql } from '../../../db/moneySql';
-import { LIKE_ESCAPE, containsPattern } from '../../../db/likeSearch';
+import { LIKE_ESCAPE, aliasMatches, containsPattern } from '../../../db/likeSearch';
 import { fromTable } from '../../infra/validate';
 
 export function markSetWanted(db: DbInterface, userId: number, sn: string, c: string, since: Date | string | null) {
@@ -78,7 +78,8 @@ export function wantedListInScope(db: DbInterface, userIds: number[], f: WantedS
   if (f.search) {
     values.push(containsPattern(f.search));
     where +=
-      ` AND (w.set_number ILIKE $${values.length}${LIKE_ESCAPE}` + ` OR rb.name ILIKE $${values.length}${LIKE_ESCAPE})`;
+      ` AND (w.set_number ILIKE $${values.length}${LIKE_ESCAPE} OR rb.name ILIKE $${values.length}${LIKE_ESCAPE}` +
+      ` OR ${aliasMatches('w.set_number', `$${values.length}`)})`;
   }
   if (f.condition) {
     values.push(f.condition);

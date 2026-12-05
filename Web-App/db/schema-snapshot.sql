@@ -962,6 +962,19 @@ CREATE TRIGGER trg_bump_parts_version_upd AFTER UPDATE ON set_acquisitions REFER
 ALTER TABLE set_acquisitions ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON set_acquisitions USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
 
+CREATE TABLE set_aliases (
+  alias text NOT NULL,
+  set_number text NOT NULL,
+  source text NOT NULL,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT set_aliases_alias_check CHECK ((alias ~ '-[0-9]+$'::text)),
+  CONSTRAINT set_aliases_check CHECK (((set_number ~ '-[0-9]+$'::text) AND (set_number <> alias))),
+  CONSTRAINT set_aliases_pkey PRIMARY KEY (alias),
+  CONSTRAINT set_aliases_source_check CHECK ((source = ANY (ARRAY['brickset_item'::text, 'rebrickable_search'::text])))
+);
+CREATE INDEX idx_set_aliases_alias_trgm ON set_aliases USING gin (alias gin_trgm_ops);
+CREATE INDEX idx_set_aliases_set_number ON set_aliases USING btree (set_number);
+
 CREATE TABLE set_catalog (
   set_number text NOT NULL,
   minifigs integer,

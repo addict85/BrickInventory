@@ -529,6 +529,12 @@ export interface Tables {
     price_estimated: boolean;
     day: Date | null;
   };
+  set_aliases: {
+    alias: string;
+    set_number: string;
+    source: string;
+    created_at: Date;
+  };
   set_catalog: {
     set_number: string;
     minifigs: number | null;

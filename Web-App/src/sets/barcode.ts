@@ -5,6 +5,7 @@ import { RbSet, RbSetMinifig, rbPage } from '../externalSources';
 import { withVersion, normalizeSetNumber } from '../infra/setNumber';
 import * as repo from './repository/setDetail';
 import { attempts } from '../infra/result';
+import { aliasTarget, rebrickableNumber, rememberResolution, type BricksetIdentity } from './setNumbers';
 import type { SetsContext } from './context';
 
 export interface BarcodeHits {
@@ -27,6 +28,7 @@ async function barcodeResult(
   setNumber: string,
   name: string | null,
   source: string,
+  fallbackImage: string | null = null,
 ): Promise<BarcodeHits> {
   const rbData = await sk.externalSources.sources.rebrickableJson(
     `/lego/sets/${encodeURIComponent(setNumber)}/`,
@@ -42,7 +44,7 @@ async function barcodeResult(
   const local = await repo.setCatalog(sk.db, setNumber);
 
   const minifigs = mfData?.count ?? local?.minifigs ?? null;
-  const image_url = rbData?.set_img_url || local?.image_url || null;
+  const image_url = rbData?.set_img_url || local?.image_url || fallbackImage;
   const image_local = (local?.image_local ? resolveImageLocal(local.image_local) : null) ?? null;
   const uncertain = isGuess(source);
 
@@ -106,6 +108,8 @@ export async function setToBarcode(sk: SetsContext, rawBarcode: string): Promise
   const barcode = rawBarcode.trim();
   const direct = await repo.catalogCacheAfterNumber(sk.db, withVersion(barcode));
   if (direct) return barcodeResult(sk, direct.set_number, direct.name, 'catalog_cache');
+  const renumbered = await aliasTarget(sk, barcode);
+  if (renumbered) return barcodeResult(sk, renumbered, null, 'catalog_cache');
   if (/^\d{12,13}$/.test(barcode)) {
     const hit = await fromEan(sk, barcode);
     if (hit) return hit;
@@ -120,7 +124,7 @@ async function fromEan(sk: SetsContext, barcode: string): Promise<BarcodeHits | 
   if (rb) return rb;
   const bsEan = await sk.externalSources.sources.getSetByEan(ean13);
   if (bsEan) {
-    const r = await barcodeResult(sk, bsEan.set_number, bsEan.name, 'brickset-ean');
+    const r = await fromBrickset(sk, bsEan, 'brickset-ean');
     return { ...r, year: r.year || bsEan.year, theme: r.theme || bsEan.theme, pieces: r.pieces || bsEan.pieces };
   }
   return fromProductTitle(sk, ean13);
@@ -162,7 +166,18 @@ async function fromProductTitle(sk: SetsContext, ean13: string): Promise<Barcode
 
 async function fromItemNumber(sk: SetsContext, barcode: string): Promise<BarcodeHits | null> {
   const bs = await sk.externalSources.sources.getSetByBarcode(barcode);
-  if (bs) return barcodeResult(sk, bs.set_number, bs.name, 'brickset-item');
+  if (bs) return fromBrickset(sk, bs, 'brickset-item');
   const rb = await sk.externalSources.sources.rebrickableJson(`/lego/sets/${barcode}-1/`, RbSet);
   return rb?.set_num ? barcodeResult(sk, rb.set_num, rb.name ?? null, 'rebrickable-direct') : null;
+}
+
+/** Brickset's number only where Rebrickable lists no other (src/sets/setNumbers.ts). */
+async function fromBrickset(
+  sk: SetsContext,
+  bs: BricksetIdentity & { set_number: string },
+  source: string,
+): Promise<BarcodeHits> {
+  const r = await rebrickableNumber(sk, bs.set_number, bs);
+  await rememberResolution(sk, r);
+  return barcodeResult(sk, r.set_number, bs.name, source, bs.image_url);
 }
