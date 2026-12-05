@@ -11,6 +11,10 @@
  *      for http addresses → red: “an http address is fetched”
  *   B  the abort in the data handler removed → red: “the too large file
  *      lies on disk”
+ *   C  (05.12.2026) again `if (fs.existsSync(destPath)) return true` → red: “an empty file in place
+ *      is fetched again”
+ *   D  (05.12.2026) the `.part` name replaced by destPath → red: “the target only appears complete”
+ *      (also “below the limit: stored”: the clean-up then removes the target)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -98,4 +102,38 @@ test('below the limit: stored', async t => {
   intercept(t, () => ({ status: 200, parts: [Buffer.alloc(3000, 3), Buffer.alloc(3000, 4)] }));
   assert.equal(await downloadFile('https://cdn.rebrickable.com/klein.pdf', target('e.pdf'), 10_000), true);
   assert.equal(fs.statSync(target('e.pdf')).size, 6000);
+});
+
+test('an empty file in place is fetched again', async t => {
+  // A stub stopped every later download: the shortcut only asked whether the name exists.
+  fs.writeFileSync(target('f.jpg'), '');
+  const fetched = intercept(t, () => ({ status: 200, parts: [Buffer.alloc(500, 5)] }));
+  assert.equal(await downloadFile('https://cdn.rebrickable.com/media/f.jpg', target('f.jpg')), true);
+  assert.equal(fetched.length, 1);
+  assert.equal(fs.statSync(target('f.jpg')).size, 500);
+});
+
+test('the target only appears complete', async t => {
+  // The image route delivers what lies under the name; a half-written file went out as a broken image.
+  intercept(t, () => ({ status: 200, parts: Array.from({ length: 40 }, () => Buffer.alloc(100, 6)) }));
+  let done = false;
+  const sizes = new Set();
+  const run = downloadFile('https://cdn.rebrickable.com/media/g.jpg', target('g.jpg')).finally(() => {
+    done = true;
+  });
+  while (!done) {
+    if (fs.existsSync(target('g.jpg'))) sizes.add(fs.statSync(target('g.jpg')).size);
+    await new Promise(r => setImmediate(r));
+  }
+  assert.equal(await run, true);
+  assert.deepEqual(
+    [...sizes].filter(n => n !== 4000),
+    [],
+    'a half-written file is visible under the name',
+  );
+  assert.deepEqual(
+    fs.readdirSync(dir).filter(f => f.startsWith('g.jpg.')),
+    [],
+    'the temporary file stays behind',
+  );
 });

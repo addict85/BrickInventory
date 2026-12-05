@@ -588,6 +588,10 @@ window.I18N_DE = {
   'pdf.zoom_out': 'Verkleinern (Taste −, oder Strg + Mausrad)',
   'pdf.loading': 'PDF wird geladen…',
   'pdf.error': 'Fehler beim Laden',
+  'pdf.file_missing':
+    'Die Datei ist auf dem Server nicht vorhanden oder nicht lesbar. Eine automatisch geholte Anleitung holt ein Administrator mit «Neu laden» neu.',
+  'pdf.server_status':
+    'Der Server konnte die Datei nicht liefern (Fehler {status}). Bitte später noch einmal versuchen.',
   'instr.delete_tooltip': 'Anleitung löschen',
   'instr.none_auto': 'Keine automatischen Anleitungen gefunden.',
   'instr.fetch_pending': 'Anleitungen werden gesucht …',

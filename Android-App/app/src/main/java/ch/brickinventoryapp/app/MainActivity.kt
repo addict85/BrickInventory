@@ -59,7 +59,6 @@ import ch.brickinventoryapp.ui.theme.appearance
 import coil3.ImageLoader
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -168,10 +167,9 @@ class MainActivity : OnlyLauncherStart() {
         enableEdgeToEdge()
         // The app was closed: the MessageEntryPoint stored the target before the start.
         adoptMessageTarget()
-        // Register the device key right after the sign-in: later the server accepts none.
-        lifecycleScope.launch {
-            vm.state.map { it.isLoggedIn }.distinctUntilChanged().filter { it }.collect { stepGuard.bindAnServer() }
-        }
+        // Only after a fresh sign-in: the server accepts a key just then, and a new attempt
+        // replaces the Keystore key a bound access already uses.
+        lifecycleScope.launch { vm.keyBindings.collect { stepGuard.bindAnServer() } }
 
         setContent {
             // Design chosen globally by the admin. Deliberately collect ONLY this field:

@@ -1,4 +1,4 @@
-import { guardFor } from './middleware';
+import { guardFor, pageQueue } from './middleware';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { notFound } from '../../src/infra/errorTexts';
@@ -20,7 +20,7 @@ export function buildCatalogRouter(d: Pick<Services, 'account' | 'catalog'>) {
     return { years };
   });
 
-  router.endpoint('GET /api/v2/catalog/sets', requireToken, async req => {
+  router.endpoint('GET /api/v2/catalog/sets', requireToken, pageQueue, async req => {
     const q = req.queryArgs;
     const page = Math.max(1, q.page ?? 1);
     const limit = Math.min(200, Math.max(1, q.page_size ?? q.limit ?? 60));
