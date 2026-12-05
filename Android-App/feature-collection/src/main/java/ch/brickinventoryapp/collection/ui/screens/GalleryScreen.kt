@@ -251,7 +251,7 @@ internal fun GalleryScreen(
     }
 
     if (showFilter) GalleryFilter(condition, events, onClose = { showFilter = false })
-    if (showAddDialog) GalleryRecord(condition, events, onClose = { showAddDialog = false },
+    if (showAddDialog) GalleryRecord(condition, events, imageLoader, onClose = { showAddDialog = false },
         onScan = { showAddDialog = false; onScanBarcode() })
 }
 

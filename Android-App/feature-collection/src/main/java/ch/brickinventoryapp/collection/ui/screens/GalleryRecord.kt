@@ -11,6 +11,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import ch.brickinventoryapp.collection.ui.dialogs.SetImagePreview
 import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
@@ -28,6 +29,7 @@ import ch.brickinventoryapp.uiinventory.ui.ConditionRow
 import ch.brickinventoryapp.uiinventory.ui.OwnerPicker
 import ch.brickinventoryapp.uiinventory.ui.PurchasePriceField
 import ch.brickinventoryapp.uiinventory.ui.StorageLocationEntry
+import coil3.ImageLoader
 
 /**
  * Enter a set. The STOCK of storage locations is on offer, not the occupied ones:
@@ -35,7 +37,9 @@ import ch.brickinventoryapp.uiinventory.ui.StorageLocationEntry
  * also offer an empty shelf as an option.
  */
 @Composable
-internal fun GalleryRecord(condition: GalleryState, events: GalleryEvents, onClose: () -> Unit, onScan: (() -> Unit)? = null) {
+internal fun GalleryRecord(
+    condition: GalleryState, events: GalleryEvents, imageLoader: ImageLoader, onClose: () -> Unit, onScan: (() -> Unit)? = null,
+) {
     AddSetDialog(
         onScan = onScan,
         onDismiss = onClose,
@@ -46,8 +50,12 @@ internal fun GalleryRecord(condition: GalleryState, events: GalleryEvents, onClo
         default = condition.storage.default?.name ?: "",
         currency = condition.app.currency,
         suggest = events.suggest,
+        preview = SetPreviewSource(condition.app.serverUrl, imageLoader),
     )
 }
+
+/** Where the dialog loads the chosen set's image from; without it, the dialog shows none. */
+public class SetPreviewSource(public val serverUrl: String, public val imageLoader: ImageLoader)
 
 /** Without a household, send nothing at all — the server then stays on one's own account. */
 private fun ownerForEntry(members: List<MemberView>, chosen: Int?): Int? =
@@ -97,8 +105,11 @@ public fun AddSetDialog(
     onScan: (() -> Unit)? = null,
     /** Catalog sets for the typed text; set, the field takes names too and offers what fits. */
     suggest: (suspend (String) -> List<CatalogSetView>)? = null,
+    preview: SetPreviewSource? = null,
 ) {
     var setNumber by rememberSaveable { mutableStateOf("") }
+    // Only a set the field names in full shows its image: no image request per keystroke.
+    var found by remember { mutableStateOf<CatalogSetView?>(null) }
     val byName = suggest != null
     var quantity  by rememberSaveable { mutableIntStateOf(1) }
     // Key is the default: if it only arrives after the dialog opens, the field
@@ -166,7 +177,10 @@ public fun AddSetDialog(
         // The example as help text as in the watchlist-item dialog: a placeholder would disappear
         // with focus, and the dialog focuses the field right away.
         SetNumberField(setNumber, { setNumber = it }, numberMissing, byName, onScan, setFieldFocus)
-        suggest?.let { SetSuggestions(setNumber, it) { picked -> setNumber = picked; numberMissing = false } }
+        suggest?.let {
+            SetSuggestions(setNumber, it, onFound = { set -> found = set }) { picked -> setNumber = picked; numberMissing = false }
+        }
+        ChosenSetImage(found, setNumber, preview)
         QuantityStepper(quantity, onFewer = { quantity = (quantity - 1).coerceAtLeast(1) }, onMore = { quantity++ })
         PurchasePriceField(purchasePrice, { purchasePrice = it }, stringResource(R.string.gallery_purchase_price),
             CurrencyCode(paidIn), onDone = { keyboard?.hide(); submit() }, onCurrency = { paidIn = it.code })
@@ -174,6 +188,14 @@ public fun AddSetDialog(
         ConditionRow(condition = condition, onUiState = { condition = it })
         StorageLocationEntry(storageLocation, storageLocations, { storageLocation = it })
     }
+}
+
+/** The image of the set the field names in full; nothing before one is chosen or once the text moves on. */
+@Composable
+private fun ChosenSetImage(found: CatalogSetView?, text: String, source: SetPreviewSource?) {
+    val set = found?.takeIf { it.named(text) }
+    if (set == null || source == null) return
+    SetImagePreview(source.serverUrl, set.imageLocal, set.imageUrl, set.name ?: set.setNumber, source.imageLoader)
 }
 
 /** The set-number field; [byName]: it takes names too, for the catalog's suggestions below it. */

@@ -15,10 +15,21 @@ import { setLastImportAt, loggedInAccount } from './state.js';
 import { jumpTo } from './targets.js';
 import { emptyLocationField, selectedOwner, selectedStorage } from './account-locations.js';
 import { attachSetSuggest } from './set-suggest.js';
+import { PLACEHOLDER_SET, fullUrl, setDialogImage } from './images.js';
 
 G('btn-add').onclick = addSet;
 G('add-num').addEventListener('input', resetUnknown);
-attachSetSuggest(G('add-num'), G('add-num-list'), resetUnknown);
+attachSetSuggest(
+  G('add-num'),
+  G('add-num-list'),
+  (_nr, item) => {
+    resetUnknown();
+    showPreview(item);
+  },
+  showPreview,
+);
+// The placeholder behind the image only stands in while it loads; a transparent image must not show it.
+G('add-preview-img').addEventListener('load', ev => /** @type {HTMLElement} */ (ev.target).classList.add('is-loaded'));
 // Enter from any field submits: the form names btn-add in data-submit (actions.js).
 G('add-num').form?.addEventListener('reset', resetUnknown);
 /**
@@ -26,11 +37,25 @@ G('add-num').form?.addEventListener('reset', resetUnknown);
  * set with no name and no image. The confirmation sits in the dialog; a second click creates it.
  */
 function resetUnknown() {
+  G('add-preview').hidden = true;
   const box = G('add-unknown');
   if (box) box.hidden = true;
   delete G('add-num').dataset.confirmed;
   delete G('add-num').dataset.present;
   G('btn-add-text').textContent = tRaw('gallery.add.submit');
+}
+
+/**
+ * The chosen set's image, so the right box is entered: only for a picked or fully typed number, never per
+ * keystroke. Through fullUrl() a CDN address goes via the proxy, whose copy the add then reuses.
+ * @param {import('./set-suggest.js').SuggestItem} item
+ */
+function showPreview(item) {
+  const img = G('add-preview-img');
+  img.classList.remove('is-loaded');
+  img.alt = item.name || item.set_number;
+  setDialogImage(img, fullUrl(item.image_local || item.image_url) || PLACEHOLDER_SET, PLACEHOLDER_SET);
+  G('add-preview').hidden = false;
 }
 
 /**

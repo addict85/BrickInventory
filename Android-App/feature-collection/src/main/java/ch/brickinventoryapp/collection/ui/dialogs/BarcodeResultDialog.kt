@@ -169,19 +169,7 @@ private fun BarcodeFound(barcodeState: BarcodeUiState, serverUrl: String, imageL
     // `src/catalog/barcodeSource.ts`, or text recognition). Above, and in the warning color, but without blocking the
     // operation: the hit is often right, and confirming should be a glance, not a click more.
     if (barcodeState.unsafe) UnsureNotice()
-    // Before adding, imageUrl is the CDN's address, and the image client only talks to our server
-    // (ImageHostGuard): through the proxy, which keeps the original for adding the set. Full size,
-    // as the 200 px preview is blurred in a dialog-wide image.
-    val imgUrl = resolveFullUrl(serverUrl, barcodeState.imageLocal, barcodeState.imageUrl)
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    ProductImage(
-        model = imgUrl?.let { coil3.request.ImageRequest.Builder(ctx).data(it).crossfade(!movementReduced()).build() },
-        imageLoader = imageLoader,
-        contentDescription = barcodeState.setName,
-        modifier = Modifier.fillMaxWidth().height(160.dp).clip(MaterialTheme.shapes.medium),
-        contentScale = ContentScale.Fit,
-        fallbackSize = 56.dp,
-    )
+    SetImagePreview(serverUrl, barcodeState.imageLocal, barcodeState.imageUrl, barcodeState.setName, imageLoader)
     // Name and number belong together, as on the box; the notice follows after.
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.hairline)) {
         if (barcodeState.setName != null)
@@ -204,6 +192,25 @@ private fun BarcodeFound(barcodeState: BarcodeUiState, serverUrl: String, imageL
         InfoBadge(stringResource(R.string.barcode_already_owned, barcodeState.ownershipQuantity), icon = Icons.Default.Check)
     HorizontalDivider()
     BarcodeStats(barcodeState)
+}
+
+/**
+ * The set's image before it is added, in the scan dialog and in "Add set". Before adding, imageUrl is the
+ * CDN's address, and the image client only talks to our server (ImageHostGuard): through the proxy, which
+ * keeps the original for adding the set. Full size, as the 200 px preview is blurred in a dialog-wide image.
+ */
+@Composable
+internal fun SetImagePreview(serverUrl: String, imageLocal: String?, imageUrl: String?, name: String?, imageLoader: ImageLoader) {
+    val imgUrl = resolveFullUrl(serverUrl, imageLocal, imageUrl)
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    ProductImage(
+        model = imgUrl?.let { coil3.request.ImageRequest.Builder(ctx).data(it).crossfade(!movementReduced()).build() },
+        imageLoader = imageLoader,
+        contentDescription = name,
+        modifier = Modifier.fillMaxWidth().height(160.dp).clip(MaterialTheme.shapes.medium),
+        contentScale = ContentScale.Fit,
+        fallbackSize = 56.dp,
+    )
 }
 
 /**
