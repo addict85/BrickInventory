@@ -69,7 +69,14 @@ RUN apk add --no-cache 'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' \
 RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
            /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
 
-RUN addgroup -S brickinv && adduser -S brickinv -G brickinv
+# Fixed IDs: `adduser -S` takes the next free system UID, and a changed base image moved it from
+# 100 to 101 — files under ./data written with umask 077 became unreadable for the server. 101/102
+# are what installations have since then. Taken IDs stop the build instead of shifting again.
+RUN if grep -q '^[^:]*:[^:]*:101:' /etc/passwd || grep -q '^[^:]*:[^:]*:102:' /etc/group; then \
+      echo "UID 101 oder GID 102 ist im Basis-Image belegt: brickinv bekaeme andere IDs als ./data." >&2; exit 1; \
+    fi \
+ && addgroup -S -g 102 brickinv && adduser -S -u 101 -G brickinv brickinv \
+ && [ "$(id -u brickinv):$(id -g brickinv)" = "101:102" ]
 
 # node_modules ohne devDependencies aus dem Build-Stage; ein zweites npm ci
 # kostete einen weiteren Registry-Durchlauf für dieselben Pakete.
