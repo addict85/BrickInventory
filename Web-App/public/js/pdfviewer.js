@@ -109,12 +109,21 @@ export async function openPdfViewer(url, title, opt = {}) {
   } catch (e) {
     if (loading) {
       loading.style.display = 'flex';
-      setHtml(
-        loading,
-        html`<span data-style="color:#f88;padding:20px;text-align:center">${tRaw('pdf.error')}: ${e instanceof Error ? e.message : String(e)}</span>`,
-      );
+      setHtml(loading, html`<span data-style="color:#f88;padding:20px;text-align:center">${loadFailureText(e)}</span>`);
     }
   }
+}
+
+/**
+ * PDF.js reports an HTTP answer only as an English sentence with the address. The status says
+ * what the reader can do: a missing file needs a new fetch, a server error a later attempt.
+ * @param {unknown} e
+ */
+function loadFailureText(e) {
+  const status = e && typeof e === 'object' && 'status' in e ? Number(e.status) : 0;
+  if (status === 404) return tRaw('pdf.file_missing');
+  if (status >= 500) return tRaw('pdf.server_status', { status });
+  return `${tRaw('pdf.error')}: ${e instanceof Error ? e.message : String(e)}`;
 }
 
 /** Placeholder size at the current zoom, in CSS pixels. */
