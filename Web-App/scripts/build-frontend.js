@@ -100,6 +100,7 @@ const COMPONENTS = [
   'set-instructions.js',
   'sets-table.js',
   'catalog-card.js',
+  'catalog-pages.js',
   'brick-colors.js',
   'parts-filter.js',
   'parts-cards.js',

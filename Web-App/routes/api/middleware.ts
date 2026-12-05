@@ -11,7 +11,7 @@ import {
   userId,
   secondFactorRequired,
 } from '../../src/account/http/login';
-import { receiptsAccountSpace, type Gate } from '../../src/http/accountLimit';
+import { queueForPage, receiptsAccountSpace, type Gate } from '../../src/http/accountLimit';
 import { requireRelease } from '../../src/account/http/stepGuard';
 import type { Viewer } from '../../src/household';
 
@@ -215,4 +215,17 @@ export function accountGate(kind: Gate) {
     res.once('close', free);
     next();
   };
+}
+
+/** Catalog pages of one account one after the other (src/http/accountLimit.ts, PAGE_QUEUE). */
+export async function pageQueue(req: Request, res: Response, next: NextFunction) {
+  const uid = userId(req);
+  if (uid === null) return next();
+  const free = await queueForPage(uid);
+  if (!free) failDomain('too_many', 'too_many_requests', { minutes: 1 });
+  // Whoever left while waiting no longer needs the page, and 'close' would not come again to free the slot.
+  if (res.destroyed) return free();
+  res.once('finish', free);
+  res.once('close', free);
+  next();
 }
