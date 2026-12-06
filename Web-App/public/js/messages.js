@@ -1,6 +1,7 @@
 import { tRaw } from '../i18n.js';
 import { loggedInAccount } from './state.js';
 import { G, ico, setHtml } from './dom.js';
+import { viewState } from './view-state.js';
 
 // Toasts: short messages at the bottom of the screen. Identical messages count instead of stacking, so that a repeated
 // disruption does not cover the list.
@@ -142,6 +143,8 @@ export function toast(msg, type = 'info', action, details) {
   const el = toastElement(msg, type, action, details);
   const stays = type === 'error' || !!action;
   c.appendChild(el);
+  // After the caller's own rendering: it often moves the focus right after the message (e.g. to "done").
+  placeSoon();
   announce(action ? `${String(msg ?? '')} — ${action.text}` : String(msg ?? ''), type === 'error');
   _toastStatus.set(el, { key, count: 1, timer: null, duration: stays ? 0 : (TOAST_DURATION[type] ?? 4500) });
   startDeadline(el);
@@ -161,6 +164,35 @@ export function toast(msg, type = 'info', action, details) {
   });
   return el;
 }
+
+/**
+ * On the phone the toasts sit at the bottom, where the forms end in their primary button. If they would
+ * cover the focused control, they go to the top for as long as they are there: a confirmation must never
+ * hide the button that comes next. Measured at the bottom position, so the choice does not flip-flop.
+ */
+function placeToasts() {
+  const c = G('toasts');
+  if (!c) return;
+  c.classList.remove('toasts-top');
+  const focus = document.activeElement;
+  if (!c.children.length || !focus || focus === document.body || c.contains(focus)) return;
+  if (!matchMedia('(max-width: 640px)').matches) return;
+  const t = c.getBoundingClientRect(),
+    f = focus.getBoundingClientRect();
+  if (f.bottom > t.top && f.top < t.bottom && f.right > t.left && f.left < t.right) c.classList.add('toasts-top');
+}
+const toastPlacement = viewState(() => ({ pending: false }));
+/** Focus and scrolling both move the control under the toasts; one measurement per frame. */
+function placeSoon() {
+  if (toastPlacement.pending || !G('toasts')?.children.length) return;
+  toastPlacement.pending = true;
+  requestAnimationFrame(() => {
+    toastPlacement.pending = false;
+    placeToasts();
+  });
+}
+document.addEventListener('focusin', placeSoon);
+document.addEventListener('scroll', placeSoon, { capture: true, passive: true });
 
 /**
  * The one error message for a failed request or action: the server's sentence when it sent one,
