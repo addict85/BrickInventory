@@ -7,7 +7,7 @@ import { DomainError, fileError, type ErrorCode, failDomain } from '../../src/in
 import { GAP_SEC, TICKET_SEC, readAs, masked, type VoucherRow } from '../../src/vouchers';
 import { accountGate, guardFor } from './middleware';
 import { pageFrom } from '../../src/infra/page';
-import { contractRouter } from '../../src/http/contractRouter';
+import { contractRouter, type Request0, type Reply } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 
 // Amount once as a number; `hat_pdf` instead of the path, which is nobody's business.
@@ -37,7 +37,9 @@ function locked(reason: string, waitSeconds: number): never {
   throw new DomainError('too_many', code, vars, { reason, waitSeconds });
 }
 
-export function buildVouchersRouter(d: Pick<Services, 'account' | 'vouchers'>) {
+type Deps = Pick<Services, 'account' | 'vouchers'>;
+
+export function buildVouchersRouter(d: Deps) {
   const { requireToken } = guardFor(d.account);
   const router = contractRouter('/api/v2');
 
@@ -52,16 +54,8 @@ export function buildVouchersRouter(d: Pick<Services, 'account' | 'vouchers'>) {
       else cb(fileError('unsupported_type', 'pdf_only'));
     },
   });
-
-  router.endpoint('GET /api/v2/vouchers', requireToken, async req => {
-    const { entries, ...page } = pageFrom(await d.vouchers.voucherList(req.apiUser.user_id), req.queryArgs);
-    return { vouchers: entries.map(forOuter), ...page };
-  });
-
-  router.endpoint('POST /api/v2/vouchers', requireToken, async req => {
-    return { voucher: forOuter(await d.vouchers.createVoucher(req.apiUser.user_id, req.input)) };
-  });
-
+  router.endpoint('GET /api/v2/vouchers', requireToken, req => getVouchers(d, req));
+  router.endpoint('POST /api/v2/vouchers', requireToken, req => postVouchers(d, req));
   router.endpoint(
     'POST /api/v2/vouchers/pdf',
     requireToken,
@@ -72,92 +66,120 @@ export function buildVouchersRouter(d: Pick<Services, 'account' | 'vouchers'>) {
       next();
     },
     upload.single('file'),
-    async req => {
-      if (!req.file) failDomain('invalid', 'no_file');
-      const r = await d.vouchers.voucherFromPdf(req.apiUser.user_id, req.file.buffer, req.input);
-      // Its own block so the frontend can tell from one field which case happened.
-      if (r.kind === 'stapel') return { multiple: r.report };
-      return { voucher: forOuter(r.row), parsed: readAs(r.parsed) };
-    },
+    req => postVouchersPdf(d, req),
   );
 
   // The batch paths BEFORE the :id paths: otherwise `:id` would catch the word "export".
-
-  // Showing or deleting a voucher needs only the login, as the owner decided; an app token
-  // still needs the device key's approval (`step` in the contract).
-  router.endpoint('POST /api/v2/vouchers/export/pdf-grant', requireToken, async req => {
-    return { ticket: await d.vouchers.releasePdf(req.apiUser.user_id, null), valid_seconds: TICKET_SEC };
-  });
-
-  router.endpoint('GET /api/v2/vouchers/export/pdf', requireToken, async (req, res) => {
-    const uid = req.apiUser.user_id;
-    if (!(await d.vouchers.redeemTicket(req.queryArgs.ticket, uid, 'export')))
-      failDomain('forbidden', 'pdf_grant_required');
-    const { pdf, results } = await d.vouchers.exportVouchers(uid);
-    const tag = new Date().toISOString().slice(0, 10);
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="brickinventory-gutscheine-${tag}.pdf"`);
-    // base64: an umlaut in the reason would otherwise break the header line.
-    res.setHeader('X-Gutschein-Befunde', Buffer.from(JSON.stringify(results), 'utf-8').toString('base64'));
-    res.setHeader('Access-Control-Expose-Headers', 'X-Gutschein-Befunde');
-    res.end(pdf);
-  });
-
-  router.endpoint('PUT /api/v2/vouchers/:id', requireToken, async req => {
-    const id = req.pathArgs.id;
-    return { voucher: forOuter(await d.vouchers.changeVoucher(req.apiUser.user_id, id, req.input)) };
-  });
-
-  // Stays restorable for a few days (restoreVoucher), so a login is enough.
-  router.endpoint('DELETE /api/v2/vouchers/:id', requireToken, async req => {
-    const id = req.pathArgs.id;
-    await d.vouchers.deleteVoucher(req.apiUser.user_id, id);
-    return {};
-  });
-
-  router.endpoint('POST /api/v2/vouchers/:id/restore', requireToken, async req => {
-    return { voucher: forOuter(await d.vouchers.restoreVoucher(req.apiUser.user_id, req.pathArgs.id)) };
-  });
-
-  router.endpoint('POST /api/v2/vouchers/:id/plaintext', requireToken, async req => {
-    const id = req.pathArgs.id;
-    const z = await d.vouchers.voucherPlaintext(req.apiUser.user_id, id);
-    return { id: z.id, number: z.number, pin: z.pin };
-  });
-
-  router.endpoint('POST /api/v2/vouchers/:id/pdf-grant', requireToken, async req => {
-    const id = req.pathArgs.id;
-    return { ticket: await d.vouchers.releasePdf(req.apiUser.user_id, id), valid_seconds: TICKET_SEC };
-  });
-
-  router.endpoint('GET /api/v2/vouchers/:id/pdf', requireToken, async (req, res) => {
-    const id = req.pathArgs.id;
-    if (!(await d.vouchers.redeemTicket(req.queryArgs.ticket, req.apiUser.user_id, String(id))))
-      failDomain('forbidden', 'pdf_grant_required');
-    const pdf = await d.vouchers.voucherPdf(req.apiUser.user_id, id);
-    res.type('application/pdf');
-    // Without the card number: file names end up in download lists and logs.
-    const kind = (req.queryArgs.download ?? false) ? 'attachment' : 'inline';
-    res.setHeader('Content-Disposition', `${kind}; filename="gutschein-${id}.pdf"`);
-    // A voucher belongs in no shared cache.
-    res.setHeader('Cache-Control', 'private, no-store');
-    res.setHeader('Content-Security-Policy', FOREIGN_FILE_CSP);
-    res.end(pdf);
-  });
-
-  // No batch route: at most one fetch every 30s across ALL users, that would hide them.
-  router.endpoint('POST /api/v2/vouchers/:id/balance', requireToken, async req => {
-    const id = req.pathArgs.id;
-    const r = await d.vouchers.checkBalance(req.apiUser.user_id, id);
-    if (r.kind === 'locked') locked(r.reason, r.waitSeconds);
-    return {
-      voucher: forOuter(r.row),
-      displayed: r.displayed,
-      // A silently changed currency would be a changed total without a hint.
-      currency_changed: r.currencyChanged,
-      // The account's switch removed the card at zero: the list must drop it.
-      removed: r.removed,
-    };
-  });
+  router.endpoint('POST /api/v2/vouchers/export/pdf-grant', requireToken, req => postVouchersExportPdfGrant(d, req));
+  router.endpoint('GET /api/v2/vouchers/export/pdf', requireToken, (req, res) => getVouchersExportPdf(d, req, res));
+  router.endpoint('PUT /api/v2/vouchers/:id', requireToken, req => putVouchers(d, req));
+  router.endpoint('DELETE /api/v2/vouchers/:id', requireToken, req => deleteVouchers(d, req));
+  router.endpoint('POST /api/v2/vouchers/:id/restore', requireToken, req => postVouchersRestore(d, req));
+  router.endpoint('POST /api/v2/vouchers/:id/plaintext', requireToken, req => postVouchersPlaintext(d, req));
+  router.endpoint('POST /api/v2/vouchers/:id/pdf-grant', requireToken, req => postVouchersPdfGrant(d, req));
+  router.endpoint('GET /api/v2/vouchers/:id/pdf', requireToken, (req, res) => getVouchersPdf(d, req, res));
+  router.endpoint('POST /api/v2/vouchers/:id/balance', requireToken, req => postVouchersBalance(d, req));
   return router;
+}
+
+async function getVouchers(d: Deps, req: Request0<'GET /api/v2/vouchers'>) {
+  const { entries, ...page } = pageFrom(await d.vouchers.voucherList(req.apiUser.user_id), req.queryArgs);
+  return { vouchers: entries.map(forOuter), ...page };
+}
+
+async function postVouchers(d: Deps, req: Request0<'POST /api/v2/vouchers'>) {
+  return { voucher: forOuter(await d.vouchers.createVoucher(req.apiUser.user_id, req.input)) };
+}
+
+async function postVouchersPdf(d: Deps, req: Request0<'POST /api/v2/vouchers/pdf'>) {
+  if (!req.file) failDomain('invalid', 'no_file');
+  const r = await d.vouchers.voucherFromPdf(req.apiUser.user_id, req.file.buffer, req.input);
+  // Its own block so the frontend can tell from one field which case happened.
+  if (r.kind === 'stapel') return { multiple: r.report };
+  return { voucher: forOuter(r.row), parsed: readAs(r.parsed) };
+}
+
+// Showing or deleting a voucher needs only the login, as the owner decided; an app token
+// still needs the device key's approval (`step` in the contract).
+async function postVouchersExportPdfGrant(d: Deps, req: Request0<'POST /api/v2/vouchers/export/pdf-grant'>) {
+  return { ticket: await d.vouchers.releasePdf(req.apiUser.user_id, null), valid_seconds: TICKET_SEC };
+}
+
+async function getVouchersExportPdf(
+  d: Deps,
+  req: Request0<'GET /api/v2/vouchers/export/pdf'>,
+  res: Reply<'GET /api/v2/vouchers/export/pdf'>,
+) {
+  const uid = req.apiUser.user_id;
+  if (!(await d.vouchers.redeemTicket(req.queryArgs.ticket, uid, 'export')))
+    failDomain('forbidden', 'pdf_grant_required');
+  const { pdf, results } = await d.vouchers.exportVouchers(uid);
+  const tag = new Date().toISOString().slice(0, 10);
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename="brickinventory-gutscheine-${tag}.pdf"`);
+  // base64: an umlaut in the reason would otherwise break the header line.
+  res.setHeader('X-Gutschein-Befunde', Buffer.from(JSON.stringify(results), 'utf-8').toString('base64'));
+  res.setHeader('Access-Control-Expose-Headers', 'X-Gutschein-Befunde');
+  res.end(pdf);
+}
+
+async function putVouchers(d: Deps, req: Request0<'PUT /api/v2/vouchers/:id'>) {
+  const id = req.pathArgs.id;
+  return { voucher: forOuter(await d.vouchers.changeVoucher(req.apiUser.user_id, id, req.input)) };
+}
+
+// Stays restorable for a few days (restoreVoucher), so a login is enough.
+async function deleteVouchers(d: Deps, req: Request0<'DELETE /api/v2/vouchers/:id'>) {
+  const id = req.pathArgs.id;
+  await d.vouchers.deleteVoucher(req.apiUser.user_id, id);
+  return {};
+}
+
+async function postVouchersRestore(d: Deps, req: Request0<'POST /api/v2/vouchers/:id/restore'>) {
+  return { voucher: forOuter(await d.vouchers.restoreVoucher(req.apiUser.user_id, req.pathArgs.id)) };
+}
+
+async function postVouchersPlaintext(d: Deps, req: Request0<'POST /api/v2/vouchers/:id/plaintext'>) {
+  const id = req.pathArgs.id;
+  const z = await d.vouchers.voucherPlaintext(req.apiUser.user_id, id);
+  return { id: z.id, number: z.number, pin: z.pin };
+}
+
+async function postVouchersPdfGrant(d: Deps, req: Request0<'POST /api/v2/vouchers/:id/pdf-grant'>) {
+  const id = req.pathArgs.id;
+  return { ticket: await d.vouchers.releasePdf(req.apiUser.user_id, id), valid_seconds: TICKET_SEC };
+}
+
+async function getVouchersPdf(
+  d: Deps,
+  req: Request0<'GET /api/v2/vouchers/:id/pdf'>,
+  res: Reply<'GET /api/v2/vouchers/:id/pdf'>,
+) {
+  const id = req.pathArgs.id;
+  if (!(await d.vouchers.redeemTicket(req.queryArgs.ticket, req.apiUser.user_id, String(id))))
+    failDomain('forbidden', 'pdf_grant_required');
+  const pdf = await d.vouchers.voucherPdf(req.apiUser.user_id, id);
+  res.type('application/pdf');
+  // Without the card number: file names end up in download lists and logs.
+  const kind = (req.queryArgs.download ?? false) ? 'attachment' : 'inline';
+  res.setHeader('Content-Disposition', `${kind}; filename="gutschein-${id}.pdf"`);
+  // A voucher belongs in no shared cache.
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('Content-Security-Policy', FOREIGN_FILE_CSP);
+  res.end(pdf);
+}
+
+// No batch route: at most one fetch every 30s across ALL users, that would hide them.
+async function postVouchersBalance(d: Deps, req: Request0<'POST /api/v2/vouchers/:id/balance'>) {
+  const id = req.pathArgs.id;
+  const r = await d.vouchers.checkBalance(req.apiUser.user_id, id);
+  if (r.kind === 'locked') locked(r.reason, r.waitSeconds);
+  return {
+    voucher: forOuter(r.row),
+    displayed: r.displayed,
+    // A silently changed currency would be a changed total without a hint.
+    currency_changed: r.currencyChanged,
+    // The account's switch removed the card at zero: the list must drop it.
+    removed: r.removed,
+  };
 }

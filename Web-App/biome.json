@@ -244,21 +244,6 @@
       }
     },
     {
-      "includes": ["routes/**"],
-      "linter": {
-        "rules": {
-          "complexity": {
-            "noExcessiveLinesPerFunction": {
-              "level": "error",
-              "options": {
-                "maxLines": 160
-              }
-            }
-          }
-        }
-      }
-    },
-    {
       "includes": ["jobs/**", "!jobs/jobWorker.ts"],
       "linter": {
         "rules": {
