@@ -172,15 +172,31 @@ const BUILD_INPUTS = [
 const BUILD_STAMP = path.join(ROOT, 'dist', '.test-build-hash');
 const BUNDLE = path.join(ROOT, 'public', 'js', 'app.bundle.js');
 
+/**
+ * Entries of a directory, null for a file, undefined if missing. Read and branch on the error rather
+ * than stat-then-read, so nothing can change between the check and the use.
+ * @param {string} abs @returns {string[] | null | undefined}
+ */
+function listOrFile(abs) {
+  try {
+    return fs.readdirSync(abs);
+  } catch (e) {
+    const code = /** @type {NodeJS.ErrnoException} */ (e).code;
+    if (code === 'ENOENT') return undefined;
+    if (code === 'ENOTDIR') return null;
+    throw e;
+  }
+}
+
 /** Content hash of BUILD_INPUTS (paths and bytes, not mtimes: a checkout or `touch` alone does not rebuild). */
 function buildHash() {
   const hash = require('node:crypto').createHash('sha256');
   const add = (/** @type {string} */ rel) => {
     const abs = path.join(ROOT, rel);
-    if (!fs.existsSync(abs)) return;
-    if (fs.statSync(abs).isDirectory()) {
-      for (const e of fs.readdirSync(abs).sort())
-        if (!e.startsWith('.') && e !== 'node_modules') add(path.join(rel, e));
+    const entries = listOrFile(abs);
+    if (entries === undefined) return;
+    if (entries) {
+      for (const e of entries.sort()) if (!e.startsWith('.') && e !== 'node_modules') add(path.join(rel, e));
     } else if (abs !== BUNDLE && !abs.startsWith(`${BUNDLE}.`)) {
       hash.update(`${rel}\0`).update(fs.readFileSync(abs)).update('\0');
     }
@@ -192,7 +208,12 @@ function buildHash() {
 /** Build dist/ and the bundle unless the stamp of the last build names the same sources. */
 function buildUnlessUnchanged() {
   const want = buildHash();
-  const have = fs.existsSync(BUILD_STAMP) ? fs.readFileSync(BUILD_STAMP, 'utf8').trim() : '';
+  let have = '';
+  try {
+    have = fs.readFileSync(BUILD_STAMP, 'utf8').trim();
+  } catch {
+    // no stamp yet: build
+  }
   if (have === want && fs.existsSync(BUNDLE)) {
     console.log('[test-run] sources unchanged since the last build, dist/ and bundle reused');
     return;
