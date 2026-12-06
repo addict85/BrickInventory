@@ -116,12 +116,15 @@ else
   echo "[restore] Note: no data archive given; images/instructions stay as they are."
 fi
 
-# The data key is not in the archive (see backup.sh). Without it the server creates a
-# new one on restart, and the encrypted values of the dump can no longer be read.
-if [ ! -f schluessel/datenschluessel ] && [ ! -f data/.datenschluessel ]; then
-  echo "[restore] ATTENTION: schluessel/datenschluessel is missing. Before the restart put the" >&2
+# The data key is not in the archive (see backup.sh). Without it the encrypted values
+# of the dump can no longer be read, and the key service stops the restart.
+. "$(dirname "$0")/data-key-location.sh"
+KEY=$(data_key_file "$(data_key_dir)")
+if [ ! -f "$KEY" ] && [ ! -f data/.datenschluessel ]; then
+  echo "[restore] ATTENTION: $KEY is missing. Before the restart put the" >&2
   echo "[restore]   separately saved file there (or set DATA_KEY); otherwise API keys," >&2
   echo "[restore]   SMTP password, voucher PINs and the second factor can no longer be read." >&2
+  echo "[restore]   The service schluessel then stops; a new key only with DATA_KEY_CREATE=1 in .env." >&2
   printf '[restore] Restart anyway? [yes/N] '
   confirmed || { echo "[restore] Finished without restart."; exit 1; }
 fi

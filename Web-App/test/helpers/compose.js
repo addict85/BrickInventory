@@ -54,6 +54,26 @@ function composeWithout(/** @type {string} */ name) {
   return r.error ? null : { status: r.status, stderr: r.stderr };
 }
 
+/**
+ * `docker compose config` with variables added to the minimal .env, uncached.
+ * @param {import('node:test').TestContext} t
+ * @param {Record<string, string>} extra
+ * @returns {any} the normalised configuration, or null when the test was skipped
+ */
+function composeConfigWith(t, extra) {
+  const r = spawnSync('docker', ['compose', '-f', path.join(ROOT, 'compose.yaml'), 'config', '--format', 'json'], {
+    encoding: 'utf8',
+    env: { PATH: process.env.PATH, HOME: process.env.HOME, ...ENV, ...extra },
+  });
+  if (r.error || r.status !== 0) {
+    const error = r.error?.message || r.stderr;
+    if (process.env.CI || process.env.REQUIRE_DOCKER === '1') throw new Error(`docker compose config: ${error}`);
+    t.skip('no docker compose');
+    return null;
+  }
+  return JSON.parse(r.stdout);
+}
+
 /** Bind mounts of a service as "relative/source:target" (named volumes keep their name). */
 const mounts = service =>
   (service.volumes ?? []).map(v => `${v.type === 'bind' ? path.relative(ROOT, v.source) : v.source}:${v.target}`);
@@ -76,4 +96,4 @@ function caddyStartScript() {
   return String(command[2]).replace(/\$\$/g, '$');
 }
 
-module.exports = { ROOT, composeConfig, composeWithout, mounts, secretNames, caddyStartScript };
+module.exports = { ROOT, composeConfig, composeConfigWith, composeWithout, mounts, secretNames, caddyStartScript };

@@ -33,7 +33,7 @@ function runPermissions(o = {}) {
     const bin = path.join(dir, 'bin');
     const log = path.join(dir, 'log');
     fs.mkdirSync(path.join(app, 'data'), { recursive: true });
-    fs.mkdirSync(path.join(app, 'schluessel'), { recursive: true });
+    fs.mkdirSync(path.join(app, 'keys'), { recursive: true });
     fs.mkdirSync(bin);
     if (o.marker !== undefined) fs.writeFileSync(path.join(app, 'data', '.eigentuemer'), o.marker);
     const stub = (name, body) =>

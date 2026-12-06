@@ -29,7 +29,7 @@ siehe [Stichtag 0050](#stichtag-0050).
 | --- | --- | --- |
 | App-, Caddy- und PostgreSQL-Image als signaturgeprüfter Digest | `.env`: `BRICK_IMAGE`, `CADDY_IMAGE`, `POSTGRES_IMAGE` | [Images](#image-digest) |
 | Passwörter als Docker-Secrets | `./geheimnisse/` (700, Dateien 444) | [Geheimnisse](#geheimnisse) |
-| Datenschlüssel ausserhalb von `data/` | `./schluessel/datenschluessel` oder Secret `data_key` | [Datenschlüssel](#datenschluessel-ort) |
+| Datenschlüssel ausserhalb von `data/` | `./keys/data-key` (Ordner: `DATA_KEY_DIR`) oder Secret `data_key` | [Datenschlüssel](#datenschluessel-ort) |
 | Vier Datenbankrollen: Migration, Laufzeit, System, Web-System | `postgres/app-role.sh` im PostgreSQL-Image (Dienste `db-rolle`, `db-grants`) | [Rollen](#eigene-datenbankrolle) |
 | Migrationen nur über den Dienst `migration` | `compose.yaml` | [Migrationsrolle](#migrationsrolle) |
 | Zertifikat aus eigener, auf `BRICK_HOST` beschränkter CA oder Let's Encrypt | `./caddy/ca/` bzw. `BRICK_TLS=acme` | [CA](#ca-einrichten) |
@@ -63,12 +63,17 @@ Protokoll, wenn:
 - die Systemrolle dem Zeilenschutz unterliegt ([Systemrolle](#systemrolle));
 - die Datenbank älter als Migration 0050 ist ([Stichtag](#stichtag-0050)) oder
   Migrationen offen sind, die nur der Dienst `migration` einspielen darf;
-- der Datenschlüssel fehlt, kein gültiger Schlüssel ist, in `data/` und in
-  `schluessel/` verschieden liegt, oder das angegebene Docker-Secret fehlt
-  ([Datenschlüssel](#datenschluessel-ort)).
+- der Datenschlüssel fehlt, kein gültiger Schlüssel ist, unter altem und neuem
+  Namen oder in `data/` und `keys/` verschieden liegt, oder das angegebene
+  Docker-Secret fehlt ([Datenschlüssel](#datenschluessel-ort)).
+
+Der Dienst `schluessel` legt keinen neuen Schlüssel an, solange `./data` schon
+Daten enthält ([Schlüsselordner](#schluessel-ordner)); dann starten auch `app`
+und `jobs` nicht.
 
 Laut, aber erlaubt (Warnung bei jedem Start): `DB_SUPERUSER_ALLOWED=1`,
-`CA_OHNE_NAMENSBESCHRAENKUNG=ja`, ein Datenschlüssel noch in `data/`.
+`CA_OHNE_NAMENSBESCHRAENKUNG=ja`, ein Datenschlüssel noch in `data/` oder unter
+seinem alten Namen `datenschluessel`.
 
 ## Einrichten und Umstellen
 
@@ -109,30 +114,74 @@ Migrations-, System- und Web-Systemrolle (und von pgweb) liegen als Dateien in
 Container, nicht in die Umgebung. `sh scripts/setup-secrets.sh` legt fehlende
 Dateien an (aus einer alten `.env` übernommen, sonst zufällig) und
 überschreibt nie; `check-image.sh` ruft es mit auf. Die alten Zeilen aus
-`.env` danach löschen. `./geheimnisse/` wie `./schluessel/` behandeln: nicht
+`.env` danach löschen. `./geheimnisse/` wie `./keys/` behandeln: nicht
 ins Repository, nicht neben die Sicherungen.
 
 <a id="datenschluessel-ort"></a>
 ### Datenschlüssel
 
 Der Schlüssel der verschlüsselten Werte (API-Schlüssel, SMTP-Passwort,
-Gutscheine, zweiter Faktor) liegt in `./schluessel/datenschluessel`; der
-Dienst `schluessel` legt ihn beim ersten Start an. Liegt noch einer in
+Gutscheine, zweiter Faktor) liegt in `./keys/data-key`; der Ordner ist
+`DATA_KEY_DIR` in `.env` (Vorgabe `./keys`). Der Dienst `schluessel` legt ihn
+beim ersten Start an, solange `./data` leer ist. Liegt noch einer in
 `data/.datenschluessel`, nimmt der Start ihn und warnt. Umzug:
 
 ```
 docker compose down
-mkdir -p schluessel
-mv data/.datenschluessel schluessel/datenschluessel
+mkdir -p keys
+mv data/.datenschluessel keys/data-key
 docker compose up -d
 ```
 
-`scripts/backup.sh` nimmt ihn nie ins Archiv; `BACKUP_SCHLUESSEL_ZIEL` legt ihn
-getrennt ab.
+`scripts/backup.sh` nimmt ihn nie ins Archiv; `BACKUP_KEY_TARGET` (früher
+`BACKUP_SCHLUESSEL_ZIEL`, weiter gültig) legt ihn getrennt als `data-key` ab.
+
+<a id="schluessel-ordner"></a>
+**Von `./schluessel` nach `./keys`.** Bis zu dieser Fassung hiess der Ordner
+`./schluessel`, die Datei `datenschluessel` (im Wechsel `datenschluessel.alt`),
+im Container `/app/schluessel`. Wer das mitgelieferte `compose.yaml` nutzt,
+wählt **eines** von beiden, bevor er `docker compose up -d` aufruft:
+
+```bash
+docker compose down
+mv schluessel keys                                  # a) Ordner umbenennen
+# oder
+echo 'DATA_KEY_DIR=./schluessel' >> .env            # b) Ordner behalten
+docker compose up -d
+```
+
+Beim nächsten Start benennt der Dienst `schluessel` `datenschluessel` in
+`data-key` und `datenschluessel.alt` in `data-key.old` um (der Inhalt bleibt
+Byte für Byte derselbe). Wer keines von beiden tut, bekommt einen leeren
+Ordner `./keys`: Der Dienst `schluessel` bricht dann ab, weil `./data` Daten
+enthält, und `app` und `jobs` starten nicht — `docker compose logs
+schluessel` nennt die beiden Wege. Den leeren Ordner dann zuerst mit `rmdir keys`
+entfernen, sonst schiebt `mv` `schluessel` in ihn hinein. Der Dienstname
+`schluessel` bleibt, damit eigene Overrides und Containernamen gelten.
+
+Ein **eigenes compose-File**, das `./schluessel:/app/schluessel` einhängt und
+`DATA_KEY_FILE=/app/schluessel/datenschluessel` (und
+`DATA_KEY_ALT_FILE=/app/schluessel/datenschluessel.alt`) ausdrücklich setzt,
+läuft mit dem neuen Image unverändert weiter: Der Dienst `schluessel` sieht
+dort nur `/app/schluessel`, behält die alten Namen und benennt nichts um;
+`scripts/rotate-data-key.sh` und `scripts/backup.sh` finden `./schluessel`
+ebenfalls. Umstellen ist freiwillig: Ordner wie oben umbenennen, dann im eigenen
+File `./keys:/app/keys`, `DATA_KEY_FILE=/app/keys/data-key` und
+`DATA_KEY_ALT_FILE=/app/keys/data-key.old` eintragen.
+
+`DATA_KEY_CREATE=1` in `.env` erlaubt einen neuen Schlüssel trotz Daten in
+`./data` — nur wenn der Schlüssel in `DATA_KEY` steht oder wirklich verloren
+ist; was er verschlüsselt hat, ist dann nicht mehr lesbar.
+
+**Zurück auf eine ältere Fassung:** Das alte Image kennt nur
+`./schluessel/datenschluessel` und legt sonst einen neuen Schlüssel an. Vorher
+also `mkdir -p schluessel && mv keys/data-key schluessel/datenschluessel`
+(bzw. innerhalb von `DATA_KEY_DIR=./schluessel`
+`mv schluessel/data-key schluessel/datenschluessel`).
 
 <a id="datenschluessel-secret"></a>
 **Als Docker-Secret** (wahlweise): `docker compose down`, den **bisherigen**
-Schlüssel übernehmen (`install -m 0400 ./schluessel/datenschluessel
+Schlüssel übernehmen (`install -m 0400 ./keys/data-key
 ./geheimnisse/data_key`), dann `docker compose -f compose.yaml -f
 compose.data-key-secret.yaml up -d`. Fehlt die Datei, verweigert der Server
 den Start, statt einen neuen Schlüssel anzulegen.
@@ -141,7 +190,7 @@ den Start, statt einen neuen Schlüssel anzulegen.
 **Wechseln** (Verdacht auf Abfluss):
 
 ```bash
-sudo sh scripts/rotate-data-key.sh            # alter Schlüssel → datenschluessel.alt, neuer entsteht
+sudo sh scripts/rotate-data-key.sh            # alter Schlüssel → data-key.old, neuer entsteht
 docker compose logs jobs | grep "key rotation"
 sudo sh scripts/rotate-data-key.sh finish
 ```
@@ -398,3 +447,7 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
     Filter, die die alten Schlüssel lesen, umstellen.
   - Der Server hält `Idempotency-Key`s 72 statt 24 Stunden, länger als die
     App wiederholt (`shared/idempotency.json`). Nichts zu tun.
+  - **Datenschlüssel in `./keys/data-key`** statt `./schluessel/datenschluessel`
+    ([Schlüsselordner](#schluessel-ordner)): vor dem Start `mv schluessel keys`
+    oder `DATA_KEY_DIR=./schluessel` in `.env`. Ein eigenes compose-File mit
+    `/app/schluessel` und ausdrücklichem `DATA_KEY_FILE` läuft unverändert.

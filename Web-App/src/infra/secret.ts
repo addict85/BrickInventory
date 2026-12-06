@@ -8,7 +8,7 @@ import { log } from './log';
 
 /** A dump of the database or of data/ alone does not reveal the secrets:
  * the key is in DATA_KEY or in a file of its own
- * outside the data folder (DATA_KEY_FILE, default schluessel/). */
+ * outside the data folder (DATA_KEY_FILE, default keys/). */
 /** v2: AES-256-GCM with context (AAD); v1 without, only readable for re-encryption. */
 const V1 = 'v1:',
   V2 = 'v2:';
@@ -21,12 +21,26 @@ const S = processWide('dataKey', () => ({
 }));
 
 export function keyFile(): string {
-  return config().dataKeyFile || path.join(APP_ROOT, 'schluessel', 'datenschluessel');
+  return config().dataKeyFile || path.join(APP_ROOT, 'keys', 'data-key');
 }
 
 /** The location used by older installations; it is part of every backup of data/. */
 export function oldKeyFile(): string {
   return path.join(DATA_DIR, '.datenschluessel');
+}
+
+/** File names before and after the English rename, both ways: an own compose file may still
+ * name the old file after the key service renamed it, or the new one before. */
+const RENAMED: Record<string, string> = {
+  'data-key': 'datenschluessel',
+  'data-key.old': 'datenschluessel.alt',
+  datenschluessel: 'data-key',
+  'datenschluessel.alt': 'data-key.old',
+};
+
+function otherName(file: string): string | null {
+  const other = RENAMED[path.basename(file)];
+  return other ? path.join(path.dirname(file), other) : null;
 }
 
 function readSecretKey(file: string): Buffer | null {
@@ -42,16 +56,27 @@ function readSecretKey(file: string): Buffer | null {
   return k;
 }
 
+/** The configured file, or else the same file under its other name. */
+function readKeyOrRenamed(file: string): Buffer | null {
+  const k = readSecretKey(file);
+  if (k) return k;
+  const other = otherName(file);
+  const found = other ? readSecretKey(other) : null;
+  if (found) log.warn(`⚠️  [secret] ${file} is missing; using ${other} (UPGRADE.md#schluessel-ordner).`);
+  return found;
+}
+
 function warnAlterLocation(previous: string, fresh: string): void {
   log.warn(
     `⚠️  [secret] The data key lies in the data folder (${previous}) and so in every backup of data/. ` +
-      `Please move it: stop the server, move the file to ${fresh} (compose.yaml: ./schluessel/datenschluessel) ` +
+      `Please move it: stop the server, move the file to ${fresh} (compose.yaml: ./keys/data-key) ` +
       'and start again — steps in UPGRADE.md#datenschluessel-ort.',
   );
 }
 
-/** Order: DATA_KEY, the own file, the old file in the data folder
- * (with a warning); if everything is missing, the own file is created. */
+/** Order: DATA_KEY, the own file, a key under a name from before (with a warning); if
+ * everything is missing, the own file is created. Older keys that differ stop the start:
+ * guessing would lock away whatever the other one encrypted. */
 export function dataKey(): Buffer {
   if (S.loaded) return S.loaded;
   const env = config().dataKey;
@@ -63,22 +88,29 @@ export function dataKey(): Buffer {
   }
   const file = keyFile(),
     previous = oldKeyFile();
-  const k = readSecretKey(file),
-    oldK = readSecretKey(previous);
-  if (k && oldK && !k.equals(oldK))
+  const older = [otherName(file), path.join(APP_ROOT, 'schluessel', 'datenschluessel'), previous]
+    .filter((f, i, all): f is string => f !== null && f !== file && all.indexOf(f) === i)
+    .map(f => ({ f, k: readSecretKey(f) }))
+    .filter((o): o is { f: string; k: Buffer } => o.k !== null);
+  const own = readSecretKey(file);
+  const k = own ?? older[0]?.k ?? null;
+  const differing = older.find(o => k && !o.k.equals(k));
+  if (k && differing)
     throw new Error(
-      `two different data keys: ${file} and ${previous}. Keep the valid one, remove the other (UPGRADE.md).`,
+      `two different data keys: ${file} and ${differing.f}. Keep the valid one, remove the other (UPGRADE.md).`,
     );
   if (k) {
-    if (oldK)
-      log.warn(`⚠️  [secret] ${previous} is a copy of ${file} and lies in every backup of data/ — please delete it.`);
+    older.forEach((o, i) => {
+      if (!own && i === 0) {
+        if (o.f === previous) warnAlterLocation(previous, file);
+        else log.warn(`⚠️  [secret] ${file} is missing; using ${o.f} (UPGRADE.md#schluessel-ordner).`);
+      } else {
+        const where = o.f === previous ? ' and lies in every backup of data/' : '';
+        log.warn(`⚠️  [secret] ${o.f} is a copy of ${file}${where} — please delete it.`);
+      }
+    });
     S.loaded = k;
     return k;
-  }
-  if (oldK) {
-    warnAlterLocation(previous, file);
-    S.loaded = oldK;
-    return oldK;
   }
   // A missing Docker secret is a deployment error: a fresh key would lock away every stored secret.
   if (file.startsWith('/run/secrets/'))
@@ -111,7 +143,7 @@ export function oldKey(): Buffer | null {
   const raw = k.dataKeyOld
     ? Buffer.from(k.dataKeyOld, 'base64')
     : k.dataKeyOldFile
-      ? readSecretKey(k.dataKeyOldFile)
+      ? readKeyOrRenamed(k.dataKeyOldFile)
       : null;
   if (raw?.equals(dataKey())) {
     log.warn('⚠️ [secret] DATA_KEY_ALT is the same key as the current one — no rotation.');

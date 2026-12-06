@@ -13,6 +13,7 @@ public/js/app.bundle.js.*
 
 # Laufzeitdaten: Bilder, Vorschaubilder, Uploads, Zwischenstände
 data/
+/keys/
 schluessel/
 # Docker-Secrets (scripts/setup-secrets.sh) und Empfänger der Sicherung
 geheimnisse/

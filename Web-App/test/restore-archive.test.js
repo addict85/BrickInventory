@@ -71,10 +71,10 @@ const EVIL = {
     archive(
       'anderer',
       o => {
-        fs.mkdirSync(path.join(o, 'schluessel'));
-        fs.writeFileSync(path.join(o, 'schluessel', 'datenschluessel'), 'k');
+        fs.mkdirSync(path.join(o, 'keys'));
+        fs.writeFileSync(path.join(o, 'keys', 'data-key'), 'k');
       },
-      ['data', 'schluessel'],
+      ['data', 'keys'],
     ),
 };
 
@@ -84,8 +84,8 @@ const EVIL = {
 // call of db-rolle again before the migration → red (order of the calls).
 test('after restoring migration runs, db-rolle adjusts the roles, then app and jobs start', () => {
   const run = path.join(tmp, 'lauf-rolle');
-  fs.mkdirSync(path.join(run, 'schluessel'), { recursive: true });
-  fs.writeFileSync(path.join(run, 'schluessel', 'datenschluessel'), 'k');
+  fs.mkdirSync(path.join(run, 'keys'), { recursive: true });
+  fs.writeFileSync(path.join(run, 'keys', 'data-key'), 'k');
   const bin = path.join(tmp, 'bin-rolle');
   fs.mkdirSync(bin);
   const log = path.join(tmp, 'docker.log');

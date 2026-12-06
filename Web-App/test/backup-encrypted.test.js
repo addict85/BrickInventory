@@ -62,8 +62,8 @@ exit 0
   );
   const work = path.join(tmp, 'installation');
   fs.mkdirSync(path.join(work, 'data', 'uploads'), { recursive: true });
-  fs.mkdirSync(path.join(work, 'schluessel'));
-  fs.writeFileSync(path.join(work, 'schluessel', 'datenschluessel'), 'k');
+  fs.mkdirSync(path.join(work, 'keys'));
+  fs.writeFileSync(path.join(work, 'keys', 'data-key'), 'k');
   fs.writeFileSync(path.join(work, 'data', 'uploads', 'anleitung.pdf'), '%PDF-1.4 geheim');
   const identity = path.join(tmp, 'privat.txt');
   if (hasAge) execFileSync('age-keygen', ['-o', identity], { stdio: 'pipe' });

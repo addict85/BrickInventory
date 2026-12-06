@@ -83,7 +83,7 @@ export interface AppConfig {
   appRoot: string | null;
   appVersion: string | null;
   dataKey: string;
-  /** Path of the key file; null: <APP_ROOT>/schluessel/datenschluessel. */
+  /** Path of the key file; null: <APP_ROOT>/keys/data-key. */
   dataKeyFile: string | null;
   /** The previous key during a rotation (DATA_KEY_ALT or the file). */
   dataKeyOld: string;

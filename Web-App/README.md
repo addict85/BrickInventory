@@ -329,15 +329,15 @@ gesichert, kommt das praktisch nicht vor.
 
 **Sicherungen sind Geheimnisse.** API-Schlüssel, SMTP-Passwort,
 Gutscheinnummern und -PINs und die Geheimnisse des zweiten Faktors liegen verschlüsselt im
-Dump; der Schlüssel dazu steht in `schluessel/datenschluessel` (ältere Installationen: `data/.datenschluessel`, siehe UPGRADE.md#datenschluessel-ort; oder in `DATA_KEY`).
+Dump; der Schlüssel dazu steht in `keys/data-key` (Ordner `DATA_KEY_DIR`; ältere Installationen: `schluessel/datenschluessel` oder `data/.datenschluessel`, siehe UPGRADE.md#schluessel-ordner; oder in `DATA_KEY`).
 **Diese Datei mitsichern, aber getrennt vom Dump** — ohne sie lassen sich die
 Werte nach einer Wiederherstellung nicht mehr lesen und müssen neu eingegeben
 werden; Konten mit zweitem Faktor kommen dann nicht mehr herein. `backup.sh`
 lässt sie deshalb aus dem `data/`-Archiv weg und legt sie nur mit
-`BACKUP_SCHLUESSEL_ZIEL=/anderer/ort` dort ab (etwa ein USB-Stick oder ein
+`BACKUP_KEY_TARGET=/anderer/ort` (früher `BACKUP_SCHLUESSEL_ZIEL`) dort ab (etwa ein USB-Stick oder ein
 anderes Laufwerk als das der Sicherungen); ohne die Angabe meldet es bei jedem
 Lauf, dass der Schlüssel fehlt. `restore.sh` fragt nach, bevor es ohne
-`schluessel/datenschluessel` neu startet. Die Passwort-Hashes stehen trotzdem im Dump. `backup.sh` legt die Dateien deshalb nur für den
+`keys/data-key` neu startet. Die Passwort-Hashes stehen trotzdem im Dump. `backup.sh` legt die Dateien deshalb nur für den
 Besitzer lesbar an (`umask 077`) und warnt, wenn das Zielverzeichnis für
 andere offen ist.
 
@@ -430,7 +430,9 @@ der Zeit von pgweb). Was die Leserolle sieht, steht als Allowlist je Tabelle in
 | `VORGELAGERTER_PROXY` | Pflicht mit `compose.yaml`, nur für Caddy: `keiner` (Caddy direkt erreichbar, glaubt keinem `X-Forwarded-For`) oder die Adresse(n) eines Proxys **vor** Caddy (z. B. Nginx Proxy Manager), durch Leerzeichen getrennt. Siehe „Proxy vor Caddy“. |
 | `UPLOAD_QUOTA_MB` | Wie viel Platz eigene Anleitungen (PDF/JPG/PNG) je Konto belegen dürfen, in MB (Vorgabe `2048`). Der Inhalt jeder Datei wird geprüft; eine Datei, deren Inhalt nicht zum Typ passt, wird abgewiesen. |
 | `DATA_KEY` | Schlüssel (32 Byte, Base64) für die verschlüsselten Geheimnisse in der Datenbank: `openssl rand -base64 32`. Geht `DATA_KEY_FILE` vor. |
-| `DATA_KEY_FILE` | Datei mit dem Schlüssel, ausserhalb von `data/` (compose.yaml: `/app/schluessel/datenschluessel`, Vorgabe `<APP_ROOT>/schluessel/datenschluessel`). Fehlt sie, legt der erste Start sie an (nur für den Besitzer lesbar). |
+| `DATA_KEY_FILE` | Datei mit dem Schlüssel, ausserhalb von `data/` (compose.yaml: `/app/keys/data-key`, Vorgabe `<APP_ROOT>/keys/data-key`). Fehlt sie, nimmt der Server dieselbe Datei unter ihrem alten Namen `datenschluessel` (mit Warnung); fehlt auch die, legt der erste Start sie an (nur für den Besitzer lesbar). |
+| `DATA_KEY_DIR` | Nur `compose.yaml`: Ordner auf dem Rechner mit dem Datenschlüssel (Vorgabe `./keys`, im Container `/app/keys`). Ältere Installationen setzen `./schluessel` oder benennen den Ordner um (UPGRADE.md#schluessel-ordner). |
+| `DATA_KEY_CREATE` | Nur `compose.yaml`, nur `1`: Der Dienst `schluessel` legt einen neuen Schlüssel an, obwohl `./data` schon Daten enthält — nur wenn der Schlüssel in `DATA_KEY` steht oder verloren ist. |
 | `ADMIN_PASSWORD` | Passwort des beim ersten Start angelegten Admins (nur `npm start`; `compose.yaml` reicht es nicht durch). Sonst wird ein Zufallspasswort erzeugt und in `data/admin-startpasswort.txt` (Rechte 0600) abgelegt; das Log nennt nur den Pfad, die Datei verschwindet mit dem ersten Passwortwechsel. |
 | `SESSION_SECRET` | Pflicht in Produktion (der Start bricht sonst ab). Mit Docker als Datei: `SESSION_SECRET_FILE` (setzt `compose.yaml`). |
 | `NODE_ENV` | Nur `development` und `test` lockern die Regeln (Startverbote, Superuser-Verbot, Fehlertexte, sicheres Cookie). **Ohne Angabe gelten die Regeln des Betriebs** wie mit `production`. |
