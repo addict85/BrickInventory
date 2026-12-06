@@ -195,6 +195,8 @@ export async function openManDetail(type, id, colorId) {
   // this, the server wrote to the caller's row. MEASURED: the main account set the quantity of the
   // child's card to 99 — the own one changed (before 5|9, after 99|9), and the response still said "success".
   target.owner = item?.user_id ?? undefined;
+  // Goes along as If-Match: a change made elsewhere meanwhile becomes a question, not an overwrite.
+  target.version = item?.version ?? null;
   if (!item) return;
 
   G('man-detail-tit').textContent = String(item.fig_name || item.part_name || id);
@@ -230,13 +232,9 @@ export async function openManDetail(type, id, colorId) {
   // Wire delete button — deleteManualFig/deleteManualPart already have their own confirmDelete
   G('man-detail-del').onclick = async () => {
     const mi = /** @type {NonNullable<typeof manualItem.current>} */ (manualItem.current);
-    if (type === 'fig') {
-      const ok = await deleteManualFig(id);
-      if (ok !== false) closeManDetail();
-    } else {
-      const ok = await deleteManualPart(id, mi.colorId);
-      if (ok !== false) closeManDetail();
-    }
+    const ok =
+      type === 'fig' ? await deleteManualFig(id, mi.owner, mi) : await deleteManualPart(id, mi.colorId, mi.owner, mi);
+    if (ok !== false) closeManDetail();
   };
 }
 
@@ -320,12 +318,17 @@ function manQtyChange(delta) {
 async function manQtySave() {
   const inp = G('man-det-qty');
   if (!inp || !manualItem.current) return;
-  const { type, id, colorId, owner } = manualItem.current;
+  const entry = manualItem.current;
+  const { type, id, colorId, owner } = entry;
   const qty = parseInt(inp.value, 10) || 1;
+  /** @param {ManualPart | ManualMinifig} current */
+  const showServerState = current => {
+    inp.value = String(current.quantity);
+  };
   if (type === 'fig') {
-    await updateManualFig(id, { quantity: qty }, owner);
+    await updateManualFig(id, { quantity: qty }, owner, entry, showServerState);
   } else {
-    await updateManualPart(id, colorId, { quantity: qty }, owner);
+    await updateManualPart(id, colorId, { quantity: qty }, owner, entry, showServerState);
   }
 
   // Reload the acquisitions list after every quantity change, in both directions: on a decrease the

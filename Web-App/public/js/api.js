@@ -89,7 +89,7 @@ function afterResponse(status, path, data) {
  * @param {M} method
  * @param {P} path
  * @param {FormData | object | null} [body]
- * @param {{ signal?: AbortSignal, cache?: RequestCache }} [o]
+ * @param {{ signal?: AbortSignal, cache?: RequestCache, headers?: Record<string, string> }} [o]
  * @returns {Promise<import('../../frontend-types/api').ApiResponse<M, P>>}
  */
 export async function api(method, path, body, o = {}) {
