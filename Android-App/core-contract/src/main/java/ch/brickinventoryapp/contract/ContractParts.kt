@@ -110,6 +110,14 @@ public data class PartColorResponse(
 )
 
 @Serializable
+public data class PartEditConflict(
+    @SerialName("success") val success: Boolean,
+    @SerialName("error") val error: String,
+    @SerialName("code") val code: String,
+    @SerialName("current") val current: PartValuationItem?,
+)
+
+@Serializable
 public data class PartsCategoriesResponse(
     @SerialName("success") val success: Boolean,
     @SerialName("categories") val categories: List<PartsCategory>,

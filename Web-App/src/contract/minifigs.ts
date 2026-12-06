@@ -1,4 +1,15 @@
-import { WITHOUT_BODY, TEXT, CONDITION, IDENTIFIER, query, Q, PAGE, PAGES_DETAIL, type Route } from './base';
+import {
+  WITHOUT_BODY,
+  TEXT,
+  CONDITION,
+  IDENTIFIER,
+  query,
+  Q,
+  PAGE,
+  PAGES_DETAIL,
+  editConflict,
+  type Route,
+} from './base';
 import { z } from 'zod';
 import { input } from '../infra/validate';
 import {
@@ -12,6 +23,8 @@ import {
 } from './shared';
 
 export { ManualMinifig, PieceChanged };
+
+export const MinifigEditConflict = editConflict(ManualMinifig);
 
 export const AddMinifigResponse = z.looseObject({
   success: z.boolean(),
@@ -95,11 +108,13 @@ export const routes = {
       bl_fig_number: TEXT(40).nullable().optional(),
     }),
     response: PieceChanged,
+    precondition: MinifigEditConflict,
   },
   'DELETE /api/v2/minifigs/:figNumber': {
     input: WITHOUT_BODY,
     response: MovedToTrash,
     query: query({ owner: Q.account }),
+    precondition: MinifigEditConflict,
   },
   'POST /api/v2/minifigs/import/csv': { form: true, response: CsvImportResult },
   'GET /api/v2/minifigs/:figNumber/parts': { small: true, response: MinifigParts },

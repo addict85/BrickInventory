@@ -4,13 +4,14 @@ import type { Viewer } from '../household';
 import { publicError } from '../infra/error';
 import { Degradations, attempts } from '../infra/result';
 import { csvSharedFields, csvRowsFromRequest, csvFirst, type CsvRow } from '../infra/csvExport';
-import { quantityRequest } from '../inventory';
+import { quantityRequest, requireVersion } from '../inventory';
 import { NO_COLOR } from '../catalog';
 import type { Sources } from '../externalSources';
 import * as V0 from '../infra/validate';
 import { moneyInput } from '../infra/money';
 import { failDomain } from '../infra/errorTexts';
 import type { PartsContext } from './context';
+import { manualPartsList } from './queries';
 
 // One calculation for adding, editing and CSV import; without a value, price/unit stays empty.
 export async function manualPartPurchase(
@@ -180,7 +181,7 @@ export async function changeManualPart(
   partNumber: string,
   colorId: number,
   body: Record<string, unknown>,
-): Promise<{ quantity?: number; degraded?: string[] }> {
+): Promise<{ quantity?: number; version: string; degraded?: string[] }> {
   const existing = await k.manualParts.manualPartWithCondition(uid, partNumber, colorId);
   if (!existing) failDomain('not_found', 'part_not_manual');
 
@@ -217,7 +218,27 @@ export async function changeManualPart(
     const cond = V0.conditionOf(body.condition);
     await k.inventory.setNewest('part', 'zustand', cond, uid, [partNumber, colorId]);
   }
-  return { ...out, ...ab.detail() };
+  const after = await k.manualParts.manualPartWithCondition(uid, partNumber, colorId);
+  return { ...out, version: after?.version ?? existing.version, ...ab.detail() };
+}
+
+/** If-Match of PUT and DELETE (src/inventory/editVersion.ts); the 409 carries the row as the list shows it.
+ * @param edit the body of a PUT, null for a DELETE */
+export async function requirePartVersion(
+  k: PartsContext,
+  owner: number,
+  viewerId: number,
+  partNumber: string,
+  colorId: number,
+  expected: string | null,
+  edit: Record<string, unknown> | null,
+): Promise<void> {
+  if (expected === null) return;
+  const row = await k.manualParts.manualPartWithCondition(owner, partNumber, colorId);
+  await requireVersion(expected, row?.version, edit, async () => {
+    const [now] = await manualPartsList(k, [owner], viewerId, { exact: { partNumber, colorId } });
+    return now;
+  });
 }
 
 export async function listPartAcquisitions(

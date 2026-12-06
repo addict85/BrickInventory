@@ -83,9 +83,11 @@ async function putParts(d: Deps, req: Request0<'PUT /api/v2/parts/:partNumber/:c
   // The view says whose card is meant; without the parameter the main account would
   // change its own row on the child's card.
   const owner = await d.household.writeTarget(req.apiUser.user_id, req.queryArgs.owner, 'no_account_access');
+  const { partNumber, colorId } = req.pathArgs;
+  await d.parts.requirePartVersion(owner, req.apiUser.user_id, partNumber, colorId, req.ifMatch, req.input);
   // With a quantity change the response carries the quantity afterwards (with quantity_delta
   // the client would not know it otherwise).
-  const r = await d.parts.changeManualPart(owner, req.pathArgs.partNumber, req.pathArgs.colorId, req.input);
+  const r = await d.parts.changeManualPart(owner, partNumber, colorId, req.input);
   return { ...r };
 }
 
@@ -106,7 +108,9 @@ async function putPartsColor(d: Deps, req: Request0<'PUT /api/v2/parts/:partNumb
 async function deleteParts(d: Deps, req: Request0<'DELETE /api/v2/parts/:partNumber/:colorId'>) {
   // Without the parameter the own account — unchanged for clients that do not know it.
   const owner = await d.household.writeTarget(req.apiUser.user_id, req.queryArgs.owner, 'no_account_access');
-  const deleted = await d.collection.deletePart(owner, req.pathArgs.partNumber, req.pathArgs.colorId);
+  const { partNumber, colorId } = req.pathArgs;
+  await d.parts.requirePartVersion(owner, req.apiUser.user_id, partNumber, colorId, req.ifMatch, null);
+  const deleted = await d.collection.deletePart(owner, partNumber, colorId);
   if (deleted === null) notFound('part_not_manual');
   return { trash: [deleted] };
 }

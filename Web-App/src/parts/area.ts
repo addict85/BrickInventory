@@ -23,6 +23,7 @@ export function createParts(a: Omit<PartsDependencies, 'compartments'>, inspect?
       blColorMap: bound(k)(queries.blColorMapQuery),
       addManualPart: bound(k)(manualPartsService.addManualPart),
       changeManualPart: bound(k)(manualPartsService.changeManualPart),
+      requirePartVersion: bound(k)(manualPartsService.requirePartVersion),
       partAcquisitions: bound(k)(manualPartsService.listPartAcquisitions),
       importPartsCsv: bound(k)(manualPartsService.importPartsCsv),
       changePartColor: bound(k)(changeColorService.changePartColor),

@@ -29,16 +29,21 @@ export interface ManualPart {
   condition: string;
   storage: string | null;
   created_at: Date;
+  version: string;
 }
 
 export function manualParts(
   db: DbInterface,
   uids: number[],
-  f: { search?: string | null; storage?: string | null },
+  f: { search?: string | null; storage?: string | null; exact?: { partNumber: string; colorId: number } | undefined },
   page: { size: number; offset: number } | null,
 ) {
   const params: unknown[] = [uids];
   let filter = '';
+  if (f.exact) {
+    params.push(f.exact.partNumber, f.exact.colorId);
+    filter += ` AND t.part_number = $${params.length - 1} AND t.color_id = $${params.length}`;
+  }
   if (f.search) {
     params.push(containsPattern(f.search));
     filter = ` AND ${partsSearch('t.part_number', PART.name, blNumberSql('t.part_number'), params.length)}`;
@@ -69,7 +74,9 @@ export function manualParts(
            COALESCE(latest.condition, 'N') AS condition,
            lo.name AS storage,
            -- The name stays as-is externally, so UIs and the app read it unchanged.
-           t.added_at AS created_at
+           t.added_at AS created_at,
+           -- Text: the token is opaque to clients and outgrows a 32-bit integer.
+           t.version::text AS version
     FROM parts t
     ${quantityJoin('t', 'part')}
     ${blJoin('t.part_number', 'part', 't.user_id')}

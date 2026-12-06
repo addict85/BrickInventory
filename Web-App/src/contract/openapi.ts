@@ -44,6 +44,7 @@ function components() {
       const id = key.replace(/[^A-Za-z0-9]+/g, '_').replace(/_+$/, '');
       take(r.response, id);
       take(r.event, `${id}_event`);
+      take(r.precondition, `${id}_conflict`);
     }
   return { register, named };
 }
@@ -102,11 +103,31 @@ function operation(
   tag: string,
   parameters: Record<string, unknown>[],
 ): Record<string, unknown> {
+  const ifMatch = r.precondition
+    ? [
+        {
+          name: 'If-Match',
+          in: 'header',
+          required: false,
+          description: 'The `version` of the entry the edit was made on; without it the last write wins.',
+          schema: { type: 'string', pattern: '^(W/)?"?[0-9]{1,19}"?$' },
+        },
+      ]
+    : [];
+  const all = [...parameters, ...ifMatch];
   const op: Record<string, unknown> = {
     tags: [tag],
-    ...(parameters.length ? { parameters } : {}),
+    ...(all.length ? { parameters: all } : {}),
     responses: {
       200: success(r, named),
+      ...(r.precondition
+        ? {
+            409: {
+              description: 'edit_conflict: the entry changed since the version in If-Match',
+              content: { 'application/json': { schema: { $ref: URI(named.get(r.precondition) ?? '') } } },
+            },
+          }
+        : {}),
       default: { description: 'Error', content: { 'application/json': { schema: { $ref: URI('ErrorBody') } } } },
     },
   };

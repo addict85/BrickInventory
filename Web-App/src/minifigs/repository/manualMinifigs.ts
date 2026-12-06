@@ -13,8 +13,8 @@ export function manualMinifigRow(db: DbInterface, uid: number, figNumber: string
 }
 
 export function minifigRowWithCondition(db: DbInterface, uid: number, figNumber: string) {
-  return db.get<{ id: number; bl_fig_number: string | null; condition: string | null }>(
-    `SELECT m.id, ${blNumberSql('m.fig_number', 'z')} AS bl_fig_number,
+  return db.get<{ id: number; bl_fig_number: string | null; condition: string | null; version: string }>(
+    `SELECT m.id, m.version::text AS version, ${blNumberSql('m.fig_number', 'z')} AS bl_fig_number,
             (SELECT a.condition FROM minifig_acquisitions a
               WHERE a.user_id = m.user_id AND a.fig_number = m.fig_number
               ORDER BY a.created_at DESC, a.id DESC LIMIT 1) AS condition

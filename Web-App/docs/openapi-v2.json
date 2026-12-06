@@ -5802,6 +5802,16 @@
               "type": "string",
               "pattern": "^\\d{0,10}$"
             }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "description": "The `version` of the entry the edit was made on; without it the last write wins.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(W/)?\"?[0-9]{1,19}\"?$"
+            }
           }
         ],
         "responses": {
@@ -5811,6 +5821,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PieceChanged"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "edit_conflict: the entry changed since the version in If-Match",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinifigEditConflict"
                 }
               }
             }
@@ -5926,6 +5946,16 @@
               "type": "string",
               "pattern": "^\\d{0,10}$"
             }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "description": "The `version` of the entry the edit was made on; without it the last write wins.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(W/)?\"?[0-9]{1,19}\"?$"
+            }
           }
         ],
         "responses": {
@@ -5935,6 +5965,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DELETE_api_v2_minifigs_figNumber"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "edit_conflict: the entry changed since the version in If-Match",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinifigEditConflict"
                 }
               }
             }
@@ -7013,6 +7053,16 @@
               "type": "string",
               "pattern": "^\\d{0,10}$"
             }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "description": "The `version` of the entry the edit was made on; without it the last write wins.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(W/)?\"?[0-9]{1,19}\"?$"
+            }
           }
         ],
         "responses": {
@@ -7022,6 +7072,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PieceChanged"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "edit_conflict: the entry changed since the version in If-Match",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartEditConflict"
                 }
               }
             }
@@ -7135,6 +7195,16 @@
               "type": "string",
               "pattern": "^\\d{0,10}$"
             }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "description": "The `version` of the entry the edit was made on; without it the last write wins.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(W/)?\"?[0-9]{1,19}\"?$"
+            }
           }
         ],
         "responses": {
@@ -7144,6 +7214,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DELETE_api_v2_minifigs_figNumber"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "edit_conflict: the entry changed since the version in If-Match",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartEditConflict"
                 }
               }
             }
@@ -16831,6 +16911,8 @@
           "part_not_manual",
           "color_required",
           "minifig_not_manual",
+          "edit_conflict",
+          "precondition_invalid",
           "no_parts",
           "condition_n_or_u",
           "acquisition_fields",
@@ -19733,6 +19815,9 @@
               "number",
               "null"
             ]
+          },
+          "version": {
+            "type": "string"
           }
         },
         "required": [
@@ -19755,7 +19840,8 @@
           "used_count",
           "avg_purchase_price",
           "storage",
-          "unit_price"
+          "unit_price",
+          "version"
         ],
         "additionalProperties": {}
       },
@@ -19939,6 +20025,9 @@
               "string",
               "null"
             ]
+          },
+          "version": {
+            "type": "string"
           }
         },
         "required": [
@@ -19964,7 +20053,8 @@
           "storage",
           "category_name",
           "created_at",
-          "source"
+          "source",
+          "version"
         ],
         "additionalProperties": {}
       },
@@ -20082,6 +20172,40 @@
         "required": [
           "success",
           "loggedIn"
+        ],
+        "additionalProperties": {}
+      },
+      "MinifigEditConflict": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": false
+          },
+          "error": {
+            "type": "string",
+            "minLength": 1
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ManualMinifig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "success",
+          "error",
+          "code",
+          "current"
         ],
         "additionalProperties": {}
       },
@@ -20695,6 +20819,40 @@
           "combined",
           "moved",
           "united"
+        ],
+        "additionalProperties": {}
+      },
+      "PartEditConflict": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": false
+          },
+          "error": {
+            "type": "string",
+            "minLength": 1
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ManualPart"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "success",
+          "error",
+          "code",
+          "current"
         ],
         "additionalProperties": {}
       },
@@ -21717,10 +21875,14 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "version": {
+            "type": "string"
           }
         },
         "required": [
-          "success"
+          "success",
+          "version"
         ],
         "additionalProperties": {}
       },

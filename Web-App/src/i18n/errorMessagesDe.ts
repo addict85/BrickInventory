@@ -114,6 +114,8 @@ export const DE = {
   part_not_manual: 'Teil nicht gefunden oder nicht manuell hinzugefügt',
   color_required: 'color_id erforderlich (die neue Farbe)',
   minifig_not_manual: 'Minifigur nicht gefunden oder nicht manuell hinzugefügt',
+  edit_conflict: 'Der Eintrag wurde inzwischen an anderer Stelle geändert; die Änderung wurde nicht übernommen.',
+  precondition_invalid: 'If-Match: eine Versionsnummer aus der Liste erwartet, z. B. "42".',
   no_parts: 'Keine Teile',
   condition_n_or_u: 'N oder U erwartet',
   acquisition_fields: 'quantity, purchase_price oder condition erforderlich',

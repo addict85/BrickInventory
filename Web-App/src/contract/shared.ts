@@ -114,6 +114,8 @@ const VALUED = {
   value_total: z.number().nullable(),
   acquisitions: z.array(ValuationAcquisition),
 };
+/** Opaque version token of a manual entry (migration 0147); clients send it back unchanged in If-Match. */
+const ENTRY_VERSION = z.string();
 /** The inventory (manual lists): counters, storage location; the detail loads the purchases via /acquisitions. */
 const IN_INVENTORY = {
   acq_count: z.number().int().nullable(),
@@ -145,6 +147,7 @@ export const ManualMinifig = z.looseObject({
   ...MINIFIG,
   ...IN_INVENTORY,
   unit_price: z.number().nullable(),
+  version: ENTRY_VERSION,
 });
 
 export const GenericAdminResponse = z.looseObject({ success: z.boolean() });
@@ -185,7 +188,11 @@ export const AcquisitionReply = GenericResponse.extend({
   degraded: z.array(z.string()).optional(),
 });
 
-export const PieceChanged = GenericResponse.extend({ quantity: z.number().int().optional() });
+export const PieceChanged = GenericResponse.extend({
+  quantity: z.number().int().optional(),
+  /** The entry's version after the change: the next queued edit of the same entry names it in If-Match. */
+  version: ENTRY_VERSION,
+});
 
 export const Minifig = z.looseObject({
   id: z.number().int().nullable(),
@@ -268,6 +275,7 @@ export const ManualPart = z.looseObject({
   category_name: z.string().nullable(),
   created_at: time.nullable(),
   source: z.string().nullable(),
+  version: ENTRY_VERSION,
 });
 
 export const PartsResponse = z.looseObject({

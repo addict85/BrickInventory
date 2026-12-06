@@ -113,6 +113,8 @@ export const EN: Record<keyof typeof DE, string> = {
   part_not_manual: 'Part not found, or not added manually',
   color_required: 'color_id is required (the new colour)',
   minifig_not_manual: 'Minifigure not found, or not added manually',
+  edit_conflict: 'The entry was changed elsewhere in the meantime; the change was not applied.',
+  precondition_invalid: 'If-Match: expected a version from the list, e.g. "42".',
   no_parts: 'No parts',
   condition_n_or_u: 'Expected N or U',
   acquisition_fields: 'quantity, purchase_price or condition is required',

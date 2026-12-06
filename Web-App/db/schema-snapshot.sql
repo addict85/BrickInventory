@@ -383,6 +383,7 @@ CREATE TABLE minifig_acquisitions (
 CREATE UNIQUE INDEX idx_minifig_acq_acquisition_day ON minifig_acquisitions USING btree (user_id, fig_number, COALESCE(day, ((created_at AT TIME ZONE 'UTC'::text))::date), condition, COALESCE(unit_price, ('-1'::integer)::numeric), price_estimated, currency);
 CREATE TRIGGER minifig_acquisitions_currency BEFORE INSERT OR UPDATE ON minifig_acquisitions FOR EACH ROW EXECUTE FUNCTION acquisition_currency();
 CREATE TRIGGER minifig_acquisitions_day BEFORE INSERT OR UPDATE ON minifig_acquisitions FOR EACH ROW EXECUTE FUNCTION acquisition_day();
+CREATE TRIGGER minifig_acquisitions_entry_version AFTER INSERT OR DELETE OR UPDATE ON minifig_acquisitions FOR EACH ROW EXECUTE FUNCTION minifig_entry_version_from_acquisition();
 ALTER TABLE minifig_acquisitions ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON minifig_acquisitions USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
 
@@ -450,6 +451,7 @@ CREATE TABLE minifigs (
   fig_number text NOT NULL,
   source text DEFAULT 'set'::text,
   storage_id integer,
+  version bigint NOT NULL DEFAULT nextval('entry_version_seq'::regclass),
   CONSTRAINT minifigs_pkey PRIMARY KEY (id),
   CONSTRAINT minifigs_set_fk FOREIGN KEY (user_id, set_number) REFERENCES sets(user_id, set_number) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
   CONSTRAINT minifigs_set_number_with_version CHECK ((set_number ~ '-[0-9]+$'::text)),
@@ -461,6 +463,7 @@ CREATE INDEX idx_minifigs_set ON minifigs USING btree (user_id, set_number);
 CREATE INDEX idx_minifigs_storage_id ON minifigs USING btree (user_id, storage_id) WHERE (storage_id IS NOT NULL);
 CREATE INDEX idx_minifigs_storage_ref ON minifigs USING btree (storage_id) WHERE (storage_id IS NOT NULL);
 CREATE UNIQUE INDEX idx_minifigs_unique ON minifigs USING btree (user_id, COALESCE(set_number, ''::text), fig_number);
+CREATE TRIGGER minifigs_entry_version BEFORE UPDATE ON minifigs FOR EACH ROW EXECUTE FUNCTION entry_version_on_update();
 CREATE TRIGGER minifigs_set_number BEFORE INSERT OR UPDATE OF set_number ON minifigs FOR EACH ROW EXECUTE FUNCTION set_number_normalize();
 ALTER TABLE minifigs ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON minifigs USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
@@ -498,6 +501,7 @@ CREATE TABLE part_acquisitions (
 CREATE UNIQUE INDEX idx_part_acq_acquisition_day ON part_acquisitions USING btree (user_id, part_number, color_id, COALESCE(day, ((created_at AT TIME ZONE 'UTC'::text))::date), condition, COALESCE(unit_price, ('-1'::integer)::numeric), price_estimated, currency);
 CREATE TRIGGER part_acquisitions_currency BEFORE INSERT OR UPDATE ON part_acquisitions FOR EACH ROW EXECUTE FUNCTION acquisition_currency();
 CREATE TRIGGER part_acquisitions_day BEFORE INSERT OR UPDATE ON part_acquisitions FOR EACH ROW EXECUTE FUNCTION acquisition_day();
+CREATE TRIGGER part_acquisitions_entry_version AFTER INSERT OR DELETE OR UPDATE ON part_acquisitions FOR EACH ROW EXECUTE FUNCTION part_entry_version_from_acquisition();
 ALTER TABLE part_acquisitions ENABLE ROW LEVEL SECURITY;
 CREATE POLICY row_security ON part_acquisitions USING ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT row_security_accounts() AS zeilenschutz_konten)::integer[])));
 
@@ -606,6 +610,7 @@ CREATE TABLE parts (
   source text DEFAULT 'set'::text,
   storage_id integer,
   added_at timestamp with time zone DEFAULT now(),
+  version bigint NOT NULL DEFAULT nextval('entry_version_seq'::regclass),
   CONSTRAINT parts_pkey PRIMARY KEY (id),
   CONSTRAINT parts_set_fk FOREIGN KEY (user_id, set_number) REFERENCES sets(user_id, set_number) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
   CONSTRAINT parts_set_number_with_version CHECK ((set_number ~ '-[0-9]+$'::text)),
@@ -620,6 +625,7 @@ CREATE INDEX idx_parts_set ON parts USING btree (user_id, set_number);
 CREATE INDEX idx_parts_storage_id ON parts USING btree (user_id, storage_id) WHERE (storage_id IS NOT NULL);
 CREATE INDEX idx_parts_storage_ref ON parts USING btree (storage_id) WHERE (storage_id IS NOT NULL);
 CREATE UNIQUE INDEX idx_parts_unique ON parts USING btree (user_id, COALESCE(set_number, ''::text), part_number, color_id);
+CREATE TRIGGER parts_entry_version BEFORE UPDATE ON parts FOR EACH ROW EXECUTE FUNCTION entry_version_on_update();
 CREATE TRIGGER parts_set_number BEFORE INSERT OR UPDATE OF set_number ON parts FOR EACH ROW EXECUTE FUNCTION set_number_normalize();
 CREATE TRIGGER trg_bump_parts_version_del AFTER DELETE ON parts REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_del();
 CREATE TRIGGER trg_bump_parts_version_ins AFTER INSERT ON parts REFERENCING NEW TABLE AS neu FOR EACH STATEMENT EXECUTE FUNCTION bump_parts_version_ins();
@@ -1396,6 +1402,17 @@ BEGIN
   RETURN n;
 END $function$;
 
+CREATE OR REPLACE FUNCTION entry_version_on_update()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+  IF NEW.version = OLD.version THEN
+    NEW.version := nextval('entry_version_seq');
+  END IF;
+  RETURN NEW;
+END $function$;
+
 CREATE OR REPLACE FUNCTION image_master(pfad text)
  RETURNS text
  LANGUAGE sql
@@ -1425,6 +1442,40 @@ BEGIN
     RETURN NULL;
   END IF;
   RETURN NEW;
+END $function$;
+
+CREATE OR REPLACE FUNCTION minifig_entry_version_from_acquisition()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+  IF TG_OP <> 'INSERT' THEN
+    UPDATE minifigs SET version = nextval('entry_version_seq')
+     WHERE user_id = OLD.user_id AND fig_number = OLD.fig_number AND source = 'manual';
+  END IF;
+  IF TG_OP <> 'DELETE' THEN
+    UPDATE minifigs SET version = nextval('entry_version_seq')
+     WHERE user_id = NEW.user_id AND fig_number = NEW.fig_number AND source = 'manual';
+  END IF;
+  RETURN NULL;
+END $function$;
+
+CREATE OR REPLACE FUNCTION part_entry_version_from_acquisition()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+  IF TG_OP <> 'INSERT' THEN
+    UPDATE parts SET version = nextval('entry_version_seq')
+     WHERE user_id = OLD.user_id AND part_number = OLD.part_number AND color_id = OLD.color_id
+       AND source = 'manual';
+  END IF;
+  IF TG_OP <> 'DELETE' THEN
+    UPDATE parts SET version = nextval('entry_version_seq')
+     WHERE user_id = NEW.user_id AND part_number = NEW.part_number AND color_id = NEW.color_id
+       AND source = 'manual';
+  END IF;
+  RETURN NULL;
 END $function$;
 
 CREATE OR REPLACE FUNCTION rate_per_eur(w text, t date)

@@ -14,11 +14,13 @@ import { log } from '../infra/log';
 export type Reply<K extends Key> = [ResponseBody<K>] extends [never]
   ? Response
   : Response<ResponseBody<K> | z.input<typeof ErrorBody>>;
-/** The type of `req` in a route: `input`, `queryArgs` and `pathArgs` as the contract checked them. */
+/** The type of `req` in a route: `input`, `queryArgs` and `pathArgs` as the contract checked them;
+ * `ifMatch` the version from If-Match on a `precondition` route, else null. */
 export type Request0<K extends Key, R extends Request = AuthedRequest> = R & {
   input: Input<K>;
   queryArgs: Query<K>;
   pathArgs: PathOf<K>;
+  ifMatch: string | null;
 };
 /** The same without requireToken. */
 export type OpenRequest<K extends Key> = Request0<K, Request>;
@@ -30,7 +32,24 @@ const QUERY_AT_MOST = 4000;
 /** Immediately before the route: it gets query and body as the schema converts them
  * (req.queryArgs, req.input), never raw. */
 const IDS = new Set(['id']);
-type Checked = { input: unknown; queryArgs: unknown; pathArgs: Record<string, unknown> };
+type Checked = { input: unknown; queryArgs: unknown; pathArgs: Record<string, unknown>; ifMatch: string | null };
+
+/** An entity tag as RFC 9110 writes it ("42", W/"42") or the bare number older notes used. */
+const VERSION_TAG = /^(?:W\/)?"?(\d{1,19})"?$/;
+
+/** Only routes that promise a precondition read the header; elsewhere it is ignored, as HTTP allows. */
+function preconditionOk(route: Route, req: Request, res: Response, checked: Checked): boolean {
+  checked.ifMatch = null;
+  const raw = route.precondition ? req.get('If-Match') : undefined;
+  if (raw === undefined) return true;
+  const m = VERSION_TAG.exec(raw.trim());
+  if (!m?.[1]) {
+    sendError(req, res, 'invalid', 'precondition_invalid');
+    return false;
+  }
+  checked.ifMatch = m[1];
+  return true;
+}
 
 /** Each step sends its own error and then answers false. */
 function queryTextsOk(req: Request, res: Response): boolean {
@@ -76,7 +95,13 @@ function queryArgsOk(route: Route, req: Request, res: Response, checked: Checked
 
 function validateInput(route: Route, req: Request, res: Response, next: NextFunction): void {
   const checked = req as unknown as Checked;
-  if (!queryTextsOk(req, res) || !pathArgsOk(req, res, checked) || !queryArgsOk(route, req, res, checked)) return;
+  if (
+    !queryTextsOk(req, res) ||
+    !pathArgsOk(req, res, checked) ||
+    !queryArgsOk(route, req, res, checked) ||
+    !preconditionOk(route, req, res, checked)
+  )
+    return;
   checked.input = {};
   if (!route.input && (route.form || req.method === 'GET')) {
     next();

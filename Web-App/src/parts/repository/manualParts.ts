@@ -18,8 +18,8 @@ export function manualPartRow(
 }
 
 export function manualPartWithCondition(db: DbInterface, uid: number, partNumber: string, colorId: number) {
-  return db.get<{ id: number; condition: string | null }>(
-    `SELECT p.id,
+  return db.get<{ id: number; condition: string | null; version: string }>(
+    `SELECT p.id, p.version::text AS version,
             (SELECT a.condition FROM part_acquisitions a
               WHERE a.user_id = p.user_id AND a.part_number = p.part_number
                 AND a.color_id = p.color_id

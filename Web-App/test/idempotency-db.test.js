@@ -117,14 +117,20 @@ test('Idempotency-Key', { concurrency: 1, timeout: 180_000 }, async t => {
 
   await t.test('a repetition does not act twice and delivers the same response', async () => {
     const erst = await put(a, 'k-1', { quantity_delta: 1 });
-    assert.deepEqual(erst, { status: 200, replay: null, body: { success: true, quantity: 3 } }, log.slice(-2000));
+    const { version } = erst.body;
+    assert.deepEqual(
+      erst,
+      { status: 200, replay: null, body: { success: true, quantity: 3, version } },
+      log.slice(-2000),
+    );
     const again = await put(a, 'k-1', { quantity_delta: 1 });
-    assert.deepEqual(again, { status: 200, replay: 'true', body: { success: true, quantity: 3 } });
+    assert.deepEqual(again, { status: 200, replay: 'true', body: { success: true, quantity: 3, version } });
     assert.equal(await quantity(a), 3);
   });
 
   await t.test('the key applies per account', async () => {
-    assert.deepEqual((await put(b, 'k-1', { quantity_delta: 1 })).body, { success: true, quantity: 3 });
+    const { body } = await put(b, 'k-1', { quantity_delta: 1 });
+    assert.deepEqual(body, { success: true, quantity: 3, version: body.version });
     assert.equal(await quantity(b), 3);
   });
 

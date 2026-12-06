@@ -4,12 +4,13 @@ import type { Viewer } from '../household';
 import { publicError } from '../infra/error';
 import { Degradations, attempts } from '../infra/result';
 import { csvSharedFields, csvRowsFromRequest, csvFirst, type CsvRow } from '../infra/csvExport';
-import { quantityRequest } from '../inventory';
+import { quantityRequest, requireVersion } from '../inventory';
 import type { Sources } from '../externalSources';
 import * as V from '../infra/validate';
 import { moneyInput } from '../infra/money';
 import { failDomain } from '../infra/errorTexts';
 import type { MinifigsContext } from './context';
+import { readManualMinifigs } from './queries';
 
 // Without a BrickLink minifig number the market price is estimated from part
 // prices: the RB→BL mapping is reliable for parts, not for minifigs.
@@ -152,7 +153,7 @@ export async function updateManualMinifig(
   uid: number,
   figNumber: string,
   body: Record<string, unknown>,
-): Promise<{ quantity?: number; degraded?: string[] }> {
+): Promise<{ quantity?: number; version: string; degraded?: string[] }> {
   const existing = await k.manualMinifigs.minifigRowWithCondition(uid, figNumber);
   if (!existing) failDomain('not_found', 'minifig_not_manual');
 
@@ -194,7 +195,26 @@ export async function updateManualMinifig(
     const cond = V.conditionOf(body.condition);
     await k.inventory.setNewest('fig', 'zustand', cond, uid, [figNumber]);
   }
-  return { ...out, ...ab.detail() };
+  const after = await k.manualMinifigs.minifigRowWithCondition(uid, figNumber);
+  return { ...out, version: after?.version ?? existing.version, ...ab.detail() };
+}
+
+/** If-Match of PUT and DELETE (src/inventory/editVersion.ts); the 409 carries the row as the list shows it.
+ * @param edit the body of a PUT, null for a DELETE */
+export async function requireMinifigVersion(
+  k: MinifigsContext,
+  owner: number,
+  viewerId: number,
+  figNumber: string,
+  expected: string | null,
+  edit: Record<string, unknown> | null,
+): Promise<void> {
+  if (expected === null) return;
+  const row = await k.manualMinifigs.minifigRowWithCondition(owner, figNumber);
+  await requireVersion(expected, row?.version, edit, async () => {
+    const [now] = await readManualMinifigs(k, [owner], viewerId, { figNumber });
+    return now;
+  });
 }
 
 /** `uid` is the viewing scope (list). */

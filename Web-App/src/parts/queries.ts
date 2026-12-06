@@ -263,14 +263,21 @@ export async function manualPartsList(
     page_size = null,
     search = null,
     storage = null,
-  }: { page?: unknown; page_size?: unknown; search?: string | null; storage?: string | null } = {},
+    exact,
+  }: {
+    page?: unknown;
+    page_size?: unknown;
+    search?: string | null;
+    storage?: string | null;
+    exact?: { partNumber: string; colorId: number };
+  } = {},
   ab = new Degradations(),
 ) {
   const userId = await k.household.scopeFrom(userIdChoice);
   const uids = asIds(userId);
   const size = page_size ? clampPageSize(page_size, 60) : null;
   const pageNo = size ? { size, offset: (Math.max(1, parseInt(String(page), 10) || 1) - 1) * size } : null;
-  const rows = await k.partsList.manualParts(uids, { search, storage }, pageNo);
+  const rows = await k.partsList.manualParts(uids, { search, storage, exact }, pageNo);
   const withState = await k.inventory.setManualCondition(uids, rows, 'part');
   // One query for the whole list; the app reads `avg_price` in the detail view. Without
   // prices the list stays usable; `ab` collects why for `degraded`.

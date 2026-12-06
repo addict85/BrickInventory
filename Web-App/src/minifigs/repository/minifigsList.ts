@@ -120,10 +120,15 @@ export async function manualMinifigsList(
   uids: number[],
   search: string | null | undefined,
   page: { size: number; offset: number } | null,
+  figNumber: string | null = null,
 ) {
   const params: unknown[] = [uids];
   // Placeholders before LIMIT/OFFSET.
   let searchSql = '';
+  if (figNumber !== null) {
+    params.push(figNumber);
+    searchSql += ` AND m.fig_number = $${params.length}`;
+  }
   if (search) {
     params.push(containsPattern(search));
     searchSql = ` AND ${minifigSearch('m.fig_number', MINIFIG.name, params.length)}`;
@@ -151,7 +156,9 @@ export async function manualMinifigsList(
             COALESCE(latest.unit_price, 0) AS purchase_price,
             COALESCE(latest.condition, 'N') AS condition,
             ${MINIFIG.name} AS fig_name, ${MINIFIG.image} AS image_url, ${MINIFIG.imageFile} AS image_local,
-            lo.name AS storage
+            lo.name AS storage,
+            -- Text: the token is opaque to clients and outgrows a 32-bit integer.
+            m.version::text AS version
        FROM minifigs m
        ${quantityJoin('m', 'fig')}
        ${blJoin('m.fig_number', 'fig', 'm.user_id')}

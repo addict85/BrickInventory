@@ -10,6 +10,7 @@ export {
 } from './shared';
 export { normalizeLocation } from './storageLocation';
 export { quantityRequest } from './manualQuantity';
+export { requireVersion, type EntryState } from './editVersion';
 export { acquisitionTotals } from './acquisitions';
 export { createInventory } from './area';
 export { financeReadModel as inventoryFinanceReadModel } from './repository/financeReadModel';

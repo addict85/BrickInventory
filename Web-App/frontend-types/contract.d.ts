@@ -558,6 +558,8 @@ export type ErrorCode =
   | 'part_not_manual'
   | 'color_required'
   | 'minifig_not_manual'
+  | 'edit_conflict'
+  | 'precondition_invalid'
   | 'no_parts'
   | 'condition_n_or_u'
   | 'acquisition_fields'
@@ -1254,6 +1256,7 @@ export type ManualMinifig = {
   avg_purchase_price: number | null;
   storage: string | null;
   unit_price: number | null;
+  version: string;
   [field: string]: unknown;
 };
 export type ManualPart = {
@@ -1285,6 +1288,7 @@ export type ManualPart = {
   category_name: string | null;
   created_at: string | null;
   source: string | null;
+  version: string;
   [field: string]: unknown;
 };
 export type ManualPartsResponse = {
@@ -1310,6 +1314,13 @@ export type MeResponse = {
   token_expires?: string | null;
   token_last_used?: string | null;
   token_info?: TokenInfo | null;
+  [field: string]: unknown;
+};
+export type MinifigEditConflict = {
+  success: false;
+  error: string;
+  code: string;
+  current: ManualMinifig | null;
   [field: string]: unknown;
 };
 export type MinifigParts = {
@@ -1452,6 +1463,13 @@ export type PartColorResponse = {
   combined: boolean;
   moved: number;
   united: number;
+  [field: string]: unknown;
+};
+export type PartEditConflict = {
+  success: false;
+  error: string;
+  code: string;
+  current: ManualPart | null;
   [field: string]: unknown;
 };
 export type PartsCategoriesResponse = {
@@ -1660,6 +1678,7 @@ export type PendingAlertsResponse = {
 export type PieceChanged = {
   success: boolean;
   quantity?: number;
+  version: string;
   [field: string]: unknown;
 };
 export type PnlResponse = {

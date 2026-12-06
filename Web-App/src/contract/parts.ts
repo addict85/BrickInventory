@@ -1,4 +1,15 @@
-import { WITHOUT_BODY, CONDITION, IDENTIFIER, TEXT, query, Q, PAGE, PAGES_DETAIL, type Route } from './base';
+import {
+  WITHOUT_BODY,
+  CONDITION,
+  IDENTIFIER,
+  TEXT,
+  query,
+  Q,
+  PAGE,
+  PAGES_DETAIL,
+  editConflict,
+  type Route,
+} from './base';
 import { z } from 'zod';
 import { input } from '../infra/validate';
 import {
@@ -12,6 +23,8 @@ import {
 } from './shared';
 
 export { ManualPart, PieceChanged };
+
+export const PartEditConflict = editConflict(ManualPart);
 
 export const AddPartResponse = z.looseObject({
   success: z.boolean(),
@@ -191,11 +204,13 @@ export const routes = {
       condition: CONDITION.nullable().optional(),
     }),
     response: PieceChanged,
+    precondition: PartEditConflict,
   },
   'DELETE /api/v2/parts/:partNumber/:colorId': {
     input: WITHOUT_BODY,
     response: MovedToTrash,
     query: query({ owner: Q.account }),
+    precondition: PartEditConflict,
   },
   'POST /api/v2/parts/import/csv': { form: true, response: CsvImportResult },
   'GET /api/v2/parts/bl-color-map': { small: true, response: BlColorTable },
