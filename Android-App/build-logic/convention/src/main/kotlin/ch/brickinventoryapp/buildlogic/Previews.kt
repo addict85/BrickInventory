@@ -5,10 +5,8 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 
 /**
- * Every @Preview of an area becomes a Roborazzi screenshot test: the plugin generates one
- * Robolectric test that ComposablePreviewScanner fills with the previews of the area's
- * package. The goldens lie next to the module's tests (src/test/screenshots), like the
- * app's, so verifyRoborazziDebug compares them in the same run.
+ * Every @Preview of an area becomes a Roborazzi screenshot test (ComposablePreviewScanner). Goldens lie in the
+ * module's src/test/screenshots like the app's, so verifyRoborazziDebug compares them in the same run.
  */
 class PreviewScreenshotConvention : Plugin<Project> {
     override fun apply(target: Project) {

@@ -36,15 +36,10 @@ import kotlinx.coroutines.launch
 import kotlin.math.ceil
 
 /**
- * In-app PDF viewer for large instruction manuals: the download runs streamed and encrypted onto disk
- * ([InstructionFiles]; vouchers only into memory), displayed from an area without a name ([PdfSource]).
- * PdfRenderer renders the pages one by one. „Herunterladen“ copies the loaded instruction manual instead of
- * fetching it again via the DownloadManager — that one does not know the bearer token.
+ * In-app PDF viewer: streamed and encrypted onto disk ([InstructionFiles]), rendered page by page. „Herunterladen“
+ * copies the loaded file; a DownloadManager fetch would not know the bearer token.
  */
-// ── Zoom ──
-//
-// The factor applies to "page fills the width"; 1 is therefore the lower limit,
-// as in the image zoom and in the web UI.
+// Zoom factor relative to "page fills the width", so 1 is the lower limit (as in the web UI).
 internal const val PDF_ZOOM_MIN = 1f
 internal const val PDF_ZOOM_MAX = 5f
 internal const val PDF_ZOOM_STEP = 1.25f      // one tap on + or −

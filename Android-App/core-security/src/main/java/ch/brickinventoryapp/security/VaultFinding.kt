@@ -48,10 +48,8 @@ public fun interface DeviceLock {
 }
 
 /**
- * The token under a key that only works while the device is unlocked ([onlyUnlocked]): whoever reads out a
- * locked device gets the ciphertext, but no plaintext. If it can't encrypt, it throws; a weaker fallback
- * would be exactly what a locked device would expose. [legacyStock] only still reads what earlier versions
- * without a condition stored, until the next unlock re-encrypts it (TokenStore.levelTokenHigh).
+ * The token under a key that only works unlocked ([onlyUnlocked]): a locked device yields ciphertext only. It throws
+ * rather than fall back, since a weaker key is what a locked device would expose. [legacyStock] only reads old data.
  */
 public class UnlockVault(
     private val onlyUnlocked: TokenEncryption,

@@ -1,10 +1,8 @@
 package ch.brickinventoryapp.model.data
 
 /**
- * Account filter of the household, per view as in the web app: in the gallery the household, in the finances
- * the own numbers. On the device, because it is a view setting. Values: "all" (default), "own", "subs" or the
- * ID of an account; translated only on the server (scopeIds in `src/household/household.ts`). A foreign ID it
- * rejects — the filter is a viewing aid, not an access path.
+ * Household account filter per view: "all", "own", "subs" or an account id, translated only on the server
+ * (`src/household/household.ts`), which rejects foreign ids: the filter is a viewing aid, not an access path.
  */
 
 public object ScopeFilter {

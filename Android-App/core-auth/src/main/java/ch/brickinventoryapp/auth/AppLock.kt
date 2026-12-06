@@ -5,10 +5,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Locks the app if it has sat in the background longer than the chosen minutes. [clock] runs monotonically
- * (elapsedRealtime): a changed clock extends nothing, and because it survives the process, a return even after the
- * process ended is counted correctly. After a device restart, though, it starts over; [devicesStart] (BOOT_COUNT)
- * detects this reliably, even when the new clock already stands past the old timestamp.
+ * Locks the app after the chosen minutes in the background. [clock] is monotonic, so a changed clock extends nothing
+ * and the count survives the process; [devicesStart] (BOOT_COUNT) detects the restart that resets it.
  */
 public class AppLock(private val clock: () -> Long, private val store: Store, private val devicesStart: () -> Int? = { null }) {
 

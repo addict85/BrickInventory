@@ -78,10 +78,8 @@ internal object PriceChartMath {
     }
 
     /**
-     * Turn the server's chart data into drawable lines.
-     *
-     * Discarded are: the padded zeros before `firstRealIndex`, after that
-     * every point without a price (price <= 0), and every series that is then empty.
+     * The server's chart data as drawable lines, without the padded zeros before `firstRealIndex`,
+     * points without a price, and series that end up empty.
      */
     fun buildLines(chart: PriceChartView?): List<ChartLine> {
         val series = chart?.values ?: return emptyList()

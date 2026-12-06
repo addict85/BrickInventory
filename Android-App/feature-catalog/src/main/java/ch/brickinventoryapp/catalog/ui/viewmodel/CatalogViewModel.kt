@@ -63,10 +63,8 @@ private const val SORT = "catalog.sort"
 internal data class CatalogFilters(val query: String, val themeId: Int?, val year: Int?, val sort: CatalogSort)
 
 /**
- * The catalog as its own ViewModel. Search and filters live in the [SavedStateHandle] and are
- * the inputs; list, year bar and metadata follow them while someone observes. Scoped to the
- * catalog's navigation graph (CatalogTarget.Area, see CatalogGraph), not to one destination:
- * list and detail share the instance, so the list sees the detail's "I own this".
+ * The catalog: search and filters in the [SavedStateHandle] drive list, year bar and metadata. Scoped to the
+ * catalog graph (CatalogTarget.Area), so list and detail share it and the list sees the detail's "I own this".
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel

@@ -32,10 +32,8 @@ internal object AlarmFetch {
         data class Fetched(val messages: List<PriceAlertView>, val newBrand: String) : Outcome
 
         /**
-         * First run — there was no marker yet. Deliberately without a notification: a freshly set-up app
-         * shouldn't open with thresholds that were crossed weeks ago. The server returns an empty list
-         * without `since` anyway; the distinction is written here on purpose, so it is visible in the code
-         * and not just a side effect of a server response.
+         * First run, no marker yet: deliberately no notification for thresholds crossed weeks ago.
+         * Written out here so it is visible in code, not a side effect of the server's empty answer.
          */
         data class Marked(val newBrand: String) : Outcome
 

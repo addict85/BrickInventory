@@ -10,10 +10,8 @@ import ch.brickinventoryapp.model.domain.Money
 public object AlarmInput {
 
     /**
-     * How long it must be quiet before saving. The same number as in the web app (ALARM_RUHE in
-     * `public/js/admin.js`), so that the same field behaves the same in both places. 800 ms instead of 350 as
-     * for the search: an alert creates something, and whoever briefly ponders between „24“ and „249.90“
-     * should not get a threshold at 24 that reports immediately.
+     * Quiet time before saving, as in the web app (ALARM_RUHE). Longer than for search: an alert creates something,
+     * and pondering between „24“ and „249.90“ must not leave a threshold at 24 that fires at once.
      */
     public const val QUIET_MS: Long = 800L
 

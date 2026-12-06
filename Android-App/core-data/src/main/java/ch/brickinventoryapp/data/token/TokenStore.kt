@@ -45,10 +45,8 @@ import javax.inject.Provider
 import javax.inject.Singleton
 
 /**
- * Server, token, origin and generation of the signed-in account including the in-memory mirrors for the
- * interceptor. Separate from the DevicesStore; all writes of the token run here under a [TokenLimit]. The
- * details' cipher ([TokenDetails]), the sign-in date ([SignInExpiry]) and what older versions left
- * ([LegacyTokenTakeover]) each have a class of their own: they keep no state of the mirrors.
+ * Server, token, origin and generation of the account plus the interceptor's in-memory mirrors; every token write
+ * runs here under a [TokenLimit]. Details, sign-in date and legacy takeover hold no mirror state, so they live apart.
  */
 @Singleton
 public class TokenStore @Inject constructor(
@@ -355,9 +353,7 @@ public class TokenStore @Inject constructor(
         signIn.expiresSoon(tokenNow().ifBlank { return false }, now)
 
     /**
-     * At app start: remove a plaintext token of older versions (never take it over,
-     * then one signs in anew) and rekey a ciphertext under the old key.
-     *
+     * At start: remove an old plaintext token (never adopt it; one signs in anew) and rekey an old ciphertext.
      * @return true if a plaintext token was removed.
      */
     override suspend fun adoptOldToken(): Boolean = legacy.adoptOldToken()

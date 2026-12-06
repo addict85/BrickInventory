@@ -9,10 +9,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Where the choice of the account and storage location filter lies: only in memory. The values name accounts
- * and storage locations and apply only until the next sign-in anyway; on disk they would lie
- * in plaintext next to the address. After a process end „all“ applies again, as for the
- * scroll position. Separate from [ScopeFilter] so that the rules there get by without Android.
+ * The account and location filter lives only in memory: it names accounts and places and would lie in plaintext
+ * next to the address on disk. After a process end „all“ applies again. Apart from [ScopeFilter], which needs no Android.
  */
 @Singleton
 public class ScopeFilterStorage @Inject constructor() {

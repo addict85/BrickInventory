@@ -9,9 +9,7 @@ import ch.brickinventoryapp.model.outcome.Outcome
 import javax.inject.Inject
 
 /**
- * What a scan asks before anything is entered: which set a barcode is, whether the set is
- * already in view, and what the catalog knows about it (including „already owned“). Only
- * questions, nothing written; adding stays with the ViewModel.
+ * What a scan asks before anything is entered (which set, already in view, catalog data); writing stays with the ViewModel.
  */
 /** As many as the web app offers under its field: enough to find a set, short enough at 200 %. */
 private const val SUGGESTIONS = 8

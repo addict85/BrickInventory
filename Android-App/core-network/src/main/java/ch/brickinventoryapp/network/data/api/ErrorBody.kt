@@ -4,12 +4,8 @@ import ch.brickinventoryapp.model.domain.ErrorCode
 import org.json.JSONException
 import org.json.JSONObject
 /**
- * What the server puts in the body on an error: `{success:false, error, code}`.
- *
- * `error` is a sentence in the account's language, there to be shown; `code`
- * is the case's name (`src/infra/errorTexts.ts`), there to branch on. Whoever
- * decides by the case takes the code — the sentence changes with language
- * and wording, the code does not.
+ * The server's error body `{success:false, error, code}`: `error` is a sentence to show, `code` the case
+ * (`src/infra/errorTexts.ts`) to branch on, since wording and language change and the code does not.
  */
 public data class ErrorBody(val text: String?, val code: String?) {
     /** The code as an enum value; one the app doesn't know is null. */

@@ -81,10 +81,8 @@ internal val BrickBlueColors = lightColorScheme(
 
 // ── Chart colors per state ────────────────────────────────────────────────
 /**
- * Colors of the history lines from the theme, like --chart-new/--chart-used on the web. In the brick theme,
- * sage green and sand, the same colors as the condition badges, as a solid tone, because the containers would
- * barely be visible on a white background. The defaults of [line] and [raster] are the classic values;
- * [muted] is for text (axes, hints) and therefore comes from [chartColors].
+ * History line colors per theme, like --chart-new/--chart-used on the web; solid tones, since containers vanish
+ * on white. [muted] is for text (axes, hints) and therefore comes from [chartColors].
  */
 public data class ChartColors(
     val new: Color,

@@ -46,11 +46,9 @@ internal fun Project.testLibrariesAtLeast() {
 }
 
 /**
- * A module with few dependencies would on its own fall back to arch-core 2.0.0, tracing 1.1.0,
- * emoji2 1.2.0, (via navigation-runtime) activity-ktx 1.7.1, concurrent-futures 1.0.0 or (via Coil)
- * appcompat-resources 1.7.1, which are not in the checksum list. Constraints as for Guava raise
- * them to the versions the app takes anyway. Not activity itself: that would raise
- * modules with activity 1.5.1 and pull lifecycle 2.6.1 along.
+ * Lean modules would fall back to androidx versions missing from the checksum list (arch-core, tracing, emoji2,
+ * activity-ktx, concurrent-futures, appcompat-resources); constraints raise them to the app's. Not activity
+ * itself: that would pull lifecycle 2.6.1 into modules on activity 1.5.1.
  */
 internal fun Project.androidxAtLeast() {
     for (alias in listOf("androidx.arch.core.common", "androidx.arch.core.runtime", "androidx.tracing",

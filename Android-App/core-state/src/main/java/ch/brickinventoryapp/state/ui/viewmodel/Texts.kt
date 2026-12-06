@@ -3,10 +3,8 @@ package ch.brickinventoryapp.state.ui.viewmodel
 import ch.brickinventoryapp.model.outcome.Outcome
 
 /**
- * Texts and error messages for the extracted ViewModels.
- *
- * An interface instead of the Context, so a ViewModel can be built and run without a device: the test
- * supplies an implementation that returns the resource number. The implementation for the device is AppTexts.
+ * Texts for the ViewModels as an interface instead of the Context, so a ViewModel runs without a device:
+ * the test returns resource numbers, the device uses AppTexts.
  */
 public interface Texts {
     public fun text(id: Int, vararg args: Any?): String

@@ -6,10 +6,8 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.ui.util.NumericInput
 
 /**
- * The four inputs, as the server needs them — one conversion for both dialogs: an empty quantity means one,
- * the price is read like in the web app (NumericInput.readAmount), and without a household no owner goes
- * along, so the server stays with its own account. An unreadable input isn't silently turned into one or „no
- * price" here: whoever saves asks [entryInvalid] first.
+ * The four inputs as the server needs them, one conversion for both dialogs; without a household no owner goes along.
+ * An unreadable input is not silently turned into one or "no price": whoever saves asks [entryInvalid] first.
  */
 public data class EntryValues(
     val count: Int,

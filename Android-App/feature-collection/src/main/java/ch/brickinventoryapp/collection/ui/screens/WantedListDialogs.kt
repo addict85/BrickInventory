@@ -81,10 +81,8 @@ internal fun AdoptionDialog(
 }
 
 /**
- * The entry mask as a dialog, like AddSetDialog in the gallery — a card would cost room on every screen.
- * Number, condition, account; quantity and purchase price only on taking over, a watchlist item has neither.
- * The cursor goes into the number field right away; the short pause before it is needed because the field
- * isn't laid out yet on the first pass.
+ * The entry mask as a dialog (a card would cost room on every screen). The cursor goes into the number field
+ * after a short pause, because the field is not laid out on the first pass.
  */
 @Composable
 internal fun WantedItemAddDialog(

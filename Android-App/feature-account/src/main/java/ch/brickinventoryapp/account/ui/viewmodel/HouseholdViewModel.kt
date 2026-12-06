@@ -32,10 +32,8 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * The household: link accounts, invitations, unlinking.
- *
- * Who belongs and what's allowed is decided by the server (`src/household/rules.ts`). Errors live in
- * [HouseholdUiState.fetch], not in the message channel: the card shows them as long as it's open.
+ * The household: linking, invitations, unlinking; the rules are the server's (`src/household/rules.ts`). Errors live
+ * in [HouseholdUiState.fetch], not in the message channel, so the card shows them as long as it is open.
  */
 @HiltViewModel
 public class HouseholdViewModel @Inject constructor(

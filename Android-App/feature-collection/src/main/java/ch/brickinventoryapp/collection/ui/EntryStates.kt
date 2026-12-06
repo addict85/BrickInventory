@@ -46,10 +46,8 @@ public data class BarcodeUiState(
 )
 
 /**
- * Which question is the app currently answering before a set is entered? The scanner closes right away and
- * the check runs afterward; without a display, the next set would be scanned while the previous one is still
- * being checked. The rule: checking is visible and halts, entering runs in the background — the display stays
- * up until it's settled whether the set is already there.
+ * Which check runs before a set is entered. Checking is visible and halts, so the next scan cannot start
+ * while the previous set is still being checked; entering runs in the background.
  */
 internal enum class CheckPhase {
     /** EAN → set number. The long part: up to eight Rebrickable calls. */

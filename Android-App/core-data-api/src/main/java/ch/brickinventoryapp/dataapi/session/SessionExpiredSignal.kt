@@ -5,10 +5,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Connects the OkHttp interceptor (sees first that the server returns a
- * 401) with the SessionService (the only one allowed to sign out).
- * A state until acknowledgement instead of an event: a 401 before the first
- * collector (cold start, worker) would otherwise get lost.
+ * Connects the interceptor (sees the 401 first) with the SessionService (the only one to sign out). A state until
+ * acknowledged, not an event: a 401 before the first collector (cold start, worker) would be lost.
  */
 public interface SessionExpiredSignal {
     public val expired: StateFlow<Boolean>

@@ -4,10 +4,8 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 
 /**
- * An amount in ten-thousandths, as the server holds it (NUMERIC(12,4), `Web-App/src/infra/money.ts`):
- * integral, so that comparisons do not hang on binary fractions. No sums or products: totals, values
- * and gains come from the server, so the app cannot compute a figure of its own. The currency stands on
- * account or response; a field next to it carries it where the server names it.
+ * An amount in ten-thousandths like the server (NUMERIC(12,4)): integral, so comparisons do not hang on binary
+ * fractions. No sums or products: totals come from the server, so the app cannot compute a figure of its own.
  */
 @JvmInline
 public value class Money(public val tenThousandths: Long) : Comparable<Money> {

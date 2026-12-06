@@ -16,10 +16,8 @@ public data class CatalogUiState(
     /** The last fetch of the first page; loaded pages stay visible while refetching. */
     val fetch: Load<Unit> = Load.Data(Unit),
     /**
-     * Loaded pages, by page number. A map instead of a list, because the timeline on the right scrolls fast
-     * instead of filtering: whoever jumps to 2005 lands in the middle of the inventory. The view therefore
-     * keeps all `total` slots and loads the page that's becoming visible — forward and backward; what's still
-     * missing stands in as a placeholder.
+     * Loaded pages by number: the timeline jumps instead of filtering, so the view keeps all `total` slots,
+     * loads the page coming into view in either direction and shows placeholders for the rest.
      */
     val loadedPages: Map<Int, List<CatalogSetView>> = emptyMap(),
     val loadingPages: Set<Int> = emptySet(),

@@ -78,14 +78,10 @@ internal class ScanDecider(private val ocrEnabled: Boolean, private val now: () 
 }
 
 /**
- * The image-analysis part of the barcode scanner: barcode reader, text recognition,
- * confirmation counting and throttling ([ScanDecider]). Separate from embedding the camera preview,
- * because whoever works on recognition has nothing to do with PreviewView, lifecycle and focus gestures.
+ * Image analysis of the scanner (barcode, text, confirmation, throttling via [ScanDecider]), apart from
+ * the camera preview: recognition work has nothing to do with PreviewView, lifecycle and focus.
  */
-// Opt-in for imageProxy.image: `@androidx.annotation.OptIn` is the form
-// for a marker defined in Java — `@ExperimentalGetImage` on the local
-// variable would be the annotation, not the opt-in (Lint:
-// UnsafeOptInUsageError). The same pattern as in CameraSetup.kt.
+// imageProxy.image needs the opt-in as @androidx.annotation.OptIn (Java marker; lint UnsafeOptInUsageError).
 @androidx.annotation.OptIn(ExperimentalGetImage::class)
 @Composable
 internal fun rememberBarcodeAnalyzer(

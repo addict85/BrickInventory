@@ -5,10 +5,8 @@ import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.security.isFingerprint
 
 /**
- * The content of a sign-in QR code: `{"url": …, "token": "bim:…", "fp": …, "leaf": …}`. `fp` is optional —
- * SHA-256 of the SubjectPublicKeyInfo, Base64. If it is there, the app pins exactly this key and does not ask
- * on first contact. `leaf` is optional too, in the same form, for the server's own certificate: the first
- * contact must show exactly that key. Other fields are ignored, so a newer web app's code still reads.
+ * A sign-in QR code `{"url", "token": "bim:…", "fp", "leaf"}`. Optional `fp` (SPKI SHA-256) is pinned without asking,
+ * optional `leaf` is the key the first contact must show. Unknown fields are ignored, so a newer web app's code still reads.
  */
 public data class QrLoginPayload(val url: String, val token: String, val fingerprint: String? = null, val leaf: String? = null)
 

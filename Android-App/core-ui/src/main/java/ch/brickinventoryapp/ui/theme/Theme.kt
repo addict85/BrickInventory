@@ -22,10 +22,8 @@ public val LocalIsBrickTheme: ProvidableCompositionLocal<Boolean> = staticCompos
 public val LocalIsColorSlotsTheme: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
 
 /**
- * Does the tile carry a stud lid in the `noppe` theme?
- *
- * Like [LocalIsColorSlotsTheme]: the tile itself should keep the same markup in every theme, and only this
- * Local decides whether the lid is added.
+ * Does the tile carry a stud lid in the `noppe` theme? Like [LocalIsColorSlotsTheme]: the tile keeps
+ * the same markup in every theme, only this Local adds the lid.
  */
 public val LocalIsStudTheme: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
 

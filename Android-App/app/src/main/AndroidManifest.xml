@@ -91,11 +91,9 @@
             tools:node="remove" />
 
         <!--
-          WorkManager does not start through androidx.startup: that provider runs before
-          Application.onCreate(), and a failure there kills the app before any own code
-          (R8 once removed WorkDatabase_Impl's constructor exactly there). The optional
-          price alarm starts WorkManager on first use instead (Configuration.Provider in
-          BrickInventoryApp); the provider stays for emoji2, lifecycle and profileinstaller.
+          WorkManager does not start through androidx.startup: that provider runs before Application.onCreate(),
+          where a failure kills the app before any own code. The price alarm starts it on first use instead
+          (Configuration.Provider); the provider stays for emoji2, lifecycle and profileinstaller.
         -->
         <provider
             android:name="androidx.startup.InitializationProvider"

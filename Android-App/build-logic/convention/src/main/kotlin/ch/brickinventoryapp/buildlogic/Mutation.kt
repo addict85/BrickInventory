@@ -24,16 +24,10 @@ abstract class MutationExtension {
 }
 
 /**
- * Mutation testing (pitest) for the security modules: it breaks the code in many small ways and
- * the unit tests must notice each one. Replaces most hand-written counter-check patches, which broke
- * whenever the code they patched was refactored. gradle-pitest-plugin needs the java plugin, which an
- * Android library lacks, so pitest runs as a JavaExec on the classpath of testDebugUnitTest.
+ * Mutation testing (pitest) for the security modules: the unit tests must notice each small break.
+ * pitest runs as a JavaExec on testDebugUnitTest's classpath; the plugin needs the java plugin.
  */
-/**
- * One line per module for the CI summary ($GITHUB_STEP_SUMMARY), else the log. Here rather than in a
- * script beside the workflow: the run that writes the report also reads it, so a run without a report
- * cannot pass as a score. Test strength (killed among covered) is what the threshold demands.
- */
+/** One line per module for the CI summary; the run that writes the report also reads it, so a run without a report cannot pass. */
 internal fun summarize(module: String, report: File) {
     if (!report.isFile) throw GradleException("$module: no pitest report ($report)")
     val mutations = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(report).getElementsByTagName("mutation")

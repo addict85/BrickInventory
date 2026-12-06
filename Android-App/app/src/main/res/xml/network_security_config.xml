@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  No cleartext anywhere: the second line behind the guard (di/ServerGuard.kt), which stops http
-  before it reaches the network. System CAs only; user CAs and pins are decided at runtime
-  (ServerTrust.kt). Certificate Transparency (Android 16+) guards a server without its own pin
-  against a misissued public chain; Android exempts private and user CAs from it.
+  No cleartext anywhere: the second line behind the guard (di/ServerGuard.kt). System CAs only; user CAs
+  and pins are decided at runtime (ServerTrust.kt). Certificate Transparency guards against a misissued chain.
 -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false">

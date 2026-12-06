@@ -38,11 +38,9 @@ public fun StepGuard.forTarget(action: StepAction): StepGuard {
 }
 
 /**
- * Strong biometrics, otherwise the device's PIN, pattern or password. Confirmed is only what the Keystore
- * releases and, for a [StepAction] with an identifier, what the server accepts with the signature over its
- * challenge ([StepFlow]); a step the server opens without a device key ([StepAction.lockWithoutKey]) needs
- * only the screen lock there. Without a lock [withoutLock] warns instead of letting it through silently.
- * [subtitle] comes from outside: below Android 13 the activity carries the system language, not the app's.
+ * Strong biometrics or the device credential. Confirmed is only what the Keystore releases and the server accepts
+ * ([StepFlow]); without a device key ([StepAction.lockWithoutKey]) only the screen lock. [subtitle] comes from
+ * outside because below Android 13 the activity carries the system language.
  */
 public class DevicesStepProtection(
     private val activity: FragmentActivity,

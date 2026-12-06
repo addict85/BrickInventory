@@ -15,12 +15,10 @@ import javax.net.ssl.SSLSocket
 import javax.net.ssl.X509ExtendedTrustManager
 
 /**
- * Pinning for the app's own server: if a pin is remembered (QR field `fp` or confirmed first contact), a certificate of
- * the shown chain must carry it, and the chain must be unbroken up to that point — then it is trusted even without a
- * known CA. Without a pin, trust is never silent. Other hosts (image CDN) only get the system CAs ([foreignHosts]).
+ * Pinning for the own server: with a pin (QR `fp` or confirmed first contact) the chain must carry it unbroken,
+ * then no known CA is needed; without one, trust is never silent. Other hosts get system CAs only ([foreignHosts]).
  */
-// The pinning needs it: it checks the chain via PKIX up to the pin or via
-// ChoiceTrust, and rejects whatever the user hasn't confirmed.
+// Own TrustManager: it checks the chain via PKIX up to the pin or via ChoiceTrust.
 @Suppress("CustomX509TrustManager")
 public class PinTrust(
     /** For the app's own server: [ChoiceTrust], i.e. on request with user CAs. */
@@ -84,10 +82,8 @@ public class PinTrust(
     }
 
     /**
-     * A public pin binds to the pinned root or another one from the same operator:
-     * otherwise any misissued chain from any public CA would suffice (CT is not proven on this path).
-     * Intermediates (R10 → R11) and roots of a family (ISRG X1 → X2) switch silently;
-     * a different operator is treated like a changed key. A code demands exactly its root.
+     * A public pin binds to the pinned root or one of the same operator, or any misissued public chain would do.
+     * Intermediates and roots of a family switch silently; another operator counts as a changed key. A code demands its root.
      */
     private fun carriesPin(situation: ChainState, pin: String, publicPin: Boolean, fromCode: Boolean): Boolean =
         if (publicPin) situation.public && (situation.fingerprint == pin || !fromCode && sameOperator(pin, situation.fingerprint))

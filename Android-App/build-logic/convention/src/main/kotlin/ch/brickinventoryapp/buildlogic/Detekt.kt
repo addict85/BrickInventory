@@ -18,10 +18,8 @@ import org.gradle.process.CommandLineArgumentProvider
 import java.io.File
 
 /**
- * Task `detekt`: checks src/main, src/test and src/testFixtures of the module against config/detekt/detekt.yml
- * and fails on every finding that is not in config/detekt/baseline.xml (kept empty). The command line instead of the Gradle plugin: the plugin would have to
- * hook into the source sets of AGP 9 with built-in Kotlin. `ktlintCheck`/`ktlintFormat` run only
- * the ktlint rules (detekt-formatting) with the same settings, so the formatter has one configuration.
+ * `detekt` checks main, test and testFixtures against config/detekt/detekt.yml, failing on anything not in the empty
+ * baseline. Command line, not the plugin: that cannot hook into AGP 9's built-in Kotlin. ktlint tasks share the settings.
  */
 class DetektConvention : Plugin<Project> {
     override fun apply(target: Project) {

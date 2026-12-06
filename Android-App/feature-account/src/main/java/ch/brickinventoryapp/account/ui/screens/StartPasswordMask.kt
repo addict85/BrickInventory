@@ -40,10 +40,8 @@ import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.running
 
 /**
- * The account still has its start password: the server rejects every request with 403
- * `password_switch_needed` until it's changed. Instead of an app full of error messages, only this mask
- * stands there, built like the second-factor mask (brand header, reading width). The change ends all access
- * tokens, after which you sign in with the new password ([onReplace] signs out on success).
+ * The account still has its start password: the server answers 403 `password_switch_needed` until it changes,
+ * so only this mask stands instead of an app full of errors. The change ends all tokens; [onReplace] signs out.
  */
 @Composable
 public fun StartPasswordMask(

@@ -194,9 +194,7 @@ internal class PartsRepositoryImpl @Inject constructor(
     }
 
     /**
-     * The quantity also travels as a step from the quantity the local list shows
-     * (UpdateManualItemRequest.quantityDelta).
-     *
+     * The quantity also travels as a step from what the local list shows (quantityDelta).
      * @param owner owner of the card; null = own account.
      */
     override suspend fun updatePart(partNumber: String, colorId: Int, quantity: Int, unitPrice: Money?, condition: Condition?, owner: Int?): Outcome<Unit> {
