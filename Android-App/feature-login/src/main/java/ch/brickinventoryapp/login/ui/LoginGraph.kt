@@ -21,10 +21,14 @@ import ch.brickinventoryapp.login.ui.screens.ServerStartDisplay
 import ch.brickinventoryapp.login.ui.screens.SetupScreen
 import ch.brickinventoryapp.login.ui.viewmodel.LoginViewModel
 import ch.brickinventoryapp.model.domain.StartStateView
+import ch.brickinventoryapp.state.ui.viewmodel.AppearanceActions
 
 /** What sign-in needs from the app: only the app knows where it goes after signing in. */
 public interface LoginNavigation {
     public val navController: NavHostController
+
+    /** The app language lives with the activity; setup offers it before any sign-in. */
+    public val appearance: AppearanceActions
 
     /** Sign-in succeeded; the sign-in destinations leave the stack. */
     public fun loggedIn()
@@ -37,7 +41,7 @@ public interface LoginNavigation {
  */
 public fun NavGraphBuilder.loginGraph(navigation: LoginNavigation, begin: LoginTarget) {
     navigation<LoginTarget.Area>(startDestination = begin) {
-        setupTarget(navigation.navController)
+        setupTarget(navigation)
         loginTarget(navigation)
     }
 }
@@ -50,7 +54,8 @@ private fun loginViewModel(navController: NavHostController, entry: NavBackStack
 }
 
 /** Enter the server address or take it over via QR code. */
-private fun NavGraphBuilder.setupTarget(navController: NavHostController) {
+private fun NavGraphBuilder.setupTarget(navigation: LoginNavigation) {
+    val navController = navigation.navController
     composable<LoginTarget.Setup> { entry ->
         val loginVm = loginViewModel(navController, entry)
         val state by loginVm.state.collectAsStateWithLifecycle()
@@ -77,6 +82,8 @@ private fun NavGraphBuilder.setupTarget(navController: NavHostController) {
             },
             previousPin = loginVm.pins::previousPin,
             mustTypeIn = loginVm.pins::mustTypeIn,
+            language = state.language,
+            onLanguage = navigation.appearance::setLanguage,
         )
     }
 }
