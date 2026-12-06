@@ -1525,6 +1525,8 @@ html:has(#tab-profile.active,#tab-monitor.active){scroll-padding-top:calc(var(--
 .es-row.ok .es-dot{background:var(--g700)}
 .es-row .es-value{font-size:var(--fs-1);font-weight:600;color:var(--r700)}
 .es-row.ok .es-value{color:var(--g700)}
+.es-row.optional .es-dot{background:var(--a500)}
+.es-row.optional .es-value{color:var(--a-text)}
 .es-hint{grid-column:1 / -1;font-size:var(--fs-1);color:var(--mut)}
 .es-row.ok .es-hint{display:none}
 .es-banner{padding:.6rem .8rem;border-radius:8px;border:1px solid var(--bdr);background:var(--s50);font-size:var(--fs-2)}

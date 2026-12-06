@@ -1436,7 +1436,7 @@ window.I18N_EN = {
   'es.close': 'Close',
   'es.ok': 'ready',
   'es.missing': 'missing',
-  'es.optional': 'optional',
+  'es.optional_missing': 'optional, not set up',
   'es.step.database': 'Database reachable',
   'es.step.basis_url': 'APP_BASE_URL is set',
   'es.step.https': 'Reachable over HTTPS',

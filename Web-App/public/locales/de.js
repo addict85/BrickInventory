@@ -1454,7 +1454,7 @@ window.I18N_DE = {
   'es.close': 'Schliessen',
   'es.ok': 'bereit',
   'es.missing': 'fehlt',
-  'es.optional': 'freiwillig',
+  'es.optional_missing': 'optional, nicht eingerichtet',
   'es.step.database': 'Datenbank erreichbar',
   'es.step.basis_url': 'APP_BASE_URL gesetzt',
   'es.step.https': 'Über HTTPS erreichbar',
