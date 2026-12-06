@@ -17,6 +17,30 @@ Updates siehe [UPGRADE.md](UPGRADE.md), für einen Wechsel der PostgreSQL-Hauptv
   (`startup/migrate.ts`) spielt die Migrationen ein und endet; `app` und `jobs`
   warten auf ihn und laufen mit einer Rolle ohne Schemarechte.
 
+## Alte Migrationen abschneiden (einmal im Jahr)
+
+Neue Installationen laden `db/base.sql` (ein Abbild der ersten N Migrationen) und
+spielen nur die jüngeren ein; bestehende brauchen nur die Dateien ab ihrem Stand.
+Ältere Dateien liegen also nur noch für sehr alte Datenbanken im Baum. Regel:
+
+1. **Stichtag:** Mit der ersten Fassung im Januar rückt `MINIMUM_VERSION` in
+   `db/schemaStart.ts` auf die jüngste Migration einer Fassung, die mindestens
+   zwölf Monate alt ist. Eine ältere Datenbank startet dann nicht und nennt den
+   Zwischenschritt (`checkMinimumVersion`).
+2. **Abbild:** `db/base.sql` muss den Stichtag enthalten. Neu erzeugen
+   (`npm run build && npm run schema:snapshot`) nur, wenn keine Migration im neuen
+   Abbild Rechte an Rollen vergibt, die `postgres/app-role.sh` vor dem Schema
+   anlegt (etwa 0119, Web-Systemrolle): `pg_dump` nimmt diese GRANTs nicht mit,
+   eine frische Datenbank hätte sie nicht. Solche Rechte gehören vorher nach
+   `app-role.sh`; `system-role-web-db` und `db-role-db` zeigen es.
+3. **Abschneiden:** Dateien vor `MINIMUM_VERSION` mit `git rm` entfernen.
+   `db/migrate.ts` übergeht eingetragene Migrationen ohne Datei.
+4. **UPGRADE.md:** ein Eintrag unter „Brechende Schritte“ mit dem Stichtag und
+   der Fassung für den Zwischenschritt.
+
+`test/schema-base-db.test.js` hält die Regel: Fehlen dürfen nur Dateien vor dem
+Stichtag, und das Abbild muss ihn enthalten.
+
 ## Sicherung vor jeder Migration (automatisch)
 
 Bevor offene Migrationen laufen, kopiert `db/migrate.ts` (`secureUserData`) alle

@@ -15,7 +15,8 @@ export type FirstStart = () => Promise<void>;
 // The oldest migration an existing database may build on: db/base.sql
 // and all migrations after it only know schemas from here on. Anything older first
 // installs a version that still includes the earlier startup stages (UPGRADE.md).
-const MINIMUM_VERSION = '0050-teilezaehler-nur-bestehende-konten.sql';
+// Moves once a year; files before it may then go (docs/ops/MIGRATIONS.md).
+export const MINIMUM_VERSION = '0050-teilezaehler-nur-bestehende-konten.sql';
 
 /** An EMPTY database gets db/base.sql (an image of the migrations), then
  * only the newer migrations; an existing one stays untouched.

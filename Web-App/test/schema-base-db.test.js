@@ -14,6 +14,9 @@
  *   F  (09.11.) a line `ALTER TABLE ONLY public.users ALTER COLUMN …` added by hand
  *      to db/base.sql → red: “db/base.sql is an unchanged image …”; likewise a migration that
  *      stands as applied in base.sql whose file does not exist → red: “… a gapless sequence …”
+ *   G  (06.12.2026) MINIMUM_VERSION set past the end of the base (0120-…) → red: “… a gapless
+ *      sequence …” (the base does not reach the cut-off); 0051-… removed from db/migrations →
+ *      red: the same check (only files before the cut-off may be removed)
  *   E  (08.11.) the call checkMinimumVersion() removed in initSchemaOnce()
  *      → red: “a database older than 0050 stops the start …” (the start
  *      ran through and applied the open migrations)
@@ -161,14 +164,24 @@ test('db/base.sql is generated, not written', { concurrency: 1, timeout: 180_000
   const file = fs.readFileSync(path.join(ROOT, 'db/base.sql'), 'utf8');
   await c.query(file);
 
+  // Files before MINIMUM_VERSION may be cut off (docs/ops/MIGRATIONS.md); the base still lists them.
   await t.test('the base names a gapless sequence of existing migrations', async () => {
     const inBasis = (await c.query('SELECT name FROM schema_migrations ORDER BY name')).rows.map(r => r.name);
     const files = fs
       .readdirSync(path.join(ROOT, 'db/migrations'))
       .filter(f => f.endsWith('.sql'))
       .sort();
+    const { MINIMUM_VERSION } = _req('db/schemaStart.js');
     assert.ok(inBasis.length > 50, `only ${inBasis.length} migrations in the base`);
-    assert.deepEqual(inBasis, files.slice(0, inBasis.length), 'The base is an image of the first N migration files');
+    assert.ok(inBasis.includes(MINIMUM_VERSION), `the base does not reach the cut-off ${MINIMUM_VERSION}`);
+    const kept = inBasis.filter(n => files.includes(n));
+    assert.deepEqual(kept, files.slice(0, kept.length), 'The base is an image of the first N migration files');
+    const cut = inBasis.filter(n => !files.includes(n));
+    assert.deepEqual(
+      cut.filter(n => n >= MINIMUM_VERSION),
+      [],
+      'only files before the cut-off may be removed',
+    );
   });
 
   await t.test('db/base.sql is an unchanged image of the database it creates', async tt => {
