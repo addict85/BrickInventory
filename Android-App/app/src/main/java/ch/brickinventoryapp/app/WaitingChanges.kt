@@ -27,8 +27,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.DialogProperties
+import ch.brickinventoryapp.dataapi.stock.Baseline.HeldChange
 import ch.brickinventoryapp.dataapi.stock.Baseline.WaitingChange
+import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.model.util.fmtStatus
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.Prompt
@@ -37,20 +41,33 @@ import ch.brickinventoryapp.ui.components.windowEdge
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.windowSurface
 import ch.brickinventoryapp.ui.util.appNumberLocale
+import ch.brickinventoryapp.ui.util.fmtAmount
 import ch.brickinventoryapp.ui.util.twentyFourHours
 
-/** The outbox behind its bar: what waits, and [discard] for one change once confirmed. */
-class WaitingList(val changes: List<WaitingChange>, val discard: (Long) -> Unit)
+/**
+ * The outbox behind its bar: what waits, and [discard] for one change once confirmed; what the server did
+ * not take over ([held]) with [resend] („trotzdem übernehmen“, „erneut versuchen“) and [dropHeld].
+ */
+class WaitingList(
+    val changes: List<WaitingChange>,
+    val held: List<HeldChange> = emptyList(),
+    val resend: (Long) -> Unit = {},
+    val dropHeld: (Long) -> Unit = {},
+    val discard: (Long) -> Unit,
+)
 
 /**
- * „Wartende Änderungen“: each change with when it was saved, in sending order, and „Verwerfen“
- * behind one question — the same Prompt as every other step without a way back.
+ * „Wartende Änderungen“: first what the server did not take over and waits for a decision, then each
+ * waiting change with when it was saved, in sending order, and „Verwerfen“ behind one question — the same
+ * Prompt as every other step without a way back.
  */
 @Composable
 internal fun WaitingChangesDialog(list: WaitingList, onClose: () -> Unit) {
     var asked by rememberSaveable { mutableStateOf<Long?>(null) }
-    // Everything went out or was discarded while the list stood open: nothing left to show.
-    LaunchedEffect(list.changes.isEmpty()) { if (list.changes.isEmpty()) onClose() }
+    var compared by rememberSaveable { mutableStateOf<Long?>(null) }
+    // Everything went out, was discarded or decided while the list stood open: nothing left to show.
+    val empty = list.changes.isEmpty() && list.held.isEmpty()
+    LaunchedEffect(empty) { if (empty) onClose() }
     val question = list.changes.firstOrNull { it.id == asked }
     if (question != null) {
         Prompt(
@@ -63,6 +80,11 @@ internal fun WaitingChangesDialog(list: WaitingList, onClose: () -> Unit) {
         )
         return
     }
+    list.held.firstOrNull { it.id == compared }?.let { h ->
+        CompareDialog(h, onApply = { compared = null; list.resend(h.id) }, onDrop = { compared = null; list.dropHeld(h.id) },
+            onClose = { compared = null })
+        return
+    }
     val title = stringResource(R.string.outbox_title)
     AlertDialog(
         onDismissRequest = onClose,
@@ -73,8 +95,12 @@ internal fun WaitingChangesDialog(list: WaitingList, onClose: () -> Unit) {
         // A Column, not a LazyColumn: the dialog measures its text intrinsically, and the list is short.
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                Text(stringResource(R.string.outbox_hint), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (list.held.isNotEmpty()) HeldSection(list) { compared = it }
+                if (list.changes.isNotEmpty()) {
+                    if (list.held.isNotEmpty()) HorizontalDivider()
+                    Text(stringResource(R.string.outbox_hint), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 list.changes.forEachIndexed { i, change ->
                     if (i > 0) HorizontalDivider()
                     WaitingRow(change) { asked = change.id }
@@ -83,6 +109,97 @@ internal fun WaitingChangesDialog(list: WaitingList, onClose: () -> Unit) {
         },
         confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.detail_close)) } },
     )
+}
+
+@Composable
+private fun HeldSection(list: WaitingList, onCompare: (Long) -> Unit) {
+    Text(stringResource(R.string.outbox_held_title), style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.semantics { heading() })
+    Text(stringResource(R.string.outbox_held_hint), style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant)
+    list.held.forEachIndexed { i, h ->
+        if (i > 0) HorizontalDivider()
+        HeldRow(h, onCompare = { onCompare(h.id) }, onRetry = { list.resend(h.id) }, onDrop = { list.dropHeld(h.id) })
+    }
+}
+
+/** A conflict opens the comparison first: applying blind would overwrite what the other device did. */
+@Composable
+private fun HeldRow(h: HeldChange, onCompare: () -> Unit, onRetry: () -> Unit, onDrop: () -> Unit) {
+    val what = waitingText(h.what, h.target, h.mine.quantity)
+    Column(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(what, style = MaterialTheme.typography.bodyMedium)
+                Text(if (h.conflict) stringResource(R.string.outbox_held_conflict)
+                    else stringResource(R.string.outbox_held_refused,
+                        h.message.ifBlank { stringResource(R.string.offline_discarded_without_reason) }),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
+            val drop = stringResource(R.string.outbox_discard_for, what)
+            WithTooltip(drop) {
+                IconButton(onClick = onDrop) { Icon(Icons.Default.Delete, drop, tint = MaterialTheme.colorScheme.error) }
+            }
+        }
+        if (h.conflict) TextButton(onClick = onCompare) { Text(stringResource(R.string.outbox_server_state)) }
+        else TextButton(onClick = onRetry) { Text(stringResource(R.string.outbox_retry)) }
+    }
+}
+
+/** Server and own values side by side, only for the fields the edit sets. */
+@Composable
+private fun CompareDialog(h: HeldChange, onApply: () -> Unit, onDrop: () -> Unit, onClose: () -> Unit) {
+    val title = stringResource(R.string.outbox_compare_title, h.target)
+    AlertDialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+        modifier = Modifier.windowEdge().semantics { paneTitle = title },
+        containerColor = windowSurface(),
+        title = { Text(title, Modifier.semantics { heading() }) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                CompareLine("", stringResource(R.string.outbox_compare_server), stringResource(R.string.outbox_compare_mine), head = true)
+                for ((label, server, mine) in comparison(h.mine, h.server)) CompareLine(label, server, mine)
+                Text(stringResource(R.string.outbox_compare_hint), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = { TextButton(onClick = onApply) { Text(stringResource(R.string.outbox_apply_anyway)) } },
+        dismissButton = { TextButton(onClick = onDrop) { Text(stringResource(R.string.outbox_discard_confirm)) } },
+    )
+}
+
+@Composable
+private fun CompareLine(label: String, server: String, mine: String, head: Boolean = false) {
+    val weight = if (head) FontWeight.SemiBold else FontWeight.Normal
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+        Text(server, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = weight)
+        Text(mine, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = weight)
+    }
+}
+
+/** (field, server, this device) for every field the own edit sets; a delete compares the entry itself. */
+@Composable
+private fun comparison(mine: EntryValues, server: EntryValues?): List<Triple<String, String, String>> {
+    val dash = "—"
+    if (mine.deleted) return listOf(Triple(stringResource(R.string.outbox_compare_entry),
+        stringResource(if (server?.deleted == true) R.string.outbox_compare_deleted else R.string.outbox_compare_present),
+        stringResource(R.string.outbox_compare_deleted)))
+    return buildList {
+        mine.quantity?.let { add(Triple(stringResource(R.string.outbox_compare_quantity), server?.quantity?.toString() ?: dash, "$it")) }
+        add(Triple(stringResource(R.string.outbox_compare_price), server?.unitPrice?.let { fmtAmount(it) } ?: dash,
+            mine.unitPrice?.let { fmtAmount(it) } ?: dash))
+        mine.condition?.let { add(Triple(stringResource(R.string.common_condition), conditionText(server?.condition), conditionText(it))) }
+        mine.blNumber?.let { add(Triple(stringResource(R.string.outbox_compare_bl), server?.blNumber ?: dash, it)) }
+    }
+}
+
+@Composable
+private fun conditionText(c: Condition?): String = when (c) {
+    Condition.NEW -> stringResource(R.string.condition_new)
+    Condition.USED -> stringResource(R.string.condition_used)
+    null -> "—"
 }
 
 @Composable
@@ -104,16 +221,19 @@ private fun WaitingRow(change: WaitingChange, onDiscard: () -> Unit) {
 
 /** What a waiting change does, in the words of the screens it came from. */
 @Composable
-internal fun waitingText(c: WaitingChange): String = when (c.what) {
-    WaitingChange.Kind.SET_ADDED -> stringResource(R.string.outbox_set_added, c.target)
-    WaitingChange.Kind.SET_QUANTITY -> stringResource(R.string.outbox_set_quantity, c.target,
-        (c.amount ?: 0).let { if (it > 0) "+$it" else "−${-it}" })
-    WaitingChange.Kind.WANTED_ADDED -> stringResource(R.string.outbox_wanted_added, c.target)
-    WaitingChange.Kind.WANTED_REMOVED -> stringResource(R.string.outbox_wanted_removed, c.target)
-    WaitingChange.Kind.PART_ADDED -> stringResource(R.string.outbox_part_added, c.target)
-    WaitingChange.Kind.PART_CHANGED -> stringResource(R.string.outbox_part_changed, c.target)
-    WaitingChange.Kind.PART_DELETED -> stringResource(R.string.outbox_part_deleted, c.target)
-    WaitingChange.Kind.FIGURE_ADDED -> stringResource(R.string.outbox_figure_added, c.target)
-    WaitingChange.Kind.FIGURE_CHANGED -> stringResource(R.string.outbox_figure_changed, c.target)
-    WaitingChange.Kind.FIGURE_DELETED -> stringResource(R.string.outbox_figure_deleted, c.target)
+internal fun waitingText(c: WaitingChange): String = waitingText(c.what, c.target, c.amount)
+
+@Composable
+private fun waitingText(what: WaitingChange.Kind, target: String, amount: Int?): String = when (what) {
+    WaitingChange.Kind.SET_ADDED -> stringResource(R.string.outbox_set_added, target)
+    WaitingChange.Kind.SET_QUANTITY -> stringResource(R.string.outbox_set_quantity, target,
+        (amount ?: 0).let { if (it > 0) "+$it" else "−${-it}" })
+    WaitingChange.Kind.WANTED_ADDED -> stringResource(R.string.outbox_wanted_added, target)
+    WaitingChange.Kind.WANTED_REMOVED -> stringResource(R.string.outbox_wanted_removed, target)
+    WaitingChange.Kind.PART_ADDED -> stringResource(R.string.outbox_part_added, target)
+    WaitingChange.Kind.PART_CHANGED -> stringResource(R.string.outbox_part_changed, target)
+    WaitingChange.Kind.PART_DELETED -> stringResource(R.string.outbox_part_deleted, target)
+    WaitingChange.Kind.FIGURE_ADDED -> stringResource(R.string.outbox_figure_added, target)
+    WaitingChange.Kind.FIGURE_CHANGED -> stringResource(R.string.outbox_figure_changed, target)
+    WaitingChange.Kind.FIGURE_DELETED -> stringResource(R.string.outbox_figure_deleted, target)
 }

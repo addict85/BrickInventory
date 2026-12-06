@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -88,6 +89,22 @@ public fun OutboxBar(count: Int, modifier: Modifier = Modifier) {
     NoticeBanner(
         symbol = Icons.Default.CloudUpload,
         title = pluralStringResource(R.plurals.offline_wait, count, count),
+        text = null,
+        modifier = modifier,
+        onShow = LocalShowWaiting.current,
+    )
+}
+
+/**
+ * Edits the server did not take over: a bar of its own, because they wait for a decision, not for the
+ * network, and stay after the outbox is empty. Opens the same list.
+ */
+@Composable
+public fun HeldBar(count: Int, modifier: Modifier = Modifier) {
+    if (count <= 0) return
+    NoticeBanner(
+        symbol = Icons.Default.Warning,
+        title = pluralStringResource(R.plurals.offline_held, count, count),
         text = null,
         modifier = modifier,
         onShow = LocalShowWaiting.current,

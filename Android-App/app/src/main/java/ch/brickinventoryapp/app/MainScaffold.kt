@@ -45,9 +45,11 @@ import ch.brickinventoryapp.collection.ui.CollectionTarget
 import ch.brickinventoryapp.management.ui.ManagementTarget
 import ch.brickinventoryapp.parts.ui.PartsTarget
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.state.ui.OutboxDecision
 import ch.brickinventoryapp.ui.MIDDLE_WIDTH_DP
 import ch.brickinventoryapp.ui.NavigationMode
 import ch.brickinventoryapp.ui.TabTarget
+import ch.brickinventoryapp.ui.components.HeldBar
 import ch.brickinventoryapp.ui.components.LocalOfflineHints
 import ch.brickinventoryapp.ui.components.LocalOpenChanges
 import ch.brickinventoryapp.ui.components.LocalShowWaiting
@@ -159,8 +161,8 @@ fun MainScaffold(
                     if (kind == NavigationMode.SIDEBAR && currentDest?.isOneOf(COLLECTION + CollectionTarget.SetDetail::class) == true) {
                         CollectionToggle(collectionTarget(currentDest), onChoice = toggle)
                     }
-                    MainContent(csvImport, pendingChanges, with(LocalDensity.current) { snackbarHeight.toDp() },
-                        waiting?.let { { showWaiting = true } }, content)
+                    MainContent(csvImport, pendingChanges, waiting.heldCount(),
+                        with(LocalDensity.current) { snackbarHeight.toDp() }, waiting?.let { { showWaiting = true } }, content)
                 }
             }
         }
@@ -206,11 +208,15 @@ private fun MainTopBar(title: String, navController: NavController, currentDest:
     )
 }
 
+/** How many held edits the bar names; kept out of MainScaffold, which sits at detekt's complexity limit. */
+private fun WaitingList?.heldCount(): Int = this?.held?.size ?: 0
+
 /** Outbox and CSV bars above the destination's content, and what the content learns from the scaffold. */
 @Composable
 private fun MainContent(
     csvImport: CsvImportBar?,
     pendingChanges: Int,
+    heldChanges: Int,
     snackbarSpace: Dp,
     onShowWaiting: (() -> Unit)?,
     content: @Composable () -> Unit,
@@ -218,6 +224,7 @@ private fun MainContent(
     val offlineHints = remember { mutableIntStateOf(0) }
     // If an offline hint is shown, it names the pending changes itself.
     if (offlineHints.intValue == 0) OutboxBar(pendingChanges)
+    HeldBar(heldChanges)
     // Global CSV import bar: appears on all tabs (as in the
     // web app) as soon as an import runs — no matter where it was started.
     if (csvImport != null) {
@@ -253,6 +260,7 @@ fun TabScaffold(
     val vm = environment.activity.app
     val open by vm.pendingChanges.collectAsStateWithLifecycle()
     val waiting by vm.waitingChanges.collectAsStateWithLifecycle()
+    val held by vm.heldChanges.collectAsStateWithLifecycle()
     val csvImport = environment.activity.csvImport
     MainScaffold(
         title = title,
@@ -263,7 +271,9 @@ fun TabScaffold(
         // Tab tapped → start at the top.
         onTabTapped = { target -> vm.scrollMemory.forgetTab(rollKey(target)) },
         pendingChanges = open,
-        waiting = WaitingList(waiting, vm::discardChange),
+        waiting = WaitingList(waiting, held, { vm.decide(OutboxDecision.Resend(it)) }, { vm.decide(OutboxDecision.DropHeld(it)) }) {
+            vm.decide(OutboxDecision.Discard(it))
+        },
         content = content
     )
 }

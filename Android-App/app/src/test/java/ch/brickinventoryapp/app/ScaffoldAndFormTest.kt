@@ -73,6 +73,7 @@ import ch.brickinventoryapp.catalog.ui.screens.CatalogDetailScreen
 import ch.brickinventoryapp.collection.ui.CollectionTarget
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
+import ch.brickinventoryapp.dataapi.stock.Baseline.HeldChange
 import ch.brickinventoryapp.dataapi.stock.Baseline.WaitingChange
 import ch.brickinventoryapp.finances.ui.screens.FinanceRoute
 import ch.brickinventoryapp.login.ui.screens.LoginActions
@@ -82,6 +83,9 @@ import ch.brickinventoryapp.login.ui.screens.SetupScreen
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.BrickLinkView
 import ch.brickinventoryapp.model.domain.CatalogDetailView
+import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.EntryValues
+import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.model.util.PASSWORD_MIN_CHARS
 import ch.brickinventoryapp.network.util.NetworkAddressRules
@@ -97,6 +101,7 @@ import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.theme.ReadingWidth
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.ui.util.fmtAmount
 import ch.brickinventoryapp.ui.util.fmtInt
 import ch.brickinventoryapp.uiinventory.ui.GalleryStatChip
 import ch.brickinventoryapp.uiinventory.ui.MetricsSeries
@@ -274,6 +279,49 @@ class ScaffoldAndFormTest {
         assertEquals(listOf(7L), discarded)
         compose.onAllNodesWithText(added).assertCountEquals(0)
         compose.onNodeWithText(ctx.getString(R.string.outbox_set_quantity, "10001-1", "−1")).fetchSemanticsNode()
+    }
+
+    /**
+     * Counter-checks (each alone, reverted): HeldBar left out of MainContent → red (no bar to open the list
+     * when nothing waits); the conflict row's button calling resend directly instead of opening the
+     * comparison → red (no „Server“ column, resent before the decision); comparison() without the price
+     * line → red (no server price).
+     */
+    @Test
+    fun `a conflict shows server and own values and is applied only on request`() {
+        val resent = mutableListOf<Long>()
+        val dropped = mutableListOf<Long>()
+        var held by mutableStateOf(listOf(
+            HeldChange(3, WaitingChange.Kind.PART_CHANGED, "3001", 1_793_000_000_000L, conflict = true,
+                mine = EntryValues(quantity = 4, unitPrice = Money.from(2.0), condition = Condition.NEW),
+                server = EntryValues(quantity = 3, unitPrice = Money.from(5.0), condition = Condition.USED, version = "12")),
+            HeldChange(4, WaitingChange.Kind.FIGURE_DELETED, "fig-1", 1_793_000_000_000L, conflict = false,
+                mine = EntryValues(deleted = true), message = "keine Berechtigung", httpCode = 403)))
+        show {
+            Scaffold(remember { SnackbarHostState() }, waiting = WaitingList(emptyList(), held,
+                resend = { id -> resent += id; held = held.filterNot { it.id == id } },
+                dropHeld = { id -> dropped += id; held = held.filterNot { it.id == id } }) {}) {}
+        }
+        compose.onNodeWithText(ctx.resources.getQuantityString(R.plurals.offline_held, 2, 2), useUnmergedTree = true).fetchSemanticsNode()
+        val show = ctx.getString(R.string.outbox_show)
+        compose.onNode(SemanticsMatcher("opens the list") { it.config.getOrNull(SemanticsActions.OnClick)?.label == show })
+            .performClick()
+        compose.waitForIdle()
+        compose.onNode(hasText(ctx.getString(R.string.outbox_retry)) and hasClickAction()).performClick()
+        compose.waitForIdle()
+        assertEquals("a refusal is tried again directly", listOf(4L), resent)
+
+        compose.onNode(hasText(ctx.getString(R.string.outbox_server_state)) and hasClickAction()).performClick()
+        compose.waitForIdle()
+        assertEquals("looking is not deciding", listOf(4L), resent)
+        compose.onNodeWithText(ctx.getString(R.string.outbox_compare_server)).fetchSemanticsNode()
+        compose.onNodeWithText(fmtAmount(Money.from(5.0)!!)).fetchSemanticsNode()
+        compose.onNodeWithText(fmtAmount(Money.from(2.0)!!)).fetchSemanticsNode()
+        compose.onNodeWithText(ctx.getString(R.string.condition_used)).fetchSemanticsNode()
+        compose.onNode(hasText(ctx.getString(R.string.outbox_apply_anyway)) and hasClickAction()).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(4L, 3L), resent)
+        assertEquals(emptyList<Long>(), dropped)
     }
 
     @Test
