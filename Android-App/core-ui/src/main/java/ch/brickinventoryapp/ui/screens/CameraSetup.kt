@@ -55,7 +55,7 @@ public fun imageAnalyse(width: Int, height: Int): ImageAnalysis =
  * Extender is deprecated since CameraX 1.7; its successor sets request options only on a
  * SessionConfig, not per use case — moving the binding there needs a test on a device.
  */
-@Suppress("DEPRECATION")
+@Suppress("DEPRECATION") // Extender: CameraX 1.7 has request options only on SessionConfig, see above.
 @androidx.annotation.OptIn(ExperimentalCamera2Interop::class)
 public fun autofocusPermanent(builder: ImageAnalysis.Builder) {
     Camera2Interop.Extender(builder).setCaptureRequestOption(
@@ -65,7 +65,7 @@ public fun autofocusPermanent(builder: ImageAnalysis.Builder) {
 }
 
 /** The same for the preview — see [autofocusPermanent]. */
-@Suppress("DEPRECATION")
+@Suppress("DEPRECATION") // Extender, see the ImageAnalysis variant.
 @androidx.annotation.OptIn(ExperimentalCamera2Interop::class)
 public fun autofocusPermanent(builder: Preview.Builder) {
     Camera2Interop.Extender(builder).setCaptureRequestOption(

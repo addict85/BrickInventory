@@ -28,9 +28,7 @@ import ch.brickinventoryapp.ui.theme.Spacing
  * Manage one's own storage locations, per user.
  * Only one's own: renaming someone else's shelves by mistake would be easy — read wide, write narrow.
  */
-// The headline-first ListItem is deprecated since Material3 1.5; its successor lays rows out
-// with other paddings and alignment (photos differ). Moving is a design step of its own.
-@Suppress("DEPRECATION")
+@Suppress("DEPRECATION") // Headline-first ListItem: its successor changes paddings, i.e. every photo baseline.
 @Composable
 internal fun LocationsCard(storage: StorageUiState, actions: SettingsActions) {
     // Which dialog is open survives a rotation: whoever is renaming something right now

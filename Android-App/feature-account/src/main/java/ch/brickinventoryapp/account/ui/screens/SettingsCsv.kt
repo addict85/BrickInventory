@@ -42,9 +42,7 @@ import kotlinx.coroutines.launch
  * app. The progress afterward comes over the existing channel: the import keeps running on the server even if
  * the app is closed.
  */
-// The headline-first ListItem is deprecated since Material3 1.5; its successor lays rows out
-// with other paddings and alignment (photos differ). Moving is a design step of its own.
-@Suppress("DEPRECATION")
+@Suppress("DEPRECATION") // Headline-first ListItem: its successor changes paddings, i.e. every photo baseline.
 @Composable
 internal fun CsvImportCard(
     csvState: CsvUploadUiState,
