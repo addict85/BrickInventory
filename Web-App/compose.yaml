@@ -27,7 +27,15 @@ services:
     # PGDATA lies one level deeper: swapping the tag alone fails. The way
     # (pg_dumpall, new directory, restore) is in docs/ops/POSTGRES-18.md;
     # ./pgdata (16) stays as a fallback.
-    image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+    # The stock postgres:18-alpine plus postgres/app-role.sh (Dockerfile.postgres), as a
+    # signature-checked digest: the role script then comes with the same release as the
+    # migrations. scripts/check-image.sh writes POSTGRES_IMAGE into .env; whoever builds
+    # themselves sets an own name (only `postgres` has `build:`).
+    image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE fehlt in .env - einmal sh scripts/check-image.sh ausfuehren (UPGRADE.md#image-digest)}
+    pull_policy: missing
+    build:
+      context: .
+      dockerfile: Dockerfile.postgres
     container_name: brickinventory-db
     logging: *protokoll
     restart: unless-stopped
@@ -37,7 +45,7 @@ services:
       # Passwords only as files (secrets below, scripts/setup-secrets.sh):
       # `docker inspect` shows environment variables to everyone with Docker access.
       POSTGRES_PASSWORD_FILE: /run/secrets/db_password
-      # For postgres/app-role.sh when a new database is created.
+      # For app-role.sh in the image when a new database is created.
       DB_APP_PASSWORD_FILE: /run/secrets/db_app_password
       DB_MIGRATION_PASSWORD_FILE: /run/secrets/db_migration_password
       DB_SYSTEM_PASSWORD_FILE: /run/secrets/db_system_password
@@ -62,7 +70,6 @@ services:
       - /tmp:rw,noexec,nosuid,nodev,size=64m
     volumes:
       - ./pgdata18:/var/lib/postgresql
-      - ./postgres/app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U brickinventory -d brickinventory"]
       interval: 10s
@@ -78,11 +85,13 @@ services:
   # `brickinventory_migration` (service migration); app and jobs connect as
   # `brickinventory_app` and may only read and write rows; for work across accounts
   # jobs also as `brickinventory_system` (the same rights, past row security), app as
-  # `brickinventory_system_web` (only the access tables, migration 0119). This service
-  # creates or adjusts the roles on every `up` and then ends
+  # `brickinventory_system_web` (only the access tables). This service creates or
+  # adjusts the roles on every `up`, before the migrations, and then ends
   # (UPGRADE.md#eigene-datenbankrolle, #migrationsrolle).
-  db-rolle:
-    image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+  db-rolle: &db-role
+    # The same image as postgres (see there).
+    image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE fehlt in .env - einmal sh scripts/check-image.sh ausfuehren (UPGRADE.md#image-digest)}
+    pull_policy: missing
     container_name: brickinventory-db-rolle
     logging: *protokoll
     restart: "no"
@@ -94,7 +103,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    entrypoint: ["sh", "/rolle/app-role.sh"]
+    entrypoint: ["sh", "/app-role.sh"]
     mem_limit: 128m
     pids_limit: 32
     cpus: 0.5
@@ -110,10 +119,19 @@ services:
       # Read role brickinventory_lesen (psql, README “Datenbank ansehen”); an empty file = role without login.
       PGWEB_DB_PASSWORD_FILE: /run/secrets/pgweb_db_password
     secrets: [db_password, db_app_password, db_migration_password, db_system_password, db_system_web_password, pgweb_db_password]
-    volumes:
-      - ./postgres/app-role.sh:/rolle/app-role.sh:ro
     networks:
       - db-net
+
+  # ── Grants after the migrations ─────────────────────────────────────────────────
+  # The same script once more, after the migration service: db/base.sql carries no
+  # grants, and a new table gets its rights only here. app and jobs wait for it
+  # (UPGRADE.md#rechte-nach-migration).
+  db-grants:
+    <<: *db-role
+    container_name: brickinventory-db-grants
+    depends_on:
+      migration:
+        condition: service_completed_successfully
 
   # ── Create the data key ─────────────────────────────────────────────────────────
   # Creates ./schluessel/datenschluessel on the first start (32 random bytes,
@@ -251,6 +269,8 @@ services:
         condition: service_completed_successfully
       migration:
         condition: service_completed_successfully
+      db-grants:
+        condition: service_completed_successfully
     # No published port: from outside only through Caddy (HTTPS).
     # A deliberate plain-text exception for trying it out: uncomment the two lines,
     # set COOKIE_SECURE=0 and APP_BASE_URL=http://… in .env
@@ -382,6 +402,8 @@ services:
       daten-rechte:
         condition: service_completed_successfully
       migration:
+        condition: service_completed_successfully
+      db-grants:
         condition: service_completed_successfully
     # Images, instructions, PDFs and the data key lie where
     # `app` looks for them too.

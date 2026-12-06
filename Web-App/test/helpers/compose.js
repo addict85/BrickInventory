@@ -14,6 +14,7 @@ const ENV = {
   VORGELAGERTER_PROXY: 'keiner',
   BRICK_IMAGE: 'brickinventory:probe',
   CADDY_IMAGE: 'brickinventory-caddy:probe',
+  POSTGRES_IMAGE: 'brickinventory-postgres:probe',
 };
 
 let cached;

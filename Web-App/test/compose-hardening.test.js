@@ -28,6 +28,7 @@ test('no service gains privileges, each has only the necessary capabilities', t 
     'daten-rechte': ['CHOWN', 'DAC_OVERRIDE', 'SETGID', 'SETUID'],
     migration: [],
     'db-rolle': [],
+    'db-grants': [],
     caddy: [],
     'caddy-rechte': ['CHOWN', 'DAC_OVERRIDE'],
   };
@@ -229,13 +230,16 @@ test('no service has a substitute database password', t => {
 // runtime service knows the password of the migration role”. (15.11.2026) app again with
 // db_system_password → red “app knows more than the web system role”; for db-rolle
 // DB_SYSTEM_WEB_PASSWORD_FILE deleted → red “db-rolle creates the role system_web …”.
-test('only postgres and db-rolle know the superuser, only migration the migration role, app and jobs the runtime role', t => {
+// (06.12.2026) for jobs the dependency on db-grants deleted → red “jobs does not wait for
+// db-grants”; postgres again with the bind mount of app-role.sh → red “postgres mounts the
+// role script from the compose folder”.
+test('only postgres, db-rolle and db-grants know the superuser, only migration the migration role, app and jobs the runtime role', t => {
   const d = composeConfig(t)?.services;
   if (!d) return;
   const env = n => d[n].environment ?? {};
   assert.deepEqual(
-    ['postgres', 'db-rolle', 'app', 'jobs'].filter(n => secretNames(d[n]).includes('db_password')),
-    ['postgres', 'db-rolle'],
+    ['postgres', 'db-rolle', 'db-grants', 'app', 'jobs'].filter(n => secretNames(d[n]).includes('db_password')),
+    ['postgres', 'db-rolle', 'db-grants'],
   );
   assert.deepEqual(
     secretNames(d.app),
@@ -253,7 +257,7 @@ test('only postgres and db-rolle know the superuser, only migration the migratio
     const role = n === 'app' ? 'system_web' : 'system';
     assert.equal(env(n).PGSYSTEM_USER, `brickinventory_${role}`, `${n} without a system role`);
     assert.equal(env(n).PGSYSTEM_PASSWORD_FILE, `/run/secrets/db_${role}_password`);
-    for (const before of ['db-rolle', 'migration'])
+    for (const before of ['db-rolle', 'migration', 'db-grants'])
       assert.equal(
         d[n].depends_on?.[before]?.condition,
         'service_completed_successfully',
@@ -273,12 +277,20 @@ test('only postgres and db-rolle know the superuser, only migration the migratio
     '/run/secrets/pgweb_db_password',
     'the reader role has no password',
   );
-  assert.equal(d['db-rolle'].image, d.postgres.image, 'db-rolle uses a different Postgres image');
+  for (const n of ['db-rolle', 'db-grants'])
+    assert.equal(d[n].image, d.postgres.image, `${n} uses a different Postgres image`);
+  assert.deepEqual(d['db-grants'].environment, d['db-rolle'].environment, 'db-grants sets other roles');
+  assert.deepEqual(secretNames(d['db-grants']), secretNames(d['db-rolle']));
+  assert.equal(
+    d['db-grants'].depends_on?.migration?.condition,
+    'service_completed_successfully',
+    'db-grants does not wait for migration',
+  );
   assert.deepEqual(
     Object.keys(d)
       .filter(n => secretNames(d[n]).includes('db_migration_password'))
       .sort(),
-    ['db-rolle', 'migration', 'postgres'],
+    ['db-grants', 'db-rolle', 'migration', 'postgres'],
     'a runtime service knows the password of the migration role',
   );
   const mig = d.migration;
@@ -288,14 +300,13 @@ test('only postgres and db-rolle know the superuser, only migration the migratio
   assert.deepEqual(mig.entrypoint, ['node', 'dist/startup/migrate.js']);
   assert.equal(mig.image, d.app.image, 'migration uses a different image than app');
   assert.deepEqual(Object.keys(mig.networks), ['db-net'], 'migration only needs the internal network of the database');
-  assert.deepEqual(d['db-rolle'].entrypoint, ['sh', '/rolle/app-role.sh']);
-  assert.ok(mounts(d['db-rolle']).includes('postgres/app-role.sh:/rolle/app-role.sh'));
-  assert.ok(
-    mounts(d.postgres).includes('postgres/app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh'),
-    'a new database does not get the role on creation',
-  );
-  assert.ok(
-    fs.statSync(path.join(ROOT, 'postgres', 'app-role.sh')).mode & 0o111,
-    'docker-entrypoint-initdb.d only runs the script if it is executable',
-  );
+  // The script comes with the image (Dockerfile.postgres), not from the compose folder.
+  for (const n of ['postgres', 'db-rolle', 'db-grants'])
+    assert.deepEqual(
+      mounts(d[n]).filter(m => /app-role/.test(m)),
+      [],
+      `${n} mounts the role script from the compose folder`,
+    );
+  assert.equal(d.postgres.build?.dockerfile, 'Dockerfile.postgres', JSON.stringify(d.postgres.build ?? null));
+  for (const n of ['db-rolle', 'db-grants']) assert.deepEqual(d[n].entrypoint, ['sh', '/app-role.sh']);
 });

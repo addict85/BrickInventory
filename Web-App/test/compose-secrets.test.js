@@ -30,6 +30,7 @@ function config(extra = []) {
       VORGELAGERTER_PROXY: 'keiner',
       BRICK_IMAGE: `addict85/brickinventory@sha256:${'0'.repeat(64)}`,
       CADDY_IMAGE: 'brickinventory-caddy:probe',
+      POSTGRES_IMAGE: 'brickinventory-postgres:probe',
     },
   });
   if (r.error || r.status !== 0) return { error: r.error?.message || r.stderr };
@@ -49,6 +50,7 @@ test('secrets only as files under /run/secrets', t => {
     'caddy',
     'caddy-rechte',
     'daten-rechte',
+    'db-grants',
     'db-rolle',
     'jobs',
     'migration',

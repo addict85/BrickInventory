@@ -20,6 +20,9 @@
  *      “an update creates the new secret of the system role …”
  *   H  (15.11.2026) in the script only db_system_password checked → red:
  *      “… also that of the web system role …”
+ *   I  (06.12.2026) the PostgreSQL image not checked (`postgres=$POSTGRES_REPO:$tag`) → red:
+ *      “… the digest ends up in .env” and “if the check of the PostgreSQL image fails …”;
+ *      for db-grants again `image: postgres:18-alpine@sha256:…` → red: “without BRICK_IMAGE, …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -30,9 +33,10 @@ const { spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
 const D1 = 'sha256:' + '1'.repeat(64),
-  D2 = 'sha256:' + '2'.repeat(64);
+  D2 = 'sha256:' + '2'.repeat(64),
+  D3 = 'sha256:' + '3'.repeat(64);
 
-/** cosignResponse: lines on stdout; cosignCode: end of the substitute; caddy…: the same for the Caddy image. */
+/** cosignResponse: lines on stdout; cosignCode: end of the substitute; caddy…/postgres…: the same for those images. */
 function run(
   t,
   {
@@ -41,6 +45,8 @@ function run(
     cosignCode = 0,
     caddyResponse = signature(D2),
     caddyCode = 0,
+    postgresResponse = signature(D3),
+    postgresCode = 0,
     secret = null,
   } = {},
 ) {
@@ -58,6 +64,7 @@ function run(
     `#!/bin/sh\necho "$*" >> "${location}/cosign.args"
 case "$2" in
   addict85/brickinventory-caddy:*) cat <<'X'\n${caddyResponse}\nX\n    exit ${caddyCode} ;;
+  addict85/brickinventory-postgres:*) cat <<'X'\n${postgresResponse}\nX\n    exit ${postgresCode} ;;
 esac
 cat <<'X'\n${cosignResponse}\nX\nexit ${cosignCode}\n`,
     { mode: 0o755 },
@@ -96,14 +103,28 @@ test('checking happens against docker-publish.yml on main, the digest ends up in
   assert.deepEqual(r.cosign.trim().split('\n'), [
     check('addict85/brickinventory'),
     check('addict85/brickinventory-caddy'),
+    check('addict85/brickinventory-postgres'),
   ]);
   assert.equal(
     r.env,
     `BRICK_HOST=nas.lan\nBRICK_TAG=sha-1a2b3c4\nBRICK_IMAGE=addict85/brickinventory@${D1}\n` +
-      `CADDY_IMAGE=addict85/brickinventory-caddy@${D2}\n`,
+      `CADDY_IMAGE=addict85/brickinventory-caddy@${D2}\n` +
+      `POSTGRES_IMAGE=addict85/brickinventory-postgres@${D3}\n`,
   );
   assert.equal(r.rights, 0o600, '.env keeps its permissions');
-  assert.match(r.docker, /^docker compose pull schluessel daten-rechte migration app jobs caddy-rechte caddy$/m);
+  assert.match(
+    r.docker,
+    /^docker compose pull postgres db-rolle db-grants schluessel daten-rechte migration app jobs caddy-rechte caddy$/m,
+  );
+});
+
+test('if the check of the PostgreSQL image fails, nothing changes either', t => {
+  const prior = 'BRICK_HOST=nas.lan\nBRICK_IMAGE=alt\nCADDY_IMAGE=altcaddy\n';
+  const r = run(t, { env: prior, cosignResponse: signature(D1), postgresCode: 1 });
+  assert.equal(r.code, 1);
+  assert.match(r.log, /signature check for addict85\/brickinventory-postgres:latest failed; nothing changed/);
+  assert.equal(r.env, prior);
+  assert.equal(r.docker, '', 'no pull');
 });
 
 test('if the check of the Caddy image fails, BRICK_IMAGE does not change either', t => {
@@ -150,7 +171,7 @@ test('without cosign: abort with a hint', t => {
   assert.match(r.stderr, /cosign is missing/);
 });
 
-test('without BRICK_IMAGE and CADDY_IMAGE compose does not start, with digest every service pulls them', t => {
+test('without BRICK_IMAGE, CADDY_IMAGE and POSTGRES_IMAGE compose does not start, with digest every service pulls them', t => {
   const call = env =>
     spawnSync('docker', ['compose', '-f', path.join(ROOT, 'compose.yaml'), 'config', '--format', 'json'], {
       encoding: 'utf8',
@@ -162,30 +183,39 @@ test('without BRICK_IMAGE and CADDY_IMAGE compose does not start, with digest ev
         ...env,
       },
     });
-  const probe = call({ BRICK_IMAGE: 'x', CADDY_IMAGE: 'y' });
+  const probe = call({ BRICK_IMAGE: 'x', CADDY_IMAGE: 'y', POSTGRES_IMAGE: 'z' });
   if (probe.error || (probe.status !== 0 && !/_IMAGE/.test(probe.stderr))) {
     if (process.env.CI) assert.fail(`docker compose in the CI run: ${probe.error?.message || probe.stderr}`);
     t.skip('no docker compose');
     return;
   }
-  const without = call({ CADDY_IMAGE: 'y' });
+  const without = call({ CADDY_IMAGE: 'y', POSTGRES_IMAGE: 'z' });
   assert.notEqual(without.status, 0);
   assert.match(without.stderr, /BRICK_IMAGE fehlt in \.env - einmal sh scripts\/check-image\.sh ausfuehren/);
-  const withoutCaddy = call({ BRICK_IMAGE: 'x' });
+  const withoutCaddy = call({ BRICK_IMAGE: 'x', POSTGRES_IMAGE: 'z' });
   assert.notEqual(withoutCaddy.status, 0);
   assert.match(withoutCaddy.stderr, /CADDY_IMAGE fehlt in \.env - einmal sh scripts\/check-image\.sh ausfuehren/);
+  const withoutPostgres = call({ BRICK_IMAGE: 'x', CADDY_IMAGE: 'y' });
+  assert.notEqual(withoutPostgres.status, 0);
+  assert.match(withoutPostgres.stderr, /POSTGRES_IMAGE fehlt in \.env - einmal sh scripts\/check-image\.sh ausfuehren/);
   const withIt = JSON.parse(
-    call({ BRICK_IMAGE: `addict85/brickinventory@${D1}`, CADDY_IMAGE: `addict85/brickinventory-caddy@${D2}` }).stdout,
+    call({
+      BRICK_IMAGE: `addict85/brickinventory@${D1}`,
+      CADDY_IMAGE: `addict85/brickinventory-caddy@${D2}`,
+      POSTGRES_IMAGE: `addict85/brickinventory-postgres@${D3}`,
+    }).stdout,
   );
   // Only what is signed is pulled; self-built only with `--build` and an own name.
-  const pull = Object.entries(withIt.services).filter(([, d]) => !/^postgres:/.test(d.image));
   assert.deepEqual(
-    pull.map(([n, d]) => `${n} ${d.image} ${d.pull_policy}`).sort(),
+    Object.entries(withIt.services)
+      .map(([n, d]) => `${n} ${d.image} ${d.pull_policy}`)
+      .sort(),
     [
       ...['app', 'daten-rechte', 'jobs', 'migration', 'schluessel'].map(
         n => `${n} addict85/brickinventory@${D1} missing`,
       ),
       ...['caddy', 'caddy-rechte'].map(n => `${n} addict85/brickinventory-caddy@${D2} missing`),
+      ...['db-grants', 'db-rolle', 'postgres'].map(n => `${n} addict85/brickinventory-postgres@${D3} missing`),
     ].sort(),
   );
 });
