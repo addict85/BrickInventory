@@ -14,15 +14,12 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.util.concurrent.Executors
 
-/** The scanner's status lines, in the app's language. */
-internal class ScanHints(val confirming: String, val aim: String, val error: String)
-
 /** What the scanner reports: a barcode, a set number read as text, or a status line. */
 internal class ScanCallbacks(
     val onBarcodeFound: (String) -> Unit,
     /** SET NUMBER read via text recognition — needs NO EAN resolution. */
     val onSetNumberFound: (String) -> Unit,
-    val onStatus: (String) -> Unit,
+    val onStatus: (ScanStatus) -> Unit,
 )
 
 /**
@@ -88,7 +85,6 @@ internal fun rememberBarcodeAnalyzer(
     frozen: Boolean,
     ocrEnabled: Boolean,
     callbacks: ScanCallbacks,
-    hints: ScanHints,
 ): ImageAnalysis {
     val executor       = remember { Executors.newSingleThreadExecutor() }
     val decider = remember { ScanDecider(ocrEnabled) }
@@ -120,7 +116,7 @@ internal fun rememberBarcodeAnalyzer(
     val report: (ScanDecider.Step, Boolean) -> Unit = { step, asText ->
         when (step) {
             is ScanDecider.Step.Found -> if (asText) callbacks.onSetNumberFound(step.value) else callbacks.onBarcodeFound(step.value)
-            is ScanDecider.Step.Status -> callbacks.onStatus(if (step.confirming) hints.confirming else hints.aim)
+            is ScanDecider.Step.Status -> callbacks.onStatus(if (step.confirming) ScanStatus.Confirming else ScanStatus.Aim)
             ScanDecider.Step.ReadText -> Unit
         }
     }
@@ -147,10 +143,10 @@ internal fun rememberBarcodeAnalyzer(
                                 .addOnSuccessListener { result ->
                                     report(decider.onText(setNumberCandidates(result.text).firstOrNull()), true)
                                 }
-                                .addOnFailureListener { callbacks.onStatus(hints.aim) }
+                                .addOnFailureListener { callbacks.onStatus(ScanStatus.Aim) }
                                 .addOnCompleteListener { imageProxy.close() }
                         }
-                        .addOnFailureListener { callbacks.onStatus(hints.error); imageProxy.close() }
+                        .addOnFailureListener { callbacks.onStatus(ScanStatus.Failed); imageProxy.close() }
                     // No addOnCompleteListener: on the barcode task it fired as soon as it
                     // reported "no barcode" and closed the frame that text recognition was
                     // only just starting on — silently, with no result. That's why every exit closes the image buffer

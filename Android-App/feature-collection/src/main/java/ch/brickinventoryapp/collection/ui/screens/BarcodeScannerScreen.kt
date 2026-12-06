@@ -61,10 +61,7 @@ public fun BarcodeScannerScreen(
     withoutCamera: Boolean = false,
 ) {
     val cameraPermission = rememberCameraPermission()
-    val defaultHint = stringResource(R.string.scanner_hint_default)
-    val detectedHintFmt = stringResource(R.string.scanner_hint_detected)
-    val confirmingHint = stringResource(R.string.scanner_hint_confirming)
-    var statusText by rememberSaveable { mutableStateOf(defaultHint) }
+    var status by rememberScanStatus()
     var frozen    by rememberSaveable { mutableStateOf(false) }
     var torchOn   by rememberSaveable { mutableStateOf(false) }
     var cameraCtrl by remember { mutableStateOf<CameraControl?>(null) }
@@ -78,7 +75,6 @@ public fun BarcodeScannerScreen(
         if (!withoutCamera && !cameraPermission.granted) cameraPermission.requests()
     }
 
-    // Toggle torch when state changes
     LaunchedEffect(torchOn) { cameraCtrl?.enableTorch(torchOn) }
 
     // No periodic focus trigger: autofocus runs via CONTINUOUS_PICTURE
@@ -93,7 +89,7 @@ public fun BarcodeScannerScreen(
         if (frozen) return
         frozen = true
         haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm)
-        statusText = detectedHintFmt.replace("%1\$s", value)
+        status = ScanStatus.Detected(value)
         next(value)
     }
 
@@ -113,15 +109,15 @@ public fun BarcodeScannerScreen(
                         // Separate return path: what arrives here is already the set number and must not
                         // run through EAN resolution like one — that would fail and cost quota.
                         onSetNumberFound = { found(it, onSetNumberResult) },
-                        onStatus   = { if (!frozen) statusText = it },
+                        onStatus   = { if (!frozen) status = it },
                         onCamera   = { cameraCtrl = it },
                         onCameraError = { cameraFailed = true },
                     )
                 }
 
                 ScannerOverlay(
-                    hint = scannerHint(frozen, cameraFailed, slow, statusText == confirmingHint),
-                    statusText = statusText, borderColor = borderColor, torchOn = torchOn,
+                    hint = scannerHint(frozen, cameraFailed, slow, status),
+                    statusText = status.text(), borderColor = borderColor, torchOn = torchOn,
                     onTorch = { torchOn = !torchOn },
                     onRetry = { cameraFailed = false; bindAttempt++ },
                     typeInOn = typeInOn,
@@ -168,9 +164,9 @@ internal enum class ScannerHint { STATUS, SLOW, CAMERA_ERROR }
  * A camera that does not open beats everything; a hit and an ongoing confirmation are
  * never covered by the slow-scan advice, which would read like a failure.
  */
-internal fun scannerHint(frozen: Boolean, cameraFailed: Boolean, slow: Boolean, confirming: Boolean): ScannerHint = when {
+internal fun scannerHint(frozen: Boolean, cameraFailed: Boolean, slow: Boolean, status: ScanStatus): ScannerHint = when {
     cameraFailed -> ScannerHint.CAMERA_ERROR
-    frozen || confirming || !slow -> ScannerHint.STATUS
+    frozen || status == ScanStatus.Confirming || !slow -> ScannerHint.STATUS
     else -> ScannerHint.SLOW
 }
 
@@ -336,15 +332,12 @@ internal fun CameraPreviewBarcode(
     onBarcodeFound: (String) -> Unit,
     /** SET NUMBER read via text recognition — needs NO EAN resolution. */
     onSetNumberFound: (String) -> Unit,
-    onStatus: (String) -> Unit,
+    onStatus: (ScanStatus) -> Unit,
     onCamera: (CameraControl) -> Unit,
     /** The camera could not be opened (busy, hardware error). */
     onCameraError: () -> Unit,
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
-    val confirmingHint = stringResource(R.string.scanner_hint_confirming)
-    val aimHint = stringResource(R.string.scanner_hint_aim)
-    val errorHint = stringResource(R.string.scanner_hint_error)
     // The tap listener is set in the factory block; camera control doesn't
     // exist until after binding — hence a reference that gets filled in on binding.
     val _cameraCtrl = remember { java.util.concurrent.atomic.AtomicReference<CameraControl?>(null) }
@@ -353,7 +346,6 @@ internal fun CameraPreviewBarcode(
     // BarcodeAnalyzer.kt.
     val imageAnalyzer = rememberBarcodeAnalyzer(
         frozen, ocrEnabled, ScanCallbacks(onBarcodeFound, onSetNumberFound, onStatus),
-        ScanHints(confirmingHint, aimHint, errorHint),
     )
 
     AndroidView(
