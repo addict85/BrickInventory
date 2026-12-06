@@ -53,8 +53,8 @@ test('figure estimate and set price per condition', async t => {
           [color, condition, price],
         );
 
-      assert.deepEqual(await mf.estimateMinifigsPrice(FIG, u.id, 'N'), { price: 4, abdeckung: 1 });
-      assert.deepEqual(await mf.estimateMinifigsPrice(FIG, u.id, 'U'), { price: 6, abdeckung: 1 });
+      assert.deepEqual(await mf.estimateMinifigsPrice(FIG, u.id, 'N'), { price: 4, coverage: 1 });
+      assert.deepEqual(await mf.estimateMinifigsPrice(FIG, u.id, 'U'), { price: 6, coverage: 1 });
       const cache = await db.all(
         `SELECT condition, avg_price::float AS price, estimated FROM minifig_price_cache
                                    WHERE fig_number = $1 ORDER BY condition`,

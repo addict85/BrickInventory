@@ -102,14 +102,9 @@ export async function setsWithComponent(
   return db.all<UsageRow>(
     `SELECT x.set_number,
             x.user_id            AS owner_user_id,
-            -- Die Stückzahl der Bestandszeile (Migration 0038): Fuer ein
-            -- Set-Teil die Katalogzahl, fuer ein manuelles die Summe der
-            -- Erfassungen. Hier stand SUM(x.quantity).
-            --
-            -- Die Art steht nicht im Alias: Diese Abfrage bedient BEIDE
-            -- Tabellen ueber ${table}, und der Helfer braucht dieselbe
-            -- Unterscheidung — deshalb kommt sie wie KOPFFELDER aus einer
-            -- Zuordnung je Tabelle.
+            -- A set part counts its catalog quantity, a manual one the sum of its
+            -- acquisitions. The kind comes from a map per table because this query
+            -- serves both tables through ${table}.
             SUM(${subsetFrom('x', KIND[table])})::int AS quantity,
             ${SET.name}          AS set_name,
             c.image_local        AS set_image_local,
@@ -117,13 +112,11 @@ export async function setsWithComponent(
             ${HEADER_FIELDS[table]}
        FROM ${table} x
        ${l.quantityJoin('x', KIND[table])}
-       -- Name und Bild haengen nur an der Setnummer, nicht am Konto.
+       -- Name and image depend on the set number only, not on the account.
        LEFT JOIN set_catalog c ON c.set_number = x.set_number
        ${setMasterJoin('x.set_number')}
-       -- Der Lagerortname aus dem Vorrat (Migration 0031). Steht hier und
-       -- nicht nur im parts-Zweig von KOPFFELDER, weil der minifigs-Zweig ihn
-       -- als feste NULL fuehrt — ein unbenutzter LEFT JOIN kostet dort nichts
-       -- und haelt die Abfrage in EINER Form.
+       -- Joined for both tables although only parts read the storage name: an unused
+       -- LEFT JOIN costs nothing and keeps the query in one form.
        LEFT JOIN storage_locations lo ON lo.id = x.storage_id
        ${CATALOG_JOIN[table]}
       WHERE x.user_id = ANY($1)

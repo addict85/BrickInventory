@@ -55,10 +55,10 @@ export async function enqueueList(
        payload = jsonb_set(jobs.payload, ARRAY[$6::text], (
          SELECT COALESCE(jsonb_agg(p ORDER BY n), '[]'::jsonb) FROM (
            SELECT p, MIN(n) AS n FROM (
-             SELECT p, n FROM jsonb_array_elements(jobs.payload->$6) WITH ORDINALITY AS alt(p, n)
+             SELECT p, n FROM jsonb_array_elements(jobs.payload->$6) WITH ORDINALITY AS existing(p, n)
              UNION ALL
-             SELECT p, n + 1000000 FROM jsonb_array_elements(EXCLUDED.payload->$6) WITH ORDINALITY AS neu(p, n)
-           ) beide GROUP BY p ORDER BY MIN(n) LIMIT $4) united))
+             SELECT p, n + 1000000 FROM jsonb_array_elements(EXCLUDED.payload->$6) WITH ORDINALITY AS incoming(p, n)
+           ) both_lists GROUP BY p ORDER BY MIN(n) LIMIT $4) united))
      RETURNING id`,
     [o.key, JSON.stringify(payload), o.userId, o.atMost, kind, o.list],
   );

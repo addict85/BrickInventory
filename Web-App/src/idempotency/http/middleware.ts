@@ -11,7 +11,7 @@ import type { IdempotencyServices } from '../area';
 
 const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
-/** Responses of secret or confirmed routes (contract: `geheim`, `bestaetigung`)
+/** Responses of secret or confirmed routes (contract: `secret`, `stepUp`)
  * never land in the table, not even encrypted. Their retry gets 409 instead of
  * a second run or the old response. */
 export function responseIsSecret(method: string, path: string): boolean {

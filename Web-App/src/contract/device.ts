@@ -26,8 +26,8 @@ export const routes = {
   'POST /api/v2/device/key/nonce': { response: KeyNonce, secret: true, input: WITHOUT_BODY },
   'POST /api/v2/device/key': {
     response: Success,
-    /** `kette`: the certificates of the keystore key (Base64 DER, leaf first). `oeffentlich`
-     * is sent by older apps; without a chain the server rejects them with `geraeteschluessel_attestation`. */
+    /** `chain`: the certificates of the keystore key (Base64 DER, leaf first). `public_key` alone
+     * is sent by older apps; without a chain the server rejects them with `device_key_attestation`. */
     input: z.strictObject({
       public_key: z.string().min(1).max(512).optional(),
       chain: z.array(z.string().min(1).max(8192)).min(1).max(8).optional(),

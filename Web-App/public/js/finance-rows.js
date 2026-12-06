@@ -75,11 +75,11 @@ const manArgs = it =>
     ? html`data-click="openManDetail" data-arg="fig" data-arg2="${it.fig_number}" data-arg3="0"`
     : html`data-click="openManDetail" data-arg="part" data-arg2="${it.part_number ?? ''}" data-arg3="${it.color_id || 0}"`;
 /** A minifig price estimated from part prices gets "≈" and the coverage.
- * @param {{ estimated_from_parts?: boolean | null, abdeckung?: number | null }} it @param {import('./escaping.js').Markup | string} markup */
+ * @param {{ estimated_from_parts?: boolean | null, coverage?: number | null }} it @param {import('./escaping.js').Markup | string} markup */
 function estimatedMark(it, markup) {
   if (!it.estimated_from_parts) return markup;
   // Like every other percentage: the UI language's format ("80%" in de-CH), not a hand-made "80 %".
-  const p = it.abdeckung != null ? fmtPct(it.abdeckung * 100, { places: 0, sign: false }) : '?';
+  const p = it.coverage != null ? fmtPct(it.coverage * 100, { places: 0, sign: false }) : '?';
   const hint = tRaw('finance.off_parts_estimated', { p });
   return html`<span title="${hint}"><span role="img" aria-label="${hint}">≈</span> ${markup}</span>`;
 }
@@ -149,7 +149,7 @@ function pmRow(it, label, acq, ctx, text) {
     <td class="fin-detail number"><span class="qbadge">×${qty}</span></td>
     <td class="fin-detail fin-date">${acq?.created_at ? fmtDate(acq.created_at) : ''}</td>
     <td class="fin-detail price-cell number">${purchaseCell(purchase, purchaseTotal, qty, cur, acq)}</td>
-    <td class="fin-value price-total number">${total > 0 ? estimatedMark(/** @type {{ estimated_from_parts?: boolean | null, abdeckung?: number | null }} */ (it), valueWithUnit(total, current, qty, cur)) : noMarket()}</td>
+    <td class="fin-value price-total number">${total > 0 ? estimatedMark(/** @type {{ estimated_from_parts?: boolean | null, coverage?: number | null }} */ (it), valueWithUnit(total, current, qty, cur)) : noMarket()}</td>
     <td class="fin-guv number">${pnlBadge(pnl, purchase) || noPnl()}</td>
     <td class="fin-status">${priceStatusBadge({ no_price: !(current > 0) })}</td>
   </tr>`;

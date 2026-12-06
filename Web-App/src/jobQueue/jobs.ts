@@ -103,7 +103,7 @@ export class JobLost extends Error {
   }
 }
 
-/** The remote side throttles or a quota is exhausted. `zaehlt`
+/** The remote side throttles or a quota is exhausted. `counts`
  * decides whether it counts as an attempt (and thus ends at some point). */
 export class JobMove extends Error {
   constructor(

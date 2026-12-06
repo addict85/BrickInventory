@@ -91,8 +91,8 @@ export function buildContext<D extends Access<D> & object, A extends { db: D }, 
   };
 }
 
-/** An area's factory: `dienste` closes over the context `k`. Per connection
- * the set is created once; `ueber(tx.db)` builds it for a transaction. */
+/** An area's factory: `services` closes over the context `k`. Per connection
+ * the set is created once; `over(tx.db)` builds it for a transaction. */
 export function buildArea<B extends Access<B> & object, A extends { db: B }, Z extends object, D extends object>(
   a: A,
   access: (db: B) => Z,

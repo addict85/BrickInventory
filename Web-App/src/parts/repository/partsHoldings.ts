@@ -65,10 +65,10 @@ export function manualParts(
            ${PART.image} AS image_url, ${PART.imageFile} AS image_local,
            -- unit_price is the entered price and may be empty, purchase_price
            -- is the display value (0 means "nothing known"), see src/finances/priceRule.ts.
-           neu.unit_price,
-           COALESCE(neu.unit_price, 0) AS purchase_price,
+           latest.unit_price,
+           COALESCE(latest.unit_price, 0) AS purchase_price,
            t.source,
-           COALESCE(neu.condition, 'N') AS condition,
+           COALESCE(latest.condition, 'N') AS condition,
            lo.name AS storage,
            -- The name stays as-is externally, so UIs and the app read it unchanged.
            t.added_at AS created_at
@@ -86,7 +86,7 @@ export function manualParts(
          AND a.color_id = t.color_id
        ORDER BY a.created_at DESC, a.id DESC
        LIMIT 1
-    ) neu ON TRUE
+    ) latest ON TRUE
     WHERE t.user_id = ANY($1) AND t.source = 'manual'${filter}
     ORDER BY ${PART.name} ASC, t.part_number ASC${limit}`,
     params,

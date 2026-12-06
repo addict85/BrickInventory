@@ -325,9 +325,9 @@ export async function revokeAllTokens(k: AccountContext, userId: number): Promis
  * runs; if one fails, the run throws afterwards, and the cleanup repeats it. */
 export async function tokensCleanup(k: AccountContext) {
   const without: string[] = [];
-  const step = async (was: string, work: () => Promise<number>) => {
-    const r = await attempts(`tokens:${was}`, work);
-    if (!r.ok) without.push(was);
+  const step = async (what: string, work: () => Promise<number>) => {
+    const r = await attempts(`tokens:${what}`, work);
+    if (!r.ok) without.push(what);
     return r.ok ? r.value : 0;
   };
   // Safety net beside migration 0126: a row without a fixed end gets one.

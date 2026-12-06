@@ -6,11 +6,8 @@ import { partViewJoin, minifigViewJoin, PART, MINIFIG } from '../../../db/catalo
 // One row per acquisition in one query instead of one per part.
 const partsCsvSql = (l: InventoryReadContract) => `
   SELECT p.part_number,
-         -- Die Menge der ERFASSUNG, ohne Rueckfall auf die Zeile: Migration
-         -- 0038 hat p.quantity geloescht, und dieser Export liefert eine
-         -- Zeile JE ERFASSUNG (source='manual' unten). Ohne Erfassung gibt
-         -- es keine Zeile und damit keine Menge — 0 statt leer, dieselbe
-         -- Lesart wie im Sets-Export (src/sets/service.ts).
+         -- One row per acquisition, so the quantity is the acquisition's; without
+         -- one it is 0 rather than empty, as in the sets export.
          COALESCE(a.quantity, 0) AS quantity,
          p.color_id,
          COALESCE(${PART.colorName},'') AS color_name,
@@ -31,17 +28,11 @@ const partsCsvSql = (l: InventoryReadContract) => `
 // figure row — hence `a.id IS NULL` instead of COALESCE over the values.
 const figsCsvSql = (l: InventoryReadContract) => `
   SELECT f.fig_number,
-         -- Die BrickLink-Nummer aus der Zuordnung (Migration 0037); hier
-         -- stand COALESCE(f.bl_fig_number,''), eine Abschrift je Konto.
-         -- Das leere Feld bleibt die Ausgabe fuer „keine abweichende
-         -- Nummer" — in der Zuordnung ist das eine leere bl_id.
+         -- The BrickLink number from the shared mapping; an empty field means
+         -- "no different number", which the mapping stores as an empty bl_id.
          COALESCE(CASE WHEN ze.rb_id IS NULL THEN z.bl_id ELSE NULLIF(ze.bl_id, f.fig_number) END, '') AS bl_fig_number,
-         -- Der Rueckfall auf die Stammzeile ist weg: Migration 0035 hat
-         -- f.unit_price und f.condition geloescht und traegt fuer jede
-         -- manuelle Figur eine Erfassung nach. Dieselbe Aenderung wie bei
-         -- partsCsvSql in routes/parts.ts, wo sie ausgeschrieben steht.
-         -- Ohne Rueckfall auf f.quantity: Migration 0038 hat die Spalte
-         -- geloescht. Siehe partsCsvSql in routes/parts.ts.
+         -- Quantity, price and condition come from the acquisition only, as in
+         -- partsCsvSql: the figure row no longer carries them.
          COALESCE(a.quantity, 0) AS quantity,
          a.unit_price,
          COALESCE(a.condition, 'N') AS condition,

@@ -63,7 +63,7 @@ export interface TxHandleOf<D> extends DbInterface {
   readonly db: D;
 }
 
-/** The queries over the transaction's connection; `pruefe` guards the frame. */
+/** The queries over the transaction's connection; `check` guards the frame. */
 export function txQueries(state: TxState, check: () => void): DbInterface {
   const q = async (sql: string, p?: unknown[]) => {
     openStill(state);
