@@ -17,8 +17,8 @@ on:
         required: false
 
 env:
-  # Must be in each manifest. No linux/arm/v7: Alpine (musl) on armv7 has no sharp, and image
-  # processing would silently fall back to Jimp.
+  # Must be in each manifest. No linux/arm/v7: Alpine (musl) on armv7 has no sharp binary,
+  # and sharp is the only image library.
   EXPECTED_PLATFORMS: "linux/amd64 linux/arm64"
 
 concurrency:
