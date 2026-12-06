@@ -37,9 +37,7 @@
     <string name="login_code_missing">Den Code aus der Authenticator-App eingeben</string>
     <string name="login_code">Code aus der Authenticator-App</string>
     <string name="login_code_hint">Oder einer deiner Wiederherstellungscodes</string>
-    <string name="login_code_optional">Code (falls eingerichtet)</string>
-    <string name="login_code_or_password">Passwort falsch oder Code nötig. Ohne zweiten Faktor das Codefeld leer lassen.</string>
-    <string name="login_code_only_if_set_up">Nur nötig, wenn ein zweiter Faktor eingerichtet ist.</string>
+    <string name="login_code_step">Code aus der Authenticator-App eingeben. Kein zweiter Faktor eingerichtet? Dann Passwort prüfen.</string>
     <string name="login_passkey">Mit Passkey anmelden</string>
     <string name="login_passkey_instead_of_code">Passkey statt Code verwenden</string>
     <string name="login_passkey_none">Auf diesem Gerät ist kein Passkey für diesen Server gespeichert.</string>

@@ -52,9 +52,7 @@
     <string name="login_code_missing">Enter the code from your authenticator app</string>
     <string name="login_code">Code from your authenticator app</string>
     <string name="login_code_hint">Or one of your recovery codes</string>
-    <string name="login_code_optional">Code (if set up)</string>
-    <string name="login_code_or_password">Wrong password or code needed. Without a second factor leave the code field empty.</string>
-    <string name="login_code_only_if_set_up">Only needed if a second factor is set up.</string>
+    <string name="login_code_step">Enter the code from your authenticator app. No second factor set up? Then check your password.</string>
     <string name="login_passkey">Sign in with a passkey</string>
     <string name="login_passkey_instead_of_code">Use a passkey instead of the code</string>
     <string name="login_passkey_none">There is no passkey for this server on this device.</string>
