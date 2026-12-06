@@ -343,18 +343,18 @@ andere offen ist.
 
 Bringt ein Update neue Migrationen mit, kopiert der Server vorher alle
 Tabellen mit Nutzerdaten (`users`, jede Tabelle mit `user_id` und jede mit Fremdschlüssel auf `users`, etwa die Haushaltsverknüpfungen) in ein
-eigenes Schema `vor_migration_<Datum Uhrzeit>` derselben Datenbank. Die drei
+eigenes Schema `pre_migration_<Datum Uhrzeit>` (vor Dezember 2026: `vor_migration_…`) derselben Datenbank. Die drei
 jüngsten bleiben, keine länger als 30 Tage; ein gelöschtes Konto verschwindet
 auch aus ihnen, und `backup.sh` nimmt sie nicht mit. Das ersetzt `backup.sh` nicht — Katalog und Bilder fehlen
 darin —, aber ein misslungenes Update lässt sich damit zurücknehmen:
 
 ```bash
-docker compose exec postgres psql -U brickinventory -c '\dn vor_migration_*'
+docker compose exec postgres psql -U brickinventory -c '\dn *_migration_*'
 # eine Tabelle zurückholen, z. B. die Set-Erfassungen:
 docker compose exec postgres psql -U brickinventory -c "
   BEGIN;
   DELETE FROM set_acquisitions;
-  INSERT INTO set_acquisitions SELECT * FROM vor_migration_20261027190312345.set_acquisitions;
+  INSERT INTO set_acquisitions SELECT * FROM pre_migration_20261027190312345.set_acquisitions;
   COMMIT;"
 ```
 

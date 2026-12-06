@@ -23,6 +23,8 @@
  *      “the backup does not wait forever either” (timeout)
  *   H  (14.11.2026) the `ENABLE ROW LEVEL SECURITY` deleted in secureUserData
  *      → red: “open migration …” (copies without row protection: users, api_tokens, …)
+ *   I  (06.12.2026) the cleanup query ordered by `nspname` again instead of the timestamp
+ *      → red: “the three most recent backups stay …” (the old vor_migration_ copy stayed)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -41,11 +43,13 @@ const { runMigrations, secureUserData } = _req('db/migrate.js');
 const NAME = `migsich_${process.pid}`,
   SECOND = `migsich2_${process.pid}`;
 const PROBE = `9999-probe-${process.pid}.sql`;
+// Within the 30-day deadline, so only the keep-three rule can remove it.
+const OLD_PREFIX = `vor_migration_${new Date(Date.now() - 86_400_000).toISOString().replace(/\D/g, '').slice(0, 17)}`;
 
 const backups = async () =>
-  (await db.all(`SELECT nspname FROM pg_namespace WHERE nspname ~ '^vor_migration_[0-9]+$' ORDER BY nspname`)).map(
-    r => r.nspname,
-  );
+  (
+    await db.all(`SELECT nspname FROM pg_namespace WHERE nspname ~ '^(pre|vor)_migration_[0-9]+$' ORDER BY nspname`)
+  ).map(r => r.nspname);
 
 test('migrations: backup and time limit', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req, { runMigrate: false }))) return;
@@ -69,6 +73,7 @@ test('migrations: backup and time limit', { concurrency: 1 }, async t => {
   t.after(async () => {
     fs.rmSync(probe, { force: true });
     await db.run('DELETE FROM schema_migrations WHERE name = $1', [PROBE]).catch(() => {});
+    await db.run(`DROP SCHEMA IF EXISTS ${OLD_PREFIX} CASCADE`).catch(() => {});
     for (const s of await backups()) if (!prior.has(s)) await db.run(`DROP SCHEMA ${s} CASCADE`).catch(() => {});
     await db.run('DELETE FROM users WHERE username = ANY($1)', [[NAME, SECOND]]).catch(() => {});
     client.release();
@@ -97,6 +102,7 @@ test('migrations: backup and time limit', { concurrency: 1 }, async t => {
     assert.deepEqual(applied, [PROBE]);
     const fresh = (await backups()).filter(s => !prior.has(s));
     assert.equal(fresh.length, 1, 'no backup before the migration');
+    assert.match(fresh[0], /^pre_migration_[0-9]{17}$/);
     const copy = await db.get(`SELECT username FROM ${fresh[0]}.users WHERE username = $1`, [NAME]);
     assert.ok(copy, 'The backup does not contain the accounts');
     const tables = (
@@ -185,11 +191,15 @@ test('migrations: backup and time limit', { concurrency: 1 }, async t => {
     assert.match(outcome.message, /Backup before the migrations failed: .*no lock after/);
   });
 
-  await t.test('the three most recent backups stay', async () => {
+  // A copy from before the English prefix is older than every new one, although `vor_` sorts after `pre_`.
+  await t.test('the three most recent backups stay, an old-prefix copy goes first', async () => {
+    await db.run(`CREATE SCHEMA ${OLD_PREFIX}`);
     for (let i = 0; i < 4; i++) {
       await secureUserData(client, ['probe']);
       await new Promise(r => setTimeout(r, 5));
     }
-    assert.equal((await backups()).length, 3);
+    const left = await backups();
+    assert.equal(left.length, 3);
+    assert.ok(!left.includes(OLD_PREFIX), left.join(', '));
   });
 });

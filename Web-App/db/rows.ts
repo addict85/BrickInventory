@@ -501,7 +501,7 @@ export interface Tables {
   schema_migrations: {
     name: string;
     applied_at: Date;
-    pruefsumme: string | null;
+    checksum: string | null;
   };
   second_factor: {
     user_id: number;

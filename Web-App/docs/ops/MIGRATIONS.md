@@ -12,7 +12,7 @@ Updates siehe [UPGRADE.md](UPGRADE.md), für einen Wechsel der PostgreSQL-Hauptv
   höheren Migration behoben. Grund: Ein `down` müsste Daten zurückformen, die
   inzwischen geschrieben wurden; ungetestet ist es gefährlicher als kein Weg zurück.
 - Eine eingespielte Migration wird nie mehr geändert. `schema_migrations` hält
-  je Datei eine Prüfsumme (`pruefsumme`); weicht die Datei ab, bricht der Start ab.
+  je Datei eine Prüfsumme (Spalte `checksum`, in älteren Installationen `pruefsumme`: `db/migrate.ts` benennt sie beim ersten Lauf um); weicht die Datei ab, bricht der Start ab.
 - Nur die Migrationsrolle darf das Schema ändern: Der Dienst `migration`
   (`startup/migrate.ts`) spielt die Migrationen ein und endet; `app` und `jobs`
   warten auf ihn und laufen mit einer Rolle ohne Schemarechte.
@@ -20,7 +20,7 @@ Updates siehe [UPGRADE.md](UPGRADE.md), für einen Wechsel der PostgreSQL-Hauptv
 ## Sicherung vor jeder Migration (automatisch)
 
 Bevor offene Migrationen laufen, kopiert `db/migrate.ts` (`secureUserData`) alle
-Tabellen mit Nutzerdaten in ein Schema `vor_migration_<Zeitstempel>` derselben
+Tabellen mit Nutzerdaten in ein Schema `pre_migration_<Zeitstempel>` (ältere: `vor_migration_…`) derselben
 Datenbank — im selben Lauf, ohne Zutun. Die drei jüngsten Kopien bleiben, ältere
 entfernt der Dienst `migration`. Scheitert die Kopie, läuft keine Migration.
 

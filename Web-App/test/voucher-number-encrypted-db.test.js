@@ -285,7 +285,7 @@ test('voucher number encrypted', { concurrency: 1 }, async t => {
     assert.equal(plain, '23514', 'the database no longer accepts a number in plain text');
 
     const copy = (
-      await db.get(`SELECT nspname FROM pg_namespace WHERE nspname ~ '^vor_migration_[0-9]+$'
+      await db.get(`SELECT nspname FROM pg_namespace WHERE nspname ~ '^pre_migration_[0-9]+$'
       ORDER BY nspname DESC LIMIT 1`)
     ).nspname;
     const secured = await db.all(

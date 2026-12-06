@@ -903,7 +903,7 @@ CREATE TABLE run_state (
 CREATE TABLE schema_migrations (
   name text NOT NULL,
   applied_at timestamp with time zone NOT NULL DEFAULT now(),
-  pruefsumme text,
+  checksum text,
   CONSTRAINT schema_migrations_pkey PRIMARY KEY (name)
 );
 
@@ -1380,16 +1380,16 @@ BEGIN
         JOIN pg_namespace ns ON ns.oid = r.relnamespace AND ns.nspname = 'public'
         JOIN pg_attribute a ON a.attrelid = r.oid AND a.attnum = ANY (c.conkey)
        WHERE c.contype = 'f' AND c.confrelid = 'users'::regclass)
-    SELECT ns.nspname AS schema, c.relname AS tabelle, a.attname AS spalte
+    SELECT ns.nspname AS schema_name, c.relname AS table_name, a.attname AS column_name
       FROM pg_namespace ns
       JOIN pg_class c ON c.relnamespace = ns.oid AND c.relkind = 'r'
       JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
-     WHERE ns.nspname ~ '^vor_migration_[0-9]+$'
+     WHERE ns.nspname ~ '^(pre|vor)_migration_[0-9]+$'
        AND (a.attname ~ '(^|_)user_id$' OR (c.relname = 'users' AND a.attname = 'id')
             OR (c.relname, a.attname) IN (SELECT relname, attname FROM fk))
        AND format_type(a.atttypid, a.atttypmod) IN ('integer', 'bigint')
   LOOP
-    EXECUTE format('DELETE FROM %I.%I WHERE %I = $1', z.schema, z.tabelle, z.spalte) USING uid;
+    EXECUTE format('DELETE FROM %I.%I WHERE %I = $1', z.schema_name, z.table_name, z.column_name) USING uid;
     GET DIAGNOSTICS k = ROW_COUNT;
     n := n + k;
   END LOOP;

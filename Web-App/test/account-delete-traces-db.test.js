@@ -1,6 +1,6 @@
 /**
  * A deleted account survives neither in the copies before migrations
- * (vor_migration_*) nor with its name in the administration log; old copies and
+ * (pre_migration_*, older ones vor_migration_*) nor with its name in the administration log; old copies and
  * old log lines expire in the cleanup run.
  *
  * Counter-checks (measured 05.11.2026, each alone):
@@ -14,6 +14,8 @@
  *      older than a year …”
  *   Since migration 0117 the function admin_log_cleanup() cleans up (repeated
  *   14.11.2026): there `target_name = target_name` → red like B; 3650 instead of 365 days → red like D.
+ *   E  (06.12.2026) without migration 0146 (delete_account_from_backups only knows vor_migration_)
+ *      → red: “the deleted account is in no copy …” (the fresh pre_migration_ copy kept it)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -104,7 +106,7 @@ test('account deletion without traces', { concurrency: 1 }, async t => {
     await db.run('CREATE SCHEMA vor_migration_20200101000000000');
     await db.run('CREATE TABLE vor_migration_20200101000000000.users (id int)');
     assert.ok((await cleanOldBackupsOn(db)) >= 1);
-    const found = (await db.all(`SELECT nspname FROM pg_namespace WHERE nspname ~ '^vor_migration_'`)).map(
+    const found = (await db.all(`SELECT nspname FROM pg_namespace WHERE nspname ~ '^(pre|vor)_migration_'`)).map(
       z => z.nspname,
     );
     assert.ok(!found.includes('vor_migration_20200101000000000'), found.join(', '));

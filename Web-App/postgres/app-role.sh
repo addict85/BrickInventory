@@ -122,7 +122,7 @@ rb_part_categories: id, name
 rb_parts: part_num, name, part_cat_id, part_img_url
 rb_sets: set_num, name, year, theme_id, num_parts, set_img_url, source
 rb_themes: id, name, parent_id
-schema_migrations: name, applied_at, pruefsumme
+schema_migrations: name, applied_at, checksum
 set_acquisitions: id, user_id, set_number, quantity, purchase_price, created_at, condition, currency, price_estimated, day
 set_catalog: set_number, minifigs, image_url, image_local, brickset_id, updated_at
 set_minifigs: set_number, fig_number, quantity, updated_at
@@ -264,7 +264,7 @@ BEGIN
   -- Die Kopien vor Migrationen legt der Dienst migration an und räumt sie weg;
   -- die Laufzeitrolle verschlüsselt sie nach und löscht daraus gelöschte Konten.
   FOR r IN SELECT n.oid, n.nspname FROM pg_catalog.pg_namespace n
-            WHERE n.nspname OPERATOR(pg_catalog.~) '^vor_migration_[0-9]+$' LOOP
+            WHERE n.nspname OPERATOR(pg_catalog.~) '^(pre|vor)_migration_[0-9]+$' LOOP
     EXECUTE pg_catalog.format('ALTER SCHEMA %I OWNER TO %I', r.nspname, migration);
     FOR kopie IN SELECT c.oid::pg_catalog.regclass AS name FROM pg_catalog.pg_class c
               WHERE c.relnamespace = r.oid AND c.relkind = 'r' AND c.relowner <> ziel LOOP
@@ -291,7 +291,7 @@ BEGIN
     EXECUTE pg_catalog.format('GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO %I', schreiber);
     -- Für alles, was die Migrationsrolle künftig anlegt (Migrationen, Kopien,
     -- Restore), gilt dasselbe ohne erneuten Lauf; ohne IN SCHEMA, damit auch neue
-    -- vor_migration_*-Schemas erfasst sind.
+    -- pre_migration_*-Schemas (früher vor_migration_*) erfasst sind.
     EXECUTE pg_catalog.format('ALTER DEFAULT PRIVILEGES FOR ROLE %I REVOKE ALL ON TABLES FROM %I', migration, schreiber);
     EXECUTE pg_catalog.format('ALTER DEFAULT PRIVILEGES FOR ROLE %I GRANT SELECT, INSERT, UPDATE, DELETE%s ON TABLES TO %I',
                    migration, pflege, schreiber);
@@ -340,7 +340,7 @@ BEGIN
   END IF;
   FOR r IN SELECT c.oid::pg_catalog.regclass AS name FROM pg_catalog.pg_class c
              JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
-            WHERE n.nspname OPERATOR(pg_catalog.~) '^vor_migration_[0-9]+$' AND c.relkind = 'r' LOOP
+            WHERE n.nspname OPERATOR(pg_catalog.~) '^(pre|vor)_migration_[0-9]+$' AND c.relkind = 'r' LOOP
     EXECUTE pg_catalog.format('ALTER TABLE %s ENABLE ROW LEVEL SECURITY', r.name);
   END LOOP;
 
