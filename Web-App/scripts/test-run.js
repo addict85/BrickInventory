@@ -334,6 +334,15 @@ function chooseFiles(source) {
   return { files, isBrowser, isSerial };
 }
 
+/** The database the template is made from; none in the unit tier. There a file that does reach for
+ * the database meets port 1, which refuses at once, and fails under REQUIRE_DB=1 instead of waiting. */
+function templateBasis() {
+  if (!unit) return process.env.TEST_DATABASE_URL;
+  process.env.TEST_DATABASE_URL = 'postgres://unit:unit@127.0.0.1:1/no_database_in_unit_tier';
+  process.env.REQUIRE_DB = '1';
+  return undefined;
+}
+
 async function main() {
   const start = Date.now();
   // A local run without Chrome was green without checking the layout; only an explicit
@@ -371,12 +380,7 @@ async function main() {
   const n = Math.max(1, Number(process.env.TEST_PARALLEL) || Math.min(2 * os.availableParallelism(), 8));
   const nb = Math.max(1, Number(process.env.TEST_PARALLEL_BROWSER) || 1);
 
-  if (unit) {
-    // Port 1 refuses at once: a file that does reach for the database fails instead of waiting.
-    process.env.TEST_DATABASE_URL = 'postgres://unit:unit@127.0.0.1:1/no_database_in_unit_tier';
-    process.env.REQUIRE_DB = '1';
-  }
-  const basis = unit ? undefined : process.env.TEST_DATABASE_URL;
+  const basis = templateBasis();
   /** @type {Record<string, string>} */
   let env = { ...measurement };
   /** @type {import('pg').Client | null} */
