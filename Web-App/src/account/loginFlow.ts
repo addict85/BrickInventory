@@ -9,7 +9,7 @@ import { baseUrl, hintWithoutBaseUrl, viaTls } from '../infra/baseUrl';
 import { tlsState } from '../infra/tlsRoot';
 import { leafFingerprint } from '../infra/tlsLeaf';
 import { failDomain } from '../infra/errorTexts';
-import { passwordLack } from '../infra/passwordRule';
+import { passwordLack } from './passwordRule';
 import { attempts, valueOr } from '../infra/result';
 import type { AccountContext } from './context';
 

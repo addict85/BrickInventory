@@ -1,7 +1,7 @@
 /** Everything here applies to all accounts. */
 import { setTimeout as sleep } from 'node:timers/promises';
 import { newestInventory } from './rbInventory';
-import { withVersion } from '../infra/setNumber';
+import { withVersion } from '../contract/setNumber';
 import {
   rememberPart,
   rememberPartColor,

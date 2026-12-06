@@ -1,4 +1,4 @@
-import { withVersion } from '../infra/setNumber';
+import { withVersion } from '../contract/setNumber';
 import type { CatalogContext } from './context';
 
 /** A set is open at most once. @returns the identifier, or null if it is already open */

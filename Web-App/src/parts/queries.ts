@@ -8,7 +8,7 @@ import { summaryFresh } from './summary';
 import { clampPageSize, MAX_PAGE_SIZE, UNPAGED_LIMIT, SET_PARTS_MAX_PAGE_SIZE } from '../inventory';
 import { reportError, logAndContinue } from '../infra/error';
 import { Degradations } from '../infra/result';
-import { withVersion, withoutVersion } from '../infra/setNumber';
+import { withVersion, withoutVersion } from '../contract/setNumber';
 import type { PartsContext } from './context';
 
 /** With fallback levels (CSV cache, Rebrickable), so a set shows a parts list even

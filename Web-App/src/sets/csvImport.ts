@@ -1,7 +1,7 @@
 /** CSV import of the sets: read rows, start the job, report the state. */
 import { beforeThe, errorMessage, publicError } from '../infra/error';
 import { buildJobStatus } from '../jobQueue';
-import { normalizeSetNumber } from '../infra/setNumber';
+import { normalizeSetNumber } from '../contract/setNumber';
 import { csvReadIn, defusingUndo, csvDate, rowsList, csvAny, csvFirst } from '../infra/csvExport';
 import { failDomain, type Language } from '../infra/errorTexts';
 import { randomUUID } from 'node:crypto';

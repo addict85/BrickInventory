@@ -3,11 +3,11 @@
  * on it, not the other way round. */
 
 import type { CachedSetPriceRow } from '../repository/priceCache';
-import { type CatalogEntry, hasPrice, marketPriceFrom } from '../../catalog';
+import { type CatalogEntry, hasPrice, marketPriceFrom, withoutBricklinkPrice } from '../../catalog';
 import { asIds } from '../../household';
 import { reportError } from '../../infra/error';
 import { DomainError, failDomain } from '../../infra/errorTexts';
-import { withVersion, withoutBricklinkPrice } from '../../infra/setNumber';
+import { withVersion } from '../../contract/setNumber';
 import { effectiveCondition } from './condition';
 import type { FinancesContext } from '../context';
 import { log } from '../../infra/log';

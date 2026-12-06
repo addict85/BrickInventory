@@ -2,9 +2,8 @@
  * enough; the owner decided against asking for the password again. */
 import { guardFor } from '../api/middleware';
 import { userId, signedInUserId, userName } from '../../src/account/http/login';
-import { passwordLack } from '../../src/infra/passwordRule';
 import { contractRouter } from '../../src/http/contractRouter';
-import { USERNAME_RE } from '../../src/account';
+import { passwordLack, USERNAME_RE } from '../../src/account';
 import type { Services } from '../../src/services';
 import { failDomain, notFound } from '../../src/infra/errorTexts';
 

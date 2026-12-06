@@ -9,9 +9,9 @@ import path from 'node:path';
 import { DATA_DIR, SET_IMAGES_DIR } from '../infra/appPaths';
 import { errorMessage, withoutMissingFile } from '../infra/error';
 import { Degradations } from '../infra/result';
-import { withoutBricklinkPrice } from '../infra/setNumber';
 import { failDomain } from '../infra/errorTexts';
 import { type TextPart, textPart } from '../jobQueue';
+import { withoutBricklinkPrice } from '../catalog';
 import type { ManagementContext } from './context';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
 

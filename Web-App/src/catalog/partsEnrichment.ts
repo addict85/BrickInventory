@@ -2,7 +2,7 @@
  * has names and images. loadSetImages.ts loads images in the background; until
  * then the CDN address applies. */
 import { newestInventory } from './rbInventory';
-import { withVersion } from '../infra/setNumber';
+import { withVersion } from '../contract/setNumber';
 import { rememberBlNumber } from './blMapping';
 import {
   rememberPart,

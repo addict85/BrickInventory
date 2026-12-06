@@ -5,7 +5,7 @@ import path from 'node:path';
 import { APP_ROOT, DATA_DIR } from '../infra/appPaths';
 import { mergeInstructions } from '../catalog';
 import { findSetInScope } from './addSet';
-import { normalizeSetNumber, possibleSetNumber } from '../infra/setNumber';
+import { normalizeSetNumber, possibleSetNumber } from '../contract/setNumber';
 import { failDomain, notFound } from '../infra/errorTexts';
 import { inSystemContext } from '../infra/accountContext';
 import * as repo from './repository/setDetail';

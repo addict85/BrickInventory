@@ -8,7 +8,7 @@ import { downloadImage, downloadSetImages } from '../partsEnrichment';
 import { drawPdfInThread, type PdfPart } from './pdfDrawing';
 import { NO_COLOR } from '../../infra/validate';
 import { rememberMinifigImageAddress, setMinifigImageLocal, setPartImageLocal } from '../catalogMaintenance';
-import { normalizeSetNumber, possibleSetNumber } from '../../infra/setNumber';
+import { normalizeSetNumber, possibleSetNumber } from '../../contract/setNumber';
 import { imagesFromCatalog as readImagesFromCatalog } from '../imageState';
 import type { CatalogContext } from '../context';
 import { log } from '../../infra/log';

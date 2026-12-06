@@ -6,7 +6,7 @@ import { PDF_JOB_DIR } from '../../infra/appPaths';
 import { reportError, withoutMissingFile } from '../../infra/error';
 import { DomainError, failDomain, notFound } from '../../infra/errorTexts';
 import type { PayloadInput } from '../../jobQueue';
-import { withVersion } from '../../infra/setNumber';
+import { withVersion } from '../../contract/setNumber';
 import type { CatalogContext } from '../context';
 
 /** Every status change wakes the status streams (atJobStatus) with this key. */

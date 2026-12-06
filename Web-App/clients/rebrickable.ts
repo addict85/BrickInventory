@@ -7,7 +7,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { errorMessage, reportAndDeliver, reportError, withoutMissingFile } from '../src/infra/error';
-import { withVersion } from '../src/infra/setNumber';
+import { withVersion } from '../src/contract/setNumber';
 import type { ClientsAccess } from './access';
 import { attempts } from '../src/infra/result';
 import type { z } from 'zod';

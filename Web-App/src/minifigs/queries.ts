@@ -1,7 +1,7 @@
 import { resolveImageLocal } from '../images';
 import { asIds, type Viewer } from '../household';
 import { clampPageSize, conditionFromAcquisitions, conditionsFromAcquisitions } from '../inventory';
-import { withVersion } from '../infra/setNumber';
+import { withVersion } from '../contract/setNumber';
 import { Degradations } from '../infra/result';
 import type { MinifigsContext } from './context';
 

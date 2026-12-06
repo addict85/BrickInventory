@@ -2,6 +2,7 @@
 export { isGuess } from './barcodeSource';
 export { blColorNumberFrom } from './blMapping';
 export { hasPrice, marketPriceFrom } from './bricklinkPrices';
+export { withoutBricklinkPrice } from './bricklinkMarker';
 export type { CatalogEntry } from './bricklinkPrices';
 export { NO_COLOR } from './colors';
 export { mergeInstructions } from './instructions';

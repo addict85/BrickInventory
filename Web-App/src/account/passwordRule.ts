@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { ErrorCode } from './errorTexts';
+import type { ErrorCode } from '../infra/errorTexts';
 import { PASSWORD_MIN_CHARS } from './passwordLength';
-import { processWide } from './processWide';
+import { processWide } from '../infra/processWide';
 
 /** One constant for all paths that set a password, generated from shared/password-rule.json so the
  * app and the browser announce the same length. Existing passwords stay valid; the rule applies on

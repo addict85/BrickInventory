@@ -2,7 +2,7 @@
 import { isGuess, setNumberCandidates } from '../catalog';
 import { resolveImageLocal } from '../images';
 import { RbSet, RbSetMinifig, rbPage } from '../externalSources';
-import { withVersion, normalizeSetNumber } from '../infra/setNumber';
+import { withVersion, normalizeSetNumber } from '../contract/setNumber';
 import * as repo from './repository/setDetail';
 import { attempts } from '../infra/result';
 import { aliasTarget, rebrickableNumber, rememberResolution, type BricksetIdentity } from './setNumbers';

@@ -5,7 +5,7 @@ import { PART_IMAGES_DIR } from '../infra/appPaths';
 import { type RbSetPart, firstBlNumber, parseThrottleWait } from '../externalSources';
 import { allPartsOfSet } from './rebrickableCatalog';
 import { logAndContinue, reportError } from '../infra/error';
-import { withVersion } from '../infra/setNumber';
+import { withVersion } from '../contract/setNumber';
 import { numbersList } from '../infra/foreignAddresses';
 import { rememberBlNumber, rememberBlNumbers, rememberBlNumberUnchanged } from './blMapping';
 import { rememberSetPartRows, type SetPartRow } from './catalogMaintenance';

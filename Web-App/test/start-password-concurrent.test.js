@@ -4,7 +4,7 @@
  * symlink at the target place does not redirect the password.
  *
  * Counter-checks (measured 11.11.2026, each on its own):
- *   A  writeStartPassword() (src/infra/startPassword.ts) again as rmSync + writeFileSync
+ *   A  writeStartPassword() (src/account/startPassword.ts) again as rmSync + writeFileSync
  *      with flag 'wx' on the target file → red: “all processes write the file” (EEXIST)
  *   B  writeFileSync directly on the target file with flag 'w' → red: “the symlink redirects nothing”
  */
@@ -41,14 +41,14 @@ function writer(nr) {
 test('all processes write the file', async () => {
   const results = await Promise.all([1, 2, 3, 4, 5, 6, 7, 8].map(writer));
   for (const e of results) assert.equal(e.code, 0, e.error.split('\n').find(z => z.includes('Error')) ?? e.error);
-  const file = _req('src/infra/startPassword.js').startPasswordFile();
+  const file = _req('src/account/startPassword.js').startPasswordFile();
   assert.match(fs.readFileSync(file, 'utf8'), /^admin\np\d-\d+\n$/);
   const remainders = fs.readdirSync(path.dirname(file)).filter(n => n.startsWith('admin-startpasswort.txt.'));
   assert.deepEqual(remainders, [], 'no half-written files stay behind');
 });
 
 test('the symlink redirects nothing', () => {
-  const s = _req('src/infra/startPassword.js');
+  const s = _req('src/account/startPassword.js');
   const file = s.startPasswordFile();
   const foreign = path.join(root, 'fremd.txt');
   fs.writeFileSync(foreign, 'unberuehrt');

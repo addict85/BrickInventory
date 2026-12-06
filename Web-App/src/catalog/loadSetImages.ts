@@ -1,7 +1,7 @@
 /** Load a set's images: parts and figures from the CDN into the own folder,
  * under a lock per set that other processes see as well. */
 import { reportError, logAndContinue } from '../infra/error';
-import { withVersion } from '../infra/setNumber';
+import { withVersion } from '../contract/setNumber';
 import { setPartImageLocal, setMinifigImageLocal } from './catalogMaintenance';
 import { IMAGE_HEADERS } from '../externalSources';
 

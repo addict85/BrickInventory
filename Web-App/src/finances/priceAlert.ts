@@ -4,7 +4,7 @@ import { reportError, errorMessage } from '../infra/error';
 import { failDomain } from '../infra/errorTexts';
 import type { MailServices } from '../mail';
 import { toCsv, csvRowsFromRequest, skippedHint, csvFirst } from '../infra/csvExport';
-import { normalizeSetNumber } from '../infra/setNumber';
+import { normalizeSetNumber } from '../contract/setNumber';
 import * as repo from './repository/priceAlerts';
 import { attempts } from '../infra/result';
 import type { FinancesContext } from './context';

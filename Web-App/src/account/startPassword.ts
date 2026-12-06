@@ -3,8 +3,8 @@
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { DATA_DIR } from './appPaths';
-import { log } from './log';
+import { DATA_DIR } from '../infra/appPaths';
+import { log } from '../infra/log';
 
 export function startPasswordFile(): string {
   return path.join(DATA_DIR, 'admin-startpasswort.txt');

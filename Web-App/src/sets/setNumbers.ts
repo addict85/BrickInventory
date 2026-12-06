@@ -5,7 +5,7 @@ import type { z } from 'zod';
 import { RbSet, rbPage } from '../externalSources';
 import { log } from '../infra/log';
 import { attempts } from '../infra/result';
-import { withVersion, withoutVersion } from '../infra/setNumber';
+import { withVersion, withoutVersion } from '../contract/setNumber';
 import * as repo from './repository/setNumbers';
 import type { SetsContext } from './context';
 

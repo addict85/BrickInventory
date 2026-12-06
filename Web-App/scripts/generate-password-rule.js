@@ -17,7 +17,7 @@ const HINT =
 function outputs(n) {
   return [
     {
-      file: path.join(ROOT, 'Web-App', 'src', 'infra', 'passwordLength.ts'),
+      file: path.join(ROOT, 'Web-App', 'src', 'account', 'passwordLength.ts'),
       content: `// ${HINT}\n\n/** Minimum length of a new password; shorter ones get password_too_short. */\nexport const PASSWORD_MIN_CHARS = ${n};\n`,
     },
     {

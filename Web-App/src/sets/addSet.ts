@@ -1,7 +1,7 @@
 /** Capturing sets: web, app, CSV, wanted XML and wishlist under the same rules. Whatever needs the
  * network (catalog, image, market price) does not hold up the request; it runs as a job. */
 import { rebrickableSetImage } from '../images';
-import { normalizeSetNumber, possibleSetNumber } from '../infra/setNumber';
+import { normalizeSetNumber, possibleSetNumber } from '../contract/setNumber';
 import { failDomain } from '../infra/errorTexts';
 import * as repo from './repository/sets';
 import { attempts, valueOr } from '../infra/result';

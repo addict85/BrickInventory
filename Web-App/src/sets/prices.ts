@@ -1,6 +1,6 @@
 /** Market price, price history and price alert of a set. */
 import type { Viewer } from '../household';
-import { normalizeSetNumber } from '../infra/setNumber';
+import { normalizeSetNumber } from '../contract/setNumber';
 import type { ConditionState } from '../infra/validate';
 import type { CsvImportReport } from '../infra/csvExport';
 import * as repo from './repository/setDetail';

@@ -1,5 +1,5 @@
 /** The format of number, PIN and currency for the contract and for values from a PDF at the same time. */
-import { failDomain } from './errorTexts';
+import { failDomain } from '../infra/errorTexts';
 
 /** Digits; spaces and hyphens are dropped, that is how retailers print the number. */
 export function voucherNumber(v: unknown): string {

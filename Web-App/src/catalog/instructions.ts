@@ -5,7 +5,7 @@ import PDFDocument from 'pdfkit';
 import { INSTRUCTIONS_DIR } from '../infra/appPaths';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { reportError, logAndContinue } from '../infra/error';
-import { withVersion, withoutVersion } from '../infra/setNumber';
+import { withVersion, withoutVersion } from '../contract/setNumber';
 import { pathSegment } from '../infra/foreignAddresses';
 import { attempts } from '../infra/result';
 import type { CatalogContext } from './context';

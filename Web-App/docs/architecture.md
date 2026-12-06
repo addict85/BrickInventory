@@ -30,12 +30,17 @@ jobs/             Auftrags-Worker und Bearbeitertabelle, keine Fachlogik
 src/<bereich>/    Dienste (Fachlogik), repository (SQL), http/ (HTTP-Seiten des Bereichs)
 db/, clients/     Datenbank und Aussenwelt
 src/http/         HTTP-Hülle: Fehlerantwort, Upload, Drossel, Metriken, Vertragsrouter
-src/contract/     der API-Vertrag (zod), von allen geteilt
-src/infra/        unterste Stufe: Fehler, Konfiguration, Protokoll, Abruf nach draussen, kleine geteilte Regeln
+src/contract/     der API-Vertrag (zod) und die Wertformate, die er mit den Bereichen teilt (Setnummer, Gutscheinnummer)
+src/infra/        Technik ohne Fachwissen: Fehler, Konfiguration, Protokoll, Abruf nach draussen, CSV, Uhr
+src/i18n/         unterste Stufe: die Fehlertexte Deutsch/Englisch, nur Daten
 ```
 
 - Ein Bereich importiert nur Bereiche tieferer Stufen (`LEVELS` in
   `scripts/layers.js`), andere nur über seine `index.ts`.
+- `src/infra` kennt keinen Bereich (`infra-knows-no-domain`). Ein Format, das
+  Klienten und tiefe Bereiche mit dem Vertrag teilen (Setnummer, Gutscheinwerte),
+  steht in `src/contract`; was nur ein Bereich braucht (Passwortregel,
+  Startpasswort), bei ihm.
 - Jeder Bereich hat eine Fabrik (`createX` in `area.ts`) und einen Kontext
   (`context.ts`): gebundene Repositories, Dienste tieferer Bereiche,
   `k.config`, `k.clock` und die Arbeitseinheit. Ein Dienst nimmt den Kontext als

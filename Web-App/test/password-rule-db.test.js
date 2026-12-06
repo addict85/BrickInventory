@@ -37,7 +37,7 @@ const { routerServer } = require('./helpers/server');
 const { mailFake, enterMailServer } = require('./helpers/mail-fake');
 mailFake();
 const db = testData();
-const { passwordLack } = _req('src/infra/passwordRule.js');
+const { passwordLack } = _req('src/account/passwordRule.js');
 const { passwordFits, ARGON2_PREFIX } = _req('src/account/passwordHash.js');
 
 test('the rule itself', () => {

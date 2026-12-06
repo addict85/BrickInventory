@@ -40,6 +40,20 @@ const config = {
     ...levelRules,
     ...financeRules,
     {
+      name: 'i18n-is-data',
+      comment: 'The message catalogs are text only; whatever decides lives in src/infra/errorTexts.ts above them.',
+      severity: 'error',
+      from: { path: '^src/i18n/' },
+      to: { path: SERVER, pathNot: '^src/i18n/' },
+    },
+    {
+      name: 'infra-knows-no-domain',
+      comment: 'infra is what every area builds on; a domain format it needed belongs to its owner (or src/contract).',
+      severity: 'error',
+      from: { path: '^src/infra/' },
+      to: { path: '^(src|db|clients)/', pathNot: '^src/(infra|i18n)/' },
+    },
+    {
       name: 'no-circular',
       comment: 'A cycle makes the load order a gamble; a type cycle is the same entanglement.',
       severity: 'error',
@@ -160,7 +174,7 @@ const config = {
       comment: 'Another area is reached through its index.ts, so how an area cuts its files stays its business.',
       severity: 'error',
       from: { path: '^src/([^/]+)/' },
-      to: { path: '^src/(?!infra/|contract/|http/)[^/]+/(?!index\\.ts$|http/|readModel\\.ts$).+', pathNot: '^src/$1/' },
+      to: { path: '^src/(?!infra/|contract/|http/|i18n/)[^/]+/(?!index\\.ts$|http/|readModel\\.ts$).+', pathNot: '^src/$1/' },
     },
     {
       name: 'read-model-implemented-by-owner',
@@ -182,7 +196,7 @@ const config = {
       name: 'outer-only-via-index',
       severity: 'error',
       from: { path: '^(routes|jobs|startup)/|^server\\.ts$' },
-      to: { path: '^src/(?!infra/|contract/|http/)[^/]+/(?!index\\.ts$|http/).+' },
+      to: { path: '^src/(?!infra/|contract/|http/|i18n/)[^/]+/(?!index\\.ts$|http/).+' },
     },
     {
       name: 'http-side-only-from-outside',

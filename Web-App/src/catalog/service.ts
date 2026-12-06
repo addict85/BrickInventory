@@ -4,7 +4,7 @@ import { fileMaster, imageIfPresent, resolveImageLocal } from '../images';
 import { resolveSingle, resolveViaInterface } from './bricklinkLink';
 import { forSet } from './priceComparison';
 import { newestInventory } from './rbInventory';
-import { withVersion } from '../infra/setNumber';
+import { withVersion } from '../contract/setNumber';
 import { Cache } from '../infra/cache';
 import { attempts } from '../infra/result';
 import type { CatalogContext } from './context';

@@ -1,5 +1,5 @@
 import { logAndContinue } from '../infra/error';
-import { withVersion } from '../infra/setNumber';
+import { withVersion } from '../contract/setNumber';
 import type { CatalogRow } from './rows';
 import type { MinifigsContext } from './context';
 export type { MinifigPart, CatalogRow } from './rows';

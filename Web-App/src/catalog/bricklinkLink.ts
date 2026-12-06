@@ -1,6 +1,6 @@
 // BrickLink lists gear and books differently from Rebrickable; the link must know that.
 import { logAndContinue } from '../infra/error';
-import { withVersion, withoutVersion } from '../infra/setNumber';
+import { withVersion, withoutVersion } from '../contract/setNumber';
 import type { CatalogContext } from './context';
 
 export type BlType = 'SET' | 'GEAR' | 'BOOK' | 'MINIFIG' | 'NONE';
@@ -17,7 +17,7 @@ export interface BlLink {
   resolved: boolean;
 }
 
-// The spelling comes from src/infra/setNumber.ts, not from a third version.
+// The spelling comes from src/contract/setNumber.ts, not from a third version.
 export function withVariant(setNumber: string): string {
   return withVersion(String(setNumber || '').trim());
 }

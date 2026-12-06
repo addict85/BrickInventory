@@ -1,5 +1,5 @@
 import { logAndContinue } from '../infra/error';
-import { withVersion } from '../infra/setNumber';
+import { withVersion } from '../contract/setNumber';
 import { rememberMinifigs, rememberSetMinifigs } from './catalogMaintenance';
 import type { CatalogContext } from './context';
 
