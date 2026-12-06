@@ -2,7 +2,7 @@
 import type { Db } from '../../db/database';
 import { bound, type Context } from '../infra/area';
 import type { Clock } from '../infra/clock';
-import * as repository from './repository';
+import * as repository from './repository/attempts';
 
 export interface ThrottleDependencies {
   db: Db;

@@ -5,7 +5,7 @@ import { bound, buildArea, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import * as imageDemandService from './imageDemand';
 import * as imageDemandRun from './imageDemandRun';
-import { imagesJobKinds } from './jobKinds';
+import { imagesJobKinds } from './jobs';
 import * as imageMisses from './imageMisses';
 import * as imageScopeService from './imageScope';
 import * as imageLookup from './imageLookup';

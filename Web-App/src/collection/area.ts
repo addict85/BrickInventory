@@ -3,7 +3,7 @@ import { bound, buildArea, type Inspect } from '../infra/area';
 import * as acquisitions from './acquisitions';
 import * as deletion from './deletion';
 import * as importJobs from './importJobs';
-import { collectionJobKinds } from './jobKinds';
+import { collectionJobKinds } from './jobs';
 import { access, type CollectionDependencies, type CollectionContext } from './context';
 
 export type { CollectionDependencies, CollectionContext } from './context';

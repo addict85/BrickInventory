@@ -4,7 +4,7 @@ import { Compartments } from '../infra/cache';
 import * as queries from './queries';
 import * as manualPartsService from './manualParts';
 import * as changeColorService from './changeColor';
-import { partsJobKinds } from './jobKinds';
+import { partsJobKinds } from './jobs';
 import { access, type PartsDependencies, type PartsContext } from './context';
 
 export type { PartsDependencies, PartsContext } from './context';

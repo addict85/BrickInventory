@@ -11,7 +11,7 @@ import * as barcode from './barcode';
 import * as prices from './prices';
 import * as instructions from './instructions';
 import * as csvImport from './csvImport';
-import { setsJobKinds } from './jobKinds';
+import { setsJobKinds } from './jobs';
 import * as setsRepo from './repository/sets';
 import * as csvImportRun from './csvImportRun';
 import * as renumber from './renumber';

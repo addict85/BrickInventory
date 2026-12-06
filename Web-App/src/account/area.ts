@@ -4,7 +4,7 @@ import { Compartments } from '../infra/cache';
 import * as loginCheck from './loginCheck';
 import * as loginFlow from './loginFlow';
 import * as deviceToken from './deviceToken';
-import { accountJobKinds } from './jobKinds';
+import { accountJobKinds } from './jobs';
 import * as accountNotice from './accountNotice';
 import * as sideRuns from './sideRuns';
 import * as changeProfile from './changeProfile';

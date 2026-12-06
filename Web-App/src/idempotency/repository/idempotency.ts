@@ -1,4 +1,4 @@
-import type { DbInterface, Db } from '../../db/database';
+import type { DbInterface, Db } from '../../../db/database';
 
 export type Entry = {
   request: string;

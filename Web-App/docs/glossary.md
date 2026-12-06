@@ -7,7 +7,7 @@ migrations before 0127 still say).
 | Concept (German, UI) | Code / DB / API v2 | Not |
 |---|---|---|
 | Auftrag | job | task, order |
-| Auftragsart | job kind (`jobKind`, `jobKinds.ts`, `JobKindRegistration`; column `jobs.type`) | job type, art, login |
+| Auftragsart | job kind (`jobKind`, `jobs.ts` des Bereichs, `JobKindRegistration`; column `jobs.type`) | job type, art, login |
 | Satz aus Codes (Kachel, Fortschritt) | text part (`TextPart`: `code`, `values`) | hint, label text |
 | Auftragsstatus | job status (`src/jobQueue`) | state |
 | Erfassung | acquisition | entry, purchase |

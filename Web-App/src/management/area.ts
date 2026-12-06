@@ -1,6 +1,6 @@
 /** The area's factory: services as a closure over k (buildArea, src/infra/area.ts). */
 import { bound, buildArea, type Inspect } from '../infra/area';
-import { managementJobKinds } from './jobKinds';
+import { managementJobKinds } from './jobs';
 import * as dataExport from './dataExport';
 import * as diagnostics from './diagnostics';
 import * as service from './service';

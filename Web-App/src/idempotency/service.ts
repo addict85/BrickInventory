@@ -3,7 +3,7 @@
  * same key with different content is a client error. */
 import { HTTP_DEADLINES } from '../infra/httpDeadlines';
 import { encrypt, decrypt, isEncrypted, context, rekey, searchValue } from '../infra/secret';
-import { withEffectNote as markEffect } from './repository';
+import { withEffectNote as markEffect } from './repository/idempotency';
 import type { IdempotencyContext } from './context';
 
 /** Longer than the app's outbox keeps retrying (about 58 h): shared/idempotency.json ties both sides. */

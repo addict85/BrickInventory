@@ -13,7 +13,7 @@ const views = () => `^public/js/(${appModule().filter(f => !LOWER.has(f)).map(es
 
 const SERVER = '^(src|routes|jobs|db|clients|startup)/|^server\\.ts$';
 const EXPRESS = '(^|/)node_modules/(@types/)?express(-serve-static-core)?/';
-const REPOSITORY = '^src/.+/repository(/|\\.ts$)';
+const REPOSITORY = '^src/[^/]+/repository/';
 /** Leaves without imports (row types, read contracts and models); repositories may read them. */
 const LEAVES = '^src/([^/]+/(readContract|readModel|rows)|jobQueue/jobs)\\.ts$';
 /** An area's published read port: SQL fragments over its own tables that higher repositories embed. */

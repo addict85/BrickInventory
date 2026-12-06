@@ -4,7 +4,7 @@ import { asSystem, bound, withContract, type Context } from '../infra/area';
 import type { HouseholdReadContract } from './readContract';
 import type { SettingsServices } from '../settings';
 import type { Compartments } from '../infra/cache';
-import * as repository from './repository';
+import * as repository from './repository/household';
 import type { Clock } from '../infra/clock';
 
 export interface HouseholdDependencies {

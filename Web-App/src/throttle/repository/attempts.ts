@@ -1,4 +1,4 @@
-import type { DbInterface } from '../../db/database';
+import type { DbInterface } from '../../../db/database';
 
 /** `ongoing` counts checks currently in flight, so concurrent attempts can't jointly
  * jump the limit. */

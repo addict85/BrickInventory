@@ -1,5 +1,5 @@
-import type { DbInterface, Hit } from '../../db/database';
-import type { HouseholdReadContract } from './readContract';
+import type { DbInterface, Hit } from '../../../db/database';
+import type { HouseholdReadContract } from '../readContract';
 
 const number = (v: number | string) => parseInt(String(v), 10);
 

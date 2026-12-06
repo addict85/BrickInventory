@@ -641,7 +641,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
   });
 
   await t.test('the catalog import swaps as the runtime role', async () => {
-    const exchange = require(path.join(ROOT, 'dist', 'src', 'catalog', 'repository', 'csvSwap.js'));
+    const exchange = require(path.join(ROOT, 'dist', 'src', 'catalogSync', 'repository', 'csvSwap.js'));
     await as(fresh, ROLE, PASSWORD, async app => {
       // The repository takes a transaction handle; here one over the raw connection of the role.
       const tx = {

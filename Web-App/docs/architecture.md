@@ -58,6 +58,32 @@ src/i18n/         unterste Stufe: die Fehlertexte Deutsch/Englisch, nur Daten
   `src/infra/fetch.ts`, Klienten nur über `src/externalSources/sources.ts`.
 - Zeit über `k.clock`, Konfiguration über `k.config`; `config()` liest nur der Start.
 
+## Aufbau eines Bereichs
+
+Jeder Bereich unter `src/<bereich>/` folgt derselben Vorlage:
+
+```
+index.ts         öffentliche Seite: andere importieren nur sie (dazu readPort.ts, readModel.ts, http/)
+area.ts          Fabrik createX (buildArea) mit den gebundenen Diensten
+context.ts       Abhängigkeiten und gebundene Repositories (k)
+<name>.ts        Dienste, Fachlogik; Gruppen dürfen Unterordner bilden (finances/calculation/)
+repository/      SQL über die eigenen Tabellen, eine Datei je Tabellengruppe
+readPort.ts      SQL-Bausteine über die eigenen Tabellen für höhere Bereiche (optional)
+readContract.ts  Form der Bausteine höherer Bereiche, die dieser liest (optional)
+readModel.ts     Form der Zeilen, die höhere Besitzer liefern (optional)
+http/            Express-Seite des Bereichs, wenn sie nicht in routes/ gehört (optional)
+jobs.ts          die Auftragsarten des Bereichs (optional)
+```
+
+Durchgesetzt wird das Wesentliche von Werkzeugen: SQL nur in `repository/` und
+`readPort.ts` (`biome/sql-in-repositories.grit`), Express nur in `routes/`,
+`src/http/` und `src/<bereich>/http/` (`express-only-at-http-edge`), fremde Bereiche
+nur über `index.ts` (`area-only-via-index`). Ohne `repository/` bleiben Bereiche
+ohne Datenbankzugriff: `mail` (verschickt nur) und `profile` (liest über das Konto). `jobQueue`
+ist die Warteschlange selbst; ihr `jobs.ts` ist das Verzeichnis aller Nutzlasten,
+nicht eine Auftragsart. `src/infra`, `src/http`, `src/contract` und `src/i18n` sind
+keine Bereiche, sondern die Stufen darunter.
+
 ## Aufrufrahmen
 
 „Wer fragt“ steht an einer Stelle, im Aufrufrahmen (`src/infra/accountContext.ts`,

@@ -5,8 +5,8 @@ import { Cache } from '../infra/cache';
 import { processEvent } from '../infra/event';
 import { lockHouseholdCurrency } from '../../db/txLock';
 import type { HouseholdContext } from './context';
-import * as repo from './repository';
-import type { AcquisitionKind } from './repository';
+import * as repo from './repository/household';
+import type { AcquisitionKind } from './repository/household';
 import { failDomain, type ErrorCode } from '../infra/errorTexts';
 import { inSystemContext, checkRequester } from '../infra/accountContext';
 import {

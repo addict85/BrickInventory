@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 
 /** Per kind the zod schema of the payload. Every area adds its kinds via `declare module`
- * (the area's jobKinds.ts): queuing is checked without this area knowing them. */
+ * (the area's jobs.ts): queuing is checked without this area knowing them. */
 // biome-ignore lint/suspicious/noEmptyInterface: the areas extend it
 export interface JobPayloads {}
 export type JobKind = keyof JobPayloads & string;
