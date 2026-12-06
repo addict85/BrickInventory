@@ -461,29 +461,7 @@ async function main() {
 /** postgres/app-role.sh against the template, as the base's superuser.
  * @param {string} basis @param {string} template @param {ReturnType<typeof roles>} r */
 function createRoles(basis, template, r) {
-  const u = new URL(basis);
-  execFileSync('sh', [path.join(ROOT, 'postgres', 'app-role.sh')], {
-    cwd: ROOT,
-    stdio: ['ignore', 'ignore', 'inherit'],
-    env: {
-      ...process.env,
-      PGHOST: u.hostname,
-      PGPORT: u.port || '5432',
-      PGUSER: decodeURIComponent(u.username),
-      PGPASSWORD: decodeURIComponent(u.password),
-      PGDATABASE: template,
-      DB_APP_USER: r.app.name,
-      DB_APP_PASSWORD: r.app.password,
-      DB_MIGRATION_USER: r.own.name,
-      DB_MIGRATION_PASSWORD: r.own.password,
-      DB_SYSTEM_USER: r.system.name,
-      DB_SYSTEM_PASSWORD: r.system.password,
-      DB_SYSTEM_WEB_USER: r.systemweb.name,
-      DB_SYSTEM_WEB_PASSWORD: r.systemweb.password,
-      DB_LESEN_USER: r.read.name,
-      PGWEB_DB_PASSWORD: '',
-    },
-  });
+  require(path.join(ROOT, 'test', 'helpers', 'app-role.js')).runAppRole(basis, template, r);
 }
 
 /**

@@ -196,6 +196,8 @@ test('voucher upload: bomb and oversize do not get into storage', { concurrency:
   } finally {
     c.release();
   }
+  // As db-grants after the migration service: db/base.sql carries no grants.
+  require('./helpers/app-role').grantsAsInProduction();
   await db.run(`INSERT INTO users (username,password_hash) VALUES ('haupt','x')`);
   const uid = (await db.get(`SELECT id FROM users WHERE username='haupt'`)).id;
   const srv = testServer(_req, { session: { userId: uid }, t });

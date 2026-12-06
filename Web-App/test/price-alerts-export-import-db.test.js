@@ -82,6 +82,8 @@ async function setup(accountCurrency = 'CHF') {
   } finally {
     c.release();
   }
+  // As db-grants after the migration service: db/base.sql carries no grants.
+  require('./helpers/app-role').grantsAsInProduction();
   await db.run(`INSERT INTO users (username,password_hash) VALUES ('haupt','x'),('fremd','x')`);
   MAIN = (await db.get(`SELECT id FROM users WHERE username='haupt'`)).id;
   FOREIGN = (await db.get(`SELECT id FROM users WHERE username='fremd'`)).id;

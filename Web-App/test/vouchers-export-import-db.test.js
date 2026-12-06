@@ -69,6 +69,8 @@ async function setup() {
   } finally {
     c.release();
   }
+  // As db-grants after the migration service: db/base.sql carries no grants.
+  require('./helpers/app-role').grantsAsInProduction();
   const hash = require('bcryptjs').hashSync(PASS, 4);
   await db.run(`INSERT INTO users (username,password_hash) VALUES ('haupt',$1),('fremd',$1)`, [hash]);
   MAIN = (await db.get(`SELECT id FROM users WHERE username='haupt'`)).id;

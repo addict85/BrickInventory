@@ -53,6 +53,8 @@ test('delete everything does not touch the linked accounts', async t => {
       mc.release();
     }
   }
+  // As db-grants after the migration service: db/base.sql carries no grants.
+  require('./helpers/app-role').grantsAsInProduction();
 
   const PASS = 'eigenes-Passwort-1';
   await db.run(`INSERT INTO users (username, password_hash) VALUES ('haupt', $1), ('kind','x')`, [
