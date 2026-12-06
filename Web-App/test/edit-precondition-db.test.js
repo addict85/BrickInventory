@@ -5,14 +5,16 @@
  * testServer, the same buildApp as server.ts.
  *
  * Counter-checks (each alone, reverted):
- *   A  `await d.parts.requirePartVersion(…)` removed from putParts (routes/api/parts.ts) → red
+ *   A  `ifMatchOf(req)` dropped from putParts (routes/api/parts.ts) → red
  *      “a stale price edit is refused with the server state” (200, price overwritten).
  *   B  `overwrites()` in src/inventory/editVersion.ts always true → red “a quantity step adds up on any version”.
  *   C  trigger part_acquisitions_entry_version dropped in 0147 → red “every write path moves the version”
  *      (and the stale part edit and delete, whose version no longer moved).
  *   D  `preconditionOk` in src/http/contractRouter.ts reads no header → red at the 400 of
  *      “an unreadable If-Match is a 400” and at the 409s.
- *   E  requireMinifigVersion removed from the minifig DELETE route → red “a stale minifig delete …”.
+ *   E  `ifMatchOf(req)` dropped from the minifig DELETE route → red “a stale minifig delete …”.
+ *   F  `stillAt(…)` removed from writeManualPart (src/parts/manualParts.ts) → red “two writers on the same
+ *      version …” (both 200: the second passed its check before the first committed).
  */
 require('./helpers/system-frame');
 const test = require('node:test');
@@ -165,4 +167,47 @@ test('an unreadable If-Match is a 400', { concurrency: 1 }, async t => {
   const r = await call('PUT', '/parts/3001pc/5', { body: { quantity_delta: 1 }, ifMatch: 'yesterday' });
   assert.equal(r.status, 400);
   assert.equal(r.body.code, 'precondition_invalid');
+});
+
+/** Until [n] backends of this database wait for a lock: both requests stand where the race would be. */
+async function lockWaiters(n) {
+  for (let i = 0; i < 200; i++) {
+    const { count } = await db.get(
+      // pg_locks: pg_stat_activity hides what sessions of other roles (the server's) wait for.
+      `SELECT count(DISTINCT pid)::int AS count FROM pg_locks WHERE NOT granted
+          AND pid IN (SELECT pid FROM pg_stat_activity WHERE datname = current_database())`,
+    );
+    if (count >= n) return;
+    await new Promise(r => setTimeout(r, 25));
+  }
+  throw new Error(`fewer than ${n} requests reached their lock`);
+}
+
+test('two writers on the same version: one wins, the other gets the conflict', { concurrency: 1 }, async t => {
+  if (!(await dataOrSkip(t, _req))) return;
+  const { id, call, part } = await setUp(t, 'race');
+  const seen = (await part()).version;
+  // Holding the acquisition makes the first writer wait inside its transaction, after its check; the
+  // second has passed its own check by then, on the same version.
+  const blocker = await db.pool.connect();
+  let answers;
+  try {
+    await blocker.query('BEGIN');
+    const held = await blocker.query('SELECT id FROM part_acquisitions WHERE user_id = $1 FOR UPDATE', [id]);
+    assert.equal(held.rowCount, 1);
+    const writes = [7, 8].map(price =>
+      call('PUT', '/parts/3001pc/5', { body: { unit_price: price }, ifMatch: `"${seen}"` }),
+    );
+    await lockWaiters(2);
+    await blocker.query('COMMIT');
+    answers = await Promise.all(writes);
+  } finally {
+    blocker.release();
+  }
+  const statuses = answers.map(a => a.status).sort();
+  assert.deepEqual(statuses, [200, 409], JSON.stringify(answers.map(a => a.body)));
+  const won = answers.findIndex(a => a.status === 200);
+  const now = await part();
+  assert.equal(now.unit_price, [7, 8][won], 'the price of the winner stands');
+  assert.equal(answers[1 - won].body.current.unit_price, now.unit_price, 'the loser sees it');
 });

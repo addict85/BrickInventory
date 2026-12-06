@@ -4,7 +4,8 @@ import type { Viewer } from '../household';
 import { publicError } from '../infra/error';
 import { Degradations, attempts } from '../infra/result';
 import { csvSharedFields, csvRowsFromRequest, csvFirst, type CsvRow } from '../infra/csvExport';
-import { quantityRequest, requireVersion } from '../inventory';
+import { quantityRequest, stillAt, withVersionCheck, type IfMatch } from '../inventory';
+import { inventoryKey } from '../../db/txLock';
 import type { Sources } from '../externalSources';
 import * as V from '../infra/validate';
 import { moneyInput } from '../infra/money';
@@ -146,75 +147,106 @@ async function minifigDescription(
   return { fig_name, found };
 }
 
-/** Twin of manuellesTeilAendern.
+/** Twin of changeManualPart: lookups first, the writes in one transaction with the If-Match check.
  * @returns the quantity afterwards, if it was part of the request */
-export async function updateManualMinifig(
+export function updateManualMinifig(
   k: MinifigsContext,
   uid: number,
   figNumber: string,
   body: Record<string, unknown>,
+  ifMatch: IfMatch | null = null,
 ): Promise<{ quantity?: number; version: string; degraded?: string[] }> {
+  return guardedMinifigWrite(k, uid, figNumber, ifMatch, body, seen =>
+    writeManualMinifig(k, uid, figNumber, body, seen),
+  );
+}
+
+async function writeManualMinifig(
+  k: MinifigsContext,
+  uid: number,
+  figNumber: string,
+  body: Record<string, unknown>,
+  seen: string | null,
+) {
   const existing = await k.manualMinifigs.minifigRowWithCondition(uid, figNumber);
   if (!existing) failDomain('not_found', 'minifig_not_manual');
 
-  const out: { quantity?: number } = {};
   // If the market price for the new acquisition didn't arrive, `degraded` says so.
   const ab = new Degradations();
+  const key = [figNumber];
   const wish = quantityRequest(body);
-  if (wish) {
-    const cond = await k.settings.conditionForPrice(undefined, existing.condition, uid);
-    out.quantity = await k.inventory.adjustManualQuantity(
-      'fig',
-      uid,
-      [figNumber],
-      wish,
-      cond,
-      () => k.finances.currentMinifigMarketPrice(figNumber, uid, existing.bl_fig_number, cond),
-      ab,
-    );
-  }
-  let newBlNum = existing.bl_fig_number;
-  if (body.bl_fig_number !== undefined) {
-    newBlNum = body.bl_fig_number ? String(body.bl_fig_number).trim() : null;
-    // Cleared means "no different number", not "never looked up".
-    await k.catalog.rememberOwnBlNumber(uid, 'fig', figNumber, newBlNum || figNumber);
-  }
-  if (body.unit_price !== undefined) {
-    // Same rule as for parts (src/finances/priceRule.ts).
-    const { unitPrice } = await k.finances.purchasePriceFromInput(
-      body.unit_price,
-      body.condition,
-      existing.condition,
-      uid,
-      condition => k.finances.currentMinifigMarketPrice(figNumber, uid, newBlNum, condition),
-    );
-    // Into the NEWEST acquisition, as with parts.
-    await k.inventory.setNewest('fig', 'preis', unitPrice, uid, [figNumber]);
-  }
-  if (body.condition !== undefined && body.condition !== null) {
-    const cond = V.conditionOf(body.condition);
-    await k.inventory.setNewest('fig', 'zustand', cond, uid, [figNumber]);
-  }
-  const after = await k.manualMinifigs.minifigRowWithCondition(uid, figNumber);
-  return { ...out, version: after?.version ?? existing.version, ...ab.detail() };
+  const cond = wish ? await k.settings.conditionForPrice(undefined, existing.condition, uid) : 'N';
+  const price = wish
+    ? await k.inventory.quantityMarketPrice(
+        'fig',
+        uid,
+        key,
+        wish,
+        () => k.finances.currentMinifigMarketPrice(figNumber, uid, existing.bl_fig_number, cond),
+        ab,
+      )
+    : null;
+  // Cleared means "no different number", not "never looked up".
+  const newBlNum =
+    body.bl_fig_number === undefined
+      ? existing.bl_fig_number
+      : body.bl_fig_number
+        ? String(body.bl_fig_number).trim()
+        : null;
+  // Same rule as for parts (src/finances/priceRule.ts).
+  const unit =
+    body.unit_price === undefined
+      ? null
+      : await k.finances.purchasePriceFromInput(body.unit_price, body.condition, existing.condition, uid, c =>
+          k.finances.currentMinifigMarketPrice(figNumber, uid, newBlNum, c),
+        );
+  const newCondition = body.condition != null ? V.conditionOf(body.condition) : null;
+
+  const locks = [{ account: uid, key: inventoryKey('fig', key) }];
+  return k.transact(
+    async t => {
+      stillAt(seen, await t.manualMinifigs.lockedMinifigVersion(uid, figNumber));
+      const out: { quantity?: number } = {};
+      if (wish) out.quantity = await t.inventory.adjustManualQuantity('fig', uid, key, wish, cond, price);
+      if (body.bl_fig_number !== undefined) {
+        await t.catalog.rememberOwnBlNumber(uid, 'fig', figNumber, newBlNum || figNumber);
+      }
+      // Into the NEWEST acquisition, as with parts.
+      if (unit) await t.inventory.setNewest('fig', 'preis', unit.unitPrice, uid, key);
+      if (newCondition) await t.inventory.setNewest('fig', 'zustand', newCondition, uid, key);
+      const after = await t.manualMinifigs.minifigRowWithCondition(uid, figNumber);
+      return { ...out, version: after?.version ?? existing.version, ...ab.detail() };
+    },
+    { locks, repeatAtConflict: true },
+  );
 }
 
 /** If-Match of PUT and DELETE (src/inventory/editVersion.ts); the 409 carries the row as the list shows it.
+ * [write] confirms the version in its transaction with minifigStillAt().
  * @param edit the body of a PUT, null for a DELETE */
-export async function requireMinifigVersion(
+export function guardedMinifigWrite<T>(
   k: MinifigsContext,
   owner: number,
-  viewerId: number,
   figNumber: string,
-  expected: string | null,
+  ifMatch: IfMatch | null,
   edit: Record<string, unknown> | null,
-): Promise<void> {
-  if (expected === null) return;
-  const row = await k.manualMinifigs.minifigRowWithCondition(owner, figNumber);
-  await requireVersion(expected, row?.version, edit, async () => {
-    const [now] = await readManualMinifigs(k, [owner], viewerId, { figNumber });
-    return now;
-  });
+  write: (seen: string | null) => Promise<T>,
+): Promise<T> {
+  const entry = {
+    version: async () => (await k.manualMinifigs.minifigRowWithCondition(owner, figNumber))?.version,
+    listRow: async () => {
+      const [now] = await readManualMinifigs(k, [owner], ifMatch?.viewerId ?? owner, { figNumber });
+      return now;
+    },
+  };
+  return withVersionCheck(ifMatch, edit, entry, write);
+}
+
+/** For a write in another area's transaction: locks the row and confirms the version the check judged. */
+export async function minifigStillAt(k: MinifigsContext, owner: number, figNumber: string, seen: string | null) {
+  if (seen === null) return;
+  if (!k.db.inTransaction()) throw new Error('minifigStillAt outside the writing transaction');
+  stillAt(seen, await k.manualMinifigs.lockedMinifigVersion(owner, figNumber));
 }
 
 /** `uid` is the viewing scope (list). */

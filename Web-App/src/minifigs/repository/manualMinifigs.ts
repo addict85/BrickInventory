@@ -25,6 +25,15 @@ export function minifigRowWithCondition(db: DbInterface, uid: number, figNumber:
   );
 }
 
+/** Holds the row until the caller's transaction ends: every write path moves the version through a
+ * trigger on this row, so it waits here instead of landing between an If-Match check and the write. */
+export function lockedMinifigVersion(db: DbInterface, uid: number, figNumber: string) {
+  return db.get<{ version: string }>(
+    "SELECT version::text AS version FROM minifigs WHERE user_id=$1 AND fig_number=$2 AND source='manual' FOR UPDATE",
+    [uid, figNumber],
+  );
+}
+
 export function minifigAcquisitions(db: DbInterface, uids: number[], figNumber: string) {
   return db.all<EntryRow>(
     `SELECT a.id, a.quantity, a.unit_price,

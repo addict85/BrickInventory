@@ -4,7 +4,7 @@ import type { CsvImportReport } from '../../src/infra/csvExport';
 import { normalizeLocation } from '../../src/inventory';
 import { pageFrom } from '../../src/infra/page';
 import { Degradations } from '../../src/infra/result';
-import { contractRouter, type Request0 } from '../../src/http/contractRouter';
+import { contractRouter, ifMatchOf, type Request0 } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { failDomain, notFound } from '../../src/infra/errorTexts';
 import { DEFAULT_CURRENCY } from '../../src/contract/currencies';
@@ -84,10 +84,9 @@ async function putParts(d: Deps, req: Request0<'PUT /api/v2/parts/:partNumber/:c
   // change its own row on the child's card.
   const owner = await d.household.writeTarget(req.apiUser.user_id, req.queryArgs.owner, 'no_account_access');
   const { partNumber, colorId } = req.pathArgs;
-  await d.parts.requirePartVersion(owner, req.apiUser.user_id, partNumber, colorId, req.ifMatch, req.input);
   // With a quantity change the response carries the quantity afterwards (with quantity_delta
   // the client would not know it otherwise).
-  const r = await d.parts.changeManualPart(owner, partNumber, colorId, req.input);
+  const r = await d.parts.changeManualPart(owner, partNumber, colorId, req.input, ifMatchOf(req));
   return { ...r };
 }
 
@@ -109,8 +108,7 @@ async function deleteParts(d: Deps, req: Request0<'DELETE /api/v2/parts/:partNum
   // Without the parameter the own account — unchanged for clients that do not know it.
   const owner = await d.household.writeTarget(req.apiUser.user_id, req.queryArgs.owner, 'no_account_access');
   const { partNumber, colorId } = req.pathArgs;
-  await d.parts.requirePartVersion(owner, req.apiUser.user_id, partNumber, colorId, req.ifMatch, null);
-  const deleted = await d.collection.deletePart(owner, partNumber, colorId);
+  const deleted = await d.collection.deletePart(owner, partNumber, colorId, ifMatchOf(req));
   if (deleted === null) notFound('part_not_manual');
   return { trash: [deleted] };
 }

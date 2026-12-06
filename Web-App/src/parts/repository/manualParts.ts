@@ -30,6 +30,16 @@ export function manualPartWithCondition(db: DbInterface, uid: number, partNumber
   );
 }
 
+/** Holds the row until the caller's transaction ends: every write path moves the version through a
+ * trigger on this row, so it waits here instead of landing between an If-Match check and the write. */
+export function lockedPartVersion(db: DbInterface, uid: number, partNumber: string, colorId: number) {
+  return db.get<{ version: string }>(
+    `SELECT version::text AS version FROM parts
+      WHERE user_id=$1 AND part_number=$2 AND color_id=$3 AND source='manual' FOR UPDATE`,
+    [uid, partNumber, colorId],
+  );
+}
+
 export async function rbColorHex(db: DbInterface, colorId: number): Promise<string | null> {
   return (await db.get<{ rgb: string | null }>('SELECT rgb FROM rb_colors WHERE id=$1', [colorId]))?.rgb || null;
 }

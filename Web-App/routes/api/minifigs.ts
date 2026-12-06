@@ -4,7 +4,7 @@ import { csvReceive } from '../../src/http/fileUpload';
 import type { CsvImportReport } from '../../src/infra/csvExport';
 import { pageFrom } from '../../src/infra/page';
 import { Degradations } from '../../src/infra/result';
-import { contractRouter } from '../../src/http/contractRouter';
+import { contractRouter, ifMatchOf } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { failDomain, notFound } from '../../src/infra/errorTexts';
 import { DEFAULT_CURRENCY } from '../../src/contract/currencies';
@@ -34,8 +34,7 @@ export function buildMinifigsRouter(
     // Without the parameter the own account.
     const owner = await d.household.writeTarget(req.apiUser.user_id, req.queryArgs.owner, 'no_account_access');
     const fig = req.pathArgs.figNumber;
-    await d.minifigs.requireMinifigVersion(owner, req.apiUser.user_id, fig, req.ifMatch, req.input);
-    const r = await d.minifigs.updateManualMinifig(owner, fig, req.input);
+    const r = await d.minifigs.updateManualMinifig(owner, fig, req.input, ifMatchOf(req));
     return { ...r };
   });
 
@@ -54,8 +53,7 @@ export function buildMinifigsRouter(
   router.endpoint('DELETE /api/v2/minifigs/:figNumber', requireToken, async req => {
     // Without the parameter the own account.
     const owner = await d.household.writeTarget(req.apiUser.user_id, req.queryArgs.owner, 'no_account_access');
-    await d.minifigs.requireMinifigVersion(owner, req.apiUser.user_id, req.pathArgs.figNumber, req.ifMatch, null);
-    const deleted = await d.collection.deleteMinifig(owner, req.pathArgs.figNumber);
+    const deleted = await d.collection.deleteMinifig(owner, req.pathArgs.figNumber, ifMatchOf(req));
     if (deleted === null) notFound('minifig_not_manual');
     return { trash: [deleted] };
   });

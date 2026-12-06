@@ -29,8 +29,24 @@ export function quantityRequest(body: { quantity?: unknown; quantity_delta?: unk
 const target = (w: QuantityRequest, previous: number) =>
   'absolute' in w ? w.absolute : Math.max(AT_LEAST, previous + w.delta);
 
+/** The market price for the acquisition a quantity increase adds, or null when it does not increase.
+ * Asked outside any transaction: the lookup may fall back to null, which a transaction forbids
+ * (src/infra/error.ts), and it must not hold the row locks while BrickLink answers. */
+export async function quantityMarketPrice(
+  k: InventoryContext,
+  kind: ManualKind,
+  uid: number,
+  key: (string | number)[],
+  wish: QuantityRequest,
+  marketPrice: () => Promise<number | null>,
+  ab = new Degradations(),
+): Promise<number | null> {
+  const upfront = await k.manualQuantities.sumTheEntries(kind, uid, key);
+  return target(wish, upfront) > upfront ? ab.orElse('purchase-price', marketPrice, null) : null;
+}
+
 /** Computed within the inventory lock so that web and app do not overtake each other.
- * @param marketPrice is asked BEFORE the lock and only for an increasing quantity
+ * @param price from quantityMarketPrice(), for the acquisition an increase adds
  * @returns the quantity afterwards */
 export async function adjustManualQuantity(
   k: InventoryContext,
@@ -39,11 +55,8 @@ export async function adjustManualQuantity(
   key: (string | number)[],
   wish: QuantityRequest,
   condition: string,
-  marketPrice: () => Promise<number | null>,
-  ab = new Degradations(),
+  price: number | null,
 ): Promise<number> {
-  const upfront = await k.manualQuantities.sumTheEntries(kind, uid, key);
-  const mp = target(wish, upfront) > upfront ? await ab.orElse('purchase-price', marketPrice, null) : null;
   const locks = [{ account: uid, key: inventoryKey(kind, key) }];
   return k.transact(
     async t => {
@@ -53,7 +66,7 @@ export async function adjustManualQuantity(
       if (expected > previous) {
         await addPurchaseAtTag(t, kind, uid, key, {
           quantity: expected - previous,
-          price: mp,
+          price,
           condition: condition,
           estimated: true,
         });

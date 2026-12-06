@@ -4,7 +4,8 @@ import type { Viewer } from '../household';
 import { publicError } from '../infra/error';
 import { Degradations, attempts } from '../infra/result';
 import { csvSharedFields, csvRowsFromRequest, csvFirst, type CsvRow } from '../infra/csvExport';
-import { quantityRequest, requireVersion } from '../inventory';
+import { quantityRequest, stillAt, withVersionCheck, type IfMatch } from '../inventory';
+import { inventoryKey } from '../../db/txLock';
 import { NO_COLOR } from '../catalog';
 import type { Sources } from '../externalSources';
 import * as V0 from '../infra/validate';
@@ -173,72 +174,108 @@ async function additionalAcquisition(
   });
 }
 
-/** Same path for the webapp and the app.
+/** Same path for the webapp and the app. Everything that may ask the market runs first; the writes
+ * run in one transaction under the inventory lock, so an If-Match check and the edit it allows are atomic.
  * @returns the resulting quantity, if it was part of the request */
-export async function changeManualPart(
+export function changeManualPart(
   k: PartsContext,
   uid: number,
   partNumber: string,
   colorId: number,
   body: Record<string, unknown>,
+  ifMatch: IfMatch | null = null,
 ): Promise<{ quantity?: number; version: string; degraded?: string[] }> {
+  return guardedPartWrite(k, uid, partNumber, colorId, ifMatch, body, seen =>
+    writeManualPart(k, uid, partNumber, colorId, body, seen),
+  );
+}
+
+async function writeManualPart(
+  k: PartsContext,
+  uid: number,
+  partNumber: string,
+  colorId: number,
+  body: Record<string, unknown>,
+  seen: string | null,
+) {
   const existing = await k.manualParts.manualPartWithCondition(uid, partNumber, colorId);
   if (!existing) failDomain('not_found', 'part_not_manual');
 
-  const out: { quantity?: number } = {};
   // If the market price for the new acquisition didn't arrive, `degraded` says so.
   const ab = new Degradations();
+  const key = [partNumber, colorId];
   const wish = quantityRequest(body);
-  if (wish) {
-    const cond = await k.settings.conditionForPrice(undefined, existing.condition, uid);
-    out.quantity = await k.inventory.adjustManualQuantity(
-      'part',
-      uid,
-      [partNumber, colorId],
-      wish,
-      cond,
-      () => k.finances.currentPartMarketPrice(partNumber, colorId, uid, cond),
-      ab,
-    );
-  }
-  if (body.unit_price !== undefined) {
-    // The rule lives in src/finances/priceRule.ts; only the lookup and table are here.
-    const { unitPrice } = await k.finances.purchasePriceFromInput(
-      body.unit_price,
-      body.condition,
-      existing.condition,
-      uid,
-      condition => k.finances.currentPartMarketPrice(partNumber, colorId, uid, condition),
-    );
-    // Into the LATEST acquisition: there NULL means "no price known", the 0 shown
-    // on display is formed by the read query.
-    await k.inventory.setNewest('part', 'preis', unitPrice, uid, [partNumber, colorId]);
-  }
-  if (body.condition !== undefined && body.condition !== null) {
-    const cond = V0.conditionOf(body.condition);
-    await k.inventory.setNewest('part', 'zustand', cond, uid, [partNumber, colorId]);
-  }
-  const after = await k.manualParts.manualPartWithCondition(uid, partNumber, colorId);
-  return { ...out, version: after?.version ?? existing.version, ...ab.detail() };
+  const cond = wish ? await k.settings.conditionForPrice(undefined, existing.condition, uid) : 'N';
+  const price = wish
+    ? await k.inventory.quantityMarketPrice(
+        'part',
+        uid,
+        key,
+        wish,
+        () => k.finances.currentPartMarketPrice(partNumber, colorId, uid, cond),
+        ab,
+      )
+    : null;
+  // The rule lives in src/finances/priceRule.ts; only the lookup and table are here.
+  const unit =
+    body.unit_price === undefined
+      ? null
+      : await k.finances.purchasePriceFromInput(body.unit_price, body.condition, existing.condition, uid, c =>
+          k.finances.currentPartMarketPrice(partNumber, colorId, uid, c),
+        );
+  const newCondition = body.condition != null ? V0.conditionOf(body.condition) : null;
+
+  const locks = [{ account: uid, key: inventoryKey('part', key) }];
+  return k.transact(
+    async t => {
+      stillAt(seen, await t.manualParts.lockedPartVersion(uid, partNumber, colorId));
+      const out: { quantity?: number } = {};
+      if (wish) out.quantity = await t.inventory.adjustManualQuantity('part', uid, key, wish, cond, price);
+      // Into the LATEST acquisition: there NULL means "no price known", the 0 shown
+      // on display is formed by the read query.
+      if (unit) await t.inventory.setNewest('part', 'preis', unit.unitPrice, uid, key);
+      if (newCondition) await t.inventory.setNewest('part', 'zustand', newCondition, uid, key);
+      const after = await t.manualParts.manualPartWithCondition(uid, partNumber, colorId);
+      return { ...out, version: after?.version ?? existing.version, ...ab.detail() };
+    },
+    { locks, repeatAtConflict: true },
+  );
 }
 
 /** If-Match of PUT and DELETE (src/inventory/editVersion.ts); the 409 carries the row as the list shows it.
+ * [write] confirms the version in its transaction with partStillAt().
  * @param edit the body of a PUT, null for a DELETE */
-export async function requirePartVersion(
+export function guardedPartWrite<T>(
   k: PartsContext,
   owner: number,
-  viewerId: number,
   partNumber: string,
   colorId: number,
-  expected: string | null,
+  ifMatch: IfMatch | null,
   edit: Record<string, unknown> | null,
-): Promise<void> {
-  if (expected === null) return;
-  const row = await k.manualParts.manualPartWithCondition(owner, partNumber, colorId);
-  await requireVersion(expected, row?.version, edit, async () => {
-    const [now] = await manualPartsList(k, [owner], viewerId, { exact: { partNumber, colorId } });
-    return now;
-  });
+  write: (seen: string | null) => Promise<T>,
+): Promise<T> {
+  const entry = {
+    version: async () => (await k.manualParts.manualPartWithCondition(owner, partNumber, colorId))?.version,
+    listRow: async () => {
+      const viewer = ifMatch?.viewerId ?? owner;
+      const [now] = await manualPartsList(k, [owner], viewer, { exact: { partNumber, colorId } });
+      return now;
+    },
+  };
+  return withVersionCheck(ifMatch, edit, entry, write);
+}
+
+/** For a write in another area's transaction: locks the row and confirms the version the check judged. */
+export async function partStillAt(
+  k: PartsContext,
+  owner: number,
+  partNumber: string,
+  colorId: number,
+  seen: string | null,
+) {
+  if (seen === null) return;
+  if (!k.db.inTransaction()) throw new Error('partStillAt outside the writing transaction');
+  stillAt(seen, await k.manualParts.lockedPartVersion(owner, partNumber, colorId));
 }
 
 export async function listPartAcquisitions(

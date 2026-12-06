@@ -22,6 +22,10 @@ export type Request0<K extends Key, R extends Request = AuthedRequest> = R & {
   pathArgs: PathOf<K>;
   ifMatch: string | null;
 };
+/** If-Match for a service: the version and who asks, whose view the 409 shows. */
+export function ifMatchOf(req: { ifMatch: string | null; apiUser: { user_id: number } }) {
+  return req.ifMatch === null ? null : { expected: req.ifMatch, viewerId: req.apiUser.user_id };
+}
 /** The same without requireToken. */
 export type OpenRequest<K extends Key> = Request0<K, Request>;
 

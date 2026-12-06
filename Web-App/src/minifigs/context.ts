@@ -42,6 +42,7 @@ export const access = (db: Db) => ({
   manualMinifigs: {
     manualMinifigRow: bound(db)(manualMinifigs.manualMinifigRow),
     minifigRowWithCondition: bound(db)(manualMinifigs.minifigRowWithCondition),
+    lockedMinifigVersion: bound(db)(manualMinifigs.lockedMinifigVersion),
     minifigAcquisitions: bound(db)(manualMinifigs.minifigAcquisitions),
   },
 });
