@@ -15,6 +15,8 @@
       --r700:#b91c1c;
       /* The warning triangle of the sprite (#i-warning) as a mask, for messages built in CSS. */
       --warn-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l10 18H2z'/%3E%3Cpath d='M12 10v5M12 18h.01'/%3E%3C/svg%3E");
+      /* An info circle for neutral notes built in CSS: a next step is not a warning. */
+      --info-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v6M12 7.5h.01'/%3E%3C/svg%3E");
       --g50:#f0fdf4;--g100:#dcfce7;--g300:#86efac;--g500:#22c55e;--g600:#16a34a;
       /* Green TEXT on light surfaces: --g600 on --g100 only reaches 3:1. */
       --g700:#15803d;
@@ -57,12 +59,14 @@
     .llogo .icon{width:44px;height:44px;background:var(--b600);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px}
     .llogo .llogo-name{font-size:var(--fs-6);font-weight:800;min-width:0;text-align:center;overflow-wrap:break-word;hyphens:auto}
     .llogo .llogo-name span{color:var(--b600)}
-    /* In the code field and its description: focus jumps there, and the sentence is read aloud. */
-    .lc-status{margin:0 0 var(--sp-1);font-size:var(--fs-2);font-weight:600;color:var(--r700)}.lc-status:empty{display:none}
+    /* The code step after the password: the next step, not an error, so body colour and an info sign.
+       The code field is described by it and gets the focus, so the sentence is read aloud. */
+    .lc-status{margin:0 0 var(--sp-1);font-size:var(--fs-2);font-weight:600;color:var(--txt)}.lc-status:empty{display:none}
+    .lc-status:not(:empty)::before{content:"";display:inline-block;width:1em;height:1em;margin-right:.35em;vertical-align:-.15em;background:currentColor;-webkit-mask:var(--info-mask) center/contain no-repeat;mask:var(--info-mask) center/contain no-repeat}
     /* Error message directly at the field (fieldError). */
     .field-error{color:var(--r700);font-size:var(--fs-2);margin-top:4px;flex-basis:100%;grid-column:1/-1;contain:inline-size;min-width:100%}
     /* A warning sign before every field error, so the message is not told apart by colour alone. */
-    .field-error:not(:empty)::before,.lc-status:not(:empty)::before{content:"";display:inline-block;width:1em;height:1em;margin-right:.35em;vertical-align:-.15em;background:currentColor;-webkit-mask:var(--warn-mask) center/contain no-repeat;mask:var(--warn-mask) center/contain no-repeat}
+    .field-error:not(:empty)::before{content:"";display:inline-block;width:1em;height:1em;margin-right:.35em;vertical-align:-.15em;background:currentColor;-webkit-mask:var(--warn-mask) center/contain no-repeat;mask:var(--warn-mask) center/contain no-repeat}
     /* Message below a table row (fieldError): across all columns, close to the row above. */
     .field-error-row > td{padding-top:0;white-space:normal}
     .field-error-row > td > .field-error{margin-top:0}
