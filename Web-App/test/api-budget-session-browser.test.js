@@ -17,6 +17,8 @@
  *   C  catalog.js: the `pausedUntil` check in loadPage removed → red: “after a 429 the catalog waits”
  *   D  apiThrottle lets every request through (the 429 branch never taken) → red: both loops “… end
  *      in 429” and “after a 429 the catalog waits”
+ *   G  20 extra requests before the budget reset, `log.length = 0` removed → red: “catalog list,
+ *      search and year jumps …” (11 instead of 26); with it green (measured 06.12.2026)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -99,6 +101,8 @@ test('the request budget in a browsing session', { timeout: 420_000 }, async t =
 
   await settle();
   await db.run('DELETE FROM api_budget WHERE user_id = $1', [uid]);
+  // used() takes the lowest remaining before a step; the old window's responses would undercut it.
+  log.length = 0;
   await at('gallery', async () => {
     for (let i = 0; i < 4; i++) await ev('window.scrollBy(0, 1500)');
   });
