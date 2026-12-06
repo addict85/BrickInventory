@@ -373,7 +373,8 @@ async function doLogin() {
   formError(G('lerr'), '');
   if (!loginFieldsFilled()) return;
   const b = G('btn-login');
-  const free = buttonBusy(b);
+  // The login takes a second or two (password hashing): the label says that it is running.
+  const free = buttonBusy(b, tRaw('login.busy'));
   const code = G('lc').value.trim();
   const d = await api('POST', '/v2/auth/login', {
     username: G('lu').value,

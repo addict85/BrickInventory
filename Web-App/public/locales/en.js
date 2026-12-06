@@ -3,6 +3,7 @@
 window.I18N_EN = {
   // Auth
   'login.submit': 'Sign in',
+  'login.busy': 'Signing in…',
   'register.title': 'Register',
   'register.submit': 'Create account',
   'reset.title': 'Forgot password',

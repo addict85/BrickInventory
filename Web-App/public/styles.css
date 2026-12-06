@@ -290,6 +290,8 @@
     /* A working button KEEPS its label: swapping the text for dots made it look empty for a moment.
        That it is working is shown by a stripe along the bottom edge. */
     .occupied{position:relative;overflow:hidden;cursor:progress}
+    /* Working is not unavailable: a faded button read as "nothing happens". */
+    .btn.occupied:disabled{opacity:1}
     .occupied::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;
       background:linear-gradient(90deg,transparent,currentColor,transparent);
       background-size:200% 100%;animation:shimmer 1.1s linear infinite}
