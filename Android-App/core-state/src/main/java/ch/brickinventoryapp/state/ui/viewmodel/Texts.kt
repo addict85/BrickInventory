@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.state.ui.viewmodel
 
+import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.outcome.Outcome
 
 /**
@@ -11,9 +12,15 @@ public interface Texts {
     public fun quantity(id: Int, count: Int, vararg args: Any?): String
     /** For error fields in forms — there, „nothing to say“ is not an answer. */
     public fun message(error: Outcome.Failure): String
-    /** Null means: the session layer has already reported the error. */
-    public fun messageForSnackbar(error: Outcome.Failure): String? =
-        if (reportsTheSessionLayer(error is Outcome.Failure.Rejected, loggedIn())) null else message(error)
+    /**
+     * Null means: someone else reports it. The session layer a 401; an edit conflict the data layer holds,
+     * and the outbox notifier names it once, with the choice behind the bar.
+     */
+    public fun messageForSnackbar(error: Outcome.Failure): String? = when {
+        reportsTheSessionLayer(error is Outcome.Failure.Rejected, loggedIn()) -> null
+        error.code == ErrorCode.EDIT_CONFLICT -> null
+        else -> message(error)
+    }
     /** Is there a token? The same source the interceptor reads. */
     public fun loggedIn(): Boolean
 }

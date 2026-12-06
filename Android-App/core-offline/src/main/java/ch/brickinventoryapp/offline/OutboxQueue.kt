@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.offline
 
+import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.offline.Outbox.DiscardedItem
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -75,6 +76,8 @@ public class OutboxQueue internal constructor(
 
     /** Trigger sending, e.g. at start, in case something is still waiting from last time. */
     public fun scheduleSend(): Result<Unit> = runCatching { planner.scheduleWork() }
+
+    internal fun now(): Long = lists.clock()
 }
 
 /**
@@ -101,6 +104,16 @@ public class HeldEdits internal constructor(
         val item = outbox.release(areaId, id) ?: return false
         val editing = if (item.conflict) item.editing.rebased(item.server?.version) else item.editing
         return queue.buffer(editing)
+    }
+
+    /**
+     * Hold an edit whose direct attempt met a conflict, as the outbox holds one: the user decides in the same
+     * list whether the server's state or the edit applies. false if nobody is signed in.
+     */
+    public suspend fun holdConflict(editing: Editing, server: EntryValues?): Boolean {
+        val areaId = area() ?: return false
+        outbox.hold(areaId, HeldItem(0, editing, queue.now(), conflict = true, server = server))
+        return true
     }
 
     /** Give a held edit up; the local list shows the server's state since the conflict. */

@@ -117,8 +117,9 @@ checkt das Schema unter `core-offline/schemas` ein. Test: `StockMigrationTest`
 
 **Kein stilles Überschreiben.** Eine Änderung, die Felder überschreibt oder löscht, trägt die
 Fassung, auf der sie gemacht wurde (`Editing.base`, `If-Match`); ein 409 `edit_conflict` wird
-gehalten (`outbox_held`), nie verworfen. „Trotzdem übernehmen“ reiht neu ein, auf der Fassung des
-Servers und mit neuem Idempotency-Key. Dateien: `data/local/Reconcile.kt`, `data/local/Precondition.kt`,
+gehalten (`outbox_held`), nie verworfen, auch beim direkten Versuch (`directWithPrecondition`).
+„Trotzdem übernehmen“ reiht neu ein, auf der Fassung des Servers und mit neuem Idempotency-Key.
+Nach einer direkt angenommenen Änderung gilt die Fassung der Antwort. Dateien: `data/local/Reconcile.kt`, `data/local/Precondition.kt`,
 `offline/OutboxQueue.kt` · Test: `OutboxConflictTest`
 
 ## Zustand und Module

@@ -8,6 +8,8 @@ import ch.brickinventoryapp.data.api.MinifigsApi
 import ch.brickinventoryapp.data.collection.asRequest
 import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.local.asRequest
+import ch.brickinventoryapp.data.local.directWithPrecondition
+import ch.brickinventoryapp.data.local.figureConflict
 import ch.brickinventoryapp.data.local.ifMatch
 import ch.brickinventoryapp.data.repository.caughtUp
 import ch.brickinventoryapp.data.repository.done
@@ -35,6 +37,7 @@ import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.OfflineStore.FollowUp
 import ch.brickinventoryapp.offline.Slots
 import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -61,10 +64,13 @@ internal class MinifigsRepositoryImpl @Inject constructor(
             safeCall { api.getMinifigs(source = "set") }
         }
         if (figures is Outcome.Failure) return figures
-        return store.refreshPaged(Slots.MANUAL_FIGURES, { r -> r.figs.map { it.asView() } }, { it.figs.size }, retry) { _ ->
+        return refreshManualFigures()
+    }
+
+    private suspend fun refreshManualFigures(): Outcome<Unit> =
+        store.refreshPaged(Slots.MANUAL_FIGURES, { r -> r.figs.map { it.asView() } }, { it.figs.size }, retry) { _ ->
             safeCall { api.getManualMinifigs(null, null) }
         }
-    }
 
     /** The same for a minifigure — it has no color (migration 0024). */
     override suspend fun setFigStorage(figNumber: String, location: String): Outcome<String?> =
@@ -95,17 +101,30 @@ internal class MinifigsRepositoryImpl @Inject constructor(
         val change = QuantityChange(quantity = quantity, step = row?.quantity?.let { quantity - it }, unitPrice = unitPrice,
             condition = condition, blNumber = blFigNumber)
         val editing = Editing.EditFigure(figNumber, change, owner, row?.version)
-        return store.write(editing, { GenericResponse(success = true) }) { key ->
-            safeCall { api.updateMinifig(figNumber, change.asRequest(), owner, key, ifMatch(editing.base)) }
-        }.done()
+        val r = store.write(editing, { GenericResponse(success = true) }) { key ->
+            store.directWithPrecondition(editing, Json::figureConflict, ::refreshManualFigures) {
+                api.updateMinifig(figNumber, change.asRequest(), owner, key, ifMatch(editing.base))
+            }
+        }
+        if (r is Outcome.Success && !r.buffered) adoptVersion(figNumber, owner, r.data.version)
+        return r.done()
     }
 
     /** Offline too, like PartsRepository.deletePart. */
     override suspend fun deleteMinifig(figNumber: String, owner: Int?): Outcome<Unit> {
         val editing = Editing.DeleteFigure(figNumber, owner, manualRow(figNumber, owner)?.version)
         return store.write(editing, { GenericResponse(success = true) }) { key ->
-            safeCall { api.deleteMinifig(figNumber, owner, key, ifMatch(editing.base)) }
+            store.directWithPrecondition(editing, Json::figureConflict, ::refreshManualFigures) {
+                api.deleteMinifig(figNumber, owner, key, ifMatch(editing.base))
+            }
         }.done()
+    }
+
+    /** Like PartsRepositoryImpl.adoptVersion: the next edit builds on the version after this one. */
+    private suspend fun adoptVersion(figNumber: String, owner: Int?, version: String) {
+        val v = version.ifBlank { null } ?: return
+        val area = store.area() ?: return
+        manualRow(figNumber, owner)?.let { store.adoptOne(Slots.MANUAL_FIGURES, it.copy(version = v), area) }
     }
 
     /** The row the user edited, as the local list shows it (step base and precondition). */

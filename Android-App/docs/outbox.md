@@ -59,7 +59,13 @@ Der Server ist die Quelle der Wahrheit; die App rechnet nicht gegen.
     öffnet die Liste mit „Server-Stand ansehen“ (Server und eigene Werte der
     geänderten Felder), „Meine Änderung trotzdem übernehmen“ (neu eingereiht auf der
     Fassung des Servers, mit neuem Schlüssel) und „Verwerfen“.
-  - Ohne `If-Match` (Web-Oberfläche, ältere Apps) gilt weiter: wer zuletzt ankommt.
+  - Der direkte Versuch (online, nichts wartet) hält einen Konflikt genauso
+    (`directWithPrecondition`) und lädt die Liste neu; die Meldung kommt einmal, vom
+    `OutboxNotifier`, nicht zusätzlich vom Bildschirm. Geht er durch, übernimmt die
+    lokale Zeile die Fassung der Antwort, sonst kollidierte die nächste Änderung
+    mit dieser.
+  - Ohne `If-Match` (ältere Apps) gilt weiter: wer zuletzt ankommt. Die
+    Web-Oberfläche schickt `If-Match` seit sie die Fassung kennt.
 - Eine Ablehnung, die ein späterer Versuch überwinden kann (403, 409, 423, oder nie
   beurteilt nach `MAX_ATTEMPTS`), wird zusätzlich gehalten und bietet „Erneut versuchen“.
 

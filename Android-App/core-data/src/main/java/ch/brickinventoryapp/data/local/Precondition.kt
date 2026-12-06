@@ -7,8 +7,11 @@ import ch.brickinventoryapp.data.repository.safeCall
 import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.domain.asMoney
+import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.network.data.api.ErrorBody
+import ch.brickinventoryapp.offline.Editing
+import ch.brickinventoryapp.offline.OfflineStore
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -37,6 +40,22 @@ internal suspend fun <T> Json.withPrecondition(
     }
     val body = conflict
     return (if (body != null) SendOutcome.Conflict(read(body)) else classifier(r)) to r
+}
+
+/**
+ * The direct attempt of an edit that carries If-Match, settled as the outbox settles it: a 409 edit_conflict
+ * is held with the server's state, so the same choice appears behind the bar, and [reload] brings that
+ * state into the list. The refusal still goes back, so the screen reports no save.
+ */
+internal suspend fun <T> OfflineStore.directWithPrecondition(
+    editing: Editing,
+    read: Json.(String) -> EntryValues?,
+    reload: suspend () -> Outcome<Unit>,
+    call: suspend () -> Response<T>,
+): Outcome<T> {
+    val (sent, r) = BrickJson.withPrecondition(read, ::classify, call)
+    if (sent is SendOutcome.Conflict && held.holdConflict(editing, sent.server)) reload()
+    return r
 }
 
 internal fun Json.partConflict(raw: String): EntryValues? = decodeOrNull<PartEditConflict>(this, raw)?.current?.let {
