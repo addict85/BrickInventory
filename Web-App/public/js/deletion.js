@@ -5,6 +5,24 @@ import { tRaw } from '../i18n.js';
 import { confirmDelete } from './confirm-prompt.js';
 import { toast, showError } from './messages.js';
 import { deletedWithUndo } from './trash.js';
+import { viewState } from './view-state.js';
+
+// A delete started with the Delete key on a focused tile (js/actions.js) says so in its undo message:
+// it runs without a question, and an accidental key press should not go unexplained. A mouse or touch
+// outside a dialog starts a new interaction; a question on the way (which account) keeps the mark.
+const deletionState = viewState(() => ({ byKey: false }));
+if (typeof document !== 'undefined') {
+  document.addEventListener('bim:delete-key', () => {
+    deletionState.byKey = true;
+  });
+  document.addEventListener(
+    'pointerdown',
+    ev => {
+      if (!(ev.target instanceof Element && ev.target.closest('.ovl'))) deletionState.byKey = false;
+    },
+    true,
+  );
+}
 
 /** @typedef {{ success?: boolean, error?: string, trash?: number[] }} DeleteResponse */
 /** @param {unknown} d @returns {DeleteResponse} */
@@ -20,6 +38,8 @@ const asResponse = d => /** @type {DeleteResponse} */ (d ?? {});
  *   request was cancelled in one of its own dialogs (it returns null then: nothing to report)
  */
 export async function deleteRestorable(o) {
+  const message = deletionState.byKey ? tRaw('trash.by_key', { message: o.message }) : o.message;
+  deletionState.byKey = false;
   const res = await o.request();
   if (res === null) return null;
   const d = asResponse(res);
@@ -28,9 +48,9 @@ export async function deleteRestorable(o) {
     return null;
   }
   const undo = o.undo;
-  if (!undo) deletedWithUndo(o.message, d, o.after, o.focus);
+  if (!undo) deletedWithUndo(message, d, o.after, o.focus);
   else
-    toast(o.message, 'success', {
+    toast(message, 'success', {
       text: tRaw('trash.undo'),
       stays: true,
       fn: async () => {

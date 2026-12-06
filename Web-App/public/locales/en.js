@@ -1511,6 +1511,7 @@ window.I18N_EN = {
   'trash.clear_confirm': 'All entries in the trash will be deleted permanently.',
   'trash.restored': 'Restored',
   'trash.undo': 'Undo',
+  'trash.by_key': '{message} (Delete key)',
   'trash.quantity': 'Quantity {n}',
   'trash.restore_was': 'Restore: {was}',
   'trash.delete_final_was': 'Delete permanently: {was}',

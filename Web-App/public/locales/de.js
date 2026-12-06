@@ -1530,6 +1530,7 @@ window.I18N_DE = {
   'trash.clear_confirm': 'Alle Einträge im Papierkorb werden endgültig gelöscht.',
   'trash.restored': 'Wiederhergestellt',
   'trash.undo': 'Rückgängig',
+  'trash.by_key': '{message} (Entf-Taste)',
   'trash.quantity': 'Anzahl {n}',
   'trash.restore_was': 'Wiederherstellen: {was}',
   'trash.delete_final_was': 'Endgültig löschen: {was}',
