@@ -46,9 +46,11 @@ entsteht und warum:
    Digest als `BRICK_IMAGE` in `.env` ein und zieht ihn; ohne `BRICK_IMAGE`
    startet compose nicht. cosign muss dafür installiert sein (UPGRADE.md,
    Abschnitt 42). Ebenso prüft es `addict85/brickinventory-caddy` und trägt
-   es als `CADDY_IMAGE` ein (Abschnitt 52). Wer selbst baut, setzt
-   `BRICK_IMAGE=brickinventory:lokal` und `CADDY_IMAGE=brickinventory-caddy:lokal`
-   und nimmt `docker compose up -d --build`.
+   es als `CADDY_IMAGE` ein (Abschnitt 52), dazu `addict85/brickinventory-postgres`
+   (PostgreSQL mit dem Rollenskript) als `POSTGRES_IMAGE`. Wer selbst baut, setzt
+   `BRICK_IMAGE=brickinventory:lokal`, `CADDY_IMAGE=brickinventory-caddy:lokal`
+   und `POSTGRES_IMAGE=brickinventory-postgres:lokal` und nimmt
+   `docker compose up -d --build`.
 5. **Das Konto `admin`** bekommt beim allerersten Start ein Zufallspasswort,
    das nur in diesem Protokoll steht und bei der ersten Anmeldung geändert
    werden muss. Den ersten Start macht der Dienst `migration`
@@ -161,7 +163,7 @@ alles.
 
 ### Datenbankpasswörter
 `scripts/setup-secrets.sh` legt in `./geheimnisse/` je eine Datei an:
-`db_password` (Superuser `brickinventory`, nur `postgres` und `db-rolle`),
+`db_password` (Superuser `brickinventory`, nur `postgres`, `db-rolle` und `db-grants`),
 `db_app_password` (Laufzeitrolle `brickinventory_app`, mit der sich App und
 Jobs verbinden: nur Zeilen lesen und schreiben), `db_migration_password`
 (Migrationsrolle `brickinventory_migration`, Eigentümerin von Datenbank und
@@ -415,7 +417,7 @@ docker compose exec postgres psql -h 127.0.0.1 -U brickinventory_lesen -d bricki
 
 Das Passwort steht in `./geheimnisse/pgweb_db_password` (der Name stammt aus
 der Zeit von pgweb). Was die Leserolle sieht, steht als Allowlist je Tabelle in
-`postgres/app-role.sh` (`LESEN_SPALTEN`). Reparaturen an Zeilen gehen mit
+`postgres/app-role.sh` (`READ_COLUMNS`). Reparaturen an Zeilen gehen mit
 `psql` als `brickinventory_app`, am Schema nur als `brickinventory_migration`.
 
 ## Empfohlene Umgebungsvariablen

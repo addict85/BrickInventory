@@ -12,8 +12,8 @@ git: `git show 83d65e5d:Web-App/docs/ops/UPGRADE.md`; ältere Stände mit
 ## Update
 
 ```bash
-sh scripts/check-image.sh      # prüft die Signatur, trägt BRICK_IMAGE und CADDY_IMAGE als Digest ein
-docker compose up -d           # db-rolle, migration, dann app und jobs
+sh scripts/check-image.sh      # prüft die Signatur, trägt BRICK_IMAGE, CADDY_IMAGE und POSTGRES_IMAGE als Digest ein
+docker compose up -d           # db-rolle, migration, db-grants, dann app und jobs
 ```
 
 **Server und Android-App immer zusammen aktualisieren**: Die App spricht nur
@@ -27,10 +27,10 @@ siehe [Stichtag 0050](#stichtag-0050).
 
 | Was | Wo | Abschnitt |
 | --- | --- | --- |
-| App- und Caddy-Image als signaturgeprüfter Digest | `.env`: `BRICK_IMAGE`, `CADDY_IMAGE` | [Images](#image-digest) |
+| App-, Caddy- und PostgreSQL-Image als signaturgeprüfter Digest | `.env`: `BRICK_IMAGE`, `CADDY_IMAGE`, `POSTGRES_IMAGE` | [Images](#image-digest) |
 | Passwörter als Docker-Secrets | `./geheimnisse/` (700, Dateien 444) | [Geheimnisse](#geheimnisse) |
 | Datenschlüssel ausserhalb von `data/` | `./schluessel/datenschluessel` oder Secret `data_key` | [Datenschlüssel](#datenschluessel-ort) |
-| Vier Datenbankrollen: Migration, Laufzeit, System, Web-System | `postgres/app-role.sh` (Dienst `db-rolle`) | [Rollen](#eigene-datenbankrolle) |
+| Vier Datenbankrollen: Migration, Laufzeit, System, Web-System | `postgres/app-role.sh` im PostgreSQL-Image (Dienste `db-rolle`, `db-grants`) | [Rollen](#eigene-datenbankrolle) |
 | Migrationen nur über den Dienst `migration` | `compose.yaml` | [Migrationsrolle](#migrationsrolle) |
 | Zertifikat aus eigener, auf `BRICK_HOST` beschränkter CA oder Let's Encrypt | `./caddy/ca/` bzw. `BRICK_TLS=acme` | [CA](#ca-einrichten) |
 | `VORGELAGERTER_PROXY` gesetzt (`keiner` oder Adresse) | `.env` | [Proxy](#vorgelagerter-proxy) |
@@ -38,8 +38,9 @@ siehe [Stichtag 0050](#stichtag-0050).
 | Sicherungen verschlüsselt an einen age-Empfänger | `./backup-empfaenger.txt` | [Sicherung](#backup-empfaenger) |
 
 Ohne Docker (`npm start` mit eigener Datenbank) gilt dasselbe sinngemäss:
-`postgres/app-role.sh` einmal als Superuser mit den Passwörtern der Rollen
+`postgres/app-role.sh` als Superuser mit den Passwörtern der Rollen
 ausführen, Migrationen mit `node dist/startup/migrate.js` als Migrationsrolle,
+danach `postgres/app-role.sh` noch einmal ([Rechte nach den Migrationen](#rechte-nach-migration)),
 den Server als `brickinventory_app` mit `PGSYSTEM_USER`/`PGSYSTEM_PASSWORD`
 und `PGSYSTEM_WEB_USER`/`PGSYSTEM_WEB_PASSWORD`.
 
@@ -74,13 +75,23 @@ Laut, aber erlaubt (Warnung bei jedem Start): `DB_SUPERUSER_ALLOWED=1`,
 <a id="image-digest"></a>
 ### Images als geprüfter Digest
 
-`compose.yaml` zieht `app`, `jobs`, `schluessel` über `BRICK_IMAGE` und `caddy`
-über `CADDY_IMAGE` aus `.env`, beide als Digest. `sh scripts/check-image.sh`
-prüft mit `cosign verify` die Signatur gegen `docker-publish.yml` auf `main`,
-trägt erst dann beide Digests ein und zieht die Images; scheitert eine
+`compose.yaml` zieht `app`, `jobs`, `schluessel` über `BRICK_IMAGE`, `caddy`
+über `CADDY_IMAGE` und `postgres`, `db-rolle`, `db-grants` über
+`POSTGRES_IMAGE` aus `.env`, alle als Digest. `sh scripts/check-image.sh`
+prüft mit `cosign verify` die Signaturen gegen `docker-publish.yml` auf `main`,
+trägt erst dann alle drei Digests ein und zieht die Images; scheitert eine
 Prüfung, ändert es nichts. `cosign` muss auf dem Docker-Rechner liegen.
-Selbst gebaut: `BRICK_IMAGE=brickinventory:lokal` bzw.
-`CADDY_IMAGE=brickinventory-caddy:lokal`, dann `docker compose up -d --build`.
+Selbst gebaut: `BRICK_IMAGE=brickinventory:lokal`,
+`CADDY_IMAGE=brickinventory-caddy:lokal` bzw.
+`POSTGRES_IMAGE=brickinventory-postgres:lokal`, dann `docker compose up -d --build`.
+
+<a id="postgres-image"></a>
+Das PostgreSQL-Image (`Dockerfile.postgres`) ist das offizielle
+`postgres:18-alpine` per Digest plus `postgres/app-role.sh`. So kommt das
+Rollenskript mit derselben Fassung wie die Migrationen im App-Image; früher
+hängte compose es aus dem Ordner ein, und wer nur die Images erneuerte, behielt
+ein altes Skript. Gebaut, geprüft (Trivy), signiert und bescheinigt wie das
+Caddy-Image.
 
 <a id="caddy-image"></a>
 Das Caddy-Image entsteht im selben Workflow (amd64, arm64, Trivy, cosign,
@@ -153,7 +164,15 @@ Gespeicherte Idempotenz-Antworten werden dabei verworfen.
 Der einmalige Dienst `db-rolle` (`postgres/app-role.sh`) legt die Rollen bei
 jedem `docker compose up -d` an, setzt ihre Passwörter aus `./geheimnisse/`
 und richtet die Rechte nach. Sicherungen laufen als Superuser,
-`scripts/restore.sh` richtet danach Rechte und Migrationen erneut ein.
+`scripts/restore.sh` richtet danach Migrationen und Rechte erneut ein.
+
+<a id="rechte-nach-migration"></a>
+**Rechte nach den Migrationen:** Dasselbe Skript läuft nach dem Dienst
+`migration` noch einmal als Dienst `db-grants`; erst dann starten `app` und
+`jobs`. Eine neue Datenbank entsteht aus `db/base.sql`, und dieses Abbild
+enthält keine Rechte; auch eine neue Tabelle bekommt ihre Rechte erst hier.
+Findet die Laufzeitrolle beim Start noch Lesezugriff auf `users.password_hash`,
+verweigert der Server den Start und nennt diesen Schritt.
 
 <a id="superuser-ausnahme"></a>
 **Superuser-Ausnahme:** Als Superuser oder als Rolle, die den Zeilenschutz
@@ -362,6 +381,18 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
   einen frischen Beweis; ältere Apps bekommen 400.
 - **HSTS:** `includeSubDomains` nur mit `HSTS_INCLUDE_SUBDOMAINS=1`.
 - **Diese Fassung:**
+  - **Eigenes PostgreSQL-Image** ([PostgreSQL-Image](#postgres-image)):
+    `compose.yaml` verlangt `POSTGRES_IMAGE` und startet ohne nicht. Einmal
+    `sh scripts/check-image.sh` ausführen, dann `docker compose up -d`. Der
+    Daten-Ordner `./pgdata18` bleibt; die Einhängung von
+    `./postgres/app-role.sh` entfällt, das Skript kommt aus dem Image. Wer
+    `compose.yaml` angepasst hat, übernimmt `POSTGRES_IMAGE`, `build:` und den
+    neuen Dienst `db-grants`. Selbst gebaut: `POSTGRES_IMAGE=brickinventory-postgres:lokal`.
+  - **Rechte nach den Migrationen** ([db-grants](#rechte-nach-migration)): Ohne
+    Docker `postgres/app-role.sh` nach `node dist/startup/migrate.js` noch einmal
+    ausführen, sonst startet die App nicht. Eigene Werkzeuge mit der
+    Laufzeitrolle lesen `email_revert_*` in `users` nicht mehr (wie seit 0140
+    vorgesehen; das Skript gab die Spalten bisher bei jedem Lauf zurück).
   - Die JSON-Protokollzeile heisst jetzt `time`, `level`, `message`, `pid`,
     `rid`, `context` (bisher `zeit`, `stufe`, `kontext`). Log-Werkzeuge und
     Filter, die die alten Schlüssel lesen, umstellen.

@@ -1,7 +1,7 @@
 name: Web-App
 
-# Builds docker.io/addict85/brickinventory (Dockerfile) and …/brickinventory-caddy (Dockerfile.caddy),
-# one job per architecture on a native runner; `merge` joins the digests per image, checks, signs,
+# Builds docker.io/addict85/brickinventory (Dockerfile), …/brickinventory-caddy (Dockerfile.caddy) and
+# …/brickinventory-postgres (Dockerfile.postgres), one job per architecture on a native runner; `merge` joins the digests per image, checks, signs,
 # attests and only then tags them. Only after green CI on exactly this commit on main; upload and
 # signing run in the environment `docker-hub` (docs/SICHERHEIT.md). Steps: .github/scripts/docker/.
 on:
@@ -80,6 +80,8 @@ jobs:
           - { name: app, ref: addict85/brickinventory, file: Dockerfile }
           # Caddy is the only service with open ports: signed and attested like the app image.
           - { name: caddy, ref: addict85/brickinventory-caddy, file: Dockerfile.caddy }
+          # PostgreSQL with postgres/app-role.sh: the roles come with the same release as the migrations.
+          - { name: postgres, ref: addict85/brickinventory-postgres, file: Dockerfile.postgres }
     steps:
       # Exactly the commit on which CI was green — not the newest on main.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -134,6 +136,8 @@ jobs:
         image:
           - { name: app, ref: addict85/brickinventory }
           - { name: caddy, ref: addict85/brickinventory-caddy }
+          # The stock PostgreSQL base carries accepted findings until its next digest (trivy-operation.yaml).
+          - { name: postgres, ref: addict85/brickinventory-postgres, ignores: .github/trivy-operation.yaml }
     # id-token: write only here: cosign and the attestations fetch a short-lived Sigstore
     # certificate with it (keyless); attestations: write stores them at GitHub.
     permissions:
@@ -172,6 +176,7 @@ jobs:
           scanners: vuln
           severity: HIGH,CRITICAL
           ignore-unfixed: true
+          trivyignores: ${{ matrix.image.ignores }}
           exit-code: '1'
       - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
       - name: Image signieren
@@ -179,7 +184,7 @@ jobs:
         env: { DIGEST: '${{ steps.manifest.outputs.digest }}' }
         run: bash .github/scripts/docker/sign.sh
       # Bill of materials: the app's npm packages from the lock file without installing them; Caddy
-      # has no npm, Trivy reads it from the signed digest.
+      # and PostgreSQL have no npm, Trivy reads them from the signed digest.
       - if: matrix.image.name == 'app'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with: { node-version: '26' }
@@ -187,8 +192,8 @@ jobs:
         if: matrix.image.name == 'app'
         working-directory: Web-App
         run: npm sbom --omit=dev --package-lock-only --sbom-format=cyclonedx > "$RUNNER_TEMP/sbom.cdx.json"
-      - name: Stückliste von Caddy
-        if: matrix.image.name == 'caddy'
+      - name: Stückliste aus dem Image
+        if: matrix.image.name != 'app'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image

@@ -599,9 +599,13 @@ handelte der Prozess für jede gerade aktive Sitzung.
   `brickinventory_migration`, deren Passwort nur der einmalige Dienst
   `migration` kennt (Erststart, Migrationen, Restore); Default Privileges geben
   der Laufzeitrolle die Zeilenrechte an jeder neuen Tabelle. Den Superuser
-  kennen nur Postgres und der einmalige Dienst `db-rolle`
-  (`postgres/app-role.sh`). Läuft die App doch als Superuser, warnt der
-  Start — `db-role-db`, `compose-hardening`.
+  kennen nur Postgres und die einmaligen Dienste `db-rolle` (vor den
+  Migrationen) und `db-grants` (danach), beide mit `postgres/app-role.sh` aus
+  dem eigenen, signierten PostgreSQL-Image (`Dockerfile.postgres`). Alle Rechte
+  an diese Rollen vergibt das Skript; `db/base.sql` enthält keine, und solange
+  die Laufzeitrolle `password_hash` lesen dürfte, startet die App nicht. Läuft
+  die App doch als Superuser, warnt der Start — `db-role-db`,
+  `base-grants-db`, `compose-hardening`.
 - `db-rolle` läuft als Superuser in einer Datenbank, die der Migrationsrolle gehört.
   Deshalb fester `search_path=pg_catalog,pg_temp` und `role=none` schon beim
   Verbinden (PGOPTIONS), nur `pg_catalog.`-Funktionen, zuerst
@@ -643,7 +647,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
   Anmeldezähler und Protokollzeilen nicht — `backup-restore-db`.
 - Kein Datenbank-Werkzeug im Browser — `compose-operation`. Zum Nachsehen dient `psql` als Leserolle
   `brickinventory_lesen` im Postgres-Container. Die Leserolle liest nur eine
-  Allowlist je Tabelle (`LESEN_SPALTEN` in `postgres/app-role.sh`): eine neue
+  Allowlist je Tabelle (`READ_COLUMNS` in `postgres/app-role.sh`): eine neue
   Tabelle oder Spalte bleibt unlesbar, bis sie dort steht; Tokens, Sitzungen,
   Passwort-Hashes, TOTP, Einstellungswerte und Gutschein-PINs stehen nicht
   darin — `db-role-db`.

@@ -1,9 +1,11 @@
 #!/bin/bash
-# The foreign images pinned by digest in Web-App/compose.yaml, as a JSON list (output images) for
-# the Trivy matrix, so Dependabot maintains the only place. Reports a tag that moved on without a
-# Dependabot PR arriving. Run from the repository root.
+# The foreign images pinned by digest in Web-App/compose.yaml and the base of Dockerfile.postgres,
+# as a JSON list (output images) for the Trivy matrix, so Dependabot maintains the only place.
+# Reports a tag that moved on without a Dependabot PR arriving. Run from the repository root.
 set -euo pipefail
-sed -n 's/^[[:space:]]*image:[[:space:]]*\([^[:space:]#]*@sha256:[0-9a-f]\{64\}\).*/\1/p' Web-App/compose.yaml | sort -u > images.txt
+{ sed -n 's/^[[:space:]]*image:[[:space:]]*\([^[:space:]#]*@sha256:[0-9a-f]\{64\}\).*/\1/p' Web-App/compose.yaml
+  sed -n 's/^FROM[[:space:]]\{1,\}\([^[:space:]]*@sha256:[0-9a-f]\{64\}\).*/\1/p' Web-App/Dockerfile.postgres
+} | sort -u > images.txt
 [ -s images.txt ] || { echo "::error title=compose.yaml::No image found by digest."; exit 1; }
 echo "images=$(jq -R . images.txt | jq -sc .)" >> "$GITHUB_OUTPUT"
 [ "${CHECK_TAGS:-}" = 1 ] || exit 0
