@@ -27,12 +27,22 @@ spielen nur die jüngeren ein; bestehende brauchen nur die Dateien ab ihrem Stan
    `db/schemaStart.ts` auf die jüngste Migration einer Fassung, die mindestens
    zwölf Monate alt ist. Eine ältere Datenbank startet dann nicht und nennt den
    Zwischenschritt (`checkMinimumVersion`).
-2. **Abbild:** `db/base.sql` muss den Stichtag enthalten. Neu erzeugen
-   (`npm run build && npm run schema:snapshot`) nur, wenn keine Migration im neuen
-   Abbild Rechte an Rollen vergibt, die `postgres/app-role.sh` vor dem Schema
-   anlegt (etwa 0119, Web-Systemrolle): `pg_dump` nimmt diese GRANTs nicht mit,
-   eine frische Datenbank hätte sie nicht. Solche Rechte gehören vorher nach
-   `app-role.sh`; `system-role-web-db` und `db-role-db` zeigen es.
+2. **Abbild:** `db/base.sql` muss den Stichtag enthalten. Neu erzeugen mit
+   `npm run build && npm run schema:snapshot` (mit dem `pg_dump` der Version, die
+   im Kopf steht; `schema-base-db` vergleicht nur mit derselben). `pg_dump`
+   nimmt keine Rechte mit (`--no-privileges`): Alle Rechte an die Rollen aus
+   `postgres/app-role.sh` (Laufzeit-, System-, Web-System- und Leserolle) vergibt
+   deshalb das Skript selbst, bei jedem Lauf vor und nach den Migrationen
+   (Dienste `db-rolle` und `db-grants`). Das gilt seit dem Abbild bis 0147.
+   **Neue Rechte an diese Rollen gehören nach `app-role.sh`, nicht in eine
+   Migration** — etwa eine neue Tabelle für die Web-Systemrolle in
+   `WEB_TABLES`, eine neue Geheimspalte in die Liste, die die Laufzeitrolle in
+   `users` nicht liest. Eine Migration, die solche Rechte vergibt, hält das
+   Skript beim nächsten Lauf nicht fest. `base-grants-db` vergleicht eine
+   Datenbank aus dem Abbild mit einer, die die Migrationen einzeln
+   durchlaufen hat, ab `test/fixtures/base-until-0112.sql`. Rückt der Stichtag
+   über 0112 hinaus, ersetzt das bisherige `db/base.sql` diese Datei, bevor das
+   neue erzeugt wird.
 3. **Abschneiden:** Dateien vor `MINIMUM_VERSION` mit `git rm` entfernen.
    `db/migrate.ts` übergeht eingetragene Migrationen ohne Datei.
 4. **UPGRADE.md:** ein Eintrag unter „Brechende Schritte“ mit dem Stichtag und
