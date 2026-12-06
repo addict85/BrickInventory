@@ -20,7 +20,7 @@ const http = require('http');
 const { streamFileToResponse } = require(${JSON.stringify(path.join(ROOT, 'dist/src/http/httpResponse.js'))});
 process.on('uncaughtException', e => { console.log('CRASH:' + (e.code || e.message)); process.exit(7); });
 const srv = http.createServer((req, res) => {
-  // Die Datei war da, als geprüft wurde — beim Öffnen ist sie weg.
+  // The file was there when checked — on opening it is gone.
   streamFileToResponse(res, '/tmp/verschwunden-' + Date.now() + '.bin');
 });
 srv.listen(0, async () => {

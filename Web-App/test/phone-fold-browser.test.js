@@ -18,7 +18,7 @@ const messen = `(() => {
   const k = document.querySelector('#gallery .sc')?.getBoundingClientRect();
   const bar = document.querySelector('nav').getBoundingClientRect();
   const ueberlapp = [...document.querySelectorAll('#gallery .price-badge:not([hidden])')].flatMap(b => {
-    // Die Textfläche, nicht die Box: Überlaufender Text ragt über seine Box hinaus.
+    // The text area, not the box: overflowing text reaches beyond its box.
     const flaeche = (e) => { if (!e) return null; const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
     const price = flaeche(b.querySelector('.price'));
     const neighbor = flaeche(b.querySelector('.price-pnl, .pnl-gift, .pnl-pos, .pnl-neg'));

@@ -1,30 +1,28 @@
-# Caddy vor der App: HTTPS für BRICK_HOST aus .env.
-# Siehe README.md (HTTPS) und UPGRADE.md#wurzelzertifikat, #ca-einrichten.
+# Caddy in front of the app: HTTPS for BRICK_HOST from .env.
+# See README.md (HTTPS) and UPGRADE.md#wurzelzertifikat, #ca-einrichten.
 {
-	# Keine Verwaltungsschnittstelle: Die Konfiguration ändert sich nur mit
-	# dieser Datei und einem Neustart.
+	# No admin endpoint: the configuration only changes with this file and a restart.
 	admin off
-	# Die Umleitung auf https steht unten selbst: auf BRICK_BASE_URL, nicht auf den Namen der Anfrage.
+	# The redirect to https is written out below: to BRICK_BASE_URL, not to the request's host name.
 	auto_https disable_redirects
-	# Caddy soll die CA nicht in den Container-Truststore eintragen.
+	# Caddy must not add the CA to the container's trust store.
 	skip_install_trust
-	# Ein Kopf, der nach 10 s nicht da ist, kommt nicht mehr (Vorgabe: eine
-	# Minute). Für den Rumpf keine harte Frist: Sie bräche lange Uploads ab;
-	# die Anmeldewege puffern ihn stattdessen (unten).
+	# A header not there after 10 s will not come (default: one minute). No hard deadline
+	# for the body: it would cut long uploads; the sign-in routes buffer it instead (below).
 	servers {
 		timeouts {
 			read_header 10s
 		}
-		# Ein Proxy vor Caddy (Nginx Proxy Manager o. ä.): Nur seiner Adresse
-		# glaubt Caddy X-Forwarded-For, von rechts gelesen (strict), damit ein
-		# Client keinen eigenen Eintrag voranstellen kann. `keiner` (Startskript): niemandem.
+		# A proxy in front of Caddy (Nginx Proxy Manager or similar): Caddy believes
+		# X-Forwarded-For only from its address, read from the right (strict), so a client
+		# cannot prepend its own entry. `keiner` (start script): nobody.
 		trusted_proxies static {$VORGELAGERTER_PROXY}
 		trusted_proxies_strict
 	}
-	# Ein Gerät, das per IP-Adresse kommt, schickt keinen Namen (SNI).
+	# A device that comes by IP address sends no name (SNI).
 	default_sni {$BRICK_HOST}
-	# Mit eigener CA (./caddy/ca, scripts/setup-ca.sh) setzt das Startskript
-	# in compose.yaml Wurzel und Zwischenstelle hier ein.
+	# With an own CA (./caddy/ca, scripts/setup-ca.sh) the start script in compose.yaml
+	# inserts root and intermediate here.
 	pki {
 		ca local {
 			name "BrickInventory"
@@ -33,11 +31,10 @@
 	}
 }
 
-# Anmeldewege, offen ohne Sitzung; die meisten prüfen ein Passwort (bcrypt)
-# oder eine Signatur. Die Zahl gleichzeitiger Prüfungen begrenzt der Server selbst (Schranke
-# mit Vorrang bekannter Anmeldungen, 503 bei Überlast); eine Verbindungsgrenze
-# hier stellte die Flut davor in eine Schlange ohne Ende, Frist und Vorrang.
-# Caddy hält nur überlange und langsame Rümpfe fern.
+# Sign-in routes, open without a session; most check a password or a signature. The server
+# itself limits concurrent checks (a gate that favours known sign-ins, 503 under load); a
+# connection limit here would queue the flood without end, deadline or priority.
+# Caddy only keeps overlong and slow bodies away.
 (anmeldung) {
 	@anmeldung {
 		method POST
@@ -51,23 +48,21 @@
 		reverse_proxy app:3000 {
 			header_up X-Request-Id {http.request.uuid}
 			header_up X-Forwarded-For {client_ip}
-			# Erst den ganzen Rumpf lesen, dann zur App: Ein langsamer Rumpf
-			# belegt dort keine Verbindung. Grösser als max_size, damit ein
-			# überlanger Rumpf hier mit 413 endet, statt ab der Puffergrenze
-			# doch zur App zu strömen.
+			# Read the whole body first, then go to the app: a slow body holds no connection
+			# there. Larger than max_size, so an overlong body ends here with 413 instead of
+			# streaming on to the app past the buffer limit.
 			request_buffers 32KB
 		}
 	}
 }
 
 https://{$BRICK_HOST} {
-	# Der Aussteller kommt aus dem Startskript in compose.yaml (eigene CA,
-	# acme oder ausdrücklich Caddys CA). Fehlt er, ist diese Datei ungültig:
-	# kein stiller Rückfall auf eine CA ohne Namensbeschränkung.
+	# The issuer comes from the start script in compose.yaml (own CA, acme or explicitly
+	# Caddy's CA). Without it this file is invalid: no silent fallback to a CA without
+	# name constraints.
 	tls {
-		# Beim Erneuern derselbe Schlüssel: Die Android-App pinnt unter einer
-		# öffentlichen CA den Schlüssel des Blatts und fragt bei einem neuen nach.
-		# So bleibt ein Wechsel selten und auffällig (UPGRADE.md#schluessel-behalten).
+		# The same key on renewal: under a public CA the Android app pins the leaf's key and
+		# asks on a new one. That keeps a change rare and noticeable (UPGRADE.md#schluessel-behalten).
 		reuse_private_keys
 		issuer {$BRICK_TLS_AUSSTELLER} {
 			{$BRICK_TLS_OPTIONEN}
@@ -96,10 +91,10 @@ https://{$BRICK_HOST} {
 	}
 	handle {
 		reverse_proxy app:3000 {
-			# Eine eigene Kennung je Anfrage; die des Clients wird ersetzt.
+			# An own ID per request; the client's is replaced.
 			header_up X-Request-Id {http.request.uuid}
-			# Genau eine Adresse: die des Clients nach trusted_proxies oben. Die
-			# App vertraut nur Caddy und liest damit diese, nicht die des Proxys davor.
+			# Exactly one address: the client's after trusted_proxies above. The app trusts only
+			# Caddy and so reads this one, not that of the proxy in front.
 			header_up X-Forwarded-For {client_ip}
 		}
 	}
@@ -107,8 +102,8 @@ https://{$BRICK_HOST} {
 }
 
 http:// {
-	# Port 80 leitet nur um, auch /ca.crt: Ein Gerät ohne die Wurzel lädt sie über
-	# HTTPS nach einmal bestätigter Warnung (UPGRADE.md#wurzelzertifikat). Echt ist
-	# sie erst, wenn der Fingerabdruck dem im Protokoll von Caddy gleicht.
+	# Port 80 only redirects, /ca.crt too: a device without the root loads it over HTTPS
+	# after confirming the warning once (UPGRADE.md#wurzelzertifikat). It is genuine only
+	# when the fingerprint matches the one in Caddy's log.
 	redir {$BRICK_BASE_URL}{uri} 308
 }

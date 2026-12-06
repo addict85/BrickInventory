@@ -253,7 +253,7 @@ test('styles under style-src without unsafe-inline', { concurrency: 1, timeout: 
       document.addEventListener('securitypolicyviolation', e => seen.add(e.effectiveDirective));
       const basis = document.createElement('base'); basis.href = 'https://fremd.invalid/';
       document.head.appendChild(basis);
-      // Trusted Types lassen als Skript-Adresse nur eigene Pfade zu; object-src 'none' sperrt auch sie.
+      // Trusted Types allow only own paths as script URLs; object-src 'none' blocks those too.
       const obj = document.createElement('object'); obj.data = '/locales/de.js';
       document.body.appendChild(obj);
       const f = document.createElement('form'); f.action = 'https://fremd.invalid/'; f.method = 'post';

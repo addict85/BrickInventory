@@ -54,7 +54,7 @@ const DIAGRAMMSCHRIFT = root => `(() => {
 const SMALL = `(() => {
   const visible = e => { const q = e.getBoundingClientRect(); return q.width > 0 && q.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
   const small = [...document.querySelectorAll('button, a[href], input:not([type=hidden]), select, [role=button], label.btn')]
-    // Ein verstecktes Dateifeld wird über sein Knopf-Label getippt; gemessen wird das Label.
+    // A hidden file field is tapped through its button label; the label is measured.
     .filter(visible).filter(e => !e.closest('.vh') && !e.matches('.file-hidden'))
     .map(e => { const q = e.getBoundingClientRect(); return [e, Math.round(q.width), Math.round(q.height)]; })
     .filter(([, w, h]) => w < 44 || h < 44)
@@ -362,7 +362,7 @@ test('phone', { concurrency: 1, timeout: 240_000 }, async t => {
       const price = line.querySelector('.alert-price');
       return { belowTitle: fields.every(f => f.top >= title.bottom - 1), lines: new Set(fields.map(f => Math.round(f.top))).size,
                beschriftung: price?.textContent.trim(), height: Math.min(...fields.map(f => f.height)),
-               // Die Währung steht in der Zeile des Preisfelds, nicht darunter.
+               // The currency stands on the price field's line, not below it.
                currencyBeside: (() => { const w = line.querySelector('.alert-currency').getBoundingClientRect(), p = fields[2];
                  return w.top >= p.top - 1 && w.bottom <= p.bottom + 1 && w.left >= p.right - 1; })(),
                width: Math.round((fields[1].right - fields[0].left) / z.width * 100) };

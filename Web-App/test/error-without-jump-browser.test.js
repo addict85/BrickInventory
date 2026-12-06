@@ -30,7 +30,7 @@ const SITUATION = id => `(() => {
   const f = document.getElementById(${JSON.stringify(id)});
   let box = f.closest('.modal, form, details, .ssec, .pl-bar, .card') ?? f.parentElement;
   while (getComputedStyle(box).display === 'contents') box = box.parentElement;
-  // Bezogen auf den Kasten: Der Fokus auf dem Feld rollt Seite oder Dialog, das ist kein Sprung.
+  // Relative to the box: focusing the field scrolls page or dialog, which is no jump.
   const k = box.getBoundingClientRect(), dy = box.scrollTop - k.y, dx = -k.x;
   const r = e => { const b = e.getBoundingClientRect(); return { x: b.x + dx, y: b.y + dy, u: b.bottom + dy, h: b.height }; };
   const parts = [...box.querySelectorAll('button, input:not(.file-hidden), select, label, .btn')]

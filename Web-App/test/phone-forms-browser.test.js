@@ -56,7 +56,7 @@ test('forms and filters on the phone', { concurrency: 1, timeout: 300_000 }, asy
       const modal = document.querySelector('#add-set-modal .modal').getBoundingClientRect();
       const p = price.getBoundingClientRect(), w = currency.getBoundingClientRect();
       return { placeholder: width(price, [price.placeholder]), currency: width(currency, [...currency.options].map(o => o.text)),
-               // Die Währung steht neben dem Preis, nicht darunter, und beide bleiben im Dialog.
+               // The currency stands next to the price, not below, and both stay in the dialog.
                nebeneinander: Math.abs(p.top - w.top) < 2, inDialog: w.right <= modal.right + 0.5 && p.left >= modal.left - 0.5,
                page: document.documentElement.scrollWidth }; })()`);
     await b.evaluate(`document.querySelector('#add-set-modal [data-click="closeCapture"]').click(); true`);

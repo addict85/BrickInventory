@@ -39,8 +39,8 @@ function farbton(c){ const [r,g,b]=(c.match(/[\\d.]+/g)||[]).slice(0,3).map(v=>v
 window.addEventListener('load', () => {
   const e = [...document.querySelectorAll('section')].map(s => {
     const f = (sel, eig) => farbton(getComputedStyle(s.querySelector(sel))[eig]);
-    // Die Plakette ist in manchen Designs hell mit farbiger Schrift, in anderen
-    // farbig mit weisser Schrift — gemessen wird jeweils die farbigere Seite.
+    // In some designs the badge is light with coloured text, in others coloured
+    // with white text — the more colourful side is measured.
     const plakette = sel => { const cs = getComputedStyle(s.querySelector(sel));
       const g = farbton(cs.backgroundColor), t = farbton(cs.color);
       const satt = c => { const v=(c.match(/[\\d.]+/g)||[]).slice(0,3).map(Number); return Math.max(...v)-Math.min(...v); };

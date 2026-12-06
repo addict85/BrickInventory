@@ -39,7 +39,7 @@ const MEASUREMENT = `(() => {
       if (s.width && (s.right > r.right + 1 || s.left < r.left - 1)) { findings.push('ragt über die Kachel: ' + name(e)); break; }
     }
   }
-  // Ein Wort, das bricht, macht die Beschriftung höher als die Zahl ihrer Wörter Zeilen.
+  // A word that breaks makes the label taller than its number of words in lines.
   for (const l of document.querySelectorAll('#tab-gallery .bstat-l')) {
     const words = l.textContent.trim().split(/\\s+/).length;
     if (l.getBoundingClientRect().height > line(l) * words + 1) findings.push('Wort gebrochen: ' + name(l));

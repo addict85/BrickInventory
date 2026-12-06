@@ -1,18 +1,18 @@
 # ════════════════════════════════════════════════════════════════════════════════
 # BrickInventory Manager — Docker Compose
 #
-# Einrichten und Starten: README.md, Abschnitt „Docker“. Kurz:
-#   docker compose pull && docker compose up -d     signiertes Image von Docker Hub
-#   docker compose up -d --build                    selbst aus diesem Ordner bauen
+# Setup and start: README.md, section “Docker”. In short:
+#   docker compose pull && docker compose up -d     signed image from Docker Hub
+#   docker compose up -d --build                    build it yourself from this folder
 #
-# Ressourcengrenzen je Dienst, damit ein Fehler in sharp/pdf-lib oder eine
-# Anfrageflut einen Container füllt und nicht den Rechner. Die Vorgaben passen
-# auf einen Raspberry Pi 4 mit 4 GB; anpassen in .env (APP_MEM_LIMIT, …).
+# Resource limits per service, so a bug in sharp/pdf-lib or a request flood fills
+# one container and not the machine. The defaults fit a Raspberry Pi 4 with
+# 4 GB; adjust them in .env (APP_MEM_LIMIT, …).
 # ════════════════════════════════════════════════════════════════════════════════
 
-# Docker-Protokolle mit Grösse und Zahl begrenzt: Ohne Grenze wüchse json-file
-# bis die Platte voll ist, und Fehlanmeldungen samt Adressen und das
-# Startpasswort blieben für die Lebensdauer des Containers liegen.
+# Docker logs limited in size and count: without a limit json-file would grow
+# until the disk is full, and failed sign-ins with addresses and the start
+# password would stay for the lifetime of the container.
 x-protokoll: &protokoll
   driver: local
   options:
@@ -21,12 +21,12 @@ x-protokoll: &protokoll
 
 services:
 
-  # ── PostgreSQL Datenbank ─────────────────────────────────────────────────────
+  # ── PostgreSQL database ─────────────────────────────────────────────────────────
   postgres:
-    # Eine neue Hauptversion liest die Daten der alten nicht, und ab 18 liegt
-    # PGDATA eine Ebene tiefer: Ein Tausch des Tags allein schlägt fehl. Der
-    # Weg (pg_dumpall, neues Verzeichnis, einspielen) steht in docs/ops/POSTGRES-18.md;
-    # ./pgdata (16) bleibt als Rückfallebene liegen.
+    # A new major version does not read the data of the old one, and from 18 on
+    # PGDATA lies one level deeper: swapping the tag alone fails. The way
+    # (pg_dumpall, new directory, restore) is in docs/ops/POSTGRES-18.md;
+    # ./pgdata (16) stays as a fallback.
     image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
     container_name: brickinventory-db
     logging: *protokoll
@@ -34,28 +34,28 @@ services:
     environment:
       POSTGRES_DB:       brickinventory
       POSTGRES_USER:     brickinventory
-      # Passwörter nur als Dateien (secrets unten, scripts/setup-secrets.sh):
-      # Umgebungsvariablen zeigt `docker inspect` jedem mit Zugang zu Docker.
+      # Passwords only as files (secrets below, scripts/setup-secrets.sh):
+      # `docker inspect` shows environment variables to everyone with Docker access.
       POSTGRES_PASSWORD_FILE: /run/secrets/db_password
-      # Für postgres/app-role.sh beim Anlegen einer neuen Datenbank.
+      # For postgres/app-role.sh when a new database is created.
       DB_APP_PASSWORD_FILE: /run/secrets/db_app_password
       DB_MIGRATION_PASSWORD_FILE: /run/secrets/db_migration_password
       DB_SYSTEM_PASSWORD_FILE: /run/secrets/db_system_password
       DB_SYSTEM_WEB_PASSWORD_FILE: /run/secrets/db_system_web_password
     secrets: [db_password, db_app_password, db_migration_password, db_system_password, db_system_web_password]
     command: postgres -c max_connections=200 -c shared_buffers=128MB
-    # Ein Prozess je Verbindung: 200 Verbindungen plus Hintergrundprozesse.
+    # One process per connection: 200 connections plus background processes.
     mem_limit: ${DB_MEM_LIMIT:-1g}
     pids_limit: 300
     cpus: ${DB_CPUS:-2}
-    # Der Entrypoint des Images läuft als root: Er legt $PGDATA an (chmod 700),
-    # richtet die Eigentümer per find/chown und wechselt mit gosu zu postgres.
-    # Genau dafür reichen diese fünf; der Server selbst läuft ohne.
+    # The image's entrypoint runs as root: it creates $PGDATA (chmod 700),
+    # fixes owners with find/chown and switches to postgres with gosu.
+    # These five cover exactly that; the server itself runs without.
     security_opt:
       - no-new-privileges:true
     cap_drop: [ALL]
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
-    # Schreiben nur in die Daten und den Socket-Ordner.
+    # Writes only to the data and the socket folder.
     read_only: true
     tmpfs:
       - /var/run/postgresql:rw,nosuid,nodev,size=16m
@@ -69,18 +69,18 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
-    # Nur das interne Netz: Die Datenbank braucht keinen Weg nach draussen.
+    # Internal network only: the database needs no way out.
     networks:
       - db-net
 
-  # ── Datenbankrollen ──────────────────────────────────────────────────────────
-  # `brickinventory` ist der Superuser der Datenbank. Datenbank und Tabellen
-  # gehören `brickinventory_migration` (Dienst migration); app und jobs
-  # verbinden sich als `brickinventory_app` und dürfen nur Zeilen lesen und
-  # schreiben, für Arbeit über Kontogrenzen jobs zusätzlich als `brickinventory_system`
-  # (dieselben Rechte, am Zeilenschutz vorbei), app als `brickinventory_system_web` (nur die
-  # Zugangstabellen, Migration 0119). Dieser Dienst legt die Rollen bei jedem `up` an bzw. richtet sie
-  # nach und endet dann (UPGRADE.md#eigene-datenbankrolle, #migrationsrolle).
+  # ── Database roles ──────────────────────────────────────────────────────────────
+  # `brickinventory` is the database superuser. Database and tables belong to
+  # `brickinventory_migration` (service migration); app and jobs connect as
+  # `brickinventory_app` and may only read and write rows; for work across accounts
+  # jobs also as `brickinventory_system` (the same rights, past row security), app as
+  # `brickinventory_system_web` (only the access tables, migration 0119). This service
+  # creates or adjusts the roles on every `up` and then ends
+  # (UPGRADE.md#eigene-datenbankrolle, #migrationsrolle).
   db-rolle:
     image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
     container_name: brickinventory-db-rolle
@@ -107,7 +107,7 @@ services:
       DB_MIGRATION_PASSWORD_FILE: /run/secrets/db_migration_password
       DB_SYSTEM_PASSWORD_FILE: /run/secrets/db_system_password
       DB_SYSTEM_WEB_PASSWORD_FILE: /run/secrets/db_system_web_password
-      # Leserolle brickinventory_lesen (psql, README „Datenbank ansehen“); leere Datei = Rolle ohne Anmeldung.
+      # Read role brickinventory_lesen (psql, README “Datenbank ansehen”); an empty file = role without login.
       PGWEB_DB_PASSWORD_FILE: /run/secrets/pgweb_db_password
     secrets: [db_password, db_app_password, db_migration_password, db_system_password, db_system_web_password, pgweb_db_password]
     volumes:
@@ -115,13 +115,13 @@ services:
     networks:
       - db-net
 
-  # ── Datenschlüssel anlegen ───────────────────────────────────────────────────
-  # Legt ./schluessel/datenschluessel beim ersten Start an (32 Zufallsbyte,
-  # base64, nur für brickinv lesbar) und endet. app und jobs sehen den Ordner
-  # danach nur lesend. Liegt noch ein alter Schlüssel in data/.datenschluessel,
-  # legt er keinen neuen an: Der Server meldet dann den Umzug (UPGRADE.md).
+  # ── Create the data key ─────────────────────────────────────────────────────────
+  # Creates ./schluessel/datenschluessel on the first start (32 random bytes,
+  # base64, readable by brickinv only) and ends. app and jobs then see the folder
+  # read-only. If an old key still lies in data/.datenschluessel, it creates no
+  # new one: the server then reports the move (UPGRADE.md).
   schluessel:
-    # Dasselbe Image wie app (siehe dort).
+    # The same image as app (see there).
     image: ${BRICK_IMAGE:?BRICK_IMAGE fehlt in .env - einmal sh scripts/check-image.sh ausfuehren (UPGRADE.md#image-digest)}
     pull_policy: missing
     container_name: brickinventory-schluessel
@@ -142,13 +142,13 @@ services:
       - ./schluessel:/app/schluessel
       - ./data:/app/data:ro
 
-  # ── Rechte an ./data ─────────────────────────────────────────────────────────
-  # Übergibt ./data bei jedem `up` an brickinv (Eigentümer reparieren, Marke,
-  # Unterordner) und endet; app und jobs laufen danach nie als root. Root sieht
-  # hier nur ./data und kein Netz: Ein Symlink, den der Dienst dort ablegt,
-  # führt chown höchstens ins schreibgeschützte Image. BRICKINV_CHOWN gilt hier.
+  # ── Rights on ./data ────────────────────────────────────────────────────────────
+  # Hands ./data to brickinv on every `up` (repair owners, marker, subfolders)
+  # and ends; app and jobs then never run as root. Root sees only ./data here and
+  # no network: a symlink the service leaves there leads chown at most into the
+  # read-only image. BRICKINV_CHOWN applies here.
   daten-rechte:
-    # Dasselbe Image wie app (siehe dort).
+    # The same image as app (see there).
     image: ${BRICK_IMAGE:?BRICK_IMAGE fehlt in .env - einmal sh scripts/check-image.sh ausfuehren (UPGRADE.md#image-digest)}
     pull_policy: missing
     container_name: brickinventory-daten-rechte
@@ -156,8 +156,8 @@ services:
     restart: "no"
     user: root
     network_mode: none
-    # chown und das Lesen fremder Ordner (CHOWN, DAC_OVERRIDE); Marke und
-    # Unterordner schreibt su-exec als brickinv (SETUID, SETGID).
+    # chown and reading foreign folders (CHOWN, DAC_OVERRIDE); marker and
+    # subfolders are written by su-exec as brickinv (SETUID, SETGID).
     security_opt:
       - no-new-privileges:true
     cap_drop: [ALL]
@@ -172,14 +172,14 @@ services:
     volumes:
       - ./data:/app/data
 
-  # ── Schema und Migrationen ───────────────────────────────────────────────────
-  # Spielt beim ersten Start das Grundschema samt erstem Verwalter ein, danach
-  # bei jedem `up` offene Migrationen, und endet. Nur dieser Dienst kennt das
-  # Passwort der Migrationsrolle; app und jobs warten auf ihn. Das
-  # Startpasswort des ersten Verwalters liegt danach in ./data (Protokoll:
-  # `docker compose logs migration`). Kein Weg nach draussen: nur db-net.
+  # ── Schema and migrations ───────────────────────────────────────────────────────
+  # On the first start loads the base schema with the first administrator, then
+  # on every `up` the open migrations, and ends. Only this service knows the
+  # migration role's password; app and jobs wait for it. The first
+  # administrator's start password then lies in ./data (log:
+  # `docker compose logs migration`). No way out: db-net only.
   migration:
-    # Dasselbe Image wie app (siehe dort).
+    # The same image as app (see there).
     image: ${BRICK_IMAGE:?BRICK_IMAGE fehlt in .env - einmal sh scripts/check-image.sh ausfuehren (UPGRADE.md#image-digest)}
     pull_policy: missing
     container_name: brickinventory-migration
@@ -192,7 +192,7 @@ services:
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,size=64m
-    # Eine Migration auf einer grossen Tabelle braucht Zeit und Speicher, aber keine Bilder.
+    # A migration on a large table needs time and memory, but no images.
     mem_limit: ${MIGRATION_MEM_LIMIT:-512m}
     pids_limit: 64
     cpus: 1
@@ -207,17 +207,17 @@ services:
     environment:
       PGUSER: brickinventory_migration
       PGPASSWORD_FILE: /run/secrets/db_migration_password
-      # Wer bei `app` ACQUISITION_TIME_ZONE setzt, setzt sie hier gleich (Erfassungstag, Migration 0078).
+      # Whoever sets ACQUISITION_TIME_ZONE for `app` sets the same here (acquisition day, migration 0078).
     secrets: [db_migration_password]
     networks:
       - db-net
 
-  # ── BrickInventory Manager App ───────────────────────────────────────────────
+  # ── BrickInventory Manager app ──────────────────────────────────────────────────
   app:
-    # Ein Image für schluessel, daten-rechte, migration, app und jobs, als Digest: Ein Tag
-    # lässt sich umhängen. scripts/check-image.sh prüft die Signatur und trägt
-    # BRICK_IMAGE in .env ein. Wer selbst baut, setzt BRICK_IMAGE auf einen
-    # eigenen Namen; nur `app` hat `build:`, damit `--build` einmal baut.
+    # One image for schluessel, daten-rechte, migration, app and jobs, as a digest: a tag
+    # can be moved. scripts/check-image.sh verifies the signature and writes
+    # BRICK_IMAGE into .env. Whoever builds themselves sets BRICK_IMAGE to an
+    # own name; only `app` has `build:`, so `--build` builds once.
     image: ${BRICK_IMAGE:?BRICK_IMAGE fehlt in .env - einmal sh scripts/check-image.sh ausfuehren (UPGRADE.md#image-digest)}
     pull_policy: missing
     build:
@@ -226,15 +226,15 @@ services:
     container_name: brickinventory-app
     logging: *protokoll
     restart: unless-stopped
-    # Kleiner init-Prozess als PID 1: reicht Signale weiter und räumt
-    # verwaiste Kindprozesse (Bildwerkzeuge, PDF) ab.
+    # A small init process as PID 1: forwards signals and reaps
+    # orphaned child processes (image tools, PDF).
     init: true
-    # Heap 384 MB (Dockerfile) plus sharp, PDF und Puffer.
+    # Heap 384 MB (Dockerfile) plus sharp, PDF and buffers.
     mem_limit: ${APP_MEM_LIMIT:-1g}
     pids_limit: 256
     cpus: ${APP_CPUS:-2}
-    # Als brickinv ohne jede Capability: ./data hat daten-rechte schon
-    # übergeben. Schreiben darf der Server nur in ./data und /tmp.
+    # As brickinv without any capability: daten-rechte has already handed over
+    # ./data. The server may write only to ./data and /tmp.
     user: brickinv
     security_opt:
       - no-new-privileges:true
@@ -251,54 +251,54 @@ services:
         condition: service_completed_successfully
       migration:
         condition: service_completed_successfully
-    # Kein veröffentlichter Port: Von aussen geht es nur über Caddy (HTTPS).
-    # Bewusste Klartext-Ausnahme zum Ausprobieren: die zwei Zeilen
-    # einkommentieren, in .env COOKIE_SECURE=0 und APP_BASE_URL=http://…
-    # setzen (README.md, „Ohne HTTPS“). Passwörter gehen dann lesbar durchs LAN.
+    # No published port: from outside only through Caddy (HTTPS).
+    # A deliberate plain-text exception for trying it out: uncomment the two lines,
+    # set COOKIE_SECURE=0 and APP_BASE_URL=http://… in .env
+    # (README.md, “Ohne HTTPS”). Passwords then cross the LAN readable.
     # ports:
     #   - "${APP_BIND:-127.0.0.1}:3000:3000"
     volumes:
-      # Alle Bilder samt Vorschaubildern liegen unter data/ (src/infra/appPaths.ts);
-      # eine Sicherung von ./data erfasst sie mit.
+      # All images including previews lie under data/ (src/infra/appPaths.ts);
+      # a backup of ./data includes them.
       - ./data:/app/data
-      # Der Datenschlüssel für gespeicherte Geheimnisse, getrennt von ./data:
-      # Eine Sicherung von data/ (scripts/backup.sh) enthält ihn so nie. Nur
-      # lesend: Angelegt wird er vom Dienst `schluessel`, ein Fehler im Server
-      # kann ihn so nicht überschreiben.
+      # The data key for stored secrets, apart from ./data: a backup of data/
+      # (scripts/backup.sh) thus never contains it. Read-only: the service
+      # `schluessel` creates it, so a bug in the server
+      # cannot overwrite it.
       - ./schluessel:/app/schluessel:ro
-      # Nur das öffentliche Wurzelzertifikat, das Caddy hineinkopiert (siehe
-      # dort); Caddys Ordner mit dem Schlüssel der CA sieht die App nicht.
+      # Only the public root certificate that Caddy copies in (see
+      # there); the app does not see Caddy's folder with the CA key.
       - ca-wurzel:/caddy-ca:ro
     environment:
 
-      # ── Geheimnisse als Dateien (secrets unten) ──────────────────────────────
-      # scripts/setup-secrets.sh legt sie an. Der Server liest X_FILE
-      # und verweigert ein Sitzungsgeheimnis unter 32 Zeichen.
+      # ── Secrets as files (secrets below) ────────────────────────────────────
+      # scripts/setup-secrets.sh creates them. The server reads X_FILE
+      # and refuses a session secret below 32 characters.
       SESSION_SECRET_FILE: /run/secrets/session_secret
 
       # ── App ──────────────────────────────────────────────────────────────────
-      # Adresse, unter der der Server von aussen erreichbar ist: Mails, QR-Code,
-      # Passkeys. Ohne Angabe https://BRICK_HOST — die Adresse von Caddy.
+      # The address under which the server is reachable from outside: mails, QR code,
+      # passkeys. Without it https://BRICK_HOST — Caddy's address.
       APP_BASE_URL: ${APP_BASE_URL:-https://${BRICK_HOST}}
-      # Wem X-Forwarded-For und X-Forwarded-Proto geglaubt wird: genau Caddy
-      # (feste Adresse unten). Erst damit weiss der Server, dass die Anfrage
-      # über TLS kam (Cookie mit Secure, HSTS).
+      # Whose X-Forwarded-For and X-Forwarded-Proto are believed: exactly Caddy's
+      # (fixed address below). Only then does the server know the request
+      # came over TLS (cookie with Secure, HSTS).
       TRUST_PROXY: ${TRUST_PROXY:-172.28.73.10}
-      # Ein Netz über acht Adressen in TRUST_PROXY nur mit 1 (UPGRADE.md#runde-24).
+      # A network of more than eight addresses in TRUST_PROXY only with 1 (UPGRADE.md#runde-24).
       PROXY_NETWORK_CONFIRMED: ${PROXY_NETWORK_CONFIRMED:-0}
-      # Platz für Uploads aller Konten zusammen in MB.
+      # Space for the uploads of all accounts together, in MB.
       UPLOAD_TOTAL_MB: ${UPLOAD_TOTAL_MB:-20480}
-      # Kürzere Fristen für Verwaltersitzungen: Leerlauf in Minuten, Höchstdauer in Stunden.
+      # Shorter deadlines for administrator sessions: idle in minutes, maximum in hours.
       SESSION_ADMIN_IDLE_MINUTES: ${SESSION_ADMIN_IDLE_MINUTES:-30}
       SESSION_ADMIN_MAX_HOURS: ${SESSION_ADMIN_MAX_HOURS:-12}
-      # Das Wurzelzertifikat der CA für /ca.crt und den Fingerabdruck im QR-Code.
+      # The CA's root certificate for /ca.crt and the fingerprint in the QR code.
       CA_CERTIFICATE: /caddy-ca/root.crt
-      # Legt der erste Start an. Ältere Installationen mit data/.datenschluessel
-      # laufen weiter und bekommen beim Start den Umzug erklärt (UPGRADE.md).
+      # Created by the first start. Older installations with data/.datenschluessel
+      # keep running and get the move explained at start (UPGRADE.md).
       DATA_KEY_FILE: /app/schluessel/datenschluessel
-      # Nur während eines Wechsels vorhanden (scripts/rotate-data-key.sh).
+      # Only present during a rotation (scripts/rotate-data-key.sh).
       DATA_KEY_ALT_FILE: /app/schluessel/datenschluessel.alt
-      # Passkeys und Geräteschlüssel der Android-App, /.well-known/assetlinks.json (.env.example).
+      # Passkeys and device keys of the Android app, /.well-known/assetlinks.json (.env.example).
       PASSKEY_ANDROID_CERTIFICATES: ${PASSKEY_ANDROID_CERTIFICATES:-}
       PASSKEY_ANDROID_PACKAGE: ${PASSKEY_ANDROID_PACKAGE:-}
       DEVICE_KEY_OLD_UNTIL: ${DEVICE_KEY_OLD_UNTIL:-}
@@ -308,35 +308,35 @@ services:
       # NODE_ENV: production
       # NODE_OPTIONS: "--max-old-space-size=384"
 
-      # ── Rolle ────────────────────────────────────────────────────────────────
-      # Dieser Dienst beantwortet nur Anfragen; die Hintergrundarbeit macht der
-      # Dienst `jobs` unten aus demselben Image.
+      # ── Role ────────────────────────────────────────────────────────────────
+      # This service only answers requests; the background work is done by the
+      # service `jobs` below from the same image.
       ROLE: web
 
-      # ── Datenbank-Verbindung ─────────────────────────────────────────────────
-      # Die Laufzeitrolle (Dienst db-rolle oben): nur Zeilen lesen und
-      # schreiben. Die Passwörter von Superuser und Migrationsrolle bekommt die
-      # App nicht.
+      # ── Database connection ─────────────────────────────────────────────────
+      # The runtime role (service db-rolle above): only read and write rows.
+      # The app does not get the passwords of superuser and migration
+      # role.
       # PGHOST:     postgres
       # PGPORT:     5432
       PGUSER:     brickinventory_app
       PGPASSWORD_FILE: /run/secrets/db_app_password
-      # Die Systemrolle für Verwaltung und Anmeldung (UPGRADE.md#systemrolle-web): Den
-      # Zeilenschutz hebt nur sie auf, und sie erreicht nur die Zugangstabellen. Gutscheine,
-      # Sammlung und Finanzen über Kontogrenzen bearbeitet allein der Dienst jobs.
+      # The system role for administration and sign-in (UPGRADE.md#systemrolle-web): only it
+      # lifts row security, and it reaches only the access tables. Vouchers, collection
+      # and finances across accounts are handled by the jobs service alone.
       PGSYSTEM_USER: brickinventory_system_web
       PGSYSTEM_PASSWORD_FILE: /run/secrets/db_system_web_password
       # PGDATABASE: brickinventory
 
-      # ── DB-Verbindungspool ───────────────────────────────────────────────────
-      # Höchste Zahl gleichzeitiger Verbindungen je Prozess (Vorgabe 15; app
-      # und jobs zusammen also 30). Nur setzen, wenn die Postgres-Instanz ein
-      # kleines max_connections hat.
+      # ── DB connection pool ──────────────────────────────────────────────────
+      # Maximum concurrent connections per process (default 15; app and jobs
+      # together 30). Only set it when the Postgres instance has a small
+      # max_connections.
       # PG_POOL_MAX: 15
-      # PG_POOL_MIN:  2      # Immer warm gehaltene Verbindungen
-      # PG_IDLE_MS:   30000  # Idle-Timeout in ms (Standard: 30 s)
-      # PG_CONN_MS:   5000   # Verbindungs-Timeout in ms (Standard: 5 s)
-      # PG_STMT_MS:   30000  # Max. Query-Laufzeit in ms (Standard: 30 s)
+      # PG_POOL_MIN:  2      # connections always kept warm
+      # PG_IDLE_MS:   30000  # idle timeout in ms (default: 30 s)
+      # PG_CONN_MS:   5000   # connect timeout in ms (default: 5 s)
+      # PG_STMT_MS:   30000  # max. query time in ms (default: 30 s)
     secrets: [session_secret, db_app_password, db_system_web_password]
 
     healthcheck:
@@ -350,13 +350,13 @@ services:
       - brickinventory-net
       - db-net
 
-  # ── Hintergrundarbeit ────────────────────────────────────────────────────────
-  # Derselbe Bau wie `app`, aber ROLE=jobs: arbeitet die Auftragstabelle ab
-  # (Preise, Bilder, Anleitungen, Importe, Zeitpläne) und nimmt keine Anfragen
-  # an. Beim Beenden gibt er laufende Aufträge zurück; der nächste Start setzt
-  # sie fort. Die Migrationen hat vorher der Dienst migration eingespielt.
+  # ── Background work ─────────────────────────────────────────────────────────────
+  # The same build as `app`, but ROLE=jobs: works through the job table
+  # (prices, images, instructions, imports, schedules) and accepts no requests.
+  # On shutdown it returns running jobs; the next start continues
+  # them. The migration service has applied the migrations before.
   jobs:
-    # Dasselbe Image wie app (siehe dort).
+    # The same image as app (see there).
     image: ${BRICK_IMAGE:?BRICK_IMAGE fehlt in .env - einmal sh scripts/check-image.sh ausfuehren (UPGRADE.md#image-digest)}
     pull_policy: missing
     container_name: brickinventory-jobs
@@ -366,7 +366,7 @@ services:
     mem_limit: ${JOBS_MEM_LIMIT:-1g}
     pids_limit: 256
     cpus: ${JOBS_CPUS:-1.5}
-    # Dieselben Rechte wie `app` (siehe dort).
+    # The same rights as `app` (see there).
     user: brickinv
     security_opt:
       - no-new-privileges:true
@@ -383,8 +383,8 @@ services:
         condition: service_completed_successfully
       migration:
         condition: service_completed_successfully
-    # Bilder, Anleitungen, PDFs und der Datenschlüssel liegen dort, wo auch
-    # `app` sie sucht.
+    # Images, instructions, PDFs and the data key lie where
+    # `app` looks for them too.
     volumes:
       - ./data:/app/data
       - ./schluessel:/app/schluessel:ro
@@ -396,13 +396,13 @@ services:
       PGPASSWORD_FILE: /run/secrets/db_app_password
       PGSYSTEM_USER: brickinventory_system
       PGSYSTEM_PASSWORD_FILE: /run/secrets/db_system_password
-      # Für Links in Mails (Preisalarm), die der Job-Prozess verschickt.
+      # For links in mails (price alert) sent by the job process.
       APP_BASE_URL: ${APP_BASE_URL:-https://${BRICK_HOST}}
-      # Wer bei `app` DATA_KEY, TZ, ACQUISITION_TIME_ZONE oder PG_* setzt, setzt
-      # sie hier gleich. TRUST_PROXY und CA_CERTIFICATE braucht er nicht: Er
-      # nimmt keine Anfragen an und liefert kein Zertifikat aus.
+      # Whoever sets DATA_KEY, TZ, ACQUISITION_TIME_ZONE or PG_* for `app` sets
+      # them here too. It needs no TRUST_PROXY or CA_CERTIFICATE: it
+      # accepts no requests and serves no certificate.
     secrets: [db_app_password, db_system_password]
-    # Lebenszeichen statt HTTP: Der Prozess schreibt alle 30 s eine Datei in /tmp.
+    # A heartbeat instead of HTTP: the process writes a file to /tmp every 30 s.
     healthcheck:
       test: ["CMD", "node", "-e",
         "const t = require('fs').statSync('/tmp/brickinventory-jobs.lebt').mtimeMs; process.exit(Date.now() - t < 120000 ? 0 : 1)"]
@@ -414,22 +414,22 @@ services:
       - brickinventory-net
       - db-net
 
-  # ── Caddy — HTTPS vor der App ────────────────────────────────────────────────
+  # ── Caddy — HTTPS in front of the app ───────────────────────────────────────────
   #
-  # Drei Wege zum Zertifikat für BRICK_HOST, gewählt beim Start:
-  #   • eigene, auf BRICK_HOST beschränkte CA in ./caddy/ca (scripts/setup-ca.sh)
-  #   • BRICK_TLS=acme: öffentlicher Name mit Let's Encrypt, ohne eigene CA
-  #   • CA_OHNE_NAMENSBESCHRAENKUNG=ja: Caddys eigene CA, gilt auf jedem Gerät
-  #     für jede Adresse — nur ausdrücklich, nie als stiller Rückfall.
-  # Ohne einen davon startet Caddy nicht. Port 80 leitet nur um, /ca.crt gibt es
-  # nur über HTTPS; den Fingerabdruck nennt das Protokoll zum Abgleich.
-  # ── Rechte für Caddy ─────────────────────────────────────────────────────────
-  # Caddy läuft ohne root als 10443:10443. Dieser Dienst übergibt ihm bei jedem
-  # `up` seine Ordner, das Volume der Wurzel und den Schlüssel der eigenen CA
-  # (setup-ca.sh legt ihn für root an) und endet.
+  # Three ways to the certificate for BRICK_HOST, chosen at start:
+  #   • an own CA restricted to BRICK_HOST in ./caddy/ca (scripts/setup-ca.sh)
+  #   • BRICK_TLS=acme: a public name with Let's Encrypt, without an own CA
+  #   • CA_OHNE_NAMENSBESCHRAENKUNG=ja: Caddy's own CA, valid on every device
+  #     for every address — only explicitly, never as a silent fallback.
+  # Without one of them Caddy does not start. Port 80 only redirects, /ca.crt only
+  # over HTTPS; the log names the fingerprint for comparison.
+  # ── Rights for Caddy ────────────────────────────────────────────────────────────
+  # Caddy runs without root as 10443:10443. This service hands it on every
+  # `up` its folders, the root's volume and the key of the own CA
+  # (setup-ca.sh creates it for root) and ends.
   caddy-rechte:
-    # Dasselbe Caddy-Image wie caddy (siehe dort): Das offizielle trüge ein
-    # zweites, ungeprüftes Caddy-Binary in den Betrieb, obwohl hier nur chown läuft.
+    # The same Caddy image as caddy (see there): the official one would bring a
+    # second, unverified Caddy binary into operation, although only chown runs here.
     image: ${CADDY_IMAGE:?CADDY_IMAGE fehlt in .env - einmal sh scripts/check-image.sh ausfuehren (UPGRADE.md#caddy-image)}
     pull_policy: missing
     container_name: brickinventory-caddy-rechte
@@ -460,10 +460,10 @@ services:
       - ca-wurzel:/ca-wurzel
 
   caddy:
-    # Dockerfile.caddy (offizielle Basis per Digest, go-jose nachgezogen),
-    # gebaut und keyless signiert von docker-publish.yml; scripts/check-image.sh
-    # prüft die Signatur und trägt CADDY_IMAGE als Digest ein. Wer selbst baut,
-    # setzt CADDY_IMAGE auf einen eigenen Namen und ruft `up -d --build`.
+    # Dockerfile.caddy (official base by digest, go-jose updated),
+    # built and keyless-signed by docker-publish.yml; scripts/check-image.sh
+    # verifies the signature and writes CADDY_IMAGE as a digest. Whoever builds
+    # themselves sets CADDY_IMAGE to an own name and calls `up -d --build`.
     image: ${CADDY_IMAGE:?CADDY_IMAGE fehlt in .env - einmal sh scripts/check-image.sh ausfuehren (UPGRADE.md#caddy-image)}
     pull_policy: missing
     build:
@@ -475,9 +475,9 @@ services:
     mem_limit: ${CADDY_MEM_LIMIT:-256m}
     pids_limit: 128
     cpus: ${CADDY_CPUS:-1}
-    # Ohne root und ohne jede Capability: Die Ports 80 und 443 gibt die
-    # Netz-Einstellung des Containers frei, nicht ein Recht des Prozesses.
-    # Die Ordner übergibt ihm caddy-rechte (oben).
+    # Without root and without any capability: ports 80 and 443 are opened by the
+    # container's network setting, not by a right of the process.
+    # caddy-rechte (above) hands it the folders.
     user: "10443:10443"
     sysctls:
       net.ipv4.ip_unprivileged_port_start: 0
@@ -492,13 +492,13 @@ services:
         condition: service_started
       caddy-rechte:
         condition: service_completed_successfully
-    # Nur root.crt verlässt Caddy: Die Schleife kopiert es in das Volume
-    # ca-wurzel, das die App nur lesend sieht. Ein Datei-Mount von root.crt
-    # taugt nicht — fehlt die Datei beim ersten Start, legt Docker an ihrer
-    # Stelle ein Verzeichnis an, und Caddy kann seine CA nicht schreiben.
-    # Der Aussteller wird hier gewählt: Ohne BRICK_TLS_AUSSTELLER ist das
-    # Caddyfile ungültig, ein Start an diesem Skript vorbei fällt also nicht
-    # still auf Caddys unbeschränkte CA zurück.
+    # Only root.crt leaves Caddy: the loop copies it into the volume
+    # ca-wurzel, which the app sees read-only. A file mount of root.crt
+    # does not work — if the file is missing on the first start, Docker creates a
+    # directory in its place, and Caddy cannot write its CA.
+    # The issuer is chosen here: without BRICK_TLS_AUSSTELLER the
+    # Caddyfile is invalid, so a start bypassing this script does not
+    # fall back silently to Caddy's unrestricted CA.
     command:
       - sh
       - -c
@@ -510,8 +510,8 @@ services:
             echo "[caddy]   Ohne sie teilen sich hinter Nginx Proxy Manager o. ä. alle Clients eine Adresse (README.md, „Proxy vor Caddy“)." >&2
             exit 1 ;;
         esac
-        # Ein weites Netz glaubte jedem Gerät darin seine Adresse, die Drosseln je Adresse liefen leer. Dieselbe
-        # Grenze wie TRUST_PROXY (src/infra/proxyTrust.ts): über 8 Adressen nur mit PROXY_NETWORK_CONFIRMED=1.
+        # A wide network would believe every device in it its address, and the per-address throttles would run empty. The same
+        # limit as TRUST_PROXY (src/infra/proxyTrust.ts): more than 8 addresses only with PROXY_NETWORK_CONFIRMED=1.
         for a in $${VORGELAGERTER_PROXY}; do
           p=$${a##*/}; eng=29; weit=16
           case "$$a" in *:*) eng=120; weit=64 ;; esac
@@ -531,7 +531,7 @@ services:
             *[!A-Za-z0-9@._+-]*) echo "[caddy] FEHLER: ACME_EMAIL enthält unerlaubte Zeichen." >&2; exit 1 ;;
           esac
           export BRICK_TLS_AUSSTELLER=acme BRICK_TLS_OPTIONEN="$${ACME_EMAIL:+email $$ACME_EMAIL}"
-          # Eine Wurzel aus der Zeit davor gäbe die App sonst weiter als /ca.crt aus.
+          # Otherwise a root from before would still be served by the app as /ca.crt.
           rm -f /ca-wurzel/root.crt
         elif [ "$${CA_OHNE_NAMENSBESCHRAENKUNG:-}" = ja ]; then
           q=/data/caddy/pki/authorities/local/root.crt
@@ -573,26 +573,26 @@ services:
       - "${HTTPS_BIND:-0.0.0.0}:80:80"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      # CA (Wurzel und Schlüssel) und Zertifikate. Mitsichern: Geht die CA
-      # verloren, muss jedes Gerät das neue Wurzelzertifikat bekommen.
+      # CA (root and key) and certificates. Back them up too: if the CA is
+      # lost, every device needs the new root certificate.
       - ./caddy/data:/data
-      # Die eigene, auf BRICK_HOST beschränkte CA, falls eingerichtet.
+      # The own CA restricted to BRICK_HOST, if set up.
       - ./caddy/ca:/ca-eigen:ro
       - ./caddy/config:/config
       - ca-wurzel:/ca-wurzel
     networks:
       brickinventory-net:
-        # Genau diese Adresse steht in TRUST_PROXY der App.
+        # Exactly this address stands in the app's TRUST_PROXY.
         ipv4_address: 172.28.73.10
 
 volumes:
-  # Allein das Wurzelzertifikat der CA, von Caddy geschrieben, von der App gelesen.
+  # Only the CA's root certificate, written by Caddy, read by the app.
   ca-wurzel:
 
-# Geheimnisse als Dateien unter /run/secrets/ statt als Umgebungsvariablen.
-# Anlegen (und aus einer alten .env übernehmen): sh scripts/setup-secrets.sh.
-# Der Ordner ist nur für seinen Besitzer offen (700); die Dateien selbst sind
-# lesbar (444) wie Docker-Secrets im Swarm, damit die Dienste sie ohne root lesen.
+# Secrets as files under /run/secrets/ instead of environment variables.
+# Create them (and take them over from an old .env): sh scripts/setup-secrets.sh.
+# The folder is open to its owner only (700); the files themselves are
+# readable (444) like Docker secrets in Swarm, so the services read them without root.
 secrets:
   session_secret:
     file: ./geheimnisse/session_secret
@@ -610,17 +610,17 @@ secrets:
     file: ./geheimnisse/pgweb_db_password
 
 networks:
-  # Festes Netz: Ein Reverse-Proxy davor bekommt darin eine feste Adresse
-  # (ipv4_address: 172.28.73.10), und TRUST_PROXY nennt genau diese. Ein
-  # ganzes Docker-Netz zu vertrauen liesse jeden Container darin Adressen fälschen.
-  # Über das feste Subnetz sperrt eine DOCKER-USER-Regel den Weg ins LAN (UPGRADE.md#heimnetz-sperre).
+  # A fixed network: a reverse proxy in front gets a fixed address in it
+  # (ipv4_address: 172.28.73.10), and TRUST_PROXY names exactly that. Trusting a
+  # whole Docker network would let every container in it fake addresses.
+  # Over the fixed subnet a DOCKER-USER rule blocks the way into the LAN (UPGRADE.md#heimnetz-sperre).
   brickinventory-net:
     driver: bridge
     ipam:
       config:
         - subnet: 172.28.73.0/24
-  # Nur postgres, db-rolle, migration, app und jobs, ohne Weg nach draussen: Die Datenbank
-  # braucht keinen, und ein Fehler in ihr erreicht so kein fremdes Ziel.
+  # Only postgres, db-rolle, migration, app and jobs, without a way out: the database
+  # needs none, and a fault in it thus reaches no foreign target.
   db-net:
     driver: bridge
     internal: true
