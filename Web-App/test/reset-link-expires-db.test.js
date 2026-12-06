@@ -25,6 +25,7 @@ const { testServer } = require('./helpers/server');
 const db = testData();
 const K = { ..._req('src/account/accounts.js'), ...require('./helpers/sources').testArea('account').accounts };
 const { tokenDigest } = _req('src/account/deviceToken.js');
+const ADMIN_HASH = 'hash-of-an-admin-set-password';
 
 test('reset links fall with password and address change', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
@@ -66,7 +67,8 @@ test('reset links fall with password and address change', { concurrency: 1 }, as
     assert.deepEqual(
       [
         await afterSwitch(`link_eigen_${p}`, uid => K.changeOwnPassword(uid, 'Eigenes-Neu-2026')),
-        await afterSwitch(`link_fremd_${p}`, uid => K.setForeignPassword(uid, 'Verwalter-Neu-2026')),
+        // The write the cleanup run does once an administrator's announced password is due.
+        await afterSwitch(`link_fremd_${p}`, async uid => assert.ok(await K.setPasswordHash(uid, ADMIN_HASH))),
         await afterSwitch(`link_mail_${p}`, async uid => {
           await K.rememberEmailNew(uid, `neu_${p}@example.org`, tokenDigest(`mail${p}`), new Date(Date.now() + 60_000));
           assert.equal(

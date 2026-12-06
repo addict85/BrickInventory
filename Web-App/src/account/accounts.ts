@@ -97,22 +97,6 @@ async function startPasswordDone(k: AccountContext, uid: number): Promise<void> 
   if ((await k.accounts.accountShort(uid))?.is_admin) removeStartPassword();
 }
 
-/** Password, accesses and log entry of the administrator `durch` together or not at all. */
-export async function setForeignPassword(
-  k: AccountContext,
-  uid: number,
-  password: string,
-  through: number | null = null,
-): Promise<boolean> {
-  const hash = await hashOf(password);
-  return withAccessEnd(k, uid, async t => {
-    if (!(await t.accounts.setPasswordHash(uid, hash))) return false;
-    await endAccesses(t, uid);
-    if (through !== null) await rememberAdminAction(t, through, uid, 'password_set');
-    return true;
-  });
-}
-
 /** The token just used falls too. Passkeys only on request: whoever merely
  * renews the password should not have to set up their devices again. */
 export async function changeOwnPassword(
