@@ -137,17 +137,26 @@ class EncryptedStockOnTheDeviceTest {
         }
     }
 
-    /** Rows as the app of [version] wrote them; the names are that version's, not today's. */
+    /** Rows as the app of [version] wrote them; the names are that version's, not today's (English from 4). */
     private fun fill(db: SupportSQLiteDatabase, version: Int) {
+        val (outbox, stock) = if (version >= 4) "outbox" to "stock" else "ausgang" to "bestand"
         for (n in 1..2) {
             val item = """{"type":"set_menge","setNumber":"1000$n-1","schritt":$n}"""
-            if (version >= 2) db.execSQL("INSERT INTO ausgang (bereich, bearbeitung, erstellt, versuche, schluessel) VALUES ('a', ?, $n, 0, ?)",
-                arrayOf<Any>(item, UUID.randomUUID().toString()))
-            else db.execSQL("INSERT INTO ausgang (bereich, bearbeitung, erstellt, versuche) VALUES ('a', ?, $n, 0)", arrayOf<Any>(item))
+            when {
+                version >= 4 -> db.execSQL("INSERT INTO $outbox (`area`, `editing`, `created`, `attempts`, `key`) VALUES ('a', ?, $n, 0, ?)",
+                    arrayOf<Any>(item, UUID.randomUUID().toString()))
+                version >= 2 -> db.execSQL("INSERT INTO $outbox (bereich, bearbeitung, erstellt, versuche, schluessel) VALUES ('a', ?, $n, 0, ?)",
+                    arrayOf<Any>(item, UUID.randomUUID().toString()))
+                else -> db.execSQL("INSERT INTO $outbox (bereich, bearbeitung, erstellt, versuche) VALUES ('a', ?, $n, 0)", arrayOf<Any>(item))
+            }
         }
         val set = """{"set_number":"10002-1","name":"Polizeiwache","theme":"City","storage":"Kiste 2","conditions":[]}"""
-        if (version >= 3) db.execSQL("INSERT INTO bestand (bereich, art, schluessel, position, inhalt, suchtext, thema, lagerort) " +
-            "VALUES ('a', 'SETS', '10002-1', 0, ?, '10002-1 polizeiwache', 'City', 'Kiste 2')", arrayOf<Any>(set))
-        else db.execSQL("INSERT INTO bestand (bereich, art, schluessel, position, inhalt) VALUES ('a', 'SETS', '10002-1', 0, ?)", arrayOf<Any>(set))
+        when {
+            version >= 4 -> db.execSQL("INSERT INTO $stock (`area`, `kind`, `key`, `position`, `content`, `searchText`, `theme`, `storageLocation`) " +
+                "VALUES ('a', 'SETS', '10002-1', 0, ?, '10002-1 polizeiwache', 'City', 'Kiste 2')", arrayOf<Any>(set))
+            version >= 3 -> db.execSQL("INSERT INTO $stock (bereich, art, schluessel, position, inhalt, suchtext, thema, lagerort) " +
+                "VALUES ('a', 'SETS', '10002-1', 0, ?, '10002-1 polizeiwache', 'City', 'Kiste 2')", arrayOf<Any>(set))
+            else -> db.execSQL("INSERT INTO $stock (bereich, art, schluessel, position, inhalt) VALUES ('a', 'SETS', '10002-1', 0, ?)", arrayOf<Any>(set))
+        }
     }
 }
