@@ -1,80 +1,80 @@
 #!/bin/sh
-# Rollen ohne Superuser-Rechte: Die Migrationsrolle besitzt Datenbank, Schema
-# und alle Objekte (Erststart, Migrationen, Restore); die Laufzeitrolle von app
-# und jobs darf nur Zeilen lesen und schreiben, die Systemrolle ebenso, aber am
-# Zeilenschutz vorbei (Arbeit über Kontogrenzen). Ein Einbruch in die App kann
-# so weder Tabellen ändern oder löschen noch COPY … PROGRAM erreichen.
-# Läuft mit dem Superuser bei jedem `docker compose up` (Dienst db-rolle) und
-# beim Anlegen einer neuen Datenbank (docker-entrypoint-initdb.d); wiederholbar.
+# Roles without superuser rights: the migration role owns database, schema and
+# every object; the runtime role of app and jobs only reads and writes rows, the
+# system role too but past row security. A break-in into the app can then neither
+# alter or drop tables nor reach COPY … PROGRAM.
+# Runs as superuser when a database is created (docker-entrypoint-initdb.d), before
+# the migrations (service db-rolle) and after them (service db-grants); repeatable.
+# Grants to these roles belong here, not in migrations: pg_dump leaves them out of db/base.sql.
 #
-# Die Migrationsrolle kann Schemas, Funktionen und Datenbank-Einstellungen
-# anlegen. Nichts davon darf in dieser Superuser-Sitzung wirken – daher fester
-# search_path schon beim Verbinden, RESET ALL vor allem anderen und nur
-# Funktionen aus pg_catalog.
+# The migration role can create schemas, functions and database settings; none of
+# them may act in this superuser session — hence the fixed search_path on connect,
+# RESET ALL first and only functions from pg_catalog.
 set -eu
 
-# Docker-Secrets: X_FILE statt X, damit kein Passwort in `docker inspect` steht.
-aus_datei() {
-  eval "datei=\${$1_FILE:-}"
-  [ -n "$datei" ] || return 0
-  if eval "[ -n \"\${$1:-}\" ]"; then echo "[db-rolle] $1 und $1_FILE sind beide gesetzt - nur eines davon." >&2; exit 1; fi
-  [ -r "$datei" ] || { echo "[db-rolle] $1_FILE=$datei ist nicht lesbar - siehe scripts/setup-secrets.sh." >&2; exit 1; }
-  eval "$1=\$(cat \"\$datei\")"
+# Docker secrets: X_FILE instead of X, so no password shows in `docker inspect`.
+from_file() {
+  eval "file=\${$1_FILE:-}"
+  [ -n "$file" ] || return 0
+  if eval "[ -n \"\${$1:-}\" ]"; then echo "[app-role] $1 and $1_FILE are both set - only one of them." >&2; exit 1; fi
+  [ -r "$file" ] || { echo "[app-role] $1_FILE=$file is not readable - see scripts/setup-secrets.sh." >&2; exit 1; }
+  eval "$1=\$(cat \"\$file\")"
   export "$1"
 }
-aus_datei PGPASSWORD
-aus_datei DB_APP_PASSWORD
-aus_datei DB_MIGRATION_PASSWORD
-aus_datei DB_SYSTEM_PASSWORD
-aus_datei DB_SYSTEM_WEB_PASSWORD
-aus_datei PGWEB_DB_PASSWORD
-: "${DB_APP_PASSWORD:?DB_APP_PASSWORD fehlt - sh scripts/setup-secrets.sh, siehe UPGRADE.md}"
-: "${DB_MIGRATION_PASSWORD:?DB_MIGRATION_PASSWORD fehlt - sh scripts/setup-secrets.sh, siehe UPGRADE.md#migrationsrolle}"
-: "${DB_SYSTEM_PASSWORD:?DB_SYSTEM_PASSWORD fehlt - sh scripts/setup-secrets.sh, siehe UPGRADE.md#systemrolle}"
-SU_PASSWORT="${PGPASSWORD:-${POSTGRES_PASSWORD:-}}"
-if [ "$DB_APP_PASSWORD" = "$SU_PASSWORT" ]; then
-  echo "[db-rolle] DB_APP_PASSWORD muss sich von DB_PASSWORD unterscheiden." >&2
+from_file PGPASSWORD
+from_file DB_APP_PASSWORD
+from_file DB_MIGRATION_PASSWORD
+from_file DB_SYSTEM_PASSWORD
+from_file DB_SYSTEM_WEB_PASSWORD
+from_file PGWEB_DB_PASSWORD
+: "${DB_APP_PASSWORD:?DB_APP_PASSWORD missing - sh scripts/setup-secrets.sh, see UPGRADE.md}"
+: "${DB_MIGRATION_PASSWORD:?DB_MIGRATION_PASSWORD missing - sh scripts/setup-secrets.sh, see UPGRADE.md#migrationsrolle}"
+: "${DB_SYSTEM_PASSWORD:?DB_SYSTEM_PASSWORD missing - sh scripts/setup-secrets.sh, see UPGRADE.md#systemrolle}"
+SU_PASSWORD="${PGPASSWORD:-${POSTGRES_PASSWORD:-}}"
+if [ "$DB_APP_PASSWORD" = "$SU_PASSWORD" ]; then
+  echo "[app-role] DB_APP_PASSWORD must differ from DB_PASSWORD." >&2
   exit 1
 fi
-if [ "$DB_MIGRATION_PASSWORD" = "$SU_PASSWORT" ] || [ "$DB_MIGRATION_PASSWORD" = "$DB_APP_PASSWORD" ]; then
-  echo "[db-rolle] DB_MIGRATION_PASSWORD muss sich von DB_PASSWORD und DB_APP_PASSWORD unterscheiden." >&2
+if [ "$DB_MIGRATION_PASSWORD" = "$SU_PASSWORD" ] || [ "$DB_MIGRATION_PASSWORD" = "$DB_APP_PASSWORD" ]; then
+  echo "[app-role] DB_MIGRATION_PASSWORD must differ from DB_PASSWORD and DB_APP_PASSWORD." >&2
   exit 1
 fi
-for anderes in "$SU_PASSWORT" "$DB_APP_PASSWORD" "$DB_MIGRATION_PASSWORD"; do
-  if [ "$DB_SYSTEM_PASSWORD" = "$anderes" ]; then
-    echo "[db-rolle] DB_SYSTEM_PASSWORD muss sich von DB_PASSWORD, DB_APP_PASSWORD und DB_MIGRATION_PASSWORD unterscheiden." >&2
+for other in "$SU_PASSWORD" "$DB_APP_PASSWORD" "$DB_MIGRATION_PASSWORD"; do
+  if [ "$DB_SYSTEM_PASSWORD" = "$other" ]; then
+    echo "[app-role] DB_SYSTEM_PASSWORD must differ from DB_PASSWORD, DB_APP_PASSWORD and DB_MIGRATION_PASSWORD." >&2
     exit 1
   fi
 done
 export DB_SYSTEM_WEB_PASSWORD="${DB_SYSTEM_WEB_PASSWORD:-}"
 if [ -n "$DB_SYSTEM_WEB_PASSWORD" ]; then
-  for anderes in "$SU_PASSWORT" "$DB_APP_PASSWORD" "$DB_MIGRATION_PASSWORD" "$DB_SYSTEM_PASSWORD"; do
-    if [ "$DB_SYSTEM_WEB_PASSWORD" = "$anderes" ]; then
-      echo "[db-rolle] DB_SYSTEM_WEB_PASSWORD muss sich von DB_PASSWORD, DB_APP_PASSWORD, DB_MIGRATION_PASSWORD und DB_SYSTEM_PASSWORD unterscheiden." >&2
+  for other in "$SU_PASSWORD" "$DB_APP_PASSWORD" "$DB_MIGRATION_PASSWORD" "$DB_SYSTEM_PASSWORD"; do
+    if [ "$DB_SYSTEM_WEB_PASSWORD" = "$other" ]; then
+      echo "[app-role] DB_SYSTEM_WEB_PASSWORD must differ from DB_PASSWORD, DB_APP_PASSWORD, DB_MIGRATION_PASSWORD and DB_SYSTEM_PASSWORD." >&2
       exit 1
     fi
   done
 fi
 export PGWEB_DB_PASSWORD="${PGWEB_DB_PASSWORD:-}"
 if [ -n "$PGWEB_DB_PASSWORD" ]; then
-  for anderes in "$SU_PASSWORT" "$DB_APP_PASSWORD" "$DB_MIGRATION_PASSWORD" "$DB_SYSTEM_PASSWORD" "$DB_SYSTEM_WEB_PASSWORD"; do
-    if [ "$PGWEB_DB_PASSWORD" = "$anderes" ]; then
-      echo "[db-rolle] PGWEB_DB_PASSWORD muss sich von DB_PASSWORD, DB_APP_PASSWORD, DB_MIGRATION_PASSWORD und DB_SYSTEM_PASSWORD unterscheiden." >&2
+  for other in "$SU_PASSWORD" "$DB_APP_PASSWORD" "$DB_MIGRATION_PASSWORD" "$DB_SYSTEM_PASSWORD" "$DB_SYSTEM_WEB_PASSWORD"; do
+    if [ "$PGWEB_DB_PASSWORD" = "$other" ]; then
+      echo "[app-role] PGWEB_DB_PASSWORD must differ from DB_PASSWORD, DB_APP_PASSWORD, DB_MIGRATION_PASSWORD and DB_SYSTEM_PASSWORD." >&2
       exit 1
     fi
   done
 fi
+# The role names are stored in installed databases; brickinventory_lesen keeps its name.
 export DB_APP_USER="${DB_APP_USER:-brickinventory_app}"
 export DB_MIGRATION_USER="${DB_MIGRATION_USER:-brickinventory_migration}"
 export DB_LESEN_USER="${DB_LESEN_USER:-brickinventory_lesen}"
 export DB_SYSTEM_USER="${DB_SYSTEM_USER:-brickinventory_system}"
 export DB_SYSTEM_WEB_USER="${DB_SYSTEM_WEB_USER:-brickinventory_system_web}"
 
-# Was die Leserolle (pgweb) lesen darf, je Tabelle: eine Allowlist. Eine neue
-# Tabelle oder Spalte bleibt unlesbar, bis sie hier bewusst steht; eine neue
-# Geheimspalte wird so nie nebenbei freigegeben. Nicht aufgeführt sind z. B.
-# Passwort-Hashes, Tokens, Sitzungen, TOTP, Einstellungswerte, Gutschein-PIN.
-export LESEN_SPALTEN='
+# What the read role (pgweb) may read, per table: an allowlist. A new table or
+# column stays unreadable until it is named here on purpose, so a new secret
+# column is never released in passing. Not listed are e.g. password hashes,
+# tokens, sessions, TOTP, setting values, voucher PIN.
+export READ_COLUMNS='
 account_links: main_user_id, sub_user_id, created_at
 api_calls: day, api, account_id, count
 api_cadence: api, next_at
@@ -142,201 +142,278 @@ exchange_rates: day, currency, per_eur
 second_factor: user_id, active, created_at
 '
 
-# Kommandozeilen-Optionen schlagen ALTER DATABASE … SET; role=none hebt ein
-# untergeschobenes `SET role` auf, das die Sitzung zur Migrationsrolle machte.
+# What the web system role reaches past row security: access, administration,
+# account settings, jobs and tables without an account; never vouchers,
+# collection, finances or the copies before migrations. `rows` stands for
+# SELECT, INSERT, UPDATE, DELETE; a table with INSERT also gets its own sequences.
+export WEB_TABLES='
+account_link_invites: rows
+account_links: rows
+admin_takeovers: rows
+api_tokens: rows
+api_tokens_consumed: rows
+device_keys: rows
+device_nonces: rows
+global_settings: rows
+household_former_links: rows
+jobs: rows
+passkeys: rows
+qr_login_tokens: rows
+rate_limit_attempts: rows
+second_factor: rows
+second_factor_codes: rows
+step_up_approvals: rows
+step_up_challenges: rows
+user_sessions: rows
+user_settings: rows
+users: rows
+webauthn_challenges: rows
+admin_log: SELECT, INSERT
+api_cadence: rows
+api_calls: rows
+app_logs: rows
+bl_mapping: rows
+catalog_cache: rows
+exchange_rates: rows
+image_misses: rows
+image_wanted: rows
+job_exclusive_locks: rows
+job_pauses: rows
+job_types: rows
+minifig_parts_cache: rows
+minifig_price_cache: rows
+minifig_price_history: rows
+minifigs_catalog: rows
+part_catalog: rows
+part_color_catalog: rows
+part_price_cache: rows
+part_price_history: rows
+parts_catalog_pending: rows
+price_cache: rows
+price_history: rows
+rb_colors: rows
+rb_inventories: rows
+rb_inventory_minifigs: rows
+rb_inventory_parts: rows
+rb_part_categories: rows
+rb_parts: rows
+rb_sets: rows
+rb_themes: rows
+run_state: rows
+set_aliases: rows
+set_catalog: rows
+set_minifigs: rows
+set_parts: rows
+shared_instructions: rows
+subsets_cache: rows
+parts_version_user: SELECT, INSERT, UPDATE
+parts: SELECT (part_number, source)
+minifigs: SELECT (fig_number)
+sets: SELECT (set_number)
+set_minifigs_catalog: SELECT
+set_parts_catalog: SELECT
+'
+
+# Command line options beat ALTER DATABASE … SET; role=none undoes a slipped-in
+# `SET role` that would make the session the migration role.
 PGOPTIONS='-c search_path=pg_catalog,pg_temp -c role=none -c default_transaction_read_only=off' \
 psql -v ON_ERROR_STOP=1 -q -X \
   --username "${PGUSER:-${POSTGRES_USER:-brickinventory}}" \
   --dbname "${PGDATABASE:-${POSTGRES_DB:-brickinventory}}" <<'SQL'
 SET search_path = pg_catalog, pg_temp;
 SET ROLE NONE;
-\getenv app_rolle DB_APP_USER
-\getenv app_passwort DB_APP_PASSWORD
-\getenv migration_rolle DB_MIGRATION_USER
-\getenv migration_passwort DB_MIGRATION_PASSWORD
-\getenv lesen_rolle DB_LESEN_USER
-\getenv lesen_passwort PGWEB_DB_PASSWORD
-\getenv lesen_spalten LESEN_SPALTEN
-\getenv system_rolle DB_SYSTEM_USER
-\getenv system_passwort DB_SYSTEM_PASSWORD
-\getenv systemweb_rolle DB_SYSTEM_WEB_USER
-\getenv systemweb_passwort DB_SYSTEM_WEB_PASSWORD
-SELECT pg_catalog.set_config('brickinventory.app_rolle', :'app_rolle', false) AS r,
-       pg_catalog.set_config('brickinventory.app_passwort', :'app_passwort', false) AS p,
-       pg_catalog.set_config('brickinventory.migration_rolle', :'migration_rolle', false) AS mr,
-       pg_catalog.set_config('brickinventory.migration_passwort', :'migration_passwort', false) AS mp,
-       pg_catalog.set_config('brickinventory.lesen_rolle', :'lesen_rolle', false) AS lr,
-       pg_catalog.set_config('brickinventory.lesen_passwort', :'lesen_passwort', false) AS lp,
-       pg_catalog.set_config('brickinventory.lesen_spalten', :'lesen_spalten', false) AS ls,
-       pg_catalog.set_config('brickinventory.system_rolle', :'system_rolle', false) AS sr,
-       pg_catalog.set_config('brickinventory.system_passwort', :'system_passwort', false) AS sp,
-       pg_catalog.set_config('brickinventory.systemweb_rolle', :'systemweb_rolle', false) AS wr,
-       pg_catalog.set_config('brickinventory.systemweb_passwort', :'systemweb_passwort', false) AS wp \gset
+\getenv app_role DB_APP_USER
+\getenv app_password DB_APP_PASSWORD
+\getenv mig_role DB_MIGRATION_USER
+\getenv mig_password DB_MIGRATION_PASSWORD
+\getenv read_role DB_LESEN_USER
+\getenv read_password PGWEB_DB_PASSWORD
+\getenv read_columns READ_COLUMNS
+\getenv sys_role DB_SYSTEM_USER
+\getenv sys_password DB_SYSTEM_PASSWORD
+\getenv web_role DB_SYSTEM_WEB_USER
+\getenv web_password DB_SYSTEM_WEB_PASSWORD
+\getenv web_tables WEB_TABLES
+SELECT pg_catalog.set_config('brickinventory.app_role', :'app_role', false) AS r,
+       pg_catalog.set_config('brickinventory.app_password', :'app_password', false) AS p,
+       pg_catalog.set_config('brickinventory.mig_role', :'mig_role', false) AS mr,
+       pg_catalog.set_config('brickinventory.mig_password', :'mig_password', false) AS mp,
+       pg_catalog.set_config('brickinventory.read_role', :'read_role', false) AS lr,
+       pg_catalog.set_config('brickinventory.read_password', :'read_password', false) AS lp,
+       pg_catalog.set_config('brickinventory.read_columns', :'read_columns', false) AS ls,
+       pg_catalog.set_config('brickinventory.sys_role', :'sys_role', false) AS sr,
+       pg_catalog.set_config('brickinventory.sys_password', :'sys_password', false) AS sp,
+       pg_catalog.set_config('brickinventory.web_role', :'web_role', false) AS wr,
+       pg_catalog.set_config('brickinventory.web_password', :'web_password', false) AS wp,
+       pg_catalog.set_config('brickinventory.web_tables', :'web_tables', false) AS wt \gset
 DO $$
 DECLARE
-  rolle text := pg_catalog.current_setting('brickinventory.app_rolle');
-  migration text := pg_catalog.current_setting('brickinventory.migration_rolle');
-  lesen text := pg_catalog.current_setting('brickinventory.lesen_rolle');
-  sysrolle text := pg_catalog.current_setting('brickinventory.system_rolle');
-  sysweb text := pg_catalog.current_setting('brickinventory.systemweb_rolle');
-  sysweb_pw text := pg_catalog.current_setting('brickinventory.systemweb_passwort');
-  schreiber text;
-  lesen_pw text := pg_catalog.current_setting('brickinventory.lesen_passwort');
-  liste text := pg_catalog.current_setting('brickinventory.lesen_spalten');
-  spalten text[];
-  tab   oid;
-  db    text := pg_catalog.current_database();
-  ziel  oid;
-  r     record;
-  kopie record;
-  konto record;
-  -- MAINTAIN (VACUUM/ANALYZE nach dem Katalog-Import ohne Eigentum) gibt es erst ab 17.
-  pflege text := CASE WHEN pg_catalog.current_setting('server_version_num')::int >= 170000 THEN ', MAINTAIN' ELSE '' END;
+  app_role text := pg_catalog.current_setting('brickinventory.app_role');
+  mig_role text := pg_catalog.current_setting('brickinventory.mig_role');
+  read_role text := pg_catalog.current_setting('brickinventory.read_role');
+  sys_role text := pg_catalog.current_setting('brickinventory.sys_role');
+  web_role text := pg_catalog.current_setting('brickinventory.web_role');
+  web_pw text := pg_catalog.current_setting('brickinventory.web_password');
+  read_pw text := pg_catalog.current_setting('brickinventory.read_password');
+  read_list text := pg_catalog.current_setting('brickinventory.read_columns');
+  web_list text := pg_catalog.current_setting('brickinventory.web_tables');
+  writer text;
+  cols text[];
+  privs text;
+  tbl oid;
+  db text := pg_catalog.current_database();
+  owner_oid oid;
+  r record;
+  s record;
+  copy record;
+  acct record;
+  -- MAINTAIN (VACUUM/ANALYZE after the catalog import without ownership) only exists from 17 on.
+  maintain text := CASE WHEN pg_catalog.current_setting('server_version_num')::int >= 170000 THEN ', MAINTAIN' ELSE '' END;
 BEGIN
   IF NOT (SELECT rolsuper FROM pg_catalog.pg_roles WHERE rolname = current_user) THEN
-    RAISE EXCEPTION 'db-rolle muss als Superuser laufen, nicht als %', current_user;
+    RAISE EXCEPTION 'app-role.sh must run as superuser, not as %', current_user;
   END IF;
-  IF (SELECT pg_catalog.count(DISTINCT n) FROM pg_catalog.unnest(ARRAY[rolle, migration, lesen, sysrolle, sysweb, current_user::text]) n) <> 6 THEN
-    RAISE EXCEPTION 'Laufzeitrolle %, Migrationsrolle %, Leserolle %, Systemrolle %, Web-Systemrolle % und Superuser % müssen verschieden sein',
-      rolle, migration, lesen, sysrolle, sysweb, current_user;
+  IF (SELECT pg_catalog.count(DISTINCT n) FROM pg_catalog.unnest(ARRAY[app_role, mig_role, read_role, sys_role, web_role, current_user::text]) n) <> 6 THEN
+    RAISE EXCEPTION 'runtime role %, migration role %, read role %, system role %, web system role % and superuser % must differ',
+      app_role, mig_role, read_role, sys_role, web_role, current_user;
   END IF;
-  -- Event-Trigger feuern bei jedem ALTER … OWNER unten mit Superuser-Rechten.
+  -- Event triggers would fire with superuser rights at every ALTER … OWNER below.
   IF EXISTS (SELECT FROM pg_catalog.pg_event_trigger WHERE evtenabled <> 'D') THEN
-    RAISE EXCEPTION 'Aktive Event-Trigger in %: erst prüfen und deaktivieren', db;
+    RAISE EXCEPTION 'active event triggers in %: check and disable them first', db;
   END IF;
   EXECUTE pg_catalog.format('ALTER DATABASE %I RESET ALL', db);
 
-  -- Ohne Sonderrechte, ohne eigene Einstellungen und in keiner anderen Rolle
-  -- Mitglied (auch nicht die Laufzeit- in der Migrationsrolle). Allein die
-  -- Systemrolle umgeht den Zeilenschutz: Das ist ein Attribut der Rolle, keine
-  -- Einstellung, die eine eingeschleuste Abfrage der Laufzeitrolle setzen könnte.
-  FOR konto IN SELECT * FROM (VALUES (migration, pg_catalog.current_setting('brickinventory.migration_passwort'), 'NOBYPASSRLS'),
-                                     (rolle, pg_catalog.current_setting('brickinventory.app_passwort'), 'NOBYPASSRLS'),
-                                     (sysrolle, pg_catalog.current_setting('brickinventory.system_passwort'), 'BYPASSRLS'))
-                              AS k(name, pw, rls) LOOP
-    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = konto.name) THEN
-      EXECUTE pg_catalog.format('CREATE ROLE %I LOGIN', konto.name);
-      RAISE NOTICE '[db-rolle] Rolle % angelegt', konto.name;
+  -- No special rights, no own settings and member of no other role (not even the
+  -- runtime role in the migration role). Only the system role passes row security:
+  -- a role attribute, not a setting an injected query of the runtime role could set.
+  FOR acct IN SELECT * FROM (VALUES (mig_role, pg_catalog.current_setting('brickinventory.mig_password'), 'NOBYPASSRLS'),
+                                    (app_role, pg_catalog.current_setting('brickinventory.app_password'), 'NOBYPASSRLS'),
+                                    (sys_role, pg_catalog.current_setting('brickinventory.sys_password'), 'BYPASSRLS'))
+                             AS k(name, pw, rls) LOOP
+    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = acct.name) THEN
+      EXECUTE pg_catalog.format('CREATE ROLE %I LOGIN', acct.name);
+      RAISE NOTICE '[app-role] role % created', acct.name;
     END IF;
     EXECUTE pg_catalog.format('ALTER ROLE %I LOGIN PASSWORD %L NOSUPERUSER NOCREATEROLE NOCREATEDB NOREPLICATION %s',
-                   konto.name, konto.pw, konto.rls);
-    EXECUTE pg_catalog.format('ALTER ROLE %I RESET ALL', konto.name);
-    EXECUTE pg_catalog.format('ALTER ROLE %I IN DATABASE %I RESET ALL', konto.name, db);
+                   acct.name, acct.pw, acct.rls);
+    EXECUTE pg_catalog.format('ALTER ROLE %I RESET ALL', acct.name);
+    EXECUTE pg_catalog.format('ALTER ROLE %I IN DATABASE %I RESET ALL', acct.name, db);
     FOR r IN SELECT g.rolname FROM pg_catalog.pg_auth_members m JOIN pg_catalog.pg_roles g ON g.oid = m.roleid
-              WHERE m.member = (SELECT oid FROM pg_catalog.pg_roles WHERE rolname = konto.name) LOOP
-      EXECUTE pg_catalog.format('REVOKE %I FROM %I', r.rolname, konto.name);
+              WHERE m.member = (SELECT oid FROM pg_catalog.pg_roles WHERE rolname = acct.name) LOOP
+      EXECUTE pg_catalog.format('REVOKE %I FROM %I', r.rolname, acct.name);
     END LOOP;
   END LOOP;
 
-  -- Eigentümerin von allem ist die Migrationsrolle; was bisher der
-  -- Laufzeitrolle oder dem Superuser gehörte, geht an sie.
-  SELECT oid INTO ziel FROM pg_catalog.pg_roles WHERE rolname = migration;
-  EXECUTE pg_catalog.format('ALTER DATABASE %I OWNER TO %I', db, migration);
-  IF (SELECT nspowner FROM pg_catalog.pg_namespace WHERE nspname = 'public') NOT IN (ziel, 'pg_database_owner'::pg_catalog.regrole) THEN
-    EXECUTE pg_catalog.format('ALTER SCHEMA public OWNER TO %I', migration);
+  -- The migration role owns everything; what belonged to the runtime role or the
+  -- superuser so far goes to it.
+  SELECT oid INTO owner_oid FROM pg_catalog.pg_roles WHERE rolname = mig_role;
+  EXECUTE pg_catalog.format('ALTER DATABASE %I OWNER TO %I', db, mig_role);
+  IF (SELECT nspowner FROM pg_catalog.pg_namespace WHERE nspname = 'public') NOT IN (owner_oid, 'pg_database_owner'::pg_catalog.regrole) THEN
+    EXECUTE pg_catalog.format('ALTER SCHEMA public OWNER TO %I', mig_role);
   END IF;
 
-  -- Was eine Erweiterung mitbringt (pg_trgm), bleibt bei ihr; Sequenzen einer
-  -- Spalte gehen mit ihrer Tabelle.
+  -- What an extension brings (pg_trgm) stays with it; a column's sequence goes
+  -- with its table.
   FOR r IN SELECT c.oid::pg_catalog.regclass AS name, c.relkind FROM pg_catalog.pg_class c
-            WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND c.relowner <> ziel
+            WHERE c.relnamespace = 'public'::pg_catalog.regnamespace AND c.relowner <> owner_oid
               AND c.relkind IN ('r', 'p', 'v', 'm', 'S', 'f')
               AND NOT EXISTS (SELECT FROM pg_catalog.pg_depend d WHERE d.classid = 'pg_catalog.pg_class'::pg_catalog.regclass
                                 AND d.objid = c.oid AND d.deptype IN ('e', 'a', 'i')) LOOP
     EXECUTE pg_catalog.format('ALTER %s %s OWNER TO %I', CASE r.relkind WHEN 'S' THEN 'SEQUENCE' WHEN 'v' THEN 'VIEW'
-                   WHEN 'm' THEN 'MATERIALIZED VIEW' WHEN 'f' THEN 'FOREIGN TABLE' ELSE 'TABLE' END, r.name, migration);
+                   WHEN 'm' THEN 'MATERIALIZED VIEW' WHEN 'f' THEN 'FOREIGN TABLE' ELSE 'TABLE' END, r.name, mig_role);
   END LOOP;
   FOR r IN SELECT p.oid::pg_catalog.regprocedure AS name, p.prokind FROM pg_catalog.pg_proc p
-            WHERE p.pronamespace = 'public'::pg_catalog.regnamespace AND p.proowner <> ziel
+            WHERE p.pronamespace = 'public'::pg_catalog.regnamespace AND p.proowner <> owner_oid
               AND NOT EXISTS (SELECT FROM pg_catalog.pg_depend d WHERE d.classid = 'pg_catalog.pg_proc'::pg_catalog.regclass
                                 AND d.objid = p.oid AND d.deptype = 'e') LOOP
     EXECUTE pg_catalog.format('ALTER %s %s OWNER TO %I', CASE r.prokind WHEN 'p' THEN 'PROCEDURE' WHEN 'a' THEN 'AGGREGATE'
-                   ELSE 'FUNCTION' END, r.name, migration);
+                   ELSE 'FUNCTION' END, r.name, mig_role);
   END LOOP;
   FOR r IN SELECT t.oid::pg_catalog.regtype AS name, t.typtype FROM pg_catalog.pg_type t
-            WHERE t.typnamespace = 'public'::pg_catalog.regnamespace AND t.typowner <> ziel
+            WHERE t.typnamespace = 'public'::pg_catalog.regnamespace AND t.typowner <> owner_oid
               AND (t.typtype IN ('e', 'd', 'r')
                    OR (t.typtype = 'c' AND (SELECT relkind FROM pg_catalog.pg_class WHERE oid = t.typrelid) = 'c'))
               AND NOT EXISTS (SELECT FROM pg_catalog.pg_depend d WHERE d.classid = 'pg_catalog.pg_type'::pg_catalog.regclass
                                 AND d.objid = t.oid AND d.deptype = 'e') LOOP
-    EXECUTE pg_catalog.format('ALTER %s %s OWNER TO %I', CASE r.typtype WHEN 'd' THEN 'DOMAIN' ELSE 'TYPE' END, r.name, migration);
+    EXECUTE pg_catalog.format('ALTER %s %s OWNER TO %I', CASE r.typtype WHEN 'd' THEN 'DOMAIN' ELSE 'TYPE' END, r.name, mig_role);
   END LOOP;
-  -- Die Kopien vor Migrationen legt der Dienst migration an und räumt sie weg;
-  -- die Laufzeitrolle verschlüsselt sie nach und löscht daraus gelöschte Konten.
+  -- The migration service creates and removes the copies before migrations; the
+  -- runtime role re-encrypts them and deletes removed accounts from them.
   FOR r IN SELECT n.oid, n.nspname FROM pg_catalog.pg_namespace n
             WHERE n.nspname OPERATOR(pg_catalog.~) '^(pre|vor)_migration_[0-9]+$' LOOP
-    EXECUTE pg_catalog.format('ALTER SCHEMA %I OWNER TO %I', r.nspname, migration);
-    FOR kopie IN SELECT c.oid::pg_catalog.regclass AS name FROM pg_catalog.pg_class c
-              WHERE c.relnamespace = r.oid AND c.relkind = 'r' AND c.relowner <> ziel LOOP
-      EXECUTE pg_catalog.format('ALTER TABLE %s OWNER TO %I', kopie.name, migration);
+    EXECUTE pg_catalog.format('ALTER SCHEMA %I OWNER TO %I', r.nspname, mig_role);
+    FOR copy IN SELECT c.oid::pg_catalog.regclass AS name FROM pg_catalog.pg_class c
+              WHERE c.relnamespace = r.oid AND c.relkind = 'r' AND c.relowner <> owner_oid LOOP
+      EXECUTE pg_catalog.format('ALTER TABLE %s OWNER TO %I', copy.name, mig_role);
     END LOOP;
-    FOREACH schreiber IN ARRAY ARRAY[rolle, sysrolle] LOOP
-      EXECUTE pg_catalog.format('GRANT USAGE ON SCHEMA %I TO %I', r.nspname, schreiber);
-      EXECUTE pg_catalog.format('REVOKE ALL ON ALL TABLES IN SCHEMA %I FROM %I', r.nspname, schreiber);
-      EXECUTE pg_catalog.format('GRANT SELECT, UPDATE, DELETE ON ALL TABLES IN SCHEMA %I TO %I', r.nspname, schreiber);
+    FOREACH writer IN ARRAY ARRAY[app_role, sys_role] LOOP
+      EXECUTE pg_catalog.format('GRANT USAGE ON SCHEMA %I TO %I', r.nspname, writer);
+      EXECUTE pg_catalog.format('REVOKE ALL ON ALL TABLES IN SCHEMA %I FROM %I', r.nspname, writer);
+      EXECUTE pg_catalog.format('GRANT SELECT, UPDATE, DELETE ON ALL TABLES IN SCHEMA %I TO %I', r.nspname, writer);
     END LOOP;
   END LOOP;
 
-  -- Laufzeit- und Systemrolle: Zeilen lesen und schreiben, Sequenzen weiterzählen,
-  -- temporäre Tabellen (Schatten des Katalog-Imports); kein CREATE in Datenbank
-  -- und Schema. Erst alles weg, dann genau das: Aus der Zeit als Eigentümerin bleibt nichts.
-  FOREACH schreiber IN ARRAY ARRAY[rolle, sysrolle] LOOP
-    EXECUTE pg_catalog.format('REVOKE ALL ON DATABASE %I FROM %I', db, schreiber);
-    EXECUTE pg_catalog.format('GRANT CONNECT, TEMPORARY ON DATABASE %I TO %I', db, schreiber);
-    EXECUTE pg_catalog.format('REVOKE ALL ON SCHEMA public FROM %I', schreiber);
-    EXECUTE pg_catalog.format('GRANT USAGE ON SCHEMA public TO %I', schreiber);
-    EXECUTE pg_catalog.format('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM %I', schreiber);
-    EXECUTE pg_catalog.format('GRANT SELECT, INSERT, UPDATE, DELETE%s ON ALL TABLES IN SCHEMA public TO %I', pflege, schreiber);
-    EXECUTE pg_catalog.format('REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM %I', schreiber);
-    EXECUTE pg_catalog.format('GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO %I', schreiber);
-    -- Für alles, was die Migrationsrolle künftig anlegt (Migrationen, Kopien,
-    -- Restore), gilt dasselbe ohne erneuten Lauf; ohne IN SCHEMA, damit auch neue
-    -- pre_migration_*-Schemas (früher vor_migration_*) erfasst sind.
-    EXECUTE pg_catalog.format('ALTER DEFAULT PRIVILEGES FOR ROLE %I REVOKE ALL ON TABLES FROM %I', migration, schreiber);
+  -- Runtime and system role: read and write rows, advance sequences, temporary
+  -- tables (shadows of the catalog import); no CREATE in database and schema. First
+  -- everything away, then exactly this: nothing stays from the time as owner.
+  FOREACH writer IN ARRAY ARRAY[app_role, sys_role] LOOP
+    EXECUTE pg_catalog.format('REVOKE ALL ON DATABASE %I FROM %I', db, writer);
+    EXECUTE pg_catalog.format('GRANT CONNECT, TEMPORARY ON DATABASE %I TO %I', db, writer);
+    EXECUTE pg_catalog.format('REVOKE ALL ON SCHEMA public FROM %I', writer);
+    EXECUTE pg_catalog.format('GRANT USAGE ON SCHEMA public TO %I', writer);
+    EXECUTE pg_catalog.format('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM %I', writer);
+    EXECUTE pg_catalog.format('GRANT SELECT, INSERT, UPDATE, DELETE%s ON ALL TABLES IN SCHEMA public TO %I', maintain, writer);
+    EXECUTE pg_catalog.format('REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM %I', writer);
+    EXECUTE pg_catalog.format('GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO %I', writer);
+    -- The same holds for whatever the migration role creates later (migrations,
+    -- copies, restore) without another run; without IN SCHEMA, so new
+    -- pre_migration_* schemas (formerly vor_migration_*) are covered too.
+    EXECUTE pg_catalog.format('ALTER DEFAULT PRIVILEGES FOR ROLE %I REVOKE ALL ON TABLES FROM %I', mig_role, writer);
     EXECUTE pg_catalog.format('ALTER DEFAULT PRIVILEGES FOR ROLE %I GRANT SELECT, INSERT, UPDATE, DELETE%s ON TABLES TO %I',
-                   migration, pflege, schreiber);
-    EXECUTE pg_catalog.format('ALTER DEFAULT PRIVILEGES FOR ROLE %I GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO %I', migration, schreiber);
-    EXECUTE pg_catalog.format('ALTER DEFAULT PRIVILEGES FOR ROLE %I GRANT USAGE ON SCHEMAS TO %I', migration, schreiber);
+                   mig_role, maintain, writer);
+    EXECUTE pg_catalog.format('ALTER DEFAULT PRIVILEGES FOR ROLE %I GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO %I', mig_role, writer);
+    EXECUTE pg_catalog.format('ALTER DEFAULT PRIVILEGES FOR ROLE %I GRANT USAGE ON SCHEMAS TO %I', mig_role, writer);
   END LOOP;
 
-  -- Passwort-Hashes und Sitzungen liest nur die Systemrolle (Anmeldung, Sitzungsspeicher);
-  -- eine eingeschleuste Abfrage der Laufzeitrolle kommt an beides nicht (Migration 0115),
-  -- ebenso wenig an Adressen und Links (0121). Kopien vor Migrationen ohne Policy: sichtbar
-  -- nur für Systemrolle und Eigentümerin.
+  -- Password hashes and sessions are read by the system role alone (sign-in, session
+  -- store), so are addresses and mail links: an injected query of the runtime role
+  -- reaches none of them. Copies before migrations have no policy: visible only to
+  -- the system role and the owner.
   IF pg_catalog.to_regclass('public.users') IS NOT NULL THEN
-    EXECUTE pg_catalog.format('REVOKE SELECT ON public.users FROM %I', rolle);
+    EXECUTE pg_catalog.format('REVOKE SELECT ON public.users FROM %I', app_role);
     EXECUTE (SELECT pg_catalog.format('REVOKE SELECT (%s) ON public.users FROM %I',
-                    pg_catalog.string_agg(pg_catalog.quote_ident(a.attname::text), ', ' ORDER BY a.attnum), rolle)
+                    pg_catalog.string_agg(pg_catalog.quote_ident(a.attname::text), ', ' ORDER BY a.attnum), app_role)
                FROM pg_catalog.pg_attribute a WHERE a.attrelid = 'public.users'::pg_catalog.regclass
                 AND a.attnum > 0 AND NOT a.attisdropped);
     EXECUTE (SELECT pg_catalog.format('GRANT SELECT (%s) ON public.users TO %I',
-                    pg_catalog.string_agg(pg_catalog.quote_ident(a.attname::text), ', ' ORDER BY a.attnum), rolle)
+                    pg_catalog.string_agg(pg_catalog.quote_ident(a.attname::text), ', ' ORDER BY a.attnum), app_role)
                FROM pg_catalog.pg_attribute a WHERE a.attrelid = 'public.users'::pg_catalog.regclass
                 AND a.attnum > 0 AND NOT a.attisdropped
                 AND NOT a.attname::text OPERATOR(pg_catalog.=) ANY (ARRAY['password_hash', 'email',
                   'verification_token', 'token_expires', 'reset_token', 'reset_token_expires',
-                  'new_email', 'new_email_token', 'new_email_until']));
+                  'new_email', 'new_email_token', 'new_email_until',
+                  'email_revert_token', 'email_revert_until', 'email_revert_to']));
   END IF;
   IF pg_catalog.to_regclass('public.user_sessions') IS NOT NULL THEN
-    EXECUTE pg_catalog.format('REVOKE ALL ON public.user_sessions FROM %I', rolle);
+    EXECUTE pg_catalog.format('REVOKE ALL ON public.user_sessions FROM %I', app_role);
   END IF;
-  -- Was über den Zugang entscheidet, schreibt nur die Systemrolle (Migration 0117): In users
-  -- die Laufzeitrolle nur Vor- und Nachname, globale Einstellungen liest sie nur; das
-  -- Verwaltungsprotokoll ist für beide nur anfügbar, Aufräumen über die Funktion mit fester Frist.
+  -- What decides about access is written by the system role alone: in users the
+  -- runtime role only changes first and last name, global settings it only reads;
+  -- the admin log only takes appends, cleanup goes through the function with a fixed deadline.
   IF pg_catalog.to_regclass('public.users') IS NOT NULL THEN
-    EXECUTE pg_catalog.format('REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.users FROM %I', rolle);
-    EXECUTE pg_catalog.format('GRANT UPDATE (first_name, last_name) ON public.users TO %I', rolle);
+    EXECUTE pg_catalog.format('REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.users FROM %I', app_role);
+    EXECUTE pg_catalog.format('GRANT UPDATE (first_name, last_name) ON public.users TO %I', app_role);
   END IF;
   IF pg_catalog.to_regclass('public.global_settings') IS NOT NULL THEN
-    EXECUTE pg_catalog.format('REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.global_settings FROM %I', rolle);
+    EXECUTE pg_catalog.format('REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.global_settings FROM %I', app_role);
   END IF;
   IF pg_catalog.to_regclass('public.admin_log') IS NOT NULL THEN
-    EXECUTE pg_catalog.format('REVOKE UPDATE, DELETE, TRUNCATE ON public.admin_log FROM %I, %I', rolle, sysrolle);
+    EXECUTE pg_catalog.format('REVOKE UPDATE, DELETE, TRUNCATE ON public.admin_log FROM %I, %I', app_role, sys_role);
   END IF;
   IF pg_catalog.to_regprocedure('public.admin_log_cleanup()') IS NOT NULL THEN
     EXECUTE 'REVOKE ALL ON FUNCTION public.admin_log_cleanup() FROM PUBLIC';
-    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.admin_log_cleanup() FROM %I', rolle);
-    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION public.admin_log_cleanup() TO %I', sysrolle);
+    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.admin_log_cleanup() FROM %I', app_role);
+    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION public.admin_log_cleanup() TO %I', sys_role);
   END IF;
   FOR r IN SELECT c.oid::pg_catalog.regclass AS name FROM pg_catalog.pg_class c
              JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -344,73 +421,104 @@ BEGIN
     EXECUTE pg_catalog.format('ALTER TABLE %s ENABLE ROW LEVEL SECURITY', r.name);
   END LOOP;
 
-  -- Web-Systemrolle: am Zeilenschutz vorbei, aber nur auf die Tabellen, die Migration 0119
-  -- ihr gibt; sie findet die Rolle an diesem Kommentar und am CONNECT. Ohne Passwort ohne
-  -- Anmeldung wie die Leserolle: Wer Web und Jobs in einem Prozess fährt, braucht sie nicht.
-  IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = sysweb) THEN
-    EXECUTE pg_catalog.format('CREATE ROLE %I NOLOGIN', sysweb);
-    RAISE NOTICE '[db-rolle] Rolle % angelegt', sysweb;
+  -- Web system role: past row security like the system role, but only on WEB_TABLES.
+  -- Migrations 0119/0120/0145 find it by this comment and its CONNECT. Without a password
+  -- it has no login, like the read role: whoever runs web and jobs in one process needs none.
+  IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = web_role) THEN
+    EXECUTE pg_catalog.format('CREATE ROLE %I NOLOGIN', web_role);
+    RAISE NOTICE '[app-role] role % created', web_role;
   END IF;
   EXECUTE pg_catalog.format('ALTER ROLE %I %s NOSUPERUSER NOCREATEROLE NOCREATEDB NOREPLICATION BYPASSRLS',
-                 sysweb, CASE WHEN sysweb_pw = '' THEN 'NOLOGIN PASSWORD NULL' ELSE pg_catalog.format('LOGIN PASSWORD %L', sysweb_pw) END);
-  EXECUTE pg_catalog.format('ALTER ROLE %I RESET ALL', sysweb);
-  EXECUTE pg_catalog.format('ALTER ROLE %I IN DATABASE %I RESET ALL', sysweb, db);
-  EXECUTE pg_catalog.format('COMMENT ON ROLE %I IS %L', sysweb, 'BrickInventory: Web-Systemrolle');
+                 web_role, CASE WHEN web_pw = '' THEN 'NOLOGIN PASSWORD NULL' ELSE pg_catalog.format('LOGIN PASSWORD %L', web_pw) END);
+  EXECUTE pg_catalog.format('ALTER ROLE %I RESET ALL', web_role);
+  EXECUTE pg_catalog.format('ALTER ROLE %I IN DATABASE %I RESET ALL', web_role, db);
+  EXECUTE pg_catalog.format('COMMENT ON ROLE %I IS %L', web_role, 'BrickInventory: Web-Systemrolle');
   FOR r IN SELECT g.rolname FROM pg_catalog.pg_auth_members m JOIN pg_catalog.pg_roles g ON g.oid = m.roleid
-            WHERE m.member = (SELECT oid FROM pg_catalog.pg_roles WHERE rolname = sysweb) LOOP
-    EXECUTE pg_catalog.format('REVOKE %I FROM %I', r.rolname, sysweb);
+            WHERE m.member = (SELECT oid FROM pg_catalog.pg_roles WHERE rolname = web_role) LOOP
+    EXECUTE pg_catalog.format('REVOKE %I FROM %I', r.rolname, web_role);
   END LOOP;
-  EXECUTE pg_catalog.format('REVOKE ALL ON DATABASE %I FROM %I', db, sysweb);
-  EXECUTE pg_catalog.format('GRANT CONNECT ON DATABASE %I TO %I', db, sysweb);
-  EXECUTE pg_catalog.format('GRANT USAGE ON SCHEMA public TO %I', sysweb);
-  EXECUTE pg_catalog.format('ALTER DEFAULT PRIVILEGES FOR ROLE %I REVOKE ALL ON TABLES FROM %I', migration, sysweb);
-  EXECUTE pg_catalog.format('ALTER DEFAULT PRIVILEGES FOR ROLE %I REVOKE ALL ON SEQUENCES FROM %I', migration, sysweb);
-  FOREACH schreiber IN ARRAY ARRAY['public.delete_account_from_backups(integer)', 'public.accounts_with_set(text)'] LOOP
-    CONTINUE WHEN pg_catalog.to_regprocedure(schreiber) IS NULL;
-    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, %I', schreiber, rolle);
-    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION %s TO %I, %I', schreiber, sysrolle, sysweb);
+  EXECUTE pg_catalog.format('REVOKE ALL ON DATABASE %I FROM %I', db, web_role);
+  EXECUTE pg_catalog.format('GRANT CONNECT ON DATABASE %I TO %I', db, web_role);
+  EXECUTE pg_catalog.format('GRANT USAGE ON SCHEMA public TO %I', web_role);
+  EXECUTE pg_catalog.format('ALTER DEFAULT PRIVILEGES FOR ROLE %I REVOKE ALL ON TABLES FROM %I', mig_role, web_role);
+  EXECUTE pg_catalog.format('ALTER DEFAULT PRIVILEGES FOR ROLE %I REVOKE ALL ON SEQUENCES FROM %I', mig_role, web_role);
+  -- First everything away, then exactly the list: a grant a migration gave on its own
+  -- would be missing from a database created from db/base.sql.
+  EXECUTE pg_catalog.format('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM %I', web_role);
+  EXECUTE pg_catalog.format('REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM %I', web_role);
+  -- A table missing here is not created yet (a new database before the migrations, an
+  -- older one under its former name); the run after the migrations grants it.
+  FOR r IN SELECT pg_catalog.btrim(pg_catalog.split_part(z, ':', 1)) AS table_name,
+                  pg_catalog.btrim(pg_catalog.substr(z, pg_catalog.strpos(z, ':') + 1)) AS privs
+             FROM pg_catalog.regexp_split_to_table(web_list, E'\n') AS z
+            WHERE pg_catalog.strpos(z, ':') > 0 LOOP
+    privs := CASE r.privs WHEN 'rows' THEN 'SELECT, INSERT, UPDATE, DELETE' ELSE r.privs END;
+    IF privs OPERATOR(pg_catalog.!~) '^[A-Z]+( \([a-z_, ]+\))?(, [A-Z]+( \([a-z_, ]+\))?)*$' THEN
+      RAISE EXCEPTION 'WEB_TABLES: unreadable privileges for %: %', r.table_name, r.privs;
+    END IF;
+    tbl := (SELECT c.oid FROM pg_catalog.pg_class c WHERE c.relnamespace = 'public'::pg_catalog.regnamespace
+              AND c.relname = r.table_name AND c.relkind IN ('r', 'p', 'v', 'm'));
+    CONTINUE WHEN tbl IS NULL;
+    -- Named columns that do not exist yet: the same as a missing table.
+    CONTINUE WHEN EXISTS (SELECT FROM pg_catalog.regexp_matches(privs, '\(([^)]*)\)', 'g') m,
+                                      pg_catalog.unnest(pg_catalog.string_to_array(pg_catalog.replace(m[1], ' ', ''), ',')) col
+                           WHERE NOT EXISTS (SELECT FROM pg_catalog.pg_attribute a WHERE a.attrelid = tbl
+                                               AND a.attname::text = col AND a.attnum > 0 AND NOT a.attisdropped));
+    EXECUTE pg_catalog.format('GRANT %s ON %s TO %I', privs, tbl::pg_catalog.regclass, web_role);
+    CONTINUE WHEN privs OPERATOR(pg_catalog.!~) '(^|, )INSERT(,|$)';
+    FOR s IN SELECT d.objid::pg_catalog.regclass AS name FROM pg_catalog.pg_depend d
+               JOIN pg_catalog.pg_class q ON q.oid = d.objid
+              WHERE d.classid = 'pg_catalog.pg_class'::pg_catalog.regclass AND d.refobjid = tbl
+                AND d.deptype IN ('a', 'i') AND q.relkind = 'S' LOOP
+      EXECUTE pg_catalog.format('GRANT USAGE ON SEQUENCE %s TO %I', s.name, web_role);
+    END LOOP;
+  END LOOP;
+  FOREACH writer IN ARRAY ARRAY['public.delete_account_from_backups(integer)', 'public.accounts_with_set(text)'] LOOP
+    CONTINUE WHEN pg_catalog.to_regprocedure(writer) IS NULL;
+    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, %I', writer, app_role);
+    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION %s TO %I, %I', writer, sys_role, web_role);
   END LOOP;
 
-  -- Leserolle für pgweb: nur SELECT auf die Allowlist oben. BYPASSRLS, weil
-  -- pgweb keinen Kontext setzt und der Zeilenschutz (Migration 0111) ihr sonst
-  -- jede Zeile der Kontotabellen verbärge; was sie liest, begrenzt die Allowlist.
-  IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = lesen) THEN
-    EXECUTE pg_catalog.format('CREATE ROLE %I NOLOGIN', lesen);
+  -- Read role for pgweb: only SELECT on the allowlist above. BYPASSRLS, because
+  -- pgweb sets no context and row security would otherwise hide every row of the
+  -- account tables from it; what it reads is bounded by the allowlist.
+  IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = read_role) THEN
+    EXECUTE pg_catalog.format('CREATE ROLE %I NOLOGIN', read_role);
   END IF;
   EXECUTE pg_catalog.format('ALTER ROLE %I %s NOSUPERUSER NOCREATEROLE NOCREATEDB NOREPLICATION BYPASSRLS NOINHERIT',
-                 lesen, CASE WHEN lesen_pw = '' THEN 'NOLOGIN PASSWORD NULL' ELSE pg_catalog.format('LOGIN PASSWORD %L', lesen_pw) END);
-  EXECUTE pg_catalog.format('ALTER ROLE %I RESET ALL', lesen);
-  EXECUTE pg_catalog.format('ALTER ROLE %I SET default_transaction_read_only = on', lesen);
+                 read_role, CASE WHEN read_pw = '' THEN 'NOLOGIN PASSWORD NULL' ELSE pg_catalog.format('LOGIN PASSWORD %L', read_pw) END);
+  EXECUTE pg_catalog.format('ALTER ROLE %I RESET ALL', read_role);
+  EXECUTE pg_catalog.format('ALTER ROLE %I SET default_transaction_read_only = on', read_role);
   FOR r IN SELECT g.rolname FROM pg_catalog.pg_auth_members m JOIN pg_catalog.pg_roles g ON g.oid = m.roleid
-            WHERE m.member = (SELECT oid FROM pg_catalog.pg_roles WHERE rolname = lesen) LOOP
-    EXECUTE pg_catalog.format('REVOKE %I FROM %I', r.rolname, lesen);
+            WHERE m.member = (SELECT oid FROM pg_catalog.pg_roles WHERE rolname = read_role) LOOP
+    EXECUTE pg_catalog.format('REVOKE %I FROM %I', r.rolname, read_role);
   END LOOP;
   EXECUTE 'REVOKE CREATE ON SCHEMA public FROM PUBLIC';
-  -- Auch keine temporären Tabellen; die Laufzeitrolle hat TEMP oben ausdrücklich.
+  -- No temporary tables either; the runtime role has TEMP explicitly above.
   EXECUTE pg_catalog.format('REVOKE TEMPORARY ON DATABASE %I FROM PUBLIC', db);
-  EXECUTE pg_catalog.format('GRANT CONNECT ON DATABASE %I TO %I', db, lesen);
-  EXECUTE pg_catalog.format('GRANT USAGE ON SCHEMA public TO %I', lesen);
-  EXECUTE pg_catalog.format('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM %I', lesen);
-  EXECUTE pg_catalog.format('REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM %I', lesen);
-  -- Allowlist (LESEN_SPALTEN): nur genannte Spalten genannter Tabellen. Eine
-  -- Spalte, die es nicht gibt, meldet sich; eine fehlende Tabelle nicht, weil
-  -- db-rolle vor den Migrationen einer neuen Datenbank läuft.
-  FOR r IN SELECT pg_catalog.btrim(pg_catalog.split_part(z, ':', 1)) AS tabelle,
-                  pg_catalog.string_to_array(pg_catalog.regexp_replace(pg_catalog.split_part(z, ':', 2), '\s', '', 'g'), ',') AS namen
-             FROM pg_catalog.regexp_split_to_table(liste, E'\n') AS z
+  EXECUTE pg_catalog.format('GRANT CONNECT ON DATABASE %I TO %I', db, read_role);
+  EXECUTE pg_catalog.format('GRANT USAGE ON SCHEMA public TO %I', read_role);
+  EXECUTE pg_catalog.format('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM %I', read_role);
+  EXECUTE pg_catalog.format('REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM %I', read_role);
+  -- Allowlist (READ_COLUMNS): only named columns of named tables. A column that does
+  -- not exist is reported; a missing table is not, because this script runs before
+  -- the migrations of a new database.
+  FOR r IN SELECT pg_catalog.btrim(pg_catalog.split_part(z, ':', 1)) AS table_name,
+                  pg_catalog.string_to_array(pg_catalog.regexp_replace(pg_catalog.split_part(z, ':', 2), '\s', '', 'g'), ',') AS names
+             FROM pg_catalog.regexp_split_to_table(read_list, E'\n') AS z
             WHERE pg_catalog.strpos(z, ':') > 0 LOOP
-    tab := (SELECT c.oid FROM pg_catalog.pg_class c WHERE c.relnamespace = 'public'::pg_catalog.regnamespace
-              AND c.relname = r.tabelle AND c.relkind IN ('r', 'p', 'v', 'm'));
-    CONTINUE WHEN tab IS NULL;
-    SELECT pg_catalog.array_agg(pg_catalog.quote_ident(a.attname::text) ORDER BY a.attnum) INTO spalten
-      FROM pg_catalog.pg_attribute a WHERE a.attrelid = tab AND a.attnum > 0 AND NOT a.attisdropped AND a.attname::text = ANY (r.namen);
-    IF pg_catalog.cardinality(r.namen) <> COALESCE(pg_catalog.cardinality(spalten), 0) THEN
-      RAISE NOTICE '[db-rolle] Leserolle: in % fehlt eine der Spalten %', r.tabelle, r.namen;
+    tbl := (SELECT c.oid FROM pg_catalog.pg_class c WHERE c.relnamespace = 'public'::pg_catalog.regnamespace
+              AND c.relname = r.table_name AND c.relkind IN ('r', 'p', 'v', 'm'));
+    CONTINUE WHEN tbl IS NULL;
+    SELECT pg_catalog.array_agg(pg_catalog.quote_ident(a.attname::text) ORDER BY a.attnum) INTO cols
+      FROM pg_catalog.pg_attribute a WHERE a.attrelid = tbl AND a.attnum > 0 AND NOT a.attisdropped AND a.attname::text = ANY (r.names);
+    IF pg_catalog.cardinality(r.names) <> COALESCE(pg_catalog.cardinality(cols), 0) THEN
+      RAISE NOTICE '[app-role] read role: % lacks one of the columns %', r.table_name, r.names;
     END IF;
-    IF spalten IS NOT NULL THEN
-      EXECUTE pg_catalog.format('GRANT SELECT (%s) ON %s TO %I', pg_catalog.array_to_string(spalten, ', '), tab::pg_catalog.regclass, lesen);
+    IF cols IS NOT NULL THEN
+      EXECUTE pg_catalog.format('GRANT SELECT (%s) ON %s TO %I', pg_catalog.array_to_string(cols, ', '), tbl::pg_catalog.regclass, read_role);
     END IF;
   END LOOP;
 END $$;
 SQL
-echo "[db-rolle] ${DB_MIGRATION_USER} besitzt die Datenbank, ${DB_APP_USER} liest und schreibt nur Zeilen, ${DB_SYSTEM_USER} ebenso über alle Konten, ${DB_SYSTEM_WEB_USER} nur die Zugangstabellen, ${DB_LESEN_USER} liest nur die Allowlist."
+echo "[app-role] ${DB_MIGRATION_USER} owns the database, ${DB_APP_USER} only reads and writes rows, ${DB_SYSTEM_USER} likewise across all accounts, ${DB_SYSTEM_WEB_USER} only the access tables, ${DB_LESEN_USER} only reads the allowlist."

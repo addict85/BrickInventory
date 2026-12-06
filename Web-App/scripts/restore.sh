@@ -126,15 +126,15 @@ if [ ! -f schluessel/datenschluessel ] && [ ! -f data/.datenschluessel ]; then
   confirmed || { echo "[restore] Finished without restart."; exit 1; }
 fi
 
-# 5. db-rolle once more: the restored tables get the rights of the runtime and the
-#    reading role (brickinventory_lesen).
-echo "[restore] adjusting roles …"
-docker compose run --rm "${ROLLEN_SERVICE:-db-rolle}"
-
-# 6. An older dump needs migrations, which only the migration role may run. Then app
-#    and jobs restart against the new state.
+# 5. An older dump needs migrations, which only the migration role may run.
 echo "[restore] migrations …"
 docker compose run --rm "${MIGRATIONS_SERVICE:-migration}"
+
+# 6. The role script once more, after the migrations as in `compose up` (db-grants): restored
+#    and newly migrated tables get the rights of runtime, system, web system and read role.
+#    Then app and jobs restart against the new state.
+echo "[restore] adjusting roles …"
+docker compose run --rm "${ROLLEN_SERVICE:-db-rolle}"
 echo "[restore] restarting app and jobs …"
 # shellcheck disable=SC2086 # several services, split at spaces
 docker compose restart $APP_SERVICE

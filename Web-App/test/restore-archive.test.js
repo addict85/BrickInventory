@@ -78,10 +78,11 @@ const EVIL = {
     ),
 };
 
-// db-rolle before (roles and ownership for restoring as the migration role) and afterwards.
+// db-rolle before (roles and ownership for restoring as the migration role) and after the migrations.
 // Counter-check (measured 02.11.2026): one of the two calls of db-rolle
-// removed → red. (11.11.2026) the run of migration removed → red.
-test('after restoring db-rolle adjusts the roles, migration runs, then app and jobs start', () => {
+// removed → red. (11.11.2026) the run of migration removed → red. (06.12.2026) the second
+// call of db-rolle again before the migration → red (order of the calls).
+test('after restoring migration runs, db-rolle adjusts the roles, then app and jobs start', () => {
   const run = path.join(tmp, 'lauf-rolle');
   fs.mkdirSync(path.join(run, 'schluessel'), { recursive: true });
   fs.writeFileSync(path.join(run, 'schluessel', 'datenschluessel'), 'k');
@@ -106,8 +107,8 @@ test('after restoring db-rolle adjusts the roles, migration runs, then app and j
   assert.deepEqual(calls, [
     'compose run --rm db-rolle',
     'compose exec -T postgres',
-    'compose run --rm db-rolle',
     'compose run --rm migration',
+    'compose run --rm db-rolle',
     'compose restart app jobs',
   ]);
 });
