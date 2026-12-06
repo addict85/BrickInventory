@@ -36,7 +36,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.ceil
 
 /**
- * In-app PDF viewer: streamed and encrypted onto disk ([InstructionFiles]), rendered page by page. „Herunterladen“
+ * In-app PDF viewer: streamed and encrypted onto disk ([InstructionFiles]), shown from a nameless [PdfSource]. „Herunterladen“
  * copies the loaded file; a DownloadManager fetch would not know the bearer token.
  */
 // Zoom factor relative to "page fills the width", so 1 is the lower limit (as in the web UI).
