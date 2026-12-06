@@ -32,6 +32,11 @@ export async function loadProfile() {
   G('prof-user').value = u.username || '';
   G('prof-email').value = u.email || '';
   G('prof-email').dataset.soFar = u.email || '';
+  showEmailState(u);
+}
+
+/** @param {{ email?: string | null, email_verified?: boolean, new_email?: string | null }} u */
+function showEmailState(u) {
   // Without an address there is nothing to confirm — "verified" next to an empty field would contradict itself.
   const vEl = G('prof-email-verified');
   if (vEl)
@@ -324,9 +329,15 @@ registerView('settings', {
   },
 });
 
+// A language change redraws only the texts: loadProfile() would overwrite name fields being edited.
 registerView('profile', {
   open: () => {
     loadSettings();
     loadProfile();
+  },
+  reload: async () => {
+    loadOwnTheme();
+    const d = await api('GET', '/v2/auth/profile');
+    if (d.success && d.user) showEmailState(d.user);
   },
 });

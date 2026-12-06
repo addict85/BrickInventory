@@ -57,15 +57,15 @@ export function onScopeChange(view) {
   else runView(view, 'reload');
 }
 
-// A real language change rebuilds the open tab. The gallery is only redrawn: a reload
-// emptied the grid in between.
+// A real language change rebuilds the open view, also the pages behind the menu (profile, trash …):
+// their texts are drawn by script and would stay in the old language until the next visit. The gallery
+// is only redrawn: a reload emptied the grid in between.
 subscribe('languageChanged', ({ realSwitch }) => {
   if (!realSwitch) return;
-  const active = /** @type {HTMLElement|null} */ (document.querySelector('.ntab.active'))?.dataset?.tab;
+  const active = document.querySelector('.tab.active')?.id.replace(/^tab-/, '');
   if (active === 'finance') emit('financesLoad');
   else if (active === 'gallery') emit('collectionDraw');
-  else if (active === 'parts' || active === 'minifigs' || active === 'settings' || active === 'monitor')
-    runView(active, 'reload');
+  else if (active) runView(active, 'reload');
 });
 
 registerActions({ resetFilter, onScopeChange, onStorageChange });

@@ -272,4 +272,10 @@ registerActions({
   resetSecondFactor,
 });
 
-registerView('profile', { open: loadSecondFactor });
+// On a language change only the overview is redrawn: a setup in progress or freshly shown codes would be lost.
+registerView('profile', {
+  open: loadSecondFactor,
+  reload: () => {
+    if (!G('sf-key') && !G('sf-codes')) loadSecondFactor();
+  },
+});
