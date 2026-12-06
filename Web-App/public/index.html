@@ -389,32 +389,11 @@
                   aria-haspopup="true" aria-expanded="false"
                   aria-controls="umenu-pop"><svg class="ico ubadge-ico" aria-hidden="true"><use href="#i-profile"/></svg><span class="ubadge-name" id="ubadge">—</span><span class="ubadge-stripes" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></span><span class="vh" data-i18n="menu.open">Menü</span></button>
           <div class="umenu-pop" id="umenu-pop" role="menu" aria-labelledby="btn-umenu" data-style="display:none">
-            <div class="umenu-group-title" id="umenu-gr-prices" role="presentation" data-i18n="more.group_prices">Preise und Gutscheine</div>
-            <div class="umenu-group" role="group" aria-labelledby="umenu-gr-prices">
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="vouchers" data-click="openView" data-arg="vouchers"><svg class="ico" aria-hidden="true"><use href="#i-voucher"/></svg><span data-i18n="more.vouchers">Gutscheine</span></button>
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="alerts" data-click="openView" data-arg="alerts"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="more.alerts">Preisalarme</span></button>
-            </div>
-            <div class="umenu-group-title" id="umenu-gr-tools" role="presentation" data-i18n="more.group_tools">Werkzeuge</div>
-            <div class="umenu-group" role="group" aria-labelledby="umenu-gr-tools">
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="comparison" data-click="openView" data-arg="comparison"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><span data-i18n="more.comparison">Preisvergleich</span></button>
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="partslist" data-click="openTab" data-arg="partslist"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><span data-i18n="more.partslist">Bauliste</span></button>
-            </div>
-            <div class="umenu-group-title" id="umenu-gr-stock" role="presentation" data-i18n="more.group_stock">Bestand</div>
-            <div class="umenu-group" role="group" aria-labelledby="umenu-gr-stock">
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="locations" data-click="openView" data-arg="locations"><svg class="ico" aria-hidden="true"><use href="#i-location"/></svg><span data-i18n="more.locations">Lagerorte</span></button>
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="household" data-click="openView" data-arg="household"><svg class="ico" aria-hidden="true"><use href="#i-household"/></svg><span data-i18n="more.household">Haushalt</span></button>
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="data" data-click="openView" data-arg="data"><svg class="ico" aria-hidden="true"><use href="#i-import"/></svg><span data-i18n="more.data">Import und Export</span></button>
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="trash" data-click="openView" data-arg="trash"><svg class="ico" aria-hidden="true"><use href="#i-delete"/></svg><span data-i18n="more.trash">Papierkorb</span></button>
-            </div>
+            <!-- Only the account: tools and stock live on "Mehr", which is always in the bar; the menu repeated it. -->
             <div class="umenu-group-title" id="umenu-gr-account" role="presentation" data-i18n="more.group_account">Konto</div>
             <div class="umenu-group" role="group" aria-labelledby="umenu-gr-account">
             <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="profile" data-click="openView" data-arg="profile"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg><span data-i18n="more.profile">Konto &amp; Einstellungen</span></button>
             <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="app" data-click="openView" data-arg="app"><svg class="ico" aria-hidden="true"><use href="#i-app"/></svg><span data-i18n="more.app">Android-App</span></button>
-            </div>
-            <div class="umenu-group-title admin-only" id="umenu-gr-admin" role="presentation" data-style="display:none" data-i18n="more.group_admin">Verwaltung</div>
-            <div class="umenu-group admin-only" role="group" aria-labelledby="umenu-gr-admin" data-style="display:none">
-            <button class="umenu-item admin-only" role="menuitem" tabindex="-1" data-more-id="settings" data-style="display:none" data-click="openTab" data-arg="settings"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg><span data-i18n="more.settings">Server-Verwaltung</span></button>
-            <button class="umenu-item admin-only" role="menuitem" tabindex="-1" data-more-id="monitor" data-style="display:none" data-click="openTab" data-arg="monitor"><svg class="ico" aria-hidden="true"><use href="#i-monitoring"/></svg><span data-i18n="more.monitor">Hintergrundarbeiten</span></button>
             </div>
             <hr class="umenu-divider">
             <button class="umenu-item umenu-logout" role="menuitem" tabindex="-1" id="btn-logout"><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg><span data-i18n="settings.logout">Abmelden</span></button>

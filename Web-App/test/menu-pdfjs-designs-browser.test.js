@@ -68,11 +68,13 @@ test('menu, PDF.js, themes, empty states, login', { timeout: 300_000 }, async t 
     const title = await b.evaluate(
       `[...document.querySelectorAll('#umenu-pop .umenu-group-title')].filter(e => e.getClientRects().length).map(e => e.textContent.trim())`,
     );
-    // The groups of the shared More list, the admin one included (this account is the admin).
+    // Only the account group of the shared More list: everything else is on "Mehr" itself.
     const spec = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'shared', 'more-menu.json'), 'utf8'));
     assert.deepEqual(
       title,
-      spec.groups.map((/** @type {{ de: string }} */ g) => g.de),
+      spec.groups
+        .filter((/** @type {{ id: string }} */ g) => g.id === 'account')
+        .map((/** @type {{ de: string }} */ g) => g.de),
     );
     await b.evaluate(`document.getElementById('btn-umenu').click(); true`);
   });

@@ -213,7 +213,7 @@ test('finances in the household, delete dialogs, phone', { timeout: 280_000 }, a
   });
 
   await t.test('voucher: one button size', async () => {
-    await b.evaluate(klick('.umenu-item[data-arg="vouchers"]'));
+    await b.evaluate(klick('.more-item[data-more-id="vouchers"]'));
     await until(`!!document.querySelector('.voucher-row')`, 'Vouchers');
     const sizes = await b.evaluate(
       `[...document.querySelectorAll('.voucher-row :is(.v-btn, .btn)')].filter(k => k.checkVisibility()).map(k => getComputedStyle(k).fontSize)`,

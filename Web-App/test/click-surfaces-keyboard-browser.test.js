@@ -24,7 +24,7 @@ const { patternHousehold } = require('./helpers/inventory');
 
 const klick = sel => `document.querySelector(${JSON.stringify(sel)})?.click(); true`;
 const switchTab = r => klick(`.ntab[data-tab="${r}"]`);
-const view = s => klick(`.umenu-item[data-arg="${s}"]`);
+const view = s => klick(`.more-item[data-more-id="${s}"]`);
 const viewName = (id, value) => klick(`[data-click="chooseView"][data-arg="${id}"][data-arg2="${value}"]`);
 
 const PAGES = [
