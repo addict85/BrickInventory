@@ -32,21 +32,29 @@ public class StoreKey(private val file: File, private val vault: TokenEncryption
     private fun load(): ByteArray {
         if (file.isFile) {
             val wrapped = file.readText().trim()
-            when (val finding = vault.open(wrapped)) {
-                is VaultFinding.Readable -> hexToBytes(finding.plaintext)?.takeIf { it.size == LENGTH }?.let {
-                    if (vault.stale(wrapped)) wrapNew(finding.plaintext)
-                    known = it
-                    return it
+            // Hex only as a byte buffer that is zeroed here: a String could never be wiped.
+            val hex = vault.openBytes(wrapped)
+            if (hex != null) {
+                try {
+                    hexToBytes(hex)?.let {
+                        if (vault.stale(wrapped)) wrapNew(hex)
+                        known = it
+                        return it
+                    }
+                } finally {
+                    hex.fill(0)
                 }
-                // Don't create anew: that would tear down the encrypted database along with the outbox.
-                VaultFinding.LockedState -> throw IOException("Keystore gerade nicht bereit")
-                VaultFinding.Gone -> Unit
             }
+            // Gone: create anew. Locked threw above; that must not tear down the database with the outbox.
         }
         val newValue = ByteArray(LENGTH).also(SecureRandom()::nextBytes)
+        val hex = bytesToHex(newValue)
         // Same as when reading: a Keystore that doesn't encrypt while locked means „later“.
-        val wrapped = catchUnlessCancelled { vault.encrypt(newValue.joinToString("") { "%02x".format(it) }) }
-            .getOrElse { throw IOException("Keystore gerade nicht bereit", it) }
+        val wrapped = try {
+            catchUnlessCancelled { vault.encryptBytes(hex) }.getOrElse { throw IOException(VAULT_NOT_READY, it) }
+        } finally {
+            hex.fill(0)
+        }
         write(wrapped)
         newCreated = true
         known = newValue
@@ -57,7 +65,7 @@ public class StoreKey(private val file: File, private val vault: TokenEncryption
         file.parentFile?.mkdirs()
         val tmp = File(file.parentFile, file.name + ".tmp")
         tmp.writeText(wrapped)
-        if (!tmp.renameTo(file)) throw IOException("Ablageschlüssel nicht geschrieben")
+        if (!tmp.renameTo(file)) throw IOException("Store key not written")
     }
 
     /**
@@ -65,8 +73,8 @@ public class StoreKey(private val file: File, private val vault: TokenEncryption
      * that only works unlocked. The same key, just wrapped differently: the stores stay readable. If that
      * fails (locked), on the next access. The old alias only goes once the new wrapping is on disk.
      */
-    private fun wrapNew(hex: String) {
-        catchUnlessCancelled { write(vault.encrypt(hex)) }
+    private fun wrapNew(hex: ByteArray) {
+        catchUnlessCancelled { write(vault.encryptBytes(hex)) }
             .onSuccess { catchUnlessCancelled { vault.forgetLegacyStock() } }
             .onFailure { AppLog.warning("Store", "Store key not re-wrapped", it) }
     }
@@ -114,9 +122,20 @@ public class StoreKey(private val file: File, private val vault: TokenEncryption
 
     private companion object {
         const val LENGTH = 32
-        fun hexToBytes(hex: String): ByteArray? =
-            if (hex.length % 2 != 0 || hex.any { it !in "0123456789abcdef" }) null
-            else ByteArray(hex.length / 2) { hex.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
+        private const val DIGITS = "0123456789abcdef"
+
+        /** ASCII hex as stored by every earlier version; parsed without an intermediate String. */
+        fun hexToBytes(hex: ByteArray): ByteArray? {
+            if (hex.size != LENGTH * 2) return null
+            val nibbles = IntArray(hex.size) { DIGITS.indexOf(hex[it].toInt().toChar()) }
+            if (nibbles.any { it < 0 }) return null.also { nibbles.fill(0) }
+            return ByteArray(LENGTH) { (nibbles[it * 2] shl 4 or nibbles[it * 2 + 1]).toByte() }.also { nibbles.fill(0) }
+        }
+
+        fun bytesToHex(key: ByteArray): ByteArray = ByteArray(key.size * 2) {
+            val b = key[it / 2].toInt()
+            DIGITS[if (it % 2 == 0) b shr 4 and 0xf else b and 0xf].code.toByte()
+        }
     }
 }
 

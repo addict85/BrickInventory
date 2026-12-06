@@ -724,7 +724,7 @@
     <string name="pdfview_unknown_error">Unknown error. Please try again.</string>
     <string name="pdfview_download_failed">The PDF could not be downloaded. Please check the connection and try again.</string>
     <string name="pdfview_print_failed">Printing failed</string>
-    <string name="pdfview_saved">Saved: %1$s</string>
+    <string name="pdfview_saved">Saved to Downloads: %1$s. The file stays there after you sign out.</string>
     <string name="pdfview_save_failed">Saving failed</string>
     <string name="pdfview_no_target">No storage location available</string>
     <string name="pdfview_write_failed">File could not be written</string>

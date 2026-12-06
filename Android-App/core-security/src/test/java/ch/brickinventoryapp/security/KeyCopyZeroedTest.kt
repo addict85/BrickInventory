@@ -22,6 +22,8 @@ import javax.crypto.spec.SecretKeySpec
  *                                 zeroes …”
  *   trust-name-key-not-zeroed     the trust key not zeroed in TrustCipher.name() → red “an entry
  *                                 name zeroes …”
+ *   store-key-hex-not-zeroed      `hex.fill(0)` after encryptBytes() in StoreKey.load() removed → red
+ *                                 “the hex buffers of the store key …” (and the read side likewise)
  */
 class KeyCopyZeroedTest {
 
@@ -55,6 +57,30 @@ class KeyCopyZeroedTest {
         assertTrue("the raw copy still holds the master key", zero(copy))
         assertArrayEquals("the cached key survives: forTarget derives the same again", expected, store.forTarget("bilder"))
         assertArrayEquals(expected, store.forTarget("bilder"))
+    }
+
+    /** Records every plaintext buffer that crosses the vault, in both directions. */
+    private class BufferVault : TokenEncryption {
+        val handed = mutableListOf<ByteArray>()
+        val opened = mutableListOf<ByteArray>()
+        override fun encrypt(plaintext: String) = plaintext
+        override fun decrypt(saved: String) = saved
+        override fun encryptBytes(plaintext: ByteArray): String = String(plaintext, Charsets.US_ASCII).also { handed += plaintext }
+        override fun openBytes(saved: String): ByteArray = saved.toByteArray(Charsets.US_ASCII).also { opened += it }
+    }
+
+    @Test
+    fun `the hex buffers of the store key are zeroed after wrapping and after unwrapping`() {
+        val vault = BufferVault()
+        val file = File(folder, "hex.key")
+        val created = StoreKey(file, vault).fetch()
+        assertEquals("one buffer went into the vault", 1, vault.handed.size)
+        assertTrue("the hex buffer handed to the vault still holds the key", vault.handed.all(::zero))
+
+        val read = StoreKey(file, vault).fetch()
+        assertArrayEquals("the key reads back unchanged", created, read)
+        assertEquals(1, vault.opened.size)
+        assertTrue("the unwrapped hex buffer still holds the key", vault.opened.all(::zero))
     }
 
     @Test

@@ -2,6 +2,7 @@ package ch.brickinventoryapp.security
 
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.network.util.AppLog
+import java.io.IOException
 
 /**
  * Encryption for the bearer token; the implementation via the Keystore is in
@@ -20,6 +21,19 @@ public interface TokenEncryption {
 
     /** Delete the key itself: whatever it wrapped is afterwards no longer readable anywhere. */
     public fun forgetNow(): Unit = Unit
+
+    /**
+     * Like [encrypt] for UTF-8 bytes the caller zeroes afterwards: key material must not pass
+     * through an immutable String. Only fakes keep this default; the Keystore vaults override it.
+     */
+    public fun encryptBytes(plaintext: ByteArray): String = encrypt(String(plaintext, Charsets.UTF_8))
+
+    /** Like [open] as UTF-8 bytes the caller zeroes; null means gone, [IOException] means „not right now“. */
+    public fun openBytes(saved: String): ByteArray? = when (val f = open(saved)) {
+        is VaultFinding.Readable -> f.plaintext.toByteArray(Charsets.UTF_8)
+        VaultFinding.Gone -> null
+        VaultFinding.LockedState -> throw IOException(VAULT_NOT_READY)
+    }
 
     /** Is [saved] under a weaker key or format than [encrypt] would use now? */
     public fun stale(saved: String): Boolean = false
@@ -45,6 +59,12 @@ public class UnlockVault(
 ) : TokenEncryption {
     override fun encrypt(plaintext: String): String = UNLOCKED_PREFIX + onlyUnlocked.encrypt(plaintext)
 
+    override fun encryptBytes(plaintext: ByteArray): String = UNLOCKED_PREFIX + onlyUnlocked.encryptBytes(plaintext)
+
+    override fun openBytes(saved: String): ByteArray? =
+        if (saved.startsWith(UNLOCKED_PREFIX)) onlyUnlocked.openBytes(saved.removePrefix(UNLOCKED_PREFIX))
+        else legacyStock.openBytes(saved)
+
     override fun decrypt(saved: String): String? = (open(saved) as? VaultFinding.Readable)?.plaintext
 
     override fun open(saved: String): VaultFinding =
@@ -61,6 +81,8 @@ public class UnlockVault(
         legacyStock.forgetNow()
     }
 }
+
+internal const val VAULT_NOT_READY = "Keystore not ready right now"
 
 /** Base64 doesn't know a colon: ciphertexts without this prefix come from the key without a condition (legacy data). */
 internal const val UNLOCKED_PREFIX = "e1:"
@@ -97,6 +119,16 @@ internal fun openWithRetry(attempt: () -> String?): VaultFinding {
             .onFailure { if (vaultErrorPermanent(it)) return VaultFinding.Gone }
     }
     return VaultFinding.LockedState
+}
+
+/** Like [openWithRetry] for bytes: null means gone, [IOException] means both attempts failed temporarily. */
+internal fun openBytesWithRetry(attempt: () -> ByteArray?): ByteArray? {
+    repeat(2) {
+        catchUnlessCancelled { attempt() }
+            .onSuccess { return it }
+            .onFailure { if (vaultErrorPermanent(it)) return null }
+    }
+    throw IOException(VAULT_NOT_READY)
 }
 
 /** Pauses at startup: together under the watchdog's wait time (TokenStore.waitOnStart).

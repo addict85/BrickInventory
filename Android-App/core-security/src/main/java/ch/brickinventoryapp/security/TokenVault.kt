@@ -80,12 +80,14 @@ internal class KeystoreTokenVault(
             bund.generate(alias, onlyUnlocked = false)
         }
 
-    override fun encrypt(plaintext: String): String {
-        check(!readOnly) { "Altbestand verschlüsselt nicht" }
+    override fun encrypt(plaintext: String): String = encryptBytes(plaintext.toByteArray(Charsets.UTF_8))
+
+    override fun encryptBytes(plaintext: ByteArray): String {
+        check(!readOnly) { "Legacy vault does not encrypt" }
         val c = Cipher.getInstance(TRANSFORMATION)
         c.init(Cipher.ENCRYPT_MODE, key())
         c.updateAAD(AAD)
-        val secret = c.doFinal(plaintext.toByteArray(Charsets.UTF_8))
+        val secret = c.doFinal(plaintext)
         return PREFIX_AAD + Base64.getEncoder().encodeToString(c.iv + secret)
     }
 
@@ -95,15 +97,20 @@ internal class KeystoreTokenVault(
     // If the key is missing, the ciphertext is gone (null). KeyStoreException, ProviderException
     // and similar during startup, on the other hand, count as temporary (vaultErrorPermanent).
     override fun open(saved: String): VaultFinding = openWithRetry {
+        decryptRaw(saved)?.let { b -> String(b, Charsets.UTF_8).also { b.fill(0) } }
+    }
+
+    override fun openBytes(saved: String): ByteArray? = openBytesWithRetry { decryptRaw(saved) }
+
+    private fun decryptRaw(saved: String): ByteArray? {
         val withAad = saved.startsWith(PREFIX_AAD)
         val raw = Base64.getDecoder().decode(saved.removePrefix(PREFIX_AAD))
         val k = key()
-        if (raw.size <= IV_LENGTH || k == null) null else {
-            val c = Cipher.getInstance(TRANSFORMATION)
-            c.init(Cipher.DECRYPT_MODE, k, GCMParameterSpec(GCM_TAG_BITS, raw, 0, IV_LENGTH))
-            if (withAad) c.updateAAD(AAD)
-            String(c.doFinal(raw, IV_LENGTH, raw.size - IV_LENGTH), Charsets.UTF_8)
-        }
+        if (raw.size <= IV_LENGTH || k == null) return null
+        val c = Cipher.getInstance(TRANSFORMATION)
+        c.init(Cipher.DECRYPT_MODE, k, GCMParameterSpec(GCM_TAG_BITS, raw, 0, IV_LENGTH))
+        if (withAad) c.updateAAD(AAD)
+        return c.doFinal(raw, IV_LENGTH, raw.size - IV_LENGTH)
     }
 
     override fun stale(saved: String): Boolean = !saved.startsWith(PREFIX_AAD)

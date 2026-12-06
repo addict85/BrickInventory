@@ -711,7 +711,7 @@
     <string name="pdfview_unknown_error">Unbekannter Fehler. Bitte nochmals versuchen.</string>
     <string name="pdfview_download_failed">Das PDF liess sich nicht herunterladen. Bitte Verbindung prüfen und nochmals versuchen.</string>
     <string name="pdfview_print_failed">Drucken fehlgeschlagen</string>
-    <string name="pdfview_saved">Gespeichert: %1$s</string>
+    <string name="pdfview_saved">In Downloads gespeichert: %1$s. Die Datei bleibt dort auch nach dem Abmelden.</string>
     <string name="pdfview_save_failed">Speichern fehlgeschlagen</string>
     <string name="pdfview_no_target">Kein Speicherort erhalten</string>
     <string name="pdfview_write_failed">Datei konnte nicht geschrieben werden</string>
