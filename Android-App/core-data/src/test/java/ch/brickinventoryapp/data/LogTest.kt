@@ -20,8 +20,8 @@ import java.util.Collections
  * nor bodies, and apart from the wrapper network/util/AppLog.kt nobody writes.
  *
  * Counter-checks:
- *   A  in Protokoll.warning() `if (active)` removed → red “in the release build
- *      the wrapper writes nothing”
+ *   A  in AppLog.warning() `if (writes())` removed → red “a muted wrapper
+ *      writes nothing”
  *   B  networkRecording() with Level.BODY → red “the network log names neither
  *      token nor body” (password and response body in the log)
  *   C  redactHeader("Authorization") removed → red “… even with a raised
@@ -34,7 +34,7 @@ import java.util.Collections
 class LogTest {
 
     private val written = Collections.synchronizedList(mutableListOf<String>())
-    private val before = AppLog.active to AppLog.target
+    private val before = AppLog.muted to AppLog.target
     private val server = MockWebServer()
 
     init {
@@ -43,19 +43,19 @@ class LogTest {
 
     @After
     fun tearDown() {
-        AppLog.active = before.first
+        AppLog.muted = before.first
         AppLog.target = before.second
         server.shutdown()
     }
 
     @Test
-    fun `in the release build the wrapper writes nothing`() {
-        AppLog.active = false
+    fun `a muted wrapper writes nothing`() {
+        AppLog.muted = true
         AppLog.warning("PriceAlert", "Fetch failed", RuntimeException("https://nas/api?token=geheim"))
         AppLog.note("OkHttp", "--> GET https://nas/api/v2/sets")
         assertTrue(written.toString(), written.isEmpty())
 
-        AppLog.active = true
+        AppLog.muted = false
         AppLog.warning("PriceAlert", "Fetch failed")
         AppLog.note("OkHttp", "--> GET")
         assertEquals(listOf("WARNING PriceAlert Fetch failed ", "NOTE OkHttp --> GET "), written.toList())

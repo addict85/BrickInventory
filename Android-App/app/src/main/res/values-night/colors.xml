@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- background des dunklen Designs Werkbank (Theme.kt, WerkbankColors) -->
+    <!-- background of the dark Workbench design (ThemeColors.kt, WorkbenchColors) -->
     <color name="window_background">#14181D</color>
     <color name="widget_preview_surface">#1E242B</color>
     <color name="widget_preview_font">#E2E8F0</color>

@@ -1,6 +1,6 @@
 import type { DbInterface } from '../../../db/database';
 import { LIKE_ESCAPE, likeLiteral } from '../../../db/likeSearch';
-import { quantityScalar } from '../../../db/stockQuantity';
+import { quantityScalar } from '../../inventory/readPort';
 import type { Columns } from '../../../db/rows';
 
 /** The route does not talk to db/ itself. */

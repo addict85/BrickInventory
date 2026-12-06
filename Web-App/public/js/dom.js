@@ -149,10 +149,12 @@ export function buttonBusy(btn, running) {
   if (width) btn.style.minWidth = width + 'px';
   btn.disabled = true;
   btn.classList.add('occupied');
+  btn.setAttribute('aria-busy', 'true');
   if (running !== undefined) btn.textContent = running;
   return text => {
     btn.disabled = false;
     btn.classList.remove('occupied');
+    btn.removeAttribute('aria-busy');
     // Only reset what was set at all — otherwise the release would rewrite a label
     // that was never gone.
     if (text !== undefined) btn.textContent = text;

@@ -37,8 +37,12 @@
         "routes/**",
         "startup/**",
         "clients/**",
+        "db/**",
+        "!db/database.ts",
+        "!db/migrate.ts",
+        "!db/schemaStart.ts",
         "!src/*/repository/**",
-        "!src/*/repository.ts"
+        "!src/*/readPort.ts"
       ]
     },
     {
@@ -233,21 +237,6 @@
               "level": "error",
               "options": {
                 "maxLines": 550
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": ["routes/**"],
-      "linter": {
-        "rules": {
-          "complexity": {
-            "noExcessiveLinesPerFunction": {
-              "level": "error",
-              "options": {
-                "maxLines": 160
               }
             }
           }

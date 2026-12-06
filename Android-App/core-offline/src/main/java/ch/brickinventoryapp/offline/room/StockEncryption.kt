@@ -119,7 +119,7 @@ private fun encryptPlaintext(file: File, password: ByteArray) {
         old.close()
     }
     deleteDatabase(file)
-    if (!target.renameTo(file)) throw IOException("Verschlüsselte Datenbank nicht an ihren Platz gelegt")
+    if (!target.renameTo(file)) throw IOException("Encrypted database not moved into place")
 }
 
 private fun deleteDatabase(file: File) {

@@ -109,8 +109,8 @@ test('every text in the header bar is readable in every theme', t => {
   const m = /ERGEBNIS(.*?)ENDE/s.exec(dom);
   assert.ok(m, 'The test page wrote no result');
   const values = JSON.parse((m[1] ?? '').replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
-  // Per design: brand, name, seven views and log out — at least ten texts.
-  assert.ok(values.length >= 11 * 10, `${values.length} measurements — does the selection still match?`);
+  // Per design: brand, name, the account group with its two entries and log out — at least seven texts.
+  assert.ok(values.length >= 11 * 7, `${values.length} measurements — does the selection still match?`);
   assert.ok(
     values.some(w => /brick hell: Abmelden/.test(w.name)),
     'Sign-out is not measured',

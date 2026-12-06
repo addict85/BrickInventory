@@ -1,6 +1,5 @@
-/** What the inventory reads via read building blocks; columns as in db/inventoryView.ts and db/stockQuantity.ts.
- * Only the instructions are higher (src/sets), sets and purchases belong to it. Without imports so that
- * repositories may read it (accounts like db/accounts.ts). */
+/** What the inventory reads via read building blocks: its own src/inventory/readPort.ts and the instructions of
+ * the higher src/sets/readPort.ts, injected together. Without imports so that repositories may read it. */
 type AccountFilter = `= $${number}` | `= ANY($${number})`;
 
 export interface InventoryReadContract {

@@ -322,9 +322,10 @@ function loginFieldsFilled() {
   return !empty.length;
 }
 
-/** "Password wrong or code needed": the server says this whatever the password and whether the account
- * has a factor at all (no oracle), so the text names both cases. A refusal after a code may mean either
- * one. A passkey works instead of the code (js/passkeys.js).
+/** The server answers "code needed" whatever the password and whether the account has a factor at all
+ * (no oracle). Most who see this have a factor and typed the right password, so the step reads as the
+ * next step, not as an error: the focus goes to the code field and the password field stays untouched.
+ * A refusal after a code may mean either one. A passkey works instead of the code (js/passkeys.js).
  * @param {import('../../frontend-types/api').ApiResponse<'POST', '/v2/auth/login'>} d @param {string} code */
 function askSecondFactor(d, code) {
   showCodeRow(true);
@@ -333,14 +334,8 @@ function askSecondFactor(d, code) {
   G('lc-passkey').hidden = !d.passkey;
   formError(G('lerr'), code ? d.error || '' : '', code ? ['lp', 'lc'] : []);
   if (code) return;
-  // Most accounts have no second factor, so a mistyped password is the likelier cause: the focus stays
-  // there, selected for retyping; whoever has a code tabs on to the field below.
   G('lc-status').textContent = tRaw('login.code_now');
-  const password = /** @type {HTMLInputElement} */ (G('lp'));
-  password.setAttribute('aria-invalid', 'true');
-  password.setAttribute('aria-describedby', 'lc-status');
-  password.focus();
-  password.select();
+  G('lc').focus();
 }
 
 /** Every login starts with "all accounts" — BEFORE showApp(), so that the select fields are created right
@@ -378,7 +373,8 @@ async function doLogin() {
   formError(G('lerr'), '');
   if (!loginFieldsFilled()) return;
   const b = G('btn-login');
-  const free = buttonBusy(b);
+  // The login takes a second or two (password hashing): the label says that it is running.
+  const free = buttonBusy(b, tRaw('login.busy'));
   const code = G('lc').value.trim();
   const d = await api('POST', '/v2/auth/login', {
     username: G('lu').value,

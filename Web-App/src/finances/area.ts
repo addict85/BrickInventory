@@ -12,7 +12,7 @@ import * as gainLossService from './calculation/profitLoss';
 import * as prices from './calculation/prices';
 import * as priceRunService from './priceRun';
 import * as priceRule from './priceRule';
-import { financesJobKinds } from './jobKinds';
+import { financesJobKinds } from './jobs';
 import * as exchangeRatesService from './exchangeRates';
 import * as priceAlert from './priceAlert';
 import { access, type FinancesDependencies, type FinancesContext } from './context';

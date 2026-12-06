@@ -1,5 +1,5 @@
 // Searches with and without the version suffix.
-import { withVersion } from '../infra/setNumber';
+import { withVersion } from '../contract/setNumber';
 import type { CatalogContext } from './context';
 
 /** Errors are NOT swallowed: the callers deal with them differently,

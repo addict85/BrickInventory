@@ -10,8 +10,14 @@ import ch.brickinventoryapp.core.network.BuildConfig
 public object AppLog {
     public enum class Level { NOTE, WARNING }
 
-    /** Whether anything is written; the debug switch on the device. Public because the tests in core-data flip it. */
-    @Volatile public var active: Boolean = BuildConfig.DEBUG
+    /**
+     * Tests may only silence the log, never open it: a release build writes nothing
+     * whatever any caller sets, because the build gate is part of the check itself.
+     */
+    @Volatile public var muted: Boolean = false
+
+    /** Whether anything is written; [debugBuild] is a parameter only so the release case is testable. */
+    internal fun writes(debugBuild: Boolean = BuildConfig.DEBUG): Boolean = debugBuild && !muted
 
     /** Where to; in a test a list instead of Logcat. */
     @Volatile public var target: (level: Level, tag: String, text: String, error: Throwable?) -> Unit = default()
@@ -29,10 +35,10 @@ public object AppLog {
         }
 
     public fun note(tag: String, text: String) {
-        if (active) target(Level.NOTE, tag, text, null)
+        if (writes()) target(Level.NOTE, tag, text, null)
     }
 
     public fun warning(tag: String, text: String, error: Throwable? = null) {
-        if (active) target(Level.WARNING, tag, text, error)
+        if (writes()) target(Level.WARNING, tag, text, error)
     }
 }

@@ -21,7 +21,7 @@ export async function cleanQrPairingsOn(db: DbInterface): Promise<void> {
   await db.run(`DELETE FROM qr_login_tokens WHERE expires_at < NOW() - INTERVAL '1 hour'`);
 }
 
-/** @returns null if `hoechstens` pairings are already open */
+/** @returns null if `atMost` pairings are already open */
 export async function createQrPairing(
   db: DbInterface,
   hash: string,

@@ -222,4 +222,4 @@ export async function deletePasskey(id, name) {
 // Names below are registry-exposed (index.html/connection.js) — kept unchanged.
 registerActions({ passkeyLogin, loadPasskeys, addPasskey, deletePasskey });
 
-registerView('profile', { open: loadPasskeys });
+registerView('profile', { open: loadPasskeys, reload: loadPasskeys });

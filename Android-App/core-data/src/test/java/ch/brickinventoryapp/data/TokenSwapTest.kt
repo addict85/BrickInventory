@@ -66,6 +66,10 @@ import org.junit.Test
  * Counter-check:
  *   M  in swapLocked() the check `ready()` removed → red “with a locked device
  *      there is no swap …”
+ *   O  shared() always starts a new rotation (no single flight) → red “rejected requests
+ *      share one rotation …” (the old token went out 32 instead of 4 times)
+ *   P  needed() returns null instead of parking on the latch → red “needed on a network
+ *      thread parks until the shared rotation …”
  */
 class TokenSwapTest {
 
@@ -236,6 +240,36 @@ class TokenSwapTest {
         w.brake?.complete(Unit)
         advanceUntilIdle()
         assertEquals("The switch continued in the application scope", "neu", w.saved)
+    }
+
+    /** A failed rotation must not be replayed by every queued request: each would send the old token again. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `rejected requests share one rotation, also when it fails`() = runTest {
+        val w = World(CoroutineScope(StandardTestDispatcher(testScheduler))).apply {
+            responses = MutableList(40) { lost }
+            brake = CompletableDeferred()
+        }
+        val waiting = List(8) { async { w.swapping.neededWaiting("alt", HERE, w.limit.generation) } }
+        advanceTimeBy(10)
+        w.brake!!.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(List(8) { null }, waiting.map { it.await() })
+        assertEquals("One rotation with its retries: ${w.log}", 4, w.log.count { it == "rotiere alt" })
+    }
+
+    /** The blocking bridge for OkHttp: several threads at once, one rotation, all get the new token. */
+    @Test
+    fun `needed on a network thread parks until the shared rotation has saved`() {
+        val w = World().apply { brake = CompletableDeferred() }
+        val results = java.util.concurrent.ConcurrentLinkedQueue<String?>()
+        val threads = List(4) { Thread { results += w.swapping.needed("alt", HERE, w.limit.generation) } }
+        threads.forEach { it.start() }
+        Thread.sleep(200)
+        w.brake!!.complete(Unit)
+        threads.forEach { it.join(5_000) }
+        assertEquals(List(4) { "neu" }, results.toList())
+        assertEquals(listOf("rotiere alt", "speichere neu"), w.log)
     }
 
     /** With the test clock instead of waiting: the swap runs only when the scope processes it. */

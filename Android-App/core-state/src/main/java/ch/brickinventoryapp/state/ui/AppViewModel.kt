@@ -52,8 +52,13 @@ public class AppViewModel @Inject constructor(
     public val waitingChanges: StateFlow<List<Baseline.WaitingChange>> =
         notices.waiting.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    public fun discardChange(id: Long) {
-        viewModelScope.launch { notices.discard(id) }
+    /** Edits the server did not take over (conflict, refusal), behind the same bar. */
+    public val heldChanges: StateFlow<List<Baseline.HeldChange>> =
+        notices.held.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** What the user decided in the list behind the outbox bar. */
+    public fun decide(d: OutboxDecision) {
+        viewModelScope.launch { notices.decide(d) }
     }
     public fun clearSnackbar(): Unit = notices.acknowledge()
 

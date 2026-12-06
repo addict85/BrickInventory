@@ -5,10 +5,8 @@ import android.os.Bundle
 import androidx.fragment.app.FragmentActivity
 
 /**
- * Base of the exported MainActivity. Any app can start it, and the NavHost reads deep link targets from the
- * start intent (deepLinkIds/-Args, data). That is why extras and data lose their way before anything sees
- * them: only the launcher start remains. Notifications come via MessageEntryPoint. FragmentActivity because
- * BiometricPrompt (core-auth StepGuard) needs one.
+ * Base of the exported MainActivity: any app can start it and the NavHost reads deep links from the intent, so extras
+ * and data are dropped first; notifications come via MessageEntryPoint. FragmentActivity for BiometricPrompt.
  */
 abstract class OnlyLauncherStart : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

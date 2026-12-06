@@ -55,7 +55,7 @@ internal class TokenDetails(
         .transformLatest { r -> readPatient({ open(r, a) }, null, report = { emit(it) }, wait = pauseUntilUnlock, lock = lock) }
 
     fun encrypt(a: Info, value: String): String =
-        device.encryptDetail(value, a.secret.name) ?: throw IOException("${a.secret.name} gerade nicht verschlüsselbar")
+        device.encryptDetail(value, a.secret.name) ?: throw IOException("${a.secret.name} cannot be encrypted right now")
 
     /**
      * Earlier forms (plaintext or under the pins' key) under the details' key; if it fails

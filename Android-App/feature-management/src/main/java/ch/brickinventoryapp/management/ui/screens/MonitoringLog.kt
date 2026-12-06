@@ -33,11 +33,9 @@ import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.loading
 
 /**
- * The server log, like "Logs" in the web app. Not loaded on its own: up to
- * 5000 lines, and whoever opens monitoring usually wants the job cards.
+ * The server log, like "Logs" in the web app; not loaded on its own (up to 5000 lines, monitoring is mostly the job cards).
  */
-// For the FlowRow of the level switches; on the function, because an @OptIn in the body before a
-// trailing lambda does not compile.
+// Opt-in for the FlowRow on the function: inside the body before a trailing lambda it does not compile.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun LogSection(admin: ManagementUiState, actions: MonitoringActions) {

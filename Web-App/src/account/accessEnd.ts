@@ -46,7 +46,7 @@ export async function withAccessEnd<T>(
   return r;
 }
 
-/** All sessions except the own, with `zugaenge` also the app accesses except the own.
+/** All sessions except the own, with `accesses` also the app accesses except the own.
  * The caller writes the new version into the session that stays. */
 export async function endOther(
   k: AccountContext,

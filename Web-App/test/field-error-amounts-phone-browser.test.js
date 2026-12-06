@@ -147,7 +147,7 @@ async function financesPhone(_t, a) {
       const w = document.createTreeWalker(k, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode()) && !n.textContent.includes('Brick'));
       const r = document.createRange(); const i = n.textContent.indexOf('4'); r.setStart(n, i); r.setEnd(n, i + 1);
       const a = r.getBoundingClientRect(), f = farbe.getClientRects()[0];
-      // In der nächsten Zeile ist der Umbruch der Abstand.
+      // On the next line the wrap is the gap.
       return Math.abs(f.top - a.top) > 3 ? 99 : f.left - a.right; })()`);
     assert.ok(gap >= 2, `${gap} px between „4“ and „(Schwarz)“`);
   } finally {
@@ -244,7 +244,7 @@ async function schrift200Phone(_t, a) {
     const z = await b.evaluate(`(() => {
       const k = [...document.querySelectorAll('#tab-gallery .brick-stats .bstat')].filter(e => e.checkVisibility());
       const tops = k.map(e => Math.round(e.getBoundingClientRect().top));
-      // Beginnt eine Kennzahl eine Zeile, steht ihre Zahl ganz links; ein führender Punkt schöbe sie nach rechts.
+      // When a figure starts a line, its number stands at the far left; a leading dot would push it right.
       const orphaned = k.filter((e, i) => i > 0 && tops[i] > tops[i - 1] + 2)
         .map(e => Math.round(e.querySelector('.bstat-v').getBoundingClientRect().left - e.getBoundingClientRect().left))
         .filter(d => d > 2);

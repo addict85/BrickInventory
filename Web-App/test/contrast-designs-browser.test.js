@@ -14,6 +14,8 @@
  *      role chip 4.03:1”
  *   D  (30.11.2026, muted text on page and card added) styles.css classic light --mut:var(--s400)
  *      instead of --s500 → red: every muted sample of “classic hell” (2.45:1)
+ *   E  (06.12.2026, setup check added) .es-row.optional .es-value with --a500 instead of --a-text → red:
+ *      “classic hell: optionaler Schritt der Einrichtungsprüfung” (2.05:1; brick 1.8:1)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -68,6 +70,8 @@ function section(n) {
   <p class="text-mut" data-k="${n}: gedämpfter Text auf der Seite">Noch keine Gutscheine</p>
   <div class="ssec"><p class="hint-paragraph" data-k="${n}: Hinweis in der Karte">Öffnet Toppreise.ch</p><small class="umenu-sub" data-k="${n}: Kleintext in der Karte">Für alle Konten</small></div>
   <section class="more-group"><h2 class="more-title" data-k="${n}: Gruppentitel auf Mehr">Werkzeuge</h2></section>
+  <ul class="es-list"><li class="es-row optional"><span class="es-dot"></span><span>HTTPS</span><span class="es-value" data-k="${n}: optionaler Schritt der Einrichtungsprüfung">optional, nicht eingerichtet</span></li>
+    <li class="es-row missing"><span class="es-dot"></span><span>Datenbank</span><span class="es-value" data-k="${n}: fehlender Schritt der Einrichtungsprüfung">fehlt</span></li></ul>
   <div class="roles-cell"><span class="rb rv role-chip" data-k="${n}: Rollen-Chip Administrator">Administrator<button type="button" class="chip-remove" data-k="${n}: X am Rollen-Chip">×</button></span><span class="rb ru" data-k="${n}: Rollen-Chip Standard">Standard</span></div>`;
 }
 
@@ -127,7 +131,7 @@ test('contrast in all themes, light and dark', t => {
   const m = /ERGEBNIS(.*?)ENDE/s.exec(dom);
   assert.ok(m, 'The test page wrote no result');
   const values = JSON.parse((m[1] ?? '').replace(/&quot;/g, '"'));
-  assert.equal(values.length, 11 * 38, `${values.length} measurements — is a design or a building block missing?`);
+  assert.equal(values.length, 11 * 40, `${values.length} measurements — is a design or a building block missing?`);
   assert.deepEqual(
     values.filter(k => k.wert < 4.5).map(k => `${k.name} ${k.wert}:1`),
     [],

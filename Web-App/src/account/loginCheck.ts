@@ -1,5 +1,5 @@
 /** Checking credentials: password, account state, second factor, brake. */
-import * as passwordRule from '../infra/passwordRule';
+import * as passwordRule from './passwordRule';
 import { BcryptOverload } from './bcryptLimit';
 import { needsNewHash, hashPassword, passwordFitsEvenly, DUMMY_HASH } from './passwordHash';
 import {

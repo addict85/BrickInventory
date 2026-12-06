@@ -118,7 +118,7 @@ async function announce(k: AccountContext, u: Takeover): Promise<Date> {
     await rememberAdminAction(t, u.initiated_by, u.target_id, 'takeover_announced', u.type);
     return b;
   });
-  const details = { actor: await accountDisplayName(k, u.initiated_by), was: u.type, until: until.toISOString() };
+  const details = { actor: await accountDisplayName(k, u.initiated_by), what: u.type, until: until.toISOString() };
   // Only the target gets the link: with it, it cancels, even deactivated and without login.
   hintInBackground(k, u.target_id, 'takeover_announced', undefined, { ...details, cancelToken });
   adminHintInBackground(k, 'admin_takeover_announced', {
@@ -141,8 +141,8 @@ async function executeTeardown(k: AccountContext, u: Takeover): Promise<void> {
   else if (u.type === 'revoke_role') await writeRole(k, u.initiated_by, u.target_id, false);
   else await removeAccount(k, u.target_id, u.initiated_by);
   if (u.type !== 'delete')
-    hintInBackground(k, u.target_id, 'admin_action_performed', undefined, { actor, was: u.type });
-  adminHintInBackground(k, 'admin_action_received', { account, actor, was: u.type });
+    hintInBackground(k, u.target_id, 'admin_action_performed', undefined, { actor, what: u.type });
+  adminHintInBackground(k, 'admin_action_received', { account, actor, what: u.type });
 }
 
 /** The cleanup run (hourly): due announcements, as long as their administrator still is one. */
@@ -190,7 +190,7 @@ export async function cancelTakeovers(
   for (const type of kinds) await rememberAdminAction(k, uid, uid, 'takeover_cancelled', `${route}:${type}`);
   adminHintInBackground(k, 'admin_takeover_cancelled', {
     account: await accountDisplayName(k, uid),
-    was: kinds.join(', '),
+    what: kinds.join(', '),
   });
   return kinds;
 }

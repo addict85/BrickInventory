@@ -39,9 +39,11 @@ test('the add dialog shows the image via the proxy, adding keeps that copy', { c
   const preview = path.join(SET_IMAGES_DIR, `${SN}_thumb.jpg`);
   const cached = /** @type {string} */ (proxyCachePathFor(URL_));
 
-  const { Jimp } = require(path.join(__dirname, '..', 'node_modules', 'jimp'));
+  const sharp = require('sharp');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bi-addimg-'));
-  await new Jimp({ width: 800, height: 600, color: 0xaa3322ff }).write(path.join(tmp, 'set.png'));
+  await sharp({ create: { width: 800, height: 600, channels: 4, background: '#aa3322' } }).toFile(
+    path.join(tmp, 'set.png'),
+  );
   const IMAGE = fs.readFileSync(path.join(tmp, 'set.png'));
 
   // The first fetch succeeds, every later one is refused like the CDN's bot detection.

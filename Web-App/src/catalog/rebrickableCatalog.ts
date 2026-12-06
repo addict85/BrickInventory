@@ -3,7 +3,7 @@ import { Cache } from '../infra/cache';
  * the quota is scarce. The client only queries; storing is done by this service. */
 import type { Sources } from '../externalSources';
 import { isSparePart } from '../infra/validate';
-import { withVersion } from '../infra/setNumber';
+import { withVersion } from '../contract/setNumber';
 import { newestInventory } from './rbInventory';
 
 import { attempts } from '../infra/result';

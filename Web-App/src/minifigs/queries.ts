@@ -1,7 +1,7 @@
 import { resolveImageLocal } from '../images';
 import { asIds, type Viewer } from '../household';
 import { clampPageSize, conditionFromAcquisitions, conditionsFromAcquisitions } from '../inventory';
-import { withVersion } from '../infra/setNumber';
+import { withVersion } from '../contract/setNumber';
 import { Degradations } from '../infra/result';
 import type { MinifigsContext } from './context';
 
@@ -78,7 +78,8 @@ export async function readManualMinifigs(
     page = 1,
     page_size = null,
     search = null,
-  }: { page?: number; page_size?: number | null; search?: string | null } = {},
+    figNumber = null,
+  }: { page?: number; page_size?: number | null; search?: string | null; figNumber?: string | null } = {},
   ab = new Degradations(),
 ) {
   const userId = await k.household.scopeFrom(userIdChoice);
@@ -88,6 +89,7 @@ export async function readManualMinifigs(
     uids,
     search,
     size ? { size: size, offset: (Math.max(1, page || 1) - 1) * size } : null,
+    figNumber,
   );
   const mapped = figs.map(f => ({ ...f, image_local: resolveImageLocal(f.image_local) }));
   const withCondition = await k.inventory.setManualCondition(uids, mapped, 'fig');

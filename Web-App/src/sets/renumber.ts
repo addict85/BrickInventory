@@ -4,7 +4,7 @@
 import { inSystemContext } from '../infra/accountContext';
 import { rebrickableSetImage } from '../images';
 import { log } from '../infra/log';
-import { withVersion } from '../infra/setNumber';
+import { withVersion } from '../contract/setNumber';
 import * as repo from './repository/setNumbers';
 import { addLockSet } from './repository/sets';
 import { rebrickableNumber, rememberResolution, type Resolution } from './setNumbers';

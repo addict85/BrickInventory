@@ -388,6 +388,8 @@
   body:has(:is(#tab-gallery, #tab-parts, #tab-minifigs).active) #toasts { bottom: calc(4.75rem + 60px + env(safe-area-inset-bottom)); }
   body:has(.ovl.open, .ovl[style*="display: flex"]) #toasts { top: calc(56px + env(safe-area-inset-top)); bottom: auto; }
   .toast  { width: auto; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  /* placeToasts() (js/messages.js): over the focused control they move to the top; the ids beat the rules above. */
+  #toasts#toasts#toasts.toasts-top { top: calc(56px + env(safe-area-inset-top)); bottom: auto; }
 
   /* ─ Login, registration and startup screens ─ */
   #login-screen, #startup-screen { padding: 1rem .8rem; }

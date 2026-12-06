@@ -1,6 +1,6 @@
 /** Exactly ONE row per day, element, condition, price and currency: identical
  * purchases of one day are added up. */
-import { priceColumn, keyColumns } from '../../db/stockQuantity';
+import { priceColumn, keyColumns } from './readPort';
 import * as repo from './repository/purchaseAcquisitions';
 import { conditionOf } from '../infra/validate';
 import { inTenThousandths, toCents } from '../infra/money';

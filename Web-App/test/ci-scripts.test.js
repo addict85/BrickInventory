@@ -16,7 +16,8 @@
  *   H  android-attestation.yml: `sha256sum -c -` → `cat > /dev/null` → red “a changed byte is attested”
  *   I  gradle-retry.sh: `run "$@" --refresh-dependencies` → `run "$@"` → red “the retry asks again”
  *   J  web-changes.sh: `shared/|` removed from PATTERN → red “a change under shared/ runs the suite”
- *   K  compose-images.sh: `@sha256` → `@sha512` in the sed pattern → red “the pinned images are read”
+ *   K  compose-images.sh: `@sha256` → `@sha512` in the sed pattern → red “the pinned images are read”;
+ *      (06.12.2026) the line reading Dockerfile.postgres deleted → red: the same check (no image found)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -211,14 +212,15 @@ test('the web suite runs for web changes and is skipped for Android-only pull re
   assert.equal(decide([`${android}/app/build.gradle.kts`], ''), 'true', 'without a pull request the suite runs');
 });
 
-test('the pinned images of compose.yaml are read for the Trivy matrix', t => {
+test('the pinned images of compose.yaml and Dockerfile.postgres are read for the Trivy matrix', t => {
   const cwd = W.scratch(t, 'compose-');
   fs.mkdirSync(path.join(cwd, 'Web-App'));
-  fs.copyFileSync(path.join(W.ROOT, 'Web-App', 'compose.yaml'), path.join(cwd, 'Web-App', 'compose.yaml'));
+  for (const f of ['compose.yaml', 'Dockerfile.postgres'])
+    fs.copyFileSync(path.join(W.ROOT, 'Web-App', f), path.join(cwd, 'Web-App', f));
   const r = W.runScript(t, 'compose-images.sh', { cwd });
   assert.equal(r.status, 0, r.log);
   const images = JSON.parse(r.out.images ?? '[]');
-  // Caddy is built from Dockerfile.caddy; only postgres is a foreign image.
+  // Caddy and PostgreSQL are built here; the stock postgres base stays a foreign image.
   assert.deepEqual(
     images.map(i => i.split(':')[0]),
     ['postgres'],

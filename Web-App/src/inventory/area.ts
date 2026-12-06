@@ -44,6 +44,7 @@ export function createInventory(a: InventoryDependencies, inspect?: Inspect<Inve
       },
       setManualCondition: bound(k)(sharedService.setManualCondition),
       inventoryMetrics: bound(k)(metricsService.getStats),
+      quantityMarketPrice: bound(k)(manualQuantity.quantityMarketPrice),
       adjustManualQuantity: bound(k)(manualQuantity.adjustManualQuantity),
       putInTrash: bound(k)(trashService.putInTrash),
       putPurchasesInTrash: bound(k)(trashService.putPurchasesInTrash),

@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.finances.ui.pdf.PdfLoadState
@@ -36,7 +37,8 @@ import java.io.InputStream
  * Counter-checks (run here):
  *   the download button outside `if (s is PdfLoadState.Ready)` (with a fresh empty source) → red “while loading …”;
  *   savePdfToDownloads copies `ByteArray(0)` instead of `source.inbox()` → red “the button copies …”;
- *   the print button pulled ahead of `if (savable)` → red “a voucher PDF can be neither …”.
+ *   the print button pulled ahead of `if (savable)` → red “a voucher PDF can be neither …”;
+ *   pdfview_saved back to „Saved: %1$s“ (no sign-out hint) → red “the button copies …” (snackbar text).
  *
  * Counter-checks, measured red as patches (patch since removed):
  *   pdf-download-outside-ready  the download button sits outside the Ready branch and shows while loading
@@ -108,5 +110,7 @@ class PdfDownloadTest {
         compose.onNodeWithContentDescription(ctx.getString(R.string.pdfview_download)).performClick()
         compose.waitForIdle()
         assertArrayEquals(pdf, saved.toByteArray())
+        // The file outlives signing out; the confirmation has to say so.
+        compose.onNodeWithText("Falcon.pdf. The file stays there after you sign out.", substring = true).assertExists()
     }
 }

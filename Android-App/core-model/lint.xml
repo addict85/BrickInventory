@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <lint>
-    <!-- core-model ist reines Kotlin und kennt kein @Keep (ModulgrenzenTest); die
-         serialisierten Enums hält app/proguard-rules.pro. -->
+    <!-- core-model is pure Kotlin without @Keep (moduleEdgesCheck); the
+         serialized enums are kept by app/proguard-rules.pro. -->
     <issue id="MissingKeepAnnotation" severity="ignore" />
-    <!-- Die Prüfung stammt aus der Navigation; im Lint von core-model allein ist sie unbekannt. -->
+    <!-- The check comes from Navigation; core-model's own lint does not know it. -->
     <issue id="UnknownIssueId">
         <ignore regexp="MissingKeepAnnotation" />
     </issue>

@@ -65,10 +65,8 @@ internal suspend fun <R, T> allPages(
 private const val MAX_PAGES = 500
 
 /**
- * Writing with an outbox: online directly; without a connection — or if something is already waiting, so that
- * the order holds — into the outbox and applied locally. Then the result is [Outcome.Success.buffered] with
- * [spare]. The direct attempt and the buffered one carry the same Idempotency-Key: if the first arrived and
- * only the response did not, the second does not act twice.
+ * Write with an outbox: online directly, otherwise (or when something already waits, to keep the order) buffered and
+ * applied locally. Both attempts carry the same Idempotency-Key, so a lost response does not make the server act twice.
  */
 internal suspend fun <T> OfflineStore.write(
     editing: Editing,

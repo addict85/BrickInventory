@@ -192,6 +192,7 @@ internal data class ManualPartRow(
     val acquisitions: List<ValuationPurchaseRow> = emptyList(),
     val storage: String? = null,
     @SerialName("purchase_total") val purchaseTotal: Double? = null,
+    val version: String? = null,
 )
 
 /** A manually entered figure with its valuation. */
@@ -226,6 +227,7 @@ internal data class ManualMinifigRow(
     val acquisitions: List<ValuationPurchaseRow> = emptyList(),
     val storage: String? = null,
     @SerialName("purchase_total") val purchaseTotal: Double? = null,
+    val version: String? = null,
 )
 
 /** Without PIN: it never lies on disk (VouchersRepository.withoutSecret). */

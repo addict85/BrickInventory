@@ -1,5 +1,5 @@
 import type { DbInterface } from '../../../db/database';
-import { marketPriceSql } from '../../../db/moneySql';
+import { marketPriceSql } from '../readPort';
 
 /** Once a day. @returns number of new points */
 export async function writeDailyStatus(db: DbInterface): Promise<number> {

@@ -2,6 +2,7 @@
 
 /** From bottom to top: an area imports only areas of lower levels, areas of one level not each other. */
 const LEVELS = [
+  ['src/i18n'],
   ['src/infra'],
   ['src/contract'],
   ['src/http'],
@@ -15,6 +16,8 @@ const LEVELS = [
   ['src/account'],
   ['src/images', 'src/profile'],
   ['src/idempotency', 'src/catalog'],
+  ['src/catalogSync'],
+  ['src/instructions'],
   ['src/finances'],
   ['src/inventory'],
   ['src/sets'],

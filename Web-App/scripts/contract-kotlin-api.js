@@ -61,6 +61,17 @@ const withDefault = (/** @type {any} */ p) => (p.default !== undefined ? ` = ${p
 const docLines = (/** @type {string[]} */ lines, /** @type {string} */ indent) =>
   lines.map(l => (l === '' ? '' : indent + l));
 
+/** A precondition the server does not read would let an offline edit overwrite unnoticed. */
+function headerKnown(
+  /** @type {any} */ x,
+  /** @type {any} */ op,
+  /** @type {string} */ name,
+  /** @type {string} */ key,
+) {
+  if (x.wire === 'If-Match' && !(op.parameters ?? []).some((/** @type {any} */ q) => q.name === 'If-Match'))
+    throw new Error(`app-api.json: ${name} sends If-Match, the contract of ${key} has no precondition`);
+}
+
 /** One function: annotations, parameters and return type. */
 function functionText(
   /** @type {any} */ fn,
@@ -112,6 +123,7 @@ function functionText(
         uses.add('retrofit2.http.Query');
         return `${note}        @Query("${x.wire}") ${x.name}: ${x.type}${withDefault(x)}`;
       case 'header':
+        headerKnown(x, op, fn.name, key);
         uses.add('retrofit2.http.Header');
         return `${note}        @Header("${x.wire}") ${x.name}: ${x.type}${withDefault(x)}`;
       case 'body': {

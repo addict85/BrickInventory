@@ -7,10 +7,8 @@ package ch.brickinventoryapp.network.util
  */
 
 /**
- * A request answered with 401 goes out a second time, now with a token, if it went to our server without one
- * and only reads. Signing in sets the token and immediately fires requests; one can go out without a header.
- * Rejected with a header, the token is really invalid (which also rules out a loop); retrying a login or a
- * write request would count it twice.
+ * A reading request that went to our server without a token and got 401 goes out once more with one: sign-in fires
+ * requests right after setting it. With a header the token is really invalid; a login or write would count twice.
  */
 public fun followUpMay(
     status: Int,

@@ -9,9 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ListAlt
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -39,6 +37,7 @@ import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.RemovableChip
 import ch.brickinventoryapp.ui.components.ScanButton
 import ch.brickinventoryapp.ui.components.StateHint
+import ch.brickinventoryapp.ui.components.UndoMessage
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.components.withFont
@@ -97,20 +96,9 @@ public fun PartsListRoute(
     }
     // A removed set can come back: the chip had vanished on a single tap, without a trace.
     val removed = condition.removed
-    val removedText = removed?.let { stringResource(R.string.partslist_set_removed, it.set.setNumber) }
-    val undo = stringResource(R.string.common_undo)
-    LaunchedEffect(removed) {
-        val r = removed ?: return@LaunchedEffect
-        val host = snackbar ?: return@LaunchedEffect
-        var back = false
-        // finally: leaving the page ends the offer too, it does not come back on returning.
-        try {
-            back = host.showSnackbar(removedText ?: r.set.setNumber, undo, duration = SnackbarDuration.Long) ==
-                SnackbarResult.ActionPerformed
-        } finally {
-            if (back) vm.undoRemove(r) else vm.removalSeen(r)
-        }
-    }
+    if (snackbar != null) UndoMessage(removed,
+        stringResource(R.string.partslist_set_removed, removed?.set?.setNumber.orEmpty()), snackbar,
+        vm::undoRemove, vm::removalSeen)
     // Offer the finished PDF for sharing once; an Activity start does not belong in the ViewModel.
     LaunchedEffect(condition.pdfFile) {
         if (condition.pdfFile != null) {

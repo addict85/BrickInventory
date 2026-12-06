@@ -1,5 +1,5 @@
 import type { DbInterface, Row } from '../../../db/database';
-import { acquisitionDaySql, ENTRY_TABLES as SHAPES, type AcquisitionKind } from '../../../db/stockQuantity';
+import { acquisitionDaySql, ENTRY_TABLES as SHAPES, type AcquisitionKind } from '../readPort';
 import { DEFAULT_CURRENCY } from '../../contract/currencies';
 
 /** Identical purchases of one day are one row (unique index, migration 0070). */

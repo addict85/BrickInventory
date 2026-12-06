@@ -1,5 +1,5 @@
 import { logAndContinue } from '../infra/error';
-import { withVersion } from '../infra/setNumber';
+import { withVersion } from '../contract/setNumber';
 import type { CatalogRow } from './rows';
 import type { MinifigsContext } from './context';
 export type { MinifigPart, CatalogRow } from './rows';
@@ -22,8 +22,8 @@ export async function partsOfMinifig(kx: MinifigsContext, figNumber: string) {
   if (!kat.length || kat.some(r => !r.bl_part_number || r.bl_part_number === r.part_number)) {
     const parentSet = await kx.minifigParts.setWithMinifig(figNumber);
     const enrich = parentSet
-      ? kx.catalog.enrichSetMinifigs(parentSet.set_number)
-      : kx.catalog.enrichSetParts(figNumber);
+      ? kx.catalogSync.enrichSetMinifigs(parentSet.set_number)
+      : kx.catalogSync.enrichSetParts(figNumber);
     await enrich.catch(logAndContinue('figs:enrich'));
     kat = await catalogParts(kx, figNumber);
   }

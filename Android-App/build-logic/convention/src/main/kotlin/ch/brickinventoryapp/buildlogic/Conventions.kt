@@ -59,10 +59,8 @@ class AndroidApplicationConvention : Plugin<Project> {
 }
 
 /**
- * JVM unit tests without isReturnDefaultValues: an Android method without Robolectric throws
- * instead of silently returning null or 0, with which a test would otherwise confirm something wrong. The full
- * stack stands in the CI log because the test report exists only as an artifact. Whoever
- * needs Robolectric resources switches them on in the module.
+ * JVM unit tests without isReturnDefaultValues: an Android method throws instead of returning null or 0, with which
+ * a test would confirm something wrong. Full stacks in the CI log, since the report is only an artifact.
  */
 class AndroidUnittestConvention : Plugin<Project> {
     override fun apply(target: Project) {
@@ -152,10 +150,8 @@ class AndroidHiltConvention : Plugin<Project> {
     }
 
     /**
-     * KSP2 tasks running in parallel share state in one classloader: they sporadically fail
-     * („… could not be resolved“) or silently emit no Hilt code, and R8 then drops a whole
-     * area. A shared service with one slot runs only the KSP tasks one after another;
-     * compiling and tests stay parallel.
+     * Parallel KSP2 tasks share a classloader and sporadically fail or emit no Hilt code (R8 then drops an area).
+     * A one-slot shared service runs only KSP sequentially; compiling and tests stay parallel.
      */
     private fun kspSequential(target: Project) {
         val service = target.gradle.sharedServices.registerIfAbsent("kspSequential", KspSequential::class.java) {

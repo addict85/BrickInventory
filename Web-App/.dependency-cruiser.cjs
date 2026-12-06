@@ -13,9 +13,14 @@ const views = () => `^public/js/(${appModule().filter(f => !LOWER.has(f)).map(es
 
 const SERVER = '^(src|routes|jobs|db|clients|startup)/|^server\\.ts$';
 const EXPRESS = '(^|/)node_modules/(@types/)?express(-serve-static-core)?/';
-const REPOSITORY = '^src/.+/repository(/|\\.ts$)';
+const REPOSITORY = '^src/[^/]+/repository/';
 /** Leaves without imports (row types, read contracts and models); repositories may read them. */
 const LEAVES = '^src/([^/]+/(readContract|readModel|rows)|jobQueue/jobs)\\.ts$';
+/** An area's published read port: SQL fragments over its own tables that higher repositories embed. */
+const READ_PORT = '^src/[^/]+/readPort\\.ts$';
+/** db/ is infrastructure only: pool, migration, transactions, row types and SQL helpers without a table. */
+const DB_INFRASTRUCTURE =
+  '^db/(accounts|database|likeSearch|maintainTable|migrate|pgNotify|retry|rows|schemaStart|transaction|txLock|types)\\.ts$';
 
 const levelRules = LEVELS.slice(0, -1).flatMap((level, i) =>
   level.map(area => ({
@@ -39,6 +44,20 @@ const config = {
   forbidden: [
     ...levelRules,
     ...financeRules,
+    {
+      name: 'i18n-is-data',
+      comment: 'The message catalogs are text only; whatever decides lives in src/infra/errorTexts.ts above them.',
+      severity: 'error',
+      from: { path: '^src/i18n/' },
+      to: { path: SERVER, pathNot: '^src/i18n/' },
+    },
+    {
+      name: 'infra-knows-no-domain',
+      comment: 'infra is what every area builds on; a domain format it needed belongs to its owner (or src/contract).',
+      severity: 'error',
+      from: { path: '^src/infra/' },
+      to: { path: '^(src|db|clients)/', pathNot: '^src/(infra|i18n)/' },
+    },
     {
       name: 'no-circular',
       comment: 'A cycle makes the load order a gamble; a type cycle is the same entanglement.',
@@ -146,7 +165,7 @@ const config = {
       name: 'repository-knows-no-services',
       severity: 'error',
       from: { path: REPOSITORY },
-      to: { path: '^src/', pathNot: `${REPOSITORY}|${LEAVES}|^src/(infra|contract)/` },
+      to: { path: '^src/', pathNot: `${REPOSITORY}|${LEAVES}|${READ_PORT}|^src/(infra|contract)/` },
     },
     {
       name: 'leaves-stay-leaves',
@@ -160,7 +179,7 @@ const config = {
       comment: 'Another area is reached through its index.ts, so how an area cuts its files stays its business.',
       severity: 'error',
       from: { path: '^src/([^/]+)/' },
-      to: { path: '^src/(?!infra/|contract/|http/)[^/]+/(?!index\\.ts$|http/|readModel\\.ts$).+', pathNot: '^src/$1/' },
+      to: { path: '^src/(?!infra/|contract/|http/|i18n/)[^/]+/(?!index\\.ts$|http/|readModel\\.ts$|readPort\\.ts$).+', pathNot: '^src/$1/' },
     },
     {
       name: 'read-model-implemented-by-owner',
@@ -171,18 +190,26 @@ const config = {
       to: { path: '^src/([^/]+)/readModel\\.ts$', pathNot: '^src/$1/' },
     },
     {
-      name: 'finances-read-no-holding-sql',
+      name: 'read-port-is-sql-only',
       comment:
-        'Finances read inventory and wanted list through their read model, not through SQL on those tables (db/inventoryView.ts, db/stockQuantity.ts).',
+        'A read port is SQL over its own tables: it may embed lower ports and db/ helpers, never a service (startup/wiring.ts injects it below the owner).',
       severity: 'error',
-      from: { path: '^src/finances/' },
-      to: { path: '^db/(inventoryView|stockQuantity)\\.ts$' },
+      from: { path: READ_PORT },
+      to: { path: SERVER, pathNot: `${READ_PORT}|${DB_INFRASTRUCTURE}|^src/(infra|contract)/` },
+    },
+    {
+      name: 'db-is-infrastructure',
+      comment:
+        'Domain SQL lives with the owner of its tables (src/<area>/repository, src/<area>/readPort.ts); a new db/ module is infrastructure or it is in the wrong place.',
+      severity: 'error',
+      from: {},
+      to: { path: '^db/', pathNot: `${DB_INFRASTRUCTURE}|^db/migrations/` },
     },
     {
       name: 'outer-only-via-index',
       severity: 'error',
       from: { path: '^(routes|jobs|startup)/|^server\\.ts$' },
-      to: { path: '^src/(?!infra/|contract/|http/)[^/]+/(?!index\\.ts$|http/).+' },
+      to: { path: '^src/(?!infra/|contract/|http/|i18n/)[^/]+/(?!index\\.ts$|http/|readPort\\.ts$).+' },
     },
     {
       name: 'http-side-only-from-outside',

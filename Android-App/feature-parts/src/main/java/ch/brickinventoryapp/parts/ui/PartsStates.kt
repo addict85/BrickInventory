@@ -27,10 +27,8 @@ import ch.brickinventoryapp.uistate.Operation
 import java.io.Serializable
 
 /**
- * What the parts list filters by and how it shows them — a single value that lives as a whole in
- * the SavedStateHandle and comes back after a process death. Every loader reads it from
- * the state, never as a parameter: otherwise `onLoadMore` would attach an unfiltered page.
- * Account and storage location are not part of it; they stay only in memory (the view).
+ * Filter and view of the parts list as one value in the SavedStateHandle, back after process death. Loaders read
+ * it from the state, never as a parameter, or `onLoadMore` would attach an unfiltered page. Account and location stay in memory.
  */
 public data class PartsFilter(
     val search: String = "",

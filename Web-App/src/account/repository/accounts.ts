@@ -77,9 +77,9 @@ export async function changeUsernames(db: DbInterface, id: number, name: string)
 /** An intruder may have triggered it. @returns the discarded address or null */
 export async function discardPendingAddress(db: DbInterface, id: number): Promise<string | null> {
   const r = await db.get<{ address: string }>(
-    `UPDATE users u SET ${WITHOUT_EMAIL_NEW} FROM users alt
-      WHERE u.id = $1 AND alt.id = u.id AND alt.new_email IS NOT NULL AND NOT alt.registration_pending
-      RETURNING alt.new_email AS address`,
+    `UPDATE users u SET ${WITHOUT_EMAIL_NEW} FROM users prior
+      WHERE u.id = $1 AND prior.id = u.id AND prior.new_email IS NOT NULL AND NOT prior.registration_pending
+      RETURNING prior.new_email AS address`,
     [id],
   );
   return r?.address ?? null;
@@ -252,9 +252,9 @@ export async function setAdmin(
 ): Promise<{ before: boolean } | typeof LAST_ADMIN | undefined> {
   return belowAdminLock(db, async tx => {
     const r = await tx.get<{ before: boolean }>(
-      `UPDATE users u SET is_admin = $2 FROM users alt
-      WHERE u.id = $1 AND alt.id = u.id AND ($2 OR NOT (alt.is_admin AND alt.is_active) OR ${OTHER_ADMIN})
-      RETURNING alt.is_admin AS before`,
+      `UPDATE users u SET is_admin = $2 FROM users prior
+      WHERE u.id = $1 AND prior.id = u.id AND ($2 OR NOT (prior.is_admin AND prior.is_active) OR ${OTHER_ADMIN})
+      RETURNING prior.is_admin AS before`,
       [id, yes],
     );
     if (r) return r;
@@ -270,9 +270,9 @@ export async function writeActive(
 ): Promise<{ before: boolean } | typeof LAST_ADMIN | undefined> {
   return belowAdminLock(db, async tx => {
     const r = await tx.get<{ before: boolean }>(
-      `UPDATE users u SET is_active = $2 FROM users alt
-      WHERE u.id = $1 AND alt.id = u.id AND ($2 OR NOT (alt.is_admin AND alt.is_active) OR ${OTHER_ADMIN})
-      RETURNING alt.is_active AS before`,
+      `UPDATE users u SET is_active = $2 FROM users prior
+      WHERE u.id = $1 AND prior.id = u.id AND ($2 OR NOT (prior.is_admin AND prior.is_active) OR ${OTHER_ADMIN})
+      RETURNING prior.is_active AS before`,
       [id, yes],
     );
     if (r) return r;

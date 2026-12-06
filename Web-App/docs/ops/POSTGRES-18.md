@@ -65,8 +65,9 @@ docker compose down
 ### 3. Neue Fassung einspielen
 
 Entpacke das neue ZIP über dein Verzeichnis (oder ziehe den Commit). Die
-`compose.yaml` darin steht bereits auf `postgres:18-alpine` mit dem neuen
-Mount-Pfad.
+`compose.yaml` darin steht bereits auf PostgreSQL 18 mit dem neuen
+Mount-Pfad; heute über das eigene Image `POSTGRES_IMAGE` (`Dockerfile.postgres`,
+Basis `postgres:18-alpine`, siehe UPGRADE.md#postgres-image).
 
 Falls du deine `compose.yaml` selbst pflegst, sind es genau zwei Zeilen:
 

@@ -1,10 +1,18 @@
 /** The inventory's side of the finances' read model (src/finances/readModel.ts): the SQL on
  * sets, parts, minifigs and their acquisitions stays with the area that owns these tables. */
 import type { DbInterface } from '../../../db/database';
-import { averageOver, purchasePriceColumns, purchasePriceIn } from '../../../db/moneySql';
-import { quantityFrom, quantityJoin, setQuantityJoin, subsetFrom } from '../../../db/stockQuantity';
-import { blJoin, blNumberSql } from '../../../db/blMappingSql';
-import { partViewJoin, minifigViewJoin, setMasterJoin, PART, MINIFIG, SET } from '../../../db/catalogView';
+import { averageOver, purchasePriceColumns, purchasePriceIn } from './moneySql';
+import { quantityFrom, quantityJoin, setQuantityJoin, subsetFrom } from '../readPort';
+import {
+  blJoin,
+  blNumberSql,
+  partViewJoin,
+  minifigViewJoin,
+  setMasterJoin,
+  PART,
+  MINIFIG,
+  SET,
+} from '../../catalog/readPort';
 import type {
   EntryState,
   HeldSet,

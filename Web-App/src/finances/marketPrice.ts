@@ -218,7 +218,7 @@ export async function estimateMinifigsPrice(
   figNumber: string,
   userId: number,
   condition = DEFAULT_PRICE_CONDITION,
-): Promise<{ price: number; abdeckung: number | null } | null> {
+): Promise<{ price: number; coverage: number | null } | null> {
   try {
     const currency = await k.settings.userValue(userId, 'currency', DEFAULT_CURRENCY);
     const cond0 = conditionOf(condition, DEFAULT_PRICE_CONDITION);
@@ -230,7 +230,7 @@ export async function estimateMinifigsPrice(
     if (cachedPrice > 0)
       return {
         price: cachedPrice,
-        abdeckung: cached?.coverage != null ? parseFloat(String(cached.coverage)) : null,
+        coverage: cached?.coverage != null ? parseFloat(String(cached.coverage)) : null,
       };
 
     const parts = await k.catalog.minifigParts(figNumber);
@@ -271,15 +271,15 @@ export async function estimateMinifigsPrice(
 
     // In cache and history, marked as estimated: fetchMinifigPrice only reads
     // unmarked rows, the display labels them.
-    const abdeckung = Math.round((priced / parts.length) * 1000) / 1000;
+    const coverage = Math.round((priced / parts.length) * 1000) / 1000;
     // Together, as for sets (savePrice): a cache without a history point would hold back
     // the next estimate. An error ends below as a message without an estimate.
     await k.transact(async t => {
-      await t.marketPrices.rememberEstimatedMinifigsPrice(figNumber, cond, currency, total, abdeckung);
-      await t.marketPrices.rememberEstimatedMinifigsHistory(figNumber, cond, currency, total, abdeckung);
+      await t.marketPrices.rememberEstimatedMinifigsPrice(figNumber, cond, currency, total, coverage);
+      await t.marketPrices.rememberEstimatedMinifigsHistory(figNumber, cond, currency, total, coverage);
     });
 
-    return { price: total, abdeckung };
+    return { price: total, coverage };
   } catch (e) {
     // Exception: the estimate is an addition to the market price; without it "no price" is shown.
     reportError(`fig-price-estimate:${figNumber}`, e);
@@ -328,7 +328,7 @@ export async function figMarketPriceWithOrigin(
     price: estimate?.price ?? null,
     fromState: null,
     estimated: estimate != null,
-    abdeckung: estimate?.abdeckung ?? null,
+    coverage: estimate?.coverage ?? null,
   };
 }
 

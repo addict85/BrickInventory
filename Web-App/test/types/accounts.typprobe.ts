@@ -5,8 +5,7 @@
  * Gegenprobe (15.11.2026): `type AccountFilter = string` in db/accounts.ts → rot (TS2578, unbenutzte
  * Markierung an beiden Zeilen).
  */
-import { setHoldings } from '../../db/inventoryView';
-import { setQuantityJoin } from '../../db/stockQuantity';
+import { setHoldings, setQuantityJoin } from '../../src/inventory/readPort';
 
 setHoldings('= ANY($1)');
 setQuantityJoin('s', 'sm', '= $2');

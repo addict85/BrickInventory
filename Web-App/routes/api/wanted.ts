@@ -38,7 +38,7 @@ async function importInStream(
   req: express.Request,
   res: express.Response,
   uid: number,
-  eingabe: ImportInput<'wanted_xml'>,
+  input: ImportInput<'wanted_xml'>,
 ) {
   res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
@@ -54,7 +54,7 @@ async function importInStream(
     row(failedRow({ code: 'access_ended' }, 'wanted-import:stream', req));
     res.end();
   });
-  await d.collection.runImport(uid, 'wanted_xml', eingabe, { progress: f => row({ progress: f }) }).then(
+  await d.collection.runImport(uid, 'wanted_xml', input, { progress: f => row({ progress: f }) }).then(
     r => row({ success: true, ...r }),
     (e: unknown) => row(failedRow(e, 'wanted-import:stream', req)),
   );
@@ -159,7 +159,7 @@ export function buildWantedRouter(d: Pick<Services, 'settings' | 'household' | '
       if (!/<INVENTORY[\s>]/i.test(xml)) failDomain('unprocessable', 'no_wanted_list');
       const corrections = correctionsFrom(req.input.corrections);
       if (corrections === null) failDomain('invalid', 'corrections_invalid');
-      const eingabe = {
+      const input = {
         xml,
         fileName: String(req.file.originalname || 'wanted.xml').slice(0, 120),
         write: req.queryArgs.write ?? false,
@@ -168,9 +168,9 @@ export function buildWantedRouter(d: Pick<Services, 'settings' | 'household' | '
       };
       const uid = req.apiUser.user_id;
       if (!req.queryArgs.stream)
-        return { ...(await d.collection.runImport<WantedXmlReport>(uid, 'wanted_xml', eingabe)) };
+        return { ...(await d.collection.runImport<WantedXmlReport>(uid, 'wanted_xml', input)) };
 
-      await importInStream(d, req, res, uid, eingabe);
+      await importInStream(d, req, res, uid, input);
     },
   );
   return router;

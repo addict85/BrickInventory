@@ -1,4 +1,5 @@
-import { forSet, mergeInstructions } from '../catalog';
+import { forSet } from '../catalog';
+import { mergeInstructions } from '../instructions';
 import { NO_TILE } from '../finances';
 import { resolveImageLocal } from '../images';
 import { reportError } from '../infra/error';
@@ -117,7 +118,7 @@ export async function readSet(sk: SetsContext, userIdChoice: Viewer | Scope, set
     // The own row wins for condition and purchase price; the QUANTITY is the sum
     // over the scope.
     repo.setDetailRow(sk.db, uids, setNumber, uids[0]),
-    sk.catalog.instructionsToSet(setNumber),
+    sk.instructions.instructionsToSet(setNumber),
     repo.ownInstructionsOfSets(sk.db, uids, setNumber),
   ]);
   if (!set) return null;

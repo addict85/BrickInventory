@@ -4,11 +4,11 @@ import type { Viewer } from '../household';
 import { Degradations } from '../infra/result';
 import { inventoryKey } from '../../db/txLock';
 import { failDomain, type ErrorCode } from '../infra/errorTexts';
-import { quantityOfSets, quantityThePosition, priceColumn, type AcquisitionKind } from '../../db/stockQuantity';
+import { quantityOfSets, quantityThePosition, priceColumn, type AcquisitionKind } from '../inventory/readPort';
 import { inventoryQuantity, conditionOf } from '../infra/validate';
 import type { CollectionContext } from './context';
 
-export type { AcquisitionKind } from '../../db/stockQuantity';
+export type { AcquisitionKind } from '../inventory/readPort';
 type Keys = Array<string | number>;
 
 interface Kind {

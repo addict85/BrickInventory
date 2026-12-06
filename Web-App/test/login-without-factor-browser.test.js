@@ -12,6 +12,8 @@
  *      password shows the optional code field” (two passkey buttons)
  *   D  (02.12.2026) showCodeRow(false) no longer drops the attribute → red: “a corrected name brings
  *      back the passkey button”
+ *   E  (06.12.2026) .lc-status back to color:var(--r700) → red: “a wrong password shows the optional
+ *      code field” (status colour differs from the body text)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -45,8 +47,15 @@ test('login without a second factor after one mistyped password', { timeout: 180
     await app.until(shown('lc-row'), 'code field');
     const status = await app.b.evaluate(`document.getElementById('lc-status').textContent`);
     // After logging out the form speaks the browser's language, which may be either.
-    assert.match(status, /Passwort falsch oder Code nötig|Wrong password or code needed/);
-    assert.match(status, /Codefeld leer lassen|leave the code field empty/);
+    assert.match(status, /Code aus der Authenticator-App eingeben|Enter the code from your authenticator app/);
+    assert.match(status, /Dann Passwort prüfen|Then check your password/);
+    // A next step, not an error: body colour, no red password field, focus on the code.
+    const look = await app.b.evaluate(`(() => {
+      const st = getComputedStyle(document.getElementById('lc-status'));
+      return { color: st.color, body: getComputedStyle(document.body).color,
+        invalid: document.getElementById('lp').getAttribute('aria-invalid'), focus: document.activeElement?.id };
+    })()`);
+    assert.deepEqual(look, { color: look.body, body: look.body, invalid: null, focus: 'lc' });
     // The code row has its own passkey choice; a second one below the form would be one too many.
     assert.equal(await app.b.evaluate(passkeyButton), false, 'two passkey buttons');
   });

@@ -49,6 +49,21 @@ function buildRows() {
   setupStatusState.built = true;
 }
 
+/** @param {string} id @param {{ ok: boolean, required: boolean } | undefined} state */
+function showStep(id, state) {
+  const row = G('es-' + id);
+  if (!row) return;
+  row.hidden = !state;
+  if (!state) return;
+  row.classList.toggle('ok', !!state.ok);
+  // Red only for what blocks operation; a missing optional step (HTTPS, root certificate) is amber.
+  row.classList.toggle('missing', !state.ok && state.required);
+  row.classList.toggle('optional', !state.ok && !state.required);
+  const value = /** @type {HTMLElement | null} */ (row.querySelector('.es-value'));
+  // The state shows as text next to it: the colour alone says nothing.
+  if (value) value.textContent = tRaw(state.ok ? 'es.ok' : state.required ? 'es.missing' : 'es.optional_missing');
+}
+
 /** @param {{ done: boolean, steps: { id: string, ok: boolean, required: boolean }[], ca: { existing: boolean, fp_hex?: string, cert_sha256?: string, valid_until?: string } }} d */
 function show(d) {
   const banner = G('es-banner');
@@ -58,22 +73,11 @@ function show(d) {
 
   buildRows();
   G('es-list').hidden = !!d.done;
-  for (const s of STEPS) {
-    const row = G('es-' + s.id);
-    const state = (d.steps || []).find(x => x.id === s.id);
-    if (!row) continue;
-    if (!state) {
-      row.hidden = true;
-      continue;
-    }
-    row.hidden = false;
-    row.classList.toggle('ok', !!state.ok);
-    row.classList.toggle('missing', !state.ok);
-    const value = /** @type {HTMLElement | null} */ (row.querySelector('.es-value'));
-    // The state shows as text next to it: "red" alone says nothing.
-    if (value)
-      value.textContent = tRaw(state.ok ? 'es.ok' : 'es.missing') + (state.required ? '' : ' · ' + tRaw('es.optional'));
-  }
+  for (const s of STEPS)
+    showStep(
+      s.id,
+      (d.steps || []).find(x => x.id === s.id),
+    );
 
   G('es-ca-fp').textContent = d.ca?.existing ? d.ca.cert_sha256 || d.ca.fp_hex || '' : tRaw('es.ca_none');
   G('es-ca-time').textContent = d.ca?.valid_until

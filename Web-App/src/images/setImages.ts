@@ -10,7 +10,7 @@ import type { ImagesContext } from './context';
 /** What the image works need; it is created before the area's context (area.ts). */
 export type ImageWorkerContext = Pick<ImagesContext, 'config' | 'externalSources'>;
 import { SET_IMAGES_DIR } from '../infra/appPaths';
-import { withVersion } from '../infra/setNumber';
+import { withVersion } from '../contract/setNumber';
 import { proxyCachePathFor } from './images';
 
 // Fetch set images from the CDN; here instead of in the router so that callers import properly.

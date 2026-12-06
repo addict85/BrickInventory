@@ -12,15 +12,49 @@ Updates siehe [UPGRADE.md](UPGRADE.md), für einen Wechsel der PostgreSQL-Hauptv
   höheren Migration behoben. Grund: Ein `down` müsste Daten zurückformen, die
   inzwischen geschrieben wurden; ungetestet ist es gefährlicher als kein Weg zurück.
 - Eine eingespielte Migration wird nie mehr geändert. `schema_migrations` hält
-  je Datei eine Prüfsumme (`pruefsumme`); weicht die Datei ab, bricht der Start ab.
+  je Datei eine Prüfsumme (Spalte `checksum`, in älteren Installationen `pruefsumme`: `db/migrate.ts` benennt sie beim ersten Lauf um); weicht die Datei ab, bricht der Start ab.
 - Nur die Migrationsrolle darf das Schema ändern: Der Dienst `migration`
   (`startup/migrate.ts`) spielt die Migrationen ein und endet; `app` und `jobs`
   warten auf ihn und laufen mit einer Rolle ohne Schemarechte.
 
+## Alte Migrationen abschneiden (einmal im Jahr)
+
+Neue Installationen laden `db/base.sql` (ein Abbild der ersten N Migrationen) und
+spielen nur die jüngeren ein; bestehende brauchen nur die Dateien ab ihrem Stand.
+Ältere Dateien liegen also nur noch für sehr alte Datenbanken im Baum. Regel:
+
+1. **Stichtag:** Mit der ersten Fassung im Januar rückt `MINIMUM_VERSION` in
+   `db/schemaStart.ts` auf die jüngste Migration einer Fassung, die mindestens
+   zwölf Monate alt ist. Eine ältere Datenbank startet dann nicht und nennt den
+   Zwischenschritt (`checkMinimumVersion`).
+2. **Abbild:** `db/base.sql` muss den Stichtag enthalten. Neu erzeugen mit
+   `npm run build && npm run schema:snapshot` (mit dem `pg_dump` der Version, die
+   im Kopf steht; `schema-base-db` vergleicht nur mit derselben). `pg_dump`
+   nimmt keine Rechte mit (`--no-privileges`): Alle Rechte an die Rollen aus
+   `postgres/app-role.sh` (Laufzeit-, System-, Web-System- und Leserolle) vergibt
+   deshalb das Skript selbst, bei jedem Lauf vor und nach den Migrationen
+   (Dienste `db-rolle` und `db-grants`). Das gilt seit dem Abbild bis 0147.
+   **Neue Rechte an diese Rollen gehören nach `app-role.sh`, nicht in eine
+   Migration** — etwa eine neue Tabelle für die Web-Systemrolle in
+   `WEB_TABLES`, eine neue Geheimspalte in die Liste, die die Laufzeitrolle in
+   `users` nicht liest. Eine Migration, die solche Rechte vergibt, hält das
+   Skript beim nächsten Lauf nicht fest. `base-grants-db` vergleicht eine
+   Datenbank aus dem Abbild mit einer, die die Migrationen einzeln
+   durchlaufen hat, ab `test/fixtures/base-until-0112.sql`. Rückt der Stichtag
+   über 0112 hinaus, ersetzt das bisherige `db/base.sql` diese Datei, bevor das
+   neue erzeugt wird.
+3. **Abschneiden:** Dateien vor `MINIMUM_VERSION` mit `git rm` entfernen.
+   `db/migrate.ts` übergeht eingetragene Migrationen ohne Datei.
+4. **UPGRADE.md:** ein Eintrag unter „Brechende Schritte“ mit dem Stichtag und
+   der Fassung für den Zwischenschritt.
+
+`test/schema-base-db.test.js` hält die Regel: Fehlen dürfen nur Dateien vor dem
+Stichtag, und das Abbild muss ihn enthalten.
+
 ## Sicherung vor jeder Migration (automatisch)
 
 Bevor offene Migrationen laufen, kopiert `db/migrate.ts` (`secureUserData`) alle
-Tabellen mit Nutzerdaten in ein Schema `vor_migration_<Zeitstempel>` derselben
+Tabellen mit Nutzerdaten in ein Schema `pre_migration_<Zeitstempel>` (ältere: `vor_migration_…`) derselben
 Datenbank — im selben Lauf, ohne Zutun. Die drei jüngsten Kopien bleiben, ältere
 entfernt der Dienst `migration`. Scheitert die Kopie, läuft keine Migration.
 

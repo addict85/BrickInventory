@@ -44,14 +44,14 @@ const MEASURE = rootSel => `(() => {
       if (inner < parseFloat(s.fontSize) - 0.5) findings.push('Feld zu niedrig: ' + name(e) + ' ' + Math.round(inner) + ' px für ' + s.fontSize);
     }
   }
-  // Was ein rollender Bereich gerade unter seinen Rand geschoben hat, liegt nicht über anderem.
+  // What a scrolling area has just pushed under its edge does not lie over anything else.
   const inImage = (e) => { const b = e.getBoundingClientRect();
     for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) {
       if (!/auto|scroll/.test(getComputedStyle(x).overflowY)) continue;
       const k = x.getBoundingClientRect(); if (b.top < k.top - 1 || b.bottom > k.bottom + 1) return false; }
     return true; };
   const whole = bedien.filter(inImage);
-  // Kopf- und Fussleiste kleben; Inhalt, der unter ihnen durchrollt, überlappt nicht.
+  // Header and footer stick; content scrolling under them does not overlap.
   const klebt = (e) => { for (let x = e; x; x = x.parentElement) if (getComputedStyle(x).position === 'sticky') return x; return null; };
   for (let i = 0; i < whole.length; i++) for (let j = i + 1; j < whole.length; j++) {
     const a = whole[i].getBoundingClientRect(), c = whole[j].getBoundingClientRect();

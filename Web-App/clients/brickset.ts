@@ -6,7 +6,7 @@ import { holeHttps, excerpt } from '../src/infra/fetch';
 import type { ClientsAccess } from './access';
 import { errorMessage, reportError } from '../src/infra/error';
 import { asFetchError } from './fetchError';
-import { withVersion } from '../src/infra/setNumber';
+import { withVersion } from '../src/contract/setNumber';
 import { attempts } from '../src/infra/result';
 import { log } from '../src/infra/log';
 

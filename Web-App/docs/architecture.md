@@ -30,12 +30,17 @@ jobs/             Auftrags-Worker und Bearbeitertabelle, keine Fachlogik
 src/<bereich>/    Dienste (Fachlogik), repository (SQL), http/ (HTTP-Seiten des Bereichs)
 db/, clients/     Datenbank und Aussenwelt
 src/http/         HTTP-Hülle: Fehlerantwort, Upload, Drossel, Metriken, Vertragsrouter
-src/contract/     der API-Vertrag (zod), von allen geteilt
-src/infra/        unterste Stufe: Fehler, Konfiguration, Protokoll, Abruf nach draussen, kleine geteilte Regeln
+src/contract/     der API-Vertrag (zod) und die Wertformate, die er mit den Bereichen teilt (Setnummer, Gutscheinnummer)
+src/infra/        Technik ohne Fachwissen: Fehler, Konfiguration, Protokoll, Abruf nach draussen, CSV, Uhr
+src/i18n/         unterste Stufe: die Fehlertexte Deutsch/Englisch, nur Daten
 ```
 
 - Ein Bereich importiert nur Bereiche tieferer Stufen (`LEVELS` in
   `scripts/layers.js`), andere nur über seine `index.ts`.
+- `src/infra` kennt keinen Bereich (`infra-knows-no-domain`). Ein Format, das
+  Klienten und tiefe Bereiche mit dem Vertrag teilen (Setnummer, Gutscheinwerte),
+  steht in `src/contract`; was nur ein Bereich braucht (Passwortregel,
+  Startpasswort), bei ihm.
 - Jeder Bereich hat eine Fabrik (`createX` in `area.ts`) und einen Kontext
   (`context.ts`): gebundene Repositories, Dienste tieferer Bereiche,
   `k.config`, `k.clock` und die Arbeitseinheit. Ein Dienst nimmt den Kontext als
@@ -52,6 +57,32 @@ src/infra/        unterste Stufe: Fehler, Konfiguration, Protokoll, Abruf nach d
   (`biome/sql-in-repositories.grit`); Abrufe nach draussen nur über
   `src/infra/fetch.ts`, Klienten nur über `src/externalSources/sources.ts`.
 - Zeit über `k.clock`, Konfiguration über `k.config`; `config()` liest nur der Start.
+
+## Aufbau eines Bereichs
+
+Jeder Bereich unter `src/<bereich>/` folgt derselben Vorlage:
+
+```
+index.ts         öffentliche Seite: andere importieren nur sie (dazu readPort.ts, readModel.ts, http/)
+area.ts          Fabrik createX (buildArea) mit den gebundenen Diensten
+context.ts       Abhängigkeiten und gebundene Repositories (k)
+<name>.ts        Dienste, Fachlogik; Gruppen dürfen Unterordner bilden (finances/calculation/)
+repository/      SQL über die eigenen Tabellen, eine Datei je Tabellengruppe
+readPort.ts      SQL-Bausteine über die eigenen Tabellen für höhere Bereiche (optional)
+readContract.ts  Form der Bausteine höherer Bereiche, die dieser liest (optional)
+readModel.ts     Form der Zeilen, die höhere Besitzer liefern (optional)
+http/            Express-Seite des Bereichs, wenn sie nicht in routes/ gehört (optional)
+jobs.ts          die Auftragsarten des Bereichs (optional)
+```
+
+Durchgesetzt wird das Wesentliche von Werkzeugen: SQL nur in `repository/` und
+`readPort.ts` (`biome/sql-in-repositories.grit`), Express nur in `routes/`,
+`src/http/` und `src/<bereich>/http/` (`express-only-at-http-edge`), fremde Bereiche
+nur über `index.ts` (`area-only-via-index`). Ohne `repository/` bleiben Bereiche
+ohne Datenbankzugriff: `mail` (verschickt nur) und `profile` (liest über das Konto). `jobQueue`
+ist die Warteschlange selbst; ihr `jobs.ts` ist das Verzeichnis aller Nutzlasten,
+nicht eine Auftragsart. `src/infra`, `src/http`, `src/contract` und `src/i18n` sind
+keine Bereiche, sondern die Stufen darunter.
 
 ## Aufrufrahmen
 
@@ -114,14 +145,17 @@ Fragen: Steht der Leser über oder unter dem Besitzer (`LEVELS` in
 | Leser | braucht | Weg | Beispiel |
 |---|---|---|---|
 | über dem Besitzer | Zeilen oder eine Antwort | Dienst des Besitzers (`k.<bereich>.…`) | Sammlung fragt `k.sets` |
-| über dem Besitzer | die Tabelle in der eigenen Abfrage | SQL-Baustein `db/<besitzer>View.ts` bzw. `db/stockQuantity.ts` | `src/minifigs/repository/minifigsList.ts` mit `inventoryView` |
-| unter dem Besitzer | die Tabelle in der eigenen Abfrage | Form in `src/<leser>/readContract.ts`, gefüllt von `READ_CONTRACT` (`src/services.ts`) aus denselben `db/*View.ts` | Katalog: `CatalogReadContract` |
+| über dem Besitzer | die Tabelle in der eigenen Abfrage | Lese-Port des Besitzers `src/<besitzer>/readPort.ts` | `src/minifigs/repository/minifigsList.ts` mit `src/inventory/readPort.ts` |
+| unter dem Besitzer | die Tabelle in der eigenen Abfrage | Form in `src/<leser>/readContract.ts`, `startup/wiring.ts` reicht die Lese-Ports der Besitzer hinein | Katalog: `CatalogReadContract` |
 | unter dem Besitzer | nur Zeilen, die Rechnung soll kein fremdes SQL kennen | Lesemodell `src/<leser>/readModel.ts`, umgesetzt im Repository des Besitzers (`financeReadModel.ts`) | Finanzen lesen Bestand und Wunschliste |
 
 Der Dienst ist der Normalfall; ein SQL-Baustein nur, wenn eine Abfrage sonst in
 zwei Schritte zerfiele. Ein neuer Leser unter dem Besitzer nimmt das Lesemodell,
-ausser er muss joinen. dependency-cruiser hält die Ränder: `read-model-implemented-by-owner`,
-`finances-read-no-holding-sql`, `foreign-repository`.
+ausser er muss joinen. Ein Lese-Port enthält nur SQL über die Tabellen seines
+Bereichs und importiert keinen Dienst; `db/` bleibt Infrastruktur (Pool, Migration,
+Transaktionen, Zeilentypen, SQL-Helfer ohne Tabelle). dependency-cruiser hält die Ränder:
+`read-model-implemented-by-owner`, `read-port-is-sql-only`, `db-is-infrastructure`,
+`foreign-repository`; die Stufenregeln verbieten den Griff nach oben.
 
 | Besitzer | Tabellen |
 |---|---|
@@ -137,10 +171,12 @@ ausser er muss joinen. dependency-cruiser hält die Ränder: `read-model-impleme
 | `src/account` | `api_tokens`, `api_tokens_consumed`, `qr_login_tokens`, `user_sessions`, `users`, `admin_takeovers`, `admin_log` |
 | `src/images` | `image_misses`, `image_wanted` |
 | `src/idempotency` | `idempotency` |
-| `src/catalog` | `bl_mapping`, `bl_mapping_custom`, `catalog_cache`, `minifig_custom`, `minifig_parts_cache`, `minifigs_catalog`, `part_catalog`, `part_color_catalog`, `rb_colors`, `rb_inventories`, `rb_inventory_minifigs`, `rb_inventory_parts`, `rb_part_categories`, `rb_parts`, `rb_sets`, `rb_themes`, `set_catalog`, `set_minifigs`, `set_parts`, `shared_instructions`, `subsets_cache`, `part_custom`, `part_color_custom` |
+| `src/catalog` | `bl_mapping`, `bl_mapping_custom`, `catalog_cache`, `minifig_custom`, `minifig_parts_cache`, `minifigs_catalog`, `part_catalog`, `part_color_catalog`, `rb_colors`, `rb_inventories`, `rb_inventory_minifigs`, `rb_inventory_parts`, `rb_part_categories`, `rb_parts`, `rb_sets`, `rb_themes`, `set_catalog`, `set_minifigs`, `set_parts`, `subsets_cache`, `part_custom`, `part_color_custom` |
+| `src/catalogSync` | keine eigene. Offene Ausnahme der Besitzerregel: ihre Repositories schreiben Bildpfade und Set-Inhalte in Tabellen von `src/catalog` (`set_catalog`, `set_parts_catalog`, …) und tauschen beim CSV-Abgleich die `rb_*`-Tabellen; Teile, Figuren und BrickLink-Nummern gehen über die Dienste des Katalogs |
+| `src/instructions` | `shared_instructions` |
 | `src/finances` | `minifig_price_cache`, `minifig_price_history`, `part_price_cache`, `part_price_history`, `price_alerts`, `price_cache`, `price_history`, `exchange_rates` |
 | `src/inventory` | `minifig_acquisitions`, `minifigs`, `trash`, `part_acquisitions`, `parts`, `set_acquisitions`, `sets`, `storage_locations` |
-| `src/sets` | `instructions` |
+| `src/sets` | `instructions`, `set_aliases` |
 | `src/parts` | `parts_catalog_pending`, `parts_summary`, `parts_summary_state`, `parts_version_user` |
 | `src/wanted` | `wanted` |
 | `src/vouchers` | `voucher_balance_throttle`, `vouchers`, `pdf_tickets` |

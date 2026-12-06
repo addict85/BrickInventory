@@ -42,7 +42,32 @@ Der Server ist die Quelle der Wahrheit; die App rechnet nicht gegen.
 - **Löschen** eines Eintrags, den der Server nicht (mehr) kennt (404), gilt als
   angenommen: Das Ziel „weg“ ist erreicht.
 - Zwei Geräte ändern dasselbe: Mengen sind Deltas (`quantity_delta`), sie addieren
-  sich auf dem Server; Felder (Preis, Zustand, Datum) gewinnt, wer zuletzt ankommt.
+  sich auf dem Server. Für Felder (Preis, Zustand, BrickLink-Nummer) und das Löschen
+  manueller Teile und Figuren gilt **optimistische Nebenläufigkeit**:
+  - Die Listen tragen je Eintrag `version` (Server: Migration 0147, eine Sequenz,
+    von Triggern bei jeder Änderung des Eintrags und seiner Erwerbe weitergezählt).
+  - Beim Einreihen merkt sich die Änderung die Fassung, auf der sie gemacht wurde
+    (`Editing.base`), und schickt sie als `If-Match`. Geht eine eigene Änderung
+    durch, bekommen die nachfolgenden desselben Eintrags die neue Fassung aus der
+    Antwort (`Outbox.rebase`) — die eigene Änderung ist kein Konflikt.
+  - Der Server lehnt mit **409 `edit_conflict`** ab, wenn die Fassung veraltet ist
+    **und** die Änderung etwas überschreiben würde, das jetzt anders dasteht; ein
+    positives Delta allein addiert sich weiter. Der Rumpf trägt unter `current` den
+    Eintrag, wie die Liste ihn zeigt.
+  - Die App verwirft einen Konflikt nicht, sondern **hält** ihn (Room-Tabelle
+    `outbox_held`, Fassung 5) und lädt die Liste neu. Die Leiste „Nicht übernommen“
+    öffnet die Liste mit „Server-Stand ansehen“ (Server und eigene Werte der
+    geänderten Felder), „Meine Änderung trotzdem übernehmen“ (neu eingereiht auf der
+    Fassung des Servers, mit neuem Schlüssel) und „Verwerfen“.
+  - Der direkte Versuch (online, nichts wartet) hält einen Konflikt genauso
+    (`directWithPrecondition`) und lädt die Liste neu; die Meldung kommt einmal, vom
+    `OutboxNotifier`, nicht zusätzlich vom Bildschirm. Geht er durch, übernimmt die
+    lokale Zeile die Fassung der Antwort, sonst kollidierte die nächste Änderung
+    mit dieser.
+  - Ohne `If-Match` (ältere Apps) gilt weiter: wer zuletzt ankommt. Die
+    Web-Oberfläche schickt `If-Match` seit sie die Fassung kennt.
+- Eine Ablehnung, die ein späterer Versuch überwinden kann (403, 409, 423, oder nie
+  beurteilt nach `MAX_ATTEMPTS`), wird zusätzlich gehalten und bietet „Erneut versuchen“.
 
 ## Verworfen (`discarded`)
 

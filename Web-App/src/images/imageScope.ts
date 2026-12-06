@@ -51,7 +51,7 @@ export async function imageReleased(_uid: number, segments: string[]): Promise<b
   return segments[0] !== 'sets' || segments.length === 2;
 }
 
-/** Names as src/catalog/instructions.ts assigns them: <set>_<n|bdp|brickinstructions>.pdf */
+/** Names as src/instructions/instructions.ts assigns them: <set>_<n|bdp|brickinstructions>.pdf */
 export async function instructionReleased(k: ImagesContext, uid: number, segments: string[]): Promise<boolean> {
   const m = segments.length === 1 ? /^(.+)_(\d+|bdp|brickinstructions)\.pdf$/.exec(segments[0]!) : null;
   return !!m && inScope(k, uid, m[1]!, 'instructions');

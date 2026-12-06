@@ -89,7 +89,7 @@ erzeugt daraus `Web-App/public/{color,category}-words.js` und
 
 Der Server lehnt ein kürzeres Passwort ab (`password_too_short`), Web-Formulare und App
 sagen die Länge vor dem Absenden. `Web-App/scripts/generate-password-rule.js` erzeugt daraus
-`Web-App/src/infra/passwordLength.ts`, `Web-App/public/password-rule.js` und
+`Web-App/src/account/passwordLength.ts`, `Web-App/public/password-rule.js` und
 `Android-App/core-model/.../model/util/PasswordRule.kt` (läuft bei `npm run build`); beide
 CI-Läufe prüfen mit `--check`.
 

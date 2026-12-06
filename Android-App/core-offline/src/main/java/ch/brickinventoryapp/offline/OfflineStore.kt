@@ -261,6 +261,9 @@ public class OfflineStore(
     /** What waits for the server; it changes the lists here under their locks. */
     public val queue: OutboxQueue = OutboxQueue(outbox, lists, ::area, current, planner, keySource)
 
+    /** What the server did not take over, until the user decides. */
+    public val held: HeldEdits = HeldEdits(outbox, queue, ::area, current)
+
     /** The valid area, scattered; null = not signed in, then nothing is stored. */
     public suspend fun area(): String? = valid(catchUnlessCancelled { areaSource() }.getOrNull())
 

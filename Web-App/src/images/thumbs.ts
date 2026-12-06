@@ -6,18 +6,10 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import { resolveWebPath } from '../infra/appPaths';
+import sharp from 'sharp';
 import { MAX_PIXELS, readableImage } from './imageGuard';
 
 const THUMB_SIZE = 200;
-
-/** At most THUMB_SIZE per side, aspect ratio preserved: cropped, wide images lost their edges,
- * enlarged, small ones became blurry. The tile fits the image itself (object-fit). */
-export function fitJimp(
-  image: { bitmap: { width: number; height: number }; scaleToFit(o: { w: number; h: number }): unknown },
-  size: number,
-) {
-  if (image.bitmap.width > size || image.bitmap.height > size) image.scaleToFit({ w: size, h: size });
-}
 
 /** Transparent images become PNG under the same name (_thumb.jpg, which many places know): set on white
  * they appeared as a white area in dark mode. Delivered with the type from the first bytes. */
@@ -57,53 +49,20 @@ export async function usablePreviewType(file: string): Promise<'image/png' | 'im
   }
 }
 
-/** Jimp fallback for both preview kinds: PNG with real transparency, otherwise JPEG on white.
- * Jimp has no pixel limit of its own: the header check runs here, whoever calls. */
-export async function jimpPreview(source: string, target: string, size: number): Promise<void> {
+/** Both preview kinds: PNG with real transparency, otherwise JPEG on white, at most `size` per side
+ * with the aspect ratio kept. The header check runs here, whoever calls; sharp's own pixel limit
+ * also refuses the formats the header check does not know (WebP). */
+export async function writePreview(source: string, target: string, size: number): Promise<void> {
   if (!(await readableImage(source))) throw new Error(`image over ${MAX_PIXELS} pixels or unreadable: ${source}`);
-  const { Jimp } = require('jimp');
-  const image = await Jimp.read(source);
-  const d = image.bitmap.data as Buffer;
-  let transparent = false;
-  for (let i = 3; i < d.length && !transparent; i += 4) transparent = d[i]! < 255;
-  if (transparent) {
-    fitJimp(image, size);
-    await fs.promises.writeFile(target, await image.getBuffer('image/png'));
+  const input = () => sharp(source, { limitInputPixels: MAX_PIXELS });
+  const fitted = () => input().resize(size, size, { fit: 'inside', withoutEnlargement: true });
+  // An alpha channel alone means nothing (many PNGs are fully opaque); only real transparency stays PNG.
+  if (!(await input().stats()).isOpaque) {
+    await fitted().png({ compressionLevel: 9 }).toFile(target);
     return;
   }
-  const bg = new Jimp({ width: image.bitmap.width, height: image.bitmap.height, color: 0xffffffff });
-  bg.composite(image, 0, 0);
-  fitJimp(bg, size);
-  await fs.promises.writeFile(target, await bg.getBuffer('image/jpeg', { quality: 80 }));
-}
-
-/** sharp first, Jimp only on a LOAD error (native library missing). A
- * broken image should fail and be remembered, not be computed twice. */
-async function shrink(source: string, target: string): Promise<void> {
-  let sharp: typeof import('sharp') | null = null;
-  try {
-    sharp = require('sharp');
-  } catch (e) {
-    // Exception: without the native library Jimp computes; the image is created anyway.
-    reportError('preview:sharp unavailable, using Jimp', e);
-  }
-
-  if (sharp) {
-    // The header check knows only PNG, GIF and JPEG; sharp itself refuses every other bomb.
-    const input = () => sharp(source, { limitInputPixels: MAX_PIXELS });
-    const fitted = () => input().resize(THUMB_SIZE, THUMB_SIZE, { fit: 'inside', withoutEnlargement: true });
-    // An alpha channel alone means nothing (many PNGs are fully opaque); only real transparency stays PNG.
-    if (!(await input().stats()).isOpaque) {
-      await fitted().png({ compressionLevel: 9 }).toFile(target);
-      return;
-    }
-    // White background: an alpha channel would otherwise turn black as JPEG.
-    await fitted().flatten({ background: '#ffffff' }).jpeg({ quality: 80 }).toFile(target);
-    return;
-  }
-
-  // Only loaded here: Jimp is the fallback and mostly never needed.
-  await jimpPreview(source, target, THUMB_SIZE);
+  // White background: an alpha channel would otherwise turn black as JPEG.
+  await fitted().flatten({ background: '#ffffff' }).jpeg({ quality: 80 }).toFile(target);
 }
 
 export async function previewFrom(localPath: string) {
@@ -130,7 +89,7 @@ export async function previewFrom(localPath: string) {
     // Write ATOMICALLY: a write to the final name is visible to
     // parallel requests before it is finished.
     const tmpThumb = `${thumbFs}.${process.pid}.${randomUUID()}.tmp.jpg`;
-    await shrink(fsPath, tmpThumb);
+    await writePreview(fsPath, tmpThumb, THUMB_SIZE);
     await fs.promises.rename(tmpThumb, thumbFs);
     return thumbWeb;
   } catch (e) {

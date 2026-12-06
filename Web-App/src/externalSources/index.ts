@@ -1,5 +1,5 @@
 /** The public face of the area. Clients with key and quota are only available
- * via the services (`quellen`), not as an import. */
+ * via the services (`sources`), not as an import. */
 export {
   IMAGE_HEADERS,
   IMAGE_HEADERS_WITHOUT_REFERER,

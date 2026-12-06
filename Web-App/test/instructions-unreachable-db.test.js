@@ -63,7 +63,7 @@ test('instructions: unreachable source versus none found', { concurrency: 1 }, a
     // A retry is queued at Brickset: no fallback source is asked (no network in the test).
     brickset: { getInstructions: async () => ({ instructions: [], usesFallback: false }) },
   });
-  const ins = _req('src/catalog/instructions.js');
+  const ins = _req('src/instructions/instructions.js');
 
   await t.test('an unreachable source is no “none found”', async () => {
     scrape.fail = true;
@@ -84,7 +84,7 @@ test('instructions: unreachable source versus none found', { concurrency: 1 }, a
       return body.state;
     };
     assert.equal(await detail(), 'none', 'nobody asked yet');
-    await S.testServices().catalog.enqueueInstruction(SN);
+    await S.testServices().instructions.enqueueInstruction(SN);
     assert.equal(await detail(), 'pending', 'the set detail names the state of the search');
     // What the queue writes after a failed attempt (service.failed): the error and a later due date.
     await db.run(

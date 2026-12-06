@@ -86,11 +86,11 @@ async function schemaText(db) {
 const BASIS = path.join(__dirname, '..', 'db/base.sql');
 /** Start data a new installation needs; everything else stays empty. */
 const BASE_DATA = [
-  'auftrag_exklusiv',
-  'auftrags_arten',
   'global_settings',
-  'gutschein_guthaben_schranke',
+  'job_exclusive_locks',
+  'job_types',
   'schema_migrations',
+  'voucher_balance_throttle',
 ];
 
 /** Major version of the pg_dump in the path; the copy differs between versions. */
@@ -115,7 +115,8 @@ function basisText(url) {
   const raw =
     dump(['--schema-only']) +
     '\n' +
-    dump(['--data-only', '--column-inserts', ...BASE_DATA.flatMap(t => ['-t', `public.${t}`])]);
+    // --strict-names: a renamed table stops the snapshot instead of leaving its rows out.
+    dump(['--data-only', '--column-inserts', '--strict-names', ...BASE_DATA.flatMap(t => ['-t', `public.${t}`])]);
   // Away with it: psql commands (\restrict), the clearing of the search path (the trigger functions
   // look for their tables without a schema prefix), version lines and the heading per object.
   const clean = raw
@@ -184,4 +185,4 @@ if (require.main === module)
     process.exit(1);
   });
 
-module.exports = { schemaText, writeBase, basisText, pgDumpVersion, OUT_FILE, BASIS };
+module.exports = { schemaText, writeBase, basisText, pgDumpVersion, OUT_FILE, BASIS, BASE_DATA };

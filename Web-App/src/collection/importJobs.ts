@@ -24,6 +24,8 @@ export const WantedCorrection = z.object({
 });
 export const WantedCorrections = z.array(WantedCorrection).max(100_000);
 
+// Payload keys and source values are stored in the job table and read back by the job process after an
+// update; they keep their German names (`eingabe`, `teile_csv`, …) unless a migration rewrites open jobs.
 const ImportPayloadSchema = z.discriminatedUnion('source', [
   z.object({ user_id: ACCOUNT, source: z.literal('teile_csv'), eingabe: z.object({ text }) }),
   z.object({ user_id: ACCOUNT, source: z.literal('figuren_csv'), eingabe: z.object({ text }) }),
@@ -65,11 +67,11 @@ export function runImport<T = Record<string, unknown>, Q extends ImportSource = 
   k: CollectionContext,
   uid: number,
   source: Q,
-  eingabe: ImportInput<Q>,
+  input: ImportInput<Q>,
   o: { progress?: (f: Progress) => void; waitMs?: number } = {},
 ): Promise<T> {
   // tsc doesn't link Q to the union's branch; it's checked when enqueuing.
-  const payload = { user_id: uid, source, eingabe } as z.input<typeof ImportPayloadSchema>;
+  const payload = { user_id: uid, source, eingabe: input } as z.input<typeof ImportPayloadSchema>;
   return k.jobQueue.waitOnJob<T, 'csv_import'>('csv_import', payload, { ...o, userId: uid });
 }
 

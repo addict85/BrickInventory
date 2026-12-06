@@ -227,7 +227,7 @@ export const PdfState = z.looseObject({
 export const SetCsvImportStarted = z.looseObject({
   success: z.boolean(),
   total: whole,
-  /** false for `pruefen`: only counted, nothing started. */
+  /** false for `check`: only counted, nothing started. */
   started: z.boolean(),
   existing: whole,
   existing_numbers: z.array(z.string()),

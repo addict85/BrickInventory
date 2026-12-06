@@ -1,7 +1,9 @@
 package ch.brickinventoryapp.offline
 
+import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.offline.Outbox.DiscardedItem
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * A waiting entry; [id] rises with every enqueue and is thus the order.
@@ -21,7 +23,7 @@ public data class OutboxItem(
  * area, in the order of enqueuing. On the device a Room table, so that
  * they survive a restart of the app; what the server rejected moves to [DiscardedItems].
  */
-public interface Outbox : DiscardedItems {
+public interface Outbox : DiscardedItems, HeldItems {
     /**
      * An edit the server rejected; [target] names it for the hint („10001-1“).
      * [unreadable]: the item could no longer be read after an update and never went out.
@@ -43,7 +45,40 @@ public interface Outbox : DiscardedItems {
     public suspend fun remove(id: Long)
     public suspend fun attemptFailed(id: Long)
     public suspend fun empty()
+
+    /**
+     * Later items of [entry] made on version [from] now carry [to]: the own edit before them went through,
+     * and its new version is no change from elsewhere.
+     */
+    public suspend fun rebase(area: String, entry: String, from: String, to: String) {}
 }
+
+/**
+ * Edits the server did not take over, until the user decides — even across a restart. On the device
+ * the Room table `outbox_held`; they go with sign-out.
+ */
+public interface HeldItems {
+    /** Keep an edit until the user decides; [item]'s id is assigned here. */
+    public suspend fun hold(area: String, item: HeldItem) {}
+    public fun held(area: String): Flow<List<HeldItem>> = flowOf(emptyList())
+
+    /** Take [id] out of the held edits; null if it is gone already. */
+    public suspend fun release(area: String, id: Long): HeldItem? = null
+}
+
+/**
+ * An edit the server did not take over, waiting for the user. [conflict]: a newer change elsewhere,
+ * [server] its state; otherwise a refusal ([message], [httpCode]) another attempt may overcome.
+ */
+public data class HeldItem(
+    val id: Long,
+    val editing: Editing,
+    val created: Long,
+    val conflict: Boolean,
+    val message: String = "",
+    val httpCode: Int? = null,
+    val server: EntryValues? = null,
+)
 
 /**
  * The edits the server rejected, until their hint has been shown — even across a restart.

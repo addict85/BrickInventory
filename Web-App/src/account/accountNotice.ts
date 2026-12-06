@@ -21,7 +21,7 @@ type Details = {
   name?: string | undefined;
   account?: string | undefined;
   actor?: string | undefined;
-  was?: string | undefined;
+  what?: string | undefined;
   until?: string | undefined;
   resolved?: ResetSideEffects | undefined;
   cancelToken?: string | undefined;
@@ -57,7 +57,7 @@ async function reportAccountChangeFor(
     ...(details.name ? { passkey: details.name } : {}),
     account: details.account,
     actor: details.actor,
-    was: details.was,
+    what: details.what,
     until: details.until,
     resolved: details.resolved,
     cancelToken: details.cancelToken,

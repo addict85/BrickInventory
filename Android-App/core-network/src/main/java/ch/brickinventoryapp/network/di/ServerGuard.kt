@@ -126,7 +126,7 @@ public class ServerGuard(
         val reqBuilder = original.newBuilder()
         if (!isApiClient || !original.url.toString().startsWith(PLACEHOLDER_BASE)) return reqBuilder
         val target = serverUrl.ifBlank { PLACEHOLDER_BASE.trimEnd('/') }.toHttpUrlOrNull()
-            ?: throw java.io.IOException("Server-Adresse unlesbar")
+            ?: throw java.io.IOException("Server address unreadable")
         val basePath = target.encodedPath.trimEnd('/')
         val newValue = original.url.newBuilder().scheme(target.scheme).host(target.host).port(target.port)
         if (basePath.isNotEmpty()) newValue.encodedPath(basePath + original.url.encodedPath)

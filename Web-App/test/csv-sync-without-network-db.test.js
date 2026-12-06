@@ -63,7 +63,10 @@ test('catalog reconciliation without network', { concurrency: 1 }, async t => {
   await condition.reportStartState({ ready: false, step: 'CSV wird geladen...', progress: 0, total: 6 });
   try {
     await t.test('without network the server is ready anyway', async () => {
-      await assert.rejects(_req('src/catalog/csvSync.js').run(), 'der Auftrag soll den Fehler sehen und wiederholen');
+      await assert.rejects(
+        _req('src/catalogSync/csvSync.js').run(),
+        'der Auftrag soll den Fehler sehen und wiederholen',
+      );
       const state = await condition.currentStartState();
       assert.equal(state.ready, true, JSON.stringify(state));
       const saved = JSON.parse((await db.get(`SELECT value FROM run_state WHERE key='startup_status'`)).value);
@@ -73,7 +76,7 @@ test('catalog reconciliation without network', { concurrency: 1 }, async t => {
       const tmp = path.join(_req('src/infra/appPaths.js').DATA_DIR, 'colors.csv.tmp');
       tempFile = true;
       try {
-        await assert.rejects(_req('src/catalog/csvSync.js').run());
+        await assert.rejects(_req('src/catalogSync/csvSync.js').run());
       } finally {
         tempFile = false;
       }

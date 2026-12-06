@@ -69,7 +69,7 @@ test('the roles are called Standard and Administrator, also in server error text
   assert.equal(en['users.role.user'], 'Standard');
   assert.equal(en['users.role.admin'], 'Administrator');
   const { ERRORS } = require('./helpers/sources').buildAndRequire()('src/infra/errorTexts.js');
-  const { EN } = require('./helpers/sources').buildAndRequire()('src/infra/errorMessagesEn.js');
+  const { EN } = require('./helpers/sources').buildAndRequire()('src/i18n/errorMessagesEn.js');
   assert.match(ERRORS.last_admin, /Administrator/, 'Server error text without role names — code renamed?');
   const serverDe = Object.fromEntries(Object.entries(ERRORS).map(([k, v]) => [`fehler.${k}`, v]));
   const serverEn = Object.fromEntries(Object.entries(EN).map(([k, v]) => [`fehler.${k}`, v]));

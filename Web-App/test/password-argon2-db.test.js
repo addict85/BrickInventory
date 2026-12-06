@@ -13,6 +13,8 @@
  *      red: “a bcrypt hash …” (permission denied for table users, 500)
  *   D  passwordFits only checks bcrypt → red: “new hashes are argon2id …” and
  *      “… afterwards with argon2id” (the second login 401)
+ *   E  (06.12.2026) needsNewHash only asks for the `$argon2id$` method, not the costs → red:
+ *      “an argon2id hash with older costs …” (the 19 MiB hash stayed)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -26,6 +28,7 @@ const { dataOrSkip } = require('./helpers/db');
 const { testServer } = require('./helpers/server');
 const db = testData();
 const bcrypt = require(path.join(__dirname, '..', 'node_modules', 'bcryptjs'));
+const argon2 = require(path.join(__dirname, '..', 'node_modules', '@node-rs', 'argon2'));
 const { ARGON2_PREFIX, hashPassword, passwordFits } = _req('src/account/passwordHash.js');
 
 test('argon2id and replacing old bcrypt hashes', { concurrency: 1, timeout: 60_000 }, async t => {
@@ -75,5 +78,14 @@ test('argon2id and replacing old bcrypt hashes', { concurrency: 1, timeout: 60_0
     assert.ok(fresh.startsWith(ARGON2_PREFIX), fresh.slice(0, 40));
     assert.equal(await signIn(PASS), 200);
     assert.equal(await saved(), fresh, 'a current hash stays');
+  });
+
+  await t.test('an argon2id hash with older costs is replaced at login', async () => {
+    const older = await argon2.hash(PASS, { memoryCost: 19_456, timeCost: 2, parallelism: 1 });
+    await db.run('UPDATE users SET password_hash = $2 WHERE id = $1', [uid, older]);
+    assert.equal(await signIn(PASS), 200);
+    const fresh = await saved();
+    assert.ok(fresh.startsWith(ARGON2_PREFIX), fresh.slice(0, 40));
+    assert.notEqual(fresh, older);
   });
 });

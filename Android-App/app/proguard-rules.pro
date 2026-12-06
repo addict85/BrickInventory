@@ -1,31 +1,23 @@
 -keepattributes *Annotation*
-# Die API-Modelle werden umbenannt wie jede Klasse: Die Feldnamen im JSON
-# stehen im erzeugten Serializer; Companion, serializer() und INSTANCE hält die Regel, die
-# kotlinx-serialization-core mitbringt (META-INF/com.android.tools/r8). Die Bibliothek lädt
-# selbst nichts über Namen, darum bleibt sie nicht mehr ganz stehen.
-# tools/apk-check.py prüft am fertigen APK, dass ein Modell umbenannt ist.
+# API models are renamed like any class: JSON field names live in the generated serializer,
+# and kotlinx-serialization-core's own R8 rule keeps Companion, serializer() and INSTANCE.
+# tools/apk-check.py checks on the finished APK that a model is renamed.
 
-# Navigation lädt den Typ eines Enum-Felds einer Route über seinen Namen (Class.forName);
-# umbenannt fände es ihn nicht. core-model und core-ui-state sind reines Kotlin und kennen kein @Keep.
+# Navigation loads a route's enum field type by name (Class.forName); renamed, it is not found.
+# core-model and core-ui-state are pure Kotlin and have no @Keep.
 -keep enum ch.brickinventoryapp.model.domain.ItemKind { *; }
 -keep enum ch.brickinventoryapp.model.domain.Condition { *; }
 -keep enum ch.brickinventoryapp.uistate.ScannerOrigin { *; }
 
 # ── ML Kit / Play Services ────────────────────────────────────────────────────
-# ML Kit ist Closed Source und stark reflexionsbasiert (Registrar-Discovery über
-# Manifest-Metadaten, interne Komponenten-Verdrahtung). Das aggressivere R8 unter
-# AGP 9 verursachte nacheinander zwei Release-Crashes:
-#   1. "Invalid component registrar … NoSuchMethodException: <init> []"
-#   2. NPE auf internem Feld in BarcodeScanning.getClient()
-# Chirurgische Regeln (nur Registrar-Konstruktoren) reichten nicht — daher werden
-# die ML-Kit-Pakete komplett vom Shrinking/Optimieren ausgenommen. Kostet etwas
-# APK-Grösse, ist aber der zuverlässige, etablierte Gone für ML Kit + R8 full mode.
+# ML Kit is closed source and heavily reflective (registrars found via manifest metadata).
+# Narrower rules (registrar constructors only) still crashed release builds under R8 full
+# mode, so its packages are kept whole; that costs some APK size.
 -keep class com.google.mlkit.** { *; }
 -keep class com.google.android.gms.internal.mlkit_vision_barcode.** { *; }
 -keep class com.google.android.gms.internal.mlkit_vision_common.** { *; }
 -keep class com.google.android.gms.internal.mlkit_common.** { *; }
-# Bewusst breit: Code von Google, kein eigener; sein Plaintext verrät
-# nichts über die App. Enger gefasst kamen die beiden Abstürze oben.
+# Deliberately broad: Google's code, not ours, so its names reveal nothing about the app.
 -keep class com.google.android.gms.common.** { *; }
 -keep class * implements com.google.firebase.components.ComponentRegistrar {
     <init>();
@@ -33,27 +25,24 @@
 -dontwarn com.google.mlkit.**
 -dontwarn com.google.android.gms.**
 
-# ── Own Worker: Konstruktor UND doWork() ──────────────────────────────────
-# WorkManagers eigene Regel hält nur den Konstruktor; doWork() ruft allein das
-# Framework, und R8 nahm es einmal samt allem Dahinter heraus (Preisalarm stumm).
-# Nur diese beiden Glieder, nur im eigenen Baum: Der Rest wird geschrumpft und
-# umbenannt wie jede andere Klasse. Geprüft am fertigen APK (tools/apk-check.py).
+# ── Own workers: constructor AND doWork() ──────────────────────────────────
+# WorkManager's own rule keeps only the constructor; only the framework calls doWork(), so R8
+# could remove it with everything behind it. Just these two members, only in our own tree;
+# checked on the finished APK (tools/apk-check.py).
 -keep class ch.brickinventoryapp.** extends androidx.work.ListenableWorker {
     public <init>(android.content.Context, androidx.work.WorkerParameters);
     *** doWork(...);
 }
 
 # ── Room's generated database implementations ───────────────────────────────
-# Room loads them by name (Class.forName(…).getDeclaredConstructor()); nothing calls
-# the no-arg constructor statically, so R8 full mode removed it and WorkManager failed
-# with "WorkDatabase_Impl.<init> []". `extends` is transitive, so every Room database
-# in this tree is covered, not only WorkDatabase_Impl. Checked in the APK (apk-check.py).
+# Room loads them by name (Class.forName(…).getDeclaredConstructor()); nothing calls the
+# no-arg constructor statically, so R8 full mode may remove it. `extends` is transitive and
+# covers every Room database, not only WorkDatabase_Impl. Checked in the APK (apk-check.py).
 -keep class * extends androidx.room.RoomDatabase { <init>(); }
 
-# ── Kein Logcat im Release ───────────────────────────────────────────────────
-# util/AppLog.kt schreibt im Release ohnehin nichts. Diese Regel nimmt auch
-# die Aufrufe der Bibliotheken heraus: Deren Texts nennen Adressen samt Abfrage
-# und Ausnahmen, und Logcat liest jeder mit adb oder einem Fehlerbericht mit.
+# ── No Logcat in release ─────────────────────────────────────────────────────
+# util/AppLog.kt writes nothing in release anyway; this also strips the libraries' calls:
+# their texts name addresses with query strings, and anyone with adb or a bug report reads Logcat.
 -assumenosideeffects class android.util.Log {
     public static int v(...);
     public static int d(...);

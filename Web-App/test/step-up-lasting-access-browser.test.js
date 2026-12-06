@@ -55,7 +55,7 @@ test('step-up before lasting access in the browser', { timeout: 180_000 }, async
 
   await t.test("joining a household asks for the factor's code", async () => {
     const { code } = await require('./helpers/sources').asAccount(main, () => household.createInvitation(main));
-    await b.evaluate(klick('.umenu-item[data-arg="household"]'));
+    await b.evaluate(klick('.more-item[data-more-id="household"]'));
     await until(`document.getElementById('household-redeem-box')?.checkVisibility()`, 'Household');
     await b.evaluate(`document.getElementById('household-redeem-code').value = ${JSON.stringify(code)};
       document.querySelector('[data-click="redeemHouseholdInvite"]').click(); true`);

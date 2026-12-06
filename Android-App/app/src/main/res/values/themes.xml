@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Fensterhintergrund = Grundfläche des Designs, damit bis zum ersten
-         Compose-Bild nichts in einer fremden Farbe aufblitzt. -->
+    <!-- Window background = the design's base surface, so nothing flashes in a foreign colour
+         before the first Compose frame. -->
     <style name="Theme.BrickInventoryManager" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
     </style>
 
-    <!-- Startbild (core-splashscreen): steht, bis Compose das erste Bild hat,
-         und wechselt dann auf das App-Theme. -->
+    <!-- Splash screen (core-splashscreen): stays until Compose draws its first frame, then
+         switches to the app theme. -->
     <style name="Theme.BrickInventoryManager.Start" parent="Theme.SplashScreen.IconBackground">
         <item name="windowSplashScreenBackground">@color/window_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>

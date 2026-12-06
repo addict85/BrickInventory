@@ -36,10 +36,8 @@ internal sealed interface PdfExportState {
 }
 
 /**
- * Controls the PDF export: start the job here, then hand its id to [PdfExportWorker], which
- * waits for completion via SSE (polling as a fallback) and downloads the PDF through [follow].
- * Starting stays in-process because the job (all rows) is too large for WorkManager's input;
- * the waiting goes to WorkManager so it survives the screen and the process.
+ * Starts the PDF export in-process (the job is too large for WorkManager's input) and hands its id to
+ * [PdfExportWorker], so waiting and downloading survive the screen and the process.
  */
 @Singleton
 internal class PdfExportManager @Inject constructor(

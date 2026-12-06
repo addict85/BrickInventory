@@ -1,4 +1,4 @@
-import { blJoin, blNumberSql } from '../../../db/blMappingSql';
+import { blJoin, blNumberSql } from '../../catalog/readPort';
 import type { MinifigPart, CatalogRow } from '../rows';
 import type { DbInterface } from '../../../db/database';
 

@@ -46,6 +46,14 @@ public data class ManualFigsResponse(
 )
 
 @Serializable
+public data class MinifigEditConflict(
+    @SerialName("success") val success: Boolean,
+    @SerialName("error") val error: String,
+    @SerialName("code") val code: String,
+    @SerialName("current") val current: FigValuationItem?,
+)
+
+@Serializable
 public data class MinifigParts(
     @SerialName("success") val success: Boolean,
     @SerialName("source") val source: String,

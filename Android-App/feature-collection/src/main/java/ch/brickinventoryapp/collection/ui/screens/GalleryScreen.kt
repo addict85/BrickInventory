@@ -48,6 +48,7 @@ import ch.brickinventoryapp.ui.components.OfflineHint
 import ch.brickinventoryapp.ui.components.ReadableColumns
 import ch.brickinventoryapp.ui.components.SkeletonRaster
 import ch.brickinventoryapp.ui.components.SortMenu
+import ch.brickinventoryapp.ui.components.UndoMessage
 import ch.brickinventoryapp.ui.components.largeFont
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
@@ -88,26 +89,12 @@ internal class GalleryEvents(
     val suggest: (suspend (String) -> List<CatalogSetView>)? = null,
 )
 
-/**
- * "deleted" with "Undo". Only deleted once the snackbar ends without Undo —
- * even if it disappears because you leave the gallery. Every snackbar
- * answers only for its own set: if a second delete replaces it, its Undo remains.
- */
+/** "deleted" with "Undo" for the gallery's pending deletion; the timing lives in [UndoMessage]. */
 @Composable
 internal fun GalleryUndoRoute(vm: GalleryViewModel, snackbarHostState: SnackbarHostState) {
     val marked by vm.marked.collectAsStateWithLifecycle()
-    val text = marked?.let { stringResource(R.string.vm_set_deleted, it.name) }
-    val undo = stringResource(R.string.common_undo)
-    LaunchedEffect(marked) {
-        val v = marked ?: return@LaunchedEffect
-        var back = false
-        try {
-            back = snackbarHostState.showSnackbar(text ?: v.name, undo,
-                duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed
-        } finally {
-            if (back) vm.undo(v) else vm.executeDelete(v)
-        }
-    }
+    UndoMessage(marked, stringResource(R.string.vm_set_deleted, marked?.name.orEmpty()), snackbarHostState,
+        vm::undo, vm::executeDelete)
 }
 
 /** The gallery at the navigation destination: gathers the flows and passes state and events on. */

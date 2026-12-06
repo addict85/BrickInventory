@@ -119,7 +119,7 @@ test('host check: only default port, no userinfo, bucket exact', () => {
 test('the BDP bucket may be fetched — but only it', () => {
   assert.ok(
     hostAllowed('https://bdpinstructions.s3.amazonaws.com/11010.pdf', ALLOWED_DOWNLOAD_HOSTS),
-    'The fallback in src/catalog/instructions.ts builds exactly this address — rejecting it here ' +
+    'The fallback in src/instructions/instructions.ts builds exactly this address — rejecting it here ' +
       'means letting it be built and then run into nothing',
   );
 

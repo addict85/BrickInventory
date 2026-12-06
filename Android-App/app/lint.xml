@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Keine Baseline: Hier stehen nur Befunde, die bewusst so gewollt sind, je mit Grund. -->
+<!-- No baseline: only findings that are intended, each with its reason. -->
 <lint>
-    <!-- Schweizer Rechtschreibung (ss statt ß, die App rechnet in CHF): Ausgenommen sind
-         nur Vorschläge mit ß wie „Vergrössern“ → „Vergrößern“; jeder andere Tippfehler
-         im Deutschen bleibt ein Befund. Mit checkDependencies gilt das auch für core-resources. -->
+    <!-- Swiss spelling (ss instead of ß, the app counts in CHF): only suggestions with ß such as
+         „Vergrössern“ → „Vergrößern“ are excluded; any other German typo stays a finding.
+         With checkDependencies this covers core-resources too. -->
     <issue id="Typos">
         <ignore regexp="mean.*ß" />
     </issue>

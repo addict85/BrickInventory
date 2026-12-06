@@ -46,9 +46,11 @@ entsteht und warum:
    Digest als `BRICK_IMAGE` in `.env` ein und zieht ihn; ohne `BRICK_IMAGE`
    startet compose nicht. cosign muss dafür installiert sein (UPGRADE.md,
    Abschnitt 42). Ebenso prüft es `addict85/brickinventory-caddy` und trägt
-   es als `CADDY_IMAGE` ein (Abschnitt 52). Wer selbst baut, setzt
-   `BRICK_IMAGE=brickinventory:lokal` und `CADDY_IMAGE=brickinventory-caddy:lokal`
-   und nimmt `docker compose up -d --build`.
+   es als `CADDY_IMAGE` ein (Abschnitt 52), dazu `addict85/brickinventory-postgres`
+   (PostgreSQL mit dem Rollenskript) als `POSTGRES_IMAGE`. Wer selbst baut, setzt
+   `BRICK_IMAGE=brickinventory:lokal`, `CADDY_IMAGE=brickinventory-caddy:lokal`
+   und `POSTGRES_IMAGE=brickinventory-postgres:lokal` und nimmt
+   `docker compose up -d --build`.
 5. **Das Konto `admin`** bekommt beim allerersten Start ein Zufallspasswort,
    das nur in diesem Protokoll steht und bei der ersten Anmeldung geändert
    werden muss. Den ersten Start macht der Dienst `migration`
@@ -161,7 +163,7 @@ alles.
 
 ### Datenbankpasswörter
 `scripts/setup-secrets.sh` legt in `./geheimnisse/` je eine Datei an:
-`db_password` (Superuser `brickinventory`, nur `postgres` und `db-rolle`),
+`db_password` (Superuser `brickinventory`, nur `postgres`, `db-rolle` und `db-grants`),
 `db_app_password` (Laufzeitrolle `brickinventory_app`, mit der sich App und
 Jobs verbinden: nur Zeilen lesen und schreiben), `db_migration_password`
 (Migrationsrolle `brickinventory_migration`, Eigentümerin von Datenbank und
@@ -343,18 +345,18 @@ andere offen ist.
 
 Bringt ein Update neue Migrationen mit, kopiert der Server vorher alle
 Tabellen mit Nutzerdaten (`users`, jede Tabelle mit `user_id` und jede mit Fremdschlüssel auf `users`, etwa die Haushaltsverknüpfungen) in ein
-eigenes Schema `vor_migration_<Datum Uhrzeit>` derselben Datenbank. Die drei
+eigenes Schema `pre_migration_<Datum Uhrzeit>` (vor Dezember 2026: `vor_migration_…`) derselben Datenbank. Die drei
 jüngsten bleiben, keine länger als 30 Tage; ein gelöschtes Konto verschwindet
 auch aus ihnen, und `backup.sh` nimmt sie nicht mit. Das ersetzt `backup.sh` nicht — Katalog und Bilder fehlen
 darin —, aber ein misslungenes Update lässt sich damit zurücknehmen:
 
 ```bash
-docker compose exec postgres psql -U brickinventory -c '\dn vor_migration_*'
+docker compose exec postgres psql -U brickinventory -c '\dn *_migration_*'
 # eine Tabelle zurückholen, z. B. die Set-Erfassungen:
 docker compose exec postgres psql -U brickinventory -c "
   BEGIN;
   DELETE FROM set_acquisitions;
-  INSERT INTO set_acquisitions SELECT * FROM vor_migration_20261027190312345.set_acquisitions;
+  INSERT INTO set_acquisitions SELECT * FROM pre_migration_20261027190312345.set_acquisitions;
   COMMIT;"
 ```
 
@@ -415,7 +417,7 @@ docker compose exec postgres psql -h 127.0.0.1 -U brickinventory_lesen -d bricki
 
 Das Passwort steht in `./geheimnisse/pgweb_db_password` (der Name stammt aus
 der Zeit von pgweb). Was die Leserolle sieht, steht als Allowlist je Tabelle in
-`postgres/app-role.sh` (`LESEN_SPALTEN`). Reparaturen an Zeilen gehen mit
+`postgres/app-role.sh` (`READ_COLUMNS`). Reparaturen an Zeilen gehen mit
 `psql` als `brickinventory_app`, am Schema nur als `brickinventory_migration`.
 
 ## Empfohlene Umgebungsvariablen
@@ -466,6 +468,7 @@ export TEST_DATABASE_URL=postgres://tester:tester@127.0.0.1:5432/cattest
 REQUIRE_DB=1 npm test                         # ganze Suite, parallel
 REQUIRE_DB=1 npm test -- test/qr-address.test.js  # einzelne Dateien, gleicher Aufbau
 npm run test:serial                          # alles nacheinander auf der Basis-DB
+npm run test:unit                            # nur Dateien ohne Datenbank und Browser
 ```
 
 `npm test` (`scripts/test-run.js`) baut einmal nach `dist/`, legt aus
@@ -476,6 +479,14 @@ Browser-Tests und Dateien mit der Marke `@serial` danach einzeln. Was die
 Suite an Datenbanken und Rollen anlegt, heisst `<name>_template_…`; der nächste
 Lauf räumt Reste davon ab. Der Benutzer der Test-DB braucht `CREATEDB`, einige
 Dateien (Datenbankrolle, Sicherung) Superuser-Rechte.
+
+Den Bau überspringt der Lauf, wenn sich die Quellen seit dem letzten Bau nicht
+geändert haben: `dist/.test-build-hash` hält einen Inhalts-Hash über Server-
+Quellen, Migrationen, `public/js`, Sprachdateien, Bauskripte und
+`package-lock.json`. `npm run test:unit` (`--unit`) wählt die Dateien, die keinen
+Datenbank-, Server- oder Browser-Helfer nennen, und legt keine Vorlage an; sie
+laufen gegen eine unerreichbare Datenbank mit `REQUIRE_DB=1`, eine falsch
+eingeordnete Datei wird also rot statt übersprungen.
 
 | Variable | Wirkung |
 |---|---|

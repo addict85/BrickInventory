@@ -40,11 +40,11 @@ process.on('uncaughtException', e => { console.log('CRASH:' + e.message); proces
   notify.listen('reconnect_probe', () => { empfangen++; });
   await until(async () => (await db.pool.query(LISTEN)).rows.length > 0);
   const alt = (await db.pool.query(LISTEN)).rows.map(z => z.pid);
-  // Abriss serverseitig erzwingen — der reale Fall (Postgres-Neustart, Proxy).
+  // Force the drop on the server side — the real case (Postgres restart, proxy).
   await db.run(\`SELECT pg_terminate_backend(pid) FROM pg_stat_activity
                 WHERE datname = current_database() AND query LIKE 'LISTEN "reconnect_probe"%' AND pid <> pg_backend_pid()\`);
-  // Ohne funktionierenden Wiederaufbau (erster Versuch nach ~1 s) kommt keine
-  // neue Verbindung mit LISTEN; die alte zählt nicht.
+  // Without a working reconnect (first attempt after ~1 s) no new connection
+  // with LISTEN comes; the old one does not count.
   const fresh = async () => (await db.pool.query(LISTEN)).rows.filter(z => !alt.includes(z.pid)).length;
   await until(async () => await fresh() > 0, 10_000);
   const n = await fresh();

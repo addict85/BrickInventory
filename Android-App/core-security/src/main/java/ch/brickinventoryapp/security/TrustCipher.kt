@@ -5,10 +5,9 @@ import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * Two keys that survive sign-out. [key] also works locked, because pins and the user-CA switch decide on
- * every TLS connection; an error there means „not trusted“. [info] only works unlocked: address, name and
- * orders reveal where the account lives. Which is why there are three outcomes there ([openDetail]); without
- * its own (tests) the first applies there too. Both hand out a fresh array per call; it is zeroed after use.
+ * Two keys that survive sign-out. [key] works locked, because pins decide on every TLS connection (error = not trusted);
+ * [info] only unlocked, since address and name reveal the account, hence three outcomes ([openDetail]).
+ * Both hand out a fresh array per call, zeroed after use.
  */
 public class TrustCipher(
     info: (() -> ByteArray)? = null,

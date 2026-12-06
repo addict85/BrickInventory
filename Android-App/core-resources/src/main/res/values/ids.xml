@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Zähler am Fenster: wie viele Bildschirme gerade Sichtschutz wollen (ui/components/PrivacyShield.kt). -->
+    <!-- Counter on the window: how many screens currently want the privacy shield (ui/components/PrivacyShield.kt). -->
     <item name="privacy_shield_count" type="id" />
-    <!-- Dasselbe für den Schutz vor Überlagerung (ui/components/OverlayGuard.kt). -->
+    <!-- The same for the overlay protection (ui/components/OverlayGuard.kt). -->
     <item name="overlay_count" type="id" />
 </resources>

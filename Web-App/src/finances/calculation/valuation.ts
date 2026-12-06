@@ -8,7 +8,7 @@ import { asIds, type Viewer } from '../../household';
 import { marketPriceFrom } from '../../catalog';
 import { resolveImageLocal, proxyImageUrl } from '../../images';
 import { valueSet, valueAcquisitionRows, weightedPurchase, pnlPct as calcPnlPct, pnlPercent } from '../setValue';
-import { withVersion } from '../../infra/setNumber';
+import { withVersion } from '../../contract/setNumber';
 import { DEFAULT_PRICE_CONDITION, setPriceFromStock, priceTtlHours, type Scope, type PriceData } from './prices';
 import { countFlagged } from './queries';
 import type { SetEntryRow } from '../readModel';
@@ -22,7 +22,7 @@ import { DEFAULT_CURRENCY } from '../../contract/currencies';
 
 export type ConditionState = 'N' | 'U';
 export type Item = Payload<'price_refresh'>['items'][number];
-export type MinifigPrice = PriceData & { estimated_from_parts?: true; abdeckung?: number | null };
+export type MinifigPrice = PriceData & { estimated_from_parts?: true; coverage?: number | null };
 
 /** @returns Map key → acquisition rows; key is `konto|nummer|color` or `konto|nummer` */
 export async function loadManualAcquisitions(k: FinancesContext, uid: Scope, kind: 'part' | 'fig', currency: string) {

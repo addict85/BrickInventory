@@ -1,8 +1,7 @@
 import { savePrice, cacheUsable, priceFromCache, parallelLimit } from './financeCalc';
 import { reportError, errorMessage, logAndContinue } from '../infra/error';
 import { JobMove, type JobContext, textPart } from '../jobQueue';
-import { withoutBricklinkPrice } from '../infra/setNumber';
-import { hasPrice } from '../catalog';
+import { hasPrice, withoutBricklinkPrice } from '../catalog';
 import { BricklinkNotReachable } from '../externalSources';
 import { receiptsSessionLock } from '../../db/txLock';
 import { LOCKS } from '../infra/lockNamespaces';

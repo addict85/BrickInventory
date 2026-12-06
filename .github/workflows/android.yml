@@ -241,16 +241,24 @@ jobs:
       - uses: ./.github/actions/android-setup
       - name: KVM freigeben
         run: bash ../.github/scripts/android/kvm.sh
+      # A job that hits its timeout is cancelled and keeps no log; a step timeout fails instead,
+      # so the Gradle log and the device logcat (TestRunner names the hanging test) get uploaded.
       - name: Gerätetests
         id: device-tests
-        run: >-
-          bash ../.github/scripts/android/gradle-retry.sh "$RUNNER_TEMP/device.log" pixel6Api34DebugAndroidTest
-          -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+        timeout-minutes: 25
+        run: |
+          ( while true; do "$ANDROID_HOME/platform-tools/adb" wait-for-device \
+              && "$ANDROID_HOME/platform-tools/adb" logcat -v threadtime >> "$RUNNER_TEMP/logcat.txt"; sleep 2; done ) &
+          bash ../.github/scripts/android/gradle-retry.sh "$RUNNER_TEMP/device.log" pixel6Api34DebugAndroidTest \
+            -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ failure() }}
         with:
           name: device-test-reports
-          path: Android-App/*/build/outputs/androidTest-results
+          path: |
+            Android-App/*/build/outputs/androidTest-results
+            ${{ runner.temp }}/device.log
+            ${{ runner.temp }}/logcat.txt
 
   # verification-metadata.xml pins the SHA-256 of every dependency; generating it needs
   # dl.google.com, so by hand after a version jump, reviewed as a pull request (below).

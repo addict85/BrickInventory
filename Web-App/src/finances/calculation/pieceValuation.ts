@@ -141,7 +141,7 @@ function figPrice(fig: repo.ManualMinifig, cond: ConditionState, q: FigSources):
       qty_avg_price: s.price,
       from_cache: true,
       estimated_from_parts: true as const,
-      abdeckung: s.abdeckung,
+      coverage: s.coverage,
     };
   }
   q.isMissing.push({ kind: 'schaetzung', number: fig.fig_number, condition: cond });

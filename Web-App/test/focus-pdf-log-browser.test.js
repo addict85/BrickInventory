@@ -6,7 +6,7 @@
  *   - CSV progress (H3): after choosing the file the focus lies in the overlay,
  *     ten times Tab does not leave it, the progress stands in role=status.
  *   - Log window (M4): axe without finding, level buttons with aria-pressed
- *     matching .active.
+ *     matching .active; the search marks hits without breaking escaped markup.
  *   - Focus ring (H4): in header and tab bar the ring of every
  *     control stands out ≥ 3:1 from the background in all eleven design states.
  *   - Flows M19, M20, N23: set numbers of the list view single-line at
@@ -25,6 +25,8 @@
  *      “dimensions” (button wider than 56 px)
  *   E  (06.11.2026) in logviewer.js an <img> without alt appended → red:
  *      “log window” (axe in the frame); C repeated on 06.11. in the frame.
+ *   F  (06.12.2026) highlight() in logviewer.js split the escaped markup again instead of the
+ *      raw text → red: “log window” (the search “lt” showed `&lt;b>` as text)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -32,6 +34,7 @@ const { startApp, sleep } = require('./helpers/app-browser');
 const { patternHousehold } = require('./helpers/inventory');
 const { AXE, AXE_RUN } = require('./helpers/layout-measurement');
 
+const LOG_MARKUP = 'Halt <b>Salto</b> & "q"';
 const TAB = { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 };
 const taste = async (b, t) => {
   await b.tab('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...t });
@@ -107,7 +110,8 @@ async function csvProgress(_t, a) {
 }
 
 async function logWindow(_t, a) {
-  const { b, until } = a;
+  const { b, until, db } = a;
+  await db.run(`INSERT INTO app_logs (level, message) VALUES ('error', $1)`, [LOG_MARKUP]);
   await b.evaluate(`document.querySelector('.ntab[data-tab="monitor"]').click(); true`);
   await until(`!!document.querySelector('[data-click="openLogViewer"]')`, 'Hintergrundarbeiten');
   // A separate window like window.open(), but in the frame of the same page: with its own
@@ -154,6 +158,14 @@ async function logWindow(_t, a) {
     'the info button does not report its state',
   );
   assert.equal(await b.evaluate(within(`document.getElementById('status').getAttribute('role')`)), 'status');
+  // The search "lt" also occurs inside the escaped `&lt;`: the text must stay intact, only the hits marked.
+  const found = await b.evaluate(
+    within(`(() => { const s = document.getElementById('search'); s.value = 'lt';
+      s.dispatchEvent(new Event('input', { bubbles: true }));
+      const row = [...document.querySelectorAll('#log-wrap .msg')].find(m => m.textContent.includes('Halt'));
+      return row ? [row.textContent, [...row.querySelectorAll('mark')].map(m => m.textContent)] : null; })()`),
+  );
+  assert.deepEqual(found, [LOG_MARKUP, ['lt', 'lt']]);
   await b.evaluate(`document.getElementById('lv-rahmen').remove(); true`);
 }
 

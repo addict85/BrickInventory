@@ -72,7 +72,7 @@ test('image sources come from the catalog, not from the client', { concurrency: 
       c.release();
     }
   }
-  const { newJobId, pdfFilePath } = _req('src/catalog/pdf/pdfJobs.js');
+  const { newJobId, pdfFilePath } = _req('src/instructions/pdf/pdfJobs.js');
   const jobId = newJobId(Date.now());
   const cleanUp = async () => {
     await db.run('DELETE FROM part_color_catalog WHERE part_number LIKE $1', [`${T}%`]);
@@ -95,7 +95,7 @@ test('image sources come from the catalog, not from the client', { concurrency: 
     TAPPED,
   ]);
 
-  const { imagesFromCatalog, createPdf } = _req('src/catalog/pdf/pdfGeneration.js');
+  const { imagesFromCatalog, createPdf } = _req('src/instructions/pdf/pdfGeneration.js');
   const fromClient = () => [
     { part_number: `${T}a`, color_id: 5, quantity: 1, image_url: EVIL, image_local: '/images/parts/fremd.jpg' },
     { part_number: `${T}b`, color_id: 5, quantity: 1, image_url: EVIL },

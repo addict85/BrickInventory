@@ -195,6 +195,8 @@ import { imagePlaceholder, imageProvisional, imageLoaded, zoomStatus, PLACEHOLDE
     // Only disabled when the button itself is missing (offline); without hovering the corner is just empty.
     if (cross && getComputedStyle(cross).display !== 'none') {
       ev.preventDefault();
+      // The undo message names the key (js/deletion.js): whoever pressed it by accident learns why.
+      if (ev.key === 'Delete') document.dispatchEvent(new CustomEvent('bim:delete-key'));
       /** @type {HTMLElement} */
       (cross).click();
       return;

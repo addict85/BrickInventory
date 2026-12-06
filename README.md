@@ -19,30 +19,32 @@ BrickLink verfolgen, Anleitungen automatisch von Brickset holen.
 
 ## Die Oberfläche
 
-<img src="docs/screenshots/01-sammlung.png" alt="Die Sammlung: Sets als Kacheln mit Bild, Zustand, Konto und Marktwert">
+<img src="docs/screenshots/01-sammlung.png" alt="Die Sammlung: Sets als Kacheln mit Bild, Zustand, Kaufdatum und Marktwert">
 
-*Die Sammlung: Sets als Kacheln mit Bild, Zustand, Konto und Wertentwicklung.
-Suchen, nach Thema, Konto und Lagerort filtern, sortieren; anlegen einzeln, per
-CSV oder aus einer BrickLink-XML-Liste.*
+*Die Sammlung: Sets als Kacheln mit Bild, Zustand, Kaufdatum und Wertentwicklung;
+über den Umschalter oben rechts auch Teile und Minifiguren. Suchen, nach Thema,
+Konto und Lagerort filtern, sortieren; anlegen einzeln oder über «Importieren»
+(CSV, BrickLink-XML). Die Bilder zeigen ein Demo-Konto mit erfundenen Sets.*
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/04-finanzen.png" alt="Finanzen: Portfolio-Wert mit Verlauf und Tabelle"></td>
+<td width="50%"><img src="docs/screenshots/04-finanzen.png" alt="Finanzen: Marktwert, Gewinn und Verlauf der Sammlung mit Tabelle"></td>
 <td width="50%"><img src="docs/screenshots/05-set-detail.png" alt="Set-Detail mit Kaufpreis, Marktpreis, Preisalarm und Lagerort"></td>
 </tr>
 <tr>
-<td><b>Finanzen</b> — Portfolio-Wert über BrickLink-Preise, Verlauf nach Woche,
-Monat, Jahr; Kaufpreis gegen Marktwert je Set, Teil und Minifigur.</td>
+<td><b>Finanzen</b> — Marktwert über BrickLink-Preise, Gewinn oder Verlust,
+Verlauf nach Woche, Monat, Jahr; Kaufpreis gegen Marktwert je Set, Teil und
+Minifigur.</td>
 <td><b>Set-Detail</b> — Anzahl, Lagerort, Kaufpreise je Erfassung,
 Marktpreis mit Verlauf, Preisalarm und die Anleitungen.</td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/02-teile.png" alt="Teile mit Farbe, Zustand und Konto"></td>
+<td><img src="docs/screenshots/02-teile.png" alt="Teile nach Farbe gruppiert, mit Zustand und Stückpreis"></td>
 <td><img src="docs/screenshots/03-minifiguren.png" alt="Minifiguren, manuell erfasst und aus Sets"></td>
 </tr>
 <tr>
 <td><b>Teile</b> — einzeln erfasst oder aus Sets übernommen, mit Farbe,
-Zustand, Konto und Lagerort.</td>
+Zustand, Stückpreis und Lagerort.</td>
 <td><b>Minifiguren</b> — manuell erfasst oder aus den Sets der Sammlung
 abgeleitet.</td>
 </tr>
@@ -61,7 +63,7 @@ abgeleitet.</td>
 | **Finanzen** | Portfolio-Wert über BrickLink-Preise, Kaufpreis gegen Marktwert, Verlauf, Preisalarme, Gutscheine |
 | **Merkliste** | gesuchte Sets und Teile, Import der BrickLink-Wanted-Liste |
 | **Katalog** | Set-Suche über Rebrickable, mit Jahres-Regler |
-| **Teileliste** | alle Teile eines Sets, Abgleich mit dem eigenen Bestand, PDF-Export |
+| **Bauliste** | alle Teile eines Sets, Abgleich mit dem eigenen Bestand, PDF-Export (unter «Mehr») |
 | **Anleitungen** | automatisch geholt (Rebrickable, Brickset und weitere Quellen), eigene PDFs und Bilder hochladbar |
 | **Haushalt** | Konten verknüpfen: Ein Elternkonto sieht und bearbeitet die Sammlungen seiner direkt verknüpften Kinder; ein Kind kann mehrere Elternkonten haben (z. B. beide Eltern) |
 | **Papierkorb** | Gelöschtes bleibt 30 Tage wiederherstellbar |

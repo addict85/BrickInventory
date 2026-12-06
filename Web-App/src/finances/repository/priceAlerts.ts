@@ -1,5 +1,5 @@
 import type { DbInterface } from '../../../db/database';
-import { marketPriceSql } from '../../../db/moneySql';
+import { marketPriceSql } from '../readPort';
 import type { Columns, Tables } from '../../../db/rows';
 
 /** An alert as overview and detail read it; `besitzt` from BESITZT. */
@@ -90,8 +90,8 @@ export function alertsOfAccount(db: DbInterface, userId: number, mark: Date, own
             triggered, last_triggered_at, last_price, ${OWNS}
        FROM price_alerts a
       WHERE user_id = $1 AND triggered = TRUE
-        -- Auch die SPALTE auf Millisekunden: Zeilen, die vor dieser Aenderung
-        -- geschrieben wurden, tragen noch Mikrosekunden.
+        -- The column is truncated too: older rows still carry microseconds and
+        -- would otherwise compare as later than the millisecond mark.
         AND last_triggered_at IS NOT NULL AND date_trunc('milliseconds', last_triggered_at) > $2
       ORDER BY last_triggered_at`,
     [userId, mark, owned],

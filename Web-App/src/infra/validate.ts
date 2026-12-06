@@ -10,7 +10,7 @@ import { moneyInput } from './money';
 /** The columns are integer (int4): a larger value ended as a 500 in PostgreSQL. */
 export const LARGEST_ID = 2 ** 31 - 1;
 
-/** An ID from path, body or query: digits up to `hoechstens`, otherwise null. */
+/** An ID from path, body or query: digits up to `atMost`, otherwise null. */
 export function idValue(value: unknown, atMost = LARGEST_ID): number | null {
   const raw = typeof value === 'number' || typeof value === 'string' ? String(value).trim() : '';
   if (!/^\d{1,16}$/.test(raw)) return null;

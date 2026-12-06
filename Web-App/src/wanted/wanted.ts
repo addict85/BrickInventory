@@ -10,7 +10,7 @@ import { Degradations } from '../infra/result';
 import { forSet } from '../catalog';
 import { imageIfPresent } from '../images';
 import { toCsv, csvRowsFromRequest, csvDate, csvFirst } from '../infra/csvExport';
-import { possibleSetNumber, withVersion, normalizeSetNumber } from '../infra/setNumber';
+import { possibleSetNumber, withVersion, normalizeSetNumber } from '../contract/setNumber';
 import type { WantedContext } from './context';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
 

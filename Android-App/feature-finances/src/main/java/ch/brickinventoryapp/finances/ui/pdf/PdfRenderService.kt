@@ -112,7 +112,7 @@ internal class PdfRenderConnection @Inject constructor(@param:ApplicationContext
 
     /** Page count; throws if the PDF is not readable or the number cannot be right (the loader then reloads). */
     suspend fun pageCount(source: PdfSource): Int =
-        call(PAGE_COUNT, source, {}, ::numbers)?.singleOrNull()?.let(::checkPageCount) ?: throw IOException("PDF nicht lesbar")
+        call(PAGE_COUNT, source, {}, ::numbers)?.singleOrNull()?.let(::checkPageCount) ?: throw IOException("PDF not readable")
 
     /**
      * A page at width [widthPx]; null if it cannot be rendered. The
@@ -161,7 +161,7 @@ internal class PdfRenderConnection @Inject constructor(@param:ApplicationContext
                 data.writeInterfaceToken(INTERFACE)
                 data.writeFileDescriptor(pfd.fileDescriptor)
                 data.arguments()
-                if (!b.transact(code, data, response, 0)) throw IOException("PDF-Renderer antwortet nicht")
+                if (!b.transact(code, data, response, 0)) throw IOException("PDF renderer not answering")
             }
             return read(response)
         } finally {
@@ -180,11 +180,11 @@ internal class PdfRenderConnection @Inject constructor(@param:ApplicationContext
             }
             override fun onServiceDisconnected(name: ComponentName?) { binder = null }
             override fun onNullBinding(name: ComponentName?) {
-                if (continuation.isActive) continuation.resumeWithException(IOException("PDF-Renderer ohne Schnittstelle"))
+                if (continuation.isActive) continuation.resumeWithException(IOException("PDF renderer without interface"))
             }
         }
         if (!ctx.bindService(Intent(ctx, PdfRenderService::class.java), connection, Context.BIND_AUTO_CREATE)) {
-            continuation.resumeWithException(IOException("PDF-Renderer nicht erreichbar"))
+            continuation.resumeWithException(IOException("PDF renderer unreachable"))
         }
     }
 }

@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collapse
@@ -69,11 +71,14 @@ internal fun LoginFields(
     }
     CredentialFields(input, typed, codeNeeded, tried, focusMgr, logIn)
 
-    // The server cannot tell "wrong password" from "code needed", so after such a refusal the form says
-    // both in error style: grey text under the code field was easy to miss after a typo.
+    // The server answers "code needed" whether or not the password was right, so the step is asked as a
+    // neutral question that also names the other way out; red would claim a fault the app cannot know.
     val error = state.login.errorMessage?.sentence()
-        ?: if (codeNeeded && !state.login.running) stringResource(R.string.login_code_or_password) else null
-    error?.let { FormMessage(it, error = true) }
+    when {
+        error != null -> FormMessage(error, error = true)
+        codeNeeded && !state.login.running ->
+            FormMessage(stringResource(R.string.login_code_step), error = false, icon = Icons.Default.Info)
+    }
 
     FullAccessSection(state.fullAccess, actions::setFullAccess)
 
@@ -130,14 +135,18 @@ private fun CredentialFields(
     // Only visible once the server asks; the message above the button says why.
     // Text instead of number: a recovery code (letters) fits in it too.
     if (codeNeeded) {
+        // The field appears below the one just typed in; without the jump the keyboard closed
+        // and the next step was easy to miss, with TalkBack too.
+        val codeFocus = remember { FocusRequester() }
+        LaunchedEffect(Unit) { codeFocus.requestFocus() }
         OutlinedTextField(
             value = input.code, onValueChange = { onInput(input.copy(code = it.take(24))) },
-            label = { Text(stringResource(R.string.login_code_optional)) },
-            supportingText = { Text(stringResource(R.string.login_code_only_if_set_up)) },
+            label = { Text(stringResource(R.string.login_code)) },
+            supportingText = { Text(stringResource(R.string.login_code_hint)) },
             leadingIcon = { Icon(Icons.Default.Key, null) },
             // No SmsOtpCode: the code comes from an authenticator app, not by SMS, and
             // Compose has no autofill type for TOTP. The system otherwise offered SMS codes.
-            modifier = Modifier.fillMaxWidth(), singleLine = true,
+            modifier = Modifier.fillMaxWidth().focusRequester(codeFocus), singleLine = true,
             shape = Shapes.field,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, keyboardType = KeyboardType.Ascii),
             keyboardActions = KeyboardActions(onDone = { focusMgr.clearFocus(); logIn() })

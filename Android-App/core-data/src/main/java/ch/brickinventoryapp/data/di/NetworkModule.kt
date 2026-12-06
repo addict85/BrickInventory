@@ -283,7 +283,7 @@ private fun previewResponse(request: okhttp3.Request, bytes: ByteArray?): okhttp
         .request(request)
         .protocol(okhttp3.Protocol.HTTP_1_1)
         .code(200)
-        .message("aus der Vorschau-Ablage")
+        .message("from the preview store")
         .header("X-Vorschau-Ablage", "1")
         // no-store: this response already comes from a persistent
         // store. Putting it into the HTTP cache a second time would

@@ -58,28 +58,28 @@ const LAYOUT = phone => `(() => {
     let g = { r: 255, g: 255, b: 255, a: 1 }; for (const f of schichten.reverse()) g = over(f, g); return g; };
   const name = (e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + [...e.classList].slice(0, 2).map(c => '.' + c).join('')
     + ((e.textContent || e.getAttribute('aria-label') || '').trim() ? ' „' + (e.textContent.trim() || e.getAttribute('aria-label')).replace(/\\s+/g, ' ').slice(0, 24) + '“' : '');
-  // Eigene Ebene: fest, klebend oder absolut mit z-index (Klappmenüs liegen über der Seite).
+  // Own layer: fixed, sticky or absolute with z-index (dropdowns lie over the page).
   const fest = (e) => { for (let x = e; x; x = x.parentElement) { const s = getComputedStyle(x); if (s.position === 'fixed' || s.position === 'sticky' || (s.position === 'absolute' && s.zIndex !== 'auto')) return x; } return null; };
   const findings = [];
 
-  // 1. Waagrechter Überlauf: die Seite selbst, und Elemente über den Fensterrand
-  //    (auch wenn ein Vorfahr sie abschneidet — dann fehlt ein Stück). Nur
-  //    Rollbereiche dürfen breiter sein.
+  // 1. Horizontal overflow: the page itself, and elements past the window edge
+  //    (even when an ancestor clips them — then a piece is missing). Only
+  //    scroll areas may be wider.
   const width = document.documentElement.clientWidth;
   const rollt = (e) => { for (let x = e.parentElement; x; x = x.parentElement) if (/auto|scroll/.test(getComputedStyle(x).overflowX)) return true; return false; };
   const closed = [...root.querySelectorAll('*')].filter(e => { const r = e.getBoundingClientRect();
     return r.width > 2 && (r.right > width + 1 || r.left < -1) && visible(e) && !rollt(e); });
   if (document.documentElement.scrollWidth > width + 1 || closed.length)
   {
-    // Zuerst, was im Fluss am weitesten hinausragt: Es zieht die Seite breit; feste Leisten folgen nur.
+    // First what reaches out furthest in the flow: it widens the page; fixed bars merely follow.
     const right = (e) => e.getBoundingClientRect().right;
     const zieher = closed.filter(e => !fest(e)).sort((a, b) => right(b) - right(a));
     const list = [...zieher.slice(0, 2), ...closed.filter(e => !zieher.slice(0, 2).includes(e)).slice(0, 3 - Math.min(2, zieher.length))];
-    // Ragt nichts Sichtbares hinaus, zieht ein verborgenes Element die Seite breit: das äusserste nennen.
+    // If nothing visible reaches out, a hidden element widens the page: name the outermost.
     let outer = null;
     if (!zieher.length) for (const e of document.body.querySelectorAll('*')) { const r = e.getBoundingClientRect(); if (r.width > 0 && r.right > width + 1 && !fest(e) && !rollt(e) && (!outer || r.right > outer.r)) outer = { e, r: r.right }; }
     const verborgen = outer ? '; verborgen: ' + name(outer.e) + ' bis ' + Math.round(outer.r) + ' px' : '';
-    // Die Reiterleiste ist fest und kann das Fenster selbst aufweiten: dann ihre Masse dazu.
+    // The tab bar is fixed and can widen the window itself: then add its size.
     const bar = list.find(e => e.matches('nav:not(.settings-nav)'));
     const ls = bar && getComputedStyle(bar);
     const tabs = bar ? [...bar.querySelectorAll('.ntab')].filter(visible) : [];
@@ -87,7 +87,7 @@ const LAYOUT = phone => `(() => {
     findings.push('Überlauf ' + Math.max(0, document.documentElement.scrollWidth - width) + ' px (Fenster ' + innerWidth + ', Seite ' + width + '): ' + list.map(name).join(', ') + verborgen + measures);
   }
 
-  // 2. Bedienelemente: Tippziele und Überlappung.
+  // 2. Controls: tap targets and overlap.
   const SEL = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], [tabindex]:not([tabindex="-1"])';
   const targets = [...root.querySelectorAll(SEL)].filter(e => {
     if (e.closest('.ovl:not(.open)') || e.matches('.skip-link, [disabled]')) return false;
@@ -98,10 +98,10 @@ const LAYOUT = phone => `(() => {
     return { e, flaeche, r: flaeche.getBoundingClientRect() };
   });
   const eindeutig = [...new Map(targets.map(z => [z.flaeche, z])).values()];
-  // Telefon 44 px (eigene Vorgabe), Rechner 24 px (WCAG 2.5.8).
+  // Phone 44 px (own rule), desktop 24 px (WCAG 2.5.8).
   const MIN = phone ? 43.5 : 23.5;
   for (const z of eindeutig) {
-    // Ein Verweis mitten im Fliesstext ist ausgenommen (WCAG 2.5.8, Ausnahme „inline“).
+    // A link inside running text is exempt (WCAG 2.5.8, exception “inline”).
     if (z.e.matches('a') && [...z.e.parentElement.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
     if (z.r.width < MIN || z.r.height < MIN) findings.push('Tippziel ' + Math.round(z.r.width) + '×' + Math.round(z.r.height) + ': ' + name(z.flaeche));
   }
@@ -112,7 +112,7 @@ const LAYOUT = phone => `(() => {
     if (x > 1 && y > 1) findings.push('Überlappung ' + Math.round(x) + '×' + Math.round(y) + ': ' + name(a.flaeche) + ' / ' + name(b.flaeche));
   }
 
-  // 3. Abgeschnittener Text ohne Auslassungszeichen, 4. Kontrast.
+  // 3. Clipped text without an ellipsis, 4. contrast.
   for (const e of root.querySelectorAll('*')) {
     if (!visible(e) || e.closest('svg, img, canvas, video, .color-dot, [data-color-hex], .image-ph, .skeleton, .vh')) continue;
     const text = [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
@@ -120,7 +120,7 @@ const LAYOUT = phone => `(() => {
     if (text && e.scrollWidth > e.clientWidth + 1 && /hidden|clip/.test(s.overflowX) && s.textOverflow !== 'ellipsis')
       findings.push('abgeschnitten: ' + name(e));
     const ph = e.matches('input[placeholder]:placeholder-shown, textarea[placeholder]:placeholder-shown');
-    // Gesperrte Bedienelemente sind von der Kontrastregel ausgenommen (WCAG 1.4.3).
+    // Disabled controls are exempt from the contrast rule (WCAG 1.4.3).
     if ((!text && !ph) || e.closest(':disabled, [aria-disabled="true"]')) continue;
     const g = reason(e); if (!g) continue;
     const farbe = ph ? getComputedStyle(e, '::placeholder').color : s.color;
@@ -129,9 +129,9 @@ const LAYOUT = phone => `(() => {
     const gross = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.66 && +s.fontWeight >= 700);
     if (k < (gross && !ph ? 3 : 4.5) - 0.005) findings.push('Kontrast ' + k.toFixed(2) + ':1' + (ph ? ' (Platzhalter)' : '') + ': ' + name(e));
   }
-  // 5. Nicht-Text-Kontrast (WCAG 1.4.11): Ein Formularfeld braucht eine Grenze
-  //    mit 3:1 zur Umgebung — Rand oder eigene Füllfarbe. Ein Knopf nur mit
-  //    Sinnbild braucht 3:1 für das Sinnbild.
+  // 5. Non-text contrast (WCAG 1.4.11): a form field needs a boundary
+  //    with 3:1 to its surroundings — border or own fill. A button with only
+  //    an icon needs 3:1 for the icon.
   const umgebung = (e) => reason(e.parentElement);
   const feld = 'input:not([type=hidden]):not([type=file]):not([type=range]):not([type=color]), select, textarea';
   for (const e of root.querySelectorAll(feld + ', [role=switch]')) {
@@ -141,7 +141,7 @@ const LAYOUT = phone => `(() => {
     const u = umgebung(e); if (!u) continue;
     const fuell = rgba(s.backgroundColor);
     let best = fuell && fuell.a > 0 ? kontrast(over(fuell, u), u) : 1;
-    // Ein gezeichnetes Kästchen (appearance: none, Verlaufsschichten) hat seine Grenze im Bild.
+    // A drawn checkbox (appearance: none, gradient layers) has its boundary in the image.
     for (const f of s.backgroundImage.match(/(rgba?|color)\\([^)]*\\)/g) || []) { const c = rgba(f); if (c && c.a > 0) best = Math.max(best, kontrast(over(c, u), u)); }
     if (e.matches(':focus') && s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 1) {
       const o = rgba(s.outlineColor); if (o && o.a > 0) best = Math.max(best, kontrast(over(o, u), u));
@@ -160,9 +160,9 @@ const LAYOUT = phone => `(() => {
     const k = kontrast(over({ ...ic, a: ic.a * deckkraft(e) }, g), g);
     if (k < 2.995) findings.push('Sinnbild ' + k.toFixed(2) + ':1: ' + name(e));
   }
-  // 6. Knopfgrenze: Ein Knopf hebt sich mit Rand oder Fläche 3:1 von der
-  //    Umgebung ab. Segmente einer Gruppe (Ansicht, Sammlungswahl, Zeitraum) zählen
-  //    über den Rand der Gruppe; ihr aktiver Zustand wird unter 7. gemessen.
+  // 6. Button boundary: a button stands out from its surroundings with border or
+  //    fill at 3:1. Segments of a group (view, collection choice, period) count
+  //    via the group's border; their active state is measured under 7.
   const limit = (e) => { const s = getComputedStyle(e), u = umgebung(e); if (!u) return null;
     const f = rgba(s.backgroundColor); let best = f && f.a > 0 ? kontrast(over(f, u), u) : 1;
     for (const page of ['Top', 'Right', 'Bottom', 'Left']) {
@@ -175,9 +175,9 @@ const LAYOUT = phone => `(() => {
     const k = limit(e); if (k === null) continue;
     if (k < 2.995) findings.push('Knopfgrenze ' + k.toFixed(2) + ':1: ' + name(e));
   }
-  // 7. Aktiver Zustand: Das aktive Element unterscheidet sich vom inaktiven
-  //    Nachbarn mit 3:1 — als Fläche gegen Fläche oder als Rand (≥ 2 px)
-  //    gegen die Fläche, auf der er liegt.
+  // 7. Active state: the active element differs from the inactive
+  //    neighbour by 3:1 — fill against fill or as a border (≥ 2 px)
+  //    against the surface it lies on.
   const AKTIV = '.vb.active, .collection-choice [aria-current="page"], .period-btn.active, .ntab.active, .settings-nav a[aria-current]';
   for (const e of root.querySelectorAll(AKTIV)) {
     if (!visible(e)) continue;
@@ -194,9 +194,9 @@ const LAYOUT = phone => `(() => {
     }
     if (best < 2.995) findings.push('aktiver Zustand ' + best.toFixed(2) + ':1: ' + name(e));
   }
-  // 8. Schmaler Text: Ein Textblock, den Nachbarn auf unter 40 px drücken,
-  //    steht Buchstabe für Buchstabe untereinander. Er ragt nirgends hinaus,
-  //    deshalb sieht ihn die Überlaufprüfung nicht. Auch 0 px breit zählt.
+  // 8. Narrow text: a text block that neighbours squeeze below 40 px
+  //    stands letter by letter in a column. It reaches out nowhere,
+  //    so the overflow check does not see it. 0 px wide counts too.
   const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), zeilenText = [];
   for (let n = texts.nextNode(); n; n = texts.nextNode()) {
     const e = n.parentElement, chars = n.textContent.replace(/s+/g, '').length;
@@ -212,9 +212,9 @@ const LAYOUT = phone => `(() => {
     if ((r.width < 40 && r.height > 2.5 * lh) || (lines > 2 && chars / lines < 3))
       findings.push('schmal ' + Math.round(box.width) + ' px, ' + lines + ' Zeilen: ' + name(e));
   }
-  // 10. Vom Vorfahren abgeschnitten: Eine Textzeile ragt über einen Kasten mit
-  //     overflow hidden/clip hinaus, oder seitlich aus einem Dialog (der rollt nur
-  //     senkrecht) — dort fehlt ein Stück („Marktp…“ ohne „…“).
+  // 10. Clipped by an ancestor: a text line reaches past a box with
+  //     overflow hidden/clip, or sideways out of a dialog (which scrolls only
+  //     vertically) — a piece is missing there (“Marktp…” without “…”).
   const kappt = (e) => { for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) {
     const o = getComputedStyle(x).overflowX; if (o === 'hidden' || o === 'clip') return x; if (o !== 'visible') return x.matches('.modal') ? x : null; } return null; };
   for (const { n, e } of zeilenText) {
@@ -224,15 +224,15 @@ const LAYOUT = phone => `(() => {
     const r = b.getBoundingClientRect();
     if (r.width > 1 && (r.right > kr.right + 2 || r.left < kr.left - 2)) findings.push('abgeschnitten (Rahmen): ' + name(e));
   }
-  //     Ebenso eine Beschriftung im Diagramm, die über die Zeichenfläche hinausläuft (auch oben oder unten).
+  //     Likewise a chart label running past the drawing area (top or bottom too).
   for (const e of root.querySelectorAll('svg text')) {
     const r = e.getBoundingClientRect(), f = e.ownerSVGElement?.getBoundingClientRect();
     if (!f || r.width < 1 || getComputedStyle(e).visibility === 'hidden' || deckkraft(e) <= 0.1) continue;
     if (r.left < f.left - 2 || r.right > f.right + 2 || r.top < f.top - 2 || r.bottom > f.bottom + 2) findings.push('abgeschnitten (Diagramm): ' + name(e));
   }
-  // 9. Verdeckt: Ein darübergelegter Knopf (position: absolute) liegt auf
-  //    einer Textzeile im Fluss der Seite — dort ist der Text nicht lesbar.
-  //    Aufgeklappte Menüs und Meldungen (#toasts) liegen mit Absicht über der Seite.
+  // 9. Covered: an overlaid button (position: absolute) lies on
+  //    a text line in the page flow — the text is not readable there.
+  //    Opened menus and messages (#toasts) lie over the page on purpose.
   const absolut = (e) => { for (let x = e; x; x = x.parentElement) { const p = getComputedStyle(x).position; if (p === 'absolute') return true; if (p === 'fixed' || p === 'sticky') return false; } return false; };
   const darueber = eindeutig.filter(z => absolut(z.flaeche) && !z.flaeche.closest('.import-toggle, #umenu-pop, [role=menu], [role=listbox], #toasts'));
   for (const { n, e } of zeilenText) {
@@ -244,9 +244,9 @@ const LAYOUT = phone => `(() => {
       if (x > 2 && y > 2) findings.push('verdeckt ' + Math.round(x) + '×' + Math.round(y) + ': ' + name(e) + ' unter ' + name(z.flaeche));
     }
   }
-  // 11. Wortbruch in Bedienelementen: „Woch|e“ liest niemand als „Woche“.
-  //     Gemessen nur ohne Silbentrennung (hyphens: auto setzt einen Strich, braucht
-  //     aber ein Wörterbuch, das dem CI-Chrome fehlt). Ein weiches Trennzeichen trennt zwei Wörter.
+  // 11. Word breaks in controls: nobody reads “Woch|e” as “Woche”.
+  //     Measured only without hyphenation (hyphens: auto adds a dash but needs
+  //     a dictionary the CI Chrome lacks). A soft hyphen separates two words.
   const BEDIEN = 'button, [role=button], [role=tab], summary, .btn, .period-btn, .vb, .ntab, label.btn';
   for (const k of root.querySelectorAll(BEDIEN)) {
     if (!visible(k) || k.closest('svg')) continue;
@@ -254,7 +254,7 @@ const LAYOUT = phone => `(() => {
     for (let n = gang.nextNode(); n; n = gang.nextNode()) {
       if (n.parentElement.closest('.vh, [hidden], [aria-hidden="true"]') || getComputedStyle(n.parentElement).hyphens === 'auto') continue;
       for (const m of n.textContent.matchAll(/[\\p{L}\\p{N}]+/gu)) {
-        // Je längerem Anfang des Worts die Zahl seiner Zeilen: Wo sie springt, beginnt ein Stück.
+        // Line count per longer prefix of the word: where it jumps, a piece begins.
         const lines = (k) => { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + k);
           return new Set([...r.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top / 4))).size; };
         const pieces = [];
@@ -264,15 +264,15 @@ const LAYOUT = phone => `(() => {
       }
     }
   }
-  // 12. Diagramm: Die Zeichenfläche (data-surface, in viewBox-Einheiten) behält
-  //     mindestens die Hälfte der Breite, sonst bleibt neben den Achsen kaum Kurve.
+  // 12. Chart: the drawing area (data-surface, in viewBox units) keeps
+  //     at least half the width, otherwise hardly any curve remains beside the axes.
   for (const svg of root.querySelectorAll('svg[data-surface]')) {
     if (!visible(svg)) continue;
     const px = +svg.dataset.surface * svg.getBoundingClientRect().width / (svg.viewBox.baseVal.width || 1);
     if (px < Math.min(160, svg.getBoundingClientRect().width * 0.5)) findings.push('schmal (Diagramm) ' + Math.round(px) + ' px Kurve: ' + name(svg));
   }
-  // 13. Filter einer Liste: Der gewählte Eintrag passt ganz hinein (der Browser
-  //     kürzt ihn ohne „…“, und „Alle Zuständ“ sagt nicht, was gefiltert ist).
+  // 13. List filter: the chosen entry fits completely (the browser
+  //     cuts it without “…”, and “Alle Zuständ” does not say what is filtered).
   const leinwand = document.createElement('canvas').getContext('2d');
   for (const e of root.querySelectorAll(':is(.filter-row, .filter-bar) select')) {
     if (!visible(e) || e.multiple || e.size > 1) continue;
@@ -300,13 +300,13 @@ const TAB_PREPARE = `(() => {
   const findings = [];
   for (const e of d.querySelectorAll('[data-click]'))
     if (bereit(e) && !e.closest(SEL) && !e.closest('label')) findings.push('Klickfläche ohne Tastatur: ' + name(e));
-  // Ein Knopf-Label (Datei wählen) braucht ein Feld, das den Fokus nehmen kann.
+  // A button label (choose file) needs a field that can take the focus.
   for (const l of d.querySelectorAll('label.btn'))
     if (l.checkVisibility() && (!l.control || !l.control.checkVisibility())) findings.push('Knopf ohne Tastatur: ' + name(l));
   let n = 0;
   for (const e of d.querySelectorAll(SEL)) {
     if (!bereit(e)) continue;
-    // Eine Optionsgruppe ist EIN Tab-Halt.
+    // An option group is ONE tab stop.
     const group = e.type === 'radio' && e.name ? d.querySelector('input[type=radio][name="' + e.name + '"][data-tabprobe]') : null;
     e.dataset.tabprobe = group ? group.dataset.tabprobe : String(n++);
     e.dataset.tabname = name(e);

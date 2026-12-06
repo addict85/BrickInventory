@@ -1,11 +1,9 @@
 /** What an account holds of given parts and figures, and its manual parts: the lookups other
  * areas ask, apart from the paged parts list. */
 import { LIKE_ESCAPE as E, containsPattern } from '../../../db/likeSearch';
-import { storages } from '../../../db/inventoryView';
+import { storages, setQuantityJoin, quantityFrom, quantityJoin, subsetFrom } from '../../inventory/readPort';
 import type { DbInterface } from '../../../db/database';
-import { setQuantityJoin, quantityFrom, quantityJoin, subsetFrom } from '../../../db/stockQuantity';
-import { blJoin, blNumberSql } from '../../../db/blMappingSql';
-import { partViewJoin, PART } from '../../../db/catalogView';
+import { blJoin, blNumberSql, partViewJoin, PART } from '../../catalog/readPort';
 
 /** `pi` is the placeholder for `%text%`. */
 export function partsSearch(number: string, name: string, blNumber: string, pi: number) {
@@ -31,16 +29,21 @@ export interface ManualPart {
   condition: string;
   storage: string | null;
   created_at: Date;
+  version: string;
 }
 
 export function manualParts(
   db: DbInterface,
   uids: number[],
-  f: { search?: string | null; storage?: string | null },
+  f: { search?: string | null; storage?: string | null; exact?: { partNumber: string; colorId: number } | undefined },
   page: { size: number; offset: number } | null,
 ) {
   const params: unknown[] = [uids];
   let filter = '';
+  if (f.exact) {
+    params.push(f.exact.partNumber, f.exact.colorId);
+    filter += ` AND t.part_number = $${params.length - 1} AND t.color_id = $${params.length}`;
+  }
   if (f.search) {
     params.push(containsPattern(f.search));
     filter = ` AND ${partsSearch('t.part_number', PART.name, blNumberSql('t.part_number'), params.length)}`;
@@ -65,13 +68,15 @@ export function manualParts(
            ${PART.image} AS image_url, ${PART.imageFile} AS image_local,
            -- unit_price is the entered price and may be empty, purchase_price
            -- is the display value (0 means "nothing known"), see src/finances/priceRule.ts.
-           neu.unit_price,
-           COALESCE(neu.unit_price, 0) AS purchase_price,
+           latest.unit_price,
+           COALESCE(latest.unit_price, 0) AS purchase_price,
            t.source,
-           COALESCE(neu.condition, 'N') AS condition,
+           COALESCE(latest.condition, 'N') AS condition,
            lo.name AS storage,
            -- The name stays as-is externally, so UIs and the app read it unchanged.
-           t.added_at AS created_at
+           t.added_at AS created_at,
+           -- Text: the token is opaque to clients and outgrows a 32-bit integer.
+           t.version::text AS version
     FROM parts t
     ${quantityJoin('t', 'part')}
     ${blJoin('t.part_number', 'part', 't.user_id')}
@@ -86,7 +91,7 @@ export function manualParts(
          AND a.color_id = t.color_id
        ORDER BY a.created_at DESC, a.id DESC
        LIMIT 1
-    ) neu ON TRUE
+    ) latest ON TRUE
     WHERE t.user_id = ANY($1) AND t.source = 'manual'${filter}
     ORDER BY ${PART.name} ASC, t.part_number ASC${limit}`,
     params,

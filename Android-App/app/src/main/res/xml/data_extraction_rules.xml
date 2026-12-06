@@ -1,10 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Nichts verlässt das Gerät, weder per Cloud-Sicherung noch per Geräteumzug: ganze
-  Domänen statt einer Liste, damit eine neue Ablage nicht erst
-  eingetragen werden muss. root deckt files, databases und shared_prefs ab, device_root
-  den gerätegeschützten Speicher. Wer auf einem neuen Gerät weitermacht, meldet sich an;
-  alles Übrige liegt auf dem Server.
+  Nothing leaves the device, neither by cloud backup nor by device transfer. Whole domains, not a
+  list, so a new store needs no entry; root covers files, databases and shared_prefs, device_root
+  the device-protected storage. On a new device the user signs in; the data lives on the server.
 -->
 <data-extraction-rules>
     <cloud-backup>

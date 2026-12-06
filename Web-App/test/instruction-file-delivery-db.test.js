@@ -7,7 +7,7 @@
  *   A  EACCES/EPERM removed from the codes in responseOnFileError (src/http/serveFile.ts)
  *      → red: “a file the service may not read answers 404, not 500” (500)
  *   B  `if (fs.existsSync(destPath)) return true;` put back at the start of the PDF build in
- *      src/catalog/instructions.ts → red: “the build replaces a leftover file” (old bytes stay)
+ *      src/instructions/instructions.ts → red: “the build replaces a leftover file” (old bytes stay)
  *
  * REQUIRE_DB=1.
  */
@@ -117,7 +117,7 @@ test('instruction files under /data/instructions', { concurrency: 1 }, async t =
     const file = path.join(INSTR, `${SN}_brickinstructions.pdf`);
     // Half written by an earlier run: it must not count as done.
     fs.writeFileSync(file, '%PDF-1.3\nabgebrochen');
-    const { scrapeInstructionsFromFallback } = _req('src/catalog/instructions.js');
+    const { scrapeInstructionsFromFallback } = _req('src/instructions/instructions.js');
     assert.equal(await scrapeInstructionsFromFallback(SN), 1);
 
     let row;

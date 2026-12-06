@@ -1,5 +1,5 @@
 /**
- * The hourly image follow-up (src/catalog/imageFollowUp.ts) gives manual parts and minifigures a
+ * The hourly image follow-up (src/catalogSync/imageFollowUp.ts) gives manual parts and minifigures a
  * preview too: a file already on disk is entered into the catalog and shrunk at once.
  *
  * Counter-checks (22.11.2026, each alone):
@@ -76,7 +76,7 @@ test('image follow-up: manual parts and minifigures get a preview', { concurrenc
     ]);
 
   await t.test('every owned minifigure without a local image is loaded, and monitoring counts the same', async () => {
-    const { imagesForFollowUp } = _req('src/catalog/imageState.js');
+    const { imagesForFollowUp } = _req('src/catalogSync/imageState.js');
     const figs = (await imagesForFollowUp()).minifigs.map(f => f.fig_number);
     assert.deepEqual(
       [FIG, SETFIG, NOBODY].filter(f => figs.includes(f)),
@@ -93,7 +93,7 @@ test('image follow-up: manual parts and minifigures get a preview', { concurrenc
     fs.mkdirSync(path.dirname(f), { recursive: true });
     fs.writeFileSync(f, 'x');
   }
-  const { imageFollowUp } = _req('src/catalog/imageFollowUp.js');
+  const { imageFollowUp } = _req('src/catalogSync/imageFollowUp.js');
   await imageFollowUp({ progress: async () => {}, ended: false });
   // The preview runs in the background (not awaited by the job).
   await new Promise(r => setImmediate(r));

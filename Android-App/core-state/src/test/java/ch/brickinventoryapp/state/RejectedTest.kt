@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.state
 
+import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.network.util.followUpMay
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
@@ -27,6 +28,7 @@ import org.junit.Test
  *   c) one file set back to authToken.first() → the source rule red
  *   d) `loggedIn` in reportsTheSessionLayer ignored → „ein falsches Passwort bleibt ein falsches Passwort“ red
  *   e) in Texte.messageForSnackbar() always message(failure) → „die Snackbar schweigt …“ red
+ *   f) the EDIT_CONFLICT branch in messageForSnackbar() removed → „the snackbar stays silent …“ red
  * That the interceptor applies the rule is checked, run, by ServerGuardTest.
  */
 class RejectedTest {
@@ -140,6 +142,11 @@ class RejectedTest {
         }
         assert(texts(withToken = true).messageForSnackbar(Outcome.Failure.Network()) == "Satz") {
             "a network error with the app signed in disappears from the snackbar."
+        }
+        // The data layer holds an edit conflict; the outbox notifier names it with its choice.
+        val conflict = Outcome.Failure.Server(409, "anderswo geändert", ErrorCode.EDIT_CONFLICT)
+        assert(texts(withToken = true).messageForSnackbar(conflict) == null) {
+            "an edit conflict is named twice: by the screen and by the held-edit notice."
         }
     }
 

@@ -24,7 +24,7 @@ public class PartListVault(private val cipher: StoreCipher) {
         tmp.writeBytes(cipher.encrypt(pdf, PURPOSE))
         if (!tmp.renameTo(target)) {
             tmp.delete()
-            throw IOException("Teileliste nicht abgelegt")
+            throw IOException("Part list not stored")
         }
         return target
     }
@@ -48,7 +48,7 @@ public class PartListVault(private val cipher: StoreCipher) {
  * target app may seek, the list lies only in memory meanwhile.
  */
 internal fun readFromStorage(content: ByteArray, offset: Long, length: Int, target: ByteArray): Int {
-    if (offset < 0 || length < 0) throw IOException("Ungültiger Lesebereich")
+    if (offset < 0 || length < 0) throw IOException("Invalid read range")
     if (offset >= content.size) return 0
     val n = minOf(length.toLong(), content.size - offset, target.size.toLong()).toInt()
     System.arraycopy(content, offset.toInt(), target, 0, n)

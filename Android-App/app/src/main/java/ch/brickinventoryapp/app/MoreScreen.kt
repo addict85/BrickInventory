@@ -204,9 +204,7 @@ private val MORE_FADE_HEIGHT = 32.dp
 private val LEFT_COLUMN = setOf("prices", "tools", "admin")
 
 /** One entry: icon, text, the whole row tappable (at least 56 dp high). */
-// The headline-first ListItem is deprecated since Material3 1.5; its successor lays rows out
-// with other paddings and alignment (photos differ). Moving is a design step of its own.
-@Suppress("DEPRECATION")
+@Suppress("DEPRECATION") // Headline-first ListItem: its successor changes paddings, i.e. every photo baseline.
 @Composable
 private fun MoreItem(
     id: String, title: Int, symbol: ImageVector, color: Color = Color.Unspecified, hint: Int? = null, onClick: () -> Unit,

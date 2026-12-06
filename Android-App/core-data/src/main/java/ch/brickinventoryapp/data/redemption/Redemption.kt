@@ -125,12 +125,9 @@ internal enum class RedemptionStep { DONE, AGAIN, GIVEN_UP }
 internal const val REDEMPTION_MAX_ATTEMPTS = 40
 
 /**
- * One run of the worker. A locked keystore is, like a missing network, a
- * reason to wait (util/VaultFinding); a lost key makes the token
- * unusable for a thief too, so there is nothing left to do.
+ * One run of the worker. A locked keystore is, like a missing network, a reason to wait; a lost key makes the
+ * token useless to a thief too. [deviceLocked]: waiting for an unlock is no failed attempt, or the job would give up.
  */
-// [deviceLocked]: the token's key only releases after unlocking; waiting
-// for it is no failed attempt, otherwise a device locked for days would give up the job.
 internal fun redemptionStep(
     finding: VaultFinding,
     attempt: Int,

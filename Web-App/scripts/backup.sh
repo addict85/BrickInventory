@@ -105,7 +105,7 @@ echo "[backup] database → $DB_FILE"
 # --clean --if-exists: the dump restores into an existing database without emptying it
 # by hand. Sessions, login counters, log lines and the copies from before migrations
 # need no restore; in the dump they would only outlive their deadline.
-DUMP_OPTIONS="--clean --if-exists --exclude-table-data=user_sessions --exclude-table-data=rate_limit_attempts --exclude-table-data=app_logs --exclude-schema=vor_migration_*"
+DUMP_OPTIONS="--clean --if-exists --exclude-table-data=user_sessions --exclude-table-data=rate_limit_attempts --exclude-table-data=app_logs --exclude-schema=vor_migration_* --exclude-schema=pre_migration_*"
 PART="$DB_FILE.part"
 # Options split at spaces but without file name globbing (the * is for pg_dump). awk
 # passes the dump through and keeps only the last lines for the end marker: no named

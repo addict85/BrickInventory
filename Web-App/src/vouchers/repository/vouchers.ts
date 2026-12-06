@@ -255,7 +255,7 @@ export async function reencryptCopies(db: DbInterface, all = false): Promise<num
   let n = 0;
   for (const { schema } of await db.all<{ schema: string }>(
     `SELECT table_schema AS schema FROM information_schema.tables
-      WHERE table_name = 'vouchers' AND table_schema ~ '^vor_migration_[0-9]+$'`,
+      WHERE table_name = 'vouchers' AND table_schema ~ '^(pre|vor)_migration_[0-9]+$'`,
   )) {
     for (const z of await db.all<{ id: number; user_id: number; number: string; pin: string | null }>(
       `SELECT id, user_id, number, pin FROM ${schema}.vouchers${all ? '' : " WHERE number NOT LIKE 'v2:%' OR pin NOT LIKE 'v2:%'"}`,

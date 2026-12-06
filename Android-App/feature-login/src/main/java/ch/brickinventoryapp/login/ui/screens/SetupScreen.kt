@@ -51,6 +51,9 @@ public fun SetupScreen(
     previousPin: (url: String, fingerprint: String?) -> String? = { _, _ -> null },
     /** Whether the code's fingerprint needs to be typed off (QrPinRules.mustTypeIn); when in doubt, yes. */
     mustTypeIn: (url: String, fingerprint: String?) -> Boolean = { _, fp -> fp != null },
+    /** The app language ("system", "en", "de"); without [onLanguage] (preview, test) no button. */
+    language: String = "system",
+    onLanguage: ((String) -> Unit)? = null,
 ) {
     var url          by rememberSaveable { mutableStateOf(currentUrl) }
     var showScanner  by rememberSaveable { mutableStateOf(false) }
@@ -110,6 +113,7 @@ public fun SetupScreen(
         singlePadding = PaddingValues(Spacing.huge),
         header = {
             BrandsHeader(subtitle = stringResource(R.string.setup_subtitle))
+            onLanguage?.let { LanguageButton(language, it, Modifier.align(Alignment.CenterHorizontally)) }
             if (addresses.plaintextLegacyStock(currentUrl, development)) {
                 Spacer(Modifier.height(Spacing.large))
                 LegacyStockCard(currentUrl)

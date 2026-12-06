@@ -166,15 +166,10 @@ public fun ScopeFilterChip(
 }
 
 /**
- * Owner badges — only in a household. The server only attaches `owners` when several accounts are in the
- * scope; in a single account „belongs to me“ on every tile would be noise, in a household it's the most
- * important piece of information — without it you'd move the wrong copy. Several names: the same set across
- * several accounts, deliberately one tile with the sum of the quantities.
+ * Owner badges, only in a household: there they tell which copy you move; in a single account they are noise.
+ * Several names: the same set across accounts, one tile with the summed quantity.
  */
-// ExperimentalLayoutApi applies to FlowRow — the annotation belongs on the
-// FUNCTION. An @OptIn in the middle of the body is not a valid statement; together
-// with the parenthesization `(FlowRow(...)) { … }` Kotlin read that as „call the
-// result" and reported "Unresolved reference 'invoke'".
+// The opt-in for FlowRow belongs on the function; inside the body it does not compile.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 public fun OwnerBadges(owners: List<AccountView>, modifier: Modifier = Modifier) {

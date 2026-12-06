@@ -113,6 +113,7 @@ public fun PartValuationItem.asView(): ManualPartView = ManualPartView(
     acquisitions = acquisitions.map { it.asView() },
     storage = storage,
     purchaseTotal = purchaseTotal.asMoney(),
+    version = version.ifBlank { null },
 )
 
 public fun ValuationAcquisition.asView(): ValuationPurchaseView = ValuationPurchaseView(

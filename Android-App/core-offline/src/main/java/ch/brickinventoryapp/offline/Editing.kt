@@ -22,6 +22,18 @@ public sealed class Editing : OfflineStore.Effect {
     /** What the change applies to (set, part or figure number) — for the hint. */
     public abstract val target: String
 
+    /**
+     * The server's version of the entry the user edited, sent as If-Match; null: none known (an older
+     * list, an entry only created offline) or an edit that adds up anyway. Only edits that overwrite carry it.
+     */
+    public open val base: String? get() = null
+
+    /** The same edit on another version: after an own edit went through, or to apply it over a newer one. */
+    public open fun rebased(version: String?): Editing = this
+
+    /** Which server entry the version belongs to; edits of one entry share it. */
+    public open val entryKey: String? get() = null
+
     public data class SetQuantity(val setNumber: String, val step: Int) : Editing() {
         override val kind: StockKind get() = StockKind.SETS
         override val target: String get() = setNumber
@@ -49,15 +61,20 @@ public sealed class Editing : OfflineStore.Effect {
 
     /** The change carries the new quantity and, if the previous one was known, the step there. */
     public data class EditPart(val partNumber: String, val colorId: Int, val change: QuantityChange,
-                           val owner: Int?) : Editing() {
+                           val owner: Int?, override val base: String? = null) : Editing() {
         override val kind: StockKind get() = StockKind.MANUAL_PARTS
         override val target: String get() = partNumber
+        override val entryKey: String get() = partEntry(partNumber, colorId, owner)
+        override fun rebased(version: String?): Editing = copy(base = version)
     }
 
     /** Deleting waits like every change; what the server no longer knows counts as deleted. */
-    public data class DeletePart(val partNumber: String, val colorId: Int, val owner: Int?) : Editing() {
+    public data class DeletePart(val partNumber: String, val colorId: Int, val owner: Int?,
+                                 override val base: String? = null) : Editing() {
         override val kind: StockKind get() = StockKind.MANUAL_PARTS
         override val target: String get() = partNumber
+        override val entryKey: String get() = partEntry(partNumber, colorId, owner)
+        override fun rebased(version: String?): Editing = copy(base = version)
     }
 
     public data class RecordFigure(val entry: FigureEntry) : Editing() {
@@ -66,13 +83,21 @@ public sealed class Editing : OfflineStore.Effect {
     }
 
     public data class EditFigure(val figNumber: String, val change: QuantityChange,
-                            val owner: Int?) : Editing() {
+                            val owner: Int?, override val base: String? = null) : Editing() {
         override val kind: StockKind get() = StockKind.MANUAL_FIGURES
         override val target: String get() = figNumber
+        override val entryKey: String get() = figureEntry(figNumber, owner)
+        override fun rebased(version: String?): Editing = copy(base = version)
     }
 
-    public data class DeleteFigure(val figNumber: String, val owner: Int?) : Editing() {
+    public data class DeleteFigure(val figNumber: String, val owner: Int?, override val base: String? = null) : Editing() {
         override val kind: StockKind get() = StockKind.MANUAL_FIGURES
         override val target: String get() = figNumber
+        override val entryKey: String get() = figureEntry(figNumber, owner)
+        override fun rebased(version: String?): Editing = copy(base = version)
     }
 }
+
+private fun partEntry(number: String, colorId: Int, owner: Int?) = "part/$number/$colorId/${owner ?: ""}"
+
+private fun figureEntry(number: String, owner: Int?) = "figure/$number/${owner ?: ""}"

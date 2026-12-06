@@ -275,12 +275,9 @@ public class DevicesStore @Inject constructor(
     }
 
     /**
-     * Servers at which a deferred sign-out finally failed. The worker's
-     * notification may be switched off; the app therefore says it once more on the next start
-     * (AppViewModel), afterwards the list is empty.
+     * Servers where a deferred sign-out finally failed: the worker's notification may be off, so the app says it once
+     * more on the next start. Encrypted like the details; locked, the entry is lost (the notification remains).
      */
-    // The addresses encrypted like the details; a list of earlier versions comes along.
-    // Locked, the entry gets lost, the worker's notification is there anyway.
     override fun rememberFailedRedemption(server: String) {
         val all = (failedRedemptions() + server).joinToString("\n")
         val secret = encryptDetail(all, REDEMPTION_FAILED_SECRET)

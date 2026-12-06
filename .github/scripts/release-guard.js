@@ -44,7 +44,11 @@ for (const [id, j] of Object.entries(docker.jobs))
 
 // The images start from bases pinned by digest; the app image carries its start scripts.
 const froms = file => [...read(file).matchAll(/^FROM\s+(\S+)/gm)].map(m => m[1]);
-for (const [file, base, n] of [['Web-App/Dockerfile', 'node', 2], ['Web-App/Dockerfile.caddy', 'caddy', 2]]) {
+for (const [file, base, n] of [
+  ['Web-App/Dockerfile', 'node', 2],
+  ['Web-App/Dockerfile.caddy', 'caddy', 2],
+  ['Web-App/Dockerfile.postgres', 'postgres', 1],
+]) {
   const f = froms(file);
   must(f.length === n && f.every(b => new RegExp(`^${base}:[\\w.-]+@sha256:[0-9a-f]{64}$`).test(b)), `${file}: base not by digest: ${f}`);
 }

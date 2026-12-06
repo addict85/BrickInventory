@@ -1,8 +1,8 @@
 /** The error messages in ONE place, in both languages: the route knows
  * the requester's language, the service does not. */
 import { log } from './log';
-import { DE } from './errorMessagesDe';
-import { EN } from './errorMessagesEn';
+import { DE } from '../i18n/errorMessagesDe';
+import { EN } from '../i18n/errorMessagesEn';
 
 export type Language = 'de' | 'en';
 

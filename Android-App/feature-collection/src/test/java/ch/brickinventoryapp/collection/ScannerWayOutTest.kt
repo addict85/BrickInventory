@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import ch.brickinventoryapp.collection.ui.screens.BarcodeScannerScreen
+import ch.brickinventoryapp.collection.ui.screens.ScanStatus
 import ch.brickinventoryapp.collection.ui.screens.ScannerHint
 import ch.brickinventoryapp.collection.ui.screens.scannerHint
 import ch.brickinventoryapp.resources.R
@@ -50,14 +51,14 @@ class ScannerWayOutTest {
 
     @Test
     fun `the slow hint never covers a hit or a confirmation`() {
-        assertEquals(ScannerHint.STATUS, scannerHint(frozen = false, cameraFailed = false, slow = false, confirming = false))
-        assertEquals(ScannerHint.SLOW, scannerHint(frozen = false, cameraFailed = false, slow = true, confirming = false))
-        assertEquals(ScannerHint.STATUS, scannerHint(frozen = false, cameraFailed = false, slow = true, confirming = true))
-        assertEquals(ScannerHint.STATUS, scannerHint(frozen = true, cameraFailed = false, slow = true, confirming = false))
+        assertEquals(ScannerHint.STATUS, scannerHint(frozen = false, cameraFailed = false, slow = false, status = ScanStatus.Aim))
+        assertEquals(ScannerHint.SLOW, scannerHint(frozen = false, cameraFailed = false, slow = true, status = ScanStatus.Aim))
+        assertEquals(ScannerHint.STATUS, scannerHint(frozen = false, cameraFailed = false, slow = true, status = ScanStatus.Confirming))
+        assertEquals(ScannerHint.STATUS, scannerHint(frozen = true, cameraFailed = false, slow = true, status = ScanStatus.Aim))
     }
 
     @Test
     fun `a camera error beats every other hint`() {
-        assertEquals(ScannerHint.CAMERA_ERROR, scannerHint(frozen = false, cameraFailed = true, slow = true, confirming = true))
+        assertEquals(ScannerHint.CAMERA_ERROR, scannerHint(frozen = false, cameraFailed = true, slow = true, status = ScanStatus.Confirming))
     }
 }

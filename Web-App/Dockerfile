@@ -1,44 +1,40 @@
-# Node 26: Support bis 30.04.2029, ein Jahr länger als 24. Dieselbe Hauptversion
-# steht in beiden FROM-Zeilen, in .github/workflows/web-ci.yml und in .nvmrc;
-# test/build-tooling.test.js hält sie zusammen. Nach einem Wechsel einmal eine
-# Vorschau erzeugen: Meldet das Protokoll den Jimp-Rückfall, fehlt sharp die
-# Binärdatei für diese Fassung.
+# Node 26: supported until 30.04.2029, a year longer than 24. The same major version
+# stands in both FROM lines, in .github/workflows/web-ci.yml and in .nvmrc;
+# test/build-tooling.test.js keeps them together. After a change, create one preview:
+# sharp has no fallback, so a missing binary for this version stops the server at start.
 FROM node:26-alpine@sha256:8996bb5821d62a8fd9bb27c1cb07462f3fdce6e47d640c6a881ead0b064ce216 AS builder
 
 WORKDIR /app
 
-# Keine Build-Werkzeuge (python3/make/g++): Kein Paket baut aus C++-Quellen;
-# sharp, esbuild und @node-rs/argon2 laden fertige Binärdateien (auch für musl,
-# ohne Install-Skript). Braucht eine neue Abhängigkeit
-# doch node-gyp, scheitert `npm ci` mit „gyp ERR! find Python“ und
-# `RUN apk add --no-cache python3 make g++` gehört zurück (test/dockerfile.test.js
-# meldet das vorher an der Lockfile).
+# No build tools (python3/make/g++): no package builds from C++ sources; sharp, esbuild
+# and @node-rs/argon2 load prebuilt binaries (musl too, without an install script). If a
+# new dependency needs node-gyp, `npm ci` fails with "gyp ERR! find Python" and
+# `RUN apk add --no-cache python3 make g++` comes back (test/dockerfile.test.js warns first).
 
-# Mit Lockfile, sonst löst jeder Bau die Abhängigkeiten neu auf.
+# With the lockfile, otherwise every build resolves the dependencies anew.
 COPY package.json package-lock.json ./
-# scripts/ für die Bauschritte (build-ts, version, build-frontend).
+# scripts/ for the build steps (build-ts, version, build-frontend).
 COPY scripts/ ./scripts/
-# npm ci bricht ab, wenn package.json und Lockfile auseinanderlaufen. Mit
-# devDependencies, weil der Bau esbuild braucht (prune unten entfernt sie).
-# Install-Skripte laufen nur für esbuild: Ein kompromittiertes Paket im Baum
-# führte sonst beim Bau Code aus (test/dockerfile.test.js prüft die Liste).
+# npm ci stops when package.json and lockfile disagree. With devDependencies, because the
+# build needs esbuild (prune below removes them). Install scripts run for esbuild only:
+# otherwise a compromised package in the tree would run code during the build
+# (test/dockerfile.test.js checks the list).
 RUN npm ci --ignore-scripts && npm rebuild esbuild
 
 # ── TypeScript → JavaScript ────────────────────────────────────────────────────
-# esbuild entfernt nur die Typen, Datei für Datei; geprüft wird in der CI
-# (`npx tsc --noEmit`). Der ganze Kontext statt einer Ordnerliste: Welche
-# Ordner gebaut werden, sagt allein SRC_DIRS in scripts/build-ts.js; was nicht
-# in den Bau gehört (Daten, Geheimnisse, Tests), hält .dockerignore draussen.
+# esbuild only strips the types, file by file; CI type-checks (`npx tsc --noEmit`). The whole
+# context instead of a folder list: SRC_DIRS in scripts/build-ts.js alone says which folders
+# are built; .dockerignore keeps out what does not belong (data, secrets, tests).
 COPY . .
-# Ausgabe nach dist/: Nur das geht ins Laufzeit-Image, keine .ts-Quelle.
-# Die Version kommt als Build-Argument (docker-publish.yml), weil im Kontext
-# kein .git liegt; ohne Argument steht „unbekannt“ in dist/version.json.
+# Output to dist/: only that goes into the runtime image, no .ts source. The version comes
+# as a build argument (docker-publish.yml) because the context has no .git; without it
+# dist/version.json says "unbekannt".
 ARG APP_VERSION=
 RUN APP_VERSION="$APP_VERSION" node scripts/build-ts.js --outdir dist
 
-# Frontend: ein Bündel (scripts/build-frontend.js) statt vieler Skript-Abrufe.
-# theme-boot.js, pdfjs-boot.js und logviewer.js lädt die Seite einzeln;
-# sie werden für sich minifiziert. Die Quellen im Repo bleiben lesbar.
+# Frontend: one bundle (scripts/build-frontend.js) instead of many script requests.
+# The page loads theme-boot.js, pdfjs-boot.js and logviewer.js separately; they are
+# minified on their own. The sources in the repository stay readable.
 RUN node scripts/build-frontend.js \
  && for f in public/js/theme-boot.js public/js/pdfjs-boot.js public/js/logviewer.js; do \
       ./node_modules/.bin/esbuild "$f" --minify --charset=utf8 --outfile="$f.min" && mv "$f.min" "$f"; \
@@ -46,26 +42,26 @@ RUN node scripts/build-frontend.js \
  && ./node_modules/.bin/esbuild public/styles.css --minify --charset=utf8 --outfile=public/styles.min.css \
  && mv public/styles.min.css public/styles.css
 
-# devDependencies entfernen, bevor node_modules ins Laufzeit-Image geht; erst
-# hier, weil esbuild bis eben gebraucht wurde.
+# Drop devDependencies before node_modules goes into the runtime image; only here,
+# because esbuild was needed until now.
 RUN npm prune --omit=dev --ignore-scripts && npm cache clean --force
 
 # ── Runtime Stage ──────────────────────────────────────────────────────────────
-# Dieselbe Zeile wie im Build-Stage oben.
+# The same line as in the build stage above.
 FROM node:26-alpine@sha256:8996bb5821d62a8fd9bb27c1cb07462f3fdce6e47d640c6a881ead0b064ce216
 
 WORKDIR /app
 
-# su-exec gibt die Rechte ab. Feste Fassung (Alpine 3.24 des Basis-Images): Ein
-# neues Basis-Image mit anderer Fassung scheitert hier sichtbar, statt still zu wechseln.
+# su-exec drops the privileges. Pinned version (Alpine 3.24 of the base image): a new base
+# image with another version fails here visibly instead of switching silently.
 RUN apk add --no-cache su-exec=0.3-r0
 # OpenSSL and BusyBox with the fixes for CVE-2026-124709/-107494 and CVE-2026-140044 until
-# the base image ships them; the
-# version bound fails the build visibly instead of silently installing an older one.
+# the base image ships them; the version bound fails the build visibly instead of silently
+# installing an older one.
 RUN apk add --no-cache 'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' \
       'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32'
-# Zur Laufzeit startet nur `node`; npm, corepack und yarn des Basis-Images
-# brächten fremde Pakete mit eigenen Lücken ins Image (Trivy).
+# At runtime only `node` starts; npm, corepack and yarn of the base image would bring
+# foreign packages with their own vulnerabilities into the image (Trivy).
 RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
            /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
 
@@ -73,13 +69,13 @@ RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
 # 100 to 101 — files under ./data written with umask 077 became unreadable for the server. 101/102
 # are what installations have since then. Taken IDs stop the build instead of shifting again.
 RUN if grep -q '^[^:]*:[^:]*:101:' /etc/passwd || grep -q '^[^:]*:[^:]*:102:' /etc/group; then \
-      echo "UID 101 oder GID 102 ist im Basis-Image belegt: brickinv bekaeme andere IDs als ./data." >&2; exit 1; \
+      echo "UID 101 or GID 102 is taken in the base image: brickinv would get other IDs than ./data." >&2; exit 1; \
     fi \
  && addgroup -S -g 102 brickinv && adduser -S -u 101 -G brickinv brickinv \
  && [ "$(id -u brickinv):$(id -g brickinv)" = "101:102" ]
 
-# node_modules ohne devDependencies aus dem Build-Stage; ein zweites npm ci
-# kostete einen weiteren Registry-Durchlauf für dieselben Pakete.
+# node_modules without devDependencies from the build stage; a second npm ci would cost
+# another registry round for the same packages.
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist/
 COPY --from=builder /app/package.json ./package.json
@@ -94,20 +90,20 @@ RUN chmod +x docker-entrypoint.sh
 ENV NODE_ENV=production
 ENV PORT=3000
 ENV NODE_OPTIONS="--max-old-space-size=384"
-# Ein Prozess für Web und Jobs; compose.yaml teilt sie mit ROLE=web und ROLE=jobs.
+# One process for web and jobs; compose.yaml splits them with ROLE=web and ROLE=jobs.
 ENV ROLE=beides
 
-# ── Datenbank ─────────────────────────────────────────────────────────────────
+# ── Database ───────────────────────────────────────────────────────────────────
 ENV PGHOST=postgres
 ENV PGPORT=5432
 ENV PGUSER=brickinventory
-# Kein PGPASSWORD: Ein ENV steht in jeder Kopie des Images (docker inspect).
-# compose.yaml reicht es als Datei herein (PGPASSWORD_FILE, ./geheimnisse/).
+# No PGPASSWORD: an ENV stands in every copy of the image (docker inspect).
+# compose.yaml passes it in as a file (PGPASSWORD_FILE, ./geheimnisse/).
 ENV PGDATABASE=brickinventory
 
-# ── DB-Verbindungspool ────────────────────────────────────────────────────────
-# PG_POOL_MAX ist bewusst nicht gesetzt: Die Vorgabe in db/database.ts (15 je
-# Prozess) reicht für Web und Jobs. Wer sie ändert, setzt sie sichtbar in compose.yaml.
+# ── DB connection pool ────────────────────────────────────────────────────────
+# PG_POOL_MAX is deliberately unset: the default in db/database.ts (15 per process) is
+# enough for web and jobs. Whoever changes it sets it visibly in compose.yaml.
 ENV PG_POOL_MIN=2
 ENV PG_IDLE_MS=30000
 ENV PG_CONN_MS=5000

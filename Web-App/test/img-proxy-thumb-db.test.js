@@ -64,9 +64,9 @@ test.after(async () => {
 
 test('?thumb=1: original at once, the preview once in the background', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
-  const { Jimp } = require(path.join(__dirname, '..', 'node_modules', 'jimp'));
+  const sharp = require('sharp');
   const imageFile = path.join(root, 'cdn.png');
-  await new Jimp({ width: 2400, height: 1800, color: 0x336699ff }).write(imageFile);
+  await sharp({ create: { width: 2400, height: 1800, channels: 4, background: '#336699' } }).toFile(imageFile);
   const IMAGE = fs.readFileSync(imageFile);
   await httpsStub(t, (_c, res) => {
     res.writeHead(200, { 'content-type': 'image/png', 'content-length': String(IMAGE.length) });
@@ -184,13 +184,13 @@ test('the UI asks for the preview', async () => {
 
 test('one preview at a time, at most 40 waiting, gen=0 creates nothing', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
-  const { Jimp } = require(path.join(__dirname, '..', 'node_modules', 'jimp'));
+  const sharp = require('sharp');
   const dir = path.join(root, 'bulk');
   fs.mkdirSync(dir, { recursive: true });
   const src = path.join(dir, 'src.png');
   // Small on purpose: the test counts parallel previews, not their size; 40 large ones under
   // coverage on the CI runner took longer than the 60 s test timeout.
-  await new Jimp({ width: 400, height: 300, color: 0x884422ff }).write(src);
+  await sharp({ create: { width: 400, height: 300, channels: 4, background: '#884422' } }).toFile(src);
   const queue = () =>
     require('./helpers/sources')
       .testContext('images')
@@ -230,11 +230,11 @@ test('another process holds the lock: no preview, no waiting; afterwards it is f
   timeout: 20_000,
 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
-  const { Jimp } = require(path.join(__dirname, '..', 'node_modules', 'jimp'));
+  const sharp = require('sharp');
   const { LOCKS } = _req('src/infra/lockNamespaces.js');
   const { createProxyPreview } = _req('src/images/proxyThumbs.js');
   const src = path.join(root, 'lock.png');
-  await new Jimp({ width: 400, height: 300, color: 0x2244aaff }).write(src);
+  await sharp({ create: { width: 400, height: 300, channels: 4, background: '#2244aa' } }).toFile(src);
   const other = await testData().pool.connect();
   t.after(() => other.release());
   await other.query('SELECT pg_advisory_lock($1)', [LOCKS.PROXY_THUMBS]);

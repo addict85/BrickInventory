@@ -14,13 +14,13 @@ import { combineVouchers } from './pdfExport';
 import { issueTicket } from './pdfTicket';
 import { MAX_PAGES, readInBackground } from './pdfReader';
 import type { VoucherContext } from './context';
-import { PIN_MASK, voucherNumber, voucherPin, voucherCurrency, numberMask } from '../infra/voucherValues';
+import { PIN_MASK, voucherNumber, voucherPin, voucherCurrency, numberMask } from '../contract/voucherValues';
 import { fillTemplate } from './templatePdf';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
 
 export type { VoucherRow } from './repository/vouchers';
 
-export { PIN_MASK } from '../infra/voucherValues';
+export { PIN_MASK } from '../contract/voucherValues';
 
 export const masked = (z: { number: string; pin: string | null }) => ({
   number: numberMask(z.number),

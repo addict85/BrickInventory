@@ -39,15 +39,15 @@ public class PartListsProvider : ContentProvider() {
     override fun onCreate(): Boolean = true
 
     private fun plaintext(uri: Uri): ByteArray {
-        val ctx = context ?: throw FileNotFoundException("Kein Kontext")
-        if (uri.path != "/$PART_LIST_NAME") throw FileNotFoundException("Unbekannt: $uri")
+        val ctx = context ?: throw FileNotFoundException("No context")
+        if (uri.path != "/$PART_LIST_NAME") throw FileNotFoundException("Unknown: $uri")
         return EntryPointAccessors.fromApplication(ctx, Access::class.java).partListVault().read(ctx.filesDir)
-            ?: throw FileNotFoundException("Keine Teileliste")
+            ?: throw FileNotFoundException("No part list")
     }
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
-        if (mode != "r") throw FileNotFoundException("Nur lesen")
-        val ctx = context ?: throw FileNotFoundException("Kein Kontext")
+        if (mode != "r") throw FileNotFoundException("Read only")
+        val ctx = context ?: throw FileNotFoundException("No context")
         val memory = ctx.getSystemService(Context.STORAGE_SERVICE) as StorageManager
         return memory.openProxyFileDescriptor(ParcelFileDescriptor.MODE_READ_ONLY, StorageFile(plaintext(uri)), reader)
     }

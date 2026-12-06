@@ -37,7 +37,7 @@ const { routerServer } = require('./helpers/server');
 const { mailFake, enterMailServer } = require('./helpers/mail-fake');
 mailFake();
 const db = testData();
-const { passwordLack } = _req('src/infra/passwordRule.js');
+const { passwordLack } = _req('src/account/passwordRule.js');
 const { passwordFits, ARGON2_PREFIX } = _req('src/account/passwordHash.js');
 
 test('the rule itself', () => {
@@ -241,7 +241,7 @@ test('password rule on all paths', { concurrency: 1, timeout: 120_000 }, async t
     );
   });
 
-  // Counter-check (measured 11.11.2026, bcrypt back then): in setForeignPassword (src/account/accounts.ts)
+  // Counter-check (measured 11.11.2026, bcrypt back then): in the admin password path (then accounts.ts)
   // hashed with 4 instead of BCRYPT_ROUNDS → red (PUT /users/:id/password: 4); since argon2id see E in the header.
   await t.test('every path hashes with the same costs', async () => {
     const NEW = `regel_neu_${process.pid}`,

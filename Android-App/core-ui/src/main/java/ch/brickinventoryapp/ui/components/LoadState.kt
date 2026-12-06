@@ -96,10 +96,8 @@ public fun HintText(symbol: ImageVector, title: String, text: String? = null) {
 }
 
 /**
- * The error is announced (liveRegion) as soon as it appears. Without a receiver, so any surface can embed it,
- * including a card in settings. With [kind], icon, heading and advice of that class are shown; the data
- * layer's sentence only where it says more than the heading (code, server text). [kind] with no default:
- * whoever left it out showed a server error without advice.
+ * The error, announced as a live region. With [kind], icon, heading and advice of that class; the data layer's
+ * sentence only where it says more. [kind] has no default, because leaving it out showed errors without advice.
  */
 @Composable
 public fun ErrorHint(error: String?, onAgain: () -> Unit, kind: ErrorClass?) {

@@ -28,6 +28,9 @@ export interface Route {
   stepUp?: { password: string; code?: string };
   /** The list is short by nature (one set, one time span); otherwise PAGE. */
   small?: true;
+  /** The route takes `If-Match` with the entry's `version` (req.ifMatch); a stale one is a 409 with
+   * this body, so an offline edit cannot silently overwrite a newer one (editConflict). */
+  precondition?: z.ZodType;
 }
 
 /** Idempotency never repeats secret or stepped-up responses: a repeat would skip the proof. */
@@ -101,6 +104,10 @@ export const ErrorBody = z.looseObject({
 export const ErrorCode = z.enum(Object.keys(ERRORS) as [Code, ...Code[]]);
 
 export const Success = z.looseObject({ success: z.literal(true) });
+
+/** The 409 of a stale `If-Match`: the entry as it stands now, so the client can show both sides
+ * without a second request; null when it no longer exists. */
+export const editConflict = <T extends z.ZodType>(current: T) => ErrorBody.extend({ current: current.nullable() });
 
 const factorFields = {
   code: z

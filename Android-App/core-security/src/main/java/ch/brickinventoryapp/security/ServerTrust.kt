@@ -15,13 +15,10 @@ import javax.net.ssl.SSLEngine
 import javax.net.ssl.X509ExtendedTrustManager
 
 /**
- * Which certificate authorities the clients of the app's own server trust: only the system CAs, or, on
- * explicit setting, additionally the ones the user installed. Asked on every connection setup, so the switch
- * takes effect without a restart. A user-installed CA can be planted by anyone who briefly gets hold of the
- * device or manages it — which is why the default is off (DevicesStore).
+ * The CAs the own server's clients trust: system only, or also user-installed ones when switched on. Asked per
+ * connection, so the switch acts without restart; off by default, since anyone briefly holding the device can add a CA.
  */
-// Own TrustManager on purpose: it delegates to the system check and
-// only chooses whether user CAs count too.
+// Own TrustManager on purpose: it delegates to the system and only decides whether user CAs count.
 @Suppress("CustomX509TrustManager")
 public class ChoiceTrust(
     private val system: X509ExtendedTrustManager,

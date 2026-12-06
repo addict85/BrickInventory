@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -199,10 +200,14 @@ internal fun QrAccountQuestion(account: QrAccount, onQrAccount: (adopt: Boolean)
 /**
  * A persistent message in the form — error red, confirmation calm. One version
  * for sign-in, register and forgot, so that spacing and border shape stay the
- * same everywhere.
+ * same everywhere. [icon] lets a calm hint that is no confirmation say so.
  */
 @Composable
-internal fun FormMessage(text: String, error: Boolean) {
+internal fun FormMessage(
+    text: String,
+    error: Boolean,
+    icon: ImageVector = if (error) Icons.Default.Warning else Icons.Default.CheckCircle,
+) {
     Surface(
         shape = Shapes.tile,
         color = if (error) MaterialTheme.colorScheme.errorContainer
@@ -214,7 +219,7 @@ internal fun FormMessage(text: String, error: Boolean) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                if (error) Icons.Default.Warning else Icons.Default.CheckCircle, null,
+                icon, null,
                 Modifier.size(16.dp),
                 tint = if (error) MaterialTheme.colorScheme.onErrorContainer
                        else MaterialTheme.colorScheme.onSecondaryContainer

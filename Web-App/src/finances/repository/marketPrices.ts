@@ -1,5 +1,5 @@
 import type { DbInterface } from '../../../db/database';
-import { marketPriceSql } from '../../../db/moneySql';
+import { marketPriceSql } from '../readPort';
 
 export type State = 'N' | 'U';
 type PriceRow = { avg_price: string | null; qty_avg_price: string | null; condition: State };
@@ -35,7 +35,7 @@ export function partsPricesFromCache(db: DbInterface, numbers: string[], currenc
 /** Like estimatedMinifigsPrice for many figures in one query; key `nummer|zustand`. */
 /** No age filter: an estimate counts until the job writes a newer one (setPricesLatest). */
 export async function estimatedMinifigsPrices(db: DbInterface, minifigs: string[], currency: string) {
-  const from = new Map<string, { price: number; abdeckung: number | null; fetched_at: Date | null }>();
+  const from = new Map<string, { price: number; coverage: number | null; fetched_at: Date | null }>();
   if (!minifigs.length) return from;
   const rows = await db.all<{
     fig_number: string;
@@ -51,7 +51,7 @@ export async function estimatedMinifigsPrices(db: DbInterface, minifigs: string[
   for (const z of rows)
     from.set(`${z.fig_number}|${z.condition}`, {
       price: Number(z.market_price),
-      abdeckung: z.coverage == null ? null : Number(z.coverage),
+      coverage: z.coverage == null ? null : Number(z.coverage),
       fetched_at: z.fetched_at,
     });
   return from;

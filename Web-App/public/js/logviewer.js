@@ -53,11 +53,13 @@
   /** @param {string} s */
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+  // Split the raw text and escape each part: splitting the escaped markup would let a search such as
+  // "lt" cut through `&lt;` and put a <mark> inside an entity.
   /** @param {string} text @param {string} q */
   function highlight(text, q) {
     if (!q) return esc(text);
-    const parts = esc(text).split(new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi'));
-    return parts.map((p, i) => (i % 2 === 1 ? '<mark>' + p + '</mark>' : p)).join('');
+    const parts = String(text).split(new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi'));
+    return parts.map((p, i) => (i % 2 === 1 ? '<mark>' + esc(p) + '</mark>' : esc(p))).join('');
   }
 
   /** @param {string} [level] */

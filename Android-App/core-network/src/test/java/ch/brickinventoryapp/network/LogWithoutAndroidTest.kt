@@ -38,6 +38,18 @@ class LogWithoutAndroidTest {
     }
 
     @Test
+    fun `a release build writes nothing, even unmuted`() {
+        val before = AppLog.muted
+        try {
+            AppLog.muted = false
+            assertEquals(false, AppLog.writes(debugBuild = false))
+            assertEquals(true, AppLog.writes(debugBuild = true))
+        } finally {
+            AppLog.muted = before
+        }
+    }
+
+    @Test
     fun `an Android method throws in the JVM test instead of silently returning a default value`() {
         assertThrows(Throwable::class.java) { Log.i("Probe", "without Robolectric") }
     }

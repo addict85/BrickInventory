@@ -142,6 +142,7 @@ public data class FigValuationItem(
     @SerialName("avg_purchase_price") val avgPurchasePrice: Double? = null,
     @SerialName("storage") val storage: String? = null,
     @SerialName("unit_price") val unitPrice: Double? = null,
+    @SerialName("version") val version: String = "",
 )
 
 @Serializable
@@ -181,6 +182,7 @@ public data class GenericResponse(
     @SerialName("linked_to") val linkedTo: AccountName? = null,
     @SerialName("removed") val removed: Int = 0,
     @SerialName("instruction") val instruction: InstructionUploadedInstruction? = null,
+    @SerialName("version") val version: String = "",
     @SerialName("updated") val updated: Int = 0,
     @SerialName("deleted") val deleted: Int = 0,
 )
@@ -261,6 +263,7 @@ public data class PartValuationItem(
     @SerialName("category_name") val categoryName: String? = null,
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("source") val source: String? = null,
+    @SerialName("version") val version: String = "",
     @SerialName("pending") val pending: Boolean = false,
     @SerialName("from_cache") val fromCache: Boolean = false,
     @SerialName("max_price") val maxPrice: Double? = null,

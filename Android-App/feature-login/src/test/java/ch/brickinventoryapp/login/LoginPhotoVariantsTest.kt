@@ -58,8 +58,9 @@ class LoginPhotoVariantsTest {
 
     @Test
     fun setUpAcross() {
+        // With the language button: the only golden that shows it, the grid stays without.
         studio.show("setup", device = "landscape") {
-            SetupScreen(currentUrl = "https://brick.fritz.box", onSave = {}, development = false)
+            SetupScreen(currentUrl = "https://brick.fritz.box", onSave = {}, development = false, onLanguage = {})
         }
         studio.photo("setup", device = "landscape")
     }

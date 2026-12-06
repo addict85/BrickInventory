@@ -85,7 +85,8 @@ object ModuleEdges {
         "AppViewModel" to "session, snackbar and mandatory masks of the activity; areas see it only via the area environment",
         "PurchasesViewModel" to "purchases of an entry: sets (feature-collection) and own parts/figures (feature-parts) " +
             "show them; an area of their own would need the screens of both",
-        "AppearanceViewModel" to "design and language: the activity applies them, settings (feature-account) changes them",
+        "AppearanceViewModel" to "design and language: the activity applies them, settings (feature-account) changes them, " +
+            "setup (feature-login) offers the language before sign-in",
         "TrustViewModel" to "certificate question above every destination (activity) and in the settings (feature-account)",
         "DevicesSettingsViewModel" to "device switches in feature-account and feature-management",
     )

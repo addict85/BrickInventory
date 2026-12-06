@@ -8,7 +8,7 @@ import * as repo from './repository/sets';
 import type { Input } from '../contract';
 import { attempts, valueOr, Degradations } from '../infra/result';
 import { normalizeLocation } from '../inventory';
-import { normalizeSetNumber } from '../infra/setNumber';
+import { normalizeSetNumber } from '../contract/setNumber';
 import * as detailRepo from './repository/setDetail';
 import type { SetsContext } from './context';
 import { DEFAULT_CURRENCY } from '../contract/currencies';

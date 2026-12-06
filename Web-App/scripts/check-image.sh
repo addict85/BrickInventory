@@ -1,7 +1,7 @@
 #!/bin/sh
-# Takes the app image and the Caddy image only as signature-checked digests: a tag can be
-# moved on Docker Hub, a digest cannot. compose.yaml does not start without BRICK_IMAGE
-# and CADDY_IMAGE. UPGRADE.md, sections 42 and 51.
+# Takes the app, Caddy and PostgreSQL images only as signature-checked digests: a tag can be
+# moved on Docker Hub, a digest cannot. compose.yaml does not start without BRICK_IMAGE,
+# CADDY_IMAGE and POSTGRES_IMAGE (UPGRADE.md#image-digest).
 #
 #   sh scripts/check-image.sh     (in the folder with compose.yaml; tag from BRICK_TAG, default latest)
 #
@@ -11,6 +11,7 @@ set -eu
 ENV_DATEI="${ENV_DATEI:-.env}"
 REPO=addict85/brickinventory
 CADDY_REPO=addict85/brickinventory-caddy
+POSTGRES_REPO=addict85/brickinventory-postgres
 IDENTITY='https://github.com/addict85/BrickInventory/.github/workflows/docker-publish.yml@refs/heads/main'
 ISSUER='https://token.actions.githubusercontent.com'
 
@@ -44,22 +45,24 @@ verify() {
   printf '%s@%s\n' "$1" "$digest"
 }
 
-# Check both first, then write both: no half state in .env.
+# Check all first, then write all: no half state in .env.
 app=$(verify "$REPO") || exit 1
 caddy=$(verify "$CADDY_REPO") || exit 1
+postgres=$(verify "$POSTGRES_REPO") || exit 1
 
 # Through cat instead of mv: .env keeps owner and permissions.
-{ [ -f "$ENV_DATEI" ] && grep -v -e '^BRICK_IMAGE=' -e '^CADDY_IMAGE=' "$ENV_DATEI" || true
-  echo "BRICK_IMAGE=$app"; echo "CADDY_IMAGE=$caddy"; } > "$ENV_DATEI.new"
+{ [ -f "$ENV_DATEI" ] && grep -v -e '^BRICK_IMAGE=' -e '^CADDY_IMAGE=' -e '^POSTGRES_IMAGE=' "$ENV_DATEI" || true
+  echo "BRICK_IMAGE=$app"; echo "CADDY_IMAGE=$caddy"; echo "POSTGRES_IMAGE=$postgres"; } > "$ENV_DATEI.new"
 cat "$ENV_DATEI.new" > "$ENV_DATEI"
 rm -f "$ENV_DATEI.new"
 echo "[image] checked and written to $ENV_DATEI: BRICK_IMAGE=$app"
 echo "[image] checked and written to $ENV_DATEI: CADDY_IMAGE=$caddy"
+echo "[image] checked and written to $ENV_DATEI: POSTGRES_IMAGE=$postgres"
 # An update may need a new secret (last db_system_web_password, UPGRADE.md#systemrolle-web);
 # compose.yaml does not start without the file. Existing ones stay.
 SECRETS="${GEHEIMNIS_ORDNER:-./geheimnisse}"
 if [ -d "$SECRETS" ] && { [ ! -s "$SECRETS/db_system_password" ] || [ ! -s "$SECRETS/db_system_web_password" ]; }; then
   sh "$(dirname "$0")/setup-secrets.sh"
 fi
-docker compose pull schluessel daten-rechte migration app jobs caddy-rechte caddy
+docker compose pull postgres db-rolle db-grants schluessel daten-rechte migration app jobs caddy-rechte caddy
 echo "[image] done. Start or update: docker compose up -d"

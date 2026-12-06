@@ -369,7 +369,8 @@ subscribe('stockChanged', () => {
 // ── Register handlers with the dispatcher (see js/registry.js) ─────────────
 registerActions({
   loadMinifigs,
-  deleteManualFig,
+  // Only number and owner: the dispatcher appends the event, which is not an entry.
+  deleteManualFig: (/** @type {string} */ n, /** @type {string} */ owner) => deleteManualFig(n, owner),
   filterFigs,
 });
 

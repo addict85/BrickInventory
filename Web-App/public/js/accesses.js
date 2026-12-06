@@ -441,4 +441,4 @@ registerActions({
 });
 
 registerView('app', { open: loadTls });
-registerView('profile', { open: loadTokens });
+registerView('profile', { open: loadTokens, reload: loadTokens });

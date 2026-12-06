@@ -23,10 +23,8 @@ import javax.inject.Singleton
 internal object WarmUp
 
 /**
- * Fetch images in the background before anyone calls them up, from all tabs and up to 80 % of the store:
- * otherwise offline only what had once been on the screen was available. Which images is decided by
- * ui/Prewarm.kt, because the selection depends on the account filter; what remains here is fetching,
- * throttling and the limit. Without Coil: needed are bytes on disk, not bitmaps in the memory cache.
+ * Fetches images ahead from all tabs up to 80 % of the store, or offline only what was once on screen exists.
+ * The selection is ui/Prewarm.kt's (it depends on the filter); no Coil, since bytes on disk are needed, not bitmaps.
  */
 @Singleton
 public class PreviewPrewarmer @Inject constructor(

@@ -96,7 +96,7 @@ internal fun ColorChoiceField(
     }
 }
 
-/** Der Farbpunkt. Ein unlesbarer Hex-Wert ergibt KEINEN Punkt, keinen falschen. */
+/** The colour dot. An unreadable hex value yields NO dot rather than a wrong one. */
 @Composable
 private fun ColorPoint(hex: String?, modifier: Modifier = Modifier) {
     val color = colorFromHex(hex) ?: return

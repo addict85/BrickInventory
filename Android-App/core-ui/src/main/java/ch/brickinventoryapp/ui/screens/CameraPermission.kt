@@ -65,10 +65,8 @@ public class CameraPermission(
 }
 
 /**
- * The camera permission via the platform's ActivityResult; accompanist-permissions is no longer maintained.
- * Re-read on every return: it may have been granted or revoked in system settings in the meantime. A denial
- * without the system's wish for a rationale means „don't ask again“: then the prompt returns immediately with
- * no, and only settings can help further.
+ * The camera permission via ActivityResult (accompanist-permissions is unmaintained), re-read on every return.
+ * A denial without the system wanting a rationale means "don't ask again": only settings help then.
  */
 @Composable
 public fun rememberCameraPermission(): CameraPermission {

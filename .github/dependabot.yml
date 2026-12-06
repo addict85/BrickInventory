@@ -30,6 +30,10 @@ updates:
       images:
         patterns: ['*']
         update-types: [patch, minor]
+    ignore:
+      # Dockerfile.postgres: eine neue PostgreSQL-Hauptversion braucht einen Umzug der Daten (Web-App/docs/ops/POSTGRES-18.md).
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: docker-compose
     directory: /Web-App

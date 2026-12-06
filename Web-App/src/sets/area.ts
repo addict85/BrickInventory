@@ -11,7 +11,7 @@ import * as barcode from './barcode';
 import * as prices from './prices';
 import * as instructions from './instructions';
 import * as csvImport from './csvImport';
-import { setsJobKinds } from './jobKinds';
+import { setsJobKinds } from './jobs';
 import * as setsRepo from './repository/sets';
 import * as csvImportRun from './csvImportRun';
 import * as renumber from './renumber';
@@ -29,7 +29,7 @@ export function createSets(a: SetsDependencies, inspect?: Inspect<SetsContext>) 
       setsAsCsv: bound(sk)(service.setsAsCsv),
       readSets: bound(sk)(read.readSets),
       readSet: bound(sk)(read.readSet),
-      instructionFetchState: (setNumber: string) => sk.catalog.instructionFetchState(setNumber),
+      instructionFetchState: (setNumber: string) => sk.instructions.instructionFetchState(setNumber),
       withSetAggregate: bound(sk)(read.withSetAggregate),
       deleteSet: bound(sk)(remove.deleteSet),
       deleteSetFor: bound(sk)(remove.deleteSetFor),

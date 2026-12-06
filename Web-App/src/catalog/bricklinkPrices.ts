@@ -2,7 +2,8 @@
  * ask; the catalog remembers the answer so that the next lookup asks
  * correctly right away. */
 import { asFetchError } from '../externalSources';
-import { withVersion, withoutBricklinkPrice, withoutVersion } from '../infra/setNumber';
+import { withVersion, withoutVersion } from '../contract/setNumber';
+import { withoutBricklinkPrice } from './bricklinkMarker';
 import { failDomain } from '../infra/errorTexts';
 import type { CatalogEntry } from './repository/catalogCache';
 import type { CatalogContext } from './context';

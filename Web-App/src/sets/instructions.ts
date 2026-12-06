@@ -3,9 +3,9 @@ import { withoutMissingFile } from '../infra/error';
 import fs from 'node:fs';
 import path from 'node:path';
 import { APP_ROOT, DATA_DIR } from '../infra/appPaths';
-import { mergeInstructions } from '../catalog';
+import { mergeInstructions } from '../instructions';
 import { findSetInScope } from './addSet';
-import { normalizeSetNumber, possibleSetNumber } from '../infra/setNumber';
+import { normalizeSetNumber, possibleSetNumber } from '../contract/setNumber';
 import { failDomain, notFound } from '../infra/errorTexts';
 import { inSystemContext } from '../infra/accountContext';
 import * as repo from './repository/setDetail';
@@ -49,15 +49,15 @@ export async function deleteInstruction(sk: SetsContext, uid: number, id: number
 export async function loadInstructionsNew(sk: SetsContext, uid: number, raw: string, admin: boolean) {
   const sn = normalizeSetNumber(raw);
   if (!possibleSetNumber(sn)) failDomain('invalid', 'set_number_invalid');
-  if (admin) await sk.catalog.deleteInstructions(sn);
+  if (admin) await sk.instructions.deleteInstructions(sn);
   else {
     if (!(await findSetInScope(sk, uid, sn))) failDomain('not_found', 'set_not_found');
-    if ((await sk.catalog.instructionCount(sn)) > 0) failDomain('forbidden', 'admins_only');
-    if (!(await sk.catalog.instructionNewLoadAllowed(sn)))
+    if ((await sk.instructions.instructionCount(sn)) > 0) failDomain('forbidden', 'admins_only');
+    if (!(await sk.instructions.instructionNewLoadAllowed(sn)))
       failDomain('too_many', 'too_many_requests', { minutes: 24 * 60 });
   }
-  const job = await sk.catalog.enqueueInstruction(sn, { now: true });
-  const instructions = mergeInstructions(await sk.catalog.instructionsToSet(sn), []);
+  const job = await sk.instructions.enqueueInstruction(sn, { now: true });
+  const instructions = mergeInstructions(await sk.instructions.instructionsToSet(sn), []);
   return { instructions, job };
 }
 

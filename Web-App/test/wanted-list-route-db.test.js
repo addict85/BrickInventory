@@ -96,6 +96,8 @@ async function setup() {
   } finally {
     c.release();
   }
+  // As db-grants after the migration service: db/base.sql carries no grants.
+  require('./helpers/app-role').grantsAsInProduction();
   await db.run(`INSERT INTO users (username,password_hash) VALUES ('haupt','x')`);
   MAIN = (await db.get(`SELECT id FROM users WHERE username='haupt'`)).id;
   await db.run(`INSERT INTO part_catalog (part_number, part_name)

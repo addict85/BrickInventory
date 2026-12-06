@@ -14,15 +14,12 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.util.concurrent.Executors
 
-/** The scanner's status lines, in the app's language. */
-internal class ScanHints(val confirming: String, val aim: String, val error: String)
-
 /** What the scanner reports: a barcode, a set number read as text, or a status line. */
 internal class ScanCallbacks(
     val onBarcodeFound: (String) -> Unit,
     /** SET NUMBER read via text recognition — needs NO EAN resolution. */
     val onSetNumberFound: (String) -> Unit,
-    val onStatus: (String) -> Unit,
+    val onStatus: (ScanStatus) -> Unit,
 )
 
 /**
@@ -78,21 +75,16 @@ internal class ScanDecider(private val ocrEnabled: Boolean, private val now: () 
 }
 
 /**
- * The image-analysis part of the barcode scanner: barcode reader, text recognition,
- * confirmation counting and throttling ([ScanDecider]). Separate from embedding the camera preview,
- * because whoever works on recognition has nothing to do with PreviewView, lifecycle and focus gestures.
+ * Image analysis of the scanner (barcode, text, confirmation, throttling via [ScanDecider]), apart from
+ * the camera preview: recognition work has nothing to do with PreviewView, lifecycle and focus.
  */
-// Opt-in for imageProxy.image: `@androidx.annotation.OptIn` is the form
-// for a marker defined in Java — `@ExperimentalGetImage` on the local
-// variable would be the annotation, not the opt-in (Lint:
-// UnsafeOptInUsageError). The same pattern as in CameraSetup.kt.
+// imageProxy.image needs the opt-in as @androidx.annotation.OptIn (Java marker; lint UnsafeOptInUsageError).
 @androidx.annotation.OptIn(ExperimentalGetImage::class)
 @Composable
 internal fun rememberBarcodeAnalyzer(
     frozen: Boolean,
     ocrEnabled: Boolean,
     callbacks: ScanCallbacks,
-    hints: ScanHints,
 ): ImageAnalysis {
     val executor       = remember { Executors.newSingleThreadExecutor() }
     val decider = remember { ScanDecider(ocrEnabled) }
@@ -124,7 +116,7 @@ internal fun rememberBarcodeAnalyzer(
     val report: (ScanDecider.Step, Boolean) -> Unit = { step, asText ->
         when (step) {
             is ScanDecider.Step.Found -> if (asText) callbacks.onSetNumberFound(step.value) else callbacks.onBarcodeFound(step.value)
-            is ScanDecider.Step.Status -> callbacks.onStatus(if (step.confirming) hints.confirming else hints.aim)
+            is ScanDecider.Step.Status -> callbacks.onStatus(if (step.confirming) ScanStatus.Confirming else ScanStatus.Aim)
             ScanDecider.Step.ReadText -> Unit
         }
     }
@@ -151,10 +143,10 @@ internal fun rememberBarcodeAnalyzer(
                                 .addOnSuccessListener { result ->
                                     report(decider.onText(setNumberCandidates(result.text).firstOrNull()), true)
                                 }
-                                .addOnFailureListener { callbacks.onStatus(hints.aim) }
+                                .addOnFailureListener { callbacks.onStatus(ScanStatus.Aim) }
                                 .addOnCompleteListener { imageProxy.close() }
                         }
-                        .addOnFailureListener { callbacks.onStatus(hints.error); imageProxy.close() }
+                        .addOnFailureListener { callbacks.onStatus(ScanStatus.Failed); imageProxy.close() }
                     // No addOnCompleteListener: on the barcode task it fired as soon as it
                     // reported "no barcode" and closed the frame that text recognition was
                     // only just starting on — silently, with no result. That's why every exit closes the image buffer

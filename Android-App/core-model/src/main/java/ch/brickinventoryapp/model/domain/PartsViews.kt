@@ -113,6 +113,8 @@ public data class ManualPartView(
     val storage: String? = null,
     /** Purchase price of all copies of the row, from the server: the app does not multiply money. */
     val purchaseTotal: Money? = null,
+    /** The server's version token: an edit names it, so a newer change elsewhere is not overwritten. */
+    val version: String? = null,
 )
 
 public data class ManualMinifigView(
@@ -137,6 +139,8 @@ public data class ManualMinifigView(
     val storage: String? = null,
     /** Purchase price of all copies of the row, from the server: the app does not multiply money. */
     val purchaseTotal: Money? = null,
+    /** The server's version token: an edit names it, so a newer change elsewhere is not overwritten. */
+    val version: String? = null,
 )
 
 /** In which sets a part or a figure is contained; [header] describes the item itself. */

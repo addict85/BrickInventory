@@ -1,8 +1,8 @@
 #!/bin/sh
-# Richtet ./data für brickinv ein und endet. Läuft als root im eigenen Dienst
-# daten-rechte (compose.yaml) vor app und jobs, ohne Netz und nur mit ./data
-# eingehängt: Ein Symlink, den der Dienst unter /app/data ablegt, zeigt hier
-# höchstens auf das schreibgeschützte Image, nie auf Schlüssel oder Secrets.
+# Prepares ./data for brickinv and ends. Runs as root in its own service daten-rechte
+# (compose.yaml) before app and jobs, without network and with only ./data mounted: a
+# symlink the service leaves under /app/data points at most into the read-only image here,
+# never at keys or secrets.
 set -e
 
 echo "[daten-rechte] Datenverzeichnisse werden vorbereitet …"
@@ -11,8 +11,8 @@ ZIEL_UID=$(id -u brickinv)
 ZIEL_GID=$(id -g brickinv)
 WARNUNG=0
 
-# Als root nur der Einhängepunkt selbst, mit -h (ein Symlink an seiner Stelle
-# wird nicht verfolgt). Alles darunter gehört dem Dienst.
+# As root only the mount point itself, with -h (a symlink in its place is not followed).
+# Everything below belongs to the service.
 chown -h brickinv:brickinv /app/data 2>/dev/null || true
 
 # The owner change under /app/data is a repair step (new volume, other UID), not a start
@@ -21,8 +21,8 @@ chown -h brickinv:brickinv /app/data 2>/dev/null || true
 # marker then saves the search over everything; only images/ and instructions/ are still checked.
 MARKE=/app/data/.eigentuemer
 
-# Root folgt dabei keinem Symlink des Dienstes: find ohne -L verfolgt keine,
-# -xdev bleibt im Datenträger, chown -h ändert nur den Eintrag selbst.
+# Root follows no symlink of the service: find without -L follows none, -xdev stays on the
+# volume, chown -h changes only the entry itself.
 berichtige() {
   anzahl=$(find /app/data -xdev ! -uid "$ZIEL_UID" -print 2>/dev/null | grep -c '' || true)
   echo "[daten-rechte] $anzahl Eintraege mit fremdem Eigentuemer; Eigentuemer wird gesetzt — das kann bei vielen Bildern einige Minuten dauern."
@@ -42,8 +42,8 @@ berichtige() {
   return 1
 }
 
-# Nicht als root: rm entfernt einen Symlink selbst, und geschrieben wird als
-# brickinv. `|| true`: Auf einem nur lesbaren Datenträger ist die Marke kein Muss.
+# Not as root: rm removes a symlink itself, and the write happens as brickinv.
+# `|| true`: on a read-only volume the marker is optional.
 setzeMarke() {
   { rm -f "$MARKE" && su-exec brickinv sh -c 'printf "%s" "$1" > "$2"' marke "$ZIEL_UID" "$MARKE"; } 2>/dev/null || true
 }
@@ -74,13 +74,13 @@ case "${BRICKINV_CHOWN:-auto}" in
     ;;
 esac
 
-# Was der Dienst anlegt, liest auf dem Host nur sein Konto (Uploads können
-# Rechnungen sein). Ältere Uploads zieht jeder Start nach, als brickinv.
+# What the service creates is readable on the host by its account only (uploads can be
+# invoices). Every start brings older uploads in line, as brickinv.
 umask 077
 su-exec brickinv chmod -R go-rwx /app/data/uploads 2>/dev/null || true
 
-# Als brickinv, nicht als root: Ein Symlink des Dienstes (etwa images → /etc)
-# führte ein mkdir von root ausserhalb des Datenordners.
+# As brickinv, not as root: a symlink of the service (say images → /etc) would lead a
+# root mkdir outside the data folder.
 su-exec brickinv mkdir -p \
   /app/data/instructions \
   /app/data/uploads \

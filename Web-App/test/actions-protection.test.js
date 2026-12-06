@@ -98,7 +98,7 @@ test('injected markup triggers no dangerous action', async () => {
 test('real buttons from template and markup keep working', async () => {
   const { w, d, calls, openPwDialog } = await ui();
   try {
-    d.querySelector('.umenu-item[data-arg="settings"]').click();
+    d.querySelector('.more-item[data-more-id="settings"]').click();
     const button = () => d.querySelector('#users-tbl [data-click="openRpw"][data-arg="2"]');
     assert.ok(await waitFor(() => button()), 'user list not drawn');
     button().click();

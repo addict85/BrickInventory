@@ -4,6 +4,7 @@ import ch.brickinventoryapp.dataapi.account.SwappedToken
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.network.di.RotationReason
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -11,11 +12,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformLatest
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * How a swap ended. DISCARDED: during the swap there was a sign-out, a new
@@ -76,10 +77,8 @@ internal class TokenLimit {
 }
 
 /**
- * Maximum duration of a sign-in, the server's default hard deadline for app tokens
- * (`Web-App/src/account/tokenRequest.ts`; the swap inherits it). The check here is the
- * second line: the app signs itself out and invalidates the token instead of only
- * noticing at the 401 that the chain has ended. A shorter server deadline still ends with that 401.
+ * Maximum sign-in duration, the server's default deadline for app tokens (`tokenRequest.ts`). The second line:
+ * the app signs out and revokes instead of only noticing at the 401 that the chain has ended.
  */
 internal const val TOKEN_MAX_DURATION_DAYS = 90L
 
@@ -107,7 +106,7 @@ internal class TokenSwap(
     private val pauses: List<Long> = listOf(2_000, 10_000, 30_000),
     /** For [due]: the application scope, so that the swap survives leaving a screen. */
     private val background: CoroutineScope,
-    /** This is how long needed() holds a thread of the OkHttp dispatcher. */
+    /** This is how long needed() parks a thread of the OkHttp dispatcher. */
     private val wait: Long = NEEDED_WAIT_MS,
     /**
      * May a swap happen now? Not with a locked device: only a key without an unlock
@@ -117,35 +116,56 @@ internal class TokenSwap(
 ) : RotationReason {
     private val lock = Mutex()
 
+    /** The rotation in flight for one old token; every request rejected with that token joins it. */
+    private var flight: Pair<String, Deferred<ExchangeOutcome>>? = null
+
+    /**
+     * Single flight: a rotation that fails transiently must not be repeated by every queued
+     * request, each sending the old token again (the server locks the family on reuse).
+     * Only a finished flight lets the next request for the same token start a new one.
+     */
+    @Synchronized
+    private fun shared(oldToken: String): Deferred<ExchangeOutcome> {
+        flight?.let { (token, running) -> if (token == oldToken && running.isActive) return running }
+        return background.async { swap(oldToken) }.also { flight = oldToken to it }
+    }
+
     /** For the header: do not wait, the request itself succeeded. */
     override fun due(oldToken: String) {
-        if (lock.isLocked) return
-        background.launch { swap(oldToken) }
+        shared(oldToken)
     }
 
     /**
-     * For 401 `token_rotation_noetig`, on OkHttp's network thread: waiting is right here, the request needs
-     * the new token. „Already swapped“ also means „signed in elsewhere meanwhile“ — hence only a token of the
-     * same origin and generation as the rejected request.
+     * For 401 `token_rotation_noetig`, on OkHttp's network thread: the request needs the new token, so the
+     * thread parks on a latch while the application scope rotates; it runs no event loop of its own.
+     * „Already swapped“ may mean „signed in elsewhere“, hence only a token of the request's origin and generation.
      */
-    override fun needed(oldToken: String, origin: String?, generation: Long): String? = runBlocking {
-        neededWaiting(oldToken, origin, generation)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun needed(oldToken: String, origin: String?, generation: Long): String? {
+        val answer = background.async { neededWaiting(oldToken, origin, generation) }
+        val done = CountDownLatch(1)
+        answer.invokeOnCompletion { done.countDown() }
+        val finished = try {
+            done.await(wait + PARK_MARGIN_MS, TimeUnit.MILLISECONDS)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            false
+        }
+        return if (finished && answer.getCompletionExceptionOrNull() == null) answer.getCompleted() else null
     }
 
     /**
-     * The network thread waits at most [wait]; the swap itself keeps running in the
+     * Waits at most [wait] for the shared rotation; the rotation itself keeps running in the
      * application scope so that an already received token still gets saved.
      */
-    suspend fun neededWaiting(oldToken: String, origin: String?, generation: Long): String? {
-        val swapping = background.async { swap(oldToken) }
-        return when (withTimeoutOrNull(wait) { swapping.await() }) {
+    suspend fun neededWaiting(oldToken: String, origin: String?, generation: Long): String? =
+        when (withTimeoutOrNull(wait) { shared(oldToken).await() }) {
             null -> null
             ExchangeOutcome.EXCHANGED, ExchangeOutcome.ALREADY_SWAPPED -> state()
                 .takeIf { origin != null && it.origin == origin && it.generation == generation }
                 ?.token?.takeIf { it != oldToken && it.isNotBlank() }
             ExchangeOutcome.LATER, ExchangeOutcome.NEW_PAIR, ExchangeOutcome.DISCARDED -> null
         }
-    }
 
     suspend fun swap(oldToken: String): ExchangeOutcome = lock.withLock { swapLocked(oldToken) }
 
@@ -184,5 +204,8 @@ internal class TokenSwap(
 
         /** Shorter than the api client's read timeout (60 s), longer than a successful swap. */
         const val NEEDED_WAIT_MS = 20_000L
+
+        /** neededWaiting() returns at [NEEDED_WAIT_MS]; the latch only guards a stalled application scope. */
+        private const val PARK_MARGIN_MS = 1_000L
     }
 }

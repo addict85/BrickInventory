@@ -69,7 +69,7 @@ export function buildSetsRouter(d: Pick<Services, 'household' | 'account' | 'set
 
   router.endpoint('POST /api/v2/sets', requireToken, async req => {
     const e = req.input;
-    // A job fetches catalog, image and market price; the response says so with `ergaenzung`.
+    // A job fetches catalog, image and market price; the response says so with `supplement`.
     const r = await d.sets.acquireSet({
       requester: req.apiUser.user_id,
       ownerWish: e.owner_user_id,

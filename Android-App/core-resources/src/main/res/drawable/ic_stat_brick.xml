@@ -1,21 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Status icon for the notifications of CSV import and PDF export.
-
-  setSmallIcon() needs a MONOCHROME drawable: Android renders status icons only
-  through their alpha channel, so the adaptive launcher icon would show as a grey
-  or white square. Silhouette of a 2x4 brick; the system sets the colour.
+  Status icon for CSV import and PDF export notifications. setSmallIcon() needs a monochrome
+  drawable: the system renders only alpha, so the launcher icon would be a grey square.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- Steinkörper -->
+    <!-- Brick body -->
     <path
         android:fillColor="#FFFFFFFF"
         android:pathData="M2,9 h20 a1,1 0 0 1 1,1 v9 a1,1 0 0 1 -1,1 H2 a1,1 0 0 1 -1,-1 v-9 a1,1 0 0 1 1,-1 Z" />
-    <!-- Vier Noppen -->
+    <!-- Four studs -->
     <path
         android:fillColor="#FFFFFFFF"
         android:pathData="M3,5 h3 v4 h-3 Z M8.33,5 h3 v4 h-3 Z M13.66,5 h3 v4 h-3 Z M19,5 h3 v4 h-3 Z" />

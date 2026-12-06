@@ -21,7 +21,7 @@ const CsvRowSchema = z.object({
     .object({ code: z.enum(['csv_quantity_invalid', 'csv_no_set_number']), wert: z.string().optional() })
     .optional(),
 });
-/** Part of the kind 'csv_import', which the collection registers (src/collection/jobKinds.ts). */
+/** Part of the kind 'csv_import', which the collection registers (src/collection/jobs.ts). */
 export const SetCsvPayload = z.object({
   user_id: z.number().int().positive(),
   lauf: z.string().min(1),

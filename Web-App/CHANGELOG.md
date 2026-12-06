@@ -15,6 +15,9 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## Jüngste Fassung
 
+- PostgreSQL kommt als eigenes, signiertes Image mit dem Rollenskript
+  (`POSTGRES_IMAGE`); nach den Migrationen richtet der Dienst `db-grants` die Rechte ein.
+- `db/base.sql` reicht bis Migration 0147.
 - Protokollzeile mit englischen Schlüsseln (`time`, `level`, `context`).
 - `Idempotency-Key` gilt 72 Stunden, länger als die App wiederholt.
 - Ein Startverbot (Superuser, Zeilenschutz umgangen) erscheint als eigene Meldung,

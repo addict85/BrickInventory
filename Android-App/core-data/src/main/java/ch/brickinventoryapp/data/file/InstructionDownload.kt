@@ -70,9 +70,9 @@ internal class InstructionDownload(
         withWifi { withContext(io) { loadPdfIntoMemory(loadClient(httpClient), url, progress = progress) } }
 
     private suspend fun <T> withWifi(block: suspend () -> T): T {
-        @Suppress("DEPRECATION")
+        // HIGH_PERF does nothing from API 34 on; low latency holds while the viewer is in front.
         val wifiLock = (ctx.getSystemService(Context.WIFI_SERVICE) as? WifiManager)
-            ?.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "brickinv:pdf")
+            ?.createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "brickinv:pdf")
         try {
             catchUnlessCancelled { wifiLock?.acquire() }
             return block()

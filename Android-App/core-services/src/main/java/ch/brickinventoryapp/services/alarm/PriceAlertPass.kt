@@ -99,12 +99,9 @@ internal class PriceAlertPass @Inject constructor(
         val numbers = numbersLocale(texts.resources.configuration.locales[0], Locale.getDefault())
         val nm = NotificationManagerCompat.from(context)
         for ((i, a) in messages.withIndex()) {
-            // ── Tapping opens the set ──
-            //
-            // The target is the app's own, non-exported entry point (launch target); it passes it on to the
-            // running app. One requestCode per set, otherwise the system would deliver the same
-            // PendingIntent and an older notification would open the wrong set. The class comes in
-            // as a class, not as a name via Class.forName(), so R8 keeps it without a keep rule.
+            // Tapping opens the set through the app's own non-exported entry point. One requestCode per set, or the
+            // system reuses the PendingIntent and an older notification opens the wrong set. Passed as a class,
+            // not by name, so R8 keeps it without a keep rule.
             val target = Intent(context, startDestination.activity).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
                 putExtra(PriceAlarmWorker.EXTRA_SET, a.setNumber)

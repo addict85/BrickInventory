@@ -28,10 +28,8 @@ import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.title
 
 /**
- * The switch for price-alert notifications on this device; the server's email is the account-wide half. The
- * permission (from Android 13) is asked here for the first time, right next to what it's for. The switch
- * stays on even if it's refused: it says "I want this", the permission "the system allows it" — whoever
- * grants it later gets the notifications without any further action.
+ * Price-alert notifications on this device; the permission is asked here, next to what it is for. The switch stays
+ * on when refused: it says "I want this", the permission "the system allows it", so granting later just works.
  */
 @Composable
 internal fun PriceAlertCard(an: Boolean, toggleOn: (Boolean) -> Unit) {

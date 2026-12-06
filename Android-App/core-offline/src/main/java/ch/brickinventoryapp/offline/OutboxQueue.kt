@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.offline
 
+import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.offline.Outbox.DiscardedItem
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -75,4 +76,49 @@ public class OutboxQueue internal constructor(
 
     /** Trigger sending, e.g. at start, in case something is still waiting from last time. */
     public fun scheduleSend(): Result<Unit> = runCatching { planner.scheduleWork() }
+
+    internal fun now(): Long = lists.clock()
+}
+
+/**
+ * The edits of the current area the server did not take over (conflict, refusal), oldest first, and the
+ * user's decision on each. Next to the [OutboxQueue], whose [OutboxQueue.buffer] queues a renewed attempt.
+ */
+public class HeldEdits internal constructor(
+    private val outbox: Outbox,
+    private val queue: OutboxQueue,
+    private val area: suspend () -> String?,
+    private val current: Flow<String?>,
+) {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    public fun items(): Flow<List<HeldItem>> =
+        current.flatMapLatest { areaId -> if (areaId == null) flowOf(emptyList()) else outbox.held(areaId) }
+
+    /**
+     * Queue a held edit once more, on the server's version where a conflict named one: a further change
+     * elsewhere then collides again instead of being overwritten. A new key, because the old one would only
+     * replay the refusal. false if it is gone already.
+     */
+    public suspend fun resend(id: Long): Boolean {
+        val areaId = area() ?: return false
+        val item = outbox.release(areaId, id) ?: return false
+        val editing = if (item.conflict) item.editing.rebased(item.server?.version) else item.editing
+        return queue.buffer(editing)
+    }
+
+    /**
+     * Hold an edit whose direct attempt met a conflict, as the outbox holds one: the user decides in the same
+     * list whether the server's state or the edit applies. false if nobody is signed in.
+     */
+    public suspend fun holdConflict(editing: Editing, server: EntryValues?): Boolean {
+        val areaId = area() ?: return false
+        outbox.hold(areaId, HeldItem(0, editing, queue.now(), conflict = true, server = server))
+        return true
+    }
+
+    /** Give a held edit up; the local list shows the server's state since the conflict. */
+    public suspend fun drop(id: Long): Boolean {
+        val areaId = area() ?: return false
+        return outbox.release(areaId, id) != null
+    }
 }

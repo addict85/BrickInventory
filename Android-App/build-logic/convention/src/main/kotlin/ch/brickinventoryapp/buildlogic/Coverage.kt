@@ -4,10 +4,8 @@ import kotlinx.kover.gradle.plugin.dsl.KoverProjectExtension
 import org.gradle.api.Project
 
 /**
- * Kover measures what the unit tests run. Only the debug variant: the release unit tests
- * would run every test a second time for the same code. The variant `app` gathers
- * Android (debug) and pure Kotlin (jvm) modules under one name, so the root project
- * can merge them into one report (koverXmlReportApp, koverVerifyApp).
+ * Kover over the debug unit tests only (release would run every test twice). Variant `app` gathers Android and pure
+ * Kotlin modules under one name, so the root merges them (koverXmlReportApp, koverVerifyApp).
  */
 internal fun Project.coverage() {
     pluginFromCatalog("kover")

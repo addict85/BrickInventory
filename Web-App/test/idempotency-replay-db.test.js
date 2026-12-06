@@ -51,7 +51,13 @@ test('the replay acts once', { concurrency: 1 }, async t => {
     `SELECT COALESCE(SUM(quantity), 0)::int q FROM part_acquisitions WHERE user_id = $1 AND part_number = '3001rp'`,
     [id],
   );
-  assert.deepEqual(first, { status: 200, replay: null, body: { success: true, quantity: 3 } });
-  assert.deepEqual(again, { status: 200, replay: 'true', body: { success: true, quantity: 3 } }, 'the stored answer');
+  const { version } = first.body;
+  assert.match(version, /^\d+$/);
+  assert.deepEqual(first, { status: 200, replay: null, body: { success: true, quantity: 3, version } });
+  assert.deepEqual(
+    again,
+    { status: 200, replay: 'true', body: { success: true, quantity: 3, version } },
+    'the stored answer',
+  );
   assert.equal(q, 3, 'the replay changed the stock a second time');
 });

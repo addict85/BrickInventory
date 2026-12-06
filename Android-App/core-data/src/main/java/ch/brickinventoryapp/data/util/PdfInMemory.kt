@@ -25,7 +25,7 @@ internal suspend fun loadPdfIntoMemory(
     client.newCall(Request.Builder().url(url).build()).execute().use { response ->
         if (!response.isSuccessful) throw DownloadFailed(response.code)
         val total = response.body.contentLength()
-        if (total > limit) throw IOException("PDF zu gross: $total Bytes")
+        if (total > limit) throw IOException("PDF too large: $total bytes")
         val content = ByteArrayOutputStream(if (total > 0) total.toInt() else 64 * 1024)
         response.body.byteStream().use { one ->
             val piece = ByteArray(64 * 1024)
@@ -34,7 +34,7 @@ internal suspend fun loadPdfIntoMemory(
                 currentCoroutineContext().ensureActive()
                 val n = one.read(piece)
                 if (n < 0) break
-                if (content.size() + n > limit) throw IOException("PDF zu gross: über $limit Bytes")
+                if (content.size() + n > limit) throw IOException("PDF too large: over $limit bytes")
                 content.write(piece, 0, n)
                 progress(content.size().toLong(), total)
             }

@@ -2,7 +2,7 @@
  * a second store could contradict the first. */
 
 import { logAndContinue } from '../infra/error';
-import { BL_IDS_STAGE, IMAGE_LOAD_COUNTER } from '../catalog';
+import { BL_IDS_STAGE, IMAGE_LOAD_COUNTER } from '../catalogSync';
 import { type JobKind, type TextPart, textPart } from '../jobQueue';
 import type { ManagementContext } from './context';
 

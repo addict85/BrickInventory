@@ -1486,6 +1486,16 @@
               "name": "key",
               "type": "String?",
               "default": "null"
+            },
+            {
+              "in": "header",
+              "wire": "If-Match",
+              "name": "ifMatch",
+              "type": "String?",
+              "default": "null",
+              "doc": [
+                "// The version the edit was made on; a newer one at the server answers 409 edit_conflict."
+              ]
             }
           ]
         },
@@ -1514,6 +1524,16 @@
               "name": "key",
               "type": "String?",
               "default": "null"
+            },
+            {
+              "in": "header",
+              "wire": "If-Match",
+              "name": "ifMatch",
+              "type": "String?",
+              "default": "null",
+              "doc": [
+                "// The version the edit was made on; a newer one at the server answers 409 edit_conflict."
+              ]
             }
           ]
         },
@@ -1980,6 +2000,16 @@
               "name": "key",
               "type": "String?",
               "default": "null"
+            },
+            {
+              "in": "header",
+              "wire": "If-Match",
+              "name": "ifMatch",
+              "type": "String?",
+              "default": "null",
+              "doc": [
+                "// The version the edit was made on; a newer one at the server answers 409 edit_conflict."
+              ]
             }
           ]
         },
@@ -2014,6 +2044,16 @@
               "name": "key",
               "type": "String?",
               "default": "null"
+            },
+            {
+              "in": "header",
+              "wire": "If-Match",
+              "name": "ifMatch",
+              "type": "String?",
+              "default": "null",
+              "doc": [
+                "// The version the edit was made on; a newer one at the server answers 409 edit_conflict."
+              ]
             }
           ]
         },

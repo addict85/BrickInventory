@@ -28,12 +28,9 @@ internal class AppCompatLanguage @Inject constructor() : AppLanguage {
     }
 
     /**
-     * Context with the chosen app language — for SERVICES and other non-activity contexts.
-     * setApplicationLocales() only localizes activities; a service would otherwise get the system language
-     * below Android 13.
+     * Context in the chosen app language for services: setApplicationLocales() only localizes activities below Android 13.
      */
-    // The app bundle does not split the languages (build.gradle.kts, bundle.language),
-    // and the APK is distributed anyway: all texts are always on board.
+    // The bundle does not split languages (bundle.language), so every text is on board.
     @Suppress("AppBundleLocaleChanges")
     override fun localizedContext(base: android.content.Context): android.content.Context {
         if (android.os.Build.VERSION.SDK_INT >= 33) return base

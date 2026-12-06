@@ -13,6 +13,8 @@
  *      closes, focus back on the button”
  *   D  focusOnTitle() removed in openView → red: “choosing focuses the
  *      heading of the view”
+ *   E  (06.12.2026) the group „Werkzeuge“ back in #umenu-pop → red: the entry list at the start
+ *      (comparison, partslist before profile)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -46,7 +48,8 @@ test('user menu: keyboard following the menu pattern', { timeout: 120_000 }, asy
     && document.getElementById('btn-umenu').getAttribute('aria-expanded') === 'true'`);
   const entries = await b.evaluate(`[...document.querySelectorAll('#umenu-pop [role=menuitem]')]
     .filter(e => e.style.display !== 'none').map(e => e.id || e.getAttribute('data-arg'))`);
-  assert.ok(entries.length >= 8, `too few entries: ${entries}`);
+  // Only the account: tools and stock are on "Mehr", the menu no longer repeats them.
+  assert.deepEqual(entries, ['profile', 'app', 'btn-logout']);
 
   await b.evaluate(`document.getElementById('btn-umenu').focus(); true`);
   await taste('Enter');

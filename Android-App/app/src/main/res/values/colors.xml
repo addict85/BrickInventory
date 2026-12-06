@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#2563EB</color>
-    <!-- background des Grunddesigns (Theme.kt, LightColors) -->
+    <!-- background of the base design (ThemeColors.kt, LightColors) -->
     <color name="window_background">#F1F5F9</color>
-    <!-- Vorschau des Widgets in der Auswahl des Startbildschirms (widget_vorschau.xml) -->
+    <!-- Widget preview in the home-screen widget picker (widget_preview.xml) -->
     <color name="widget_preview_surface">#FFFFFF</color>
     <color name="widget_preview_font">#0F172A</color>
     <color name="widget_preview_secondary">#475569</color>

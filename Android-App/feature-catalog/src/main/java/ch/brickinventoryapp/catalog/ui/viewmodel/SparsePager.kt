@@ -30,10 +30,8 @@ internal data class Paged<T>(
 )
 
 /**
- * Pages of a server list with random access: the year bar jumps into the middle, so pages load
- * where they become visible, both ways, and gaps stay placeholders (Paging 3 would need a
- * PagingSource per jump). One generation per filter: a late page of an old one cannot reach
- * the new list. The last generation is kept, so observing again shows it instead of page 1.
+ * Server pages with random access: the year bar jumps into the middle, so pages load where they become visible
+ * (Paging 3 would need a PagingSource per jump). One generation per filter keeps a late old page out of the new list.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class SparsePager<F, T>(

@@ -26,6 +26,16 @@ export function deleteWithChoice(title, msg, choice) {
 }
 
 /**
+ * A choice that is not a delete, e.g. how to settle an edit conflict; the main button is blue.
+ * @param {string} title @param {string} msg @param {string} button i18n key of the main button
+ * @param {{ value: string, text: string }[]} choice the first option is preselected
+ * @returns {Promise<string | null>} the chosen value, null on cancel
+ */
+export function chooseOne(title, msg, button, choice) {
+  return openDialog(title, msg, 'warning', { button, kind: 'bp', choice });
+}
+
+/**
  * Main button of the question dialog: text, kind (bp blue, bd red).
  * @typedef {{ button?: string, kind?: string, values?: Record<string, unknown>, choice?: { value: string, text: string }[] }} Button
  */

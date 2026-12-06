@@ -1,5 +1,5 @@
 import type { DbInterface } from '../../../db/database';
-import type { EntryRow } from '../../../db/stockQuantity';
+import type { EntryRow } from '../../inventory/readPort';
 import type { Columns } from '../../../db/rows';
 
 /** Price and condition live in the LATEST acquisition, the stock row only holds the key —
@@ -18,14 +18,24 @@ export function manualPartRow(
 }
 
 export function manualPartWithCondition(db: DbInterface, uid: number, partNumber: string, colorId: number) {
-  return db.get<{ id: number; condition: string | null }>(
-    `SELECT p.id,
+  return db.get<{ id: number; condition: string | null; version: string }>(
+    `SELECT p.id, p.version::text AS version,
             (SELECT a.condition FROM part_acquisitions a
               WHERE a.user_id = p.user_id AND a.part_number = p.part_number
                 AND a.color_id = p.color_id
               ORDER BY a.created_at DESC, a.id DESC LIMIT 1) AS condition
        FROM parts p
       WHERE p.user_id=$1 AND p.part_number=$2 AND p.color_id=$3 AND p.source='manual'`,
+    [uid, partNumber, colorId],
+  );
+}
+
+/** Holds the row until the caller's transaction ends: every write path moves the version through a
+ * trigger on this row, so it waits here instead of landing between an If-Match check and the write. */
+export function lockedPartVersion(db: DbInterface, uid: number, partNumber: string, colorId: number) {
+  return db.get<{ version: string }>(
+    `SELECT version::text AS version FROM parts
+      WHERE user_id=$1 AND part_number=$2 AND color_id=$3 AND source='manual' FOR UPDATE`,
     [uid, partNumber, colorId],
   );
 }

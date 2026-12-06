@@ -20,14 +20,14 @@ export interface LockPeriod {
  * it names the reason, tries again and gives up after the attempts. */
 export const LOCK_PERIOD: LockPeriod = { deadlineMs: 30_000, attempts: 3 };
 
-async function withLockPeriod<T>(was: string, deadline: LockPeriod, work: () => Promise<T>): Promise<T> {
+async function withLockPeriod<T>(what: string, deadline: LockPeriod, work: () => Promise<T>): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
       return await work();
     } catch (e) {
       if ((e as { code?: string }).code !== '55P03') throw e;
       const reason =
-        `${was}: no lock after ${deadline.deadlineMs / 1000} s – another connection holds the ` +
+        `${what}: no lock after ${deadline.deadlineMs / 1000} s – another connection holds the ` +
         'table (pg_stat_activity shows which).';
       if (attempt >= deadline.attempts) throw new Error(`${reason} gave up after ${attempt} attempts.`);
       log.warn(`  ⏳ ${reason} attempt ${attempt + 1}/${deadline.attempts} …`);
@@ -45,7 +45,8 @@ async function runMigrations(
       name       TEXT PRIMARY KEY,
       applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`);
-  await client.query('ALTER TABLE schema_migrations ADD COLUMN IF NOT EXISTS pruefsumme TEXT');
+  await renameChecksumColumn(client);
+  await client.query('ALTER TABLE schema_migrations ADD COLUMN IF NOT EXISTS checksum TEXT');
 
   const dir = path.join(__dirname, 'migrations');
   if (!fs.existsSync(dir)) return [];
@@ -58,7 +59,7 @@ async function runMigrations(
     .sort();
   if (!files.length) return [];
 
-  const { rows }: { rows: Applied[] } = await client.query('SELECT name, pruefsumme FROM schema_migrations');
+  const { rows }: { rows: Applied[] } = await client.query('SELECT name, checksum FROM schema_migrations');
   const done = new Set(rows.map(r => r.name));
   await checkApplied(client, dir, rows);
 
@@ -78,7 +79,7 @@ async function runMigrations(
           await client.query('SET LOCAL statement_timeout = 0');
           await client.query(`SET LOCAL lock_timeout = ${Math.trunc(lock.deadlineMs)}`);
           await client.query(sql);
-          await client.query('INSERT INTO schema_migrations (name, pruefsumme) VALUES ($1, $2)', [file, checksum(sql)]);
+          await client.query('INSERT INTO schema_migrations (name, checksum) VALUES ($1, $2)', [file, checksum(sql)]);
           await client.query('COMMIT');
         } catch (e) {
           await client.query('ROLLBACK').catch(logAndContinue('migration:query'));
@@ -99,7 +100,22 @@ async function runMigrations(
 
 interface Applied {
   name: string;
-  pruefsumme: string | null;
+  checksum: string | null;
+}
+
+/** Installations from before the English schema carry the column as `pruefsumme`. The runner reads the
+ * column before any migration file runs, so the rename cannot be a migration file itself; it happens
+ * here, once, and is a no-op afterwards. */
+async function renameChecksumColumn(client: ClientBase): Promise<void> {
+  await client.query(`
+    DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema()
+                   AND table_name = 'schema_migrations' AND column_name = 'pruefsumme')
+         AND NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema()
+                   AND table_name = 'schema_migrations' AND column_name = 'checksum') THEN
+        ALTER TABLE schema_migrations RENAME COLUMN pruefsumme TO checksum;
+      END IF;
+    END $$`);
 }
 
 /** SHA-256 of the content; line endings do not count (a Windows checkout is the same migration). */
@@ -116,9 +132,9 @@ async function checkApplied(client: ClientBase, dir: string, rows: Applied[]): P
     const file = path.join(dir, r.name);
     if (!fs.existsSync(file)) continue;
     const actual = checksum(fs.readFileSync(file, 'utf8'));
-    if (r.pruefsumme === null)
-      await client.query('UPDATE schema_migrations SET pruefsumme = $2 WHERE name = $1', [r.name, actual]);
-    else if (r.pruefsumme !== actual) changed.push(r.name);
+    if (r.checksum === null)
+      await client.query('UPDATE schema_migrations SET checksum = $2 WHERE name = $1', [r.name, actual]);
+    else if (r.checksum !== actual) changed.push(r.name);
   }
   if (changed.length)
     throw new Error(
@@ -131,7 +147,11 @@ const BACKUPS_KEPT = 3;
 /** Nobody needs a copy longer than this to undo a failed update;
  * after that it would only be a place where deleted accounts live on. */
 export const BACKUP_DEADLINE_DAYS = 30;
-const BACKUP_SCHEMA = '^vor_migration_[0-9]{17}$';
+/** Copies are named `pre_migration_<UTC timestamp>`; those from before the English schema
+ * `vor_migration_…`. Both prefixes have 14 characters, so the timestamp starts at the same place. */
+export const BACKUP_PREFIX = 'pre_migration_';
+const BACKUP_SCHEMA = '^(pre|vor)_migration_[0-9]{17}$';
+const ANY_BACKUP = '^(pre|vor)_migration_[0-9]+$';
 
 type Querier = Pick<DbInterface, 'all' | 'run'>;
 const viaClient = (c: ClientBase): Querier => ({
@@ -197,7 +217,7 @@ export async function removeAccountFromBackups(c: Querier, uid: number): Promise
  * no pg_dump, and a transforming migration cannot be undone without a copy.
  * Three backups are kept; restoring is described in the README. */
 async function secureUserData(client: ClientBase, open: string[], lock = LOCK_PERIOD): Promise<string> {
-  const schema = `vor_migration_${new Date().toISOString().replace(/\D/g, '').slice(0, 17)}`;
+  const schema = `${BACKUP_PREFIX}${new Date().toISOString().replace(/\D/g, '').slice(0, 17)}`;
   const { rows } = await client.query<{ name: string }>(`
     SELECT DISTINCT c.table_name AS name
       FROM information_schema.columns c
@@ -223,7 +243,7 @@ async function secureUserData(client: ClientBase, open: string[], lock = LOCK_PE
           // The copy carries no policy of the original: without a policy the runtime role sees no row.
           await client.query(`ALTER TABLE ${schema}.${t} ENABLE ROW LEVEL SECURITY`);
         }
-        await client.query(`COMMENT ON SCHEMA ${schema} IS ${client.escapeLiteral(`vor ${open.join(', ')}`)}`);
+        await client.query(`COMMENT ON SCHEMA ${schema} IS ${client.escapeLiteral(`before ${open.join(', ')}`)}`);
         await client.query('COMMIT');
       } catch (e: unknown) {
         await client.query('ROLLBACK').catch((r: unknown) => reportError('migration:backup', r));
@@ -234,8 +254,8 @@ async function secureUserData(client: ClientBase, open: string[], lock = LOCK_PE
     throw new Error(`Backup before the migrations failed: ${errorMessage(e)}`);
   }
   const previous = await client.query<{ nspname: string }>(`
-    SELECT nspname FROM pg_namespace WHERE nspname ~ '^vor_migration_[0-9]+$'
-     ORDER BY nspname DESC OFFSET ${BACKUPS_KEPT}`);
+    SELECT nspname FROM pg_namespace WHERE nspname ~ '${ANY_BACKUP}'
+     ORDER BY substr(nspname, 15) DESC OFFSET ${BACKUPS_KEPT}`);
   for (const { nspname } of previous.rows)
     await client.query(`DROP SCHEMA ${client.escapeIdentifier(nspname)} CASCADE`);
   await cleanOldBackupsOn(viaClient(client));

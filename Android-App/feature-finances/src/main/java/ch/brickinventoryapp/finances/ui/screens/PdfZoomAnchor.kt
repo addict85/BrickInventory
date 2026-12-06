@@ -10,9 +10,7 @@ import kotlin.math.roundToInt
 internal data class PagesSituation(val index: Int, val top: Int, val height: Int)
 
 /**
- * Where the list scrolls to after a zoom by factor [f], so that the point stays at
- * height [anchorY] of the viewport. The pages grow with the
- * factor, margin and spacing do not.
+ * Where to scroll after zooming by [f] so the point stays at [anchorY]; pages grow, margins do not.
  * @return first page and offset for scrollToItem; null without a visible page
  */
 internal fun zoomTargetY(

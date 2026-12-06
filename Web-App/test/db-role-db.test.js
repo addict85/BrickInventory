@@ -34,12 +34,12 @@
  *   K  (03.11.2026) `api_tokens_consumed` deleted from the block list →
  *      red: “SELECT token FROM api_tokens_consumed”
  *   L  (03.11.2026, allowlist) `password_hash` added to the line `users:` of
- *      LESEN_SPALTEN → red: “the read role sees no secrets”
+ *      READ_COLUMNS → red: “the read role sees no secrets”
  *      (SELECT password_hash succeeds) and “… reads exactly the allowlist”
  *   M  the allowlist loop replaced by the old block list (all columns
  *      except the known secrets) → red: “new columns and tables
  *      stay unreadable” (users.new_secret readable)
- *   N  in app-role.sh `aus_datei DB_APP_PASSWORD` deleted → red:
+ *   N  in app-role.sh `from_file DB_APP_PASSWORD` deleted → red:
  *      “passwords from files” (DB_APP_PASSWORD missing)
  *   P  (06.11.2026) the loop over vor_migration_* removed → red:
  *      “existing installation” (permission denied for schema vor_migration_…)
@@ -71,14 +71,12 @@
  *   System role (13.11.2026, each alone):
  *   AA the system role NOBYPASSRLS → red: “existing installation”
  *      (rolbypassrls) and “row security applies …” (system role sees 0)
- *   AB `aus_datei DB_SYSTEM_PASSWORD` deleted → red: “passwords from
+ *   AB `from_file DB_SYSTEM_PASSWORD` deleted → red: “passwords from
  *      files” and “scripts/separate-roles.sh …” (DB_SYSTEM_PASSWORD missing)
  *   AC privileges granted only to the runtime role → red: “runtime
  *      and system role may …” and “row security applies …” (permission denied)
  *
  *   Account tables (14.11.2026, each alone):
- *   AD in 0115 the loop over the roles deleted → red: “… already after the
- *      migration” (SELECT password_hash succeeds for the runtime role)
  *   AE in app-role.sh the block for users/user_sessions deleted → red: “… and
  *      after every run of app-role.sh …” (GRANT ON ALL TABLES gives both back)
  *   AF the policy `lesen` on account_links for all commands (without `FOR SELECT`) →
@@ -87,8 +85,6 @@
  *      “… copies before migrations …” (the runtime role reads the copy's hash)
  *
  *   Only the system role writes credentials (migration 0117, measured 14.11.2026, each alone):
- *   AH in 0117 the loop over the roles run empty (`AND false`) → red: “… already
- *      after the migration” (the runtime role sets is_admin, the log is deletable)
  *   AI in app-role.sh the REVOKE on users deleted → red: “… and after every run …”
  *      (GRANT ON ALL TABLES gives INSERT/UPDATE/DELETE back)
  *   AJ admin_log_cleanup() as SECURITY INVOKER → red: both (the system role
@@ -100,6 +96,11 @@
  *   AL warnAtRowSecurityBypass() deleted from startup/database.ts → red:
  *      “the runtime role itself may not bypass row security …” (TypeError:
  *      warnAtRowSecurityBypass is not a function)
+ *
+ *   db/base.sql without grants (06.12.2026; AD and AH, the loops of 0115/0117, no longer run on a new
+ *   installation since the image holds them):
+ *   AM in checkOnlyStatus() the check on users.password_hash deleted → red: “new installation”
+ *      (the runtime role starts before app-role.sh ran after the migration)
  *
  * Prerequisite: TEST_DATABASE_URL with superuser (creates databases and a
  * role) and psql from version 15 (\getenv).
@@ -357,6 +358,13 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     assert.match(prior.stderr, /The database is empty\. This role may not change the schema/);
     const s = schemaAsAccount(url(fresh, MIG, MIG_PW));
     assert.equal(s.status, 0, `the first schema as the migration role: ${s.stderr}`);
+    // db/base.sql carries no grants: until app-role.sh ran again (db-grants), the runtime role
+    // would read every password hash, and it refuses to start.
+    const early = schemaAsAccount(url(fresh, ROLE, PASSWORD));
+    assert.notEqual(early.status, 0, 'the runtime role starts before the rights are set up');
+    assert.match(early.stderr, /may read users\.password_hash.*app-role\.sh/s);
+    const again = setUpRole(fresh);
+    assert.equal(again.status, 0, again.stderr);
     const app = schemaAsAccount(url(fresh, ROLE, PASSWORD));
     assert.equal(app.status, 0, `the runtime role starts on the migrated schema: ${app.stderr}`);
     const c = new Client({ connectionString: url(fresh) });
@@ -530,13 +538,10 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     );
   };
 
-  await t.test(
-    'password hashes and sessions are only read by the system role, already after the migration',
-    async () => {
-      // “new installation” migrated without app-role.sh afterwards: migration 0115 alone achieves that.
-      await checkAccountTables(fresh);
-    },
-  );
+  await t.test('password hashes and sessions are only read by the system role after the migration', async () => {
+    // “new installation”: db/base.sql, then app-role.sh as the service db-grants does.
+    await checkAccountTables(fresh);
+  });
 
   await t.test('… and after every run of app-role.sh; copies before migrations only for the system role', async () => {
     await as(fresh, MIG, MIG_PW, mig =>
@@ -641,7 +646,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
   });
 
   await t.test('the catalog import swaps as the runtime role', async () => {
-    const exchange = require(path.join(ROOT, 'dist', 'src', 'catalog', 'repository', 'csvSwap.js'));
+    const exchange = require(path.join(ROOT, 'dist', 'src', 'catalogSync', 'repository', 'csvSwap.js'));
     await as(fresh, ROLE, PASSWORD, async app => {
       // The repository takes a transaction handle; here one over the raw connection of the role.
       const tx = {
@@ -801,7 +806,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     );
     const same = setUpRole(fresh, { PGWEB_DB_PASSWORD: PASSWORD });
     assert.notEqual(same.status, 0);
-    assert.match(same.stderr, /PGWEB_DB_PASSWORD muss sich/);
+    assert.match(same.stderr, /PGWEB_DB_PASSWORD must differ/);
   });
 
   await t.test('the read role reads exactly the allowlist', async () => {
@@ -1006,28 +1011,31 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     await as(fresh, SYS, SYS_PW, () => {});
     const withoutSys = withoutValues({ DB_SYSTEM_PASSWORD_FILE: '' });
     assert.notEqual(withoutSys.status, 0);
-    assert.match(withoutSys.stderr, /DB_SYSTEM_PASSWORD fehlt/);
+    assert.match(withoutSys.stderr, /DB_SYSTEM_PASSWORD missing/);
     const withoutMig = withoutValues({ DB_MIGRATION_PASSWORD_FILE: '' });
     assert.notEqual(withoutMig.status, 0);
-    assert.match(withoutMig.stderr, /DB_MIGRATION_PASSWORD fehlt/);
+    assert.match(withoutMig.stderr, /DB_MIGRATION_PASSWORD missing/);
     const bothOnes = withoutValues({ DB_APP_PASSWORD: PASSWORD });
     assert.notEqual(bothOnes.status, 0);
-    assert.match(bothOnes.stderr, /DB_APP_PASSWORD und DB_APP_PASSWORD_FILE sind beide gesetzt/);
+    assert.match(bothOnes.stderr, /DB_APP_PASSWORD and DB_APP_PASSWORD_FILE are both set/);
     const missing = withoutValues({ DB_APP_PASSWORD_FILE: path.join(dir, 'gibt-es-nicht') });
     assert.notEqual(missing.status, 0);
-    assert.match(missing.stderr, /DB_APP_PASSWORD_FILE=.* ist nicht lesbar/);
+    assert.match(missing.stderr, /DB_APP_PASSWORD_FILE=.* is not readable/);
   });
 
   await t.test('an identical password is rejected', () => {
     const r = setUpRole(fresh, { DB_APP_PASSWORD: decodeURIComponent(BASIS.password) });
     assert.notEqual(r.status, 0);
-    assert.match(r.stderr, /DB_APP_PASSWORD muss sich von DB_PASSWORD unterscheiden/);
+    assert.match(r.stderr, /DB_APP_PASSWORD must differ from DB_PASSWORD/);
     const m = setUpRole(fresh, { DB_MIGRATION_PASSWORD: PASSWORD });
     assert.notEqual(m.status, 0);
-    assert.match(m.stderr, /DB_MIGRATION_PASSWORD muss sich von DB_PASSWORD und DB_APP_PASSWORD unterscheiden/);
+    assert.match(m.stderr, /DB_MIGRATION_PASSWORD must differ from DB_PASSWORD and DB_APP_PASSWORD/);
     const sys = setUpRole(fresh, { DB_SYSTEM_PASSWORD: PASSWORD });
     assert.notEqual(sys.status, 0);
-    assert.match(sys.stderr, /DB_SYSTEM_PASSWORD muss sich von DB_PASSWORD, DB_APP_PASSWORD und DB_MIGRATION_PASSWORD/);
+    assert.match(
+      sys.stderr,
+      /DB_SYSTEM_PASSWORD must differ from DB_PASSWORD, DB_APP_PASSWORD and DB_MIGRATION_PASSWORD/,
+    );
   });
 
   // `docker` is a stand-in: db-rolle and migration really run against the test DB.

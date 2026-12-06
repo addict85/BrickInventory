@@ -60,7 +60,7 @@ public enum class PasswordKind {
  * revealed, since a visible password belongs in no screenshot. Still VisualTransformation: SecureTextField
  * would need a TextFieldState at every caller.
  */
-@Suppress("DEPRECATION")
+@Suppress("DEPRECATION") // VisualTransformation: SecureTextField needs a TextFieldState from every caller.
 @Composable
 public fun PasswordField(
     value: String,

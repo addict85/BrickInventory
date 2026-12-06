@@ -54,10 +54,8 @@ import ch.brickinventoryapp.ui.theme.mainButtonColors
 import ch.brickinventoryapp.ui.theme.windowSurface
 
 /**
- * The follow-up question before an action with no way back: icon, title, a sentence, the
- * action in error color on the right. One shape for deleting a set, deleting a storage location,
- * unlinking an account and signing out. [title] is a question („Set löschen?“): „löschen“
- * for what is gone for good, „entfernen“ for what only leaves a list. The caller closes it in [onConfirm].
+ * The question before an action without a way back, the action in error colour on the right. [title] is a
+ * question: „löschen“ for what is gone for good, „entfernen“ for what only leaves a list. The caller closes it.
  */
 @Composable
 public fun Prompt(

@@ -16,10 +16,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * The step guard at the server. Every refusal, also a 404 or a network error, stops the step: the server has
- * known it for a long time, and a fallback to the check on the device or to a key without attestation would
- * be a path a third party would only need to trigger. Only `device_key_missing` has its own answer
- * ([StepResponse.NoKey]): the server itself opens the voucher steps then, StepFlow decides per action.
+ * The step guard at the server. Every refusal, even 404 or no network, stops the step: a fallback would be a path a
+ * third party only needs to trigger. Only `device_key_missing` has its own answer ([StepResponse.NoKey]).
  */
 @Singleton
 internal class StepBindingImpl @Inject constructor(

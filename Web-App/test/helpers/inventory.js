@@ -53,7 +53,7 @@ async function record(db, userId, setNumber, quantity, opt = {}) {
  * The item count of a set as the server sees it since migration 0036.
  *
  * Replaces the `SELECT quantity FROM sets` of the assertions. The JOIN on
- * `sets` is the same restriction as in db/stockQuantity.ts: an
+ * `sets` is the same restriction as in src/inventory/readPort.ts: an
  * entry without a stock row does not count.
  *
  * @param accounts an account ID or a list (then summed over all)

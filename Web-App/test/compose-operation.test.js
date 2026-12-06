@@ -36,6 +36,7 @@ function config() {
         VORGELAGERTER_PROXY: 'keiner',
         BRICK_IMAGE: `addict85/brickinventory@sha256:${'0'.repeat(64)}`,
         CADDY_IMAGE: `addict85/brickinventory-caddy@sha256:${'0'.repeat(64)}`,
+        POSTGRES_IMAGE: `addict85/brickinventory-postgres@sha256:${'0'.repeat(64)}`,
       },
     },
   );
@@ -98,7 +99,7 @@ test('the database hangs only in internal networks and only writes to data and s
   assert.ok(networkList.length >= 1, 'postgres is in no network');
   for (const n of networkList)
     assert.equal(j.networks[n]?.internal, true, `postgres is in network ${n} with a way out`);
-  for (const d of ['app', 'jobs', 'db-rolle'])
+  for (const d of ['app', 'jobs', 'db-rolle', 'db-grants'])
     assert.ok(
       networkList.some(n => Object.keys(j.services[d].networks ?? {}).includes(n)),
       `${d} does not reach postgres`,

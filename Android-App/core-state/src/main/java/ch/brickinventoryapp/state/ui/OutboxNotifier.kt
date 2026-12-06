@@ -3,6 +3,7 @@ package ch.brickinventoryapp.state.ui
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.dataapi.stock.Baseline
 import ch.brickinventoryapp.dataapi.stock.Baseline.DiscardedChange
+import ch.brickinventoryapp.dataapi.stock.Baseline.HeldChange
 import ch.brickinventoryapp.dataapi.stock.Baseline.WaitingChange
 import ch.brickinventoryapp.dataapi.stock.ReconcileEvent
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
@@ -38,6 +39,15 @@ public interface OutboxNotifier {
 
     /** Drop one waiting change; false if it already went out. */
     public suspend fun discard(id: Long): Boolean = false
+
+    /** Edits the server did not take over, until the user decides (conflict or refusal). */
+    public val held: Flow<List<HeldChange>> get() = flowOf(emptyList())
+
+    /** „Meine Änderung trotzdem übernehmen“ / „Erneut versuchen“: queue it again. */
+    public suspend fun resend(id: Long): Boolean = false
+
+    /** Keep the server's state and give the held edit up. */
+    public suspend fun dropHeld(id: Long): Boolean = false
 }
 
 @Singleton
@@ -54,6 +64,12 @@ public class InitialObserver @Inject constructor(
 
     override suspend fun discard(id: Long): Boolean = situation.discard(id)
 
+    override val held: Flow<List<HeldChange>> get() = situation.held()
+
+    override suspend fun resend(id: Long): Boolean = situation.resend(id)
+
+    override suspend fun dropHeld(id: Long): Boolean = situation.dropHeld(id)
+
     override fun launch(scope: CoroutineScope) {
         if (!started.compareAndSet(false, true)) return
         scope.launch {
@@ -66,6 +82,7 @@ public class InitialObserver @Inject constructor(
         }
         scope.launch { situation.events.collect { report(it) } }
         scope.launch { situation.discarded().collect { l -> l.firstOrNull()?.let { reportDiscarded(it) } } }
+        scope.launch { reportConflicts() }
         // Whatever is still waiting from last time goes out at startup.
         scope.launch { situation.scheduleLeftover() }
     }
@@ -85,6 +102,21 @@ public class InitialObserver @Inject constructor(
         messages.message.first { it == hint }
         messages.message.first { it != hint }
         situation.acknowledge(v)
+    }
+
+    /**
+     * A new conflict is named once; it stays in the list behind the bar until decided. What was held
+     * before this start is already in the bar and is not announced again.
+     */
+    private suspend fun reportConflicts() {
+        var seen: Long? = null
+        situation.held().collect { l ->
+            val before = seen ?: l.maxOfOrNull { it.id } ?: 0L
+            l.filter { it.conflict && it.id > before }.forEach {
+                messages.show(Message.Resource(R.string.offline_conflict, listOf(it.target)))
+            }
+            seen = maxOf(before, l.maxOfOrNull { it.id } ?: 0L)
+        }
     }
 
     /** Parts and manual parts come with one fetch; so do the figures. */

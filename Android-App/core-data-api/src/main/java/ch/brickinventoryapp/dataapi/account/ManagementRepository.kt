@@ -10,10 +10,8 @@ import ch.brickinventoryapp.model.domain.StartStateView
 import ch.brickinventoryapp.model.outcome.Outcome
 
 /**
- * The management of the server (admins only), in views: import, log, global defaults and
- * data maintenance here, jobs and caches through the narrower interfaces it joins. The wire
- * format stays behind the implementation (ManagementRepositoryImpl). Actions without a usable
- * response deliver Unit; a `success: false` of the server comes as [Outcome.Failure.Refusal].
+ * Server management (admins only) in views; jobs and caches through the narrower interfaces it joins. The wire format
+ * stays in ManagementRepositoryImpl; a `success: false` comes as [Outcome.Failure.Refusal].
  */
 public interface ManagementRepository : BackgroundJobsRepository, ServerCacheRepository {
     public suspend fun importCsv(kind: CsvImportKind, fileName: String, content: ByteArray): Outcome<CsvResultView>

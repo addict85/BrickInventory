@@ -46,7 +46,7 @@ const MEASUREMENT = `(() => {
     let g = { r: 255, g: 255, b: 255, a: 1 };
     for (const f of schichten.reverse()) g = over(f, g);
     return g; };
-  // Flächen in Marken- und Diagrammfarbe sind dunkel bewusst hell, mit dunkler Schrift.
+  // Surfaces in brand and chart colours are light on purpose in dark mode, with dark text.
   const akzent = new Set(['--b600', '--chart-new', '--chart-used'].map(v => {
     const probe = document.createElement('i'); probe.style.background = 'var(' + v + ')'; document.body.append(probe);
     const f = rgba(getComputedStyle(probe).backgroundColor); probe.remove(); return f && f.r + ',' + f.g + ',' + f.b; }));

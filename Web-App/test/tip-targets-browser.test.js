@@ -62,7 +62,7 @@ window.addEventListener('load', () => {
   const MIN = 44, h = MIN / 2 - 0.5;
   const out = [...document.querySelectorAll('[data-fall]')].map(sec => {
     const el = sec.querySelector('[data-ziel]');
-    // Ein Häkchen in einer Beschriftung: Die Beschriftung ist die Tippfläche.
+    // A checkbox inside a label: the label is the tap target.
     const target = (el.type === 'checkbox' && el.closest('label')) || el;
     const r = target.getBoundingClientRect();
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;

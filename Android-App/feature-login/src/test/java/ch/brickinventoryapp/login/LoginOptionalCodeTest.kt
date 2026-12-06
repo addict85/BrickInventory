@@ -1,8 +1,12 @@
 package ch.brickinventoryapp.login
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -28,8 +32,9 @@ import org.robolectric.RobolectricTestRunner
  *
  * Counter-check (Robolectric, measured red 01.12.2026): the login button requiring a non-blank code
  * again once the field is shown → red “an empty code field does not block the sign-in” (no call).
- * Counter-check (seen red 02.12.2026): the refusal back as grey supporting text under the code field
- * instead of the announced form message → red “a refused sign-in is announced as an error …”.
+ * Counter-check (seen red 06.12.2026): the old `login_code_optional` label on the code field → red
+ * “the code step is announced as a neutral hint …”; without `codeFocus.requestFocus()` → red
+ * “the code field takes the focus …”. The neutral colour itself shows in the login-code goldens.
  */
 @RunWith(RobolectricTestRunner::class)
 class LoginOptionalCodeTest {
@@ -57,14 +62,14 @@ class LoginOptionalCodeTest {
         val fields = compose.onAllNodes(hasSetTextAction())
         fields[0].performTextInput("anna")
         fields[1].performTextInput("richtig-richtig-1")
-        compose.onNodeWithText(ctx.getString(R.string.login_code_or_password)).assertExists()
+        compose.onNodeWithText(ctx.getString(R.string.login_code_step)).assertExists()
         compose.onNode(hasText(ctx.getString(R.string.login_button)) and hasClickAction()).performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(listOf(Triple("anna", "richtig-richtig-1", null)), calls)
     }
 
     @Test
-    fun `a refused sign-in is announced as an error above the button, the code field only hints`() {
+    fun `the code step is announced as a neutral hint, the field names the authenticator code`() {
         compose.setContent {
             BrickInventoryManagerTheme {
                 LoginScreen(
@@ -73,8 +78,21 @@ class LoginOptionalCodeTest {
                 )
             }
         }
-        compose.onNode(hasText(ctx.getString(R.string.login_code_or_password)) and
+        compose.onNode(hasText(ctx.getString(R.string.login_code_step)) and
             SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion), useUnmergedTree = true).assertExists()
-        compose.onNodeWithText(ctx.getString(R.string.login_code_only_if_set_up), useUnmergedTree = true).assertExists()
+        compose.onNode(hasSetTextAction() and hasText(ctx.getString(R.string.login_code))).assertExists()
+        compose.onNodeWithText(ctx.getString(R.string.login_code_hint), useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `the code field takes the focus when the server asks for it`() {
+        var state by mutableStateOf(LoginScreenState(serverUrl = "https://brick.example.org", registrationOpen = false))
+        compose.setContent {
+            BrickInventoryManagerTheme { LoginScreen(state, object : LoginActions {}) }
+        }
+        compose.onAllNodes(hasSetTextAction())[1].performTextInput("vertippt")
+        state = state.copy(codeNeeded = true)
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction() and hasText(ctx.getString(R.string.login_code))).assertIsFocused()
     }
 }

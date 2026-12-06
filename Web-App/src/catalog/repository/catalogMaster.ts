@@ -270,7 +270,7 @@ export function writeMinifigImageLocal(dbh: Writer, figNumber: string, imageLoca
   );
 }
 
-/** The verified value, otherwise `fuer`'s own detail; others' inputs are not in the catalog. */
+/** The verified value, otherwise `forUser`'s own detail; others' inputs are not in the catalog. */
 export function partFromCatalog(db: DbInterface, partNumber: string, colorId: number | null, forUser: number | null) {
   return db.get<{
     name: string | null;

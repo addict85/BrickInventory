@@ -1,6 +1,6 @@
 /** Moving happens via the acquisitions: both accounts' quantities follow from that when reading. */
 import { failDomain } from '../infra/errorTexts';
-import { withVersion } from '../infra/setNumber';
+import { withVersion } from '../contract/setNumber';
 import * as repo from './repository/move';
 import type { SetsContext } from './context';
 

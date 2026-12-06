@@ -32,6 +32,8 @@ export function buildApiRouter(
     | 'account'
     | 'profile'
     | 'catalog'
+    | 'catalogSync'
+    | 'instructions'
     | 'externalSources'
     | 'images'
     | 'finances'

@@ -1,16 +1,10 @@
-import { storages } from '../../../db/inventoryView';
-import {
-  quantitySumSql,
-  acquisitionDaySql,
-  quantityFrom,
-  setQuantityJoin,
-  inAccountCurrency,
-  accountCurrencyJoin,
-} from '../../../db/stockQuantity';
+import { storages, quantitySumSql, acquisitionDaySql, quantityFrom, setQuantityJoin } from '../../inventory/readPort';
+import { inAccountCurrency, accountCurrencyJoin } from '../../settings/readPort';
 import { fromTable } from '../../infra/validate';
 import type { DbInterface, Row } from '../../../db/database';
-import { LIKE_ESCAPE as E, aliasMatches, containsPattern } from '../../../db/likeSearch';
-import { setMasterJoin, SET } from '../../../db/catalogView';
+import { LIKE_ESCAPE as E, containsPattern } from '../../../db/likeSearch';
+import { aliasMatches } from '../readPort';
+import { setMasterJoin, SET } from '../../catalog/readPort';
 import { LOCKS } from '../../infra/lockNamespaces';
 import { lockUntilToEnd } from '../../../db/txLock';
 
@@ -19,9 +13,8 @@ export function setInScope(db: DbInterface, ids: number[], setNumber: string, vi
   return db.get<{ set_number: string; user_id: number }>(
     `SELECT set_number, user_id FROM sets
       WHERE user_id = ANY($1) AND set_number = $2
-      -- Das eigene Konto gewinnt, wenn mehrere Konten dasselbe Set haben:
-      -- die Detailansicht soll die eigene Zeile zeigen, nicht die eines
-      -- Geschwisterkontos.
+      -- The own account wins when several accounts hold the same set: the detail view
+      -- shows the own row, not a sibling account's.
       ORDER BY (user_id = $3) DESC
       LIMIT 1`,
     [ids, setNumber, viewerId],
@@ -98,16 +91,9 @@ export async function setQuantity(
 // 1:1 on re-import.
 const SETS_CSV_SQL = `
   SELECT s.set_number,
-         -- Hier stand CASE WHEN a.id IS NULL THEN s.quantity ELSE a.quantity.
-         -- (Keine Gegenstriche: Der Kommentar steht in einem Template-Literal.)
-         -- Der Rueckfall auf die Set-Zeile ist weg: Migration 0036 hat die
-         -- Spalte geloescht, und Migration 0032 garantiert fuer jede Set-Zeile
-         -- eine Erfassung. Der LEFT JOIN bleibt, damit ein Export an einer
-         -- unerwarteten Lage nicht ganz ausfaellt.
-         -- COALESCE(..., 0) und nicht NULL: Eine Set-Zeile ohne Erfassung
-         -- bedeutet null Exemplare — dieselbe Lesart wie in
-         -- db/stockQuantity.ts (quantityFrom mit 0). Ein leeres Feld im Export
-         -- hiesse „keine Angabe", und das ist eine andere Aussage.
+         -- From the acquisitions only: every set row has one (migration 0032). The LEFT JOIN
+         -- keeps an export alive in an unexpected state; COALESCE to 0, because an empty
+         -- field would mean "unknown", not "no copies" (as quantityFrom in src/inventory/readPort.ts).
          COALESCE(a.quantity, 0) AS quantity,
          a.purchase_price AS purchase_price,
          COALESCE(a.condition, 'N') AS condition,
@@ -173,35 +159,20 @@ function setsSource(uids: number[]): string {
     ? `(SELECT s.set_number,
                MIN(${SET.name}) AS name, MIN(${SET.year}) AS year, MIN(${SET.theme}) AS theme,
                MIN(${SET.parts}) AS pieces, MIN(${SET.minifigs}) AS minifigs,
-               -- Die Menge kommt aus den ERFASSUNGEN (Migration 0036 hat
-               -- sets.quantity geloescht). Die gruppierte Quelle haengt
-               -- db/stockQuantity.ts an — hier stand SUM(s.quantity).
+               -- The quantity comes from the acquisitions (src/inventory/readPort.ts).
                SUM(${quantityFrom('sm', 0)})::int AS quantity,
                MIN(c.image_url) AS image_url, MIN(c.image_local) AS image_local,
                MIN(s.added_at) AS added_at,
-               -- Lagerort: string_agg statt MIN, und das ist kein Zierrat.
-               --
-               -- Alle anderen Spalten hier beschreiben DAS SET (Name, Jahr,
-               -- Thema) und sind ueber die Konten hinweg gleich — MIN() greift
-               -- dort irgendeinen und trifft immer denselben Wert. Der
-               -- Lagerort beschreibt das EXEMPLAR: Besitzen zwei Kinder
-               -- dasselbe Set, liegt es in zwei Kisten. MIN() haette eine
-               -- davon gezeigt und die andere verschwiegen — und zwar so, dass
-               -- es wie eine vollstaendige Antwort aussieht.
-               -- Der Name kommt seit Migration 0031 aus dem Vorrat (die Zeile
-               -- traegt eine ID). LEFT JOIN, weil ein Set ohne Ort weiter in
-               -- der Liste stehen muss — ein INNER JOIN liesse es verschwinden,
-               -- und zwar genau die Sets, die noch nicht eingeraeumt sind.
+               -- Storage: string_agg instead of MIN. The other columns describe the set and are equal
+               -- across accounts; the storage describes the copy, and two children's copies lie in two
+               -- boxes. LEFT JOIN, so a set not yet stored stays in the list.
                NULLIF(string_agg(DISTINCT lo.name, ', '), '') AS storage,
-               -- Nur Konten, die ein Exemplar halten: Eine Zeile mit Menge 0
-               -- bleibt nach dem Löschen der letzten Erfassung stehen, ihr
-               -- Konto besitzt aber nichts mehr.
+               -- Only accounts that hold a copy: a row with quantity 0 stays after its last
+               -- acquisition is deleted, but its account owns nothing.
                array_agg(DISTINCT s.user_id) FILTER (WHERE ${quantityFrom('sm', 0)} > 0) AS owner_ids
           FROM sets s
-          -- Der JOIN steht ausgeschrieben, nicht hinter einer Sicht: So sagt
-          -- die Abfrage selbst, dass Name, Jahr und Bild aus dem Katalog
-          -- kommen. LEFT JOIN, weil ein Set ohne Katalogzeile sonst aus der
-          -- Liste verschwaende — lieber ohne Namen als unsichtbar.
+          -- Written out instead of behind a view, so the query shows that name, year and image
+          -- come from the catalog. LEFT JOIN: a set without a catalog row stays visible.
           LEFT JOIN set_catalog c ON c.set_number = s.set_number
           ${setMasterJoin('s.set_number')}
           LEFT JOIN ${storages()} lo ON lo.id = s.storage_id
@@ -288,16 +259,15 @@ export async function setList(db: DbInterface, uids: number[], f: SetFilter) {
       LEFT JOIN (
         SELECT set_number,
                MAX(purchase_price) FILTER (WHERE ${inAccountCurrency('set_acquisitions')}) AS max_purchase_price,
-               -- Mengengewichteter Kaufpreis: 2x100 und 1x160 ergibt 120, nicht
-               -- 130 — und nicht 160, was MAX() liefert. Die Kachel zeigt ihn,
-               -- solange noch kein Marktpreis geladen ist.
+               -- Purchase price weighted by quantity: 2x100 and 1x160 make 120, not 130 nor MAX()'s
+               -- 160. The tile shows it until a market price is loaded.
                SUM(purchase_price * quantity) FILTER (WHERE purchase_price IS NOT NULL AND ${inAccountCurrency('set_acquisitions')})::numeric
                  / NULLIF(SUM(quantity) FILTER (WHERE purchase_price IS NOT NULL AND ${inAccountCurrency('set_acquisitions')}), 0)
                                                        AS avg_purchase_price,
-               -- Nur geschätzte Kaufpreise: Die Kachel darf den Betrag nicht „bezahlt“ nennen.
+               -- Only estimated purchase prices: the tile must not call the amount "paid".
                bool_and(price_estimated) FILTER (WHERE purchase_price IS NOT NULL AND ${inAccountCurrency('set_acquisitions')})
                                                        AS purchase_price_estimated,
-               -- Die Kachel zeigt den letzten Kauf, nicht die Aufnahme des Sets.
+               -- The tile shows the latest purchase, not when the set was added.
                MAX(set_acquisitions.created_at)        AS last_purchase,
                COUNT(*)                                AS acq_count,
                COUNT(*) FILTER (WHERE condition = 'U') AS used_count
@@ -369,30 +339,23 @@ export function setDetailRow(db: DbInterface, uids: number[], setNumber: string,
     Row<{ set_number: string; name: string | null; image_local: string | null; owner_ids: number[] | null }>
   >(
     `SELECT s.id, s.user_id, s.set_number, s.added_at, s.updated_at, s.storage_id,
-              -- Beide Listen ausgeschrieben, kein s.*: Auf einer Datenbank
-              -- ohne Migration 0033 braechte s.* ein zweites name mit, und
-              -- der Zugriff darauf waere zweideutig (siehe die Begruendung
-              -- bei setsFrom weiter oben).
+              -- Both lists written out, no s.*: it would bring a second name column and make the
+              -- reference ambiguous (see setsFrom above).
               ${SET.name} AS name, ${SET.year} AS year, ${SET.theme} AS theme, ${SET.parts} AS pieces,
               ${SET.minifigs} AS minifigs, c.image_url, c.image_local,
-              -- Die Gesamtmenge im Blickfeld, aus den ERFASSUNGEN. Hier
-              -- stand eine Summe ueber sets.quantity; die Spalte ist mit
-              -- Migration 0036 weg. Der JOIN auf sets haelt die
-              -- Einschraenkung „nur Konten, die das Set wirklich halten".
+              -- Total quantity in view, from the acquisitions; the JOIN on sets keeps it to
+              -- accounts that really hold the set.
               (SELECT COALESCE(SUM(a.quantity),0)::int
                  FROM set_acquisitions a
                  JOIN sets b ON b.user_id = a.user_id AND b.set_number = a.set_number
                 WHERE a.user_id = ANY($1) AND a.set_number = s.set_number) AS quantity,
-              -- Und der Lagerortname, zusammengefasst ueber das Blickfeld
-              -- (der Absatz darueber). Mit dem Wegfall von s.* muss er
-              -- ausdruecklich dastehen — genau das fehlte: Seit
-              -- Migration 0031 traegt die Zeile nur noch storage_id, und die
-              -- liest kein Klient.
+              -- And the storage name across the view; the row only carries storage_id, which no
+              -- client reads.
               (SELECT NULLIF(string_agg(DISTINCT lo.name, ', '), '')
                  FROM sets d
                  JOIN ${storages()} lo ON lo.id = d.storage_id
                 WHERE d.user_id = ANY($1) AND d.set_number = s.set_number) AS storage,
-              -- Besitzer wie in setsLesen(); besitzerAnhaengen() macht daraus Plaketten.
+              -- Owners as in readSets(); attachOwners() turns them into badges.
               (SELECT array_agg(DISTINCT e.user_id ORDER BY e.user_id)
                  FROM sets e WHERE e.user_id = ANY($1) AND e.set_number = s.set_number) AS owner_ids
          FROM sets s

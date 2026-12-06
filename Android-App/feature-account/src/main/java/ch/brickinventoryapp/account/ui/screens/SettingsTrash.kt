@@ -66,9 +66,7 @@ internal fun TrashPage(
     TrashCard(state, onRestore, onDelete, onEmpty)
 }
 
-// The headline-first ListItem is deprecated since Material3 1.5; its successor lays rows out
-// with other paddings and alignment (photos differ). Moving is a design step of its own.
-@Suppress("DEPRECATION")
+@Suppress("DEPRECATION") // Headline-first ListItem: its successor changes paddings, i.e. every photo baseline.
 @Composable
 internal fun TrashCard(
     state: TrashUiState,
@@ -122,7 +120,7 @@ private fun entryName(entry: TrashItemView, color: (String) -> String) =
     listOfNotNull(entry.number, entry.label, entry.colorName?.let(color)).joinToString(" · ")
 
 /** Number and name, quantity and deadline; the button names what comes back, as on the web. */
-@Suppress("DEPRECATION")
+@Suppress("DEPRECATION") // Headline-first ListItem, see [TrashCard].
 @Composable
 private fun TrashRow(entry: TrashItemView, waiting: Boolean, onRestore: () -> Unit, onDelete: () -> Unit) {
     val quantity = stringResource(R.string.trash_quantity, entry.count)

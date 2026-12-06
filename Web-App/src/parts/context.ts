@@ -10,6 +10,7 @@ import type { JobsServices } from '../jobQueue';
 import type { SettingsServices } from '../settings';
 import type { HouseholdServices } from '../household';
 import type { CatalogServices } from '../catalog';
+import type { CatalogSyncServices } from '../catalogSync';
 import type { ExternalSourcesServices } from '../externalSources';
 import type { FinancesServices } from '../finances';
 import type { InventoryServices } from '../inventory';
@@ -24,6 +25,7 @@ export interface PartsDependencies {
   jobQueue: JobsServices;
   household: HouseholdServices;
   catalog: CatalogServices;
+  catalogSync: CatalogSyncServices;
   externalSources: ExternalSourcesServices;
   finances: FinancesServices;
   inventory: InventoryServices;
@@ -33,6 +35,7 @@ export const access = (db: Db) => ({
   manualParts: {
     manualPartRow: bound(db)(manualParts.manualPartRow),
     manualPartWithCondition: bound(db)(manualParts.manualPartWithCondition),
+    lockedPartVersion: bound(db)(manualParts.lockedPartVersion),
     rbColorHex: bound(db)(manualParts.rbColorHex),
     partAcquisitions: bound(db)(manualParts.partAcquisitions),
   },

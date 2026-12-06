@@ -111,6 +111,7 @@ import ch.brickinventoryapp.contract.ManualFigsResponse
 import ch.brickinventoryapp.contract.ManualPartsResponse
 import ch.brickinventoryapp.contract.MeResponse
 import ch.brickinventoryapp.contract.Minifig
+import ch.brickinventoryapp.contract.MinifigEditConflict
 import ch.brickinventoryapp.contract.MinifigParts
 import ch.brickinventoryapp.contract.MinifigStats
 import ch.brickinventoryapp.contract.MinifigStatsResponse
@@ -133,6 +134,7 @@ import ch.brickinventoryapp.contract.OverviewYTick
 import ch.brickinventoryapp.contract.ParsedVoucher
 import ch.brickinventoryapp.contract.Part
 import ch.brickinventoryapp.contract.PartColorResponse
+import ch.brickinventoryapp.contract.PartEditConflict
 import ch.brickinventoryapp.contract.PartValuationItem
 import ch.brickinventoryapp.contract.PartsCategoriesResponse
 import ch.brickinventoryapp.contract.PartsCategory
@@ -1013,6 +1015,7 @@ fun testFigValuationItem(
     avgPurchasePrice: Double? = null,
     storage: String? = null,
     unitPrice: Double? = null,
+    version: String = "",
 ): FigValuationItem = FigValuationItem(
     id = id,
     quantity = quantity,
@@ -1047,6 +1050,7 @@ fun testFigValuationItem(
     avgPurchasePrice = avgPurchasePrice,
     storage = storage,
     unitPrice = unitPrice,
+    version = version,
 )
 
 fun testFigsValuationResponse(
@@ -1160,6 +1164,7 @@ fun testGenericResponse(
     linkedTo: AccountName? = null,
     removed: Int = 0,
     instruction: InstructionUploadedInstruction? = null,
+    version: String = "",
     updated: Int = 0,
     deleted: Int = 0,
 ): GenericResponse = GenericResponse(
@@ -1181,6 +1186,7 @@ fun testGenericResponse(
     linkedTo = linkedTo,
     removed = removed,
     instruction = instruction,
+    version = version,
     updated = updated,
     deleted = deleted,
 )
@@ -1793,6 +1799,18 @@ fun testMinifig(
     setAddedAt = setAddedAt,
 )
 
+fun testMinifigEditConflict(
+    success: Boolean = false,
+    error: String = "",
+    code: String = "",
+    current: FigValuationItem? = null,
+): MinifigEditConflict = MinifigEditConflict(
+    success = success,
+    error = error,
+    code = code,
+    current = current,
+)
+
 fun testMinifigParts(
     success: Boolean = false,
     source: String = "",
@@ -2085,6 +2103,18 @@ fun testPartColorResponse(
     united = united,
 )
 
+fun testPartEditConflict(
+    success: Boolean = false,
+    error: String = "",
+    code: String = "",
+    current: PartValuationItem? = null,
+): PartEditConflict = PartEditConflict(
+    success = success,
+    error = error,
+    code = code,
+    current = current,
+)
+
 fun testPartValuationItem(
     id: Int? = null,
     quantity: Int = 0,
@@ -2110,6 +2140,7 @@ fun testPartValuationItem(
     categoryName: String? = null,
     createdAt: String? = null,
     source: String? = null,
+    version: String = "",
     pending: Boolean = false,
     fromCache: Boolean = false,
     maxPrice: Double? = null,
@@ -2147,6 +2178,7 @@ fun testPartValuationItem(
     categoryName = categoryName,
     createdAt = createdAt,
     source = source,
+    version = version,
     pending = pending,
     fromCache = fromCache,
     maxPrice = maxPrice,

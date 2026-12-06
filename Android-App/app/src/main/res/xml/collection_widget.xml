@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Aktualisiert wird über WorkManager (WidgetArbeiter), nicht über updatePeriodMillis. -->
+<!-- Updated through WorkManager (WidgetWorker), not through updatePeriodMillis. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:minWidth="180dp"

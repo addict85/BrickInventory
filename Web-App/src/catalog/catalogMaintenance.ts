@@ -253,7 +253,7 @@ export interface CatalogPart {
   imageFile: string | null;
 }
 
-/** `fuer`: only that account's own details count as known; this query does not see
+/** `forUser`: only that account's own details count as known; this query does not see
  * those of other accounts. */
 export async function catalogPart(
   k: CatalogContext,

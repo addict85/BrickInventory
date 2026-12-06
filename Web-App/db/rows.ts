@@ -254,6 +254,7 @@ export interface Tables {
     fig_number: string;
     source: string | null;
     storage_id: number | null;
+    version: string;
   };
   minifigs_catalog: {
     fig_number: string;
@@ -335,6 +336,7 @@ export interface Tables {
     source: string | null;
     storage_id: number | null;
     added_at: Date | null;
+    version: string;
   };
   parts_catalog_pending: {
     id: string;
@@ -501,7 +503,7 @@ export interface Tables {
   schema_migrations: {
     name: string;
     applied_at: Date;
-    pruefsumme: string | null;
+    checksum: string | null;
   };
   second_factor: {
     user_id: number;

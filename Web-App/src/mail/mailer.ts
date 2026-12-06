@@ -77,7 +77,7 @@ type NoticeDetails = {
   passkey?: string;
   account?: string | undefined;
   actor?: string | undefined;
-  was?: string | undefined;
+  what?: string | undefined;
   until?: string | undefined;
   /** Plain text of a link (cancelling an announcement, releasing a sign-in); only to the target. */
   cancelToken?: string | undefined;
@@ -88,8 +88,8 @@ type NoticeDetails = {
 };
 
 /** What an administrator wants to change on another account, and from when (UTC, without the server's locale). */
-function takeover(o: NoticeDetails, en: boolean): { was: string; until: string } {
-  const kinds = (o.was ?? '').split(', ');
+function takeover(o: NoticeDetails, en: boolean): { what: string; until: string } {
+  const kinds = (o.what ?? '').split(', ');
   const sentence: Record<string, [string, string]> = {
     password: ['ein neues Passwort setzen', 'set a new password'],
     second_factor: ['den zweiten Faktor entfernen', 'remove the second factor'],
@@ -97,8 +97,8 @@ function takeover(o: NoticeDetails, en: boolean): { was: string; until: string }
     revoke_role: ['die Administratorrechte entziehen', 'revoke the administrator rights'],
     delete: ['das Konto löschen', 'delete the account'],
   };
-  const was = kinds.map(a => (sentence[a] ?? ['', ''])[en ? 1 : 0]).join(en ? ' and ' : ' und ');
-  return { was, until: o.until ? `${o.until.slice(0, 16).replace('T', ' ')} UTC` : '' };
+  const what = kinds.map(a => (sentence[a] ?? ['', ''])[en ? 1 : 0]).join(en ? ' and ' : ' und ');
+  return { what, until: o.until ? `${o.until.slice(0, 16).replace('T', ' ')} UTC` : '' };
 }
 
 /** The owner should see what an intruder might have created and what was removed. */
@@ -130,20 +130,20 @@ function takeoverSentences(o: NoticeDetails, en: boolean) {
   const u = takeover(o, en);
   return {
     takeover_announced: en
-      ? `the administrator “${actor}” wants to ${u.was} for your account. This takes effect on ${u.until}. If you do not want this, sign in before then (signing out and in again is enough) or open the link below; the change is then dropped. If you asked for it yourself, you need not do anything.`
-      : `der Administrator „${actor}“ will für dein Konto ${u.was}. Das gilt ab ${u.until}. Willst du das nicht, melde dich vorher an (ab- und wieder anmelden genügt) oder öffne den Link unten; dann entfällt die Änderung. Hast du selbst darum gebeten, musst du nichts tun.`,
+      ? `the administrator “${actor}” wants to ${u.what} for your account. This takes effect on ${u.until}. If you do not want this, sign in before then (signing out and in again is enough) or open the link below; the change is then dropped. If you asked for it yourself, you need not do anything.`
+      : `der Administrator „${actor}“ will für dein Konto ${u.what}. Das gilt ab ${u.until}. Willst du das nicht, melde dich vorher an (ab- und wieder anmelden genügt) oder öffne den Link unten; dann entfällt die Änderung. Hast du selbst darum gebeten, musst du nichts tun.`,
     admin_takeover_announced: en
-      ? `“${actor}” wants to ${u.was} for the account “${account}”, effective ${u.until} unless “${account}” signs in before then.`
-      : `„${actor}“ will für das Konto „${account}“ ${u.was}, wirksam ab ${u.until}, wenn sich „${account}“ bis dahin nicht anmeldet.`,
+      ? `“${actor}” wants to ${u.what} for the account “${account}”, effective ${u.until} unless “${account}” signs in before then.`
+      : `„${actor}“ will für das Konto „${account}“ ${u.what}, wirksam ab ${u.until}, wenn sich „${account}“ bis dahin nicht anmeldet.`,
     admin_takeover_cancelled: en
-      ? `“${account}” signed in or cancelled by the link in the email; the announced change (${u.was}) is dropped.`
-      : `„${account}“ hat sich angemeldet oder über den Link in der Mail abgebrochen; die angekündigte Änderung (${u.was}) entfällt.`,
+      ? `“${account}” signed in or cancelled by the link in the email; the announced change (${u.what}) is dropped.`
+      : `„${account}“ hat sich angemeldet oder über den Link in der Mail abgebrochen; die angekündigte Änderung (${u.what}) entfällt.`,
     admin_action_performed: en
-      ? `the announced change by the administrator “${actor}” took effect: ${u.was}.`
-      : `die angekündigte Änderung des Administrators „${actor}“ ist wirksam: ${u.was}.`,
+      ? `the announced change by the administrator “${actor}” took effect: ${u.what}.`
+      : `die angekündigte Änderung des Administrators „${actor}“ ist wirksam: ${u.what}.`,
     admin_action_received: en
-      ? `the change to the administrator account “${account}” announced by “${actor}” took effect: ${u.was}.`
-      : `die von „${actor}“ angekündigte Änderung am Administratorkonto „${account}“ ist wirksam: ${u.was}.`,
+      ? `the change to the administrator account “${account}” announced by “${actor}” took effect: ${u.what}.`
+      : `die von „${actor}“ angekündigte Änderung am Administratorkonto „${account}“ ist wirksam: ${u.what}.`,
     login_release: en
       ? `your account reached the limit of failed sign-in attempts. Signing in with the password from a new place (address ${addressOr}) is blocked for now. If that was you, open the link below: it allows signing in from that address again. If not, ignore this email.`
       : `für dein Konto ist die Grenze der Fehlversuche erreicht. Mit dem Passwort ist die Anmeldung von einem neuen Ort (Adresse ${addressOr}) vorerst gesperrt. Warst du das, öffne den Link unten: Er schaltet die Anmeldung von dieser Adresse wieder frei. Sonst ignoriere diese Mail.`,
@@ -289,7 +289,7 @@ export async function sendAccountNoticeMail(
 ) {
   const theme = await mailTheme(k);
   const en = o.lang === 'en';
-  const was = noticeSentence(kind, o, en);
+  const said = noticeSentence(kind, o, en);
   const subject = en
     ? 'BrickInventory Manager — Change to your account'
     : 'BrickInventory Manager — Änderung an deinem Konto';
@@ -299,9 +299,9 @@ export async function sendAccountNoticeMail(
     : 'Warst du das nicht, setze dein Passwort über „Passwort vergessen“ zurück und prüfe Menü → Konto und Menü → Haushalt — oder wende dich an den Administrator.';
   const hello = en ? 'Hello' : 'Hallo';
   const link = noticeLink(o, en);
-  const text = `${hello} ${username},\n\n${was}\n${link ? `\n${link.url}\n` : ''}${household ? `\n${household}\n` : ''}\n${note}\n\nBrickInventory Manager`;
+  const text = `${hello} ${username},\n\n${said}\n${link ? `\n${link.url}\n` : ''}${household ? `\n${household}\n` : ''}\n${note}\n\nBrickInventory Manager`;
   const html = `<p style="margin:0 0 8px">${hello} <strong>${esc(username)}</strong>,</p>
-       <p style="margin:0 0 16px">${esc(was)}</p>${link ? emailBtn(link.url, link.button, theme) : ''}${household ? `<p style="margin:0 0 16px">${esc(household)}</p>` : ''}`;
+       <p style="margin:0 0 16px">${esc(said)}</p>${link ? emailBtn(link.url, link.button, theme) : ''}${household ? `<p style="margin:0 0 16px">${esc(household)}</p>` : ''}`;
   return sendMail(k, {
     to,
     subject,

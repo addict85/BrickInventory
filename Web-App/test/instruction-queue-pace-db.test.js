@@ -50,7 +50,7 @@ test('an already supplied set triggers no fetch', async t => {
       });
     }
 
-  const ins = _req('src/catalog/instructions.js');
+  const ins = _req('src/instructions/instructions.js');
   const sn = '99999-1';
   // Even if a check fails: an open pool would keep the file until the time limit.
   t.after(async () => {

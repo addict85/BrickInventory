@@ -86,9 +86,11 @@ test('Brickset numbers become the number Rebrickable lists', { concurrency: 1 },
   if (!db) return;
   const { setGlobalSetting, deleteGlobalValues } = _req('src/settings/settings.js');
   const { proxyImageUrl, proxyCachePathFor } = _req('src/images/images.js');
-  const { Jimp } = require(path.join(__dirname, '..', 'node_modules', 'jimp'));
+  const sharp = require('sharp');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bi-setnr-'));
-  await new Jimp({ width: 40, height: 30, color: 0x2244aaff }).write(path.join(tmp, 'set.png'));
+  await sharp({ create: { width: 40, height: 30, channels: 4, background: '#2244aa' } }).toFile(
+    path.join(tmp, 'set.png'),
+  );
   const PNG = fs.readFileSync(path.join(tmp, 'set.png'));
 
   const numbers = [PROMO, LEGO, '75192-1', '6175771-1', '40999-1', '40999-2', '40998-1', '40998-2', 'csvprobe-1'];

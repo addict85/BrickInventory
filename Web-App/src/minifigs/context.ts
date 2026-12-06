@@ -7,6 +7,7 @@ import * as manualMinifigs from './repository/manualMinifigs';
 import type { SettingsServices } from '../settings';
 import type { HouseholdServices } from '../household';
 import type { CatalogServices } from '../catalog';
+import type { CatalogSyncServices } from '../catalogSync';
 import type { FinancesServices } from '../finances';
 import type { InventoryServices } from '../inventory';
 import type { JobsServices } from '../jobQueue';
@@ -19,6 +20,7 @@ export interface MinifigsDependencies {
   settings: SettingsServices;
   household: HouseholdServices;
   catalog: CatalogServices;
+  catalogSync: CatalogSyncServices;
   finances: FinancesServices;
   inventory: InventoryServices;
   externalSources: ExternalSourcesServices;
@@ -40,6 +42,7 @@ export const access = (db: Db) => ({
   manualMinifigs: {
     manualMinifigRow: bound(db)(manualMinifigs.manualMinifigRow),
     minifigRowWithCondition: bound(db)(manualMinifigs.minifigRowWithCondition),
+    lockedMinifigVersion: bound(db)(manualMinifigs.lockedMinifigVersion),
     minifigAcquisitions: bound(db)(manualMinifigs.minifigAcquisitions),
   },
 });

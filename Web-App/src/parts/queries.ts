@@ -8,7 +8,7 @@ import { summaryFresh } from './summary';
 import { clampPageSize, MAX_PAGE_SIZE, UNPAGED_LIMIT, SET_PARTS_MAX_PAGE_SIZE } from '../inventory';
 import { reportError, logAndContinue } from '../infra/error';
 import { Degradations } from '../infra/result';
-import { withVersion, withoutVersion } from '../infra/setNumber';
+import { withVersion, withoutVersion } from '../contract/setNumber';
 import type { PartsContext } from './context';
 
 /** With fallback levels (CSV cache, Rebrickable), so a set shows a parts list even
@@ -170,7 +170,7 @@ export async function partsQuery(k: PartsContext, userIdChoice: Viewer | Scope, 
   // Fetch missing BrickLink numbers in the background; an empty bl_id means "already checked".
   setImmediate(async () => {
     try {
-      if (await k.partsList.hasUnseenBlNumber(uids)) await k.catalog.reloadBlNumbers();
+      if (await k.partsList.hasUnseenBlNumber(uids)) await k.catalogSync.reloadBlNumbers();
     } catch (e) {
       reportError('parts:bl-numbers-refresh', e);
     }
@@ -263,14 +263,21 @@ export async function manualPartsList(
     page_size = null,
     search = null,
     storage = null,
-  }: { page?: unknown; page_size?: unknown; search?: string | null; storage?: string | null } = {},
+    exact,
+  }: {
+    page?: unknown;
+    page_size?: unknown;
+    search?: string | null;
+    storage?: string | null;
+    exact?: { partNumber: string; colorId: number };
+  } = {},
   ab = new Degradations(),
 ) {
   const userId = await k.household.scopeFrom(userIdChoice);
   const uids = asIds(userId);
   const size = page_size ? clampPageSize(page_size, 60) : null;
   const pageNo = size ? { size, offset: (Math.max(1, parseInt(String(page), 10) || 1) - 1) * size } : null;
-  const rows = await k.partsList.manualParts(uids, { search, storage }, pageNo);
+  const rows = await k.partsList.manualParts(uids, { search, storage, exact }, pageNo);
   const withState = await k.inventory.setManualCondition(uids, rows, 'part');
   // One query for the whole list; the app reads `avg_price` in the detail view. Without
   // prices the list stays usable; `ab` collects why for `degraded`.

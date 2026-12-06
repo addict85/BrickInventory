@@ -16,7 +16,7 @@ const path = require('node:path');
 const threads = require('node:worker_threads');
 
 const _req = require('./helpers/sources').buildAndRequire();
-const { drawPdfInThread } = _req('src/catalog/pdf/pdfDrawing.js');
+const { drawPdfInThread } = _req('src/instructions/pdf/pdfDrawing.js');
 
 test('the PDF is drawn in a worker thread, the main thread only hands it over', async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pdf-thread-'));

@@ -13,7 +13,7 @@ import { buildSecondFactorRouter } from './auth/secondFactor';
 import { buildRegistrationRouter } from './auth/registration';
 import { buildQrRouter } from './auth/qr';
 import { buildPasskeyRouter } from './auth/passkey';
-import { contractRouter } from '../src/http/contractRouter';
+import { contractRouter, type Reply, type OpenRequest } from '../src/http/contractRouter';
 import {
   assertLoginAllowed,
   OVERLAP_MS,
@@ -66,157 +66,34 @@ function loginRejections(refusal: Refusal): never {
   throw new DomainError(kind, code, vars, extra);
 }
 
-export function buildAuthRouter(d: Pick<Services, 'settings' | 'mail' | 'account' | 'factors' | 'profile'>) {
+type Deps = Pick<Services, 'settings' | 'mail' | 'account' | 'factors' | 'profile'>;
+
+export function buildAuthRouter(d: Deps) {
   const { requireLoginOrToken } = guardFor(d.account);
   const router = contractRouter('/api/v2/auth');
 
   // One guard for session AND token: the app has no session.
   const requireLogin = requireLoginOrToken;
-
-  /** The ONE login for webapp and app, so both meet the same rules. */
-  router.endpoint('POST /api/v2/auth/login', async (req, res) => {
-    const { username, password, code: secondCode, without_token, passkey } = req.input;
-    if (!devicesNameContentValid(req.input.label)) failDomain('invalid', 'device_name_invalid');
-    const check = await login(d.account, req, username, password, secondCode, passkey);
-    if (!check.ok) loginRejections(check.refusal);
-    // A full-scope token carries admin rights: a password alone (phishable) mints only `app`.
-    const wish = check.method === 'password' ? { ...req.input, scope: 'app' } : req.input;
-    await signedInResponses(d, req, res, check.user as SignedIn, wish, without_token !== true);
-  });
-
-  /** End the session AND invalidate the token, so one call clears both. */
-  router.endpoint('POST /api/v2/auth/logout', async (req, res) => {
-    const auth = String(req.headers.authorization || '');
-    // An error goes to the client: if the logout were reported as successful, the token would stay valid.
-    if (auth.startsWith('Bearer ')) await d.account.deleteToken(auth.slice(7));
-    // destroy only exists with session middleware; the app calls without a cookie.
-    if (req.session?.destroy) {
-      req.session.destroy(() => {
-        // Open streams of this session check immediately, not only at the next tick.
-        reportAccessChange();
-        res.clearCookie(sessionCookieName(), sessionCookieOptions()).json({ success: true });
-      });
-      return;
-    }
-    return {};
-  });
-
-  /** Session OR token; without login 200 for the browser, 401 for a token. */
-  router.endpoint('GET /api/v2/auth/me', (req, res) => whoAmI(d.account, req, res));
-
-  /** Public: an unlimited token only applies here after the mandatory deadline. */
-  router.endpoint(
-    'POST /api/v2/auth/rotate-token',
-    ipThrottle(d.account, 'token-rotieren', 120, 60 * 60 * 1000),
-    async req => {
-      const auth = String(req.headers.authorization || '');
-      const previous = auth.startsWith('Bearer ') ? auth.slice(7) : '';
-      if (!previous || !(await d.account.checkToken(previous, { ip: req.ip, purpose: 'rotation' })).user)
-        failDomain('not_signed_in', 'token_invalid');
-      const t = await d.account.rotateToken(previous, req.ip);
-      if (!t) failDomain('not_signed_in', 'token_invalid');
-      return {
-        token: t.token,
-        token_info: {
-          scope: t.scope,
-          expires_at: t.expires_at,
-          hard_expires_at: t.hard_expires_at,
-          never_expires: t.never_expires,
-          rotated_at: t.rotated_at,
-          rotation_due: false,
-        },
-        old_valid_until: t.old_valid_until,
-        overlap_seconds: OVERLAP_MS / 1000,
-      };
-    },
+  router.endpoint('POST /api/v2/auth/login', (req, res) => postAuthLogin(d, req, res));
+  router.endpoint('POST /api/v2/auth/logout', (req, res) => postAuthLogout(d, req, res));
+  router.endpoint('GET /api/v2/auth/me', (req, res) => getAuthMe(d, req, res));
+  router.endpoint('POST /api/v2/auth/rotate-token', ipThrottle(d.account, 'token-rotieren', 120, 60 * 60 * 1000), req =>
+    postAuthRotateToken(d, req),
   );
-
-  /** Only from a session: a token minting tokens would outlive its own scope. A permanent token
-   * also outlives a stolen session, so it needs a fresh proof of the owner (step-up). */
-  router.endpoint('POST /api/v2/auth/token-create', requireLogin, async (req, res) => {
-    if (!req.session?.userId) failDomain('forbidden', 'session_only');
-    if (!devicesNameContentValid(req.input.label)) failDomain('invalid', 'device_name_invalid');
-    await requireStepUp(d.account, req, res);
-    const userId = signedInUserId(req);
-    const t = await d.account.devicesTokenIssue(userId, req.input.label, req.input.scope, req.ip);
-    return { token: t.token, label: t.label, never_expires: false, token_info: t.token_info };
-  });
-
-  router.endpoint('GET /api/v2/auth/profile', requireLogin, async req => {
-    const user = await d.account.profile(userId(req)!);
-    if (!user) notFound('user_not_found');
-    return { user };
-  });
-
-  router.endpoint('PUT /api/v2/auth/profile', requireLogin, async (req, res) => {
-    const { username, email, first_name, last_name } = req.input;
-    const user = await d.account.accountFullOf(userId(req)!);
-    if (!user) notFound('user_not_found');
-    if (checkProfileChange(user, req.input)) await requireStepUp(d.account, req, res);
-    else stepUpNotNeeded(res);
-    const r = await d.account.changeProfile(user, { username, email, first_name, last_name });
-    if (r.emailChanged) return { emailChanged: true, emailSent: r.emailSent ?? false };
-    return {};
-  });
-
-  // The own account, permanently, with a fresh proof of the owner.
-  router.endpoint('DELETE /api/v2/auth/account', requireLogin, async (req, res) => {
-    const uid = signedInUserId(req);
-    await requireStepUp(d.account, req, res);
-    await d.account.removeAccount(uid, null);
-    log.info(`[account] account ${uid} deleted itself`);
-    req.session.destroy(() => res.clearCookie(sessionCookieName(), sessionCookieOptions()).json({ success: true }));
-  });
-
-  // `current` (or the code with an active factor) is the step-up proof.
-  router.endpoint('POST /api/v2/auth/change-password', requireLogin, async (req, res) => {
-    const { newPassword } = req.input;
-    if (!newPassword) failDomain('invalid', 'all_fields_required');
-    const uid = userId(req);
-    if (uid == null) failDomain('not_signed_in', 'not_signed_in');
-    await requireStepUp(d.account, req, res, req.session?.mustChangePassword === true ? 'password_change' : undefined);
-    // Ends all accesses, including the own; the session is rebuilt afterwards.
-    const account = await d.account.changeOwnPassword(uid, newPassword, req.input.passkeys_revoked === true);
-    if (req.session?.userId && account) {
-      await establishSession(d.account, req, {
-        userId: uid,
-        username: account.username,
-        isAdmin: req.session.isAdmin === true,
-        mustChangePassword: false,
-      });
-      if (await d.account.openFactorRequired(uid, req.session.isAdmin === true))
-        grantOnboardingProof(req, 'second_factor_setup');
-    }
-    return {};
-  });
-
-  // Public; the throttle limits how many challenges an address creates.
+  router.endpoint('POST /api/v2/auth/token-create', requireLogin, (req, res) => postAuthTokenCreate(d, req, res));
+  router.endpoint('GET /api/v2/auth/profile', requireLogin, req => getAuthProfile(d, req));
+  router.endpoint('PUT /api/v2/auth/profile', requireLogin, (req, res) => putAuthProfile(d, req, res));
+  router.endpoint('DELETE /api/v2/auth/account', requireLogin, (req, res) => deleteAuthAccount(d, req, res));
+  router.endpoint('POST /api/v2/auth/change-password', requireLogin, (req, res) => postAuthChangePassword(d, req, res));
   router.endpoint(
     'POST /api/v2/auth/passkey/login/options',
     ipThrottle(d.account, 'passkey-optionen', 60, 60 * 60 * 1000),
-    async req => {
-      const purpose = req.input.purpose === 'second_factor' ? 'second_factor' : 'login';
-      const options = await d.factors.authenticationOptions(purpose);
-      if (!options) failDomain('unavailable', 'passkey_without_domain');
-      return { options };
-    },
+    req => postAuthPasskeyLoginOptions(d, req),
   );
-
-  /** The session for the browser; a token only on `mit_token`, as the app needs it. */
   router.endpoint(
     'POST /api/v2/auth/passkey/login',
     ipThrottle(d.account, 'passkey-anmelden', 30, 60 * 60 * 1000),
-    async (req, res) => {
-      if (!devicesNameContentValid(req.input.label)) failDomain('invalid', 'device_name_invalid');
-      const uid = await d.factors.verifyAuthentication(req.input.response, 'login');
-      if (!uid) failDomain('not_signed_in', 'passkey_invalid');
-      const user = await d.account.accountFullOf(uid);
-      if (!user) failDomain('not_signed_in', 'passkey_invalid');
-      const locked = assertLoginAllowed(user);
-      if (locked) failDomain(locked.kind, locked.code);
-      reportLogin({ ip: req.ip, account: user.id, method: 'passkey' });
-      await signedInResponses(d, req, res, user, req.input, req.input.with_token === true);
-    },
+    (req, res) => postAuthPasskeyLogin(d, req, res),
   );
 
   router.attachOne(buildQrRouter(d));
@@ -225,4 +102,168 @@ export function buildAuthRouter(d: Pick<Services, 'settings' | 'mail' | 'account
   router.attachOne(buildSecondFactorRouter(d));
   router.attachOne(buildRegistrationRouter(d));
   return router;
+}
+
+/** The ONE login for webapp and app, so both meet the same rules. */
+async function postAuthLogin(
+  d: Deps,
+  req: OpenRequest<'POST /api/v2/auth/login'>,
+  res: Reply<'POST /api/v2/auth/login'>,
+) {
+  const { username, password, code: secondCode, without_token, passkey } = req.input;
+  if (!devicesNameContentValid(req.input.label)) failDomain('invalid', 'device_name_invalid');
+  const check = await login(d.account, req, username, password, secondCode, passkey);
+  if (!check.ok) loginRejections(check.refusal);
+  // A full-scope token carries admin rights: a password alone (phishable) mints only `app`.
+  const wish = check.method === 'password' ? { ...req.input, scope: 'app' } : req.input;
+  await signedInResponses(d, req, res, check.user as SignedIn, wish, without_token !== true);
+}
+
+/** End the session AND invalidate the token, so one call clears both. */
+async function postAuthLogout(
+  d: Deps,
+  req: OpenRequest<'POST /api/v2/auth/logout'>,
+  res: Reply<'POST /api/v2/auth/logout'>,
+) {
+  const auth = String(req.headers.authorization || '');
+  // An error goes to the client: if the logout were reported as successful, the token would stay valid.
+  if (auth.startsWith('Bearer ')) await d.account.deleteToken(auth.slice(7));
+  // destroy only exists with session middleware; the app calls without a cookie.
+  if (req.session?.destroy) {
+    req.session.destroy(() => {
+      // Open streams of this session check immediately, not only at the next tick.
+      reportAccessChange();
+      res.clearCookie(sessionCookieName(), sessionCookieOptions()).json({ success: true });
+    });
+    return;
+  }
+  return {};
+}
+
+/** Session OR token; without login 200 for the browser, 401 for a token. */
+function getAuthMe(d: Deps, req: OpenRequest<'GET /api/v2/auth/me'>, res: Reply<'GET /api/v2/auth/me'>) {
+  return whoAmI(d.account, req, res);
+}
+
+/** Public: an unlimited token only applies here after the mandatory deadline. */
+async function postAuthRotateToken(d: Deps, req: OpenRequest<'POST /api/v2/auth/rotate-token'>) {
+  const auth = String(req.headers.authorization || '');
+  const previous = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  if (!previous || !(await d.account.checkToken(previous, { ip: req.ip, purpose: 'rotation' })).user)
+    failDomain('not_signed_in', 'token_invalid');
+  const t = await d.account.rotateToken(previous, req.ip);
+  if (!t) failDomain('not_signed_in', 'token_invalid');
+  return {
+    token: t.token,
+    token_info: {
+      scope: t.scope,
+      expires_at: t.expires_at,
+      hard_expires_at: t.hard_expires_at,
+      never_expires: t.never_expires,
+      rotated_at: t.rotated_at,
+      rotation_due: false,
+    },
+    old_valid_until: t.old_valid_until,
+    overlap_seconds: OVERLAP_MS / 1000,
+  };
+}
+
+/** Only from a session: a token minting tokens would outlive its own scope. A permanent token
+ * also outlives a stolen session, so it needs a fresh proof of the owner (step-up). */
+async function postAuthTokenCreate(
+  d: Deps,
+  req: OpenRequest<'POST /api/v2/auth/token-create'>,
+  res: Reply<'POST /api/v2/auth/token-create'>,
+) {
+  if (!req.session?.userId) failDomain('forbidden', 'session_only');
+  if (!devicesNameContentValid(req.input.label)) failDomain('invalid', 'device_name_invalid');
+  await requireStepUp(d.account, req, res);
+  const userId = signedInUserId(req);
+  const t = await d.account.devicesTokenIssue(userId, req.input.label, req.input.scope, req.ip);
+  return { token: t.token, label: t.label, never_expires: false, token_info: t.token_info };
+}
+
+async function getAuthProfile(d: Deps, req: OpenRequest<'GET /api/v2/auth/profile'>) {
+  const user = await d.account.profile(userId(req)!);
+  if (!user) notFound('user_not_found');
+  return { user };
+}
+
+async function putAuthProfile(
+  d: Deps,
+  req: OpenRequest<'PUT /api/v2/auth/profile'>,
+  res: Reply<'PUT /api/v2/auth/profile'>,
+) {
+  const { username, email, first_name, last_name } = req.input;
+  const user = await d.account.accountFullOf(userId(req)!);
+  if (!user) notFound('user_not_found');
+  if (checkProfileChange(user, req.input)) await requireStepUp(d.account, req, res);
+  else stepUpNotNeeded(res);
+  const r = await d.account.changeProfile(user, { username, email, first_name, last_name });
+  if (r.emailChanged) return { emailChanged: true, emailSent: r.emailSent ?? false };
+  return {};
+}
+
+// The own account, permanently, with a fresh proof of the owner.
+async function deleteAuthAccount(
+  d: Deps,
+  req: OpenRequest<'DELETE /api/v2/auth/account'>,
+  res: Reply<'DELETE /api/v2/auth/account'>,
+) {
+  const uid = signedInUserId(req);
+  await requireStepUp(d.account, req, res);
+  await d.account.removeAccount(uid, null);
+  log.info(`[account] account ${uid} deleted itself`);
+  req.session.destroy(() => res.clearCookie(sessionCookieName(), sessionCookieOptions()).json({ success: true }));
+}
+
+// `current` (or the code with an active factor) is the step-up proof.
+async function postAuthChangePassword(
+  d: Deps,
+  req: OpenRequest<'POST /api/v2/auth/change-password'>,
+  res: Reply<'POST /api/v2/auth/change-password'>,
+) {
+  const { newPassword } = req.input;
+  if (!newPassword) failDomain('invalid', 'all_fields_required');
+  const uid = userId(req);
+  if (uid == null) failDomain('not_signed_in', 'not_signed_in');
+  await requireStepUp(d.account, req, res, req.session?.mustChangePassword === true ? 'password_change' : undefined);
+  // Ends all accesses, including the own; the session is rebuilt afterwards.
+  const account = await d.account.changeOwnPassword(uid, newPassword, req.input.passkeys_revoked === true);
+  if (req.session?.userId && account) {
+    await establishSession(d.account, req, {
+      userId: uid,
+      username: account.username,
+      isAdmin: req.session.isAdmin === true,
+      mustChangePassword: false,
+    });
+    if (await d.account.openFactorRequired(uid, req.session.isAdmin === true))
+      grantOnboardingProof(req, 'second_factor_setup');
+  }
+  return {};
+}
+
+// Public; the throttle limits how many challenges an address creates.
+async function postAuthPasskeyLoginOptions(d: Deps, req: OpenRequest<'POST /api/v2/auth/passkey/login/options'>) {
+  const purpose = req.input.purpose === 'second_factor' ? 'second_factor' : 'login';
+  const options = await d.factors.authenticationOptions(purpose);
+  if (!options) failDomain('unavailable', 'passkey_without_domain');
+  return { options };
+}
+
+/** The session for the browser; a token only on `mit_token`, as the app needs it. */
+async function postAuthPasskeyLogin(
+  d: Deps,
+  req: OpenRequest<'POST /api/v2/auth/passkey/login'>,
+  res: Reply<'POST /api/v2/auth/passkey/login'>,
+) {
+  if (!devicesNameContentValid(req.input.label)) failDomain('invalid', 'device_name_invalid');
+  const uid = await d.factors.verifyAuthentication(req.input.response, 'login');
+  if (!uid) failDomain('not_signed_in', 'passkey_invalid');
+  const user = await d.account.accountFullOf(uid);
+  if (!user) failDomain('not_signed_in', 'passkey_invalid');
+  const locked = assertLoginAllowed(user);
+  if (locked) failDomain(locked.kind, locked.code);
+  reportLogin({ ip: req.ip, account: user.id, method: 'passkey' });
+  await signedInResponses(d, req, res, user, req.input, req.input.with_token === true);
 }

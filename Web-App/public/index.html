@@ -206,7 +206,7 @@
         <div class="fg"><label for="lu" data-i18n="login.email_or_user">Benutzername oder E-Mail</label><input type="text" id="lu" autocomplete="username" /></div>
         <div class="fg"><label for="lp" data-i18n="login.password">Passwort</label><div class="secret-field"><input type="password" id="lp" autocomplete="current-password" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="lp" aria-pressed="false" aria-controls="lp" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
         <!-- Only visible once the server asks for a second factor. -->
-        <div class="fg" id="lc-row" data-style="display:none"><p class="lc-status" id="lc-status" role="status"></p><label for="lc" data-i18n="login.code">Code (falls eingerichtet)</label><input type="text" id="lc" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" maxlength="24" aria-describedby="lc-status lc-hint" /><div class="text-small space-top-3" id="lc-hint" data-i18n="login.code_hint">Oder einer deiner Wiederherstellungscodes.</div>
+        <div class="fg" id="lc-row" data-style="display:none"><p class="lc-status" id="lc-status" role="status"></p><label for="lc" data-i18n="login.code">Code aus der Authenticator-App</label><input type="text" id="lc" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" maxlength="24" aria-describedby="lc-status lc-hint" /><div class="text-small space-top-3" id="lc-hint" data-i18n="login.code_hint">Oder einer deiner Wiederherstellungscodes</div>
           <button type="button" class="btn bs btn-sm space-top-075" id="lc-passkey" data-click="passkeyLogin" data-i18n="pk.instead_of_code" hidden>Passkey statt Code verwenden</button></div>
         <button type="button" class="btn bp button-wide" id="btn-login" data-i18n="login.submit">Anmelden</button>
         <button type="button" class="btn bs button-wide space-top-075" id="btn-passkey" data-click="passkeyLogin" data-i18n="pk.login" hidden>Mit Passkey anmelden</button>
@@ -389,32 +389,11 @@
                   aria-haspopup="true" aria-expanded="false"
                   aria-controls="umenu-pop"><svg class="ico ubadge-ico" aria-hidden="true"><use href="#i-profile"/></svg><span class="ubadge-name" id="ubadge">—</span><span class="ubadge-stripes" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></span><span class="vh" data-i18n="menu.open">Menü</span></button>
           <div class="umenu-pop" id="umenu-pop" role="menu" aria-labelledby="btn-umenu" data-style="display:none">
-            <div class="umenu-group-title" id="umenu-gr-prices" role="presentation" data-i18n="more.group_prices">Preise und Gutscheine</div>
-            <div class="umenu-group" role="group" aria-labelledby="umenu-gr-prices">
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="vouchers" data-click="openView" data-arg="vouchers"><svg class="ico" aria-hidden="true"><use href="#i-voucher"/></svg><span data-i18n="more.vouchers">Gutscheine</span></button>
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="alerts" data-click="openView" data-arg="alerts"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="more.alerts">Preisalarme</span></button>
-            </div>
-            <div class="umenu-group-title" id="umenu-gr-tools" role="presentation" data-i18n="more.group_tools">Werkzeuge</div>
-            <div class="umenu-group" role="group" aria-labelledby="umenu-gr-tools">
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="comparison" data-click="openView" data-arg="comparison"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><span data-i18n="more.comparison">Preisvergleich</span></button>
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="partslist" data-click="openTab" data-arg="partslist"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><span data-i18n="more.partslist">Bauliste</span></button>
-            </div>
-            <div class="umenu-group-title" id="umenu-gr-stock" role="presentation" data-i18n="more.group_stock">Bestand</div>
-            <div class="umenu-group" role="group" aria-labelledby="umenu-gr-stock">
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="locations" data-click="openView" data-arg="locations"><svg class="ico" aria-hidden="true"><use href="#i-location"/></svg><span data-i18n="more.locations">Lagerorte</span></button>
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="household" data-click="openView" data-arg="household"><svg class="ico" aria-hidden="true"><use href="#i-household"/></svg><span data-i18n="more.household">Haushalt</span></button>
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="data" data-click="openView" data-arg="data"><svg class="ico" aria-hidden="true"><use href="#i-import"/></svg><span data-i18n="more.data">Import und Export</span></button>
-            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="trash" data-click="openView" data-arg="trash"><svg class="ico" aria-hidden="true"><use href="#i-delete"/></svg><span data-i18n="more.trash">Papierkorb</span></button>
-            </div>
+            <!-- Only the account: tools and stock live on "Mehr", which is always in the bar; the menu repeated it. -->
             <div class="umenu-group-title" id="umenu-gr-account" role="presentation" data-i18n="more.group_account">Konto</div>
             <div class="umenu-group" role="group" aria-labelledby="umenu-gr-account">
             <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="profile" data-click="openView" data-arg="profile"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg><span data-i18n="more.profile">Konto &amp; Einstellungen</span></button>
             <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="app" data-click="openView" data-arg="app"><svg class="ico" aria-hidden="true"><use href="#i-app"/></svg><span data-i18n="more.app">Android-App</span></button>
-            </div>
-            <div class="umenu-group-title admin-only" id="umenu-gr-admin" role="presentation" data-style="display:none" data-i18n="more.group_admin">Verwaltung</div>
-            <div class="umenu-group admin-only" role="group" aria-labelledby="umenu-gr-admin" data-style="display:none">
-            <button class="umenu-item admin-only" role="menuitem" tabindex="-1" data-more-id="settings" data-style="display:none" data-click="openTab" data-arg="settings"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg><span data-i18n="more.settings">Server-Verwaltung</span></button>
-            <button class="umenu-item admin-only" role="menuitem" tabindex="-1" data-more-id="monitor" data-style="display:none" data-click="openTab" data-arg="monitor"><svg class="ico" aria-hidden="true"><use href="#i-monitoring"/></svg><span data-i18n="more.monitor">Hintergrundarbeiten</span></button>
             </div>
             <hr class="umenu-divider">
             <button class="umenu-item umenu-logout" role="menuitem" tabindex="-1" id="btn-logout"><svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg><span data-i18n="settings.logout">Abmelden</span></button>

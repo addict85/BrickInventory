@@ -15,7 +15,8 @@ export type FirstStart = () => Promise<void>;
 // The oldest migration an existing database may build on: db/base.sql
 // and all migrations after it only know schemas from here on. Anything older first
 // installs a version that still includes the earlier startup stages (UPGRADE.md).
-const MINIMUM_VERSION = '0050-teilezaehler-nur-bestehende-konten.sql';
+// Moves once a year; files before it may then go (docs/ops/MIGRATIONS.md).
+export const MINIMUM_VERSION = '0050-teilezaehler-nur-bestehende-konten.sql';
 
 /** An EMPTY database gets db/base.sql (an image of the migrations), then
  * only the newer migrations; an existing one stays untouched.
@@ -107,6 +108,16 @@ async function checkOnlyStatus(client: import('pg').ClientBase, timeZone: string
     throw new Error(
       `${fresh ? 'The database is empty' : `Migrations pending: ${open.join(', ')}`}. This role may not change the schema; ` +
         'base schema and migrations are applied by the migration service as the migration role (UPGRADE.md#migrationsrolle).',
+    );
+  // db/base.sql carries no grants: until postgres/app-role.sh has run after it, the default
+  // privileges let the runtime role read every password hash. Refuse to serve with those rights.
+  const hashes = await client.query<{ open: boolean }>(
+    "SELECT has_column_privilege('public.users', 'password_hash', 'SELECT') AS open",
+  );
+  if (hashes.rows[0]?.open)
+    throw new Error(
+      'The runtime role may read users.password_hash: the rights were not set up after the migrations. ' +
+        'Run postgres/app-role.sh as superuser once more (service db-grants, UPGRADE.md#rechte-nach-migration).',
     );
   // Usually the migration service has already written the same value; otherwise the system role.
   const zone = await client.query("SELECT value FROM global_settings WHERE key = 'erfassung_zeitzone'");

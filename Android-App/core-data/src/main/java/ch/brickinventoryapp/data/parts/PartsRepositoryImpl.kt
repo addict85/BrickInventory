@@ -13,6 +13,9 @@ import ch.brickinventoryapp.data.api.PartsApi
 import ch.brickinventoryapp.data.collection.asRequest
 import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.local.asRequest
+import ch.brickinventoryapp.data.local.directWithPrecondition
+import ch.brickinventoryapp.data.local.ifMatch
+import ch.brickinventoryapp.data.local.partConflict
 import ch.brickinventoryapp.data.repository.asFeature
 import ch.brickinventoryapp.data.repository.caughtUp
 import ch.brickinventoryapp.data.repository.done
@@ -52,6 +55,7 @@ import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.OfflineStore.FollowUp
 import ch.brickinventoryapp.offline.Slots
 import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -194,26 +198,43 @@ internal class PartsRepositoryImpl @Inject constructor(
     }
 
     /**
-     * The quantity also travels as a step from the quantity the local list shows
-     * (UpdateManualItemRequest.quantityDelta).
-     *
+     * The quantity also travels as a step from what the local list shows (quantityDelta).
      * @param owner owner of the card; null = own account.
      */
     override suspend fun updatePart(partNumber: String, colorId: Int, quantity: Int, unitPrice: Money?, condition: Condition?, owner: Int?): Outcome<Unit> {
-        val previous = store.read(Slots.MANUAL_PARTS)?.list
-            ?.firstOrNull { it.partNumber == partNumber && it.colorId == colorId && (owner == null || it.userId == owner) }?.quantity
-        val change = QuantityChange(quantity = quantity, step = previous?.let { quantity - it }, unitPrice = unitPrice,
+        val row = manualRow(partNumber, colorId, owner)
+        val change = QuantityChange(quantity = quantity, step = row?.quantity?.let { quantity - it }, unitPrice = unitPrice,
             condition = condition)
-        return store.write(Editing.EditPart(partNumber, colorId, change, owner), { GenericResponse(success = true) }) { key ->
-            safeCall { api.updatePart(partNumber, colorId, change.asRequest(), owner, key) }
-        }.done()
+        val editing = Editing.EditPart(partNumber, colorId, change, owner, row?.version)
+        val r = store.write(editing, { GenericResponse(success = true) }) { key ->
+            store.directWithPrecondition(editing, Json::partConflict, ::refreshManualParts) {
+                api.updatePart(partNumber, colorId, change.asRequest(), owner, key, ifMatch(editing.base))
+            }
+        }
+        if (r is Outcome.Success && !r.buffered) adoptVersion(partNumber, colorId, owner, r.data.version)
+        return r.done()
     }
 
     /** Offline too: the part disappears from the list immediately, the server learns of it later. */
-    override suspend fun deletePart(partNumber: String, colorId: Int, owner: Int?): Outcome<Unit> =
-        store.write(Editing.DeletePart(partNumber, colorId, owner), { GenericResponse(success = true) }) { key ->
-            safeCall { api.deletePart(partNumber, colorId, owner, key) }
+    override suspend fun deletePart(partNumber: String, colorId: Int, owner: Int?): Outcome<Unit> {
+        val editing = Editing.DeletePart(partNumber, colorId, owner, manualRow(partNumber, colorId, owner)?.version)
+        return store.write(editing, { GenericResponse(success = true) }) { key ->
+            store.directWithPrecondition(editing, Json::partConflict, ::refreshManualParts) {
+                api.deletePart(partNumber, colorId, owner, key, ifMatch(editing.base))
+            }
         }.done()
+    }
+
+    /** The version the server names after a direct edit: the next edit builds on it, not on the one it replaced. */
+    private suspend fun adoptVersion(partNumber: String, colorId: Int, owner: Int?, version: String) {
+        val v = version.ifBlank { null } ?: return
+        val area = store.area() ?: return
+        manualRow(partNumber, colorId, owner)?.let { store.adoptOne(Slots.MANUAL_PARTS, it.copy(version = v), area) }
+    }
+
+    /** The row the user edited, as the local list shows it: its quantity is the step's base, its version the precondition's. */
+    private suspend fun manualRow(partNumber: String, colorId: Int, owner: Int?) = store.read(Slots.MANUAL_PARTS)?.list
+        ?.firstOrNull { it.partNumber == partNumber && it.colorId == colorId && (owner == null || it.userId == owner) }
 
     /**
      * Change a manual part's colour; [colorId] is the old colour that names the row, [owner] null is the own account.

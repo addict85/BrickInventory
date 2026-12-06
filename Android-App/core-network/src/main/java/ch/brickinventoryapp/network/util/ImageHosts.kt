@@ -47,7 +47,7 @@ public class ImageHostGuard(
     private fun prepared(r: Request): Request? = r.takeIf { ownServer(it.url) }
 
     private fun locked(r: Request): Response = Response.Builder()
-        .request(r).protocol(Protocol.HTTP_1_1).code(403).message("Bild-Host nicht erlaubt")
+        .request(r).protocol(Protocol.HTTP_1_1).code(403).message("Image host not allowed")
         .body("".toResponseBody(null))
         .build()
 

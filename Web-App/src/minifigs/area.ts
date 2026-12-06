@@ -18,6 +18,8 @@ export function createMinifigs(a: MinifigsDependencies, inspect?: Inspect<Minifi
       partsOfMinifig: bound(k)(service.partsOfMinifig),
       addManualMinifig: bound(k)(manualMinifigs.addManualMinifig),
       updateManualMinifig: bound(k)(manualMinifigs.updateManualMinifig),
+      guardedMinifigWrite: bound(k)(manualMinifigs.guardedMinifigWrite),
+      minifigStillAt: bound(k)(manualMinifigs.minifigStillAt),
       minifigAcquisitions: bound(k)(manualMinifigs.minifigAcquisitionsInScope),
       importMinifigsCsv: bound(k)(manualMinifigs.importMinifigsCsv),
     }),

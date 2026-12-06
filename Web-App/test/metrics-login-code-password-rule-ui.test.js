@@ -8,9 +8,9 @@
  *   B  #bstat-hinweis not filled → red: “M1 a set …” (explanation missing below the bar)
  *   C  (01.12.2026) lc back in the required check of loginFieldsFilled → red: “M2 …” (no second
  *      request: the code is optional since the server asks every account without one for it)
- *   D  lc-status not set → red: “M2 …” (sentence „Passwort falsch oder Code nötig …“ missing)
- *   I  (01.12.2026) askSecondFactor() focuses lc again instead of lp → red: “… the focus stays on the
- *      password field”
+ *   D  lc-status not set → red: “M2 …” (sentence „Code aus der Authenticator-App eingeben …“ missing)
+ *   I  (06.12.2026) askSecondFactor() focuses and marks lp again instead of lc → red: “M2 …” (the
+ *      focus goes to the code field)
  *   H  (01.12.2026) the sets metric back to the number of copies → red: “M1 several sets …”
  *      (4 instead of 3, no „4 Exemplare“ below)
  *   E  btn-sav-pw again with return after the error at the first field → red: “N6 …” (repetition without message)
@@ -86,13 +86,15 @@ test('M2 empty code in the second step: optional, the request goes without it', 
     assert.equal(logins().length, 1);
     const status = d.getElementById('lc-status');
     assert.equal(status.getAttribute('role'), 'status');
-    assert.match(text(status), /^Passwort falsch oder Code nötig/);
+    assert.match(
+      text(status),
+      /^Code aus der Authenticator-App eingeben\. Kein zweiter Faktor eingerichtet\? Dann Passwort prüfen\./,
+    );
     assert.match(d.getElementById('lc').getAttribute('aria-describedby') || '', /\blc-status\b/);
     assert.equal(text(d.getElementById('lerr')), '', 'without a code, no combined message yet');
-    // Most accounts have no factor: retyping the password is the likelier fix.
-    assert.equal(d.activeElement?.id, 'lp', 'the focus stays on the password field');
-    assert.equal(d.getElementById('lp').getAttribute('aria-invalid'), 'true');
-    assert.match(d.getElementById('lp').getAttribute('aria-describedby') || '', /\blc-status\b/);
+    // The code step is the next step, not an error: the password field stays unmarked.
+    assert.equal(d.activeElement?.id, 'lc', 'the focus goes to the code field');
+    assert.notEqual(d.getElementById('lp').getAttribute('aria-invalid'), 'true');
 
     d.getElementById('btn-login').click();
     await waitFor(() => logins().length === 2);

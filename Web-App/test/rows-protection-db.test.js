@@ -484,11 +484,11 @@ test('row security of the account tables', { concurrency: 1 }, async t => {
     );
     st.after(() => su.run('DELETE FROM jobs WHERE dedupe_key = $1', [`pdf:${tokenId}`]));
     const request = (uid, f) => asRequest({ apiUser: { user_id: uid } }, f);
-    assert.equal((await request(C, () => d.catalog.pdf.read(tokenId, C)))?.user_id, C);
+    assert.equal((await request(C, () => d.instructions.pdf.read(tokenId, C)))?.user_id, C);
     // Asked with the own ID (like the route): none; with the foreign one: the row security hides it.
-    assert.equal(await request(A, () => d.catalog.pdf.read(tokenId, A)), null);
-    assert.equal(await request(A, () => d.catalog.pdf.read(tokenId, C)), null);
-    await request(A, () => d.catalog.pdf.remove(tokenId, C));
+    assert.equal(await request(A, () => d.instructions.pdf.read(tokenId, A)), null);
+    assert.equal(await request(A, () => d.instructions.pdf.read(tokenId, C)), null);
+    await request(A, () => d.instructions.pdf.remove(tokenId, C));
     assert.equal((await su.all('SELECT 1 FROM jobs WHERE dedupe_key = $1', [`pdf:${tokenId}`])).length, 1);
   });
 });

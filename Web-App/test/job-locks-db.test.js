@@ -54,7 +54,7 @@ test('job locks work across process boundaries', async t => {
   }
 
   await t.test('the image follow-up run does not start twice', async () => {
-    const enrich = _req('src/catalog/partsEnrichment.js');
+    const enrich = _req('src/catalogSync/partsEnrichment.js');
     // Counter-check: without a foreign lock it runs through (empty catalog → 0 missing).
     const free = await enrich.redownloadMissingImages();
     assert.equal(free.alreadyRunning, undefined, 'Run was rejected without a foreign lock');

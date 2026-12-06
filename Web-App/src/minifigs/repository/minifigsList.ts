@@ -1,8 +1,13 @@
-import { storages, setHoldings } from '../../../db/inventoryView';
-import { blJoin, blNumberSql } from '../../../db/blMappingSql';
-import { quantityFrom, setQuantityJoin, subsetFrom, quantityJoin } from '../../../db/stockQuantity';
+import {
+  storages,
+  setHoldings,
+  quantityFrom,
+  setQuantityJoin,
+  subsetFrom,
+  quantityJoin,
+} from '../../inventory/readPort';
+import { blJoin, blNumberSql, minifigViewJoin, MINIFIG } from '../../catalog/readPort';
 import type { Row, DbInterface } from '../../../db/database';
-import { minifigViewJoin, MINIFIG } from '../../../db/catalogView';
 import { LIKE_ESCAPE as E, containsPattern } from '../../../db/likeSearch';
 
 // One search for both minifig lists; it searches the number shown on the tile.
@@ -71,7 +76,7 @@ export async function groupedMinifigs(
            m.source,
            -- Price from the latest acquisition; MAX, because the group merges
            -- several spellings of the same number.
-           MAX(neu.unit_price) AS unit_price,
+           MAX(latest.unit_price) AS unit_price,
            MIN(m.set_number) AS set_number,
            -- The set's quantity as a factor; 1 without an acquisition, so a
            -- manual minifig simply counts.
@@ -98,7 +103,7 @@ export async function groupedMinifigs(
        WHERE a.user_id = m.user_id AND a.fig_number = m.fig_number
        ORDER BY a.created_at DESC, a.id DESC
        LIMIT 1
-    ) neu ON TRUE
+    ) latest ON TRUE
     WHERE ${where}
     -- LOWER(TRIM(...)): import paths (Rebrickable API vs. CSV catalog) can
     -- return the same minifig number with whitespace/case variants — those
@@ -115,10 +120,15 @@ export async function manualMinifigsList(
   uids: number[],
   search: string | null | undefined,
   page: { size: number; offset: number } | null,
+  figNumber: string | null = null,
 ) {
   const params: unknown[] = [uids];
   // Placeholders before LIMIT/OFFSET.
   let searchSql = '';
+  if (figNumber !== null) {
+    params.push(figNumber);
+    searchSql += ` AND m.fig_number = $${params.length}`;
+  }
   if (search) {
     params.push(containsPattern(search));
     searchSql = ` AND ${minifigSearch('m.fig_number', MINIFIG.name, params.length)}`;
@@ -142,11 +152,13 @@ export async function manualMinifigsList(
             -- The two meanings stay distinct, as src/finances/priceRule.ts
             -- spells them out: unit_price is the entered price and may be
             -- empty, purchase_price is the DISPLAY value and is never empty.
-            neu.unit_price,
-            COALESCE(neu.unit_price, 0) AS purchase_price,
-            COALESCE(neu.condition, 'N') AS condition,
+            latest.unit_price,
+            COALESCE(latest.unit_price, 0) AS purchase_price,
+            COALESCE(latest.condition, 'N') AS condition,
             ${MINIFIG.name} AS fig_name, ${MINIFIG.image} AS image_url, ${MINIFIG.imageFile} AS image_local,
-            lo.name AS storage
+            lo.name AS storage,
+            -- Text: the token is opaque to clients and outgrows a 32-bit integer.
+            m.version::text AS version
        FROM minifigs m
        ${quantityJoin('m', 'fig')}
        ${blJoin('m.fig_number', 'fig', 'm.user_id')}
@@ -158,7 +170,7 @@ export async function manualMinifigsList(
           WHERE a.user_id = m.user_id AND a.fig_number = m.fig_number
           ORDER BY a.created_at DESC, a.id DESC
           LIMIT 1
-       ) neu ON TRUE
+       ) latest ON TRUE
       WHERE m.user_id = ANY($1) AND m.source = 'manual'${searchSql}
       ORDER BY ${MINIFIG.name} ASC, m.fig_number ASC${limit}`,
     params,

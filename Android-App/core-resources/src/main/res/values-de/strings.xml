@@ -37,9 +37,7 @@
     <string name="login_code_missing">Den Code aus der Authenticator-App eingeben</string>
     <string name="login_code">Code aus der Authenticator-App</string>
     <string name="login_code_hint">Oder einer deiner Wiederherstellungscodes</string>
-    <string name="login_code_optional">Code (falls eingerichtet)</string>
-    <string name="login_code_or_password">Passwort falsch oder Code nötig. Ohne zweiten Faktor das Codefeld leer lassen.</string>
-    <string name="login_code_only_if_set_up">Nur nötig, wenn ein zweiter Faktor eingerichtet ist.</string>
+    <string name="login_code_step">Code aus der Authenticator-App eingeben. Kein zweiter Faktor eingerichtet? Dann Passwort prüfen.</string>
     <string name="login_passkey">Mit Passkey anmelden</string>
     <string name="login_passkey_instead_of_code">Passkey statt Code verwenden</string>
     <string name="login_passkey_none">Auf diesem Gerät ist kein Passkey für diesen Server gespeichert.</string>
@@ -81,7 +79,7 @@
     <string name="chart_period_max">Max</string>
 
     <!-- ══════════════ Comparison screen ══════════════ -->
-    <!-- „75192-1“ ist eine Setnummer, kein Bereich: kein Gedankenstrich. -->
+    <!-- „75192-1“ is a set number, not a range: no en dash. -->
     <string name="comparison_search_placeholder" tools:ignore="TypographyDashes">z. B. 75192-1 oder Barcode</string>
     <string name="comparison_search">Auf toppreise.ch vergleichen</string>
     <string name="comparison_barcode_label">Barcode: %1$s</string>
@@ -468,7 +466,7 @@
     <!-- ══════════════ ViewModel messages ══════════════ -->
     <string name="vm_barcode_not_found">Kein Set für „%1$s“ gefunden. Bitte Setnummer manuell eingeben.</string>
 
-    <!-- Meldungen der Bildschirme -->
+    <!-- Screen messages -->
     <string name="parts_search_placeholder">Suchen…</string>
     <string name="parts_spare_tag">Ersatzteil</string>
     <string name="setitem_used_in">Verwendet in</string>
@@ -528,7 +526,7 @@
     <string name="notif_pdf_channel_name">PDF-Export Fortschritt</string>
     <string name="notif_pdf_channel_desc">Zeigt den Fortschritt des Bauliste-PDF-Exports</string>
 
-    <!-- PDF-Export-Statustexte (PdfExportManager) -->
+    <!-- PDF export status texts (PdfExportManager) -->
     <string name="pdfexp_starting">Starte Export…</string>
     <string name="pdfexp_unknown_error">Unbekannter Fehler. Bitte nochmals versuchen.</string>
     <string name="pdfexp_open_with">Teileliste öffnen mit</string>
@@ -578,7 +576,7 @@
         <item quantity="one">%1$d Set eingereiht</item>
         <item quantity="other">%1$d Sets eingereiht</item>
     </plurals>
-    <!-- Katalog -->
+    <!-- Catalog -->
     <string name="nav_catalog">Katalog</string>
     <string name="catalog_search_placeholder">Nummer oder Name…</string>
     <string name="catalog_filter_theme">Thema</string>
@@ -674,7 +672,7 @@
     <string name="gallery_sort_qty_asc">Anzahl ↑</string>
     <string name="vm_add_failed">%1$s konnte nicht hinzugefügt werden: %2$s</string>
 
-    <!-- PDF-Betrachter -->
+    <!-- PDF viewer -->
     <string name="monitoring_retry_attempt">Versuch %1$d/30 · nächster: %2$s</string>
     <string name="monitoring_cache_ttl_hours">%1$s Stunden</string>
     <string name="acq_total_quantity">Total ×%1$d</string>
@@ -711,12 +709,12 @@
     <string name="pdfview_unknown_error">Unbekannter Fehler. Bitte nochmals versuchen.</string>
     <string name="pdfview_download_failed">Das PDF liess sich nicht herunterladen. Bitte Verbindung prüfen und nochmals versuchen.</string>
     <string name="pdfview_print_failed">Drucken fehlgeschlagen</string>
-    <string name="pdfview_saved">Gespeichert: %1$s</string>
+    <string name="pdfview_saved">In Downloads gespeichert: %1$s. Die Datei bleibt dort auch nach dem Abmelden.</string>
     <string name="pdfview_save_failed">Speichern fehlgeschlagen</string>
     <string name="pdfview_no_target">Kein Speicherort erhalten</string>
     <string name="pdfview_write_failed">Datei konnte nicht geschrieben werden</string>
     <string name="pdfview_default_name">Anleitung</string>
-    <!-- Angemeldete Geraete (Token-Verwaltung) -->
+    <!-- Signed-in devices (token management) -->
     <string name="tokens_title">Angemeldete Geräte</string>
     <string name="tokens_hint">Hier stehen die Geräte, die mit deinem Konto angemeldet sind. Ein verlorenes oder verkauftes Gerät meldest du hier ab, ohne dein Passwort zu ändern.</string>
     <string name="tokens_none">Keine weiteren Geräte angemeldet.</string>
@@ -749,7 +747,7 @@
     <string name="tokens_no_others">Es sind keine weiteren Geräte angemeldet.</string>
     <string name="tokens_self_unknown">Dieses Gerät ist in der Liste nicht erkennbar – ohne es liesse sich nicht sagen, welche die „anderen“ sind.</string>
 
-    <!-- ══════════════ Konto anlegen / Passwort vergessen ══════════════ -->
+    <!-- ══════════════ Create account / forgot password ══════════════ -->
     <string name="login_no_account">Noch kein Konto? Registrieren</string>
     <string name="startup_title">Der Server startet</string>
     <string name="startup_hint">Der erste Start nach einer Installation holt den Katalog und dauert einige Minuten. Die App kann offen bleiben.</string>
@@ -772,7 +770,7 @@
     <string name="forgot_email_required">Bitte gib deine E-Mail-Adresse ein.</string>
     <string name="forgot_done">Falls die Adresse existiert, wurde ein Link gesendet.</string>
 
-    <!-- ══════════════ Kontokarte (Profil / Passwort) ══════════════ -->
+    <!-- ══════════════ Account card (profile / password) ══════════════ -->
     <string name="account_title">Konto</string>
     <string name="account_email_unverified">E-Mail-Adresse nicht bestätigt</string>
     <string name="account_save">Profil speichern</string>
@@ -799,7 +797,7 @@
     <string name="design_text_glossy">Ruhig und edel: glatte Flächen, weiche Verläufe, dezenter Glanz.</string>
     <string name="account_design_default">Vorgabe: %1$s</string>
 
-    <!-- ══════════════ CSV hochladen ══════════════ -->
+    <!-- ══════════════ CSV upload ══════════════ -->
     <string name="csv_upload_title">Import und Export</string>
     <string name="csv_desc_sets">Setnummer, Anzahl, Kaufpreis, Zustand und Kaufdatum</string>
     <string name="csv_desc_parts">Teilenummer, Anzahl, Farbe, Stückpreis, Zustand und Kaufdatum</string>
@@ -834,15 +832,15 @@
     </plurals>
     <string name="csv_upload_close">Schliessen</string>
 
-    <!-- ══════════════ Anleitung hochladen ══════════════ -->
+    <!-- ══════════════ Instructions upload ══════════════ -->
     <string name="instr_upload">Anleitung hinzufügen</string>
     <string name="instr_upload_wrong_type">Nur PDF, JPG oder PNG.</string>
     <string name="instr_upload_done">Anleitung hinzugefügt</string>
     <string name="instr_delete">Anleitung entfernen</string>
-    <!-- Neu einlesen: dieselben zwei Aktionen, die die Web-App im Set-Detail hat
+    <!-- Re-fetch: the same two actions the web app has in the set detail
          (sammlung.js: redownloadInstr, reimportParts). -->
 
-    <!-- ══════════════ Server-Protokoll ══════════════ -->
+    <!-- ══════════════ Server log ══════════════ -->
     <string name="admin_log_title">Server-Protokoll</string>
     <string name="admin_log_minutes">Letzte %1$d Min</string>
     <string name="admin_log_empty">Keine Einträge in diesem Zeitraum.</string>
@@ -853,7 +851,7 @@
     <string name="common_collapse">Zuklappen</string>
     <string name="common_expand">Aufklappen</string>
 
-    <!-- ══════════════ Meldungen der ViewModels ══════════════ -->
+    <!-- ══════════════ ViewModel messages ══════════════ -->
     <string name="err_set_not_found">Set nicht gefunden</string>
     <string name="pdfexp_server_error">Der Server konnte das PDF nicht erstellen</string>
     <string name="pdfexp_http_error">Der Server konnte das PDF nicht liefern. Bitte später nochmals versuchen. (Code %1$d)</string>
@@ -863,7 +861,7 @@
     <string name="price_from_other_condition_used">Kaufpreis aus dem Marktpreis „Gebraucht“ übernommen – für „Neu“ führt BrickLink keinen Preis.</string>
 
 
-    <!-- Merkliste -->
+    <!-- Watchlist -->
     <string name="nav_wanted">Merkliste</string>
     <string name="wanted_add_title">Set merken</string>
     <string name="wanted_add_submit">Auf die Merkliste</string>
@@ -894,7 +892,7 @@
     <string name="alerts_delete">Preisalarm löschen?</string>
     <string name="alerts_confirm_delete">Der Preisalarm für %1$s wird gelöscht. Den Grenzpreis müsstest du danach neu setzen.</string>
 
-    <!-- Gutscheine (LEGO-Geschenkkarten im eigenen Profil) -->
+    <!-- Vouchers (LEGO gift cards in your own profile) -->
     <string name="vouchers_title">Gutscheine</string>
     <string name="secret_copy_warning">Auf dieser Android-Version sehen Tastatur und Kopier-Vorschau, was du kopierst, auch Nummer und PIN. Die App leert die Zwischenablage nach einer Minute wieder.</string>
     <string name="vouchers_empty">Noch keine Gutscheine</string>
@@ -943,8 +941,8 @@
     <string name="vouchers_only_pdf">Es lassen sich nur PDF-Dateien lesen</string>
     <string name="vouchers_pdf_incomplete">Aus dem PDF liessen sich nicht alle Werte lesen. Bitte ergänzen und erneut speichern.</string>
     <string name="vouchers_mask_hint">Bleibt unverändert, solange du nichts Neues eintippst</string>
-    <!-- Guthaben bei LEGO abfragen. "%1$s: %2$s" ist Nummer und Betrag —
-         kein Zaehlwort darin, deshalb auch kein Plural-Fall. -->
+    <!-- Query the balance at LEGO. "%1$s: %2$s" is number and amount — no counted
+         noun in it, hence no plural case. -->
     <string name="vouchers_balance_all">Guthaben aller Karten abfragen</string>
     <string name="vouchers_balance_progress">Karte %1$s von %2$s (%3$s)</string>
     <string name="vouchers_balance_wait">noch %1$s s bis zur nächsten Abfrage (%2$s)</string>
@@ -1116,7 +1114,7 @@
     <string name="widget_preview_value">CHF 112’480.00</string>
     <string name="widget_preview_today">+CHF 1’035.20</string>
     <string name="widget_preview_total">+CHF 21’940.50</string>
-    <!-- Hintergrundarbeiten (Auftragstabelle), Namen wie monitor.* in der Web-App -->
+    <!-- Background jobs (job table), names as monitor.* in the web app -->
     <string name="kind_rework">Nacharbeit nach dem Erfassen</string>
     <string name="kind_images">Bilder eines Sets</string>
     <string name="kind_pdf">PDF-Bauliste</string>
@@ -1185,6 +1183,29 @@
     <string name="outbox_figure_added">Minifigur %1$s hinzufügen</string>
     <string name="outbox_figure_changed">Minifigur %1$s ändern</string>
     <string name="outbox_figure_deleted">Minifigur %1$s löschen</string>
+    <string name="offline_conflict">Nicht übernommen: %1$s wurde inzwischen anderswo geändert</string>
+    <string name="outbox_resent">Änderung erneut eingereiht</string>
+    <string name="outbox_held_title">Nicht übernommen</string>
+    <string name="outbox_held_hint">Diese Änderungen hat der Server nicht übernommen. Entscheide bei jeder, was gilt; bis dahin gilt der Stand des Servers.</string>
+    <string name="outbox_held_conflict">inzwischen anderswo geändert</string>
+    <string name="outbox_held_refused">vom Server nicht angenommen: %1$s</string>
+    <string name="outbox_server_state">Server-Stand ansehen</string>
+    <string name="outbox_apply_anyway">Meine Änderung trotzdem übernehmen</string>
+    <string name="outbox_retry">Erneut versuchen</string>
+    <string name="outbox_compare_title">%1$s: Server und dieses Gerät</string>
+    <string name="outbox_compare_hint">„Meine Änderung trotzdem übernehmen“ ersetzt den Stand des Servers durch die Werte dieses Geräts. „Verwerfen“ behält den Stand des Servers.</string>
+    <string name="outbox_compare_server">Server</string>
+    <string name="outbox_compare_mine">Dieses Gerät</string>
+    <string name="outbox_compare_quantity">Anzahl</string>
+    <string name="outbox_compare_price">Stückpreis</string>
+    <string name="outbox_compare_bl">BrickLink-Nummer</string>
+    <string name="outbox_compare_entry">Eintrag</string>
+    <string name="outbox_compare_deleted">gelöscht</string>
+    <string name="outbox_compare_present">vorhanden</string>
+    <plurals name="offline_held">
+        <item quantity="one">%1$d Änderung nicht übernommen – entscheide, was gilt</item>
+        <item quantity="other">%1$d Änderungen nicht übernommen – entscheide, was gilt</item>
+    </plurals>
     <string name="gallery_waiting">wartet</string>
     <string name="gallery_waiting_cd">Änderung wartet auf die Verbindung</string>
     <plurals name="offline_wait">
@@ -1196,7 +1217,7 @@
         <item quantity="other">Mindestens %1$d Zeichen, kein häufig verwendetes Passwort.</item>
     </plurals>
     <string name="login_access_scope">Was diese App darf</string>
-    <!-- UI-Prüfung 11 (Android) -->
+    <!-- UI review 11 (Android) -->
     <string name="login_server_edit">Server ändern: %1$s</string>
     <string name="zf_codes_saved">Ich habe die Codes sicher abgelegt</string>
     <string name="zf_step_password">Passwort</string>

@@ -1,13 +1,13 @@
 #!/bin/sh
 set -e
 
-# Das Image startet als brickinv; ./data richtet in compose.yaml der Dienst
-# daten-rechte vorher ein. Nur mit `--user root` (ein einzelnes `docker run`
-# ohne compose) richtet der Start es selbst ein und gibt die Rechte danach ab.
+# The image starts as brickinv; in compose.yaml the service daten-rechte prepares ./data
+# beforehand. Only with `--user root` (a single `docker run` without compose) does the
+# start prepare it itself and drop the privileges afterwards.
 if [ "$(id -u)" = 0 ]; then
-  echo "[entrypoint] Als root gestartet: Datenverzeichnisse werden vorbereitet …"
-  # Der Datenschlüssel liegt ausserhalb von /app/data; Docker legt den Ordner
-  # root gehörend an, der Server muss die Datei anlegen und lesen.
+  echo "[entrypoint] Started as root: preparing the data directories …"
+  # The data key lies outside /app/data; Docker creates the folder owned by root, and the
+  # server has to create and read the file.
   for f in /app/schluessel /app/schluessel/datenschluessel; do
     [ -e "$f" ] && chown -h brickinv:brickinv "$f" 2>/dev/null || true
   done
@@ -16,11 +16,11 @@ if [ "$(id -u)" = 0 ]; then
 fi
 
 if [ -d /app/data ] && [ ! -w /app/data ]; then
-  echo "[entrypoint] /app/data ist für $(id -un 2>/dev/null || id -u) nicht beschreibbar. Einmal mit" >&2
-  echo "[entrypoint]   docker run --user root … starten oder den Dienst daten-rechte (compose.yaml) laufen lassen." >&2
+  echo "[entrypoint] /app/data is not writable for $(id -un 2>/dev/null || id -u). Start once with" >&2
+  echo "[entrypoint]   docker run --user root … or run the service daten-rechte (compose.yaml)." >&2
 fi
 
-# Was der Server anlegt (Uploads können Rechnungen sein), liest auf dem Host nur sein Konto.
+# What the server creates (uploads can be invoices) is readable on the host by its account only.
 umask 077
-echo "[entrypoint] Server wird gestartet (Rolle ${ROLE:-beides})."
+echo "[entrypoint] Starting the server (role ${ROLE:-beides})."
 exec node dist/server.js

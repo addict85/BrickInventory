@@ -14,6 +14,7 @@ import { fmtMoney } from './format.js';
 import { toast, showError } from './messages.js';
 import { addLocationParam, addScopeParam } from './account-filter.js';
 import { deleteRestorable } from './deletion.js';
+import { chooseOne } from './confirm-prompt.js';
 import { accountCurrency } from './state.js';
 import { viewState } from './view-state.js';
 
@@ -22,6 +23,8 @@ const manualItemsState = viewState(() => ({
   manualFigsCache: [],
   /** @type {ManualPart[]} */
   manualPartsCache: [],
+  /** The write still running per entry address. @type {Map<string, Promise<unknown>>} */
+  writing: new Map(),
 }));
 /** The most recently loaded manually captured figures (read only). */
 export function manualMinifigs() {
@@ -42,14 +45,98 @@ export function setManualParts(list) {
   manualItemsState.manualPartsCache = list;
 }
 
-/** @param {string} figNumber @param {number|string} [owner] see deleteManualPart */
-export async function deleteManualFig(figNumber, owner) {
+/**
+ * A manual entry as a write addresses it: kind, number, color, the CARD's owner and the version it was
+ * loaded with. The owner matters in a household: without it the server wrote the caller's own row
+ * while the foreign card was clicked (src/household/household.ts).
+ * @typedef {{ type: string, id: string, colorId: number, owner?: number | string, version?: string | null }} EntryRef
+ */
+
+/** @param {EntryRef} ref */
+function entryPath(ref) {
+  const owner = ref.owner ? `?owner=${encodeURIComponent(ref.owner)}` : '';
+  return ref.type === 'fig'
+    ? `/v2/minifigs/${encodeURIComponent(ref.id)}${owner}`
+    : `/v2/parts/${encodeURIComponent(ref.id)}/${ref.colorId || 0}${owner}`;
+}
+
+/** The index of the entry in the loaded list; the owner only when the card names one. @param {EntryRef} ref */
+function cachedIndex(ref) {
+  /** @type {(ManualPart | ManualMinifig)[]} */
+  const list = ref.type === 'fig' ? manualItemsState.manualFigsCache : manualItemsState.manualPartsCache;
+  /** @param {ManualPart | ManualMinifig} e */
+  const color = e => ('color_id' in e ? Number(e.color_id) || 0 : 0);
+  const index = list.findIndex(
+    e =>
+      ('fig_number' in e ? e.fig_number : e.part_number) === ref.id &&
+      (ref.type === 'fig' || color(e) === (ref.colorId || 0)) &&
+      (!ref.owner || String(e.user_id) === String(ref.owner)),
+  );
+  return { list, index };
+}
+
+/** The list state follows every answer, so the next edit does not conflict with this one.
+ * @param {EntryRef} ref @param {Partial<ManualPart | ManualMinifig>} state */
+function adoptState(ref, state) {
+  if (state.version) ref.version = state.version;
+  const { list, index } = cachedIndex(ref);
+  if (index >= 0) list[index] = /** @type {any} */ ({ ...list[index], ...state });
+}
+
+/**
+ * PUT or DELETE with the version the entry was loaded with (If-Match). When it was changed elsewhere
+ * meanwhile (409 edit_conflict) the input stays where it is; the user loads the server state into the
+ * form, overwrites it on the server's version, or cancels.
+ * @param {EntryRef} ref
+ * @param {'PUT' | 'DELETE'} method
+ * @param {object | null} body
+ * @param {(current: ManualPart | ManualMinifig) => unknown} [showServerState] puts the server state into the form
+ * @returns {Promise<any>} the answer; null when the conflict ended in reload or cancel
+ */
+function writeEntry(ref, method, body, showServerState) {
+  // One write per entry at a time: a quick second click waits for the first answer and goes out on its
+  // version, instead of conflicting with its own first click.
+  const { writing } = manualItemsState;
+  const key = entryPath(ref);
+  const run = (writing.get(key) ?? Promise.resolve()).then(() => writeOnce(ref, method, body, showServerState));
+  const settled = run.catch(() => undefined);
+  writing.set(key, settled);
+  settled.then(() => writing.get(key) === settled && writing.delete(key));
+  return run;
+}
+
+/** @param {EntryRef} ref @param {'PUT' | 'DELETE'} method @param {object | null} body
+ * @param {(current: ManualPart | ManualMinifig) => unknown} [showServerState] */
+async function writeOnce(ref, method, body, showServerState) {
+  const { list, index } = cachedIndex(ref);
+  let version = ref.version ?? (index >= 0 ? list[index].version : null) ?? null;
+  for (;;) {
+    const headers = version ? { 'If-Match': `"${version}"` } : undefined;
+    const d = /** @type {any} */ (await api(method, entryPath(ref), body, { headers }));
+    if (d?.success && d.version) adoptState(ref, { version: d.version });
+    if (d?.status !== 409 || d.code !== 'edit_conflict' || !d.current) return d;
+    adoptState(ref, d.current);
+    const choice = await chooseOne(tRaw('conflict.title'), tRaw('conflict.text'), 'conflict.continue', [
+      { value: 'reload', text: tRaw('conflict.reload') },
+      { value: 'overwrite', text: tRaw(method === 'DELETE' ? 'conflict.delete_anyway' : 'conflict.overwrite') },
+    ]);
+    if (choice === 'overwrite') {
+      version = d.current.version;
+      continue;
+    }
+    if (choice === 'reload') {
+      await showServerState?.(d.current);
+      emit(ref.type === 'fig' ? 'figsChanged' : 'manualPartsChanged');
+    }
+    return null;
+  }
+}
+
+/** @param {string} figNumber @param {number|string} [owner] see deleteManualPart @param {EntryRef} [ref] with its version */
+export async function deleteManualFig(figNumber, owner, ref) {
+  const entry = ref ?? { type: 'fig', id: figNumber, colorId: 0, owner };
   const d = await deleteRestorable({
-    request: () =>
-      api(
-        'DELETE',
-        `/v2/minifigs/${encodeURIComponent(figNumber)}${owner ? `?owner=${encodeURIComponent(owner)}` : ''}`,
-      ),
+    request: () => writeEntry(entry, 'DELETE', null),
     message: tRaw('figs.deleted'),
     focus: `.man-tile[data-arg="fig"][data-arg2="${CSS.escape(figNumber)}"]`,
   });
@@ -58,18 +145,21 @@ export async function deleteManualFig(figNumber, owner) {
   return true;
 }
 
-/** @param {string} figNumber @param {object} body @param {number | string} [owner] owner of the card — see deleteManualPart. */
-export async function updateManualFig(figNumber, body, owner) {
-  const d = await api(
-    'PUT',
-    `/v2/minifigs/${encodeURIComponent(figNumber)}${owner ? `?owner=${encodeURIComponent(owner)}` : ''}`,
-    body,
-  );
+/**
+ * @param {string} figNumber @param {object} body @param {number | string} [owner] owner of the card — see deleteManualPart.
+ * @param {EntryRef} [ref] the open entry, whose version follows the answer
+ * @param {(current: ManualPart | ManualMinifig) => unknown} [showServerState] see writeEntry
+ */
+export async function updateManualFig(figNumber, body, owner, ref, showServerState) {
+  const entry = ref ?? { type: 'fig', id: figNumber, colorId: 0, owner };
+  const d = await writeEntry(entry, 'PUT', body, showServerState);
+  if (d === null) return false;
   if (d.success) {
     toast(tRaw('settings.saved'), 'success');
     emit('figsChanged');
     if (activeTab() === 'finance') emit('financesLoad');
   } else showError(d);
+  return !!d.success;
 }
 
 /**
@@ -80,14 +170,12 @@ export async function updateManualFig(figNumber, body, owner) {
  *   without this value the server always deleted the caller's row —
  *   the foreign card was clicked, the own one was gone, and the response said
  *   "success". Reasoning and measurement in src/household/household.ts.
+ * @param {EntryRef} [ref] with its version
  */
-export async function deleteManualPart(partNumber, colorId, owner) {
+export async function deleteManualPart(partNumber, colorId, owner, ref) {
+  const entry = ref ?? { type: 'part', id: partNumber, colorId, owner };
   const d = await deleteRestorable({
-    request: () =>
-      api(
-        'DELETE',
-        `/v2/parts/${encodeURIComponent(partNumber)}/${colorId}${owner ? `?owner=${encodeURIComponent(owner)}` : ''}`,
-      ),
+    request: () => writeEntry(entry, 'DELETE', null),
     message: tRaw('parts.deleted'),
     focus: `.man-tile[data-arg="part"][data-arg2="${CSS.escape(partNumber)}"][data-arg3="${colorId || 0}"]`,
   });
@@ -101,18 +189,19 @@ export async function deleteManualPart(partNumber, colorId, owner) {
  * @param {string} partNumber
  * @param {number} colorId
  * @param {object} body
+ * @param {EntryRef} [ref] the open entry, whose version follows the answer
+ * @param {(current: ManualPart | ManualMinifig) => unknown} [showServerState] see writeEntry
  */
-export async function updateManualPart(partNumber, colorId, body, owner) {
-  const d = await api(
-    'PUT',
-    `/v2/parts/${encodeURIComponent(partNumber)}/${colorId}${owner ? `?owner=${encodeURIComponent(owner)}` : ''}`,
-    body,
-  );
+export async function updateManualPart(partNumber, colorId, body, owner, ref, showServerState) {
+  const entry = ref ?? { type: 'part', id: partNumber, colorId, owner };
+  const d = await writeEntry(entry, 'PUT', body, showServerState);
+  if (d === null) return false;
   if (d.success) {
     toast(tRaw('settings.saved'), 'success');
     emit('manualPartsChanged');
     if (activeTab() === 'finance') emit('financesLoad');
   } else showError(d);
+  return !!d.success;
 }
 
 /**
@@ -246,7 +335,7 @@ export function tablesView(id) {
 
 /** The captured item whose detail dialog is open (its card's owner included); null when closed. */
 export const manualItem = {
-  /** @type {{ type: string, id: string, colorId: number, owner?: number } | null} */
+  /** @type {(EntryRef & { owner?: number }) | null} */
   current: null,
 };
 // Another dialog is taking over: the state of the item dialog no longer applies.
@@ -267,7 +356,10 @@ export function closeManDetail() {
  * @this {HTMLInputElement}
  */
 function saveManualFigBl(id, owner) {
-  updateManualFig(id, { bl_fig_number: this.value.trim() || null }, owner);
+  const open = manualItem.current?.type === 'fig' && manualItem.current.id === id ? manualItem.current : undefined;
+  updateManualFig(id, { bl_fig_number: this.value.trim() || null }, owner, open, current => {
+    this.value = 'bl_fig_number' in current ? String(current.bl_fig_number || '') : '';
+  });
 }
 
 /**

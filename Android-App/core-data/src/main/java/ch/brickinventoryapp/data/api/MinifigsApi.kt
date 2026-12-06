@@ -69,6 +69,8 @@ public interface MinifigsApi : MinifigsQueryApi {
         // Whose card was meant — see deletePart.
         @Query("owner") owner: Int? = null,
         @Header("Idempotency-Key") key: String? = null,
+        // The version the edit was made on; a newer one at the server answers 409 edit_conflict.
+        @Header("If-Match") ifMatch: String? = null,
     ): Response<GenericResponse>
 
     @DELETE("api/v2/minifigs/{figNumber}")
@@ -77,6 +79,8 @@ public interface MinifigsApi : MinifigsQueryApi {
         // As with deletePart: null = own account.
         @Query("owner") owner: Int? = null,
         @Header("Idempotency-Key") key: String? = null,
+        // The version the edit was made on; a newer one at the server answers 409 edit_conflict.
+        @Header("If-Match") ifMatch: String? = null,
     ): Response<GenericResponse>
 
     /**

@@ -28,6 +28,8 @@ import org.junit.Test
  *   C  in Ausgangsform.targetFrom the lookup in `request` struck → red “even an unreadable
  *      item names its number”
  *   D  an example struck from VERSION_1 → red “every kind of version 1 has an example”
+ *   E  in asForm `b.base` no longer passed for EditPart/DeletePart → red “the version an edit was made on …”;
+ *      `@EncodeDefault(NEVER)` dropped at `base` → red “reads and writes every frozen row …” (`"base":null` written)
  */
 class InitialFormTest {
 
@@ -78,6 +80,20 @@ class InitialFormTest {
             InitialForm.decode(json, """{"type":"teil_erfassen","anfrage":{"part_number":"3001","quantity":2}}"""))
         assertEquals(Editing.DeletePart("3001", 5, null),
             InitialForm.decode(json, """{"type":"teil_loeschen","partNumber":"3001","colorId":5}"""))
+    }
+
+    @Test
+    fun `the version an edit was made on is kept, and written only when known`() {
+        val rows = listOf(
+            """{"type":"teil_aendern","partNumber":"3001","colorId":5,"anfrage":{"quantity":6,"unit_price":null,"bl_fig_number":null,"condition":null},"besitzer":null,"base":"42"}""" to
+                Editing.EditPart("3001", 5, QuantityChange(quantity = 6), null, "42"),
+            """{"type":"teil_loeschen","partNumber":"3001","colorId":5,"besitzer":7,"base":"42"}""" to Editing.DeletePart("3001", 5, 7, "42"),
+            """{"type":"figur_loeschen","figNumber":"fig-000001","besitzer":7,"base":"9"}""" to Editing.DeleteFigure("fig-000001", 7, "9"),
+        )
+        for ((row, editing) in rows) {
+            assertEquals(row, editing, InitialForm.decode(json, row))
+            assertEquals(row, InitialForm.encode(json, editing))
+        }
     }
 
     @Test

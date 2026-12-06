@@ -168,8 +168,8 @@ function open(key: Buffer, raw: Buffer, aad: Context | null): Buffer | null {
   }
 }
 
-function warn(was: string): void {
-  log.warn(`⚠️ [secret] ${was} does not match the data key (DATA_KEY or DATA_KEY_FILE) or belongs somewhere else.`);
+function warn(what: string): void {
+  log.warn(`⚠️ [secret] ${what} does not match the data key (DATA_KEY or DATA_KEY_FILE) or belongs somewhere else.`);
 }
 
 export function isEncrypted(value: unknown): boolean {
