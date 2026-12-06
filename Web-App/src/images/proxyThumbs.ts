@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { rememberMissing, isKnownMissing } from './imageMisses';
 import { imgProxyFailures, countProxyError } from './imgProxyStats';
 import { readableImage } from './imageGuard';
-import { jimpPreview } from './thumbs';
+import { writePreview } from './thumbs';
 import { LOCKS } from '../infra/lockNamespaces';
 import * as lock from './repository/sessionLock';
 import type { ImagesContext } from './context';
@@ -105,7 +105,7 @@ export async function createProxyPreview(k: ImagesContext, srcFile: string, thum
       }
       // Write ATOMICALLY: first next to it, then rename.
       const tmpThumb = `${thumbFile}.${process.pid}.${k.clock.now()}.tmp.jpg`;
-      await jimpPreview(srcFile, tmpThumb, PROXY_THUMB_SIZE);
+      await writePreview(srcFile, tmpThumb, PROXY_THUMB_SIZE);
       await fs.promises.rename(tmpThumb, thumbFile);
       return true;
     } catch (e) {

@@ -19,7 +19,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const ROOT = path.join(__dirname, '..');
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
 
 const { buildAndRequire, testData } = require('./helpers/sources');
@@ -32,7 +31,7 @@ test.after(() => db.pool.end().catch(() => {}));
 test('the follow-up run creates missing previews — also for set images', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req, { runMigrate: false }))) return;
 
-  const { Jimp } = require(path.join(ROOT, 'node_modules', 'jimp'));
+  const sharp = require('sharp');
   const { DATA_DIR } = _req('src/infra/appPaths.js');
   const folder = path.join(DATA_DIR, 'images', 'sets');
   fs.mkdirSync(folder, { recursive: true });
@@ -40,7 +39,7 @@ test('the follow-up run creates missing previews — also for set images', { con
   const name = `zz-redl-${process.pid}`;
   const original = path.join(folder, `${name}.jpg`);
   const preview = path.join(folder, `${name}_thumb.jpg`);
-  await new Jimp({ width: 600, height: 400, color: 0x00ff00ff }).write(original);
+  await sharp({ create: { width: 600, height: 400, channels: 4, background: '#00ff00' } }).toFile(original);
   fs.rmSync(preview, { force: true });
 
   const USER = `redltest-${process.pid}`;
@@ -77,7 +76,7 @@ test('the follow-up run creates missing previews — also for set images', { con
 test('the path resolver knows all three image kinds, and no path tricks', { concurrency: 1 }, async t => {
   // Part and figure images without a preview get one in the same run; a `..` from the database is skipped.
   if (!(await dataOrSkip(t, _req, { runMigrate: false }))) return;
-  const { Jimp } = require(path.join(ROOT, 'node_modules', 'jimp'));
+  const sharp = require('sharp');
   const { DATA_DIR } = _req('src/infra/appPaths.js');
   const P = process.pid;
   const files = {
@@ -87,7 +86,7 @@ test('the path resolver knows all three image kinds, and no path tricks', { conc
   const outside = path.join(DATA_DIR, 'images', `zzo${P}.jpg`);
   for (const f of [files.part[0], files.fig[0], outside]) {
     fs.mkdirSync(path.dirname(f), { recursive: true });
-    await new Jimp({ width: 600, height: 400, color: 0x0000ffff }).write(f);
+    await sharp({ create: { width: 600, height: 400, channels: 4, background: '#0000ff' } }).toFile(f);
   }
   const thumb = f => f.replace(/\.jpg$/, '_thumb.jpg');
   t.after(async () => {
@@ -127,9 +126,9 @@ test('both preview generators report failures', async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bi-thumbfail-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   // A readable header with a cut-off body: the dimension check passes, decoding fails.
-  const { Jimp } = require(path.join(ROOT, 'node_modules', 'jimp'));
+  const sharp = require('sharp');
   const whole = path.join(dir, 'ganz.jpg');
-  await new Jimp({ width: 300, height: 200, color: 0xff0000ff }).write(whole);
+  await sharp({ create: { width: 300, height: 200, channels: 4, background: '#ff0000' } }).toFile(whole);
   const broken = path.join(dir, 'kaputt.jpg');
   const bytes = fs.readFileSync(whole);
   fs.writeFileSync(broken, bytes.subarray(0, Math.floor(bytes.length / 3)));

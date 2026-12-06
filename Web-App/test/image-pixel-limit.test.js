@@ -1,13 +1,13 @@
 /**
  * Decompression bombs: no decoder takes an image above MAX_PIXELS (40 MP). sharp refuses by
- * itself (limitInputPixels) also for formats the header check does not know (WebP), and the
- * Jimp fallback checks the header first, whoever calls it.
+ * itself (limitInputPixels) also for formats the header check does not know (WebP), and
+ * writePreview() checks the header first, whoever calls it (the image proxy calls it directly).
  *
- * Counter-checks (measured 30.11.2026, each alone, dist rebuilt), in src/images/thumbs.ts:
+ * Counter-checks (A measured 30.11.2026, B 06.12.2026, each alone, dist rebuilt), in src/images/thumbs.ts:
  *   A  `limitInputPixels: MAX_PIXELS` removed → red: “sharp refuses a WebP above the limit”
  *      (the 41 MP image gets a preview)
- *   B  the readableImage() check in jimpPreview() removed → red: “Jimp checks the header first”
- *      (Jimp starts decoding the crafted 30 000 × 30 000 PNG and fails with its own error)
+ *   B  the readableImage() check in writePreview() removed → red: “the preview checks the header first”
+ *      (sharp opens the crafted 30 000 × 30 000 PNG and fails with its own error)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -18,7 +18,7 @@ const path = require('node:path');
 const _req = require('./helpers/sources').buildAndRequire();
 const sharp = require('sharp');
 const { DATA_DIR } = _req('src/infra/appPaths.js');
-const { previewFrom, jimpPreview } = _req('src/images/thumbs.js');
+const { previewFrom, writePreview } = _req('src/images/thumbs.js');
 const { MAX_PIXELS } = _req('src/images/imageGuard.js');
 const dir = path.join(DATA_DIR, 'images', 'sets');
 
@@ -52,12 +52,12 @@ test('sharp refuses a WebP above the limit, a smaller one still works', async ()
   }
 });
 
-test('Jimp checks the header first', async () => {
+test('the preview checks the header first', async () => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'pixel-limit-'));
   const source = path.join(d, 'bomb.png');
   fs.writeFileSync(source, craftedPng(30_000, 30_000));
   try {
-    await assert.rejects(jimpPreview(source, path.join(d, 'out.png'), 200), /over 40000000 pixels/);
+    await assert.rejects(writePreview(source, path.join(d, 'out.png'), 200), /over 40000000 pixels/);
     assert.equal(fs.existsSync(path.join(d, 'out.png')), false);
   } finally {
     fs.rmSync(d, { recursive: true, force: true });

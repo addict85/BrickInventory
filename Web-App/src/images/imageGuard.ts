@@ -1,5 +1,5 @@
-/** Jimp decodes without a limit; a small image with huge dimensions would be
- * a decompression bomb. */
+/** A small image with huge dimensions is a decompression bomb; the header tells before any
+ * decoder allocates the bitmap. */
 import { log } from '../infra/log';
 import { reportError } from '../infra/error';
 import fs from 'node:fs';
@@ -66,8 +66,8 @@ export async function readableImage(filePath: string) {
       return false;
     }
     const dim = imageSize(buf.subarray(0, bytesRead));
-    // Unknown format: let it through. Jimp throws on everything it does not know —
-    // the harmless outcome.
+    // Unknown format: let it through. sharp's own pixel limit refuses a bomb in it, and
+    // it throws on everything it cannot decode — the harmless outcome.
     if (!dim) return true;
     if (!dim.width || !dim.height) return true;
     const pixels = dim.width * dim.height;

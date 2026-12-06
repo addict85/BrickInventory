@@ -1,7 +1,7 @@
 # Node 26: supported until 30.04.2029, a year longer than 24. The same major version
 # stands in both FROM lines, in .github/workflows/web-ci.yml and in .nvmrc;
 # test/build-tooling.test.js keeps them together. After a change, create one preview:
-# if the log reports the Jimp fallback, sharp lacks the binary for this version.
+# sharp has no fallback, so a missing binary for this version stops the server at start.
 FROM node:26-alpine@sha256:8996bb5821d62a8fd9bb27c1cb07462f3fdce6e47d640c6a881ead0b064ce216 AS builder
 
 WORKDIR /app

@@ -66,7 +66,7 @@ export async function cacheHit(
 
     if (wantThumb) {
       // Do NOT wait for the resize: the original goes out immediately, otherwise
-      // seconds of Jimp would line up for a tile wall.
+      // seconds of resizing would line up for a tile wall.
       if (createMay) queueThumb(k, cacheFile, thumbFile);
       else note();
     }
