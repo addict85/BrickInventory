@@ -4,7 +4,7 @@ import { reportError } from '../../src/infra/error';
 import { streamFileToResponse } from '../../src/http/httpResponse';
 import { accountGate, guardFor } from './middleware';
 import { openStream, type Stream } from '../../src/account/http/stream';
-import { pdfKey } from '../../src/catalog';
+import { pdfKey } from '../../src/instructions';
 import { failDomain, notFound } from '../../src/infra/errorTexts';
 import type { Request, Response } from 'express';
 import { inShell, contractRouter } from '../../src/http/contractRouter';
@@ -25,8 +25,8 @@ function streamStatus(job: {
 }
 
 /** The only way of the three fetch routes to a job: only the own one; a read error goes on. */
-function pdfJobReadFor(d: Pick<Services, 'jobQueue' | 'catalog' | 'account'>, id: string, userId: number) {
-  return d.catalog.pdf.read(id, userId);
+function pdfJobReadFor(d: Pick<Services, 'jobQueue' | 'instructions' | 'account'>, id: string, userId: number) {
+  return d.instructions.pdf.read(id, userId);
 }
 
 const finished = (s: string | undefined) => s === 'done' || s === 'error';
@@ -34,7 +34,7 @@ const finished = (s: string | undefined) => s === 'done' || s === 'error';
 /** NOTIFY reports the state, no matter in which process the job runs; without a payload (on reconnect) and in the
  * fallback tick it also checks, in case a signal got lost during a connection outage. */
 function sequenceJob(
-  d: Pick<Services, 'jobQueue' | 'catalog' | 'account'>,
+  d: Pick<Services, 'jobQueue' | 'instructions' | 'account'>,
   stream: Stream,
   jobId: string,
   uid: number,
@@ -53,7 +53,7 @@ function sequenceJob(
 /** streamFileToResponse instead of pipe(): the cleanup can remove the file between check and open, and a read stream
  * error without a listener ends the process. Cleanup only happens after complete delivery. */
 function deliverAndCleanOn(
-  d: Pick<Services, 'jobQueue' | 'catalog' | 'account'>,
+  d: Pick<Services, 'jobQueue' | 'instructions' | 'account'>,
   req: Request,
   res: Response,
   jobId: string,
@@ -63,12 +63,12 @@ function deliverAndCleanOn(
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', 'attachment; filename="teileliste.pdf"');
   const cleanUp = () => {
-    d.catalog.pdf.remove(jobId, uid).catch((e: unknown) => reportError('pdf:delete-job', e));
+    d.instructions.pdf.remove(jobId, uid).catch((e: unknown) => reportError('pdf:delete-job', e));
   };
   streamFileToResponse(res, pdfPath, cleanUp, req);
 }
 
-export function buildPdfRouter(d: Pick<Services, 'jobQueue' | 'catalog' | 'account'>) {
+export function buildPdfRouter(d: Pick<Services, 'jobQueue' | 'instructions' | 'account'>) {
   const { requireToken } = guardFor(d.account);
   const router = contractRouter('/api/v2');
 
@@ -77,7 +77,7 @@ export function buildPdfRouter(d: Pick<Services, 'jobQueue' | 'catalog' | 'accou
     const { sets = [], parts = [] } = req.input;
     if (!parts.length) failDomain('invalid', 'no_parts');
 
-    const r = await d.catalog.pdf.start(uid, sets, parts);
+    const r = await d.instructions.pdf.start(uid, sets, parts);
     if ('running' in r) {
       failDomain('too_many', 'pdf_job_running', { count: r.running });
     }
@@ -114,7 +114,7 @@ export function buildPdfRouter(d: Pick<Services, 'jobQueue' | 'catalog' | 'accou
 
   router.endpoint('GET /api/v2/sets/partslist-pdf/download/:jobId', requireToken, async (req, res) => {
     const jobId = req.pathArgs.jobId;
-    const pdfPath = await d.catalog.pdf.finishedFile(jobId, req.apiUser.user_id);
+    const pdfPath = await d.instructions.pdf.finishedFile(jobId, req.apiUser.user_id);
     deliverAndCleanOn(d, req, res, jobId, req.apiUser.user_id, pdfPath);
   });
   return router;

@@ -1,15 +1,15 @@
 /** Load the Rebrickable CSVs daily: the local catalog saves one API call
  * per display and the daily quota. */
+import { blColorNumberFrom } from '../catalog';
 import { type Payload, type JobRun as CsvRun, type TextPart, textPart } from '../jobQueue';
 import { reloadBlNumbers } from './partsImport';
 import { errorMessage, logAndContinue, withoutMissingFile } from '../infra/error';
-import { rememberBlColorNumber, blColorNumberFrom } from './blMapping';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DATA_DIR } from '../infra/appPaths';
 import { fork as _fork } from 'node:child_process';
 import { attempts } from '../infra/result';
-import type { CatalogContext } from './context';
+import type { CatalogSyncContext } from './context';
 import { log } from '../infra/log';
 
 const SYNC_KEY = 'rb_csv_last_sync';
@@ -34,7 +34,7 @@ function fileOverall(stepNum: number, phase: 'download' | 'import', pct: number)
   return stepNum - 1 + frac;
 }
 
-function reporter(kx: CatalogContext, csvRun: CsvRun) {
+function reporter(kx: CatalogSyncContext, csvRun: CsvRun) {
   return (step: string, progress: number, sub: string | null = null, subPart?: TextPart) => {
     void kx.jobQueue
       .reportStartState({ ready: false, step, progress, total: TOTAL_STEPS, sub })
@@ -53,7 +53,7 @@ function reporter(kx: CatalogContext, csvRun: CsvRun) {
 }
 
 async function runWorker(
-  k: CatalogContext,
+  k: CatalogSyncContext,
   csvRun: CsvRun,
   process: ImportProcess,
   task: string,
@@ -105,7 +105,7 @@ function reportImport(
 }
 
 function importInWorker(
-  kx: CatalogContext,
+  kx: CatalogSyncContext,
   csvRun: CsvRun,
   _workerPath: ImportProcess,
   task: string,
@@ -139,7 +139,7 @@ function importInWorker(
 }
 
 // Catch up if the main sync already ran today but these files are missing.
-async function syncCatalogExtrasDaily(k: CatalogContext, csvRun: CsvRun, process: ImportProcess, today: string) {
+async function syncCatalogExtrasDaily(k: CatalogSyncContext, csvRun: CsvRun, process: ImportProcess, today: string) {
   if ((await k.jobQueue.readState(CATALOG_EXTRAS_KEY)) === today) return;
   try {
     await runWorker(k, csvRun, process, 'themes', TOTAL_STEPS, 'Themen laden…', 'themes.csv.gz');
@@ -161,7 +161,7 @@ async function syncCatalogExtrasDaily(k: CatalogContext, csvRun: CsvRun, process
 }
 
 // Daily even without a main sync, in case the file was added later.
-async function syncPartCategoriesDaily(k: CatalogContext, csvRun: CsvRun, process: ImportProcess, today: string) {
+async function syncPartCategoriesDaily(k: CatalogSyncContext, csvRun: CsvRun, process: ImportProcess, today: string) {
   if ((await k.jobQueue.readState(PART_CAT_KEY)) === today) return;
   try {
     await runWorker(k, csvRun, process, 'part_categories', TOTAL_STEPS, 'Kategorien laden…', 'part_categories.csv.gz');
@@ -185,7 +185,7 @@ const FILES: [string, string, string][] = [
 ];
 
 async function loadEverything(
-  kx: CatalogContext,
+  kx: CatalogSyncContext,
   csvRun: CsvRun,
   process: ImportProcess,
   today: string,
@@ -211,7 +211,7 @@ async function loadEverything(
   }
 }
 
-async function loadBlColors(k: CatalogContext): Promise<void> {
+async function loadBlColors(k: CatalogSyncContext): Promise<void> {
   const key = await k.externalSources.sources.getRbKey();
   if (!key) return;
   report('[colors] Fetching BrickLink color mapping from Rebrickable API…');
@@ -234,7 +234,7 @@ async function loadBlColors(k: CatalogContext): Promise<void> {
     for (const c of data.results || []) {
       const blId = blColorNumberFrom(c);
       if (blId != null) {
-        await rememberBlColorNumber(k, Number(c.id), blId);
+        await k.catalog.rememberBlColorNumber(Number(c.id), blId);
         count++;
       }
     }
@@ -244,7 +244,7 @@ async function loadBlColors(k: CatalogContext): Promise<void> {
   report(`[colors] BrickLink color mapping: ${count} colors cached`);
 }
 
-async function run(k: CatalogContext, csvRun: CsvRun = {}, process: ImportProcess = null) {
+async function run(k: CatalogSyncContext, csvRun: CsvRun = {}, process: ImportProcess = null) {
   await fs.promises.mkdir(DATA_DIR, { recursive: true });
   const today = k.clock.date().toISOString().slice(0, 10);
   if ((await k.jobQueue.readState(SYNC_KEY)) === today) {
@@ -268,7 +268,7 @@ async function run(k: CatalogContext, csvRun: CsvRun = {}, process: ImportProces
 
 /** At startup only if not loaded today yet; the daily run and the manually triggered one always load. */
 async function csvReconcile(
-  k: CatalogContext,
+  k: CatalogSyncContext,
   n: Payload<'csv_sync'>,
   csvRun: CsvRun,
   process: ImportProcess = null,

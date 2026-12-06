@@ -99,8 +99,8 @@ export async function bricksetLimitSet(k: ManagementContext, previous: number, f
 export async function requeueInstructions(k: ManagementContext) {
   const absent = await k.management.setsWithoutInstructions();
   for (const { set_number } of absent) {
-    await k.catalog.deleteInstructions(set_number);
-    await k.catalog.enqueueInstruction(set_number);
+    await k.instructions.deleteInstructions(set_number);
+    await k.instructions.enqueueInstruction(set_number);
   }
   return absent.length;
 }
@@ -158,7 +158,7 @@ export async function retryBrickset(k: ManagementContext, sn: string) {
 
 export async function removeBrickset(k: ManagementContext, sn: string) {
   await k.externalSources.sources.fromRetryQueue(sn);
-  await k.catalog.enqueueInstruction(sn, { fallbackOnly: true });
+  await k.instructions.enqueueInstruction(sn, { fallbackOnly: true });
 }
 
 /** The open scheduled job gets the new appointment immediately. */

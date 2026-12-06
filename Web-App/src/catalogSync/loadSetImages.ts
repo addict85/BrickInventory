@@ -2,7 +2,6 @@
  * under a lock per set that other processes see as well. */
 import { reportError, logAndContinue } from '../infra/error';
 import { withVersion } from '../contract/setNumber';
-import { setPartImageLocal, setMinifigImageLocal } from './catalogMaintenance';
 import { IMAGE_HEADERS } from '../externalSources';
 
 // Part and figure images live in separate folders; downloadImage()
@@ -12,19 +11,19 @@ import { ALLOWED_IMAGE_HOSTS } from '../infra/foreignAddresses';
 import * as repo from './repository/partsEnrichment';
 import fs from 'node:fs';
 import { PART_IMAGES_DIR, MINIFIG_IMAGES_DIR } from '../infra/appPaths';
-import type { CatalogContext } from './context';
+import type { CatalogSyncContext } from './context';
 import { log } from '../infra/log';
 
 /** How many images are still to be loaded right now; admin shows it in the tile. */
 export const IMAGE_LOAD_COUNTER = 'imgdl_pending_count';
-async function imageLoadCounter(k: CatalogContext, delta: number): Promise<void> {
+async function imageLoadCounter(k: CatalogSyncContext, delta: number): Promise<void> {
   const d = Math.round(Number(delta) || 0);
   if (d) await k.jobQueue.countState(IMAGE_LOAD_COUNTER, d).catch(logAndContinue('parts-enrich:image-count-add'));
 }
 
 /** @param kind Determines target directory and web path. */
 async function downloadImage(
-  k: CatalogContext,
+  k: CatalogSyncContext,
   imgUrl: string | null | undefined,
   partNum: string,
   colorId: number,
@@ -54,7 +53,7 @@ async function downloadImage(
 }
 
 /** An image from the CDN into the parts folder, then into the catalog. */
-async function loadPartImage(k: CatalogContext, p: repo.ImageRequest): Promise<void> {
+async function loadPartImage(k: CatalogSyncContext, p: repo.ImageRequest): Promise<void> {
   const rawUrl = p.image_url || '';
   let cdnUrl = rawUrl;
   const m = rawUrl.match(/\/api\/v2\/img-proxy\?url=(.+)/);
@@ -87,15 +86,15 @@ async function loadPartImage(k: CatalogContext, p: repo.ImageRequest): Promise<v
 
   // A write error aborts the run instead of leaving behind a file without a reference;
   // the next run finds the file and only writes the reference afterwards.
-  if (p.kind === 'fig') await setMinifigImageLocal(k, p.id, rel);
-  else await setPartImageLocal(k, p.id, p.color_id, rel);
+  if (p.kind === 'fig') await k.catalog.setMinifigImageLocal(p.id, rel);
+  else await k.catalog.setPartImageLocal(p.id, p.color_id, rel);
 }
 
 /** Across processes on an OWN connection: an advisory lock is bound to
  * the session; via the pool it would be released unreliably. waitIfBusy (PDF)
  * waits for the other process, otherwise images would be missing from the PDF. */
 async function fetchImageLock(
-  k: CatalogContext,
+  k: CatalogSyncContext,
   n: string,
   waitIfBusy: boolean,
 ): Promise<'belegt' | { lockClient: import('pg').PoolClient | null; haveXlock: boolean }> {
@@ -130,9 +129,9 @@ async function fetchImageLock(
 }
 
 // One lock per set: concurrent calls for the same set wait for the first one.
-const locks = (k: CatalogContext) => k.compartments.slot('setImages:locks', () => new Map<string, Promise<void>>());
+const locks = (k: CatalogSyncContext) => k.compartments.slot('setImages:locks', () => new Map<string, Promise<void>>());
 
-async function downloadSetImages(k: CatalogContext, setNumber: string, waitIfBusy = false) {
+async function downloadSetImages(k: CatalogSyncContext, setNumber: string, waitIfBusy = false) {
   const n = withVersion(setNumber);
   const _downloadLocks = locks(k);
   if (_downloadLocks.has(n)) {

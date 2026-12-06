@@ -17,7 +17,7 @@ const { editor } = require(path.join(ROOT, 'dist/jobs/startJobs.js'));
 test('the catalog reconciliation gets the import process', async () => {
   const calls = [];
   // Replaced before loading the wiring: the catalog's registration calls the module.
-  const mod = require.resolve(path.join(ROOT, 'dist/src/catalog/csvSync.js'));
+  const mod = require.resolve(path.join(ROOT, 'dist/src/catalogSync/csvSync.js'));
   const original = require(mod);
   require.cache[mod].exports = { ...original, csvReconcile: async (...a) => calls.push(a) };
   const stummel = { inTransaction: () => false, transaction: async () => {} };

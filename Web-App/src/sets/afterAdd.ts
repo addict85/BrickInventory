@@ -33,33 +33,33 @@ async function pullAfter(
   await importParts(sk, setNumber, userId);
   checkAbort(run);
 
-  if (kind === 'zweit') await step('bl-nummern', () => sk.catalog.reloadBlNumbers(run));
+  if (kind === 'zweit') await step('bl-nummern', () => sk.catalogSync.reloadBlNumbers(run));
   if (kind === 'neu') {
     await step('preis', () => sk.finances.fetchPriceForSet(setNumber, userId));
     // Unreachable sources: the queue tries again later, and the detail can say so.
     await step('anleitung', () =>
-      sk.catalog.loadSetInstructions(setNumber).catch(async (e: unknown) => {
-        await sk.catalog.enqueueInstruction(setNumber);
+      sk.instructions.loadSetInstructions(setNumber).catch(async (e: unknown) => {
+        await sk.instructions.enqueueInstruction(setNumber);
         throw e;
       }),
     );
   } else {
-    await step('anleitung-einreihen', () => sk.catalog.enqueueInstruction(setNumber));
+    await step('anleitung-einreihen', () => sk.instructions.enqueueInstruction(setNumber));
   }
   checkAbort(run);
-  await step('teile-anreichern', () => sk.catalog.enrichSetParts(setNumber));
-  await step('figuren-anreichern', () => sk.catalog.enrichSetMinifigs(setNumber));
+  await step('teile-anreichern', () => sk.catalogSync.enrichSetParts(setNumber));
+  await step('figuren-anreichern', () => sk.catalogSync.enrichSetMinifigs(setNumber));
   // Brickset only fills gaps; the CSV import does not ask it when creating.
-  if (kind === 'csv') await step('brickset', () => sk.catalog.fillFromBrickset(setNumber));
+  if (kind === 'csv') await step('brickset', () => sk.catalogSync.fillFromBrickset(setNumber));
   checkAbort(run);
-  await step('bilder', () => sk.catalog.loadSetImages(setNumber));
+  await step('bilder', () => sk.catalogSync.loadSetImages(setNumber));
   if (without.length) await run?.progress?.({ text: `ohne ${without.join(', ')}`, without });
 }
 
 async function loadSetImages(k: SetsContext, setNumber: string, run?: JobRun): Promise<void> {
-  await k.catalog.loadSetImages(setNumber);
+  await k.catalogSync.loadSetImages(setNumber);
   checkAbort(run);
-  await k.catalog.enrichSetMinifigs(setNumber);
+  await k.catalogSync.enrichSetMinifigs(setNumber);
 }
 
 export { pullAfter, loadSetImages };

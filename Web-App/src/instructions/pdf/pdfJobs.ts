@@ -7,7 +7,7 @@ import { reportError, withoutMissingFile } from '../../infra/error';
 import { DomainError, failDomain, notFound } from '../../infra/errorTexts';
 import type { PayloadInput } from '../../jobQueue';
 import { withVersion } from '../../contract/setNumber';
-import type { CatalogContext } from '../context';
+import type { InstructionsContext } from '../context';
 
 /** Every status change wakes the status streams (atJobStatus) with this key. */
 export const pdfKey = (id: string) => `pdf:${id}`;
@@ -34,7 +34,7 @@ export type PdfJob = {
 const STATUS: Record<string, PdfJob['status']> = { pending: 'running', running: 'running', done: 'done' };
 
 /** Under row security and filtered by account: a foreign job is no job. */
-export async function readJob(k: CatalogContext, id: string, uid: number): Promise<PdfJob | null> {
+export async function readJob(k: InstructionsContext, id: string, uid: number): Promise<PdfJob | null> {
   const z = await k.jobQueue.ownJob('pdf', pdfKey(id), uid);
   const { missingImages, etaSeconds } = z?.progress ?? {};
   return z
@@ -49,7 +49,7 @@ export async function readJob(k: CatalogContext, id: string, uid: number): Promi
 }
 
 /** `status` shows the UI how far a not-yet-finished job has progressed. */
-export async function finishedFile(k: CatalogContext, id: string, uid: number): Promise<string> {
+export async function finishedFile(k: InstructionsContext, id: string, uid: number): Promise<string> {
   const job = await readJob(k, id, uid);
   if (!job) notFound('job_not_found');
   if (job.status !== 'done') throw new DomainError('conflict', 'pdf_not_ready', undefined, { status: job.status });
@@ -60,7 +60,7 @@ export async function finishedFile(k: CatalogContext, id: string, uid: number): 
 
 /** After delivery the job and its file go together. The file only once the row was the account's own:
  * the identifier comes from the request. */
-export async function deleteJob(k: CatalogContext, id: string, uid: number): Promise<void> {
+export async function deleteJob(k: InstructionsContext, id: string, uid: number): Promise<void> {
   const file = pdfFilePath(id);
   if ((await k.jobQueue.deleteOwn('pdf', pdfKey(id), uid)) && file)
     await fsp.unlink(file).catch(withoutMissingFile('pdf:delete-file'));
@@ -75,7 +75,7 @@ export function newJobId(now: number): string {
   return `${now}-${crypto.randomBytes(6).toString('hex')}`;
 }
 
-export async function cleanOldPdfJobs(k: CatalogContext) {
+export async function cleanOldPdfJobs(k: InstructionsContext) {
   for (const key of await k.jobQueue.deleteEnded('pdf', PDF_JOB_TTL / 1000)) {
     const file = pdfFilePath(key.slice('pdf:'.length));
     if (file) await fsp.unlink(file).catch(withoutMissingFile('pdf:delete-file'));
@@ -94,7 +94,7 @@ export async function cleanOldPdfJobs(k: CatalogContext) {
 
 /** The waiting time depends on this (about one image per second). */
 async function countMissingImages(
-  k: CatalogContext,
+  k: InstructionsContext,
   sets: Array<{ set_number?: unknown }>,
   parts: Array<{ image_local?: string | null | undefined; image_url?: string | null | undefined }>,
 ) {
@@ -107,7 +107,7 @@ async function countMissingImages(
   }
   if (!numbers.size) return absent;
   try {
-    const r = await k.imageState.missingCatalogImages([...numbers]);
+    const r = await k.catalogSync.missingCatalogImages([...numbers]);
     const c = Number(r?.c);
     if (Number.isFinite(c)) absent = c;
   } catch (e) {
@@ -118,7 +118,7 @@ async function countMissingImages(
 
 /** If MAX_JOBS_PER_USER are already running, there is no identifier but their count. */
 export async function startPdfJob(
-  k: CatalogContext,
+  k: InstructionsContext,
   uid: number,
   sets: PayloadInput<'pdf'>['sets'],
   parts: PayloadInput<'pdf'>['parts'],

@@ -1,0 +1,40 @@
+/** What the services receive; separate from area.ts so that no import cycle arises. */
+import { bound, withContract, type Context } from '../infra/area';
+import type { InstructionsReadContract } from './readContract';
+import type { Compartments } from '../infra/cache';
+import type { ThrottleServices } from '../throttle';
+import type { Db } from '../../db/database';
+import type { ExternalSourcesServices } from '../externalSources';
+import type { JobsServices } from '../jobQueue';
+import type { CatalogServices } from '../catalog';
+import type { CatalogSyncServices } from '../catalogSync';
+import * as instructions from './repository/instructions';
+import type { Clock } from '../infra/clock';
+
+export interface InstructionsDependencies {
+  clock: Clock;
+  db: Db;
+  compartments: Compartments;
+  /** Clients, quota and throttles of this set of services (src/externalSources). */
+  externalSources: ExternalSourcesServices;
+  jobQueue: JobsServices;
+  throttle: ThrottleServices;
+  /** Part and figure images of the parts-list PDF are entered in the catalog. */
+  catalog: CatalogServices;
+  /** Images of the parts-list PDF and the Brickset details of a set come from the sync. */
+  catalogSync: CatalogSyncServices;
+  readContract: InstructionsReadContract;
+}
+
+export const access = (db: Db, l: InstructionsReadContract) => ({
+  instructions: {
+    countInstructions: bound(db)(instructions.countInstructions),
+    instructionsOfSets: bound(db)(instructions.instructionsOfSets),
+    deleteInstructionsOfSets: bound(db)(instructions.deleteInstructionsOfSets),
+    hasBrickinstructions: bound(db)(instructions.hasBrickinstructions),
+    rememberInstruction: bound(db)(instructions.storeInstruction),
+    setInstructionFile: bound(db)(instructions.setInstructionFile),
+    setsWithoutInstructionFetch: withContract(db, l)(instructions.setsWithoutInstructionFetch),
+  },
+});
+export type InstructionsContext = Context<InstructionsDependencies, ReturnType<typeof access>>;

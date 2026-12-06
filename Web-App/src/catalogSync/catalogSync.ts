@@ -1,25 +1,16 @@
 /** Everything here applies to all accounts. */
 import { setTimeout as sleep } from 'node:timers/promises';
-import { newestInventory } from './rbInventory';
 import { withVersion } from '../contract/setNumber';
-import {
-  rememberPart,
-  rememberPartColor,
-  rememberSetPart,
-  setPartImageLocal,
-  rememberMinifigs,
-  rememberSetMinifigs,
-} from './catalogMaintenance';
 import { logAndContinue, reportError } from '../infra/error';
 import path from 'node:path';
 import fs from 'node:fs';
 import { PART_IMAGES_DIR as IMG_DIR } from '../infra/appPaths';
 import { NO_COLOR } from '../infra/validate';
-import type { CatalogContext } from './context';
+import type { CatalogSyncContext } from './context';
 import { log } from '../infra/log';
 /** The part image on disk, downloaded if missing; null without an image or after a failed download. */
 async function partImageFile(
-  k: CatalogContext,
+  k: CatalogSyncContext,
   p: { part_number: string; color_id: number | null; image_url: string | null },
 ): Promise<string | null> {
   if (!p.image_url) return null;
@@ -34,7 +25,7 @@ async function partImageFile(
   return rel;
 }
 
-async function syncSetCatalog(k: CatalogContext, setNumber: string) {
+async function syncSetCatalog(k: CatalogSyncContext, setNumber: string) {
   // withVersion(): otherwise `alt` would yield the same value as `n`, and the bare
   // number would never be checked.
   const n = withVersion(setNumber);
@@ -45,7 +36,7 @@ async function syncSetCatalog(k: CatalogContext, setNumber: string) {
   if (total > 0 && withImg >= total) {
     return;
   }
-  const invId = await newestInventory(k, n);
+  const invId = await k.catalog.newestInventory(n);
   if (!invId) {
     return;
   }
@@ -60,9 +51,8 @@ async function syncSetCatalog(k: CatalogContext, setNumber: string) {
   for (const p of parts) {
     const imageLocal = await partImageFile(k, p);
     if (total === 0) {
-      await rememberPart(k, p.part_number, p.part_name);
-      await rememberPartColor(
-        k,
+      await k.catalog.rememberPart(p.part_number, p.part_name);
+      await k.catalog.rememberPartColor(
         p.part_number,
         p.color_id ?? NO_COLOR,
         p.color_name,
@@ -70,32 +60,30 @@ async function syncSetCatalog(k: CatalogContext, setNumber: string) {
         p.image_url,
         imageLocal,
       );
-      await rememberSetPart(k, n, p.part_number, p.color_id ?? NO_COLOR, p.quantity || 1, false);
+      await k.catalog.rememberSetPart(n, p.part_number, p.color_id ?? NO_COLOR, p.quantity || 1, false);
     } else if (imageLocal) {
-      await setPartImageLocal(k, p.part_number, p.color_id ?? NO_COLOR, imageLocal);
+      await k.catalog.setPartImageLocal(p.part_number, p.color_id ?? NO_COLOR, imageLocal);
     }
   }
 
   const figs = await k.csvCatalog.inventoryMinifigs(invId);
 
-  await rememberMinifigs(
-    k,
+  await k.catalog.rememberMinifigs(
     figs.map(f => ({ figNumber: f.fig_number, figName: f.fig_name, imageUrl: f.image_url })),
   );
-  await rememberSetMinifigs(
-    k,
+  await k.catalog.rememberSetMinifigs(
     n,
     figs.map(f => ({ figNumber: f.fig_number, quantity: f.quantity })),
   );
 }
 
-async function syncAllMissing(k: CatalogContext) {
+async function syncAllMissing(k: CatalogSyncContext) {
   const sets = await k.csvCatalog.setsWithoutPartCatalog();
   for (const s of sets) await syncSetCatalog(k, s);
 }
 
 /** The chosen color, not the often wrongly colored default image. */
-async function backfillPartColorsImages(k: CatalogContext) {
+async function backfillPartColorsImages(k: CatalogSyncContext) {
   const rows = await k.csvCatalog.manualColorParts();
   if (!rows.length) return;
   log.info(`  [purchase-price-backfill] parts with a colour image to check: ${rows.length}`);

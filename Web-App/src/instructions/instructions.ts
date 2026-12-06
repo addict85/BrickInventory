@@ -8,7 +8,7 @@ import { reportError, logAndContinue } from '../infra/error';
 import { withVersion, withoutVersion } from '../contract/setNumber';
 import { pathSegment } from '../infra/foreignAddresses';
 import { attempts } from '../infra/result';
-import type { CatalogContext } from './context';
+import type { InstructionsContext } from './context';
 import { log } from '../infra/log';
 
 const PDF_START = Buffer.from('%PDF-');
@@ -17,19 +17,19 @@ const PDF_START = Buffer.from('%PDF-');
  * if need be. */
 
 /** So that the queue's tick only waits after real fetches; per set of services. */
-const fetchState = (k: CatalogContext) => k.compartments.slot('instructions:fetch', () => ({ external: false }));
-export function lastFetchWasExternal(k: CatalogContext): boolean {
+const fetchState = (k: InstructionsContext) => k.compartments.slot('instructions:fetch', () => ({ external: false }));
+export function lastFetchWasExternal(k: InstructionsContext): boolean {
   return fetchState(k).external;
 }
 
 // Count, read, delete in one place instead of scattered.
 
-export async function instructionCount(k: CatalogContext, setNumber: string): Promise<number> {
+export async function instructionCount(k: InstructionsContext, setNumber: string): Promise<number> {
   const r = await k.instructions.countInstructions(withVersion(setNumber));
   return Number(r?.c) || 0;
 }
 
-export async function instructionsToSet(k: CatalogContext, setNumber: string) {
+export async function instructionsToSet(k: InstructionsContext, setNumber: string) {
   return k.instructions.instructionsOfSets(withVersion(setNumber));
 }
 
@@ -40,16 +40,16 @@ export function mergeInstructions<A extends object, B extends object>(shared: A[
 
 /** Once per set and day for everyone: reloading deletes for everyone and costs
  * quota. In ONE statement so that two requests do not both get through. */
-export async function instructionNewLoadAllowed(k: CatalogContext, setNumber: string): Promise<boolean> {
+export async function instructionNewLoadAllowed(k: InstructionsContext, setNumber: string): Promise<boolean> {
   return k.throttle.oncePerDay(`anleitung-neu|${withVersion(setNumber)}`);
 }
 
-export async function deleteInstructions(k: CatalogContext, setNumber: string) {
+export async function deleteInstructions(k: InstructionsContext, setNumber: string) {
   return k.instructions.deleteInstructionsOfSets(withVersion(setNumber));
 }
 
 // One find for creating and searching.
-async function brickinstructionsFund(k: CatalogContext, n: string) {
+async function brickinstructionsFund(k: InstructionsContext, n: string) {
   const baseNum = pathSegment(withoutVersion(n));
   const folder = String(Math.floor(parseInt(baseNum, 10) / 1000) * 1000).padStart(5, '0');
   const baseUrl = `https://lego.brickinstructions.com/instructions/${folder}/${baseNum}`;
@@ -60,7 +60,7 @@ async function brickinstructionsFund(k: CatalogContext, n: string) {
   return { baseUrl, pageUrl, hdrs, firstImage: probe.buffer };
 }
 
-export async function scrapeInstructionsFromFallback(k: CatalogContext, setNumber: string) {
+export async function scrapeInstructionsFromFallback(k: InstructionsContext, setNumber: string) {
   const n = withVersion(setNumber);
   const existing = await instructionCount(k, n);
   if (existing > 0) return existing;
@@ -107,7 +107,7 @@ export class InstructionSourcesUnreachable extends Error {}
 
 /** @param ownTick The caller keeps the spacing between two sets itself;
  *   then the pauses at the end are dropped. */
-export async function loadSetInstructions(k: CatalogContext, setNumber: string, ownTick = false) {
+export async function loadSetInstructions(k: InstructionsContext, setNumber: string, ownTick = false) {
   const n = withVersion(setNumber);
 
   // Remember whether a foreign server was asked: the tick should not depend on sets
@@ -139,7 +139,7 @@ export async function loadSetInstructions(k: CatalogContext, setNumber: string, 
 
 /** First the Rebrickable page, then Brickset. `bricksetSucceededEmpty`: Brickset
  * answered without instructions — only then are the further fallbacks worthwhile. */
-async function instructionSources(k: CatalogContext, n: string) {
+async function instructionSources(k: InstructionsContext, n: string) {
   let instrList: InstructionSource[] = [];
   let bricksetSucceededEmpty = false;
   let primaryFailed = false;
@@ -162,7 +162,7 @@ async function instructionSources(k: CatalogContext, n: string) {
 /** What the set detail says while no instructions are there: still being looked for, or the last attempt
  * could not reach the source. 'none': the sources answered and had none (or nobody asked yet). */
 export async function instructionFetchState(
-  k: CatalogContext,
+  k: InstructionsContext,
   setNumber: string,
 ): Promise<'none' | 'pending' | 'unreachable'> {
   const job = await k.jobQueue.sharedJob('instructions', `instructions:${withVersion(setNumber)}`);
@@ -173,7 +173,7 @@ export async function instructionFetchState(
 }
 
 /** Straight to disk, no buffer for large PDFs; the pause also after a failure. */
-async function bdpFallback(k: CatalogContext, n: string, ownTick: boolean): Promise<boolean> {
+async function bdpFallback(k: InstructionsContext, n: string, ownTick: boolean): Promise<boolean> {
   try {
     const baseNum = withoutVersion(n);
     const bdpUrl = `https://bdpinstructions.s3.amazonaws.com/${pathSegment(baseNum)}.pdf`;
@@ -198,7 +198,7 @@ async function bdpFallback(k: CatalogContext, n: string, ownTick: boolean): Prom
   return false;
 }
 
-async function brickinstructionsSource(k: CatalogContext, n: string): Promise<InstructionSource | null> {
+async function brickinstructionsSource(k: InstructionsContext, n: string): Promise<InstructionSource | null> {
   try {
     const fund = await brickinstructionsFund(k, n);
     if (!fund) return null;
@@ -218,7 +218,7 @@ async function brickinstructionsSource(k: CatalogContext, n: string): Promise<In
 }
 
 /** Image pages from BrickInstructions are turned into a PDF in the background. */
-async function saveInstructions(k: CatalogContext, n: string, instrList: InstructionSource[]): Promise<number> {
+async function saveInstructions(k: InstructionsContext, n: string, instrList: InstructionSource[]): Promise<number> {
   const instrDir = INSTRUCTIONS_DIR;
   fs.mkdirSync(instrDir, { recursive: true });
   let saved = 0;
@@ -253,7 +253,7 @@ async function saveInstructions(k: CatalogContext, n: string, instrList: Instruc
 }
 
 async function collectAndBuildPDF(
-  k: CatalogContext,
+  k: InstructionsContext,
   baseUrl: string,
   hdrs: Record<string, string>,
   firstPageBuf: Buffer,

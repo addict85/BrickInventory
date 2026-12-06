@@ -12,7 +12,7 @@ import { errorMessage } from '../infra/error';
 import { asFetchError } from '../externalSources';
 import { type Payload, type JobRun, JobMove, textPart } from '../jobQueue';
 import { LOCKS } from '../infra/lockNamespaces';
-import type { CatalogContext } from './context';
+import type { InstructionsContext } from './context';
 import { log } from '../infra/log';
 
 const TICK_AFTER_FETCH_MS = 15_000;
@@ -29,13 +29,13 @@ function nextTag(now: Date): Date {
 
 /** Two job processes should not share the tick; own connection,
  * because advisory locks are bound to the session. */
-function withLock<T>(k: CatalogContext, run: () => Promise<T>): Promise<T> {
+function withLock<T>(k: InstructionsContext, run: () => Promise<T>): Promise<T> {
   return withSessionLock(k.db, LOCKS.INSTRUCTION_QUEUE, run, () => {
     throw new JobMove(new Date(k.clock.now() + TICK_AFTER_FETCH_MS), 'Anleitungen laufen in einem anderen Prozess');
   });
 }
 
-async function reportInstructions(k: CatalogContext, setNumber: string, run?: JobRun): Promise<void> {
+async function reportInstructions(k: InstructionsContext, setNumber: string, run?: JobRun): Promise<void> {
   const z = await k.jobQueue.countKind('instructions');
   const open = z.pending + z.running,
     total = open + z.done + z.error;
@@ -48,7 +48,7 @@ async function reportInstructions(k: CatalogContext, setNumber: string, run?: Jo
 }
 
 /** Throttling postpones the job without counting it as an attempt. */
-async function loadInstruction(k: CatalogContext, n: Payload<'instructions'>, run?: JobRun): Promise<void> {
+async function loadInstruction(k: InstructionsContext, n: Payload<'instructions'>, run?: JobRun): Promise<void> {
   const sn = n.set_number;
   if ((await instructionCount(k, sn)) > 0) return;
   if (n.nur_ausweichquelle) {
@@ -76,7 +76,7 @@ async function loadInstruction(k: CatalogContext, n: Payload<'instructions'>, ru
 }
 
 /** Cloudflare pauses in growing steps, a daily limit until tomorrow; both postpone the job (JobMove). */
-async function pauseOnThrottle(k: CatalogContext, e: unknown, run?: JobRun): Promise<void> {
+async function pauseOnThrottle(k: InstructionsContext, e: unknown, run?: JobRun): Promise<void> {
   const msg = errorMessage(e) || '';
   if (asFetchError(e).isCloudflare || msg.includes('1015')) {
     const level = (await k.jobQueue.readPause('instructions'))?.level ?? 0;

@@ -15,7 +15,7 @@
  * („zu viele Posten“ got 200).
  *
  * Counter-check for the download (seen 02.12.2026): the unlink in deleteJob()
- * (src/catalog/pdf/pdfJobs.ts) removed → red: “the file stayed after delivery”.
+ * (src/instructions/pdf/pdfJobs.ts) removed → red: “the file stayed after delivery”.
  *
  * Prerequisite: test DB (contents are cleared!) via TEST_DATABASE_URL.
  * Without DB: skip.
@@ -51,7 +51,7 @@ test('PDF jobs belong to whoever ordered them', { concurrency: 1 }, async t => {
       c.release();
     }
   }
-  const jobs = _req('src/catalog/pdf/pdfJobs.js');
+  const jobs = _req('src/instructions/pdf/pdfJobs.js');
   const { PDF_JOB_DIR } = _req('src/infra/appPaths.js');
 
   for (const name of ['pdf_a', 'pdf_b']) await db.run('DELETE FROM users WHERE username = $1', [name]);

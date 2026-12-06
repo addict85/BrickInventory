@@ -8,7 +8,7 @@ import type { PoolClient } from 'pg';
 import path from 'node:path';
 import { PART_IMAGES_DIR, MINIFIG_IMAGES_DIR, SET_IMAGES_DIR } from '../infra/appPaths';
 import { attempts } from '../infra/result';
-import type { CatalogContext } from './context';
+import type { CatalogSyncContext } from './context';
 import { log } from '../infra/log';
 
 // "Missing" = image_local set, file missing. Unrecoverable
@@ -34,13 +34,13 @@ function _fsPathFromLocal(imageLocal: string) {
 }
 
 // With await, otherwise the final state would be lost on a restart.
-async function _redownloadSetStatus(k: CatalogContext, obj: Record<string, unknown>) {
+async function _redownloadSetStatus(k: CatalogSyncContext, obj: Record<string, unknown>) {
   await k.jobQueue
     .setState('imgredl_status', JSON.stringify({ ...obj, at: k.clock.now() }))
     .catch(logAndContinue('parts-enrich:set-state'));
 }
 
-async function redownloadMissingImages(k: CatalogContext, run?: JobRun) {
+async function redownloadMissingImages(k: CatalogSyncContext, run?: JobRun) {
   const run_ = k.compartments.slot('imageReload', () => ({ running: false }));
   if (run_.running) return { alreadyRunning: true };
   // Lock on an OWN connection: advisory locks are bound to the session.
@@ -71,7 +71,7 @@ async function redownloadMissingImages(k: CatalogContext, run?: JobRun) {
 
 type MissingImage = { image_local: string; image_url: string | null; fp: string };
 
-async function _redownloadMissingImages(k: CatalogContext, run?: JobRun) {
+async function _redownloadMissingImages(k: CatalogSyncContext, run?: JobRun) {
   try {
     fs.mkdirSync(PART_IMAGES_DIR, { recursive: true });
     await _redownloadSetStatus(k, { running: true, phase: 'scanning', total: 0, done: 0, redownloaded: 0, cleared: 0 });
@@ -124,7 +124,7 @@ const givesFile = (fp: string) =>
 
 /** Missing previews too: otherwise they only arise on capture and would have
  * no second chance. */
-async function searchMissingFiles(k: CatalogContext) {
+async function searchMissingFiles(k: CatalogSyncContext) {
   const rows = await k.partsEnrichment.localImagesWithAddress();
   const missing: MissingImage[] = [];
   const withoutPreview: string[] = [];
@@ -141,7 +141,7 @@ async function searchMissingFiles(k: CatalogContext) {
 }
 
 /** Previews first: they need no network and take effect immediately on every tile wall. */
-async function catchUpPreviews(k: CatalogContext, withoutPreview: string[]): Promise<number> {
+async function catchUpPreviews(k: CatalogSyncContext, withoutPreview: string[]): Promise<number> {
   let thumbsCreated = 0;
   if (!withoutPreview.length) return 0;
   await _redownloadSetStatus(k, {
@@ -162,7 +162,7 @@ async function catchUpPreviews(k: CatalogContext, withoutPreview: string[]): Pro
 
 /** Reload what has an address; otherwise clear the reference so that the tile does not
  * point to a file that does not exist. */
-async function reloadMissing(k: CatalogContext, missing: MissingImage[], run?: JobRun) {
+async function reloadMissing(k: CatalogSyncContext, missing: MissingImage[], run?: JobRun) {
   const total = missing.length;
   let done = 0,
     redownloaded = 0,
@@ -197,7 +197,7 @@ async function reloadMissing(k: CatalogContext, missing: MissingImage[], run?: J
   return { done, redownloaded, cleared };
 }
 
-async function reloadImage(k: CatalogContext, m: MissingImage): Promise<boolean> {
+async function reloadImage(k: CatalogSyncContext, m: MissingImage): Promise<boolean> {
   let ok = false;
   if (m.image_url) {
     await k.cdnThrottle.acquire();

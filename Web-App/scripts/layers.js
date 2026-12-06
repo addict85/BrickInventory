@@ -16,6 +16,8 @@ const LEVELS = [
   ['src/account'],
   ['src/images', 'src/profile'],
   ['src/idempotency', 'src/catalog'],
+  ['src/catalogSync'],
+  ['src/instructions'],
   ['src/finances'],
   ['src/inventory'],
   ['src/sets'],

@@ -16,6 +16,8 @@ import { createVouchers } from '../src/vouchers';
 import { createCollection } from '../src/collection';
 import { createManagement } from '../src/management';
 import { createCatalog } from '../src/catalog';
+import { createCatalogSync } from '../src/catalogSync';
+import { createInstructions } from '../src/instructions';
 import { type ImageWorker, createImages } from '../src/images';
 import { createFinances } from '../src/finances';
 import { createAccount } from '../src/account';
@@ -97,7 +99,8 @@ function registerJobKinds(d: Services): void {
   const kinds: JobKindRegistration[] = [
     ...d.images.jobKinds(),
     ...d.account.jobKinds(),
-    ...d.catalog.jobKinds(IMPORT_PROCESS),
+    ...d.instructions.jobKinds(),
+    ...d.catalogSync.jobKinds(IMPORT_PROCESS),
     ...d.finances.jobKinds(),
     ...d.sets.jobKinds(),
     ...d.collection.jobKinds(),
@@ -150,21 +153,28 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
     show('images'),
   );
   const catalog = createCatalog(
+    { db, clock, settings, household, externalSources, images, readContract: { ...inventoryRead, ...setsRead } },
+    show('catalog'),
+  );
+  const catalogSync = createCatalogSync(
     {
       db,
       clock,
       settings,
       jobQueue,
-      household,
       externalSources,
       images,
-      throttle,
-      readContract: { ...inventoryRead, ...wantedRead, ...setsRead },
+      catalog,
+      readContract: { ...inventoryRead, ...wantedRead },
     },
-    show('catalog'),
+    show('catalogSync'),
   );
-  // The entry on the set is made by the catalog (higher); it listens to the images instead of them calling it.
-  images.atSetImageLoaded((sn, source) => catalog.enterSetImageLocal(sn, source));
+  const instructions = createInstructions(
+    { db, clock, jobQueue, externalSources, throttle, catalog, catalogSync, readContract: inventoryRead },
+    show('instructions'),
+  );
+  // The entry on the set is made by the catalog sync (higher); it listens to the images instead of them calling it.
+  images.atSetImageLoaded((sn, source) => catalogSync.enterSetImageLocal(sn, source));
   return {
     throttle,
     settings: settings,
@@ -179,6 +189,8 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
     externalSources,
     images,
     catalog,
+    catalogSync,
+    instructions,
   };
 }
 
@@ -186,7 +198,7 @@ function buildAreas(db: Db, components: Assigned): Services {
   const show = inspectIn(components.contexts);
   const foundation = buildFoundation(db, components, show);
   const { throttle, settings, mail, jobQueue, household, factors } = foundation;
-  const { account, idempotency, externalSources, images, catalog } = foundation;
+  const { account, idempotency, externalSources, images, catalog, catalogSync, instructions } = foundation;
   const { config, clock } = components;
   // The finances read the inventory and the wanted list through the owners' own repositories.
   const financeReadModel = (d: DbInterface) => ({ ...inventoryFinanceReadModel(d), ...wantedFinanceReadModel(d) });
@@ -195,7 +207,17 @@ function buildAreas(db: Db, components: Assigned): Services {
     show('finances'),
   );
   const inventory = createInventory(
-    { db, clock, settings, household, account, catalog, finances, readContract: { ...inventoryRead, ...setsRead } },
+    {
+      db,
+      clock,
+      settings,
+      household,
+      account,
+      catalog,
+      catalogSync,
+      finances,
+      readContract: { ...inventoryRead, ...setsRead },
+    },
     show('inventory'),
   );
   const sets = createSets(
@@ -204,6 +226,8 @@ function buildAreas(db: Db, components: Assigned): Services {
       clock,
       config,
       catalog,
+      catalogSync,
+      instructions,
       externalSources,
       images,
       finances,
@@ -216,11 +240,11 @@ function buildAreas(db: Db, components: Assigned): Services {
     show('sets'),
   );
   const parts = createParts(
-    { db, clock, settings, jobQueue, household, catalog, externalSources, finances, inventory },
+    { db, clock, settings, jobQueue, household, catalog, catalogSync, externalSources, finances, inventory },
     show('parts'),
   );
   const minifigs = createMinifigs(
-    { db, clock, settings, household, catalog, externalSources, jobQueue, finances, inventory },
+    { db, clock, settings, household, catalog, catalogSync, externalSources, jobQueue, finances, inventory },
     show('minifigs'),
   );
   const wanted = createWanted(
@@ -245,6 +269,8 @@ function buildAreas(db: Db, components: Assigned): Services {
       account,
       idempotency,
       catalog,
+      catalogSync,
+      instructions,
       externalSources,
       images,
       finances,

@@ -3,11 +3,10 @@ import path from 'node:path';
 import { APP_ROOT, IMAGES_DIR } from '../infra/appPaths';
 import { NO_COLOR } from '../infra/validate';
 import { attempts } from '../infra/result';
-import { enqueueInstruction } from './instructionJob';
-import type { CatalogContext } from './context';
+import type { CatalogSyncContext } from './context';
 import { log } from '../infra/log';
 
-export async function imagesForFollowUp(k: CatalogContext) {
+export async function imagesForFollowUp(k: CatalogSyncContext) {
   const [sets, parts, minifigs] = await Promise.all([
     k.imageState.setsWithMissingCatalogImages(),
     // The shared catalog only lists verified addresses: the file applies to all accounts.
@@ -19,7 +18,7 @@ export async function imagesForFollowUp(k: CatalogContext) {
 }
 
 /** Existing data stays. @returns whether Brickset knows the set */
-export async function fillFromBrickset(k: CatalogContext, setNumber: string): Promise<boolean> {
+export async function fillFromBrickset(k: CatalogSyncContext, setNumber: string): Promise<boolean> {
   const info = await k.externalSources.sources.setDetails(setNumber);
   if (!info) return false;
   // If it fails, it throws: the job tries again instead of leaving the set nameless.
@@ -37,7 +36,7 @@ export type ImageItem = {
 /** Only from a verified source: the files apply to all accounts, an image from the
  * client would otherwise end up with all the others. */
 export async function imagesFromCatalog<T extends ImageItem>(
-  k: CatalogContext,
+  k: CatalogSyncContext,
   item: T[],
   isMinifig: (p: T) => boolean,
 ): Promise<void> {
@@ -70,18 +69,10 @@ export async function imagesFromCatalog<T extends ImageItem>(
   }
 }
 
-/** Not while a fetch is waiting or recently ran without a result — again
- * afterwards, as soon as the finished jobs expire. */
-export async function backfillInstructions(k: CatalogContext): Promise<void> {
-  const missing = await k.imageState.setsWithoutInstructionFetch();
-  if (missing.length) log.info(`[instr-queue] Enqueueing ${missing.length} sets missing instructions`);
-  for (const set_number of missing) await enqueueInstruction(k, set_number);
-}
-
 /** The UI only loads from images/sets via image_local; without the entry
  * every set image would keep going through the proxy although the file has long been there. */
 export async function enterSetImageLocal(
-  k: CatalogContext,
+  k: CatalogSyncContext,
   setNumber: string,
   source: string | null = null,
 ): Promise<void> {
@@ -89,7 +80,7 @@ export async function enterSetImageLocal(
   await k.imageState.rememberSetImageLocal(setNumber, `/images/sets/${safe}.jpg`, source);
 }
 
-export async function reloadSetImages(k: CatalogContext): Promise<void> {
+export async function reloadSetImages(k: CatalogSyncContext): Promise<void> {
   const missing = await k.imageState.setImagesWithoutFile();
   if (!missing.length) return;
   log.info(`[set-img-bg] Downloading ${missing.length} missing set images…`);
@@ -118,7 +109,7 @@ export async function reloadSetImages(k: CatalogContext): Promise<void> {
 }
 
 /** Checked asynchronously so that the run does not block the event loop. */
-export async function backfillThumbnails(k: CatalogContext): Promise<void> {
+export async function backfillThumbnails(k: CatalogSyncContext): Promise<void> {
   const paths = await k.imageState.localCatalogImages();
   let generated = 0,
     failed = 0;

@@ -293,8 +293,8 @@ test('job table', { concurrency: 1 }, async t => {
       const NAME = `auftrag-pdf-${process.pid}`;
       await db.run('DELETE FROM users WHERE username=$1', [NAME]);
       const uid = (await db.get(`INSERT INTO users (username,password_hash) VALUES ($1,'x') RETURNING id`, [NAME])).id;
-      const pdfA = _req('src/catalog/pdf/pdfJobs.js');
-      const jobId = _req('src/catalog/pdf/pdfJobs.js').newJobId(Date.now());
+      const pdfA = _req('src/instructions/pdf/pdfJobs.js');
+      const jobId = _req('src/instructions/pdf/pdfJobs.js').newJobId(Date.now());
       const worker = _req('jobs/startJobs.js').startJobWorker(require('./helpers/sources').testServices(), {
         kinds: ['pdf'],
         tickMs: 50,

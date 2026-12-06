@@ -30,7 +30,7 @@ export function setsJobKinds(sk: SetsContext): JobKindRegistration[] {
       kind: 'images',
       payload: ImagesPayload,
       run: async (n, l) => {
-        if (n.only_images) await sk.catalog.loadSetImages(n.set_number);
+        if (n.only_images) await sk.catalogSync.loadSetImages(n.set_number);
         else await afterAcquisition.loadSetImages(sk, n.set_number, l);
       },
     }),

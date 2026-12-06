@@ -1,8 +1,8 @@
 /** A process of its own for the catalog import, so the import's large heap
- * does not hit the job process. The work is done by src/catalog/csvImport.ts. */
+ * does not hit the job process. The work is done by src/catalogSync/csvImport.ts. */
 import { errorMessage, logAndContinue } from '../src/infra/error';
 import * as wantedRead from '../src/wanted/readPort';
-import { createImportAccess, createCatalogImports, csvRow } from '../src/catalog';
+import { createImportAccess, createCatalogImports, csvRow } from '../src/catalogSync';
 import { log } from '../src/infra/log';
 
 // Without an IPC channel to stderr instead of a TypeError.

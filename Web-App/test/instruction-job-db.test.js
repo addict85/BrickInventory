@@ -1,5 +1,5 @@
 /**
- * The instruction fetch as job 'instructions' (src/catalog/loadInstruction.ts):
+ * The instruction fetch as job 'instructions' (src/instructions/loadInstruction.ts):
  * spacing only after a real fetch, the Cloudflare ladder as a pause of the
  * whole kind, the lock against a second job process, a set only open
  * once. The fetch itself is rebuilt; what is checked is what the handler
@@ -50,7 +50,7 @@ test('instructions as a job', { concurrency: 1 }, async t => {
     noDb(t, e);
     return;
   }
-  const Q = _req('src/catalog/loadInstruction.js');
+  const Q = _req('src/instructions/loadInstruction.js');
   const A = Object.assign({}, _req('src/jobQueue/jobs.js'), {
     ..._req('src/jobQueue/service.js'),
     ...require('./helpers/sources').testArea('jobQueue').jobs,
@@ -121,7 +121,7 @@ test('instructions as a job', { concurrency: 1 }, async t => {
 
   await t.test('a set is open only once', async () => {
     await db.run(`DELETE FROM jobs WHERE type = 'instructions'`);
-    const E = _req('src/catalog/instructionJob.js');
+    const E = _req('src/instructions/instructionJob.js');
     await E.enqueueInstruction('10005');
     await E.enqueueInstruction('10005-1');
     const z = await require('./helpers/sources').testServices().jobQueue.countKind('instructions');

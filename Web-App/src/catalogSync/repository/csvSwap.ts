@@ -1,6 +1,6 @@
 import { maintainTable } from '../../../db/maintainTable';
 import type { DbInterface } from '../../../db/types';
-import type { CatalogReadContract } from '../readContract';
+import type { CatalogSyncReadContract } from '../readContract';
 import { LOCKS } from '../../infra/lockNamespaces';
 
 /** Every step takes the handle of ONE transaction (db.transaction): lock, shadow and swap
@@ -84,7 +84,7 @@ export async function swap(tx: DbInterface, table: CsvTable, shadow: string, col
  * an account would lose name and image. Afterwards every row has its set_catalog entry (0105). */
 export async function syncSets(
   tx: DbInterface,
-  l: Pick<CatalogReadContract, 'setCounts'>,
+  l: Pick<CatalogSyncReadContract, 'setCounts'>,
   shadow: string,
   columns: string[],
 ): Promise<void> {

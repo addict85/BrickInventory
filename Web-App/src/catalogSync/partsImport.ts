@@ -1,15 +1,13 @@
+import type { SetPartRow } from '../catalog';
 import path from 'node:path';
 import { type JobRun, textPart } from '../jobQueue';
 import fs from 'node:fs';
 import { PART_IMAGES_DIR } from '../infra/appPaths';
 import { type RbSetPart, firstBlNumber, parseThrottleWait } from '../externalSources';
-import { allPartsOfSet } from './rebrickableCatalog';
 import { logAndContinue, reportError } from '../infra/error';
 import { withVersion } from '../contract/setNumber';
 import { numbersList } from '../infra/foreignAddresses';
-import { rememberBlNumber, rememberBlNumbers, rememberBlNumberUnchanged } from './blMapping';
-import { rememberSetPartRows, type SetPartRow } from './catalogMaintenance';
-import type { CatalogContext } from './context';
+import type { CatalogSyncContext } from './context';
 
 /** The local file of a part image, if it was already downloaded. */
 function localPartImage(partNum: string, colorId: number, imageUrl: string | null): string | null {
@@ -53,21 +51,20 @@ function setPartRows(raw: RbSetPart[]): SetPartRow[] {
 
 /** A set's parts from Rebrickable, sorted by part and color; null without parts. */
 export async function loadSetParts(
-  k: CatalogContext,
+  k: CatalogSyncContext,
   setNumber: string,
 ): Promise<{ n: string; rows: SetPartRow[] } | null> {
   const n = withVersion(setNumber);
-  const raw: RbSetPart[] | null = await allPartsOfSet(k, n);
+  const raw: RbSetPart[] | null = await k.catalog.allSetParts(n);
   if (!raw?.length) return null;
   const rows = setPartRows(raw);
   return rows.length ? { n, rows } : null;
 }
 
 /** In the caller's transaction (t.katalog), next to the entry in the inventory. */
-export async function rememberSetParts(k: CatalogContext, n: string, rows: SetPartRow[]) {
-  await rememberSetPartRows(k, n, rows, k.db);
-  await rememberBlNumbers(
-    k,
+export async function rememberSetParts(k: CatalogSyncContext, n: string, rows: SetPartRow[]) {
+  await k.catalog.rememberSetPartRows(n, rows, k.db);
+  await k.catalog.rememberBlNumbers(
     'part',
     rows.map(z => ({ rbId: z.partNumber, blId: z.blNumber ?? '' })),
     k.db,
@@ -75,27 +72,28 @@ export async function rememberSetParts(k: CatalogContext, n: string, rows: SetPa
 }
 
 /** If an image is missing, the image job loads it later. */
-export async function enqueueSetPartImages(k: CatalogContext, n: string, rows: SetPartRow[]) {
+export async function enqueueSetPartImages(k: CatalogSyncContext, n: string, rows: SetPartRow[]) {
   if (rows.some(z => z.imageUrl && !z.imageLocal))
     await k.jobQueue.placeJobOne('images', { set_number: n }, { key: `images:${n}`, maxAttempts: 3 });
 }
 
-function fetchPage(k: CatalogContext, url: string, rbKey: string): Promise<{ status: number; body: string }> {
+function fetchPage(k: CatalogSyncContext, url: string, rbKey: string): Promise<{ status: number; body: string }> {
   return k.externalSources.sources.rebrickableRaw(url, rbKey);
 }
 
 type BlPage = { results?: { part_num: string; external_ids?: { BrickLink?: string[] } }[] };
 
 /** Numbers without a BrickLink id are remembered as unchanged, so they are not asked again. */
-async function rememberBlPage(k: CatalogContext, batch: string[], data: BlPage | null): Promise<void> {
+async function rememberBlPage(k: CatalogSyncContext, batch: string[], data: BlPage | null): Promise<void> {
   for (const part of data?.results || []) {
     const blIds = part.external_ids?.BrickLink;
     const blNum = Array.isArray(blIds) && blIds.length > 0 ? blIds[0]! : part.part_num;
-    await rememberBlNumber(k, 'part', part.part_num, blNum).catch(logAndContinue('bl-numbers:remember'));
+    await k.catalog.rememberBlNumber('part', part.part_num, blNum).catch(logAndContinue('bl-numbers:remember'));
   }
   const returned = new Set((data?.results || []).map(p => p.part_num));
   for (const pn of batch) {
-    if (!returned.has(pn)) await rememberBlNumberUnchanged(k, 'part', pn).catch(logAndContinue('bl-numbers:remember'));
+    if (!returned.has(pn))
+      await k.catalog.rememberBlNumberUnchanged('part', pn).catch(logAndContinue('bl-numbers:remember'));
   }
 }
 
@@ -112,7 +110,7 @@ function parseBlPage(body: string): BlPage | null | undefined {
 export const BL_IDS_STAGE = 'bl_ids';
 
 /** An empty bl_id means "looked up" and does not trigger a second reload. */
-export async function reloadBlNumbers(k: CatalogContext, run: JobRun = {}) {
+export async function reloadBlNumbers(k: CatalogSyncContext, run: JobRun = {}) {
   const rbKey = await k.settings.globalValue('rebrickable_api_key');
   if (!rbKey) return;
   const missing = await k.setContent.partsWithoutBlMapping();

@@ -1,15 +1,14 @@
 /** Hourly, the first one 30 s after startup (src/jobQueue/schedule.ts). */
 import { logAndContinue, reportError } from '../infra/error';
-import { setPartImageLocal, setMinifigImageLocal } from './catalogMaintenance';
 import { NO_COLOR } from '../infra/validate';
 import * as enrich from './partsEnrichment';
 import { JobInterrupted, type JobContext, textPart } from '../jobQueue';
 import { attempts } from '../infra/result';
 import { imagesForFollowUp } from './imageState';
-import type { CatalogContext } from './context';
+import type { CatalogSyncContext } from './context';
 import { log } from '../infra/log';
 
-async function imageFollowUp(kx: CatalogContext, k: JobContext): Promise<void> {
+async function imageFollowUp(kx: CatalogSyncContext, k: JobContext): Promise<void> {
   const { sets, parts: manualParts, minifigs: figsToFetch } = await imagesForFollowUp(kx);
   if (!sets.length && !manualParts.length && !figsToFetch.length) {
     await k.progress({ done: 0, total: 0, text: 'Alle Bilder gecacht', parts: [textPart('images_all_cached')] });
@@ -54,7 +53,7 @@ async function imageFollowUp(kx: CatalogContext, k: JobContext): Promise<void> {
     if (local) {
       // Once into the catalog for all accounts. A write error aborts the run as with
       // the figures; the next one finds the file and writes it afterwards.
-      await setPartImageLocal(kx, p.part_number, p.color_id ?? NO_COLOR, local);
+      await kx.catalog.setPartImageLocal(p.part_number, p.color_id ?? NO_COLOR, local);
       // Trigger the preview right away, otherwise it would stay at the original size
       // until the next restart.
       kx.images.createPreview(local).catch(logAndContinue('image-followup:create-preview'));
@@ -70,7 +69,7 @@ async function imageFollowUp(kx: CatalogContext, k: JobContext): Promise<void> {
     if (local) {
       // One row: since migration 0034 the catalog lists the figure exactly once. A
       // write error aborts the run; the next one finds the file and writes it afterwards.
-      await setMinifigImageLocal(kx, f.fig_number, local);
+      await kx.catalog.setMinifigImageLocal(f.fig_number, local);
       kx.images.createPreview(local).catch(logAndContinue('image-followup:create-preview'));
     }
     await tick();

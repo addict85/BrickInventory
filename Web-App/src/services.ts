@@ -14,6 +14,8 @@ import type { VoucherServices } from './vouchers';
 import type { HouseholdServices } from './household';
 import type { IdempotencyServices } from './idempotency';
 import type { CatalogServices } from './catalog';
+import type { CatalogSyncServices } from './catalogSync';
+import type { InstructionsServices } from './instructions';
 import type { AccountServices } from './account';
 import type { MailServices } from './mail';
 import type { ProfileServices } from './profile';
@@ -36,6 +38,8 @@ export interface Services {
   externalSources: ExternalSourcesServices;
   images: ImagesServices;
   catalog: CatalogServices;
+  catalogSync: CatalogSyncServices;
+  instructions: InstructionsServices;
   finances: FinancesServices;
   inventory: InventoryServices;
   sets: SetsServices;

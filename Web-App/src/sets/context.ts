@@ -7,6 +7,8 @@ import type { InventoryServices } from '../inventory';
 import type { FinancesServices } from '../finances';
 import type { HouseholdServices } from '../household';
 import type { CatalogServices } from '../catalog';
+import type { CatalogSyncServices } from '../catalogSync';
+import type { InstructionsServices } from '../instructions';
 import type { SettingsServices } from '../settings';
 import type { AccountServices } from '../account';
 import type { Context } from '../infra/area';
@@ -21,6 +23,8 @@ export interface SetsDependencies {
   externalSources: ExternalSourcesServices;
   images: ImagesServices;
   catalog: CatalogServices;
+  catalogSync: CatalogSyncServices;
+  instructions: InstructionsServices;
   finances: FinancesServices;
   household: HouseholdServices;
   jobQueue: JobsServices;

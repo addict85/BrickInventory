@@ -7,7 +7,7 @@ import type { Services } from '../../src/services';
 import { failDomain } from '../../src/infra/errorTexts';
 
 export function buildAdminRouter(
-  d: Pick<Services, 'settings' | 'jobQueue' | 'catalog' | 'account' | 'externalSources' | 'management'>,
+  d: Pick<Services, 'settings' | 'jobQueue' | 'catalog' | 'catalogSync' | 'account' | 'externalSources' | 'management'>,
 ) {
   const { requireApiAdmin } = guardFor(d.account);
   const router = contractRouter('/api/v2', { largeIds: true });
@@ -139,7 +139,7 @@ export function buildAdminRouter(
   });
 
   router.endpoint('GET /api/v2/admin/brickset-queue', requireApiAdmin, async req => {
-    const rows = await d.catalog.bricksetList();
+    const rows = await d.catalogSync.bricksetList();
     const { entries, ...page } = pageFrom(rows, req.queryArgs);
     return { count: rows.length, entries: entries, ...page };
   });

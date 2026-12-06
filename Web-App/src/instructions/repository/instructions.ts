@@ -1,4 +1,5 @@
 import type { DbInterface, Hit } from '../../../db/database';
+import type { InstructionsReadContract } from '../readContract';
 
 export interface InstructionRow {
   id: number;
@@ -45,4 +46,14 @@ export function setInstructionFile(db: DbInterface, localPath: string, setNumber
     localPath,
     setNumber,
   ]);
+}
+
+export async function setsWithoutInstructionFetch(db: DbInterface, l: InstructionsReadContract): Promise<string[]> {
+  const rows = await db.all<{ set_number: string }>(
+    `SELECT DISTINCT s.set_number FROM ${l.setHoldings()} s
+     WHERE NOT EXISTS (SELECT 1 FROM shared_instructions si WHERE si.set_number = s.set_number)
+       AND NOT EXISTS (SELECT 1 FROM jobs a WHERE a.dedupe_key = 'instructions:' || s.set_number
+                         AND a.status IN ('pending', 'running', 'done'))`,
+  );
+  return rows.map(r => r.set_number);
 }

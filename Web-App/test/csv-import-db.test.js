@@ -16,7 +16,7 @@
  * on swap” (rb_inventories_set_number_with_version in the shadow table).
  *
  * Counter-checks for “rb_sets reproduces the dump” (10.11.2026, in
- * syncSets(), src/catalog/repository/csvSwap.ts, each alone):
+ * syncSets(), src/catalogSync/repository/csvSwap.ts, each alone):
  *   E  `source='csv'` omitted in the upsert → red: “changed” (B stays 'api')
  *   F  the UPDATE to source='api' removed → red: “with reference” (C stays 'csv')
  *   G  the DELETE removed → red: “without reference” (D and F stay)
@@ -270,7 +270,7 @@ test('catalog import swaps instead of clearing', async t => {
 // Counter-check (15.11.2026): in createImportAccess() `pool: { max: 2 }` deleted → red:
 // statement_timeout '30s' instead of '0' (the requests' deadlines would hit the swap).
 test("the import process builds its access via createDb, without the requests' deadlines", async t => {
-  const access = _req('src/catalog/index.js').createImportAccess();
+  const access = _req('src/catalogSync/index.js').createImportAccess();
   t.after(() => access.pool.end());
   let row;
   try {

@@ -1,10 +1,9 @@
 import { logAndContinue } from '../infra/error';
 import { withVersion } from '../contract/setNumber';
-import { rememberMinifigs, rememberSetMinifigs } from './catalogMaintenance';
-import type { CatalogContext } from './context';
+import type { CatalogSyncContext } from './context';
 
 // Ask with and without the version suffix, not twice the same spelling.
-export async function minifigsFromCatalog(k: CatalogContext, setNumber: string) {
+export async function minifigsFromCatalog(k: CatalogSyncContext, setNumber: string) {
   return k.setContent.minifigsOfSetCatalog(withVersion(setNumber)).catch((e: unknown) => {
     logAndContinue('minifigs:read-catalog')(e);
     return [];
@@ -16,7 +15,7 @@ export type SetFig = { fig_number: string; fig_name: string; quantity: number; i
 /** A set's figures from the catalog or the source; a figure occurring several times
  * is one row with the sum as catalog quantity. */
 export async function loadSetMinifigs(
-  k: CatalogContext,
+  k: CatalogSyncContext,
   setNumber: string,
 ): Promise<{ minifigs: SetFig[]; fromSource: boolean }> {
   const fromCatalog = await minifigsFromCatalog(k, withVersion(setNumber));
@@ -42,15 +41,13 @@ export async function loadSetMinifigs(
 }
 
 /** In the caller's transaction (t.katalog), next to the entry in the inventory. */
-export async function rememberSetFigs(k: CatalogContext, setNumber: string, figs: SetFig[], fromSource: boolean) {
-  await rememberMinifigs(
-    k,
+export async function rememberSetFigs(k: CatalogSyncContext, setNumber: string, figs: SetFig[], fromSource: boolean) {
+  await k.catalog.rememberMinifigs(
     figs.map(f => ({ figNumber: f.fig_number, figName: f.fig_name, imageUrl: f.image_url })),
     k.db,
   );
   if (fromSource)
-    await rememberSetMinifigs(
-      k,
+    await k.catalog.rememberSetMinifigs(
       setNumber,
       figs.map(f => ({ figNumber: f.fig_number, quantity: f.quantity })),
       k.db,

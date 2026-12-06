@@ -2,10 +2,10 @@
  * account check reads it. An unreadable response throws and leaves the last good list standing. */
 import type { JobRun } from '../jobQueue';
 import { REVOCATION_STATE, readRevocationList } from '../devices';
-import type { CatalogContext } from './context';
+import type { CatalogSyncContext } from './context';
 import { log } from '../infra/log';
 
-export async function loadRevocationList(k: CatalogContext, run?: JobRun): Promise<void> {
+export async function loadRevocationList(k: CatalogSyncContext, run?: JobRun): Promise<void> {
   const numbers = readRevocationList(await k.externalSources.sources.revocationListFetch(run?.signal));
   await k.jobQueue.setState(
     REVOCATION_STATE,

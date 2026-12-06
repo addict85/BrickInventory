@@ -1,6 +1,6 @@
 import type { DbInterface } from '../../../db/database';
 import type { Columns } from '../../../db/rows';
-import type { CatalogReadContract } from '../readContract';
+import type { CatalogSyncReadContract } from '../readContract';
 
 export async function catalogImageStatus(
   db: DbInterface,
@@ -71,7 +71,7 @@ export async function setsWithoutPartCatalog(db: DbInterface, limit = 50): Promi
 
 export async function manualColorParts(
   db: DbInterface,
-  l: CatalogReadContract,
+  l: CatalogSyncReadContract,
 ): Promise<{ id: number; part_number: string; color_id: number }[]> {
   return db.all<Columns<'parts', 'id' | 'part_number' | 'color_id'>>(
     `SELECT id, part_number, color_id FROM ${l.partHoldings()} p

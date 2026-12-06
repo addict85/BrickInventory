@@ -1,6 +1,6 @@
 import type { DbInterface } from '../../../db/database';
 import type { Columns } from '../../../db/rows';
-import type { CatalogReadContract } from '../readContract';
+import type { CatalogSyncReadContract } from '../readContract';
 
 export async function setsWithMissingCatalogImages(db: DbInterface): Promise<string[]> {
   const rows = await db.all<{ set_number: string }>(
@@ -16,7 +16,7 @@ export async function setsWithMissingCatalogImages(db: DbInterface): Promise<str
 /** The shared catalog only lists verified addresses: the file applies to all accounts. */
 export async function manualPartsWithoutImage(
   db: DbInterface,
-  l: CatalogReadContract,
+  l: CatalogSyncReadContract,
 ): Promise<{ part_number: string; color_id: number; image_url: string }[]> {
   return db.all<{ part_number: string; color_id: number; image_url: string }>(
     `SELECT DISTINCT pcc.part_number, pcc.color_id, pcc.image_url
@@ -30,7 +30,7 @@ export async function manualPartsWithoutImage(
 
 export async function minifigsWithoutImage(
   db: DbInterface,
-  l: CatalogReadContract,
+  l: CatalogSyncReadContract,
 ): Promise<{ fig_number: string; image_url: string }[]> {
   return db.all<{ fig_number: string; image_url: string }>(
     `SELECT mc.fig_number, mc.image_url FROM minifigs_catalog mc
@@ -45,7 +45,7 @@ export async function minifigsWithoutImage(
  * the same imageless sets would occupy the first places on every start. */
 export async function setImagesWithoutFile(
   db: DbInterface,
-  l: CatalogReadContract,
+  l: CatalogSyncReadContract,
   limit = 500,
 ): Promise<{ set_number: string; image_url: string }[]> {
   return db.all<{ set_number: string; image_url: string }>(
@@ -139,16 +139,6 @@ export async function fillSetGaps(
     i.minifigs ?? null,
     setNumber,
   ]);
-}
-
-export async function setsWithoutInstructionFetch(db: DbInterface, l: CatalogReadContract): Promise<string[]> {
-  const rows = await db.all<{ set_number: string }>(
-    `SELECT DISTINCT s.set_number FROM ${l.setHoldings()} s
-     WHERE NOT EXISTS (SELECT 1 FROM shared_instructions si WHERE si.set_number = s.set_number)
-       AND NOT EXISTS (SELECT 1 FROM jobs a WHERE a.dedupe_key = 'instructions:' || s.set_number
-                         AND a.status IN ('pending', 'running', 'done'))`,
-  );
-  return rows.map(r => r.set_number);
 }
 
 /** Part and figure images of the sets that are not yet stored locally. */

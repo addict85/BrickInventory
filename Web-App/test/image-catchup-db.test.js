@@ -50,11 +50,11 @@ test('the follow-up run creates missing previews — also for set images', { con
   await db.run(`DELETE FROM set_catalog WHERE set_number=$1`, [name]);
   await holdsSet(db, uid, name, 1);
   // Since migration 0033 the image path is in the catalog — and exactly from there
-  // the follow-up run (src/catalog/partsEnrichment.ts) collects the paths.
+  // the follow-up run (src/catalogSync/partsEnrichment.ts) collects the paths.
   await catalogSet(db, name, { name: 'Test', image_local: `/images/sets/${name}.jpg` });
 
   try {
-    const { redownloadMissingImages } = _req('src/catalog/partsEnrichment.js');
+    const { redownloadMissingImages } = _req('src/catalogSync/partsEnrichment.js');
     const r = await redownloadMissingImages();
 
     assert.ok(r && typeof r.thumbs === 'number', 'the run must report how many previews it created');
@@ -113,7 +113,7 @@ test('the path resolver knows all three image kinds, and no path tricks', { conc
     cdn,
     files.fig[1],
   ]);
-  const { redownloadMissingImages } = _req('src/catalog/partsEnrichment.js');
+  const { redownloadMissingImages } = _req('src/catalogSync/partsEnrichment.js');
   await redownloadMissingImages();
   assert.ok(fs.existsSync(thumb(files.part[0])), 'no preview for the part image');
   assert.ok(fs.existsSync(thumb(files.fig[0])), 'no preview for the minifigure image');

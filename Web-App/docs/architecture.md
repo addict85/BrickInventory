@@ -145,7 +145,9 @@ Transaktionen, Zeilentypen, SQL-Helfer ohne Tabelle). dependency-cruiser hält d
 | `src/account` | `api_tokens`, `api_tokens_consumed`, `qr_login_tokens`, `user_sessions`, `users`, `admin_takeovers`, `admin_log` |
 | `src/images` | `image_misses`, `image_wanted` |
 | `src/idempotency` | `idempotency` |
-| `src/catalog` | `bl_mapping`, `bl_mapping_custom`, `catalog_cache`, `minifig_custom`, `minifig_parts_cache`, `minifigs_catalog`, `part_catalog`, `part_color_catalog`, `rb_colors`, `rb_inventories`, `rb_inventory_minifigs`, `rb_inventory_parts`, `rb_part_categories`, `rb_parts`, `rb_sets`, `rb_themes`, `set_catalog`, `set_minifigs`, `set_parts`, `shared_instructions`, `subsets_cache`, `part_custom`, `part_color_custom` |
+| `src/catalog` | `bl_mapping`, `bl_mapping_custom`, `catalog_cache`, `minifig_custom`, `minifig_parts_cache`, `minifigs_catalog`, `part_catalog`, `part_color_catalog`, `rb_colors`, `rb_inventories`, `rb_inventory_minifigs`, `rb_inventory_parts`, `rb_part_categories`, `rb_parts`, `rb_sets`, `rb_themes`, `set_catalog`, `set_minifigs`, `set_parts`, `subsets_cache`, `part_custom`, `part_color_custom` |
+| `src/catalogSync` | keine eigene. Offene Ausnahme der Besitzerregel: ihre Repositories schreiben Bildpfade und Set-Inhalte in Tabellen von `src/catalog` (`set_catalog`, `set_parts_catalog`, …) und tauschen beim CSV-Abgleich die `rb_*`-Tabellen; Teile, Figuren und BrickLink-Nummern gehen über die Dienste des Katalogs |
+| `src/instructions` | `shared_instructions` |
 | `src/finances` | `minifig_price_cache`, `minifig_price_history`, `part_price_cache`, `part_price_history`, `price_alerts`, `price_cache`, `price_history`, `exchange_rates` |
 | `src/inventory` | `minifig_acquisitions`, `minifigs`, `trash`, `part_acquisitions`, `parts`, `set_acquisitions`, `sets`, `storage_locations` |
 | `src/sets` | `instructions`, `set_aliases` |

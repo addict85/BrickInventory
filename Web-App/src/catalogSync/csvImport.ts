@@ -10,7 +10,7 @@ import { inSystemContext } from '../infra/accountContext';
 import { buildContext } from '../infra/area';
 import { DATA_DIR } from '../infra/appPaths';
 import * as repo from './repository/csvSwap';
-import type { CatalogReadContract } from './readContract';
+import type { CatalogSyncReadContract } from './readContract';
 
 export type Message = { type: 'progress'; total: number; pct: number; filename: string };
 
@@ -135,7 +135,11 @@ export function createImportAccess(): Db {
   });
 }
 
-export function createCatalogImports(db: Db, report: (m: Message) => void, l: Pick<CatalogReadContract, 'setCounts'>) {
+export function createCatalogImports(
+  db: Db,
+  report: (m: Message) => void,
+  l: Pick<CatalogSyncReadContract, 'setCounts'>,
+) {
   const swap = (t: Swap) => () => importWithSwap(db, report, t);
   return {
     colors: swap({

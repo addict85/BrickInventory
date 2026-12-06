@@ -157,7 +157,7 @@ export async function minifigsListOfSets(sk: SetsContext, setNum: string) {
     owners: [] as { id: number; username: string }[],
   });
 
-  const catalog = await sk.catalog.minifigsFromCatalog(setNum);
+  const catalog = await sk.catalogSync.minifigsFromCatalog(setNum);
   if (catalog.length) return { figs: catalog.map(output), source: 'catalog' };
 
   type Fig = { fig_number: string; fig_name: string | null; quantity: number; image_url: string | null };
@@ -213,5 +213,5 @@ export async function importPartsOfSets(
 
 /** The route does not know the parts' job path; without an inventory the job process enriches. */
 export function partListWithRework(sk: SetsContext, setNum: string) {
-  return partListOfSets(sk, setNum, sn => sk.catalog.enrichSetParts(sn));
+  return partListOfSets(sk, setNum, sn => sk.catalogSync.enrichSetParts(sn));
 }

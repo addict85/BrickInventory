@@ -36,10 +36,10 @@ const FOLLOWUP_RUNS = {
 function runners(k: ManagementContext): Record<FollowUpStep, () => Promise<unknown>> {
   return {
     geheimnisse: () => encryptSecrets(k),
-    vorschauen: () => k.catalog.backfillThumbnails(),
-    katalog: () => k.catalog.syncAllMissing(),
-    anleitungen: () => k.catalog.backfillInstructions(),
-    set_bilder: () => k.catalog.reloadSetImages(),
+    vorschauen: () => k.catalogSync.backfillThumbnails(),
+    katalog: () => k.catalogSync.syncAllMissing(),
+    anleitungen: () => k.instructions.backfillInstructions(),
+    set_bilder: () => k.catalogSync.reloadSetImages(),
     kaufpreise: () => k.inventory.backfillPurchasePrices(),
     set_numbers: () => k.sets.repairSetNumbers(),
   };

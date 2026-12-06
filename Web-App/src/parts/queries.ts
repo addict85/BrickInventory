@@ -170,7 +170,7 @@ export async function partsQuery(k: PartsContext, userIdChoice: Viewer | Scope, 
   // Fetch missing BrickLink numbers in the background; an empty bl_id means "already checked".
   setImmediate(async () => {
     try {
-      if (await k.partsList.hasUnseenBlNumber(uids)) await k.catalog.reloadBlNumbers();
+      if (await k.partsList.hasUnseenBlNumber(uids)) await k.catalogSync.reloadBlNumbers();
     } catch (e) {
       reportError('parts:bl-numbers-refresh', e);
     }
