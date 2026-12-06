@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.dataapi.stock
 
+import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.model.local.StockKind
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -31,7 +32,33 @@ public interface Baseline {
             PART_DELETED, FIGURE_ADDED, FIGURE_CHANGED, FIGURE_DELETED }
     }
 
+    /**
+     * An edit the server did not take over and that waits for a decision: [conflict] — the entry changed
+     * elsewhere since it was edited here ([server] its state now, [mine] what this edit sets); otherwise a
+     * refusal ([message], [httpCode]) another attempt may overcome.
+     */
+    public data class HeldChange(
+        val id: Long,
+        val what: WaitingChange.Kind,
+        val target: String,
+        val created: Long,
+        val conflict: Boolean,
+        val mine: EntryValues,
+        val server: EntryValues? = null,
+        val message: String = "",
+        val httpCode: Int? = null,
+    )
+
     public fun pending(): Flow<Int>
+
+    /** Held edits, oldest first; they stay until [resend] or [dropHeld]. */
+    public fun held(): Flow<List<HeldChange>> = flowOf(emptyList())
+
+    /** Queue a held edit again („Meine Änderung trotzdem übernehmen“, „Erneut versuchen“); false if gone. */
+    public suspend fun resend(id: Long): Boolean = false
+
+    /** Give a held edit up; the server's state stays. */
+    public suspend fun dropHeld(id: Long): Boolean = false
 
     /** The waiting changes in the order they will be sent. */
     public fun waiting(): Flow<List<WaitingChange>> = flowOf(emptyList())

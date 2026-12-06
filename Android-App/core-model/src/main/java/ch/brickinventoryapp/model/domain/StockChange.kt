@@ -18,6 +18,20 @@ public data class QuantityChange(
 )
 
 /**
+ * What a manual part or figure carries that an edit can overwrite — the own edit or the server's state
+ * when the two collided. null fields: not part of the edit. [deleted]: the edit removes the entry.
+ */
+public data class EntryValues(
+    val quantity: Int? = null,
+    val unitPrice: Money? = null,
+    val condition: Condition? = null,
+    val blNumber: String? = null,
+    val deleted: Boolean = false,
+    /** Only for the server's side: the version a renewed attempt names. */
+    val version: String? = null,
+)
+
+/**
  * The purchase total of a set after a purchase change, complete: a price null means
  * „none recorded“, not „unknown“.
  */

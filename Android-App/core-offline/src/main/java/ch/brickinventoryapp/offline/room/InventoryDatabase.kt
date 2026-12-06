@@ -56,6 +56,23 @@ internal data class OutboxRow(
     @ColumnInfo(defaultValue = "''") val key: String,
 )
 
+/**
+ * An edit the server did not take over and that waits for the user (since version 5): a conflict with a
+ * newer change ([server] its state as JSON) or a refusal worth another attempt. [editing] lies in the
+ * outbox's own form, so „apply anyway“ can queue it again.
+ */
+@Entity(tableName = "outbox_held", indices = [Index("area")])
+internal data class HeldRow(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val area: String,
+    val editing: String,
+    val created: Long,
+    val conflict: Boolean,
+    @ColumnInfo(defaultValue = "''") val message: String = "",
+    val httpCode: Int? = null,
+    val server: String? = null,
+)
+
 @Dao
 internal abstract class InventoryDao {
     @Query("SELECT * FROM stock WHERE area = :area AND kind = :kind ORDER BY position")
@@ -153,6 +170,27 @@ internal interface OutboxDao {
 
     @Query("DELETE FROM outbox")
     suspend fun empty()
+
+    @Query("UPDATE outbox SET editing = :editing WHERE id = :id")
+    suspend fun rewrite(id: Long, editing: String)
+}
+
+@Dao
+internal interface HeldDao {
+    @Insert
+    suspend fun add(row: HeldRow): Long
+
+    @Query("SELECT * FROM outbox_held WHERE area = :area ORDER BY id")
+    fun observe(area: String): Flow<List<HeldRow>>
+
+    @Query("SELECT * FROM outbox_held WHERE area = :area AND id = :id")
+    suspend fun one(area: String, id: Long): HeldRow?
+
+    @Query("DELETE FROM outbox_held WHERE id = :id")
+    suspend fun remove(id: Long)
+
+    @Query("DELETE FROM outbox_held")
+    suspend fun empty()
 }
 
 /**
@@ -160,16 +198,17 @@ internal interface OutboxDao {
  * the schema from core-offline/schemas: the outbox carries changes that exist only
  * here — a destructive fresh start would lose them.
  */
-@Database(entities = [InventoryRow::class, InventoryStatus::class, OutboxRow::class], version = 4, exportSchema = true)
+@Database(entities = [InventoryRow::class, InventoryStatus::class, OutboxRow::class, HeldRow::class], version = 5, exportSchema = true)
 internal abstract class InventoryDatabase : RoomDatabase() {
     abstract fun stock(): InventoryDao
     abstract fun outbox(): OutboxDao
+    abstract fun held(): HeldDao
 
     companion object {
         const val NAME = "bestand.db"
 
         /** All migrations, in the order of the versions. */
-        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
     }
 }
 
@@ -230,6 +269,19 @@ internal val MIGRATION_3_4 = object : Migration(3, 4) {
         for (table in listOf("stock", "stock_state")) {
             for ((old, new) in KINDS_RENAMED_IN_4) db.execSQL("UPDATE `$table` SET `kind` = ? WHERE `kind` = ?", arrayOf<Any>(new, old))
         }
+    }
+}
+
+/**
+ * 4 → 5: the table for edits the server did not take over (conflict or refusal) until the user decides.
+ * Only a new table: the outbox and the lists stay as they are.
+ */
+internal val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `outbox_held` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+            "`area` TEXT NOT NULL, `editing` TEXT NOT NULL, `created` INTEGER NOT NULL, `conflict` INTEGER NOT NULL, " +
+            "`message` TEXT NOT NULL DEFAULT '', `httpCode` INTEGER, `server` TEXT)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_outbox_held_area` ON `outbox_held` (`area`)")
     }
 }
 

@@ -8,6 +8,7 @@ import ch.brickinventoryapp.data.api.MinifigsApi
 import ch.brickinventoryapp.data.collection.asRequest
 import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
 import ch.brickinventoryapp.data.local.asRequest
+import ch.brickinventoryapp.data.local.ifMatch
 import ch.brickinventoryapp.data.repository.caughtUp
 import ch.brickinventoryapp.data.repository.done
 import ch.brickinventoryapp.data.repository.mapData
@@ -90,20 +91,26 @@ internal class MinifigsRepositoryImpl @Inject constructor(
      * @param owner owner of the card; null = own account.
      */
     override suspend fun updateMinifig(figNumber: String, quantity: Int, unitPrice: Money?, blFigNumber: String?, condition: Condition?, owner: Int?): Outcome<Unit> {
-        val previous = store.read(Slots.MANUAL_FIGURES)?.list
-            ?.firstOrNull { it.figNumber == figNumber && (owner == null || it.userId == owner) }?.quantity
-        val change = QuantityChange(quantity = quantity, step = previous?.let { quantity - it }, unitPrice = unitPrice,
+        val row = manualRow(figNumber, owner)
+        val change = QuantityChange(quantity = quantity, step = row?.quantity?.let { quantity - it }, unitPrice = unitPrice,
             condition = condition, blNumber = blFigNumber)
-        return store.write(Editing.EditFigure(figNumber, change, owner), { GenericResponse(success = true) }) { key ->
-            safeCall { api.updateMinifig(figNumber, change.asRequest(), owner, key) }
+        val editing = Editing.EditFigure(figNumber, change, owner, row?.version)
+        return store.write(editing, { GenericResponse(success = true) }) { key ->
+            safeCall { api.updateMinifig(figNumber, change.asRequest(), owner, key, ifMatch(editing.base)) }
         }.done()
     }
 
     /** Offline too, like PartsRepository.deletePart. */
-    override suspend fun deleteMinifig(figNumber: String, owner: Int?): Outcome<Unit> =
-        store.write(Editing.DeleteFigure(figNumber, owner), { GenericResponse(success = true) }) { key ->
-            safeCall { api.deleteMinifig(figNumber, owner, key) }
+    override suspend fun deleteMinifig(figNumber: String, owner: Int?): Outcome<Unit> {
+        val editing = Editing.DeleteFigure(figNumber, owner, manualRow(figNumber, owner)?.version)
+        return store.write(editing, { GenericResponse(success = true) }) { key ->
+            safeCall { api.deleteMinifig(figNumber, owner, key, ifMatch(editing.base)) }
         }.done()
+    }
+
+    /** The row the user edited, as the local list shows it (step base and precondition). */
+    private suspend fun manualRow(figNumber: String, owner: Int?) = store.read(Slots.MANUAL_FIGURES)?.list
+        ?.firstOrNull { it.figNumber == figNumber && (owner == null || it.userId == owner) }
 
     override suspend fun getMinifigStats(accounts: AccountSelection?): Outcome<MinifigsMetricsView> =
         safeCall { api.getMinifigStats(accounts?.request) }.mapData { it.stats.asView() }

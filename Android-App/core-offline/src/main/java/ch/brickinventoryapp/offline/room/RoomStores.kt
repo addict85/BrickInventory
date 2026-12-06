@@ -1,10 +1,14 @@
 package ch.brickinventoryapp.offline.room
 
+import ch.brickinventoryapp.model.domain.Condition
+import ch.brickinventoryapp.model.domain.EntryValues
+import ch.brickinventoryapp.model.domain.asMoney
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.FilterColumns
+import ch.brickinventoryapp.offline.HeldItem
 import ch.brickinventoryapp.offline.InitialForm
 import ch.brickinventoryapp.offline.LocalInventory
 import ch.brickinventoryapp.offline.LocalRow
@@ -104,7 +108,38 @@ internal class RoomOutbox @Inject constructor(
 
     override suspend fun remove(id: Long) = dao.remove(id)
     override suspend fun attemptFailed(id: Long) = dao.attemptFailed(id)
-    override suspend fun empty() = dao.empty()
+    override suspend fun empty() {
+        dao.empty()
+        db.held().empty()
+    }
+
+    override suspend fun rebase(area: String, entry: String, from: String, to: String) {
+        for (z in dao.all(area)) {
+            val e = read(z)?.editing ?: continue
+            if (e.entryKey == entry && e.base == from) dao.rewrite(z.id, InitialForm.encode(json, e.rebased(to)))
+        }
+    }
+
+    override suspend fun hold(area: String, item: HeldItem) {
+        val server = item.server?.let { json.encodeToString(ServerF1.serializer(), ServerF1.of(it)) }
+        db.held().add(HeldRow(area = area, editing = InitialForm.encode(json, item.editing), created = item.created,
+            conflict = item.conflict, message = item.message, httpCode = item.httpCode, server = server))
+    }
+
+    // An item a later update can no longer read stays in the table until sign-out rather than vanish unseen.
+    override fun held(area: String): Flow<List<HeldItem>> = db.held().observe(area).map { rows -> rows.mapNotNull(::heldItem) }
+
+    override suspend fun release(area: String, id: Long): HeldItem? {
+        val row = db.held().one(area, id) ?: return null
+        db.held().remove(id)
+        return heldItem(row)
+    }
+
+    private fun heldItem(z: HeldRow): HeldItem? {
+        val editing = runCatching { InitialForm.decode(json, z.editing) }.getOrNull() ?: return null
+        val server = z.server?.let { runCatching { json.decodeFromString(ServerF1.serializer(), it) }.getOrNull() }
+        return HeldItem(z.id, editing, z.created, z.conflict, z.message, z.httpCode, server?.values())
+    }
 
     // Discarded items lie as their own kind in the table `stock`: permanent without a new schema,
     // and sign-out (clearing the stock) clears them too.
@@ -130,6 +165,23 @@ internal class RoomOutbox @Inject constructor(
     private fun read(z: OutboxRow): OutboxItem? =
         runCatching { InitialForm.decode(json, z.editing) }.getOrNull()
             ?.let { OutboxItem(z.id, it, z.created, z.attempts, z.key) }
+}
+
+/** The server's side of a conflict as it lies on disk: own field names, amounts as numbers like the outbox. */
+@Serializable
+internal data class ServerF1(
+    val quantity: Int? = null,
+    @SerialName("unit_price") val unitPrice: Double? = null,
+    val condition: Condition? = null,
+    @SerialName("bl_number") val blNumber: String? = null,
+    val deleted: Boolean = false,
+    val version: String? = null,
+) {
+    fun values() = EntryValues(quantity, unitPrice.asMoney(), condition, blNumber, deleted, version)
+
+    companion object {
+        fun of(v: EntryValues) = ServerF1(v.quantity, v.unitPrice?.asDouble(), v.condition, v.blNumber, v.deleted, v.version)
+    }
 }
 
 /** The kind under which discarded items lie in `stock`; no [StockKind] has this name. */

@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.data.local
 
+import ch.brickinventoryapp.contract.GenericResponse
 import ch.brickinventoryapp.contract.UpdateQuantityRequest
 import ch.brickinventoryapp.data.api.MinifigsApi
 import ch.brickinventoryapp.data.api.PartsApi
@@ -9,11 +10,15 @@ import ch.brickinventoryapp.data.collection.galleryRow
 import ch.brickinventoryapp.data.repository.safeCall
 import ch.brickinventoryapp.dataapi.stock.Baseline
 import ch.brickinventoryapp.dataapi.stock.Baseline.DiscardedChange
+import ch.brickinventoryapp.dataapi.stock.Baseline.HeldChange
 import ch.brickinventoryapp.dataapi.stock.Baseline.WaitingChange
 import ch.brickinventoryapp.dataapi.stock.ReconcileEvent
+import ch.brickinventoryapp.model.domain.EntryValues
+import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.offline.Editing
+import ch.brickinventoryapp.offline.HeldItem
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.Outbox
 import ch.brickinventoryapp.offline.Outbox.DiscardedItem
@@ -25,6 +30,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.Json
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -36,6 +42,8 @@ public sealed class SendOutcome {
     public data class Rejected(val message: String, val httpCode: Int?) : SendOutcome()
     /** Unreachable, timeout, 5xx, session expired: once more later. */
     public data object Later : SendOutcome()
+    /** 409 edit_conflict: the entry changed elsewhere since [Editing.base]; [server] its state now. */
+    public data class Conflict(val server: EntryValues?) : SendOutcome()
 }
 
 public fun interface EditingSender {
@@ -44,6 +52,9 @@ public fun interface EditingSender {
 
     /** After an accepted edit has left the outbox: bring what the server now knows into the store. */
     public suspend fun settled(b: Editing, key: String, area: String): Unit = Unit
+
+    /** The entry's version after the accepted edit sent under [key], if the server named one. */
+    public fun versionAfter(key: String): String? = null
 }
 
 /**
@@ -110,6 +121,13 @@ public class Reconcile @Inject constructor(
 
     override fun waiting(): Flow<List<WaitingChange>> = store.queue.items().map { l -> l.map { it.waiting() } }
 
+    override fun held(): Flow<List<HeldChange>> = store.held.items().map { l -> l.map { it.change() } }
+
+    // Under the send lock like [discard]: a run must not see the re-queued item half written.
+    override suspend fun resend(id: Long): Boolean = lock.withLock { store.held.resend(id) }
+
+    override suspend fun dropHeld(id: Long): Boolean = store.held.drop(id)
+
     /**
      * Under the send lock: an item that is going out right now is either sent or gone, never both.
      * The local list still carries the edit; the reload (as after a refusal) restores the server state.
@@ -148,7 +166,14 @@ public class Reconcile @Inject constructor(
                 SendOutcome.Accepted -> {
                     outbox.remove(p.id)
                     affected += p.editing.kind
+                    rebaseFollowers(area, p)
                     sender.settled(p.editing, p.key, area)
+                }
+                is SendOutcome.Conflict -> {
+                    // First hold, then remove, as with a discard; the reload shows the server's state.
+                    outbox.hold(area, HeldItem(0, p.editing, p.created, conflict = true, server = e.server))
+                    outbox.remove(p.id)
+                    affected += p.editing.kind
                 }
                 is SendOutcome.Rejected -> discard(area, p, e.message, e.httpCode, affected)
                 SendOutcome.Later -> {
@@ -164,9 +189,19 @@ public class Reconcile @Inject constructor(
         return ReconcileOutcome.DONE
     }
 
+    /** Queued edits of the same entry were made on the version this one replaced, not on a foreign change. */
+    private suspend fun rebaseFollowers(area: String, p: OutboxItem) {
+        val entry = p.editing.entryKey ?: return
+        val from = p.editing.base ?: return
+        val to = sender.versionAfter(p.key) ?: return
+        outbox.rebase(area, entry, from, to)
+    }
+
     private suspend fun discard(area: String, p: OutboxItem, message: String, code: Int?, affected: MutableSet<StockKind>) {
         // First record, then remove: if the process dies in between, the hint stays.
         outbox.rememberDiscarded(area, DiscardedItem(p.key.ifBlank { "posten-${p.id}" }, p.editing.target, message, code))
+        // A refusal that may pass later (rights, a lock, never judged) waits for „Erneut versuchen“.
+        if (code == null || code in RETRYABLE) outbox.hold(area, HeldItem(0, p.editing, p.created, conflict = false, message, code))
         outbox.remove(p.id)
         // The local list still carries the edit; reloading restores the server state.
         affected += p.editing.kind
@@ -175,11 +210,30 @@ public class Reconcile @Inject constructor(
     public companion object {
         /** With WorkManager's backoff about 58 h; the server keeps keys longer (OutboxRetryWindowTest). */
         public const val MAX_ATTEMPTS: Int = 20
+
+        /** Refusals another attempt may overcome: no right yet, a conflict other than an edit's, a lock. */
+        private val RETRYABLE = setOf(403, 409, 423)
     }
 }
 
 private fun OutboxItem.waiting(): WaitingChange {
-    val (what, amount) = when (val e = editing) {
+    val (what, amount) = editing.kindAndAmount()
+    return WaitingChange(id, what, editing.target, created, amount)
+}
+
+private fun HeldItem.change(): HeldChange =
+    HeldChange(id, editing.kindAndAmount().first, editing.target, created, conflict, editing.values(), server, message, httpCode)
+
+/** What the edit sets, for the comparison with the server's state. */
+private fun Editing.values(): EntryValues = when (this) {
+    is Editing.EditPart -> EntryValues(change.quantity, change.unitPrice, change.condition)
+    is Editing.EditFigure -> EntryValues(change.quantity, change.unitPrice, change.condition, change.blNumber)
+    is Editing.DeletePart, is Editing.DeleteFigure, is Editing.DeleteWantedItem -> EntryValues(deleted = true)
+    else -> EntryValues(quantity = kindAndAmount().second)
+}
+
+private fun Editing.kindAndAmount(): Pair<WaitingChange.Kind, Int?> {
+    return when (val e = this) {
         is Editing.RecordSet -> WaitingChange.Kind.SET_ADDED to e.wish.quantity
         is Editing.SetQuantity -> WaitingChange.Kind.SET_QUANTITY to e.step
         is Editing.CreateWantedItem -> WaitingChange.Kind.WANTED_ADDED to null
@@ -191,7 +245,6 @@ private fun OutboxItem.waiting(): WaitingChange {
         is Editing.EditFigure -> WaitingChange.Kind.FIGURE_CHANGED to null
         is Editing.DeleteFigure -> WaitingChange.Kind.FIGURE_DELETED to null
     }
-    return WaitingChange(id, what, editing.target, created, amount)
 }
 
 /** Sends an edit with the request that would have gone online (the same mapping), including its key. */
@@ -200,9 +253,19 @@ public class ServerSender @Inject constructor(
     private val parts: PartsApi,
     private val figures: MinifigsApi,
     private val store: OfflineStore,
+    private val json: Json = BrickJson,
 ) : EditingSender {
     /** The set number the server created, per outbox key, until [settled] has used it. */
     private val created = ConcurrentHashMap<String, String>()
+
+    /** The entry's version after an accepted edit, per outbox key, until [versionAfter] has read it. */
+    private val versions = ConcurrentHashMap<String, String>()
+
+    override fun versionAfter(key: String): String? = versions.remove(key)
+
+    private fun remember(key: String, r: Outcome<GenericResponse>) {
+        if (r is Outcome.Success) r.data.version.ifBlank { null }?.let { versions[key] = it }
+    }
 
     /**
      * A set added offline has only its number and quantity locally; the full gallery reload after
@@ -227,18 +290,18 @@ public class ServerSender @Inject constructor(
             sets.deleteWantedItem(b.setNumber, b.condition.identifier, b.owner, key)
         })
         is Editing.RecordPart -> classify(safeCall { parts.addPart(b.entry.asRequest(), key) })
-        is Editing.EditPart -> classify(safeCall {
-            parts.updatePart(b.partNumber, b.colorId, b.change.asRequest(), b.owner, key)
-        })
-        is Editing.DeletePart -> deleteClassify(safeCall {
-            parts.deletePart(b.partNumber, b.colorId, b.owner, key)
-        })
+        is Editing.EditPart -> json.withPrecondition(Json::partConflict, ::classify) {
+            parts.updatePart(b.partNumber, b.colorId, b.change.asRequest(), b.owner, key, ifMatch(b.base))
+        }.also { remember(key, it.second) }.first
+        is Editing.DeletePart -> json.withPrecondition(Json::partConflict, ::deleteClassify) {
+            parts.deletePart(b.partNumber, b.colorId, b.owner, key, ifMatch(b.base))
+        }.first
         is Editing.RecordFigure -> classify(safeCall { figures.addMinifig(b.entry.asRequest(), key) })
-        is Editing.EditFigure -> classify(safeCall {
-            figures.updateMinifig(b.figNumber, b.change.asRequest(), b.owner, key)
-        })
-        is Editing.DeleteFigure -> deleteClassify(safeCall {
-            figures.deleteMinifig(b.figNumber, b.owner, key)
-        })
+        is Editing.EditFigure -> json.withPrecondition(Json::figureConflict, ::classify) {
+            figures.updateMinifig(b.figNumber, b.change.asRequest(), b.owner, key, ifMatch(b.base))
+        }.also { remember(key, it.second) }.first
+        is Editing.DeleteFigure -> json.withPrecondition(Json::figureConflict, ::deleteClassify) {
+            figures.deleteMinifig(b.figNumber, b.owner, key, ifMatch(b.base))
+        }.first
     }
 }

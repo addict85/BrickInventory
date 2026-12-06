@@ -4,10 +4,12 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.model.local.StockKind
 import ch.brickinventoryapp.offline.room.InventoryDatabase
 import ch.brickinventoryapp.offline.room.RoomInventory
 import ch.brickinventoryapp.offline.room.RoomOutbox
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -36,6 +38,9 @@ import java.util.UUID
  * Counter-checks for 3 → 4 (Robolectric, local): the loop over KINDS_RENAMED_IN_4 left out →
  * red „version 3 becomes 4 …“ (the row keeps kind TEILE); the pair "versuche" to "attempts"
  * left out → both tests red („Migration didn't properly handle: outbox“).
+ * Counter-checks for 4 → 5 (Robolectric, local): MIGRATION_4_5 left out of MIGRATIONS → every test that
+ * migrates to version 5 red (Room finds no path from 4 to 5); its index left out → the same three red (Room's
+ * schema check after the migration).
  * A change to the schema of the newest version is no use as a counter-check: Room
  * rewrites it when compiling.
  */
@@ -77,14 +82,19 @@ class StockMigrationTest {
                 for (n in 1..2) {
                     // The way every previous version of the app wrote an item (outbox form version 1).
                     val b = """{"type":"set_menge","setNumber":"1000$n-1","schritt":$n}"""
-                    if (v >= 2) old.execSQL(
+                    if (v >= 4) old.execSQL(
+                        "INSERT INTO outbox (area, editing, created, attempts, `key`) VALUES ('a', ?, $n, 0, ?)",
+                        arrayOf(b, UUID.randomUUID().toString()))
+                    else if (v >= 2) old.execSQL(
                         "INSERT INTO ausgang (bereich, bearbeitung, erstellt, versuche, schluessel) VALUES ('a', ?, $n, 0, ?)",
                         arrayOf(b, UUID.randomUUID().toString()))
                     else old.execSQL("INSERT INTO ausgang (bereich, bearbeitung, erstellt, versuche) VALUES ('a', ?, $n, 0)", arrayOf(b))
                 }
                 // Fixed sample of version 2 instead of SetItem: the migration must not hang on today's model.
                 val set = """{"set_number":"10002-1","name":"Polizeiwache","theme":"City","storage":"Kiste 2","conditions":[]}"""
-                if (v >= 3) old.execSQL("INSERT INTO bestand (bereich, art, schluessel, position, inhalt, suchtext, thema, lagerort) " +
+                if (v >= 4) old.execSQL("INSERT INTO stock (area, kind, `key`, position, content, searchText, theme, storageLocation) " +
+                    "VALUES ('a', 'SETS', '10002-1', 0, ?, '10002-1 polizeiwache', 'City', 'Kiste 2')", arrayOf(set))
+                else if (v >= 3) old.execSQL("INSERT INTO bestand (bereich, art, schluessel, position, inhalt, suchtext, thema, lagerort) " +
                     "VALUES ('a', 'SETS', '10002-1', 0, ?, '10002-1 polizeiwache', 'City', 'Kiste 2')", arrayOf(set))
                 else old.execSQL("INSERT INTO bestand (bereich, art, schluessel, position, inhalt) VALUES ('a', 'SETS', '10002-1', 0, ?)",
                     arrayOf(set))
@@ -141,6 +151,35 @@ class StockMigrationTest {
             val parts = runBlocking { RoomInventory(room).read("a", StockKind.PARTS) }
             assertEquals("the list is readable under its new kind", listOf("3001/5"), parts.list.map { it.key })
             assertEquals(1700000000000, parts.state)
+        } finally {
+            room.close()
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test
+    fun `version 4 becomes 5 with its outbox, and the new table holds an edit the server did not take over`() {
+        val name = "migration-4-5.db"
+        context.deleteDatabase(name)
+        SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(name).apply { parentFile?.mkdirs() }, null).use { old ->
+            afterSchema(old, 4)
+            old.execSQL("INSERT INTO outbox (id, area, editing, created, attempts, `key`) VALUES (5, 'a', ?, 42, 2, 'k-5')",
+                arrayOf(EDIT))
+        }
+        val room = Room.databaseBuilder(context, InventoryDatabase::class.java, name)
+            .addMigrations(*InventoryDatabase.MIGRATIONS).allowMainThreadQueries().build()
+        try {
+            val outbox = RoomOutbox(room)
+            val item = runBlocking { outbox.all("a") }.single()
+            assertEquals(listOf(5L, 42L, 2L), listOf(item.id, item.created, item.attempts.toLong()))
+            assertEquals("k-5", item.key)
+            val held = HeldItem(0, Editing.DeletePart("3001", 5, null, "7"), 42, conflict = true,
+                server = EntryValues(quantity = 3, version = "9"))
+            runBlocking { outbox.hold("a", held) }
+            val back = runBlocking { outbox.held("a").first() }.single()
+            assertEquals(held.copy(id = back.id), back)
+            assertEquals(back, runBlocking { outbox.release("a", back.id) })
+            assertEquals(emptyList<HeldItem>(), runBlocking { outbox.held("a").first() })
         } finally {
             room.close()
             context.deleteDatabase(name)

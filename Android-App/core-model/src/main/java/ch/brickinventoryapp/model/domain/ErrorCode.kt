@@ -27,7 +27,8 @@ public enum class ErrorCode(public val identifier: String) {
     TOO_MANY_CONNECTIONS("too_many_connections"),
     SECOND_FACTOR_WRONG("second_factor_wrong"),
     SECOND_FACTOR_NEEDED("second_factor_required"),
-    SECOND_FACTOR_REQUIRED("second_factor_mandatory");
+    SECOND_FACTOR_REQUIRED("second_factor_mandatory"),
+    EDIT_CONFLICT("edit_conflict");
 
     public companion object {
         private val afterId = entries.associateBy { it.identifier }
