@@ -3,36 +3,22 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!--
-      enableOnBackInvokedCallback: Unter targetSdk 36 ist das der Standardwert,
-      hier bewusst ausgeschrieben. Es ist der einzige Schalter aus dem Sprung
-      von 35 auf 36, der das Verhalten sichtbar ändert (vorhersagendes
-      Zurückwischen). Auf "false" setzen, falls die Animation stören sollte —
-      die App hat keinen eigenen BackHandler, der davon abhinge.
-
-      Bewusst NICHT gesetzt: screenOrientation und resizeableActivity. Unter
-      targetSdk 36 würden sie auf grossen Displays ohnehin ignoriert.
+      enableOnBackInvokedCallback is the default under targetSdk 36 and written out on purpose:
+      it is the one switch from 35 to 36 that visibly changes behaviour (predictive back).
+      No screenOrientation or resizeableActivity: targetSdk 36 ignores them on large screens.
     -->
 
     <uses-permission android:name="android.permission.INTERNET" />
     <!--
-      Nur um zu ERKENNEN, ob das Geraet im WLAN, im Mobilfunknetz oder im
-      Roaming haengt (data/device/NetworkState.kt). Das Vorwaermen der Vorschaubilder
-      richtet sich danach; ohne diese Erlaubnis wuesste es nicht, wann es
-      Datenvolumen kostet. Eine normale Erlaubnis — sie fragt niemanden.
+      Only to tell Wi-Fi from mobile data and roaming (data/device/NetworkState.kt): preview
+      prefetching must know when it costs data volume. A normal permission, nobody is asked.
     -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CAMERA" />
     <!--
-      Ohne diese Zeile erklaert die CAMERA-Erlaubnis `android.hardware.camera`
-      IMPLIZIT als erforderlich — und damit faellt die App auf Geraeten ohne
-      Kamera aus dem Raster (ChromeOS-Geraete, manche Tablets). Lint meldet das
-      als PermissionImpliesUnsupportedChromeOsHardware, Stufe ERROR — seit
-      `abortOnError = true` (app/build.gradle.kts) bricht der Bau daran ab.
-
-      `required="false"` ist hier nicht der Trick, mit dem man die Pruefung
-      ruhigstellt, sondern die Wahrheit ueber die App: Bestand, Preise, Listen
-      und Anleitungen brauchen keine Kamera. Das Scannen ist eine Funktion unter
-      vielen.
+      Without this line CAMERA implies a required camera and the app disappears for devices
+      without one (ChromeOS, some tablets; lint error PermissionImpliesUnsupportedChromeOsHardware).
+      It is also the truth: only scanning needs a camera, the rest of the app does not.
     -->
     <uses-feature
         android:name="android.hardware.camera"
@@ -48,8 +34,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
-    <!-- Nur um zu sehen, ob es eine Authenticator-App gibt (zweiter Faktor,
-         SettingsAccount.kt); sonst bleibt der Schlüssel zum Kopieren. -->
+    <!-- Only to see whether an authenticator app exists (second factor, SettingsAccount.kt);
+         otherwise the secret is offered for copying. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.VIEW" />
@@ -58,12 +44,8 @@
     </queries>
 
     <!--
-      tools:targetApi="33" fuer localeConfig und enableOnBackInvokedCallback:
-      Lint meldet beide als UnusedAttribute, weil sie erst ab API 33 wirken und
-      minSdk 30 ist. Das ist KEIN Fehler, sondern die Absicht — auf aelteren
-      Geraeten werden sie ignoriert, und die App funktioniert dort ohne sie.
-      `tools:targetApi` ist die vorgesehene Form, das zu sagen; es legt keine
-      Warnung still, sondern beantwortet sie.
+      tools:targetApi="33": localeConfig and enableOnBackInvokedCallback only act from API 33 on
+      (minSdk 30). Older devices ignore them on purpose; this answers lint's UnusedAttribute.
     -->
     <application
         tools:targetApi="33"
@@ -81,26 +63,18 @@
         android:networkSecurityConfig="@xml/network_security_config">
 
         <!--
-          ML Kit wird UNBUNDLED benutzt (com.google.android.gms:
-          play-services-mlkit-barcode-scanning): Das Erkennungsmodell liegt in
-          den Google-Play-Diensten statt im APK. Damit verschwindet
-          libbarhopper_v3.so aus der App — die einzige der nativen
-          Bibliotheken, die sich nicht durch eine Aktualisierung ausrichten
-          liess (siehe INVARIANTEN.md, "16-KB-Speicherseiten").
-
-          Dieser meta-data-Eintrag lässt das Modul schon bei der Installation
-          herunterladen. Ohne ihn würde es erst beim ersten Scan geladen — und
-          der erste Scan wäre dann ohne Netz nicht möglich.
+          ML Kit is unbundled: the model lives in Play services, so the app ships no
+          libbarhopper_v3.so, the one native library not 16-KB aligned (INVARIANTEN.md).
+          This entry downloads the module at install time; otherwise the first scan needs a network.
         -->
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"
             android:value="barcode" />
 
         <!--
-          ML Kit meldet Nutzungsdaten über Googles datatransport (Backend „cct“). Ohne den Eintrag
-          findet datatransport kein Backend und verwirft sie; Scan und Erkennung laufen weiter.
-          Lint sieht die Klasse auf seinem Klassenpfad nicht (MissingClass), im APK steckt sie
-          aber; tools/manifest-check.py prüft am fertigen APK, dass kein Backend übrig ist.
+          ML Kit reports usage data through datatransport ("cct" backend); without the backend it
+          drops them and scanning keeps working. Lint cannot see the class (MissingClass);
+          tools/manifest-check.py checks the finished APK for a leftover backend.
         -->
         <service
             android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
@@ -135,11 +109,9 @@
         </provider>
 
         <!--
-          Exportierte Komponenten aus Bibliotheken, die die App nicht braucht: Der
-          Empfaenger des Profileinstallers (nur fuer Messlaeufe; das Baseline-Profil
-          installiert sein Initializer beim Start) und der
-          Widerrufsdienst von Google-Sign-in (die App meldet nur mit Passkeys an).
-          Jede exportierte Komponente ist Angriffsfläche (tools/manifest-check.py).
+          Exported library components the app does not need, and each is attack surface
+          (tools/manifest-check.py): the profile installer's receiver (benchmarks only; the
+          initializer installs the profile) and Google Sign-in's revocation service (passkeys only).
         -->
         <receiver
             android:name="androidx.profileinstaller.ProfileInstallReceiver"
@@ -151,12 +123,9 @@
             tools:ignore="MissingClass" />
 
         <!--
-          taskAffinity="": Ohne Affinität kann keine fremde Activity, die sich die
-          Affinität dieses Pakets gibt, in die Task der App rutschen oder beim
-          Antippen des Symbols statt ihr erscheinen (Task-Hijacking). Gefunden wird
-          die laufende App dann über ihre Klasse. Exportiert nur für den Launcher;
-          sie liest keine Extras (MeldungsEinstieg). adjustResize: Erst damit meldet
-          das System die Tastatur auch unter Android 10 als Inset (imePadding).
+          taskAffinity="": a foreign activity claiming this package's affinity cannot slip into the
+          app's task (task hijacking). Exported only for the launcher; it reads no extras (see
+          MessageEntryPoint). adjustResize: only then is the keyboard reported as an inset.
         -->
         <activity
             android:name=".app.MainActivity"
@@ -171,9 +140,8 @@
             </intent-filter>
         </activity>
         <!--
-          Ziel der Preisalarm-Meldungen: nicht exportiert, damit nur die eigene
-          PendingIntent ein Set öffnen kann. Ohne Oberfläche und ohne Eintrag in
-          der Übersicht; er reicht an MainActivity weiter und schliesst sich.
+          Target of the price-alert notifications: not exported, so only our own PendingIntent can
+          open a set. No UI, not in recents; it hands over to MainActivity and closes.
         -->
         <activity
             android:name=".app.MessageEntryPoint"
@@ -183,10 +151,8 @@
             android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!--
-          Startbildschirm-Widget (widget/CollectionWidget.kt): Wert und G&V.
-          Exportiert, weil der AppWidget-Dienst des Systems es anspricht;
-          BIND_APPWIDGET hält nur das System, eine fremde App kann so weder
-          Aktualisierung noch onEnabled/onDisabled auslösen.
+          Home-screen widget (widget/CollectionWidget.kt). Exported because the system's AppWidget
+          service calls it; only the system holds BIND_APPWIDGET, so no other app can trigger it.
         -->
         <receiver
             android:name=".app.widget.CollectionWidgetReceiver"
@@ -201,15 +167,15 @@
                 android:resource="@xml/collection_widget" />
         </receiver>
 
-        <!-- PDFs von Dritten rendert pdfium ohne Rechte, Dateien und Konto (ui/pdf/PdfRenderDienst). -->
+        <!-- Third-party PDFs are rendered by pdfium without permissions, files or account (ui/pdf/PdfRenderService). -->
         <service
             android:name="ch.brickinventoryapp.finances.ui.pdf.PdfRenderService"
             android:isolatedProcess="true"
             android:process=":pdf"
             android:exported="false" />
 
-        <!-- Die Teileliste liegt verschlüsselt; der Provider gibt sie nur aus dem Speicher
-             weiter, und nur an die App, der die Auswahl das Leserecht gibt. -->
+        <!-- The part list is stored encrypted; the provider serves it from memory only, and only
+             to the app the chooser grants read access. -->
         <provider
             android:name="ch.brickinventoryapp.data.service.PartListsProvider"
             android:authorities="${applicationId}.teileliste"

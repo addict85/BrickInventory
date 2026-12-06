@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">BrickInventory Manager</string>
-    <!-- Die Sprachkennung DIESER Ressourcen. Wird an den Server geschickt
-         (Registrierung: Sprache der Bestaetigungs-E-Mail und des neuen Kontos).
-         Aus den Ressourcen abgeleitet statt selbst ermittelt: So sagt sie
-         genau das, was die Oberflaeche gerade zeigt. -->
+    <!-- The language code of THESE resources, sent to the server on registration (language of
+         the confirmation mail and the new account). Taken from the resources, not detected,
+         so it says exactly what the UI currently shows. -->
     <string name="lang_code">en</string>
 
     <!-- ══════════════ Settings screen ══════════════ -->
@@ -97,7 +96,7 @@
     <string name="chart_period_max">Max</string>
 
     <!-- ══════════════ Comparison screen ══════════════ -->
-    <!-- „75192-1“ ist eine Setnummer, kein Bereich: kein Gedankenstrich. -->
+    <!-- „75192-1“ is a set number, not a range: no en dash. -->
     <string name="comparison_search_placeholder" tools:ignore="TypographyDashes">e.g. 75192-1 or barcode</string>
     <string name="comparison_search">Compare on toppreise.ch</string>
     <string name="comparison_barcode_label">Barcode: %1$s</string>
@@ -485,7 +484,7 @@
     <!-- ══════════════ ViewModel messages ══════════════ -->
     <string name="vm_barcode_not_found">No set found for “%1$s”. Please enter the set number manually.</string>
 
-    <!-- Meldungen der Bildschirme -->
+    <!-- Screen messages -->
     <string name="parts_search_placeholder">Search…</string>
     <string name="parts_spare_tag">Spare</string>
     <!-- Detail dialog for parts/minifigs FROM SETS: no market price,
@@ -546,7 +545,7 @@
     <string name="notif_pdf_channel_name">PDF export progress</string>
     <string name="notif_pdf_channel_desc">Shows the progress of the build-list PDF export</string>
 
-    <!-- PDF-Export-Statustexte (PdfExportManager) -->
+    <!-- PDF export status texts (PdfExportManager) -->
     <string name="pdfexp_starting">Starting export…</string>
     <string name="pdfexp_unknown_error">Unknown error. Please try again.</string>
     <string name="pdfexp_open_with">Open parts list with</string>
@@ -587,7 +586,7 @@
         <item quantity="one">%1$d set enqueued</item>
         <item quantity="other">%1$d sets enqueued</item>
     </plurals>
-    <!-- Katalog -->
+    <!-- Catalog -->
     <string name="nav_catalog">Catalog</string>
     <string name="catalog_search_placeholder">Number or name…</string>
     <string name="catalog_filter_theme">Theme</string>
@@ -664,10 +663,9 @@
         <item quantity="one">%1$d minifigure</item>
         <item quantity="other">%1$d minifigures</item>
     </plurals>
-    <!-- Barrierefreiheit: Beschriftungen für Bedienelemente, die NUR aus einem
-         Symbol bestehen. TalkBack liest sonst bloss „Schaltfläche" vor. Icons
-         NEBEN einem Text bekommen bewusst weiterhin contentDescription = null —
-         sonst liest TalkBack dieselbe Sache zweimal. -->
+    <!-- Accessibility: labels for controls that consist ONLY of an icon; TalkBack would just
+         say „Button“. Icons NEXT TO a text keep contentDescription = null on purpose,
+         otherwise TalkBack reads the same thing twice. -->
     <string name="cd_search_clear">Clear search</string>
     <string name="cd_password_show">Show password</string>
     <string name="cd_password_hide">Hide password</string>
@@ -687,7 +685,7 @@
     <string name="gallery_sort_qty_asc">Quantity ↑</string>
     <string name="vm_add_failed">%1$s could not be added: %2$s</string>
 
-    <!-- PDF-Betrachter -->
+    <!-- PDF viewer -->
     <string name="monitoring_retry_attempt">Attempt %1$d/30 · Retry: %2$s</string>
     <string name="monitoring_cache_ttl_hours">%1$s hours</string>
     <string name="acq_total_quantity">Total ×%1$d</string>
@@ -729,7 +727,7 @@
     <string name="pdfview_no_target">No storage location available</string>
     <string name="pdfview_write_failed">File could not be written</string>
     <string name="pdfview_default_name">Instructions</string>
-    <!-- Angemeldete Geraete (Token-Verwaltung) -->
+    <!-- Signed-in devices (token management) -->
     <string name="tokens_title">Signed-in devices</string>
     <string name="tokens_hint">These are the devices signed in to your account. Sign out a lost or sold device here, without changing your password.</string>
     <string name="tokens_none">No other devices signed in.</string>
@@ -871,7 +869,7 @@
     <string name="common_collapse">Collapse</string>
     <string name="common_expand">Expand</string>
 
-    <!-- ══════════════ Meldungen der ViewModels ══════════════ -->
+    <!-- ══════════════ ViewModel messages ══════════════ -->
     <string name="err_set_not_found">Set not found</string>
     <string name="pdfexp_server_error">The server could not create the PDF</string>
     <string name="pdfexp_http_error">The server could not deliver the PDF. Please try again later. (Code %1$d)</string>
@@ -881,7 +879,7 @@
     <string name="price_from_other_condition_used">Purchase price taken from the "used" market price — BrickLink has no price for "new".</string>
 
 
-    <!-- Merkliste -->
+    <!-- Watchlist -->
     <string name="nav_wanted">Wishlist</string>
     <string name="wanted_add_title">Add a set to the list</string>
     <string name="wanted_add_submit">Add to wishlist</string>
@@ -961,13 +959,11 @@
     <string name="vouchers_only_pdf">Only PDF files can be read</string>
     <string name="vouchers_pdf_incomplete">Not all values could be read from the PDF. Please fill in the rest and save again.</string>
     <string name="vouchers_mask_hint">Stays unchanged unless you type something new</string>
-    <!-- Guthaben bei LEGO abfragen. "%1$s: %2$s" ist Nummer und Betrag —
-         kein Zaehlwort darin, deshalb auch kein Plural-Fall. -->
-    <!-- Alle Platzhalter sind %s und nicht %d, auch wo Zahlen eingesetzt
-         werden: Android-Lint meldet „%d followed by words" als
-         PluralsCandidate, und der Baum zaehlt die Lint-Befunde. Gezaehlt wird
-         hier nichts, was eine Einzahlform braeuchte — „Karte 1 von 4" ist in
-         beiden Faellen derselbe Satz. -->
+    <!-- Query the balance at LEGO. "%1$s: %2$s" is number and amount — no counted
+         noun in it, hence no plural case. -->
+    <!-- All placeholders are %s, not %d, even for numbers: lint reports „%d followed by
+         words“ as PluralsCandidate. Nothing here needs a singular form — „Card 1 of 4“
+         is the same sentence either way. -->
     <string name="vouchers_balance_all">Query balance of all cards</string>
     <string name="vouchers_balance_progress">Card %1$s of %2$s (%3$s)</string>
     <string name="vouchers_balance_wait">%1$s s until the next query (%2$s)</string>
@@ -1139,7 +1135,7 @@
     <string name="widget_preview_value">CHF 112,480.00</string>
     <string name="widget_preview_today">+CHF 1,035.20</string>
     <string name="widget_preview_total">+CHF 21,940.50</string>
-    <!-- Hintergrundarbeiten (Auftragstabelle), Namen wie monitor.* in der Webapp -->
+    <!-- Background jobs (job table), names as monitor.* in the web app -->
     <string name="kind_rework">Follow-up after adding a set</string>
     <string name="kind_images">Images of a set</string>
     <string name="kind_pdf">PDF build list</string>
@@ -1219,7 +1215,7 @@
         <item quantity="other">At least %1$d characters, not a commonly used password.</item>
     </plurals>
     <string name="login_access_scope">What this app may do</string>
-    <!-- UI-Prüfung 11 (Android) -->
+    <!-- UI review 11 (Android) -->
     <string name="login_server_edit">Change server: %1$s</string>
     <string name="zf_codes_saved">I have stored the codes safely</string>
     <string name="zf_step_password">Password</string>

@@ -51,7 +51,7 @@ private class DevicesAccess(private val prefs: TokenMirror) : AccessState {
         val token = prefs.authTokenState.value.orEmpty()
         if (token == TokenStore.TOKEN_WIPED) {
             prefs.restoreAfterLock()
-            throw IOException("Gerät gesperrt")
+            throw IOException("Device locked")
         }
         return token
     }

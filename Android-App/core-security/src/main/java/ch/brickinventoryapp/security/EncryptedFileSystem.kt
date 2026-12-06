@@ -57,10 +57,10 @@ public class EncryptedFileSystem(
     }
 
     // Random access would read ciphertext as content; OkHttp doesn't need it.
-    override fun openReadOnly(file: Path): FileHandle = throw IOException("kein wahlfreier Zugriff: $file")
+    override fun openReadOnly(file: Path): FileHandle = throw IOException("no random access: $file")
 
     override fun openReadWrite(file: Path, mustCreate: Boolean, mustExist: Boolean): FileHandle =
-        throw IOException("kein wahlfreier Zugriff: $file")
+        throw IOException("no random access: $file")
 
     /** `.tmp`, `.bkp` (OkHttp) and `.part` (an ongoing download) are the same file, just not yet renamed. */
     private fun binding(file: Path): String {
@@ -140,7 +140,7 @@ public class EncryptedFileSystem(
             } else if (cipher.decrypt(sentence, "$binding@$situation$END")?.isEmpty() == true) {
                 completed = true
             } else {
-                throw IOException("Abschnitt gehört nicht zu $binding")
+                throw IOException("Segment does not belong to $binding")
             }
             situation += 4L + length
             return true
@@ -154,7 +154,7 @@ public class EncryptedFileSystem(
     /** OkHttp only catches IOException; a locked Keystore should not abort the fetch. */
     private fun encrypt(clear: ByteArray, binding: String): ByteArray =
         catchUnlessCancelled { cipher.encrypt(clear, binding) }
-            .getOrElse { throw it as? IOException ?: IOException("nicht verschlüsselt: $binding", it) }
+            .getOrElse { throw it as? IOException ?: IOException("not encrypted: $binding", it) }
 
     public companion object {
         /** Prefix of hashed names; whatever lies in the hashed folder without it is from before. */

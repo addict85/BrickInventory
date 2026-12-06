@@ -112,4 +112,4 @@ public object NetworkPolicy {
  * data layer turns it into a message with guidance instead of "network error".
  */
 public class PlaintextRejected(public val host: String) :
-    IOException("Unverschlüsselte Verbindung zu $host abgelehnt: Die App spricht nur https.")
+    IOException("Unencrypted connection to $host refused: the app only speaks https.")

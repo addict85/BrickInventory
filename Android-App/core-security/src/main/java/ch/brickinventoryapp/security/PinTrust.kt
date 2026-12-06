@@ -146,7 +146,7 @@ public class PinTrust(
             val sheetFits = sheet == null || chain.firstOrNull()?.let(::spkiFingerprint) == sheet
             if ((root == pin || sameOperator(pin, root)) && sheetFits) return
         } else if (fitsToPin(chain, pin)) return
-        throw CertificateException("Ohne Host kein Abgleich mit dem Pin des eigenen Servers")
+        throw CertificateException("No host, so no comparison with the own server's pin")
     }
 
     override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String, socket: Socket?): Unit =

@@ -34,7 +34,7 @@ internal object NonStockRows {
         manualParts = k.partsSingle, totalMinifigs = k.totalMinifigs))
 
     /** A row without values (older version, server without stats) is no key figure but unreadable. */
-    fun metrics(z: MetricsRow) = checkNotNull(z.stats) { "Kennzahlen ohne Werte" }.let { d ->
+    fun metrics(z: MetricsRow) = checkNotNull(z.stats) { "Metrics without values" }.let { d ->
         MetricsView(totalSets = d.totalSets, totalQuantity = d.totalQuantity, totalInstructions = d.totalInstructions,
             totalParts = d.totalParts, totalMinifigs = d.totalMinifigs, partsFromSets = d.setParts ?: d.manualParts?.let { d.totalParts - it },
             partsSingle = d.manualParts)

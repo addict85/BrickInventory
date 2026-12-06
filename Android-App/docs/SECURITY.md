@@ -23,7 +23,7 @@ der Wächter (`network/di/ServerGuard.kt`) bricht jede http-Anfrage vor dem Netz
 und die Network-Security-Config (`app/src/main/res/xml/`) verbietet Klartext
 für alle Hosts. Nur der Debug-Build darf http zu `localhost`, `127.0.0.1` und
 `10.0.2.2` (Emulator), festgelegt in `app/src/debug/res/xml/` und
-`NetworkPolicy.ENTWICKLUNGS_HOSTS`. Eine noch gespeicherte `http://`-Adresse
+`NetworkPolicy.DEVELOPMENT_HOSTS`. Eine noch gespeicherte `http://`-Adresse
 führt beim Start in die Einrichtung mit einer Anleitung (QR neu scannen oder
 https-Adresse eintragen).
 
@@ -171,7 +171,7 @@ werden umbenannt; ihre Serializer hält die Regel von kotlinx.serialization, und
 mehr unter seinem Namen steht.
 
 **PDFs im isolierten Prozess:** `PdfRenderer` (pdfium) läuft nur in
-`ui/pdf/PdfRenderDienst`, einem Dienst mit `isolatedProcess`: ohne
+`ui/pdf/PdfRenderService`, einem Dienst mit `isolatedProcess`: ohne
 Berechtigungen, Dateien, Token und Ablageschlüssel. Er bekommt den Deskriptor
 nur lesend (memfd versiegelt, Datei `O_RDONLY`) und schreibt Pixel in einen
 `SharedMemory`, dessen Grösse der Hauptprozess aus eigenen Massen festlegt;

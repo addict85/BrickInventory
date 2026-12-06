@@ -52,7 +52,7 @@ internal class SignInExpiry(
     /** The date with a tag of the token; AES-GCM under the details' key, which only works unlocked. */
     fun seal(ms: Long, token: String): String =
         device.encryptDetail("$ms:${tokenTag(token)}", TokenStore.SIGNED_IN_SECRET.name)
-            ?: throw IOException("${TokenStore.SIGNED_IN_SECRET.name} gerade nicht verschlüsselbar")
+            ?: throw IOException("${TokenStore.SIGNED_IN_SECRET.name} cannot be encrypted right now")
 
     /** Sealed date of [token]; otherwise a plaintext one of older versions until [TokenStore.LEGACY_DATE_UNTIL]. */
     fun read(prefs: Preferences, token: String, now: Long): LoginStatus {

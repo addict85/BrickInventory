@@ -15,7 +15,7 @@ public class CertificateUnresolved(
     public val expected: String? = null,
     /** The leaf's key; with a yes to the root pin it becomes the second pin. */
     public val sheet: String? = null,
-) : CertificateException("Zertifikat von $key nicht bestätigt ($kind)") {
+) : CertificateException("Certificate of $key not confirmed ($kind)") {
     /**
      * The server certificate's own key in this question: a sign-in code's `leaf` must name it.
      * For [Kind.KEY_NEW] that is the asked [fingerprint] itself, otherwise the [sheet] beside the root.

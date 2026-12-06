@@ -30,7 +30,7 @@ internal class StoreShape<T, A>(
         val row = json.parseToJsonElement(text).jsonObject
         val of = row[FIELD]?.jsonPrimitive?.intOrNull ?: 1
         if (of == version) return her(json.decodeFromJsonElement(serializer, JsonObject(row - FIELD)))
-        val reader = older[of] ?: throw SerializationException("Ablagezeile in Fassung $of, gelesen wird $version")
+        val reader = older[of] ?: throw SerializationException("Store row in version $of, reading $version")
         return reader(json, JsonObject(row - FIELD))
     }
 

@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Nur im Debug-Build: wie src/main, dazu http zum Gerät selbst und zum Rechner
-  hinter dem Emulator (10.0.2.2), damit ein lokaler Entwicklungsserver ohne
-  Zertifikat erreichbar ist. Dieselben drei Hosts kennt der Wächter
-  (NetworkPolicy.ENTWICKLUNGS_HOSTS); NetzsicherheitTest hält beide gleich.
+  Debug build only: like src/main, plus http to the device itself and to the host behind the
+  emulator (10.0.2.2), so a local development server works without a certificate. The guard
+  knows the same three hosts (NetworkPolicy.DEVELOPMENT_HOSTS); NetworkSecurityTest keeps them equal.
 -->
 <network-security-config>
     <domain-config cleartextTrafficPermitted="true">

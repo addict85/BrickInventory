@@ -73,7 +73,7 @@ roborazzi                   = "1.79.0"
 # builds its preview support against.
 composablePreviewScanner    = "0.9.1"
 androidxTestJunit           = "1.3.0"
-# Device tests (Gradle Managed Devices, android.yml job geraetetests); matches ext-junit 1.3.0.
+# Device tests (Gradle Managed Devices, android.yml job device-tests); matches ext-junit 1.3.0.
 androidxTestRunner          = "1.7.0"
 # Baseline Profile: plugin and generator (module baselineprofile); profileinstaller at
 # the version benchmark-macro 1.5.0 is built against.
