@@ -9,11 +9,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material3.*
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.*
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -48,6 +45,7 @@ import ch.brickinventoryapp.ui.components.ScanButton
 import ch.brickinventoryapp.ui.components.SearchField
 import ch.brickinventoryapp.ui.components.SelectionChip
 import ch.brickinventoryapp.ui.components.SortMenu
+import ch.brickinventoryapp.ui.components.UndoMessage
 import ch.brickinventoryapp.ui.components.searchFieldWidth
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
@@ -96,26 +94,12 @@ public fun WantedRoute(
     WantedAndDetail(view, vm, imageLoader, sideBySide, onScan, onOpenSingle, onOpenPriceAlerts)
 }
 
-/**
- * "removed from watchlist" with "Undo". Only deleted once the snackbar ends
- * without Undo — even if it disappears because you leave the watchlist.
- */
+/** "removed from watchlist" with "Undo"; the timing lives in [UndoMessage]. */
 @Composable
 public fun WantedItemUndoRoute(vm: WantedListViewModel, snackbarHostState: SnackbarHostState) {
     val marked by vm.marked.collectAsStateWithLifecycle()
-    val text = marked?.let { stringResource(R.string.wanted_deleted, it.name) }
-    val undo = stringResource(R.string.common_undo)
-    LaunchedEffect(marked) {
-        val v = marked ?: return@LaunchedEffect
-        var back = false
-        try {
-            back = snackbarHostState.showSnackbar(text ?: v.name, undo,
-                duration = SnackbarDuration.Long) ==
-                SnackbarResult.ActionPerformed
-        } finally {
-            if (back) vm.wantedItemUndo(v) else vm.executeWantedItemDelete(v)
-        }
-    }
+    UndoMessage(marked, stringResource(R.string.wanted_deleted, marked?.name.orEmpty()), snackbarHostState,
+        vm::wantedItemUndo, vm::executeWantedItemDelete)
 }
 
 /** The watchlist-item detail as its own page (phone). */
