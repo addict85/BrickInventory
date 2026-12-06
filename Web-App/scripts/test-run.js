@@ -17,6 +17,7 @@ const { roles, asRole } = require(path.join(ROOT, 'test', 'helpers', 'roles.js')
 const args = process.argv.slice(2);
 const serial = args.includes('--serial');
 const coverage = args.includes('--coverage');
+const unit = args.includes('--unit');
 /** `--shard i/n`, `--summary <file>`, `--aggregate <dir>` take a value; everything else is a test file. */
 const option = (/** @type {string} */ name) => {
   const i = args.indexOf(name);
@@ -151,6 +152,59 @@ function reportFollowUp() {
   }
 }
 
+/** Everything dist/ and the bundle are built from; a change in any of them means a new build. */
+const BUILD_INPUTS = [
+  'server.ts',
+  'db',
+  'src',
+  'routes',
+  'jobs',
+  'clients',
+  'startup',
+  'public/js',
+  'public/locales',
+  'public/i18n.js',
+  'public/index.html',
+  'scripts/build-ts.js',
+  'scripts/build-frontend.js',
+  'package-lock.json',
+];
+const BUILD_STAMP = path.join(ROOT, 'dist', '.test-build-hash');
+const BUNDLE = path.join(ROOT, 'public', 'js', 'app.bundle.js');
+
+/** Content hash of BUILD_INPUTS (paths and bytes, not mtimes: a checkout or `touch` alone does not rebuild). */
+function buildHash() {
+  const hash = require('node:crypto').createHash('sha256');
+  const add = (/** @type {string} */ rel) => {
+    const abs = path.join(ROOT, rel);
+    if (!fs.existsSync(abs)) return;
+    if (fs.statSync(abs).isDirectory()) {
+      for (const e of fs.readdirSync(abs).sort())
+        if (!e.startsWith('.') && e !== 'node_modules') add(path.join(rel, e));
+    } else if (abs !== BUNDLE && !abs.startsWith(`${BUNDLE}.`)) {
+      hash.update(`${rel}\0`).update(fs.readFileSync(abs)).update('\0');
+    }
+  };
+  for (const rel of BUILD_INPUTS) add(rel);
+  return hash.digest('hex');
+}
+
+/** Build dist/ and the bundle unless the stamp of the last build names the same sources. */
+function buildUnlessUnchanged() {
+  const want = buildHash();
+  const have = fs.existsSync(BUILD_STAMP) ? fs.readFileSync(BUILD_STAMP, 'utf8').trim() : '';
+  if (have === want && fs.existsSync(BUNDLE)) {
+    console.log('[test-run] sources unchanged since the last build, dist/ and bundle reused');
+    return;
+  }
+  fs.rmSync(BUILD_STAMP, { force: true });
+  execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-ts.js'), '--outdir', path.join(ROOT, 'dist')], {
+    stdio: 'ignore',
+  });
+  require('./build-frontend').buildBundle(BUNDLE);
+  fs.writeFileSync(BUILD_STAMP, `${want}\n`);
+}
+
 /** @param {string | undefined} text `i/n`, 1-based @returns {{ index: number, count: number } | null} */
 function parseShard(text) {
   if (text === undefined) return null;
@@ -264,12 +318,19 @@ function chooseFiles(source) {
   const isBrowser = (/** @type {string} */ f) =>
     /-browser\.test\.js$/.test(f) || /CHROME_BIN|helpers\/app-browser|helpers\/oberflaeche-pruefung/.test(source(f));
   const isSerial = (/** @type {string} */ f) => !isBrowser(f) && /@serial\b/.test(source(f));
+  // `--unit` keeps only files that name no database, server or browser helper. They run against an
+  // unreachable database under REQUIRE_DB=1, so a file this guess gets wrong turns red instead of skipping.
+  const needsDb = (/** @type {string} */ f) =>
+    /dataOrSkip|accessOrSkip|testData|testAccess|testServer|routerServer|realServer|startApp|TEST_DATABASE_URL|TEST_DB_|initSchema|\.pool\b|CADDY_BIN|helpers\/(db|ui-check|app-browser|jobs|factory|inventory|test-db|server)'/.test(
+      source(f),
+    );
+  const chosen = unit ? all.filter(f => !isBrowser(f) && !isSerial(f) && !needsDb(f)) : all;
   // Each kind is dealt out on its own: browser and @serial files run one after another in a shard.
   const files = shard
     ? [isBrowser, isSerial, (/** @type {string} */ f) => !isBrowser(f) && !isSerial(f)].flatMap(kind =>
-        shardFiles(all.filter(kind), shard),
+        shardFiles(chosen.filter(kind), shard),
       )
-    : all;
+    : chosen;
   return { files, isBrowser, isSerial };
 }
 
@@ -278,14 +339,8 @@ async function main() {
   // A local run without Chrome was green without checking the layout; only an explicit
   // SKIP_BROWSER=1 still allows skipping (children inherit the variable).
   if (process.env.SKIP_BROWSER !== '1') process.env.REQUIRE_BROWSER = '1';
-  if (process.env.TEST_RUN_BUILT !== '1') {
-    // a run within a run does not build: parallel files read dist/ and the bundle
-    execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-ts.js'), '--outdir', path.join(ROOT, 'dist')], {
-      stdio: 'ignore',
-    });
-    // The bundle is not in git: build it once and always anew, the parallel files only read it.
-    require('./build-frontend').buildBundle(path.join(ROOT, 'public', 'js', 'app.bundle.js'));
-  }
+  // A run within a run does not build: parallel files read dist/ and the bundle.
+  if (process.env.TEST_RUN_BUILT !== '1') buildUnlessUnchanged();
   /** @type {Record<string, string>} */
   const measurement = { TEST_RUN_BUILT: '1' };
   if (coverage) {
@@ -316,7 +371,12 @@ async function main() {
   const n = Math.max(1, Number(process.env.TEST_PARALLEL) || Math.min(2 * os.availableParallelism(), 8));
   const nb = Math.max(1, Number(process.env.TEST_PARALLEL_BROWSER) || 1);
 
-  const basis = process.env.TEST_DATABASE_URL;
+  if (unit) {
+    // Port 1 refuses at once: a file that does reach for the database fails instead of waiting.
+    process.env.TEST_DATABASE_URL = 'postgres://unit:unit@127.0.0.1:1/no_database_in_unit_tier';
+    process.env.REQUIRE_DB = '1';
+  }
+  const basis = unit ? undefined : process.env.TEST_DATABASE_URL;
   /** @type {Record<string, string>} */
   let env = { ...measurement };
   /** @type {import('pg').Client | null} */

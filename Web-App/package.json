@@ -20,6 +20,7 @@
     "diagnose-image": "node scripts/diagnose-image.js",
     "test": "node scripts/test-run.js",
     "test:serial": "node scripts/test-run.js --serial",
+    "test:unit": "node scripts/test-run.js --unit",
     "build:frontend": "node scripts/build-frontend.js",
     "design:tokens": "node scripts/generate-design-tokens.js",
     "schema:snapshot": "node scripts/schema-snapshot.js",

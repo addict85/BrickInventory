@@ -466,6 +466,7 @@ export TEST_DATABASE_URL=postgres://tester:tester@127.0.0.1:5432/cattest
 REQUIRE_DB=1 npm test                         # ganze Suite, parallel
 REQUIRE_DB=1 npm test -- test/qr-address.test.js  # einzelne Dateien, gleicher Aufbau
 npm run test:serial                          # alles nacheinander auf der Basis-DB
+npm run test:unit                            # nur Dateien ohne Datenbank und Browser
 ```
 
 `npm test` (`scripts/test-run.js`) baut einmal nach `dist/`, legt aus
@@ -476,6 +477,14 @@ Browser-Tests und Dateien mit der Marke `@serial` danach einzeln. Was die
 Suite an Datenbanken und Rollen anlegt, heisst `<name>_template_…`; der nächste
 Lauf räumt Reste davon ab. Der Benutzer der Test-DB braucht `CREATEDB`, einige
 Dateien (Datenbankrolle, Sicherung) Superuser-Rechte.
+
+Den Bau überspringt der Lauf, wenn sich die Quellen seit dem letzten Bau nicht
+geändert haben: `dist/.test-build-hash` hält einen Inhalts-Hash über Server-
+Quellen, Migrationen, `public/js`, Sprachdateien, Bauskripte und
+`package-lock.json`. `npm run test:unit` (`--unit`) wählt die Dateien, die keinen
+Datenbank-, Server- oder Browser-Helfer nennen, und legt keine Vorlage an; sie
+laufen gegen eine unerreichbare Datenbank mit `REQUIRE_DB=1`, eine falsch
+eingeordnete Datei wird also rot statt übersprungen.
 
 | Variable | Wirkung |
 |---|---|
