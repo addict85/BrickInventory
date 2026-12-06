@@ -1,6 +1,5 @@
 import type { DbInterface } from '../../../db/database';
-import { LIKE_ESCAPE as E, aliasMatches, containsPattern } from '../../../db/likeSearch';
-import { quantityFrom } from '../../../db/stockQuantity';
+import { LIKE_ESCAPE as E, containsPattern } from '../../../db/likeSearch';
 import type { CatalogReadContract } from '../readContract';
 import { fromTable } from '../../infra/validate';
 
@@ -37,14 +36,14 @@ export interface CatalogChoice {
 const PLACEHOLDER = `(rb.source = 'api' AND rb.name = 'Set ' || rb.set_num
   AND rb.year IS NULL AND rb.theme_id IS NULL AND rb.num_parts IS NULL)`;
 
-function catalogWhere(f: CatalogChoice, params: unknown[]): string {
+function catalogWhere(l: CatalogReadContract, f: CatalogChoice, params: unknown[]): string {
   const where: string[] = [`NOT ${PLACEHOLDER}`];
   // "75192" also matches "75192-1".
   if (f.q) {
     params.push(containsPattern(f.q));
     where.push(
       `(rb.set_num ILIKE $${params.length}${E} OR rb.name ILIKE $${params.length}${E}
-        OR ${aliasMatches('rb.set_num', `$${params.length}`)})`,
+        OR ${l.aliasMatches('rb.set_num', `$${params.length}`)})`,
     );
   }
   if (f.themesIds) {
@@ -62,10 +61,10 @@ function catalogWhere(f: CatalogChoice, params: unknown[]): string {
   return `WHERE ${where.join(' AND ')}`;
 }
 
-export function setsPerYearFiltered(db: DbInterface, f: CatalogChoice, descending: boolean) {
+export function setsPerYearFiltered(db: DbInterface, l: CatalogReadContract, f: CatalogChoice, descending: boolean) {
   const params: unknown[] = [];
   return db.all<{ year: number | null; n: number }>(
-    `SELECT rb.year, COUNT(*)::int AS n FROM rb_sets rb ${catalogWhere(f, params)}
+    `SELECT rb.year, COUNT(*)::int AS n FROM rb_sets rb ${catalogWhere(l, f, params)}
                   GROUP BY rb.year ORDER BY rb.year ${descending ? 'DESC NULLS FIRST' : 'ASC NULLS LAST'}`,
     params,
   );
@@ -98,15 +97,15 @@ const IMAGE_JOIN = 'LEFT JOIN set_catalog c ON c.set_number = rb.set_num';
 /** Ownership via the scope ($1) as in wishlist and collection; one row per set, quantities summed. */
 const ownershipJoin = (
   l: CatalogReadContract,
-) => `LEFT JOIN (SELECT s.set_number, SUM(${quantityFrom('sm', 0)})::int AS quantity
+) => `LEFT JOIN (SELECT s.set_number, SUM(${l.quantityFrom('sm', 0)})::int AS quantity
                     FROM ${l.setHoldings('= ANY($1)')} s ${l.setQuantityJoin('s', 'sm', '= ANY($1)')}
                    GROUP BY s.set_number) b ON b.set_number = rb.set_num`;
 
-export async function catalogCount(db: DbInterface, f: CatalogChoice): Promise<number> {
+export async function catalogCount(db: DbInterface, l: CatalogReadContract, f: CatalogChoice): Promise<number> {
   const params: unknown[] = [];
   return (
-    (await db.get<{ n: number }>(`SELECT COUNT(*)::int AS n FROM rb_sets rb ${catalogWhere(f, params)}`, params))?.n ??
-    0
+    (await db.get<{ n: number }>(`SELECT COUNT(*)::int AS n FROM rb_sets rb ${catalogWhere(l, f, params)}`, params))
+      ?.n ?? 0
   );
 }
 
@@ -122,7 +121,7 @@ export function catalogRows(
   // fromTable: ?sort=constructor must not yield an inherited property.
   const sortSql = fromTable(ORDERS, order, ORDERS.year_desc);
   const params: unknown[] = [accounts];
-  const whereSql = catalogWhere(f, params);
+  const whereSql = catalogWhere(l, f, params);
   params.push(limit, offset);
   return db.all<CatalogSet>(
     `SELECT ${SET_COLUMNS}

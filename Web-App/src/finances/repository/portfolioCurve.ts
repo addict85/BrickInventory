@@ -1,5 +1,5 @@
 import type { DbInterface } from '../../../db/database';
-import { marketPriceSql } from '../../../db/moneySql';
+import { marketPriceSql } from '../readPort';
 
 /** Which price histories the curve reads: sets by number, parts by BrickLink number and
  * color, figures by number and whether the price is an estimate. */

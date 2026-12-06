@@ -1,6 +1,6 @@
 import type { DbInterface } from '../../../db/database';
 import type { InventoryReadContract } from '../readContract';
-import { partViewJoin, minifigViewJoin, PART, MINIFIG } from '../../../db/catalogView';
+import { partViewJoin, minifigViewJoin, PART, MINIFIG } from '../../catalog/readPort';
 
 /** An entry holds the deleted rows of all tables of an inventory item as
  * JSON; restoring writes them back column by column. */

@@ -1,5 +1,5 @@
 /** Sets and purchases belong to the inventory (docs/architecture.md); the areas above write via this. */
-import type { AcquisitionKind } from '../../db/stockQuantity';
+import type { AcquisitionKind } from './readPort';
 import { bound } from '../infra/area';
 import * as acquisitions from './repository/acquisitions';
 import * as shared from './repository/shared';

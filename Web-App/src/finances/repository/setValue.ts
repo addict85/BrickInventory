@@ -1,5 +1,5 @@
 import type { DbInterface } from '../../../db/database';
-import { marketPriceSql } from '../../../db/moneySql';
+import { marketPriceSql } from '../readPort';
 
 export function cachePricesForSets(db: DbInterface, values: (string[] | string | number)[], ttlClause: string) {
   return db.all<{ set_number: string; condition: string; market_price: number | null }>(

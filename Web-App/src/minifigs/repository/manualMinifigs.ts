@@ -1,6 +1,6 @@
 import type { DbInterface } from '../../../db/database';
-import { blJoin, blNumberSql } from '../../../db/blMappingSql';
-import type { EntryRow } from '../../../db/stockQuantity';
+import { blJoin, blNumberSql } from '../../catalog/readPort';
+import type { EntryRow } from '../../inventory/readPort';
 import type { Columns } from '../../../db/rows';
 
 /** The BrickLink number sits on the minifig (bl_mapping), not on the instance. */

@@ -1,11 +1,9 @@
 /** What an account holds of given parts and figures, and its manual parts: the lookups other
  * areas ask, apart from the paged parts list. */
 import { LIKE_ESCAPE as E, containsPattern } from '../../../db/likeSearch';
-import { storages } from '../../../db/inventoryView';
+import { storages, setQuantityJoin, quantityFrom, quantityJoin, subsetFrom } from '../../inventory/readPort';
 import type { DbInterface } from '../../../db/database';
-import { setQuantityJoin, quantityFrom, quantityJoin, subsetFrom } from '../../../db/stockQuantity';
-import { blJoin, blNumberSql } from '../../../db/blMappingSql';
-import { partViewJoin, PART } from '../../../db/catalogView';
+import { blJoin, blNumberSql, partViewJoin, PART } from '../../catalog/readPort';
 
 /** `pi` is the placeholder for `%text%`. */
 export function partsSearch(number: string, name: string, blNumber: string, pi: number) {

@@ -1,7 +1,8 @@
-import { setHoldings } from '../../../db/inventoryView';
+import { setHoldings } from '../../inventory/readPort';
 import type { DbInterface, Hit } from '../../../db/database';
-import { marketPriceSql } from '../../../db/moneySql';
-import { LIKE_ESCAPE, aliasMatches, containsPattern } from '../../../db/likeSearch';
+import { marketPriceSql } from '../../finances/readPort';
+import { LIKE_ESCAPE, containsPattern } from '../../../db/likeSearch';
+import { aliasMatches } from '../../sets/readPort';
 import { fromTable } from '../../infra/validate';
 
 export function markSetWanted(db: DbInterface, userId: number, sn: string, c: string, since: Date | string | null) {

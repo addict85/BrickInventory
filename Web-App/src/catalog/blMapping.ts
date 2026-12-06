@@ -1,6 +1,6 @@
 // BrickLink numbers live only in bl_mapping.
 
-import type { BlKind } from '../../db/blMappingSql';
+import type { BlKind } from './readPort';
 import { writeBlNumbers } from './repository/blMapping';
 import type { CatalogContext } from './context';
 

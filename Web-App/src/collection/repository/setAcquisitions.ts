@@ -1,6 +1,6 @@
 import type { DbInterface } from '../../../db/database';
-import type { EntryRow } from '../../../db/stockQuantity';
-import { setAcquisitions } from '../../../db/inventoryView';
+import type { EntryRow } from '../../inventory/readPort';
+import { setAcquisitions } from '../../inventory/readPort';
 
 export function setAcquisitionsInScope(db: DbInterface, scope: number[], setNumber: string) {
   return db.all<EntryRow>(

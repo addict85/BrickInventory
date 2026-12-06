@@ -1,7 +1,8 @@
 import type { DbInterface } from '../../../db/database';
-import { inAccountCurrency, accountCurrencyJoin, subsetFrom } from '../../../db/stockQuantity';
+import { subsetFrom } from '../readPort';
+import { inAccountCurrency, accountCurrencyJoin } from '../../settings/readPort';
 import type { InventoryReadContract } from '../readContract';
-import { partViewJoin, minifigViewJoin, setMasterJoin, PART, MINIFIG, SET } from '../../../db/catalogView';
+import { partViewJoin, minifigViewJoin, setMasterJoin, PART, MINIFIG, SET } from '../../catalog/readPort';
 
 /** Purchase price weighted by quantity in the account currency. */
 export function entryMetrics(db: DbInterface, l: InventoryReadContract, kind: 'part' | 'fig', uids: number[]) {

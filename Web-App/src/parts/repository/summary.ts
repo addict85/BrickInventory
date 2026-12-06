@@ -1,8 +1,6 @@
-import { storages } from '../../../db/inventoryView';
+import { storages, setQuantityJoin, quantityFrom, quantityJoin, subsetFrom } from '../../inventory/readPort';
 import type { DbInterface } from '../../../db/database';
-import { setQuantityJoin, quantityFrom, quantityJoin, subsetFrom } from '../../../db/stockQuantity';
-import { blJoin, blNumberSql } from '../../../db/blMappingSql';
-import { partViewJoin, PART } from '../../../db/catalogView';
+import { blJoin, blNumberSql, partViewJoin, PART } from '../../catalog/readPort';
 import { LOCKS } from '../../infra/lockNamespaces';
 
 /** State of an account's raw data and whether catalog changes are pending (migration 0079). */

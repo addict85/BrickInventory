@@ -1,16 +1,10 @@
-import { storages } from '../../../db/inventoryView';
-import {
-  quantitySumSql,
-  acquisitionDaySql,
-  quantityFrom,
-  setQuantityJoin,
-  inAccountCurrency,
-  accountCurrencyJoin,
-} from '../../../db/stockQuantity';
+import { storages, quantitySumSql, acquisitionDaySql, quantityFrom, setQuantityJoin } from '../../inventory/readPort';
+import { inAccountCurrency, accountCurrencyJoin } from '../../settings/readPort';
 import { fromTable } from '../../infra/validate';
 import type { DbInterface, Row } from '../../../db/database';
-import { LIKE_ESCAPE as E, aliasMatches, containsPattern } from '../../../db/likeSearch';
-import { setMasterJoin, SET } from '../../../db/catalogView';
+import { LIKE_ESCAPE as E, containsPattern } from '../../../db/likeSearch';
+import { aliasMatches } from '../readPort';
+import { setMasterJoin, SET } from '../../catalog/readPort';
 import { LOCKS } from '../../infra/lockNamespaces';
 import { lockUntilToEnd } from '../../../db/txLock';
 
@@ -99,7 +93,7 @@ const SETS_CSV_SQL = `
   SELECT s.set_number,
          -- From the acquisitions only: every set row has one (migration 0032). The LEFT JOIN
          -- keeps an export alive in an unexpected state; COALESCE to 0, because an empty
-         -- field would mean "unknown", not "no copies" (as quantityFrom in db/stockQuantity.ts).
+         -- field would mean "unknown", not "no copies" (as quantityFrom in src/inventory/readPort.ts).
          COALESCE(a.quantity, 0) AS quantity,
          a.purchase_price AS purchase_price,
          COALESCE(a.condition, 'N') AS condition,
@@ -165,7 +159,7 @@ function setsSource(uids: number[]): string {
     ? `(SELECT s.set_number,
                MIN(${SET.name}) AS name, MIN(${SET.year}) AS year, MIN(${SET.theme}) AS theme,
                MIN(${SET.parts}) AS pieces, MIN(${SET.minifigs}) AS minifigs,
-               -- The quantity comes from the acquisitions (db/stockQuantity.ts).
+               -- The quantity comes from the acquisitions (src/inventory/readPort.ts).
                SUM(${quantityFrom('sm', 0)})::int AS quantity,
                MIN(c.image_url) AS image_url, MIN(c.image_local) AS image_local,
                MIN(s.added_at) AS added_at,

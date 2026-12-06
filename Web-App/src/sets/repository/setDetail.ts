@@ -1,8 +1,7 @@
 import type { DbInterface, Hit } from '../../../db/database';
-import { quantityScalar } from '../../../db/stockQuantity';
-import { blJoin, blNumberSql } from '../../../db/blMappingSql';
+import { quantityScalar } from '../../inventory/readPort';
+import { blJoin, blNumberSql, setMasterJoin, SET } from '../../catalog/readPort';
 import type { CatalogPart, ListedPart, SetMaster } from '../rows';
-import { setMasterJoin, SET } from '../../../db/catalogView';
 
 /** Details from rb_sets, image and figures from set_catalog (0108). A placeholder
  * "Set …" only says that some account captured the number. */

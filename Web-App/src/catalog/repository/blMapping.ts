@@ -1,5 +1,5 @@
 import type { DbInterface } from '../../../db/database';
-import type { BlKind } from '../../../db/blMappingSql';
+import type { BlKind } from '../readPort';
 
 /** NULLIF(bl, rb) is THE one spelling for "no differing number";
  * a second form would mean two statements for the same thing. */

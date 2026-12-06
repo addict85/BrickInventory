@@ -1,6 +1,6 @@
-/** Catalog details as an account sees them (0093): the checked shared
- * value, otherwise the account's own detail. Entries of foreign accounts never
- * appear in the shared catalog and thus show up in no query. */
+/** The catalog's published read port. Details as an account sees them (0093): the checked shared
+ * value, otherwise the account's own detail; entries of foreign accounts never appear in the shared
+ * catalog. Plus the BrickLink mapping (0037, 0094) that repositories of several areas join. */
 
 /** LEFT JOINs pc/pcc (shared) and te/tfe (own details of `account`). */
 export function partViewJoin(account: string, number: string, color: string): string {
@@ -48,3 +48,19 @@ export const SET = {
   // Brickset the detail said "—" next to the figures the Minifiguren tab lists for the same set.
   minifigs: '(COALESCE(c.minifigs, (SELECT SUM(f.quantity)::int FROM set_minifigs f WHERE f.set_number = rs.set_num)))',
 } as const;
+export type BlKind = 'part' | 'fig' | 'set';
+
+/** LEFT JOIN on the shared mapping and the account's own for `account`
+ * (migration 0094); without an account the own one stays empty. `art` and `account` are
+ * column names or fixed values, not parameters. */
+export function blJoin(rbColumn: string, kind: BlKind, account: string | null, alias = 'blz'): string {
+  return `LEFT JOIN bl_mapping ${alias}
+               ON ${alias}.type = '${kind}' AND ${alias}.rb_id = ${rbColumn}
+             LEFT JOIN bl_mapping_custom ${alias}_e
+               ON ${alias}_e.user_id = ${account ?? 'NULL'} AND ${alias}_e.type = '${kind}' AND ${alias}_e.rb_id = ${rbColumn}`;
+}
+
+/** The account's own number before the shared one, otherwise the Rebrickable number. */
+export function blNumberSql(rbColumn: string, alias = 'blz'): string {
+  return `COALESCE(${alias}_e.bl_id, ${alias}.bl_id, ${rbColumn})`;
+}

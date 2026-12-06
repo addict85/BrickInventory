@@ -1,5 +1,5 @@
 import type { DbInterface } from '../../../db/database';
-import { marketPriceSql } from '../../../db/moneySql';
+import { marketPriceSql } from '../readPort';
 
 export type State = 'N' | 'U';
 type PriceRow = { avg_price: string | null; qty_avg_price: string | null; condition: State };

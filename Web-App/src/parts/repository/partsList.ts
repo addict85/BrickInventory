@@ -1,8 +1,6 @@
-import { storages } from '../../../db/inventoryView';
+import { storages, setQuantityJoin, quantityFrom, quantityJoin, subsetFrom } from '../../inventory/readPort';
 import type { DbInterface, Hit } from '../../../db/database';
-import { setQuantityJoin, quantityFrom, quantityJoin, subsetFrom } from '../../../db/stockQuantity';
-import { blJoin, blNumberSql } from '../../../db/blMappingSql';
-import { partViewJoin, PART } from '../../../db/catalogView';
+import { blJoin, blNumberSql, partViewJoin, PART } from '../../catalog/readPort';
 import { containsPattern } from '../../../db/likeSearch';
 import { partsSearch } from './partsHoldings';
 export * from './partsHoldings';

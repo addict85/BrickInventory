@@ -1,5 +1,5 @@
 import type { DbInterface } from '../../../db/database';
-import type { EntryRow } from '../../../db/stockQuantity';
+import type { EntryRow } from '../../inventory/readPort';
 import type { Columns } from '../../../db/rows';
 
 /** Price and condition live in the LATEST acquisition, the stock row only holds the key —

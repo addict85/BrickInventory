@@ -37,8 +37,13 @@
         "routes/**",
         "startup/**",
         "clients/**",
+        "db/**",
+        "!db/database.ts",
+        "!db/migrate.ts",
+        "!db/schemaStart.ts",
         "!src/*/repository/**",
-        "!src/*/repository.ts"
+        "!src/*/repository.ts",
+        "!src/*/readPort.ts"
       ]
     },
     {

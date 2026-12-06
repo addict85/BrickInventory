@@ -1,8 +1,13 @@
-import { storages, setHoldings } from '../../../db/inventoryView';
-import { blJoin, blNumberSql } from '../../../db/blMappingSql';
-import { quantityFrom, setQuantityJoin, subsetFrom, quantityJoin } from '../../../db/stockQuantity';
+import {
+  storages,
+  setHoldings,
+  quantityFrom,
+  setQuantityJoin,
+  subsetFrom,
+  quantityJoin,
+} from '../../inventory/readPort';
+import { blJoin, blNumberSql, minifigViewJoin, MINIFIG } from '../../catalog/readPort';
 import type { Row, DbInterface } from '../../../db/database';
-import { minifigViewJoin, MINIFIG } from '../../../db/catalogView';
 import { LIKE_ESCAPE as E, containsPattern } from '../../../db/likeSearch';
 
 // One search for both minifig lists; it searches the number shown on the tile.

@@ -1,7 +1,7 @@
 import type { DbInterface } from '../../../db/database';
-import { acquisitionDaySql } from '../../../db/stockQuantity';
+import { acquisitionDaySql } from '../readPort';
 import type { InventoryReadContract } from '../readContract';
-import { partViewJoin, minifigViewJoin, PART, MINIFIG } from '../../../db/catalogView';
+import { partViewJoin, minifigViewJoin, PART, MINIFIG } from '../../catalog/readPort';
 
 // One row per acquisition in one query instead of one per part.
 const partsCsvSql = (l: InventoryReadContract) => `

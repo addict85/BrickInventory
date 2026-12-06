@@ -1,4 +1,4 @@
-import { quantityFrom, subsetFrom } from '../../../db/stockQuantity';
+import { quantityFrom, subsetFrom } from '../readPort';
 import type { InventoryReadContract } from '../readContract';
 import type { DbInterface } from '../../../db/database';
 

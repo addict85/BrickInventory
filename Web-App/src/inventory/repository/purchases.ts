@@ -1,4 +1,4 @@
-import { acquisitionDaySql, ENTRY_TABLES as SHAPES, type AcquisitionKind } from '../../../db/stockQuantity';
+import { acquisitionDaySql, ENTRY_TABLES as SHAPES, type AcquisitionKind } from '../readPort';
 import type { DbInterface } from '../../../db/database';
 
 export type NewestField = 'preis' | 'zustand';

@@ -1,6 +1,44 @@
-/**
- * The quantity of a set — derived, not stored.
- */
+/** The inventory's published read port: its tables (holdings, acquisitions, storage locations) as
+ * subqueries with fixed columns, and the quantity rules derived from them. Whoever restructures a table
+ * adjusts this file, not every reader; areas above import it, areas below declare the shape in their
+ * readContract.ts and get it injected (startup/wiring.ts). Without `accounts` all accounts apply. */
+import type { DbInterface } from '../../db/database';
+import { onAccounts, type AccountFilter } from '../../db/accounts';
+import { colorId } from '../infra/validate';
+
+const only = (accounts?: AccountFilter) => (accounts ? ` WHERE ${onAccounts('user_id', accounts)}` : '');
+
+/** Sets in the inventory (src/inventory): id, user_id, set_number, storage_id, added_at. */
+export const setHoldings = (accounts?: AccountFilter) =>
+  `(SELECT id, user_id, set_number, storage_id, added_at FROM sets${only(accounts)})`;
+
+/** Parts in the inventory (src/inventory): id, user_id, set_number, part_number, color_id, source, storage_id, added_at. */
+export const partHoldings = (accounts?: AccountFilter) =>
+  `(SELECT id, user_id, set_number, part_number, color_id, source, storage_id, added_at FROM parts${only(accounts)})`;
+
+/** Minifigs in the inventory (src/inventory): id, user_id, set_number, fig_number, source, storage_id. */
+export const figHoldings = (accounts?: AccountFilter) =>
+  `(SELECT id, user_id, set_number, fig_number, source, storage_id FROM minifigs${only(accounts)})`;
+
+/** Storage locations (src/inventory): id, user_id, name. */
+export const storages = (accounts?: AccountFilter) =>
+  `(SELECT id, user_id, name FROM storage_locations${only(accounts)})`;
+
+const ACQUISITION = 'id, user_id, quantity, condition, created_at, currency, price_estimated, day';
+
+/** Purchases of a set (src/inventory): the acquisition columns, set_number, purchase_price. */
+export const setAcquisitions = (accounts?: AccountFilter) =>
+  `(SELECT ${ACQUISITION}, set_number, purchase_price FROM set_acquisitions${only(accounts)})`;
+
+/** Purchases of manual parts (src/inventory): the acquisition columns, part_number, color_id, unit_price. */
+export const partAcquisitions = (accounts?: AccountFilter) =>
+  `(SELECT ${ACQUISITION}, part_number, color_id, unit_price FROM part_acquisitions${only(accounts)})`;
+
+/** Purchases of manual minifigs (src/inventory): the acquisition columns, fig_number, unit_price. */
+export const figAcquisitions = (accounts?: AccountFilter) =>
+  `(SELECT ${ACQUISITION}, fig_number, unit_price FROM minifig_acquisitions${only(accounts)})`;
+
+// The quantity of a set — derived, not stored.
 
 /** `::int`: SUM(INTEGER) yields BIGINT, and the driver returns that as a
  * string — otherwise the JSON type of `quantity` would depend on the branch. */
@@ -46,10 +84,6 @@ export function quantitySumSql(accounts: 'eines' | 'blickfeld'): string {
            WHERE a.user_id ${accounts === 'blickfeld' ? '= ANY($1)' : '= $1'}
              AND a.set_number = $2`;
 }
-
-import type { DbInterface } from './database';
-import { onAccounts, type AccountFilter } from './accounts';
-import { colorId } from '../src/infra/validate';
 
 /** What a reader needs to be able to do here, and no more: `db` or a transaction. */
 type Writer = Pick<DbInterface, 'get'>;
@@ -165,19 +199,6 @@ export async function quantityThePosition(
 export function acquisitionDaySql(alias = ''): string {
   const a = alias ? `${alias}.` : '';
   return `COALESCE(${a}day, (${a}created_at AT TIME ZONE 'UTC')::date)`;
-}
-
-/** Condition: the purchase price is recorded in today's account currency — a
- * price in another currency would falsify averages. The currency comes
- * once per query from [kontowaehrungJoin]. */
-export function inAccountCurrency(table: string, alias = 'kw'): string {
-  return `${table}.currency = COALESCE(${alias}.value, account_currency(${table}.user_id))`;
-}
-
-/** The account currency as a JOIN source for [inKontowaehrung]. */
-export function accountCurrencyJoin(table: string, alias = 'kw'): string {
-  return `LEFT JOIN user_settings ${alias}
-            ON ${alias}.user_id = ${table}.user_id AND ${alias}.key = 'currency'`;
 }
 
 /** The three acquisition tables; the unique index (migration 0070) covers

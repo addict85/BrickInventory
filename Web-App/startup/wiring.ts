@@ -27,7 +27,12 @@ import { createThrottle } from '../src/throttle';
 import { createDevices } from '../src/devices';
 import { config, type AppConfig } from '../src/infra/config';
 import { systemClock, type Clock } from '../src/infra/clock';
-import { READ_CONTRACT, type Services } from '../src/services';
+import type { Services } from '../src/services';
+import * as accountRead from '../src/account/readPort';
+import * as householdRead from '../src/household/readPort';
+import * as inventoryRead from '../src/inventory/readPort';
+import * as setsRead from '../src/sets/readPort';
+import * as wantedRead from '../src/wanted/readPort';
 
 export type { Services } from '../src/services';
 
@@ -121,11 +126,14 @@ function inspectIn(contexts: Record<string, unknown> | undefined) {
 /** The areas up to the catalog: they only need each other and the access. */
 function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assigned, show: Show) {
   const throttle = createThrottle({ db, clock }, show('throttle'));
-  const settings = createSettings({ db, clock, throttle, readContract: READ_CONTRACT }, show('settings'));
+  const settings = createSettings({ db, clock, throttle, readContract: householdRead }, show('settings'));
   const mail = createMail({ clock, settings, config }, show('mail'));
-  const jobQueue = createJobs({ db, clock, settings, readContract: READ_CONTRACT }, show('jobQueue'));
-  const household = createHousehold({ db, clock, settings, readContract: READ_CONTRACT }, show('household'));
-  const devices = createDevices({ db, clock, config, jobQueue, readContract: READ_CONTRACT }, show('devices'));
+  const jobQueue = createJobs({ db, clock, settings, readContract: accountRead }, show('jobQueue'));
+  const household = createHousehold(
+    { db, clock, settings, readContract: { ...accountRead, ...inventoryRead } },
+    show('household'),
+  );
+  const devices = createDevices({ db, clock, config, jobQueue, readContract: accountRead }, show('devices'));
   const factors = createFactors({ db, clock, config, settings }, show('factors'));
   const account = createAccount(
     { db, clock, config, settings, jobQueue, household, mail, throttle, devices, factors },
@@ -138,11 +146,21 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
     show('externalSources'),
   );
   const images = createImages(
-    { db, clock, config, jobQueue, household, externalSources, imageWorker, readContract: READ_CONTRACT },
+    { db, clock, config, jobQueue, household, externalSources, imageWorker, readContract: wantedRead },
     show('images'),
   );
   const catalog = createCatalog(
-    { db, clock, settings, jobQueue, household, externalSources, images, throttle, readContract: READ_CONTRACT },
+    {
+      db,
+      clock,
+      settings,
+      jobQueue,
+      household,
+      externalSources,
+      images,
+      throttle,
+      readContract: { ...inventoryRead, ...wantedRead, ...setsRead },
+    },
     show('catalog'),
   );
   // The entry on the set is made by the catalog (higher); it listens to the images instead of them calling it.
@@ -177,7 +195,7 @@ function buildAreas(db: Db, components: Assigned): Services {
     show('finances'),
   );
   const inventory = createInventory(
-    { db, clock, settings, household, account, catalog, finances, readContract: READ_CONTRACT },
+    { db, clock, settings, household, account, catalog, finances, readContract: { ...inventoryRead, ...setsRead } },
     show('inventory'),
   );
   const sets = createSets(

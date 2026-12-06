@@ -1,5 +1,5 @@
 import type { DbInterface } from '../../../db/database';
-import { marketPriceSql } from '../../../db/moneySql';
+import { marketPriceSql } from '../readPort';
 
 export function dailyPricesOfSets(db: DbInterface, setNumber: string, currency: string, condition: string) {
   return db.all<{
