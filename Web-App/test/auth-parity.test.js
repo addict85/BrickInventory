@@ -79,5 +79,5 @@ test('the sliding deadline cannot be switched off', () => {
   const { loadConfig } = _req('src/infra/config.js');
   assert.throws(() => loadConfig({ TOKEN_IDLE_DAYS: '0' }), /TOKEN_IDLE_DAYS/);
   assert.equal(loadConfig({ TOKEN_IDLE_DAYS: '23' }).tokenIdleDays, 23);
-  assert.ok(ARGON2_COST.memoryCost >= 19_456 && ARGON2_COST.timeCost >= 2);
+  assert.ok(ARGON2_COST.memoryCost >= 65_536 && ARGON2_COST.timeCost >= 3);
 });
