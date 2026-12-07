@@ -25,6 +25,7 @@ import ch.brickinventoryapp.model.domain.PIN_MASK_DISPLAY
 import ch.brickinventoryapp.model.domain.isMaskedNumber
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ButtonRow
+import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.SelectionField
 import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
@@ -57,8 +58,10 @@ internal fun VoucherFormSheet(
     val amountMissing = VoucherField.AMOUNT in error
     val numberFocus = remember { FocusRequester() }
     val amountFocus = remember { FocusRequester() }
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))) {
+    val initial = rememberSaveable { listOf(uiState.number, uiState.pin, uiState.amount, uiState.currency) }
+    val changed = pdfSelected || listOf(uiState.number, uiState.pin, uiState.amount, uiState.currency) != initial
+    val sheetState = discardGuardedSheet(changed, onClose)
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = sheetState) {
       Column(Modifier.fillMaxWidth().imePadding()) {
       Column(
         Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState())
@@ -99,6 +102,30 @@ internal fun VoucherFormSheet(
         )
       }
     }
+}
+
+/**
+ * Number, PIN, amount and a chosen PDF exist only in the form: once [changed], a tap on the scrim, a swipe or
+ * Back asks first, like AddDialog. Cancel keeps closing without a question.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun discardGuardedSheet(changed: Boolean, onClose: () -> Unit): SheetState {
+    val changedNow by rememberUpdatedState(changed)
+    var discardAsk by rememberSaveable { mutableStateOf(false) }
+    if (discardAsk) {
+        Prompt(
+            title = stringResource(R.string.record_discard_title),
+            text = stringResource(R.string.record_discard_text),
+            confirm = stringResource(R.string.record_discard),
+            onConfirm = { discardAsk = false; onClose() },
+            onCancel = { discardAsk = false },
+        )
+    }
+    return rememberBottomSheetState(
+        initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        confirmValueChange = { target -> (target != SheetValue.Hidden || !changedNow).also { if (!it) discardAsk = true } },
+    )
 }
 
 /** A field of the voucher form that is missing or unreadable before saving. */
