@@ -47,25 +47,25 @@ public class AppearanceViewModel @Inject constructor(
 
     private val _systemColors = MutableStateFlow(prefs.systemColors())
     public val systemColors: StateFlow<Boolean> = _systemColors.asStateFlow()
-    override fun setSystemColors(an: Boolean) {
-        prefs.applySystemColors(an)
-        _systemColors.value = an
+    override fun setSystemColors(on: Boolean) {
+        prefs.applySystemColors(on)
+        _systemColors.value = on
     }
 
     /** FLAG_SECURE for the whole app, via the privacy-screen counter. */
     private val _hidePreview = MutableStateFlow(prefs.hidePreview())
     public val hidePreview: StateFlow<Boolean> = _hidePreview.asStateFlow()
-    override fun setPreviewHidden(an: Boolean) {
-        prefs.applyPreviewHidden(an)
-        _hidePreview.value = an
+    override fun setPreviewHidden(on: Boolean) {
+        prefs.applyPreviewHidden(on)
+        _hidePreview.value = on
     }
 
     /** Monetary values in the home-screen widget; it sits exposed without unlocking. */
     private val _widgetValues = MutableStateFlow(prefs.showWidgetValues())
     public val widgetValues: StateFlow<Boolean> = _widgetValues.asStateFlow()
-    override fun setWidgetValues(an: Boolean) {
-        prefs.showSetWidgetValues(an)
-        _widgetValues.value = an
+    override fun setWidgetValues(on: Boolean) {
+        prefs.showSetWidgetValues(on)
+        _widgetValues.value = on
         viewModelScope.launch { catchUnlessCancelled { widget.refresh() } }
     }
 

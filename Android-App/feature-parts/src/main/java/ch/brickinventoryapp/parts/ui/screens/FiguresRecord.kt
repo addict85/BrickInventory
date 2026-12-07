@@ -83,7 +83,7 @@ internal fun AddMinifigDialog(
             count = quantity, onCount = { quantity = it },
             countHint = stringResource(R.string.minifigs_quantity_hint),
             price = unitPrice, onPrice = { unitPrice = it },
-            condition = condition, onUiState = { condition = it },
+            condition = condition, onConditionChange = { condition = it },
             storageLocation = storageLocation, onLocation = { storageLocation = it },
             storageLocations = storageLocations,
         )

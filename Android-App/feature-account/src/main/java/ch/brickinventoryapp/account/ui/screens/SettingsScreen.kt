@@ -99,7 +99,7 @@ internal fun SettingsRoute(
     val systemColors by appearance.systemColors.collectAsStateWithLifecycle()
     val hidePreview by appearance.hidePreview.collectAsStateWithLifecycle()
     val widgetValues by appearance.widgetValues.collectAsStateWithLifecycle()
-    val userCa by trust.userCa.an.collectAsStateWithLifecycle()
+    val userCa by trust.userCa.enabled.collectAsStateWithLifecycle()
     val accountDesign by account.designPage.collectAsStateWithLifecycle()
     val exits = object : SettingsExits {
         override fun switchServer() = onServerSwitch()
@@ -108,7 +108,7 @@ internal fun SettingsRoute(
         override fun chooseDesign(own: Design?) = account.chooseDesign(own)
     }
     SettingsScreen(
-        condition = SettingsState(appState, brightness, design, systemColors,
+        uiState = SettingsState(appState, brightness, design, systemColors,
             hidePreview, widgetValues, userCa, accountDesign.design, accountDesign.save.errorMessage),
         actions = vm, appearance = appearance, exits = exits, scrollState = scrollState,
     )
@@ -121,7 +121,7 @@ internal fun SettingsRoute(
  */
 @Composable
 public fun SettingsScreen(
-    condition: SettingsState,
+    uiState: SettingsState,
     actions: SettingsActions,
     appearance: AppearanceActions,
     exits: SettingsExits,
@@ -147,7 +147,7 @@ public fun SettingsScreen(
         // Every choice applies right away; a save button was a second rule to miss.
         SettingsCard(title = stringResource(R.string.settings_group_device),
                      icon = Icons.Default.Smartphone) {
-            DisplaySettings(condition, appearance)
+            DisplaySettings(uiState, appearance)
         }
         SettingsCard(title = stringResource(R.string.settings_group_account),
                      icon = Icons.Default.Person) {
@@ -156,16 +156,16 @@ public fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             // The design follows the account like the currency; under "Konto" it stood apart from
             // brightness and language, on a page about passwords.
-            DesignChoiceFields(condition.accountDesign, condition.designError, exits::chooseDesign)
-            PriceSettings(condition.appState, actions)
+            DesignChoiceFields(uiState.accountDesign, uiState.designError, exits::chooseDesign)
+            PriceSettings(uiState.appState, actions)
         }
 
         // The server address is a setting like currency and language, not an action
         // on the running session.
         ServerCard(
-            serverUrl = condition.appState.serverUrl,
+            serverUrl = uiState.appState.serverUrl,
             switchOn = exits::switchServer,
-            userCa = condition.userCa,
+            userCa = uiState.userCa,
             onUserCa = exits::setUserCa,
         )
 
@@ -215,24 +215,24 @@ private fun DesignChoiceFields(design: DesignChoice?, error: Message?, onChoice:
 
 /** Language, brightness and the per-device switches. */
 @Composable
-private fun DisplaySettings(condition: SettingsState, appearance: AppearanceActions) {
+private fun DisplaySettings(uiState: SettingsState, appearance: AppearanceActions) {
     SelectionField(
         stringResource(R.string.settings_language),
         listOf("system" to stringResource(R.string.settings_language_system),
                "en" to stringResource(R.string.settings_language_en),
                "de" to stringResource(R.string.settings_language_de)),
-        chosen = condition.appState.language, onChoice = { appearance.setLanguage(it) },
+        chosen = uiState.appState.language, onChoice = { appearance.setLanguage(it) },
         modifier = Modifier.fillMaxWidth(),
     )
 
     // Display per device: System follows the phone, Light and Dark always apply.
     Signature(stringResource(R.string.settings_dark_label))
-    val selectable = brightnessSelectable(condition.design, condition.systemColors, android.os.Build.VERSION.SDK_INT)
+    val selectable = brightnessSelectable(uiState.design, uiState.systemColors, android.os.Build.VERSION.SDK_INT)
     SegmentChoice(
         listOf(Brightness.SYSTEM to stringResource(R.string.settings_light_system),
                Brightness.LIGHT to stringResource(R.string.settings_light_light),
                Brightness.DARK to stringResource(R.string.settings_light_dark)),
-        chosen = condition.brightness, onChoice = { appearance.setBrightness(it) },
+        chosen = uiState.brightness, onChoice = { appearance.setBrightness(it) },
         enabled = selectable,
     )
     // Werkbank is already dark: the choice is off, and the sentence says why.
@@ -243,19 +243,19 @@ private fun DisplaySettings(condition: SettingsState, appearance: AppearanceActi
     // exist from Android 12; below that the switch is missing entirely.
     if (android.os.Build.VERSION.SDK_INT >= SYSTEM_COLORS_AB_SDK) {
         SettingSwitch(R.string.settings_system_colors, R.string.settings_system_colors_hint,
-            condition.systemColors) { appearance.setSystemColors(it) }
+            uiState.systemColors) { appearance.setSystemColors(it) }
     }
 
     // Per device, default off: whoever shows the overview to others wants no preview.
     SettingSwitch(R.string.settings_preview_hide, R.string.settings_preview_hide_hint,
-        condition.hidePreview) { appearance.setPreviewHidden(it) }
+        uiState.hidePreview) { appearance.setPreviewHidden(it) }
 
     // Per device, default off: whoever shares the phone locks the app after a while in the background.
     LocalAppLock.current?.let { AppLockChoice(it) }
 
     // Per device, default off: the widget sits on the home screen without unlocking.
     SettingSwitch(R.string.settings_widget_values, R.string.settings_widget_values_hint,
-        condition.widgetValues) { appearance.setWidgetValues(it) }
+        uiState.widgetValues) { appearance.setWidgetValues(it) }
 }
 
 /** A setting that is on or off, with its explanation below the name; the whole row toggles. */

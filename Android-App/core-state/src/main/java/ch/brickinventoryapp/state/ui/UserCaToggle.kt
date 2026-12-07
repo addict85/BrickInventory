@@ -15,15 +15,15 @@ public class UserCaToggle(
     /** Open connections carried the old trust. */
     private val afterChange: () -> Unit,
 ) {
-    private val _an = MutableStateFlow(read())
-    public val an: StateFlow<Boolean> = _an.asStateFlow()
+    private val _enabled = MutableStateFlow(read())
+    public val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
 
     /** Is the question waiting for yes or no? The dialog reads this. */
     private val _question = MutableStateFlow(false)
     public val question: StateFlow<Boolean> = _question.asStateFlow()
 
     public fun requests() {
-        if (!_an.value) _question.value = true
+        if (!_enabled.value) _question.value = true
     }
 
     public fun confirm() {
@@ -38,12 +38,12 @@ public class UserCaToggle(
 
     public fun turnOff() {
         _question.value = false
-        if (_an.value) set(false)
+        if (_enabled.value) set(false)
     }
 
     private fun set(value: Boolean) {
         write(value)
-        _an.value = value
+        _enabled.value = value
         afterChange()
     }
 }

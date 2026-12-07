@@ -149,7 +149,7 @@ private fun TablesText(number: String, name: String?, color: Color?, secondRow: 
 @Composable
 public fun ConditionRow(
     condition: Condition,
-    onUiState: (Condition) -> Unit,
+    onConditionChange: (Condition) -> Unit,
     modifier: Modifier = Modifier,
     /** Passed on to [ConditionToggle] — see there. */
     options: List<Pair<Condition, Int>> = STATE_NEW_USED,
@@ -159,7 +159,7 @@ public fun ConditionRow(
     if (LocalDensity.current.fontScale > 1.3f) {
         Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             Text(stringResource(R.string.common_condition), style = MaterialTheme.typography.bodyMedium)
-            ConditionToggle(selected = condition, onSelect = onUiState, options = options)
+            ConditionToggle(selected = condition, onSelect = onConditionChange, options = options)
         }
         return
     }
@@ -173,7 +173,7 @@ public fun ConditionRow(
             modifier = Modifier.width(90.dp),
         )
         Spacer(Modifier.width(Spacing.small))
-        ConditionToggle(selected = condition, onSelect = onUiState, modifier = Modifier.weight(1f), options = options)
+        ConditionToggle(selected = condition, onSelect = onConditionChange, modifier = Modifier.weight(1f), options = options)
     }
 }
 

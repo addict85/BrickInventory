@@ -108,10 +108,10 @@ class PurchasesViewModelTest {
     @Test
     fun `the purchases of an entry load as soon as its page shows them`() {
         val vm = vm()
-        val condition = vm.purchasesOf(ItemKind.PART, "3001", 5)
+        val uiState = vm.purchasesOf(ItemKind.PART, "3001", 5)
         assertTrue("no fetch without an observer", paths.requestsTo("GET /api/v2/parts/3001/5/acquisitions").isEmpty())
-        val page = CoroutineScope(Dispatchers.Main).launch { condition.collect {} }
-        assertEquals(listOf(9), condition.value.acquisitions.map { it.id })
+        val page = CoroutineScope(Dispatchers.Main).launch { uiState.collect {} }
+        assertEquals(listOf(9), uiState.value.acquisitions.map { it.id })
         page.cancel()
         val set = CoroutineScope(Dispatchers.Main).launch { vm.purchasesOf(ItemKind.SET, "75192-1", 0).collect {} }
         assertTrue("a set asks for its purchases", paths.requestsTo("GET /api/v2/sets/75192-1/acquisitions").isNotEmpty())

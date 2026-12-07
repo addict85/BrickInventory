@@ -171,7 +171,7 @@ public fun storageFilter(locations: List<LocationView>, value: String, removeOn:
 
 @Composable
 private fun FilterButton(active: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val condition = if (active > 0) pluralStringResource(R.plurals.filter_active, active, active) else ""
+    val activeText = if (active > 0) pluralStringResource(R.plurals.filter_active, active, active) else ""
     // outline instead of the default outlineVariant (1.1–1.2:1): the border is the button's boundary.
     val edge = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     BadgedBox(
@@ -181,7 +181,7 @@ private fun FilterButton(active: Int, onClick: () -> Unit, modifier: Modifier = 
         WithTooltip(stringResource(R.string.filter_button)) {
             OutlinedIconButton(
                 onClick = onClick,
-                modifier = Modifier.semantics { if (active > 0) stateDescription = condition },
+                modifier = Modifier.semantics { if (active > 0) stateDescription = activeText },
                 border = edge,
             ) {
                 Icon(Icons.Default.FilterAlt, stringResource(R.string.filter_button))

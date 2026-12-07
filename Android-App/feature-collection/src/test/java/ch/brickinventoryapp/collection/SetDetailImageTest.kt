@@ -81,10 +81,10 @@ class SetDetailImageTest {
         val recorder = Recorder()
         val images = ImageLoader.Builder(ctx).components { add(recorder) }
             .coroutineContext(Dispatchers.Main.immediate).interceptorCoroutineContext(Dispatchers.Main.immediate).build()
-        val condition = SetDetailState(AppUiState(currency = CurrencyCode.CHF), SetDetailUiState(setDetail = set), StorageUiState())
+        val uiState = SetDetailState(AppUiState(currency = CurrencyCode.CHF), SetDetailUiState(setDetail = set), StorageUiState())
         compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
-                SetDetailScreen(setNumber = "75192-1", condition = condition, actions = Silent,
+                SetDetailScreen(setNumber = "75192-1", uiState = uiState, actions = Silent,
                     serverUrl = server, imageLoader = images, onBack = {}, onDelete = {})
             }
          } }

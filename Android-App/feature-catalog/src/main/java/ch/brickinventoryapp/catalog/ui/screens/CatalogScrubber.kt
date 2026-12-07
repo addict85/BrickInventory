@@ -43,7 +43,7 @@ import ch.brickinventoryapp.ui.util.fmtInt
 /**
  * The year bar on the right edge, as in the web app. Position is the spot in the list, not a linearly distributed year:
  * the catalog comes mostly from the last few decades, and the label should show the year that's actually at that spot
- * (CatalogYearMath.yearAnPosition). As a Row, so the label can stick out over the tiles without catching touches.
+ * (CatalogYearMath.yearAtPosition). As a Row, so the label can stick out over the tiles without catching touches.
  */
 @Composable
 internal fun YearScrubber(

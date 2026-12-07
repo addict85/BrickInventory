@@ -89,7 +89,7 @@ public fun MinifigsRoute(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun MinifigsScreen(
-    condition: FiguresState,
+    uiState: FiguresState,
     actions: FiguresActions,
     imageLoader: ImageLoader,
     /** Opens the detail view — only the graph knows the NavController. */
@@ -97,8 +97,8 @@ internal fun MinifigsScreen(
     /** Scroll state from outside: the target is discarded when a detail is opened. */
     gridState: LazyGridState = rememberLazyGridState(),
 ) {
-    val glance = condition.glance
-    val partsState = condition.figures
+    val glance = uiState.glance
+    val partsState = uiState.figures
     val figs = partsState.minifigs
     val isLoading = partsState.minifigsFetch.loading
     val error = partsState.minifigsFetch as? Load.Failure
@@ -156,7 +156,7 @@ internal fun MinifigsScreen(
             if (FilterCount.account(householdMembers, scopeMode) > 0) onScopeChange(ScopeFilter.ALL)
         }) {
             PullToRefreshBox(isRefreshing = isLoading, onRefresh = onRefresh) {
-                MinifigsGrid(condition, gridState, imageLoader, onOpenDetail, actions)
+                MinifigsGrid(uiState, gridState, imageLoader, onOpenDetail, actions)
             }
         }
     }
@@ -170,7 +170,7 @@ internal fun MinifigsScreen(
 
     if (showFilter) MinifigsFilter(householdMembers, scopeMode, view, actions) { showFilter = false }
 
-    if (showAddDialog) MinifigEntryDialog(condition, actions) { showAddDialog = false }
+    if (showAddDialog) MinifigEntryDialog(uiState, actions) { showAddDialog = false }
 
     // Deleted in the detail (ManualItemDetailScreen, showDeleteConfirm) — at
     // the same spot as for the set.
@@ -197,18 +197,18 @@ private fun FigureOrder.label(): Int = when (this) {
 /** Key figures, the manually entered figures, then the figures from sets. */
 @Composable
 private fun MinifigsGrid(
-    condition: FiguresState,
+    uiState: FiguresState,
     gridState: LazyGridState,
     imageLoader: ImageLoader,
     onOpenDetail: (figNumber: String) -> Unit,
     actions: FiguresActions,
 ) {
-    val partsState = condition.figures
+    val partsState = uiState.figures
     val figs = partsState.minifigs
     val minifigStats = partsState.minifigStats
     val manualFigs = partsState.manualFigs ?: emptyList()
-    val serverUrl = condition.session.serverUrl
-    val currency = condition.session.currency
+    val serverUrl = uiState.session.serverUrl
+    val currency = uiState.session.currency
     val view = partsState.minifigsView
     // The figure whose detail is open next to it (wide window); its tile is marked.
     val chosen = LocalOpenDetail.current
@@ -233,7 +233,7 @@ private fun MinifigsGrid(
         }
         // Manual figures as a grid section — one continuous
         // scroll list instead of a fixed block above the grid (see PartsScreen).
-        if (manualFigs.isNotEmpty()) manualFigsSection(manualFigs, condition.session, imageLoader, onOpenDetail,
+        if (manualFigs.isNotEmpty()) manualFigsSection(manualFigs, uiState.session, imageLoader, onOpenDetail,
             setsFollow = figs.isNotEmpty())
         // As with the parts: in the table view every row takes the whole width,
         // the grid container stays the same. The manual figures stay tiles in both
@@ -330,11 +330,11 @@ private fun MinifigsFilter(householdMembers: List<MemberView>, scopeMode: String
 
 /** The entry dialog for a figure, with the account's storage locations and default condition. */
 @Composable
-private fun MinifigEntryDialog(condition: FiguresState, actions: FiguresActions, onClose: () -> Unit) {
-    val storageState = condition.storage
+private fun MinifigEntryDialog(uiState: FiguresState, actions: FiguresActions, onClose: () -> Unit) {
+    val storageState = uiState.storage
     AddMinifigDialog(
-        householdMembers = condition.glance.householdMembers,
-        defaultCondition = condition.session.userDefaultCondition ?: Condition.NEW,
+        householdMembers = uiState.glance.householdMembers,
+        defaultCondition = uiState.session.userDefaultCondition ?: Condition.NEW,
         onDismiss = onClose,
         // The SUPPLY of storage locations (not the occupied ones): on entry,
         // even an empty shelf should be offered as a choice.

@@ -74,7 +74,7 @@ import ch.brickinventoryapp.uistate.loading
  */
 @Composable
 public fun SecondFactorRequiredMask(
-    condition: SecondFactorUiState,
+    uiState: SecondFactorUiState,
     onSetUp: (password: String) -> Unit,
     onConfirm: (code: String) -> Unit,
     onNext: () -> Unit,
@@ -83,9 +83,9 @@ public fun SecondFactorRequiredMask(
     // remember, not rememberSaveable: password and code don't belong in the Bundle.
     var pwCurrent by remember { mutableStateOf("") }
     var factorCode by remember { mutableStateOf("") }
-    val secret = condition.secret
+    val secret = uiState.secret
     // Clear after every successful step, otherwise the password would still be there at the next.
-    LaunchedEffect(secret, condition.codes) { pwCurrent = ""; factorCode = "" }
+    LaunchedEffect(secret, uiState.codes) { pwCurrent = ""; factorCode = "" }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         // A slipped-in tap would otherwise set up a foreign key here.
         OverlayGuard()
@@ -96,9 +96,9 @@ public fun SecondFactorRequiredMask(
         ) {
             BrandsHeader(Modifier.fillMaxWidth())
             val step = when {
-                condition.codes.isNotEmpty() -> 3
+                uiState.codes.isNotEmpty() -> 3
                 secret != null -> 2
-                condition.active == true -> null
+                uiState.active == true -> null
                 else -> 1
             }
             if (step != null) StepIndicator(step)
@@ -106,22 +106,22 @@ public fun SecondFactorRequiredMask(
             LoginCard {
                 when {
                     // The codes show in plain text exactly once: no screenshot of this.
-                    condition.codes.isNotEmpty() -> MaskCodes(condition.codes, onNext)
+                    uiState.codes.isNotEmpty() -> MaskCodes(uiState.codes, onNext)
                     // On the phone, the otpauth link opens the authenticator app; the
                     // key stays for typing in by hand, in case none takes the link.
-                    secret != null -> MaskKey(condition, secret, factorCode, { factorCode = it }, onConfirm)
+                    secret != null -> MaskKey(uiState, secret, factorCode, { factorCode = it }, onConfirm)
                     // Already set up, e.g. after a request that went out just before confirmation.
-                    condition.active == true -> {
+                    uiState.active == true -> {
                         LoginTitle(stringResource(R.string.zf_enabled))
                         Button(onClick = onNext, modifier = Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.zf_required_next))
                         }
                     }
-                    else -> MaskStart(pwCurrent, { pwCurrent = it }, condition.fetch.loading, onSetUp)
+                    else -> MaskStart(pwCurrent, { pwCurrent = it }, uiState.fetch.loading, onSetUp)
                 }
             }
-            if (condition.fetch.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-            condition.fetch.errorMessage?.let { ErrorMessage(it) }
+            if (uiState.fetch.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            uiState.fetch.errorMessage?.let { ErrorMessage(it) }
             // Centered, full width like "Back to sign-in": indented it stood next to nothing.
             TextButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings_logout)) }
         }
@@ -159,7 +159,7 @@ private fun MaskCodes(codes: List<String>, onNext: () -> Unit) {
 /** Step 2: the key into the authenticator app, then its first code. */
 @Composable
 private fun MaskKey(
-    condition: SecondFactorUiState,
+    uiState: SecondFactorUiState,
     secret: String,
     factorCode: String,
     onFactorCode: (String) -> Unit,
@@ -174,7 +174,7 @@ private fun MaskKey(
     Text(stringResource(R.string.zf_step_app), style = MaterialTheme.typography.bodyMedium)
     Button(
         onClick = {
-            val uri = otpauthAddress(condition.otpauth)
+            val uri = otpauthAddress(uiState.otpauth)
             withoutApp = uri == null || !openWithSelection(context, uri, selectionTitle)
         },
         modifier = Modifier.fillMaxWidth(),
@@ -200,7 +200,7 @@ private fun MaskKey(
         modifier = Modifier.fillMaxWidth())
     Button(
         onClick = { onConfirm(factorCode) },
-        enabled = factorCode.isNotEmpty() && !condition.fetch.loading,
+        enabled = factorCode.isNotEmpty() && !uiState.fetch.loading,
         modifier = Modifier.fillMaxWidth(),
     ) { Text(stringResource(R.string.zf_confirm)) }
 }

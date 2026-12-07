@@ -53,7 +53,7 @@ internal fun VouchersRoute(
     VouchersPage(voucherState, snackbarHostState, onBack,
         onBalanceAll = { gvm.balances.queryAll() }, exportOn = { gvm.steps.openExport() }) { newValue, onNew ->
         VouchersCard(
-            condition = voucherState,
+            uiState = voucherState,
             actions = object : VoucherCardActions {
                 override fun setField(number: String?, pin: String?, amount: String?, currency: String?) =
                     gvm.form.setField(number, pin, amount, currency)
@@ -82,7 +82,7 @@ internal fun VouchersRoute(
  */
 @Composable
 public fun VouchersPage(
-    condition: VoucherUiState,
+    uiState: VoucherUiState,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
     onBalanceAll: () -> Unit,
@@ -92,7 +92,7 @@ public fun VouchersPage(
     var newValue by rememberSaveable { mutableStateOf(false) }
     Subpage(
         stringResource(R.string.vouchers_title), snackbarHostState, onBack,
-        actions = { VoucherMenu(condition, onBalanceAll, exportOn) },
+        actions = { VoucherMenu(uiState, onBalanceAll, exportOn) },
         primaryAction = { VoucherAdd { newValue = true } },
     ) { card(newValue) { newValue = it } }
 }

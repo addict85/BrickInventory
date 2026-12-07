@@ -169,7 +169,7 @@ class MainActivity : OnlyLauncherStart() {
         adoptMessageTarget()
         // Only after a fresh sign-in: the server accepts a key just then, and a new attempt
         // replaces the Keystore key a bound access already uses.
-        lifecycleScope.launch { vm.keyBindings.collect { stepGuard.bindAnServer() } }
+        lifecycleScope.launch { vm.keyBindings.collect { stepGuard.bindToServer() } }
 
         setContent {
             // Design chosen globally by the admin. Deliberately collect ONLY this field:
@@ -235,7 +235,7 @@ class MainActivity : OnlyLauncherStart() {
         } else if (factorRequired && loggedIn) {
             val factorState by startSecondFactor.secondFactorState.collectAsStateWithLifecycle()
             SecondFactorRequiredMask(
-                condition = factorState,
+                uiState = factorState,
                 onSetUp = startSecondFactor::setUpSecondFactorOne,
                 onConfirm = startSecondFactor::confirmSecondFactor,
                 onNext = { startSecondFactor.secondFactorBack(); vm.secondFactorConfigured() },
@@ -248,7 +248,7 @@ class MainActivity : OnlyLauncherStart() {
     @Composable
     private fun TrustDialogs() {
         val certificate by trust.certificate.collectAsStateWithLifecycle()
-        val userCa by trust.userCa.an.collectAsStateWithLifecycle()
+        val userCa by trust.userCa.enabled.collectAsStateWithLifecycle()
         certificate?.let { question ->
             CertificateDialog(
                 question = question,

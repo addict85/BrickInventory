@@ -32,15 +32,15 @@ import ch.brickinventoryapp.uiinventory.ui.partsBreakdown
  * has its own menu next to the filter button.
  */
 @Composable
-internal fun GalleryFilter(condition: GalleryState, events: GalleryEvents, onClose: () -> Unit) {
-    val members = condition.glance.householdMembers
-    val account = condition.accountChoice()
+internal fun GalleryFilter(uiState: GalleryState, events: GalleryEvents, onClose: () -> Unit) {
+    val members = uiState.glance.householdMembers
+    val account = uiState.accountChoice()
     val onAccount = events.account
-    val locations = condition.storage.locations
-    val storage = condition.storageChoice()
+    val locations = uiState.storage.locations
+    val storage = uiState.storageChoice()
     val onStorage = events.storageLocation
-    val themes = condition.gallery.galleryThemes
-    val theme = condition.gallery.galleryTheme
+    val themes = uiState.gallery.galleryThemes
+    val theme = uiState.gallery.galleryTheme
     val onTheme = events.theme
     // Only reset what differs: every change reloads the list.
     val reset: () -> Unit = {

@@ -26,7 +26,7 @@ import java.time.Instant
 
 @Composable
 private fun Settings() = SettingsScreen(
-    condition = SettingsState(AppUiState(serverUrl = "https://brick.example.org", isLoggedIn = true),
+    uiState = SettingsState(AppUiState(serverUrl = "https://brick.example.org", isLoggedIn = true),
         "system", Design.CLASSIC, systemColors = false, hidePreview = false, widgetValues = false, userCa = false),
     actions = previewActions<SettingsActions>(), appearance = previewActions<AppearanceActions>(),
     exits = previewActions<SettingsExits>(), scrollState = rememberScrollState(),

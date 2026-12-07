@@ -241,18 +241,18 @@ private fun ScanFrame(color: Color) {
  * above: on a bright subject, white on translucent white couldn't be read.
  */
 @Composable
-private fun LightButton(an: Boolean, toggleOn: () -> Unit) {
+private fun LightButton(on: Boolean, toggleOn: () -> Unit) {
     OutlinedButton(
         onClick = toggleOn,
         border = BorderStroke(1.dp, Color.White),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = if (an) Color.White else Color.Black.copy(alpha = 0.72f),
-            contentColor = if (an) Color.Black else Color.White,
+            containerColor = if (on) Color.White else Color.Black.copy(alpha = 0.72f),
+            contentColor = if (on) Color.Black else Color.White,
         ),
     ) {
-        Icon(if (an) Icons.Default.FlashlightOff else Icons.Default.FlashlightOn, null, Modifier.size(withFont(18.dp)))
+        Icon(if (on) Icons.Default.FlashlightOff else Icons.Default.FlashlightOn, null, Modifier.size(withFont(18.dp)))
         Spacer(Modifier.width(Spacing.small))
-        Text(stringResource(if (an) R.string.scanner_torch_off else R.string.scanner_torch_on),
+        Text(stringResource(if (on) R.string.scanner_torch_off else R.string.scanner_torch_on),
             style = MaterialTheme.typography.bodyMedium)
     }
 }

@@ -285,7 +285,7 @@ class LargeFontAndTabletTest {
     // 90 dp column → red „Zustandszeile: „Zustand“ steht in 2 Zeilen“.
     @Test
     fun `state row breaks no word at 200 percent`() {
-        show(font = 2f) { ConditionRow(condition = Condition.NEW, onUiState = {}) }
+        show(font = 2f) { ConditionRow(condition = Condition.NEW, onConditionChange = {}) }
         wholeOneRow(ctx.getString(R.string.common_condition), "Zustandszeile")
     }
 

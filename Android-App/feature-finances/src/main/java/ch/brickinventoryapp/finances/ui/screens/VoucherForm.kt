@@ -43,7 +43,7 @@ import ch.brickinventoryapp.uistate.running
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun VoucherFormSheet(
-    condition: VoucherUiState,
+    uiState: VoucherUiState,
     pdfSelected: Boolean,
     onField: (number: String?, pin: String?, amount: String?, currency: String?) -> Unit,
     onPdfChoose: () -> Unit,
@@ -52,7 +52,7 @@ internal fun VoucherFormSheet(
 ) {
     // Save stays tappable and then marks what is missing, as with the set dialog.
     var checked by rememberSaveable { mutableStateOf(false) }
-    val error = if (checked) voucherError(condition.number, condition.amount, pdfSelected) else emptyList()
+    val error = if (checked) voucherError(uiState.number, uiState.amount, pdfSelected) else emptyList()
     val numberMissing = VoucherField.NUMBER in error
     val amountMissing = VoucherField.AMOUNT in error
     val numberFocus = remember { FocusRequester() }
@@ -66,35 +66,35 @@ internal fun VoucherFormSheet(
         verticalArrangement = Arrangement.spacedBy(Spacing.small),
       ) {
         Text(
-            stringResource(if (condition.edited != null) R.string.vouchers_edit else R.string.vouchers_add),
+            stringResource(if (uiState.edited != null) R.string.vouchers_edit else R.string.vouchers_add),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.semantics { heading() },
         )
 
-        VoucherNumberField(condition, numberMissing, numberFocus, onField)
+        VoucherNumberField(uiState, numberMissing, numberFocus, onField)
 
-        PinAndAmount(condition, amountMissing, amountFocus, onField)
+        PinAndAmount(uiState, amountMissing, amountFocus, onField)
 
-        SelectionField(stringResource(R.string.settings_currency), CURRENCIES.map { it to it }, condition.currency,
+        SelectionField(stringResource(R.string.settings_currency), CURRENCIES.map { it to it }, uiState.currency,
             { onField(null, null, null, it) }, Modifier.fillMaxWidth())
 
         // Only when creating: a voucher gets its PDF once.
-        if (condition.edited == null) PdfChoice(pdfSelected, onPdfChoose)
+        if (uiState.edited == null) PdfChoice(pdfSelected, onPdfChoose)
       }
         HorizontalDivider(Modifier.padding(top = Spacing.small))
         ButtonRow(
             confirm = stringResource(R.string.settings_save),
             onConfirm = {
                 checked = true
-                when (voucherError(condition.number, condition.amount, pdfSelected).firstOrNull()) {
+                when (voucherError(uiState.number, uiState.amount, pdfSelected).firstOrNull()) {
                     VoucherField.NUMBER -> numberFocus.focusIfPresent()
                     VoucherField.AMOUNT -> amountFocus.focusIfPresent()
                     null -> onSave()
                 }
             },
             onCancel = onClose,
-            running = condition.save.running,
+            running = uiState.save.running,
             modifier = Modifier.padding(horizontal = Spacing.large, vertical = Spacing.medium),
         )
       }
@@ -124,17 +124,17 @@ private val CURRENCIES = CurrencyCode.SELECTABLE.map { it.code }
 /** The voucher number; masked by the server until it is typed anew. */
 @Composable
 private fun VoucherNumberField(
-    condition: VoucherUiState,
+    uiState: VoucherUiState,
     numberMissing: Boolean,
     numberFocus: FocusRequester,
     onField: (number: String?, pin: String?, amount: String?, currency: String?) -> Unit,
 ) {
-    val numberMask = isMaskedNumber(condition.number)
+    val numberMask = isMaskedNumber(uiState.number)
     OutlinedTextField(
         shape = Shapes.field,
-        value = condition.number,
+        value = uiState.number,
         onValueChange = {
-            onField(NumericInput.quantity(inputViaMask(condition.number, it, numberMask)), null, null, null)
+            onField(NumericInput.quantity(inputViaMask(uiState.number, it, numberMask)), null, null, null)
         },
         label = { Text(stringResource(R.string.vouchers_number)) },
         isError = numberMissing,
@@ -152,17 +152,17 @@ private fun VoucherNumberField(
 /** PIN and amount side by side; the amount marks itself when missing or unreadable. */
 @Composable
 private fun PinAndAmount(
-    condition: VoucherUiState,
+    uiState: VoucherUiState,
     amountMissing: Boolean,
     amountFocus: FocusRequester,
     onField: (number: String?, pin: String?, amount: String?, currency: String?) -> Unit,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        val pinMask = condition.pin == PIN_MASK_DISPLAY
+        val pinMask = uiState.pin == PIN_MASK_DISPLAY
         OutlinedTextField(
             shape = Shapes.field,
-            value = condition.pin,
-            onValueChange = { onField(null, NumericInput.quantity(inputViaMask(condition.pin, it, pinMask)), null, null) },
+            value = uiState.pin,
+            onValueChange = { onField(null, NumericInput.quantity(inputViaMask(uiState.pin, it, pinMask)), null, null) },
             label = { Text(stringResource(R.string.vouchers_pin)) },
             singleLine = true,
             keyboardOptions = NumericInput.integerKeyboard(),
@@ -170,14 +170,14 @@ private fun PinAndAmount(
         )
         OutlinedTextField(
             shape = Shapes.field,
-            value = condition.amount,
+            value = uiState.amount,
             onValueChange = { onField(null, null, NumericInput.price(it), null) },
             label = { Text(stringResource(R.string.vouchers_amount)) },
             // The same check as for the gallery's price fields; whether the amount is mandatory
             // and how high it may be is decided solely by the server.
-            isError = amountMissing || NumericInput.priceInvalid(condition.amount),
+            isError = amountMissing || NumericInput.priceInvalid(uiState.amount),
             supportingText = {
-                if (NumericInput.priceInvalid(condition.amount)) Text(stringResource(R.string.record_price_invalid, *NumericInput.amountExamples()), Modifier.announce())
+                if (NumericInput.priceInvalid(uiState.amount)) Text(stringResource(R.string.record_price_invalid, *NumericInput.amountExamples()), Modifier.announce())
                 else if (amountMissing) Text(stringResource(R.string.vouchers_amount_invalid), Modifier.announce())
             },
             singleLine = true,

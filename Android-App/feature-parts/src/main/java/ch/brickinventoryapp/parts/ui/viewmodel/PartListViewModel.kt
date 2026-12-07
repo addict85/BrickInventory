@@ -114,8 +114,8 @@ public class PartListViewModel @Inject constructor(
         wanted[SETS] = ArrayList<String>()
     }
 
-    override fun setOnlyLose(an: Boolean): Unit = _uiState.update { it.copy(onlyLose = an) }
-    override fun setWithSubAccounts(an: Boolean): Unit = _uiState.update { it.copy(withSubAccounts = an) }
+    override fun setOnlyLose(on: Boolean): Unit = _uiState.update { it.copy(onlyLose = on) }
+    override fun setWithSubAccounts(on: Boolean): Unit = _uiState.update { it.copy(withSubAccounts = on) }
 
     /**
      * One step instead of two: what stands in the field is added on creating. Identical

@@ -137,7 +137,7 @@ public class DevicesStore @Inject constructor(
 
     override fun onUserCaSwitch(listener: () -> Unit): Unit = trust.onUserCaSwitch(listener)
     override fun userCaAllowed(): Boolean = trust.userCaAllowed()
-    override fun setUserCa(an: Boolean): Unit = trust.setUserCa(an)
+    override fun setUserCa(on: Boolean): Unit = trust.setUserCa(on)
     override fun pin(key: String): String? = trust.pin(key)
     override fun rememberPin(key: String, fingerprint: String): Unit = trust.rememberPin(key, fingerprint)
     override fun fromCode(key: String): Boolean = trust.fromCode(key)
@@ -163,8 +163,8 @@ public class DevicesStore @Inject constructor(
         dataStore.edit { it[ALARM_BRAND] = brand }
     }
 
-    override suspend fun setAlarmMessages(an: Boolean) {
-        dataStore.edit { it[ALARM_MESSAGES] = an }
+    override suspend fun setAlarmMessages(on: Boolean) {
+        dataStore.edit { it[ALARM_MESSAGES] = on }
     }
 
     override fun warmUpAllowed(network: PrewarmNetwork): Flow<Boolean> = when (network) {
@@ -239,8 +239,8 @@ public class DevicesStore @Inject constructor(
      * is readable without unlocking for anyone who sees the phone.
      */
     override fun showWidgetValues(): Boolean = designMirror.getBoolean(WIDGET_VALUES, false)
-    override fun showSetWidgetValues(an: Boolean) {
-        designMirror.edit { putBoolean(WIDGET_VALUES, an) }
+    override fun showSetWidgetValues(on: Boolean) {
+        designMirror.edit { putBoolean(WIDGET_VALUES, on) }
     }
 
     // Under the key of the details: locked nobody reads the numbers from the file. The widget
@@ -260,8 +260,8 @@ public class DevicesStore @Inject constructor(
 
     /** Material You instead of the design's colors; per device, effective from Android 12. */
     override fun systemColors(): Boolean = designMirror.getBoolean(SYSTEM_COLORS, false)
-    override fun applySystemColors(an: Boolean) {
-        designMirror.edit { putBoolean(SYSTEM_COLORS, an) }
+    override fun applySystemColors(on: Boolean) {
+        designMirror.edit { putBoolean(SYSTEM_COLORS, on) }
     }
 
     /**
@@ -270,8 +270,8 @@ public class DevicesStore @Inject constructor(
      * it on. Secrets (login, vouchers, 2FA codes) stay protected regardless (PrivacyShield).
      */
     override fun hidePreview(): Boolean = designMirror.getBoolean(PREVIEW_HIDE, false)
-    override fun applyPreviewHidden(an: Boolean) {
-        designMirror.edit { putBoolean(PREVIEW_HIDE, an) }
+    override fun applyPreviewHidden(on: Boolean) {
+        designMirror.edit { putBoolean(PREVIEW_HIDE, on) }
     }
 
     /**

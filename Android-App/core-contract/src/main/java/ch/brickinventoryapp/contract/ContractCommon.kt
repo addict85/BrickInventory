@@ -328,6 +328,13 @@ public data class SecondFactorRequest(
 )
 
 @Serializable
+public data class TextPart(
+    @SerialName("code") val code: String,
+    @SerialName("values") val values: JsonObject = JsonObject(emptyMap()),
+    @SerialName("ago") val ago: String = "",
+)
+
+@Serializable
 public data class UpdateManualItemRequest(
     @SerialName("quantity") val quantity: Int,
     @SerialName("quantity_delta") @EncodeDefault(EncodeDefault.Mode.NEVER) val quantityDelta: Int? = null,

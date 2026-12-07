@@ -260,9 +260,9 @@ class AccountPhotoVariantsTest {
     private val noRendering = object : AppearanceActions {
         override fun setLanguage(languageCode: String) = Unit
         override fun setBrightness(choice: String) = Unit
-        override fun setSystemColors(an: Boolean) = Unit
-        override fun setPreviewHidden(an: Boolean) = Unit
-        override fun setWidgetValues(an: Boolean) = Unit
+        override fun setSystemColors(on: Boolean) = Unit
+        override fun setPreviewHidden(on: Boolean) = Unit
+        override fun setWidgetValues(on: Boolean) = Unit
     }
 
     private val noExits = object : SettingsExits {
@@ -277,7 +277,7 @@ class AccountPhotoVariantsTest {
         val vm = world.settings()
         studio.show(name, dark = dark, device = device, font = font, language = language) {
             SettingsScreen(
-                condition = SettingsState(AppUiState(serverUrl = "https://brick.example.org"),
+                uiState = SettingsState(AppUiState(serverUrl = "https://brick.example.org"),
                     "system", Design.CLASSIC, false, false, false, false,
                     accountDesign = DesignChoice(Design.CLASSIC, Design.CLASSIC, null)),
                 actions = vm, appearance = noRendering, exits = noExits, scrollState = rememberScrollState(),

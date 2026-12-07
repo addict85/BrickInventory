@@ -43,14 +43,14 @@ import coil3.ImageLoader
  */
 @Composable
 internal fun SetItemDetailDialog(
-    condition: SetItemUiState,
+    uiState: SetItemUiState,
     storageUiState: StorageUiState,
     actions: SetItemActions,
     imageLoader: ImageLoader,
     serverUrl: String,
     onOpenSet: (String) -> Unit,
 ) {
-    SetItemDetail(condition, storageUiState, actions, imageLoader, serverUrl, onOpenSet, asDialog = true)
+    SetItemDetail(uiState, storageUiState, actions, imageLoader, serverUrl, onOpenSet, asDialog = true)
 }
 
 /**
@@ -59,20 +59,20 @@ internal fun SetItemDetailDialog(
  */
 @Composable
 internal fun SetItemDetailArea(
-    condition: SetItemUiState,
+    uiState: SetItemUiState,
     storageUiState: StorageUiState,
     actions: SetItemActions,
     imageLoader: ImageLoader,
     serverUrl: String,
     onOpenSet: (String) -> Unit,
 ) {
-    SetItemDetail(condition, storageUiState, actions, imageLoader, serverUrl, onOpenSet, asDialog = false)
+    SetItemDetail(uiState, storageUiState, actions, imageLoader, serverUrl, onOpenSet, asDialog = false)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SetItemDetail(
-    condition: SetItemUiState,
+    uiState: SetItemUiState,
     storageUiState: StorageUiState,
     actions: SetItemActions,
     imageLoader: ImageLoader,
@@ -82,12 +82,12 @@ private fun SetItemDetail(
 ) {
     val color = colorTranslator()
     // The selection list belongs to the part's owner; it comes with the header (PartsViewModel).
-    if (!condition.open) return
+    if (!uiState.open) return
 
     // rememberSaveable, not remember: the opened zoom is a decision of the
     // user and must survive a rotation — as at the other zoom spots.
     var showZoom by rememberSaveable { mutableStateOf(false) }
-    val header = condition.header
+    val header = uiState.header
     // Full resolution VIA the server proxy — for parts and figures this is
     // deliberately decided this way (see resolveFullUrlViaProxy), so that no
     // device talks directly to the CDN past the server. The dialog for manually
@@ -97,17 +97,17 @@ private fun SetItemDetail(
     val content: @Composable () -> Unit = {
             Column(Modifier.fillMaxWidth()) {
                 when {
-                    condition.fetch.loading -> Box(Modifier.fillMaxWidth().padding(Spacing.veryLarge), Alignment.Center) {
+                    uiState.fetch.loading -> Box(Modifier.fillMaxWidth().padding(Spacing.veryLarge), Alignment.Center) {
                         CircularProgressIndicator(Modifier.size(28.dp))
                     }
-                    condition.fetch is Load.Failure -> ErrorMessage(condition.fetch.message, style = LocalTextStyle.current)
-                    else -> SetItemBody(condition, storageUiState, actions, imageLoader, serverUrl, onOpenSet) { showZoom = true }
+                    uiState.fetch is Load.Failure -> ErrorMessage(uiState.fetch.message, style = LocalTextStyle.current)
+                    else -> SetItemBody(uiState, storageUiState, actions, imageLoader, serverUrl, onOpenSet) { showZoom = true }
                 }
             }
     }
 
-    SetItemFrame(asDialog, header?.name ?: condition.number,
-        condition.number + (header?.colorName?.let { " · " + color(it) } ?: ""), actions::closeSetItem, content)
+    SetItemFrame(asDialog, header?.name ?: uiState.number,
+        uiState.number + (header?.colorName?.let { " · " + color(it) } ?: ""), actions::closeSetItem, content)
 
     if (showZoom && image != null) {
         ZoomableImageDialog(
@@ -162,7 +162,7 @@ private fun SetItemFrame(asDialog: Boolean, title: String, subtitle: String, clo
 /** Header with image and figures, the storage location (parts only) and the sets the item is in. */
 @Composable
 private fun SetItemBody(
-    condition: SetItemUiState,
+    uiState: SetItemUiState,
     storageUiState: StorageUiState,
     actions: SetItemActions,
     imageLoader: ImageLoader,
@@ -171,7 +171,7 @@ private fun SetItemBody(
     onZoom: () -> Unit,
 ) {
     val color = colorTranslator()
-    val header = condition.header
+    val header = uiState.header
     val image = header?.let { resolveFullUrlViaProxy(serverUrl, it.imageLocal, it.imageUrl) }
     // The same header as for a self-entered part; only the sections below it
     // depend on the origin.
@@ -191,14 +191,14 @@ private fun SetItemBody(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodyMedium,
     )
-    if (condition.sets.isEmpty()) {
+    if (uiState.sets.isEmpty()) {
         Text(
             stringResource(R.string.setitem_used_in_none),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
         )
     } else {
-        UsedInSets(condition.sets, serverUrl, imageLoader, actions, onOpenSet)
+        UsedInSets(uiState.sets, serverUrl, imageLoader, actions, onOpenSet)
     }
 }
 

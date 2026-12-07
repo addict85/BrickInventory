@@ -37,8 +37,8 @@ class AlarmScheduleTest {
 
     @Test
     fun `scheduling reports an error of the WorkManager instead of throwing`() {
-        assertNotNull("WorkManager without configuration and still no error?", PriceAlarmWorker.schedule(withoutApp, an = true))
-        assertNotNull(PriceAlarmWorker.schedule(withoutApp, an = false))
+        assertNotNull("WorkManager without configuration and still no error?", PriceAlarmWorker.schedule(withoutApp, on = true))
+        assertNotNull(PriceAlarmWorker.schedule(withoutApp, on = false))
     }
 
     @Test

@@ -34,16 +34,16 @@ import coil3.ImageLoader
  */
 @Composable
 internal fun StockSection(
-    condition: PartListUiState,
+    uiState: PartListUiState,
     hasSubAccounts: Boolean,
     onLoadStock: () -> Unit,
     onOnlyLose: (Boolean) -> Unit,
     onWithSubAccounts: (Boolean) -> Unit,
 ) {
-    val onlyLose = condition.onlyLose
-    val withSubAccounts = condition.withSubAccounts
+    val onlyLose = uiState.onlyLose
+    val withSubAccounts = uiState.withSubAccounts
     // Runs in the ViewModel: a rotation does not abort the comparison.
-    val stockRunning = condition.stock.running
+    val stockRunning = uiState.stock.running
     // Stacked: the choice's label is long and does not fit next to the button
     // on a 360-dp phone.
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {

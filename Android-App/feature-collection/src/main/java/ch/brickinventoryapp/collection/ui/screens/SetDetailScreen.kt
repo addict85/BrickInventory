@@ -70,7 +70,7 @@ public fun SetDetailRoute(
     val detailState by vm.setDetailState.collectAsStateWithLifecycle()
     val storageUiState by vm.storageState.collectAsStateWithLifecycle()
     SetDetailScreen(
-        setNumber = setNumber, condition = SetDetailState(state, detailState, storageUiState), actions = vm,
+        setNumber = setNumber, uiState = SetDetailState(state, detailState, storageUiState), actions = vm,
         preview = preview, serverUrl = serverUrl, imageLoader = imageLoader, onBack = onBack, onDelete = onDelete,
         undoPossible = undoPossible, onNavigateToAcqMgmt = onNavigateToAcqMgmt, onOpenPdf = onOpenPdf,
     )
@@ -87,7 +87,7 @@ internal data class SetDetailState(
 @Composable
 internal fun SetDetailScreen(
     setNumber: String,
-    condition: SetDetailState,
+    uiState: SetDetailState,
     actions: SetDetailActions,
     /** The set from the loaded gallery — visible right away, until the detail is there. */
     preview: SetView? = null,
@@ -107,8 +107,8 @@ internal fun SetDetailScreen(
     onNavigateToAcqMgmt: (type: ItemKind, id: String, colorId: Int, title: String) -> Unit = { _, _, _, _ -> },
     onOpenPdf: (url: String, title: String) -> Unit = { _, _ -> }
 ) {
-    val state       = condition.state
-    val detailState = condition.detailState
+    val state       = uiState.state
+    val detailState = uiState.detailState
     // The gallery list only serves as a fallback here, while the detail is still
     // loading — hence its own flow instead of the whole app state.
     val set       = detailState.setDetail?.takeIf { it.setNumber == setNumber }
@@ -173,7 +173,7 @@ internal fun SetDetailScreen(
             setDetailPriceSection(detailState, price, history, currency, actions::refresh)
             setDetailComparison(set) { coroutineScope.launch { messages.showSnackbar(noAppText) } }
         }) {
-            setDetailDetailsSection(set, setNumber, condition.storageUiState, actions,
+            setDetailDetailsSection(set, setNumber, uiState.storageUiState, actions,
                 PurchaseSummary(acquisitions, currency, ::fmtDate), onNavigateToAcqMgmt)
             setDetailAlarmSection(setNumber, detailState.priceAlarms, currency, actions::setPriceAlert)
             setDetailInstructionsSection(

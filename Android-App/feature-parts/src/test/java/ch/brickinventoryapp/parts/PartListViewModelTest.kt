@@ -74,7 +74,7 @@ class PartListViewModelTest {
     private val created = mutableListOf<PartListViewModel>()
 
     @Before
-    fun an() {
+    fun setUp() {
         Dispatchers.setMain(tick)
         paths = PathServer()
         t = TestServices(paths.server)

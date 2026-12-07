@@ -75,7 +75,7 @@ internal data class PurchasesState(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AcquisitionManagementScreen(
-    condition: PurchasesState,
+    uiState: PurchasesState,
     actions: PurchasesActions,
     type: ItemKind,
     id: String,             // setNumber / partNumber / figNumber
@@ -84,8 +84,8 @@ internal fun AcquisitionManagementScreen(
     onBack: () -> Unit,
     message: SnackbarHostState = remember { SnackbarHostState() },
 ) {
-    val manDetailState = condition.manDetailState
-    val acquisitions = manDetailState.acquisitions.filterNot { it.id == condition.routePurchaseId }
+    val manDetailState = uiState.manDetailState
+    val acquisitions = manDetailState.acquisitions.filterNot { it.id == uiState.routePurchaseId }
     // Feedback after an owner change — the server says whether and what
     // moved along.
     var moveMessage by remember { mutableStateOf<String?>(null) }
@@ -131,13 +131,13 @@ internal fun AcquisitionManagementScreen(
                     onSave = { price, cond, qty, date -> item.save(actions, acq.id, price, cond, qty, date) },
                     onDelete = { actions.purchaseDeleteReserve(type, id, colorId, acq.id) }
                 )
-                AcquisitionOwner(acq, condition.glance.householdMembers, item, actions, onMoved)
+                AcquisitionOwner(acq, uiState.glance.householdMembers, item, actions, onMoved)
                 HorizontalDivider()
             }
 
             // The total comes from the server and still counts a pending purchase.
-            if (acquisitions.size > 1 && condition.routePurchaseId == null) {
-                item { AcquisitionTotals(manDetailState.acquisitionTotals, condition.state.currency) }
+            if (acquisitions.size > 1 && uiState.routePurchaseId == null) {
+                item { AcquisitionTotals(manDetailState.acquisitionTotals, uiState.state.currency) }
             }
         }
     }

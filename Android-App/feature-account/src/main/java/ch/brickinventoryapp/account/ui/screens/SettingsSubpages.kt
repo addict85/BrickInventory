@@ -35,8 +35,8 @@ import coil3.ImageLoader
 /** The notification switch wired up with the device settings. */
 @Composable
 internal fun PriceAlertToggleRoute(device: DevicesSettingsViewModel = hiltViewModel()) {
-    val an by device.alarmMessagesEnabled.collectAsStateWithLifecycle()
-    PriceAlertCard(an, device::alarmMessages)
+    val alertsOn by device.alarmMessagesEnabled.collectAsStateWithLifecycle()
+    PriceAlertCard(alertsOn, device::alarmMessages)
 }
 
 /**
@@ -149,7 +149,7 @@ public fun AccountRoute(
         StepUpRoute(secondFactor.stepUp.collectAsStateWithLifecycle().value, secondFactor)
         StepUpRoute(passkeys.stepUp.collectAsStateWithLifecycle().value, passkeys)
         DevicesCard(
-            condition = devicesUiState,
+            uiState = devicesUiState,
             onReload = { devices.loadDevices() },
             onQuestion = { devices.redeemQuestion(it) },
             onConfirm = { devices.redeemConfirm() },

@@ -67,11 +67,11 @@ class RenderingAndTrustTest {
         override fun brightness() = light
         override fun applyBrightness(choice: String) { light = choice }
         override fun systemColors() = colors
-        override fun applySystemColors(an: Boolean) { colors = an }
+        override fun applySystemColors(on: Boolean) { colors = on }
         override fun hidePreview() = hide
-        override fun applyPreviewHidden(an: Boolean) { hide = an }
+        override fun applyPreviewHidden(on: Boolean) { hide = on }
         override fun showWidgetValues() = widget
-        override fun showSetWidgetValues(an: Boolean) { widget = an }
+        override fun showSetWidgetValues(on: Boolean) { widget = on }
         override suspend fun saveLanguage(lang: String) { language = lang }
     }
 
@@ -100,7 +100,7 @@ class RenderingAndTrustTest {
         override fun pin(key: String) = pins[key]
         override fun rememberPin(key: String, fingerprint: String) { pins[key] = fingerprint }
         override fun userCaAllowed() = caOn
-        override fun setUserCa(an: Boolean) { caOn = an }
+        override fun setUserCa(on: Boolean) { caOn = on }
     }
 
     @Test
@@ -259,7 +259,7 @@ class RenderingAndTrustTest {
         assertTrue(vm.userCa.question.value)
         assertFalse("only the confirmation switches on", store.caOn)
         vm.userCa.confirm()
-        assertTrue(store.caOn && vm.userCa.an.value)
+        assertTrue(store.caOn && vm.userCa.enabled.value)
         assertEquals(1, drops)
         vm.userCa.turnOff()
         assertFalse(store.caOn)

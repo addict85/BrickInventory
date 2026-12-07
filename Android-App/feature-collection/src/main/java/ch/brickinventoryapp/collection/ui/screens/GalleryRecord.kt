@@ -38,19 +38,19 @@ import coil3.ImageLoader
  */
 @Composable
 internal fun GalleryRecord(
-    condition: GalleryState, events: GalleryEvents, imageLoader: ImageLoader, onClose: () -> Unit, onScan: (() -> Unit)? = null,
+    uiState: GalleryState, events: GalleryEvents, imageLoader: ImageLoader, onClose: () -> Unit, onScan: (() -> Unit)? = null,
 ) {
     AddSetDialog(
         onScan = onScan,
         onDismiss = onClose,
         onAdd = { wish -> onClose(); events.setRecord(wish) },
-        householdMembers = condition.glance.householdMembers,
-        defaultCondition = condition.app.userDefaultCondition ?: Condition.NEW,
-        storageLocations = condition.storage.own.map { it.name },
-        default = condition.storage.default?.name ?: "",
-        currency = condition.app.currency,
+        householdMembers = uiState.glance.householdMembers,
+        defaultCondition = uiState.app.userDefaultCondition ?: Condition.NEW,
+        storageLocations = uiState.storage.own.map { it.name },
+        default = uiState.storage.default?.name ?: "",
+        currency = uiState.app.currency,
         suggest = events.suggest,
-        preview = SetPreviewSource(condition.app.serverUrl, imageLoader),
+        preview = SetPreviewSource(uiState.app.serverUrl, imageLoader),
     )
 }
 
@@ -185,7 +185,7 @@ public fun AddSetDialog(
         PurchasePriceField(purchasePrice, { purchasePrice = it }, stringResource(R.string.gallery_purchase_price),
             CurrencyCode(paidIn), onDone = { keyboard?.hide(); submit() }, onCurrency = { paidIn = it.code })
         PurchaseDay(purchaseDay) { purchaseDay = it }
-        ConditionRow(condition = condition, onUiState = { condition = it })
+        ConditionRow(condition = condition, onConditionChange = { condition = it })
         StorageLocationEntry(storageLocation, storageLocations, { storageLocation = it })
     }
 }

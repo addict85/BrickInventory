@@ -73,7 +73,7 @@ internal class LoginViewModel @Inject constructor(
     }
 
     /** The „mit Verwalterrechten“ checkbox in the sign-in form. */
-    fun setFullAccess(an: Boolean) = _loginState.update { it.copy(fullAccess = an) }
+    fun setFullAccess(on: Boolean) = _loginState.update { it.copy(fullAccess = on) }
 
     fun showLoginForm(form: LoginForm) {
         // The message and error go along, otherwise the registration's confirmation

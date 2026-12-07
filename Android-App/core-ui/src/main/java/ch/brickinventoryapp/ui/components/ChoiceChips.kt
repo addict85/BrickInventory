@@ -170,21 +170,21 @@ private fun <T> SegmentColumn(
     val locked = lockedColors(colors)
     Column(modifier.fillMaxWidth().selectableGroup()) {
         options.forEachIndexed { i, (value, text) ->
-            val an = value == chosen
+            val selected = value == chosen
             val form = RoundedCornerShape(
                 topStart = if (i == 0) COLUMN_ROUNDING else 0.dp, topEnd = if (i == 0) COLUMN_ROUNDING else 0.dp,
                 bottomStart = if (i == options.lastIndex) COLUMN_ROUNDING else 0.dp,
                 bottomEnd = if (i == options.lastIndex) COLUMN_ROUNDING else 0.dp,
             )
             Surface(
-                selected = an,
+                selected = selected,
                 onClick = { onChoice(value) },
                 enabled = enabled,
                 shape = form,
-                color = if (!enabled && an) locked.surface else if (an) colors.secondaryContainer else colors.surface,
+                color = if (!enabled && selected) locked.surface else if (selected) colors.secondaryContainer else colors.surface,
                 contentColor = when {
-                    !enabled -> if (an) locked.onSurface else locked.font
-                    an -> colors.onSecondaryContainer
+                    !enabled -> if (selected) locked.onSurface else locked.font
+                    selected -> colors.onSecondaryContainer
                     else -> colors.onSurface
                 },
                 border = BorderStroke(1.dp, if (enabled) colors.outline else locked.edge),
@@ -193,7 +193,7 @@ private fun <T> SegmentColumn(
             ) {
                 Row(Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.small),
                     horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    if (an) {
+                    if (selected) {
                         Icon(Icons.Default.Check, null, Modifier.size(withFont(18.dp)))
                         Spacer(Modifier.width(Spacing.small))
                     }
@@ -226,23 +226,23 @@ private val COLUMN_ROUNDING = 24.dp
  * [SegmentChoice] or a [SelectionField]. The text wraps instead of being truncated.
  */
 @Composable
-public fun ChoiceChip(text: String, an: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+public fun ChoiceChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val locked = lockedColors(MaterialTheme.colorScheme)
     // Surface with selected/onClick instead of Modifier.selectable: this keeps the ripple within the chip shape.
     Surface(
-        selected = an,
+        selected = selected,
         onClick = onClick,
         enabled = enabled,
         shape = Shapes.chip,
-        color = if (an) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+        color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
         contentColor = when {
             !enabled -> locked.font
-            an -> MaterialTheme.colorScheme.onSecondaryContainer
+            selected -> MaterialTheme.colorScheme.onSecondaryContainer
             else -> MaterialTheme.colorScheme.onSurfaceVariant
         },
-        border = BorderStroke(if (an) 2.dp else 1.dp, when {
+        border = BorderStroke(if (selected) 2.dp else 1.dp, when {
             !enabled -> locked.edge
-            an -> MaterialTheme.colorScheme.primary
+            selected -> MaterialTheme.colorScheme.primary
             else -> MaterialTheme.colorScheme.outline
         }),
         modifier = modifier.heightIn(min = 48.dp).focusFrame(Shapes.chip)
@@ -251,7 +251,7 @@ public fun ChoiceChip(text: String, an: Boolean, onClick: () -> Unit, modifier: 
         Row(Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.small),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (an) Icon(Icons.Default.Check, null, Modifier.size(withFont(18.dp)))
+            if (selected) Icon(Icons.Default.Check, null, Modifier.size(withFont(18.dp)))
             Text(text, style = MaterialTheme.typography.labelLarge)
         }
     }

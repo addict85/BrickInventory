@@ -76,7 +76,7 @@ public interface VoucherCardActions {
  */
 @Composable
 public fun VouchersCard(
-    condition: VoucherUiState,
+    uiState: VoucherUiState,
     actions: VoucherCardActions,
     /** Whether the create form is open; its button sits on the page (VouchersPage). */
     newValue: Boolean = false,
@@ -95,10 +95,10 @@ public fun VouchersCard(
     var sent by rememberSaveable { mutableStateOf(false) }
     // Tied to the fields, not only to saving: a fast server
     // flips true → false without a composition in between.
-    LaunchedEffect(sent, condition.save.running, condition.number, condition.edited) {
-        if (sent && !condition.save.running) {
+    LaunchedEffect(sent, uiState.save.running, uiState.number, uiState.edited) {
+        if (sent && !uiState.save.running) {
             sent = false
-            if (condition.number.isEmpty() && condition.edited == null) onNew(false)
+            if (uiState.number.isEmpty() && uiState.edited == null) onNew(false)
         }
     }
     // Without a header: the card stands alone on its page, whose bar already names „Gutscheine“.
@@ -112,39 +112,39 @@ public fun VouchersCard(
         // menu (VoucherMenu): three wide buttons stacked pushed the cards
         // out of view. The balance query's progress stays here: with a query
         // every 30 seconds, four cards take a good minute and a half.
-        condition.balanceRun?.let { BalanceRunRow(it, actions::cancelBalanceRun) }
-        EmptyOrError(condition, actions::reload, onAdd = { onNew(true) })
+        uiState.balanceRun?.let { BalanceRunRow(it, actions::cancelBalanceRun) }
+        EmptyOrError(uiState, actions::reload, onAdd = { onNew(true) })
 
         val card: @Composable (VoucherView, Modifier) -> Unit = { g, m ->
-            GuardedVoucherCard(g, condition, actions, guarded, m)
+            GuardedVoucherCard(g, uiState, actions, guarded, m)
         }
-        VoucherRaster(condition.vouchers, wide, card)
-        if (condition.vouchers.isNotEmpty()) SecretCopyWarning()
+        VoucherRaster(uiState.vouchers, wide, card)
+        if (uiState.vouchers.isNotEmpty()) SecretCopyWarning()
 
         // The sum — only for a SINGLE currency (voucherSum).
-        val sum = voucherSum(condition.vouchers)
+        val sum = voucherSum(uiState.vouchers)
         if (sum != null) {
             HorizontalDivider(Modifier.padding(vertical = Spacing.small))
             LabelAndValue(stringResource(R.string.vouchers_total), fmtMoney(sum.first.toDouble(), sum.second),
                 valueWeight = FontWeight.Bold)
         }
         // Like the web app: under the list, only where there are cards to query.
-        if (condition.vouchers.isNotEmpty()) {
-            BoxRow(stringResource(R.string.vouchers_remove_empty), condition.removeEmpty, actions::setRemoveEmpty,
+        if (uiState.vouchers.isNotEmpty()) {
+            BoxRow(stringResource(R.string.vouchers_remove_empty), uiState.removeEmpty, actions::setRemoveEmpty,
                 hint = stringResource(R.string.vouchers_remove_empty_hint))
         }
         }
       }
     }
 
-    if (newValue || condition.edited != null) {
+    if (newValue || uiState.edited != null) {
         VoucherFormSheet(
-            condition = condition,
+            uiState = uiState,
             pdfSelected = pdfUri != null,
             onField = actions::setField,
             onPdfChoose = { selection.launch(arrayOf("application/pdf")) },
             onSave = { sent = true; actions.save(pdfUri); pdfUri = null },
-            onClose = { onNew(false); pdfUri = null; if (condition.edited != null) actions.cancelEdit() },
+            onClose = { onNew(false); pdfUri = null; if (uiState.edited != null) actions.cancelEdit() },
         )
     }
 }
@@ -153,18 +153,18 @@ public fun VouchersCard(
 @Composable
 private fun GuardedVoucherCard(
     g: VoucherView,
-    condition: VoucherUiState,
+    uiState: VoucherUiState,
     actions: VoucherCardActions,
     guarded: (() -> Unit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     VoucherCard(
         g = g,
-        pinVisible = g.id in condition.pinVisible,
+        pinVisible = g.id in uiState.pinVisible,
         events = VoucherEvents(
             // Hiding needs no confirmation, revealing does.
             switchPin = {
-                if (g.id in condition.pinVisible) actions.switchPin(g.id) else guarded { actions.switchPin(g.id) }
+                if (g.id in uiState.pinVisible) actions.switchPin(g.id) else guarded { actions.switchPin(g.id) }
             },
             edit = { guarded { actions.edit(g.id) } },
             delete = { guarded { actions.delete(g.id) } },
@@ -172,8 +172,8 @@ private fun GuardedVoucherCard(
             copy = { isNumber -> guarded { actions.copy(g.id, isNumber) } },
             queryBalance = { actions.queryBalance(g.id) },
         ),
-        plaintext = condition.plaintext[g.id],
-        balanceRunning = condition.balanceRunning == g.id,
+        plaintext = uiState.plaintext[g.id],
+        balanceRunning = uiState.balanceRunning == g.id,
         modifier = modifier,
     )
 }
@@ -233,9 +233,9 @@ private fun BalanceRunRow(jobRun: BalanceRun, onCancel: () -> Unit) {
  * empty state like every list (icon, title, what the page is for) and its one step.
  */
 @Composable
-private fun EmptyOrError(condition: VoucherUiState, onAgain: () -> Unit, onAdd: () -> Unit) {
-    if (condition.vouchers.isNotEmpty() || condition.fetch.loading) return
-    val error = condition.fetch as? Load.Failure
+private fun EmptyOrError(uiState: VoucherUiState, onAgain: () -> Unit, onAdd: () -> Unit) {
+    if (uiState.vouchers.isNotEmpty() || uiState.fetch.loading) return
+    val error = uiState.fetch as? Load.Failure
     if (error != null) ErrorHint(error.message.sentence(), onAgain, error.kind)
     else Column(Modifier.fillMaxWidth().padding(vertical = Spacing.medium),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -266,7 +266,7 @@ internal fun VoucherAdd(onClick: () -> Unit) {
  * not as a button above the list.
  */
 @Composable
-internal fun VoucherMenu(condition: VoucherUiState, onBalanceAll: () -> Unit, exportOn: () -> Unit) {
+internal fun VoucherMenu(uiState: VoucherUiState, onBalanceAll: () -> Unit, exportOn: () -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     val guarded = protectedStep()
     val description = stringResource(R.string.vouchers_menu_cd)
@@ -279,7 +279,7 @@ internal fun VoucherMenu(condition: VoucherUiState, onBalanceAll: () -> Unit, ex
                 text = { Text(stringResource(R.string.vouchers_balance_all)) },
                 leadingIcon = { Icon(Icons.Default.Sync, null) },
                 // A balance can only be queried with a PIN; if a query is already running, it waits.
-                enabled = condition.balanceRun == null && condition.vouchers.any { !it.pin.isNullOrBlank() },
+                enabled = uiState.balanceRun == null && uiState.vouchers.any { !it.pin.isNullOrBlank() },
                 onClick = { open = false; onBalanceAll() },
             )
             DropdownMenuItem(
@@ -287,7 +287,7 @@ internal fun VoucherMenu(condition: VoucherUiState, onBalanceAll: () -> Unit, ex
                 leadingIcon = { Icon(Icons.Default.PictureAsPdf, null) },
                 // Without vouchers out: the server answered with 404, a viewer with
                 // an error message would be the most roundabout way to say „du hast noch keine“.
-                enabled = condition.vouchers.isNotEmpty(),
+                enabled = uiState.vouchers.isNotEmpty(),
                 onClick = { open = false; guarded(exportOn) },
             )
         }

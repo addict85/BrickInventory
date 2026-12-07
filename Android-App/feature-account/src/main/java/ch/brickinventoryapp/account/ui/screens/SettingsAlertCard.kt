@@ -32,7 +32,7 @@ import ch.brickinventoryapp.ui.title
  * on when refused: it says "I want this", the permission "the system allows it", so granting later just works.
  */
 @Composable
-internal fun PriceAlertCard(an: Boolean, toggleOn: (Boolean) -> Unit) {
+internal fun PriceAlertCard(on: Boolean, toggleOn: (Boolean) -> Unit) {
     val context = LocalContext.current
     var blocked by rememberSaveable { mutableStateOf(priceAlertsBlocked(context)) }
     // Re-read on every return: the way out of the hint is the system settings.
@@ -49,7 +49,7 @@ internal fun PriceAlertCard(an: Boolean, toggleOn: (Boolean) -> Unit) {
         title = stringResource(R.string.detail_alert),
         icon = Icons.Default.Notifications,
     ) {
-        ToggleRow(stringResource(R.string.alert_notify), an, { newValue ->
+        ToggleRow(stringResource(R.string.alert_notify), on, { newValue ->
             // The permission FIRST and on the main thread: it opens a
             // system dialog, and that doesn't belong behind background work.
             if (newValue && Build.VERSION.SDK_INT >= 33) {
@@ -57,7 +57,7 @@ internal fun PriceAlertCard(an: Boolean, toggleOn: (Boolean) -> Unit) {
             }
             toggleOn(newValue)
         }, hint = stringResource(R.string.alert_notify_hint))
-        if (an && blocked) NotificationsBlockedHint { openNotificationSettings(context) }
+        if (on && blocked) NotificationsBlockedHint { openNotificationSettings(context) }
     }
 }
 

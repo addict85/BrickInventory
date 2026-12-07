@@ -165,9 +165,9 @@ private fun FullAccessSection(fullAccess: Boolean, onFullAccess: (Boolean) -> Un
     val fullReason = stringResource(R.string.step_full_access)
     var extended by rememberSaveable { mutableStateOf(fullAccess) }
     // The state for TalkBack: whether the section is open was otherwise only visible.
-    val condition = stringResource(if (extended) R.string.state_expanded else R.string.state_collapsed)
+    val expandState = stringResource(if (extended) R.string.state_expanded else R.string.state_collapsed)
     TextButton(onClick = { extended = !extended }, modifier = Modifier.semantics {
-        stateDescription = condition
+        stateDescription = expandState
         if (extended) collapse { extended = false; true } else expand { extended = true; true }
     }) {
         Text(stringResource(R.string.login_access_scope))
@@ -177,7 +177,7 @@ private fun FullAccessSection(fullAccess: Boolean, onFullAccess: (Boolean) -> Un
     // (three lines at large font).
     if (extended) Row(verticalAlignment = Alignment.Top,
         modifier = Modifier.fillMaxWidth().toggleable(value = fullAccess, role = Role.Checkbox,
-            onValueChange = { an -> if (an) protection.confirm(fullReason) { onFullAccess(true) } else onFullAccess(false) })) {
+            onValueChange = { on -> if (on) protection.confirm(fullReason) { onFullAccess(true) } else onFullAccess(false) })) {
         Checkbox(checked = fullAccess, onCheckedChange = null)
         Column(Modifier.padding(start = Spacing.small, top = Spacing.hairline)) {
             Text(stringResource(R.string.login_full_access), style = MaterialTheme.typography.bodyMedium)

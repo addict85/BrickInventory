@@ -151,11 +151,11 @@ private object InMemoryAppearance : AppearanceStore {
     override fun brightness() = "system"
     override fun applyBrightness(choice: String) = Unit
     override fun systemColors() = false
-    override fun applySystemColors(an: Boolean) = Unit
+    override fun applySystemColors(on: Boolean) = Unit
     override fun hidePreview() = false
-    override fun applyPreviewHidden(an: Boolean) = Unit
+    override fun applyPreviewHidden(on: Boolean) = Unit
     override fun showWidgetValues() = false
-    override fun showSetWidgetValues(an: Boolean) = Unit
+    override fun showSetWidgetValues(on: Boolean) = Unit
     override suspend fun saveLanguage(lang: String) = Unit
 }
 
@@ -165,5 +165,5 @@ private class InMemoryTrust : TrustStore {
     override fun pin(key: String) = pins[key]
     override fun rememberPin(key: String, fingerprint: String) { pins[key] = fingerprint }
     override fun userCaAllowed() = userCa
-    override fun setUserCa(an: Boolean) { userCa = an }
+    override fun setUserCa(on: Boolean) { userCa = on }
 }

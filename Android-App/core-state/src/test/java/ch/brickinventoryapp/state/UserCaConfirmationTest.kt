@@ -35,7 +35,7 @@ class UserCaConfirmationTest {
 
     @Test
     fun `the default is off`() {
-        assertFalse(toggle().an.value)
+        assertFalse(toggle().enabled.value)
     }
 
     @Test
@@ -43,7 +43,7 @@ class UserCaConfirmationTest {
         val s = toggle()
         s.requests()
         assertTrue("the dialog waits", s.question.value)
-        assertFalse(s.an.value)
+        assertFalse(s.enabled.value)
         assertEquals(emptyList<Boolean>(), written)
     }
 
@@ -52,7 +52,7 @@ class UserCaConfirmationTest {
         val s = toggle()
         s.requests()
         s.confirm()
-        assertTrue(s.an.value)
+        assertTrue(s.enabled.value)
         assertFalse(s.question.value)
         assertEquals(listOf(true), written)
         assertEquals(1, discarded)
@@ -63,7 +63,7 @@ class UserCaConfirmationTest {
         val s = toggle()
         s.requests()
         s.cancel()
-        assertFalse(s.an.value)
+        assertFalse(s.enabled.value)
         assertFalse(s.question.value)
         assertFalse(saved)
         assertEquals(emptyList<Boolean>(), written)
@@ -73,18 +73,18 @@ class UserCaConfirmationTest {
     fun `without an open question nothing confirms`() {
         val s = toggle()
         s.confirm()
-        assertFalse(s.an.value)
+        assertFalse(s.enabled.value)
         assertEquals(emptyList<Boolean>(), written)
     }
 
     @Test
     fun `turning off works without a question`() {
         val s = toggle(start = true)
-        assertTrue(s.an.value)
+        assertTrue(s.enabled.value)
         s.requests()
         assertFalse("already on: no question", s.question.value)
         s.turnOff()
-        assertFalse(s.an.value)
+        assertFalse(s.enabled.value)
         assertEquals(listOf(false), written)
         assertEquals(1, discarded)
     }

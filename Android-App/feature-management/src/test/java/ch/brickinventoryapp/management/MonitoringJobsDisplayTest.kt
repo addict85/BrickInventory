@@ -65,11 +65,11 @@ class MonitoringJobsDisplayTest {
             ),
             jobSchedules = mapOf("priceJob" to ScheduleView(type = "daily", time = "07:05")),
         )
-        val condition = MonitoringState(mon, BackgroundUiState(), ManagementUiState(),
+        val uiState = MonitoringState(mon, BackgroundUiState(), ManagementUiState(),
             mapOf(PrewarmNetwork.WIFI to true, PrewarmNetwork.MOBILE to false, PrewarmNetwork.ROAMING to false), Design.CLASSIC, 0L)
         val cache = CacheEvents(defaultState = {}, clearStore = {}, network = { _, _ -> }, design = {},
             cacheDuration = {}, cacheClear = {}, limits = { _, _, _ -> })
-        compose.setContent { BrickInventoryManagerTheme { MonitoringScreen(condition, actions, cache) } }
+        compose.setContent { BrickInventoryManagerTheme { MonitoringScreen(uiState, actions, cache) } }
         compose.waitForIdle()
     }
 

@@ -173,10 +173,10 @@ class AccessibilityTest {
         return if (n.config.isClearingSemantics) own else own + n.children.flatMap { announced(it) }
     }
 
-    private fun checkToggle(text: String, expected: Role, an: Boolean) {
+    private fun checkToggle(text: String, expected: Role, on: Boolean) {
         val node = compose.onNode(hasText(text) and isToggleable()).fetchSemanticsNode("„$text“ is not a named switch")
         assertEquals("$text: role", expected, role(node))
-        assertEquals("$text: state", if (an) ToggleableState.On else ToggleableState.Off,
+        assertEquals("$text: state", if (on) ToggleableState.On else ToggleableState.Off,
             node.config.getOrNull(SemanticsProperties.ToggleableState))
     }
 
@@ -208,9 +208,9 @@ class AccessibilityTest {
         val appearance = object : AppearanceActions {
             override fun setLanguage(languageCode: String) = Unit
             override fun setBrightness(choice: String) = Unit
-            override fun setSystemColors(an: Boolean) = Unit
-            override fun setPreviewHidden(an: Boolean) = Unit
-            override fun setWidgetValues(an: Boolean) = Unit
+            override fun setSystemColors(on: Boolean) = Unit
+            override fun setPreviewHidden(on: Boolean) = Unit
+            override fun setWidgetValues(on: Boolean) = Unit
         }
         val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
@@ -219,7 +219,7 @@ class AccessibilityTest {
             show {
                 Column {
                     SettingsScreen(
-                        condition = SettingsState(AppUiState(serverUrl = "https://brick.example.org"),
+                        uiState = SettingsState(AppUiState(serverUrl = "https://brick.example.org"),
                             "system", Design.CLASSIC, false, false, false, false),
                         actions = vm, appearance = appearance, exits = object : SettingsExits {
                             override fun switchServer() = Unit

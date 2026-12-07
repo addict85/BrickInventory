@@ -174,7 +174,7 @@ public fun EntryFields(
     price: String,
     onPrice: (String) -> Unit,
     condition: Condition,
-    onUiState: (Condition) -> Unit,
+    onConditionChange: (Condition) -> Unit,
     /**
      * Storage location and its stock — here, because it belongs to the same block as the other
      * capture fields.
@@ -185,7 +185,7 @@ public fun EntryFields(
 ) {
     CountField(count, onCount, countHint)
     PurchasePriceField(price, onPrice, stringResource(R.string.common_unit_price))
-    ConditionRow(condition = condition, onUiState = onUiState)
+    ConditionRow(condition = condition, onConditionChange = onConditionChange)
     StorageLocationEntry(storageLocation, storageLocations, onLocation)
 }
 

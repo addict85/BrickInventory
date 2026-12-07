@@ -5,7 +5,7 @@ package ch.brickinventoryapp.uistate
  * (`public/i18n.js`): only the display is translated, word by word, so new colours stay readable.
  * The vocabulary (ColorWords) is generated from shared/color-words.json for both apps.
  */
-public object ColorGerman {
+public object GermanColorNames {
     /** „Dark Bluish Gray“ → „Dunkelbläulichgrau“, „Trans-Clear“ → „Trans-Klar“. */
     public fun translate(en: String): String {
         val out = wordsAndSeparator(en).map { t ->

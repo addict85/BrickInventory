@@ -40,10 +40,10 @@ class VoucherEmptyAndErrorTest {
 
     private fun text(id: Int) = compose.activity.getString(id)
 
-    private fun show(condition: VoucherUiState, onAgain: () -> Unit = {}) {
+    private fun show(uiState: VoucherUiState, onAgain: () -> Unit = {}) {
         compose.setContent {
             BrickInventoryManagerTheme {
-                VouchersCard(condition = condition, actions = object : VoucherCardActions {
+                VouchersCard(uiState = uiState, actions = object : VoucherCardActions {
                     override fun reload() = onAgain()
                 })
             }

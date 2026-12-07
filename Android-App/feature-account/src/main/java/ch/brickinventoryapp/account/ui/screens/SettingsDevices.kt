@@ -36,7 +36,7 @@ import ch.brickinventoryapp.uistate.running
  */
 @Composable
 internal fun DevicesCard(
-    condition: DevicesUiState,
+    uiState: DevicesUiState,
     onReload: () -> Unit,
     onQuestion: (tokenId: String?) -> Unit,
     onConfirm: () -> Unit,
@@ -49,16 +49,16 @@ internal fun DevicesCard(
             modifier = Modifier.padding(bottom = Spacing.medium))
 
         when {
-            condition.fetch.loading && condition.devices.isEmpty() ->
+            uiState.fetch.loading && uiState.devices.isEmpty() ->
                 CircularProgressIndicator(Modifier.size(22.dp))
-            condition.fetch is Load.Failure ->
-                ErrorMessage(condition.fetch.message, style = MaterialTheme.typography.bodySmall)
-            condition.devices.isEmpty() ->
+            uiState.fetch is Load.Failure ->
+                ErrorMessage(uiState.fetch.message, style = MaterialTheme.typography.bodySmall)
+            uiState.devices.isEmpty() ->
                 Text(stringResource(R.string.tokens_none),
                      style = MaterialTheme.typography.bodySmall,
                      color = MaterialTheme.colorScheme.onSurfaceVariant)
             else -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                for (g in condition.devices) {
+                for (g in uiState.devices) {
                     DeviceRow(g, redeemOn = { onQuestion(g.tokenId) })
                 }
             }
@@ -72,7 +72,7 @@ internal fun DevicesCard(
             }
             // Only offer it if there really are others — a button that
             // always reports "there are no others" is worse than none at all.
-            if (condition.devices.count { !it.current } > 0) {
+            if (uiState.devices.count { !it.current } > 0) {
                 OutlinedButton(
                     onClick = { onQuestion(null) },
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
@@ -84,14 +84,14 @@ internal fun DevicesCard(
 
     // Asks first, without a password: an access token that's gone doesn't come back,
     // and that device then has to sign in again. Hidden while the sign-out runs.
-    val question = condition.prompt
+    val question = uiState.prompt
     if (question != null && !question.operation.running) {
-        val affected = condition.devices.count { !it.current }
+        val affected = uiState.devices.count { !it.current }
         Prompt(
             title = stringResource(if (question.tokenId == null) R.string.tokens_revoke_others_title else R.string.tokens_revoke_title),
             text = if (question.tokenId == null) pluralStringResource(R.plurals.tokens_revoke_others_text, affected, affected)
                    else stringResource(R.string.tokens_revoke_text,
-                       condition.devices.firstOrNull { it.tokenId == question.tokenId }?.name ?: "—"),
+                       uiState.devices.firstOrNull { it.tokenId == question.tokenId }?.name ?: "—"),
             confirm = stringResource(R.string.tokens_revoke_confirm),
             onConfirm = onConfirm,
             onCancel = onCancel,

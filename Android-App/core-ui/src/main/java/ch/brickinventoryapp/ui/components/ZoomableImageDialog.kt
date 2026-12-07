@@ -112,9 +112,9 @@ private fun ImageZoomBar(zoom: Float, setZoom: (Float) -> Unit, modifier: Modifi
         verticalAlignment = Alignment.CenterVertically,
     ) {
         WithTooltip(stringResource(R.string.pdfview_zoom_out)) {
-            val an = zoom > ZOOM_MIN + 0.01f
-            IconButton(onClick = { setZoom(zoom / ZOOM_STEP) }, enabled = an) {
-                Icon(Icons.Default.ZoomOut, stringResource(R.string.pdfview_zoom_out), tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (an) 1f else 0.38f))
+            val enabled = zoom > ZOOM_MIN + 0.01f
+            IconButton(onClick = { setZoom(zoom / ZOOM_STEP) }, enabled = enabled) {
+                Icon(Icons.Default.ZoomOut, stringResource(R.string.pdfview_zoom_out), tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f))
             }
         }
         Box(
@@ -125,9 +125,9 @@ private fun ImageZoomBar(zoom: Float, setZoom: (Float) -> Unit, modifier: Modifi
             Text("${(zoom * 100).roundToInt()} %", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelMedium)
         }
         WithTooltip(stringResource(R.string.pdfview_zoom_in)) {
-            val an = zoom < ZOOM_MAX - 0.01f
-            IconButton(onClick = { setZoom(zoom * ZOOM_STEP) }, enabled = an) {
-                Icon(Icons.Default.ZoomIn, stringResource(R.string.pdfview_zoom_in), tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (an) 1f else 0.38f))
+            val enabled = zoom < ZOOM_MAX - 0.01f
+            IconButton(onClick = { setZoom(zoom * ZOOM_STEP) }, enabled = enabled) {
+                Icon(Icons.Default.ZoomIn, stringResource(R.string.pdfview_zoom_in), tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f))
             }
         }
     }
