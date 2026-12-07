@@ -9,6 +9,8 @@
  *   B  the reload hook of passkeys.js removed → red: same place (only #pk-surface German)
  *   C  the language-change hook of second-factor.js without the guard → red: “a setup in progress …”
  *      (#sf-key gone)
+ *   D  loadTokens delays its first load by 1.5 s, wait for #tokens-tbl removed → red: “profile texts
+ *      follow …” (“test data: German first”, devices empty, as in CI); with the wait green (07.12.2026)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -37,7 +39,8 @@ test('language switch in the profile', { timeout: 180_000 }, async t => {
   await b.evaluate(`location.hash = '#/konto'; true`);
   await until(
     `!!document.querySelector('#sf-surface [data-click="setupSecondFactor"]') && !!document.querySelector('#pk-surface p')
-      && /\\S/.test(document.getElementById('design-hint').textContent)`,
+      && /\\S/.test(document.getElementById('design-hint').textContent)
+      && /\\S/.test(document.getElementById('tokens-tbl').textContent)`,
     'profile',
   );
 
