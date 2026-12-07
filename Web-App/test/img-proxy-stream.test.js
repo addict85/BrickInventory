@@ -11,6 +11,9 @@
  *   F  raw.destroy() removed from res.on('close') → red “an aborted client request releases …”
  *   G  the streamed path with `public, max-age=86400` → red “streamed briefly, cached with ETag”
  *   H  the discard on a body error removed (tmp renamed anyway) → red “a cut-off response …”
+ *   I  (07.12.2026) the count on the decompressor in unpacked() removed → red “a gzip bomb …” (64 MB to
+ *      the client and into the cache)
+ *   J  (07.12.2026) raw.on('error', …) in unpacked() removed → red “a cut-off gzip body …” (it hangs)
  *   (The size check before the rename stays green when removed: Node reports a short body as an
  *   error, so the discard path catches it first.)
  */
@@ -117,6 +120,61 @@ test('a gzip body is unpacked for client and cache', async t => {
   assert.ok(body.equals(IMAGE), `client got ${body.length} bytes`);
   assert.ok(await until(() => fs.existsSync(cached(u))));
   assert.ok(fs.readFileSync(cached(u)).equals(IMAGE), 'the cache holds the compressed body');
+});
+
+/** Reads a response to its end or abort and counts the bytes, without holding them. */
+async function countBody(url) {
+  let n = 0;
+  let ended = 'complete';
+  try {
+    const r = await fetch(url);
+    for await (const c of r.body) n += c.length;
+  } catch {
+    ended = 'aborted';
+  }
+  return { n, ended };
+}
+
+test('a gzip bomb ends at the size limit, uncached', async t => {
+  const u = cdn('bomb');
+  const MB64 = 64 * 1024 * 1024;
+  const gz = zlib.gzipSync(Buffer.alloc(MB64, 0), { level: 9 });
+  await httpsStub(t, (_c, res) => {
+    res.writeHead(200, {
+      'content-type': 'image/png',
+      'content-encoding': 'gzip',
+      'content-length': String(gz.length),
+    });
+    res.end(gz);
+  });
+  const { imgProxyFailures } = _req('src/images/imgProxyStats.js');
+  const got = await countBody(proxied(u));
+  assert.ok(gz.length < 1024 * 1024, `test setup: ${gz.length} bytes compressed`);
+  assert.equal(got.ended, 'aborted', `the client got all ${got.n} bytes`);
+  assert.ok(got.n <= 21 * 1024 * 1024, `${got.n} bytes reached the client`);
+  assert.ok(await until(() => String(imgProxyFailures.lastError).includes(u), 3000), 'not counted');
+  const left = () => fs.readdirSync(cacheDir).filter(f => f.startsWith(proxyCacheKey(u)));
+  await until(() => left().length === 0, 3000);
+  assert.deepEqual(left(), [], 'the bomb is in the cache');
+});
+
+test('a cut-off gzip body ends the response', async t => {
+  const u = cdn('gzipcut');
+  const gz = zlib.gzipSync(IMAGE);
+  await httpsStub(t, (_c, res) => {
+    res.writeHead(200, {
+      'content-type': 'image/png',
+      'content-encoding': 'gzip',
+      'content-length': String(gz.length),
+    });
+    res.write(gz.subarray(0, gz.length >> 1), () => setTimeout(() => res.socket?.destroy(), 20));
+  });
+  const got = await Promise.race([
+    countBody(proxied(u)),
+    new Promise(r => setTimeout(() => r({ ended: 'hangs' }), 5000)),
+  ]);
+  assert.equal(got.ended, 'aborted');
+  assert.equal(fs.existsSync(cached(u)), false, 'a cut-off image went into the cache');
 });
 
 test('both attempts ask uncompressed', async t => {

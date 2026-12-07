@@ -151,8 +151,7 @@ function intoCache(
   // Unique per REQUEST: otherwise concurrent ones would write into the same file.
   const tmpFile = `${cacheFile}.tmp-${process.pid}-${randomUUID()}`;
   const ws = fs.createWriteStream(tmpFile);
-  let bytes = 0,
-    aborted = false;
+  let aborted = false;
   const discard = (reason: string) => {
     if (aborted) return;
     aborted = true;
@@ -162,15 +161,6 @@ function intoCache(
     imgProxyFailures.lastError = `${reason}: ${url}`;
     log.error(`[img-proxy] ${reason} — neither cached nor resized: ${url}`);
   };
-  // The decompressed stream counts: compressed data must not grow arbitrarily either.
-  body.on('data', (chunk: Buffer) => {
-    bytes += chunk.length;
-    if (bytes > PROXY_CACHE_MAX_BYTES) {
-      discard(`grösser als ${Math.round(PROXY_CACHE_MAX_BYTES / 1024 / 1024)} MB`);
-      body.destroy();
-      res.destroy();
-    }
-  });
   body.on('error', (e: Error) => {
     discard(`Abruf abgebrochen (${e.message})`);
     res.destroy();
@@ -211,7 +201,17 @@ function unpacked(raw: Readable, enc: string, res: Response, url: string, expect
   if (enc === 'gzip' || enc === 'deflate' || enc === 'br') {
     const dec =
       enc === 'br' ? zlib.createBrotliDecompress() : enc === 'gzip' ? zlib.createGunzip() : zlib.createInflate();
+    // The CDN's size limit counts compressed bytes; a few kB can unpack to gigabytes.
+    let unpackedBytes = 0;
+    dec.on('data', (c: Buffer) => {
+      unpackedBytes += c.length;
+      if (unpackedBytes > PROXY_CACHE_MAX_BYTES)
+        dec.destroy(new Error(`entpackt grösser als ${PROXY_CACHE_MAX_BYTES / 1024 / 1024} MB`));
+    });
+    // pipe() passes no error on: a cut-off or oversized compressed body would leave the response hanging.
+    raw.on('error', e => dec.destroy(e));
     dec.on('error', () => {
+      raw.destroy();
       if (!res.headersSent) res.status(502).end();
       else res.destroy();
     });
