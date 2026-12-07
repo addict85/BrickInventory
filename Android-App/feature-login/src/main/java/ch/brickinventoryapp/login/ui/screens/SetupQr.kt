@@ -6,7 +6,6 @@ package ch.brickinventoryapp.login.ui.screens
  * startFocusAndMetering, which lets the focus drift.
  */
 
-import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -282,7 +281,7 @@ private fun QrScannerScreen(
 // ExperimentalGetImage belongs here: the consent for imageProxy.image is
 // this annotation; `@ExperimentalGetImage` on the local variable would be the
 // marker (Lint: UnsafeOptInUsageError).
-@androidx.annotation.OptIn(ExperimentalCamera2Interop::class, ExperimentalGetImage::class)
+@androidx.annotation.OptIn(ExperimentalGetImage::class)
 @Composable
 internal fun QrCameraPreview(frozen: Boolean, onQrFound: (String) -> Unit) {
     val lifecycleOwner = LocalLifecycleOwner.current

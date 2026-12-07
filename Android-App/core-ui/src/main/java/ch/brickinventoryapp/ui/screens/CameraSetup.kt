@@ -4,14 +4,14 @@ import android.content.Context
 import android.hardware.camera2.CaptureRequest
 import android.view.MotionEvent
 import android.view.ViewGroup
-import androidx.camera.camera2.interop.Camera2Interop
-import androidx.camera.camera2.interop.ExperimentalCamera2Interop
+import androidx.camera.camera2.interop.camera2Interop
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraControl
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
+import androidx.camera.core.SessionConfig
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -25,14 +25,9 @@ import androidx.lifecycle.LifecycleOwner
  * only stand out once one of them is changed — then the other keeps working silently, unchanged.
  */
 
-/**
- * An image analysis with the settings that apply to both scanners.
- * The AF mode lives here too, not only on the preview: CameraX merges both into one request,
- * and depending on the device, the analysis has a say too.
- */
+/** An image analysis with the settings that apply to both scanners; the AF mode sits on [scannerSession]. */
 public fun imageAnalyse(width: Int, height: Int): ImageAnalysis =
     ImageAnalysis.Builder()
-        .also { autofocusPermanent(it) }
         .setResolutionSelector(
             ResolutionSelector.Builder()
                 .setResolutionStrategy(
@@ -50,27 +45,16 @@ public fun imageAnalyse(width: Int, height: Int): ImageAnalysis =
         .build()
 
 /**
- * Force continuous autofocus on a use case: a one-time trigger at startup is unreliable on some devices.
- * The Extender's successor only sets request options on a SessionConfig; moving there needs a device test.
+ * Preview and analysis as one session with continuous autofocus: a one-time trigger at startup
+ * is unreliable on some devices. The AF mode sits on the session because one repeating request
+ * feeds both outputs, so neither use case can ask for a different mode.
  */
-@Suppress("DEPRECATION") // Extender: CameraX 1.7 has request options only on SessionConfig, see above.
-@androidx.annotation.OptIn(ExperimentalCamera2Interop::class)
-public fun autofocusPermanent(builder: ImageAnalysis.Builder) {
-    Camera2Interop.Extender(builder).setCaptureRequestOption(
-        CaptureRequest.CONTROL_AF_MODE,
-        CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE
-    )
-}
-
-/** The same for the preview — see [autofocusPermanent]. */
-@Suppress("DEPRECATION") // Extender, see the ImageAnalysis variant.
-@androidx.annotation.OptIn(ExperimentalCamera2Interop::class)
-public fun autofocusPermanent(builder: Preview.Builder) {
-    Camera2Interop.Extender(builder).setCaptureRequestOption(
-        CaptureRequest.CONTROL_AF_MODE,
-        CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE
-    )
-}
+public fun scannerSession(preview: Preview, analysis: ImageAnalysis): SessionConfig =
+    SessionConfig.Builder(preview, analysis)
+        .camera2Interop {
+            setCaptureRequestOption(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE)
+        }
+        .build()
 
 /**
  * Bind preview and image analysis to the lifecycle — for both scanners. The `try` wraps
@@ -90,9 +74,7 @@ public fun cameraBind(
         // See rule 1 above: the try wraps the ENTIRE callback.
         try {
             val provider = future.get()
-            val previewBuilder = Preview.Builder()
-            autofocusPermanent(previewBuilder)
-            val preview = previewBuilder.build()
+            val preview = Preview.Builder().build()
                 .also { it.setSurfaceProvider(previewView.surfaceProvider) }
             try {
                 provider.unbindAll()
@@ -100,8 +82,7 @@ public fun cameraBind(
                     provider.bindToLifecycle(
                         lifecycleOwner,
                         CameraSelector.DEFAULT_BACK_CAMERA,
-                        preview,
-                        analyse
+                        scannerSession(preview, analyse),
                     )
                 )
             } catch (_: Exception) {
