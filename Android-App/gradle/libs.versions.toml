@@ -151,6 +151,8 @@ androidx-credentials-play-services  = { group = "androidx.credentials",       na
 coil-compose                        = { group = "io.coil-kt.coil3",           name = "coil-compose",                      version.ref = "coil" }
 # Coil 3 does not load from the network without this artifact, and silently so.
 coil-network-okhttp                 = { group = "io.coil-kt.coil3",           name = "coil-network-okhttp",               version.ref = "coil" }
+# HttpException with status and Retry-After: core-ui waits as long as the image proxy asks.
+coil-network-core                   = { group = "io.coil-kt.coil3",           name = "coil-network-core",                 version.ref = "coil" }
 # ImageLoader stands in the interface of the data layer, and core-data has no Compose.
 coil-core                           = { group = "io.coil-kt.coil3",           name = "coil-core",                         version.ref = "coil" }
 kotlinx-coroutines-android          = { group = "org.jetbrains.kotlinx",      name = "kotlinx-coroutines-android",        version.ref = "coroutines" }
