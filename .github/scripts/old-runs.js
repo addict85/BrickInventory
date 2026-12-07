@@ -10,16 +10,18 @@
 /**
  * Runs to delete: per workflow only the newest successful run stays, the owner wants a short list.
  * The newest successful run on main stays as well: a Docker publish by hand needs main's green CI
- * run, and a run on another branch must not push it out.
- * A failed or cancelled run stays one day, so its log can still be read. The newest successful
- * build of an android-v… tag stays seven days: the release waits for an approval and then reads
- * that build's APK. Running or waiting runs are never touched, and neither are the runs of the
- * release and security workflows (KEPT_WORKFLOWS).
+ * run, and a run on another branch must not push it out. A failed run stays one day, so its log
+ * can still be read; skipped and cancelled runs go at once, whatever workflow (every Android build
+ * starts a release run that skips). The newest successful build of an android-v… tag, and each
+ * workflow's newest successful run on that tag's commit (the release reads its security run),
+ * stay seven days. Running or waiting runs are never touched, and neither are the real runs of
+ * the release and publish workflows (KEPT_WORKFLOWS).
  * @param {{ id: number, workflow_id: number, path?: string, head_branch: string | null, head_sha: string, event: string, status: string, conclusion: string | null, created_at: string }[]} runs
  * @param {number} now milliseconds since the epoch
  * @returns {number[]}
  */
 function deletable(runs, now = Date.now()) {
+  const tagged = new Set(runs.filter(r => r.head_branch?.startsWith('android-v')).map(r => r.head_sha));
   const newest = new Map();
   const remember = (key, r) => {
     const held = newest.get(key);
@@ -28,30 +30,33 @@ function deletable(runs, now = Date.now()) {
   };
   for (const r of runs) {
     if (r.status !== 'completed' || r.conclusion !== 'success') continue;
-    remember(String(r.workflow_id), r);
-    if (r.head_branch === 'main') remember(`${r.workflow_id}\u0001main`, r);
-    if (r.head_branch?.startsWith('android-v')) remember(`${r.workflow_id}\u0000${r.head_branch}`, r);
+    remember(`latest\u0000${r.workflow_id}`, r);
+    if (r.head_branch === 'main') remember(`latest\u0000${r.workflow_id}\u0000main`, r);
+    if (r.head_branch?.startsWith('android-v')) remember(`tag\u0000${r.workflow_id}\u0000${r.head_branch}`, r);
+    if (tagged.has(r.head_sha) && !r.head_branch?.startsWith('android-v')) remember(`tag\u0000${r.workflow_id}\u0000${r.head_sha}`, r);
   }
-  const latest = new Set([...newest.entries()].filter(([k]) => !k.includes('\u0000')).map(([, r]) => r.id));
-  // latest includes the \u0001main keys: those never expire either.
-  const tagBuild = new Set([...newest.entries()].filter(([k]) => k.includes('\u0000')).map(([, r]) => r.id));
+  const held = prefix => new Set([...newest].filter(([k]) => k.startsWith(prefix)).map(([, r]) => r.id));
+  const latest = held('latest\u0000');
+  const tagRun = held('tag\u0000');
   const age = r => now - Date.parse(r.created_at);
+  const noise = r => r.conclusion === 'skipped' || r.conclusion === 'cancelled';
   const stays = r =>
-    latest.has(r.id) ||
-    (tagBuild.has(r.id) && age(r) <= TAG_MAX_AGE_MS) ||
-    (r.conclusion !== 'success' && r.conclusion !== 'skipped' && age(r) <= FAILED_MAX_AGE_MS);
-  return runs.filter(r => r.status === 'completed' && !kept(r) && !stays(r)).map(r => r.id);
+    !noise(r) &&
+    (kept(r) ||
+      latest.has(r.id) ||
+      (tagRun.has(r.id) && age(r) <= TAG_MAX_AGE_MS) ||
+      (r.conclusion !== 'success' && age(r) <= FAILED_MAX_AGE_MS));
+  return runs.filter(r => r.status === 'completed' && !stays(r)).map(r => r.id);
 }
 
-/** Their logs show what was built, signed and published and what the scans found: after an
- * incident they are the evidence, months later. Few runs, so they are never deleted. */
+/** Their logs show what was built, signed and published: after an incident they are the evidence,
+ * months later. Few real runs, so those are never deleted (their skipped ones are). */
 const KEPT_WORKFLOWS = new Set([
   'android-release.yml',
   'android-signing.yml',
   'android-tag.yml',
   'android-attestation.yml',
   'docker-publish.yml',
-  'security.yml',
 ]);
 // `path` is ".github/workflows/<file>", for a dynamic workflow followed by "@<ref>".
 const kept = r =>
