@@ -1446,8 +1446,6 @@ window.I18N_DE = {
   'sf.enabled': 'Zweiter Faktor eingerichtet',
   'sf.active': 'Eingerichtet · {n} Wiederherstellungs\u00ADcodes übrig',
   'sf.active_one': 'Eingerichtet · {n} Wiederherstellungs\u00ADcode übrig',
-  'sf.old_codes':
-    'Codes von vor dem 01.11.2026 gelten nur noch bis {bis}. Erzeuge vorsorglich neue Wiederherstellungscodes.',
   'sf.codes_title': 'Deine Wiederherstellungscodes',
   'sf.codes_hint':
     'Jeder gilt einmal, falls das Telefon fehlt. Jetzt sicher ablegen — sie werden nicht noch einmal angezeigt.',

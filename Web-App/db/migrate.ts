@@ -52,7 +52,7 @@ async function runMigrations(
   if (!fs.existsSync(dir)) return [];
 
   // Sort lexicographically — hence the four-digit number in the file name.
-  // Gaps (0002, 0028) are intended: a dropped migration does not pass its number on.
+  // Gaps (0002, 0028, 0128–0134) are intended: a dropped migration does not pass its number on.
   const files = fs
     .readdirSync(dir)
     .filter(f => f.endsWith('.sql'))

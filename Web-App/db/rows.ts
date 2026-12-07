@@ -517,7 +517,6 @@ export interface Tables {
     user_id: number;
     code_hash: string;
     consumed_at: Date | null;
-    old_valid_until: Date | null;
   };
   set_acquisitions: {
     id: number;

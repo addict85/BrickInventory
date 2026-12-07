@@ -1167,8 +1167,7 @@ CREATE TABLE public.second_factor_codes (
     id integer NOT NULL,
     user_id integer NOT NULL,
     code_hash text NOT NULL,
-    consumed_at timestamp with time zone,
-    old_valid_until timestamp with time zone
+    consumed_at timestamp with time zone
 );
 
 CREATE TABLE public.set_acquisitions (
@@ -2657,5 +2656,6 @@ INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0144-
 INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0145-set-aliases.sql', '2026-12-06 16:45:09.628163+00', 'c254f7405170157e0bbd63ef91f2a10ecce11dbe3f7dac17bfcadc4d40c9213a');
 INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0146-backup-schema-prefix-english.sql', '2026-12-06 16:45:09.633467+00', '0705abff213197af58b154ae34766924e5e300540326df0d329d997d797c5b9d');
 INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0147-entry-version.sql', '2026-12-06 16:45:09.634803+00', 'f81bce73ea31661e6f73d059dd21495b3b0e63eba73c40e167101ee2186f1196');
+INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0148-legacy-recovery-codes-removed.sql', '2026-12-07 18:58:39.442029+00', 'cb3a8f445d10e8ac238cbe1a1514ca8f73358e512747319f06f440ee2df701aa');
 
 INSERT INTO public.voucher_balance_throttle (id, last_checked_at, locked_until) VALUES (1, NULL, NULL);

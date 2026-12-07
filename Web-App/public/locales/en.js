@@ -1431,7 +1431,6 @@ window.I18N_EN = {
   'sf.enabled': 'Two-factor authentication set up',
   'sf.active': 'Set up · {n} recovery codes left',
   'sf.active_one': 'Set up · {n} recovery code left',
-  'sf.old_codes': 'Codes from before 1 Nov 2026 are only accepted until {bis}. Create new recovery codes to be safe.',
   'sf.codes_title': 'Your recovery codes',
   'sf.codes_hint': 'Each works once if your phone is missing. Store them safely now — they will not be shown again.',
   'sf.codes_done': 'I have saved the codes',

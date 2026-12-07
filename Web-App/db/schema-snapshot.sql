@@ -930,7 +930,6 @@ CREATE TABLE second_factor_codes (
   user_id integer NOT NULL,
   code_hash text NOT NULL,
   consumed_at timestamp with time zone,
-  old_valid_until timestamp with time zone,
   CONSTRAINT second_factor_codes_pkey PRIMARY KEY (id),
   CONSTRAINT second_factor_codes_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );

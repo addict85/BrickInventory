@@ -29,7 +29,6 @@ import { tokenDigest } from './deviceToken';
 import { accessTransaction } from './accessEnd';
 import { loginNameValid } from './nameRules';
 import type { AccountContext } from './context';
-import { inSystemContext } from '../infra/accountContext';
 import { relyingParty } from '../factors';
 
 const TAG_MS = 86_400_000;
@@ -267,15 +266,7 @@ async function checkSecondFactor(
     if (reached) hintInBackground(k, uid, 'second_factor_locked');
     return { refused: codeRefusal('credentials_or_code_invalid') };
   }
-  if (valid === 'wiederherstellung_alt') await oldCodesReport(k, uid);
   return { method: withPasskey ? 'password+passkey' : 'password+code' };
-}
-
-/** Whoever logs in with an old-style code learns the deadline. Before login the request
- * carries no account for row-level security yet, hence the system frame. */
-async function oldCodesReport(k: AccountContext, uid: number): Promise<void> {
-  const until = (await inSystemContext('login: old codes', () => k.factors.status(uid))).old_codes_until;
-  if (until) hintInBackground(k, uid, 'old_codes_expiry', undefined, { until });
 }
 
 /** Above the daily limit only code or passkey with an active factor still open the account. The refusal is

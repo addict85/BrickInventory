@@ -94,10 +94,6 @@ function normalizeCode(code: string): string {
 }
 /** HMAC with its own sub-key and bound to the account: a leak of the table alone can't be brute-forced. */
 const hashCode = (uid: number, code: string) => searchValue('zweiter-faktor-code', `${uid}:${normalizeCode(code)}`);
-/** Codes before 2026-11-01: 10 characters (50 bits), unsalted SHA-256. They still count for 90 days
- * after the update (0122), not invalid right away: someone who only has them on paper needs time to replace them. */
-const LEGACY_LENGTH = 10;
-const legacyHash = (code: string) => crypto.createHash('sha256').update(normalizeCode(code)).digest('hex');
 
 /** 16 characters base32 = 80 bits, in groups of four for copying by hand. */
 function newRecoveryCodes(): string[] {
@@ -120,17 +116,13 @@ export function isActive(k: FactorsContext, uid: number): Promise<boolean> {
   return k.secondFactor.isActive(uid);
 }
 
-/** `alte_codes_bis`: open codes could be the old kind, in which case they only count until then. */
+/** `old_codes_until` stays null: codes of the old kind are gone (0148), the app's type still requires the field. */
 export async function status(
   k: FactorsContext,
   uid: number,
-): Promise<{ active: boolean; codes_left: number; old_codes_until: string | null }> {
+): Promise<{ active: boolean; codes_left: number; old_codes_until: null }> {
   const r = await k.secondFactor.factorStatus(uid);
-  return {
-    active: r.active,
-    codes_left: r.remaining,
-    old_codes_until: r.legacyUntil ? r.legacyUntil.toISOString() : null,
-  };
+  return { active: r.active, codes_left: r.remaining, old_codes_until: null };
 }
 
 /** Not yet active. @returns null if the factor is already active */
@@ -161,7 +153,7 @@ export async function checkCode(
   uid: number,
   code: string | number | null | undefined,
   withOneTimeCode = true,
-): Promise<'totp' | 'wiederherstellung' | 'wiederherstellung_alt' | null> {
+): Promise<'totp' | 'wiederherstellung' | null> {
   const input = String(code ?? '').trim();
   if (!input) return null;
   if (/^\d{6}$/.test(input)) {
@@ -173,15 +165,10 @@ export async function checkCode(
   }
   // Codes from before a key change: their plaintext isn't stored, rehashing isn't possible.
   const beforeSwitch = searchValueOld('zweiter-faktor-code', `${uid}:${normalizeCode(input)}`);
-  if (
+  const consumed =
     (await k.secondFactor.consumeCode(uid, hashCode(uid, input))) ||
-    (beforeSwitch && (await k.secondFactor.consumeCode(uid, beforeSwitch)))
-  ) {
-    await k.secondFactor.markCodesCurrent(uid);
-    return 'wiederherstellung';
-  }
-  if (normalizeCode(input).length !== LEGACY_LENGTH) return null;
-  return (await k.secondFactor.consumeCode(uid, legacyHash(input), true)) ? 'wiederherstellung_alt' : null;
+    (!!beforeSwitch && (await k.secondFactor.consumeCode(uid, beforeSwitch)));
+  return consumed ? 'wiederherstellung' : null;
 }
 
 export function disable(k: FactorsContext, uid: number): Promise<void> {
