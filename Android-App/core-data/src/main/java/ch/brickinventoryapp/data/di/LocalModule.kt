@@ -31,6 +31,7 @@ import ch.brickinventoryapp.data.stream.CsvImportSseClient
 import ch.brickinventoryapp.data.stream.CsvImportStream
 import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.dataapi.device.AppearanceStore
+import ch.brickinventoryapp.dataapi.device.ChartPeriodStore
 import ch.brickinventoryapp.dataapi.device.DevicesSettings
 import ch.brickinventoryapp.dataapi.device.PreviewStore
 import ch.brickinventoryapp.dataapi.device.PreviewWarming
@@ -85,6 +86,7 @@ internal abstract class LocalModule {
     @Binds abstract fun device(p: DevicesStore): DevicesSettings
     @Binds abstract fun sessionStore(p: AccountStore): SessionStore
     @Binds abstract fun appearance(p: DevicesStore): AppearanceStore
+    @Binds abstract fun chartPeriod(p: DevicesStore): ChartPeriodStore
     @Binds abstract fun widgetStatusStore(p: DevicesStore): WidgetStatusStore
     @Binds abstract fun trustStore(p: DevicesStore): TrustStore
     @Binds abstract fun networkTrust(p: DevicesStore): NetworkTrust

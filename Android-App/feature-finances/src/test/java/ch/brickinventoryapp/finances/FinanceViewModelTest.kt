@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.finances
 
 import androidx.lifecycle.SavedStateHandle
+import ch.brickinventoryapp.data.testing.InMemoryChartPeriod
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.finances.ui.viewmodel.FinanceViewModel
 import ch.brickinventoryapp.model.data.ScopeFilter
@@ -43,6 +44,9 @@ import java.time.Instant
  *      red “a failed refresh shows the stored overview …”
  *   finances-overview-stored-unmarked  overviewStored always false → red “a failed refresh shows …”
  *
+ *   loadOverview() without rememberChartPeriod → red “the chosen period comes back …” (seen red)
+ *   DEFAULT_PERIOD back to "max" → red “without a choice the chart shows a month” (seen red)
+ *
  * Counter-checks, measured red as patches (patch since removed):
  *   finances-logout-keeps-state  after sign-out the chosen row kinds of the finance page remain
  *       → red “after sign-out nothing is left”
@@ -65,10 +69,11 @@ class FinanceViewModelTest {
     }
 
     private lateinit var paths: PathServer
+    private val periods = InMemoryChartPeriod()
     private lateinit var t: TestServices
 
     private fun vm(wanted: SavedStateHandle = SavedStateHandle()) =
-        t.track(FinanceViewModel(t.area(), t.changes, t.finances(), wanted))
+        t.track(FinanceViewModel(t.area(), t.changes, t.finances(), wanted, periods))
 
     /** As the screen does: the state only runs while someone observes it. */
     private fun FinanceViewModel.shown() = also { CoroutineScope(Dispatchers.Main).launch { financeState.collect {} } }
@@ -100,12 +105,21 @@ class FinanceViewModelTest {
         val wanted = SavedStateHandle()
         val first = vm(wanted).shown()
         first.toggleFinanceCategory("parts")
-        first.loadOverview("month")
+        first.loadOverview("year")
         assertTrue("overview loaded", !first.financeState.value.overviewLoad.loading)
 
         val newValue = vm(wanted).financeState.value
         assertEquals(setOf("parts"), newValue.categories)
-        assertEquals("month", newValue.period)
+        assertEquals("year", newValue.period)
+    }
+
+    @Test
+    fun `the chart starts on a month, a chosen period comes back on the next visit`() {
+        val first = vm().shown()
+        assertEquals("without a choice the chart shows a month", "month", first.financeState.value.period)
+        first.loadOverview("year")
+        // A new visit: a new ViewModel without saved state, on the same device.
+        assertEquals("the chosen period comes back on the next visit", "year", vm().financeState.value.period)
     }
 
     @Test
@@ -117,7 +131,7 @@ class FinanceViewModelTest {
         CoroutineScope(Dispatchers.Main).launch { vm.financeState.collect {} }.cancel()
         assertEquals(1, paths.requestsTo("/finance/valuation").size)
         assertTrue("the overview comes along", paths.requestsTo("/finance/overview").isNotEmpty())
-        assertTrue("the longest period first, as on the web", paths.requestsTo("/finance/overview").first().contains("period=max"))
+        assertTrue("a month first, as on the web", paths.requestsTo("/finance/overview").first().contains("period=month"))
     }
 
     @Test

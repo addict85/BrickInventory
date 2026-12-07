@@ -138,3 +138,9 @@ object TestAppLanguage : AppLanguage {
     override fun applyLanguage(languageCode: String) = Unit
     override fun localizedContext(base: Context): Context = base
 }
+
+/** The chart period in memory instead of the device's mirror file; [stored] is what a new ViewModel reads. */
+class InMemoryChartPeriod(var stored: String? = null) : ch.brickinventoryapp.dataapi.device.ChartPeriodStore {
+    override fun chartPeriod(): String? = stored
+    override fun rememberChartPeriod(period: String) { stored = period }
+}

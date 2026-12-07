@@ -6,6 +6,7 @@ import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailSources
 import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailViewModel
 import ch.brickinventoryapp.collection.ui.viewmodel.WantedItemDetail
 import ch.brickinventoryapp.collection.ui.viewmodel.WantedListViewModel
+import ch.brickinventoryapp.data.testing.InMemoryChartPeriod
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testCatalogRepository
@@ -109,7 +110,7 @@ class ErrorStateTest {
 
     @Test
     fun `the valuation reports the error and forgets it on reload`() {
-        val vm = t.track(FinanceViewModel(t.area(), t.changes, testFinancesRepository(t.api), SavedStateHandle()))
+        val vm = t.track(FinanceViewModel(t.area(), t.changes, testFinancesRepository(t.api), SavedStateHandle(), InMemoryChartPeriod()))
             .shown { it.financeState }
         assertTrue("Error", vm.financeState.value.valuationLoad is Load.Failure)
         assertEquals(ErrorClass.SERVER, vm.financeState.value.valuationLoad.errorKind)

@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import ch.brickinventoryapp.dataapi.device.AppearanceStore
+import ch.brickinventoryapp.dataapi.device.ChartPeriodStore
 import ch.brickinventoryapp.dataapi.device.DevicesSettings
 import ch.brickinventoryapp.dataapi.device.PrewarmNetwork
 import ch.brickinventoryapp.model.appearance.Design
@@ -33,7 +34,8 @@ public class DevicesStore @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val dataStore: DataStore<Preferences>,
     private val trustCipher: TrustCipher,
-) : DevicesSettings, AppearanceStore, NetworkTrust, AlarmStore, RedemptionLog, LanguageStore, WidgetStatusStore {
+) : DevicesSettings, AppearanceStore, NetworkTrust, AlarmStore, RedemptionLog, LanguageStore, WidgetStatusStore,
+    ChartPeriodStore {
     public companion object {
         /**
          * The synchronously readable mirror of the design — its own file so that it
@@ -45,6 +47,7 @@ public class DevicesStore @Inject constructor(
         public const val BRIGHTNESS: String = "helligkeit"
         public const val APP_THEME_MIRROR: String = "app_theme"
         public const val LANGUAGE_MIRROR: String = "sprache"
+        private const val CHART_PERIOD = "chart_period"
         /** Plaintext of older versions; read only for the one-time takeover. */
         public const val USER_CA: String = "nutzer_ca"
         public const val USER_CA_SECRET: String = "nutzer_ca_geheim"
@@ -193,6 +196,12 @@ public class DevicesStore @Inject constructor(
      * [followUpLanguage] reads it once afterwards.
      */
     override fun rememberedLanguage(): String? = designMirror.getString(LANGUAGE_MIRROR, null)
+
+    override fun chartPeriod(): String? = designMirror.getString(CHART_PERIOD, null)
+
+    override fun rememberChartPeriod(period: String) {
+        designMirror.edit { putString(CHART_PERIOD, period) }
+    }
 
     override suspend fun followUpLanguage(): String {
         val lang = language.first()

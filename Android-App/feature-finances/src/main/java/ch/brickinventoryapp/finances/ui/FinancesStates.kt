@@ -31,7 +31,7 @@ public data class FinanceUiState(
     val overviewLoad: Load<Unit> = Load.Data(Unit),
     /** [overview] is the stored snapshot, not one fetched now: the screen says from when. */
     val overviewStored: Boolean = false,
-    val period: String = "max",
+    val period: String = "month",
     /**
      * Which row kinds the tab shows: "sets", "parts", "figs". In the state and not in the screen, because a `remember`
      * does not survive navigating into a detail (like the list filters, ListFilterInStateTest). A set, so that kinds
