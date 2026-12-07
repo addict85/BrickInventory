@@ -135,12 +135,10 @@ export function buildWantedRouter(d: Pick<Services, 'settings' | 'household' | '
       if (!req.file) failDomain('invalid', 'no_file');
       const owner = await d.household.writeTarget(req.apiUser.user_id, req.input.owner_user_id);
 
-      return {
-        ...(await d.collection.runImport<CsvImportReport>(req.apiUser.user_id, 'merkliste_csv', {
-          owner,
-          text: req.file.buffer.toString('utf-8'),
-        })),
-      };
+      return await d.collection.runImport<CsvImportReport>(req.apiUser.user_id, 'merkliste_csv', {
+        owner,
+        text: req.file.buffer.toString('utf-8'),
+      });
     },
   );
 
@@ -167,8 +165,7 @@ export function buildWantedRouter(d: Pick<Services, 'settings' | 'household' | '
         ...(corrections ? { corrections } : {}),
       };
       const uid = req.apiUser.user_id;
-      if (!req.queryArgs.stream)
-        return { ...(await d.collection.runImport<WantedXmlReport>(uid, 'wanted_xml', input)) };
+      if (!req.queryArgs.stream) return await d.collection.runImport<WantedXmlReport>(uid, 'wanted_xml', input);
 
       await importInStream(d, req, res, uid, input);
     },

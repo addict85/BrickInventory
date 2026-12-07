@@ -57,12 +57,12 @@ export function buildSetsStorageRouter(d: Pick<Services, 'account' | 'finances' 
     csvReceive.single('file'),
     async req => {
       if (!req.file) failDomain('invalid', 'no_file');
-      return { ...(await d.sets.startAlarmCsvImport(req.apiUser.user_id, req.file.buffer.toString('utf-8'))) };
+      return await d.sets.startAlarmCsvImport(req.apiUser.user_id, req.file.buffer.toString('utf-8'));
     },
   );
 
   router.endpoint('GET /api/v2/storage/locations', requireToken, async req => {
-    return { ...(await d.sets.locationsWithDefault(req.apiUser.user_id, req.queryArgs.owner)) };
+    return await d.sets.locationsWithDefault(req.apiUser.user_id, req.queryArgs.owner);
   });
 
   /** `{ id: null }` turns the default off — one endpoint, because it is a setting with exactly one value. */

@@ -85,7 +85,7 @@ export function buildMinifigsRouter(
   });
 
   router.endpoint('GET /api/v2/minifigs/:figNumber/parts', requireToken, async req => {
-    return { ...(await d.minifigs.partsOfMinifig(req.pathArgs.figNumber)) };
+    return await d.minifigs.partsOfMinifig(req.pathArgs.figNumber);
   });
 
   router.endpoint(
@@ -95,11 +95,9 @@ export function buildMinifigsRouter(
     csvReceive.single('file'),
     async req => {
       if (!req.file) failDomain('invalid', 'no_file');
-      return {
-        ...(await d.collection.runImport<CsvImportReport>(req.apiUser.user_id, 'figuren_csv', {
-          text: req.file.buffer.toString('utf-8'),
-        })),
-      };
+      return await d.collection.runImport<CsvImportReport>(req.apiUser.user_id, 'figuren_csv', {
+        text: req.file.buffer.toString('utf-8'),
+      });
     },
   );
 

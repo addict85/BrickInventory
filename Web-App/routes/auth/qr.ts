@@ -44,7 +44,7 @@ export function buildQrRouter(d: Pick<Services, 'account'>) {
     if (!perSession(req)) failDomain('forbidden', 'session_only');
     await requireStepUp(d.account, req, res);
     // The lifetime is chosen by the signed-in session, not by the anonymous /qr-login.
-    return { ...(await d.account.createQrAccess(signedInUserId(req), req.input.validity)) };
+    return await d.account.createQrAccess(signedInUserId(req), req.input.validity);
   });
 
   // Throttled, because the endpoint writes to the database without login.
