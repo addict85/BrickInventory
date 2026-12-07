@@ -242,9 +242,9 @@ export function guardedMinifigWrite<T>(
   return withVersionCheck(ifMatch, edit, entry, write);
 }
 
-/** For a write in another area's transaction: locks the row and confirms the version the check judged. */
+/** For a write in another area's transaction: locks the row and confirms the version the check judged.
+ * Locks without If-Match too: a second delete would otherwise copy the row into the trash once more. */
 export async function minifigStillAt(k: MinifigsContext, owner: number, figNumber: string, seen: string | null) {
-  if (seen === null) return;
   if (!k.db.inTransaction()) throw new Error('minifigStillAt outside the writing transaction');
   stillAt(seen, await k.manualMinifigs.lockedMinifigVersion(owner, figNumber));
 }

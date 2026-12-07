@@ -23,6 +23,8 @@
  *   I  the same in lockedMinifigVersion → red at both “fig: …” cases, the same way.
  *   J  `partStillAt(…)` dropped from deletePart (src/collection/deletion.ts) → red at both “part: …” cases.
  *   K  `minifigStillAt(…)` dropped from deleteMinifig → red at both “fig: …” cases.
+ *   L  `if (seen === null) return;` back in partStillAt / minifigStillAt → red “…: two deletes without
+ *      If-Match …” (the losing delete adds a second trash entry).
  */
 require('./helpers/system-frame');
 const test = require('node:test');
@@ -261,33 +263,31 @@ test('two minifig writers on the same version: one wins, the other gets the conf
 for (const kind of /** @type {const} */ (['part', 'fig'])) {
   const entry = (/** @type {Awaited<ReturnType<typeof setUp>>} */ s) => (kind === 'part' ? s.part() : s.fig());
 
-  test(`${kind}: two deletes on the same version put one entry in the trash`, { concurrency: 1 }, async t => {
-    if (!(await dataOrSkip(t, _req))) return;
-    const s = await setUp(t, `deldel_${kind}`);
-    const seen = (await entry(s)).version;
-    const answers = await whileHeld(
-      HOLD[kind],
-      [s.id],
-      [
-        () => s.call('DELETE', PATH[kind], { ifMatch: `"${seen}"` }),
-        () => s.call('DELETE', PATH[kind], { ifMatch: `"${seen}"` }),
-      ],
-    );
-    // The second finds the row gone once it gets it: nothing left to conflict with, so a 404 as without If-Match.
-    assert.deepEqual(
-      answers.map(a => a.status),
-      [200, 404],
-      JSON.stringify(answers.map(a => a.body)),
-    );
-    assert.equal(answers[1].body.code, kind === 'part' ? 'part_not_manual' : 'minifig_not_manual');
-    assert.equal(await entry(s), undefined);
-    const trash = await db.all('SELECT id FROM trash WHERE user_id = $1', [s.id]);
-    assert.deepEqual(
-      trash.map(r => r.id),
-      answers[0].body.trash,
-      'one trash entry, from the delete that won',
-    );
-  });
+  for (const ifMatch of [true, false]) {
+    test(`${kind}: two deletes ${ifMatch ? 'on the same version' : 'without If-Match'} put one entry in the trash`, {
+      concurrency: 1,
+    }, async t => {
+      if (!(await dataOrSkip(t, _req))) return;
+      const s = await setUp(t, `deldel_${kind}_${ifMatch}`);
+      const seen = (await entry(s)).version;
+      const del = () => s.call('DELETE', PATH[kind], ifMatch ? { ifMatch: `"${seen}"` } : {});
+      const answers = await whileHeld(HOLD[kind], [s.id], [del, del]);
+      // The second finds the row gone once it gets it: nothing left to conflict with, so a 404.
+      assert.deepEqual(
+        answers.map(a => a.status),
+        [200, 404],
+        JSON.stringify(answers.map(a => a.body)),
+      );
+      assert.equal(answers[1].body.code, kind === 'part' ? 'part_not_manual' : 'minifig_not_manual');
+      assert.equal(await entry(s), undefined);
+      const trash = await db.all('SELECT id FROM trash WHERE user_id = $1', [s.id]);
+      assert.deepEqual(
+        trash.map(r => r.id),
+        answers[0].body.trash,
+        'one trash entry, from the delete that won',
+      );
+    });
+  }
 
   test(`${kind}: an edit that lands first refuses the delete made on the same version`, { concurrency: 1 }, async t => {
     if (!(await dataOrSkip(t, _req))) return;
