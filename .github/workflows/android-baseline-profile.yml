@@ -52,6 +52,17 @@ jobs:
       - name: Testserver-Protokoll
         if: failure()
         run: tail -n 200 "$RUNNER_TEMP/server.log" || true
+      # The generator's reason (assertion, screenshot, logcat) is only in the device report.
+      - name: Gerätebericht bei Fehler
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: baseline-profile-report
+          path: |
+            Android-App/baselineprofile/build/reports/androidTests/
+            Android-App/baselineprofile/build/outputs/androidTest-results/
+          if-no-files-found: warn
+          retention-days: 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: baseline-profile
