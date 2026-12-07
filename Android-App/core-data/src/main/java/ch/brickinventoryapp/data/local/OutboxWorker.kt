@@ -44,7 +44,7 @@ internal class OutboxWorker @AssistedInject constructor(
 
 /**
  * Locked, the stock database may be closed and cannot open again (its key needs an unlocked device, see
- * LaterOpened.dropWhenClosed): that is a retry, not a failure that would end the send runs.
+ * LaterOpened.lock): that is a retry, not a failure that would end the send runs.
  */
 internal suspend fun outboxResult(locked: () -> Boolean, send: suspend () -> ReconcileOutcome): Result = try {
     if (send().again(locked())) Result.retry() else Result.success()

@@ -213,9 +213,9 @@ internal abstract class InventoryDatabase : RoomDatabase() {
         val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
 
         /**
-         * Room closes the database once nothing has used it for [autoCloseMs] and opens it again on the next
-         * use; its count of running operations is what lets a locked device drop the key without cutting a
-         * write off (LaterOpened.dropWhenClosed).
+         * Room closes the database once nothing has used it for [autoCloseMs]; with auto-close on, Room also
+         * asks whether its database is still open before each use, so one LaterOpened.lock closed reopens
+         * after unlocking instead of failing.
          */
         @OptIn(ExperimentalRoomApi::class)
         fun build(builder: RoomDatabase.Builder<InventoryDatabase>, autoCloseMs: Long = AUTO_CLOSE_MS): InventoryDatabase =

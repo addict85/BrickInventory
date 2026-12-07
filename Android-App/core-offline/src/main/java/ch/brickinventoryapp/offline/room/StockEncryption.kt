@@ -1,14 +1,24 @@
 package ch.brickinventoryapp.offline.room
 
+import android.content.ContentValues
 import android.content.Context
+import android.database.Cursor
+import android.database.CursorWrapper
+import android.database.sqlite.SQLiteTransactionListener
+import android.os.CancellationSignal
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
+import androidx.sqlite.db.SupportSQLiteQuery
+import androidx.sqlite.db.SupportSQLiteStatement
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.security.StoreKey
 import net.zetetic.database.sqlcipher.SQLiteDatabase
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -34,8 +44,8 @@ internal class EncryptedInventoryFactory(
             helper.shutDown()
             deleteDatabase(file)
         }
-        // An open SQLCipher database holds its key; locked, it goes once Room has closed the idle database.
-        lockWipe.register(helper::dropWhenClosed)
+        // An open SQLCipher database holds its key: locked, it closes as soon as no operation runs.
+        lockWipe.register(helper::lock, helper::unlock)
         return helper
     }
 
@@ -44,9 +54,17 @@ internal class EncryptedInventoryFactory(
     }
 }
 
+/** Thrown instead of opening the stock while the device is locked; callers retry after unlocking. */
+internal class StockLocked : IOException("the stock database stays closed while the device is locked")
+
 /**
  * Passes on to the actual helper, which exists only at first access. After
  * a new store key ([state]) it is rebuilt, empty and with the new one.
+ *
+ * Counts the operations running on the database (transactions, open cursors, single statements), the
+ * same windows Room's auto-close counts: on [lock] the helper and its key go at once when none runs,
+ * else right after the last one ends, so a running transaction is never cut off. "Right after": Room
+ * still schedules its invalidation refresh behind a commit, which must find the database open.
  */
 internal class LaterOpened(
     override val databaseName: String?,
@@ -54,8 +72,10 @@ internal class LaterOpened(
     private val generate: () -> SupportSQLiteOpenHelper,
 ) : SupportSQLiteOpenHelper {
     @Volatile private var wal: Boolean? = null
-    @Volatile private var dropPending = false
     private val inner = AtomicReference<Pair<Long, SupportSQLiteOpenHelper>?>(null)
+    private val guard = Any()
+    private var running = 0
+    @Volatile private var locked = false
 
     /** Whether a helper (and with it the derived key) is held right now. */
     val isOpen: Boolean get() = inner.get() != null
@@ -64,6 +84,7 @@ internal class LaterOpened(
         inner.get()?.takeIf { it.first == state() }?.let { return it.second }
         synchronized(this) {
             inner.get()?.takeIf { it.first == state() }?.let { return it.second }
+            if (locked) throw StockLocked()
             val before = state()
             val newValue = generate().also { h -> wal?.let(h::setWriteAheadLoggingEnabled) }
             inner.getAndSet(before to newValue)?.second?.close()
@@ -76,29 +97,173 @@ internal class LaterOpened(
         inner.getAndSet(null)?.second?.close()
     }
 
-    /**
-     * Device locked: drop the helper the next time Room closes the database, never under a running
-     * operation. Closing it right here would cut off a write that is still in its transaction.
-     */
-    fun dropWhenClosed() {
-        dropPending = true
+    /** Device locked: close now if idle, otherwise when the last running operation ends. */
+    fun lock() = synchronized(guard) {
+        locked = true
+        if (running == 0) shutDown()
+    }
+
+    fun unlock() {
+        locked = false
+    }
+
+    /** A new operation on the closed file while locked would reopen it: it fails instead. */
+    private fun enter() = synchronized(guard) {
+        if (locked && !isOpen) throw StockLocked()
+        running++
+    }
+
+    private fun leave() = synchronized(guard) {
+        running--
+        if (running == 0 && locked) closer.schedule(::closeIfIdle, CLOSE_AFTER_MS, TimeUnit.MILLISECONDS)
+    }
+
+    private fun closeIfIdle() = synchronized(guard) {
+        if (running == 0 && locked) shutDown()
+    }
+
+    /** For a count that outlives the call (transaction, cursor, statement): only a failed start gives it back. */
+    private inline fun <T> leaveOnFailure(start: () -> T): T {
+        var started = false
+        try {
+            return start().also { started = true }
+        } finally {
+            if (!started) leave()
+        }
+    }
+
+    private inline fun <T> counted(work: () -> T): T {
+        enter()
+        try {
+            return work()
+        } finally {
+            leave()
+        }
+    }
+
+    /** Room's auto-close: by its own count nothing runs, so a count of ours left over is stale. */
+    private fun roomClosed() = synchronized(guard) {
+        running = 0
+        if (locked) shutDown()
     }
 
     override fun setWriteAheadLoggingEnabled(enabled: Boolean) {
         wal = enabled
     }
 
+    private companion object {
+        const val CLOSE_AFTER_MS = 100L
+
+        val closer: ScheduledExecutorService by lazy {
+            Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "stock-lock-close").apply { isDaemon = true } }
+        }
+    }
+
     override val writableDatabase: SupportSQLiteDatabase get() = ClosingHook(helper().writableDatabase)
     override val readableDatabase: SupportSQLiteDatabase get() = ClosingHook(helper().readableDatabase)
     override fun close() = shutDown()
 
-    /** Room's auto-close ends up here, when its count of running operations is zero. */
+    /** Every call that touches the file runs counted; a transaction counts from begin to end. */
     private inner class ClosingHook(private val db: SupportSQLiteDatabase) : SupportSQLiteDatabase by db {
         override fun close() {
-            db.close()
-            if (dropPending) {
-                dropPending = false
-                shutDown()
+            if (db.isOpen) db.close()
+            roomClosed()
+        }
+
+        private inline fun begin(start: () -> Unit) {
+            enter()
+            leaveOnFailure(start)
+        }
+
+        override fun beginTransaction() = begin { db.beginTransaction() }
+        override fun beginTransactionNonExclusive() = begin { db.beginTransactionNonExclusive() }
+        override fun beginTransactionReadOnly() = begin { db.beginTransactionReadOnly() }
+        override fun beginTransactionWithListener(transactionListener: SQLiteTransactionListener) =
+            begin { db.beginTransactionWithListener(transactionListener) }
+        override fun beginTransactionWithListenerNonExclusive(transactionListener: SQLiteTransactionListener) =
+            begin { db.beginTransactionWithListenerNonExclusive(transactionListener) }
+        override fun beginTransactionWithListenerReadOnly(transactionListener: SQLiteTransactionListener) =
+            begin { db.beginTransactionWithListenerReadOnly(transactionListener) }
+
+        override fun endTransaction() {
+            try {
+                db.endTransaction()
+            } finally {
+                leave()
+            }
+        }
+
+        // A cursor reads on until it is closed.
+        private inline fun opened(query: () -> Cursor): Cursor {
+            enter()
+            return CountedCursor(leaveOnFailure(query))
+        }
+
+        override fun query(query: String): Cursor = opened { db.query(query) }
+        override fun query(query: String, bindArgs: Array<out Any?>): Cursor = opened { db.query(query, bindArgs) }
+        override fun query(query: SupportSQLiteQuery): Cursor = opened { db.query(query) }
+        override fun query(query: SupportSQLiteQuery, cancellationSignal: CancellationSignal?): Cursor =
+            opened { db.query(query, cancellationSignal) }
+
+        override fun execSQL(sql: String) = counted { db.execSQL(sql) }
+        override fun execSQL(sql: String, bindArgs: Array<out Any?>) = counted { db.execSQL(sql, bindArgs) }
+        override fun insert(table: String, conflictAlgorithm: Int, values: ContentValues): Long =
+            counted { db.insert(table, conflictAlgorithm, values) }
+        override fun update(table: String, conflictAlgorithm: Int, values: ContentValues, whereClause: String?,
+                            whereArgs: Array<out Any?>?): Int =
+            counted { db.update(table, conflictAlgorithm, values, whereClause, whereArgs) }
+        override fun delete(table: String, whereClause: String?, whereArgs: Array<out Any?>?): Int =
+            counted { db.delete(table, whereClause, whereArgs) }
+        override var version: Int
+            get() = counted { db.version }
+            set(value) = counted { db.version = value }
+
+        /** Room compiles, binds and executes in one go without closing: the first execution ends the count. */
+        override fun compileStatement(sql: String): SupportSQLiteStatement {
+            enter()
+            return CountedStatement(leaveOnFailure { db.compileStatement(sql) })
+        }
+    }
+
+    private inner class CountedCursor(cursor: Cursor) : CursorWrapper(cursor) {
+        private var counted = true
+
+        override fun close() {
+            try {
+                super.close()
+            } finally {
+                if (counted) {
+                    counted = false
+                    leave()
+                }
+            }
+        }
+    }
+
+    private inner class CountedStatement(private val statement: SupportSQLiteStatement) : SupportSQLiteStatement by statement {
+        private var compiled = true
+
+        /** The count taken at compiling, or a new one for a later execution. */
+        private fun <T> executed(work: () -> T): T {
+            if (compiled) compiled = false else enter()
+            try {
+                return work()
+            } finally {
+                leave()
+            }
+        }
+
+        override fun execute() = executed { statement.execute() }
+        override fun executeUpdateDelete() = executed { statement.executeUpdateDelete() }
+        override fun executeInsert() = executed { statement.executeInsert() }
+        override fun simpleQueryForLong() = executed { statement.simpleQueryForLong() }
+        override fun simpleQueryForString() = executed { statement.simpleQueryForString() }
+
+        override fun close() {
+            statement.close()
+            if (compiled) {
+                compiled = false
+                leave()
             }
         }
     }
