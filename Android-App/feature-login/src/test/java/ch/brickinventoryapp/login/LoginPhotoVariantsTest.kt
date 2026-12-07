@@ -11,10 +11,12 @@ import ch.brickinventoryapp.login.ui.screens.LoginActions
 import ch.brickinventoryapp.login.ui.screens.LoginScreen
 import ch.brickinventoryapp.login.ui.screens.LoginScreenState
 import ch.brickinventoryapp.login.ui.screens.SetupScreen
+import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.testing.PhotoStudio
 import ch.brickinventoryapp.ui.testing.PhotoStudio.Companion.level
 import ch.brickinventoryapp.ui.testing.driveUntil
+import ch.brickinventoryapp.uistate.Operation
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -65,16 +67,22 @@ class LoginPhotoVariantsTest {
         studio.photo("setup", device = "landscape")
     }
 
-    /** Sign in with the passkey button; with [code] the second stage including „Passkey statt Code“. */
+    /** Sign in with the passkey button; with [code] the refusal with the code field opened and „Passkey statt Code“. */
     private fun loginPasskeyPhoto(code: Boolean, dark: Boolean, font: Float) {
         val name = level(if (code) "login-code" else "login-passkey", font)
         studio.show(name, dark = dark, font = font) {
             LoginScreen(
-                LoginScreenState(serverUrl = "https://brick.example.org", codeNeeded = code, registrationOpen = true),
+                LoginScreenState(serverUrl = "https://brick.example.org", codeNeeded = code, registrationOpen = true,
+                    login = if (code) Operation.Failed(Message.Resource(R.string.login_refused)) else Operation.Done,
+                    passkeyInsteadOfCode = code),
                 object : LoginActions {
                     override val offersPasskey get() = true
                 },
             )
+        }
+        if (code) {
+            compose.onNodeWithText(ctx.getString(R.string.login_have_code)).performScrollTo().performClick()
+            compose.waitForIdle()
         }
         studio.pause()
         studio.photo(name, dark = dark)

@@ -52,8 +52,8 @@ import java.util.concurrent.ConcurrentHashMap
  * below now live in its collaborators LoginSession, PasswordSignIn, QrSignIn and QrPinRules):
  *   A  in loggedIn() loginBegins() AFTER the token → red “a sign-in
  *      clears the filters, stores the token …” (the order is recorded)
- *   B  on the second factor the error shown even without a code → red “the
- *      first time, the second factor only asks for the code”
+ *   B  (until 07.12.2026, superseded by the neutral refusal) on the second factor the error shown even
+ *      without a code → red “the first time, the second factor only asks for the code”
  *   C  in qrFailed() the sentence always set → red “a second QR attempt
  *      after a successful sign-in reports no error”
  *   D  zuruecksetzen() empty → red “after sign-out the form is empty”
@@ -238,14 +238,15 @@ class LoginViewModelTest {
         }
     }
 
+    /** Counter-check (seen red 07.12.2026): the refusal without a code back to `ended(null)` → red here. */
     @Test
-    fun `the first time the second factor asks only for the code`() {
+    fun `a refusal without a code reads neutral, after a code the server's sentence stands`() {
         paths.responses["/api/v2/auth/login"] = """{"success":false,"second_factor":true,"error":"Code fehlt"}"""
         paths.codes["/api/v2/auth/login"] = 401
         val vm = vm()
         vm.password.login("brickfan", "geheim")
-        assertTrue("Codefeld", vm.loginState.value.codeNeeded)
-        assertNull("Without an entered code this is no error", vm.loginState.value.login.errorMessage)
+        assertTrue("code offered", vm.loginState.value.codeNeeded)
+        assertEquals("the same sentence for every refusal", "t${R.string.login_refused}", vm.loginState.value.login.errorMessage.text)
         assertFalse("No passkey button without `passkey: true`", vm.loginState.value.passkeyInsteadOfCode)
 
         vm.password.login("brickfan", "geheim", code = "123456")

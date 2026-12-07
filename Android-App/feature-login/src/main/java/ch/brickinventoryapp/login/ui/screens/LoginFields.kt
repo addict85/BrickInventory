@@ -41,8 +41,8 @@ import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.running
 
-/** What is typed into the sign-in form; LoginFormCard holds it. */
-internal data class LoginInput(val username: String, val password: String, val code: String)
+/** What is typed into the sign-in form; LoginFormCard holds it. [codeOpen]: the code field was asked for. */
+internal data class LoginInput(val username: String, val password: String, val code: String, val codeOpen: Boolean = false)
 
 @Composable
 internal fun LoginFields(
@@ -56,29 +56,25 @@ internal fun LoginFields(
     // The button stays tappable; a tap with empty fields shows at the field what is missing.
     // Disabled and pale, it left one guessing why nothing happens.
     var tried by rememberSaveable { mutableStateOf(false) }
-    val codeNeeded = state.codeNeeded
     val logIn = {
         tried = true
-        // The code stays optional: the server asks for it after any failed sign-in without one,
-        // also for accounts without a second factor, so those sign in with the field left empty.
+        // The code stays optional: whoever opened the field without having a factor signs in with it empty.
         if (input.username.isNotBlank() && input.password.isNotBlank())
-            actions.login(input.username, input.password, input.code.takeIf { codeNeeded && it.isNotBlank() })
+            actions.login(input.username, input.password, input.code.takeIf { input.codeOpen && it.isNotBlank() })
     }
 
+    // The server asks unknown names for a code too: a corrected name starts over.
     val typed = { next: LoginInput ->
-        if (codeNeeded && next.username != input.username) actions.forgetCode()
-        onInput(next)
+        val nameChanged = next.username != input.username && (state.codeNeeded || input.codeOpen)
+        if (nameChanged) actions.forgetCode()
+        onInput(if (nameChanged) next.copy(code = "", codeOpen = false) else next)
     }
-    CredentialFields(input, typed, codeNeeded, tried, focusMgr, logIn)
+    // Every refusal reads alike (no hint whether the account has a factor), so the code field
+    // waits behind a button instead of telling accounts without a factor to enter one.
+    val offerCode = state.codeNeeded && !input.codeOpen && !state.login.running
+    CredentialFields(input, typed, offerCode, tried, focusMgr, logIn)
 
-    // The server answers "code needed" whether or not the password was right, so the step is asked as a
-    // neutral question that also names the other way out; red would claim a fault the app cannot know.
-    val error = state.login.errorMessage?.sentence()
-    when {
-        error != null -> FormMessage(error, error = true)
-        codeNeeded && !state.login.running ->
-            FormMessage(stringResource(R.string.login_code_step), error = false, icon = Icons.Default.Info)
-    }
+    state.login.errorMessage?.sentence()?.let { FormMessage(it, error = true) }
 
     FullAccessSection(state.fullAccess, actions::setFullAccess)
 
@@ -92,12 +88,12 @@ internal fun LoginFields(
     FormLinks(state.registrationOpen == true, actions::showForm)
 }
 
-/** Name, password and — once the server demands it — the code, each naming what is missing. */
+/** Name, password and — once asked for — the code, each naming what is missing. */
 @Composable
 private fun CredentialFields(
     input: LoginInput,
     onInput: (LoginInput) -> Unit,
-    codeNeeded: Boolean,
+    offerCode: Boolean,
     tried: Boolean,
     focusMgr: FocusManager,
     logIn: () -> Unit,
@@ -123,7 +119,7 @@ private fun CredentialFields(
         modifier = Modifier.fillMaxWidth(),
         hint = if (passwordMissing) stringResource(R.string.login_password_missing) else null,
         faulty = passwordMissing,
-        imeAction = if (codeNeeded) ImeAction.Next else ImeAction.Done,
+        imeAction = if (input.codeOpen) ImeAction.Next else ImeAction.Done,
         keyboardActions = KeyboardActions(
             onNext = { focusMgr.moveFocus(FocusDirection.Down) },
             onDone = {
@@ -132,9 +128,11 @@ private fun CredentialFields(
             }),
     )
 
-    // Only visible once the server asks; the message above the button says why.
+    if (offerCode) TextButton(onClick = { onInput(input.copy(codeOpen = true)) }) {
+        Text(stringResource(R.string.login_have_code))
+    }
     // Text instead of number: a recovery code (letters) fits in it too.
-    if (codeNeeded) {
+    if (input.codeOpen) {
         // The field appears below the one just typed in; without the jump the keyboard closed
         // and the next step was easy to miss, with TalkBack too.
         val codeFocus = remember { FocusRequester() }
@@ -192,7 +190,8 @@ private fun FullAccessSection(fullAccess: Boolean, onFullAccess: (Boolean) -> Un
 private fun PasskeyButton(state: LoginScreenState, actions: LoginActions, input: LoginInput) {
     val isLoading = state.login.running
     if (!actions.offersPasskey) return
-    if (state.codeNeeded && state.passkeyInsteadOfCode) {
+    // As on the web: with the code field open the passkey stands in for the code, otherwise it signs in alone.
+    if (input.codeOpen && state.passkeyInsteadOfCode) {
         val ready = !isLoading && input.username.isNotBlank() && input.password.isNotBlank()
         OutlinedButton(onClick = { actions.passkeyInsteadOfCode(input.username, input.password) },
             enabled = ready,
@@ -203,7 +202,7 @@ private fun PasskeyButton(state: LoginScreenState, actions: LoginActions, input:
             Spacer(Modifier.width(Spacing.small))
             Text(stringResource(R.string.login_passkey_instead_of_code))
         }
-    } else if (!state.codeNeeded) {
+    } else if (!input.codeOpen) {
         OutlinedButton(onClick = actions::loginPasskey, enabled = !isLoading,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             colors = secondaryButtonColors(),

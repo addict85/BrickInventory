@@ -82,9 +82,11 @@ internal class PasswordSignIn(private val page: LoginPage) {
         // Into a local variable: the model lives in core-model, and across the
         // module boundary Kotlin does not check `!= null` for the call below it.
         val newToken = response.token
+        // The same answer for a wrong password, an unknown name and a missing factor: the sentence stays neutral.
+        val refused = Message.Resource(R.string.login_refused)
         when {
             response.secondFactor -> state.update { it.copy(codeNeeded = true,
-                login = ended(if (withCode) response.error?.let(Message::Text) else null)) }
+                login = Operation.Failed(if (withCode) response.error?.let(Message::Text) ?: refused else refused)) }
             response.success && newToken != null -> {
                 page.steps.loggedIn(newToken, response.user ?: user, response.admin)
                 state.update { it.copy(codeNeeded = false, passkeyInsteadOfCode = false, login = Operation.Done) }
