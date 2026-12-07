@@ -80,7 +80,17 @@ internal class CrashRecorder(
         reports().forEach { it.delete() }
     }
 
-    private fun head(stream: InputStream): String = stream.use { String(it.readNBytes(MAX_CHARS), Charsets.UTF_8) }
+    /** At most [MAX_CHARS]; readNBytes would need API 33. */
+    private fun head(stream: InputStream): String = stream.bufferedReader().use { r ->
+        val buf = CharArray(MAX_CHARS)
+        var n = 0
+        while (n < buf.size) {
+            val k = r.read(buf, n, buf.size - n)
+            if (k < 0) break
+            n += k
+        }
+        String(buf, 0, n)
+    }
 
     companion object {
         const val JAVA = "crash"
