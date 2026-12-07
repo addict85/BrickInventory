@@ -47,7 +47,7 @@
   },
   "devDependencies": {
     "@bcoe/v8-coverage": "^1.0.2",
-    "@biomejs/biome": "2.6.8",
+    "@biomejs/biome": "2.6.10",
     "@swc/core": "1.16.22",
     "@types/archiver": "^8.0.0",
     "@types/compression": "^1.8.1",
@@ -57,7 +57,7 @@
     "@types/multer": "^2.2.0",
     "@types/node": "^26.6.6",
     "@types/nodemailer": "^8.0.1",
-    "@types/pdfkit": "^0.17.6",
+    "@types/pdfkit": "^0.17.7",
     "@types/pg": "^8.20.0",
     "axe-core": "^4.14.1",
     "dependency-cruiser": "18.9.0",
