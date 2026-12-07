@@ -88,6 +88,13 @@ updates:
         update-types: [version-update:semver-major]
       - dependency-name: com.squareup.wire:wire-runtime
         update-types: [version-update:semver-major]
+      # Kotlin 2.5 baut die eigenen detekt-Regeln nicht mehr (API 2.0, die detekt 1.23 mitbringt).
+      # Aufheben, sobald detekt die Regeln mit neuerem Kotlin ausführt.
+      - dependency-name: org.jetbrains.kotlin*
+        versions: ['>=2.5.0']
+      # Roborazzis Vorschau-Unterstützung ist gegen 0.9.x gebaut; 0.11 wirft NoSuchMethodError.
+      - dependency-name: io.github.sergio-sastre.ComposablePreviewScanner:*
+        versions: ['>=0.10.0']
     groups:
       # AGP, Kotlin, KSP und das Compose-Plugin hängen aneinander.
       werkzeugkette:

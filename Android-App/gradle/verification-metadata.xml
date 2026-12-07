@@ -4500,6 +4500,10 @@
          </artifact>
       </component>
       <component group="org.bouncycastle" name="bc-jdk18on-bom" version="1.80.2">
+         <artifact name="bc-jdk18on-bom-1.80.2.module">
+            <pgp value="7B121B76A7ED6CE6E60AD51784E913A8E3A748C0"/>
+            <sha256 value="dd652f7a3141dd8ad81406ae5efc9ebeb47c99c0ab136931d1cd087bccd80474" origin="Maven Central, gegen dort veroeffentlichte sha256 geprueft"/>
+         </artifact>
          <artifact name="bc-jdk18on-bom-1.80.2.pom">
             <pgp value="7B121B76A7ED6CE6E60AD51784E913A8E3A748C0"/>
             <sha256 value="5f59cc51b21d92ddc08cc93b488983ea43dd211fe8d950335ef31bcdd7b15b47" origin="Maven Central, gegen dort veroeffentlichte sha1 und sha256 geprueft" reason="Artifact is not signed"/>
