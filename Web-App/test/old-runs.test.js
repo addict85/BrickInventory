@@ -6,13 +6,15 @@
  *
  * Counter-checks (measured 07.12.2026, each alone):
  *   A  `r.conclusion !== 'success'` dropped from the loop → red „a newer failed run does not push out …“
- *      and „a failed or cancelled run stays one day …“
- *   B  `latest.has(r.id) ||` removed → red „only the newest successful run …“ (run 4 deleted too)
- *   C  FAILED_MAX_AGE_MS check removed (failed runs always deletable) → red „a failed run stays one day …“
- *   D  the tagBuild line removed from stays → red „a tag's newest successful build stays seven days …“
+ *   B  `latest.has(r.id) ||` removed → red „only the newest successful run …“ and others
+ *   C  the FAILED_MAX_AGE_MS check removed → red „a failed run stays one day …“
+ *   D  the tagRun check removed → red „a tag's newest successful build …“ and „the security run …“
  *   E  `r.status === 'completed' &&` removed → red „a running or waiting run is never deleted“
- *   F  `!kept(r) &&` removed → red „release and security runs are never deleted …“
- *   G  newest chosen by id only, created_at ignored → red „the later created run stays …“
+ *   F  `kept(r) ||` removed → red „real release and publish runs are never deleted …“
+ *   G  newest chosen by id only → red „the later created run stays …“
+ *   H  the `head_branch === 'main'` line removed → red „main's newest successful run stays …“
+ *   I  `!noise(r) &&` removed → red „a failed run stays one day …“ and „real release … skipped ones“
+ *   J  the `tagged.has(r.head_sha)` line removed → red „the security run of a tagged commit …“
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -62,14 +64,25 @@ test('a newer failed run does not push out the last successful one', () => {
   assert.deepEqual(deletable(runs).sort(), [1]);
 });
 
-test('a failed or cancelled run stays one day, then goes', () => {
+test('a failed run stays one day, then goes; skipped and cancelled runs go at once', () => {
   const runs = [
     run(1, 10, 'main', '2026-11-29T06:00:00Z'),
     run(2, 10, 'main', '2026-11-29T08:00:00Z', 'completed', 'failure'),
     run(3, 10, 'main', '2026-11-28T06:00:00Z', 'completed', 'failure'),
     run(4, 10, 'main', '2026-11-29T09:00:00Z', 'completed', 'cancelled'),
+    run(5, 10, 'main', '2026-11-29T10:00:00Z', 'completed', 'skipped'),
   ];
-  assert.deepEqual(deletable(runs).sort(), [3]);
+  assert.deepEqual(deletable(runs).sort(), [3, 4, 5]);
+});
+
+test("the security run of a tagged commit stays with the tag's build", () => {
+  const runs = [
+    run(1, 40, 'main', '2026-11-27T08:00:00Z', 'completed', 'success', 'push', 'tagged'),
+    run(2, 10, 'android-v2026.11.27', '2026-11-27T08:10:00Z', 'completed', 'success', 'push', 'tagged'),
+    run(3, 40, 'main', '2026-11-29T09:00:00Z', 'completed', 'success', 'push', 'later'),
+    run(4, 40, 'main', '2026-11-28T07:00:00Z', 'completed', 'success', 'push', 'untagged'),
+  ];
+  assert.deepEqual(deletable(runs).sort(), [4]);
 });
 
 test("a tag's newest successful build stays seven days, older builds of the tag go", () => {
@@ -80,6 +93,15 @@ test("a tag's newest successful build stays seven days, older builds of the tag 
     run(4, 10, 'main', '2026-11-29T06:00:00Z'),
   ];
   assert.deepEqual(deletable(runs).sort(), [2, 3]);
+});
+
+test("main's newest successful run stays when a later run on another branch succeeds", () => {
+  const runs = [
+    run(1, 10, 'main', '2026-11-27T06:00:00Z'),
+    run(2, 10, 'feature', '2026-11-29T06:00:00Z', 'completed', 'success', 'pull_request'),
+    run(3, 10, 'main', '2026-11-26T06:00:00Z'),
+  ];
+  assert.deepEqual(deletable(runs).sort(), [3]);
 });
 
 test('the later created run stays even when its id is lower', () => {
@@ -97,9 +119,9 @@ test('a running or waiting run is never deleted', () => {
   assert.deepEqual(deletable(runs), []);
 });
 
-test('release and security runs are never deleted, however old', () => {
-  const at = (id, file) => ({
-    ...run(id, id, 'main', '2026-08-01T00:00:00Z', 'completed', 'failure'),
+test('real release and publish runs are never deleted, however old; their skipped ones are', () => {
+  const at = (id, file, conclusion = 'failure') => ({
+    ...run(id, id, 'main', '2026-08-01T00:00:00Z', 'completed', conclusion),
     path: `.github/workflows/${file}`,
   });
   const runs = [
@@ -107,9 +129,10 @@ test('release and security runs are never deleted, however old', () => {
     at(2, 'android-signing.yml'),
     at(3, 'android-tag.yml'),
     at(4, 'docker-publish.yml'),
-    at(5, 'security.yml'),
+    at(5, 'android-release.yml', 'skipped'),
     { ...at(6, 'android-attestation.yml'), path: '.github/workflows/android-attestation.yml@refs/heads/main' },
     at(7, 'web-ci.yml'),
+    at(8, 'security.yml'),
   ];
-  assert.deepEqual(deletable(runs), [7]);
+  assert.deepEqual(deletable(runs).sort(), [5, 7, 8]);
 });
