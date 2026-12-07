@@ -42,7 +42,6 @@ import kotlinx.coroutines.launch
  * app. The progress afterward comes over the existing channel: the import keeps running on the server even if
  * the app is closed.
  */
-@Suppress("DEPRECATION") // Headline-first ListItem: its successor changes paddings, i.e. every photo baseline.
 @Composable
 internal fun CsvImportCard(
     csvState: CsvUploadUiState,
@@ -81,7 +80,6 @@ internal fun CsvImportCard(
         ).forEachIndexed { i, (kind, title, content, _) ->
             if (i > 0) HorizontalDivider()
             ListItem(
-                headlineContent = { Text(stringResource(title)) },
                 // What's inside in plain words; the file's column names stand folded below.
                 supportingContent = { Text(stringResource(content), style = MaterialTheme.typography.bodySmall) },
                 leadingContent = { Icon(Icons.Default.UploadFile, null, tint = MaterialTheme.colorScheme.primary) },
@@ -93,7 +91,7 @@ internal fun CsvImportCard(
                 modifier = Modifier.clickable(enabled = !csvState.upload.running, role = Role.Button) {
                     selectedKind = kind; selection.launch(types)
                 }.alpha(if (csvState.upload.running && csvState.kind != kind) 0.6f else 1f),
-            )
+            ) { Text(stringResource(title)) }
         }
     }
     CsvFeedback(csvState, onClose)

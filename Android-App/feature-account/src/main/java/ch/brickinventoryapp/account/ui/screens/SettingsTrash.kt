@@ -66,7 +66,6 @@ internal fun TrashPage(
     TrashCard(state, onRestore, onDelete, onEmpty)
 }
 
-@Suppress("DEPRECATION") // Headline-first ListItem: its successor changes paddings, i.e. every photo baseline.
 @Composable
 internal fun TrashCard(
     state: TrashUiState,
@@ -101,8 +100,9 @@ internal fun TrashCard(
     state.fetch.errorMessage?.let { ErrorMessage(it) }
     if (state.fetch !is Load.Data) return
     Section(title = null, innerGap = false) {
-        if (state.entries.isEmpty()) ListItem(headlineContent = { Text(stringResource(R.string.trash_empty)) },
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent))
+        if (state.entries.isEmpty()) ListItem(colors = ListItemDefaults.colors(containerColor = Color.Transparent)) {
+            Text(stringResource(R.string.trash_empty))
+        }
         state.entries.forEachIndexed { i, entry ->
             if (i > 0) HorizontalDivider()
             TrashRow(entry, waiting = state.busy, onRestore = { onRestore(entry.id) }, onDelete = { deleteAsks = entry.id })
@@ -120,7 +120,6 @@ private fun entryName(entry: TrashItemView, color: (String) -> String) =
     listOfNotNull(entry.number, entry.label, entry.colorName?.let(color)).joinToString(" · ")
 
 /** Number and name, quantity and deadline; the button names what comes back, as on the web. */
-@Suppress("DEPRECATION") // Headline-first ListItem, see [TrashCard].
 @Composable
 private fun TrashRow(entry: TrashItemView, waiting: Boolean, onRestore: () -> Unit, onDelete: () -> Unit) {
     val quantity = stringResource(R.string.trash_quantity, entry.count)
@@ -130,7 +129,6 @@ private fun TrashRow(entry: TrashItemView, waiting: Boolean, onRestore: () -> Un
     val deleteWhat = stringResource(R.string.trash_delete_final_was, what)
     ListItem(
         leadingContent = { Icon(kindIcon(entry.kind), null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-        headlineContent = { Text(name) },
         // The actions under the text, not beside it: two buttons on the right left the name
         // a column a few letters wide.
         supportingContent = {
@@ -151,7 +149,7 @@ private fun TrashRow(entry: TrashItemView, waiting: Boolean, onRestore: () -> Un
             }
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-    )
+    ) { Text(name) }
 }
 
 private fun kindIcon(kind: ItemKind?) = when (kind) {
