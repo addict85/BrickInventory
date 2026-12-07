@@ -168,12 +168,13 @@ test('the UI asks for the preview', async () => {
     assert.ok(await waitFor(() => d.querySelector('#manual-parts-list img[src*="img-proxy"]')), 'no proxied image');
     assert.match(src('#manual-parts-list img[src*="img-proxy"]'), /[?&]thumb=1/);
     await switchTab(w, 'catalog');
+    // The catalog keeps the address in data-src until the tile is near the view (loadNearView).
     assert.ok(
-      await waitFor(() => d.querySelector('#catalog-grid img[src*="img-proxy"]')),
+      await waitFor(() => d.querySelector('#catalog-grid img[data-src*="img-proxy"]')),
       'catalog without a proxied image',
     );
     assert.match(
-      src('#catalog-grid img[src*="img-proxy"]'),
+      d.querySelector('#catalog-grid img[data-src*="img-proxy"]')?.getAttribute('data-src') ?? '',
       /[?&]thumb=1&gen=0/,
       'the catalog lets previews be computed',
     );

@@ -146,10 +146,15 @@ export async function countInWindow(
   k: ThrottleContext,
   key: string,
   windowMin: number,
-): Promise<{ count: number; waitMin: number }> {
+): Promise<{ count: number; waitMin: number; waitSec: number }> {
   try {
     const r = await k.counter.countUp(key, windowMin);
-    return { count: parseInt(r.count, 10) || 0, waitMin: Math.max(1, Math.ceil(parseFloat(r.wait_min) || 1)) };
+    const rest = parseFloat(r.wait_min) || 1;
+    return {
+      count: parseInt(r.count, 10) || 0,
+      waitMin: Math.max(1, Math.ceil(rest)),
+      waitSec: Math.max(1, Math.ceil(rest * 60)),
+    };
   } catch (error) {
     inMemory('request', error);
     const now = k.clock.now();
@@ -161,7 +166,8 @@ export async function countInWindow(
     e.count++;
     e.lastAt = now;
     trim(windowMin * 60000);
-    return { count: e.count, waitMin: restMin(e.firstAt, windowMin, now) };
+    const waitSec = Math.max(1, Math.ceil((e.firstAt + windowMin * 60000 - now) / 1000));
+    return { count: e.count, waitMin: restMin(e.firstAt, windowMin, now), waitSec };
   }
 }
 

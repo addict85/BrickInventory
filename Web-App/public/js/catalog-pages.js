@@ -6,6 +6,7 @@ import { toast } from './messages.js';
 import { G, queryAll, queryOne, setHtml } from './dom.js';
 import { joinHtml } from './escaping.js';
 import { catCard } from './catalog-card.js';
+import { loadNearView } from './images.js';
 import { viewState } from './view-state.js';
 
 /** @typedef {import('../../frontend-types/api').ApiResponse<'GET', '/v2/catalog/sets'>} PageResponse */
@@ -210,6 +211,7 @@ export async function loadPage(page) {
     block.style.height = '';
     block.removeAttribute('data-count');
     setHtml(block, joinHtml(d.sets.map(catCard)));
+    loadNearView(block);
     pagesState.loadedPages.add(page);
     pagesState.filled(d.sets);
     filled = true;

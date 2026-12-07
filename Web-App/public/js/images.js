@@ -9,11 +9,13 @@ import { viewState } from './view-state.js';
  * A preview image from a template. If it does not load, actions.js puts the placeholder of its kind (`ph`) in
  * its place — the same image as for an entry without any image, instead of the browser icon for broken
  * images.
+ * `nearView`: the address waits in data-src until loadNearView() sees the tile near the view.
  * @param {{ src: string, alt: string, ph?: 'set'|'teil'|'figur', class?: string,
- *           orig?: string, style?: string, fade?: boolean, extra?: string }} o
+ *           orig?: string, style?: string, fade?: boolean, extra?: string, nearView?: boolean }} o
  */
 export function imageTag(o) {
-  return html`${html`<img src="${safeUrl(o.src)}" alt="${o.alt || ''}"${o.class ? html` class="${o.class}"` : ''}`}${html` loading="lazy" decoding="async" data-onerror="placeholder" data-ph="${o.ph || 'set'}"`}${html`${o.orig ? html` data-orig="${safeUrl(o.orig)}"` : ''}${o.fade ? html` data-fade="1"` : ''}`}${html`${o.style ? html` data-style="${o.style}"` : ''}${o.extra ? html`${' '}${rawHtml(o.extra)}` : ''} />`}`;
+  const source = o.nearView ? html`data-src="${safeUrl(o.src)}"` : html`src="${safeUrl(o.src)}"`;
+  return html`${html`<img ${source} alt="${o.alt || ''}"${o.class ? html` class="${o.class}"` : ''}`}${html` loading="lazy" decoding="async" data-onerror="placeholder" data-ph="${o.ph || 'set'}"`}${html`${o.orig ? html` data-orig="${safeUrl(o.orig)}"` : ''}${o.fade ? html` data-fade="1"` : ''}`}${html`${o.style ? html` data-style="${o.style}"` : ''}${o.extra ? html`${' '}${rawHtml(o.extra)}` : ''} />`}`;
 }
 
 /**
@@ -254,4 +256,77 @@ export function observeLazyImages(root) {
     img.classList.add('observed');
     observer.observe(img);
   });
+}
+
+/** How far ahead of the view a tile starts loading; the browser's own lazy margin is several screens. */
+const NEAR_VIEW_MARGIN = '300px';
+/** Backoff after a failed load (429/503 while the proxy is busy): about a minute in all, the budget window. */
+const NEAR_VIEW_RETRIES = [1000, 2000, 4000, 8000, 15_000, 15_000, 15_000];
+
+const nearViewState = viewState(() => ({
+  /** @type {IntersectionObserver | null} */
+  observer: null,
+}));
+
+/** @param {Element} box */
+const nearViewImage = box => /** @type {HTMLImageElement | null} */ (box.querySelector('img[data-src]'));
+
+/** @param {HTMLImageElement} img */
+function startNearView(img) {
+  if (img.dataset.near && !img.dataset.waiting && !img.getAttribute('src')) img.src = img.dataset.src ?? '';
+}
+
+/**
+ * Loads images from imageTag({ nearView: true }) only while their tile is near the view, and cancels a load
+ * that scrolls away unfinished: the browser keeps lazy requests running, and while scrolling fast they took
+ * the connections and the proxy's CDN slots from the tiles in view. The tile is watched, not the image: an
+ * image waiting for its retry is hidden, and a hidden element never intersects.
+ * @param {ParentNode} root
+ */
+export function loadNearView(root) {
+  nearViewState.observer ??= new IntersectionObserver(
+    entries => {
+      for (const e of entries) {
+        const img = nearViewImage(e.target);
+        if (!img) continue;
+        if (e.isIntersecting) {
+          img.dataset.near = '1';
+          startNearView(img);
+        } else {
+          delete img.dataset.near;
+          if (img.getAttribute('src') && !img.complete) img.removeAttribute('src');
+        }
+      }
+    },
+    { rootMargin: NEAR_VIEW_MARGIN },
+  );
+  for (const img of root.querySelectorAll('img[data-src]')) {
+    const box = img.parentElement;
+    if (box && !box.classList.contains('near-view')) {
+      box.classList.add('near-view');
+      nearViewState.observer.observe(box);
+    }
+  }
+}
+
+/**
+ * A near-view image that failed is asked again later instead of turning into the placeholder for good: the
+ * proxy answers 429/503 while it is busy, and an image cannot read Retry-After.
+ * @param {HTMLImageElement} img
+ * @returns {boolean} false when the retries are used up (the ordinary error handling takes over)
+ */
+export function retryNearView(img) {
+  if (img.dataset.src === undefined) return false;
+  const attempt = Number(img.dataset.attempt || 0);
+  const delay = NEAR_VIEW_RETRIES[attempt];
+  if (delay === undefined) return false;
+  img.dataset.attempt = String(attempt + 1);
+  img.dataset.waiting = '1';
+  img.removeAttribute('src');
+  if (img.dataset.ph) imageProvisional(img);
+  setTimeout(() => {
+    delete img.dataset.waiting;
+    startNearView(img);
+  }, delay);
+  return true;
 }

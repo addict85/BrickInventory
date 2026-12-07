@@ -1,5 +1,12 @@
 import { isTrusted, registerActions, resolveAction } from './registry.js';
-import { imagePlaceholder, imageProvisional, imageLoaded, zoomStatus, PLACEHOLDER_SET } from './images.js';
+import {
+  imagePlaceholder,
+  imageProvisional,
+  imageLoaded,
+  zoomStatus,
+  PLACEHOLDER_SET,
+  retryNearView,
+} from './images.js';
 
 // A delegated dispatcher for data-click & co. instead of onclick in markup: that way the CSP needs no
 // script-src 'unsafe-inline', and an overlooked XSS hole still runs into this line of defense.
@@ -233,6 +240,25 @@ import { imagePlaceholder, imageProvisional, imageLoaded, zoomStatus, PLACEHOLDE
   });
 
   // ── Images: error and load state ────────────────────────────────────────
+  /**
+   * Retry once before giving up: a single connection error (ETIMEDOUT at the CDN) otherwise left the tile
+   * permanently empty even though the image was fine.
+   * @param {HTMLImageElement} el
+   */
+  function retryOnce(el) {
+    if (el.dataset.retried || !el.src) return false;
+    el.dataset.retried = '1';
+    if (el.dataset.ph) imageProvisional(el);
+    const src = el.src;
+    // removeAttribute instead of src='': an empty src points at the PAGE, and the browser would try to
+    // load it as an image.
+    setTimeout(() => {
+      el.removeAttribute('src');
+      el.src = src;
+    }, 1000);
+    return true;
+  }
+
   // error and load don't bubble, but can be caught on document in the capture phase. Replaces the twelve
   // onerror and four onload attributes in the tile templates.
   document.addEventListener(
@@ -240,21 +266,7 @@ import { imagePlaceholder, imageProvisional, imageLoaded, zoomStatus, PLACEHOLDE
     ev => {
       const el = ev.target;
       if (!(el instanceof HTMLImageElement)) return;
-
-      // Retry once before giving up: a single connection error (ETIMEDOUT at the CDN) otherwise left the
-      // tile permanently empty even though the image was fine.
-      if (!el.dataset.retried && el.src) {
-        el.dataset.retried = '1';
-        if (/** @type {HTMLImageElement} */ (el).dataset.ph) imageProvisional(el);
-        const src = el.src;
-        // removeAttribute instead of src='': an empty src points at the PAGE, and the browser would try to
-        // load it as an image.
-        setTimeout(() => {
-          el.removeAttribute('src');
-          el.src = src;
-        }, 1000);
-        return;
-      }
+      if (retryNearView(el) || retryOnce(el)) return;
 
       if (el.dataset.onerror === 'keep') {
         // The zoom (#lightbox-img) keeps the address: an empty overlay would look like a broken zoom, so

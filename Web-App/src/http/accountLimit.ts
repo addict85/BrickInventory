@@ -53,3 +53,35 @@ export async function queueForPage(account: number): Promise<(() => void) | null
     else if (--q.running === 0) all.delete(account);
   };
 }
+
+/** CDN fetches of the image proxy per account. A tile wall asks for dozens at once; a minute budget alone
+ * left tiles empty for a whole minute, so the extra fetches wait here instead. Newest first: while
+ * scrolling the latest request is the tile in view, and beyond the waiting room the oldest one gives way. */
+export const CDN_QUEUE = { running: 6, waiting: 60 } as const;
+
+type CdnQueue = { running: number; waiting: ((granted: boolean) => void)[] };
+const cdnQueues = () => processWide('cdnQueue', () => new Map<number, CdnQueue>());
+
+/** @returns the release, or null if the request gave way to newer ones. */
+export async function queueForCdnFetch(account: number): Promise<(() => void) | null> {
+  const all = cdnQueues();
+  const q = all.get(account) ?? { running: 0, waiting: [] };
+  all.set(account, q);
+  if (q.running < CDN_QUEUE.running) q.running++;
+  else if (
+    !(await new Promise<boolean>(granted => {
+      q.waiting.push(granted);
+      if (q.waiting.length > CDN_QUEUE.waiting) q.waiting.shift()?.(false);
+    }))
+  )
+    return null;
+  let free = false;
+  return () => {
+    if (free) return;
+    free = true;
+    // The slot passes straight to the newest waiting request.
+    const next = q.waiting.pop();
+    if (next) next(true);
+    else if (--q.running === 0) all.delete(account);
+  };
+}

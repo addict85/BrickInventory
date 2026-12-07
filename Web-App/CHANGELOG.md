@@ -15,6 +15,9 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## Jüngste Fassung
 
+- Bild-Proxy: CDN-Abrufe warten je Konto in einer Schlange (sechs gleichzeitig, neueste zuerst)
+  statt nach 240 je Minute mit 429 abzubrechen; Vorgabe `IMAGE_FETCHES_PER_MINUTE` jetzt 1200,
+  `Retry-After` in Sekunden. Wer aus der vollen Schlange fällt, bekommt 503 mit `Retry-After: 2`.
 - Datenschlüssel in `./keys/data-key` (Ordner einstellbar mit `DATA_KEY_DIR`) statt
   `./schluessel/datenschluessel`; der Dienst `schluessel` übernimmt die alten Namen und legt
   keinen neuen Schlüssel an, solange `./data` Daten enthält (UPGRADE.md#schluessel-ordner).

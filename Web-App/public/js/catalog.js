@@ -10,6 +10,7 @@ import { setScrollLabel } from './scrollbar.js';
 import { html, joinHtml } from './escaping.js';
 import { registerView } from './view-hooks.js';
 import { catCard, catalogEmptyState } from './catalog-card.js';
+import { loadNearView } from './images.js';
 import { viewState } from './view-state.js';
 import { CAT_LIMIT, resetPages, watchPages } from './catalog-pages.js';
 
@@ -219,6 +220,7 @@ async function loadCatalogSets() {
     return;
   }
   setHtml(grid, catalogPages());
+  loadNearView(grid);
   _loadYearDistribution();
   watchPages(
     catalogState.pageCount,
@@ -244,9 +246,11 @@ function _patchCatalogOwned(setNumber, qty) {
   const el = document.querySelector(
     `#catalog-grid .sc[data-sn="${window.CSS && CSS.escape ? CSS.escape(setNumber) : setNumber}"]`,
   );
-  if (el) {
+  if (el?.parentElement) {
+    const block = el.parentElement;
     insertHtml(el, 'afterend', catCard(it));
     el.remove();
+    loadNearView(block);
   }
 }
 

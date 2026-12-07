@@ -11,6 +11,7 @@ import type { AccountServices } from '../../account';
 import { userIdTheRequest } from '../../account/http/login';
 import { beforeThe, withoutMissingFile, errorMessage, reportError } from '../../infra/error';
 import { streamFileToResponse } from '../../http/httpResponse';
+import { queueForCdnFetch } from '../../http/accountLimit';
 import { rememberCacheGrowth, imageType } from '../imgCacheServe';
 import { deliverFromCache } from './imageCacheDelivery';
 import { imgProxyFailures, countProxyError } from '../imgProxyStats';
@@ -346,19 +347,41 @@ export async function passThroughImage(d: ImageServices, req: Request, res: Resp
   if (d.images.isKnownMissing(cacheKey) && (await spare())) return;
   if (d.images.isKnownMissing(cacheKey)) return sendPlaceholder(res);
 
+  const release = await queueForCdnFetch(proxyUserId);
+  if (!release) {
+    if (res.closed || (await spare())) return;
+    return retryLater(res, 503, CDN_RETRY_SEC);
+  }
+  whenClosed(res, release);
+  // Scrolled past while waiting: the slot goes on at once, the CDN is not asked.
+  if (res.closed) return;
   // Only fetches from the CDN count: each one fills disk and bandwidth, hits do not.
   const tick = await d.account.countRequest('bild-abruf', `konto:${proxyUserId}`, 60_000);
   if (tick.count > d.images.imageLimits().fetchesPerMinute) {
     if (await spare()) return;
-    res.setHeader('Retry-After', String(tick.waitMin * 60));
-    res.setHeader('Cache-Control', 'no-store');
-    return res.status(429).end();
+    return retryLater(res, 429, tick.waitSec);
   }
 
   const r = await fromCdn(d, url, cacheKey, res, spare);
   if (!r) return;
   const setTarget = store ? setNumber : null;
   return forward(d, r, res, { url, cacheDir, cacheFile, thumbFile, wantThumb, createMay, note, setTarget });
+}
+
+/** A tile scrolled past often closes during the awaits before: 'close' has fired already then. */
+function whenClosed(res: Response, then: () => void): void {
+  if (res.closed) then();
+  else res.once('close', then);
+}
+
+/** A request pushed out of the CDN queue was scrolled past; asked again, it waits for a short moment only. */
+const CDN_RETRY_SEC = 2;
+
+/** In seconds: an image is worth asking again soon, not after a rounded-up minute. */
+function retryLater(res: Response, status: 429 | 503, seconds: number) {
+  res.setHeader('Retry-After', String(seconds));
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(status).end();
 }
 
 /** The address from ?url=, or the status with which it is rejected. */

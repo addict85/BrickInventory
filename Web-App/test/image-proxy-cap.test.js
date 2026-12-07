@@ -31,6 +31,8 @@
  *      'Accept-Encoding': 'identity' → red: “the probe shows WHAT …”
  *   K  (15.11.2026) in cleanImageCacheOn() the loop over images/sets deleted →
  *      red: “images/sets counts in the cap …” (0 instead of 1 deleted)
+ *   L  (07.12.2026) the 429 with Retry-After tick.waitMin * 60 again → red: “the fourth foreign image
+ *      is throttled …” (Retry-After 60)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -140,9 +142,12 @@ test('the fourth foreign image is throttled, hits and other accounts are not', a
   account = 600000 + (process.pid % 100000);
   for (let i = 1; i <= 3; i++)
     assert.equal((await hole(`https://cdn.rebrickable.com/media/parts/d${i}.png`)).status, 200);
+  // A second into the window: a wait rounded up to the minute would still say 60.
+  await pause(1100);
   const fourthItem = await fetch(basis + encodeURIComponent('https://cdn.rebrickable.com/media/parts/d4.png'));
   assert.equal(fourthItem.status, 429);
-  assert.ok(Number(fourthItem.headers.get('retry-after')) > 0);
+  const wait = Number(fourthItem.headers.get('retry-after'));
+  assert.ok(wait > 0 && wait < 60, `Retry-After ${wait}: not the seconds left in the window`);
   assert.ok(await until(() => imagesInCache() >= 5), 'd1 to d3 do not end up in the cache');
   assert.equal((await hole('https://cdn.rebrickable.com/media/parts/d1.png')).status, 200, 'Cache hit throttled');
   account += 1;

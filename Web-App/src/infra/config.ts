@@ -271,7 +271,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     mailConsoleWithToken: env.MAIL_CONSOLE_WITH_TOKEN?.trim() === '1',
     imageUserAgent: text('IMG_USER_AGENT'),
     imageCacheMaxMb: readVariable(env, 'IMAGE_CACHE_MAX_MB', positive, 2048, f),
-    imageFetchesPerMinute: int('IMAGE_FETCHES_PER_MINUTE', 240, 1, 100_000),
+    imageFetchesPerMinute: int('IMAGE_FETCHES_PER_MINUTE', 1200, 1, 100_000),
     csvRowDeadlineMs: int('CSV_ROW_DEADLINE_MS', 120_000, 1, 86_400_000),
     jobParallel: int('JOB_PARALLEL', DEFAULT.jobParallel, 1, 64),
     bcryptWorker: optionalInt('BCRYPT_WORKERS', 1, 64),
