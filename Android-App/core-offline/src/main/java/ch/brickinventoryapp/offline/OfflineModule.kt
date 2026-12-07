@@ -2,6 +2,7 @@ package ch.brickinventoryapp.offline
 
 import android.content.Context
 import androidx.room.Room
+import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.offline.room.EncryptedInventoryFactory
 import ch.brickinventoryapp.offline.room.InventoryDatabase
 import ch.brickinventoryapp.offline.room.RoomInventory
@@ -25,11 +26,11 @@ internal abstract class OfflineModule {
     companion object {
         @Provides
         @Singleton
-        fun database(@ApplicationContext context: Context, store: StoreKey): InventoryDatabase =
-            Room.databaseBuilder(context, InventoryDatabase::class.java, InventoryDatabase.NAME)
-                // Encrypted with SQLCipher; a plaintext legacy stock is taken over on first opening.
-                .openHelperFactory(EncryptedInventoryFactory(context, store))
-                .addMigrations(*InventoryDatabase.MIGRATIONS)
-                .build()
+        fun database(@ApplicationContext context: Context, store: StoreKey, lockWipe: LockWipe): InventoryDatabase =
+            InventoryDatabase.build(
+                Room.databaseBuilder(context, InventoryDatabase::class.java, InventoryDatabase.NAME)
+                    // Encrypted with SQLCipher; a plaintext legacy stock is taken over on first opening.
+                    .openHelperFactory(EncryptedInventoryFactory(context, store, lockWipe)),
+            )
     }
 }

@@ -3,6 +3,7 @@ package ch.brickinventoryapp.offline.room
 import android.content.Context
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
+import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.security.StoreKey
 import net.zetetic.database.sqlcipher.SQLiteDatabase
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
@@ -18,6 +19,7 @@ import java.util.concurrent.atomic.AtomicReference
 internal class EncryptedInventoryFactory(
     private val context: Context,
     private val store: StoreKey,
+    private val lockWipe: LockWipe,
 ) : SupportSQLiteOpenHelper.Factory {
     override fun create(configuration: SupportSQLiteOpenHelper.Configuration): SupportSQLiteOpenHelper {
         val file = context.getDatabasePath(configuration.name ?: InventoryDatabase.NAME)
@@ -32,6 +34,8 @@ internal class EncryptedInventoryFactory(
             helper.shutDown()
             deleteDatabase(file)
         }
+        // An open SQLCipher database holds its key; locked, it goes once Room has closed the idle database.
+        lockWipe.register(helper::dropWhenClosed)
         return helper
     }
 
@@ -44,13 +48,17 @@ internal class EncryptedInventoryFactory(
  * Passes on to the actual helper, which exists only at first access. After
  * a new store key ([state]) it is rebuilt, empty and with the new one.
  */
-private class LaterOpened(
+internal class LaterOpened(
     override val databaseName: String?,
     private val state: () -> Long,
     private val generate: () -> SupportSQLiteOpenHelper,
 ) : SupportSQLiteOpenHelper {
     @Volatile private var wal: Boolean? = null
+    @Volatile private var dropPending = false
     private val inner = AtomicReference<Pair<Long, SupportSQLiteOpenHelper>?>(null)
+
+    /** Whether a helper (and with it the derived key) is held right now. */
+    val isOpen: Boolean get() = inner.get() != null
 
     private fun helper(): SupportSQLiteOpenHelper {
         inner.get()?.takeIf { it.first == state() }?.let { return it.second }
@@ -68,13 +76,32 @@ private class LaterOpened(
         inner.getAndSet(null)?.second?.close()
     }
 
+    /**
+     * Device locked: drop the helper the next time Room closes the database, never under a running
+     * operation. Closing it right here would cut off a write that is still in its transaction.
+     */
+    fun dropWhenClosed() {
+        dropPending = true
+    }
+
     override fun setWriteAheadLoggingEnabled(enabled: Boolean) {
         wal = enabled
     }
 
-    override val writableDatabase: SupportSQLiteDatabase get() = helper().writableDatabase
-    override val readableDatabase: SupportSQLiteDatabase get() = helper().readableDatabase
+    override val writableDatabase: SupportSQLiteDatabase get() = ClosingHook(helper().writableDatabase)
+    override val readableDatabase: SupportSQLiteDatabase get() = ClosingHook(helper().readableDatabase)
     override fun close() = shutDown()
+
+    /** Room's auto-close ends up here, when its count of running operations is zero. */
+    private inner class ClosingHook(private val db: SupportSQLiteDatabase) : SupportSQLiteDatabase by db {
+        override fun close() {
+            db.close()
+            if (dropPending) {
+                dropPending = false
+                shutDown()
+            }
+        }
+    }
 }
 
 /** SQLCipher takes x'…' as a ready key, without the slow derivation from a password. */

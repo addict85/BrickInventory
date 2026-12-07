@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
+import androidx.room.ExperimentalRoomApi
 import androidx.room.Index
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -16,6 +17,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 
 /**
  * A row of a local list: the server model as JSON ([content]) and next to it the columns the server filters
@@ -209,6 +211,17 @@ internal abstract class InventoryDatabase : RoomDatabase() {
 
         /** All migrations, in the order of the versions. */
         val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+
+        /**
+         * Room closes the database once nothing has used it for [autoCloseMs] and opens it again on the next
+         * use; its count of running operations is what lets a locked device drop the key without cutting a
+         * write off (LaterOpened.dropWhenClosed).
+         */
+        @OptIn(ExperimentalRoomApi::class)
+        fun build(builder: RoomDatabase.Builder<InventoryDatabase>, autoCloseMs: Long = AUTO_CLOSE_MS): InventoryDatabase =
+            builder.addMigrations(*MIGRATIONS).setAutoCloseTimeout(autoCloseMs, TimeUnit.MILLISECONDS).build()
+
+        private const val AUTO_CLOSE_MS = 30_000L
     }
 }
 
