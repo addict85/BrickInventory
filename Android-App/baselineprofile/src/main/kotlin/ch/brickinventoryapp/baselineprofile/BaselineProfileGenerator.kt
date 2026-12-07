@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.baselineprofile
 
+import android.util.Log
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.benchmark.macro.junit4.BaselineProfileRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -50,7 +51,10 @@ class BaselineProfileGenerator {
             device.findObject(By.text(SIGN_IN))?.click()
             device.wait(Until.hasObject(By.text(TABS)), WAIT_MS)
         }
-        check(device.hasObject(By.text(TABS))) { "sign-in at $server did not reach the main tabs" }
+        if (!device.hasObject(By.text(TABS))) {
+            logScreen()
+            error("sign-in at $server did not reach the main tabs")
+        }
     }
 
     // The test server's own CA is unknown to the device; the dialog takes the root's fingerprint,
@@ -63,6 +67,12 @@ class BaselineProfileGenerator {
         device.findObject(By.clazz(EDIT).hasAncestor(By.hasDescendant(trust), DIALOG_DEPTH))?.text = fingerprint
         device.findObject(trust)?.click()
         return device.wait(Until.gone(By.text(UNKNOWN)), WAIT_MS)
+    }
+
+    // The release build logs nothing; the screen's text is the only trace of where the sign-in stopped.
+    private fun MacrobenchmarkScope.logScreen() {
+        val dump = java.io.ByteArrayOutputStream().also { device.dumpWindowHierarchy(it) }.toString()
+        Regex("(?:text|content-desc)=\"([^\"]+)\"").findAll(dump).forEach { Log.i(TAG, it.groupValues[1]) }
     }
 
     private fun MacrobenchmarkScope.openTab(label: String) {
@@ -80,5 +90,6 @@ class BaselineProfileGenerator {
         const val WAIT_MS = 15_000L
         const val DIALOG_MS = 5_000L
         const val DIALOG_DEPTH = 8
+        const val TAG = "ProfileGenerator"
     }
 }
