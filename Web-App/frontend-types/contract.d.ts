@@ -906,6 +906,7 @@ export type HouseholdJoined = {
     username: string;
     [field: string]: unknown;
   };
+  degraded?: string[];
   [field: string]: unknown;
 };
 export type HouseholdMember = {
@@ -1680,6 +1681,7 @@ export type PieceChanged = {
   success: boolean;
   quantity?: number;
   version: string;
+  degraded?: string[];
   [field: string]: unknown;
 };
 export type PnlResponse = {

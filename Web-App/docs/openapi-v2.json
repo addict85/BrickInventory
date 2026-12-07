@@ -18200,6 +18200,12 @@
               "username"
             ],
             "additionalProperties": {}
+          },
+          "degraded": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -21880,6 +21886,12 @@
           },
           "version": {
             "type": "string"
+          },
+          "degraded": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [

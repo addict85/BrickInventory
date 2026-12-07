@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { AccountName, type Route, stepUpProof, WITHOUT_BODY, IDENTIFIER, TEXT_OR_EMPTY } from './base';
 import { DEGRADED, GenericResponse } from './shared';
 
-export const HouseholdJoined = GenericResponse.extend({ linked_to: AccountName });
+export const HouseholdJoined = GenericResponse.extend({ linked_to: AccountName, degraded: DEGRADED });
 
 export const HouseholdUnlinked = GenericResponse.extend({ removed: z.number().int() });
 

@@ -192,6 +192,7 @@ export const PieceChanged = GenericResponse.extend({
   quantity: z.number().int().optional(),
   /** The entry's version after the change: the next queued edit of the same entry names it in If-Match. */
   version: ENTRY_VERSION,
+  degraded: DEGRADED,
 });
 
 export const Minifig = z.looseObject({
