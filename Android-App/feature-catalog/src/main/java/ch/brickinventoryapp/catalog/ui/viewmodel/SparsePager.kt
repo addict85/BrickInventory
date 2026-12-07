@@ -3,7 +3,9 @@ package ch.brickinventoryapp.catalog.ui.viewmodel
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.state.ui.loadError
 import ch.brickinventoryapp.uistate.Load
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -17,6 +19,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 
 /** One page of a server list and how many entries the whole list has. */
 internal data class Page<T>(val items: List<T>, val total: Int)
@@ -43,7 +46,7 @@ internal class SparsePager<F, T>(
     private val edits = MutableSharedFlow<(T) -> T>(extraBufferCapacity = 16)
     private var kept: Pair<F, Paged<T>>? = null
 
-    /** What the grid shows; loaded once it has been still for [restMs], with a page of lead each way. */
+    /** What the grid shows; loaded once it has been still for [restMs], with a page of lead each way. Pages outside are cancelled. */
     fun visible(first: Int, last: Int) {
         windows.tryEmit(first..last)
     }
@@ -72,19 +75,22 @@ internal class SparsePager<F, T>(
         val st = MutableStateFlow(reuse?.copy(loading = emptySet()) ?: Paged())
         launch { st.collect { kept = f to it; send(it) } }
         launch { edits.collect { change -> st.update { s -> s.copy(pages = s.pages.mapValues { (_, l) -> l.map(change) }) } } }
+        // The server runs two catalog pages per account at a time: a page flung past must not hold up the visible one.
+        val running = ConcurrentHashMap<Int, Job>()
         fun fetch(page: Int) {
             val s = st.value
             if (page in s.pages || page in s.loading) return
             st.update { it.copy(loading = it.loading + page) }
-            launch {
-                val r = load(f, page)
-                st.update { s2 ->
-                    when (r) {
-                        is Outcome.Success -> s2.copy(loading = s2.loading - page, pages = s2.pages + (page to r.data.items),
-                            total = if (r.data.total > 0) r.data.total else s2.total)
-                        is Outcome.Failure -> s2.copy(loading = s2.loading - page)
-                    }
+            running[page] = launch {
+                val r = try {
+                    load(f, page)
+                } catch (e: CancellationException) {
+                    st.update { it.copy(loading = it.loading - page) }
+                    throw e
+                } finally {
+                    running.remove(page, coroutineContext[Job])
                 }
+                st.update { it.arrived(page, r) }
             }
         }
         launch { requests.collect(::fetch) }
@@ -102,7 +108,9 @@ internal class SparsePager<F, T>(
         }
         windows.collectLatest { w ->
             delay(restMs)
-            for (page in (w.first - 1)..(w.last + 1)) if (page >= 1) fetch(page)
+            val wanted = (w.first - 1)..(w.last + 1)
+            running.keys.filter { it !in wanted }.forEach { running[it]?.cancel() }
+            for (page in wanted) if (page >= 1) fetch(page)
         }
     }
 
@@ -110,4 +118,11 @@ internal class SparsePager<F, T>(
     fun forget() {
         kept = null
     }
+}
+
+/** A page other than the first has answered; a failure only frees its slot. */
+private fun <T> Paged<T>.arrived(page: Int, r: Outcome<Page<T>>): Paged<T> = when (r) {
+    is Outcome.Success -> copy(loading = loading - page, pages = pages + (page to r.data.items),
+        total = if (r.data.total > 0) r.data.total else total)
+    is Outcome.Failure -> copy(loading = loading - page)
 }
