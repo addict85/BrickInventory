@@ -150,6 +150,7 @@ G('btn-forgot')?.addEventListener('click', async () => {
 export function showCodeRow(shown) {
   G('lc-row').style.display = shown ? '' : 'none';
   G('btn-passkey')?.toggleAttribute('data-code-asked', shown);
+  G('lc-open').hidden = true;
 }
 
 /**
@@ -161,7 +162,6 @@ export function showLogin(o = {}) {
   G('lp').value = '';
   G('lc').value = '';
   showCodeRow(false);
-  G('lc-status').textContent = '';
   // A shown password does not stay visible for the next login.
   if (G('lp').type !== 'password') {
     G('lp').type = 'password';

@@ -301,10 +301,9 @@ const LOGIN_REQUIRED = [
 G('btn-login').onclick = doLogin;
 // The server asks unknown names for a code too (no hint which names exist): a corrected name starts over.
 G('lu').addEventListener('input', () => {
-  if (G('lc-row').style.display === 'none') return;
+  if (G('lc-row').style.display === 'none' && G('lc-open').hidden) return;
   showCodeRow(false);
   G('lc').value = '';
-  G('lc-status').textContent = '';
 });
 for (const id of ['lu', 'lp', 'lc'])
   G(id).addEventListener('keydown', e => {
@@ -314,8 +313,8 @@ for (const id of ['lu', 'lp', 'lc'])
     }
   });
 /** Empty required fields are reported by the field itself, as in the other forms. The code field is
- * never required: the server asks for it after any failed login without a code (also for accounts
- * without a second factor), so whoever has none signs in with it left empty. @returns {boolean} whether all are filled */
+ * never required: whoever opened it without having a factor signs in with it left empty.
+ * @returns {boolean} whether all are filled */
 function loginFieldsFilled() {
   const empty = LOGIN_REQUIRED.filter(([id]) => !(id === 'lp' ? G(id).value : G(id).value.trim()));
   for (const [id, key] of LOGIN_REQUIRED) fieldError(id, empty.some(([l]) => l === id) ? tRaw(key) : '');
@@ -323,21 +322,22 @@ function loginFieldsFilled() {
   return !empty.length;
 }
 
-/** The server answers "code needed" whatever the password and whether the account has a factor at all
- * (no oracle). Most who see this have a factor and typed the right password, so the step reads as the
- * next step, not as an error: the focus goes to the code field and the password field stays untouched.
- * A refusal after a code may mean either one. A passkey works instead of the code (js/passkeys.js).
+/** The server answers every failed login without a code alike: wrong password, unknown name, locked,
+ * or a second factor still missing (no oracle). So the page says only that something was wrong; the
+ * code field waits behind "I have a code" instead of telling accounts without a factor to enter one.
+ * A code field already open stays open. A passkey works instead of the code (js/passkeys.js).
  * @param {import('../../frontend-types/api').ApiResponse<'POST', '/v2/auth/login'>} d @param {string} code */
 function askSecondFactor(d, code) {
-  showCodeRow(true);
+  const open = G('lc-row').style.display !== 'none';
   G('lc').value = '';
-  G('lc-status').textContent = '';
   G('lc-passkey').hidden = !d.passkey;
-  formError(G('lerr'), code ? d.error || '' : '', code ? ['lp', 'lc'] : []);
-  if (code) return;
-  G('lc-status').textContent = tRaw('login.code_now');
-  G('lc').focus();
+  formError(G('lerr'), (code && d.error) || tRaw('login.refused'), open ? ['lp', 'lc'] : ['lp']);
+  if (!open) G('lc-open').hidden = false;
 }
+G('lc-open').onclick = () => {
+  showCodeRow(true);
+  G('lc').focus();
+};
 
 /** Every login starts with "all accounts" — BEFORE showApp(), so that the select fields are created right
  * away with the reset value. @param {import('../../frontend-types/api').ApiResponse<'POST', '/v2/auth/login'>} d */
@@ -390,7 +390,6 @@ async function doLogin() {
   }
   showCodeRow(false);
   G('lc').value = '';
-  G('lc-status').textContent = '';
   // The server did not set the cookie at all: opening the app would mean "expired" again right away.
   if (d.success && d.cookie_missing) showLogin({ expired: true, hint: tRaw('auth.cookie_missing') });
   else if (d.success) enterAfterLogin(d);

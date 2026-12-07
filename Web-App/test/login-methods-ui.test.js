@@ -96,6 +96,8 @@ test('after a refused login the passkey in the code row signs in without the pas
     d.getElementById('lu').value = 'anna';
     d.getElementById('lp').value = 'falsch-falsch-1';
     d.getElementById('btn-login').click();
+    assert.ok(await waitFor(() => !d.getElementById('lc-open').hidden), 'no “I have a code”');
+    d.getElementById('lc-open').click();
     assert.ok(await waitFor(() => !d.getElementById('lc-passkey').hidden), 'no passkey in the code row');
     d.getElementById('lc-passkey').click();
     const options = () => calls.filter(a => a.url.includes('/v2/auth/passkey/login/options'));
