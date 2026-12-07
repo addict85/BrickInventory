@@ -79,8 +79,7 @@ export const StartupStatus = z.looseObject({
   error: z.string().nullable().optional(),
   path: z.string().nullable().optional(),
   ready: z.boolean(),
-  /** German, shown by the app; the web renders `step_parts`. */
-  step: z.string().nullable(),
+  /** The step as codes; the clients hold the words. */
   step_parts: z.array(TextPart),
   // Completed steps plus the share of the running one (2.37 = step 3 at 37 %).
   progress: z.number().nonnegative(),

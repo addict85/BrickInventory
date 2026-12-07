@@ -3,6 +3,7 @@ import { logAndContinue, reportError } from '../src/infra/error';
 import { config } from '../src/infra/config';
 import { startJobWorker } from '../jobs/startJobs';
 import { FOLLOWUP_RUNS, type FollowUpStep } from '../src/management';
+import { textPart } from '../src/jobQueue';
 import type { Services } from './wiring';
 import { log } from '../src/infra/log';
 
@@ -36,7 +37,7 @@ export function renewHeartbeat(d: Services, worker: JobsRun['worker']): Promise<
 export async function startJobs(d: Services): Promise<JobsRun> {
   const takenOver = await d.jobQueue.registerProcess();
   if (takenOver) log.info(`[jobs] ${takenOver} jobs of an ended process taken over`);
-  await d.jobQueue.reportStartState({ ready: false, step: 'CSV wird geladen...', progress: 0, total: 6 });
+  await d.jobQueue.reportStartState({ ready: false, parts: [textPart('catalog_loading')], progress: 0, total: 6 });
   await d.jobQueue.planAll();
   await d.jobQueue.pullPlanBefore('csv_sync', 0, { onStart: true });
   await d.jobQueue.pullPlanBefore('cleanup', 0);

@@ -1318,6 +1318,7 @@ window.I18N_EN = {
   'startup.step.ready_cached': 'Ready (cache)',
   'startup.step.ready': 'Ready',
   'startup.step.db_init': 'Initialising the database…',
+  'startup.step.catalog_loading': 'Loading the catalogue…',
   'users.admin_badge': 'Administrator',
 
   'settings.importing': 'Importing…',

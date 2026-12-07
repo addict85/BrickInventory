@@ -1,9 +1,10 @@
 /**
  * The start screen names the catalog load's step in the reader's language: the server sends it as
- * codes (`step_parts`), the German `step` only stays for the released app. Real bundle in jsdom.
+ * codes (`step_parts`) only. Real bundle in jsdom.
  *
  * Counter-check (measured 07.12.2026, bundle rebuilt): in start-box.js showStartupMain() back to
- * `s.step || …` → red: “an English reader …” (the German sentence stands there).
+ * `s.step || …` with a German `step` in the answer → red: “an English reader …” (the German sentence
+ * stands there). Since the server sends no `step`, the answer here has none either.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -15,7 +16,6 @@ test('an English reader sees the step in English, also in the sub bar', async ()
     {
       '/v2/startup-status': () => ({
         ready: state.ready,
-        step: 'Farben laden… (Download…)',
         step_parts: [{ code: 'csv_colors' }, { code: 'csv_downloading' }],
         progress: 0.2,
         total: 8,

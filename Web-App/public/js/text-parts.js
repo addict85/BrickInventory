@@ -33,7 +33,7 @@ const TEXTS = {
   images_found: w => tRaw('monitor.sub.images_found', w),
   loaded: w => tRaw('monitor.sub.loaded', w),
   images_all_cached: () => tRaw('monitor.sub.images_all_cached'),
-  // The catalog load's steps on the start screen (src/catalogSync/csvSync.ts).
+  // The catalog load's steps on the start screen, the monitor and the job list (src/catalogSync/csvSync.ts).
   csv_colors: () => tRaw('startup.step.csv_colors'),
   csv_part_categories: () => tRaw('startup.step.csv_part_categories'),
   csv_parts: () => tRaw('startup.step.csv_parts'),
@@ -49,6 +49,7 @@ const TEXTS = {
   ready_cached: () => tRaw('startup.step.ready_cached'),
   ready: () => tRaw('startup.step.ready'),
   db_init: () => tRaw('startup.step.db_init'),
+  catalog_loading: () => tRaw('startup.step.catalog_loading'),
   // Data, not a sentence: a job's error or pause reason.
   text: w => String(w?.text ?? ''),
 };

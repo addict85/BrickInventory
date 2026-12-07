@@ -2885,13 +2885,11 @@ fun testRawSettings(
 
 fun testRegisterResponse(
     success: Boolean = false,
-    message: String = "",
     emailSent: Boolean = false,
     consoleMode: Boolean = false,
     error: String? = null,
 ): RegisterResponse = RegisterResponse(
     success = success,
-    message = message,
     emailSent = emailSent,
     consoleMode = consoleMode,
     error = error,
@@ -3237,7 +3235,6 @@ fun testStartupStatus(
     error: String? = null,
     path: String? = null,
     ready: Boolean = false,
-    step: String? = null,
     stepParts: List<TextPart> = emptyList(),
     progress: Double = 0.0,
     total: Int = 0,
@@ -3246,7 +3243,6 @@ fun testStartupStatus(
     error = error,
     path = path,
     ready = ready,
-    step = step,
     stepParts = stepParts,
     progress = progress,
     total = total,

@@ -69,9 +69,9 @@ class UiModelFigureTest {
 
     @Test
     fun `the start state computes the share, without a total there is none`() {
-        val half = testStartupStatus(ready = false, step = "Katalog", progress = 5.0, total = 10).asView()
+        val half = testStartupStatus(ready = false, stepParts = listOf(testTextPart("csv_parts")), progress = 5.0, total = 10).asView()
         assertEquals(0.5f, half.share!!, 0.0001f)
-        assertEquals("Katalog", half.step)
+        assertEquals("the step as codes", listOf(TextPartView("csv_parts")), half.step)
         assertNull("without a total there is no share", testStartupStatus(progress = 3.0, total = 0).asView().share)
         assertEquals("never over 100 %", 1f, testStartupStatus(progress = 12.0, total = 10).asView().share!!, 0f)
     }
@@ -203,6 +203,8 @@ class UiModelFigureTest {
             "CsvImportResult.getFailed",
             // sub_parts arrive as parts; checked in “a tile's codes arrive …”.
             "JobStatus.getParts",
+            // step_parts arrive as step; checked in “the start state computes …”.
+            "StartupStatus.getStep",
         )
     }
 }

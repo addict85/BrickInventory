@@ -54,7 +54,7 @@ function asTile(k: { label: string; total: number }, z: LastStatus | undefined):
     return { label: k.label, status: 'idle', progress: 0, total: k.total, sub: null, sub_parts: [], last_run: null };
   const f = z.progress ?? {};
   return {
-    label: typeof f.step === 'string' ? f.step : k.label,
+    label: k.label,
     status: STATUS[z.status] ?? 'idle',
     progress: toInt(f.done),
     total: toInt(f.total) || k.total,

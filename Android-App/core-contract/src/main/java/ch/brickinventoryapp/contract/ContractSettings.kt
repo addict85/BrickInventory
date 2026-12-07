@@ -122,7 +122,6 @@ public data class StartupStatus(
     @SerialName("error") val error: String? = null,
     @SerialName("path") val path: String? = null,
     @SerialName("ready") val ready: Boolean,
-    @SerialName("step") val step: String?,
     @SerialName("step_parts") val stepParts: List<TextPart>,
     @SerialName("progress") val progress: Double,
     @SerialName("total") val total: Int,

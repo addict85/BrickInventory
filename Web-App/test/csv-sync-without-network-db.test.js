@@ -12,6 +12,9 @@
  *   “the temporary file does not stay after a failure” (colors.csv.tmp stayed).
  * Counter-check (07.12.2026): in publicStartState() `step_parts` always [] → red: “without network the
  *   server is ready anyway” (the signed-in client gets no codes for the step).
+ * Counter-check (07.12.2026): reporter() back to sending `step: \`CSV-Import: …\`` next to the parts → red:
+ *   “the job reports its steps as codes only”; the file's code left out of `parts` (only the sub part,
+ *   as before) → red: the same test (`[]` instead of the file and phase codes).
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -62,7 +65,7 @@ test('catalog reconciliation without network', { concurrency: 1 }, async t => {
   const prior = (await db.get(`SELECT value FROM run_state WHERE key='rb_csv_last_sync'`))?.value ?? null;
   await db.run(`DELETE FROM run_state WHERE key IN ('rb_csv_last_sync','startup_status')`);
   const condition = _req('src/jobQueue/startState.js');
-  await condition.reportStartState({ ready: false, step: 'CSV wird geladen...', progress: 0, total: 6 });
+  await condition.reportStartState({ ready: false, parts: [{ code: 'catalog_loading' }], progress: 0, total: 6 });
   try {
     await t.test('without network the server is ready anyway', async () => {
       await assert.rejects(
@@ -77,15 +80,26 @@ test('catalog reconciliation without network', { concurrency: 1 }, async t => {
       assert.deepEqual(condition.publicStartState(saved, true).step_parts, [{ code: 'catalog_not_loaded' }]);
       assert.deepEqual(condition.publicStartState(saved, false).step_parts, []);
     });
+    /** @type {Record<string, unknown>[]} */
+    const reported = [];
     await t.test('the temporary file does not stay behind after a failure', async () => {
       const tmp = path.join(_req('src/infra/appPaths.js').DATA_DIR, 'colors.csv.tmp');
       tempFile = true;
       try {
-        await assert.rejects(_req('src/catalogSync/csvSync.js').run());
+        const csvRun = { progress: async (/** @type {Record<string, unknown>} */ f) => !!reported.push(f) };
+        await assert.rejects(_req('src/catalogSync/csvSync.js').run(csvRun));
       } finally {
         tempFile = false;
       }
       assert.equal(fs.existsSync(tmp), false, `${tmp} is still there`);
+    });
+    // Monitor, job list and app word the codes; a sentence of the server's would stay in one language.
+    await t.test('the job reports its steps as codes only', () => {
+      assert.ok(reported.length >= 2, JSON.stringify(reported));
+      for (const f of reported) assert.deepEqual(Object.keys(f).sort(), ['done', 'parts', 'total'], JSON.stringify(f));
+      const codes = reported.map(f => /** @type {{ code: string }[]} */ (f.parts).map(p => p.code).join(' '));
+      assert.deepEqual(codes.slice(0, 1), ['csv_colors csv_downloading']);
+      assert.ok(codes.includes('csv_colors csv_importing'), codes.join(' | '));
     });
   } finally {
     if (prior !== null)

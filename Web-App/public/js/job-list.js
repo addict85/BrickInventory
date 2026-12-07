@@ -58,9 +58,13 @@ function jobWhen(a, waiting, time) {
 
 /** @param {QueueJob} a @param {boolean} waiting */
 function jobHint(a, waiting) {
-  const status = a.progress?.total
-    ? `${Math.round(a.progress.done ?? 0)} / ${a.progress.total}`
-    : textFromParts(a.progress?.parts);
+  // Count and step side by side, as in the app: the catalog job names its file only in the parts.
+  const status = [
+    a.progress?.total ? `${Math.round(a.progress.done ?? 0)} / ${a.progress.total}` : '',
+    textFromParts(a.progress?.parts),
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const shownError = a.error_message && (a.status === 'pending' || a.status === 'error');
   return joinHtml(
     [

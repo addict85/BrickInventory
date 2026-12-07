@@ -3,10 +3,9 @@ import type { JobsContext } from './context';
 import { type TextPart, textPart } from './jobs';
 
 /** The job process loads the catalog; the web process re-reads the state from
- * laufzustand. `step` is German for the released app; clients render `parts`. */
+ * laufzustand. The step is codes only: the clients word it in the reader's language. */
 export interface StartState {
   ready: boolean;
-  step: string;
   parts?: TextPart[];
   progress: number;
   total: number;
@@ -18,7 +17,6 @@ const remembered = (k: JobsContext) =>
   k.compartments.slot<{ state: StartState }>('startZustand', () => ({
     state: {
       ready: false,
-      step: 'Datenbank wird initialisiert...',
       parts: [textPart('db_init')],
       progress: 0,
       total: 6,
@@ -34,10 +32,9 @@ export async function reportStartState(k: JobsContext, s: StartState): Promise<v
 export function publicStartState(
   s: StartState,
   signedIn = false,
-): Omit<StartState, 'step' | 'parts'> & { step: string | null; step_parts: TextPart[] } {
+): Omit<StartState, 'parts'> & { step_parts: TextPart[] } {
   return {
     ready: s.ready === true,
-    step: signedIn ? String(s.step ?? '').slice(0, 80) : null,
     step_parts: signedIn && Array.isArray(s.parts) ? s.parts : [],
     progress: Number(s.progress) || 0,
     total: Number(s.total) || 0,

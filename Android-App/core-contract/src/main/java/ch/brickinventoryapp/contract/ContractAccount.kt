@@ -317,7 +317,6 @@ public data class RegisterRequest(
 @Serializable
 public data class RegisterResponse(
     @SerialName("success") val success: Boolean,
-    @SerialName("message") val message: String,
     @SerialName("email_sent") val emailSent: Boolean,
     @SerialName("console_mode") val consoleMode: Boolean,
     @SerialName("error") val error: String? = null,

@@ -224,6 +224,20 @@ class LoginViewModelTest {
         assertFalse(t.session.state.value.isAdmin)
     }
 
+    /**
+     * The server words nothing since 07.12.2026; the app picks its own sentence from `email_sent`.
+     * Counter-check (seen red 07.12.2026): register() always showing register_done → red here (mail not sent).
+     */
+    @Test
+    fun `registering words the outcome from email_sent in the app's language`() {
+        val vm = vm()
+        for ((sent, sentence) in listOf(true to R.string.register_done, false to R.string.register_not_sent)) {
+            paths.responses["/api/v2/auth/register"] = """{"success":true,"email_sent":$sent,"console_mode":false}"""
+            vm.forms.register("neu", "neu@example.org", "", "", "Neues-Passwort-1")
+            assertEquals("email_sent=$sent", "t$sentence", vm.loginState.value.message.text)
+        }
+    }
+
     @Test
     fun `the first time the second factor asks only for the code`() {
         paths.responses["/api/v2/auth/login"] = """{"success":false,"second_factor":true,"error":"Code fehlt"}"""

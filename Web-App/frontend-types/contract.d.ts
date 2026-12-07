@@ -1964,7 +1964,6 @@ export type RawSettings = {
 };
 export type RegisterResponse = {
   success: boolean;
-  message: string;
   email_sent: boolean;
   console_mode: boolean;
   error?: string | null;
@@ -2218,7 +2217,6 @@ export type StartupStatus = {
   error?: string | null;
   path?: string | null;
   ready: boolean;
-  step: string | null;
   step_parts: TextPart[];
   progress: number;
   total: number;

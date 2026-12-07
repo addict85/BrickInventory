@@ -14,7 +14,8 @@ public enum class CsvImportKind { SETS, PARTS, MINIFIGS, WANTED_LIST, PRICE_ALAR
 /** Startup state of the server; [share] is already calculated (0..1), null without a total. */
 public data class StartStateView(
     val ready: Boolean,
-    val step: String?,
+    /** The step as the server's codes (`step_parts`); the screen words them. */
+    val step: List<TextPartView>,
     val undercut: String?,
     val progress: Double,
     val total: Int,

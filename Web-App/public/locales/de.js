@@ -1333,6 +1333,7 @@ window.I18N_DE = {
   'startup.step.ready_cached': 'Bereit (Cache)',
   'startup.step.ready': 'Bereit',
   'startup.step.db_init': 'Datenbank wird initialisiert…',
+  'startup.step.catalog_loading': 'Katalog wird geladen…',
   'users.admin_badge': 'Administrator',
   'settings.importing': 'Importiere…',
   'qr.plain_text_hint':

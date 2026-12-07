@@ -120,7 +120,6 @@ export async function reloadBlNumbers(k: CatalogSyncContext, run: JobRun = {}) {
     run.progress?.({
       done: n,
       total: missing.length,
-      step: 'BrickLink IDs nachladen',
       stage: BL_IDS_STAGE,
       text: `${Math.min(n, missing.length)} / ${missing.length}`,
       parts: [textPart('part_mapped', { n: Math.min(n, missing.length), total: missing.length })],

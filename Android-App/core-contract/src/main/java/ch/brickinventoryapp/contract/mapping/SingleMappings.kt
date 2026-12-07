@@ -24,7 +24,7 @@ public fun CsvImportKind.asData(): CsvKind = when (this) {
 
 public fun CsvKind.asView(): CsvImportKind = CsvImportKind.valueOf(name)
 
-public fun StartupStatus.asView(): StartStateView = StartStateView(ready = ready, step = step, undercut = sub,
+public fun StartupStatus.asView(): StartStateView = StartStateView(ready = ready, step = stepParts.map { it.asView() }, undercut = sub,
     progress = progress, total = total)
 
 public fun BrickColor.asView(): ColorView = ColorView(id, name, hex)

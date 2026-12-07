@@ -23168,9 +23168,6 @@
           "success": {
             "type": "boolean"
           },
-          "message": {
-            "type": "string"
-          },
           "email_sent": {
             "type": "boolean"
           },
@@ -23186,7 +23183,6 @@
         },
         "required": [
           "success",
-          "message",
           "email_sent",
           "console_mode"
         ],
@@ -24378,12 +24374,6 @@
           "ready": {
             "type": "boolean"
           },
-          "step": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "step_parts": {
             "type": "array",
             "items": {
@@ -24408,7 +24398,6 @@
         },
         "required": [
           "ready",
-          "step",
           "step_parts",
           "progress",
           "total",

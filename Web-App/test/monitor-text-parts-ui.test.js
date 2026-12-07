@@ -6,6 +6,8 @@
  *   A  textFromParts() in text-parts.js returns the bare codes → red: "updated_errors" instead of
  *      the sentence, in de and en
  *   B  serviceName() in monitor.js falls back to the deprecated `label` before the key → red: "OLD-LABEL-7" shown
+ *   C  (07.12.2026) jobHint() in job-list.js back to the count OR the parts → red: only "3 / 8", the
+ *      catalog step missing; the `csv_parts` entry removed from TEXTS → red: "csv_parts · 250k rows"
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -61,6 +63,31 @@ const answers = {
         waiting: false,
         set_number: null,
       },
+      {
+        id: '6',
+        type: 'csv_sync',
+        status: 'running',
+        attempts: 1,
+        max_attempts: 3,
+        due_at: null,
+        deadline_at: null,
+        started_at: null,
+        created_at: null,
+        updated_at: null,
+        progress: {
+          done: 3,
+          total: 8,
+          parts: [
+            { code: 'csv_parts' },
+            { code: 'csv_rows', values: { k: 250 } },
+            { code: 'percent', values: { pct: 40 } },
+          ],
+        },
+        error_message: null,
+        scheduled: false,
+        waiting: false,
+        set_number: null,
+      },
     ],
   },
 };
@@ -71,8 +98,15 @@ const expected = {
     '3 aktualisiert, 1 Fehler — 2.5s',
     'Bestand: Alle 2 Bilder gespeichert · CDN 503',
     'Alle Bilder gespeichert',
+    '3 / 8 · Teile laden… · 250k Zeilen · 40 %',
   ],
-  en: ['Update prices', '3 updated, 1 errors — 2.5s', 'Collection: All 2 images cached · CDN 503', 'All images cached'],
+  en: [
+    'Update prices',
+    '3 updated, 1 errors — 2.5s',
+    'Collection: All 2 images cached · CDN 503',
+    'All images cached',
+    '3 / 8 · Loading parts… · 250k rows · 40 %',
+  ],
 };
 
 for (const language of /** @type {const} */ (['de', 'en'])) {
