@@ -15,6 +15,14 @@
  *   E  `ifMatchOf(req)` dropped from the minifig DELETE route → red “a stale minifig delete …”.
  *   F  `stillAt(…)` removed from writeManualPart (src/parts/manualParts.ts) → red “two writers on the same
  *      version …” (both 200: the second passed its check before the first committed).
+ *   G  `stillAt(…)` removed from writeManualMinifig (src/minifigs/manualMinifigs.ts) → red “two minifig
+ *      writers …” (both 200).
+ *   H  `FOR UPDATE` dropped from lockedPartVersion (src/parts/repository/manualParts.ts) → red “part: two
+ *      deletes …” (the losing delete adds a second trash entry) and “part: an edit that lands first …”
+ *      (the delete answers 200, the edit is gone).
+ *   I  the same in lockedMinifigVersion → red at both “fig: …” cases, the same way.
+ *   J  `partStillAt(…)` dropped from deletePart (src/collection/deletion.ts) → red at both “part: …” cases.
+ *   K  `minifigStillAt(…)` dropped from deleteMinifig → red at both “fig: …” cases.
  */
 require('./helpers/system-frame');
 const test = require('node:test');
@@ -183,27 +191,47 @@ async function lockWaiters(n) {
   throw new Error(`fewer than ${n} requests reached their lock`);
 }
 
+/**
+ * Holds one row in a transaction of its own and starts [requests] one after the other, each once the
+ * previous one waits for a lock; then lets go. The first request gets the row first.
+ */
+async function whileHeld(sql, params, requests) {
+  const blocker = await db.pool.connect();
+  try {
+    await blocker.query('BEGIN');
+    assert.equal((await blocker.query(sql, params)).rowCount, 1);
+    const answers = [];
+    for (const start of requests) {
+      answers.push(start());
+      await lockWaiters(answers.length);
+    }
+    await blocker.query('COMMIT');
+    return await Promise.all(answers);
+  } catch (e) {
+    await blocker.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    blocker.release();
+  }
+}
+
+const HOLD = {
+  part: "SELECT 1 FROM parts WHERE user_id = $1 AND part_number = '3001pc' FOR UPDATE",
+  fig: "SELECT 1 FROM minifigs WHERE user_id = $1 AND fig_number = 'fig-pc-1' FOR UPDATE",
+};
+const PATH = { part: '/parts/3001pc/5', fig: '/minifigs/fig-pc-1' };
+
 test('two writers on the same version: one wins, the other gets the conflict', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
   const { id, call, part } = await setUp(t, 'race');
   const seen = (await part()).version;
   // Holding the acquisition makes the first writer wait inside its transaction, after its check; the
   // second has passed its own check by then, on the same version.
-  const blocker = await db.pool.connect();
-  let answers;
-  try {
-    await blocker.query('BEGIN');
-    const held = await blocker.query('SELECT id FROM part_acquisitions WHERE user_id = $1 FOR UPDATE', [id]);
-    assert.equal(held.rowCount, 1);
-    const writes = [7, 8].map(price =>
-      call('PUT', '/parts/3001pc/5', { body: { unit_price: price }, ifMatch: `"${seen}"` }),
-    );
-    await lockWaiters(2);
-    await blocker.query('COMMIT');
-    answers = await Promise.all(writes);
-  } finally {
-    blocker.release();
-  }
+  const answers = await whileHeld(
+    'SELECT id FROM part_acquisitions WHERE user_id = $1 FOR UPDATE',
+    [id],
+    [7, 8].map(price => () => call('PUT', PATH.part, { body: { unit_price: price }, ifMatch: `"${seen}"` })),
+  );
   const statuses = answers.map(a => a.status).sort();
   assert.deepEqual(statuses, [200, 409], JSON.stringify(answers.map(a => a.body)));
   const won = answers.findIndex(a => a.status === 200);
@@ -211,3 +239,74 @@ test('two writers on the same version: one wins, the other gets the conflict', {
   assert.equal(now.unit_price, [7, 8][won], 'the price of the winner stands');
   assert.equal(answers[1 - won].body.current.unit_price, now.unit_price, 'the loser sees it');
 });
+
+test('two minifig writers on the same version: one wins, the other gets the conflict', { concurrency: 1 }, async t => {
+  if (!(await dataOrSkip(t, _req))) return;
+  const { id, call, fig } = await setUp(t, 'figrace');
+  const seen = (await fig()).version;
+  const answers = await whileHeld(
+    'SELECT id FROM minifig_acquisitions WHERE user_id = $1 FOR UPDATE',
+    [id],
+    [7, 8].map(price => () => call('PUT', PATH.fig, { body: { unit_price: price }, ifMatch: `"${seen}"` })),
+  );
+  assert.deepEqual(answers.map(a => a.status).sort(), [200, 409], JSON.stringify(answers.map(a => a.body)));
+  const won = answers.findIndex(a => a.status === 200);
+  const now = await fig();
+  assert.equal(now.unit_price, [7, 8][won], 'the price of the winner stands');
+  assert.equal(answers[1 - won].body.code, 'edit_conflict');
+  assert.equal(answers[1 - won].body.current.unit_price, now.unit_price, 'the loser sees it');
+  assert.equal(answers[1 - won].body.current.version, now.version);
+});
+
+for (const kind of /** @type {const} */ (['part', 'fig'])) {
+  const entry = (/** @type {Awaited<ReturnType<typeof setUp>>} */ s) => (kind === 'part' ? s.part() : s.fig());
+
+  test(`${kind}: two deletes on the same version put one entry in the trash`, { concurrency: 1 }, async t => {
+    if (!(await dataOrSkip(t, _req))) return;
+    const s = await setUp(t, `deldel_${kind}`);
+    const seen = (await entry(s)).version;
+    const answers = await whileHeld(
+      HOLD[kind],
+      [s.id],
+      [
+        () => s.call('DELETE', PATH[kind], { ifMatch: `"${seen}"` }),
+        () => s.call('DELETE', PATH[kind], { ifMatch: `"${seen}"` }),
+      ],
+    );
+    // The second finds the row gone once it gets it: nothing left to conflict with, so a 404 as without If-Match.
+    assert.deepEqual(
+      answers.map(a => a.status),
+      [200, 404],
+      JSON.stringify(answers.map(a => a.body)),
+    );
+    assert.equal(answers[1].body.code, kind === 'part' ? 'part_not_manual' : 'minifig_not_manual');
+    assert.equal(await entry(s), undefined);
+    const trash = await db.all('SELECT id FROM trash WHERE user_id = $1', [s.id]);
+    assert.deepEqual(
+      trash.map(r => r.id),
+      answers[0].body.trash,
+      'one trash entry, from the delete that won',
+    );
+  });
+
+  test(`${kind}: an edit that lands first refuses the delete made on the same version`, { concurrency: 1 }, async t => {
+    if (!(await dataOrSkip(t, _req))) return;
+    const s = await setUp(t, `editdel_${kind}`);
+    const seen = (await entry(s)).version;
+    const [edit, del] = await whileHeld(
+      HOLD[kind],
+      [s.id],
+      [
+        () => s.call('PUT', PATH[kind], { body: { unit_price: 6 }, ifMatch: `"${seen}"` }),
+        () => s.call('DELETE', PATH[kind], { ifMatch: `"${seen}"` }),
+      ],
+    );
+    assert.equal(edit.status, 200, JSON.stringify(edit.body));
+    assert.equal(del.status, 409, JSON.stringify(del.body));
+    assert.equal(del.body.code, 'edit_conflict');
+    const now = await entry(s);
+    assert.equal(now?.unit_price, 6, 'the edit stands');
+    assert.equal(del.body.current.unit_price, 6, 'the delete sees it');
+    assert.equal(del.body.current.version, now.version, 'and the version to try again with');
+  });
+}
