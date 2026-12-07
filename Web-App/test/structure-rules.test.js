@@ -56,7 +56,7 @@ test('every grit plugin reports its planted violation and nothing else', t => {
     found.set(file, (found.get(file) ?? new Set()).add(d.message));
   }
   const plugins = fs.readdirSync(path.join(ROOT, 'biome')).filter(f => f.endsWith('.grit'));
-  assert.equal(plugins.length, 13, `${plugins.length} plugins; a new one needs a fixture`);
+  assert.equal(plugins.length, 14, `${plugins.length} plugins; a new one needs a fixture`);
   const fixtures = filesIn(path.join(FIXTURES, 'biome')).map(f => path.basename(f, path.extname(f)));
   for (const plugin of plugins) {
     const name = path.basename(plugin, '.grit');
