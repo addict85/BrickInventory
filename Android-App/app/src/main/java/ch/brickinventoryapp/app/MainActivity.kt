@@ -11,8 +11,6 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -162,7 +160,8 @@ class MainActivity : OnlyLauncherStart() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // Before super.onCreate(): the splash screen replaces the window theme until
         // Compose has drawn the first frame — no white flash.
-        installSplashScreen()
+        // Kept until the stored sign-in is read: the start screen depends on it (AppNavigation).
+        installSplashScreen().setKeepOnScreenCondition { !vm.loginKnown.value }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // The app was closed: the MessageEntryPoint stored the target before the start.
@@ -196,15 +195,13 @@ class MainActivity : OnlyLauncherStart() {
                     // App-wide: voucher number and PIN, passwords, codes and
                     // invitations; the keyboard therefore does not learn set names either.
                     val locked by appLock.locked.collectAsStateWithLifecycle()
-                    // Locked, TalkBack reads nothing underneath either.
-                    Box(if (locked) Modifier.clearAndSetSemantics {} else Modifier) {
-                        BrickInventoryRoute(activityState(), imageLoader)
+                    LockGate(locked) { navController ->
+                        BrickInventoryRoute(activityState(), imageLoader, navController)
+                        // Without a screen lock the step guard asks here instead of silently letting through.
+                        WithoutLockWarning(stepGuard.withoutLock)
+                        MandatoryForms()
+                        TrustDialogs()
                     }
-                    // Without a screen lock the step guard asks here instead of silently letting through.
-                    WithoutLockWarning(stepGuard.withoutLock)
-                    MandatoryForms()
-                    TrustDialogs()
-                    // Topmost: the app lock also covers the mandatory forms.
                     if (locked) AppLockScreen {
                         val texts = appLanguage.localizedContext(this@MainActivity)
                         unlockWithDevicesLock(this@MainActivity, texts.getString(R.string.app_lock_locked),
