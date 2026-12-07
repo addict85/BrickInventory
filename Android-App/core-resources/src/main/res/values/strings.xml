@@ -1192,6 +1192,7 @@
     <string name="outbox_discard_for">Discard “%1$s”</string>
     <string name="outbox_discard_title">Discard change?</string>
     <string name="outbox_discard_text">“%1$s” will not be sent. The list still shows the change until the next connection; then the server state applies again.</string>
+    <string name="outbox_held_discard_text">“%1$s” is deleted from this device. The server state applies; this cannot be undone.</string>
     <string name="outbox_discard_confirm">Discard</string>
     <string name="outbox_discarded">Change discarded</string>
     <string name="outbox_set_added">Add set %1$s</string>

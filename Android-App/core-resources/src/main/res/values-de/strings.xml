@@ -1171,6 +1171,7 @@
     <string name="outbox_discard_for">„%1$s“ verwerfen</string>
     <string name="outbox_discard_title">Änderung verwerfen?</string>
     <string name="outbox_discard_text">„%1$s“ wird nicht gesendet. Die Liste zeigt die Änderung noch bis zur nächsten Verbindung; danach gilt wieder der Stand des Servers.</string>
+    <string name="outbox_held_discard_text">„%1$s“ wird auf diesem Gerät gelöscht. Es gilt der Stand des Servers; das lässt sich nicht rückgängig machen.</string>
     <string name="outbox_discard_confirm">Verwerfen</string>
     <string name="outbox_discarded">Änderung verworfen</string>
     <string name="outbox_set_added">Set %1$s hinzufügen</string>
