@@ -251,7 +251,8 @@ jobs:
               && "$ANDROID_HOME/platform-tools/adb" logcat -v threadtime >> "$RUNNER_TEMP/logcat.txt"; sleep 2; done ) &
           # The endless capture would otherwise outlive the step and hold the job until its timeout.
           logcat_loop=$!
-          trap 'kill "$logcat_loop" 2>/dev/null; "$ANDROID_HOME/platform-tools/adb" kill-server 2>/dev/null || true' EXIT
+          # `|| true` on each: under bash -e a failing kill in the trap would turn a green step red.
+          trap 'kill "$logcat_loop" 2>/dev/null || true; "$ANDROID_HOME/platform-tools/adb" kill-server 2>/dev/null || true' EXIT
           bash ../.github/scripts/android/gradle-retry.sh "$RUNNER_TEMP/device.log" pixel6Api34DebugAndroidTest \
             -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
