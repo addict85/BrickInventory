@@ -142,6 +142,13 @@ vulnerabilities:
     expired_at: 2026-12-31
     statement: "gosu gibt nur beim Start die Rechte ab und spricht kein Netz; behoben erst mit einem neuen Bau des Images."
 
+  # postgres:18-alpine (Digest unverändert am 07.12.2026): libxml2
+  - id: CVE-2026-11979
+    purls:
+      - "pkg:apk/alpine/libxml2"
+    expired_at: 2026-12-31
+    statement: "Betrifft xmlcatalog, das PostgreSQL nicht aufruft. Das ausgelieferte Image brickinventory-postgres hebt libxml2 selbst auf 2.13.9-r5 (Dockerfile.postgres); die Ausnahme gilt nur für das unveränderte Basis-Image bis zu dessen nächstem Bau."
+
   # postgres:18-alpine (neuester Digest am 11.11.2026): krb5 und libxslt
   - id: CVE-2026-107364
     purls:
