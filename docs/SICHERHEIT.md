@@ -15,7 +15,7 @@ den Commits, nicht hier.
 | Gutschein-PDFs (Kartennummer, PIN) | `data/vouchers/<konto>/`, AES-256-GCM |
 | Eigene Anleitungen | `data/uploads/<konto>/` |
 | Gemeinsamer Bildcache, geteilte Anleitungen | `data/images/`, `data/instructions/` |
-| Datenschlüssel | `schluessel/datenschluessel` (0400, für app und jobs nur lesend), Docker-Secret `data_key` oder `DATA_KEY` |
+| Datenschlüssel | `keys/data-key` (Ordner `DATA_KEY_DIR`, 0400, für app und jobs nur lesend), Docker-Secret `data_key` oder `DATA_KEY` |
 | Kontingent bei Rebrickable, Brickset, BrickLink | Server-Schlüssel |
 
 ## Angreifer
@@ -560,7 +560,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
   beim Bauen geschriebene, byte-gleiche Kopie — `pdfjs-version`. Als
   devDependency fehlt es in `npm audit --omit=dev`; web-ci.yml prüft es
   deshalb zusätzlich im vollen `npm audit`.
-- Build-Kontext ohne `.env`, `backups/`, `schluessel/`, `data/` — `dockerfile`.
+- Build-Kontext ohne `.env`, `backups/`, `keys/`, `schluessel/`, `data/` — `dockerfile`.
 - `app` und `jobs` laufen als `brickinv` ohne Capability; `./data` richtet
   vorher der Dienst `daten-rechte` (`data-permissions.sh`) als root ein, ohne Netz
   und mit nur `./data` eingehängt. Er ändert als root nur `/app/data` selbst
@@ -658,7 +658,9 @@ handelte der Prozess für jede gerade aktive Sitzung.
   (`mem_limit`, `pids_limit`, `cpus`) — `compose-limits-key`.
 - Den Datenschlüssel legt der Einmal-Dienst `schluessel` an
   (`create-keys.sh`, ohne Netz); app und jobs sehen ihn nur lesend —
-  `compose-limits-key`. Getrennt von `data/` sichern, sonst sind
+  `compose-limits-key`. Er legt keinen neuen an, solange `./data` Daten enthält
+  oder ein Schlüssel unter altem Namen liegt; den alten Namen `datenschluessel`
+  übernimmt er unverändert (UPGRADE.md#schluessel-ordner) — `data-key-rename`. Getrennt von `data/` sichern, sonst sind
   Geheimnisse und Gutschein-PDFs einer Sicherung nicht lesbar.
 - Der Server liest Geheimnisse aus Dateien (`SESSION_SECRET_FILE`,
   `PGPASSWORD_FILE`, `DATABASE_URL_FILE`, `ADMIN_PASSWORD_FILE`) —
@@ -839,7 +841,7 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   von diesem Konto, und die Hinweis-Mail an jedes Unterkonto meldet den Beitritt.
 - **Alte Wiederherstellungscodes** (vor dem 01.11.2026, 50 Bit, SHA-256) gelten, bis
   sie verbraucht oder neu erzeugt sind.
-- **Datenschlüssel auf demselben Rechner**: `schluessel/` liegt neben `data/`.
+- **Datenschlüssel auf demselben Rechner**: `keys/` liegt neben `data/`.
   Wer den ganzen Rechner hat, hat auch die Geheimnisse; nur eine Sicherung von
   `data/` allein gibt sie nicht preis. Wahlweise kommt der Schlüssel als Docker-Secret
   (`compose.data-key-secret.yaml`, `DATA_KEY_FILE=/run/secrets/data_key`); fehlt es,

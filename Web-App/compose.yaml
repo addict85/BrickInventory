@@ -134,10 +134,11 @@ services:
         condition: service_completed_successfully
 
   # ── Create the data key ─────────────────────────────────────────────────────────
-  # Creates ./schluessel/datenschluessel on the first start (32 random bytes,
-  # base64, readable by brickinv only) and ends. app and jobs then see the folder
-  # read-only. If an old key still lies in data/.datenschluessel, it creates no
-  # new one: the server then reports the move (UPGRADE.md).
+  # Creates data-key in DATA_KEY_DIR (./keys) on the first start (32 random bytes,
+  # base64, readable by brickinv only) and ends; app and jobs see the folder
+  # read-only. It renames an old datenschluessel there and refuses a new key
+  # while ./data holds data (UPGRADE.md#schluessel-ordner). The service keeps its
+  # name: overrides and container names refer to it, like db-rolle.
   schluessel:
     # The same image as app (see there).
     image: ${BRICK_IMAGE:?BRICK_IMAGE fehlt in .env - einmal sh scripts/check-image.sh ausfuehren (UPGRADE.md#image-digest)}
@@ -156,8 +157,11 @@ services:
     pids_limit: 16
     cpus: 0.5
     entrypoint: ["sh", "/app/create-keys.sh"]
+    environment:
+      # 1 only when the key is in DATA_KEY or really lost (UPGRADE.md#schluessel-ordner).
+      DATA_KEY_CREATE: ${DATA_KEY_CREATE:-}
     volumes:
-      - ./schluessel:/app/schluessel
+      - ${DATA_KEY_DIR:-./keys}:/app/keys
       - ./data:/app/data:ro
 
   # ── Rights on ./data ────────────────────────────────────────────────────────────
@@ -185,6 +189,11 @@ services:
     pids_limit: 16
     cpus: 0.5
     entrypoint: ["sh", "/app/data-permissions.sh"]
+    # After the key service: it reads an empty ./data as a fresh install, and this
+    # service fills ./data on the very first start.
+    depends_on:
+      schluessel:
+        condition: service_completed_successfully
     environment:
       BRICKINV_CHOWN: ${BRICKINV_CHOWN:-auto}
     volumes:
@@ -285,7 +294,7 @@ services:
       # (scripts/backup.sh) thus never contains it. Read-only: the service
       # `schluessel` creates it, so a bug in the server
       # cannot overwrite it.
-      - ./schluessel:/app/schluessel:ro
+      - ${DATA_KEY_DIR:-./keys}:/app/keys:ro
       # Only the public root certificate that Caddy copies in (see
       # there); the app does not see Caddy's folder with the CA key.
       - ca-wurzel:/caddy-ca:ro
@@ -315,9 +324,9 @@ services:
       CA_CERTIFICATE: /caddy-ca/root.crt
       # Created by the first start. Older installations with data/.datenschluessel
       # keep running and get the move explained at start (UPGRADE.md).
-      DATA_KEY_FILE: /app/schluessel/datenschluessel
+      DATA_KEY_FILE: /app/keys/data-key
       # Only present during a rotation (scripts/rotate-data-key.sh).
-      DATA_KEY_ALT_FILE: /app/schluessel/datenschluessel.alt
+      DATA_KEY_ALT_FILE: /app/keys/data-key.old
       # Passkeys and device keys of the Android app, /.well-known/assetlinks.json (.env.example).
       PASSKEY_ANDROID_CERTIFICATES: ${PASSKEY_ANDROID_CERTIFICATES:-}
       PASSKEY_ANDROID_PACKAGE: ${PASSKEY_ANDROID_PACKAGE:-}
@@ -409,11 +418,11 @@ services:
     # `app` looks for them too.
     volumes:
       - ./data:/app/data
-      - ./schluessel:/app/schluessel:ro
+      - ${DATA_KEY_DIR:-./keys}:/app/keys:ro
     environment:
       ROLE: jobs
-      DATA_KEY_FILE: /app/schluessel/datenschluessel
-      DATA_KEY_ALT_FILE: /app/schluessel/datenschluessel.alt
+      DATA_KEY_FILE: /app/keys/data-key
+      DATA_KEY_ALT_FILE: /app/keys/data-key.old
       PGUSER: brickinventory_app
       PGPASSWORD_FILE: /run/secrets/db_app_password
       PGSYSTEM_USER: brickinventory_system

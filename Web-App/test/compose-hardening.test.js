@@ -83,7 +83,7 @@ test('the app only writes to ./data and /tmp — daten-rechte too', t => {
 });
 
 // Counter-checks (measured 11.11.2026, each alone): for jobs `user: brickinv`
-// deleted → red “jobs runs as root”; for daten-rechte `- ./schluessel:/app/schluessel`
+// deleted → red “jobs runs as root”; for daten-rechte `- ./keys:/app/keys`
 // added → red “daten-rechte sees more than ./data”; `network_mode: none` there
 // deleted → red “daten-rechte needs no network”; for app the dependency
 // on daten-rechte deleted → red “app does not wait for daten-rechte”.

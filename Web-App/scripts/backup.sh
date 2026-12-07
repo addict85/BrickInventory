@@ -17,9 +17,10 @@
 # SMTP password, voucher numbers and PINs and the second factor. Files and folder are
 # readable for the owner only (umask 077), and an open target is reported.
 #
-# The data key (schluessel/datenschluessel, data/.datenschluessel on older
+# The data key (keys/data-key or DATA_KEY_DIR, data/.datenschluessel on older
 # installations) never goes into the archive: next to the dump it would make the
-# encryption worthless. BACKUP_SCHLUESSEL_ZIEL=<folder elsewhere> stores it there.
+# encryption worthless. BACKUP_KEY_TARGET=<folder elsewhere> stores it there as data-key
+# (BACKUP_SCHLUESSEL_ZIEL is the older name and stays accepted).
 #
 # Encrypted by default: recipients (public age keys, age1…) from
 # ./backup-empfaenger.txt (one per line), BACKUP_AGE_EMPFAENGER_DATEI or
@@ -139,25 +140,30 @@ if [ -s "$WORK/tar" ]; then
 fi
 finish "$DATA_FILE"
 
-KEY=schluessel/datenschluessel
+. "$(dirname "$0")/data-key-location.sh"
+KEY=$(data_key_file "$(data_key_dir)")
 if [ ! -f "$KEY" ] && [ -f data/.datenschluessel ]; then
   KEY=data/.datenschluessel
-  echo "[backup] Note: the key still lies in the data folder; moving it to schluessel/ is described in UPGRADE.md." >&2
+  echo "[backup] Note: the key still lies in the data folder; moving it to keys/ is described in UPGRADE.md." >&2
 fi
+VAULT="${BACKUP_KEY_TARGET:-${BACKUP_SCHLUESSEL_ZIEL:-}}"
 if [ ! -f "$KEY" ]; then
   echo "[backup] Note: no key file; if the key is in DATA_KEY, keep it separately." >&2
-elif [ -n "${BACKUP_SCHLUESSEL_ZIEL:-}" ]; then
-  mkdir -p "$BACKUP_SCHLUESSEL_ZIEL"
-  if [ "$(cd "$BACKUP_SCHLUESSEL_ZIEL" && pwd)" = "$(cd "$TARGET" && pwd)" ]; then
-    echo "[backup] Warning: BACKUP_SCHLUESSEL_ZIEL is the backup target; the key then lies next to the dump again." >&2
+elif [ -n "$VAULT" ]; then
+  mkdir -p "$VAULT"
+  if [ "$(cd "$VAULT" && pwd)" = "$(cd "$TARGET" && pwd)" ]; then
+    echo "[backup] Warning: BACKUP_KEY_TARGET is the backup target; the key then lies next to the dump again." >&2
   fi
-  cmp -s "$KEY" "$BACKUP_SCHLUESSEL_ZIEL/datenschluessel" 2>/dev/null \
-    || cp "$KEY" "$BACKUP_SCHLUESSEL_ZIEL/datenschluessel"
-  echo "[backup] data key → $BACKUP_SCHLUESSEL_ZIEL/datenschluessel"
+  cmp -s "$KEY" "$VAULT/data-key" 2>/dev/null || cp "$KEY" "$VAULT/data-key"
+  echo "[backup] data key → $VAULT/data-key"
+  # A copy under the old name may be from before a rotation; restoring it would fail.
+  if [ -f "$VAULT/datenschluessel" ] && ! cmp -s "$KEY" "$VAULT/datenschluessel"; then
+    echo "[backup] Note: $VAULT/datenschluessel is an older key; data-key is the current one." >&2
+  fi
 else
   echo "[backup] ATTENTION: $KEY is NOT in the backup. Without it, API keys, SMTP password," >&2
   echo "[backup]   vouchers (number, PIN) and the second factor are lost after a restore." >&2
-  echo "[backup]   Back it up separately once or set BACKUP_SCHLUESSEL_ZIEL." >&2
+  echo "[backup]   Back it up separately once or set BACKUP_KEY_TARGET." >&2
 fi
 
 echo "[backup] removing old backups (> $KEEP_DAYS days)"

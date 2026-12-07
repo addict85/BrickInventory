@@ -7,13 +7,17 @@
  * compose.yaml is read as Docker reads it (helpers/compose.js). Counter-checks (measured
  * 03.11.2026, A and B again on 01.12.2026 against `docker compose config`, each alone):
  *   A  mem_limit deleted for caddy → red: “every service has limits" (caddy)
- *   B  ./schluessel for jobs again without :ro → red: “… read-only" (jobs)
+ *   B  ./keys for jobs again without :ro → red: “… read-only" (jobs)
  *   C  in the script the check for the old key deleted → red: “an
  *      old key in data/ stays the only one"
  *   D  in the script `umask 077` and `chmod 400` deleted → red: “only the
  *      owner reads it"
  *   E  `|| true` after chown/chmod removed → red: “a chown that CIFS refuses
  *      does not stop the key from being created" (exit 1 instead of 0)
+ *   F  for jobs `./keys:/app/keys:ro` instead of `${DATA_KEY_DIR:-./keys}` → red:
+ *      “DATA_KEY_DIR=./schluessel keeps the old folder" (jobs: keys:/app/keys)
+ *   G  `depends_on: schluessel` of daten-rechte deleted → red: “DATA_KEY_DIR moves …"
+ *      (undefined instead of service_completed_successfully)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -23,7 +27,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
-const { composeConfig, mounts } = require('./helpers/compose');
+const { composeConfig, composeConfigWith, mounts } = require('./helpers/compose');
 
 /** The service's name in compose.yaml (a stored name, not ours to translate). */
 const KEY_SERVICE = 'schluessel';
@@ -47,10 +51,10 @@ test('app and jobs only see the data key read-only', t => {
   const services = composeConfig(t)?.services;
   if (!services) return;
   for (const n of ['app', 'jobs']) {
-    const key = services[n].volumes.find(v => v.target === '/app/schluessel');
+    const key = services[n].volumes.find(v => v.target === '/app/keys');
     assert.ok(
-      key && key.read_only === true && mounts({ volumes: [key] })[0] === 'schluessel:/app/schluessel',
-      `${n}: „./schluessel“ read-only`,
+      key && key.read_only === true && mounts({ volumes: [key] })[0] === 'keys:/app/keys',
+      `${n}: „./keys“ read-only`,
     );
     assert.equal(
       services[n].depends_on?.[KEY_SERVICE]?.condition,
@@ -62,21 +66,54 @@ test('app and jobs only see the data key read-only', t => {
   assert.equal(services[KEY_SERVICE].network_mode, 'none');
 });
 
+test('DATA_KEY_DIR moves the key folder for every service that mounts it', t => {
+  const keyFolders = services =>
+    Object.fromEntries(
+      Object.entries(services)
+        .map(([n, s]) => [n, mounts({ volumes: (s.volumes ?? []).filter(v => v.target === '/app/keys') })])
+        .filter(([, m]) => m.length > 0),
+    );
+  const standard = composeConfig(t)?.services;
+  if (!standard) return;
+  assert.deepEqual(keyFolders(standard), {
+    [KEY_SERVICE]: ['keys:/app/keys'],
+    app: ['keys:/app/keys'],
+    jobs: ['keys:/app/keys'],
+  });
+  const kept = composeConfigWith(t, { DATA_KEY_DIR: './schluessel' })?.services;
+  if (!kept) return;
+  assert.deepEqual(
+    keyFolders(kept),
+    { [KEY_SERVICE]: ['schluessel:/app/keys'], app: ['schluessel:/app/keys'], jobs: ['schluessel:/app/keys'] },
+    'DATA_KEY_DIR=./schluessel keeps the old folder',
+  );
+  // The key service reads an empty ./data as a fresh install; it must look before daten-rechte fills it.
+  assert.equal(standard['daten-rechte'].depends_on?.[KEY_SERVICE]?.condition, 'service_completed_successfully');
+});
+
+/** create-keys.sh with its /app paths bent into `location`. */
+function keyEnv(location) {
+  return {
+    KEY_DIR: path.join(location, 'keys'),
+    LEGACY_KEY_DIR: path.join(location, 'schluessel'),
+    LEGACY_DATA_KEY: path.join(location, 'data', '.datenschluessel'),
+    KEY_DATA_DIR: path.join(location, 'data'),
+    DATA_KEY_FILE: '',
+    DATA_KEY_ALT_FILE: '',
+    DATA_KEY_CREATE: '',
+  };
+}
+
 function sandbox() {
-  const location = fs.mkdtempSync(path.join(os.tmpdir(), 'schluessel-'));
-  fs.mkdirSync(path.join(location, 'schluessel'));
+  const location = fs.mkdtempSync(path.join(os.tmpdir(), 'keys-'));
+  fs.mkdirSync(path.join(location, 'keys'));
   fs.mkdirSync(path.join(location, 'data'));
   const run = () =>
     spawnSync('sh', [path.join(ROOT, 'create-keys.sh')], {
       encoding: 'utf8',
-      env: {
-        ...process.env,
-        SCHLUESSEL_ORDNER: path.join(location, 'schluessel'),
-        ALTER_SCHLUESSEL: path.join(location, 'data', '.datenschluessel'),
-        SCHLUESSEL_EIGNER: os.userInfo().username,
-      },
+      env: { ...process.env, ...keyEnv(location), KEY_OWNER: os.userInfo().username },
     });
-  return { location, lauf: run, file: path.join(location, 'schluessel', 'datenschluessel') };
+  return { location, lauf: run, file: path.join(location, 'keys', 'data-key') };
 }
 
 test('the key is created once, only the owner reads it', t => {
@@ -110,12 +147,7 @@ test('a chown that CIFS refuses does not stop the key from being created', t => 
   // an actual network mount to reproduce it.
   const r = spawnSync('sh', [path.join(ROOT, 'create-keys.sh')], {
     encoding: 'utf8',
-    env: {
-      ...process.env,
-      SCHLUESSEL_ORDNER: path.join(location, 'schluessel'),
-      ALTER_SCHLUESSEL: path.join(location, 'data', '.datenschluessel'),
-      SCHLUESSEL_EIGNER: 'kein-solcher-benutzer-vorhanden',
-    },
+    env: { ...process.env, ...keyEnv(location), KEY_OWNER: 'kein-solcher-benutzer-vorhanden' },
   });
   assert.equal(r.status, 0, r.stderr);
   assert.ok(fs.existsSync(file), 'the key itself is still created');

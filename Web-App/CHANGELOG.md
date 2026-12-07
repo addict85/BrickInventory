@@ -15,6 +15,9 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## Jüngste Fassung
 
+- Datenschlüssel in `./keys/data-key` (Ordner einstellbar mit `DATA_KEY_DIR`) statt
+  `./schluessel/datenschluessel`; der Dienst `schluessel` übernimmt die alten Namen und legt
+  keinen neuen Schlüssel an, solange `./data` Daten enthält (UPGRADE.md#schluessel-ordner).
 - PostgreSQL kommt als eigenes, signiertes Image mit dem Rollenskript
   (`POSTGRES_IMAGE`); nach den Migrationen richtet der Dienst `db-grants` die Rechte ein.
 - `db/base.sql` reicht bis Migration 0147.

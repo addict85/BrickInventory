@@ -1,9 +1,10 @@
 /**
  * The data key lives outside data/: from DATA_KEY_FILE, default
- * <APP_ROOT>/schluessel/datenschluessel. An older installation with
- * data/.datenschluessel keeps running and gets the move explained
- * on loading; two different keys stop the start. Every case runs
- * in its own process with its own APP_ROOT.
+ * <APP_ROOT>/keys/data-key. An older installation with
+ * data/.datenschluessel or the names from before the English rename
+ * (schluessel/datenschluessel) keeps running and gets a warning; two
+ * different keys stop the start. Every case runs in its own process
+ * with its own APP_ROOT.
  *
  * Counter-checks (measured 01.11.2026):
  *   A  keyFile() without config().dataKeyFile → red: “the
@@ -13,6 +14,11 @@
  *   C  comparison of the two files removed → red: “two different …"
  *   D  (30.11.2026) the /run/secrets/ check in dataKey() removed → red: “a missing Docker
  *      secret stops the start …” (a fresh key appears)
+ *   E  (06.12.2026) APP_ROOT/schluessel/datenschluessel dropped from the older files → red:
+ *      “a key under the names from before …” (a fresh keys/data-key)
+ *   F  otherName() returning null → red: “two different keys …”, “a key under the names
+ *      from before …” (explicit DATA_KEY_FILE) and “the previous key of a rotation …”
+ *   G  the comparison with the older files removed → red: “two different keys stop …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -35,6 +41,17 @@ function load(root, env = {}) {
   return { key: r.status === 0 ? r.stdout : null, error: r.stderr, status: r.status };
 }
 
+/** The previous key of a rotation in a fresh process, base64 or null. */
+function loadOld(root, env) {
+  const script = `const g = require(${JSON.stringify(path.join(DIST, 'src/infra/secret.js'))});
+    process.stdout.write(String(g.oldKey()?.toString('base64') ?? null));`;
+  const r = spawnSync(process.execPath, ['-e', script], {
+    encoding: 'utf8',
+    env: { ...process.env, DATA_KEY: '', DATA_KEY_ALT: '', APP_ROOT: root, ...env },
+  });
+  return { key: r.status === 0 ? r.stdout : null, error: r.stderr };
+}
+
 function installation(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'datenschluessel-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -55,10 +72,10 @@ test('the key from DATA_KEY_FILE is used, nothing ends up in data/', t => {
   assert.deepEqual(fs.readdirSync(path.join(root, 'data')), []);
 });
 
-test('without a key it is created under schluessel/, readable only by the owner', t => {
+test('without a key it is created under keys/, readable only by the owner', t => {
   const root = installation(t);
   const r = load(root);
-  const file = path.join(root, 'schluessel', 'datenschluessel');
+  const file = path.join(root, 'keys', 'data-key');
   assert.equal(fs.readFileSync(file, 'utf8'), r.key);
   assert.equal(fs.statSync(file).mode & 0o077, 0);
   assert.deepEqual(fs.readdirSync(path.join(root, 'data')), []);
@@ -69,7 +86,7 @@ test('an old installation with data/.datenschluessel keeps running and is warned
   const root = installation(t),
     previous = randomValue();
   fs.writeFileSync(path.join(root, 'data', '.datenschluessel'), previous, { mode: 0o600 });
-  const fresh = path.join(root, 'schluessel', 'datenschluessel');
+  const fresh = path.join(root, 'keys', 'data-key');
   const r = load(root, { DATA_KEY_FILE: fresh });
   assert.equal(r.key, previous, r.error);
   assert.match(r.error, /lies in the data folder .*move the file.*UPGRADE\.md/s);
@@ -82,14 +99,19 @@ test('an old installation with data/.datenschluessel keeps running and is warned
   assert.doesNotMatch(afterwards.error, /Datenordner/);
 });
 
-test('two different keys stop the startup', t => {
-  const root = installation(t);
-  fs.writeFileSync(path.join(root, 'data', '.datenschluessel'), randomValue());
-  fs.mkdirSync(path.join(root, 'schluessel'));
-  fs.writeFileSync(path.join(root, 'schluessel', 'datenschluessel'), randomValue());
-  const r = load(root);
-  assert.equal(r.key, null);
-  assert.match(r.error, /two different data keys/);
+test('two different keys stop the startup: in data/, or under the old and the new name', t => {
+  for (const older of [
+    ['data', '.datenschluessel'],
+    ['keys', 'datenschluessel'],
+  ]) {
+    const root = installation(t);
+    fs.mkdirSync(path.join(root, 'keys'));
+    fs.writeFileSync(path.join(root, 'keys', 'data-key'), randomValue());
+    fs.writeFileSync(path.join(root, ...older), randomValue());
+    const r = load(root);
+    assert.equal(r.key, null, older.join('/'));
+    assert.match(r.error, /two different data keys/);
+  }
 });
 
 test('a missing Docker secret stops the start instead of creating a key', t => {
@@ -109,4 +131,31 @@ test('the key from a Docker secret file, with its line break', t => {
   fs.mkdirSync(path.dirname(file));
   fs.writeFileSync(file, `${k}\n`, { mode: 0o400 });
   assert.equal(load(root, { DATA_KEY_FILE: file }).key, k);
+});
+
+test('a key under the names from before the English rename is used, no new one appears', t => {
+  const root = installation(t),
+    k = randomValue();
+  fs.mkdirSync(path.join(root, 'schluessel'));
+  fs.writeFileSync(path.join(root, 'schluessel', 'datenschluessel'), k);
+  // The default location, and an own compose file that names the old file of a renamed key.
+  const standard = load(root);
+  assert.equal(standard.key, k, standard.error);
+  assert.match(standard.error, /keys[\\/]data-key is missing; using .*datenschluessel/);
+  assert.equal(fs.existsSync(path.join(root, 'keys')), false, 'a second key was created');
+  fs.renameSync(path.join(root, 'schluessel', 'datenschluessel'), path.join(root, 'schluessel', 'data-key'));
+  const named = load(root, { DATA_KEY_FILE: path.join(root, 'schluessel', 'datenschluessel') });
+  assert.equal(named.key, k, named.error);
+  assert.deepEqual(fs.readdirSync(path.join(root, 'schluessel')), ['data-key']);
+});
+
+test('the previous key of a rotation is found under its old name', t => {
+  const root = installation(t),
+    current = randomValue(),
+    previous = randomValue();
+  fs.mkdirSync(path.join(root, 'keys'));
+  fs.writeFileSync(path.join(root, 'keys', 'data-key'), current);
+  fs.writeFileSync(path.join(root, 'keys', 'datenschluessel.alt'), previous);
+  const r = loadOld(root, { DATA_KEY_ALT_FILE: path.join(root, 'keys', 'data-key.old') });
+  assert.equal(r.key, previous, r.error);
 });

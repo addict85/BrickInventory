@@ -336,10 +336,12 @@ test('backup and restore', async t => {
  * Counter-checks (measured on 29.10.2026):
  *   A  --exclude for data/.datenschluessel removed → red: “the key
  *      is in the archive"
- *   B  copying to BACKUP_SCHLUESSEL_ZIEL removed → red: “… missing at the
+ *   B  copying to the separate location removed → red: “… missing at the
  *      separate place"
- *   C  (01.11.2026) SCHLUESSEL fixed to data/.datenschluessel again → red:
- *      “schluessel/datenschluessel …" (reports “no key file")
+ *   C  (01.11.2026) KEY fixed to data/.datenschluessel again → red:
+ *      “keys/data-key …" (reports “no key file")
+ *   D  (06.12.2026) DATA_KEY_DIR no longer read from .env → red: “an install that kept
+ *      ./schluessel …" (the key is looked for in ./keys)
  */
 test('backup.sh: the data key does not go into the archive', t => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sicherung-schluessel-'));
@@ -377,9 +379,9 @@ test('backup.sh: the data key does not go into the archive', t => {
   assert.match(without.stderr, /NOT in the backup/, 'without a separate location the script must say so');
 
   const vault = path.join(tmp, 'tresor');
-  const withIt = backUp({ BACKUP_SCHLUESSEL_ZIEL: vault });
+  const withIt = backUp({ BACKUP_KEY_TARGET: vault });
   assert.equal(withIt.status, 0, withIt.stderr);
-  const copy = path.join(vault, 'datenschluessel');
+  const copy = path.join(vault, 'data-key');
   assert.equal(
     fs.existsSync(copy) && fs.readFileSync(copy, 'utf8'),
     key,
@@ -389,44 +391,68 @@ test('backup.sh: the data key does not go into the archive', t => {
   assert.doesNotMatch(withIt.stderr, /NOT in the backup/);
 });
 
-test('backup.sh: schluessel/datenschluessel only goes to the separate location', t => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sicherung-schluessel-neu-'));
-  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
-  const bin = path.join(tmp, 'bin');
-  fs.mkdirSync(bin);
-  fs.writeFileSync(
-    path.join(bin, 'docker'),
-    "#!/bin/sh\nprintf -- '-- Dump\\n-- PostgreSQL database dump complete\\n'\n",
-    { mode: 0o755 },
-  );
-  const work = path.join(tmp, 'installation');
-  fs.mkdirSync(path.join(work, 'data', 'uploads'), { recursive: true });
-  fs.mkdirSync(path.join(work, 'schluessel'));
-  fs.writeFileSync(path.join(work, 'data', 'uploads', 'rechnung.pdf'), '%PDF-1.4');
-  const key = 'n'.repeat(44);
-  fs.writeFileSync(path.join(work, 'schluessel', 'datenschluessel'), key, { mode: 0o600 });
-  const vault = path.join(tmp, 'tresor');
-  const r = spawnSync('sh', [path.join(ROOT, 'scripts', 'backup.sh'), path.join(tmp, 'ziel')], {
-    cwd: work,
-    encoding: 'utf8',
-    env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, BACKUP_KLARTEXT: 'ja', BACKUP_SCHLUESSEL_ZIEL: vault },
-    timeout: CALL_DEADLINE,
+for (const [name, layout] of Object.entries({
+  'keys/data-key only goes to the separate location': { dir: 'keys', file: 'data-key', vaultVar: 'BACKUP_KEY_TARGET' },
+  'an install that kept ./schluessel (DATA_KEY_DIR in .env, older names) is found too': {
+    dir: 'schluessel',
+    file: 'datenschluessel',
+    vaultVar: 'BACKUP_SCHLUESSEL_ZIEL',
+    env: 'DATA_KEY_DIR=./schluessel\n',
+  },
+})) {
+  test(`backup.sh: ${name}`, t => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sicherung-schluessel-neu-'));
+    t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+    const bin = path.join(tmp, 'bin');
+    fs.mkdirSync(bin);
+    fs.writeFileSync(
+      path.join(bin, 'docker'),
+      "#!/bin/sh\nprintf -- '-- Dump\\n-- PostgreSQL database dump complete\\n'\n",
+      { mode: 0o755 },
+    );
+    const work = path.join(tmp, 'installation');
+    fs.mkdirSync(path.join(work, 'data', 'uploads'), { recursive: true });
+    fs.mkdirSync(path.join(work, layout.dir));
+    // A decoy in ./keys: only DATA_KEY_DIR says which folder compose.yaml mounts.
+    if (layout.dir !== 'keys') {
+      fs.mkdirSync(path.join(work, 'keys'));
+      fs.writeFileSync(path.join(work, 'keys', 'data-key'), 'falsch');
+    }
+    if (layout.env) fs.writeFileSync(path.join(work, '.env'), layout.env);
+    fs.writeFileSync(path.join(work, 'data', 'uploads', 'rechnung.pdf'), '%PDF-1.4');
+    const key = 'n'.repeat(44);
+    fs.writeFileSync(path.join(work, layout.dir, layout.file), key, { mode: 0o600 });
+    const vault = path.join(tmp, 'tresor');
+    const r = spawnSync('sh', [path.join(ROOT, 'scripts', 'backup.sh'), path.join(tmp, 'ziel')], {
+      cwd: work,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        PATH: `${bin}:${process.env.PATH}`,
+        BACKUP_KLARTEXT: 'ja',
+        DATA_KEY_DIR: '',
+        BACKUP_KEY_TARGET: '',
+        BACKUP_SCHLUESSEL_ZIEL: '',
+        [layout.vaultVar]: vault,
+      },
+      timeout: CALL_DEADLINE,
+    });
+    assert.equal(r.status, 0, r.stderr);
+    const archive = fs.readdirSync(path.join(tmp, 'ziel')).find(n => n.startsWith('data_'));
+    const content = execFileSync('tar', ['tzf', path.join(tmp, 'ziel', archive)], {
+      encoding: 'utf8',
+      timeout: CALL_DEADLINE,
+    });
+    assert.match(content, /data\/uploads\/rechnung\.pdf/);
+    assert.doesNotMatch(content, /schluessel|keys/);
+    assert.equal(
+      fs.readFileSync(path.join(vault, 'data-key'), 'utf8'),
+      key,
+      `„${layout.dir}/${layout.file}“ is missing at the separate location`,
+    );
+    assert.doesNotMatch(r.stderr, /Datenordner|keine Schlüsseldatei|no key file/);
   });
-  assert.equal(r.status, 0, r.stderr);
-  const archive = fs.readdirSync(path.join(tmp, 'ziel')).find(n => n.startsWith('data_'));
-  const content = execFileSync('tar', ['tzf', path.join(tmp, 'ziel', archive)], {
-    encoding: 'utf8',
-    timeout: CALL_DEADLINE,
-  });
-  assert.match(content, /data\/uploads\/rechnung\.pdf/);
-  assert.doesNotMatch(content, /schluessel/);
-  assert.equal(
-    fs.readFileSync(path.join(vault, 'datenschluessel'), 'utf8'),
-    key,
-    '„schluessel/datenschluessel“ is missing at the separate location',
-  );
-  assert.doesNotMatch(r.stderr, /Datenordner|keine Schlüsseldatei/);
-});
+}
 
 /**
  * restore.sh with a real database: `docker` is a stand-in that calls psql,
@@ -561,8 +587,8 @@ esac
 `,
     { mode: 0o755 },
   );
-  fs.mkdirSync(path.join(tmp, 'schluessel'));
-  fs.writeFileSync(path.join(tmp, 'schluessel', 'datenschluessel'), 'k');
+  fs.mkdirSync(path.join(tmp, 'keys'));
+  fs.writeFileSync(path.join(tmp, 'keys', 'data-key'), 'k');
   const back = dump =>
     spawnSync('sh', [path.join(ROOT, 'scripts', 'restore.sh'), dump], {
       cwd: tmp,

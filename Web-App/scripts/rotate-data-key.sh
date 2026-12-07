@@ -1,19 +1,25 @@
 #!/bin/sh
-# Rotates the data key, for instance when ./schluessel/datenschluessel may have leaked
+# Rotates the data key, for instance when ./keys/data-key may have leaked
 # (UPGRADE.md#datenschluessel-wechseln). In the folder with compose.yaml:
 #
 #   sudo sh scripts/rotate-data-key.sh           start
 #   sudo sh scripts/rotate-data-key.sh finish    delete the previous key
 #
-# Start: the current key becomes datenschluessel.alt, the `schluessel` service creates a
+# Start: the current key becomes data-key.old, the `schluessel` service creates a
 # new one, and app and jobs rewrite at start whatever only the old one opens
 # (DATA_KEY_ALT_FILE in compose.yaml). The old subcommands beginnen/abschliessen stay
 # accepted, the docs and the owner's notes name them.
 set -eu
 
-FOLDER="${SCHLUESSEL_ORDNER:-./schluessel}"
-CURRENT="$FOLDER/datenschluessel"
-PREVIOUS="$FOLDER/datenschluessel.alt"
+# An own compose file from before the English rename still names the old files; the key
+# service then creates the new key under the old name too.
+. "$(dirname "$0")/data-key-location.sh"
+FOLDER=$(data_key_dir)
+CURRENT=$(data_key_file "$FOLDER")
+case "$CURRENT" in
+  */datenschluessel) PREVIOUS="$CURRENT.alt" ;;
+  *) PREVIOUS="$CURRENT.old" ;;
+esac
 
 case "${1:-start}" in
   start | beginnen)
@@ -27,7 +33,7 @@ case "${1:-start}" in
     docker compose up -d
     echo "[key] New key created. Next:"
     echo "  1. docker compose logs app | grep Schlüsselwechsel   (how many values were rewritten)"
-    echo "  2. back up the new $CURRENT separately (BACKUP_SCHLUESSEL_ZIEL) and replace the old copy there"
+    echo "  2. back up the new $CURRENT separately (BACKUP_KEY_TARGET) and replace the old copy there"
     echo "  3. accounts with a second factor create new recovery codes"
     echo "  4. sudo sh scripts/rotate-data-key.sh finish"
     ;;
