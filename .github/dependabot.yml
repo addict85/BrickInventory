@@ -82,6 +82,12 @@ updates:
       # Fest eingebaute Texterkennung: ein anderes Artefakt wäre eine Produktentscheidung.
       - dependency-name: com.google.mlkit:text-recognition
         update-types: [version-update:semver-major]
+      # Nur Untergrenzen gegen bekannte Lücken (…AtLeast in libs.versions.toml); eine neue
+      # Hauptversion hebt nichts davon und kann die Bibliotheken brechen, die sie mitbringen.
+      - dependency-name: com.google.protobuf:protobuf-javalite
+        update-types: [version-update:semver-major]
+      - dependency-name: com.squareup.wire:wire-runtime
+        update-types: [version-update:semver-major]
     groups:
       # AGP, Kotlin, KSP und das Compose-Plugin hängen aneinander.
       werkzeugkette:
