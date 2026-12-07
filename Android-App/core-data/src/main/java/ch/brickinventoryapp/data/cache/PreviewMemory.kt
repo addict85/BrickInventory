@@ -50,7 +50,7 @@ public class PreviewMemory(
         /**
          * Timestamp for speculatively fetched images, shortly after the epoch: cleanup removes the oldest
          * first, and a warmed image should go before one that was really viewed. If it is viewed later, the
-         * tap in NetworkModule rewrites it with `speculative = false` and gives it a real stamp.
+         * tap in NetworkModule gives it a real stamp (rewritten from the network, or [touch] on a cache hit).
          */
         private const val SPECULATIVE_TIME = 1000L
 
@@ -120,6 +120,11 @@ public class PreviewMemory(
             else if (speculative) target.setLastModified(SPECULATIVE_TIME)
         }
         cleanupIfNeeded()
+    }
+
+    /** Viewed again without new bytes: only the stamp moves, so cleanup keeps it as recently used. */
+    public fun touch(address: String) {
+        runCatching { file(address).setLastModified(System.currentTimeMillis()) }
     }
 
     /** How much lies here? For the display in the settings. */

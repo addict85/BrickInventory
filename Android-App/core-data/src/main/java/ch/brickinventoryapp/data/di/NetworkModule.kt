@@ -241,7 +241,14 @@ internal fun previewTap(preview: PreviewMemory): Interceptor = Interceptor { cha
         } catch (e: java.io.IOException) {
             previewResponse(request, preview.read(address)) ?: throw e
         }
+        val speculative = request.tag(WarmUp::class.java) != null
         when {
+            // A cache hit or a 304 brings bytes the store already holds: re-encrypting and rewriting them
+            // (and listing the folder for cleanup) held an image slot for every tile shown again.
+            response.isSuccessful && response.networkResponse?.code != HTTP_OK && preview.has(address) -> {
+                if (!speculative) preview.touch(address)
+                response
+            }
             response.isSuccessful -> {
                 // peekBody instead of body.bytes(): the body may only be read
                 // ONCE, and the caller still needs
@@ -254,9 +261,6 @@ internal fun previewTap(preview: PreviewMemory): Interceptor = Interceptor { cha
                     // Speculative or used? Only the warmer's requests carry
                     // the tag (PreviewPrewarmer); a warmed image becomes a used one
                     // by itself on the first real call.
-                    val speculative = request.tag(
-                        WarmUp::class.java
-                    ) != null
                     preview.write(address, bytes, speculative)
                 }
                 response
@@ -271,6 +275,8 @@ internal fun previewTap(preview: PreviewMemory): Interceptor = Interceptor { cha
         }
     }
 }
+
+private const val HTTP_OK = 200
 
 /**
  * Build a response from stored bytes, or null. Status 200 so that Coil and

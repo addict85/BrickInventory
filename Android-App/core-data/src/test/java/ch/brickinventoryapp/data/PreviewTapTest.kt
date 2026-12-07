@@ -29,6 +29,7 @@ import java.io.File
  *   interceptor-passes-504  the 504 branch removed → red “a 504 …”
  *   interceptor-reads-body        body.bytes() instead of peekBody → red “a fetched preview …”
  *   interceptor-without-marker         speculative always false → red “a request of the warmer …”
+ *   interceptor-rewrites-cache-hits    the cache-hit branch removed → red “a preview from the HTTP cache …” (5 encryptions instead of 1)
  */
 class PreviewTapTest {
 
@@ -37,11 +38,13 @@ class PreviewTapTest {
     private val server = MockWebServer().apply { start() }
     private val client = OkHttpClient.Builder().addInterceptor(previewTap(memory)).build()
     private val image = "JPEG-75192".toByteArray()
+    private val http = File(System.getProperty("java.io.tmpdir"), "bim-abgriff-http-${System.nanoTime()}")
 
     @After
     fun tearDown() {
         runCatching { server.shutdown() }
         root.deleteRecursively()
+        http.deleteRecursively()
     }
 
     private fun address(path: String) = server.url(path).toString()
@@ -104,5 +107,25 @@ class PreviewTapTest {
         assertTrue("Prewarmed, but stored with a fresh timestamp", old() > oneTag)
         fetch(preview)
         assertFalse("Viewed, but still stored as prewarmed", old() > oneTag)
+    }
+
+    @Test
+    fun `a preview from the HTTP cache is not encrypted and written again, only stamped as used`() {
+        var encryptions = 0
+        val counted = PreviewMemory({ root }, StoreCipher { encryptions++; ByteArray(32) { 4 } }) { ByteArray(32) { 14 } }
+        val cached = OkHttpClient.Builder().addInterceptor(previewTap(counted))
+            .cache(okhttp3.Cache(http, 1024L * 1024)).build()
+        server.enqueue(MockResponse().setBody(Buffer().write(image)).setHeader("Cache-Control", "max-age=3600"))
+        val preview = address("/images/set/60337-1?thumb=1")
+        fun fetch() = cached.newCall(Request.Builder().url(preview).build()).execute().use { it.body.bytes() }
+
+        fetch()
+        val stored = root.walkTopDown().single { it.isFile }
+        stored.setLastModified(System.currentTimeMillis() - 3_600_000)
+        repeat(4) { assertArrayEquals(image, fetch()) }
+
+        assertEquals(1, server.requestCount)
+        assertEquals("each cache hit encrypted the preview again", 1, encryptions)
+        assertTrue("a cache hit left the stamp old", System.currentTimeMillis() - stored.lastModified() < 60_000)
     }
 }
