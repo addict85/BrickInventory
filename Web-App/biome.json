@@ -100,6 +100,16 @@
         "!public/js/theme-boot.js",
         "!public/js/logviewer.js"
       ]
+    },
+    {
+      "path": "./biome/ui-storage.grit",
+      "includes": [
+        "public/js/**",
+        "public/i18n.js",
+        "!public/js/storage.js",
+        "!public/js/theme-boot.js",
+        "!public/js/app.bundle.js"
+      ]
     }
   ],
   "files": {

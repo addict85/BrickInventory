@@ -1,3 +1,4 @@
+import { stored } from './storage.js';
 import { LANG, applyLang, tRaw } from '../i18n.js';
 import { settingsSnapshot, loggedInAccount } from './state.js';
 import { subscribe } from './events.js';
@@ -19,13 +20,9 @@ export function showRbHint() {
   const band = G('rb-hint');
   if (!band || !loggedInAccount?.isAdmin || G('setup-modal')?.classList.contains('open')) return;
   let show = !String(settingsSnapshot?.rebrickable_api_key || '').trim();
-  try {
-    show &&= !localStorage.getItem(rbHintKey());
-    if (show) localStorage.setItem('bim_rb_band', '1');
-    else localStorage.removeItem('bim_rb_band');
-  } catch (_) {
-    /* without storage: show */
-  }
+  show &&= !stored.get(rbHintKey());
+  if (show) stored.set('bim_rb_band', '1');
+  else stored.remove('bim_rb_band');
   if (show) band.hidden = false;
 }
 
@@ -51,12 +48,8 @@ const openBricklinkSettings = () => openSourceSettings('settings-bl', 'bl-ck');
 /** Dismissing applies permanently for this account; the focus goes to the page content instead of nowhere. */
 function dismissRbHint() {
   hideRbHint();
-  try {
-    localStorage.setItem(rbHintKey(), '1');
-    localStorage.removeItem('bim_rb_band');
-  } catch (_) {
-    /* then just until reloading */
-  }
+  stored.set(rbHintKey(), '1');
+  stored.remove('bim_rb_band');
   G('content')?.focus({ preventScroll: true });
 }
 

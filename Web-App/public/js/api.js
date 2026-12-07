@@ -1,3 +1,4 @@
+import { tabStored } from './storage.js';
 import { LANG, tRaw } from '../i18n.js';
 import { emit } from './events.js';
 import { rememberSessionEnd } from './messages.js';
@@ -185,7 +186,7 @@ function inCache(path, data) {
   if (!ZS_PATHS.test(path)) return;
   try {
     const s = JSON.stringify(data);
-    if (s.length < 400_000) sessionStorage.setItem(ZS + path, s);
+    if (s.length < 400_000) tabStored.set(ZS + path, s);
   } catch (_) {
     /* full or blocked: then without */
   }
@@ -193,8 +194,8 @@ function inCache(path, data) {
 
 /** @param {string} path */
 function offCache(path) {
+  const s = tabStored.get(ZS + path);
   try {
-    const s = sessionStorage.getItem(ZS + path);
     return s ? JSON.parse(s) : null;
   } catch (_) {
     return null;
@@ -202,9 +203,5 @@ function offCache(path) {
 }
 
 export function emptyCache() {
-  try {
-    for (const k of Object.keys(sessionStorage)) if (k.startsWith(ZS)) sessionStorage.removeItem(k);
-  } catch (_) {
-    /* without storage there is nothing to clear */
-  }
+  for (const k of tabStored.keys()) if (k.startsWith(ZS)) tabStored.remove(k);
 }

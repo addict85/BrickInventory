@@ -1,3 +1,4 @@
+import { stored } from './js/storage.js';
 import { emit } from './js/events.js';
 import { SafeHtml } from './js/escaping.js';
 import { COLOR_WORDS_DE, COLOR_PREFIX_DE } from './color-words.js';
@@ -37,7 +38,7 @@ function loadLang(lang) {
 
 // Active language – loaded from localStorage first (instant), then from server
 const _browserLang = navigator.language?.toLowerCase().startsWith('de') ? 'de' : 'en';
-export let LANG = localStorage.getItem('bim_lang') || _browserLang;
+export let LANG = stored.get('bim_lang') || _browserLang;
 
 /**
  * Translate a key. Supports {placeholder} substitution. Falls back to the key itself if not found.
@@ -307,7 +308,7 @@ export function applyLang(lang, persist) {
   const isRealSwitch = _langApplied !== null && _langApplied !== lang;
   _langApplied = lang;
   LANG = lang;
-  localStorage.setItem('bim_lang', lang);
+  stored.set('bim_lang', lang);
 
   // Update <html lang="..."> for accessibility / browser spellcheck
   document.documentElement.lang = lang;

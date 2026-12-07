@@ -1,5 +1,6 @@
 // The app after a login: replaces the login mask, loads what every view needs (names, default
 // condition, household members, open price alerts) and applies the address.
+import { stored } from './storage.js';
 import { emit } from './events.js';
 import { LANG, applyLang, setLangValue, tRaw } from '../i18n.js';
 import { api } from './api.js';
@@ -33,7 +34,7 @@ export function showApp() {
   const setFromLink = new URLSearchParams(location.search).get('set');
   if (setFromLink) history.replaceState({}, '', `${location.pathname}#/set/${encodeURIComponent(setFromLink)}`);
   // Apply saved language immediately (from localStorage) so static elements translate before server responds
-  setLangValue(localStorage.getItem('bim_lang') || LANG);
+  setLangValue(stored.get('bim_lang') || LANG);
   applyLang(LANG, false);
   // Load settings — also picks up server-stored language preference
   const settings = api('GET', '/v2/settings/raw').then(d => {
@@ -46,7 +47,7 @@ export function showApp() {
       // Also a language not loaded yet: applyLang loads it.
       if (srvLang === 'de' || srvLang === 'en') {
         if (srvLang !== LANG) applyLang(srvLang, false);
-        localStorage.setItem('bim_lang', srvLang);
+        stored.set('bim_lang', srvLang);
       }
     }
     _updateLangSelect();

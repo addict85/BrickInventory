@@ -3,13 +3,15 @@
  * own numbers in the finances. The server filters (accounts=), otherwise total and valuation would not
  * match. The choice is kept in localStorage only.
  */
+import { stored } from './storage.js';
+
 export const SCOPE_VIEWS = ['gallery', 'parts', 'minifigs', 'finance', 'wanted'];
 
 /**
  * @param {string} view
  */
 export function scopeMode(view) {
-  return localStorage.getItem('bim_scope_' + view) || 'all';
+  return stored.get('bim_scope_' + view) || 'all';
 }
 
 /**
@@ -17,7 +19,7 @@ export function scopeMode(view) {
  * @param {string} mode
  */
 export function setScopeMode(view, mode) {
-  localStorage.setItem('bim_scope_' + view, mode);
+  stored.set('bim_scope_' + view, mode);
 }
 
 /**
@@ -25,7 +27,7 @@ export function setScopeMode(view, mode) {
  * — whoever had last filtered on one account then saw only its sets and thought the rest was lost.
  */
 export function resetScopeModes() {
-  for (const view of SCOPE_VIEWS) localStorage.removeItem('bim_scope_' + view);
+  for (const view of SCOPE_VIEWS) stored.remove('bim_scope_' + view);
   // The storage location filter rests on the same reasoning and is therefore reset here as well — not in a
   // second call that someone forgets.
   resetLocationModi();
@@ -58,7 +60,7 @@ export const LOCATION_VIEWS = ['gallery', 'parts'];
  * @param {string} view
  */
 export function locationMode(view) {
-  return localStorage.getItem('bim_location_' + view) || '';
+  return stored.get('bim_location_' + view) || '';
 }
 
 /**
@@ -66,13 +68,13 @@ export function locationMode(view) {
  * @param {string} value
  */
 export function setLocationMode(view, value) {
-  if (value) localStorage.setItem('bim_location_' + view, value);
-  else localStorage.removeItem('bim_location_' + view);
+  if (value) stored.set('bim_location_' + view, value);
+  else stored.remove('bim_location_' + view);
 }
 
 /** Reset at login — the same reasoning as for resetScopeModes(). */
 export function resetLocationModi() {
-  for (const view of LOCATION_VIEWS) localStorage.removeItem('bim_location_' + view);
+  for (const view of LOCATION_VIEWS) stored.remove('bim_location_' + view);
 }
 
 /**

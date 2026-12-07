@@ -1,6 +1,7 @@
 // Login, logout and building the application afterwards. The module stands at the very top of the import graph: it
 // may start or clear every view, and no view imports it. The API wrapper only reports a
 // session end as an event; the reaction happens here.
+import { stored, tabStored } from './storage.js';
 import { registerActions } from './registry.js';
 import { html } from './escaping.js';
 import { subscribe, emit } from './events.js';
@@ -397,7 +398,7 @@ async function doLogin() {
 }
 G('btn-logout').onclick = async () => {
   // A token from an older login is invalidated along with it.
-  const _wt = sessionStorage.getItem('webToken');
+  const _wt = tabStored.get('webToken');
   // Logged out first: running requests that now end with 401 do not report "session expired".
   // Offline the reload below waits; a login of another account meanwhile reloads instead.
   sessionState.previousAccount = loggedInAccount?.id ?? null;
@@ -408,10 +409,10 @@ G('btn-logout').onclick = async () => {
     }),
     'session:apiRaw',
   );
-  sessionStorage.removeItem('webToken');
+  tabStored.remove('webToken');
   // Reload instead of cleaning up: lists, dialogs, title and language of the previous account would otherwise stay in the document.
   // The login mask then speaks the browser's language again.
-  localStorage.removeItem('bim_lang');
+  stored.remove('bim_lang');
   showLogin();
   if (navigator.onLine !== false) location.replace('/');
   else addEventListener('online', () => location.replace('/'), { once: true });
