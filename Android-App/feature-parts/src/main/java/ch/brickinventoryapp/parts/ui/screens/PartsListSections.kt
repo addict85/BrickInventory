@@ -101,12 +101,15 @@ internal fun BuildList(parts: List<PlPart>, listState: LazyListState, serverUrl:
     LazyColumn(state = listState, contentPadding = PaddingValues(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.large)) {
         if (withInventory) item(key = "legende") { BuildListsLegend() }
         colorGroups.forEachIndexed { groupIdx, (colorName, colorParts) ->
-            item(key = "header_${groupIdx}_$colorName") {
+            // Content types: a color header every few rows would otherwise take over a row's slot and its
+            // composition, and the next row would be built from scratch.
+            item(key = "header_${groupIdx}_$colorName", contentType = "header") {
                 ColorGroupsHeader(colorName, colorParts)
             }
             items(
                 colorParts,
-                key = { "${groupIdx}_${it.blPartNumber ?: it.partNumber}_${it.colorName}" }
+                key = { "${groupIdx}_${it.blPartNumber ?: it.partNumber}_${it.colorName}" },
+                contentType = { "row" },
             ) { part ->
                 PartListRow(part, serverUrl, imageLoader)
             }

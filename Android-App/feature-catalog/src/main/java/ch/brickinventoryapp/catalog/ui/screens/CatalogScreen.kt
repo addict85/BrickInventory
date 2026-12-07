@@ -225,9 +225,12 @@ private fun CatalogGrid(
             // not yet loaded. The key is the
             // position, not the set number: a placeholder has
             // none yet.
-            items(count = state.total, key = { it }) { index ->
-                val page = index / CATALOG_PAGE_SIZE + 1
-                val set = state.loadedPages[page]?.getOrNull(index % CATALOG_PAGE_SIZE)
+            // The content type keeps a card's slot for cards: reusing it for a placeholder threw the card's
+            // composition away, and the next card had to build it from scratch.
+            items(count = state.total, key = { it }, contentType = { index ->
+                if (state.setAt(index) != null) CONTENT_CARD else CONTENT_PLACEHOLDER
+            }) { index ->
+                val set = state.setAt(index)
                 if (set != null) card(index, set)
                 else CatalogPlaceholderCard()
             }
@@ -261,6 +264,13 @@ private fun CatalogGrid(
         }
     }
 }
+/** The set in slot [index], or null while its page is missing. */
+private fun CatalogUiState.setAt(index: Int): CatalogSetView? =
+    loadedPages[index / CATALOG_PAGE_SIZE + 1]?.getOrNull(index % CATALOG_PAGE_SIZE)
+
+private const val CONTENT_CARD = 0
+private const val CONTENT_PLACEHOLDER = 1
+
 /** A row of the theme and year picker. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
