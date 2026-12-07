@@ -1,0 +1,86 @@
+package ch.brickinventoryapp.app
+
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.app.crash.CrashRecorder
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowActivityManager.ApplicationExitInfoBuilder
+import java.io.File
+
+/**
+ * The crash report on the device: the handler writes the whole trace with its causes and then hands the crash on
+ * unchanged; ANRs and native crashes come from the system's exit records, each once; only the last three stay.
+ *
+ * Counter-checks (each alone, seen red):
+ *   install() without `previous?.uncaughtException` → red “the previous handler still ends the process”
+ *   record() without its write                        → red “a report is kept” (and the count of three)
+ *   takeExitReasons() without the SEEN marker         → red “an exit record is taken once”
+ */
+@RunWith(RobolectricTestRunner::class)
+class CrashRecorderTest {
+
+    private val ctx: Context = ApplicationProvider.getApplicationContext()
+    private val dir = File(ctx.noBackupFilesDir, "crash-test")
+    private var clock = 1_800_000_000_000L
+    private val recorder = CrashRecorder(dir, "9.9 (99)") { clock }
+    private val before = Thread.getDefaultUncaughtExceptionHandler()
+
+    @Before fun clean() { dir.deleteRecursively() }
+
+    @After fun restore() {
+        Thread.setDefaultUncaughtExceptionHandler(before)
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `the handler writes the trace and hands the crash on`() {
+        val handed = mutableListOf<Throwable>()
+        Thread.setDefaultUncaughtExceptionHandler { _, e -> handed += e }
+        recorder.install()
+        val crash = IllegalStateException("Unreadable ResponseBody", java.io.IOException("stream reset"))
+        Thread.getDefaultUncaughtExceptionHandler()!!.uncaughtException(Thread("OkHttp Dispatcher"), crash)
+
+        assertEquals("the previous handler still ends the process", listOf<Throwable>(crash), handed)
+        val report = recorder.latest()
+        assertNotNull("a report is kept", report)
+        assertTrue("the report holds the trace with its cause",
+            report!!.contains("Unreadable ResponseBody") && report.contains("Caused by: java.io.IOException: stream reset"))
+        assertTrue("version and thread", report.contains("App: 9.9 (99)") && report.contains("Thread: OkHttp Dispatcher"))
+    }
+
+    @Test
+    fun `only the last three stay, delete removes them`() {
+        repeat(5) { i -> clock += 1_000; recorder.record(CrashRecorder.JAVA, "main", "crash $i") }
+        assertEquals(3, dir.listFiles { f -> f.name.startsWith("crash-") }!!.size)
+        assertTrue("the newest first", recorder.latest()!!.endsWith("crash 4"))
+        recorder.delete()
+        assertNull(recorder.latest())
+    }
+
+    @Test
+    fun `an ANR from the system's exit records is taken once`() {
+        val am = ctx.getSystemService(ActivityManager::class.java)
+        shadowOf(am).addApplicationExitInfo(ApplicationExitInfoBuilder.newBuilder()
+            .setProcessName(ctx.packageName).setReason(ApplicationExitInfo.REASON_ANR).setTimestamp(clock - 5_000)
+            .setDescription("Input dispatching timed out").setTraceInputStream("\"main\" prio=5 tid=1 Blocked".byteInputStream())
+            .build())
+        recorder.takeExitReasons(am, ctx.packageName)
+        val report = recorder.latest()!!
+        assertTrue(report, report.contains("Kind: app not responding") && report.contains("Input dispatching timed out") &&
+            report.contains("tid=1 Blocked"))
+        recorder.delete()
+        recorder.takeExitReasons(am, ctx.packageName)
+        assertNull("an exit record is taken once", recorder.latest())
+    }
+}

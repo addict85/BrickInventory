@@ -1480,4 +1480,12 @@
         <item quantity="one">%1$d PDF bereit zum Herunterladen</item>
         <item quantity="other">%1$d PDFs bereit zum Herunterladen</item>
     </plurals>
+    <string name="crash_report_title">Letzter Absturz</string>
+    <string name="crash_report_hint">Die App wurde unerwartet beendet. Der Bericht bleibt auf diesem Gerät; teile ihn selbst, wenn du Hilfe möchtest.</string>
+    <string name="crash_report_show">Anzeigen</string>
+    <string name="crash_report_copy">Kopieren</string>
+    <string name="crash_report_share">Teilen</string>
+    <string name="crash_report_delete">Löschen</string>
+    <string name="crash_report_delete_title">Absturzberichte löschen?</string>
+    <string name="crash_report_delete_text">Die gespeicherten Absturzberichte werden von diesem Gerät entfernt.</string>
 </resources>

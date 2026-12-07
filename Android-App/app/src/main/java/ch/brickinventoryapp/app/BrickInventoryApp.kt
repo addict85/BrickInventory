@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.app
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.app.Application
 import android.app.KeyguardManager
 import android.content.BroadcastReceiver
@@ -14,6 +15,8 @@ import androidx.core.content.ContextCompat
 import androidx.glance.appwidget.updateAll
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import ch.brickinventoryapp.BuildConfig
+import ch.brickinventoryapp.app.crash.CrashRecorder
 import ch.brickinventoryapp.app.widget.CollectionWidget
 import ch.brickinventoryapp.data.device.AlarmStore
 import ch.brickinventoryapp.data.device.LanguageStore
@@ -31,6 +34,7 @@ import ch.brickinventoryapp.services.alarm.PriceAlarmWorker
 import ch.brickinventoryapp.session.SessionRepository
 import ch.brickinventoryapp.state.ui.OutboxNotifier
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.File
@@ -60,10 +64,20 @@ class BrickInventoryApp : Application(), Configuration.Provider {
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 
+    /** The crash reports of this device; Settings shows the newest (LocalCrashReports). */
+    internal val crashes: CrashRecorder by lazy {
+        CrashRecorder(File(noBackupFilesDir, "crashes"), "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+    }
+
     override fun onCreate() {
+        // Before Hilt builds anything: a crash while it does is the one most worth a report.
+        if (!Process.isIsolated()) crashes.install()
         super.onCreate()
         // In the render process (ui/pdf/PdfRenderService) there are neither files nor an account.
         if (Process.isIsolated()) return
+        areas.application.launch(Dispatchers.IO) {
+            catchUnlessCancelled { crashes.takeExitReasons(getSystemService(ActivityManager::class.java), packageName) }
+        }
         // Session and outbox start with the first MainActivity and then live as long
         // as the process, not like a ViewModel; a worker alone (price alert) does not wake them.
         registerActivityLifecycleCallbacks(AtFirstUi {

@@ -1496,4 +1496,12 @@
         <item quantity="one">%1$d PDF ready to download</item>
         <item quantity="other">%1$d PDFs ready to download</item>
     </plurals>
+    <string name="crash_report_title">Last crash</string>
+    <string name="crash_report_hint">The app ended unexpectedly. The report stays on this device; share it yourself if you want help.</string>
+    <string name="crash_report_show">Show</string>
+    <string name="crash_report_copy">Copy</string>
+    <string name="crash_report_share">Share</string>
+    <string name="crash_report_delete">Delete</string>
+    <string name="crash_report_delete_title">Delete crash reports?</string>
+    <string name="crash_report_delete_text">The kept crash reports are removed from this device.</string>
 </resources>

@@ -170,6 +170,7 @@ public fun SettingsScreen(
         )
 
         PrivacyCard()
+        CrashReportCard()
     }
 }
 
