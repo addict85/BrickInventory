@@ -252,12 +252,23 @@ test('value chart: currency, cost basis, axis break, crosshair via keyboard', as
 });
 
 test('period without history', async () => {
-  const { w, d } = await openUi({
-    ...SETS,
-    '/v2/finance/overview': overview({
-      chart: chart({ enough_history: false, points: [], x_ticks: [], y_ticks: [], reference_line: null, change: null }),
-    }),
-  });
+  const { w, d } = await openUi(
+    {
+      ...SETS,
+      '/v2/finance/overview': overview({
+        chart: chart({
+          enough_history: false,
+          points: [],
+          x_ticks: [],
+          y_ticks: [],
+          reference_line: null,
+          change: null,
+        }),
+      }),
+    },
+    // Only an empty "Max" means no history at all; the default period is a month.
+    { before: w => w.localStorage.setItem('bim_finance_period', 'max') },
+  );
   try {
     await switchTab(w, 'finance');
     await waitFor(() => d.querySelector('#portfolio-chart .chart-empty'));
