@@ -301,7 +301,9 @@ export function showImportCompletion() {
   const close = G('btn-close-import');
   if (close) close.style.display = '';
   const small = /** @type {HTMLElement | null} */ (document.querySelector('#progress-overlay .prog-minimize'));
-  if (small && document.activeElement === small) close?.focus();
+  // The end hides "cancel" and "minimize"; whoever stood on one would otherwise fall out of the modal dialog onto <body>.
+  const active = document.activeElement;
+  if (active === small || active === G('btn-cancel-import') || !G('progress-overlay')?.contains(active)) close?.focus();
   if (small) small.hidden = true;
 }
 /**

@@ -29,6 +29,8 @@
  *      lines” (after completion still “minimize”)
  *   I  (30.11.2026) finishCsvImport without setting `failedButton.hidden` → red: “result list with lines”
  *      (no „Fehler als CSV“)
+ *   J  (07.12.2026) showImportCompletion() moving focus only away from „minimize“ → red: “focus on
+ *      cancel at the end” (focus on <body>)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -152,6 +154,37 @@ test('result list with rows, colors and read rows', async () => {
       '"10312-1","Menge „x“ ungültig"',
       '"","keine Setnummer"',
     ]);
+  } finally {
+    w.close();
+  }
+});
+
+test('focus on cancel at the end stays in the dialog', async () => {
+  let fetches = 0,
+    started = false;
+  const { w, d } = await openUi({
+    '/v2/sets/import/csv': u => {
+      if (u.includes('pruefen=1')) return { success: true, total: 8, started: false, existing: 0 };
+      started = true;
+      return { success: true, total: 8, started: true };
+    },
+    '/v2/sets/import/csv/status': () =>
+      !started
+        ? { success: false, code: 'no_import_running' }
+        : ++fetches < 3
+          ? { success: true, status: 'running', total: 8, done: 1, current: null, ok: 1, warn: 0, err: 0, results: [] }
+          : DONE,
+  });
+  try {
+    chooseFile(w, d);
+    const cancel = d.getElementById('btn-cancel-import');
+    assert.ok(await waitFor(() => cancel.style.display === 'inline-flex'), 'Cancel visible while running');
+    cancel.focus();
+    assert.equal(d.activeElement, cancel);
+    assert.ok(await waitFor(() => d.getElementById('btn-close-import').style.display !== 'none', 5000), 'Finished');
+    const ovl = d.getElementById('progress-overlay');
+    assert.ok(ovl.contains(d.activeElement), `Focus is on ${d.activeElement?.outerHTML?.slice(0, 60)}`);
+    assert.equal(d.activeElement.id, 'btn-close-import');
   } finally {
     w.close();
   }
