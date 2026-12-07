@@ -22,7 +22,7 @@ internal sealed interface SseEvent<out T> {
     data object Ended : SseEvent<Nothing>
 
     /**
-     * [code] is the HTTP status if there was a response; [body] its first 4 KB.
+     * [code] is the HTTP status if there was a response; [body] its first 4 KB, if it was readable.
      * [noConnection]: the request never reached the server (host unknown, connection refused).
      */
     data class StreamFailed(
@@ -64,8 +64,12 @@ internal fun <T> sseStream(
         }
 
         override fun onFailure(eventSource: EventSource, t: Throwable?, response: Response?) {
-            // The body must be read here: after returning the response is closed.
-            val body = response?.let { try { it.peekBody(4096).string() } catch (_: IOException) { null } }
+            // Read here, the response closes on return. Before the stream opened (error status, JSON instead of
+            // events) the body is readable; after it, OkHttp passes the response with its body stripped, and
+            // reading that throws IllegalStateException on its dispatcher thread, which ended the app.
+            val body = response?.let {
+                try { it.peekBody(4096).string() } catch (_: IOException) { null } catch (_: IllegalStateException) { null }
+            }
             val neverArrived = t is java.net.UnknownHostException || t is java.net.ConnectException
             trySend(SseEvent.StreamFailed(response?.code, body, t?.message, neverArrived))
             close()
