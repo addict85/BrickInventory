@@ -1,9 +1,9 @@
 name: Alte Läufe entfernen
 
-# Before every new run: delete all finished runs; only the newest per workflow and branch
-# stays (the release chain reads its artifacts), and nothing older than seven days.
-# Running and waiting runs stay, and so do all runs of the release and security workflows
-# (KEPT_WORKFLOWS in the script): their logs are the evidence after an incident.
+# Before every new run: per workflow only the newest successful run stays; a failed one one day,
+# a tag's build seven days (the release reads its APK). Running and waiting runs stay, and so do
+# all runs of the release and security workflows (KEPT_WORKFLOWS in the script): their logs are
+# the evidence after an incident.
 on:
   # Reads nothing of the triggering run: it only deletes finished runs with its own script.
   workflow_run: # zizmor: ignore[dangerous-triggers]

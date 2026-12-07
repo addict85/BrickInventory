@@ -28,7 +28,6 @@ import ch.brickinventoryapp.ui.theme.Spacing
  * Manage one's own storage locations, per user.
  * Only one's own: renaming someone else's shelves by mistake would be easy — read wide, write narrow.
  */
-@Suppress("DEPRECATION") // Headline-first ListItem: its successor changes paddings, i.e. every photo baseline.
 @Composable
 internal fun LocationsCard(storage: StorageUiState, actions: SettingsActions) {
     // Which dialog is open survives a rotation: whoever is renaming something right now
@@ -42,8 +41,9 @@ internal fun LocationsCard(storage: StorageUiState, actions: SettingsActions) {
 
     Section(title = null, innerGap = false) {
         if (storage.own.isEmpty()) {
-            ListItem(headlineContent = { Text(stringResource(R.string.storage_empty)) },
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent))
+            ListItem(colors = ListItemDefaults.colors(containerColor = Color.Transparent)) {
+                Text(stringResource(R.string.storage_empty))
+            }
         }
         storage.own.forEachIndexed { i, location ->
             if (i > 0) HorizontalDivider()
@@ -94,7 +94,6 @@ internal fun LocationsCard(storage: StorageUiState, actions: SettingsActions) {
  * switch: TalkBack says "on/off" and names the location like the menu next to it; visibly
  * it differs in shape (filled/outlined), not only in color.
  */
-@Suppress("DEPRECATION") // ListItem with headlineContent, see [LocationsCard]
 @Composable
 private fun LocationRow(
     location: LocationEntryView,
@@ -106,7 +105,6 @@ private fun LocationRow(
 ) {
     var menu by rememberSaveable { mutableStateOf(false) }
     ListItem(
-        headlineContent = { Text(location.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent = supporting(isDefault, occupancy),
         leadingContent = { Icon(Icons.Default.Inventory2, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
         trailingContent = {
@@ -138,7 +136,7 @@ private fun LocationRow(
             }
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-    )
+    ) { Text(location.name, maxLines = 2, overflow = TextOverflow.Ellipsis) }
 }
 
 /**

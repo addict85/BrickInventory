@@ -5,7 +5,6 @@ package ch.brickinventoryapp.collection.ui.screens
  * no periodic refocusing, which would keep making the camera re-measure.
  */
 
-import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.*
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
@@ -78,7 +77,7 @@ public fun BarcodeScannerScreen(
     LaunchedEffect(torchOn) { cameraCtrl?.enableTorch(torchOn) }
 
     // No periodic focus trigger: autofocus runs via CONTINUOUS_PICTURE
-    // (autofocusPermanent() in CameraSetup.kt); a tick would keep making the camera
+    // (scannerSession() in CameraSetup.kt); a tick would keep making the camera
     // re-pump. Manual focus only happens on tap.
 
     // The hit is also felt: whoever aims at the box isn't looking at the phone.
@@ -324,7 +323,6 @@ internal fun setNumberCandidates(text: String): List<String> {
         .map { it.value }
 }
 
-@androidx.annotation.OptIn(ExperimentalCamera2Interop::class)
 @Composable
 internal fun CameraPreviewBarcode(
     frozen: Boolean,

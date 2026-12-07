@@ -8,10 +8,11 @@ import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.FocusMeteringResult
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
+import androidx.camera.core.SessionConfig
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.ui.screens.autofocusPermanent
 import ch.brickinventoryapp.ui.screens.cameraPreview
 import ch.brickinventoryapp.ui.screens.imageAnalyse
+import ch.brickinventoryapp.ui.screens.scannerSession
 import ch.brickinventoryapp.ui.screens.tapToFocus
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -21,17 +22,18 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import androidx.camera.core.impl.Config as UseCaseConfig
+import androidx.camera.core.impl.Config as CameraConfig
 
 /**
- * The camera setup both scanners share: preview and image analysis both carry continuous
- * autofocus (CameraX merges both into one request), and a tap focuses once at that spot
+ * The camera setup both scanners share: the session of preview and image analysis carries
+ * continuous autofocus (one repeating request feeds both), and a tap focuses once at that spot
  * without the camera cancelling it after a few seconds.
  *
  * Counter-check (run here): `.disableAutoCancel()` removed from tapToFocus → red
  * “a tap focuses once at the spot and keeps it” (auto cancel on).
- * Counter-check (run here): `autofocusPermanent(it)` removed from imageAnalyse → red
- * “preview and image analysis carry continuous autofocus” (analysis without AF mode).
+ * Counter-check (run here): the `camera2Interop { … }` block removed from scannerSession → red
+ * “the scanner session carries continuous autofocus” (session without AF mode).
+ * Counter-check (run here): `CONTROL_AF_MODE_CONTINUOUS_PICTURE` → `CONTROL_AF_MODE_AUTO` → red, same test.
  * Counter-check (run here): `OUTPUT_IMAGE_FORMAT_YUV_420_888` → `RGBA_8888` → red “image analysis stays on YUV …”.
  * Counter-check (run here): the `ACTION_UP` condition removed → red “a tap focuses once …”
  * (down and up each focus).
@@ -83,18 +85,20 @@ class CameraSetupTest {
         preview.dispatchTouchEvent(touch(MotionEvent.ACTION_UP))
     }
 
-    /** The AF mode a use case asks Camera2 for; CameraX names the option after the request key. */
-    private fun afMode(config: UseCaseConfig): Any? {
+    /** The AF mode a session asks Camera2 for; CameraX names the option after the request key. */
+    private fun afMode(config: CameraConfig): Any? {
         val option = config.listOptions().singleOrNull { it.id.endsWith(CaptureRequest.CONTROL_AF_MODE.name) } ?: return null
         return config.retrieveOption(option)
     }
 
     @Test
-    fun `preview and image analysis carry continuous autofocus`() {
-        val continuous = CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE
-        assertEquals("analysis", continuous, afMode(imageAnalyse(640, 480).currentConfig))
-        assertEquals("preview", continuous, afMode(Preview.Builder().also { autofocusPermanent(it) }.build().currentConfig))
-        assertEquals("without the call no AF mode", null, afMode(ImageAnalysis.Builder().build().currentConfig))
+    fun `the scanner session carries continuous autofocus`() {
+        val preview = Preview.Builder().build()
+        val analysis = imageAnalyse(640, 480)
+        val session = scannerSession(preview, analysis)
+        assertEquals("AF mode", CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE, afMode(session.interopConfig))
+        assertEquals("use cases", listOf(preview, analysis), session.useCases)
+        assertEquals("a plain session has no AF mode", null, afMode(SessionConfig(listOf(preview, analysis)).interopConfig))
     }
 
     @Test

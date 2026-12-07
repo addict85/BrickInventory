@@ -204,13 +204,11 @@ private val MORE_FADE_HEIGHT = 32.dp
 private val LEFT_COLUMN = setOf("prices", "tools", "admin")
 
 /** One entry: icon, text, the whole row tappable (at least 56 dp high). */
-@Suppress("DEPRECATION") // Headline-first ListItem: its successor changes paddings, i.e. every photo baseline.
 @Composable
 private fun MoreItem(
     id: String, title: Int, symbol: ImageVector, color: Color = Color.Unspecified, hint: Int? = null, onClick: () -> Unit,
 ) {
     ListItem(
-        headlineContent = { Text(stringResource(title), color = color) },
         supportingContent = hint?.let { { Text(stringResource(it)) } },
         leadingContent = { Icon(symbol, null, tint = color.takeOrElse { MaterialTheme.colorScheme.onSurfaceVariant }) },
         trailingContent = if (hint != null) {
@@ -218,5 +216,5 @@ private fun MoreItem(
         } else null,
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.testTag("more-$id").clickable(role = Role.Button, onClick = onClick),
-    )
+    ) { Text(stringResource(title), color = color) }
 }
