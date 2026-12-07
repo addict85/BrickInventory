@@ -12,6 +12,7 @@
  *   D  the tagBuild line removed from stays → red „a tag's newest successful build stays seven days …“
  *   E  `r.status === 'completed' &&` removed → red „a running or waiting run is never deleted“
  *   F  `!kept(r) &&` removed → red „release and security runs are never deleted …“
+ *   H  the `head_branch === 'main'` line removed → red „main's newest successful run stays …“ (run 1 deleted too)
  *   G  newest chosen by id only, created_at ignored → red „the later created run stays …“
  */
 const test = require('node:test');
@@ -80,6 +81,15 @@ test("a tag's newest successful build stays seven days, older builds of the tag 
     run(4, 10, 'main', '2026-11-29T06:00:00Z'),
   ];
   assert.deepEqual(deletable(runs).sort(), [2, 3]);
+});
+
+test("main's newest successful run stays when a later run on another branch succeeds", () => {
+  const runs = [
+    run(1, 10, 'main', '2026-11-27T06:00:00Z'),
+    run(2, 10, 'feature', '2026-11-29T06:00:00Z', 'completed', 'success', 'pull_request'),
+    run(3, 10, 'main', '2026-11-26T06:00:00Z'),
+  ];
+  assert.deepEqual(deletable(runs).sort(), [3]);
 });
 
 test('the later created run stays even when its id is lower', () => {

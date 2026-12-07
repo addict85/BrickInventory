@@ -9,6 +9,8 @@
 
 /**
  * Runs to delete: per workflow only the newest successful run stays, the owner wants a short list.
+ * The newest successful run on main stays as well: a Docker publish by hand needs main's green CI
+ * run, and a run on another branch must not push it out.
  * A failed or cancelled run stays one day, so its log can still be read. The newest successful
  * build of an android-v… tag stays seven days: the release waits for an approval and then reads
  * that build's APK. Running or waiting runs are never touched, and neither are the runs of the
@@ -27,9 +29,11 @@ function deletable(runs, now = Date.now()) {
   for (const r of runs) {
     if (r.status !== 'completed' || r.conclusion !== 'success') continue;
     remember(String(r.workflow_id), r);
+    if (r.head_branch === 'main') remember(`${r.workflow_id}\u0001main`, r);
     if (r.head_branch?.startsWith('android-v')) remember(`${r.workflow_id}\u0000${r.head_branch}`, r);
   }
   const latest = new Set([...newest.entries()].filter(([k]) => !k.includes('\u0000')).map(([, r]) => r.id));
+  // latest includes the \u0001main keys: those never expire either.
   const tagBuild = new Set([...newest.entries()].filter(([k]) => k.includes('\u0000')).map(([, r]) => r.id));
   const age = r => now - Date.parse(r.created_at);
   const stays = r =>
