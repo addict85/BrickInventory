@@ -93,6 +93,7 @@ export const ProfileResponse = z.looseObject({
 
 export const RegisterResponse = z.looseObject({
   success: z.boolean(),
+  /** German, shown verbatim by the app; the web reads `email_sent`. */
   message: z.string(),
   email_sent: z.boolean(),
   console_mode: z.boolean(),

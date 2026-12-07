@@ -1293,7 +1293,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminMessage"
+                  "$ref": "#/components/schemas/POST_api_v2_sets_import_csv_cancel"
                 }
               }
             }
@@ -12453,7 +12453,8 @@
               }
             }
           }
-        }
+        },
+        "x-small": true
       }
     },
     "/api/v2/stats": {
@@ -16928,6 +16929,7 @@
           "upload_quota_full",
           "upload_total_full",
           "file_not_available",
+          "file_not_found",
           "json_invalid",
           "request_json_invalid",
           "request_too_large",
@@ -24382,6 +24384,12 @@
               "null"
             ]
           },
+          "step_parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TextPart"
+            }
+          },
           "progress": {
             "type": "number",
             "minimum": 0
@@ -24401,6 +24409,7 @@
         "required": [
           "ready",
           "step",
+          "step_parts",
           "progress",
           "total",
           "sub"

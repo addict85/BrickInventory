@@ -1,11 +1,13 @@
 import { logAndContinue, reportError } from '../infra/error';
 import type { JobsContext } from './context';
+import { type TextPart, textPart } from './jobs';
 
 /** The job process loads the catalog; the web process re-reads the state from
- * laufzustand. */
+ * laufzustand. `step` is German for the released app; clients render `parts`. */
 export interface StartState {
   ready: boolean;
   step: string;
+  parts?: TextPart[];
   progress: number;
   total: number;
   sub?: string | null;
@@ -14,7 +16,13 @@ export interface StartState {
 /** Per set of services: the job process writes, the web process re-reads until ready. */
 const remembered = (k: JobsContext) =>
   k.compartments.slot<{ state: StartState }>('startZustand', () => ({
-    state: { ready: false, step: 'Datenbank wird initialisiert...', progress: 0, total: 6 },
+    state: {
+      ready: false,
+      step: 'Datenbank wird initialisiert...',
+      parts: [textPart('db_init')],
+      progress: 0,
+      total: 6,
+    },
   }));
 
 export async function reportStartState(k: JobsContext, s: StartState): Promise<void> {
@@ -23,10 +31,14 @@ export async function reportStartState(k: JobsContext, s: StartState): Promise<v
 }
 
 /** Shortened; step and sub-state only when logged in, otherwise everyone sees what startup is stuck on. */
-export function publicStartState(s: StartState, signedIn = false): Omit<StartState, 'step'> & { step: string | null } {
+export function publicStartState(
+  s: StartState,
+  signedIn = false,
+): Omit<StartState, 'step' | 'parts'> & { step: string | null; step_parts: TextPart[] } {
   return {
     ready: s.ready === true,
     step: signedIn ? String(s.step ?? '').slice(0, 80) : null,
+    step_parts: signedIn && Array.isArray(s.parts) ? s.parts : [],
     progress: Number(s.progress) || 0,
     total: Number(s.total) || 0,
     sub: signedIn && typeof s.sub === 'string' ? s.sub.slice(0, 40) : null,

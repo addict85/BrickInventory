@@ -8,6 +8,8 @@
  *      → red: “a file the service may not read answers 404, not 500” (500)
  *   B  `if (fs.existsSync(destPath)) return true;` put back at the start of the PDF build in
  *      src/instructions/instructions.ts → red: “the build replaces a leftover file” (old bytes stay)
+ *   C  (07.12.2026) fileMissing() in src/http/serveFile.ts always in German → red: “a PDF not built yet
+ *      answers 404 …” (“Datei nicht gefunden” for an English reader)
  *
  * REQUIRE_DB=1.
  */
@@ -69,11 +71,15 @@ test('instruction files under /data/instructions', { concurrency: 1 }, async t =
     assert.equal((await part.text()).length, 100);
   });
 
-  await t.test('a PDF not built yet answers 404', async () => {
-    const r = await fetch(`${base}/data/instructions/${SN}_brickinstructions.pdf`, {
-      headers: { Range: 'bytes=0-262143' },
-    });
-    assert.equal(r.status, 404);
+  await t.test('a PDF not built yet answers 404 in the reader’s language', async () => {
+    const missing = async (/** @type {string} */ language) => {
+      const r = await fetch(`${base}/data/instructions/${SN}_brickinstructions.pdf`, {
+        headers: { Range: 'bytes=0-262143', 'Accept-Language': language },
+      });
+      return [r.status, await r.text()];
+    };
+    assert.deepEqual(await missing('de-CH'), [404, 'Datei nicht gefunden']);
+    assert.deepEqual(await missing('en-GB,en;q=0.9'), [404, 'File not found']);
   });
 
   await t.test('a file the service may not read answers 404, not 500', async t2 => {

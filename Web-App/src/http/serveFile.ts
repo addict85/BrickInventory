@@ -1,6 +1,7 @@
 import path from 'node:path';
 import type { Response } from 'express';
 import { log } from '../infra/log';
+import { errorText, responseLanguage } from '../infra/errorTexts';
 
 /** For uploaded files: what is only checked in the first bytes thus never runs
  * as a document with scripts under the app's origin, not even inline. */
@@ -23,6 +24,14 @@ function numberFrom(err: unknown): number | null {
  * stays, so that the operator sees the ownership problem. */
 const UNREADABLE = new Set(['EACCES', 'EPERM']);
 
+/** A plain 404 in the requester's language: file links are opened by the browser, not read as JSON. */
+export function fileMissing(res: Response): void {
+  res
+    .status(404)
+    .type('text/plain')
+    .send(errorText('file_not_found', responseLanguage(res.req)));
+}
+
 /** If something has already gone out, the client aborted; a second response
  * would only be an error in the log. */
 export function responseOnFileError(res: Response, err: unknown): void {
@@ -32,13 +41,13 @@ export function responseOnFileError(res: Response, err: unknown): void {
     log.warn(
       `[file] not readable for the service (${code}): ${path.basename(String((err as { path?: unknown }).path ?? ''))}`,
     );
-    res.status(404).send('Datei nicht gefunden');
+    fileMissing(res);
     return;
   }
   const number = numberFrom(err);
   // Without a number of its own it almost always means "the file is not there" here.
   if (number === null || number === 404) {
-    res.status(404).send('Datei nicht gefunden');
+    fileMissing(res);
     return;
   }
   // 416 already carries the Content-Range ("bytes */<length>") the client needs.

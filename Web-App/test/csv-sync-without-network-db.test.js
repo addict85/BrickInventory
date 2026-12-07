@@ -10,6 +10,8 @@
  *
  * Counter-check (09.11.2026): in runWorker() the unlink taken out of the finally branch → red:
  *   “the temporary file does not stay after a failure” (colors.csv.tmp stayed).
+ * Counter-check (07.12.2026): in publicStartState() `step_parts` always [] → red: “without network the
+ *   server is ready anyway” (the signed-in client gets no codes for the step).
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -71,6 +73,9 @@ test('catalog reconciliation without network', { concurrency: 1 }, async t => {
       assert.equal(state.ready, true, JSON.stringify(state));
       const saved = JSON.parse((await db.get(`SELECT value FROM run_state WHERE key='startup_status'`)).value);
       assert.equal(saved.ready, true, 'the other workers read the state from the database');
+      // The step as codes for the clients' language; only a signed-in client sees which step it is.
+      assert.deepEqual(condition.publicStartState(saved, true).step_parts, [{ code: 'catalog_not_loaded' }]);
+      assert.deepEqual(condition.publicStartState(saved, false).step_parts, []);
     });
     await t.test('the temporary file does not stay behind after a failure', async () => {
       const tmp = path.join(_req('src/infra/appPaths.js').DATA_DIR, 'colors.csv.tmp');

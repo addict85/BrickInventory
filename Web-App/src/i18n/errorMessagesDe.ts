@@ -132,6 +132,7 @@ export const DE = {
   upload_total_full:
     'Der Speicherplatz für hochgeladene Dateien auf dem Server ({mb} MB für alle Konten) ist belegt — bitte den Administrator fragen',
   file_not_available: 'Datei nicht verfügbar',
+  file_not_found: 'Datei nicht gefunden',
   json_invalid: 'Ungültige JSON-Datei',
   request_json_invalid: 'Die Anfrage ist kein gültiges JSON',
   request_too_large: 'Die Anfrage ist zu gross',

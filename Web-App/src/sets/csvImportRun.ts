@@ -74,7 +74,7 @@ async function bookRow(sk: SetsContext, z: CsvRow, userId: number): Promise<Impo
       ...(r.action === 'added' && r.catalog_pending ? { catalog_pending: true } : {}),
     };
   } catch (e) {
-    const msg = errorMessage(e) || 'Unbekannter Fehler';
+    const msg = errorMessage(e);
     const isWarning = msg.includes('Timeout');
     log[isWarning ? 'warn' : 'error'](`CSV: ${z.sn} ${isWarning ? 'WARNING' : 'FAILED'}: ${msg}`);
     const code: ErrorCode | undefined = e instanceof DomainError ? e.code : isWarning ? 'import_timeout' : undefined;

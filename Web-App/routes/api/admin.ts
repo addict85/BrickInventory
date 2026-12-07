@@ -77,7 +77,7 @@ async function deleteAdminJobQueueKind(d: Deps, req: Request0<'DELETE /api/v2/ad
 async function postAdminTriggerCsvSync(d: Deps) {
   // If the job is already running, it stays at that one run.
   await d.management.runCatalogSyncNow();
-  return { message: 'CSV-Sync wird gestartet…' };
+  return {};
 }
 
 async function getAdminAuditLog(d: Deps) {

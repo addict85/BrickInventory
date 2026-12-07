@@ -62,15 +62,16 @@ export function reportError(context: string, e: unknown) {
   logWarning(context, e);
 }
 
-// Not only Error gets thrown; otherwise "Error: undefined".
+// Not only Error gets thrown; otherwise "Error: undefined". Technical detail like the messages it
+// passes on (logs, a job's error_message): the UI shows its own sentence beside it (job-list.js errorShort).
 export function errorMessage(e: unknown): string {
   if (e instanceof Error && e.message) return e.message;
   if (typeof e === 'string' && e) return e;
   const m = e && typeof e === 'object' ? (e as { message?: unknown }).message : undefined;
   if (typeof m === 'string' && m) return m;
-  if (e === null || e === undefined) return 'Unbekannter Fehler';
+  if (e === null || e === undefined) return 'unknown error';
   // `String([])` is empty; otherwise "Error: " would stand there with nothing after it.
-  return String(e) || 'Unbekannter Fehler';
+  return String(e) || 'unknown error';
 }
 
 export function errorCode(e: unknown): string | undefined {

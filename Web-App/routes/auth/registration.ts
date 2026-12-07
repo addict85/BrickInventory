@@ -104,6 +104,7 @@ async function postAuthRegister(d: Deps, req: OpenRequest<'POST /api/v2/auth/reg
     lang: language === 'en' ? 'en' : 'de',
   });
   return {
+    // The app shows it verbatim and its type requires it; the web reads email_sent.
     message: sent
       ? 'Konto erstellt. Bitte bestätige deine E-Mail-Adresse.'
       : 'Konto erstellt, aber die Bestätigungsmail ging nicht hinaus. Der Verwalter kann das Konto freischalten.',

@@ -326,7 +326,7 @@ export const routes = {
   'POST /api/v2/admin/job-queue/:id/retry': { input: WITHOUT_BODY, response: JobChange },
   'POST /api/v2/admin/job-queue/kind/:kind/now': { input: WITHOUT_BODY, response: JobKindStart },
   'DELETE /api/v2/admin/job-queue/kind/:kind': { input: WITHOUT_BODY, response: JobKindDrain },
-  'POST /api/v2/admin/trigger-csv-sync': { input: WITHOUT_BODY, response: AdminMessage },
+  'POST /api/v2/admin/trigger-csv-sync': { input: WITHOUT_BODY, response: GenericAdminResponse },
   'POST /api/v2/admin/reimport-instructions': { input: WITHOUT_BODY, response: InstructionsEnqueued },
   'POST /api/v2/admin/trigger-price-job': { input: WITHOUT_BODY, response: AdminStarted },
   'POST /api/v2/admin/default-condition': {

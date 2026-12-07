@@ -131,6 +131,7 @@ export const EN: Record<keyof typeof DE, string> = {
   upload_total_full:
     'The server space for uploaded files ({mb} MB for all accounts) is full — please ask the administrator',
   file_not_available: 'File not available',
+  file_not_found: 'File not found',
   json_invalid: 'Invalid JSON file',
   request_json_invalid: 'The request body is not valid JSON',
   request_too_large: 'The request is too large',

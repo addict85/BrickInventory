@@ -575,6 +575,7 @@ export type ErrorCode =
   | 'upload_quota_full'
   | 'upload_total_full'
   | 'file_not_available'
+  | 'file_not_found'
   | 'json_invalid'
   | 'request_json_invalid'
   | 'request_too_large'
@@ -2218,6 +2219,7 @@ export type StartupStatus = {
   path?: string | null;
   ready: boolean;
   step: string | null;
+  step_parts: TextPart[];
   progress: number;
   total: number;
   sub: string | null;
@@ -2665,7 +2667,7 @@ export type Route =
   | { m: 'POST'; p: '/v2/admin/price-probe'; a: Diagnose }
   | { m: 'POST'; p: '/v2/admin/redownload-missing-images'; a: AdminStarted }
   | { m: 'POST'; p: '/v2/admin/reimport-instructions'; a: InstructionsEnqueued }
-  | { m: 'POST'; p: '/v2/admin/trigger-csv-sync'; a: AdminMessage }
+  | { m: 'POST'; p: '/v2/admin/trigger-csv-sync'; a: POST_api_v2_sets_import_csv_cancel }
   | { m: 'POST'; p: '/v2/admin/trigger-price-job'; a: AdminStarted }
   | { m: 'GET'; p: '/v2/alerts'; a: PriceAlertsResponse }
   | { m: 'POST'; p: '/v2/alerts/import/csv'; a: POST_api_v2_minifigs_import_csv }

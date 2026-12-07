@@ -4,6 +4,7 @@ import { t, tRaw } from '../i18n.js';
 import { apiRaw } from './api.js';
 import { G } from './dom.js';
 import { viewState } from './view-state.js';
+import { textFromParts } from './text-parts.js';
 
 /** The static startup scaffold from index.html gives way once login, app or startup progress show up. */
 export function removeStartupScaffold() {
@@ -16,13 +17,13 @@ function showStartupMain(s) {
   const stepEl = G('startup-step');
   const barEl = G('startup-bar');
   const pctEl = G('startup-pct');
-  if (stepEl) stepEl.textContent = s.step || t('startup.loading');
+  if (stepEl) stepEl.textContent = textFromParts(s.step_parts) || s.step || t('startup.loading');
   if (barEl) barEl.style.width = pct + '%';
   if (pctEl) pctEl.textContent = pct + '%';
 }
 
 /** Sub bar: a percentage in the sub-status fills it, any other text stands in place of the number.
- * @param {{ step?: string, sub?: string }} s */
+ * @param {{ step?: string | null, step_parts?: { code: string, values?: Record<string, string | number> }[], sub?: string | null }} s */
 function showStartupSub(s) {
   const subVal = s.sub || '';
   const subWrap = G('startup-sub-wrap');
@@ -37,7 +38,7 @@ function showStartupSub(s) {
   const subPct = subVal.match(/(\d+)%/);
   if (subBar) subBar.style.width = subPct ? subPct[1] + '%' : '0%';
   if (subPctEl) subPctEl.textContent = subPct ? subPct[1] + '%' : subVal;
-  if (subEl) subEl.textContent = s.step || '';
+  if (subEl) subEl.textContent = textFromParts(s.step_parts) || s.step || '';
 }
 
 /** One status poll; null while the server has no status yet. */
