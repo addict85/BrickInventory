@@ -453,13 +453,13 @@ async function signOut(_t, a, name) {
   assert.equal(dom.theme, 'All themes');
   assert.equal(dom.zoom, '100% – reset zoom (key 0)');
 
-  // Empty collection: one way to the import on every width, in the language of the new account.
-  // innerText: only the text for this width (the other one is display:none).
-  const hint = `document.querySelector('#gallery .empty p').innerText`;
-  await until(`/“Import” button above/.test(${hint})`, 'Hinweis am Rechner');
+  // Empty collection: its own import button on every width, in the language of the new account.
+  const importButton = `[...document.querySelectorAll('#gallery .empty [data-click="importInto"]')].filter(x => x.checkVisibility()).map(x => x.innerText.trim())`;
+  const named = `(${importButton}).some(t => /CSV.*BrickLink XML/.test(t))`;
+  await until(named, 'Import-Knopf am Rechner');
   await size(b, 390, true);
   try {
-    await until(`/••• button at the top right/.test(${hint}) && !/“Import”/.test(${hint})`, 'Hinweis am Telefon');
+    await until(named, 'Import-Knopf am Telefon');
   } finally {
     await size(b, 1280, false);
   }

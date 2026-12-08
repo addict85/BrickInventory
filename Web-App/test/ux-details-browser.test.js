@@ -55,11 +55,11 @@ test('UX details', { timeout: 240_000 }, async t => {
     await until(`!document.getElementById('setup-modal').classList.contains('open')`, 'wizard closed');
   });
 
-  await t.test('the empty collection points at the button on the page', async () => {
+  await t.test('the empty collection has its own import button', async () => {
     await until(`/Importieren/.test(document.getElementById('tab-gallery')?.textContent || '')`, 'empty state', 200);
     const hint = await b.evaluate(`document.querySelector('#tab-gallery .empty-state')?.textContent || ''`);
     assert.doesNotMatch(hint, /Mehr →/);
-    assert.match(hint, /«Importieren»/);
+    assert.match(hint, /Importieren \(CSV oder BrickLink-XML\)/);
   });
 
   await t.test('sort options in pairs', async () => {
