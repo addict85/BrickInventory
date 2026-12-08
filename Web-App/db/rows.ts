@@ -207,6 +207,12 @@ export interface Tables {
     result: unknown | null;
     waiting: boolean;
   };
+  known_devices: {
+    user_id: number;
+    device_hash: string | null;
+    first_seen: Date;
+    last_seen: Date;
+  };
   minifig_acquisitions: {
     id: number;
     user_id: number;
@@ -579,6 +585,16 @@ export interface Tables {
     description: string | null;
     local_path: string | null;
     fetched_at: Date | null;
+  };
+  sign_in_notices: {
+    id: string;
+    user_id: number;
+    kind: string;
+    access_hash: string;
+    label: string | null;
+    created_at: Date;
+    suppressed_at: Date | null;
+    sent_at: Date | null;
   };
   step_up_approvals: {
     user_id: number;
