@@ -12,6 +12,7 @@ import ch.brickinventoryapp.login.ui.screens.LoginScreen
 import ch.brickinventoryapp.login.ui.screens.LoginScreenState
 import ch.brickinventoryapp.login.ui.screens.SetupScreen
 import ch.brickinventoryapp.model.text.Message
+import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.testing.PhotoStudio
 import ch.brickinventoryapp.ui.testing.PhotoStudio.Companion.level
@@ -62,7 +63,7 @@ class LoginPhotoVariantsTest {
     fun setUpAcross() {
         // With the language button: the only golden that shows it, the grid stays without.
         studio.show("setup", device = "landscape") {
-            SetupScreen(currentUrl = "https://brick.fritz.box", onSave = {}, development = false, onLanguage = {})
+            SetupScreen(currentUrl = "https://brick.fritz.box", onSave = {}, development = false, onLanguage = {}, addresses = NetworkAddressRules)
         }
         studio.photo("setup", device = "landscape")
     }
@@ -99,7 +100,7 @@ class LoginPhotoVariantsTest {
     private fun setUpQrPhoto(dark: Boolean, font: Float, device: String = "phone") {
         val name = level("setup-qr", font)
         studio.show(name, dark = dark, font = font, device = device) {
-            SetupScreen(currentUrl = "", onSave = {}, development = false)
+            SetupScreen(currentUrl = "", onSave = {}, development = false, addresses = NetworkAddressRules)
         }
         compose.onNodeWithText(ctx.getString(R.string.setup_scan_qr)).performScrollTo().performClick()
         compose.waitForIdle()

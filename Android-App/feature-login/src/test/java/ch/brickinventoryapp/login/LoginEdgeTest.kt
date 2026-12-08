@@ -6,7 +6,6 @@ import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -42,7 +41,6 @@ import ch.brickinventoryapp.login.ui.screens.SetupScreen
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -95,11 +93,11 @@ class LoginEdgeTest {
     private fun px(dp: Int) = dp * density
 
     private fun show(design: String = "classic", dark: Boolean = false, content: @Composable () -> Unit) {
-        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
+        compose.setContent {
             BrickInventoryManagerTheme(theme = checkNotNull(Design.from(design)) { design }, dark = dark) {
                 Surface(color = MaterialTheme.colorScheme.background) { content() }
             }
-         } }
+        }
         compose.waitForIdle()
     }
 
@@ -141,12 +139,12 @@ class LoginEdgeTest {
     private fun checkOwnBackground(content: @Composable () -> Unit) {
         compose.runOnUiThread { compose.activity.window.setBackgroundDrawable(ColorDrawable(0xFFF1F5F9.toInt())) }
         var background = Color.Unspecified
-        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
+        compose.setContent {
             BrickInventoryManagerTheme(theme = checkNotNull(Design.from("classic")), dark = true) {
                 background = MaterialTheme.colorScheme.background
                 content()
             }
-         } }
+        }
         compose.waitForIdle()
         val image = compose.onRoot().captureToImage().toPixelMap()
         // The left edge beside the centered column: no card lies there.
@@ -156,7 +154,7 @@ class LoginEdgeTest {
 
     @Test
     fun `setup paints the dark background itself, the window shows through nowhere`() =
-        checkOwnBackground { SetupScreen(currentUrl = "", onSave = {}, development = false) }
+        checkOwnBackground { SetupScreen(currentUrl = "", onSave = {}, development = false, addresses = NetworkAddressRules) }
 
     @Test
     fun `sign-in paints the dark background itself, the window shows through nowhere`() =
@@ -183,7 +181,7 @@ class LoginEdgeTest {
 
     @Test
     fun `setup lies between the bars`() {
-        show { SetupScreen(currentUrl = "http://nas:3000", onSave = {}, development = false) }
+        show { SetupScreen(currentUrl = "http://nas:3000", onSave = {}, development = false, addresses = NetworkAddressRules) }
         bars()
         checkBetweenBars("Einrichten")
     }
@@ -216,7 +214,7 @@ class LoginEdgeTest {
     /** A sentence as a label already wrapped at 100 % font and stood over the field while typing. */
     @Test
     fun `the address field carries a short label in one line, the explanation is below`() {
-        show { SetupScreen(currentUrl = "", onSave = {}, development = false) }
+        show { SetupScreen(currentUrl = "", onSave = {}, development = false, addresses = NetworkAddressRules) }
         val rows = compose.onAllNodes(hasText(text(R.string.setup_url_label)), useUnmergedTree = true)
             .fetchSemanticsNodes().mapNotNull { node ->
                 node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.let { fetch ->
@@ -282,15 +280,15 @@ class LoginEdgeTest {
         // One setContent per test: theme and address switch via the state.
         var fall by mutableStateOf(Triple("classic", false, "https://brick.fritz.box"))
         var card = Color.Unspecified
-        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
+        compose.setContent {
             val (design, dark, url) = fall
             BrickInventoryManagerTheme(theme = checkNotNull(Design.from(design)) { design }, dark = dark) {
                 card = MaterialTheme.colorScheme.surface
                 Surface(color = MaterialTheme.colorScheme.background) {
-                    key(fall) { SetupScreen(currentUrl = url, onSave = {}, development = false) }
+                    key(fall) { SetupScreen(currentUrl = url, onSave = {}, development = false, addresses = NetworkAddressRules) }
                 }
             }
-         } }
+        }
         val findings = listOf("classic", "brick", "noppe").flatMap { d -> listOf(false, true).map { d to it } }
             .flatMap { (design, dark) ->
                 fall = Triple(design, dark, "https://brick.fritz.box")

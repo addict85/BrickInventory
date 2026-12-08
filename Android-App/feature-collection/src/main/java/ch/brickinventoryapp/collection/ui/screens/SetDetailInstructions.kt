@@ -21,10 +21,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.collection.ui.SetDetailUiState
+import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.domain.InstructionView
 import ch.brickinventoryapp.model.domain.SetView
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
@@ -39,8 +39,9 @@ import ch.brickinventoryapp.uistate.loading
  * Manuals — view, add and remove. The card exists even with no
  * manual, because it carries the path to add a first one.
  */
+@Suppress("LongParameterList") // Server and address rules decide where a manual opens; the rest are the screen's callbacks.
 internal fun LazyListScope.setDetailInstructionsSection(
-    set: SetView, detailState: SetDetailUiState, serverUrl: String,
+    set: SetView, detailState: SetDetailUiState, serverUrl: String, addresses: AddressRules,
     onOpenPdf: (url: String, title: String) -> Unit,
     onInstructionChoose: () -> Unit,
     onInstructionDelete: (Int) -> Unit,
@@ -71,7 +72,7 @@ internal fun LazyListScope.setDetailInstructionsSection(
                                 Modifier.padding(vertical = Spacing.tiny),
                                 color = MaterialTheme.colorScheme.outlineVariant
                             )
-                            InstructionRow(instr, serverUrl, onOpenPdf, onInstructionDelete, onNoApp)
+                            InstructionRow(instr, serverUrl, addresses, onOpenPdf, onInstructionDelete, onNoApp)
                         }
                         // The path to add a first manual — below the list, because
                         // viewing is more common; at most control width, not across the column on the tablet.
@@ -96,12 +97,12 @@ internal fun LazyListScope.setDetailInstructionsSection(
 private fun InstructionRow(
     instr: InstructionView,
     serverUrl: String,
+    addresses: AddressRules,
     onOpenPdf: (url: String, title: String) -> Unit,
     onInstructionDelete: (Int) -> Unit,
     onNoApp: () -> Unit,
 ) {
     val ctx = LocalContext.current
-    val addresses = LocalAddressRules.current
     // No `?token=` in the address: the session token would otherwise sit in the
     // back stack, as text under the manual and in the access log. The
     // in-app viewer loads via the shared client, which sets the

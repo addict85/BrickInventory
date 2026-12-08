@@ -13,6 +13,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
+import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.login.ui.screens.LoginActions
 import ch.brickinventoryapp.login.ui.screens.LoginScreen
 import ch.brickinventoryapp.login.ui.screens.LoginScreenState
@@ -20,6 +21,7 @@ import ch.brickinventoryapp.login.ui.screens.QrAccountQuestion
 import ch.brickinventoryapp.login.ui.screens.ServerStartDisplay
 import ch.brickinventoryapp.login.ui.screens.SetupScreen
 import ch.brickinventoryapp.login.ui.viewmodel.LoginViewModel
+import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.domain.StartStateView
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceActions
 
@@ -32,6 +34,12 @@ public interface LoginNavigation {
 
     /** Sign-in succeeded; the sign-in destinations leave the stack. */
     public fun loggedIn()
+
+    /** The activity's device lock: a token with full access is asked for only behind it. */
+    public val stepGuard: StepGuard
+
+    /** Which server address setup accepts (core-network's rules). */
+    public val addressRules: AddressRules
 }
 
 /**
@@ -61,6 +69,7 @@ private fun NavGraphBuilder.setupTarget(navigation: LoginNavigation) {
         val state by loginVm.state.collectAsStateWithLifecycle()
         SetupScreen(
             currentUrl = state.serverUrl,
+            addresses = navigation.addressRules,
             // A different server signs out via the app's full path, before the
             // new address takes effect (LoginViewModel.saveServerUrl).
             onSave = { url ->
@@ -113,6 +122,7 @@ private fun NavGraphBuilder.loginTarget(navigation: LoginNavigation) {
                 passkeyInsteadOfCode = loginUiState.passkeyInsteadOfCode,
             ),
             actions = remember(loginVm, passkeys) { GraphLoginActions(loginVm, passkeys, navController) },
+            guard = navigation.stepGuard,
         ) }
         loginUiState.qrAccount?.let { QrAccountQuestion(it, loginVm.qr::decideQrAccount) }
     }

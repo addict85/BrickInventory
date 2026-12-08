@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.catalog.ui.WantedRequest
 import ch.brickinventoryapp.dataapi.catalog.BrickLinkUrls
+import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.domain.AlarmDirection
 import ch.brickinventoryapp.model.domain.CatalogDetailView
 import ch.brickinventoryapp.model.domain.Condition
@@ -41,7 +42,6 @@ import ch.brickinventoryapp.ui.components.CatalogDetailRow
 import ch.brickinventoryapp.ui.components.DetailTopAppBar
 import ch.brickinventoryapp.ui.components.ErrorHint
 import ch.brickinventoryapp.ui.components.LoadCircle
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.components.StateHint
 import ch.brickinventoryapp.ui.components.ZoomableImageDialog
@@ -103,11 +103,12 @@ public fun CatalogDetailScreen(
     wanted: WantedItemView? = null,
     /** Opened from a catalog card's plus: the add dialog is open from the start. */
     startAdding: Boolean = false,
+    /** Which links may leave the app (price comparison); the route passes core-network's rules. */
+    addresses: AddressRules,
 ) {
     val detail = loaded.dataOrNull()
     var open by rememberSaveable { mutableStateOf(if (startAdding) CatalogDialog.ADD else null) }
     val ctx = LocalContext.current
-    val addresses = LocalAddressRules.current
     // `stringResource` instead of `ctx.getString` in the callback: a context grabbed from
     // LocalContext.current can deliver stale values after a config change (language, dark mode,
     // rotation) (Lint: LocalContextGetResourceValueCall). In

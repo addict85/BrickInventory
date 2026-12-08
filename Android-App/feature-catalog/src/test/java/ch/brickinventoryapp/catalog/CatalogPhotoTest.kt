@@ -12,6 +12,7 @@ import ch.brickinventoryapp.model.domain.CatalogDetailView
 import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.domain.CatalogSort
 import ch.brickinventoryapp.model.text.Message
+import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.ui.testing.PhotoStudio
 import ch.brickinventoryapp.ui.testing.SampleImages
 import ch.brickinventoryapp.ui.testing.driveUntil
@@ -54,7 +55,7 @@ class CatalogPhotoTest {
     private fun catalogDetailPhoto(dark: Boolean, device: String, font: Float = 1f, name: String = "catalog-detail") {
         studio.show(name, dark = dark, device = device, font = font) {
             CatalogDetailScreen(setNumber = "10305-1", loaded = Load.Data(catalogDetail), imageLoader = images, serverUrl = "",
-                actions = object : CatalogDetailActions {})
+                actions = object : CatalogDetailActions {}, addresses = NetworkAddressRules)
         }
         studio.pause()
         studio.photo(name, dark = dark, device = device)

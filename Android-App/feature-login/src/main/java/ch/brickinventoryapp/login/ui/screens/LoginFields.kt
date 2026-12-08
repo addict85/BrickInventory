@@ -27,9 +27,9 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.login.ui.LoginForm
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.components.LocalStepGuard
 import ch.brickinventoryapp.ui.components.LoginTitle
 import ch.brickinventoryapp.ui.components.PasswordField
 import ch.brickinventoryapp.ui.components.PersonField
@@ -60,6 +60,7 @@ internal fun LoginFields(
     input: LoginInput,
     onInput: (InputChange) -> Unit,
     focusMgr: FocusManager,
+    guard: StepGuard,
 ) {
     LoginTitle(stringResource(R.string.login_title))
     // The button stays tappable; a tap with empty fields shows at the field what is missing.
@@ -88,7 +89,7 @@ internal fun LoginFields(
 
     state.login.errorMessage?.sentence()?.let { FormMessage(it, error = true) }
 
-    FullAccessSection(state.fullAccess, actions::setFullAccess)
+    FullAccessSection(state.fullAccess, actions::setFullAccess, guard)
 
     LoadButton(stringResource(R.string.login_button), running = state.login.running, active = true, onClick = logIn)
 
@@ -170,8 +171,7 @@ private fun CredentialFields(
  * says what it controls): open, it pushed the sign-in button out of the first frame at 200 %.
  */
 @Composable
-private fun FullAccessSection(fullAccess: Boolean, onFullAccess: (Boolean) -> Unit) {
-    val protection = LocalStepGuard.current
+private fun FullAccessSection(fullAccess: Boolean, onFullAccess: (Boolean) -> Unit, protection: StepGuard) {
     val fullReason = stringResource(R.string.step_full_access)
     var extended by rememberSaveable { mutableStateOf(fullAccess) }
     // The state for TalkBack: whether the section is open was otherwise only visible.

@@ -19,6 +19,7 @@ import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
+import ch.brickinventoryapp.ui.preview.PreviewAddressRules
 import ch.brickinventoryapp.ui.preview.PreviewFrame
 import ch.brickinventoryapp.ui.preview.previewActions
 import ch.brickinventoryapp.ui.preview.previewImageLoader
@@ -100,4 +101,4 @@ private fun WantedErrorPreview() = PreviewFrame {
 
 @Preview(name = "comparison", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
-private fun ComparisonPreview() = PreviewFrame { ComparisonScreen(ComparisonUiState(), previewActions<ComparisonActions>()) }
+private fun ComparisonPreview() = PreviewFrame { ComparisonScreen(ComparisonUiState(), previewActions<ComparisonActions>(), PreviewAddressRules) }

@@ -1009,6 +1009,8 @@
     <string name="zf_open_app">Open in authenticator app</string>
     <string name="zf_no_app">No authenticator app found — copy the key and enter it manually.</string>
     <string name="zf_step_type">In your authenticator app choose „Enter a setup key“, type or paste this key, then enter the code it shows.</string>
+    <string name="zf_qr_hint">Authenticator app on another device? Scan this code with it.</string>
+    <string name="zf_qr_description">QR code with the key for the authenticator app</string>
     <string name="zf_open_app_hint">Quicker if your app accepts links: the system hands the key to the app you tap in the chooser – pick only your authenticator app.</string>
     <string name="zf_copy_key">Copy key</string>
     <string name="zf_confirm_code">Code from the app to confirm</string>

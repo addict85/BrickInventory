@@ -20,10 +20,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.MutableIntState
-import androidx.compose.runtime.ProvidableCompositionLocal
-import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,19 +35,7 @@ import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.appNumberLocale
 import ch.brickinventoryapp.ui.util.twentyFourHours
-
-/** How many changes are waiting in the outbox — the scaffold sets it, the offline hint names it along. */
-public val LocalOpenChanges: ProvidableCompositionLocal<Int> = compositionLocalOf { 0 }
-
-/** Opens the list „Wartende Änderungen“; the scaffold sets it, both banners use it while something waits. */
-public val LocalShowWaiting: ProvidableCompositionLocal<(() -> Unit)?> = compositionLocalOf { null }
-
-/**
- * Counts the offline hints currently shown. If one is shown, it names the waiting
- * changes itself, and the scaffold's outbox bar steps back: two loose
- * rows stacked contradicted each other („sending" over „offline“).
- */
-public val LocalOfflineHints: ProvidableCompositionLocal<MutableIntState?> = staticCompositionLocalOf<MutableIntState?> { null }
+import ch.brickinventoryapp.uistate.OutboxNotice
 
 /**
  * A banner over a list that doesn't come from the server but from disk storage, together with the changes
@@ -59,14 +43,19 @@ public val LocalOfflineHints: ProvidableCompositionLocal<MutableIntState?> = sta
  * with `null`, nothing. [onAgain] fetches the list again: pull-to-refresh alone cannot be seen.
  */
 @Composable
-public fun OfflineHint(state: Long?, modifier: Modifier = Modifier, onAgain: (() -> Unit)? = null) {
+public fun OfflineHint(
+    state: Long?,
+    modifier: Modifier = Modifier,
+    /** The scaffold's outbox: the hint names what waits and opens the list (OutboxNotice). */
+    outbox: OutboxNotice = OutboxNotice.None,
+    onAgain: (() -> Unit)? = null,
+) {
     if (state == null) return
-    val counter = LocalOfflineHints.current
-    if (counter != null) DisposableEffect(counter) {
-        counter.intValue += 1
-        onDispose { counter.intValue -= 1 }
+    DisposableEffect(outbox) {
+        outbox.hintShown(true)
+        onDispose { outbox.hintShown(false) }
     }
-    val open = LocalOpenChanges.current
+    val open = outbox.pending
     NoticeBanner(
         symbol = Icons.Default.CloudOff,
         title = stringResource(R.string.offline_state,
@@ -74,7 +63,7 @@ public fun OfflineHint(state: Long?, modifier: Modifier = Modifier, onAgain: (()
         text = if (open > 0) pluralStringResource(R.plurals.offline_wait, open, open) else null,
         modifier = modifier,
         action = onAgain?.let { stringResource(R.string.common_retry) to it },
-        onShow = LocalShowWaiting.current.takeIf { open > 0 },
+        onShow = outbox.onShow.takeIf { open > 0 },
     )
 }
 
@@ -84,14 +73,14 @@ public fun OfflineHint(state: Long?, modifier: Modifier = Modifier, onAgain: (()
  * the number when it changes.
  */
 @Composable
-public fun OutboxBar(count: Int, modifier: Modifier = Modifier) {
+public fun OutboxBar(count: Int, onShow: (() -> Unit)?, modifier: Modifier = Modifier) {
     if (count <= 0) return
     NoticeBanner(
         symbol = Icons.Default.CloudUpload,
         title = pluralStringResource(R.plurals.offline_wait, count, count),
         text = null,
         modifier = modifier,
-        onShow = LocalShowWaiting.current,
+        onShow = onShow,
     )
 }
 
@@ -100,14 +89,14 @@ public fun OutboxBar(count: Int, modifier: Modifier = Modifier) {
  * network, and stay after the outbox is empty. Opens the same list.
  */
 @Composable
-public fun HeldBar(count: Int, modifier: Modifier = Modifier) {
+public fun HeldBar(count: Int, onShow: (() -> Unit)?, modifier: Modifier = Modifier) {
     if (count <= 0) return
     NoticeBanner(
         symbol = Icons.Default.Warning,
         title = pluralStringResource(R.plurals.offline_held, count, count),
         text = null,
         modifier = modifier,
-        onShow = LocalShowWaiting.current,
+        onShow = onShow,
     )
 }
 

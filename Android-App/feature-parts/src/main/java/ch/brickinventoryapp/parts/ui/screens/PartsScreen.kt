@@ -59,6 +59,7 @@ import ch.brickinventoryapp.ui.theme.colorFromHex
 import ch.brickinventoryapp.uiinventory.ui.SearchWithFilter
 import ch.brickinventoryapp.uistate.ListView
 import ch.brickinventoryapp.uistate.Load
+import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.uistate.loading
 import coil3.ImageLoader
 
@@ -77,12 +78,14 @@ public fun PartsRoute(
     imageLoader: ImageLoader,
     onOpenDetail: (partNumber: String, colorId: Int) -> Unit = { _, _ -> },
     gridState: LazyGridState = rememberLazyGridState(),
+    /** The scaffold's outbox, named by the offline hint (Tab hands it over). */
+    outbox: OutboxNotice = OutboxNotice.None,
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val glance by vm.viewport.collectAsStateWithLifecycle()
     val partsState by vm.partsState.collectAsStateWithLifecycle()
     val storageState by vm.storageState.collectAsStateWithLifecycle()
-    PartsScreen(PartsState(state, glance, partsState, storageState), vm, imageLoader, onOpenDetail, gridState)
+    PartsScreen(PartsState(state, glance, partsState, storageState), vm, imageLoader, onOpenDetail, gridState, outbox)
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -102,6 +105,7 @@ internal fun PartsScreen(
      * jump to the top.
      */
     gridState: LazyGridState = rememberLazyGridState(),
+    outbox: OutboxNotice = OutboxNotice.None,
 ) {
     val partsState = uiState.partsState
     val storageState = uiState.storageState
@@ -152,7 +156,7 @@ internal fun PartsScreen(
             active = partsFilterChips(filter),
         )
 
-        OfflineHint(partsState.partsOfflineStatus, onAgain = onRefresh)
+        OfflineHint(partsState.partsOfflineStatus, outbox = outbox, onAgain = onRefresh)
         PartsContent(display, partsState, errorText, onRefresh,
             onReset = { searchQuery = ""; actions.setPartsQuery(""); filter.reset() },
             onAdd = { showAddDialog = true }) {

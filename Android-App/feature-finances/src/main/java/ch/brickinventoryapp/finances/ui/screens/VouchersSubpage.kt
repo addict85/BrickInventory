@@ -8,10 +8,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.auth.SecretClipboard
+import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.finances.ui.VoucherUiState
 import ch.brickinventoryapp.finances.ui.viewmodel.VoucherViewModel
 import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.components.NoConfirmation
 import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.StepUpDialog
@@ -27,6 +29,8 @@ import ch.brickinventoryapp.ui.components.UndoMessage
 internal fun VouchersRoute(
     gvm: VoucherViewModel,
     snackbarHostState: SnackbarHostState,
+    /** The activity's device lock; revealing and deleting wait for it, then for the server's release (StepUpDialog). */
+    guard: StepGuard,
     onBack: () -> Unit,
 ) {
     val voucherState by gvm.state.collectAsStateWithLifecycle()
@@ -54,7 +58,7 @@ internal fun VouchersRoute(
     UndoMessage(voucherState.deleted, stringResource(R.string.vouchers_deleted), snackbarHostState,
         onUndo = gvm::restoreVoucher, executeOn = { gvm.deletedAcknowledge() })
     VouchersPage(voucherState, snackbarHostState, onBack,
-        onBalanceAll = { gvm.balances.queryAll() }, exportOn = { gvm.steps.openExport() }) { newValue, onNew ->
+        onBalanceAll = { gvm.balances.queryAll() }, exportOn = { gvm.steps.openExport() }, guard = guard) { newValue, onNew ->
         VouchersCard(
             uiState = voucherState,
             actions = object : VoucherCardActions {
@@ -74,6 +78,7 @@ internal fun VouchersRoute(
             },
             newValue = newValue,
             onNew = onNew,
+            guard = guard,
         )
     }
 }
@@ -90,12 +95,14 @@ public fun VouchersPage(
     onBack: () -> Unit,
     onBalanceAll: () -> Unit,
     exportOn: () -> Unit,
+    /** Exporting all vouchers as a PDF waits for the device lock. */
+    guard: StepGuard = NoConfirmation,
     card: @Composable (newValue: Boolean, onNew: (Boolean) -> Unit) -> Unit,
 ) {
     var newValue by rememberSaveable { mutableStateOf(false) }
     Subpage(
         stringResource(R.string.vouchers_title), snackbarHostState, onBack,
-        actions = { VoucherMenu(uiState, onBalanceAll, exportOn) },
+        actions = { VoucherMenu(uiState, onBalanceAll, exportOn, guard) },
         primaryAction = { VoucherAdd { newValue = true } },
     ) { card(newValue) { newValue = it } }
 }

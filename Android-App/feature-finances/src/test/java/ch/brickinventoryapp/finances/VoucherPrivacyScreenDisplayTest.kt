@@ -19,6 +19,7 @@ import ch.brickinventoryapp.model.file.FileReader
 import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.session.testing.testSession
 import ch.brickinventoryapp.state.testing.NumbersTexts
+import ch.brickinventoryapp.ui.components.NoConfirmation
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -61,7 +62,7 @@ class VoucherPrivacyScreenDisplayTest {
         val visible = mutableStateOf(true)
         compose.setContent {
             BrickInventoryManagerTheme {
-                if (visible.value) VouchersRoute(vm, SnackbarHostState(), onBack = {})
+                if (visible.value) VouchersRoute(vm, SnackbarHostState(), NoConfirmation, onBack = {})
             }
         }
         compose.waitForIdle()

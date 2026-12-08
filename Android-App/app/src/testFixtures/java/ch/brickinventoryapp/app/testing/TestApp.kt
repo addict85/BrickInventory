@@ -2,7 +2,6 @@ package ch.brickinventoryapp.app.testing
 
 import android.content.Context
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.account.ui.viewmodel.AccountDesignViewModel
@@ -47,7 +46,7 @@ import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.PurchasesViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
-import ch.brickinventoryapp.ui.components.LocalAddressRules
+import ch.brickinventoryapp.ui.components.NoConfirmation
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import coil3.ImageLoader
 import coil3.intercept.Interceptor
@@ -89,6 +88,9 @@ class TestApp(
             appearance = t.track(AppearanceViewModel(InMemoryAppearance, t.session, TestAppLanguage) {}),
             trust = t.track(TrustViewModel(testTrustRepository(InMemoryTrust()), {})),
             appLanguage = TestAppLanguage,
+            // As on a device whose lock is never confirmed: protected steps do not run.
+            stepGuard = NoConfirmation,
+            addressRules = NetworkAddressRules,
         )
         viewModels.apply {
             put { world.gallery(it) }
@@ -121,12 +123,10 @@ class TestApp(
         compose.setContent { Themed { BrickInventoryRoute(activity, images) } }
     }
 
-    /** The app's surroundings: address rules and theme. */
+    /** The app's surroundings: the theme. */
     @Composable
     fun Themed(content: @Composable () -> Unit) {
-        CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
-            BrickInventoryManagerTheme(theme = Design.CLASSIC, content = content)
-        }
+        BrickInventoryManagerTheme(theme = Design.CLASSIC, content = content)
     }
 
     override fun close() = world.close()

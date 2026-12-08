@@ -91,6 +91,9 @@ kover                       = "0.9.11"
 detektKotlin                = "2.0.21"
 # Mutation testing of the security modules (build-logic, Mutation.kt).
 pitest                      = "1.30.2"
+# QR code of the otpauth link in the 2FA setup (feature-account); core only, pure Java without
+# Android parts. Encoding needs Reed-Solomon and mask scoring, too much to own for one picture.
+zxing                       = "3.5.4"
 # Only @Qualifier for core-model; Hilt pulls the same version anyway.
 javaxInject                 = "1"
 
@@ -99,6 +102,7 @@ protobufJavaliteAtLeast             = { group = "com.google.protobuf",       nam
 jsoupAtLeast                        = { group = "org.jsoup",                 name = "jsoup",                             version.ref = "jsoupAtLeast" }
 wireRuntimeAtLeast                  = { group = "com.squareup.wire",         name = "wire-runtime",                      version.ref = "wireRuntimeAtLeast" }
 javax-inject                        = { group = "javax.inject",               name = "javax.inject",                      version.ref = "javaxInject" }
+zxing-core                          = { group = "com.google.zxing",           name = "core",                              version.ref = "zxing" }
 pitest-commandline                  = { group = "org.pitest",                 name = "pitest-command-line",               version.ref = "pitest" }
 junit                               = { group = "junit",                      name = "junit",                             version.ref = "junit" }
 json                                = { group = "org.json",                   name = "json",                              version.ref = "orgJson" }

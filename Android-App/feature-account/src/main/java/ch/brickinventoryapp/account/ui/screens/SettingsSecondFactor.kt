@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import ch.brickinventoryapp.account.ui.SecondFactorUiState
 import ch.brickinventoryapp.auth.SecretClipboard
+import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.auth.forTarget
 import ch.brickinventoryapp.auth.secretCopyable
 import ch.brickinventoryapp.model.step.StepAction
@@ -34,7 +35,7 @@ import ch.brickinventoryapp.model.util.otpauthAddress
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ButtonRow
 import ch.brickinventoryapp.ui.components.ErrorMessage
-import ch.brickinventoryapp.ui.components.LocalStepGuard
+import ch.brickinventoryapp.ui.components.NoConfirmation
 import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.SettingsCard
 import ch.brickinventoryapp.ui.components.announce
@@ -107,6 +108,8 @@ internal fun SecondFactorCard(
     onNewCodes: () -> Unit,
     onTurnOff: () -> Unit,
     onBack: () -> Unit,
+    /** The device lock before new codes or a new key stand in plain text; the route passes the activity's. */
+    guard: StepGuard = NoConfirmation,
 ) {
     // The confirmation code only in remember, see above.
     val draft = remember { FactorDraft() }
@@ -116,7 +119,7 @@ internal fun SecondFactorCard(
     }
     // New codes and a new key appear in plain text right after: only behind the
     // device lock (step protection). No password or code: the login is enough.
-    val protection = LocalStepGuard.current.forTarget(StepAction.SECOND_FACTOR)
+    val protection = guard.forTarget(StepAction.SECOND_FACTOR)
     val codesReason = stringResource(R.string.step_codes)
     val loading = secondFactorUiState.fetch.loading
 
@@ -215,8 +218,9 @@ private fun FreshCodes(codes: List<String>, onBack: () -> Unit) {
 
 /**
  * The key: typed into the authenticator app is the main way, it works with every app and hands the secret to
- * nobody else (from API 33 also copied). Opening the otpauth link is a convenience for apps that register it:
- * the system's picker passes the secret to whichever app is chosen, so a hint says so.
+ * nobody else (from API 33 also copied). The QR code serves an authenticator on a second device and passes
+ * through no app here. Opening the otpauth link is a convenience for apps that register it: the system's
+ * picker passes the secret to whichever app is chosen, so a hint says so.
  */
 @Composable
 internal fun KeyForTheApp(secret: String, otpauth: String?) {
@@ -232,6 +236,10 @@ internal fun KeyForTheApp(secret: String, otpauth: String?) {
         Button(onClick = { SecretClipboard.copy(context, keyLabel, secret) }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.zf_copy_key))
         }
+    }
+    otpauthAddress(otpauth)?.let { uri ->
+        Text(stringResource(R.string.zf_qr_hint), style = MaterialTheme.typography.bodySmall)
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { OtpauthQr(uri) }
     }
     OutlinedButton(
         onClick = {

@@ -16,9 +16,11 @@ import ch.brickinventoryapp.account.ui.viewmodel.SecondFactorViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.StepUpActions
 import ch.brickinventoryapp.account.ui.viewmodel.TrashViewModel
+import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.viewmodel.DevicesSettingsViewModel
+import ch.brickinventoryapp.ui.components.NoConfirmation
 import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.components.StepUpDialog
 import ch.brickinventoryapp.ui.components.Subpage
@@ -118,6 +120,8 @@ public fun AccountRoute(
     passkeys: PasskeysViewModel = hiltViewModel(),
     /** The collection-into-the-trash card; a slot, because it fetches its own ViewModel (TrashViewModel). */
     dataDeletion: @Composable () -> Unit = {},
+    /** The activity's device lock for the second factor. */
+    guard: StepGuard = NoConfirmation,
     onBack: () -> Unit,
 ) {
     val accountUiState by profile.accountPage.collectAsStateWithLifecycle()
@@ -144,6 +148,7 @@ public fun AccountRoute(
             onNewCodes = { secondFactor.renewSecondFactorCodes() },
             onTurnOff = { secondFactor.disableSecondFactor() },
             onBack = { secondFactor.secondFactorBack() },
+            guard = guard,
         )
         PasskeysCard(passkeysUiState, passkeys)
         StepUpRoute(profile.stepUp.collectAsStateWithLifecycle().value, profile)

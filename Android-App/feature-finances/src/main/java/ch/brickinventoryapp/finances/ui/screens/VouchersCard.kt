@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.finances.ui.BalanceRun
 import ch.brickinventoryapp.finances.ui.VoucherUiState
 import ch.brickinventoryapp.finances.ui.voucherSum
@@ -27,7 +28,7 @@ import ch.brickinventoryapp.ui.components.BoxRow
 import ch.brickinventoryapp.ui.components.ErrorHint
 import ch.brickinventoryapp.ui.components.HintText
 import ch.brickinventoryapp.ui.components.LabelAndValue
-import ch.brickinventoryapp.ui.components.LocalStepGuard
+import ch.brickinventoryapp.ui.components.NoConfirmation
 import ch.brickinventoryapp.ui.components.SecretCopyWarning
 import ch.brickinventoryapp.ui.components.SettingsCard
 import ch.brickinventoryapp.ui.components.WithTooltip
@@ -81,13 +82,15 @@ public fun VouchersCard(
     /** Whether the create form is open; its button sits on the page (VouchersPage). */
     newValue: Boolean = false,
     onNew: (Boolean) -> Unit = {},
+    /** The device lock before number, PIN, PDF and delete; the route passes the activity's. */
+    guard: StepGuard = NoConfirmation,
 ) {
     // The chosen file lives only in the form — a Uri is a permission of this
     // screen, not a datum of the account. rememberSaveable, because it is a choice made by
     // the person and should survive a rotation; Uri is Parcelable.
     var pdfUri by rememberSaveable { mutableStateOf<android.net.Uri?>(null) }
     val selection = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> pdfUri = uri }
-    val guarded = protectedStep()
+    val guarded = protectedStep(guard)
     // The form sits in a sheet, not permanently under the list: on the
     // phone it otherwise got in the way on every visit. Open for creating ([newValue]) or
     // for as long as a voucher is being edited; after a successful save (fields
@@ -180,8 +183,7 @@ private fun GuardedVoucherCard(
 
 /** Number and PIN, the PDFs and delete: only after the device lock (step guard). */
 @Composable
-private fun protectedStep(): (() -> Unit) -> Unit {
-    val protection = LocalStepGuard.current
+private fun protectedStep(protection: StepGuard): (() -> Unit) -> Unit {
     val reason = stringResource(R.string.step_voucher)
     return { step -> protection.confirm(reason, StepAction.VOUCHER, step) }
 }
@@ -266,9 +268,9 @@ internal fun VoucherAdd(onClick: () -> Unit) {
  * not as a button above the list.
  */
 @Composable
-internal fun VoucherMenu(uiState: VoucherUiState, onBalanceAll: () -> Unit, exportOn: () -> Unit) {
+internal fun VoucherMenu(uiState: VoucherUiState, onBalanceAll: () -> Unit, exportOn: () -> Unit, guard: StepGuard) {
     var open by rememberSaveable { mutableStateOf(false) }
-    val guarded = protectedStep()
+    val guarded = protectedStep(guard)
     val description = stringResource(R.string.vouchers_menu_cd)
     Box {
         WithTooltip(description) {

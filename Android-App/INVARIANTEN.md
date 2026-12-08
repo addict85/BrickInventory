@@ -261,8 +261,8 @@ Dateien: `model/domain/Money.kt`, `model/util/DateFormat.kt` · Test: `MoneyTest
 ## Bau und Plattform
 
 **SDK.** `compileSdk` = `targetSdk` (build-logic, `Sdk`), `minSdk` 30. Kein eigener
-`BackHandler` ohne Gerätetest der Wischgeste; kein `screenOrientation` oder
-`resizeableActivity`. Prüfung: Review
+`BackHandler` ohne Gerätetest der Wischgeste (der der Detailspalte: `BackGestureOnTheDeviceTest`);
+kein `screenOrientation` oder `resizeableActivity`. Prüfung: Review
 
 **16-KB-Speicherseiten.** ML Kit bleibt unbundled, DataStore per `force` auf der
 ausgerichteten Fassung, `useLegacyPackaging = false`, `graphics-path` direkt deklariert.

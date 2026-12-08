@@ -7,6 +7,7 @@ import androidx.navigation.NavHostController
 import ch.brickinventoryapp.account.ui.AccountNavigation
 import ch.brickinventoryapp.account.ui.AccountTarget
 import ch.brickinventoryapp.app.TabScaffold
+import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.catalog.ui.CatalogNavigation
 import ch.brickinventoryapp.collection.ui.CollectionNavigation
 import ch.brickinventoryapp.collection.ui.CollectionTarget
@@ -16,6 +17,7 @@ import ch.brickinventoryapp.finances.ui.FinancesNavigation
 import ch.brickinventoryapp.login.ui.LoginNavigation
 import ch.brickinventoryapp.login.ui.LoginTarget
 import ch.brickinventoryapp.management.ui.ManagementNavigation
+import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.ItemKind
@@ -24,6 +26,7 @@ import ch.brickinventoryapp.parts.ui.PartsNavigation
 import ch.brickinventoryapp.parts.ui.PartsTarget
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
+import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.uistate.ScannerOrigin
 import coil3.ImageLoader
 
@@ -53,17 +56,19 @@ class TargetEnvironment(
     override fun logout() { activity.app.logout() }
     override val appearance: AppearanceViewModel get() = activity.appearance
     override val trust: TrustViewModel get() = activity.trust
+    override val stepGuard: StepGuard get() = activity.stepGuard
+    override val addressRules: AddressRules get() = activity.addressRules
 
     @Composable
-    override fun Tab(title: String, content: @Composable () -> Unit) = TabScaffold(title, this, content)
+    override fun Tab(title: String, content: @Composable (OutboxNotice) -> Unit) = TabScaffold(title, this, content)
 
     @Composable
     override fun record(entry: NavBackStackEntry): (EntryRequest) -> Unit =
-        setEntry(entry, images, ::openSet)
+        setEntry(entry, images, addressRules, ::openSet)
 
     @Composable
     override fun partListsScan(entry: NavBackStackEntry): PartListsScan =
-        partListsEntry(entry, images, ::openSet, ::PartListsScan)
+        partListsEntry(entry, images, addressRules, ::openSet, ::PartListsScan)
 
     // The paths between the areas: only here do the routes of foreign areas appear.
 

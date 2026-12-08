@@ -22,9 +22,9 @@ import ch.brickinventoryapp.collection.ui.comparisonUrl
 import ch.brickinventoryapp.collection.ui.viewmodel.ComparisonActions
 import ch.brickinventoryapp.collection.ui.viewmodel.ComparisonUiState
 import ch.brickinventoryapp.collection.ui.viewmodel.ComparisonViewModel
+import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.HintText
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.components.ScanButton
 import ch.brickinventoryapp.ui.components.StateHint
 import ch.brickinventoryapp.ui.components.WithTooltip
@@ -37,15 +37,14 @@ import kotlinx.coroutines.launch
 
 /** The page at its destination: state and actions from its ViewModel. */
 @Composable
-internal fun ComparisonRoute(vm: ComparisonViewModel = hiltViewModel()) {
+internal fun ComparisonRoute(addresses: AddressRules, vm: ComparisonViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
-    ComparisonScreen(state, vm)
+    ComparisonScreen(state, vm, addresses)
 }
 
 @Composable
-internal fun ComparisonScreen(state: ComparisonUiState, actions: ComparisonActions) {
+internal fun ComparisonScreen(state: ComparisonUiState, actions: ComparisonActions, addresses: AddressRules) {
     val context = LocalContext.current
-    val addresses = LocalAddressRules.current
     val noAppText = stringResource(R.string.common_no_app_to_open)
     // Snackbar instead of Toast as on the detail pages: stays readable until TalkBack is done.
     val messages = remember { SnackbarHostState() }

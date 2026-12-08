@@ -1,7 +1,6 @@
 package ch.brickinventoryapp.catalog
 
 import android.content.Context
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -18,7 +17,6 @@ import ch.brickinventoryapp.model.domain.CatalogSort
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.uistate.Load
 import coil3.ImageLoader
@@ -82,11 +80,11 @@ class CatalogQuickAddTest {
         val sent = mutableListOf<EntryRequest>()
         val detail = CatalogDetailView(setNumber = "10305-1", name = "Lion Knights' Castle", year = 2022)
         compose.setContent {
-            CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) { BrickInventoryManagerTheme {
+            BrickInventoryManagerTheme {
                 CatalogDetailScreen(setNumber = "10305-1", loaded = Load.Data(detail), imageLoader = ImageLoader.Builder(ctx).build(),
                     serverUrl = "", startAdding = true,
-                    actions = object : CatalogDetailActions { override fun addToGallery(request: EntryRequest) { sent += request } })
-            } }
+                    actions = object : CatalogDetailActions { override fun addToGallery(request: EntryRequest) { sent += request } }, addresses = NetworkAddressRules)
+            }
         }
         compose.onNodeWithText(ctx.getString(R.string.catalog_add_confirm)).performClick()
         compose.waitForIdle()

@@ -1,6 +1,5 @@
 package ch.brickinventoryapp.collection
 
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -21,7 +20,6 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.testing.ImageRequests
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
@@ -75,9 +73,9 @@ class ImagesViaServerTest {
             override fun cancelBarcode() = Unit
             override fun cancelCheck() = Unit
         }
-        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
-            BrickInventoryManagerTheme { BarcodeResultDialog(state, actions, images.loader) }
-        } }
+        compose.setContent {
+            BrickInventoryManagerTheme { BarcodeResultDialog(state, actions, images.loader, addresses = NetworkAddressRules) }
+        }
         compose.waitForIdle()
         assertEquals(listOf("$SERVER/api/v2/img-proxy?url=https%3A%2F%2Fcdn.rebrickable.com%2Fmedia%2Fsets%2F5010881-1.jpg"),
             images.addresses)
@@ -115,12 +113,12 @@ class ImagesViaServerTest {
 
     private fun addDialog(set: CatalogSetView): ImageRequests {
         val images = ImageRequests(ApplicationProvider.getApplicationContext())
-        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
+        compose.setContent {
             BrickInventoryManagerTheme {
                 AddSetDialog(onDismiss = {}, onAdd = {}, immediatelyFocus = false, suggest = { listOf(set) },
                     preview = SetPreviewSource(SERVER, images.loader))
             }
-        } }
+        }
         compose.waitForIdle()
         return images
     }

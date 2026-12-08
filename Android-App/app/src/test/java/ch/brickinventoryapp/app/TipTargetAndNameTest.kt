@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -50,7 +49,6 @@ import ch.brickinventoryapp.parts.ui.screens.PartsRoute
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceActions
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.testing.SampleImages
 import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
@@ -107,11 +105,11 @@ class TipTargetAndNameTest {
     /** Shows [content] as soon as [ready] holds, and checks every tappable element. */
     private fun check(name: String, ready: () -> Boolean = { true }, content: @Composable () -> Unit) {
         driveUntil(name, requests = { world.paths.requests.size }, ready = ready)
-        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
+        compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
                 Surface(color = MaterialTheme.colorScheme.background) { content() }
             }
-         } }
+        }
         driveUntil("$name (shown)", requests = { world.paths.requests.size }, ready = ready)
         compose.waitForIdle()
         val density = ctx.resources.displayMetrics.density
@@ -160,7 +158,7 @@ class TipTargetAndNameTest {
     fun setDetail() {
         val vm = world.setDetail()
         check("set detail", { vm.setDetailState.value.let { it.setDetail != null && !it.priceFetch.loading } }) {
-            SetDetailRoute(setNumber = Examples.SET, vm = vm, serverUrl = "", imageLoader = images, onBack = {}, onDelete = {})
+            SetDetailRoute(setNumber = Examples.SET, vm = vm, serverUrl = "", imageLoader = images, onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
         }
     }
 
@@ -186,7 +184,7 @@ class TipTargetAndNameTest {
     fun wantedList() {
         val vm = world.wantedList().also { it.loadWanted() }
         check("watchlist", { vm.wantedState.value.wantedItem.isNotEmpty() }) {
-            WantedRoute(vm = vm, imageLoader = images, onScan = {}, onOpenSingle = { _, _ -> })
+            WantedRoute(vm = vm, imageLoader = images, onScan = {}, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules)
         }
     }
 
@@ -220,7 +218,7 @@ class TipTargetAndNameTest {
     fun register() = check("register") { LoginContent(LoginForm.REGISTER) }
 
     @Test
-    fun setUp() = check("set up") { SetupScreen(currentUrl = "https://brick.example.org", onSave = {}, development = false) }
+    fun setUp() = check("set up") { SetupScreen(currentUrl = "https://brick.example.org", onSave = {}, addresses = NetworkAddressRules, development = false) }
 
     @Test
     fun startPassword() = check("start password") { StartPasswordMask(AccountUiState(), { _, _, _ -> }, {}) }
