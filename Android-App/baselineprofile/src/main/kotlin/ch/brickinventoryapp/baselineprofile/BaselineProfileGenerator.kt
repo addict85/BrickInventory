@@ -6,6 +6,7 @@ import androidx.benchmark.macro.junit4.BaselineProfileRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.Until
 import org.junit.Rule
 import org.junit.Test
@@ -78,9 +79,18 @@ class BaselineProfileGenerator {
         Regex("(?:text|content-desc)=\"([^\"]+)\"").findAll(dump).forEach { Log.i(TAG, it.groupValues[1]) }
     }
 
+    // A tab redrawn between finding and tapping leaves a stale node; find it again.
     private fun MacrobenchmarkScope.openTab(label: String) {
-        device.findObject(By.text(label))?.click() ?: return
-        device.waitForIdle()
+        repeat(TAP_TRIES) {
+            val tab = device.wait(Until.findObject(By.text(label)), DIALOG_MS) ?: return
+            try {
+                tab.click()
+                device.waitForIdle()
+                return
+            } catch (_: StaleObjectException) {
+                device.waitForIdle()
+            }
+        }
     }
 
     private companion object {
@@ -94,5 +104,6 @@ class BaselineProfileGenerator {
         const val DIALOG_MS = 5_000L
         const val DIALOG_DEPTH = 8
         const val TAG = "ProfileGenerator"
+        const val TAP_TRIES = 3
     }
 }
