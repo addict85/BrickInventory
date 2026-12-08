@@ -1,6 +1,12 @@
 /**
  * The view is remembered — and forgotten immediately on every change.
  *
+ * Counter-checks (run on 08.12.2026):
+ * - memory() keeps the old store after a change (`g.state !== now && false`):
+ *   step 3 red, the unlinked sub-account stays in the view.
+ * - memory() never keeps a store (slot key per call): step 1 red, 42 queries instead of 2.
+ * - processEvent().report() sends no NOTIFY: step 4 red, no signal within 3 s.
+ *
  * @superuser
  */
 const test = require('node:test');
