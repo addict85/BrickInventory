@@ -17,6 +17,7 @@ import ch.brickinventoryapp.data.testing.testFinancesRepository
 import ch.brickinventoryapp.data.testing.testHouseholdRepository
 import ch.brickinventoryapp.data.testing.testMinifigsRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
+import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.data.testing.testSetsRepository
 import ch.brickinventoryapp.data.testing.testVouchersRepository
 import ch.brickinventoryapp.dataapi.collection.SetCreateStep
@@ -86,6 +87,6 @@ object Examples {
         fun purchases() = t.track(PurchasesViewModel(t.area(), t.changes, testHouseholdRepository(t.api),
             testFinancesRepository(t.api), testPartsRepository(t.api), testMinifigsRepository(t.api)))
         fun vouchers(handle: SavedStateHandle = SavedStateHandle()) = t.track(VoucherViewModel(testVouchersRepository(t.api), texts,
-            noFiles, t.messages, testAccountRepository(t.api, t.io), handle)).shown { it.state }
+            noFiles, t.messages, testAccountRepository(t.api, t.io), handle, t.session, testPasskeyOrigin())).shown { it.state }
     }
 }
