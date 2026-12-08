@@ -278,7 +278,7 @@ Prüfung: Review
 
 | Klasse | Inhalt | Ablage |
 |---|---|---|
-| geheim | Token | nur AES-GCM mit Keystore-Schlüssel und AAD (`KeystoreTokenVault`); der Schlüssel früherer Fassungen wird nach dem Umschlüsseln gelöscht und nie neu angelegt (`KeystoreLegacyStockTest`) |
+| geheim | Token | nur AES-GCM mit Keystore-Schlüssel und AAD (`KeystoreTokenVault`); der Schlüssel früherer Fassungen wird nach dem Umschlüsseln gelöscht und nie neu angelegt (`KeystoreLegacyStockTest`); ein ohne Displaysperre erzeugter Schlüssel wird, sobald eine Sperre besteht, beim Start unter einen nur mit `setUnlockedDeviceRequired` erzeugten Alias umgeschlüsselt und gelöscht (`RekeyAfterScreenLockTest`); Abmelden löscht den Token-Schlüssel, solange kein Abmeldeauftrag ihn noch braucht (`LogoutCleansEverythingTest`) |
 | geheim | Gutschein-PIN, Passwörter, TOTP-Schlüssel, Wiederherstellungscodes | **nie** auf der Platte; die PIN wird vor dem Ablegen entfernt (`VouchersRepositoryImpl.withoutSecret`), ein Gutschein-PDF nur im Speicher (memfd) |
 | vertraulich | Sets, Teile, Figuren, Merkliste, Preisalarme, Lagerorte, Bewertungen, Gewinn und Wertverlauf, Gutschein-Nummer und -Betrag, Kennzahlen, Katalog-Metadaten, Haushaltsstatus und -mitglieder (Room `bestand.db`), Ausgang | SQLCipher |
 | vertraulich | Vorschaubilder, Bild-Zwischenspeicher, Bauanleitungen | `StoreCipher` (AES-GCM, Schlüssel aus dem Keystore umhüllt) |
