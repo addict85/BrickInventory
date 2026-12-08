@@ -686,8 +686,9 @@ handelte der Prozess für jede gerade aktive Sitzung.
 
 **Verteilung:** Die App kommt über **Google Play** (Play App Signing). Google signiert die
 ausgelieferte App mit dem App-Signaturschlüssel des Projekts, den der Inhaber einmal per PEPK
-hinterlegt hat (derselbe Schlüssel wie in `Android-App/tools/release-certificate.sha256`); vom
-Entwickler kennt Play nur den **Upload-Schlüssel**, mit dem die CI das Bundle signiert. Die App
+hinterlegt hat (derselbe Schlüssel wie in `Android-App/tools/release-certificate.sha256`); das
+Bundle signiert die CI mit dem App-Signaturschlüssel (wahlweise mit einem Upload-Schlüssel,
+`ANDROID_AAB_SCHLUESSEL=upload`, docs/ANDROID-RELEASE.md Schritt 8). Die App
 installiert und prüft keine Updates selbst (`REQUEST_INSTALL_PACKAGES` fehlt, siehe
 „Bekannte Restrisiken“). Das APK an jeder GitHub-Release trägt dieselbe Signatur und ist nur
 eine nachprüfbare Kopie (Bescheinigung über Sigstore); eine von dort installierte App bekommt
@@ -743,13 +744,10 @@ L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
   greifen kann. Ist sie eingeschaltet, zeigt die App-Übersicht kein Vorschaubild
   (ab Android 13 `setRecentsScreenshotEnabled(false)`, darunter FLAG_SECURE),
   unabhängig von „Vorschau verbergen“.
-- **Release-Signatur** (N5): Das App-Bundle für Play trägt den **Upload-Schlüssel**
-  (Vorgabe, `ANDROID_AAB_SCHLUESSEL` leer oder `upload`; `app` nur als Rückweg mit Warnung).
-  Geht er verloren oder wird er gestohlen, setzt Google ihn zurück; der App-Signaturschlüssel
-  bleibt unberührt. Upload- und Release-Schlüssel liegen bis zum Offline-Signieren als
-  Secrets in der GitHub-Environment `release` (`.github/workflows/android-signing.yml`);
-  gleichnamige Repository-Secrets lässt der Lauf nicht zu (`repo-secrets-absent.sh`, gelesen
-  mit `REGELN_LESETOKEN`). Dass der Inhaber seine eigene Freigabe erteilen darf
+- **Release-Signatur** (N5): Der Signierschlüssel liegt als Base64-Secret in der
+  GitHub-Environment `release` (`.github/workflows/android-signing.yml`); ein Upload-Schlüssel
+  für Play ist wahlweise (Entscheid des Inhabers 08.12.2026: keine Pflicht). Dass der Inhaber
+  seine eigene Freigabe erteilen darf
   (`prevent_self_review` aus), meldet der Workflow nur als Warnung und bleibt so: Bewusste
   Entscheidung des Ein-Personen-Projekts, eine harte Bedingung sperrte jedes Release, solange
   es keinen zweiten Menschen gibt. Wie sich das stärken lässt, steht im nächsten Abschnitt.
@@ -886,10 +884,8 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 - **Updates der Android-App über Google Play**: Die App installiert keine Pakete
   selbst und verlangt `REQUEST_INSTALL_PACKAGES` nicht; die Prüfung des fertigen
   APK (`tools/manifest-permissions.txt`) ist rot, sobald die Berechtigung wieder
-  auftaucht. Restrisiko: Wer das Play-Konto erbeutet oder den Upload-Schlüssel zusammen mit
+  auftaucht. Restrisiko: Wer das Play-Konto erbeutet oder den Signierschlüssel zusammen mit
   einem Weg in Play (Dienstkonto in der Environment `release`), kann Updates einliefern.
-  Ein erbeuteter Upload-Schlüssel allein lässt sich bei Google zurücksetzen; der
-  App-Signaturschlüssel liegt bei Play und offline beim Inhaber.
 - **Step-up ohne zweiten Faktor ist das Passwort**: Wer Sitzung und Passwort zusammen
   abgreift (Phishing-Seite, Schadsoftware im Browser), besteht den Step-up. Mit TOTP oder
   Passkey nicht. Ausgleich: Hinweis-Mail mit „Das war ich nicht – Konto sperren“ nach

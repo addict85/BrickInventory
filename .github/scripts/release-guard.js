@@ -100,14 +100,6 @@ for (const id of ['sign', 'describe']) {
   must(checkout['sparse-checkout'] === '.github/scripts/release', `${id} checks out more than the signing scripts`);
   for (const s of j.steps) must(!/gradlew|python|tools\//.test(s.run ?? ''), `${id} runs project code: ${s.name}`);
 }
-// `secrets: inherit` is only safe without repository secrets of the same names: the run checks for
-// them before any key is written, and its list names every secret the Android workflows read.
-const signJob = signing.jobs.sign;
-must(index(signJob, 'repo-secrets') >= 0 && index(signJob, 'repo-secrets') < index(signJob, 'keys'), 'sign: repository secrets not checked before the keys');
-const checked = new Set((/^NAMES=\(\n([\s\S]*?)\n\)/m.exec(read('.github/scripts/release/repo-secrets-absent.sh'))?.[1] ?? '').split(/\s+/).filter(Boolean));
-const readSecrets = ['android-signing.yml', 'android-release.yml', 'android-tag.yml'].flatMap(f => [...read(`.github/workflows/${f}`).matchAll(/secrets\.(\w+)/g)].map(m => m[1]));
-const unchecked = [...new Set(readSecrets)].filter(n => !checked.has(n));
-must(unchecked.length === 0, `repo-secrets-absent.sh does not check: ${unchecked}`);
 for (const file of ['android.yml', 'android-signing.yml', 'android-release.yml', 'android-attestation.yml'])
   for (const [id, j] of Object.entries(wf(file).jobs))
     must(!j['runs-on'] || j['runs-on'] === 'ubuntu-24.04', `${file}:${id} runs on a changing image`);

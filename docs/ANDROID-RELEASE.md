@@ -6,7 +6,8 @@ Schlüssel, Etikett, Zertifikat und Prüfsummen.
 
 **Verteilung:** Die App kommt über **Google Play** mit Play App Signing. Play signiert die
 ausgelieferte App mit dem bisherigen App-Signaturschlüssel (einmal per PEPK hochgeladen,
-Schritt 9); die CI signiert das Bundle mit dem **Upload-Schlüssel** (Vorgabe, Schritt 8). Die
+Schritt 9); die CI signiert das Bundle mit dem App-Signaturschlüssel, mit
+`ANDROID_AAB_SCHLUESSEL=upload` wahlweise mit einem Upload-Schlüssel (Schritt 8). Die
 App installiert keine Updates selbst und liest keine Fassungsbeschreibung. Das APK an der
 GitHub-Release trägt dieselbe Signatur und dient als nachprüfbare, bescheinigte Kopie; wer es
 installiert, bekommt Updates ebenfalls aus Play. Begründung der Sicherheitsentscheide:
@@ -32,9 +33,9 @@ Workflow prüft sie über die API und signiert nicht, wenn eine fehlt.
 | --- | --- | --- |
 | 1, 2 | *Prevent self-review* in `release` und `release-beschreibung` einschalten, sobald es eine zweite Person als Pflichtprüfer gibt (bis dahin nur eine Warnung, bewusst keine Bedingung) | Settings → Environments |
 | 3, 4 | Bypass-Listen leeren (main: niemand; Etiketten: nur *Repository admin*) | Settings → Rules → Rulesets |
-| 6 | Lesetoken `REGELN_LESETOKEN` (Administration und Secrets lesen) für die Bypass- und Secret-Prüfung anlegen | Developer settings, Environment `release` |
+| 6 | Lesetoken `REGELN_LESETOKEN` für die Bypass-Prüfung anlegen | Developer settings, Environment `release` |
 | 7 | Offline signieren einrichten (`ANDROID_SIGNIERWEG=offline`), danach die Signier-Secrets löschen | Settings → Variables, Environment `release` |
-| 8 | Upload-Schlüssel für das App-Bundle erzeugen und bei Google Play registrieren (Vorgabe des Laufs; ohne ihn bricht er ab, Rückweg `ANDROID_AAB_SCHLUESSEL=app`) | lokal, Play Console |
+| 8 | Eigenen Upload-Schlüssel für das App-Bundle erzeugen und bei Google Play registrieren | lokal, Play Console |
 
 ### 0. Schutz der vier Environments auf einen Blick
 
@@ -60,9 +61,7 @@ sie unter *Settings → Environments* und stellt sie so ein:
 - Secrets nur als *Environment secrets*, gleichnamige *Repository secrets* löschen: Der
   aufgerufene Signier-Workflow bekommt die Environment-Secrets nur mit `secrets: inherit`
   im Aufruf (ohne die Zeile kam `REGELN_LESETOKEN` leer an, Lauf vom 3.12.2026); die
-  zizmor-Ausnahme dort ist beabsichtigt. Gleichnamige Repository-Secrets prüft der Schritt
-  *Keine gleichnamigen Repository-Secrets* (`.github/scripts/release/repo-secrets-absent.sh`,
-  mit `REGELN_LESETOKEN`) vor jedem Schlüssel und bricht ab, wenn einer besteht.
+  zizmor-Ausnahme dort ist beabsichtigt, und gleichnamige Repository-Secrets darf es nicht geben.
 - Prüfen ohne Oberfläche (mit einem Token, das die Environments lesen darf):
   `gh api repos/addict85/BrickInventory/environments/<name> --jq '{rules: .protection_rules, branches: .deployment_branch_policy}'`
   und `gh api repos/addict85/BrickInventory/environments/<name>/deployment-branch-policies --jq '.branch_policies'`
@@ -195,11 +194,10 @@ statt eine unsichtbare Liste für leer zu halten.
 
 1. *Developer settings → Fine-grained tokens → Generate new token*: Name
    `BrickInventory Regeln lesen`, nur dieses Repository, *Repository permissions →
-   Administration*: **Read-only** und *Secrets*: **Read-only** (sonst nichts; Secrets
-   lesen heisst nur die Namen, nie die Werte), *Expiration* höchstens 90 Tage.
+   Administration*: **Read-only** (sonst nichts), *Expiration* höchstens 90 Tage.
 2. In der Environment `release` als Secret `REGELN_LESETOKEN` ablegen.
-3. Läuft es ab, bricht der nächste Release-Lauf mit „Umgehung nicht lesbar“ oder
-   „Repository-Secrets nicht lesbar“ ab: neues Token anlegen und das Secret ersetzen.
+3. Läuft es ab, bricht der nächste Release-Lauf mit „Umgehung nicht lesbar“ ab: neues Token
+   anlegen und das Secret ersetzen.
 
 ### 7. Offline signieren (`ANDROID_SIGNIERWEG=offline`)
 
@@ -249,20 +247,17 @@ ausführen müsste.
 Der Beschreibungsschlüssel (Schritt 2, eigene Environment) und die Herkunftsbescheinigung
 (`android-attestation.yml`, schlüssellos über Sigstore) bleiben davon getrennt.
 
-### 8. Upload-Schlüssel für das App-Bundle (Vorgabe)
+### 8. Upload-Schlüssel für das App-Bundle (`ANDROID_AAB_SCHLUESSEL=upload`)
 
 Google Play signiert die App mit dem App-Signaturschlüssel neu und kennt vom
 Entwickler nur den **Upload-Schlüssel**. Ein eigener Upload-Schlüssel heisst: Geht er verloren
 oder wird er gestohlen, setzt Google ihn zurück, und der App-Schlüssel bleibt unberührt.
-Der Lauf signiert das Bundle darum immer mit dem Upload-Schlüssel und bricht ab, wenn es den
-App-Schlüssel trägt. Nur als Rückweg, solange Play noch keinen Upload-Schlüssel kennt, setzt
-die Variable `ANDROID_AAB_SCHLUESSEL` = `app` das alte Verhalten (mit Warnung).
 
 1. Lokal erzeugen: `keytool -genkeypair -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000`.
 2. In der Play Console unter *App-Integrität → App-Signatur* als Upload-Schlüssel registrieren
    (`keytool -export -rfc -keystore upload.jks -alias upload -file upload.pem`).
-3. Variable `ANDROID_UPLOAD_ZERT_SHA256` = der SHA-256-Fingerabdruck des Zertifikats
-   (`keytool -list -v -keystore upload.jks`); `ANDROID_AAB_SCHLUESSEL` bleibt leer. Der Lauf
+3. Variable `ANDROID_AAB_SCHLUESSEL` = `upload`; Variable `ANDROID_UPLOAD_ZERT_SHA256` = der
+   SHA-256-Fingerabdruck des Zertifikats (`keytool -list -v -keystore upload.jks`). Der Lauf
    prüft das Bundle dagegen und bricht ab, wenn es den App-Schlüssel trägt.
 4. Offline signiert der Inhaber das Bundle selbst damit (Schritt 7). Nur im Übergang
    (`secret`) liegen `UPLOAD_KEYSTORE_BASE64`, `UPLOAD_KEYSTORE_PASSWORT`, `UPLOAD_KEY_ALIAS`,
@@ -450,9 +445,6 @@ die Meldung nennt jeweils die Einstellung:
   nur der Zweig `main` und *Allow administrators to bypass* **aus** (`can_admins_bypass: false`).
   *Prevent self-review* aus ergibt nur eine Warnung („Selbstfreigabe“): Solange der Inhaber
   allein veröffentlicht, wäre eine harte Bedingung eine Sperre jedes Release.
-- **Keine gleichnamigen Repository-Secrets:** Keines der Release-Secrets (Schlüssel, Upload,
-  Beschreibung, Play, Lesetoken, Etikett) besteht zusätzlich als Repository-Secret. Gelesen
-  mit `REGELN_LESETOKEN` (Schritt 6).
 - **Keine Umgehung:** Kein Ruleset für `main` hat einen Bypass-Akteur; bei den Etiketten
   nur die Rolle *Repository admin*. Gelesen mit `REGELN_LESETOKEN` (Teil 1 oben, Schritt 6).
 - **`main` geschützt per Ruleset** (Settings → Rules → Rulesets → New branch ruleset,
@@ -567,9 +559,7 @@ etwas Uninstallierbares zu veröffentlichen.
 Upload-Schlüssel als Environment-Secrets bei GitHub. Wer die Environment-Regeln ändern kann
 (Administrator), kann signieren und mit dem Dienstkonto in Play einliefern; in die Produktion
 kommt eine Fassung trotzdem erst über den Track, den der Inhaber in der Play Console freigibt.
-Ein erbeuteter Upload-Schlüssel lässt sich bei Google zurücksetzen; der App-Signaturschlüssel
-liegt bei Play und offline beim Inhaber. Ein Schlüssel in HSM/KMS bleibt eine Entscheidung
-über Infrastruktur.
+Ein Schlüssel in HSM/KMS bleibt eine Entscheidung über Infrastruktur.
 
 #### Prüfen, ob es geklappt hat
 
