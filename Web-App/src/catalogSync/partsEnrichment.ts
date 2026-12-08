@@ -49,26 +49,13 @@ async function enrichSetParts(k: CatalogSyncContext, setNumber: string) {
   const csvParts = await k.partsEnrichment.partsOfInventory(invId);
   if (!csvParts.length) return;
 
-  const catalogRows = await k.partsEnrichment.setPartsCatalog(n);
-  const catalogMap: Record<
-    string,
-    { image_url: string | null; image_local: string | null; bl_part_number?: string | null }
-  > = {};
-  for (const r of catalogRows) catalogMap[`${r.part_number}|${r.color_id}`] = r;
-
-  // The ROW in bl_mapping counts, not its value: empty means "looked up,
-  // no differing number".
-  const lookedUp = await k.partsEnrichment.blMappings(csvParts.map(p => p.part_num));
-  const lookedUpSet = new Set(lookedUp.map((r: { rb_id: string }) => r.rb_id));
-
-  // Only parts that were never looked up — every fetch costs quota.
-  const missing = csvParts.filter(p => {
-    const cat = catalogMap[`${p.part_num}|${p.color_id}`];
-    if (!cat) return true; // not in catalog at all
-    if (!cat.bl_part_number) return true; // in catalog but no BL ID
-    if (!lookedUpSet.has(p.part_num)) return true; // never looked up via API
-    return false; // has BL ID and was looked up → skip
-  });
+  const inCatalog = new Set((await k.partsEnrichment.setPartsCatalog(n)).map(r => `${r.part_number}|${r.color_id}`));
+  // The ROW in bl_mapping counts, not its value: empty means "looked up, no differing number".
+  // Only parts not yet in the set's catalog or never looked up — every fetch costs quota.
+  const lookedUp = new Set((await k.partsEnrichment.blMappings(csvParts.map(p => p.part_num))).map(r => r.rb_id));
+  const missing = csvParts.filter(
+    p => !inCatalog.has(`${p.part_num}|${p.color_id ?? NO_COLOR}`) || !lookedUp.has(p.part_num),
+  );
 
   if (!missing.length) return;
 
@@ -159,7 +146,8 @@ async function rememberPartsOfSets(
   for (const r of blMapRows) blMap[r.rb_id] = r.bl_id;
 
   for (const p of csvParts) {
-    const key = `${p.part_num}|${p.color_id}`;
+    // Rebrickable names a colorless part with NO_COLOR, the CSV sometimes with NULL.
+    const key = `${p.part_num}|${p.color_id ?? NO_COLOR}`;
     const info: Partial<ApiPart> = apiParts[key] ?? {};
     const blPartNum = info.bl_part_num || blMap[p.part_num] || null;
     // Into the MAPPING: the number belongs to the part, not to set, part and color.
