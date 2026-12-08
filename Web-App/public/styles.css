@@ -1052,8 +1052,7 @@ select.selection-compact,.fg select.selection-compact{padding:.45rem .7rem;borde
 /* ── Links ──
    Without their own rule links were browser blue (#0000EE), also in dark mode. Buttons as links (.btn) keep their colour. */
 a{color:var(--b600);text-underline-offset:2px}
-@media (hover:hover){a:hover{text-decoration:underline}}
-.ntab:hover{text-decoration:none}
+@media (hover:hover){a:hover{text-decoration:underline}.ntab:hover{text-decoration:none}}
 @media (hover:hover){a.btn:hover{text-decoration:none}}
 
 /* ── Errors, connection, loading ──────────────────────────────────────────── */

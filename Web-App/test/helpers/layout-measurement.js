@@ -117,7 +117,8 @@ const LAYOUT = phone => `(() => {
     if (!visible(e) || e.closest('svg, img, canvas, video, .color-dot, [data-color-hex], .image-ph, .skeleton, .vh')) continue;
     const text = [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
     const s = getComputedStyle(e);
-    if (text && e.scrollWidth > e.clientWidth + 1 && /hidden|clip/.test(s.overflowX) && s.textOverflow !== 'ellipsis')
+    // A 1-px box with overflow hidden is text kept for screen readers only (like .vh), not cut off.
+    if (text && e.scrollWidth > e.clientWidth + 1 && /hidden|clip/.test(s.overflowX) && s.textOverflow !== 'ellipsis' && e.getBoundingClientRect().width > 1)
       findings.push('abgeschnitten: ' + name(e));
     const ph = e.matches('input[placeholder]:placeholder-shown, textarea[placeholder]:placeholder-shown');
     // Disabled controls are exempt from the contrast rule (WCAG 1.4.3).
