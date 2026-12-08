@@ -19,6 +19,12 @@ abstract class MutationExtension {
     /** Test classes pitest must not run, e.g. Robolectric tests (they load their own class loader). */
     abstract val excludedTests: ListProperty<String>
 
+    /** Tests pitest runs; default every test of the module. A module whose tests are mostly Robolectric names its JVM tests. */
+    abstract val targetTests: ListProperty<String>
+
+    /** Classes inside [targetClasses] that stay unmutated, e.g. WorkManager workers that only run on a device. */
+    abstract val excludedClasses: ListProperty<String>
+
     /** The run fails below this test strength: killed among the covered mutants (percent). */
     abstract val threshold: Property<Int>
 }
@@ -50,12 +56,16 @@ class MutationConvention : Plugin<Project> {
     override fun apply(target: Project) {
         val ext = target.extensions.create("mutation", MutationExtension::class.java)
         ext.excludedTests.convention(emptyList())
+        ext.targetTests.convention(listOf("ch.brickinventoryapp.*Test"))
+        ext.excludedClasses.convention(emptyList())
         val tool = target.configurations.create("pitest")
         target.library("pitest", "pitest-commandline")
         val report = target.layout.buildDirectory.dir("reports/pitest")
         val sources = target.layout.projectDirectory.dir("src/main/java").asFile.path
         val targets = ext.targetClasses
         val excluded = ext.excludedTests
+        val tests = ext.targetTests
+        val unmutated = ext.excludedClasses
         val threshold = ext.threshold
         val kotlinClasses = target.layout.buildDirectory.dir("intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes")
         // AGP registers testDebugUnitTest after the plugins are applied.
@@ -69,6 +79,8 @@ class MutationConvention : Plugin<Project> {
                 task.inputs.files(testClasspath)
                 task.inputs.property("threshold", threshold)
                 task.inputs.property("targets", targets)
+                task.inputs.property("tests", tests)
+                task.inputs.property("unmutated", unmutated)
                 task.outputs.dir(report)
                 task.argumentProviders.add {
                     // Only the module's own compiled classes are mutated (the unit tests see them as a jar).
@@ -77,10 +89,10 @@ class MutationConvention : Plugin<Project> {
                     val skip = excluded.get().takeIf { it.isNotEmpty() }?.let { listOf("--excludedTestClasses=${it.joinToString(",")}") }
                     listOf(
                         "--targetClasses=${targets.get().joinToString(",")}",
-                        "--excludedClasses=*Test,*Test\$*,*_Factory,*_MembersInjector,Hilt_*,*Module,*Module\$*",
+                        "--excludedClasses=" + (listOf("*Test", "*Test\$*", "*_Factory", "*_MembersInjector", "Hilt_*", "*Module",
+                            "*Module\$*") + unmutated.get()).joinToString(","),
                         "--mutableCodePaths=${own.joinToString(",")}",
-                        // Every test of the module, whatever package it sits in.
-                        "--targetTests=ch.brickinventoryapp.*Test",
+                        "--targetTests=${tests.get().joinToString(",")}",
                         "--classPath=${(own + testClasspath.files).joinToString(",")}",
                         "--sourceDirs=$sources",
                         "--reportDir=${report.get().asFile.path}",

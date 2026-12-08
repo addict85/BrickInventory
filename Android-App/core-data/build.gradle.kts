@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.brickinventory.android.unittests)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.brickinventory.android.hilt)
+    alias(libs.plugins.brickinventory.mutation)
 }
 
 android {
@@ -75,4 +76,17 @@ dependencies {
 // OutboxRetryWindowTest reads the server's key lifetime; a change there must rerun the tests.
 tasks.withType<Test>().configureEach {
     inputs.file(rootProject.file("../shared/idempotency.json")).withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+// pitest (build-logic, Mutation.kt) on the outbox logic (`data.local`). Most tests of the module need Robolectric
+// or the test server, which pitest's minions do not run, so only the outbox's JVM tests are named. The WorkManager
+// workers run only on a device; their decisions stand in Reconcile and outboxResult, which are mutated.
+mutation {
+    targetClasses.add("ch.brickinventoryapp.data.local.*")
+    excludedClasses.addAll("ch.brickinventoryapp.data.local.OutboxWorker", "ch.brickinventoryapp.data.local.OutboxWorker$*",
+        "ch.brickinventoryapp.data.local.OutboxWorker_*", "ch.brickinventoryapp.data.local.RedemptionWorker*",
+        "ch.brickinventoryapp.data.local.WorkManager*")
+    targetTests.set(listOf("ReconcileSendTest", "ReconcileListsTest", "ServerSenderTest", "StockReconciliationTest",
+        "OutboxLockTest", "OutboxLockedRetryTest").map { "ch.brickinventoryapp.data.$it" })
+    threshold.set(80)
 }

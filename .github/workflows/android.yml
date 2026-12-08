@@ -105,11 +105,11 @@ jobs:
           bash ../.github/scripts/android/gradle-retry.sh "$RUNNER_TEMP/test.log"
           testDebugUnitTest :core-model:test :core-contract:test
           $([ -n "$(git ls-files '*/src/test/screenshots/*.png')" ] && echo verifyRoborazziDebug || echo recordRoborazziDebug)
-      # Coverage, mutation tests (security, network, offline store), module edges, generated Room schema.
+      # Coverage, mutation tests (security, network, offline store, outbox), module edges, generated Room schema.
       - name: Abdeckung, Mutationen, Modulkanten
         run: |
           ./gradlew --no-daemon koverXmlReportApp koverHtmlReportApp koverVerifyApp moduleEdgesCheck \
-            :core-security:pitest :core-network:pitest :core-offline:pitest
+            :core-security:pitest :core-network:pitest :core-offline:pitest :core-data:pitest
           git diff --exit-code -- core-offline/schemas
       - name: Fehlschlag beschreiben
         if: failure()
@@ -285,7 +285,7 @@ jobs:
           ./gradlew --no-daemon --continue --write-verification-metadata sha256,pgp --export-keys --write-locks \
             testDebugUnitTest :core-model:test :core-contract:test recordRoborazziDebug assembleRelease bundleRelease :app:lintRelease detekt \
             :app:assembleDebugAndroidTest :core-offline:assembleDebugAndroidTest :core-security:assembleDebugAndroidTest \
-            koverXmlReportApp :baselineprofile:assemble :core-security:pitest :core-network:pitest :core-offline:pitest resolveLockedClasspaths \
+            koverXmlReportApp :baselineprofile:assemble :core-security:pitest :core-network:pitest :core-offline:pitest :core-data:pitest resolveLockedClasspaths \
             || echo "::warning::Gradle reported an error (lint or test); the checksums are written anyway."
           test -s gradle/verification-metadata.xml && test -s gradle/verification-keyring.keys
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
