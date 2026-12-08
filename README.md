@@ -258,6 +258,8 @@ Ausführliche Anleitungen: [`Web-App/README.md`](Web-App/README.md) ·
 
 ## Lizenz und Mitwirken
 
+Copyright © 2026 Marco Bigolin und die Mitwirkenden von BrickInventory.
+
 BrickInventory steht unter der **GNU Affero General Public License 3.0 oder später**
 ([`LICENSE`](LICENSE), SPDX `AGPL-3.0-or-later`): frei nutzbar, änderbar und selbst zu
 betreiben; wer eine veränderte Fassung weitergibt oder als Dienst übers Netz anbietet, legt
