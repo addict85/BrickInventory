@@ -17,6 +17,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.lang.reflect.Proxy
@@ -86,9 +88,13 @@ class StockReconciliationTest {
         val seen = mutableSetOf<String>()
         val watchers = signals.map { (name, flow) -> launch { flow.collect { seen += name } } }
         // Each signal first takes the current state, which it does not report.
+        repeat(50) { yield() }
         delay(100)
         change()
-        delay(300)
+        // A loaded machine (the full build) needed more than 300 ms: wait for the first signal, then a moment
+        // for any that should not come.
+        withTimeoutOrNull(5_000) { while (seen.isEmpty()) delay(10) }
+        delay(200)
         watchers.forEach { it.cancel() }
         seen
     }
