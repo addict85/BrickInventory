@@ -988,6 +988,8 @@
     <string name="zf_open_app">In Authenticator-App öffnen</string>
     <string name="zf_no_app">Keine Authenticator-App gefunden – den Schlüssel kopieren und von Hand eingeben.</string>
     <string name="zf_step_type">In der Authenticator-App „Schlüssel eingeben“ wählen, diesen Schlüssel abtippen oder einfügen und den Code eingeben, den sie zeigt.</string>
+    <string name="zf_qr_hint">Authenticator-App auf einem anderen Gerät? Diesen Code damit scannen.</string>
+    <string name="zf_qr_description">QR-Code mit dem Schlüssel für die Authenticator-App</string>
     <string name="zf_open_app_hint">Bequemer, wenn deine App Links annimmt: Das System gibt den Schlüssel an die App, die du in der Auswahl antippst – nur deine Authenticator-App wählen.</string>
     <string name="zf_copy_key">Schlüssel kopieren</string>
     <string name="zf_confirm_code">Code aus der App zur Bestätigung</string>
