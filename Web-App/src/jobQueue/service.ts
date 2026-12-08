@@ -87,7 +87,8 @@ export async function setProgress(kx: JobsContext, a: Claim, f: Progress, deadli
 }
 
 export async function done(k: JobsContext, a: Claim & Pick<JobRow, 'type'>): Promise<boolean> {
-  const z = await k.jobs.setDone(a, !!k.kinds.fromValue(a.type)?.discardPayload);
+  const kind = k.kinds.fromValue(a.type);
+  const z = kind?.forgetWhenDone ? await k.jobs.deleteDone(a) : await k.jobs.setDone(a, !!kind?.discardPayload);
   await reportStatus(k, z);
   return !!z;
 }

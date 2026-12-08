@@ -14,8 +14,8 @@
  *   E  hintInBackground() removed in PUT /users/:id/password → red:
  *      “foreign password by an administrator”
  * Counter-check (measured 04.11.2026):
- *   F  hintInBackground() removed in signedInResponses() (routes/auth.ts) →
- *      red: “token from login (new device)”
+ *   F  (08.12.2026) hintInBackground('token_added') back in loginResponse() (src/account/loginFlow.ts) →
+ *      red: “a login sends no immediate token mail” (the database reports it, sign-in-notices-db)
  *   G  hintInBackground() removed in /zweiter-faktor/bestaetigen or /abschalten
  *      → red: “own second factor set up and switched off”
  *
@@ -179,12 +179,11 @@ test('mails on new accesses', { concurrency: 1 }, async t => {
     );
   });
 
-  await t.test('token from login (new device)', async () => {
+  await t.test('a login sends no immediate token mail', async () => {
     sent.length = 0;
-    await callFn('POST', '/login', { username: NAMES[2], password: PASS, label: 'Handy' });
-    assert.deepEqual(await mails('token_added', 1), [
-      { an: NAMES[2], konto: undefined, via: undefined, name: 'Handy' },
-    ]);
+    const r = await callFn('POST', '/login', { username: NAMES[2], password: PASS, label: 'Handy' });
+    assert.ok(r.token, JSON.stringify(r));
+    assert.deepEqual(await mails('token_added', 1), []);
   });
 
   await t.test('own second factor set up and switched off', async () => {

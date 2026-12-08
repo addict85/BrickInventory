@@ -276,14 +276,18 @@ Datenbank — im Betrieb nicht einschalten oder `log_parameter_max_length = 0` s
     QR-Zugang noch Passkey an; diese Schritte gibt es nur in der Web-Oberfläche.
   Die Mail an die alte Adresse trägt „Das war ich nicht“: ein Einmal-Link,
   der die Adressänderung zurücknimmt und alle Zugänge beendet — `email-not-me-db`.
-  Die Hinweis-Mails nach Passwortwechsel, abgeschaltetem zweitem Faktor, neuem App-Zugang,
-  neuem Passkey, neuer QR-Kopplung, Haushaltsbeitritt und neuem Gerät tragen
+  Die Hinweis-Mails nach Passwortwechsel, abgeschaltetem zweitem Faktor, neuem dauerhaftem
+  App-Zugang (Einstellungen), neuem Passkey, neuer QR-Kopplung, Haushaltsbeitritt und neuem
+  Gerät tragen
   „Das war ich nicht – Konto sperren“: ein signierter Link (7 Tage, einmal gültig,
   `src/account/accountLock.ts`), der alle Sitzungen, Tokens und Passkeys beendet, die bekannten
   Geräte vergisst (0151), wie
   „Passwort vergessen“ die Verknüpfung mit Hauptkonten und offene Haushaltseinladungen
   löst, eine offene Adressänderung verwirft und das Passwort durch ein unbekanntes ersetzt;
-  die Mail `account_locked` nennt, was wegfiel. Zurück nur über „Passwort vergessen“,
+  die Mail `account_locked` nennt, was wegfiel. Eine App-Anmeldung (Passwort, Passkey, QR)
+  meldet nur noch die Datenbank als neues Gerät (0151); die frühere sofortige Mail
+  `token_added` des Web-Prozesses entfiel dort, sie wiederholte die Meldung nur und liess sich
+  vom Prozess selbst unterdrücken (Entscheid des Inhabers 08.12.2026). Zurück nur über „Passwort vergessen“,
   Eintrag `account_locked` im Verwaltungsprotokoll — `account-lock-db`,
   `account-lock-more-notices-db`, `sign-in-notices-db`, `mail-link-lock-ui`. Eine Signatur, die nicht aus
   64 Hex-Zeichen besteht, ist „Link ungültig“ (`sameSignature` in `src/infra/secret.ts`).

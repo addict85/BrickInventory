@@ -40,7 +40,8 @@ export async function loginResponse(
     );
     token = valueOr(fresh, null);
     if (!token) failDomain('internal', 'token_not_issued');
-    hintInBackground(k, uid, 'token_added', tokenLabel(wish.label, 'webapp-session'));
+    // No mail from here: the database reports the new token itself (sign_in_notices, migration 0151),
+    // which this process cannot suppress; a second, immediate mail would only repeat it.
   }
   // Administrator rights are carried by the session and a token with scope `voll`, not `app`.
   const admin = user.is_admin && (!withToken || tokenScope(wish.scope) === 'voll');

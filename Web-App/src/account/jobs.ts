@@ -28,6 +28,7 @@ export function accountJobKinds(k: AccountContext): JobKindRegistration[] {
       exclusive: true,
       crossAccount: 'new-device notices of all accounts',
       schedule: { minutes: { preset: 2 } },
+      forgetWhenDone: true,
     }),
   ];
 }

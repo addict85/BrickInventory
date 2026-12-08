@@ -151,6 +151,14 @@ export function setDone(db: DbInterface, a: Claim, discardPayload: boolean): Pro
     [a.id, a.locked_by, discardPayload],
   );
 }
+/** Like setDone, but the row goes: for kinds with `forgetWhenDone`. */
+export function deleteDone(db: DbInterface, a: Claim): Promise<State> {
+  return db.get<{ s: string }>(
+    `DELETE FROM jobs WHERE id = $1 AND locked_by = $2 AND status = 'running'
+     RETURNING COALESCE(dedupe_key, id::text) AS s`,
+    [a.id, a.locked_by],
+  );
+}
 export function setFailed(
   db: DbInterface,
   a: Claim,

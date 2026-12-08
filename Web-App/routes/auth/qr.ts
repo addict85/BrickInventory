@@ -102,8 +102,8 @@ export function buildQrRouter(d: Pick<Services, 'account'>) {
     if (!perSession(req)) failDomain('forbidden', 'session_only');
     const uid = signedInUserId(req);
     await d.account.confirmPairing(req.pathArgs.id, uid, req.input.code);
-    const s = await d.account.pairingState(req.pathArgs.id, uid);
-    d.account.hintInBackground(uid, 'token_added', s?.device ?? 'qr-login');
+    // The new token is reported by the database (sign_in_notices), not by this process.
+    await d.account.pairingState(req.pathArgs.id, uid);
     return {};
   });
 

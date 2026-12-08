@@ -15,6 +15,9 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## Jüngste Fassung
 
+- App-Anmeldungen schicken nur noch die Mail „Neue Anmeldung“ des neuen Geräts, nicht zusätzlich
+  „Neuer App-Zugang“. Der Versand der Gerätemeldungen alle 2 Minuten hinterlässt bei Erfolg keine
+  Zeile mehr im Auftragsprotokoll; Fehler bleiben sichtbar.
 - Mail „Neue Anmeldung“, wenn sich ein neues Gerät anmeldet (Browser ohne bekanntes
   Geräte-Cookie `__Host-device`, jedes neue App-Token ausser einer Erneuerung), mit „Das war ich
   nicht – Konto sperren“. Die Datenbank legt die Meldung an (Migration 0151), der Dienst `jobs`
