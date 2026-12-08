@@ -58,8 +58,8 @@ import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.colorFromHex
 import ch.brickinventoryapp.uiinventory.ui.SearchWithFilter
 import ch.brickinventoryapp.uistate.ListView
-import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.uistate.Load
+import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.uistate.loading
 import coil3.ImageLoader
 

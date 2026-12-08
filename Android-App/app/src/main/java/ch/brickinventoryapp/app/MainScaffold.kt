@@ -50,7 +50,6 @@ import ch.brickinventoryapp.ui.MIDDLE_WIDTH_DP
 import ch.brickinventoryapp.ui.NavigationMode
 import ch.brickinventoryapp.ui.TabTarget
 import ch.brickinventoryapp.ui.components.HeldBar
-import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.ui.components.LocalSnackbarSpace
 import ch.brickinventoryapp.ui.components.OutboxBar
 import ch.brickinventoryapp.ui.components.WithTooltip
@@ -62,6 +61,7 @@ import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.TabColors
 import ch.brickinventoryapp.ui.title
+import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.uistate.running
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.roundToInt

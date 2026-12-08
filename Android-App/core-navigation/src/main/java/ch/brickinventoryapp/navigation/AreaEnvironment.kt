@@ -3,6 +3,7 @@ package ch.brickinventoryapp.navigation
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
+import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
@@ -27,6 +28,9 @@ public interface AreaEnvironment {
     public val viewport: StateFlow<ScopeUiState>
     public val storage: StateFlow<StorageUiState>
     public val scrollMemory: ScrollMemory
+
+    /** Which server addresses setup accepts and which links leave the app; screens get it as a parameter. */
+    public val addressRules: AddressRules
     public fun loadSettings()
     public fun logout()
 

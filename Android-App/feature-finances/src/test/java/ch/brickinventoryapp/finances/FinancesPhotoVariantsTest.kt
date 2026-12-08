@@ -9,11 +9,11 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
-import ch.brickinventoryapp.ui.components.NoConfirmation
 import ch.brickinventoryapp.finances.ui.screens.FinanceRoute
 import ch.brickinventoryapp.finances.ui.screens.VouchersRoute
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.ContextTexts
+import ch.brickinventoryapp.ui.components.NoConfirmation
 import ch.brickinventoryapp.ui.testing.PhotoStudio
 import ch.brickinventoryapp.ui.testing.PhotoStudio.Companion.ENGLISH
 import ch.brickinventoryapp.ui.testing.PhotoStudio.Companion.level

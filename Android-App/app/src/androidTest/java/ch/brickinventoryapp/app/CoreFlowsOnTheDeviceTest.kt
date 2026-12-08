@@ -6,7 +6,6 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -29,7 +28,6 @@ import ch.brickinventoryapp.login.ui.screens.LoginScreen
 import ch.brickinventoryapp.login.ui.screens.LoginScreenState
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.components.OfflineHint
 import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
@@ -60,9 +58,9 @@ class CoreFlowsOnTheDeviceTest {
     private val ctx get() = compose.activity
 
     private fun show(content: @Composable () -> Unit) = compose.setContent {
-        CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
+        
             BrickInventoryManagerTheme { Surface { content() } }
-        }
+
     }
 
     @Test

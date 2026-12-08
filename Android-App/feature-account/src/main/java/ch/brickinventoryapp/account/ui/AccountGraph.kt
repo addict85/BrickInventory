@@ -9,7 +9,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import ch.brickinventoryapp.account.ui.screens.AccountRoute
-import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.account.ui.screens.CsvImportRoute
 import ch.brickinventoryapp.account.ui.screens.DeleteAllDataRoute
 import ch.brickinventoryapp.account.ui.screens.HouseholdRoute
@@ -22,6 +21,7 @@ import ch.brickinventoryapp.account.ui.viewmodel.CsvUploadViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.HouseholdViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.TrashViewModel
+import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.navigation.AreaEnvironment
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel

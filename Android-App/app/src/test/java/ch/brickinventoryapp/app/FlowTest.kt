@@ -36,7 +36,6 @@ import ch.brickinventoryapp.login.ui.screens.LoginScreenState
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.util.LocalSdkLevel
 import org.junit.After
@@ -98,7 +97,7 @@ class FlowTest {
     fun tearDown() { world?.close() }
 
     private fun show(content: @androidx.compose.runtime.Composable () -> Unit) =
-        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {  BrickInventoryManagerTheme { Surface { content() } }  } }
+        compose.setContent { BrickInventoryManagerTheme { Surface { content() } } }
 
     @Test
     fun `sign-in passes on name and password`() {
@@ -182,7 +181,7 @@ class FlowTest {
             """{"success":true,"quantity":3,"set":{"set_number":"75192-1","name":"Millennium Falcon","quantity":2}}"""
         show {
             SetDetailRoute(setNumber = Examples.SET, vm = vm, serverUrl = "",
-                imageLoader = coil3.ImageLoader.Builder(ctx).build(), onBack = {}, onDelete = {})
+                imageLoader = coil3.ImageLoader.Builder(ctx).build(), onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
         }
         compose.waitUntil(10_000) { vm.setDetailState.value.setDetail != null }
         // The quantity stands below value tiles and market price; on the small
@@ -206,7 +205,7 @@ class FlowTest {
         show {
             SetDetailRoute(setNumber = Examples.SET, vm = vm, serverUrl = "",
                 imageLoader = coil3.ImageLoader.Builder(ctx).build(), onBack = {}, onDelete = { deleted += it },
-                undoPossible = undo)
+                undoPossible = undo, addresses = NetworkAddressRules)
         }
         compose.waitUntil(10_000) { vm.setDetailState.value.setDetail != null }
         val name = vm.setDetailState.value.setDetail?.name ?: Examples.SET

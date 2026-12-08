@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.collection.ui.screens.GalleryRoute
 import ch.brickinventoryapp.collection.ui.screens.SetDetailRoute
 import ch.brickinventoryapp.collection.ui.screens.WantedRoute
+import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.state.testing.SampleWorld
 import ch.brickinventoryapp.ui.testing.PhotoStudio
@@ -74,7 +75,7 @@ class CollectionPhotoGridTest(private val design: String, private val dark: Bool
             s.setDetail != null && s.setPrice != null && s.priceHistory != null && s.acquisitions.isNotEmpty() &&
                 !s.detailFetch.loading && !s.priceFetch.loading && !s.historyFetch.loading && !s.purchasesFetch.loading } }
         photo("set-detail", done, { vm.setDetailState.value }) {
-            SetDetailRoute(setNumber = SampleWorld.SET, vm = vm, serverUrl = "", imageLoader = images, onBack = {}, onDelete = {})
+            SetDetailRoute(setNumber = SampleWorld.SET, vm = vm, serverUrl = "", imageLoader = images, onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
         }
     }
 
@@ -82,7 +83,7 @@ class CollectionPhotoGridTest(private val design: String, private val dark: Bool
     fun wantedList() {
         val vm = world.wantedList().also { it.loadWanted() }
         photo("wanted-list", { vm.wantedState.value.wantedItem.isNotEmpty() }, { vm.wantedState.value }) {
-            WantedRoute(vm = vm, imageLoader = images, onScan = {}, onOpenSingle = { _, _ -> })
+            WantedRoute(vm = vm, imageLoader = images, onScan = {}, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules)
         }
     }
 }

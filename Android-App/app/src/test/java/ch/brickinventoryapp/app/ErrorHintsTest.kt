@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -22,7 +21,6 @@ import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.screens.CameraPermissionHint
 import ch.brickinventoryapp.ui.testing.SampleImages
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
@@ -62,11 +60,11 @@ class ErrorHintsTest {
     fun tearDown() = Locale.setDefault(before)
 
     private fun show(content: @Composable () -> Unit) {
-        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
+        compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
                 Surface(color = MaterialTheme.colorScheme.background) { content() }
             }
-         } }
+        }
         compose.waitForIdle()
     }
 
@@ -77,7 +75,7 @@ class ErrorHintsTest {
             CatalogDetailScreen(setNumber = "10305-1", loaded = Load.Failure(ErrorClass.SERVER, Message.Text("Server antwortet mit 503")), imageLoader = SampleImages.loader(ctx), serverUrl = "",
                 actions = object : CatalogDetailActions {
                     override fun retry() { retried++ }
-                })
+                }, addresses = NetworkAddressRules)
         }
         compose.onNodeWithText(ctx.getString(R.string.error_server_title)).fetchSemanticsNode("no heading of the error class")
         compose.onNodeWithText("Server antwortet mit 503").fetchSemanticsNode("the reason is missing")

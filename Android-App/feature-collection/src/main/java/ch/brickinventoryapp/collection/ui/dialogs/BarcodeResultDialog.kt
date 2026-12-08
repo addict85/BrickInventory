@@ -25,6 +25,7 @@ import ch.brickinventoryapp.collection.ui.PriceComparisonButton
 import ch.brickinventoryapp.collection.ui.setComparisonUrl
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryActions
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
+import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.util.resolveFullUrl
@@ -57,12 +58,12 @@ import coil3.request.crossfade
  * shows stays with the caller, so when it appears is decided in one place.
  */
 @Composable
-internal fun BarcodeResultRoute(vm: EntryViewModel, imageLoader: ImageLoader) {
+internal fun BarcodeResultRoute(vm: EntryViewModel, imageLoader: ImageLoader, addresses: AddressRules) {
     val state by vm.state.collectAsStateWithLifecycle()
     val glance by vm.viewport.collectAsStateWithLifecycle()
     val barcodeState by vm.barcodeState.collectAsStateWithLifecycle()
     val storageUiState by vm.storageState.collectAsStateWithLifecycle()
-    BarcodeResultDialog(BarcodeDialogState(state, glance, barcodeState, storageUiState), vm, imageLoader)
+    BarcodeResultDialog(BarcodeDialogState(state, glance, barcodeState, storageUiState), vm, imageLoader, addresses)
 }
 
 /** What the barcode dialog shows. */
@@ -74,7 +75,13 @@ public data class BarcodeDialogState(
 )
 
 @Composable
-public fun BarcodeResultDialog(uiState: BarcodeDialogState, actions: EntryActions, imageLoader: ImageLoader) {
+public fun BarcodeResultDialog(
+    uiState: BarcodeDialogState,
+    actions: EntryActions,
+    imageLoader: ImageLoader,
+    /** Which links may leave the app (price comparison). */
+    addresses: AddressRules,
+) {
     val state = uiState.state
     val glance = uiState.glance
     val barcodeState = uiState.barcodeState
@@ -155,7 +162,7 @@ public fun BarcodeResultDialog(uiState: BarcodeDialogState, actions: EntryAction
                 { barcodeLocation = it }
             )
             // After the fields, as in the web dialog: the comparison is a side trip, not the first thing to fill in.
-            ScanComparison(barcodeState)
+            ScanComparison(barcodeState, addresses)
         }
     }
 }
@@ -218,10 +225,10 @@ internal fun SetImagePreview(serverUrl: String, imageLocal: String?, imageUrl: S
  * no snackbar, so a missing browser is said right below the button.
  */
 @Composable
-private fun ScanComparison(barcodeState: BarcodeUiState) {
+private fun ScanComparison(barcodeState: BarcodeUiState, addresses: AddressRules) {
     val url = setComparisonUrl(barcodeState.result.orEmpty(), barcodeState.setName) ?: return
     var noBrowser by remember(url) { mutableStateOf(false) }
-    PriceComparisonButton(url, onNoApp = { noBrowser = true }, modifier = Modifier.fillMaxWidth())
+    PriceComparisonButton(url, addresses, onNoApp = { noBrowser = true }, modifier = Modifier.fillMaxWidth())
     if (noBrowser) ErrorMessage(stringResource(R.string.common_no_app_to_open), style = MaterialTheme.typography.bodySmall)
 }
 

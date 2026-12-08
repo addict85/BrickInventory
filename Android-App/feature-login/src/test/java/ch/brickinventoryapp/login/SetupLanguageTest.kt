@@ -1,7 +1,6 @@
 package ch.brickinventoryapp.login
 
 import androidx.activity.ComponentActivity
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -11,7 +10,6 @@ import androidx.compose.ui.test.performClick
 import ch.brickinventoryapp.login.ui.screens.SetupScreen
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -38,11 +36,9 @@ class SetupLanguageTest {
     private val chosen = mutableListOf<String>()
 
     private fun showSetup() = compose.setContent {
-        CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
             BrickInventoryManagerTheme {
-                SetupScreen(currentUrl = "", onSave = {}, language = "de", onLanguage = { chosen += it })
+                SetupScreen(currentUrl = "", onSave = {}, language = "de", onLanguage = { chosen += it }, addresses = NetworkAddressRules)
             }
-        }
     }
 
     private fun openMenu() =

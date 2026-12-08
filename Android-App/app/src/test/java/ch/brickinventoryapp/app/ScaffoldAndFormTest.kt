@@ -94,11 +94,9 @@ import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.ui.components.AddFab
 import ch.brickinventoryapp.ui.components.BrandsHeader
 import ch.brickinventoryapp.ui.components.IMAGE_FALLBACK
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.components.OfflineHint
 import ch.brickinventoryapp.ui.components.movementReduced
 import ch.brickinventoryapp.ui.testing.driveUntil
-import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.theme.ReadingWidth
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -111,6 +109,7 @@ import ch.brickinventoryapp.uiinventory.ui.partsBreakdown
 import ch.brickinventoryapp.uistate.ErrorClass
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.Operation
+import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.uistate.loading
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -176,14 +175,14 @@ class ScaffoldAndFormTest {
     fun tearDown() = Locale.setDefault(before)
 
     private fun show(font: Float = 1f, content: @Composable () -> Unit) {
-        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
+        compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
                 val d = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(d.density, font)) {
                     Surface(color = MaterialTheme.colorScheme.background) { content() }
                 }
             }
-         } }
+        }
         compose.waitForIdle()
     }
 
@@ -470,7 +469,7 @@ class ScaffoldAndFormTest {
     @Test
     fun `setup in landscape shows Next without scrolling`() {
         RuntimeEnvironment.setQualifiers("de-rCH-w1280dp-h800dp-land-xhdpi")
-        show { SetupScreen(currentUrl = "http://nas:3000", onSave = {}, development = false) }
+        show { SetupScreen(currentUrl = "http://nas:3000", onSave = {}, development = false, addresses = NetworkAddressRules) }
         val height = compose.onRoot().fetchSemanticsNode().boundsInRoot.height
         // Measured unclipped: boundsInRoot would cut off a button below the fold at the edge.
         val next = compose.onNode(hasText(ctx.getString(R.string.setup_continue)) and hasClickAction()).fetchSemanticsNode()
@@ -667,7 +666,7 @@ class ScaffoldAndFormTest {
         RuntimeEnvironment.setQualifiers("de-rCH-w1280dp-h800dp-land-xhdpi")
         show {
             CatalogDetailScreen(setNumber = "10305-1", loaded = Load.Data(catalogDetail), imageLoader = coil3.ImageLoader.Builder(ctx).build(), serverUrl = "",
-                actions = object : CatalogDetailActions {})
+                actions = object : CatalogDetailActions {}, addresses = NetworkAddressRules)
         }
         val density = ctx.resources.displayMetrics.density
         val year = compose.onNodeWithText(ctx.getString(R.string.catalog_detail_year)).fetchSemanticsNode().boundsInRoot
@@ -686,7 +685,7 @@ class ScaffoldAndFormTest {
         RuntimeEnvironment.setQualifiers("de-rCH-w1280dp-h800dp-land-xhdpi")
         show {
             CatalogDetailScreen(setNumber = "10305-1", loaded = Load.Data(catalogDetail), imageLoader = coil3.ImageLoader.Builder(ctx).build(), serverUrl = "",
-                actions = object : CatalogDetailActions {})
+                actions = object : CatalogDetailActions {}, addresses = NetworkAddressRules)
         }
         // The name stands once, in the bar as in the set detail; the details to the right of the image.
         compose.onAllNodesWithText("Lion Knights' Castle").assertCountEquals(1)

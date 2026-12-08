@@ -35,13 +35,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import ch.brickinventoryapp.login.ui.QrLoginPayload
 import ch.brickinventoryapp.login.ui.qrAdoptable
 import ch.brickinventoryapp.login.ui.qrSwitchesServer
+import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.security.Transcript
 import ch.brickinventoryapp.security.fingerprintReadable
 import ch.brickinventoryapp.security.fingerprintStart
 import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.FingerprintField
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.WithTooltip
@@ -64,16 +64,17 @@ import com.google.mlkit.vision.common.InputImage
  * typed-off value, or null if there was nothing to type off.
  */
 @Composable
+@Suppress("LongParameterList") // The setup screen's rules and pins come in as parameters, not as Locals.
 internal fun QrSuggestionDialog(
     suggestion: QrLoginPayload,
     currentUrl: String,
     development: Boolean,
+    addresses: AddressRules,
     previousPin: (url: String, fingerprint: String?) -> String?,
     mustTypeIn: (url: String, fingerprint: String?) -> Boolean,
     onCancel: () -> Unit,
     onAdopt: (typed: String?) -> Unit,
 ) {
-    val addresses = LocalAddressRules.current
     val qrLocked = addresses.addressError(suggestion.url, development) != null
     // A code with a different key than the confirmed one: like "certificate changed", with both values.
     val previous = remember(suggestion) { previousPin(suggestion.url, suggestion.fingerprint) }
@@ -94,7 +95,7 @@ internal fun QrSuggestionDialog(
             // The confirmation sends the sign-in to this server: no tap through an overlay.
             OverlayGuard()
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                QrTarget(suggestion, currentUrl, targetConfirmed) { targetConfirmed = it }
+                QrTarget(suggestion, currentUrl, addresses, targetConfirmed) { targetConfirmed = it }
                 val fp = suggestion.fingerprint
                 if (fp != null) QrPin(fp, previous, type)
                 if (type && fp != null) {
@@ -128,8 +129,8 @@ internal fun QrSuggestionDialog(
  * or with a line break would otherwise show a name that is not the destination.
  */
 @Composable
-private fun QrTarget(suggestion: QrLoginPayload, currentUrl: String, confirmed: Boolean, onConfirmed: (Boolean) -> Unit) {
-    val addresses = LocalAddressRules.current
+private fun QrTarget(suggestion: QrLoginPayload, currentUrl: String, addresses: AddressRules, confirmed: Boolean,
+                     onConfirmed: (Boolean) -> Unit) {
     val view = remember(suggestion) { addresses.view(suggestion.url) }
     val sofarHost = remember(suggestion, currentUrl) { qrSwitchesServer(currentUrl, suggestion.url, addresses) }
     Text(stringResource(R.string.setup_qr_target))

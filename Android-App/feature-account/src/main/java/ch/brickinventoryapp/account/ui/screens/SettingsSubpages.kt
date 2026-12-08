@@ -16,10 +16,10 @@ import ch.brickinventoryapp.account.ui.viewmodel.SecondFactorViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.StepUpActions
 import ch.brickinventoryapp.account.ui.viewmodel.TrashViewModel
+import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.viewmodel.DevicesSettingsViewModel
-import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.ui.components.NoConfirmation
 import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.components.StepUpDialog

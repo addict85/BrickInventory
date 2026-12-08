@@ -83,7 +83,6 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.ui.components.ErrorHint
 import ch.brickinventoryapp.ui.components.IMAGE_FALLBACK
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.components.SegmentChoice
 import ch.brickinventoryapp.ui.testing.SampleImages
 import ch.brickinventoryapp.ui.testing.driveUntil
@@ -172,14 +171,14 @@ class UisRulesTest {
     fun tearDown() = Locale.setDefault(before)
 
     private fun show(font: Float = 1f, content: @Composable () -> Unit) {
-        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
+        compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
                 val d = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(d.density, font)) {
                     Surface(color = MaterialTheme.colorScheme.background) { content() }
                 }
             }
-         } }
+        }
         compose.waitForIdle()
     }
 
@@ -355,7 +354,7 @@ class UisRulesTest {
             val vm = world.setDetail()
             show {
                 SetDetailRoute(setNumber = Examples.SET, vm = vm, serverUrl = "",
-                    imageLoader = coil3.ImageLoader.Builder(ctx).build(), onBack = {}, onDelete = {})
+                    imageLoader = coil3.ImageLoader.Builder(ctx).build(), onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
             }
             wait("set detail") { vm.setDetailState.value.let { it.setPrice != null && it.priceHistory != null && !it.priceFetch.loading } }
             compose.onNodeWithText(ctx.getString(R.string.detail_pnl_tile), useUnmergedTree = true).assertIsDisplayed()
@@ -381,7 +380,7 @@ class UisRulesTest {
             val vm = world.setDetail()
             show {
                 SetDetailRoute(setNumber = Examples.SET, vm = vm, serverUrl = "",
-                    imageLoader = coil3.ImageLoader.Builder(ctx).build(), onBack = {}, onDelete = {})
+                    imageLoader = coil3.ImageLoader.Builder(ctx).build(), onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
             }
             wait("set detail") { vm.setDetailState.value.let { it.priceHistory != null && !it.historyFetch.loading && !it.priceFetch.loading } }
             val density = ctx.resources.displayMetrics.density
@@ -776,7 +775,7 @@ class UisRulesTest {
         val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             val vm = world.wantedList().also { it.loadWanted() }
-            show { WantedRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build(), onScan = {}, onOpenSingle = { _, _ -> }) }
+            show { WantedRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build(), onScan = {}, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules) }
             wait("watchlist") { vm.wantedState.value.wantedItem.isNotEmpty() }
             val chips = listOf(R.string.filter_condition_all, R.string.condition_new, R.string.condition_used).map {
                 compose.onNode(hasText(ctx.getString(it)) and
@@ -812,7 +811,7 @@ class UisRulesTest {
             show {
                 WantedRoute(vm = vm,
                     imageLoader = coil3.ImageLoader.Builder(ctx).build(), sideBySide = true,
-                    onScan = {}, onOpenSingle = { _, _ -> error("no page of its own on the tablet") })
+                    onScan = {}, onOpenSingle = { _, _ -> error("no page of its own on the tablet") }, addresses = NetworkAddressRules)
             }
             wait("watchlist") { vm.wantedState.value.wantedItem.isNotEmpty() }
             val card = compose.onNode(hasText("Titanic", substring = true) and hasClickAction())
@@ -846,7 +845,7 @@ class UisRulesTest {
         try {
             world.paths.responses["/api/v2/wanted"] = """{"success":true,"item":[]}"""
             val vm = world.wantedList().also { it.loadWanted() }
-            show { WantedRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build(), onScan = {}, onOpenSingle = { _, _ -> }) }
+            show { WantedRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build(), onScan = {}, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules) }
             driveUntil("watchlist", ready = { !(world.paths.requests.none { "/api/v2/wanted" in it } || vm.wantedState.value.fetch.loading) })
             compose.waitForIdle()
             compose.onNodeWithText(ctx.getString(R.string.wanted_add_first)).fetchSemanticsNode()

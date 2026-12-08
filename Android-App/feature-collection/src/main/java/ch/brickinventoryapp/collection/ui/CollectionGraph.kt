@@ -33,7 +33,6 @@ import ch.brickinventoryapp.state.ui.viewmodel.PurchasesViewModel
 import ch.brickinventoryapp.ui.ScrollPositionKeeper
 import ch.brickinventoryapp.ui.components.WithTarget
 import ch.brickinventoryapp.ui.listAndDetail
-import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.uistate.ScannerOrigin
 
 /** What the collection needs from the app; the entry flow hangs on the destination that scans. */
@@ -64,7 +63,7 @@ public fun NavGraphBuilder.collectionGraph(navigation: CollectionNavigation) {
     scannerTarget(navigation)
     composable<CollectionTarget.Comparison> {
         navigation.Tab(stringResource(R.string.comparison_title)) {
-            ComparisonRoute()
+            ComparisonRoute(navigation.addressRules)
         }
     }
 }
@@ -78,7 +77,7 @@ private fun NavGraphBuilder.galleryTarget(navigation: CollectionNavigation) {
         // The gallery loads while observing its state (GalleryViewModel).
         val gallery by galleryVm.galleryState.collectAsStateWithLifecycle()
         val entryVm: EntryViewModel = hiltViewModel()
-        EntryFrame(entry, entryVm, navigation.images, onSearch = galleryVm::setGalleryQuery) {
+        EntryFrame(entry, entryVm, navigation.images, navigation.addressRules, onSearch = galleryVm::setGalleryQuery) {
             navController.navigate(CollectionTarget.SetDetail(it))
         }
         // One state per visit; only ScrollMemory holds the position.
@@ -136,6 +135,7 @@ private fun NavGraphBuilder.setDetailTarget(navigation: CollectionNavigation) {
         val detail: @Composable () -> Unit = {
         SetDetailRoute(
             setNumber = setNumber,
+            addresses = navigation.addressRules,
             vm = detailVm,
             preview = preview,
             serverUrl = state.serverUrl,
@@ -187,7 +187,7 @@ private fun GalleryBesideDetailRoute(
         navigation.scrollMemory)
     // The gallery's entry flow; the scanner hands the scan back to this destination.
     val entryVm: EntryViewModel = hiltViewModel(galleryEntry)
-    EntryFrame(entry, entryVm, navigation.images, onSearch = gallery::setGalleryQuery) {
+    EntryFrame(entry, entryVm, navigation.images, navigation.addressRules, onSearch = gallery::setGalleryQuery) {
         navController.navigate(CollectionTarget.SetDetail(it))
     }
     navigation.Tab(stringResource(R.string.nav_collection)) { outbox ->
@@ -220,7 +220,7 @@ private fun NavGraphBuilder.wantedTargets(navigation: CollectionNavigation) {
     val navController = navigation.navController
     composable<CollectionTarget.Wanted> { entry ->
         val entryVm: EntryViewModel = hiltViewModel()
-        EntryFrame(entry, entryVm, navigation.images) { navController.navigate(CollectionTarget.SetDetail(it)) }
+        EntryFrame(entry, entryVm, navigation.images, navigation.addressRules) { navController.navigate(CollectionTarget.SetDetail(it)) }
         // List and detail side by side on wide windows (ReadingWidth.kt).
         BoxWithConstraints {
             val sideBySide = listAndDetail(maxWidth.value)
@@ -236,6 +236,7 @@ private fun NavGraphBuilder.wantedTargets(navigation: CollectionNavigation) {
                         navController.navigate(CollectionTarget.WantedItemDetail(sn, condition))
                     },
                     onOpenPriceAlerts = navigation::openPriceAlerts,
+                    addresses = navigation.addressRules,
                 )
             }
         }
@@ -252,6 +253,7 @@ private fun NavGraphBuilder.wantedTargets(navigation: CollectionNavigation) {
             imageLoader = navigation.images,
             onBack = { navController.popBackStack() },
             onOpenPriceAlerts = navigation::openPriceAlerts,
+            addresses = navigation.addressRules,
         )
     }
 }

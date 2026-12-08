@@ -25,8 +25,6 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.core.graphics.createBitmap
 import ch.brickinventoryapp.model.appearance.Design
-import ch.brickinventoryapp.network.util.NetworkAddressRules
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertTrue
@@ -65,14 +63,14 @@ class PhotoStudio(
         if (font != 1f) RuntimeEnvironment.setFontScale(font)
         if (language != null) Locale.setDefault(Locale.forLanguageTag(language.replace("-r", "-")))
         if (wait) settle(name, ready, condition)
-        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
+        compose.setContent {
             BrickInventoryManagerTheme(theme = photoDesign(design), dark = dark) {
                 val density = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(density.density, font)) {
                     Surface(color = MaterialTheme.colorScheme.background) { content() }
                 }
             }
-        } }
+        }
         if (wait) {
             settle("$name (shown)", ready, condition)
             compose.waitForIdle()
@@ -85,11 +83,11 @@ class PhotoStudio(
         RuntimeEnvironment.setQualifiers("$GERMAN-" + DEVICES.getValue(device))
         Locale.setDefault(Locale.forLanguageTag("de-CH"))
         settle(name, ready, condition)
-        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
+        compose.setContent {
             BrickInventoryManagerTheme(theme = photoDesign(design), dark = dark) {
                 Surface(color = MaterialTheme.colorScheme.background) { content() }
             }
-        } }
+        }
         // Screens partly load more on appearing; those responses come via the main looper too.
         settle("$name (shown)", ready, condition)
         compose.waitForIdle()

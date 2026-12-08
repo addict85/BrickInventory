@@ -23,6 +23,7 @@ import ch.brickinventoryapp.collection.ui.setComparisonUrl
 import ch.brickinventoryapp.collection.ui.viewmodel.INSTRUCTION_TYPES
 import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailActions
 import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailViewModel
+import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.SetView
@@ -64,7 +65,9 @@ public fun SetDetailRoute(
     onDelete: (String) -> Unit,
     undoPossible: Boolean = false,
     onNavigateToAcqMgmt: (type: ItemKind, id: String, colorId: Int, title: String) -> Unit = { _, _, _, _ -> },
-    onOpenPdf: (url: String, title: String) -> Unit = { _, _ -> }
+    onOpenPdf: (url: String, title: String) -> Unit = { _, _ -> },
+    /** Which links may leave the app and which manual addresses are the server's own. */
+    addresses: AddressRules,
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val detailState by vm.setDetailState.collectAsStateWithLifecycle()
@@ -72,7 +75,7 @@ public fun SetDetailRoute(
     SetDetailScreen(
         setNumber = setNumber, uiState = SetDetailState(state, detailState, storageUiState), actions = vm,
         preview = preview, serverUrl = serverUrl, imageLoader = imageLoader, onBack = onBack, onDelete = onDelete,
-        undoPossible = undoPossible, onNavigateToAcqMgmt = onNavigateToAcqMgmt, onOpenPdf = onOpenPdf,
+        undoPossible = undoPossible, onNavigateToAcqMgmt = onNavigateToAcqMgmt, onOpenPdf = onOpenPdf, addresses = addresses,
     )
 }
 
@@ -85,6 +88,7 @@ internal data class SetDetailState(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+@Suppress("LongParameterList") // Stateless: what the route gathers comes in one by one, the address rules as a parameter, not a Local.
 internal fun SetDetailScreen(
     setNumber: String,
     uiState: SetDetailState,
@@ -105,7 +109,8 @@ internal fun SetDetailScreen(
      */
     undoPossible: Boolean = false,
     onNavigateToAcqMgmt: (type: ItemKind, id: String, colorId: Int, title: String) -> Unit = { _, _, _, _ -> },
-    onOpenPdf: (url: String, title: String) -> Unit = { _, _ -> }
+    onOpenPdf: (url: String, title: String) -> Unit = { _, _ -> },
+    addresses: AddressRules,
 ) {
     val state       = uiState.state
     val detailState = uiState.detailState
@@ -171,13 +176,13 @@ internal fun SetDetailScreen(
             setDetailStatChips(set)
             setDetailValueTiles(set, price, pnlPct, ::fmtPrice)
             setDetailPriceSection(detailState, price, history, currency, actions::refresh)
-            setDetailComparison(set) { coroutineScope.launch { messages.showSnackbar(noAppText) } }
+            setDetailComparison(set, addresses) { coroutineScope.launch { messages.showSnackbar(noAppText) } }
         }) {
             setDetailDetailsSection(set, setNumber, uiState.storageUiState, actions,
                 PurchaseSummary(acquisitions, currency, ::fmtDate), onNavigateToAcqMgmt)
             setDetailAlarmSection(setNumber, detailState.priceAlarms, currency, actions::setPriceAlert)
             setDetailInstructionsSection(
-                set, detailState, serverUrl, onOpenPdf,
+                set, detailState, serverUrl, addresses, onOpenPdf,
                 onInstructionChoose = { instructionSelection.launch(INSTRUCTION_TYPES) },
                 onInstructionDelete = { actions.deleteInstruction(setNumber, it) },
                 onNoApp = { coroutineScope.launch { messages.showSnackbar(noAppText) } },
@@ -196,10 +201,10 @@ internal fun SetDetailScreen(
 }
 
 /** Below the prices: what the set costs elsewhere is the next question after its value. */
-private fun LazyListScope.setDetailComparison(set: SetView, onNoApp: () -> Unit) {
+private fun LazyListScope.setDetailComparison(set: SetView, addresses: AddressRules, onNoApp: () -> Unit) {
     val url = set.priceComparisonUrl?.takeIf { it.isNotBlank() } ?: setComparisonUrl(set.setNumber, set.name) ?: return
     item(key = "preisvergleich") {
-        PriceComparisonButton(url, onNoApp,
+        PriceComparisonButton(url, addresses, onNoApp,
             Modifier.padding(horizontal = Spacing.large, vertical = Spacing.tiny).fillMaxWidth())
     }
 }

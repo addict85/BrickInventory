@@ -1,7 +1,6 @@
 package ch.brickinventoryapp.collection
 
 import android.content.Context
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -21,7 +20,6 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.uistate.ScannerOrigin
 import org.junit.Assert.assertEquals
@@ -61,7 +59,7 @@ class BarcodeDialogOriginTest {
             BarcodeUiState(result = "75192-1", setName = "Millennium Falcon", imageUrl = "https://example.org/75192-1.png",
                 source = source), StorageUiState())
         val images = coil3.ImageLoader.Builder(ctx).build()
-        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {  BrickInventoryManagerTheme { BarcodeResultDialog(state, actions, images) }  } }
+        compose.setContent { BrickInventoryManagerTheme { BarcodeResultDialog(state, actions, images, addresses = NetworkAddressRules) } }
         compose.waitForIdle()
         return actions
     }

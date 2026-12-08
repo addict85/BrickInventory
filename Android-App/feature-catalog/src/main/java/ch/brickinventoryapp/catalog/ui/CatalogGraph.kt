@@ -76,6 +76,7 @@ private fun CatalogDetailTarget(navigation: CatalogNavigation, backStack: NavBac
     val wanted by detailVm.wanted.collectAsStateWithLifecycle()
     val record = navigation.record(backStack)
     CatalogDetailScreen(
+        addresses = navigation.addressRules,
         setNumber = route.setNumber,
         loaded = loaded,
         imageLoader = navigation.images,

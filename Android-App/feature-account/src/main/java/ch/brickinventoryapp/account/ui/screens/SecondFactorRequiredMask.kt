@@ -46,9 +46,9 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.BrandsHeader
 import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.ExplainText
-import ch.brickinventoryapp.ui.components.NoConfirmation
 import ch.brickinventoryapp.ui.components.LoginCard
 import ch.brickinventoryapp.ui.components.LoginTitle
+import ch.brickinventoryapp.ui.components.NoConfirmation
 import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.components.PasswordField
 import ch.brickinventoryapp.ui.components.PrivacyShield

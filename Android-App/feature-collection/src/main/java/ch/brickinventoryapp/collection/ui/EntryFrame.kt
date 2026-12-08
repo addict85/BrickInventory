@@ -10,6 +10,7 @@ import androidx.navigation.NavBackStackEntry
 import ch.brickinventoryapp.collection.ui.dialogs.BarcodeResultRoute
 import ch.brickinventoryapp.collection.ui.dialogs.SetCheckRoute
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
+import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.uistate.ScannerOrigin
 import coil3.ImageLoader
@@ -43,6 +44,7 @@ internal fun EntryFrame(
     entry: NavBackStackEntry,
     entryVm: EntryViewModel,
     images: ImageLoader,
+    addresses: AddressRules,
     onSearch: (String) -> Unit = {},
     onPresent: (String) -> Unit,
 ) {
@@ -68,7 +70,7 @@ internal fun EntryFrame(
         entryVm.searchForConsumed()
         onSearch(number)
     }
-    if (barcode.result != null) BarcodeResultRoute(entryVm, images)
+    if (barcode.result != null) BarcodeResultRoute(entryVm, images, addresses)
     SetCheckRoute(entryVm)
 }
 
@@ -77,9 +79,9 @@ internal fun EntryFrame(
  * hangs on the asking destination, its check display sits above it.
  */
 @Composable
-public fun setEntry(entry: NavBackStackEntry, images: ImageLoader, onPresent: (String) -> Unit): (EntryRequest) -> Unit {
+public fun setEntry(entry: NavBackStackEntry, images: ImageLoader, addresses: AddressRules, onPresent: (String) -> Unit): (EntryRequest) -> Unit {
     val entryVm: EntryViewModel = hiltViewModel(entry)
-    EntryFrame(entry, entryVm, images, onPresent = onPresent)
+    EntryFrame(entry, entryVm, images, addresses, onPresent = onPresent)
     return entryVm::addSet
 }
 
@@ -92,11 +94,12 @@ public fun setEntry(entry: NavBackStackEntry, images: ImageLoader, onPresent: (S
 public fun <T> partListsEntry(
     entry: NavBackStackEntry,
     images: ImageLoader,
+    addresses: AddressRules,
     onPresent: (String) -> Unit,
     asScan: (setNumber: String?, manual: Boolean, adopted: () -> Unit, acknowledged: () -> Unit) -> T,
 ): T {
     val entryVm: EntryViewModel = hiltViewModel(entry)
-    EntryFrame(entry, entryVm, images, onPresent = onPresent)
+    EntryFrame(entry, entryVm, images, addresses, onPresent = onPresent)
     val scan by entryVm.barcodeState.collectAsStateWithLifecycle()
     return asScan(scan.forPartList, scan.requestManualEntry,
         entryVm::clearBarcodeForPartsList, entryVm::acknowledgeManualEntry)

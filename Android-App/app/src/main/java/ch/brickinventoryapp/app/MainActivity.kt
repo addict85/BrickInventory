@@ -46,7 +46,6 @@ import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
 import ch.brickinventoryapp.ui.components.AppLockScreen
 import ch.brickinventoryapp.ui.components.AppOverviewProtection
 import ch.brickinventoryapp.ui.components.KeyboardWithoutLearn
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.components.LocalAppLock
 import ch.brickinventoryapp.ui.components.LocalAppVersion
 import ch.brickinventoryapp.ui.components.PrivacyShield
@@ -70,7 +69,7 @@ class MainActivity : OnlyLauncherStart() {
     /** Fetched here once so that no destination searches the activity's ViewModelStore itself. */
     private fun activityState() = ActivityState(
         app = vm, csvImport = csvImport, appearance = appearance, trust = trust, appLanguage = appLanguage,
-        stepGuard = stepGuard,
+        stepGuard = stepGuard, addressRules = addressRules,
     )
 
     // Only for the mandatory forms (start password, second factor) that lie above everything.
@@ -96,7 +95,7 @@ class MainActivity : OnlyLauncherStart() {
     /** The app language for texts outside the composition (toasts, the lock prompt). */
     @Inject lateinit var appLanguage: AppLanguage
 
-    /** For the screens that check a server address or open a link (LocalAddressRules). */
+    /** For the screens that check a server address or open a link (ActivityState.addressRules). */
     @Inject lateinit var addressRules: AddressRules
 
     /**
@@ -189,7 +188,6 @@ class MainActivity : OnlyLauncherStart() {
                 CompositionLocalProvider(
                     LocalAppVersion provides AppVersion(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
                     LocalAppLock provides appLock,
-                    LocalAddressRules provides addressRules,
                 ) { KeyboardWithoutLearn {
                     // App-wide: voucher number and PIN, passwords, codes and
                     // invitations; the keyboard therefore does not learn set names either.

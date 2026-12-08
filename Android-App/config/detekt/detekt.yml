@@ -175,10 +175,9 @@ brickinventory:
       # Platform: SDK level and build number, fixed for the process.
       - 'LocalSdkLevel'
       - 'LocalAppVersion'
-      # Activity-scoped (@ActivityContext), no ViewModel can hold it; to pass through AreaEnvironment.
+      # Activity-scoped (@ActivityContext), no ViewModel can hold it. Deliberate exception: setup and settings
+      # switch the lock that also guards the activity's window, and both sit outside a common route.
       - 'LocalAppLock'
-      # Still to remove: read by eleven screens and many tests; to pass as a parameter.
-      - 'LocalAddressRules'
 
 formatting:
   # Alignment with spaces (`val a   = …`) and long argument lists are project style;

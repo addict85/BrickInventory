@@ -21,6 +21,7 @@ import ch.brickinventoryapp.login.ui.screens.QrAccountQuestion
 import ch.brickinventoryapp.login.ui.screens.ServerStartDisplay
 import ch.brickinventoryapp.login.ui.screens.SetupScreen
 import ch.brickinventoryapp.login.ui.viewmodel.LoginViewModel
+import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.domain.StartStateView
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceActions
 
@@ -36,6 +37,9 @@ public interface LoginNavigation {
 
     /** The activity's device lock: a token with full access is asked for only behind it. */
     public val stepGuard: StepGuard
+
+    /** Which server address setup accepts (core-network's rules). */
+    public val addressRules: AddressRules
 }
 
 /**
@@ -65,6 +69,7 @@ private fun NavGraphBuilder.setupTarget(navigation: LoginNavigation) {
         val state by loginVm.state.collectAsStateWithLifecycle()
         SetupScreen(
             currentUrl = state.serverUrl,
+            addresses = navigation.addressRules,
             // A different server signs out via the app's full path, before the
             // new address takes effect (LoginViewModel.saveServerUrl).
             onSave = { url ->

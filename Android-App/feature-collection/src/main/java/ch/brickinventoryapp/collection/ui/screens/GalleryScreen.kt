@@ -45,7 +45,6 @@ import ch.brickinventoryapp.ui.components.FabSpace
 import ch.brickinventoryapp.ui.components.LocalOpenDetail
 import ch.brickinventoryapp.ui.components.Moved
 import ch.brickinventoryapp.ui.components.OfflineHint
-import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.ui.components.ReadableColumns
 import ch.brickinventoryapp.ui.components.SkeletonRaster
 import ch.brickinventoryapp.ui.components.SortMenu
@@ -60,6 +59,7 @@ import ch.brickinventoryapp.uiinventory.ui.ActiveFilter
 import ch.brickinventoryapp.uiinventory.ui.SearchWithFilter
 import ch.brickinventoryapp.uiinventory.ui.accountFilter
 import ch.brickinventoryapp.uiinventory.ui.storageFilter
+import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.uistate.errorKind
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.loading

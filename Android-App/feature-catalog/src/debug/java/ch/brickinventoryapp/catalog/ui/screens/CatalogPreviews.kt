@@ -7,6 +7,7 @@ import ch.brickinventoryapp.catalog.ui.viewmodel.CatalogActions
 import ch.brickinventoryapp.model.domain.CatalogDetailView
 import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.text.Message
+import ch.brickinventoryapp.ui.preview.PreviewAddressRules
 import ch.brickinventoryapp.ui.preview.PreviewFrame
 import ch.brickinventoryapp.ui.preview.previewActions
 import ch.brickinventoryapp.ui.preview.previewImageLoader
@@ -49,7 +50,7 @@ private fun CatalogErrorPreview() = PreviewFrame(dark = true) {
 }
 
 @Composable
-private fun Detail(loaded: Load<CatalogDetailView>) = CatalogDetailScreen(setNumber = detail.setNumber, loaded = loaded,
+private fun Detail(loaded: Load<CatalogDetailView>) = CatalogDetailScreen(setNumber = detail.setNumber, loaded = loaded, addresses = PreviewAddressRules,
     imageLoader = previewImageLoader(), serverUrl = "", actions = object : CatalogDetailActions {})
 
 @Preview(name = "catalog-detail", widthDp = 411, heightDp = 891, locale = "de-rCH")

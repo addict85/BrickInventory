@@ -17,6 +17,7 @@ import ch.brickinventoryapp.finances.ui.FinancesNavigation
 import ch.brickinventoryapp.login.ui.LoginNavigation
 import ch.brickinventoryapp.login.ui.LoginTarget
 import ch.brickinventoryapp.management.ui.ManagementNavigation
+import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.ItemKind
@@ -56,17 +57,18 @@ class TargetEnvironment(
     override val appearance: AppearanceViewModel get() = activity.appearance
     override val trust: TrustViewModel get() = activity.trust
     override val stepGuard: StepGuard get() = activity.stepGuard
+    override val addressRules: AddressRules get() = activity.addressRules
 
     @Composable
     override fun Tab(title: String, content: @Composable (OutboxNotice) -> Unit) = TabScaffold(title, this, content)
 
     @Composable
     override fun record(entry: NavBackStackEntry): (EntryRequest) -> Unit =
-        setEntry(entry, images, ::openSet)
+        setEntry(entry, images, addressRules, ::openSet)
 
     @Composable
     override fun partListsScan(entry: NavBackStackEntry): PartListsScan =
-        partListsEntry(entry, images, ::openSet, ::PartListsScan)
+        partListsEntry(entry, images, addressRules, ::openSet, ::PartListsScan)
 
     // The paths between the areas: only here do the routes of foreign areas appear.
 

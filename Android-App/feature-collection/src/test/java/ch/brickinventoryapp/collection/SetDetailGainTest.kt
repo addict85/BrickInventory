@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.collection.ui.screens.SetDetailRoute
 import ch.brickinventoryapp.model.domain.CurrencyCode
+import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.state.testing.SampleWorld
 import ch.brickinventoryapp.ui.testing.PhotoStudio
@@ -50,7 +51,7 @@ class SetDetailGainTest {
             ready = { vm.setDetailState.value.let { it.setPrice != null && it.priceHistory != null && it.setDetail != null } },
             condition = { vm.setDetailState.value }) {
             SetDetailRoute(setNumber = SampleWorld.SET, vm = vm, serverUrl = "",
-                imageLoader = coil3.ImageLoader.Builder(ctx).build(), onBack = {}, onDelete = {})
+                imageLoader = coil3.ImageLoader.Builder(ctx).build(), onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
         }
         compose.waitForIdle()
         assertEquals("the server's amount", 1, count("+" + fmtMoney(99.0, CurrencyCode.CHF)))

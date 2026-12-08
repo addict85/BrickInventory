@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.collection.ui.WantedItemDetailUiState
 import ch.brickinventoryapp.collection.ui.viewmodel.WantedListActions
+import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.MemberView
@@ -29,7 +30,6 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.components.CatalogDetailRow
 import ch.brickinventoryapp.ui.components.DetailTopAppBar
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.components.PartialLoadFailed
 import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.components.SectionTitle
@@ -68,6 +68,8 @@ internal fun WantedItemDetailScreen(
     onBack: () -> Unit,
     /** From one item's alert to all of them (Settings → Preisalarme). */
     onOpenPriceAlerts: (() -> Unit)? = null,
+    /** Which links may leave the app. */
+    addresses: AddressRules,
 ) {
     val appState = view.appState
     val glance = view.glance
@@ -76,7 +78,6 @@ internal fun WantedItemDetailScreen(
     val list    = view.list
     val detail   = view.detail
     val ctx = LocalContext.current
-    val addresses = LocalAddressRules.current
     // stringResource instead of ctx.getString in the callback: a context grabbed from
     // LocalContext delivers stale values after a config change (Lint
     // LocalContextGetResourceValueCall).

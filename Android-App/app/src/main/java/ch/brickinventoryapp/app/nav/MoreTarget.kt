@@ -10,7 +10,6 @@ import ch.brickinventoryapp.app.MoreScreen
 import ch.brickinventoryapp.app.ServerAdministration
 import ch.brickinventoryapp.app.openOfMore
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.util.openExtern
 import kotlinx.serialization.Serializable
 
@@ -28,7 +27,7 @@ internal fun NavGraphBuilder.moreTarget(u: TargetEnvironment) {
         val vm = u.activity.app
         val state by vm.state.collectAsStateWithLifecycle()
         val ctx = LocalContext.current
-        val addresses = LocalAddressRules.current
+        val addresses = u.addressRules
         u.Tab(stringResource(R.string.nav_more)) {
             MoreScreen(
                 onTarget = { target ->

@@ -19,6 +19,7 @@ import ch.brickinventoryapp.collection.ui.screens.GalleryRoute
 import ch.brickinventoryapp.collection.ui.screens.WantedRoute
 import ch.brickinventoryapp.finances.ui.FinanceTarget
 import ch.brickinventoryapp.finances.ui.screens.FinanceRoute
+import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.ui.testing.PhotoStudio
@@ -114,7 +115,7 @@ class PlayStorePhotoTest {
         val vm = world.wantedList()
         take(file, device, ready = { vm.wantedState.value.wantedItem.isNotEmpty() }, condition = { vm.wantedState.value }) {
             Framed(CollectionTarget.Wanted, R.string.nav_wanted) {
-                WantedRoute(vm = vm, imageLoader = images, sideBySide = device != PHONE, onScan = {}, onOpenSingle = { _, _ -> })
+                WantedRoute(vm = vm, imageLoader = images, sideBySide = device != PHONE, onScan = {}, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules)
             }
         }
     }

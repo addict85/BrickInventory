@@ -24,11 +24,11 @@ import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.login.ui.QrLoginPayload
 import ch.brickinventoryapp.login.ui.parseQrPayload
 import ch.brickinventoryapp.model.address.AddressError
+import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.AppLockChoice
 import ch.brickinventoryapp.ui.components.BrandsHeader
 import ch.brickinventoryapp.ui.components.ErrorMessage
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.components.LocalAppLock
 import ch.brickinventoryapp.ui.components.LocalAppVersion
 import ch.brickinventoryapp.ui.components.withFont
@@ -44,9 +44,11 @@ import ch.brickinventoryapp.ui.theme.Spacing
 public fun SetupScreen(
     currentUrl: String,
     onSave: (url: String) -> Unit,
+    /** Which address setup accepts; the route passes core-network's rules. */
+    addresses: AddressRules,
     /** Second value: the typed-off fingerprint, if [mustTypeIn] demands it, otherwise null. */
     onQrScanned: ((QrLoginPayload, String?) -> Unit)? = null,
-    development: Boolean = LocalAddressRules.current.development,
+    development: Boolean = addresses.development,
     /** The remembered pin for the code's address and fingerprint, if it deviates. */
     previousPin: (url: String, fingerprint: String?) -> String? = { _, _ -> null },
     /** Whether the code's fingerprint needs to be typed off (QrPinRules.mustTypeIn); when in doubt, yes. */
@@ -65,7 +67,6 @@ public fun SetupScreen(
     // rotation, one simply scans it again.
     var qrSuggestion  by remember { mutableStateOf<QrLoginPayload?>(null) }
     val keyboard     = LocalSoftwareKeyboardController.current
-    val addresses = LocalAddressRules.current
     val error       = if (url.isBlank()) null else addresses.addressError(url, development)
 
     fun save() {
@@ -95,6 +96,7 @@ public fun SetupScreen(
             suggestion = suggestion,
             currentUrl = currentUrl,
             development = development,
+            addresses = addresses,
             previousPin = previousPin,
             mustTypeIn = mustTypeIn,
             onCancel = { qrSuggestion = null },

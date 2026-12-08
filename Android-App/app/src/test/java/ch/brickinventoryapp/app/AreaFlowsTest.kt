@@ -10,7 +10,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,7 +64,6 @@ import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.testing.SampleImages
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.util.fmtMoney
@@ -119,11 +117,11 @@ class AreaFlowsTest {
     }
 
     private fun show(content: @Composable () -> Unit) {
-        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
+        compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
                 Surface(color = MaterialTheme.colorScheme.background) { content() }
             }
-         } }
+        }
         compose.waitForIdle()
     }
 
@@ -146,7 +144,7 @@ class AreaFlowsTest {
             Scaffold(snackbarHost = { SnackbarHost(message) }) { inner ->
                 WantedItemUndoRoute(vm, message)
                 Box(Modifier.padding(inner)) {
-                    WantedRoute(vm = vm, imageLoader = images, sideBySide = true, onScan = {}, onOpenSingle = { _, _ -> })
+                    WantedRoute(vm = vm, imageLoader = images, sideBySide = true, onScan = {}, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules)
                 }
             }
         }
@@ -222,7 +220,7 @@ class AreaFlowsTest {
         val uiState = BarcodeDialogState(AppUiState(), ScopeUiState(),
             BarcodeUiState(result = "75192-1", setName = "Millennium Falcon", ownershipQuantity = 2), StorageUiState())
         val rotate = StateRestorationTester(compose)
-        rotate.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {  BrickInventoryManagerTheme { BarcodeResultDialog(uiState, actions, images) }  } }
+        rotate.setContent { BrickInventoryManagerTheme { BarcodeResultDialog(uiState, actions, images, addresses = NetworkAddressRules) } }
         compose.onNodeWithText(ctx.getString(R.string.barcode_already_owned, 2)).fetchSemanticsNode("ownership not named")
         compose.onNodeWithContentDescription(ctx.getString(R.string.cd_qty_increase)).performClick()
         compose.onNode(hasSetTextAction() and hasText(ctx.getString(R.string.barcode_purchase_price))).performTextInput("650")
@@ -242,7 +240,7 @@ class AreaFlowsTest {
             CatalogDetailScreen(setNumber = "10305-1", loaded = Load.Data(CatalogDetailView(setNumber = "10305-1", name = "Lion Knights' Castle", year = 2022)), imageLoader = images, serverUrl = "", wanted = wanted,
                 actions = object : CatalogDetailActions {
                     override fun openWantedItem(setNumber: String, condition: Condition) { opened = setNumber to condition }
-                })
+                }, addresses = NetworkAddressRules)
         }
         compose.onNodeWithText(ctx.getString(R.string.catalog_on_wanted_list)).fetchSemanticsNode("wanted list not named")
         compose.onAllNodesWithText(ctx.getString(R.string.wanted_add_submit)).assertCountEquals(0)
