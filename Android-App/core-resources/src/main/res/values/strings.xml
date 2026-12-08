@@ -1349,6 +1349,9 @@
         <item quantity="one">In the collection, %1$s copy</item>
         <item quantity="other">In the collection, %1$s copies</item>
     </plurals>
+    <string name="source_code">Source code (AGPL-3.0)</string>
+    <!-- A modified build names its own published code here (AGPL-3.0 section 13). -->
+    <string name="source_url" translatable="false">https://github.com/addict85/BrickInventory</string>
     <string name="privacy_title">Privacy</string>
     <string name="privacy_text">The app talks to:\n• your own server, which stores everything you enter;\n• Google Play services for barcode scanning and passkeys; text recognition (ML Kit) runs on the device, and the app has switched off its channel for usage statistics to Google;\n• other websites (BrickLink, instructions) only when you tap a link, in the browser.\nNo tracking, no advertising, no analytics.</string>
     <plurals name="csv_progress">
