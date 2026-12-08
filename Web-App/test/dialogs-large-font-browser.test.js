@@ -73,7 +73,6 @@ test('dialogs at 200 % font on 320 and 390 px', { timeout: 240_000 }, async t =>
   await settle();
   const closed = () =>
     b.evaluate(`document.querySelectorAll('.ovl.open').forEach(o => o.classList.remove('open'));
-    document.getElementById('confirm-modal').style.display = 'none';
     if (document.getElementById('btn-umenu').getAttribute('aria-expanded') === 'true') document.getElementById('btn-umenu').click(); true`);
 
   for (const width of [320, 390]) {

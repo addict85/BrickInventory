@@ -35,12 +35,12 @@ const STILE = [
 ];
 const DESIGNS = ['classic', 'brick', 'werkbank', 'farbfaecher', 'noppe', 'hochglanz'];
 
-/** The header as in production: data-style as style (styles.js), flap open, name set. */
+/** The header as in production: flap open, name set. */
 function headerBar() {
   const html = require('./helpers/sources').withoutHtmlComments(fs.readFileSync(P('public', 'index.html'), 'utf8'));
   const head = html
     .slice(html.indexOf('<header'), html.indexOf('</header>') + 9)
-    .replace(/data-style="/g, 'style="')
+    .replace(/(id="umenu-pop"[^>]*?) hidden>/, '$1>')
     .replace('<span class="ubadge-name" id="ubadge">—</span>', '<span class="ubadge-name" id="ubadge">anna</span>');
   assert.match(head, /id="umenu-pop"/, 'The menu toggle is no longer in the header bar');
   return head;

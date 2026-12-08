@@ -31,7 +31,7 @@ test('deleting asks at most once', async () => {
   const { openUi, waitFor, tick } = require('./helpers/ui');
   const mk = owners => ({ set_number: '10294-1', name: 'Titanic', year: 2021, quantity: 1, owners });
   const deletes = calls => calls.filter(a => a.method === 'DELETE').map(a => a.url.replace(/^.*\/api/, ''));
-  const modalOpen = d => d.getElementById('confirm-modal')?.style.display === 'flex';
+  const modalOpen = d => d.getElementById('confirm-modal')?.classList.contains('open');
   for (const [kind, owners] of [
     ['own set', [{ id: 1, username: 'anna' }]],
     [

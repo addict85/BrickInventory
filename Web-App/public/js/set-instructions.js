@@ -5,7 +5,7 @@ import { registerActions, genuine } from './registry.js';
 import { loggedInAccount, openSet } from './state.js';
 import { esc, html, safeUrl, rawHtml } from './escaping.js';
 import { api } from './api.js';
-import { G, ico, setHtml, newTabHint } from './dom.js';
+import { G, ico, setHtml, newTabHint, setTone } from './dom.js';
 import { toast } from './messages.js';
 import { deleteFinal } from './deletion.js';
 import { t, tRaw } from '../i18n.js';
@@ -124,7 +124,7 @@ async function uploadInstr(sn) {
       jumpTo('setDetail', sn);
     } else {
       status.textContent = d.error || tRaw('settings.error');
-      status.style.color = 'var(--r500)';
+      setTone(status, 'error');
     }
   } catch {
     status.textContent = tRaw('common.network_error');

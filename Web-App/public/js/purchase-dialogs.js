@@ -11,10 +11,10 @@ import { accountCurrency, loggedInAccount, openSet } from './state.js';
 import { closeModal, setQuantitiesField } from './detail-fields.js';
 import { deleteFinal } from './deletion.js';
 import { acqSummary, sumsText, convertedText, summary } from './purchase-price-display.js';
-export { acquisitionPrice, renderAcquisitionSummary } from './purchase-price-display.js';
 import { renderMarketRows } from './charts.js';
 import { acquisition, saved, setWithFocus, isoTag, dateField, savedBrand, showSaved } from './entry-state.js';
 import { reportTo } from './error-capture.js';
+export { acquisitionPrice, renderAcquisitionSummary } from './purchase-price-display.js';
 // Purchase price modal and detail window for manual entries: both are capture, not administration, and
 // therefore do not belong in admin.js.
 /** @typedef {import('../../frontend-types/contract').HouseholdMember} Account */

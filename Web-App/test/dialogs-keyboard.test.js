@@ -101,16 +101,16 @@ test('Escape only closes the topmost — the question above the detail', async (
       set = d.getElementById('set-modal'),
       question = d.getElementById('confirm-modal');
     set.classList.add('open');
-    question.style.display = 'flex';
+    question.classList.add('open');
     d.getElementById('cd-cancel').onclick = () => {
-      question.style.display = 'none';
+      question.classList.remove('open');
     };
     await tick();
     assert.equal(d.activeElement, d.getElementById('cd-cancel'), 'Initial focus of the confirmation is „Abbrechen“');
 
     taste(w, 'Escape');
     await tick();
-    assert.equal(question.style.display, 'none', 'The confirmation stays open');
+    assert.equal(question.classList.contains('open'), false, 'The confirmation stays open');
     assert.ok(set.classList.contains('open'), 'The detail dialog below was closed along with it');
   } finally {
     w.close();
@@ -122,7 +122,7 @@ test('Tab stays in the dialog', async () => {
   try {
     const d = w.document,
       question = d.getElementById('confirm-modal');
-    question.style.display = 'flex';
+    question.classList.add('open');
     await tick();
     const ab = d.getElementById('cd-cancel'),
       yes = d.getElementById('cd-confirm');

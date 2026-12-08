@@ -72,7 +72,7 @@ async function startSetCsvImport() {
 
     setCsvPollActive(true);
     gibStart(); // show the global bar (this window and others)
-    G('btn-cancel-import').style.display = 'inline-flex';
+    G('btn-cancel-import').hidden = false;
 
     // Progress preferably via SSE; a polling fallback only on failure.
     const ctx = { total: total ?? 0, prevDone: /** @type {number | null | undefined} */ (-1), prevResultCount: 0 };
@@ -116,7 +116,7 @@ function showHeaderProgress(done, total) {
   const _p = total > 0 ? Math.round((done / total) * 100) : 0;
   const _b = G('global-import-bar');
   if (!_b) return;
-  _b.style.display = 'flex';
+  _b.hidden = false;
   G('gib-fill').style.width = _p + '%';
   G('gib-text').textContent = done + '/' + total + ' (' + fmtPct(_p, { sign: false, places: 0 }) + ')';
 }
@@ -200,7 +200,7 @@ function csvApplyOverlayStatus(s, ctx, fi) {
   if (s.done !== ctx.prevDone) showCsvProgress(s, ctx);
   if (s.status !== 'done' && s.status !== 'cancelled' && s.status !== 'error') return false;
   setCsvPollActive(false);
-  G('btn-cancel-import').style.display = 'none';
+  G('btn-cancel-import').hidden = true;
   setProgBar(100);
   if (s.status === 'error') {
     hideProgress();

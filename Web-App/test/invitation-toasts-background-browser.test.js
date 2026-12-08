@@ -40,7 +40,7 @@ const { LAYOUT } = require('./helpers/layout-measurement');
 const klick = sel => `document.querySelector(${JSON.stringify(sel)})?.click(); true`;
 const text = sel => `(document.querySelector(${JSON.stringify(sel)})?.textContent || '').replace(/\\s+/g, ' ').trim()`;
 const open = `getComputedStyle(document.getElementById('confirm-modal')).display !== 'none'`;
-const stepUpOpen = `document.getElementById('stepup-modal').style.display === 'flex'`;
+const stepUpOpen = `document.getElementById('stepup-modal').classList.contains('open')`;
 const CODE = /^[2-9A-HJKMNP-Z]{4}(-[2-9A-HJKMNP-Z]{4}){3}$/;
 
 test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, async t => {
@@ -118,7 +118,7 @@ test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, 
     await b.evaluate(
       `document.getElementById('prof-email').value = 'neu-${process.pid}@example.org'; document.getElementById('btn-sav-prof').click(); true`,
     );
-    await until(`document.getElementById('stepup-modal').style.display === 'flex'`, 'Step-up');
+    await until(`document.getElementById('stepup-modal').classList.contains('open')`, 'Step-up');
     await b.evaluate(`document.getElementById('su-code').value = ${JSON.stringify(app.furtherCodes[0])};
       document.getElementById('su-confirm').click(); true`);
     const fresh = async () => (await db.get('SELECT new_email FROM users WHERE id = $1', [app.uid]))?.new_email;

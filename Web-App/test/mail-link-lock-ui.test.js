@@ -16,7 +16,7 @@ test('the lock page says what happens and only the button sends the token', asyn
     { loggedIn: false, url: 'http://localhost/konto-sperren#token=7.1900000000.abc' },
   );
   try {
-    assert.ok(await waitFor(() => d.getElementById('panel-maillink')?.style.display === 'block'), 'no mail-link panel');
+    assert.ok(await waitFor(() => d.getElementById('panel-maillink')?.hidden === false), 'no mail-link panel');
     assert.equal(d.getElementById('maillink-title').textContent, 'Das war ich nicht – Konto sperren');
     assert.match(d.getElementById('maillink-text').textContent, /Passwort vergessen/);
     assert.equal(

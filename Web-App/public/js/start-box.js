@@ -29,8 +29,8 @@ function showStartupSub(s) {
   const subWrap = G('startup-sub-wrap');
   const subLabel = G('startup-sub-label');
   if (!subWrap) return;
-  subWrap.style.display = subVal ? '' : 'none';
-  if (subLabel) subLabel.style.display = subVal ? '' : 'none';
+  subWrap.hidden = !subVal;
+  if (subLabel) subLabel.hidden = !subVal;
   if (!subVal) return;
   const subBar = G('startup-sub-bar');
   const subPctEl = G('startup-sub-pct');
@@ -53,9 +53,9 @@ async function startupStatus() {
 
 /** Only show progress once the server is actually still starting up. @param {HTMLElement | null} ss */
 function showStartupScreen(ss) {
-  if (ss && ss.style.display !== 'flex') {
+  if (ss?.hidden) {
     removeStartupScaffold();
-    ss.style.display = 'flex';
+    ss.hidden = false;
   }
 }
 
@@ -109,7 +109,7 @@ export async function waitForStartup() {
     });
   }
   showOffline(false);
-  if (ss) ss.style.display = 'none';
+  if (ss) ss.hidden = true;
 }
 /**
  * Box above the startup scaffold. Without texts the default "server unreachable"; startup progress and the

@@ -10,6 +10,8 @@ dist
 # (.tmp) und Sourcemap (.map) gehören nicht nach git.
 public/js/app.bundle.js
 public/js/app.bundle.js.*
+public/js/chunks/
+public/js/.build-*
 
 # Laufzeitdaten: Bilder, Vorschaubilder, Uploads, Zwischenstände
 data/

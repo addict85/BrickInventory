@@ -90,7 +90,7 @@ function catalogWindow(data, before) {
       },
     },
   );
-  w.document.getElementById('app').style.display = 'block';
+  w.document.getElementById('app').hidden = false;
   return { w, requests };
 }
 

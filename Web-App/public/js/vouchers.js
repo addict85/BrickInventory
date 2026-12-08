@@ -160,7 +160,7 @@ function clearForm() {
   }
   setFormTitle('vouchers.add', 'plus');
   const cancel = el('v-cancel');
-  if (cancel) cancel.style.display = 'none';
+  if (cancel) cancel.hidden = true;
 }
 
 /** Title and its icon together: textContent alone dropped the icon i18n.js put in front.
@@ -186,18 +186,18 @@ export function editVoucher(id) {
   const cur = el('v-currency');
   if (cur) cur.value = g.currency;
   setFormTitle('vouchers.edit', 'edit');
-  el('v-cancel').style.display = '';
+  el('v-cancel').hidden = false;
   // The file stays as it is: a voucher gets its PDF when created. Replacing it afterwards
   // would be a process of its own and answers no question anyone has.
   const pdfRow = el('v-pdf').parentElement;
-  if (pdfRow) pdfRow.style.display = 'none';
+  if (pdfRow) pdfRow.hidden = true;
   el('v-number').focus();
 }
 
 export function cancelVoucher() {
   clearForm();
   const pdfRow = el('v-pdf').parentElement;
-  if (pdfRow) pdfRow.style.display = '';
+  if (pdfRow) pdfRow.hidden = false;
 }
 
 /** Server error codes → field in the form (message at the field instead of a toast). */
@@ -222,7 +222,7 @@ async function updateVoucher(v) {
   toast(tRaw('vouchers.saved'), 'success');
   clearForm();
   const pdfRow = el('v-pdf').parentElement;
-  if (pdfRow) pdfRow.style.display = '';
+  if (pdfRow) pdfRow.hidden = false;
   await loadVouchers();
 }
 

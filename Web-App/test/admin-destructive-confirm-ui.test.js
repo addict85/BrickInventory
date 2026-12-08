@@ -55,7 +55,7 @@ const JOB = {
 /** @param {Document} d */
 async function dialog(d) {
   const modal = d.getElementById('confirm-modal');
-  assert.ok(await waitFor(() => modal.style.display === 'flex'), 'the question appears');
+  assert.ok(await waitFor(() => modal.classList.contains('open')), 'the question appears');
   return text(modal);
 }
 

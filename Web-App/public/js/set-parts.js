@@ -96,7 +96,7 @@ export async function openSetItemDetail(type, id, colorId) {
 
   G('setitem-tit').textContent = id;
   G('setitem-sub').textContent = '';
-  imgEl.style.display = 'none';
+  imgEl.hidden = true;
   setHtml(bodyEl, loadDisplay('', { class: 'pad-1' }));
   modal.classList.add('open');
 
@@ -121,7 +121,7 @@ export async function openSetItemDetail(type, id, colorId) {
   const raw = item?.image_local || item?.image_url || '';
   const full = raw ? imgUrl(fullUrl(raw), false) : '';
   if (full) setDialogImage(imgEl, full, full);
-  imgEl.style.display = full ? '' : 'none';
+  imgEl.hidden = !full;
 
   const rows = itemRows(type, id, color, item);
   const list = usedInList(sets);

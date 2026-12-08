@@ -287,12 +287,7 @@ async function openUi(answers = {}, opt = {}) {
   // With file names instead of w.eval(): that way V8 attributes the coverage to the bundle.
   new (require('node:vm').Script)(BUNDLE, { filename: BUNDLE_PATH }).runInContext(dom.getInternalVMContext());
   if (w.document.readyState === 'loading') await new Promise(r => w.document.addEventListener('DOMContentLoaded', r));
-  if (opt.loggedIn !== false)
-    await waitFor(
-      () =>
-        w.document.getElementById('app')?.style.display !== 'none' &&
-        w.document.getElementById('app')?.style.display !== '',
-    );
+  if (opt.loggedIn !== false) await waitFor(() => w.document.getElementById('app')?.hidden === false);
   await tick(20);
   /** Until no response is pending anymore and the UI has processed the last one. */
   const settle = async (ms = 3000) => {

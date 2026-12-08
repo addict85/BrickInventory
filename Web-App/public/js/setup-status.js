@@ -4,6 +4,7 @@ import { api } from './api.js';
 import { G } from './dom.js';
 import { toast } from './messages.js';
 import { viewState } from './view-state.js';
+import { registerTarget } from './targets.js';
 
 // ═══ Setup status (server: routes/api/setup.ts) ═
 // The login page checks with this what is still missing before the first account, and
@@ -125,3 +126,4 @@ export function closeSetupStatus() {
 }
 
 registerActions({ checkSetup, setupStatusNew, closeSetupStatus });
+registerTarget({ setupCheckButton: setupCheckButtonRefresh });

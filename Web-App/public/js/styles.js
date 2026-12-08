@@ -1,12 +1,7 @@
 // The CSP forbids style attributes, so injected markup cannot reshape the page. Layout lives in CSS
-// classes; data-style is left for the starting display:none of elements that scripts show through
-// el.style.display, and applies only if the value occurs in the source (scripts/build-frontend.js).
-
-/* global __ALLOWED_STYLES__ */
-const ALLOWED = new Set(typeof __ALLOWED_STYLES__ === 'undefined' ? [] : __ALLOWED_STYLES__);
-
-// Values that are only known at runtime come through their own attributes with a fixed shape: a
-// color, a number. They cannot set more than this one property each.
+// classes and visibility in the hidden attribute; values that are only known at runtime come through
+// their own attributes with a fixed shape: a color, a number. They cannot set more than this one
+// property each.
 const COLOR = /^(#[0-9A-Fa-f]{6}|var\(--[a-z0-9-]+\))$/;
 const NUMBER = /^\d{1,5}(\.\d{1,3})?$/;
 /** @type {Array<[string, (el: HTMLElement, v: string) => void]>} */
@@ -42,10 +37,10 @@ const RUNTIME_ATTRS = [
     },
   ],
 ];
-const SELECTOR = '[data-style],' + RUNTIME_ATTRS.map(([a]) => `[${a}]`).join(',');
+const SELECTOR = RUNTIME_ATTRS.map(([a]) => `[${a}]`).join(',');
 
 /**
- * Apply every data-style and runtime value under `root` (inclusive).
+ * Apply every runtime value under `root` (inclusive).
  * @param {HTMLElement} root
  */
 export function applyStyles(root) {
@@ -53,12 +48,6 @@ export function applyStyles(root) {
   const els = /** @type {HTMLElement[]} */ ([...root.querySelectorAll(SELECTOR)]);
   if (root.matches?.(SELECTOR)) els.unshift(root);
   for (const el of els) {
-    const style = el.getAttribute('data-style');
-    if (style !== null) {
-      if (ALLOWED.has(style)) el.style.cssText = style;
-      else console.warn('[styles] not allow-listed:', style);
-      el.removeAttribute('data-style');
-    }
     for (const [attr, apply] of RUNTIME_ATTRS) {
       const v = el.getAttribute(attr);
       if (v !== null) {
@@ -69,8 +58,8 @@ export function applyStyles(root) {
   }
 }
 
-// Wrap innerHTML & co. so the style lands in the same step as the markup: code that right
-// afterwards flips el.style.display sees the starting value and does not get overwritten later.
+// Wrap innerHTML & co. so the value lands in the same step as the markup: code that measures the
+// element right afterwards already sees its width.
 /**
  * @param {object} proto
  * @param {string} name

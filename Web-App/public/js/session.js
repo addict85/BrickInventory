@@ -143,7 +143,7 @@ G('btn-verify')?.addEventListener('click', async () => {
   history.replaceState({}, '', '/');
   showPanel('login');
   const m = G('verified-msg');
-  if (m) m.style.display = 'block';
+  if (m) m.hidden = false;
 });
 G('link-verify-to-login')?.addEventListener('click', e => {
   e.preventDefault();
@@ -180,8 +180,8 @@ G('btn-reset')?.addEventListener('click', async () => {
   btn.disabled = false;
   btn.textContent = tRaw('reset.button');
   if (d.success) {
-    G('reset-form').style.display = 'none';
-    G('reset-success').style.display = 'block';
+    G('reset-form').hidden = true;
+    G('reset-success').hidden = false;
     G('reset-success').textContent = tRaw('reset.done');
     setTimeout(() => showPanel('login'), 2000);
   } else {
@@ -219,15 +219,15 @@ export async function checkAuth() {
     );
     openApp();
   } else {
-    G('login-screen').style.display = 'flex';
+    G('login-screen').hidden = false;
     removeStartupScaffold();
-    G('app').style.display = 'none';
+    G('app').hidden = true;
     // Don't override reset/verified panels that were already set from URL params
     if (
       !sessionState.resetToken &&
       !sessionState.verifyToken &&
       !openMailLink() &&
-      !G('verified-msg')?.style.display.includes('block')
+      G('verified-msg')?.hidden !== false
     ) {
       showPanel('login');
     }
@@ -301,7 +301,7 @@ const LOGIN_REQUIRED = [
 G('btn-login').onclick = doLogin;
 // The server asks unknown names for a code too (no hint which names exist): a corrected name starts over.
 G('lu').addEventListener('input', () => {
-  if (G('lc-row').style.display === 'none' && G('lc-open').hidden) return;
+  if (G('lc-row').hidden && G('lc-open').hidden) return;
   showCodeRow(false);
   G('lc').value = '';
 });
@@ -328,7 +328,7 @@ function loginFieldsFilled() {
  * A code field already open stays open. A passkey works instead of the code (js/passkeys.js).
  * @param {import('../../frontend-types/api').ApiResponse<'POST', '/v2/auth/login'>} d @param {string} code */
 function askSecondFactor(d, code) {
-  const open = G('lc-row').style.display !== 'none';
+  const open = !G('lc-row').hidden;
   G('lc').value = '';
   G('lc-passkey').hidden = !d.passkey;
   formError(G('lerr'), (code && d.error) || tRaw('login.refused'), open ? ['lp', 'lc'] : ['lp']);

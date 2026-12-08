@@ -1,4 +1,5 @@
 import { isTrusted, registerActions, resolveAction } from './registry.js';
+import { loadAllParts, partsPending } from './on-demand.js';
 import {
   imagePlaceholder,
   imageProvisional,
@@ -10,6 +11,33 @@ import {
 
 // A delegated dispatcher for data-click & co. instead of onclick in markup: that way the CSP needs no
 // script-src 'unsafe-inline', and an overlooked XSS hole still runs into this line of defense.
+
+/**
+ * Runs a registered handler. Views load their part before their controls can be used
+ * (view-hooks.js); a name no part has registered yet waits for the parts as a safety net, and its
+ * handler then runs after the event, too late to cancel it.
+ * @param {string} name @param {HTMLElement} el @param {unknown[]} args
+ */
+function dispatch(name, el, args) {
+  const run = (/** @type {Function | null} */ fn) => {
+    if (!fn) {
+      console.warn('[actions] unknown handler:', name);
+      return;
+    }
+    try {
+      fn.apply(el, args);
+    } catch (e) {
+      console.error('[actions]', name, e);
+    }
+  };
+  const fn = resolveAction(name);
+  if (!fn && partsPending())
+    loadAllParts().then(
+      () => run(resolveAction(name)),
+      e => console.warn('[actions] part not loaded:', e),
+    );
+  else run(fn);
+}
 
 (() => {
   /** Events caught via delegation on document. No mouseenter/mouseleave: hovering with the mouse is not
@@ -132,16 +160,6 @@ import {
   }
 
   /**
-   * Resolve handler names through the registry: module functions don't live on window. resolveAction()
-   * still falls back to window internally, for the log viewer, which runs as a classic script in its own
-   * popup.
-   * @param {string} name
-   */
-  function resolve(name) {
-    return resolveAction(name);
-  }
-
-  /**
    * @param {string} type
    * @param {Event} ev
    */
@@ -155,13 +173,9 @@ import {
       console.warn('[actions] rejected:', type, name);
       return;
     }
-    const fn = resolve(name);
-    if (!fn) {
-      console.warn('[actions] unknown handler:', name);
-      return;
-    }
 
     // Arguments: data-arg, data-arg2, data-arg3 … in that order; data-val="1" appends the field's value.
+    /** @type {unknown[]} */
     const args = [];
     // data-self="1": the element as the first argument, for handlers that work on it (triggerCsvSync).
     if (el.dataset.self === '1') args.push(el);
@@ -171,11 +185,7 @@ import {
     }
     if (el.dataset.val === '1') args.push(/** @type {HTMLInputElement} */ (el).value);
     args.push(ev);
-    try {
-      fn.apply(el, args);
-    } catch (e) {
-      console.error('[actions]', name, e);
-    }
+    dispatch(name, el, args);
   }
 
   for (const type of DELEGATED) {

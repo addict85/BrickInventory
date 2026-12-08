@@ -65,7 +65,7 @@ test('browsers and apps in one list, another browser is signed out', async () =>
     assert.deepEqual(text, ['Firefox · Windows Browser Dieses Gerät', 'Safari · iPhone Browser', 'Pixel 8 App']);
     assert.equal(rows(d)[0].querySelector('.btn.bd'), null, 'no sign-out button for this device');
     rows(d)[1].querySelector('[data-click="revokeSession"]').click();
-    assert.ok(await waitFor(() => d.getElementById('confirm-modal').style.display === 'flex'));
+    assert.ok(await waitFor(() => d.getElementById('confirm-modal').classList.contains('open')));
     d.getElementById('cd-confirm').click();
     assert.ok(await waitFor(() => deleted.length === 1), 'another browser is signed out after one question');
     assert.deepEqual(deleted, ['DELETE']);

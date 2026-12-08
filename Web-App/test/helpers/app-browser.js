@@ -337,7 +337,7 @@ async function startApp(t, opt = {}) {
   // 30 s as at Chrome start: login computes bcrypt with 12 rounds and
   // writes the session; on a busy runner that took over 10 s.
   await until(
-    `document.getElementById('app')?.style.display === 'block' || getComputedStyle(document.getElementById('app')).display !== 'none'`,
+    `document.getElementById('app')?.hidden === false || getComputedStyle(document.getElementById('app')).display !== 'none'`,
     'loggedIn',
     300,
   );

@@ -38,7 +38,7 @@ import './manual-acquisitions.js';
 import './wanted-list.js';
 import './import-stream.js';
 import './progress-steps.js';
-import './job-list.js';
+
 import './wanted-xml-table.js';
 import './fig-cards.js';
 import './menus.js';
@@ -56,7 +56,7 @@ import './dialogs.js';
 import './progress.js';
 import './job-names.js';
 import './text-parts.js';
-import './monitor.js';
+
 import './components.js';
 import './confirm-prompt.js';
 import './crosshair.js';
@@ -80,16 +80,12 @@ import './value-curve.js';
 import './finances.js';
 import './finance-metrics.js';
 import './settings.js';
-import './server-admin.js';
-import './config-transfer.js';
 import './accesses.js';
 import './household.js';
-import './user-management.js';
 import './alerts.js';
 import './storage-locations.js';
 import './minifigs.js';
 import './fig-add.js';
-import './admin.js';
 import './set-detail.js';
 import './error-capture.js';
 import './build-list.js';
@@ -116,7 +112,6 @@ import './bricklink-xml.js';
 import './trash.js';
 import './deletion.js';
 import './second-factor.js';
-import './setup.js';
 import './passkeys.js';
 import './router.js';
 import './navigation.js';
@@ -124,8 +119,14 @@ import './view-filters.js';
 import './start-box.js';
 import './mail-link.js';
 import './session.js';
-import './setup-status.js';
+
+import { registerPart } from './on-demand.js';
+import { startApp } from './session.js';
+
+// Parts only some sessions open: each import() becomes its own chunk (on-demand.js).
+registerPart('admin', () => import('./admin-entry.js'), ['settings', 'monitor']);
+registerPart('setup', () => import('./setup-entry.js'));
+registerPart('barcode', () => import('./barcode-reader.js'));
 
 // Startup happens only after all modules have been evaluated.
-import { startApp } from './session.js';
 startApp();

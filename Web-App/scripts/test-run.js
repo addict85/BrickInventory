@@ -171,6 +171,7 @@ const BUILD_INPUTS = [
 ];
 const BUILD_STAMP = path.join(ROOT, 'dist', '.test-build-hash');
 const BUNDLE = path.join(ROOT, 'public', 'js', 'app.bundle.js');
+const CHUNKS = path.join(ROOT, 'public', 'js', 'chunks');
 
 /**
  * Entries of a directory, null for a file, undefined if missing. Read and branch on the error rather
@@ -194,7 +195,7 @@ function buildHash() {
   const add = (/** @type {string} */ rel) => {
     const abs = path.join(ROOT, rel);
     const entries = listOrFile(abs);
-    if (entries === undefined) return;
+    if (entries === undefined || abs === CHUNKS) return;
     if (entries) {
       for (const e of entries.sort()) if (!e.startsWith('.') && e !== 'node_modules') add(path.join(rel, e));
     } else if (abs !== BUNDLE && !abs.startsWith(`${BUNDLE}.`)) {
@@ -222,7 +223,7 @@ function buildUnlessUnchanged() {
   execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-ts.js'), '--outdir', path.join(ROOT, 'dist')], {
     stdio: 'ignore',
   });
-  require('./build-frontend').buildBundle(BUNDLE);
+  require('./build-frontend').buildDelivery();
   fs.writeFileSync(BUILD_STAMP, `${want}\n`);
 }
 

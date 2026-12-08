@@ -3,12 +3,13 @@ import { registerActions } from './registry.js';
 import { colorName, t, tRaw } from '../i18n.js';
 import { rawHex, html } from './escaping.js';
 import { api } from './api.js';
-import { G, setHtml } from './dom.js';
+import { G, setHtml, setTone } from './dom.js';
 import { amountFromField, quantityFromField, purchaseDateValid } from './form.js';
 import { toast } from './messages.js';
 import { csvImportStatus, priceOriginHint } from './manual-items.js';
 import { loadBrickColors } from './brick-colors.js';
 import { emit } from './events.js';
+import { applyStyles } from './styles.js';
 import { emptyLocationField, selectedOwner, selectedStorage } from './account-locations.js';
 import { registerView } from './view-hooks.js';
 import { viewState } from './view-state.js';
@@ -33,7 +34,9 @@ function updateColorDot() {
   const dot = G('ap-color-dot');
   if (!sel || !dot) return;
   const hex = sel.options[sel.selectedIndex]?.dataset.hex;
-  dot.style.background = hex ? '#' + hex : 'var(--s200)';
+  // Through the checked runtime attribute (styles.js): the hex comes from the catalog, not from the source.
+  dot.setAttribute('data-color-hex', hex ? '#' + hex : 'var(--s200)');
+  applyStyles(dot);
 }
 
 function renderColorDropdown() {
@@ -61,7 +64,7 @@ function selectedColor(colorSel) {
  * @param {Field | null} colorSel */
 function partAdded(d, res, colorSel) {
   const hintT = priceOriginHint(d.price_from_condition);
-  res.style.color = 'var(--g700)';
+  setTone(res, 'ok');
   res.textContent =
     `${d.part_number} ${d.action === 'added' ? t('common.added') : t('common.updated')}` + (hintT ? ` — ${hintT}` : '');
   closeCapture('part');
@@ -85,7 +88,7 @@ function partAdded(d, res, colorSel) {
 G('btn-add-part')?.addEventListener('click', async () => {
   const num = G('ap-num-inline')?.value.trim();
   const res = G('ap-inline-result');
-  res.style.color = 'var(--r500)';
+  setTone(res, 'error');
   if (!num) {
     res.textContent = tRaw('parts.number_required');
     return;
@@ -99,7 +102,7 @@ G('btn-add-part')?.addEventListener('click', async () => {
   const btn = G('btn-add-part');
   btn.disabled = true;
   btn.textContent = '…';
-  res.style.color = 'var(--mut)';
+  setTone(res, 'mut');
   res.textContent = tRaw('adding.progress');
   const d = await api('POST', '/v2/parts', {
     part_number: num,
@@ -117,7 +120,7 @@ G('btn-add-part')?.addEventListener('click', async () => {
   btn.textContent = tRaw('gallery.add.submit');
   if (d.success) partAdded(d, res, colorSel);
   else {
-    res.style.color = 'var(--r500)';
+    setTone(res, 'error');
     res.textContent = d.error || tRaw('settings.error');
   }
 });

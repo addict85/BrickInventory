@@ -8,9 +8,9 @@ import { hideRbHint, showRbHint } from './account.js';
 import { toast, discardToasts, showError } from './messages.js';
 import { openCapture, clearerReason } from './components.js';
 import { html } from './escaping.js';
-import { accountCurrency, loggedInAccount, setAccountCurrency } from './state.js';
-import { subscribe } from './events.js';
+import { accountCurrency, setAccountCurrency } from './state.js';
 import { viewState } from './view-state.js';
+import { registerTarget } from './targets.js';
 
 const setupState = viewState(() => ({
   // ═══ First-run setup wizard (server: routes/api/settings.ts /settings/einrichtung) ═
@@ -44,7 +44,7 @@ function render() {
     el.classList.toggle('active', el.dataset.step === setupState.steps[setupState.now]);
   G('wiz-steps').textContent = tRaw('setup.step', { n: setupState.now + 1, of: setupState.steps.length });
   G('wiz-later').hidden = setupState.now === setupState.steps.length - 1;
-  G('wiz-back').style.display = setupState.now > 0 ? '' : 'none';
+  G('wiz-back').hidden = setupState.now === 0;
   G('wiz-next').textContent =
     setupState.now === setupState.steps.length - 1 ? tRaw('setup.finish') : tRaw('setup.next');
   // Toasts belong to the step they arose in; they're shown at the field anyway.
@@ -276,7 +276,4 @@ registerActions({
   setupTarget,
 });
 
-subscribe('appShown', () => {
-  // The wizard is for a fresh installation and only for administrators.
-  if (loggedInAccount?.isAdmin) checkSetup();
-});
+registerTarget({ setupWizard: checkSetup });

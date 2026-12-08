@@ -143,7 +143,7 @@ test('the button leaves the choice to the server', async () => {
   });
   try {
     d.getElementById('btn-dall').click();
-    assert.ok(await waitFor(() => d.getElementById('confirm-modal').style.display === 'flex'));
+    assert.ok(await waitFor(() => d.getElementById('confirm-modal').classList.contains('open')));
     d.getElementById('cd-confirm').click();
     assert.ok(await waitFor(() => calls.some(a => a.method === 'DELETE')));
     const deletes = calls.filter(a => a.method === 'DELETE');

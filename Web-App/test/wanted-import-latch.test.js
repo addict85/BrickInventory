@@ -137,7 +137,7 @@ test('the progress arrives piece by piece and fills the bar', async () => {
   try {
     const box = d.getElementById('wanted-xml-progress');
     const wrap = d.getElementById('wanted-xml-bar-wrap');
-    assert.equal(box.style.display, 'none', 'The bar is shown empty before the run');
+    assert.equal(box.hidden, true, 'The bar is shown empty before the run');
     assert.deepEqual(
       [wrap.getAttribute('role'), wrap.getAttribute('aria-valuemin'), wrap.getAttribute('aria-valuemax')],
       ['progressbar', '0', '100'],
@@ -145,7 +145,7 @@ test('the progress arrives piece by piece and fills the bar', async () => {
     choose('liste.xml');
     assert.ok(await waitFor(() => typeof next === 'function'));
     assert.match(importList[0], /[?&]stream=1\b/, 'Without stream=1 the server answers in one piece');
-    assert.equal(box.style.display, '');
+    assert.equal(box.hidden, false);
     assert.equal(wrap.getAttribute('aria-valuenow'), '25');
     assert.match(d.getElementById('wanted-xml-progress-text').textContent, /1.*4/);
     next();
@@ -153,7 +153,7 @@ test('the progress arrives piece by piece and fills the bar', async () => {
       await waitFor(() => /7/.test(d.getElementById('wanted-xml-report').textContent)),
       `The report over two pieces does not arrive: ${d.getElementById('wanted-xml-report').textContent}`,
     );
-    assert.equal(box.style.display, 'none', 'After the run the bar disappears');
+    assert.equal(box.hidden, true, 'After the run the bar disappears');
   } finally {
     w.close();
   }

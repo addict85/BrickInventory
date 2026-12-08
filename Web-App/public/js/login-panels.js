@@ -9,7 +9,8 @@ import { formError, passwordRuleText } from './form.js';
 import { loggedInAccount, setGallerySets } from './state.js';
 import { removeStartupScaffold } from './start-box.js';
 import { resetGive } from './progress.js';
-import { setupCheckButtonRefresh } from './setup-status.js';
+import { loadPart } from './on-demand.js';
+import { jumpTo } from './targets.js';
 import { viewState } from './view-state.js';
 
 /**
@@ -21,7 +22,7 @@ export function showPanel(name, focus = false) {
   ['login', 'register', 'forgot', 'reset', 'verify', 'maillink', 'required-change', 'second-factor-required'].forEach(
     p => {
       const el = G('panel-' + p);
-      if (el) el.style.display = p === name ? 'block' : 'none';
+      if (el) el.hidden = p !== name;
     },
   );
   const panel = G('panel-' + name);
@@ -29,7 +30,7 @@ export function showPanel(name, focus = false) {
   if (title) document.title = `${title} – BrickInventory`;
   if (!focus || !panel) return;
   const field = [...panel.querySelectorAll('input:not([type="hidden"]):not([disabled])')].find(
-    e => !e.closest('[hidden],[style*="display: none"]'),
+    e => !e.closest('[hidden]'),
   );
   /** @type {HTMLElement | undefined} */ (field)?.focus();
 }
@@ -38,9 +39,9 @@ export function showPanel(name, focus = false) {
 // otherwise come up with nothing but errors.
 
 export function showRequiredSwitch() {
-  G('login-screen').style.display = 'flex';
+  G('login-screen').hidden = false;
   removeStartupScaffold();
-  G('app').style.display = 'none';
+  G('app').hidden = true;
   showPanel('required-change');
   // Only the first administrator's start password lives in a file; anyone else got theirs from an admin.
   const hint = G('required-hint');
@@ -52,9 +53,9 @@ export function showRequiredSwitch() {
 // Admin without a second factor: the server only allows its setup (403 second_factor_mandatory);
 // js/second-factor.js draws it into the field.
 export function showSecondRequired() {
-  G('login-screen').style.display = 'flex';
+  G('login-screen').hidden = false;
   removeStartupScaffold();
-  G('app').style.display = 'none';
+  G('app').hidden = true;
   showPanel('second-factor-required');
   document.dispatchEvent(new CustomEvent('second-factor-required'));
 }
@@ -114,8 +115,8 @@ G('btn-register')?.addEventListener('click', async () => {
   });
   free();
   if (d.success) {
-    G('reg-form').style.display = 'none';
-    G('reg-success').style.display = 'block';
+    G('reg-form').hidden = true;
+    G('reg-success').hidden = false;
     G('reg-success').textContent = tRaw(d.email_sent === false ? 'register.not_sent' : 'register.sent');
   } else {
     formError(err, d.error || tRaw('settings.error'));
@@ -138,8 +139,8 @@ G('btn-forgot')?.addEventListener('click', async () => {
     formError(err, d.error || tRaw('common.network_error'), ['forgot-email']);
     return;
   }
-  G('forgot-form').style.display = 'none';
-  G('forgot-success').style.display = 'block';
+  G('forgot-form').hidden = true;
+  G('forgot-success').hidden = false;
   G('forgot-success').textContent = d.message || tRaw('reset.link_sent');
 });
 /**
@@ -148,7 +149,7 @@ G('btn-forgot')?.addEventListener('click', async () => {
  * @param {boolean} shown
  */
 export function showCodeRow(shown) {
-  G('lc-row').style.display = shown ? '' : 'none';
+  G('lc-row').hidden = !shown;
   G('btn-passkey')?.toggleAttribute('data-code-asked', shown);
   G('lc-open').hidden = true;
 }
@@ -188,9 +189,9 @@ export function showLogin(o = {}) {
   });
   setGallerySets([]);
   emit('loggedOut');
-  G('login-screen').style.display = 'flex';
+  G('login-screen').hidden = false;
   removeStartupScaffold();
-  G('app').style.display = 'none';
+  G('app').hidden = true;
   showPanel('login');
   checkRegistrationEnabled();
 }
@@ -202,7 +203,10 @@ const loginPanelsState = viewState(() => ({
 export async function checkRegistrationEnabled() {
   // The same occasion as the login methods: whoever shows the login page should know whether the
   // initial setup is still open — at startup as after logout.
-  setupCheckButtonRefresh();
+  loadPart('setup').then(
+    () => jumpTo('setupCheckButton'),
+    e => console.warn('[login] setup check not loaded:', e),
+  );
   const run = ++loginPanelsState.loginMethodsRun;
   // Only stands again once the most recent answer is entered (browser tests wait for it).
   delete G('login-screen').dataset.loginMethods;
@@ -210,7 +214,7 @@ export async function checkRegistrationEnabled() {
     const d = await api('GET', '/v2/auth/registration-status');
     if (run !== loginPanelsState.loginMethodsRun || d.success === false) return;
     const wrap = G('link-register-wrap');
-    if (wrap) wrap.style.display = d.enabled ? '' : 'none';
+    if (wrap) wrap.hidden = !d.enabled;
     // Only offer methods the server supports; if the information is missing (older server), everything stays as it was.
     if (d.passkey === false && G('btn-passkey')) G('btn-passkey').hidden = true;
     if (G('link-forgot')) G('link-forgot').hidden = d.forgot_password === false;

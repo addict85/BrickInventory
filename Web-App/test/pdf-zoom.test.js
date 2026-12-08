@@ -4,10 +4,13 @@
  *
  * Counter-checks (seen red, each alone): the anchor line `container.scrollTop = docY * target - ay;`
  * removed → red “the anchor holds …”; the generation check `if (gen !== pdfviewerState.zoomGen) {` in pdfviewer.js
- * replaced by `if (false) {` → red “a render that runs across a zoom is discarded”.
+ * replaced by `if (false) {` → red “a render that runs across a zoom is discarded”; `margin:0 auto`
+ * removed from `.pdf-page-ph` in styles.css → red “placeholder carries the auto margins” (08.12.2026).
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { moduleWindow } = require('./helpers/bundle');
 const { sleep } = require('./helpers/time');
 
@@ -17,13 +20,16 @@ const PAGE_W = 595,
   PAGE_H = 842; // A4 at scale 1, that is how PDF.js delivers it
 const PAGES = 20;
 
+// The placeholder's look comes from styles.css (.pdf-page-ph); jsdom resolves it in getComputedStyle.
+const CSS = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 'utf8');
+
 /** A workbench with the real viewer module (pdfviewer.js and its gestures) in it. */
 async function workbench() {
   const w = moduleWindow(
     { viewer: 'pdfviewer.js', registry: 'registry.js' },
     {
-      html: `<!doctype html><html><body>
-    <div id="pdf-viewer-modal" style="display:none">
+      html: `<!doctype html><html><head><style>${CSS}</style></head><body>
+    <div id="pdf-viewer-modal">
       <div id="pdf-viewer-title"></div>
       <button id="pdf-viewer-zoom-out"></button>
       <button id="pdf-viewer-zoom">100%</button>
@@ -179,7 +185,7 @@ test('zoom in the PDF viewer', async t => {
 
   await t.test('placeholder carries the auto margins', async () => {
     const b = await workbench();
-    const style = b.placeholder()[0].style;
+    const style = b.w.getComputedStyle(b.placeholder()[0]);
     assert.equal(style.marginLeft, 'auto');
     assert.equal(style.marginRight, 'auto');
   });
@@ -333,11 +339,12 @@ test('zoom in the PDF viewer', async t => {
   });
 });
 
-// Counter-check (measured 08.11.2026): in pdfviewer.js given the placeholder `background:#fff` again
-// → red „Platzhalter ist gedämpft“; `background: '#fff'` deleted from render() → red „Seite bleibt weiss“.
+// Counter-check (measured 08.11.2026, again 08.12.2026 on the class): `.pdf-page-ph` in styles.css given
+// `background:#fff` → red „placeholder is dimmed“; `background: '#fff'` deleted from render() → red
+// „page stays white“.
 test('placeholder is dimmed, the rendered page stays white', async () => {
   const b = await workbench();
-  const reason = b.placeholder()[0].style.background;
+  const reason = b.w.getComputedStyle(b.placeholder()[0]).backgroundColor;
   assert.ok(
     reason && !/^(#fff|#ffffff|white|rgb\(255, ?255, ?255\))$/i.test(reason),
     `placeholder is dimmed (${reason})`,

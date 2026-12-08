@@ -20,7 +20,7 @@ const PROFILE = {
 };
 const sent = (calls, method, end) =>
   calls.filter(a => a.method === method && a.url.endsWith(end)).map(a => JSON.parse(a.body));
-const openDialog = d => d.getElementById('confirm-modal').style.display === 'flex';
+const openDialog = d => d.getElementById('confirm-modal').classList.contains('open');
 
 test('the profile saves with one request, even a mere name change', async () => {
   const { w, d, calls } = await openUi(PROFILE);

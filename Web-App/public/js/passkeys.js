@@ -117,7 +117,7 @@ export async function passkeyLogin() {
   const d = await api('POST', '/v2/auth/passkey/login', { response: answer });
   if (!d?.success) {
     G('lerr').textContent = d?.error || tRaw('settings.error');
-    G('lerr').style.display = 'block';
+    G('lerr').hidden = false;
     return;
   }
   if (cookieMissing(d)) return;

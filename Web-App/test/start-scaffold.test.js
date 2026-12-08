@@ -54,7 +54,7 @@ test('logged in: skeleton gone, app there', async () => {
 test('logged out: skeleton gone, login there', async () => {
   const { w, d } = await openUi({}, { loggedIn: false });
   try {
-    await waitFor(() => d.getElementById('login-screen').style.display === 'flex');
+    await waitFor(() => d.getElementById('login-screen').hidden === false);
     assert.equal(d.getElementById('start-skeleton'), null);
   } finally {
     w.close();

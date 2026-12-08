@@ -19,6 +19,17 @@ export function G(id) {
 }
 
 /**
+ * Colour of a status line as a class: the palette stays in CSS (styles.css, .tone-*), and a stale
+ * tone from the previous message never lingers next to the new one.
+ * @param {HTMLElement} el
+ * @param {'ok' | 'error' | 'mut' | ''} tone
+ */
+export function setTone(el, tone) {
+  el.classList.remove('tone-ok', 'tone-error', 'tone-mut');
+  if (tone) el.classList.add(`tone-${tone}`);
+}
+
+/**
  * querySelectorAll as HTMLElement[]: the UI only queries HTML elements, and dataset, style and
  * hidden belong to HTMLElement, not to Element.
  * @param {string} sel @param {ParentNode} [root]

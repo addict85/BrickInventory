@@ -114,11 +114,11 @@ function drawProgress(state) {
   const box = G('wanted-xml-progress');
   if (!box) return;
   if (!state?.total) {
-    box.style.display = 'none';
+    box.hidden = true;
     return;
   }
   const share = Math.max(0, Math.min(100, Math.round((state.done / state.total) * 100)));
-  box.style.display = '';
+  box.hidden = false;
   const bar = G('wanted-xml-bar');
   if (bar) bar.style.width = share + '%';
   // The same number for screen readers too: a bar that only grows wider is no information for them.

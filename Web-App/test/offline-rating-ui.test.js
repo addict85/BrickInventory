@@ -33,14 +33,15 @@ const JS = path.join(ROOT, 'public', 'js');
 /** The bundle from main.js, plus registry and classification on window.__rating. */
 function buildBundle() {
   const esbuild = require(path.join(ROOT, 'node_modules', 'esbuild'));
-  const { allowedStyles } = require(path.join(ROOT, 'scripts', 'build-frontend.js'));
+
   const target = path.join(os.tmpdir(), `offline-einstufung-${process.pid}.js`);
   esbuild.buildSync({
     stdin: {
       contents:
         "import './main.js';\nimport { actionNames } from './registry.js';\n" +
         "import { WRITING_ACTIONS, READING_ACTIONS } from './connection.js';\n" +
-        'window.__rating = { actionNames, WRITING_ACTIONS, READING_ACTIONS };\n',
+        "import { loadAllParts } from './on-demand.js';\n" +
+        'window.__rating = { actionNames, WRITING_ACTIONS, READING_ACTIONS, loadAllParts };\n',
       resolveDir: JS,
       loader: 'js',
       sourcefile: 'einstufung-einstieg.js',
@@ -50,7 +51,6 @@ function buildBundle() {
     charset: 'utf8',
     outfile: target,
     logLevel: 'error',
-    define: { __ALLOWED_STYLES__: JSON.stringify(allowedStyles()) },
   });
   return target;
 }
@@ -132,6 +132,8 @@ const DATA = {
 test('every registered action is classified exactly once', async () => {
   const { w } = await openUi();
   try {
+    // The parts loaded on demand register their handlers only then (on-demand.js).
+    await w.__rating.loadAllParts();
     const { actionNames, WRITING_ACTIONS: s, READING_ACTIONS: l } = w.__rating;
     const names = Array.from(actionNames());
     assert.ok(names.length > 150, `only ${names.length} handlers registered — does the registry still work?`);
@@ -158,6 +160,7 @@ test('every registered action is classified exactly once', async () => {
 test('one button per action: exactly the writing ones are locked offline', async () => {
   const { w, d } = await openUi();
   try {
+    await w.__rating.loadAllParts();
     const { actionNames, WRITING_ACTIONS: s } = w.__rating;
     const box = d.createElement('div');
     for (const n of actionNames()) {
@@ -266,7 +269,7 @@ test('index.html and templates: exactly the writing ones locked offline', async 
     await switchTab(w, 'gallery');
     d.querySelector('#gallery .delbtn[data-click="delSetStop"]').click();
     await settle();
-    assert.equal(d.getElementById('confirm-modal').style.display === 'flex', false, 'delete prompt opened');
+    assert.equal(d.getElementById('confirm-modal').classList.contains('open'), false, 'delete prompt opened');
     assert.deepEqual(
       calls.slice(beforeCalls).filter(a => a.method !== 'GET'),
       [],

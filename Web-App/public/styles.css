@@ -45,13 +45,16 @@
       --sh2:0 10px 30px rgba(15,23,42,.12),0 4px 10px rgba(15,23,42,.06);
     }
     *{box-sizing:border-box;margin:0;padding:0}
+    /* Scripts show and hide through the hidden attribute only; !important so that a component's own
+       display (flex, grid, .btn) cannot keep a hidden element on screen. */
+    [hidden]{display:none !important}
     /* Plus Jakarta Sans has tight word spacing (0.14 em at 600): a two-word button label read like one word; +0.08 em
        brings it to the usual measure. The size follows the browser's font size instead of a fixed px value. */
     body{background:var(--bg);color:var(--txt);font-family:var(--font);font-size:calc(var(--fs-4) * .9375);line-height:1.5;min-height:100vh;word-spacing:.08em;overflow-wrap:break-word}
 
     /* LOGIN */
-    #startup-screen{display:none;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;background:var(--screen-bg)}
-    #login-screen{display:none;align-items:center;justify-content:center;min-height:100vh;background:var(--screen-bg)}
+    #startup-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;background:var(--screen-bg)}
+    #login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--screen-bg)}
     .lcard{background:var(--sur);border-radius:16px;padding:2.5rem;width:100%;max-width:400px;box-shadow:var(--sh2);border:1px solid var(--bdr)}
     .llogo{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:2rem;justify-content:center}
     .llogo .icon{width:44px;height:44px;background:var(--b600);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px}
@@ -73,10 +76,9 @@
     /* While the code row is open it carries the passkey choice (login-panels.js showCodeRow). */
     #btn-passkey[data-code-asked]{display:none}
     .login-warning{background:var(--a100);color:var(--a-text);border-color:var(--a500)}
-    .lerr{background:var(--r100);color:var(--r700);padding:10px 14px;border-radius:8px;font-size:var(--fs-3);margin-bottom:1rem;display:none}
+    .lerr{background:var(--r100);color:var(--r700);padding:10px 14px;border-radius:8px;font-size:var(--fs-3);margin-bottom:1rem}
 
     /* APP */
-    #app{display:none}
     /* The header grows with the font: at 200 % the account button stuck out of a fixed 58 px.
        The tab bar sticks below it and reads the same height. */
     :root{--header-h:max(58px,2rem + 14px)}
@@ -408,7 +410,8 @@
     .acq-date-text{font-size:var(--fs-1);color:var(--txt)}
     .acq-action{text-align:right;white-space:nowrap}
     .acq-ok{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-1);font-weight:600;color:var(--profit,var(--g700));margin-right:6px}
-    .acq-ok[hidden]{display:inline-flex;visibility:hidden}
+    /* Keeps its place while hidden, so the row does not jump when "Gespeichert" appears. */
+    .acq-ok[hidden]{display:inline-flex !important;visibility:hidden}
     /* Button of a clickable table row: looks like the cell text, works like a button. */
     .row-open{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:inherit;cursor:pointer;min-height:32px;min-width:32px;display:inline-flex;align-items:center;max-width:100%;overflow-wrap:anywhere;hyphens:auto}
     .toast-close{position:absolute;top:6px;right:6px;background:none;border:0;color:inherit;cursor:pointer;min-width:24px;min-height:24px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px}
@@ -1244,7 +1247,7 @@ body:not(:has(:is(#tab-gallery,#tab-parts,#tab-minifigs,#tab-partslist,#tab-cata
 .progress-row{display:flex;justify-content:space-between;font-size:var(--fs-1);color:var(--s500)}
 .bar{background:var(--s200);border-radius:999px;height:8px;overflow:hidden;margin-bottom:.3rem}
 .progress-title{font-size:var(--fs-2);font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;margin-bottom:.4rem}
-.import-bar{align-items:center;gap:8px;min-width:180px;max-width:280px}
+.import-bar{display:flex;align-items:center;gap:8px;min-width:180px;max-width:280px}
 .import-bar-bar{flex:1;background:var(--bdr);border-radius:999px;height:5px;overflow:hidden;cursor:pointer}
 .bar-green{background:var(--g500)}
 .dialog-footer-eng{gap:10px;margin-top:.5rem}
@@ -1788,3 +1791,24 @@ html:has(#tab-profile.active,#tab-monitor.active){scroll-padding-top:calc(var(--
 .dv.dv-stack{flex-direction:column;align-items:flex-end;gap:3px}
 .dv.dv-stack-full{flex-direction:column;align-items:stretch;gap:0;min-width:0}
 .load-skeleton.pad-1{padding:1rem}
+/* Status colours set from scripts (setTone in dom.js, data-state); the CSP keeps them out of style attributes. */
+.tone-ok{color:var(--g700)}
+.tone-error{color:var(--r500)}
+.tone-mut{color:var(--mut)}
+.csv-status{font-weight:600}
+.csv-status[data-state="running"]{background:var(--b100);color:var(--b700)}
+.csv-status[data-state="success"]{background:var(--g100);color:var(--g700)}
+.csv-status[data-state="warn"]{background:var(--s100);color:var(--s600)}
+.csv-status[data-state="error"]{background:var(--r100);color:var(--r700)}
+#smtp-test-result[data-state="ok"]{background:var(--g50);color:var(--g700);border:1px solid var(--g300)}
+#smtp-test-result[data-state="error"]{background:var(--r100);color:var(--r500);border:1px solid var(--r300)}
+#job-progress-wrap{display:flex}
+#job-dot[data-state="idle"]{background:var(--s300)}
+#job-dot[data-state="ok"]{background:var(--g500)}
+#job-dot[data-state="warn"]{background:var(--a500)}
+#job-dot[data-state="running"]{background:var(--b500);animation:sp .8s linear infinite}
+.job-error-item.is-pending{opacity:.4}
+.pdf-page-ph{background:var(--s200);box-shadow:0 1px 5px rgba(0,0,0,.35);flex-shrink:0;margin:0 auto}
+.pdf-page-ph > canvas{width:100%;height:100%;display:block}
+body.pdf-open{overflow:hidden}
+.copy-buffer{position:fixed;top:-1000px;opacity:0}

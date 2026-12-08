@@ -1,5 +1,8 @@
 /**
  * Cross-process job locks against a REAL database.
+ *
+ * Counter-check (run on 08.12.2026): redownloadMissingImages() ignores the result of
+ * attemptsFollowUpLock() — red with "second run started", the run behind the foreign lock started.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

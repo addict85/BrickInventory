@@ -428,7 +428,7 @@ subscribe('loggedOut', () => {
   if (plStatus) plStatus.textContent = '';
   ['btn-pl-pdf', 'btn-pl-bl', 'pl-bl-condition', 'pl-stock-row'].forEach(id => {
     const el = G(id);
-    if (el) el.style.display = 'none';
+    if (el) el.hidden = true;
   });
 });
 subscribe('appStart', () => plRenderSets());

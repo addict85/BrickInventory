@@ -32,7 +32,7 @@ async function mask(status) {
   const r = {
     passkey: !d.getElementById('btn-passkey').hidden,
     forget: !d.getElementById('link-forgot').hidden,
-    register: d.getElementById('link-register-wrap').style.display !== 'none',
+    register: !d.getElementById('link-register-wrap').hidden,
     main: d.querySelector('main#login-screen') !== null,
   };
   o.w.close();

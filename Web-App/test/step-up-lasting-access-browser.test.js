@@ -25,7 +25,7 @@ const { buildAndRequire } = require('./helpers/sources');
 process.env.APP_BASE_URL = 'http://lego.example.org';
 
 const klick = sel => `document.querySelector(${JSON.stringify(sel)})?.click(); true`;
-const stepUpOpen = `document.getElementById('stepup-modal').style.display === 'flex'`;
+const stepUpOpen = `document.getElementById('stepup-modal').classList.contains('open')`;
 const confirmOpen = `getComputedStyle(document.getElementById('confirm-modal')).display !== 'none'`;
 
 test('step-up before lasting access in the browser', { timeout: 180_000 }, async t => {

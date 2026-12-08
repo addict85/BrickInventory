@@ -25,5 +25,5 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["public/js/*.js", "public/i18n.js", "frontend-types/*.d.ts"],
-  "exclude": ["public/js/app.bundle.js", "public/js/theme-boot.js", "public/js/logviewer.js"]
+  "exclude": ["public/js/app.bundle.js", "public/js/chunks", "public/js/theme-boot.js", "public/js/logviewer.js"]
 }

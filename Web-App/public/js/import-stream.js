@@ -12,7 +12,7 @@ const importStreamState = viewState(() => ({
 
 export function streamDone() {
   importStreamState.activeAbort = null;
-  G('btn-cancel-import').style.display = 'none';
+  G('btn-cancel-import').hidden = true;
 }
 
 /** Cancelable event stream (POST with JSON body); a cancel ends without an error.
@@ -21,7 +21,7 @@ export function streamDone() {
 export function streamRequest(path, body, onEvent) {
   const ac = new AbortController();
   importStreamState.activeAbort = ac;
-  G('btn-cancel-import').style.display = 'inline-flex';
+  G('btn-cancel-import').hidden = false;
   return apiRaw('POST', path, { body, signal: ac.signal })
     .then(res => readSSE(res, onEvent, ac.signal))
     .catch(e => {

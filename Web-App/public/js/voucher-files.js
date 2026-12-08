@@ -72,9 +72,9 @@ export async function copyVoucher(id, field) {
     try {
       const smallField = document.createElement('textarea');
       smallField.value = value;
-      // Outside the view instead of `display:none`: a hidden element cannot be selected, and
+      // Outside the view (.copy-buffer) instead of hidden: a hidden element cannot be selected, and
       // without a selection execCommand copies nothing.
-      smallField.style.cssText = 'position:fixed;top:-1000px;opacity:0';
+      smallField.className = 'copy-buffer';
       document.body.appendChild(smallField);
       smallField.select();
       worked = document.execCommand('copy');

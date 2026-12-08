@@ -56,7 +56,6 @@ async function openCatModal(setNumber) {
   // hide it.
   const bl = s.bricklink;
   const blBtn = G('cat-m-bricklink');
-  blBtn.style.display = '';
   blBtn.href = bl?.url || `https://www.bricklink.com/v2/search.page?q=${encodeURIComponent(s.set_number)}`;
   blBtn.textContent = bl && bl.exact === false ? tRaw('catalog.search_bricklink') : tRaw('catalog.buy_bricklink');
   blBtn.title =

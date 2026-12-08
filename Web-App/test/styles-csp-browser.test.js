@@ -1,17 +1,16 @@
 /**
  * The app runs under `style-src 'self'` without a single CSP violation, and
- * the styles from data-style still arrive. Measured in Chrome on the real
- * server: log in, open every tab, meanwhile record every `securitypolicyviolation`
- * and every message „nicht freigegeben“ from js/styles.js.
+ * the runtime values (data-width & co., js/styles.js) still arrive. Measured in
+ * Chrome on the real server: log in, open every tab, meanwhile record every
+ * `securitypolicyviolation`.
  *
  * Without Chrome (CHROME_BIN, google-chrome, chromium) it is skipped.
  *
- * Counter-checks (measured on 28.10.2026):
- *   A  in index.html a data-style again as style= → red: „keine
- *      CSP-Verstösse“ (style-src-attr)
- *   B  the wrapper around innerHTML removed in js/styles.js → red: „jedes
- *      data-style ist angewendet“
- *   C  an empty allowlist in the build → red: „nur freigegebene Werte“
+ * Counter-checks (measured on 08.12.2026):
+ *   A  in index.html a `style="display:none"` again instead of hidden → red:
+ *      „no CSP violations“ (style-src-attr)
+ *   B  the wrapper around innerHTML removed in js/styles.js → red: „every
+ *      runtime value is applied“
  * Counter-check (measured on 29.10.2026):
  *   D  form-action, base-uri and object-src removed from the CSP in server.ts
  *      → red: „form-action, base-uri und object-src greifen“
@@ -33,7 +32,7 @@ const { buildAndRequire, testData } = require('./helpers/sources');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('./helpers/db');
 const db = testData();
-const { holdsSet } = require('./helpers/inventory');
+const { catalogSet, holdsSet } = require('./helpers/inventory');
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 
 const NAME = `stile_${process.pid}`,
@@ -119,6 +118,8 @@ test('styles under style-src without unsafe-inline', { concurrency: 1, timeout: 
     )
   ).id;
   await holdsSet(db, uid, '10300-1', 1, { price: 199 });
+  // With a theme the tile carries data-fan: a runtime value that js/styles.js must turn into a style.
+  await catalogSet(db, '10300-1', { theme: 'Back to the Future' });
   const [restore] = await require('./helpers/admin').adminWithFactor(_req, uid);
   // With today's stamps the start does not download the Rebrickable catalog.
   for (const k of ['rb_csv_last_sync', 'rb_part_categories_last_sync', 'rb_catalog_extras_last_sync'])
@@ -225,20 +226,16 @@ test('styles under style-src without unsafe-inline', { concurrency: 1, timeout: 
   await sleep(800);
   const s = await b.evaluate(`({
     violations: window.__verstoesse,
-    remaining: [...document.querySelectorAll('[data-style]')].map(e => e.getAttribute('data-style')).slice(0, 5),
+    remaining: [...document.querySelectorAll('[data-width],[data-width-px],[data-height-px],[data-color-hex],[data-fan]')]
+      .map(e => e.outerHTML.slice(0, 80)).slice(0, 5),
     styleSet: document.querySelectorAll('[style]').length,
   })`);
-  const warnings = b.eventList
-    .filter(e => e.method === 'Runtime.consoleAPICalled')
-    .map(e => e.params.args.map(a => a.value ?? '').join(' '))
-    .filter(x => x.includes('[stile]'));
 
   await t.test('no CSP violations', () => assert.deepEqual(s.violations, []));
-  await t.test('every data-style is applied', () => {
+  await t.test('every runtime value is applied', () => {
     assert.deepEqual(s.remaining, []);
-    assert.ok(s.styleSet > 50, `only ${s.styleSet} elements with a style`);
+    assert.ok(s.styleSet > 0, 'no element with a runtime value');
   });
-  await t.test('only approved values', () => assert.deepEqual(warnings, []));
 
   // Last, because a form going outside without form-action would leave the page.
   await t.test('form-action, base-uri and object-src take effect', async () => {
