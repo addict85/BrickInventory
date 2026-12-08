@@ -54,11 +54,11 @@ function deadlineReached(moment: string | Date | null | undefined, now: number):
 const daysSince = (moment: string | Date | null | undefined, now: number): number =>
   moment ? (now - new Date(moment).getTime()) / TAG_MS : 0;
 
-export function rotationDue(u: TokenUser, now = Date.now()): boolean {
+export function rotationDue(u: TokenUser, now: number): boolean {
   return daysSince(u.rotated_at, now) >= ROTATION_DUE_DAYS;
 }
 
-export function rotationRequired(u: TokenUser, now = Date.now()): boolean {
+export function rotationRequired(u: TokenUser, now: number): boolean {
   return u.never_expires === true && daysSince(u.rotated_at, now) >= ROTATION_REQUIRED_DAYS;
 }
 
@@ -115,12 +115,12 @@ export async function checkToken(
   }
 
   // Only after the cache: whoever has a valid token in the cache is never slowed down.
-  if (toManyFailedAttempts(o.ip)) return { user: null, reason: 'too_many_requests' };
+  if (toManyFailedAttempts(o.ip, k.clock.now())) return { user: null, reason: 'too_many_requests' };
   const hashed = tokenDigest(token);
   const row: TokenUser | undefined = await k.accesses.validToken(hashed);
   if (!row) {
     forgetEntry(k, token);
-    if (!(await reportReuse(k, hashed))) await countFailedAttempt(k, o.ip);
+    if (!(await reportReuse(k, hashed))) await countFailedAttempt(k, o.ip, k.clock.now());
     return { user: null };
   }
   // Administrator rights only with scope `voll`, decided at this one place,

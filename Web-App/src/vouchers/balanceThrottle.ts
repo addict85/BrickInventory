@@ -90,7 +90,7 @@ export async function checkBalanceThrottled(
     // "undefined", and only "not set" makes fetchBalance use the real fetch.
     const through = { locale: opt.locale || DEFAULT_COUNTRY, fetch: opt.fetch ?? k.externalSources.sources.legoFetch };
     const store = k.compartments.slot<SessionStore>('voucherBalanceSessions', () => new Map());
-    const balance = await fetchBalance(store, number, pin, through);
+    const balance = await fetchBalance(store, number, pin, { ...through, now: k.clock.now() });
     return { kind: 'balance', balance };
   } catch (e) {
     if (e instanceof BotProtection) {

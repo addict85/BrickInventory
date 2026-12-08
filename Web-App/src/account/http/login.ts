@@ -56,7 +56,7 @@ export async function establishSession(
       .versionFromDb(data.userId)
       .catch(reportAndDeliver<number | null>('anmeldung:sitzungsVersion', 0))) ?? 0;
   const device = deviceSummary(req.get?.('user-agent'));
-  const extra = { angemeldetAm: Date.now(), sitzungsVersion, ...(device ? { device } : {}) };
+  const extra = { angemeldetAm: account.clock.now(), sitzungsVersion, ...(device ? { device } : {}) };
   return new Promise((resolve, reject) => {
     if (!req.session?.regenerate) {
       // Only in tests without express-session: in operation the middleware sits in front.
@@ -91,7 +91,7 @@ export async function userIdTheRequest(account: AccountServices, req: Request): 
   const user = check.user;
   if (check.reason) req.tokenRejection = check.reason;
   // The notice travels with every response; the app then swaps by itself.
-  if (user && rotationDue(user) && req.res) markRotationDue(req.res);
+  if (user && rotationDue(user, account.clock.now()) && req.res) markRotationDue(req.res);
   if (user) req.apiUser = { ...user, is_admin: !!user.is_admin };
   return user ? user.user_id : null;
 }

@@ -7,7 +7,7 @@ interface CatalogEntry {
 }
 
 /** Then the fetch is not needed: it costs quota and ends in an error anyway. */
-export function withoutBricklinkPrice(entry: CatalogEntry | null | undefined, now = Date.now()): boolean {
+export function withoutBricklinkPrice(entry: CatalogEntry | null | undefined, now: number): boolean {
   if (!(entry?.is_gear === true && entry?.bl_type === 'NONE')) return false;
   // Only for a while: a new set often appears in the BrickLink catalog only days
   // after its release.

@@ -19,7 +19,7 @@ const locked = () => processWide('tokenLock', () => new Map<string, number>());
 export async function countFailedAttempt(
   kx: AccountContext,
   ip: string | null | undefined,
-  now = Date.now(),
+  now: number,
 ): Promise<void> {
   if (!ip) return;
   const st = await countRequest(kx, BUCKET, ip, FAILED_ATTEMPT_WINDOW_MS);
@@ -29,7 +29,7 @@ export async function countFailedAttempt(
   if (lockedUntil.size > 5000) for (const [k, until] of lockedUntil) if (until <= now) lockedUntil.delete(k);
 }
 
-export function toManyFailedAttempts(ip: string | null | undefined, now = Date.now()): boolean {
+export function toManyFailedAttempts(ip: string | null | undefined, now: number): boolean {
   if (!ip) return false;
   const until = locked().get(throttleAddress(ip));
   return until !== undefined && now < until;

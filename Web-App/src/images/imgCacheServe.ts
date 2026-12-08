@@ -155,13 +155,13 @@ export async function cleanImageCacheOn(maxBytes: number, now: number): Promise<
 
 /** Between two daily runs the cache can grow quickly; after every tenth of the limit
  * in new bytes it is therefore capped immediately. */
-export function rememberCacheGrowth(bytes: number, max: number): void {
+export function rememberCacheGrowth(bytes: number, max: number, now: number): void {
   const z = processWide('imageCacheGrowth', () => ({ bytes: 0, running: false }));
   z.bytes += bytes;
   if (z.running || z.bytes < max / 10) return;
   z.bytes = 0;
   z.running = true;
-  cleanImageCacheOn(max, Date.now())
+  cleanImageCacheOn(max, now)
     .catch(e => reportError('image-cache:cap', e))
     .finally(() => {
       z.running = false;

@@ -82,9 +82,9 @@ const LEGACY_CHECK_MS = 600_000;
 let legacy: { cost: Promise<number | null>; at: number } | null = null;
 
 function legacyHashCost(k: AccountContext): Promise<number | null> {
-  if (!legacy || Date.now() - legacy.at > LEGACY_CHECK_MS) {
+  if (!legacy || k.clock.now() - legacy.at > LEGACY_CHECK_MS) {
     const cost = k.accesses.legacyHashCost();
-    legacy = { cost, at: Date.now() };
+    legacy = { cost, at: k.clock.now() };
     cost.catch(() => {
       legacy = null;
     });

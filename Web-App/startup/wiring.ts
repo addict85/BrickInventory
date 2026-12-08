@@ -285,6 +285,7 @@ function buildAreas(db: Db, components: Assigned): Services {
   return {
     ...foundation,
     config,
+    clock,
     finances,
     inventory,
     sets,

@@ -121,7 +121,7 @@ test('login with second factor — played through', { concurrency: 1 }, async t 
     );
     return zf.hotp(
       zf.fromBase32(_req('src/infra/secret.js').decrypt(z.secret, zf.secondFactorContext(z.user_id))),
-      zf.timeStep() + offset,
+      zf.timeStep(Date.now()) + offset,
     );
   };
   /** Set up until active; returns the token and the recovery codes. */

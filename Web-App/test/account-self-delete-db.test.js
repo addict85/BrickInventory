@@ -99,7 +99,7 @@ test('delete own account and open registrations', { concurrency: 1 }, async t =>
     const id = await account(NAMES[1]);
     const zf = _req('src/factors/secondFactor.js');
     const secret = await zf.beginSetup(id);
-    const codes = await zf.confirmSetup(id, zf.hotp(zf.fromBase32(secret), zf.timeStep()));
+    const codes = await zf.confirmSetup(id, zf.hotp(zf.fromBase32(secret), zf.timeStep(Date.now())));
     const r = await as(id)({ code: codes[0] });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.equal(await found(id), false);

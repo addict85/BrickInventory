@@ -35,7 +35,7 @@ test('toasts on the phone leave the focused button free', { timeout: 180_000 }, 
   await t.test('the confirmation does not cover the next button', async () => {
     const zf = buildAndRequire()('src/factors/secondFactor.js');
     const secret = (await b.evaluate(`document.getElementById('sf-key').textContent`)).replace(/\s+/g, '');
-    const code = zf.hotp(zf.fromBase32(secret), zf.timeStep());
+    const code = zf.hotp(zf.fromBase32(secret), zf.timeStep(Date.now()));
     await b.evaluate(`document.getElementById('sf-code').value = ${JSON.stringify(String(code))};
       document.getElementById('sf-confirm').click(); true`);
     await until(

@@ -56,7 +56,7 @@ async function getPriceGuideRaw(
     return await k.externalSources.sources.bricklinkRequest('GET', `/items/gear/${bare}/price`, params);
   if (cached?.bl_type === 'BOOK')
     return await k.externalSources.sources.bricklinkRequest('GET', `/items/book/${bare}/price`, params);
-  if (withoutBricklinkPrice(cached)) failDomain('not_found', 'no_bricklink_price');
+  if (withoutBricklinkPrice(cached, k.clock.now())) failDomain('not_found', 'no_bricklink_price');
   try {
     return await k.externalSources.sources.bricklinkRequest('GET', `/items/set/${n}/price`, params);
   } catch (e) {

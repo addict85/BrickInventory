@@ -142,5 +142,5 @@ test('no password oracle at a login with a second factor', { concurrency: 1 }, a
 /** A code of the step `offset` steps away. */
 async function totp(uid, offset) {
   const r = await db.get('SELECT secret FROM second_factor WHERE user_id = $1', [uid]);
-  return zf.hotp(zf.fromBase32(decrypt(r.secret, zf.secondFactorContext(uid))), zf.timeStep() + offset);
+  return zf.hotp(zf.fromBase32(decrypt(r.secret, zf.secondFactorContext(uid))), zf.timeStep(Date.now()) + offset);
 }

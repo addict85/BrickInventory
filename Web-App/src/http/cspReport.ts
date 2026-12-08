@@ -7,14 +7,15 @@ import type { Request, Response } from 'express';
 import { processWide } from '../infra/processWide';
 import { throttleAddress } from '../infra/throttleAddress';
 import { log } from '../infra/log';
+import type { Clock } from '../infra/clock';
 
 const WINDOW_MS = 60_000;
 const PER_ADDRESS = 10;
 /** The minute does not remember more senders; whoever comes after that is discarded. */
 const AT_MOST_ADDRESSES = 1000;
-const F = processWide('cspReport', () => ({ since: Date.now(), throttled: 0, perAddress: new Map<string, number>() }));
+const F = processWide('cspReport', () => ({ since: 0, throttled: 0, perAddress: new Map<string, number>() }));
 
-export function cspMessageFree(address: string, now = Date.now()): boolean {
+export function cspMessageFree(address: string, now: number): boolean {
   const _perAddress = F.perAddress;
   if (now - F.since >= WINDOW_MS) {
     if (F.throttled) log.warn(`[csp] ${F.throttled} throttled`);
@@ -105,12 +106,12 @@ function probe(rule: string, v: unknown): string {
   return v.replace(/[^\x20-\x7e]/g, ' ').slice(0, 80);
 }
 
-export function buildCspReportRouter() {
+export function buildCspReportRouter(clock: Clock) {
   return express
     .Router()
     .post('/csp-bericht', express.raw({ type: () => true, limit: '8kb' }), (req: Request, res: Response) => {
       res.status(204).end();
-      if (!cspMessageFree(req.ip ?? '?')) return;
+      if (!cspMessageFree(req.ip ?? '?', clock.now())) return;
       let data: unknown;
       try {
         data = JSON.parse(Buffer.isBuffer(req.body) ? req.body.toString('utf8') : '');

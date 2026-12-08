@@ -135,7 +135,7 @@ test('Idempotency-Key without secrets in plaintext', { concurrency: 1 }, async t
   });
 
   await t.test('the recovery codes are nowhere in plaintext either', async () => {
-    const code = zf.hotp(zf.fromBase32(g), zf.timeStep());
+    const code = zf.hotp(zf.fromBase32(g), zf.timeStep(Date.now()));
     const r = await post('/auth/second-factor/confirm', 'zf-2', { code });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.equal(r.body.codes.length, 10);

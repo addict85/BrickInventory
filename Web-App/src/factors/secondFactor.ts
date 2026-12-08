@@ -57,7 +57,7 @@ export function hotp(key: Buffer, counter: number, digits = DIGITS): string {
   return String(number).padStart(digits, '0');
 }
 
-export function timeStep(nowMs = Date.now()): number {
+export function timeStep(nowMs: number): number {
   return Math.floor(nowMs / 1000 / STEP_S);
 }
 

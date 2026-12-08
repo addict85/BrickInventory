@@ -5,6 +5,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { userId } from './userId';
 import { sendError } from './httpResponse';
 import { keyForRequest, type Key } from '../contract';
+import type { Clock } from '../infra/clock';
 
 export const WINDOW_MS = 5 * 60 * 1000;
 /** Units per account and window; a read call counts 1. The heaviest browsing session measured
@@ -64,7 +65,7 @@ export interface BudgetStore {
 }
 
 /** Rejected requests do not count, otherwise an attack would extend its own lock endlessly. */
-export async function checkBudget(store: BudgetStore, uid: number, method: string, path: string, now = Date.now()) {
+export async function checkBudget(store: BudgetStore, uid: number, method: string, path: string, now: number) {
   const { cost, job } = classification(method, path);
   const r = await store.claimApiBudget(uid, {
     cost: cost,
@@ -81,7 +82,7 @@ export async function checkBudget(store: BudgetStore, uid: number, method: strin
 /** Behind loginAtInbox: without an account there is nothing to limit, and
  * login has its own brakes (src/account/loginLimiter.ts). A database error goes to the error
  * path: without the database the request could not be served anyway. */
-export function apiThrottle(store: BudgetStore) {
+export function apiThrottle(store: BudgetStore, clock: Clock) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     const uid = userId(req);
     if (uid === null) {
@@ -90,7 +91,7 @@ export function apiThrottle(store: BudgetStore) {
     }
     let r: Awaited<ReturnType<typeof checkBudget>>;
     try {
-      r = await checkBudget(store, uid, req.method, req.path);
+      r = await checkBudget(store, uid, req.method, req.path, clock.now());
     } catch (e) {
       next(e);
       return;

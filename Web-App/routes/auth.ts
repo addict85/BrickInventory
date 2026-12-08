@@ -29,7 +29,7 @@ type Refusal = Extract<Awaited<ReturnType<typeof login>>, { ok: false }>['refusa
 /** The same path after password and passkey. Token OR session: the session would carry the rights past the
  * token's scope. cookie_missing always, also as false: then the UI does not guess "without HTTPS" on a 401. */
 async function signedInResponses(
-  d: Pick<Services, 'account' | 'config'>,
+  d: Pick<Services, 'account' | 'config' | 'clock'>,
   req: Request,
   res: Response,
   user: SignedIn,
@@ -44,9 +44,9 @@ async function signedInResponses(
       isAdmin: user.is_admin,
       mustChangePassword: user.must_change_password === true,
     });
-    if (user.must_change_password === true) grantOnboardingProof(req, 'password_change');
+    if (user.must_change_password === true) grantOnboardingProof(req, 'password_change', d.clock.now());
     else if (await d.account.openFactorRequired(Number(user.id), user.is_admin === true))
-      grantOnboardingProof(req, 'second_factor_setup');
+      grantOnboardingProof(req, 'second_factor_setup', d.clock.now());
   }
   res.json({
     success: true,
@@ -66,7 +66,7 @@ function loginRejections(refusal: Refusal): never {
   throw new DomainError(kind, code, vars, extra);
 }
 
-type Deps = Pick<Services, 'settings' | 'mail' | 'account' | 'factors' | 'profile' | 'config'>;
+type Deps = Pick<Services, 'settings' | 'mail' | 'account' | 'factors' | 'profile' | 'config' | 'clock'>;
 
 export function buildAuthRouter(d: Deps) {
   const { requireLoginOrToken } = guardFor(d.account);
@@ -240,7 +240,7 @@ async function postAuthChangePassword(
       mustChangePassword: false,
     });
     if (await d.account.openFactorRequired(uid, req.session.isAdmin === true))
-      grantOnboardingProof(req, 'second_factor_setup');
+      grantOnboardingProof(req, 'second_factor_setup', d.clock.now());
   }
   return {};
 }

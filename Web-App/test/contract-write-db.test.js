@@ -296,7 +296,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
       p: '/api/v2/auth/second-factor/confirm',
       body: () => {
         const zf = _req('src/factors/secondFactor.js');
-        return { code: zf.hotp(zf.fromBase32(w.secret), zf.timeStep()) };
+        return { code: zf.hotp(zf.fromBase32(w.secret), zf.timeStep(Date.now())) };
       },
       afterwards: j => {
         w.codes = j.codes;

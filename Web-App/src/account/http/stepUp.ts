@@ -21,7 +21,7 @@ export async function requireStepUp(
   const field = stepUpFields(res);
   const input = (req as Request & { input?: Record<string, string | number | object | null> }).input ?? {};
   const noProof = blank(input[field.password]) && blank(input[field.code ?? 'code']) && blank(input.passkey);
-  if (onboarding && noProof && !isAppToken(req) && takeOnboardingProof(req, onboarding)) {
+  if (onboarding && noProof && !isAppToken(req) && takeOnboardingProof(req, onboarding, account.clock.now())) {
     res.locals.stepUp = 'checked';
     return;
   }

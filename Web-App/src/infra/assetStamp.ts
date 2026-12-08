@@ -35,7 +35,8 @@ export function stampAssets(html: string, root: string): string {
 }
 
 export function stampAssetsCached(html: string, root: string): string {
-  const now = Date.now();
+  // Elapsed time of a process cache, not a moment of the domain: monotonic, untouched by k.clock.
+  const now = performance.now();
   if (Z.stamps === null || now - Z.time > STAMP_TTL_MS) {
     Z.stamps = new Map();
     Z.time = now;

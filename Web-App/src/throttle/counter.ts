@@ -16,16 +16,17 @@ type Entry = { count: number; firstAt: number; lastAt: number | null; running: n
 const fallback = () => processWide('loginFallback', () => ({ entries: new Map<string, Entry>(), reportedAt: 0 }));
 const MEMORY_AT_MOST = 5000;
 
-function inMemory(where: string, e: unknown): void {
+function inMemory(k: ThrottleContext, where: string, e: unknown): void {
   const r = fallback();
-  if (Date.now() - r.reportedAt < 60_000) return;
-  r.reportedAt = Date.now();
+  const now = k.clock.now();
+  if (now - r.reportedAt < 60_000) return;
+  r.reportedAt = now;
   log.warn(`[login] counter in process memory instead of the database (${where}): ${errorMessage(e)}`);
 }
 
-function trim(windowMs: number): void {
+function trim(k: ThrottleContext, windowMs: number): void {
   if (fallback().entries.size <= MEMORY_AT_MOST) return;
-  const limit = Date.now() - windowMs;
+  const limit = k.clock.now() - windowMs;
   for (const [k, v] of fallback().entries) if (v.firstAt < limit) fallback().entries.delete(k);
 }
 
@@ -42,7 +43,7 @@ export async function counterState(k: ThrottleContext, key: string, windowMin: n
       sinceLast: Math.max(0, parseFloat(row.since) || 0),
     };
   } catch (error) {
-    inMemory('read', error);
+    inMemory(k, 'read', error);
     const e = fallback().entries.get(key);
     const now = k.clock.now();
     if (!e || now - e.firstAt > windowMin * 60000) return null;
@@ -59,7 +60,7 @@ export async function countAttempt(k: ThrottleContext, key: string, windowMin: n
   try {
     return await k.counter.increase(key, windowMin);
   } catch (error) {
-    inMemory('count', error);
+    inMemory(k, 'count', error);
     const now = k.clock.now();
     const e = fallback().entries.get(key);
     if (!e || now - e.firstAt > windowMin * 60000)
@@ -69,7 +70,7 @@ export async function countAttempt(k: ThrottleContext, key: string, windowMin: n
       e.lastAt = now;
       e.running = Math.max(0, (e.running || 0) - 1);
     }
-    trim(windowMin * 60000);
+    trim(k, windowMin * 60000);
     return fallback().entries.get(key)?.count ?? 1;
   }
 }
@@ -97,7 +98,7 @@ export async function reserve(
       return { ok: true, state: s };
     });
   } catch (error) {
-    inMemory('reserve', error);
+    inMemory(k, 'reserve', error);
     // In process memory this block without await is atomic.
     const now = k.clock.now();
     let e = fallback().entries.get(key);
@@ -113,7 +114,7 @@ export async function reserve(
     };
     if (!allowed(s)) return { ok: false, state: s };
     e.running = s.running + 1;
-    trim(windowMin * 60000);
+    trim(k, windowMin * 60000);
     return { ok: true, state: s };
   }
 }
@@ -122,7 +123,7 @@ export async function releaseSlot(k: ThrottleContext, key: string): Promise<void
   try {
     await k.counter.freeSlot(key);
   } catch (error) {
-    inMemory('release', error);
+    inMemory(k, 'release', error);
     const e = fallback().entries.get(key);
     if (e) e.running = Math.max(0, (e.running || 0) - 1);
   }
@@ -134,7 +135,7 @@ export async function forgetCounter(k: ThrottleContext, key: string, o: { alsoBe
     await k.counter.deleteCounter(key);
     if (o.alsoBelow) await k.counter.deleteCountersWithPrefix(`${key}|`);
   } catch (e) {
-    inMemory('delete', e);
+    inMemory(k, 'delete', e);
     fallback().entries.delete(key);
     if (o.alsoBelow)
       for (const n of fallback().entries.keys()) if (n.startsWith(`${key}|`)) fallback().entries.delete(n);
@@ -151,7 +152,7 @@ export async function countInWindow(
     const r = await k.counter.countUp(key, windowMin);
     return { count: parseInt(r.count, 10) || 0, waitMin: Math.max(1, Math.ceil(parseFloat(r.wait_min) || 1)) };
   } catch (error) {
-    inMemory('request', error);
+    inMemory(k, 'request', error);
     const now = k.clock.now();
     let e = fallback().entries.get(key);
     if (!e || now - e.firstAt > windowMin * 60000) {
@@ -160,7 +161,7 @@ export async function countInWindow(
     }
     e.count++;
     e.lastAt = now;
-    trim(windowMin * 60000);
+    trim(k, windowMin * 60000);
     return { count: e.count, waitMin: restMin(e.firstAt, windowMin, now) };
   }
 }

@@ -94,6 +94,18 @@
       ]
     },
     {
+      "path": "./biome/clock.grit",
+      "includes": [
+        "src/**",
+        "db/**",
+        "clients/**",
+        "!src/infra/clock.ts",
+        "!src/infra/log.ts",
+        "!db/migrate.ts",
+        "!clients/bricklink.ts"
+      ]
+    },
+    {
       "path": "./biome/thin-routes.grit",
       "includes": ["routes/**", "!routes/api/middleware.ts"]
     },

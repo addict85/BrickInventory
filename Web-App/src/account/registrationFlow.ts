@@ -30,9 +30,10 @@ async function sendOut(k: AccountContext, mail: (basis: string) => Promise<{ suc
 
 /** The same minimum duration for every exit: the time does not reveal an address either. */
 async function withMinDuration(work: () => Promise<void>): Promise<void> {
-  const start = Date.now();
+  // Real elapsed time for the timer: a set k.clock would shift nothing here.
+  const start = performance.now();
   await work();
-  await new Promise(r => setTimeout(r, Math.max(0, MIN_DURATION_MS - (Date.now() - start))));
+  await new Promise(r => setTimeout(r, Math.max(0, MIN_DURATION_MS - (performance.now() - start))));
 }
 
 export interface Registration {

@@ -37,6 +37,8 @@ export function createAccount(a: Omit<AccountDependencies, 'compartments'>, insp
       ...accounts(k),
       admin: management(k),
       sessions: sessions(k),
+      // The HTTP side (http/) has no context; it measures sessions and proofs with the same time.
+      clock: k.clock,
     }),
     inspect,
   );

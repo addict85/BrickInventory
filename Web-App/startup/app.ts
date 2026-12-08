@@ -7,6 +7,7 @@ import compression from 'compression';
 import connectPgSimple from 'connect-pg-simple';
 import type { Pool } from 'pg';
 import type { AppConfig } from '../src/infra/config';
+import type { Clock } from '../src/infra/clock';
 import { log, requestContext, requestId } from '../src/infra/log';
 import { errorResponse, unknownApiPath } from '../src/http/httpResponse';
 import { sessionCookieName, sessionCookieOptions } from '../src/http/sessionCookie';
@@ -66,15 +67,20 @@ export function buildApp({ pool, config, sessionSecret, services, sessionStorage
   app.disable('x-powered-by');
   // Before the first app.use: an /API/… would otherwise hit the same route, but no contract entry.
   app.set('case sensitive routing', true);
-  baselineProtection(app, config);
-  sessionRow(app, sessionStorage ?? sessionInPostgres(pool, sessionSecret, config), services.account, config);
+  baselineProtection(app, config, services.clock);
+  sessionRow(
+    app,
+    sessionStorage ?? sessionInPostgres(pool, sessionSecret, config, services.clock),
+    services.account,
+    config,
+  );
   filesAndImages(app, services, config);
   apiRoutes(app, services, config);
   fallbacks(app, services.profile, config);
   return app;
 }
 
-function baselineProtection(app: express.Express, k: AppConfig): void {
+function baselineProtection(app: express.Express, k: AppConfig, clock: Clock): void {
   // First of all: every response, even a 421 of the host filter, carries the identifier and is counted.
   // The proxy's identifier only if it passes src/infra/log.ts.
   app.use((req, res, next) => {
@@ -112,7 +118,7 @@ function baselineProtection(app: express.Express, k: AppConfig): void {
     app.set('trust proxy', proxyTrust(k.trustProxy, k.proxyNetworkConfirmed));
   }
   // Outside production too: it reports a discarded X-Forwarded-For.
-  app.locals.proxyHint = proxyHint(k.trustProxy, log.warn, Date.now, k.proxyNetworkConfirmed);
+  app.locals.proxyHint = proxyHint(k.trustProxy, log.warn, clock.now, k.proxyNetworkConfirmed);
   app.use(app.locals.proxyHint);
 
   // `//api/…` would otherwise fall through to the SPA catch-all and get index.html with 200.
@@ -128,7 +134,7 @@ function baselineProtection(app: express.Express, k: AppConfig): void {
 
   app.use(onlyOwnHost(k));
   // Before the origin check: browsers send CSP reports without a reliable origin.
-  app.use(buildCspReportRouter());
+  app.use(buildCspReportRouter(clock));
   app.use(onlyOwnOrigin(k));
   // no-store as the default: responses carry accounts, vouchers and tokens. Whatever is deliberately
   // cached (img-proxy, theme) sets its own header and overwrites it.
@@ -195,7 +201,7 @@ const securityHeaders =
     next();
   };
 
-export function sessionInPostgres(pool: Pool, secret: string, k: AppConfig): RequestHandler {
+export function sessionInPostgres(pool: Pool, secret: string, k: AppConfig, clock: Clock): RequestHandler {
   // In PostgreSQL, so that sessions survive a restart; the schema creates the table.
   const PgSession = connectPgSimple(session);
   const sessionStorage = new PgSession({
@@ -213,7 +219,7 @@ export function sessionInPostgres(pool: Pool, secret: string, k: AppConfig): Req
   });
 
   // Written throttled (src/account/sessionTouch.ts).
-  touchThrottle(sessionStorage, touchMs(sessionIdleMs(k)));
+  touchThrottle(sessionStorage, touchMs(sessionIdleMs(k)), clock);
   // Outermost, so that the throttle's memory also only keys by the hash.
   hashSessionIds(sessionStorage);
 
@@ -230,7 +236,7 @@ export function sessionInPostgres(pool: Pool, secret: string, k: AppConfig): Req
 function sessionRow(app: express.Express, store: RequestHandler, account: AccountServices, k: AppConfig): void {
   app.use(store);
   app.use(checkSessionVersion(account));
-  app.use(sessionMaxDuration(sessionDeadlines(k)));
+  app.use(sessionMaxDuration(sessionDeadlines(k), account.clock));
 }
 
 function filesAndImages(app: express.Express, d: Services, config: AppConfig): void {
@@ -285,7 +291,7 @@ function apiInbox(app: express.Express, d: Services): void {
   app.use('/api/v2', guardFor(d.account).loginAtInbox);
   // Then the budget per account, BEFORE the body: a rejected request should
   // no longer read its body (src/http/apiThrottle.ts).
-  app.use('/api/v2', apiThrottle(d.throttle));
+  app.use('/api/v2', apiThrottle(d.throttle, d.clock));
   // Sensitive steps of an app token only after the device lock (src/account/http/stepGuard.ts).
   app.use('/api/v2', stepProtectionAtInbox(d.account));
   // Read bodies only after login: unauthenticated there are only 16 KB (readBody).

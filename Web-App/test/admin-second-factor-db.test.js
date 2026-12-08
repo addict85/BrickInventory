@@ -139,7 +139,7 @@ test('second factor for admins', { concurrency: 1 }, async t => {
   await t.test('… the setup works, afterwards everything', async () => {
     const e = await asChief('POST', '/auth/second-factor/setup', { password: PASS });
     assert.equal(e.status, 200, JSON.stringify(e.body));
-    const code = zf.hotp(zf.fromBase32(e.body.secret), zf.timeStep());
+    const code = zf.hotp(zf.fromBase32(e.body.secret), zf.timeStep(Date.now()));
     const b = await asChief('POST', '/auth/second-factor/confirm', { code });
     assert.equal(b.status, 200, JSON.stringify(b.body));
     assert.equal((await asChief('GET', '/settings')).status, 200);

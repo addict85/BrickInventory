@@ -82,7 +82,7 @@ test('rotate the data key', { concurrency: 1 }, async t => {
     [G.encrypt('api-geheim-123', apiContext)],
   );
   const secret = await zf.beginSetup(uid);
-  const codes = await zf.confirmSetup(uid, zf.hotp(zf.fromBase32(secret), zf.timeStep()));
+  const codes = await zf.confirmSetup(uid, zf.hotp(zf.fromBase32(secret), zf.timeStep(Date.now())));
   const g = await good.createVoucher(uid, { number: '6299-1234-5678', pin: '4711', amount: 25, currency: 'CHF' });
   const pdf = path.join(files.VOUCHER_DIR, String(uid), `${g.id}.pdf`);
   await files.writeVoucherPdf(pdf, Buffer.from('%PDF-1.4 Gutschein'));
