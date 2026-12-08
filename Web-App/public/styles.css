@@ -1356,10 +1356,10 @@ p.mon-quiet{margin:0 0 .35rem}
 }
 
 /* Tiles of a row equally high: name at most two lines, year/theme and badges one line each, price and date
-   aligned to the bottom. */
+   aligned to the bottom. A one-line name reserves no second line: the free space gathers above the price. */
 :is(#gallery,#catalog-grid) .sc{display:flex;flex-direction:column}
 :is(#gallery,#catalog-grid) .sc > .scb{flex:1 1 auto;display:flex;flex-direction:column}
-:is(#gallery,#catalog-grid) .sname{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;min-height:2.6em}
+:is(#gallery,#catalog-grid) .sname{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
 :is(#gallery,#catalog-grid) .smeta{flex-direction:column;align-items:flex-start;gap:4px}
 /* Long themes wrap instead of being cut: neither keyboard nor phone sees the title tooltip.
    The tile only shortens after two lines. */

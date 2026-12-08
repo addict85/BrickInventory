@@ -18,7 +18,7 @@
  *   K  legende() again as one sentence without .legend-entry → red: “legend holds together”
  *   L  mobile.css again `.bstat:not(:first-child)::after` → red: “200 % font on the phone” (line starts
  *      with “·”)
- *   M  @container leiste without `.ntab .ico { display: none }` → red: same place (bar 106 px high)
+ *   M  (08.12.) in @container bar the rule hiding the names removed → red: “200 % Schrift am Telefon”
  *   N  finanzenFehlen() again with “Keine Verbindung” in the cards → red: “finances without connection”;
  *      since round 24 (14.11.2026): `G('fin-sum').hidden = true` removed → red: same place (“cards without number”)
  *   O  finanzenFehlen() without locking the period buttons → red: same place (buttons operable)
@@ -249,8 +249,10 @@ async function schrift200Phone(_t, a) {
         .map(e => Math.round(e.querySelector('.bstat-v').getBoundingClientRect().left - e.getBoundingClientRect().left))
         .filter(d => d > 2);
       const nav = document.querySelector('nav:not(.settings-nav)');
-      const names = [...nav.querySelectorAll('.ntab')].filter(t => t.checkVisibility()).map(t => t.querySelector('.tab-label'))
-        .filter(l => l.getBoundingClientRect().width <= 1 || l.scrollWidth > l.clientWidth + 1).map(l => l.textContent.trim());
+      const names = [...nav.querySelectorAll('.ntab')].filter(t => t.checkVisibility())
+        .filter(t => { const l = t.querySelector('.tab-label');
+          return l.getBoundingClientRect().width <= 1 ? !t.getAttribute('aria-label') : l.scrollWidth > l.clientWidth + 1; })
+        .map(t => t.querySelector('.tab-label').textContent.trim());
       return { rows: new Set(tops).size, orphaned, bar: Math.round(nav.getBoundingClientRect().height), names,
         targets: [...nav.querySelectorAll('.ntab')].filter(t => t.checkVisibility()).map(t => Math.round(t.getBoundingClientRect().height)) }; })()`);
     assert.ok(z.rows > 1, `Test setup: the key figures do not wrap (${z.rows} row)`);

@@ -48,6 +48,8 @@
  *      (narrow (chart) -2 px curve) and “set detail” (101 px)
  *   U  wishlist filters again half a row each → 320 px EN “wishlist”
  *      (selection shortened “All conditions”)
+ * Counter-check (08.12.2026, bar icons-only at large text): i18n.js without aria-label on the tabs →
+ *   320 px page font 200 % red in every view (“Leiste: … abgeschnitten”, icon without a name).
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -246,8 +248,13 @@ function checkUi(design, device) {
 /** Findings that concern large font: overflow, cut-off, overlap, tap target, bar, narrow or obscured text, word break.
  * A shortened select field only counts at normal font: at 200 % not every entry fits into 320 px. */
 const LARGE = /^(Überlauf|abgeschnitten|Überlappung|Tippziel|Leiste|schmal|verdeckt|Wortbruch)/;
-const BAR = `[...document.querySelectorAll('nav .ntab')].filter(t => t.checkVisibility()).map(t => t.querySelector('.tab-label'))
-  .filter(l => l.getBoundingClientRect().width <= 1 || l.scrollWidth > l.clientWidth + 1).map(l => 'Leiste: „' + l.textContent.trim() + '“ abgeschnitten')`;
+/** Bottom bar: one row; a name is either whole or (icons only) hidden with the name as aria-label. */
+const BAR = `(() => { const tabs = [...document.querySelectorAll('nav .ntab')].filter(t => t.checkVisibility());
+  const f = tabs.filter(t => { const l = t.querySelector('.tab-label');
+    return l.getBoundingClientRect().width <= 1 ? !(t.getAttribute('aria-label') || '').trim() : l.scrollWidth > l.clientWidth + 1; })
+    .map(t => 'Leiste: „' + t.querySelector('.tab-label').textContent.trim() + '“ abgeschnitten');
+  if (new Set(tabs.map(t => Math.round(t.getBoundingClientRect().top))).size > 1) f.push('Leiste: zweizeilig');
+  return f; })()`;
 
 /**
  * All views at 320 px (or `width`) and 200 % font, in all six designs light

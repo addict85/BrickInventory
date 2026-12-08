@@ -328,6 +328,8 @@ export function applyLang(lang, persist) {
   /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.ntab[data-i18n-tab]')).forEach(el => {
     const label = el.querySelector('.tab-label');
     if (label) label.textContent = tRaw(el.dataset.i18nTab ?? '');
+    // On a narrow screen with large text the bar shows icons only; the name stays the link's name.
+    el.setAttribute('aria-label', tRaw(el.dataset.i18nTab ?? ''));
   });
 
   // Sync the language dropdown in settings (if rendered)

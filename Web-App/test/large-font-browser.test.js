@@ -9,10 +9,10 @@
  *   B  white-space:nowrap removed from .snum, together with A (alone nothing
  *      breaks in one column) → red: “390 px, 200 %” (set number on two
  *      lines, in addition to the findings of A)
- *   C  two-row bar ineffective (@media max-width: 1px instead of 19.5em)
- *      → red: “390 px, 200 %” and “320 px, 200 %” (label cut off)
- *   F  (02.11.) old rule back: label visually hidden at large font
- *      → red: “390 px, 200 %” and “320 px, 200 %” (only icon)
+ *   C  (08.12.) the old two-row bar with names back (@container bar: flex 0 0 33.333 %, no icons)
+ *      → red: “390 px, 200 %” and “320 px, 200 %” (bar in two rows)
+ *   F  (08.12.) i18n.js without aria-label on the tabs → red: “390 px, 200 %” and “320 px, 200 %”
+ *      (icon without a name)
  *   D  .bstat-l back to overflow-wrap:anywhere and .brick-stats back to
  *      repeat(2, minmax(0, 1fr)) → red: “390 px, 200 %” and “320 px, 200 %”
  *      (word broken: “Minifiguren”, “Anleitungen”)
@@ -49,8 +49,10 @@ const MEASUREMENT = `(() => {
     const l = t.querySelector('.tab-label');
     const hidden = l.getBoundingClientRect().width <= 1;
     if (!hidden && l.scrollWidth > l.clientWidth + 1) findings.push('Leiste: „' + l.textContent.trim() + '“ abgeschnitten');
-    if (hidden) findings.push('Leiste: nur Symbol für „' + l.textContent.trim() + '“');
+    if (hidden && !(t.getAttribute('aria-label') || '').trim()) findings.push('Leiste: nur Symbol ohne Namen für „' + l.textContent.trim() + '“');
   }
+  const tops = [...document.querySelectorAll('nav .ntab')].filter(t => t.checkVisibility()).map(t => Math.round(t.getBoundingClientRect().top));
+  if (new Set(tops).size > 1) findings.push('Leiste: zweizeilig');
   const button = document.querySelector('#tab-gallery .capture-bar .btn.bp');
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
   if (button && parseFloat(getComputedStyle(button).fontSize) < rem * 0.8) findings.push('Knopfschrift ' + getComputedStyle(button).fontSize + ' bei ' + rem + ' px Grundschrift');

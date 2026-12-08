@@ -73,7 +73,8 @@
     text-overflow: clip; overflow-wrap: anywhere; line-height: 1.15; }
   /* The brand breaks at the <wbr> ("Brick / Inventory"), the page name by syllables. */
   header .logo .header-view { hyphens: auto; }
-  .hright             { min-width: 0; flex: 1 1 auto; justify-content: flex-end; gap: .5rem; }
+  /* min-width auto: the box never gets narrower than the account button, which otherwise slid under the page title. */
+  .hright             { min-width: auto; flex: 1 1 auto; justify-content: flex-end; gap: .5rem; }
   .umenu              { flex: 0 0 auto; }
   /* The panel ends above the bottom bar (two rows with large text). */
   .umenu-pop          { max-height: calc(100dvh - 9rem); }
@@ -412,14 +413,10 @@
   nav:not(.settings-nav) { container: bar / inline-size; flex-wrap: wrap; }
 }
 @container bar (max-width: 20.5em) {
-  /* Only the names, no icon: icon above name made each row about 57 px and the bar 115 px high.
-     The names stay readable (icons alone explain neither the build list nor the catalog). */
-  .ntab { flex: 0 0 33.333%; padding: 2px; min-height: 44px; gap: 0; justify-content: center; }
-  .ntab .ico { display: none; }
-  /* A little smaller than the rest, but never below 12 px: what then does not fit into a third
-     wraps into a second line instead of becoming unreadably small. */
-  .ntab .tab-label { font-size: max(12px, calc(var(--fs-0) * .8)); line-height: 1.15; white-space: normal; overflow: visible;
-                     text-overflow: clip; overflow-wrap: anywhere; hyphens: auto; text-align: center; }
+  /* The five names do not fit: icons only, in one row. Two rows of names took a third of a phone screen
+     at 200 % text; the name stays for screen readers (aria-label from i18n.js) and on the page title. */
+  .ntab { flex: 1 1 0; padding: 8px 2px; min-height: 44px; gap: 0; justify-content: center; }
+  .ntab .tab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 
 
@@ -648,7 +645,6 @@
   .import-bar { min-width: 0; max-width: 45vw; flex: 0 1 auto; }
   .import-bar-bar { display: none; }
   #gib-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .hright { min-width: 0; }
   /* Wanted list: fields finger-wide; the table scrolls with the dialog instead of inside its own narrow box. */
   #wanted-xml-modal :is(input, select) { min-height: 44px; }
   #wanted-xml-table { max-height: none !important; }
@@ -670,6 +666,12 @@
    below "•••", the title keeps its width. */
 @container main (max-width: 15em) {
   :is(#tab-gallery, #tab-parts, #tab-minifigs) > .ph h1 { min-height: 96px; }
+  /* The section tabs wrap instead of scrolling sideways, where most of them stood cut off at the edge;
+     not sticky then, as several rows would cover the content. */
+  main :is(.account-nav, #global-settings-grid > .settings-nav) { flex-wrap: wrap; overflow-x: visible; position: static; }
+  main :is(.account-nav, #global-settings-grid > .settings-nav) .settings-link { flex: 1 1 auto; white-space: normal; }
+  main :is(.account-nav, #global-settings-grid > .settings-nav)[data-more]::after,
+  main :is(.account-nav, #global-settings-grid > .settings-nav)[data-more]::before { content: none; }
   .capture-bar .btn.bp.button-floating { position: absolute; top: 52px; right: 0; bottom: auto; width: 44px; min-width: 44px;
     min-height: 44px; padding: 0; box-shadow: none; }
 }
