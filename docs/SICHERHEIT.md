@@ -672,36 +672,55 @@ handelte der Prozess für jede gerade aktive Sitzung.
 
 ## Android: Resilienz (MASVS)
 
+**Verteilung:** Die App kommt über **Google Play** (Play App Signing). Google signiert die
+ausgelieferte App mit dem App-Signaturschlüssel des Projekts, den der Inhaber einmal per PEPK
+hinterlegt hat (derselbe Schlüssel wie in `Android-App/tools/release-certificate.sha256`); vom
+Entwickler kennt Play nur den **Upload-Schlüssel**, mit dem die CI das Bundle signiert. Die App
+installiert und prüft keine Updates selbst (`REQUEST_INSTALL_PACKAGES` fehlt, siehe
+„Bekannte Restrisiken“). Das APK an jeder GitHub-Release trägt dieselbe Signatur und ist nur
+eine nachprüfbare Kopie (Bescheinigung über Sigstore); eine von dort installierte App bekommt
+ihre Updates ebenfalls aus Play.
+
 Angestrebt ist **MASVS L1 ohne RESILIENCE (Profil „L1“, nicht „R“)**, mit einzelnen
 L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
 
 - Keine Root-, Debugger-, Hook- oder Play-Integrity-Erkennung und kein Abgleich
-  der eigenen Signatur zur Laufzeit. Die App ist quelloffen und selbst verteilt;
-  wer sie auf seinem Gerät untersucht, ist meist ihr Besitzer. Solche Prüfungen
-  lassen sich mit Frida oder Magisk umgehen und sperrten Nutzer eigener ROMs aus,
-  ohne Daten zu schützen.
+  der eigenen Signatur zur Laufzeit. Die App ist quelloffen; wer sie auf seinem Gerät
+  untersucht, ist meist ihr Besitzer. Solche Prüfungen lassen sich mit Frida oder Magisk
+  umgehen und sperrten Nutzer eigener ROMs aus, ohne Daten zu schützen.
 - Was sie schützen sollten, liegt an anderer Stelle: Der Server prüft jeden
   Zugriff; Token und lokale Ablagen sind im Keystore bzw. mit einem davon
-  umhüllten Schlüssel verschlüsselt, beim Abmelden wird dieser erneuert; Updates
-  sind signiert und werden vor der Installation geprüft; PDFs von Dritten
-  rendert ein isolierter Prozess.
+  umhüllten Schlüssel verschlüsselt, beim Abmelden wird dieser erneuert; ein Update
+  nimmt Android nur mit derselben Signatur an, und es kommt nur über Play; PDFs von
+  Dritten rendert ein isolierter Prozess.
 - R8 verkleinert und benennt um, auch die API-Modelle; Keep-Regeln nur, wo
   Reflexion oder das Framework es verlangen (`Android-App/app/proguard-rules.pro`).
 
-- **MASVS-R wird nicht angestrebt, Play Integrity nicht eingebaut**: Die App wird nicht über Google Play verteilt; Play Integrity
-  bräuchte ein Google-Cloud-Projekt und ein Play-Konto, meldete jede Prüfung an
-  Google und schlösse eigene ROMs aus. Was davon für die Daten zählt, prüft der
-  Server selbst und nicht umgehbar in der App: Den Geräteschlüssel des
-  Schrittschutzes nimmt er nur mit Key Attestation an (TEE oder StrongBox,
-  Gerätesperre, App-Paket und Signatur, gesperrter Bootloader und verifizierter
-  Start aus RootOfTrust, keine widerrufene Kette, auf Wunsch Mindest-Patchstand;
-  siehe „Anmeldung und Sitzung“). Heikle Schritte (Verwaltung, zweiter Faktor,
-  Gutschein-PIN eines Zugangs mit Schlüssel) gehen damit nur von einem
-  unveränderten Gerät mit echter App; Gutscheine eines Zugangs ohne Schlüssel
-  öffnet der Server auf Entscheid des Nutzers auch so (siehe oben).
+- **MASVS-R wird nicht angestrebt, Play Integrity nicht eingebaut — auch unter Play
+  (Stand 08.12.2026):** Die Verteilung über Play ändert an den Gründen nichts.
+  1. *Wer prüft:* Ein Integritätsurteil entschlüsselt und prüft nur, wer den Schlüssel des
+     Google-Cloud-Projekts hinter dem Play-Konto hat. Der Server läuft aber bei jedem
+     Betreiber selbst; jeder bräuchte diesen Schlüssel (dann wäre er kein Geheimnis mehr)
+     oder fragte für jede Prüfung bei einem Dienst des Entwicklers nach (ein zentraler
+     Dienst, den das Projekt bewusst nicht hat).
+  2. *Wen es aussperrt:* Geräte ohne zertifizierte Google-Dienste (GrapheneOS, /e/, eigene
+     ROMs) bestehen `MEETS_DEVICE_INTEGRITY` nicht und verlören heikle Schritte.
+  3. *Was es meldet:* Jede Prüfung gibt Google Gerätesignale und den Zeitpunkt der Nutzung.
+  4. *Was es zusätzlich brächte:* Für die Daten zählt die Integrität bei heiklen Schritten,
+     und die prüft der Server selbst und nicht umgehbar in der App: Den Geräteschlüssel des
+     Schrittschutzes nimmt er nur mit Key Attestation an (TEE oder StrongBox,
+     Gerätesperre, App-Paket und Signatur, gesperrter Bootloader und verifizierter
+     Start aus RootOfTrust, keine widerrufene Kette, auf Wunsch Mindest-Patchstand;
+     siehe „Anmeldung und Sitzung“). Die geprüfte Signatur ist die des App-Signaturschlüssels;
+     darum muss Play mit dem bisherigen Schlüssel signieren (PEPK), nicht mit einem von
+     Google erzeugten. Play-Lizenzprüfung („aus Play installiert“) schützt keine Daten.
+  Heikle Schritte (Verwaltung, zweiter Faktor, Gutschein-PIN eines Zugangs mit Schlüssel)
+  gehen damit nur von einem unveränderten Gerät mit echter App; Gutscheine eines Zugangs
+  ohne Schlüssel öffnet der Server auf Entscheid des Nutzers auch so (siehe oben).
   Nicht abgedeckt: Lesen und Ändern auf einem gerooteten oder mit Hooks
   versehenen Gerät ausserhalb dieser Schritte (Anzeige, Bestand) und eine
-  Lücke im Gerät selbst, die RootOfTrust nicht verrät.
+  Lücke im Gerät selbst, die RootOfTrust nicht verrät. Neu zu entscheiden, sobald der
+  Server Integritätsurteile ohne Google-Konto des Betreibers prüfen kann.
 - **App-Sperre ist ein Sichtschutz der Oberfläche** (N3): Sie verdeckt die App
   nach der gewählten Zeit im Hintergrund und verlangt zum Weitermachen
   Gerätesperre oder Biometrie. Neu installiert mit Displaysperre steht sie auf
@@ -712,14 +731,17 @@ L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
   greifen kann. Ist sie eingeschaltet, zeigt die App-Übersicht kein Vorschaubild
   (ab Android 13 `setRecentsScreenshotEnabled(false)`, darunter FLAG_SECURE),
   unabhängig von „Vorschau verbergen“.
-- **Release-Signatur** (N5): Der Signierschlüssel liegt als Base64-Secret in der
-  GitHub-Environment `release` (`.github/workflows/android-signing.yml`); dass
-  der Inhaber seine eigene Freigabe erteilen darf (`prevent_self_review` aus),
-  meldet der Workflow nur als Warnung. Bewusste Entscheidung des
-  Ein-Personen-Projekts: Heute gibt eine Person frei. Wie sich das ohne zweiten
-  Menschen stärken lässt, steht im nächsten Abschnitt; umgesetzt ist davon nichts,
-  der Inhaber entscheidet. Das Restrisiko steht unten („Update der Android-App per
-  Sideload“).
+- **Release-Signatur** (N5): Das App-Bundle für Play trägt den **Upload-Schlüssel**
+  (Vorgabe, `ANDROID_AAB_SCHLUESSEL` leer oder `upload`; `app` nur als Rückweg mit Warnung).
+  Geht er verloren oder wird er gestohlen, setzt Google ihn zurück; der App-Signaturschlüssel
+  bleibt unberührt. Upload- und Release-Schlüssel liegen bis zum Offline-Signieren als
+  Secrets in der GitHub-Environment `release` (`.github/workflows/android-signing.yml`);
+  gleichnamige Repository-Secrets lässt der Lauf nicht zu (`repo-secrets-absent.sh`, gelesen
+  mit `REGELN_LESETOKEN`). Dass der Inhaber seine eigene Freigabe erteilen darf
+  (`prevent_self_review` aus), meldet der Workflow nur als Warnung und bleibt so: Bewusste
+  Entscheidung des Ein-Personen-Projekts, eine harte Bedingung sperrte jedes Release, solange
+  es keinen zweiten Menschen gibt. Wie sich das stärken lässt, steht im nächsten Abschnitt.
+  Das Restrisiko steht unten („Updates der Android-App über Google Play“).
 - **Erstkontakt und neuer Serverschlüssel unter öffentlicher CA** (Prüfung
   476e4a4, M1; Tiefprüfung A-S-5): Auf Android 11–15 nur mit abgetipptem
   Fingerabdruck aus dem Browser am Rechner, ab Android 16 (CT im System) mit
@@ -734,73 +756,34 @@ L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
 
 ### Release-Freigabe stärken (Anleitung für den Inhaber)
 
-Heute genügt eine Person mit Zugang zum GitHub-Konto, um ein Update zu
-veröffentlichen, das jede installierte App annimmt: Sie gibt `release` und
-`release-beschreibung` frei, beide Schlüssel liegen als Secret bei GitHub. Drei
-Wege machen daraus mehr als eine Hürde; jeder lässt sich einzeln einführen.
-Workflow-Änderungen dafür bespricht der Inhaber vorher, sie stehen hier nur als
-Vorschlag.
+Heute genügt eine Person mit Zugang zum GitHub-Konto und zur Environment `release`, um ein
+Bundle in Play einzuliefern; was Play an die Geräte gibt, entscheidet der Track
+(`PLAY_TRACK`, Vorgabe `internal`) und, für die Produktion, die Freigabe in der Play Console.
+Drei Wege machen daraus mehr als eine Hürde; jeder lässt sich einzeln einführen.
+Workflow-Änderungen dafür bespricht der Inhaber vorher, sie stehen hier nur als Vorschlag.
 
-1. **Beschreibungsschlüssel offline (Hardware).** Die App nimmt eine Fassung
-   nur mit einer Beschreibung an, die einer der Schlüssel aus
-   `Android-App/core-resources/src/main/res/raw/beschreibungs_schluessel.pem` signiert hat
-   (ECDSA P-256, SHA-256). Liegt dieser Schlüssel nicht bei GitHub, genügt ein
-   erbeutetes Konto nicht mehr.
-   - Schlüssel auf einem Token erzeugen, etwa YubiKey (PIV, Slot 9c):
-     `ykman piv keys generate --algorithm ECCP256 9c beschreibung.pub.pem`, dann
-     `ykman piv certificates generate --subject "CN=BrickInventory Beschreibung" 9c beschreibung.pub.pem`.
-     Ohne Token: auf einem Rechner ohne Netz mit
-     `openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -aes256 -out beschreibung.pem`.
-   - Den öffentlichen Teil **zusätzlich** in `beschreibungs_schluessel.pem`
-     eintragen und eine Fassung mit dem bisherigen Schlüssel veröffentlichen. Erst
-     wenn die Geräte sie haben, mit dem neuen signieren; danach den alten Block
-     und die Secrets `BESCHREIBUNG_SCHLUESSEL`/`BESCHREIBUNG_PASS` entfernen.
-   - Signieren je Fassung: Der Job `describe` legt dann statt zu signieren
-     `version-daten.json` als Artefakt ab (Workflow-Änderung). Der Inhaber prüft
-     Prüfsumme und Inhalt (versionCode, apkSha256 gegen den Lauf), signiert lokal
-     — mit Token z. B. `openssl dgst -sha256 -sign "pkcs11:object=Private key for Digital Signature" -provider pkcs11 version-daten.json > beschreibung.sig`,
-     offline mit `openssl dgst -sha256 -sign beschreibung.pem` — und lädt
-     `version-signiert.json` (Format wie im Workflow: `daten` und
-     `beschreibungssignatur` in Base64) an die Release.
-   - Vor dem Hochladen gegenprüfen und zusammensetzen:
-     `openssl dgst -sha256 -verify beschreibung.pub.pem -signature beschreibung.sig version-daten.json`,
-     dann `jq -n --arg d "$(base64 -w0 version-daten.json)" --arg s "$(base64 -w0 beschreibung.sig)" '{daten:$d, beschreibungssignatur:$s}' > version-signiert.json`
-     und `gh release upload <etikett> version-signiert.json`. Der öffentliche Teil
-     muss als `-----BEGIN PUBLIC KEY-----` (SPKI) in der App stehen; offline liefert
-     ihn `openssl pkey -in beschreibung.pem -pubout`.
-   - Die Frist bleibt sieben Tage: Auch das Auffrischen braucht dann jede Woche den
-     Token. Ohne Auffrischen bietet die App eine neuere Fassung weiter an, warnt aber,
-     dass es Neueres geben könnte.
+1. **Offline signieren** (`ANDROID_SIGNIERWEG=offline`, `docs/ANDROID-RELEASE.md`, Schritt 7):
+   Upload- und Release-Schlüssel liegen dann nicht mehr bei GitHub; ein erbeutetes Konto
+   liefert kein Bundle mehr ein, das Play annimmt.
 2. **Zweiter Prüfer.** Eine zweite Person (eigenes Konto mit Zwei-Faktor) unter
    *Settings → Environments → release* und *release-beschreibung* als
-   *Required reviewer* eintragen und *Prevent self-review* einschalten; der
-   Workflow meldet das dann nicht als Warnung. Der zweite Prüfer gibt nur
+   *Required reviewer* eintragen und *Prevent self-review* einschalten; die Warnung
+   „Selbstfreigabe“ im Lauf *APK signieren* fehlt dann. Der zweite Prüfer gibt nur
    frei, wenn Etikett, Commit und Änderungen zu einer angekündigten Fassung passen.
    *Allow administrators to bypass* bleibt aus (der Workflow prüft es).
    - Prüfen: `gh api repos/<besitzer>/<repo>/environments/release --jq '.protection_rules'`
-     zeigt `"prevent_self_review": true` und den zweiten Prüfer; dasselbe für
-     `release-beschreibung`. Die Warnung „Selbstfreigabe“ im Lauf *APK signieren* fehlt dann.
+     zeigt `"prevent_self_review": true` und den zweiten Prüfer.
    - Der zweite Prüfer bekommt Leserecht am Repository, kein Schreibrecht: Er muss
      nur freigeben, nicht pushen; *Deployment branches* bleibt auf `main`.
-3. **Haltefenster vor „Latest“.** Die App liest nur die als „Latest“ markierte
-   Release. Veröffentlicht der Workflow zunächst ohne diese Marke
-   (`gh release create … --latest=false`) und setzt sie erst nach 48–72 Stunden
-   von Hand (`gh release edit <etikett> --latest`), bleibt Zeit, eine unerwartete
-   Release zu bemerken (GitHub-Benachrichtigung „Releases“ für das Repository
-   abonnieren) und sie zu löschen, bevor ein Gerät sie lädt. Nachteil: Ein
-   dringender Fix braucht ebenso lang oder einen bewussten Handgriff.
-   - Workflow-Änderung: in `android-release.yml` bei `gh release create` `--latest`
-     durch `--latest=false` ersetzen.
-   - Im Fenster: `gh release download <etikett> -p 'BrickInventory-*.apk' -p version-signiert.json`,
-     `sha256sum` des APK mit `apkSha256` aus `daten` (Base64) und mit der Summe im Lauf
-     (*Übergabe an das Signieren*) vergleichen; Commit des Etiketts gegen `main` prüfen.
-   - Erst dann `gh release edit <etikett> --latest`. Die Frist der Beschreibung läuft
-     ab dem Signieren: Bei 72 Stunden Fenster bleiben vier Tage bis zum Auffrischen.
-     Bis zur Marke prüft das nächste Etikett seine Fassung gegen die alte „Latest“.
+3. **Haltefenster in Play.** Der Job `play` liefert in einen Test-Track (`internal`); in die
+   Produktion hebt der Inhaber eine Fassung erst nach 48–72 Stunden in der Play Console,
+   gern als gestaffelte Einführung. So bleibt Zeit, eine unerwartete Fassung zu bemerken
+   (Mail der Play Console bei jeder Einlieferung) und sie anzuhalten, bevor sie Geräte
+   erreicht. Nachteil: Ein dringender Fix braucht ebenso lang oder einen bewussten Handgriff.
 
 Reihenfolge nach Wirkung: 1 nimmt GitHub den Schlüssel, 2 verlangt einen
 zweiten Menschen, 3 gibt Zeit zum Bemerken. Ein Schlüssel in HSM oder Cloud-KMS
-für die APK-Signatur bleibt eine Entscheidung über Infrastruktur.
+für die Upload-Signatur bleibt eine Entscheidung über Infrastruktur.
 
 Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz“ und
 „Daten auf dem Gerät“. Eine Änderung dieser Entscheidung gehört hierher.
@@ -891,8 +874,10 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 - **Updates der Android-App über Google Play**: Die App installiert keine Pakete
   selbst und verlangt `REQUEST_INSTALL_PACKAGES` nicht; die Prüfung des fertigen
   APK (`tools/manifest-permissions.txt`) ist rot, sobald die Berechtigung wieder
-  auftaucht. Restrisiko: Wer das Play-Konto oder den Upload-Schlüssel erbeutet,
-  kann Updates veröffentlichen.
+  auftaucht. Restrisiko: Wer das Play-Konto erbeutet oder den Upload-Schlüssel zusammen mit
+  einem Weg in Play (Dienstkonto in der Environment `release`), kann Updates einliefern.
+  Ein erbeuteter Upload-Schlüssel allein lässt sich bei Google zurücksetzen; der
+  App-Signaturschlüssel liegt bei Play und offline beim Inhaber.
 - **Step-up ohne zweiten Faktor ist das Passwort**: Wer Sitzung und Passwort zusammen
   abgreift (Phishing-Seite, Schadsoftware im Browser), besteht den Step-up. Mit TOTP oder
   Passkey nicht. Ausgleich: Hinweis-Mail mit „Das war ich nicht – Konto sperren“ nach

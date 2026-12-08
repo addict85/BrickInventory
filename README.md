@@ -188,7 +188,8 @@ cd Android-App
 ./gradlew assembleRelease      # → app/build/outputs/apk/release/
 ```
 
-Die neuste fertige APK liegt hier — **ein Klick, kein Zip, kein GitHub-Konto**:
+Die App kommt über **Google Play** und aktualisiert sich dort. Dasselbe signierte APK
+liegt als bescheinigte Kopie an jeder Release — **ein Klick, kein Zip, kein GitHub-Konto**:
 
 **<https://github.com/addict85/BrickInventory/releases/latest/download/BrickInventory.apk>**
 
@@ -200,8 +201,8 @@ Signiert und veröffentlicht wird nur ein Etikett auf `main`; andere Zweige erge
 unsigniertes APK, das nur als Artefakt des Laufs liegt. Siehe [`docs/ANDROID-RELEASE.md`](docs/ANDROID-RELEASE.md).
 
 Der frühere Link `…/releases/download/apk-neuste/BrickInventory.apk` ist eingefroren
-(Stand 2.11.2026). Eine App, die vor dieser Umstellung installiert wurde, findet
-das Update darum nicht selbst: einmal von Hand über den Link oben installieren.
+(Stand 2.11.2026). Eine App, die vor der Umstellung auf Play installiert wurde, findet
+das Update nicht selbst: einmal über Google Play installieren (gleiche Signatur, die Daten bleiben).
 
 ---
 

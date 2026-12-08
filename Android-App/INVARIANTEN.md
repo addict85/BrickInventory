@@ -197,8 +197,9 @@ nicht exportiert, Leserecht nur über die Auswahl des Systems, Klartext nur im S
 Dateien: `data/service/PartListsProvider.kt`, `data/util/PartListVault.kt` ·
 Test: `PartListsStoreTest`
 
-**Kein Selbst-Update.** Die App kommt über Google Play und installiert nichts selbst:
-keine Berechtigung `REQUEST_INSTALL_PACKAGES`, kein Installer-Empfänger.
+**Kein Selbst-Update.** Die App kommt über Google Play (Play App Signing mit dem bisherigen
+App-Schlüssel, Bundle mit Upload-Schlüssel) und installiert nichts selbst: keine Berechtigung
+`REQUEST_INSTALL_PACKAGES`, kein Installer-Empfänger, keine Prüfung einer Fassungsbeschreibung.
 Tests: `LibraryComponentsTest`, `tools/manifest-check.test.js`
 
 **Ein CSV-Statuspfad.** SSE zuerst, Polling nur als Rückfall, die Statuslogik in
@@ -291,8 +292,11 @@ Für alle: `allowBackup="false"`, ohne Cloud-Sicherung und Geräteumzug
 - **Pin auf eine System-Wurzel:** Nach bestätigtem öffentlichem Zertifikat gilt jede
   öffentlich gültige Kette samt Certificate Transparency (`CertificatePinTest`). Wer das
   ausschliessen will, betreibt eine eigene CA.
-- **Keine Root- oder Integritätserkennung:** Verteilung ausserhalb von Play; Geheimnisse
-  liegen im Keystore oder gar nicht auf dem Gerät.
+- **Keine Root- oder Integritätserkennung, auch unter Play:** Ein Play-Integrity-Urteil
+  prüfte nur, wer den Schlüssel des Play-Kontos hat, nicht der selbst betriebene Server;
+  Geräte ohne Google-Dienste fielen heraus. Heikle Schritte sichert die Key Attestation am
+  Server, Geheimnisse liegen im Keystore oder gar nicht auf dem Gerät
+  (`docs/SICHERHEIT.md`, „Android: Resilienz“).
 - **Widget mit Sammlungswert:** vom Nutzer angelegt, nur eine Summe, beim Abmelden geleert.
 - **Schritt-Schutz ohne Displaysperre:** Warnung, erst „Ungeschützt fortfahren“ öffnet;
   eine Bestätigung gilt 60 s und verfällt im Hintergrund.
