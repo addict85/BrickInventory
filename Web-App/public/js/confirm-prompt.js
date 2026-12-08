@@ -149,6 +149,14 @@ function proofError(field, text) {
   }
 }
 
+/** With `about` the step is already explained: only the sentence naming the proof follows.
+ * @param {boolean} password @param {boolean} passkey @param {boolean} explained */
+function proofText(password, passkey, explained) {
+  if (explained) return `stepup.proof.${password ? 'password' : 'code'}${passkey ? '_or_passkey' : ''}`;
+  if (password) return 'stepup.password_text';
+  return passkey ? 'stepup.code_or_passkey' : 'stepup.code_text';
+}
+
 /**
  * @param {boolean} password @param {boolean} passkey @param {string | undefined} error
  * @param {{ title: string, text: string, confirm?: string }} [about]
@@ -163,7 +171,7 @@ function askProof(password, passkey, error, about) {
     G('su-code-wrap').hidden = password;
     G('su-passkey').hidden = !passkey;
     pw.value = code.value = '';
-    const text = password ? 'stepup.password_text' : passkey ? 'stepup.code_or_passkey' : 'stepup.code_text';
+    const text = proofText(password, passkey, !!about);
     G('su-title').textContent = about?.title ?? tRaw('stepup.title');
     // A consent names its action on the button; a bare "Bestätigen" left open what is agreed to.
     G('su-confirm').textContent = about?.confirm ?? tRaw('stepup.confirm');

@@ -23,6 +23,8 @@ declare module 'express-session' {
     sitzungsVersion?: number;
     /** One forced first-run step that needs no further proof (src/account/http/onboardingProof.ts). */
     onboardingProof?: { step: 'password_change' | 'second_factor_setup'; until: number };
+    /** Revealing vouchers stays open until `until` (sliding), never past `max` (src/account/http/revealRelease.ts). */
+    voucherRelease?: { until: number; max: number };
   }
 }
 

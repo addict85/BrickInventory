@@ -6,21 +6,9 @@ import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.model.trust.RpIdFinding
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.uistate.PasskeyAnswer
+import ch.brickinventoryapp.uistate.PasskeyAsk
 import kotlinx.serialization.json.JsonObject
-
-/** What the system's passkey picker answered. */
-public sealed interface PasskeyAnswer {
-    /** The authenticator's assertion as WebAuthn JSON. */
-    public data class Response(val json: String) : PasskeyAnswer
-    public data object Cancelled : PasskeyAnswer
-    public data object NoPasskey : PasskeyAnswer
-    public data object Failure : PasskeyAnswer
-}
-
-/** The system's passkey picker; the options go through unchanged, user verification included. */
-public fun interface PasskeyAsk {
-    public suspend fun ask(optionsJson: String): PasskeyAnswer
-}
 
 /** A passkey proof for a step-up, or why there is none (null message: the user cancelled). */
 public sealed interface PasskeyProof {

@@ -14,6 +14,7 @@ import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.components.PrivacyShield
+import ch.brickinventoryapp.ui.components.StepUpDialog
 import ch.brickinventoryapp.ui.components.Subpage
 import ch.brickinventoryapp.ui.components.UndoMessage
 
@@ -48,6 +49,8 @@ internal fun VouchersRoute(
         gvm.reportVoucherCopied(job.isNumber)
         gvm.plaintext.copyAcknowledge()
     }
+    val stepUp by gvm.stepUp.collectAsStateWithLifecycle()
+    stepUp?.let { StepUpDialog(it, onConfirm = gvm::stepUpConfirm, onCancel = gvm::stepUpCancel, onPasskey = gvm::stepUpPasskey) }
     UndoMessage(voucherState.deleted, stringResource(R.string.vouchers_deleted), snackbarHostState,
         onUndo = gvm::restoreVoucher, executeOn = { gvm.deletedAcknowledge() })
     VouchersPage(voucherState, snackbarHostState, onBack,

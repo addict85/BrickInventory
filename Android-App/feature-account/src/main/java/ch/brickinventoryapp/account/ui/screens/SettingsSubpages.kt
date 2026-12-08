@@ -7,7 +7,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import ch.brickinventoryapp.account.ui.StepUpPrompt
 import ch.brickinventoryapp.account.ui.viewmodel.CsvUploadViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.DevicesViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.HouseholdViewModel
@@ -21,9 +20,11 @@ import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.viewmodel.DevicesSettingsViewModel
 import ch.brickinventoryapp.ui.components.OverlayGuard
+import ch.brickinventoryapp.ui.components.StepUpDialog
 import ch.brickinventoryapp.ui.components.Subpage
 import ch.brickinventoryapp.ui.components.UndoMessage
 import ch.brickinventoryapp.ui.theme.ReadingWidth
+import ch.brickinventoryapp.uistate.StepUpPrompt
 import coil3.ImageLoader
 
 /**

@@ -1406,6 +1406,7 @@
     <string name="account_delete_confirm_text">Alle Daten dieses Kontos werden sofort gelöscht, auch auf allen anderen Geräten und in der Web-App. Danach meldet sich die App ab. Im nächsten Schritt bestätigst du mit deinem Passwort, deinem Code oder einem Passkey.</string>
     <string name="account_delete_confirm">Weiter zum Bestätigen</string>
     <string name="stepup_passkey">Mit Passkey bestätigen</string>
+    <string name="stepup_text_password_or_passkey">Bestätige mit einem Passkey (Fingerabdruck, Gesichtserkennung oder Geräte-PIN) oder gib dein aktuelles Passwort ein.</string>
     <string name="stepup_text_code_or_passkey">Gib einen Code aus deiner Authenticator-App oder einen Wiederherstellungscode ein – oder bestätige mit einem Passkey.</string>
     <string name="csv_format_sets">set_number, quantity, purchase_price, condition, acquired_at</string>
     <string name="csv_format_parts">part_number, quantity, color_id, color_name, unit_price, condition, acquired_at</string>

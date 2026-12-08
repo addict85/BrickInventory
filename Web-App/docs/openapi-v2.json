@@ -13639,7 +13639,10 @@
             }
           }
         },
-        "x-secret": true
+        "x-secret": true,
+        "x-step-up": {
+          "password": "password"
+        }
       }
     },
     "/api/v2/vouchers/{id}/plaintext": {
@@ -13735,7 +13738,10 @@
             }
           }
         },
-        "x-secret": true
+        "x-secret": true,
+        "x-step-up": {
+          "password": "password"
+        }
       }
     },
     "/api/v2/vouchers/{id}/restore": {
@@ -13907,7 +13913,10 @@
             }
           }
         },
-        "x-secret": true
+        "x-secret": true,
+        "x-step-up": {
+          "password": "password"
+        }
       }
     },
     "/api/v2/vouchers/pdf": {

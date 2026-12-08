@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.account.ui.screens
+package ch.brickinventoryapp.ui.components
 
 import android.app.Activity
 import android.content.Context
@@ -29,17 +29,12 @@ import androidx.credentials.PublicKeyCredential
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
-import ch.brickinventoryapp.account.ui.StepUpKind
-import ch.brickinventoryapp.account.ui.StepUpPrompt
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.state.ui.PasskeyAnswer
-import ch.brickinventoryapp.state.ui.PasskeyAsk
-import ch.brickinventoryapp.ui.components.AddDialog
-import ch.brickinventoryapp.ui.components.ErrorMessage
-import ch.brickinventoryapp.ui.components.PasswordField
-import ch.brickinventoryapp.ui.components.secondaryButtonColors
-import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.theme.Shapes
+import ch.brickinventoryapp.uistate.PasskeyAnswer
+import ch.brickinventoryapp.uistate.PasskeyAsk
+import ch.brickinventoryapp.uistate.StepUpKind
+import ch.brickinventoryapp.uistate.StepUpPrompt
 
 /**
  * The step-up proof before a takeover step (address, password, second factor, deleting the
@@ -47,7 +42,7 @@ import ch.brickinventoryapp.ui.theme.Shapes
  * too, as in the web app. The value lives only in remember — no Bundle, no log.
  */
 @Composable
-internal fun StepUpDialog(
+public fun StepUpDialog(
     prompt: StepUpPrompt,
     onConfirm: (String) -> Unit,
     onCancel: () -> Unit,
@@ -57,7 +52,7 @@ internal fun StepUpDialog(
     var value by remember(prompt.kind) { mutableStateOf("") }
     val password = prompt.kind == StepUpKind.PASSWORD
     val ctx = LocalContext.current
-    val passkey = onPasskey.takeIf { !password }
+    val passkey = onPasskey.takeIf { !password || prompt.passkeyWithPassword }
     AddDialog(
         title = stringResource(R.string.stepup_title),
         confirm = stringResource(R.string.stepup_confirm),
@@ -66,6 +61,7 @@ internal fun StepUpDialog(
         confirmEnabled = value.isNotBlank() && !prompt.running,
     ) {
         Text(stringResource(when {
+            password && passkey != null -> R.string.stepup_text_password_or_passkey
             password -> R.string.stepup_text_password
             passkey != null -> R.string.stepup_text_code_or_passkey
             else -> R.string.stepup_text_code
@@ -81,15 +77,15 @@ internal fun StepUpDialog(
                 singleLine = true, shape = Shapes.field,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
             )
-            if (passkey != null) OutlinedButton(
-                onClick = { passkey(CredentialManagerAsk(ctx)) },
-                enabled = !prompt.running,
-                colors = secondaryButtonColors(), border = secondaryButtonRand(!prompt.running),
-                modifier = Modifier.fillMaxWidth().testTag(STEP_UP_PASSKEY),
-            ) {
-                Icon(Icons.Default.Fingerprint, null)
-                Text(stringResource(R.string.stepup_passkey))
-            }
+        }
+        if (passkey != null) OutlinedButton(
+            onClick = { passkey(CredentialManagerAsk(ctx)) },
+            enabled = !prompt.running,
+            colors = secondaryButtonColors(), border = secondaryButtonRand(!prompt.running),
+            modifier = Modifier.fillMaxWidth().testTag(STEP_UP_PASSKEY),
+        ) {
+            Icon(Icons.Default.Fingerprint, null)
+            Text(stringResource(R.string.stepup_passkey))
         }
         prompt.error?.let { ErrorMessage(it) }
         if (prompt.running) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -119,5 +115,5 @@ private class CredentialManagerAsk(context: Context) : PasskeyAsk {
     }
 }
 
-internal const val STEP_UP_FIELD = "step-up-field"
-internal const val STEP_UP_PASSKEY = "step-up-passkey"
+public const val STEP_UP_FIELD: String = "step-up-field"
+public const val STEP_UP_PASSKEY: String = "step-up-passkey"

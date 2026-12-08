@@ -63,9 +63,9 @@ Tests: `ServerSwitchTest`, `TokenSwapTest`, `RedirectTest`, `BasePathTest`,
 
 **Schrittschutz nur mit Attestation.** Der Geräteschlüssel entsteht mit der Nonce des
 Servers und geht nur als Kette hinaus; jede Absage (auch 404) hält an, es gibt keinen
-blossen Schlüssel und keinen Rückfall auf die Prüfung im Gerät. Einzige Ausnahme
-(Entscheid des Nutzers): Gutscheine ohne Geräteschlüssel öffnet der Server selbst, die App
-verlangt dann nur die Displaysperre (`StepAction.lockWithoutKey`, `StepFlow`). Erzeugt zuerst im
+blossen Schlüssel und keinen Rückfall auf die Prüfung im Gerät. Gutscheine ohne
+Geräteschlüssel lässt der Server bis zur Route durch, die dann einen Step-up-Beweis verlangt
+(`StepAction.lockWithoutKey`, `StepUpGate` in `VoucherSteps`). Erzeugt zuerst im
 StrongBox, nur ohne Chip im TEE (`strongBoxFirst`).
 Dateien: `ui/components/KeyBinding.kt`, `data/account/StepBindingImpl.kt`,
 `ui/components/StrongBoxFirst.kt` · Tests: `KeyBindingTest`, `StepBindingTest`,

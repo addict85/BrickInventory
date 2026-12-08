@@ -15,6 +15,10 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## Jüngste Fassung
 
+- Gutscheine aufdecken (PIN, PDF, Export) verlangt einmal einen Nachweis (Passkey, Passwort oder
+  zweiter Faktor) und bleibt dann 5 Minuten ohne Gutscheinschritt offen, höchstens 30 Minuten. Das
+  erste Aufdecken je Zugang meldet eine Hinweis-Mail. App-Zugänge ohne Geräteschlüssel bekommen
+  denselben Dialog statt nur der Displaysperre.
 - Bild-Proxy: CDN-Abrufe warten je Konto in einer Schlange (sechs gleichzeitig, neueste zuerst)
   statt nach 240 je Minute mit 429 abzubrechen; Vorgabe `IMAGE_FETCHES_PER_MINUTE` jetzt 1200,
   `Retry-After` in Sekunden. Wer aus der vollen Schlange fällt, bekommt 503 mit `Retry-After: 2`.

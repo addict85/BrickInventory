@@ -51,6 +51,7 @@ function loginAndDevices(k: AccountContext) {
     createQrAccess: bound(k)(loginFlow.createQrAccess),
     // The step guard (http/stepGuard.ts) asks the account whether the request may proceed; the rule lives in devices.
     checkApproval: (...a: Parameters<DevicesServices['checkApproval']>) => k.devices.checkApproval(...a),
+    openProvenRelease: (...a: Parameters<DevicesServices['openProvenRelease']>) => k.devices.openProvenRelease(...a),
     checkToken: bound(k)(deviceToken.checkToken),
     rotateToken: bound(k)(deviceToken.rotateToken),
     deleteToken: bound(k)(deviceToken.deleteToken),

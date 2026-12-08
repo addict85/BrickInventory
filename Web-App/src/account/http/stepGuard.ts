@@ -38,7 +38,11 @@ export async function released(
   try {
     // Without a family (no created_at) there is no key: closed, not open.
     const p = f ? await account.checkApproval(f, action) : 'no_key';
+    res.locals.stepRelease = p;
     if (p === 'released') return true;
+    // Without a key a voucher step goes on: deleting can be undone, and revealing asks the route for
+    // a proof instead (revealRelease.ts); the device lock alone proves nothing to the server.
+    if (p === 'no_key' && action === 'voucher' && f) return true;
     sendError(req, res, 'forbidden', p === 'no_key' ? 'device_key_missing' : 'step_approval_required');
   } catch (e) {
     reportError('step-protection', e);

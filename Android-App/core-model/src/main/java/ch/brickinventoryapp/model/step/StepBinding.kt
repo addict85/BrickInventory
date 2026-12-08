@@ -2,8 +2,8 @@ package ch.brickinventoryapp.model.step
 
 /**
  * [identifier] is the server's action; without it the check stays on the device (before sign-in).
- * [lockWithoutKey]: the server also opens it for an access without device key (user decision for the
- * voucher PDF, src/devices/deviceChallenge.ts), so the app then asks only for the screen lock.
+ * [lockWithoutKey]: the server lets an access without device key through to the step, which then asks for a
+ * step-up proof (src/account/http/revealRelease.ts); the app asks for the screen lock first.
  */
 public enum class StepAction(public val identifier: String?, public val lockWithoutKey: Boolean = false) {
     VOUCHER("voucher", lockWithoutKey = true),

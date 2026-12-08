@@ -8,7 +8,7 @@ import { toast, showError } from './messages.js';
 import { openPdfViewer } from './pdfviewer.js';
 import { settingsSnapshot } from './state.js';
 import { vouchers } from './voucher-list.js';
-import { fetchPlaintext } from './voucher-list.js';
+import { fetchPlaintext, revealing } from './voucher-list.js';
 
 /**
  * The PDF in the instructions' viewer, as in the Android app: it can display and download, two
@@ -38,7 +38,7 @@ export async function openVoucherPdf(id) {
  * @param {string} path
  */
 async function pdfRelease(path) {
-  const d = await api('POST', path, {});
+  const d = await revealing(proof => api('POST', path, proof));
   if (!d?.success) {
     if (d) showError(d);
     return null;

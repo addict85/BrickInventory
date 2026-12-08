@@ -1427,6 +1427,7 @@
     <string name="account_delete_confirm_text">All data of this account is deleted at once, also on every other device and in the web app. The app then signs out. In the next step you confirm with your password, your code or a passkey.</string>
     <string name="account_delete_confirm">Continue to confirm</string>
     <string name="stepup_passkey">Confirm with a passkey</string>
+    <string name="stepup_text_password_or_passkey">Confirm with a passkey (fingerprint, face or device PIN) or enter your current password.</string>
     <string name="stepup_text_code_or_passkey">Enter a code from your authenticator app or a recovery code – or confirm with a passkey.</string>
     <string name="passkeys_title">Passkeys</string>
     <string name="passkeys_hint">Sign in without a password using fingerprint, face or device PIN. With two-factor authentication on, a passkey also replaces the code.</string>

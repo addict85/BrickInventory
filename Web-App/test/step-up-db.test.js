@@ -67,6 +67,12 @@ const ROUTES = [
   'POST /api/v2/auth/qr-token',
   'POST /api/v2/settings/household/redeem',
 ];
+/** Marked `stepUp` too, but with a window instead of a proof each time: voucher-release-db.test.js. */
+const REVEAL = [
+  'POST /api/v2/vouchers/:id/plaintext',
+  'POST /api/v2/vouchers/:id/pdf-grant',
+  'POST /api/v2/vouchers/export/pdf-grant',
+];
 /** The steps that create lasting access, with a body that succeeds once proven. */
 const LASTING = {
   'POST /api/v2/auth/token-create': { label: 'Probe', scope: 'app' },
@@ -131,7 +137,7 @@ test('step-up for the takeover steps', { concurrency: 1 }, async t => {
   await t.test('every stepUp route is tested here', () => {
     const { CONTRACT } = _req('src/contract/index.js');
     const marked = Object.keys(CONTRACT).filter(k => CONTRACT[k].stepUp);
-    assert.deepEqual(marked.sort(), [...ROUTES].sort());
+    assert.deepEqual(marked.sort(), [...ROUTES, ...REVEAL].sort());
   });
 
   // ── Without a second factor: the password ──

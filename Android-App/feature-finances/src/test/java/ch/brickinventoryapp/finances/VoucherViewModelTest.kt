@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import ch.brickinventoryapp.data.testing.RowsServer
 import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.data.testing.testAccountRepository
+import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.data.testing.testVouchersRepository
 import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.dataapi.message.MessageChannel
@@ -11,6 +12,7 @@ import ch.brickinventoryapp.finances.ui.viewmodel.VoucherViewModel
 import ch.brickinventoryapp.model.file.FileReader
 import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.session.testing.testSession
 import ch.brickinventoryapp.state.testing.NumbersTexts
 import ch.brickinventoryapp.uistate.loading
 import ch.brickinventoryapp.uistate.running
@@ -65,7 +67,8 @@ class VoucherViewModelTest {
         texts = NumbersTexts,
         reader = object : FileReader { override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null },
         messages = channel,
-        account = testAccountRepository(server.api), saved = handle)
+        account = testAccountRepository(server.api), saved = handle,
+        session = testSession(), passkeyOrigin = testPasskeyOrigin())
 
     private fun response(body: String, code: Int = 200) = TestApi.response(body, code)
 

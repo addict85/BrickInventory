@@ -290,7 +290,7 @@ private data class SecondFactorRefusal(
 }
 
 /** The step-up proof in the wire format of the steps that take SecondFactorRequest. */
-private fun StepUpProof.asRequest() = SecondFactorRequest(password = password, code = code, passkey = passkeyJson(passkey))
+internal fun StepUpProof.asRequest() = SecondFactorRequest(password = password, code = code, passkey = passkeyJson(passkey))
 
 /** The assertion as a JSON object; something unreadable goes as no passkey, and the server asks again. */
 internal fun passkeyJson(json: String?): JsonObject? =

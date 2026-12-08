@@ -1,6 +1,6 @@
 /**
- * A login is enough: apart from the takeover steps and the steps that create lasting access
- * (test/step-up-db.test.js) no route in the signed-in area asks again for the password or the
+ * A login is enough: apart from the takeover steps, the steps that create lasting access
+ * (test/step-up-db.test.js) and revealing vouchers (test/voucher-release-db.test.js) no route in the signed-in area asks again for the password or the
  * second factor (owner's decision, docs/SICHERHEIT.md). Every route that used to confirm runs for an administrator WITH an
  * active second factor and a body without password and code; without a session it stays
  * 401. The fields older apps still send are accepted and ignored.
@@ -62,9 +62,6 @@ const ROUTES = {
   'DELETE /api/v2/trash/:id': {},
   'DELETE /api/v2/trash': {},
   'DELETE /api/v2/inventory': {},
-  'POST /api/v2/vouchers/:id/plaintext': {},
-  'POST /api/v2/vouchers/:id/pdf-grant': {},
-  'POST /api/v2/vouchers/export/pdf-grant': {},
   'DELETE /api/v2/vouchers/:id': {},
   'POST /api/v2/settings/sessions/end-others': { accesses: true },
 };

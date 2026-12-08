@@ -1416,6 +1416,16 @@ window.I18N_EN = {
     'This change concerns access to your account. Please confirm with a code from your authenticator app, a recovery code or a passkey.',
   'stepup.code': 'Code from your authenticator app or recovery code',
   'stepup.with_passkey': 'Use a passkey instead',
+  'stepup.proof.password': 'Please confirm with your current password.',
+  'stepup.proof.password_or_passkey':
+    'Please confirm with a passkey (fingerprint, face or device PIN) or your current password.',
+  'stepup.proof.code': 'Please confirm with a code from your authenticator app or a recovery code.',
+  'stepup.proof.code_or_passkey':
+    'Please confirm with a passkey (fingerprint, face or device PIN), a code from your authenticator app or a recovery code.',
+  'vouchers.release_title': 'Unlock vouchers',
+  'vouchers.release_text':
+    'Numbers, PINs and PDFs then stay open in this sign-in until no voucher was opened for 5 minutes, at most 30 minutes.',
+  'vouchers.release_confirm': 'Unlock',
   'sf.title': 'Two-factor authentication',
   'sf.hint':
     'A code from an authenticator app (e.g. Aegis, Google Authenticator, 1Password) in addition to your password. Protects you if someone knows your password.',

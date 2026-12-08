@@ -1431,6 +1431,16 @@ window.I18N_DE = {
     'Diese Änderung betrifft den Zugang zum Konto. Bitte mit einem Code aus der Authenticator-App, einem Wiederherstellungscode oder einem Passkey bestätigen.',
   'stepup.code': 'Code aus der Authenticator-App oder Wiederherstellungscode',
   'stepup.with_passkey': 'Stattdessen Passkey verwenden',
+  'stepup.proof.password': 'Bitte mit dem aktuellen Passwort bestätigen.',
+  'stepup.proof.password_or_passkey':
+    'Bitte mit einem Passkey (Fingerabdruck, Gesichtserkennung oder Geräte-PIN) oder dem aktuellen Passwort bestätigen.',
+  'stepup.proof.code': 'Bitte mit einem Code aus der Authenticator-App oder einem Wiederherstellungscode bestätigen.',
+  'stepup.proof.code_or_passkey':
+    'Bitte mit einem Passkey (Fingerabdruck, Gesichtserkennung oder Geräte-PIN), einem Code aus der Authenticator-App oder einem Wiederherstellungscode bestätigen.',
+  'vouchers.release_title': 'Gutscheine freischalten',
+  'vouchers.release_text':
+    'Nummern, PINs und PDFs bleiben danach in dieser Anmeldung offen, bis 5 Minuten lang kein Gutschein mehr geöffnet wurde, höchstens 30 Minuten.',
+  'vouchers.release_confirm': 'Freischalten',
   'sf.title': 'Zweiter Faktor',
   'sf.hint':
     'Zusätzlich zum Passwort ein Code aus einer Authenticator-App (z. B. Aegis, Google Authenticator, 1Password). Schützt, falls jemand dein Passwort kennt.',

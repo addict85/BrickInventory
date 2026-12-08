@@ -1,6 +1,5 @@
 package ch.brickinventoryapp.account
 
-import ch.brickinventoryapp.account.ui.StepUpKind
 import ch.brickinventoryapp.account.ui.viewmodel.DevicesViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.ProfileViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SecondFactorViewModel
@@ -16,7 +15,8 @@ import ch.brickinventoryapp.session.Session
 import ch.brickinventoryapp.session.testing.SessionFake
 import ch.brickinventoryapp.session.testing.testSession
 import ch.brickinventoryapp.state.testing.shown
-import ch.brickinventoryapp.state.ui.PasskeyAnswer
+import ch.brickinventoryapp.uistate.PasskeyAnswer
+import ch.brickinventoryapp.uistate.StepUpKind
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.loading
 import ch.brickinventoryapp.uistate.running

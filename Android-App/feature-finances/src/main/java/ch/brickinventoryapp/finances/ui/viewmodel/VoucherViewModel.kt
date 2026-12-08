@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.dataapi.account.AccountRepository
+import ch.brickinventoryapp.dataapi.device.PasskeyOrigin
 import ch.brickinventoryapp.dataapi.finances.VouchersRepository
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.finances.ui.VoucherUiState
@@ -12,12 +13,18 @@ import ch.brickinventoryapp.model.file.FileReader
 import ch.brickinventoryapp.model.local.Local
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.session.Session
+import ch.brickinventoryapp.state.ui.StepUpGate
+import ch.brickinventoryapp.state.ui.confirmWithPasskey
+import ch.brickinventoryapp.state.ui.stepUpKind
 import ch.brickinventoryapp.state.ui.viewmodel.Requests
 import ch.brickinventoryapp.state.ui.viewmodel.Revalidated
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.revalidated
 import ch.brickinventoryapp.uistate.Load
+import ch.brickinventoryapp.uistate.PasskeyAsk
+import ch.brickinventoryapp.uistate.StepUpPrompt
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,6 +43,7 @@ import javax.inject.Inject
  * card that finished. Form, secret steps, plain text and balance queries are collaborators on one page state.
  */
 @HiltViewModel
+@Suppress("LongParameterList") // Hilt fills the collaborators; session and passkey origin only serve the step-up gate.
 public class VoucherViewModel @Inject constructor(
     private val repo: VouchersRepository,
     private val texts: Texts,
@@ -43,11 +51,16 @@ public class VoucherViewModel @Inject constructor(
     private val messages: MessageChannel,
     private val account: AccountRepository,
     saved: SavedStateHandle,
+    private val session: Session,
+    private val passkeyOrigin: PasskeyOrigin,
 ) : ViewModel() {
 
     /** Form, dialogs and runs; the list itself is the store's ([listing]). */
     private val _state = MutableStateFlow(saved.restoredForm(VoucherUiState()))
-    private val page = VoucherPage(repo, texts, messages, _state, viewModelScope)
+    /** Revealing asks for a proof once per window (server: revealRelease.ts); a passkey works next to the password. */
+    internal val gate = StepUpGate(viewModelScope, passkeyWithPassword = true) { account.stepUpKind() }
+    internal val stepUp: StateFlow<StepUpPrompt?> = gate.prompt
+    private val page = VoucherPage(repo, texts, messages, _state, viewModelScope, gate)
 
     internal val form = VoucherEditing(page, reader, saved) { state.value.vouchers }
     internal val plaintext = VoucherPlaintext(_state) { step, id -> steps.request(step, id) }
@@ -93,6 +106,14 @@ public class VoucherViewModel @Inject constructor(
     /** On leaving the page: the secrets and a running step along with it. */
     public fun leaveVouchers() {
         plaintext.forget()
+        steps.cancel()
+        gate.cancel()
+    }
+
+    internal fun stepUpConfirm(value: String): Unit = gate.confirm(value)
+    internal fun stepUpPasskey(ask: PasskeyAsk): Unit = gate.confirmWithPasskey(account, session, ask, passkeyOrigin)
+    internal fun stepUpCancel() {
+        gate.cancel()
         steps.cancel()
     }
 

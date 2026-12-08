@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { type Route, time, legacyConfirmation, WITHOUT_BODY, query, Q, PAGE, PAGES_DETAIL } from './base';
+import { type Route, time, legacyConfirmation, stepUpProof, WITHOUT_BODY, query, Q, PAGE, PAGES_DETAIL } from './base';
 import { GenericResponse } from './shared';
 import { input } from '../infra/validate';
 import {
@@ -132,19 +132,19 @@ export const routes = {
   'POST /api/v2/vouchers/:id/balance': { input: WITHOUT_BODY, response: BalanceReply },
   'POST /api/v2/vouchers/:id/plaintext': {
     response: VoucherPlaintext,
-    ...legacyConfirmation(),
+    ...stepUpProof(),
     secret: true,
     step: 'voucher',
   },
   'POST /api/v2/vouchers/:id/pdf-grant': {
     response: PdfGrant,
-    ...legacyConfirmation(),
+    ...stepUpProof(),
     secret: true,
     step: 'voucher',
   },
   'POST /api/v2/vouchers/export/pdf-grant': {
     response: PdfGrant,
-    ...legacyConfirmation(),
+    ...stepUpProof(),
     secret: true,
     step: 'voucher',
   },

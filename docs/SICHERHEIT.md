@@ -177,7 +177,18 @@ handelte der Prozess für jede gerade aktive Sitzung.
     Bestätigungsbremse je Zugang und Konto (`passwort`/`faktor`), der Inhaber erfährt es
     per Mail. Die Web-Oberfläche fragt im Dialog `stepup-modal`
     (`withStepUp()` in `js/confirm-prompt.js`), die App vor dem Aufruf.
-  - Alle übrigen Schritte (Gutscheine, Einstellungen, Token widerrufen, „andere beenden“,
+  - Gutscheine aufdecken (Nummer und PIN, PDF, Export aller PDFs: `POST /vouchers/:id/plaintext`,
+    `/vouchers/:id/pdf-grant`, `/vouchers/export/pdf-grant`; Entscheid des Inhabers 08.12.2026):
+    ein Beweis, dann ein **Freigabefenster** für diesen Zugang, 5 Minuten ohne Gutscheinschritt,
+    höchstens 30 Minuten (`src/account/http/revealRelease.ts`). Im Browser liegt das Fenster in
+    der serverseitigen Sitzung und endet mit der Abmeldung; ein App-Zugang mit Geräteschlüssel
+    öffnet es mit der signierten Freigabe (Fingerabdruck oder Displaysperre), einer ohne Schlüssel
+    mit demselben Beweis wie im Browser. Als Beweis zählt hier ein Passkey mit Nutzerprüfung auch
+    ohne zweiten Faktor: Er belegt die Anwesenheit am eingerichteten Gerät und legt keinen Zugang
+    an. Das erste Aufdecken je Zugang und Monat meldet dem Inhaber eine Mail mit „Konto sperren“
+    (`voucher_revealed`). Gutschein löschen bleibt ohne Beweis (rückgängig machbar) —
+    `voucher-release-db`, `step-protection-db`, in der App `VoucherPlaintextTest`.
+  - Alle übrigen Schritte (Einstellungen, Token widerrufen, „andere beenden“,
     Papierkorb, Verwalterrouten) fragen weiter nichts nach; ältere Apps dürfen die Felder
     dort senden, der Server übergeht sie (`legacyConfirmation()`) — `login-is-enough-db`.
   - Wer den zweiten Faktor verloren hat: Der Verwalter entfernt ihn
@@ -284,13 +295,13 @@ handelte der Prozess für jede gerade aktive Sitzung.
   sie älter als `ATTESTATION_REVOCATION_DAYS` (7), nimmt der Server keinen neuen
   Schlüssel an, statt ungeprüft anzunehmen (UPGRADE.md bis 83d65e5d, §60) —
   `devices-attestation`, `step-protection-db`, `attestation-revocation-list-db`.
-  Ausnahme auf Entscheid des Nutzers (03.12.2026): Hat ein App-Zugang keinen
-  Geräteschlüssel, öffnet der Server die Gutscheinschritte (PIN, PDF, Löschen)
-  trotzdem, und die App verlangt dafür nur die Displaysperre des Geräts
-  (`checkApproval` in `src/devices/deviceChallenge.ts`). In Kauf genommen: Ein
-  gestohlenes App-Token ohne Schlüssel liest Gutschein-PIN und -PDF. Ein Zugang
-  mit Schlüssel braucht weiter die Freigabe; Verwaltung und zweiter Faktor
-  bleiben ohne Schlüssel zu (`device_key_missing`) — `step-protection-db`.
+  Hat ein App-Zugang keinen Geräteschlüssel, lässt der Schrittschutz die
+  Gutscheinschritte bis zur Route durch; Aufdecken verlangt dort einen Step-up-Beweis
+  (Passwort, Code oder Passkey) und öffnet damit dasselbe Fenster wie die signierte
+  Freigabe (`openProvenRelease`), Löschen geht ohne. Ein gestohlenes App-Token ohne
+  Schlüssel liest damit keine PIN mehr (bis 08.12.2026 genügte die Displaysperre der
+  App). Ein Zugang mit Schlüssel braucht weiter die Freigabe; Verwaltung und zweiter
+  Faktor bleiben ohne Schlüssel zu (`device_key_missing`) — `step-protection-db`.
 - Passwörter vergleicht nur `passwortPasst` (`src/account/passwordHash.ts`):
   `bcrypt.compare` steht nur im Pool, `@node-rs/argon2` nur dort —
   `login-is-enough-db`. Den Notausgang des Verwalters
@@ -698,7 +709,7 @@ L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
   siehe „Anmeldung und Sitzung“). Heikle Schritte (Verwaltung, zweiter Faktor,
   Gutschein-PIN eines Zugangs mit Schlüssel) gehen damit nur von einem
   unveränderten Gerät mit echter App; Gutscheine eines Zugangs ohne Schlüssel
-  öffnet der Server auf Entscheid des Nutzers auch so (siehe oben).
+  nur mit einem Step-up-Beweis (siehe oben).
   Nicht abgedeckt: Lesen und Ändern auf einem gerooteten oder mit Hooks
   versehenen Gerät ausserhalb dieser Schritte (Anzeige, Bestand) und eine
   Lücke im Gerät selbst, die RootOfTrust nicht verrät.

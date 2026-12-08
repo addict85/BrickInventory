@@ -53,6 +53,7 @@ export type AccountNotice =
   | 'login_daily_limit'
   | 'second_factor_locked'
   | 'confirmation_throttled'
+  | 'voucher_revealed'
   | 'settings_changed'
   | 'access_ended'
   | 'session_ended'
@@ -220,6 +221,9 @@ function securitySentences(o: NoticeDetails, en: boolean) {
     confirmation_throttled: en
       ? 'in a signed-in session or app of your account, the password or code was entered wrongly several times when confirming; further attempts are slowed down for now.'
       : 'in einer angemeldeten Sitzung oder App deines Kontos wurde beim Bestätigen mehrmals ein falsches Passwort oder ein falscher Code eingegeben; weitere Versuche werden vorerst gebremst.',
+    voucher_revealed: en
+      ? `voucher card numbers and PINs of your account were revealed for the first time in the sign-in “${passkey || 'Browser'}”. If that was not you, lock the account and change your password.`
+      : `in der Anmeldung „${passkey || 'Browser'}“ deines Kontos wurden zum ersten Mal Gutschein-Nummern und -PINs angezeigt. Warst du das nicht, sperre das Konto und ändere dein Passwort.`,
     settings_changed: en
       ? `“${actor}” changed security-relevant settings: ${account}.`
       : `„${actor}“ hat sicherheitsrelevante Einstellungen geändert: ${account}.`,

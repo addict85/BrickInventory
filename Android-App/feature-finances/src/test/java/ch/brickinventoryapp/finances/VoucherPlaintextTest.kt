@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.data.testing.TestApi
 import ch.brickinventoryapp.data.testing.testAccountRepository
+import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.data.testing.testVouchersRepository
 import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.dataapi.message.MessageChannel
@@ -15,7 +16,9 @@ import ch.brickinventoryapp.finances.ui.viewmodel.pdfWithOnceTicket
 import ch.brickinventoryapp.finances.ui.viewmodel.voucherPdfAddress
 import ch.brickinventoryapp.model.file.FileReader
 import ch.brickinventoryapp.model.file.FileRef
+import ch.brickinventoryapp.session.testing.testSession
 import ch.brickinventoryapp.state.testing.NumbersTexts
+import ch.brickinventoryapp.uistate.StepUpKind
 import ch.brickinventoryapp.uistate.loading
 import ch.brickinventoryapp.uistate.running
 import kotlinx.coroutines.Dispatchers
@@ -39,9 +42,9 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Vouchers with a masked list: number, PIN and PDF need only the login (no password, no
- * code), deleting runs at once (the snackbar offers undo); the plain text lives only in the ViewModel.
- * Against a test server.
+ * Vouchers with a masked list: inside the server's window number, PIN and PDF go without a proof; without
+ * one the server asks once and the step repeats with it. Deleting runs at once (the snackbar offers undo);
+ * the plain text lives only in the ViewModel. Against a test server.
  *
  * Counter-checks:
  *  A  In require() every step again only opens the prompt instead of running
@@ -59,7 +62,9 @@ import java.io.File
  *  H  pdfWithOnceTicket() always false → red “PDF and export …” (the viewer
  *     retried a used-up ticket).
  *  I  The repository sends a password again with the PDF release → red “PDF and export …”
- *.
+ *  J  (08.12.2026) VouchersRepositoryImpl.plaintext() sending an empty request instead of its proof →
+ *     red “without a window …” (the password never reaches the server)
+ *  K  stepUpCancel() without steps.cancel() → red “cancelling the proof …” (the step stays running)
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class VoucherPlaintextTest {
@@ -89,7 +94,8 @@ class VoucherPlaintextTest {
             texts = NumbersTexts,
             reader = object : FileReader { override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null },
             messages = channel,
-            account = testAccountRepository(TestApi.forTarget(server)), SavedStateHandle())
+            account = testAccountRepository(TestApi.forTarget(server)), SavedStateHandle(),
+            session = testSession(), passkeyOrigin = testPasskeyOrigin())
         // Observing reads the switch, then the list.
         server.enqueue(response("""{"success":true,"settings":{"currency":"CHF","remove_empty_vouchers":false}}"""))
         server.enqueue(response(masked))
@@ -142,6 +148,33 @@ class VoucherPlaintextTest {
         pollUntil("copied") { vm.state.value.copyTo != null }
         assertEquals(CopyJob("1234", false), vm.state.value.copyTo)
         assertEquals(4, server.requestCount)
+    }
+
+    @Test
+    fun `without a window the server asks for a proof once, and the step repeats with it`() {
+        server.enqueue(response(STEP_UP_REFUSAL, 400))
+        server.enqueue(response(plaintext))
+        vm.plaintext.switchPin(1)
+        pollUntil("dialog") { vm.stepUp.value != null }
+        assertEquals(StepUpKind.PASSWORD, vm.stepUp.value?.kind)
+        assertTrue("a passkey is offered next to the password", vm.stepUp.value!!.passkeyWithPassword)
+        assertNoSecrets(server.takeRequest().body.readUtf8())
+        vm.stepUpConfirm("geheim")
+        pollUntil("revealed") { 1 in vm.state.value.pinVisible }
+        assertNull("the dialog is closed", vm.stepUp.value)
+        assertEquals("geheim", JSONObject(server.takeRequest().body.readUtf8()).getString("password"))
+    }
+
+    @Test
+    fun `cancelling the proof closes the step without a message`() {
+        server.enqueue(response(STEP_UP_REFUSAL, 400))
+        vm.steps.openPdf(1)
+        pollUntil("dialog") { vm.stepUp.value != null }
+        vm.stepUpCancel()
+        pollUntil("closed") { vm.state.value.confirmation == null }
+        assertNull(vm.stepUp.value)
+        assertNull("nothing for the snackbar", channel.text)
+        assertNull(vm.state.value.pdfTarget)
     }
 
     @Test
@@ -219,3 +252,7 @@ class VoucherPlaintextTest {
         assertFalse(inputViaMask("•••", "•••7", true).contains('•'))
     }
 }
+
+/** The server's refusal of a reveal outside the window (revealRelease.ts). */
+private const val STEP_UP_REFUSAL =
+    """{"success":false,"code":"current_password_required","step_up":"password","error":"Bitte bestätigen."}"""
