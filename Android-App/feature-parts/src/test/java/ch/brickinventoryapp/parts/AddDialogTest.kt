@@ -42,6 +42,7 @@ import org.robolectric.shadows.ShadowDialog
  *   figure-capture-closes-silently the same in the figures dialog → red “without a figure number …”
  *   capture-discards-without-asking   back also closes filled-in input right away → red “back asks …”
  *   capture-outside-closes     addClosable always allows tapping beside it → red “tapping beside it …”
+ *   cancel-discards-without-asking  AddDialog's Cancel button back on onCancel → red “Cancel discarded the typed text …”
  */
 @RunWith(RobolectricTestRunner::class)
 class AddDialogTest {
@@ -132,6 +133,18 @@ class AddDialogTest {
         compose.waitForIdle()
         back()
         assertEquals("Back discarded the typed text without asking", 0, closed)
+        compose.onNodeWithText(text(R.string.record_discard_title)).assertExists()
+        tap(R.string.record_discard)
+        assertEquals(1, closed)
+    }
+
+    @Test
+    fun `Cancel asks first when there are inputs, and closes an empty dialog at once`() {
+        showPart()
+        field(R.string.parts_part_number).performTextInput("3001")
+        compose.waitForIdle()
+        tap(R.string.common_cancel)
+        assertEquals("Cancel discarded the typed text without asking", 0, closed)
         compose.onNodeWithText(text(R.string.record_discard_title)).assertExists()
         tap(R.string.record_discard)
         assertEquals(1, closed)

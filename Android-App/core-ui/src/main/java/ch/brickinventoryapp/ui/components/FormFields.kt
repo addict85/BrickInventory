@@ -24,11 +24,43 @@ import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.theme.Shapes
+
+/**
+ * What autofill and the keyboard need to know about a personal field. Without the content type a password
+ * manager offers nothing, and a name typed in lower case on a phone keyboard ends up on the invoice so.
+ */
+public enum class PersonField(
+    internal val content: ContentType,
+    internal val keyboard: KeyboardType,
+    internal val capitalization: KeyboardCapitalization,
+) {
+    EMAIL(ContentType.EmailAddress, KeyboardType.Email, KeyboardCapitalization.None),
+    FIRST_NAME(ContentType.PersonFirstName, KeyboardType.Text, KeyboardCapitalization.Words),
+    LAST_NAME(ContentType.PersonLastName, KeyboardType.Text, KeyboardCapitalization.Words),
+}
+
+/** The field's type for autofill. */
+public fun Modifier.autofill(field: PersonField): Modifier = semantics { contentType = field.content }
+
+/**
+ * Keyboard for [field]: on the last field of a form „Done“ sends it ([onSend]); before that „Next“
+ * moves on ([onNext]), so nobody has to close the keyboard to reach the button.
+ */
+public fun formKeyboard(field: PersonField?, onSend: (() -> Unit)? = null, onNext: () -> Unit = {}): Pair<KeyboardOptions, KeyboardActions> {
+    val options = KeyboardOptions(
+        capitalization = field?.capitalization ?: KeyboardCapitalization.None,
+        keyboardType = field?.keyboard ?: KeyboardType.Text,
+        imeAction = if (onSend != null) ImeAction.Done else ImeAction.Next,
+    )
+    val actions = if (onSend != null) KeyboardActions(onDone = { onSend() }) else KeyboardActions(onNext = { onNext() })
+    return options to actions
+}
 
 /**
  * A text that appears after an action is announced: without a live region, a

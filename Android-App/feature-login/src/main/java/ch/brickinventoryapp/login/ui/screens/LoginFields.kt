@@ -32,6 +32,9 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.LocalStepGuard
 import ch.brickinventoryapp.ui.components.LoginTitle
 import ch.brickinventoryapp.ui.components.PasswordField
+import ch.brickinventoryapp.ui.components.PersonField
+import ch.brickinventoryapp.ui.components.autofill
+import ch.brickinventoryapp.ui.components.formKeyboard
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
@@ -262,21 +265,23 @@ internal fun ForgotPasswordFields(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Start)
+        val send = {
+            ownError = if (email.isBlank()) needsEmail else null
+            if (ownError == null) sendOn(email)
+        }
+        // The only field: „Done“ sends, as the button does.
+        val (keys, actions) = formKeyboard(PersonField.EMAIL, onSend = { if (!running) send() })
         OutlinedTextField(
             value = email, onValueChange = { email = it },
             label = { Text(stringResource(R.string.register_email)) },
             leadingIcon = { Icon(Icons.Default.Email, null) },
-            modifier = Modifier.fillMaxWidth(), singleLine = true, shape = Shapes.field,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done,
-                keyboardType = KeyboardType.Email))
+            modifier = Modifier.fillMaxWidth().autofill(PersonField.EMAIL), singleLine = true, shape = Shapes.field,
+            keyboardOptions = keys, keyboardActions = actions)
 
         val showTo = ownError ?: error
         if (showTo != null) FormMessage(showTo, error = true)
 
-        LoadButton(stringResource(R.string.forgot_button), running = running, active = true) {
-            ownError = if (email.isBlank()) needsEmail else null
-            if (ownError == null) sendOn(email)
-        }
+        LoadButton(stringResource(R.string.forgot_button), running = running, active = true, onClick = send)
     }
 
     TextButton(onClick = { onForm(LoginForm.LOGIN) },
