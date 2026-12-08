@@ -62,7 +62,7 @@ async function pairing(button, endStatus) {
 
 test("the question names the device, confirming sends the app's code", async () => {
   const k = await pairing('confirmQrPairing', 'collected');
-  assert.match(k.question, /„Pixel 9“ \(Netz 10\.0\.0\.0\/24\) möchte sich koppeln/);
+  assert.match(k.question, /«Pixel 9» \(Netz 10\.0\.0\.0\/24\) möchte sich koppeln/);
   assert.deepEqual(k.sent, [['ja', { code: '123 456' }]]);
   assert.match(k.end, /ist gekoppelt/);
 });

@@ -3,7 +3,7 @@
 // household, user management, alerts and storage locations have their own files.
 import { emit } from './events.js';
 import { registerActions } from './registry.js';
-import { I18N, LANG, applyLang, t, tRaw } from '../i18n.js';
+import { I18N, LANG, applyLang, tRaw } from '../i18n.js';
 import { api } from './api.js';
 import { G, setHtml } from './dom.js';
 import { responseError, fieldError, passwordRuleText } from './form.js';
@@ -153,13 +153,20 @@ async function saveState() {
   reportAtField(G('s-default-condition'));
 }
 
+/** Refusals that name one field of the profile form. */
+const PROFILE_FIELDS = {
+  username_invalid: 'prof-user',
+  username_taken: 'prof-user',
+  email_invalid: 'prof-email',
+  name_invalid: 'prof-first',
+};
 G('btn-sav-prof').onclick = async () => {
   const first_name = G('prof-first').value.trim();
   const last_name = G('prof-last').value.trim();
   const username = G('prof-user').value.trim();
   const email = G('prof-email').value.trim();
   if (!username) {
-    toast(tRaw('profile.username_empty'), 'error');
+    fieldError('prof-user', tRaw('profile.username_empty'));
     return;
   }
   const btn = G('btn-sav-prof');
@@ -171,7 +178,7 @@ G('btn-sav-prof').onclick = async () => {
     );
     if (!d) return;
     if (!d.success) {
-      toast(d.error || t('profile.save_error'), 'error');
+      responseError(d, PROFILE_FIELDS, tRaw('profile.save_error'));
       return;
     }
     await loadProfile();

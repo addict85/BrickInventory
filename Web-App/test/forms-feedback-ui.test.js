@@ -144,8 +144,10 @@ test('storage locations', async () => {
     again.value = '  ';
     again.dispatchEvent(new o.w.Event('change', { bubbles: true }));
     assert.ok(
-      await waitFor(() => o.d.querySelector('#toasts .toast.error, #toasts .toast-error, #toasts [class*="error"]')),
-      'empty name without an error',
+      await waitFor(
+        () => again.getAttribute('aria-invalid') === 'true' && !o.d.getElementById('location-2-error')?.hidden,
+      ),
+      'empty name without an error at the field',
     );
 
     const fresh = o.d.getElementById('storage-new');

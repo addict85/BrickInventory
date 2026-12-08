@@ -10,6 +10,7 @@ import { registerView } from './view-hooks.js';
 import { viewState } from './view-state.js';
 import { jumpTo } from './targets.js';
 import { loggedInAccount } from './state.js';
+import { drawQrCode } from './qr-loader.js';
 
 const accessesState = viewState(() => ({
   // Account access: app tokens, QR sign-in and the TLS certificate for the app.
@@ -77,23 +78,10 @@ async function rejectQrPairing() {
   checkPairing();
 }
 
-// QR code via QRCode.js from public/vendor/qrcode (npm qrcodejs, scripts/copy-qrcode.js); without the
-// library, the content shows as plain text.
+// QR code via QRCode.js, loaded on first use (qr-loader.js); until then and without it the content shows as text.
 /** @param {HTMLElement} container @param {string} qrData */
 function drawQr(container, qrData) {
-  container.replaceChildren();
-  if (typeof QRCode === 'undefined') {
-    container.textContent = qrData;
-    return;
-  }
-  new QRCode(container, {
-    text: qrData,
-    width: 220,
-    height: 220,
-    colorDark: '#1e293b',
-    colorLight: '#ffffff',
-    correctLevel: QRCode.CorrectLevel.M,
-  });
+  drawQrCode(container, qrData, { width: 220, height: 220 });
 }
 
 /** @param {import('../../frontend-types/api').ApiResponse<'POST', '/v2/auth/qr-token'>} d the QR response @param {string | undefined} serverUrl */
@@ -265,7 +253,7 @@ export async function loadTokens() {
   if (!target) return;
   const d = await signedInDevices();
   if (d.error) {
-    setHtml(target, html`<p data-style="color:var(--mut)">${d.error.error || t('settings.error')}</p>`);
+    setHtml(target, html`<p class="text-mut">${d.error.error || t('settings.error')}</p>`);
     return;
   }
   // This device first, then browsers and apps by last use.
@@ -316,15 +304,15 @@ export async function loadTls() {
     html`<p class="hint-paragraph">${tRaw('tls.hint')}</p>
     <div class="text-small">${tRaw('tls.subject')}: ${d.subject}<br>${tRaw('tls.valid_until')}: ${tokenDate(d.valid_until)}</div>
     <div class="text-small space-top-075">${tRaw('tls.zert_sha256')}</div>
-    <code id="tls-zert-sha256" data-style="user-select:all;word-break:break-all;font-size:var(--fs-2)">${d.cert_sha256 || ''}</code>
+    <code class="copy-code" id="tls-zert-sha256">${d.cert_sha256 || ''}</code>
     <div class="text-small space-top-075">${tRaw('tls.check_code')}</div>
     <code id="tls-check-code" class="check-code">${checkCode(d.fp_hex)}</code>
     <div class="text-small space-top-075">${tRaw('tls.fp_sha256')}</div>
-    <code id="tls-fp-hex" data-style="user-select:all;word-break:break-all;font-size:var(--fs-2)">${d.fp_hex}</code>
+    <code class="copy-code" id="tls-fp-hex">${d.fp_hex}</code>
     <div class="text-small space-top-075">${tRaw('tls.fp_base64')}</div>
-    <code id="tls-fp" data-style="user-select:all;word-break:break-all;font-size:var(--fs-2)">${d.fp}</code>
+    <code class="copy-code" id="tls-fp">${d.fp}</code>
     <div class="text-small space-top-075">${tRaw('tls.qr_hint')}</div>
-    <div id="tls-cert-qr" data-style="background:#fff;padding:12px;border-radius:8px;border:1px solid var(--bdr);display:inline-block"></div>
+    <div id="tls-cert-qr" class="qr-box"></div>
     <div class="space-top-075"><a class="btn bs btn-sm" href="${safeUrl(d.download)}" download>${tRaw('tls.download')}</a></div>`,
   );
   const qr = G('tls-cert-qr');

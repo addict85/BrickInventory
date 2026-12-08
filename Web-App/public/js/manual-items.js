@@ -285,19 +285,19 @@ function manualRow(p, isPart, kind) {
   const blNumber = (isPart ? p.bl_part_number : p.bl_fig_number) || number;
   const name = isPart ? p.part_name : p.fig_name;
   const price = p.avg_purchase_price ?? p.unit_price ?? p.purchase_price;
-  return html`<tr data-style="cursor:pointer" data-click="openManDetail" data-arg="${kind}" data-arg2="${number}" data-arg3="${isPart ? p.color_id || 0 : 0}">
+  return html`<tr class="cursor-pointer" data-click="openManDetail" data-arg="${kind}" data-arg2="${number}" data-arg3="${isPart ? p.color_id || 0 : 0}">
     <td>${manualImageCell(p, isPart)}</td>
     <td>${rowsButton(
       { click: 'openManDetail', arg: kind, arg2: String(number), arg3: isPart ? Number(p.color_id) || 0 : 0 },
-      html`<span data-style="font-family:var(--mono);font-size:var(--fs-1);color:var(--b600)" title="${number}">${blNumber}</span>`,
+      html`<span class="item-number-small" title="${number}">${blNumber}</span>`,
       tRaw('row.open', { name: name || number, nr: blNumber }),
     )}</td>
-    <td data-style="max-width:200px">${name || '—'}</td>
-    ${isPart ? html`<td><div data-style="display:flex;align-items:center;gap:5px">${p.color_hex ? html`<div class="color-dot" data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></div>` : ''}${colorName(/** @type {string | null | undefined} */ (p.color_name))}</div></td>` : ''}
-    <td><span data-style="font-family:var(--mono);font-weight:600;color:var(--b700)">${p.quantity || 0}</span></td>
+    <td class="max-200">${name || '—'}</td>
+    ${isPart ? html`<td><div class="inline-row-5">${p.color_hex ? html`<div class="color-dot" data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></div>` : ''}${colorName(/** @type {string | null | undefined} */ (p.color_name))}</div></td>` : ''}
+    <td><span class="item-number">${p.quantity || 0}</span></td>
     <td>${condBadges(p, true)}</td>
     <td class="price">${fmtMoney(price, accountCurrency)}</td>
-    <td data-style="font-size:var(--fs-1);color:var(--mut)">${p.storage || ''}</td>
+    <td class="text-small">${p.storage || ''}</td>
     <td>${manualDeleteButton(p, isPart, number)}${ownerBadges(p)}</td>
   </tr>`;
 }
@@ -322,7 +322,7 @@ export function manualTable(items, kind) {
     '',
   ];
   const row = (/** @type {ManualPart | ManualMinifig} */ p) => manualRow(p, isPart, kind);
-  return html`<div class="tw"><table class="dt" aria-label="${tRaw(isPart ? 'parts.manual_section' : 'finance.figs_section')}" data-style="font-size:var(--fs-2)"><thead><tr>${header.map(h => html`<th>${rawHtml(h)}</th>`)}</tr></thead><tbody>${joinHtml(items.map(row))}</tbody></table></div>`;
+  return html`<div class="tw"><table class="dt fs-2" aria-label="${tRaw(isPart ? 'parts.manual_section' : 'finance.figs_section')}"><thead><tr>${header.map(h => html`<th>${rawHtml(h)}</th>`)}</tr></thead><tbody>${joinHtml(items.map(row))}</tbody></table></div>`;
 }
 
 /**

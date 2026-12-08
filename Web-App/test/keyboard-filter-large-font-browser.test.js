@@ -22,9 +22,8 @@
  *   N  --chart-value back to var(--chart-new) → red: “value line in the color of the amounts” (hochglanz blue)
  *   O  focusIfDa() without el.focus() → red: “focus after undo” (stays on the heading)
  *   P  #tab-monitor .mon-buttons .btn without hyphens:manual → red: “cancel in one line” (42 > 33 px)
- *   Q  phone text back to “neben dem Titel” → red: “empty collection on the phone”
- *   R  (01.12.) `.empty .hint-wide { display: none; }` out of mobile.css → red: “empty collection
- *      on the phone” (the „Importieren“ text shows next to the ••• text)
+ *   Q  (08.12.) the second button of the empty collection removed (set-cards.js) → red: “empty collection
+ *      on the phone” (no import button of its own)
  *
  * N16 (date field 11/14/2026): the native field formats by the browser's language, not by `lang`;
  * what is checked is only that the page sets its language correctly.
@@ -446,11 +445,17 @@ async function emptyCollection(_t, a, kid) {
     const m =
       await b.evaluate(`(() => { const s = document.querySelector('#tab-gallery .import-menu > summary').getBoundingClientRect();
       const w = document.querySelector('#tab-gallery .collection-choice').getBoundingClientRect();
-      return { text: ${text('#gallery .empty p .hint-phone')}, wide: getComputedStyle(document.querySelector('#gallery .empty .hint-wide')).display, right: innerWidth - s.right, upper: s.top - w.top,
+      const imp = document.querySelector('#gallery .empty [data-click="importInto"]');
+      return { text: ${text('#gallery .empty p')}, button: imp?.checkVisibility() ? imp.textContent.trim() : '', right: innerWidth - s.right, upper: s.top - w.top,
         title: getComputedStyle(document.querySelector('#tab-gallery .ph h1')).opacity }; })()`);
     assert.equal(m.title, '0', 'Test data: title invisible on the phone');
-    assert.match(m.text, /Knopf ••• oben rechts/);
-    assert.equal(m.wide, 'none', 'the wide-screen text („Importieren“) shows on the phone');
+    assert.match(m.text, /CSV-Datei.*BrickLink-XML/);
+    assert.match(m.button, /CSV.*BrickLink-XML/, 'no import button of its own in the empty state');
+    await b.evaluate(`document.querySelector('#gallery .empty [data-click="importInto"]').click(); true`);
+    await a.until(
+      `document.querySelector('#tab-gallery details.import-menu').open`,
+      'import menu from the empty state',
+    );
     assert.ok(m.right < 40 && Math.abs(m.upper) < 20, `••• not at the top right: ${JSON.stringify(m)}`);
   } finally {
     await size(b, 1280, false);

@@ -30,10 +30,7 @@ export function openAcqModal(sn) {
   // Header
   G('acq-modal-tit').textContent = tRaw('detail.purchase_price');
   G('acq-modal-sub').textContent = sn + (openSet?.name ? ' – ' + openSet.name : '');
-  setHtml(
-    G('acq-modal-body'),
-    html`<div data-style="color:var(--mut);font-size:var(--fs-2)">${tRaw('common.loading')}</div>`,
-  );
+  setHtml(G('acq-modal-body'), html`<div class="text-medium">${tRaw('common.loading')}</div>`);
   G('set-modal').classList.remove('open');
   saved.clear();
   G('acq-modal').classList.add('open');
@@ -92,10 +89,7 @@ async function loadAcqModal(sn) {
  */
 export function renderAcqModalBody(sn, acqs, totals) {
   if (!acqs.length) {
-    setHtml(
-      G('acq-modal-body'),
-      html`<div data-style="color:var(--mut);font-size:var(--fs-3);padding:.5rem 0">—</div>`,
-    );
+    setHtml(G('acq-modal-body'), html`<div class="text-3-mut pad-y-05">—</div>`);
     return;
   }
   let markup = html`<div class="tw"><table class="dt acq-table" aria-label="${tRaw('detail.purchase_price')}">

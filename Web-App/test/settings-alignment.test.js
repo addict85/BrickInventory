@@ -5,6 +5,8 @@
  * Counter-checks (seen red, each alone):
  *   a) `display:grid` removed from .household-list in styles.css → case 1 red
  *   b) the location rows in storage-locations.js `display:flex` instead of `display:contents` → case 2 red
+ *   c) (08.12.2026, layout now in classes, checked as computed style) class="contents" removed from the
+ *      location rows → case 2 red; from the household rows → case 1 red
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -63,9 +65,9 @@ test('the linked accounts are in two columns, not new per row', async () => {
   const lines = [...list.querySelectorAll('li')];
   assert.equal(lines.length, 3, `${lines.length} rows instead of 3`);
   for (const li of lines) {
-    assert.match(
-      li.getAttribute('data-style') || '',
-      /display\s*:\s*contents/,
+    assert.equal(
+      w.getComputedStyle(li).display,
+      'contents',
       'A row creates a box of its own — then its cells are NOT ' +
         'in the columns of the list, and the alignment is gone again',
     );
@@ -113,25 +115,25 @@ test('the storage locations are laid out like a table', async () => {
   const d = w.document;
   await w.__modules.storage.loadLocationManagement();
   {
-    const raster = d.querySelector('#storage-list > div[data-style*="grid"]');
+    const raster = [...d.querySelectorAll('#storage-list > div')].find(x => w.getComputedStyle(x).display === 'grid');
     assert.ok(
       raster,
       'There is no grid container — then every row aligns ' + 'on its own, and the input fields have different lengths',
     );
-    const style = raster.getAttribute('data-style');
+    const style = `grid-template-columns:${w.getComputedStyle(raster).gridTemplateColumns}`;
     assert.match(
       style,
-      /grid-template-columns\s*:\s*minmax\(0,\s*1fr\)\s+max-content\s+max-content\s+max-content/,
-      `The grid does not have the four expected columns (data-style="${style}"). minmax(0,1fr) ` +
+      /grid-template-columns\s*:\s*minmax\(0(px)?,\s*1fr\)\s+max-content\s+max-content\s+max-content/,
+      `The grid does not have the four expected columns (${style}). minmax(0,1fr) ` +
         'and not 1fr: a long location name would otherwise burst the column.',
     );
 
     const lines = [...raster.children];
     assert.equal(lines.length, 4, `${lines.length} rows instead of 4`);
     for (const z of lines) {
-      assert.match(
-        z.getAttribute('data-style') || '',
-        /display\s*:\s*contents/,
+      assert.equal(
+        w.getComputedStyle(z).display,
+        'contents',
         'A location row creates a box of its own — then it has ' + 'its own column widths again',
       );
       assert.equal(
@@ -143,9 +145,9 @@ test('the storage locations are laid out like a table', async () => {
     // The separator line sat on the row; a display:contents element cannot
     // carry a border. It must lie on the CELLS, otherwise it is gone.
     for (const cell of lines[0].children) {
-      assert.match(
-        cell.getAttribute('data-style') || '',
-        /border-bottom/,
+      assert.notEqual(
+        w.getComputedStyle(cell).borderBottomStyle,
+        'none',
         'A cell carries no divider — with display:contents the line ' +
           'is otherwise gone, because the row no longer has a box',
       );

@@ -236,7 +236,7 @@ async function minusAtOne(_t, a) {
   const prior = writing();
   const m = await state();
   assert.equal(m.locked, 'true', `„−“ not disabled with one copy: ${JSON.stringify(m)}`);
-  assert.equal(m.title, 'Zum Entfernen: Knopf „Löschen“ unten');
+  assert.equal(m.title, 'Zum Entfernen: Knopf «Löschen» unten');
   assert.equal(m.description, m.title, 'screen readers do not hear the hint');
   await b.evaluate(`document.getElementById('m-qty-dec').click(); true`);
   await a.sleep(700);
@@ -382,7 +382,7 @@ async function serverErrorAdmin(_t, a) {
     await b.evaluate(`location.hash = '#/finanzen'; window.__alt = true; location.reload(); true`);
     await until(`!window.__alt && !!document.querySelector('.tab.active .error-state')`, 'Error', 300);
     const m = await b.evaluate(text('.tab.active .error-state'));
-    assert.match(m, /Hintergrundarbeiten → „Protokoll anzeigen“/, m);
+    assert.match(m, /Hintergrundarbeiten → «Protokoll anzeigen»/, m);
     assert.doesNotMatch(m, /hilft der Administrator/, 'admin is referred to themselves');
   } finally {
     await b.tab('Page.removeScriptToEvaluateOnNewDocument', { identifier });

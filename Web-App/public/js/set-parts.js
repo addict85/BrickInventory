@@ -25,16 +25,16 @@ function usedInList(sets) {
       : html`<span class="image-ph image-34" aria-hidden="true">${placeholderContent('set')}</span>`;
   };
   return sets.length
-    ? html`<table aria-label="${tRaw('setitem.used_in')}" data-style="width:100%;border-collapse:collapse"><tbody>${sets.map(
+    ? html`<table class="sp-table" aria-label="${tRaw('setitem.used_in')}"><tbody>${sets.map(
         s => html`
         <tr>
-          <td data-style="width:34px;padding:4px 8px 4px 0">${setImage(s)}</td>
-          <td data-style="width:1%;white-space:nowrap;padding:4px 10px 4px 0;font-family:var(--mono);font-size:var(--fs-1);color:var(--b600)">${rowsButton({ click: 'openSetFromItem', arg: s.set_number }, s.set_number, tRaw('row.open', { name: s.set_name || s.set_number, nr: s.set_number }))}</td>
-          <td data-style="padding:4px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:0">${s.set_name || ''}</td>
-          <td data-style="width:1%;white-space:nowrap;padding:4px 0 4px 10px;text-align:right;color:var(--mut);font-size:var(--fs-1)">×${(s.quantity || 0).toLocaleString(locale())}</td>
+          <td class="sp-col-image">${setImage(s)}</td>
+          <td class="sp-col-number">${rowsButton({ click: 'openSetFromItem', arg: s.set_number }, s.set_number, tRaw('row.open', { name: s.set_name || s.set_number, nr: s.set_number }))}</td>
+          <td class="sp-col-name">${s.set_name || ''}</td>
+          <td class="sp-col-qty">×${(s.quantity || 0).toLocaleString(locale())}</td>
         </tr>`,
       )}</tbody></table>`
-    : html`<span data-style="color:var(--mut);font-size:var(--fs-2)">${t('setitem.used_in_none')}</span>`;
+    : html`<span class="text-medium">${t('setitem.used_in_none')}</span>`;
 }
 
 /** The item's own rows: quantity, color, category, spare flag and, for parts, the storage location.
@@ -47,13 +47,13 @@ function itemRows(type, id, color, item) {
   rows.push(
     detailRow(
       t('setitem.total_qty'),
-      html`<span data-style="font-family:var(--mono);font-weight:600">×${String((item?.total_quantity || 0).toLocaleString(locale()) ?? '')}</span>`,
+      html`<span class="mono-strong">×${String((item?.total_quantity || 0).toLocaleString(locale()) ?? '')}</span>`,
     ),
   );
 
   if (type === 'part' && item?.color_name) {
     const dot = item.color_hex
-      ? html`<span data-style="display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.15);margin-right:4px;vertical-align:middle" data-color-hex="${escHex(item.color_hex, 'var(--s300)')}"></span>`
+      ? html`<span class="color-dot dot-gap" data-color-hex="${escHex(item.color_hex, 'var(--s300)')}"></span>`
       : '';
     rows.push(detailRow(t('parts.color_label'), `${dot}${esc(colorName(item.color_name))}`));
   }
@@ -75,7 +75,7 @@ function itemRows(type, id, color, item) {
           `data-change="savePartLocation" data-entry-type="part" data-part="${escJs(id)}" data-color="${color}" ` +
             `data-owners="${esc((item?.owner_ids || []).join(','))}"`,
         ),
-        { valueStyle: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end' },
+        { valueClass: 'dv-row dv-end dv-wrap' },
       ),
     );
   }
@@ -97,7 +97,7 @@ export async function openSetItemDetail(type, id, colorId) {
   G('setitem-tit').textContent = id;
   G('setitem-sub').textContent = '';
   imgEl.style.display = 'none';
-  setHtml(bodyEl, loadDisplay('', { style: 'padding:1rem' }));
+  setHtml(bodyEl, loadDisplay('', { class: 'pad-1' }));
   modal.classList.add('open');
 
   // Pass the account scope along as everywhere: in a household, the sibling account's set belongs too.
@@ -129,8 +129,8 @@ export async function openSetItemDetail(type, id, colorId) {
   // a single set, and the image touched the text.
   rows.push(
     detailRow(t('setitem.used_in'), list, {
-      rowsStyle: 'flex-direction:column;align-items:stretch;gap:4px',
-      valueStyle: 'flex-direction:column;align-items:stretch;gap:0;min-width:0',
+      class: 'dr-stack',
+      valueClass: 'dv-stack-full',
     }),
   );
 

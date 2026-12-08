@@ -65,10 +65,10 @@ export function renderMarketRows(ph, targetId = 'm-market-rows') {
     const price =
       d.market_price != null
         ? html`<span class="price price-strong">${fmtN(d.market_price, accountCurrency)}</span>`
-        : html`<span data-style="color:var(--mut)">—</span>`;
+        : html`<span class="text-mut">—</span>`;
     const pnl = pnlBadge(d.pnl_percent, d.purchase_price);
     return detailRow(html`${tRaw('detail.market_price')} (${LABEL[c]})`, html`${price}${pnl}`, {
-      valueStyle: 'display:flex;align-items:center;gap:8px',
+      valueClass: 'dv-row dv-gap-8',
     });
   });
   setHtml(el, joinHtml(rows));
@@ -149,7 +149,7 @@ export function priceChartSVG(data, uid = `p${++chartsState.nextId}`, width = 70
   const series = priceRows(data);
 
   if (!series.length || axis.length < 2) {
-    return html`<span data-style="color:var(--mut);font-size:var(--fs-1)">${tRaw('detail.no_history')}</span>`;
+    return html`<span class="text-small">${tRaw('detail.no_history')}</span>`;
   }
 
   const toTime = moment;

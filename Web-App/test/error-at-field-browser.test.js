@@ -9,6 +9,8 @@
  *   B  btn-sav-pw again `toast(… mismatch …)` → red: “password: mismatch at the field”
  *   C  createLocation again `if (!name) return;` → red: “storage location: empty name at the field”
  *   D  discardToasts() removed in reportView → red: “error toast ends with the view”
+ *   E  (08.12.2026) renameLocation again `showError(d)` instead of responseError → red:
+ *      “storage location: taken name at the field”
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -83,12 +85,24 @@ test('errors at the field, toasts at the view', { concurrency: 1, timeout: 300_0
     assert.match(z.message, /Namen/);
   });
 
-  await t.test('error toast ends with the view', async () => {
-    // Renaming to an existing name: the server refuses, as a toast.
+  await t.test('storage location: taken name at the field', async () => {
+    // Renaming to an existing name: the server's refusal stands at the renamed field.
     await b.evaluate(`(() => { const f = [...document.querySelectorAll('.location-input')].find(x => x.value === 'Vitrine');
-      f.value = 'Keller'; f.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
-    await until(`document.querySelectorAll('#toasts .toast.error').length > 0`, 'Fehler-Toast');
+      window.__renamed = f.id; f.value = 'Keller'; f.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+    await until(`document.getElementById(window.__renamed)?.getAttribute('aria-invalid') === 'true'`, 'Fehler am Feld');
+    const z = await b.evaluate(FIELD(await b.evaluate('window.__renamed')));
+    assert.equal(z.marked, true);
+    assert.ok(z.message, 'no message at the field');
+    assert.deepEqual(z.toasts, []);
+  });
+
+  await t.test('error toast ends with the view', async () => {
+    // The set import without a file is refused as a toast of the collection.
     await b.evaluate(`document.querySelector('.ntab[data-tab="gallery"]').click(); true`);
+    await settle();
+    await b.evaluate(`document.getElementById('csv-file').dispatchEvent(new Event('change', { bubbles: true })); true`);
+    await until(`document.querySelectorAll('#toasts .toast.error').length > 0`, 'Fehler-Toast');
+    await b.evaluate(`document.querySelector('.ntab[data-tab="finance"]').click(); true`);
     await settle();
     assert.deepEqual(
       await b.evaluate(`[...document.querySelectorAll('#toasts .toast.error')].map(x => x.textContent)`),

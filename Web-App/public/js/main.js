@@ -32,6 +32,7 @@ import './parts-filter.js';
 import './parts-cards.js';
 import './finance-rows.js';
 import './lightbox.js';
+import './qr-loader.js';
 import './set-instructions.js';
 import './manual-acquisitions.js';
 import './wanted-list.js';

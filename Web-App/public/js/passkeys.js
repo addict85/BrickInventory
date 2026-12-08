@@ -163,7 +163,7 @@ export async function loadPasskeys() {
     ? html`<p class="text-small hint-warning">${tRaw(loggedInAccount?.isAdmin ? 'pk.without_domain_admin' : 'pk.without_domain')}</p>`
     : !passkeysPossible()
       ? html`<p class="text-small hint-warning">${tRaw('pk.browser')}</p>`
-      : html`<form class="sform space-top-075" data-submit="pk-new" data-style="max-width:420px">
+      : html`<form class="sform space-top-075 max-420" data-submit="pk-new">
         <div class="fg"><label for="pk-name">${tRaw('pk.name')}</label><input type="text" id="pk-name" maxlength="60" /></div>
         <div><button type="button" class="btn bp btn-sm" id="pk-new" data-click="addPasskey"${genuine()}>${tRaw('pk.add')}</button></div>
       </form>`;

@@ -29,8 +29,9 @@ function priceStatusBadge(s, neutral = false) {
     const title = t(s.bl_unknown ? 'finance.price_unknown_bl' : 'finance.price_none');
     return html`<span class="pst pst-empty" title="${title}" role="img" aria-label="${title}">–</span>`;
   }
-  const title = t('finance.price_loaded');
-  return html`<span class="pst pst-ok" title="${title}" role="img" aria-label="${title}">${ico('ok')}</span>`;
+  // A price is the normal case: the column only speaks up for rows that deviate, a check mark in
+  // every row was noise that hid the few that matter.
+  return '';
 }
 
 /** What a table row needs besides its own data.
@@ -265,7 +266,7 @@ export function legend() {
     /** @type {string} */ text,
   ) =>
     html`<span class="legend-entry"><span class="legend-char pst ${cls}" aria-hidden="true">${symbol}</span> ${text}</span>`;
-  return html`<p class="fin-legend"><span>${tRaw('finance.legend.title')}</span>${entry('pst-ok', ico('ok'), tRaw('finance.legend.ok'))}<span aria-hidden="true">·</span>${entry('pst-empty', '–', tRaw('finance.legend.missing'))}<span aria-hidden="true">·</span>${entry('pst-err', ico('warning'), tRaw('finance.legend.error'))}<span>${tRaw('finance.legend.text')}</span></p>`;
+  return html`<p class="fin-legend"><span>${tRaw('finance.legend.title')}</span>${entry('pst-empty', '–', tRaw('finance.legend.missing'))}<span aria-hidden="true">·</span>${entry('pst-err', ico('warning'), tRaw('finance.legend.error'))}<span>${tRaw('finance.legend.text')}</span></p>`;
 }
 
 /**

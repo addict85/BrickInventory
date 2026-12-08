@@ -8,7 +8,6 @@
         href="/vendor/fonts/files/plus-jakarta-sans-latin-wght-normal.woff2">
   <link rel="preload" as="font" type="font/woff2" crossorigin
         href="/vendor/fonts/files/jetbrains-mono-latin-wght-normal.woff2">
-  <script defer src="/vendor/qrcode/qrcode.min.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#14181d" media="(prefers-color-scheme: dark)">
@@ -231,6 +230,7 @@
       <div class="lerr" id="reg-err" role="alert"></div>
       <div class="success-box" id="reg-success" data-style="display:none"></div>
       <form class="sform" id="reg-form" data-submit="btn-register">
+        <p class="text-small text-mut required-note" data-i18n="form.required_note">* Pflichtfeld</p>
         <div class="reg-names">
           <div class="fg"><label for="reg-first" data-i18n="register.firstname">Vorname</label><input type="text" id="reg-first" autocomplete="given-name" /></div>
           <div class="fg"><label for="reg-last" data-i18n="register.lastname">Nachname</label><input type="text" id="reg-last" autocomplete="family-name" /></div>
@@ -406,17 +406,17 @@
   </header>
 
   <nav aria-label="Hauptnavigation" data-i18n-attr="aria-label" data-i18n="nav.main">
-    <button type="button" class="ntab active" aria-current="page" data-tab="gallery" data-i18n-tab="nav.collection"><svg class="ico" aria-hidden="true"><use href="#i-collection"/></svg> <span class="tab-label">Sammlung</span></button>
-    <button type="button" class="ntab ntab-collection" data-tab="parts" data-i18n-tab="nav.parts"><svg class="ico" aria-hidden="true"><use href="#i-part"/></svg> <span class="tab-label">Teile</span></button>
-    <button type="button" class="ntab ntab-collection" data-tab="minifigs" data-i18n-tab="nav.minifigs"><svg class="ico" aria-hidden="true"><use href="#i-minifig"/></svg> <span class="tab-label">Minifiguren</span></button>
-    <button type="button" class="ntab" data-tab="finance" data-i18n-tab="nav.finance"><svg class="ico" aria-hidden="true"><use href="#i-finances"/></svg> <span class="tab-label">Finanzen</span></button>
-    <button type="button" class="ntab" data-tab="catalog" data-i18n-tab="nav.catalog"><svg class="ico" aria-hidden="true"><use href="#i-catalog"/></svg> <span class="tab-label">Katalog</span></button>
-    <button type="button" class="ntab" data-tab="wanted" data-i18n-tab="nav.wanted"><svg class="ico" aria-hidden="true"><use href="#i-wanted"/></svg> <span class="tab-label">Merkliste</span></button>
-    <button type="button" class="ntab" data-tab="more" data-i18n-tab="nav.more"><svg class="ico" aria-hidden="true"><use href="#i-more"/></svg> <span class="tab-label">Mehr</span></button>
+    <a class="ntab active" href="#/sammlung" aria-current="page" data-tab="gallery" data-i18n-tab="nav.collection"><svg class="ico" aria-hidden="true"><use href="#i-collection"/></svg> <span class="tab-label">Sammlung</span></a>
+    <a class="ntab ntab-collection" href="#/teile" data-tab="parts" data-i18n-tab="nav.parts"><svg class="ico" aria-hidden="true"><use href="#i-part"/></svg> <span class="tab-label">Teile</span></a>
+    <a class="ntab ntab-collection" href="#/minifiguren" data-tab="minifigs" data-i18n-tab="nav.minifigs"><svg class="ico" aria-hidden="true"><use href="#i-minifig"/></svg> <span class="tab-label">Minifiguren</span></a>
+    <a class="ntab" href="#/finanzen" data-tab="finance" data-i18n-tab="nav.finance"><svg class="ico" aria-hidden="true"><use href="#i-finances"/></svg> <span class="tab-label">Finanzen</span></a>
+    <a class="ntab" href="#/katalog" data-tab="catalog" data-i18n-tab="nav.catalog"><svg class="ico" aria-hidden="true"><use href="#i-catalog"/></svg> <span class="tab-label">Katalog</span></a>
+    <a class="ntab" href="#/merkliste" data-tab="wanted" data-i18n-tab="nav.wanted"><svg class="ico" aria-hidden="true"><use href="#i-wanted"/></svg> <span class="tab-label">Merkliste</span></a>
+    <a class="ntab" href="#/mehr" data-tab="more" data-i18n-tab="nav.more"><svg class="ico" aria-hidden="true"><use href="#i-more"/></svg> <span class="tab-label">Mehr</span></a>
     <!-- Pages behind "More", as in the Android app: no place of their own in the bar. -->
-    <button type="button" class="ntab ntab-sub" data-tab="partslist" data-i18n-tab="nav.partslist"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg> <span class="tab-label">Bauliste</span></button>
-    <button type="button" class="ntab ntab-sub" id="ntab-settings" data-tab="settings" data-i18n-tab="more.settings" data-style="display:none"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> <span class="tab-label">Server-Verwaltung</span></button>
-    <button type="button" class="ntab ntab-sub" id="ntab-monitor" data-tab="monitor" data-i18n-tab="nav.monitoring" data-style="display:none"><svg class="ico" aria-hidden="true"><use href="#i-monitoring"/></svg> <span class="tab-label">Hinter­grund­arbeiten</span></button>
+    <a class="ntab ntab-sub" href="#/bauliste" data-tab="partslist" data-i18n-tab="nav.partslist"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg> <span class="tab-label">Bauliste</span></a>
+    <a class="ntab ntab-sub" href="#/einstellungen" id="ntab-settings" data-tab="settings" data-i18n-tab="more.settings" data-style="display:none"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> <span class="tab-label">Server-Verwaltung</span></a>
+    <a class="ntab ntab-sub" href="#/hintergrund" id="ntab-monitor" data-tab="monitor" data-i18n-tab="nav.monitoring" data-style="display:none"><svg class="ico" aria-hidden="true"><use href="#i-monitoring"/></svg> <span class="tab-label">Hinter­grund­arbeiten</span></a>
   </nav>
 
   <div class="offline-band" id="offline-band" role="status" hidden></div>
@@ -546,6 +546,7 @@
       <details class="wanted-box" id="mk-box" open>
         <summary class="wanted-box-header"><h2 class="stit" data-ico="plus" data-i18n="wanted.add.title">Zur Merkliste hinzufügen</h2></summary>
         <form class="row gap-8 items-end flex-wrap wanted-capture" data-submit="mk-add" novalidate>
+          <p class="text-small text-mut required-note" data-i18n="form.required_note">* Pflichtfeld</p>
           <div class="fg"><label for="mk-num" data-i18n="gallery.add.number">Set (Nummer oder Name) *</label><span class="suggest-anchor"><input type="text" id="mk-num" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" aria-required="true" placeholder="z. B. 75192-1" data-i18n="gallery.add.number_ph" data-i18n-attr="placeholder" /><ul class="suggest-list" id="mk-num-list" hidden></ul></span></div>
           <div class="fg max-110"><label for="mk-cond" data-i18n="common.condition">Zustand</label><select class="selection-compact" id="mk-cond"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div>
           <div class="fg min-180" id="mk-owner-box" data-style="display:none"><label for="mk-owner" data-i18n="household.for_account">Konto</label><select class="selection-compact" id="mk-owner"></select></div>
@@ -727,11 +728,11 @@
       <!-- One leading figure: market value and profit; the purchase sums stand folded below. -->
       <div class="fgrid fin-hero" id="fin-sum">
         <div class="fstat hi"><div class="flbl" id="fin-value-title" data-i18n="finance.stat.value">Marktwert</div><div class="fval" id="fin-value">—</div><div class="fsub" id="fin-value-sub"></div><div class="fsub" id="fin-access-hint" hidden></div></div>
-        <div class="fstat" id="fin-stat-pnl"><div class="flbl" data-i18n="finance.stat.pnl">Gewinn / Verlust</div><div class="fval" id="fin-total-pnl">—</div><div class="fsub" id="fin-pnl-sub"></div></div>
+        <div class="fstat" id="fin-stat-pnl"><div class="flbl" data-i18n="finance.stat.pnl">Gewinn / Verlust zum Kaufpreis</div><div class="fval" id="fin-total-pnl">—</div><div class="fsub" id="fin-pnl-sub"></div></div>
       </div>
       <details class="fin-more" id="fin-more">
         <summary data-i18n="finance.more">Kaufpreise und Preisspanne</summary>
-        <p class="hint-paragraph" data-i18n="finance.more_hint">„Bezahlt für bewertete Teile“ zählt nur Käufe mit Marktpreis – damit rechnet der Gewinn. „Insgesamt bezahlt“ sind alle Kaufpreise.</p>
+        <p class="hint-paragraph" data-i18n="finance.more_hint">«Bezahlt für bewertete Teile» zählt nur Käufe mit Marktpreis – damit rechnet der Gewinn. «Insgesamt bezahlt» sind alle Kaufpreise.</p>
         <div class="fgrid">
           <div class="fstat"><div class="flbl" id="fin-cost-basis-title" data-i18n="finance.stat.purchase">Kaufpreis</div><div class="fval" id="fin-cost-basis">—</div><div class="fsub" id="fin-cost-basis-sub"></div></div>
           <div class="fstat"><div class="flbl" data-i18n="finance.stat.paid">Insgesamt bezahlt</div><div class="fval" id="fin-paid">—</div><div class="fsub" id="fin-paid-sub"></div></div>
@@ -909,7 +910,7 @@
                 <option value="hochglanz" data-i18n="settings.theme_hochglanz">Hochglanz</option>
               </select>
             </div>
-            <div class="text-small space-top-minus4" data-i18n="settings.app_theme_hint">Vorgabe für alle Konten (Web &amp; App). Jedes Konto kann unter „Konto &amp; Einstellungen“ ein eigenes Farbschema wählen.</div>
+            <div class="text-small space-top-minus4" data-i18n="settings.app_theme_hint">Vorgabe für alle Konten (Web &amp; App). Jedes Konto kann unter «Konto &amp; Einstellungen» ein eigenes Farbschema wählen.</div>
           </div>
         </div>
         <div class="ssec" id="settings-bl">
@@ -996,18 +997,18 @@
             <div class="ibox space-bottom-075" data-i18n="settings.smtp.hint">Für Registrierungsbestätigungen und Passwort-Rücksetzungen. Ohne Mailserver stehen die Links im Protokoll des Servers.</div>
             <div class="host-port">
               <div class="fg"><label for="smtp-host" data-i18n="settings.smtp.host">Mailserver (SMTP-Host)</label><input type="text" id="smtp-host" placeholder="mail.example.com" /></div>
-              <div class="fg"><label for="smtp-port">Port</label><input inputmode="numeric" type="number" id="smtp-port" placeholder="587" /></div>
+              <div class="fg"><label for="smtp-port" data-i18n="settings.smtp.port">Port</label><input inputmode="numeric" type="number" id="smtp-port" placeholder="587" /></div>
             </div>
             <div class="fg"><label for="smtp-user" data-i18n="settings.smtp.user">Benutzername</label><input type="text" id="smtp-user" autocomplete="off" /></div>
             <div class="fg"><label for="smtp-pass" data-i18n="settings.smtp.pass">Passwort</label><div class="secret-field"><input type="password" id="smtp-pass" autocomplete="off" spellcheck="false" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="smtp-pass" aria-pressed="false" aria-controls="smtp-pass" aria-label="Anzeigen" data-i18n="settings.secret_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
             <div class="fg"><label for="smtp-from" data-i18n="settings.smtp.from">Absender (Von)</label><input type="text" id="smtp-from" placeholder="BrickInventory Manager &lt;noreply@example.com&gt;" /></div>
             <div class="fg"><label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" id="smtp-secure" aria-label="SMTP-Verschlüsselung" data-i18n="settings.smtp.secure_label" data-i18n-attr="aria-label" /> TLS/SSL (Port 465)</label></div>
-            <p class="hint-warning" id="smtp-tls-legacy" role="status" data-style="display:none" data-i18n="settings.smtp.tls_legacy">Die Ausnahme „Zertifikat nicht prüfen“ gibt es nicht mehr. Für ein selbst signiertes Zertifikat bitte hier das Zertifikat (PEM) oder seinen SHA-256-Fingerabdruck eintragen, sonst schlägt der Versand fehl.</p>
+            <p class="hint-warning" id="smtp-tls-legacy" role="status" data-style="display:none" data-i18n="settings.smtp.tls_legacy">Die Ausnahme «Zertifikat nicht prüfen» gibt es nicht mehr. Für ein selbst signiertes Zertifikat bitte hier das Zertifikat (PEM) oder seinen SHA-256-Fingerabdruck eintragen, sonst schlägt der Versand fehl.</p>
             <div class="fg"><label for="smtp-tls-fp" data-i18n="settings.smtp.tls_fp">SHA-256-Fingerabdruck des Serverzertifikats (optional)</label><input type="text" id="smtp-tls-fp" autocomplete="off" spellcheck="false" placeholder="AB:CD:…" /></div>
             <div class="fg"><label for="smtp-tls-ca" data-i18n="settings.smtp.tls_ca">Eigenes Zertifikat oder eigene CA als PEM (für selbst signierte Zertifikate)</label><textarea id="smtp-tls-ca" rows="3" spellcheck="false" placeholder="-----BEGIN CERTIFICATE-----"></textarea></div>
             <button class="btn bp btn-save" id="btn-sav-smtp" data-writing data-i18n="settings.save" data-ico="save">Speichern</button>
             <div class="row gap-8 items-end flex-wrap space-top-05">
-              <div class="fg max-240 without-border"><label for="smtp-test-email" data-i18n="settings.smtp.test_to">Test-E-Mail senden an</label><input type="email" id="smtp-test-email" placeholder="deine@email.com" /></div>
+              <div class="fg max-240 without-border"><label for="smtp-test-email" data-i18n="settings.smtp.test_to">Test-E-Mail senden an</label><input type="email" id="smtp-test-email" placeholder="name@example.org" data-i18n="settings.smtp.test_to_ph" data-i18n-attr="placeholder" /></div>
               <button class="btn bs space-bottom-1px" id="btn-test-smtp" data-writing data-i18n="smtp.test_btn" data-ico="link">Verbindung testen</button>
             </div>
             <div id="smtp-test-result" role="status" data-style="display:none"></div>
@@ -1017,7 +1018,7 @@
 
         <div class="ssec full" id="settings-background">
           <h2 class="stit" data-i18n="settings.background_title" data-ico="clock">Zeitpläne und Preise</h2>
-          <p class="hint-paragraph space-bottom-075" data-i18n="settings.background_hint">Wie lange Preise gelten und wann die Dienste laufen. Jede Änderung gilt sofort; beobachten lässt sich alles unter „Hintergrundarbeiten“.</p>
+          <p class="hint-paragraph space-bottom-075" data-i18n="settings.background_hint">Wie lange Preise gelten und wann die Dienste laufen. Jede Änderung gilt sofort; beobachten lässt sich alles unter «Hintergrundarbeiten».</p>
           <div class="sform">
             <div class="fg"><label for="mon-cache-ttl" data-i18n="monitor.cache_duration">Preise aufbewahren</label>
               <select id="mon-cache-ttl" data-change="saveCacheTtl">
@@ -1391,7 +1392,7 @@
       <div class="ssec space-bottom-125 sform" id="household-invite-box" data-style="display:none">
             <h2 class="stit"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> <span data-i18n="household.invite_title">Konto einladen</span></h2>
             <div class="text-medium space-bottom-075" data-i18n="household.invite_hint">
-              Erzeuge einen Einladungscode. Im anderen Konto unter Mehr → Haushalt → „Einladung annehmen“ eingeben. Der Code gilt 24 Stunden und nur einmal.
+              Erzeuge einen Einladungscode. Im anderen Konto unter Mehr → Haushalt → «Einladung annehmen» eingeben. Der Code gilt 24 Stunden und nur einmal.
             </div>
             <button class="btn bp top-aligned" data-click="createHouseholdInvite">
               <svg class="ico" aria-hidden="true"><use href="#i-link"/></svg> <span data-i18n="household.invite_create">Einladungscode erzeugen</span>
@@ -1436,7 +1437,7 @@
 
 
             <p class="hint-paragraph">
-              <span data-i18n="settings.data_zip_hint">Sets, eigene Teile, Minifiguren, Merkliste und Preisalarme als ZIP mit fünf CSV-Dateien. Eingelesen wird jede Datei über „Importieren“ auf ihrer eigenen Seite. Gutscheine sind nicht enthalten: Nummer und PIN wirken wie Bargeld. Sie lassen sich unter „Gutscheine“ als PDF sichern.</span>
+              <span data-i18n="settings.data_zip_hint">Sets, eigene Teile, Minifiguren, Merkliste und Preisalarme als ZIP mit fünf CSV-Dateien. Eingelesen wird jede Datei über «Importieren» auf ihrer eigenen Seite. Gutscheine sind nicht enthalten: Nummer und PIN wirken wie Bargeld. Sie lassen sich unter «Gutscheine» als PDF sichern.</span>
             </p>
             <div class="row gap-10 flex-wrap items-center space-bottom-1">
               <a class="btn bs" href="/api/v2/settings/export/data" data-i18n="settings.data_zip_btn" data-ico="export">Sets, Teile, Minifiguren, Merkliste &amp; Alarme exportieren (ZIP)</a>
@@ -1445,7 +1446,7 @@
             <!-- ── The BrickLink wanted list has MOVED ── … -->
 
             <p class="hint-paragraph">
-              <span data-i18n="settings.rb_list_hint">Alle Sets im Rebrickable-Listenformat exportieren (Spalten „Set Number,Quantity“), um sie unter „My Sets → Add via List“ bei Rebrickable zu importieren.</span>
+              <span data-i18n="settings.rb_list_hint">Alle Sets im Rebrickable-Listenformat exportieren (Spalten «Set Number,Quantity»), um sie unter «My Sets → Add via List» bei Rebrickable zu importieren.</span>
             </p>
             <div class="row gap-10 flex-wrap items-center">
               <a class="btn bs" href="/api/v2/sets/export/rebrickable" data-i18n="settings.export_rb" data-ico="export">Sets für Rebrickable exportieren</a>
@@ -1525,7 +1526,7 @@
       </div>
       <div class="ssec space-bottom-125">
         <h2 class="stit" data-i18n="settings.qr.title" data-ico="app">QR-Code für die Android-App</h2>
-        <p class="text-medium space-bottom-1" data-i18n="settings.qr.hint">Scanne diesen Code in der Android-App, um Server-URL und Login automatisch zu konfigurieren. Der Code ist 5 Minuten gültig und kann nur einmal verwendet werden.</p>
+        <p class="text-medium space-bottom-1" data-i18n="settings.qr.hint">Scanne diesen Code in der Android-App, um Server-URL und Anmeldung automatisch zu konfigurieren. Der Code ist 5 Minuten gültig und kann nur einmal verwendet werden.</p>
         <div id="qr-container">
           <!-- Hidden URL field — auto-filled from window.location -->
           <!-- How long should the access opened by THIS code stay valid? … -->
@@ -1690,6 +1691,7 @@
   <div class="modal max-720">
     <div class="mhd"><h2 class="mtit" id="add-part-tit" data-i18n="parts.add_title">Teil hinzufügen</h2><button class="btn bs btn-sm" data-click="closeCapture" data-arg="part" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <form id="add-part-inline" data-submit="btn-add-part" novalidate>
+        <p class="text-small text-mut required-note" data-i18n="form.required_note">* Pflichtfeld</p>
           <div class="grid-160">
             <div class="fg"><label for="ap-num-inline" data-i18n="parts.num_label">Teilenummer *</label><input type="text" id="ap-num-inline" autocapitalize="off" autocorrect="off" spellcheck="false" data-first-focus placeholder="z. B. 3001" data-i18n="parts.num_ph" data-i18n-attr="placeholder" aria-required="true" /></div>
             <div class="fg"><label for="ap-color-select" data-i18n="parts.color_label">Farbe</label>
@@ -1715,6 +1717,7 @@
   <div class="modal max-720">
     <div class="mhd"><h2 class="mtit" id="add-fig-tit" data-i18n="figs.add_title">Minifigur hinzufügen</h2><button class="btn bs btn-sm" data-click="closeCapture" data-arg="fig" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <form id="add-fig-inline" data-submit="btn-add-fig" novalidate>
+        <p class="text-small text-mut required-note" data-i18n="form.required_note">* Pflichtfeld</p>
         <div class="grid-160">
           <div class="fg"><label for="af-num-inline"><span data-i18n="figs.num_label">Figur-Nummer *</span> <span class="text-small" data-i18n="figs.num_hint">(Rebrickable-Nummer)</span></label>
             <input type="text" id="af-num-inline" autocapitalize="off" autocorrect="off" spellcheck="false" data-first-focus placeholder="z. B. fig-007357" data-i18n="figs.num_ph" data-i18n-attr="placeholder" aria-required="true" /></div>
@@ -1739,7 +1742,8 @@
     <div class="mhd"><h2 class="mtit" id="add-set-tit" data-i18n="gallery.add.title">Set hinzufügen</h2><button class="btn bs btn-sm" data-click="closeCapture" data-arg="set" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <!-- A two-column grid: labels and fields line up, the button closes at the bottom right. -->
     <form class="capture-grid" data-submit="btn-add" novalidate>
-      <div class="fg"><label for="add-num" data-i18n="gallery.add.number">Set (Nummer oder Name) *</label><span class="suggest-anchor"><input type="text" id="add-num" autocapitalize="off" autocorrect="off" spellcheck="false" data-first-focus placeholder="z. B. 75192-1" data-i18n="gallery.add.number_ph" data-i18n-attr="placeholder" aria-required="true" aria-describedby="add-num-hint" autocomplete="off" /><ul class="suggest-list" id="add-num-list" hidden></ul></span><span class="text-small text-mut" id="add-num-hint" data-i18n="gallery.add.number_hint">Nummer oder Name, z. B. „Falcon“</span><button type="button" class="btn bs btn-sm add-scan-btn" id="btn-add-scan" hidden><svg class="ico" aria-hidden="true"><use href="#i-scan"/></svg><span data-i18n="gallery.add.scan">Barcode scannen</span></button></div>
+      <p class="text-small text-mut required-note" data-i18n="form.required_note">* Pflichtfeld</p>
+      <div class="fg"><label for="add-num" data-i18n="gallery.add.number">Set (Nummer oder Name) *</label><span class="suggest-anchor"><input type="text" id="add-num" autocapitalize="off" autocorrect="off" spellcheck="false" data-first-focus placeholder="z. B. 75192-1" data-i18n="gallery.add.number_ph" data-i18n-attr="placeholder" aria-required="true" aria-describedby="add-num-hint" autocomplete="off" /><ul class="suggest-list" id="add-num-list" hidden></ul></span><span class="text-small text-mut" id="add-num-hint" data-i18n="gallery.add.number_hint">Nummer oder Name, z. B. «Falcon»</span><button type="button" class="btn bs btn-sm add-scan-btn" id="btn-add-scan" hidden><svg class="ico" aria-hidden="true"><use href="#i-scan"/></svg><span data-i18n="gallery.add.scan">Barcode scannen</span></button></div>
       <!-- Camera preview for the barcode; only shown while a scan runs (barcode-scan.js). -->
       <div class="add-scan-box" id="add-scan-box" hidden><video id="add-scan-video" muted playsinline aria-label="Kamerabild für den Barcode" data-i18n="gallery.add.scan_video" data-i18n-attr="aria-label"></video><button type="button" class="btn bs btn-sm" id="btn-add-scan-stop" data-i18n="gallery.add.scan_stop">Scannen beenden</button></div>
       <!-- The chosen set's image, as in the app's scan dialog; set-add.js shows it once a set is picked or typed in full. -->
@@ -2113,7 +2117,8 @@
   <div class="modal max-360">
     <div class="mhd"><h2 class="mtit" id="pw-tit" data-i18n="users.pw_reset_title">Passwort zurücksetzen</h2><button class="btn bs btn-sm" data-click="closePwModal" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <form class="sform" data-submit="btn-rpw">
-      <div class="fg"><label for="rpw-v" data-i18n="users.pw_modal.new_password">Neues Passwort</label><input type="password" id="rpw-v" data-first-focus /></div>
+      <div class="fg"><label for="rpw-v" data-i18n="users.pw_modal.new_password">Neues Passwort</label><input type="password" id="rpw-v" autocomplete="new-password" aria-describedby="rpw-v-rule" data-first-focus />
+        <div class="text-small" id="rpw-v-rule" data-i18n="required.rule" data-i18n-vars='{"n":"12"}'>Mindestens 12 Zeichen, kein häufig verwendetes Passwort.</div></div>
       <input type="hidden" id="rpw-uid" />
       <div class="dialog-footer dialog-footer-eng">
         <button type="button" class="btn bs" data-click="closePwModal" data-i18n="users.pw_modal.cancel">Abbrechen</button>
@@ -2131,6 +2136,7 @@
 <!-- Active language file. Blocking and BEFORE the bundle, because i18n.js on … -->
   <script src="/locales/de.js?v=2026.10.27.1901" data-i18n-locale></script>
 <template id="pdfjs-source"><script type="module" src="/js/pdfjs-boot.js?v=2026.10.27.1901"></script></template>
+<template id="qrcode-source"><script src="/vendor/qrcode/qrcode.min.js"></script></template>
 <!-- One bundle instead of twelve single files. … -->
 <script src="/js/app.bundle.js?v=2026.10.27.1901"></script>
 <!-- Known locations — ONE list for all input fields (set detail, … -->

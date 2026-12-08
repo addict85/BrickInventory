@@ -45,11 +45,11 @@ function manDetailRows(type, id, colorId, item, acqs, ad) {
     detailRow(
       t('detail.qty'),
       html`
-    <button class="btn bs btn-sm" data-click="manQtyChange" data-arg="-1" aria-label="${tRaw('detail.qty_less')}" data-style="font-size:var(--fs-4);padding:2px 8px;line-height:1">−</button>
-    <input inputmode="numeric" type="number" id="man-det-qty" min="1" aria-label="${tRaw('detail.qty')}" value="${totalQty}" data-style="width:4.5em;text-align:center;border:1px solid var(--field-border);border-radius:6px;padding:2px;font-weight:600" data-change="manQtySave" />
-    <button class="btn bs btn-sm" data-click="manQtyChange" data-arg="1" aria-label="${tRaw('detail.qty_more')}" data-style="font-size:var(--fs-4);padding:2px 8px;line-height:1">+</button>
+    <button class="btn bs btn-sm btn-step" data-click="manQtyChange" data-arg="-1" aria-label="${tRaw('detail.qty_less')}">−</button>
+    <input class="inline-field inline-field-qty" inputmode="numeric" type="number" id="man-det-qty" min="1" aria-label="${tRaw('detail.qty')}" value="${totalQty}" data-change="manQtySave" />
+    <button class="btn bs btn-sm btn-step" data-click="manQtyChange" data-arg="1" aria-label="${tRaw('detail.qty_more')}">+</button>
   `,
-      { valueStyle: 'display:flex;align-items:center;gap:6px' },
+      { valueClass: 'dv-row' },
     ),
   );
 
@@ -59,7 +59,7 @@ function manDetailRows(type, id, colorId, item, acqs, ad) {
       detailRow(
         'BrickLink-Nr.',
         html`
-      <input type="text" value="${item.bl_fig_number || ''}" placeholder="${tRaw('figs.bl_placeholder')}" aria-label="${tRaw('figs.bl_number')}" data-style="width:9em;max-width:100%;text-align:right;border:1px solid var(--field-border);border-radius:6px;padding:2px 6px"
+      <input class="inline-field inline-field-amount" type="text" value="${item.bl_fig_number || ''}" placeholder="${tRaw('figs.bl_placeholder')}" aria-label="${tRaw('figs.bl_number')}"
         data-blur="saveManualFigBl" data-arg="${id}" data-arg2="${item?.user_id || ''}" />
     `,
       ),
@@ -69,17 +69,17 @@ function manDetailRows(type, id, colorId, item, acqs, ad) {
   // A part's color is editable, in case it was loaded wrong — exactly a part with no color name
   // needs this row. The same list as when recording (loadBrickColors), loaded after drawing.
   if (type === 'part') {
-    const swatch = html`<span id="man-color-dot" data-style="display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.15);vertical-align:middle;flex:0 0 auto" data-color-hex="${escHex(item.color_hex, 'var(--s300)')}"></span>`;
+    const swatch = html`<span id="man-color-dot" class="color-dot" data-color-hex="${escHex(item.color_hex, 'var(--s300)')}"></span>`;
     rows.push(
       detailRow(
         t('parts.color_label'),
         html`${swatch}
-      <select id="man-color-choice" aria-label="${tRaw('parts.color_label')}" data-style="max-width:150px;border:1px solid var(--field-border);border-radius:6px;padding:2px 4px;font-size:var(--fs-2)"
+      <select class="inline-field inline-field-select" id="man-color-choice" aria-label="${tRaw('parts.color_label')}"
         data-change="savePartColor" data-part="${id}" data-color="${colorId}"
         data-owner="${item?.user_id ?? ''}">
         <option value="${colorId}">${item.color_name ? colorName(item.color_name) : tRaw('parts.no_color_dash')}</option>
       </select>`,
-        { valueStyle: 'display:flex;align-items:center;gap:6px;justify-content:flex-end' },
+        { valueClass: 'dv-row dv-end' },
       ),
     );
   }
@@ -98,7 +98,7 @@ function manDetailRows(type, id, colorId, item, acqs, ad) {
           `data-part="${escJs(id)}" data-color="${colorId}" ` +
           `data-owners="${esc(item?.user_id ?? '')}"`,
       ),
-      { valueStyle: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end' },
+      { valueClass: 'dv-row dv-end dv-wrap' },
     ),
   );
 
@@ -108,12 +108,12 @@ function manDetailRows(type, id, colorId, item, acqs, ad) {
       t('detail.purchase_price'),
       html`
       ${renderManAcqSummary(acqs, type, id, colorId)}
-      <button class="btn bs btn-sm" data-click="openManAcqModal" data-style="margin-top:4px;font-size:var(--fs-1);padding:2px 10px">${ico('edit')} ${tRaw('detail.edit_prices')}</button>
+      <button class="btn bs btn-sm btn-tiny" data-click="openManAcqModal">${ico('edit')} ${tRaw('detail.edit_prices')}</button>
     `,
       {
-        rowsStyle: 'align-items:flex-start',
+        class: 'dr-top',
         valueId: 'man-acq-summary',
-        valueStyle: 'flex-direction:column;align-items:flex-end;gap:3px',
+        valueClass: 'dv-stack',
       },
     ),
   );
@@ -122,9 +122,9 @@ function manDetailRows(type, id, colorId, item, acqs, ad) {
   // Until enough points are collected the chart stays empty — that is expected.
   rows.push(html`<div id="man-market-rows"></div>`);
 
-  rows.push(html`<div data-style="margin-top:10px">
-    <h3 class="area-title" data-style="margin-bottom:4px">${tRaw('detail.price_history')}</h3>
-    <div id="man-chart-content"><span data-style="color:var(--mut);font-size:var(--fs-1)">${tRaw('common.loading')}</span></div>
+  rows.push(html`<div class="space-top-10">
+    <h3 class="area-title space-bottom-4">${tRaw('detail.price_history')}</h3>
+    <div id="man-chart-content"><span class="text-small">${tRaw('common.loading')}</span></div>
   </div>`);
 
   return rows;
@@ -150,16 +150,12 @@ function loadManPriceHistory(type, id, colorId) {
         el,
         ph?.success
           ? priceChartSVG(ph, `man-${String(id).replace(/[^a-zA-Z0-9]/g, '')}-${colorId || 0}`, chartWidth(el))
-          : html`<span data-style="color:var(--mut);font-size:var(--fs-1)">${tRaw('detail.no_history')}</span>`,
+          : html`<span class="text-small">${tRaw('detail.no_history')}</span>`,
       );
     })
     .catch(() => {
       const el = G('man-chart-content');
-      if (el)
-        setHtml(
-          el,
-          html`<span data-style="color:var(--mut);font-size:var(--fs-1)">${tRaw('detail.no_history')}</span>`,
-        );
+      if (el) setHtml(el, html`<span class="text-small">${tRaw('detail.no_history')}</span>`);
     });
 }
 

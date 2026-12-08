@@ -53,7 +53,7 @@ function setDetailHtml(sn, acqs) {
   const priceRow = html`<div class="m-value-header" id="m-market-rows" data-header="1" role="group" aria-label="${tRaw('detail.value')}"><div class="skeleton-row"></div><div class="skeleton-row short"></div></div>`;
   const pnlRow = '';
   const qtyRow = detailRow(t('detail.qty'), quantityBlock(set, acqs, setDetailState.writableAccounts), {
-    rowsStyle: 'align-items:flex-start',
+    class: 'dr-top',
     valueId: 'm-quantity',
     pair: true,
   });
@@ -66,18 +66,15 @@ function setDetailHtml(sn, acqs) {
       <button class="btn bs btn-sm detail-button" data-click="openAcqModal" data-arg="${sn}">${ico('edit')} ${tRaw('detail.edit_prices')}</button>
     `,
     {
-      rowsStyle: 'align-items:flex-start',
+      class: 'dr-top',
       valueId: 'm-acq-summary',
-      valueStyle: 'flex-direction:column;align-items:flex-end;gap:3px',
+      valueClass: 'dv-stack',
       pair: true,
     },
   );
 
   const left = html`${priceRow}${pnlRow}`;
-  setHtml(
-    G('m-sparkline-content'),
-    html`<span data-style="color:var(--mut);font-size:var(--fs-1)">${tRaw('common.loading')}</span>`,
-  );
+  setHtml(G('m-sparkline-content'), html`<span class="text-small">${tRaw('common.loading')}</span>`);
   // Both counts are the catalog's (the set as sold), not what this account owns: the label says so,
   // because the metric tiles above the collection count owned pieces.
   const right = html`<dl>
@@ -91,16 +88,15 @@ function setDetailHtml(sn, acqs) {
       t('detail.alert'),
       alertBlock(sn, 'm', (openSet?.conditions || []).includes('N') || !(openSet?.conditions || []).length ? 'N' : 'U'),
       {
-        class: 'alert-row',
+        class: 'alert-row dr-top',
         pair: true,
-        rowsStyle: 'align-items:flex-start',
-        valueStyle: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end',
+        valueClass: 'dv-row dv-end dv-wrap',
       },
     )}
     ${detailRow(
       t('detail.storage'),
       html`${locationBlock('m-storage', set.storage, `data-change="saveSetLocation" data-arg="${escJs(sn)}"`)}<button type="button" class="close-view" data-click="viewFromDialog" data-arg="locations">${tRaw('detail.locations_manage')}</button>`,
-      { valueStyle: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end', pair: true },
+      { valueClass: 'dv-row dv-end dv-wrap', pair: true },
     )}
     ${detailRow(
       t('detail.created'),
@@ -127,7 +123,7 @@ function loadSetFollowups(sn, acqs) {
       el,
       ph.success
         ? priceChartSVG(ph, sn.replace(/[^a-zA-Z0-9]/g, ''), chartWidth(el), multi)
-        : html`<span data-style="color:var(--mut);font-size:var(--fs-1)">${tRaw(ph.networkError ? 'chart.offline' : 'detail.no_history')}</span>`,
+        : html`<span class="text-small">${tRaw(ph.networkError ? 'chart.offline' : 'detail.no_history')}</span>`,
     );
   });
 }

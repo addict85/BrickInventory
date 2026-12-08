@@ -246,11 +246,11 @@ function updatePartsSentinel() {
     setHtml(
       s,
       partsState.total
-        ? html`<div data-style="text-align:center;color:var(--mut);font-size:var(--fs-2);padding:1rem">${tRaw('parts.entries', { n: partsState.total })}</div>`
+        ? html`<div class="text-medium list-note">${tRaw('parts.entries', { n: partsState.total })}</div>`
         : '',
     );
   } else {
-    setHtml(s, loadDisplay('', { style: 'padding:1rem' }));
+    setHtml(s, loadDisplay('', { class: 'pad-1' }));
   }
 }
 
@@ -378,14 +378,14 @@ export function renderManualParts() {
       const priceStr = partPrice != null ? tRaw('finance.per', { price: fmtN(partPrice, accountCurrency) }) : '—';
       const condBadge = condBadges(p);
       const k = tileName();
-      return html`<div class="man-tile" tabindex="0" role="button"${k.attr} aria-keyshortcuts="Delete" data-click="openManDetail" data-arg="part" data-arg2="${p.part_number}" data-arg3="${p.color_id || 0}" data-style="cursor:pointer">
+      return html`<div class="man-tile cursor-pointer" tabindex="0" role="button"${k.attr} aria-keyshortcuts="Delete" data-click="openManDetail" data-arg="part" data-arg2="${p.part_number}" data-arg3="${p.color_id || 0}">
         <div class="ca"><span class="delbtn" data-click="deleteManualPartStop"${genuine()} aria-hidden="true" data-arg="${p.part_number}" data-arg2="${p.color_id || 0}" data-arg3="${p.user_id || ''}" data-key-hint="${tRaw('tile.delete_key')}" title="${t('parts.delete.title')}">${TRASH_ICON_SVG}</span></div>
         ${img}
         <div class="man-tile-num" title="${p.part_number}">${p.bl_part_number || p.part_number}</div>
         <div class="man-tile-name">${p.part_name || '—'}</div>
         ${colorRow}
         <div class="tile-more"${k.teil(0)}>
-        <div data-style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:2px">
+        <div class="tag-row">
           <span class="qbadge">×${p.quantity}</span>${condBadge}${ownerBadges(p)}
         </div>
         <div class="price man-price">${priceStr}</div>

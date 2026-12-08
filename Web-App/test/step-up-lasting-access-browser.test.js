@@ -64,7 +64,7 @@ test('step-up before lasting access in the browser', { timeout: 180_000 }, async
     assert.equal(await b.evaluate(confirmOpen), false, 'a yes/no dialog before the proof');
     assert.equal(
       await b.evaluate(`document.getElementById('su-title').textContent`),
-      `Einladung von „${MAIN}“ annehmen?`,
+      `Einladung von «${MAIN}» annehmen?`,
     );
     assert.equal(await b.evaluate(`document.getElementById('su-code-wrap').hidden`), false, 'the code field');
     assert.equal(await b.evaluate(`document.getElementById('su-pw-wrap').hidden`), true, 'no password field');
