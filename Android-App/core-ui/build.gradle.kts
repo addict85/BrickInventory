@@ -22,6 +22,8 @@ dependencies {
     implementation(project(":core-auth"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
+    // ListAndDetail splits at the hinge of a foldable (FoldingFeature).
+    implementation(libs.androidx.window)
     implementation(libs.bundles.camera)
     implementation(libs.androidx.appcompat)
     implementation(libs.coil.network.core)
