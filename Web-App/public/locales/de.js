@@ -533,6 +533,7 @@ window.I18N_DE = {
   'users.action.voucher_export': 'Gutscheine als PDF exportiert',
   'users.action.takeover_announced': 'Änderung an einem Konto angekündigt',
   'users.action.account_locked': 'Konto vom Inhaber gesperrt («Das war ich nicht»)',
+  'users.action.new_device_unmailed': 'Anmeldung von einem neuen Gerät, keine Mail möglich',
   'users.action.takeover_cancelled': 'Angekündigte Änderung vom Konto aufgehoben (Anmeldung oder Link)',
   'users.takeover_later':
     'Die Änderung gilt ab {time}, wenn sich das Konto bis dahin nicht anmeldet oder über den Link in der Mail abbricht. Das Konto und alle Administratoren wurden per Mail benachrichtigt.',
@@ -889,6 +890,7 @@ window.I18N_DE = {
   'monitor.kind.cleanup': 'Aufräumen (stündlich)',
   'monitor.kind.cleanup_daily': 'Aufräumen (täglich)',
   'monitor.kind.voucher_balances': 'Gutschein-Guthaben (nachts)',
+  'monitor.kind.sign_in_notices': 'Hinweise zu neuen Geräten senden',
   'prog.processing': 'Wird verarbeitet…',
   'prog.step_meta': 'Set-Informationen abrufen',
   'prog.step_image': 'Bild herunterladen',

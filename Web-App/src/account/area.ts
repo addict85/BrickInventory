@@ -6,6 +6,7 @@ import * as loginFlow from './loginFlow';
 import * as deviceToken from './deviceToken';
 import { accountJobKinds } from './jobs';
 import * as accountNotice from './accountNotice';
+import * as signInNotices from './signInNotices';
 import * as sideRuns from './sideRuns';
 import * as changeProfile from './changeProfile';
 import * as loginLimiter from './loginLimiter';
@@ -81,7 +82,8 @@ function accounts(k: AccountContext) {
     setPasswordPerLink: bound(k)(accountsService.setPasswordPerLink),
     addAccount: bound(k)(accountsService.addAccount),
     removeAccount: bound(k)(adminActions.accountRemoveBy),
-    jobKinds: accountJobKinds,
+    jobKinds: () => accountJobKinds(k),
+    confirmDevice: bound(k)(signInNotices.confirmDevice),
     adminHintInBackground: bound(k)(accountNotice.adminHintInBackground),
     hintInBackground: bound(k)(accountNotice.hintInBackground),
     joinHousehold: bound(k)(accountNotice.joinHousehold),

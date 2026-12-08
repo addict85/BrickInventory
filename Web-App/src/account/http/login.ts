@@ -10,6 +10,8 @@ import { sendError } from '../../http/httpResponse';
 import { attempts } from '../../infra/result';
 import type { AccountServices } from '../area';
 import { deviceSummary } from '../deviceSummary';
+import { deviceSecret } from './deviceCookie';
+import type { AppConfig } from '../../infra/config';
 
 /** Until the factor is set up only this works (loginAtInbox); the rule lives in openFactorRequired. */
 export async function secondFactorRequired(account: AccountServices, req: Request): Promise<boolean> {
@@ -39,7 +41,8 @@ export function login(
   return account.checkCredentials({ ip: address(req) }, username, password, code, passkeyResponse);
 }
 
-/** New session id against session fixation; save immediately so the next request already knows the new id. */
+/** New session id against session fixation; save immediately so the next request already knows the new id.
+ * The saved row raises a new-device notice in the database; the device cookie lets it drop that again. */
 export async function establishSession(
   account: AccountServices,
   req: Request,
@@ -49,6 +52,18 @@ export async function establishSession(
     isAdmin: boolean;
     mustChangePassword?: boolean;
   },
+  config: Readonly<AppConfig>,
+): Promise<void> {
+  await saveNewSession(account, req, data);
+  if (!req.sessionID) return;
+  // A failure keeps the notice: a mail too many rather than a sign-in unreported.
+  await attempts('login:known-device', account.confirmDevice(req.sessionID, deviceSecret(req, config)));
+}
+
+async function saveNewSession(
+  account: AccountServices,
+  req: Request,
+  data: Parameters<typeof establishSession>[2],
 ): Promise<void> {
   // Without an answer 0: when in doubt, the comparison signs out the next request.
   const sitzungsVersion =

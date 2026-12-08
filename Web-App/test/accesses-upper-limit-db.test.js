@@ -84,8 +84,13 @@ test('upper limits for sessions, tokens and priority', { concurrency: 1 }, async
         );
       }
     }
-    const establishSession = (...a) =>
-      _req('src/account/http/login.js').establishSession(require('./helpers/sources').testServices().account, ...a);
+    const establishSession = (req, data) =>
+      _req('src/account/http/login.js').establishSession(
+        require('./helpers/sources').testServices().account,
+        req,
+        data,
+        require('./helpers/sources').liveConfig(),
+      );
     const app = express();
     app.use(
       session({

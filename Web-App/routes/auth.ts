@@ -38,12 +38,17 @@ async function signedInResponses(
 ) {
   await d.account.admin.cancelTakeovers(Number(user.id));
   if (!withToken) {
-    await establishSession(d.account, req, {
-      userId: Number(user.id),
-      username: user.username,
-      isAdmin: user.is_admin,
-      mustChangePassword: user.must_change_password === true,
-    });
+    await establishSession(
+      d.account,
+      req,
+      {
+        userId: Number(user.id),
+        username: user.username,
+        isAdmin: user.is_admin,
+        mustChangePassword: user.must_change_password === true,
+      },
+      d.config,
+    );
     if (user.must_change_password === true) grantOnboardingProof(req, 'password_change', d.clock.now());
     else if (await d.account.openFactorRequired(Number(user.id), user.is_admin === true))
       grantOnboardingProof(req, 'second_factor_setup', d.clock.now());
@@ -233,12 +238,17 @@ async function postAuthChangePassword(
   // Ends all accesses, including the own; the session is rebuilt afterwards.
   const account = await d.account.changeOwnPassword(uid, newPassword, req.input.passkeys_revoked === true);
   if (req.session?.userId && account) {
-    await establishSession(d.account, req, {
-      userId: uid,
-      username: account.username,
-      isAdmin: req.session.isAdmin === true,
-      mustChangePassword: false,
-    });
+    await establishSession(
+      d.account,
+      req,
+      {
+        userId: uid,
+        username: account.username,
+        isAdmin: req.session.isAdmin === true,
+        mustChangePassword: false,
+      },
+      d.config,
+    );
     if (await d.account.openFactorRequired(uid, req.session.isAdmin === true))
       grantOnboardingProof(req, 'second_factor_setup', d.clock.now());
   }

@@ -25,8 +25,13 @@ const _req = require('./helpers/sources').buildAndRequire();
 const express = require(path.join(ROOT, 'node_modules', 'express'));
 const session = require(path.join(ROOT, 'node_modules', 'express-session'));
 const { sessionMaxDuration } = _req('src/account/sessionDeadline.js');
-const establishSession = (...a) =>
-  _req('src/account/http/login.js').establishSession(require('./helpers/sources').testServices().account, ...a);
+const establishSession = (req, data) =>
+  _req('src/account/http/login.js').establishSession(
+    require('./helpers/sources').testServices().account,
+    req,
+    data,
+    require('./helpers/sources').liveConfig(),
+  );
 
 const { sleep } = require('./helpers/time');
 
