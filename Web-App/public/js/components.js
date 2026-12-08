@@ -17,39 +17,36 @@ import { viewState } from './view-state.js';
  * @param {string | import('./escaping.js').SafeHtml} label
  * @param {import('./escaping.js').Markup | string} value
  * @param {object} [o]
- * @param {string} [o.valueStyle]  additional style (data-style) on the value element
- * @param {string} [o.rowsStyle] additional style (data-style) on the row
+ * @param {string} [o.valueClass]  additional class on the value element (layout of several parts)
  * @param {string} [o.valueId]    id on the value element, for filling it later
  * @param {string} [o.class]    additional class on the row
  * @param {boolean} [o.pair]     as dt/dd, for rows in a <dl>: screen readers announce name and value as a pair
  */
 export function detailRow(label, value, o = {}) {
-  const zStyle = o.rowsStyle ? ` data-style="${o.rowsStyle}"` : '';
   const zClass = o.class ? ` ${o.class}` : '';
-  const wStyle = o.valueStyle ? ` data-style="${o.valueStyle}"` : '';
+  const wClass = o.valueClass ? ` ${o.valueClass}` : '';
   const wId = o.valueId ? ` id="${o.valueId}"` : '';
-  const [l, i, s] = [rawHtml(label), rawHtml(wId), rawHtml(wStyle)];
+  const [l, i, c] = [rawHtml(label), rawHtml(wId), rawHtml(wClass)];
   const v = typeof value === 'string' ? rawHtml(value) : value;
   const pair = o.pair
-    ? html`<dt class="dl">${l}</dt><dd class="dv"${i}${s}>${v}</dd>`
-    : html`<span class="dl">${l}</span><span class="dv"${i}${s}>${v}</span>`;
-  return html`<div class="dr${zClass}"${rawHtml(zStyle)}>${pair}</div>`;
+    ? html`<dt class="dl">${l}</dt><dd class="dv${c}"${i}>${v}</dd>`
+    : html`<span class="dl">${l}</span><span class="dv${c}"${i}>${v}</span>`;
+  return html`<div class="dr${zClass}">${pair}</div>`;
 }
 
 /**
  * The loading indicator — spinner and text, as five places built it.
  *
  * @param {string} text already translated text
- * @param {{ style?: string, small?: boolean }} [o]  small: an area, e.g. for the chart
+ * @param {{ class?: string, small?: boolean }} [o]  small: an area, e.g. for the chart; class: e.g. extra padding
  */
 export function loadDisplay(text, o = {}) {
-  const style = o.style ? ` data-style="${o.style}"` : '';
   // Without text only the spinner — that is how the parts summary does it, where it already says next to it what is
   // being waited for.
   const content = o.small
     ? '<div class="skeleton-surface"></div>'
     : '<div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row short"></div>';
-  return html`${html`<div class="load-skeleton${o.small ? ' small' : ''}" role="status" aria-busy="true"${rawHtml(style)}>`}${html`<span class="vh">${text ? rawHtml(text) : tRaw('common.loading')}</span>${rawHtml(content)}</div>`}`;
+  return html`${html`<div class="load-skeleton${o.small ? ' small' : ''}${o.class ? ` ${o.class}` : ''}" role="status" aria-busy="true">`}${html`<span class="vh">${text ? rawHtml(text) : tRaw('common.loading')}</span>${rawHtml(content)}</div>`}`;
 }
 
 /**

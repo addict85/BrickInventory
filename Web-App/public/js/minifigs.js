@@ -219,7 +219,7 @@ export function renderFigs(list, target) {
         const dateVal = /** @type {string | null} */ (f.set_added_at || null);
         const captured = dateVal ? fmtDate(dateVal) : '—';
         // Clickable like the tile: the same detail dialog in both views.
-        return html`<tr data-style="cursor:pointer" data-click="${f.source === 'manual' ? 'openManDetail' : 'openSetItemDetail'}" data-arg="fig" data-arg2="${f.fig_number}" data-arg3="0">
+        return html`<tr class="cursor-pointer" data-click="${f.source === 'manual' ? 'openManDetail' : 'openSetItemDetail'}" data-arg="fig" data-arg2="${f.fig_number}" data-arg3="0">
           <td>${imgSrc ? imageTag({ src: imgSrc, alt: '', class: 'image-small', ph: 'figur' }) : html`<span class="image-ph image-small" aria-hidden="true">${placeholderContent('figur')}</span>`}</td>
           <td>${rowsButton(
             {
@@ -228,12 +228,12 @@ export function renderFigs(list, target) {
               arg2: f.fig_number,
               arg3: 0,
             },
-            html`<span data-style="font-family:var(--mono);font-size:var(--fs-1);color:var(--b600)">${f.fig_number}</span>`,
+            html`<span class="item-number-small">${f.fig_number}</span>`,
             tRaw('row.open', { name: f.fig_name || f.fig_number, nr: f.fig_number }),
           )}</td>
-          <td data-style="max-width:200px">${f.fig_name || '—'}</td>
-          <td><span data-style="font-family:var(--mono);font-weight:600;color:var(--b700)">${f.total_quantity || f.quantity}</span></td>
-          <td data-style="font-size:var(--fs-1);color:var(--mut)">${captured}</td>
+          <td class="max-200">${f.fig_name || '—'}</td>
+          <td><span class="item-number">${f.total_quantity || f.quantity}</span></td>
+          <td class="text-small">${captured}</td>
         </tr>`;
       })}</tbody></table></div>`,
     );
@@ -344,13 +344,13 @@ export function renderManualFigsTable() {
       const priceStr = figPrice != null ? tRaw('finance.per', { price: fmtN(figPrice, accountCurrency) }) : '—';
       const condBadge = condBadges(f);
       const k = tileName();
-      return html`<div class="man-tile" tabindex="0" role="button"${k.attr} aria-keyshortcuts="Delete" data-click="openManDetail" data-arg="fig" data-arg2="${f.fig_number}" data-arg3="0" data-style="cursor:pointer">
+      return html`<div class="man-tile cursor-pointer" tabindex="0" role="button"${k.attr} aria-keyshortcuts="Delete" data-click="openManDetail" data-arg="fig" data-arg2="${f.fig_number}" data-arg3="0">
         <div class="ca"><span class="delbtn" data-click="deleteManualFigStop"${genuine()} aria-hidden="true" data-arg="${f.fig_number}" data-arg2="${f.user_id || ''}" data-key-hint="${tRaw('tile.delete_key')}" title="${t('figs.delete')}">${TRASH_ICON_SVG}</span></div>
         ${img}
         <div class="man-tile-num">${f.fig_number}</div>
         <div class="man-tile-name">${f.fig_name || '—'}</div>
         <div class="tile-more"${k.teil(0)}>
-        <div data-style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:2px">
+        <div class="tag-row">
           <span class="qbadge">×${f.quantity}</span>${condBadge}${ownerBadges(f)}
         </div>
         <div class="price man-price">${priceStr}</div>

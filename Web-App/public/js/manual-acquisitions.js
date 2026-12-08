@@ -31,10 +31,7 @@ function openManAcqModal() {
       : manualParts().find(p => p.part_number === id)?.part_name || id;
   G('acq-modal-tit').textContent = tRaw('detail.edit_prices');
   G('acq-modal-sub').textContent = title;
-  setHtml(
-    G('acq-modal-body'),
-    html`<div data-style="color:var(--mut);font-size:var(--fs-2)">${tRaw('common.loading')}</div>`,
-  );
+  setHtml(G('acq-modal-body'), html`<div class="text-medium">${tRaw('common.loading')}</div>`);
   G('man-detail-modal').classList.remove('open');
   saved.clear();
   G('acq-modal').classList.add('open');
@@ -80,10 +77,7 @@ async function loadManAcqModal(type, id, colorId) {
 export function renderManAcqBody(type, id, colorId, acqs, totals) {
   // Same table builder, with save and delete per kind
   if (!acqs.length) {
-    setHtml(
-      G('acq-modal-body'),
-      html`<div data-style="color:var(--mut);font-size:var(--fs-3);padding:.5rem 0">—</div>`,
-    );
+    setHtml(G('acq-modal-body'), html`<div class="text-3-mut pad-y-05">—</div>`);
     return;
   }
   let markup = html`<div class="tw"><table class="dt acq-table" aria-label="${tRaw('detail.purchase_price')}">

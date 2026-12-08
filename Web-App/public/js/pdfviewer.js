@@ -83,7 +83,7 @@ export async function openPdfViewer(url, title, opt = {}) {
 
   const pdfjsLib = await loadPdfjs();
   if (!pdfjsLib) {
-    if (loading) setHtml(loading, html`<span data-style="color:#f88;padding:20px">${tRaw('pdf.lib_missing')}</span>`);
+    if (loading) setHtml(loading, html`<span class="pdf-load-error">${tRaw('pdf.lib_missing')}</span>`);
     return;
   }
   try {
@@ -109,7 +109,7 @@ export async function openPdfViewer(url, title, opt = {}) {
   } catch (e) {
     if (loading) {
       loading.style.display = 'flex';
-      setHtml(loading, html`<span data-style="color:#f88;padding:20px;text-align:center">${loadFailureText(e)}</span>`);
+      setHtml(loading, html`<span class="pdf-load-error">${loadFailureText(e)}</span>`);
     }
   }
 }

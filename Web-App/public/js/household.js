@@ -39,7 +39,7 @@ function renderHousehold(d) {
     /** @type {(a: { id: number, username?: string | null, via?: string | null }) => string} */ action,
   ) =>
     html`<ul class="household-list">${entries.map(
-      a => html`<li data-style="display:contents">
+      a => html`<li class="contents">
       <span class="household-name"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg>${a.username}</span>
       <span class="household-action">${rawHtml(action(a))}</span>
     </li>`,
@@ -58,7 +58,7 @@ function renderHousehold(d) {
   }
   if (d.sub_accounts?.length) {
     parts.push(
-      html`${parent.length ? html`<div data-style="margin-top:.6rem">` : html`<div>`}${tRaw('household.state_main', { n: d.sub_accounts.length })}${list(
+      html`${parent.length ? html`<div class="space-top-06">` : html`<div>`}${tRaw('household.state_main', { n: d.sub_accounts.length })}${list(
         d.sub_accounts,
         a =>
           `<button class="btn bs btn-sm" data-click="unlinkHousehold"${genuine()} data-arg="${a.id}" data-arg2="${esc(a.username || '')}">${t('household.unlink_sub')}</button>`,
@@ -66,13 +66,13 @@ function renderHousehold(d) {
     );
   }
   if (!parts.length) {
-    parts.push(html`<div data-style="color:var(--mut)">${t('household.state_none', { cur: d.currency || '' })}</div>`);
+    parts.push(html`<div class="text-mut">${t('household.state_none', { cur: d.currency || '' })}</div>`);
   }
   if (d.former_links?.length) {
-    parts.push(html`<div role="note" data-style="margin-top:.8rem;padding:.6rem .8rem;border-radius:8px;background:var(--b100);color:var(--b600)">
+    parts.push(html`<div class="info-note" role="note">
       ${tRaw('household.former_intro')}${list(
         d.former_links,
-        a => `<span data-style="color:var(--mut)">${a.via ? t('household.former_via', { via: a.via }) : ''}</span>
+        a => `<span class="text-mut">${a.via ? t('household.former_via', { via: a.via }) : ''}</span>
               <button class="btn bs btn-sm" data-click="dismissFormerLink" data-arg="${a.id}">${t('household.former_dismiss')}</button>`,
       )}
     </div>`);

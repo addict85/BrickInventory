@@ -39,7 +39,7 @@ function defaultConditionCell(p) {
     p.condition === 'N' || p.condition === 'U' ? p.condition : xmlState.report?.default_condition || null;
   const fromDefault = p.condition !== 'N' && p.condition !== 'U';
   return conditionValue
-    ? html`<span class="cond-badge ${conditionValue === 'U' ? 'cond-used' : 'cond-new'}">${tRaw(conditionValue === 'U' ? 'common.condition_used' : 'common.condition_new')}</span>${fromDefault ? html`<div data-style="color:var(--mut);font-size:var(--fs-1)">${tRaw('wanted.cond_default')}</div>` : ''}`
+    ? html`<span class="cond-badge ${conditionValue === 'U' ? 'cond-used' : 'cond-new'}">${tRaw(conditionValue === 'U' ? 'common.condition_used' : 'common.condition_new')}</span>${fromDefault ? html`<div class="text-small">${tRaw('wanted.cond_default')}</div>` : ''}`
     : '';
 }
 
@@ -59,10 +59,10 @@ function correctionCells(p, i) {
     width = 72,
     key = 'wanted.field_quantity',
   ) =>
-    html`<input data-change="wantedCorrectionValue" data-field="${name}" data-i="${i}" aria-label="${tRaw(key, { id })}"
+    html`<input class="xml-field xml-field-number" data-change="wantedCorrectionValue" data-field="${name}" data-i="${i}" aria-label="${tRaw(key, { id })}"
        value="${value}" ${rawHtml(extra)}
        data-width-px="${width}"
-       data-style="font-size:var(--fs-1);padding:2px 4px;border:1px solid var(--field-border);border-radius:5px;text-align:right" />`;
+       />`;
   const quantityCell = field('quantity', correction.quantity ?? p.quantity, 'type="number" min="1" step="1"');
   // The price per unit. Empty means "none" — then import fetches the market price, like MAXPRICE=-1 in
   // the file.
@@ -79,8 +79,8 @@ function correctionCells(p, i) {
   const conditionNow = correction.condition !== undefined ? (correction.condition ?? '') : (p.condition ?? '');
   const option = (/** @type {string} */ w, /** @type {string} */ text) =>
     html`<option value="${w}"${conditionNow === w ? ' selected' : ''}>${text}</option>`;
-  const conditionSelect = html`<select data-change="wantedCorrectionValue" data-field="condition" data-i="${i}" aria-label="${tRaw('wanted.field_state', { id })}"
-      data-style="font-size:var(--fs-1);padding:2px;border:1px solid var(--field-border);border-radius:5px">
+  const conditionSelect = html`<select class="xml-field" data-change="wantedCorrectionValue" data-field="condition" data-i="${i}" aria-label="${tRaw('wanted.field_state', { id })}"
+     >
       ${option('', tRaw('wanted.cond_default_opt'))}
       ${option('N', tRaw('common.condition_new'))}
       ${option('U', tRaw('common.condition_used'))}
@@ -95,7 +95,7 @@ function row(p, i) {
     ? imageTag({ src: imgUrl(fullUrl(p.image), true), alt: '', class: 'image-40', ph: 'teil' })
     : html`<span class="image-ph image-40" aria-hidden="true">${placeholderContent('teil')}</span>`;
   const dot = p.color_hex
-    ? html`<span data-style="display:inline-block;width:10px;height:10px;border-radius:50%;border:1px solid rgba(0,0,0,.15);margin-right:4px"
+    ? html`<span class="color-dot dot-10 dot-gap"
         data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></span>`
     : '';
   const { outcome, reason } = outcomeTexts(p);
@@ -104,20 +104,19 @@ function row(p, i) {
   const correction = xmlState.corrections.get(i) || {};
   const id = p.bl_id;
 
-  return html`<tr${p.outcome === 'open' ? html` data-style="background:var(--s50)"` : ''}>
+  return html`<tr class="bg-subtle"${p.outcome === 'open' ? html`` : ''}>
     <td>${image}</td>
-    <td data-style="font-family:monospace;font-size:var(--fs-1)">${p.bl_id}${p.rb_id && p.rb_id !== p.bl_id ? html`<div data-style="color:var(--mut)">→ ${p.rb_id}</div>` : ''}</td>
-    <td data-style="font-size:var(--fs-2)">${p.name || ''}${p.name_guessed ? html`<div data-style="color:var(--mut);font-size:var(--fs-1)">${tRaw('wanted.name_guessed')}</div>` : ''}</td>
-    <td data-style="font-size:var(--fs-2);white-space:nowrap">${dot}${p.color_name || ''}${p.bl_color !== null && !p.color_name ? html`<span data-style="color:var(--mut)">BL ${p.bl_color}</span>` : ''}</td>
-    <td data-style="text-align:right">${quantityCell}</td>
-    <td data-style="font-size:var(--fs-1);white-space:nowrap">${conditionSelect}${conditionNow === '' && conditionCell ? html`<div data-style="margin-top:2px">${conditionCell}</div>` : ''}</td>
-    <td data-style="text-align:right">${priceCell}</td>
-    <td data-style="font-size:var(--fs-1)">${rawHtml(outcome)}${reason ? html`<div data-style="color:var(--mut);font-size:var(--fs-1)">${rawHtml(reason)}</div>` : ''}</td>
-    <td><input type="text" value="${correction.rb_id ?? ''}" placeholder="${tRaw('wanted.rb_id_ph')}" aria-label="${tRaw('wanted.field_rb', { id })}" data-style="width:8em;max-width:100%;font-size:var(--fs-1);padding:2px 4px;
-      border:1px solid var(--field-border);border-radius:5px"
+    <td class="mono-1">${p.bl_id}${p.rb_id && p.rb_id !== p.bl_id ? html`<div class="text-mut">→ ${p.rb_id}</div>` : ''}</td>
+    <td class="fs-2">${p.name || ''}${p.name_guessed ? html`<div class="text-small">${tRaw('wanted.name_guessed')}</div>` : ''}</td>
+    <td class="fs-2 nowrap">${dot}${p.color_name || ''}${p.bl_color !== null && !p.color_name ? html`<span class="text-mut">BL ${p.bl_color}</span>` : ''}</td>
+    <td class="align-right">${quantityCell}</td>
+    <td class="fs-1 nowrap">${conditionSelect}${conditionNow === '' && conditionCell ? html`<div class="space-top-2">${conditionCell}</div>` : ''}</td>
+    <td class="align-right">${priceCell}</td>
+    <td class="fs-1">${rawHtml(outcome)}${reason ? html`<div class="text-small">${rawHtml(reason)}</div>` : ''}</td>
+    <td><input type="text" value="${correction.rb_id ?? ''}" placeholder="${tRaw('wanted.rb_id_ph')}" aria-label="${tRaw('wanted.field_rb', { id })}" class="xml-field xml-field-id"
       data-change="wantedCorrectionNumber" data-i="${i}" /></td>
-    <td><select data-change="wantedCorrectionColor" data-i="${i}" aria-label="${tRaw('wanted.field_color', { id })}"
-      data-style="max-width:140px;font-size:var(--fs-1);padding:2px;border:1px solid var(--field-border);border-radius:5px">
+    <td><select class="xml-field xml-field-select" data-change="wantedCorrectionColor" data-i="${i}" aria-label="${tRaw('wanted.field_color', { id })}"
+     >
       <option value="">${tRaw('wanted.keep')}</option></select></td>
   </tr>`;
 }
@@ -133,7 +132,7 @@ export function drawTable(d) {
   }
   setHtml(
     el,
-    html`<table class="dt" aria-label="${tRaw('wanted.preview_title')}" data-style="font-size:var(--fs-2)"><thead><tr>
+    html`<table class="dt fs-2" aria-label="${tRaw('wanted.preview_title')}"><thead><tr>
       <th>${tRaw('col.image_th')}</th>
       <th>BrickLink</th>
       <th>${tRaw('col.name')}</th>

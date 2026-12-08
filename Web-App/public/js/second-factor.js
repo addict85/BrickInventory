@@ -68,7 +68,7 @@ export async function loadSecondFactor() {
     return;
   }
   if (!d.active) {
-    render(html`<form class="sform" data-submit="sf-start" data-style="max-width:420px">
+    render(html`<form class="sform max-420" data-submit="sf-start">
       <div><button type="button" class="btn bp ${buttonKind()}" id="sf-start" data-click="setupSecondFactor"${genuine()}>${tRaw('sf.setup')}</button></div>
     </form>`);
     // On the login screen "set up" is the only next step.
@@ -77,9 +77,9 @@ export async function loadSecondFactor() {
   }
   // Old-style codes expire (migration 0122); only the owner knows whether the open ones are old.
   const old = d.old_codes_until
-    ? html`<p role="note" data-style="margin:0 0 .75rem 0">${ico('warning')} ${tRaw('sf.old_codes', { bis: fmtDate(d.old_codes_until) })}</p>`
+    ? html`<p class="space-bottom-075 no-margin-top" role="note">${ico('warning')} ${tRaw('sf.old_codes', { bis: fmtDate(d.old_codes_until) })}</p>`
     : '';
-  render(html`<p data-style="font-size:var(--fs-3);margin:0 0 .75rem 0">${ico('ok')} ${tRaw('sf.active', { n: d.codes_left })}</p>
+  render(html`<p class="fs-3 space-bottom-075 no-margin-top">${ico('ok')} ${tRaw('sf.active', { n: d.codes_left })}</p>
     ${old}
     <div class="sf-buttons">
       ${button('newRecoveryCodes', tRaw('sf.new_codes'))}
@@ -101,10 +101,10 @@ export async function setupSecondFactor() {
 function showSetup(d) {
   // Grouped for readability, in case someone types the key in by hand.
   const readable = (d.secret ?? '').replace(/(.{4})/g, '$1 ').trim();
-  render(html`<form class="sform" data-submit="sf-confirm" data-style="max-width:420px">
-      <p data-style="font-size:var(--fs-2);margin:0">${tRaw('sf.scan')}</p>
+  render(html`<form class="sform max-420" data-submit="sf-confirm">
+      <p class="fs-2 no-margin">${tRaw('sf.scan')}</p>
       <div id="sf-qr" class="sf-qr"></div>
-      <div data-style="font-size:var(--fs-1);color:var(--mut)">${tRaw('sf.manual')}<br><code id="sf-key" data-style="user-select:all;font-size:var(--fs-3)">${readable}</code></div>
+      <div class="text-small">${tRaw('sf.manual')}<br><code class="copy-code-3" id="sf-key">${readable}</code></div>
       <div class="sf-buttons">${button('copySecondFactorKey', tRaw('sf.key_copy'))}<a class="btn bs ${buttonKind()}" id="sf-otpauth" hidden>${tRaw('sf.in_app_open')}</a></div>
       <div class="lerr" id="sf-error" role="alert"></div>
       ${CODE_FIELD(tRaw('sf.confirm_code'), 6)}
@@ -141,9 +141,9 @@ export async function copySecondFactorKey() {
 /** @param {string[]} codes */
 function showCodes(codes) {
   if (secondFactorState.mandatory) mandatoryHint('sf_required.done');
-  render(html`<div class="sform" data-style="max-width:420px">
-      <p data-style="font-size:var(--fs-2);margin:0"><strong>${tRaw('sf.codes_title')}</strong><br>${tRaw('sf.codes_hint')}</p>
-      <pre id="sf-codes" data-style="font-size:var(--fs-3);line-height:1.6;background:var(--s50,#f8fafc);border:1px solid var(--bdr);border-radius:8px;padding:.6rem .9rem;margin:0;user-select:all">${codes.join('\n')}</pre>
+  render(html`<div class="sform max-420">
+      <p class="fs-2 no-margin"><strong>${tRaw('sf.codes_title')}</strong><br>${tRaw('sf.codes_hint')}</p>
+      <pre id="sf-codes" class="recovery-codes">${codes.join('\n')}</pre>
       ${row(`${button('copyRecoveryCodes', tRaw('sf.copy'))}${button('saveRecoveryCodes', tRaw('sf.codes_file'))}
         <button type="button" class="btn bp ${buttonKind()}" id="sf-saved" data-click="${secondFactorState.mandatory ? 'secondFactorRequiredDone' : 'loadSecondFactor'}">${t('sf.codes_done')}</button>`)}
     </div>`);

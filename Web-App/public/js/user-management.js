@@ -101,7 +101,7 @@ async function loadLog() {
           e => html`<tr><td>${fmtDate(String(e.occurred_at), 'datetime')}</td><td>${e.verwalter_name || '—'}</td>
       <td>${(ACTIONS[String(e.action)] || (() => String(e.action)))()}${e.details ? html`: ${e.details}` : ''}</td><td>${e.target_name || '#' + e.target_id}</td></tr>`,
         )}</tbody></table></div>`
-      : html`<p data-style="color:var(--mut);font-size:var(--fs-2)">${tRaw('users.log.empty')}</p>`,
+      : html`<p class="text-medium">${tRaw('users.log.empty')}</p>`,
   );
 }
 /**

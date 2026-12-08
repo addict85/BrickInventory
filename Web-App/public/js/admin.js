@@ -209,40 +209,40 @@ export async function loadBricksetQueue() {
   if (!panel) return;
   const d = await api('GET', '/v2/admin/brickset-queue');
   if (!d?.success) {
-    setHtml(panel, html`<div data-style="color:var(--r500)">${tRaw('monitor.load_error')}</div>`);
+    setHtml(panel, html`<div class="text-error">${tRaw('monitor.load_error')}</div>`);
     panel.style.display = 'block';
     return;
   }
   if (!d.entries?.length) {
-    setHtml(panel, html`<div data-style="font-size:var(--fs-2);color:var(--mut)">${tRaw('monitor.no_entries')}</div>`);
+    setHtml(panel, html`<div class="text-medium">${tRaw('monitor.no_entries')}</div>`);
     panel.style.display = 'block';
     return;
   }
   setHtml(
     panel,
     html`
-    <div data-style="font-size:var(--fs-1);font-weight:700;color:var(--mut);margin-bottom:.5rem;text-transform:uppercase;letter-spacing:.5px">${tRaw('monitor.queue_entries', { n: d.count })}</div>
-    <div data-style="display:flex;flex-direction:column;gap:.4rem;max-height:400px;overflow-y:auto">
+    <div class="overline">${tRaw('monitor.queue_entries', { n: d.count })}</div>
+    <div class="job-error-list">
       ${d.entries.map(
         e => html`
-        <div id="bsq-${e.set_number}" data-style="display:flex;align-items:flex-start;gap:.5rem;padding:.5rem .6rem;background:var(--s50);border-radius:6px;font-size:var(--fs-2)">
-          <div data-style="flex:1;min-width:0">
-            <div data-style="font-weight:600">${e.set_number}${e.name ? html` — ${e.name}` : ''}</div>
-            <div data-style="color:var(--mut);margin-top:.15rem">${tRaw('monitor.attempt', { a: e.attempts, r: e.retry_after })}</div>
+        <div class="job-error-item" id="bsq-${e.set_number}">
+          <div class="grow min-w-0">
+            <div class="fw-600">${e.set_number}${e.name ? html` — ${e.name}` : ''}</div>
+            <div class="text-mut space-top-015">${tRaw('monitor.attempt', { a: e.attempts, r: e.retry_after })}</div>
             ${
               e.last_error
                 ? html`
-            <details data-style="margin-top:.25rem">
-              <summary data-style="cursor:pointer;color:var(--r500);font-size:var(--fs-1);user-select:none">${tRaw('monitor.show_last_error')}</summary>
-              <div data-style="margin-top:.2rem;padding:.3rem .4rem;background:var(--s100);border-radius:4px;font-family:monospace;font-size:var(--fs-1);white-space:pre-wrap;word-break:break-all;color:var(--r600);max-height:100px;overflow-y:auto">${e.last_error}</div>
+            <details class="space-top-025">
+              <summary class="job-error-toggle">${tRaw('monitor.show_last_error')}</summary>
+              <div class="job-error-text">${e.last_error}</div>
             </details>`
                 : ''
             }
           </div>
-          <div data-style="display:flex;flex-direction:column;gap:.3rem;flex-shrink:0">
-            <button class="btn bs btn-sm" data-style="padding:2px 8px;font-size:var(--fs-1)"
+          <div class="job-error-actions">
+            <button class="btn bs btn-sm btn-compact"
               data-click="retryBricksetQueueEntry" data-arg="${e.set_number}" data-self="1">${ico('refresh')}</button>
-            <button class="btn bd btn-sm" data-style="padding:2px 8px;font-size:var(--fs-1)"
+            <button class="btn bd btn-sm btn-compact"
               data-click="deleteBricksetQueueEntry"${genuine()} data-arg="${e.set_number}" data-self="1">${ico('delete')}</button>
           </div>
         </div>`,

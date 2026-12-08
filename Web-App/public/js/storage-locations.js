@@ -49,7 +49,7 @@ export async function loadLocationManagement() {
   const occupancy = new Map((b?.locations || []).map(o => [o.location, o]));
   const locations = v.locations || [];
   if (!locations.length) {
-    setHtml(el, html`<div data-style="color:var(--mut)">${tRaw('storage.empty')}</div>`);
+    setHtml(el, html`<div class="text-mut">${tRaw('storage.empty')}</div>`);
     return;
   }
   // Feature request: being able to set a storage location as the default in settings, with a star icon.
@@ -60,20 +60,20 @@ export async function loadLocationManagement() {
   // height: centred, they ended at different heights and the line broke into pieces.
   setHtml(
     el,
-    html`${html`<div data-style="font-size:var(--fs-1);color:var(--mut);margin-bottom:6px">`}${html`${tRaw('storage.default_hint')}</div>`}${html`<div class="location-grid" data-style="display:grid;grid-template-columns:minmax(0,1fr) max-content max-content max-content;align-items:stretch;column-gap:0">`}${locations.map(
+    html`${html`<div class="text-small space-bottom-6">`}${html`${tRaw('storage.default_hint')}</div>`}${html`<div class="location-grid location-table">`}${locations.map(
       o => {
         const occ = occupancy.get(o.name);
         const { how, occupied } = occupancyOf(occ);
-        return html`<div data-style="display:contents">
-      <span class="location-field" data-style="padding:6px 0;border-bottom:1px solid var(--bdr);display:flex;align-items:center"><input type="text" id="location-${o.id}" maxlength="60" value="${o.name}" aria-label="${tRaw('storage.rename', { name: o.name })}"
+        return html`<div class="contents">
+      <span class="location-field location-cell"><input type="text" id="location-${o.id}" maxlength="60" value="${o.name}" aria-label="${tRaw('storage.rename', { name: o.name })}"
              data-change="renameLocation" data-arg="${o.id}" data-val="1" data-counter class="location-input" /></span>
-      <span class="location-used" data-style="padding:6px 0 6px 8px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;font-size:var(--fs-1);color:var(--mut);white-space:nowrap;justify-content:flex-end"><span class="location-badge${occ ? '' : ' location-free'}">${how}</span>${o.id === defaultId ? html`<span class="rb ra location-preset">${tRaw('storage.preset')}</span>` : ''}</span>
-      <span data-style="padding:6px 0 6px 8px;border-bottom:1px solid var(--bdr);display:flex;align-items:center"><button class="btn bs location-icon" data-click="toggleLocationDefault" data-arg="${o.id}"
+      <span class="location-used location-cell location-cell-gap location-cell-used"><span class="location-badge${occ ? '' : ' location-free'}">${how}</span>${o.id === defaultId ? html`<span class="rb ra location-preset">${tRaw('storage.preset')}</span>` : ''}</span>
+      <span class="location-cell location-cell-gap"><button class="btn bs location-icon" data-click="toggleLocationDefault" data-arg="${o.id}"
               data-arg2="${o.id === defaultId ? 1 : 0}"
               title="${tRaw(o.id === defaultId ? 'storage.default_is' : 'storage.default_set')}"
               aria-label="${tRaw(o.id === defaultId ? 'storage.default_is' : 'storage.default_set')}"
               aria-pressed="${o.id === defaultId ? 'true' : 'false'}">${ico(o.id === defaultId ? 'star-full' : 'star')}</button></span>
-      <span data-style="padding:6px 0 6px 8px;border-bottom:1px solid var(--bdr);display:flex;align-items:center"><button class="btn bs location-icon" data-click="deleteLocation"${genuine()} data-arg="${o.id}"
+      <span class="location-cell location-cell-gap"><button class="btn bs location-icon" data-click="deleteLocation"${genuine()} data-arg="${o.id}"
               aria-label="${tRaw('common.delete')}: ${o.name}${occupied ? ` (${tRaw('storage.first_move_items', { like: how })})` : ''}" title="${occupied ? tRaw('storage.first_move_items', { like: how }) : tRaw('common.delete')}"
               data-arg2="${o.name}"${occupied ? ' disabled' : ''}>${ico('delete')}</button></span>
     </div>`;

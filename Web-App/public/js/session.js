@@ -363,7 +363,7 @@ function loginRefused(d) {
   if (d.unverified || d.code === 'email_not_confirmed') {
     setHtml(
       G('lerr'),
-      html`${err}${html` <a href="#" data-click="resendConfirmation" data-style="color:var(--b600)">`}${tRaw('auth.resend_mail')}${html`</a>`}`,
+      html`${err}${html` <a class="text-accent" href="#" data-click="resendConfirmation">`}${tRaw('auth.resend_mail')}${html`</a>`}`,
     );
   }
 }

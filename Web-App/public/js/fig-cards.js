@@ -18,13 +18,8 @@ function figTileExtras(f) {
   // Condition only for manually captured figures — those from sets have none of their own. The
   // owner badge on the other hand always: "whom does this belong to?" arises just the same for the figure from a
   // child's set.
-  const condBadge =
-    f.source === 'manual'
-      ? html`<div data-style="display:flex;gap:3px;justify-content:center;flex-wrap:wrap;margin-top:3px">${condBadges(f)}</div>`
-      : '';
-  const owner = ownerBadges(f)
-    ? html`<div data-style="display:flex;gap:3px;justify-content:center;flex-wrap:wrap;margin-top:3px">${ownerBadges(f)}</div>`
-    : '';
+  const condBadge = f.source === 'manual' ? html`<div class="tag-row-center">${condBadges(f)}</div>` : '';
+  const owner = ownerBadges(f) ? html`<div class="tag-row-center">${ownerBadges(f)}</div>` : '';
   return { delBtn, condBadge, owner };
 }
 
@@ -39,7 +34,7 @@ export function figCard(f) {
   // BOTH cases are right — even if this list today only
   // loads `source=set`.
   const k = tileName();
-  return html`<div class="part-card" tabindex="0" role="button"${k.attr}${f.source === 'manual' ? html` aria-keyshortcuts="Delete"` : ''} data-style="position:relative;cursor:pointer" data-click="${f.source === 'manual' ? 'openManDetail' : 'openSetItemDetail'}" data-arg="fig" data-arg2="${f.fig_number}" data-arg3="0">
+  return html`<div class="part-card cursor-pointer pos-relative" tabindex="0" role="button"${k.attr}${f.source === 'manual' ? html` aria-keyshortcuts="Delete"` : ''} data-click="${f.source === 'manual' ? 'openManDetail' : 'openSetItemDetail'}" data-arg="fig" data-arg2="${f.fig_number}" data-arg3="0">
     ${delBtn}
     ${imgSrc ? imageTag({ src: imgSrc, alt: '', class: 'part-img', fade: true, orig: fullUrl(imgSrc), ph: 'figur' }) : html`<span class="image-ph part-img" aria-hidden="true">${placeholderContent('figur')}</span>`}
     <div class="part-num">${f.fig_number}</div>
@@ -48,7 +43,7 @@ export function figCard(f) {
     <div class="part-qty">×${f.total_quantity || f.quantity}</div>
     ${condBadge}
     ${owner}
-    ${captured ? html`<div data-style="font-size:var(--fs-0);color:var(--mut)">${tRaw('gallery.card.bought')} ${captured}</div>` : ''}
+    ${captured ? html`<div class="text-tiny">${tRaw('gallery.card.bought')} ${captured}</div>` : ''}
     </div>
   </div>`;
 }

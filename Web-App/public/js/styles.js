@@ -1,6 +1,6 @@
-// The CSP forbids style attributes, so injected markup cannot reshape the page. Styles therefore
-// sit as data-style and only apply if they occur in the source (list from
-// scripts/build-frontend.js).
+// The CSP forbids style attributes, so injected markup cannot reshape the page. Layout lives in CSS
+// classes; data-style is left for the starting display:none of elements that scripts show through
+// el.style.display, and applies only if the value occurs in the source (scripts/build-frontend.js).
 
 /* global __ALLOWED_STYLES__ */
 const ALLOWED = new Set(typeof __ALLOWED_STYLES__ === 'undefined' ? [] : __ALLOWED_STYLES__);
