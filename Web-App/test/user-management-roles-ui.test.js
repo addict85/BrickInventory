@@ -38,7 +38,7 @@ const row = (d, name) =>
   [...d.querySelectorAll('#users-tbl tbody tr')].find(r => r.querySelector('strong')?.textContent === name);
 
 async function confirm(d) {
-  assert.ok(await waitFor(() => d.getElementById('confirm-modal').style.display === 'flex'), 'no dialog');
+  assert.ok(await waitFor(() => d.getElementById('confirm-modal').classList.contains('open')), 'no dialog');
   assert.equal(d.querySelector('#confirm-modal input[type="password"]'), null, 'a password prompt');
   const title = d.getElementById('cd-title').textContent;
   d.getElementById('cd-confirm').click();

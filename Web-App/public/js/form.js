@@ -275,7 +275,7 @@ export function amountFromField(field, negative = 'common.amount_negative') {
  */
 export function formError(box, text, fields = []) {
   box.textContent = text;
-  box.style.display = text ? 'block' : 'none';
+  box.hidden = !text;
   box.parentElement?.querySelectorAll('[aria-invalid="true"]').forEach(f => {
     fieldValid(f, box.id);
   });

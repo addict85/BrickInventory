@@ -20,7 +20,7 @@ const { openUi, switchTab, view: viewOf, waitFor, tick } = require('./helpers/ui
 const ANNA = { id: 1, username: 'anna', is_self: true, depth: 0 };
 const BEN = { id: 7, username: 'ben', is_self: false, depth: 1 };
 const HOUSEHOLD = { '/v2/sets/household-members': { success: true, members: [ANNA, BEN] } };
-const shown = (d, id) => d.getElementById(id)?.style.display !== 'none';
+const shown = (d, id) => !d.getElementById(id)?.hidden;
 const OWNER_BOXES = ['add-owner', 'ap-owner', 'af-owner', 'cat-m-owner'];
 const SCOPES = ['scope-gallery', 'scope-parts', 'scope-minifigs', 'scope-finance', 'scope-wanted'];
 

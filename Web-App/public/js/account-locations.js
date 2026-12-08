@@ -33,7 +33,7 @@ export function initScopeSelects(members) {
     const el = G('scope-' + view);
     if (!el) continue;
     if (!isMain) {
-      el.style.display = 'none';
+      el.hidden = true;
       continue;
     }
     setHtml(el, rawHtml(opts));
@@ -42,7 +42,7 @@ export function initScopeSelects(members) {
     const saved = scopeMode(view);
     el.value = [...el.options].some(o => o.value === saved) ? saved : 'all';
     if (el.value !== saved) setScopeMode(view, el.value);
-    el.style.display = '';
+    el.hidden = false;
   }
 
   for (const view of ['gallery', 'parts', 'minifigs']) collectionSubtitle(view);
@@ -51,7 +51,7 @@ export function initScopeSelects(members) {
   // It lives here because isMain is determined here from the same response.
   const subsBox = G('pl-stock-subs-box');
   if (subsBox) {
-    subsBox.style.display = isMain ? 'inline-flex' : 'none';
+    subsBox.hidden = !isMain;
     // No check mark if there is nothing to include: otherwise the choice would stay set invisibly when the last
     // sub-account is unlinked and would keep having an effect.
     if (!isMain) {
@@ -69,7 +69,7 @@ export function collectionSubtitle(view) {
     choice = G('scope-' + view);
   if (!el) return;
   const basis = { gallery: 'gallery', parts: 'parts', minifigs: 'figs' }[view];
-  const household = !!choice && choice.style.display !== 'none' && choice.value === 'all';
+  const household = !!choice && !choice.hidden && choice.value === 'all';
   const key = `${basis}.subtitle${household ? '_household' : ''}`;
   el.setAttribute('data-i18n', key);
   el.textContent = tRaw(key);
@@ -132,13 +132,13 @@ function drawAccountSelection(members) {
       sel = G(id);
     if (!box || !sel) continue;
     if (members.length < 2) {
-      box.style.display = 'none';
+      box.hidden = true;
       continue;
     }
     const before = sel.value;
     setHtml(sel, rawHtml(markup));
     if (before && [...sel.querySelectorAll('option')].some(o => o.value === before)) sel.value = before;
-    box.style.display = '';
+    box.hidden = false;
   }
 }
 
@@ -219,7 +219,7 @@ export function emptyLocationField(id) {
     sel = G(`${id}-sel`);
   if (field) {
     field.value = accountLocationsState.locationDefault;
-    field.style.display = 'none';
+    field.hidden = true;
   }
   if (sel) sel.selectedIndex = 0;
 }
@@ -240,6 +240,6 @@ export function selectedStorage(id) {
 export function selectedOwner(selectId) {
   const box = G(`${selectId}-box`),
     sel = G(selectId);
-  if (!box || box.style.display === 'none' || !sel?.value) return undefined;
+  if (!box || box.hidden || !sel?.value) return undefined;
   return parseInt(sel.value, 10);
 }

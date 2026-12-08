@@ -55,7 +55,7 @@ test('QR code: the second code stays after the first expires', { timeout: 180_00
   // Every code takes a fresh proof (step-up); without a factor the password of startApp.
   const create = async () => {
     await b.evaluate(`document.getElementById('btn-gen-qr').click(); true`);
-    await until(`document.getElementById('stepup-modal').style.display === 'flex'`, 'Step-up');
+    await until(`document.getElementById('stepup-modal').classList.contains('open')`, 'Step-up');
     await b.evaluate(`document.getElementById('su-pw').value = 'app-Passwort-1';
       document.getElementById('su-confirm').click(); true`);
   };

@@ -354,7 +354,7 @@ async function remove(_t, a, name) {
   const removeIt = async (nr, question = true) => {
     await b.evaluate(`(() => { const k = document.querySelector('#gallery .sc[data-arg="${nr}"]'); k.focus();
       k.querySelector('.delbtn').click(); return true; })()`);
-    if (question) await until(`document.getElementById('confirm-modal').style.display === 'flex'`, 'Rückfrage');
+    if (question) await until(`document.getElementById('confirm-modal').classList.contains('open')`, 'Rückfrage');
     await a.settle(3000);
   };
   await removeIt('21318-1');
@@ -393,8 +393,8 @@ async function remove(_t, a, name) {
   await removeIt(nr, false);
   await until(`!document.querySelector('#gallery .sc[data-arg="${nr}"]')`, 'Set gelöscht');
   assert.notEqual(
-    await b.evaluate(`document.getElementById('confirm-modal').style.display`),
-    'flex',
+    await b.evaluate(`document.getElementById('confirm-modal').classList.contains('open')`),
+    true,
     'confirmation prompt before the own set',
   );
   await a.settle();

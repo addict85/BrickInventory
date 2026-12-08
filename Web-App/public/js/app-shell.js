@@ -20,8 +20,8 @@ export function showApp() {
   setTimeout(() => {
     gibCheckOnLoad();
   }, 1000);
-  G('login-screen').style.display = 'none';
-  G('app').style.display = 'block';
+  G('login-screen').hidden = true;
+  G('app').hidden = false;
   showUsernames();
   initDefaultCondition();
   // Account selection when capturing — stays hidden if there is nothing to choose.
@@ -55,27 +55,27 @@ export function showApp() {
   // The server administration, like monitoring, only for admins: for everyone else it would be empty.
   if (loggedInAccount?.isAdmin) {
     const ns = G('ntab-settings');
-    if (ns) ns.style.display = '';
+    if (ns) ns.hidden = false;
   }
   if (loggedInAccount?.isAdmin) {
     queryAll('.admin-only').forEach(el => {
-      el.style.display = '';
+      el.hidden = false;
     });
     const nm = G('ntab-monitor');
     if (nm) {
-      nm.style.display = '';
+      nm.hidden = false;
       const lbl = nm.querySelector('.tab-label');
       if (lbl) lbl.textContent = tRaw('nav.monitoring');
     }
-    G('usermgmt').style.display = 'block';
+    G('usermgmt').hidden = false;
     ['bl-ao', 'rb-ao', 'bs-ao'].forEach(id => {
       const el = G(id);
-      if (el) el.style.display = 'none';
+      if (el) el.hidden = true;
     });
     const gg = G('global-settings-grid');
-    if (gg) gg.style.display = 'grid';
+    if (gg) gg.hidden = false;
     const gl = G('global-settings-label');
-    if (gl) gl.style.display = 'block';
+    if (gl) gl.hidden = false;
   } else {
     ['bl-ck', 'bl-cs', 'bl-tok', 'bl-ts', 'rb-key', 'bs-key', 'lim-rb', 'lim-bl', 'lim-bs'].forEach(id => {
       const el = G(id);

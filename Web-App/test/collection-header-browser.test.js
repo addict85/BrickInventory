@@ -31,7 +31,7 @@ const RECORD = `(() => {
   const bild = () => {
     const tab = document.querySelector('.tab.active');
     const app = document.getElementById('app');
-    if (tab && app && app.style.display === 'block' && !document.getElementById('start-skeleton')) {
+    if (tab && app && !app.hidden && !document.getElementById('start-skeleton')) {
       const situation = teile.map(s => {
         const e = tab.querySelector(s);
         if (!e || !e.getClientRects().length) return s + ': –';

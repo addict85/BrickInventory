@@ -18,7 +18,7 @@ const focused = d => d.activeElement?.id || d.activeElement?.tagName;
 test('focus when switching the fields of the login card', async () => {
   const { w, d } = await openUi({}, { loggedIn: false });
   try {
-    await waitFor(() => d.getElementById('panel-login')?.style.display !== 'none');
+    await waitFor(() => !d.getElementById('panel-login')?.hidden);
     klick(d, 'link-forgot');
     assert.equal(focused(d), 'forgot-email');
     klick(d, 'link-forgot-to-login');
@@ -49,7 +49,7 @@ test('forgot password: title, explanation and Enter submits', async () => {
       await waitFor(() => calls.some(a => a.method === 'POST' && a.url.endsWith('/v2/auth/forgot-password'))),
       'Enter sendet ab',
     );
-    assert.ok(await waitFor(() => d.getElementById('forgot-success').style.display === 'block'));
+    assert.ok(await waitFor(() => d.getElementById('forgot-success').hidden === false));
   } finally {
     w.close();
   }

@@ -79,7 +79,7 @@ test("web app: in the set detail choose from the owner's stock or type a new one
     selection.selectedIndex = [...selection.options].findIndex(x => x.dataset.new === '1');
     assert.ok(selection.selectedIndex > 0, 'no entry „neuer Ort“');
     selection.dispatchEvent(new o.w.Event('change', { bubbles: true }));
-    assert.equal(o.d.getElementById('m-storage').style.display, '', '„neuer Ort“ opens no text field');
+    assert.equal(o.d.getElementById('m-storage').hidden, false, '„neuer Ort“ opens no text field');
     assert.equal(o.d.getElementById('m-storage').value, '');
   } finally {
     o.w.close();

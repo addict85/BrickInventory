@@ -204,10 +204,8 @@ export async function openManDetail(type, id, colorId) {
   const imgSrc = rawImgSrc ? imgUrl(fullUrl(rawImgSrc), false) : '';
   if (imgSrc) {
     imgEl.src = imgSrc;
-    imgEl.style.display = '';
-  } else {
-    imgEl.style.display = 'none';
   }
+  imgEl.hidden = !imgSrc;
 
   // Load acquisitions
   const acqUrl =

@@ -155,7 +155,7 @@ const VIEWS = [
       switchTab('gallery'),
       file('#csv-file', 'sets.csv', 'text/csv', 'set_number,quantity\n75192-1,1\n99999-1,abc\n'),
       `new Promise(r => { const t0 = Date.now(); (function w() { const c = document.getElementById('confirm-modal');
-      if (c && c.style.display === 'flex') { document.getElementById('cd-confirm').click(); r(true); }
+      if (c && c.classList.contains('open')) { document.getElementById('cd-confirm').click(); r(true); }
       else if (document.getElementById('progress-overlay').classList.contains('open') || Date.now() - t0 > 5000) r(true); else setTimeout(w, 100); })(); })`,
       `new Promise(r => { const t0 = Date.now(); (function w() { const f = document.getElementById('prog-footer');
       if (/fertig|abgeschlossen|Fehler|done|finished/i.test(f?.textContent || '') || Date.now() - t0 > 8000) r(true); else setTimeout(w, 200); })(); })`,
@@ -181,7 +181,7 @@ const CLOSE = `(() => {
   document.querySelectorAll('.ovl.open').forEach(o => o.classList.remove('open'));
   document.querySelectorAll('details[open]:not(#mk-box):not(#pl-options)').forEach(d => { d.open = false; });
   document.querySelectorAll('#toasts .toast').forEach(x => x.remove());
-  const pop = document.getElementById('umenu-pop'); if (pop) pop.style.display = 'none';
+  const pop = document.getElementById('umenu-pop'); if (pop) pop.hidden = true;
   return true; })()`;
 
 /** Registers the test for one design and one device. */

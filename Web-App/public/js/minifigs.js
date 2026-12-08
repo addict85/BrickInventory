@@ -279,7 +279,7 @@ export async function loadManualFigsTable() {
 function reconcileMinifigsEmpty() {
   const box = G('manual-figs-box');
   G('tab-minifigs')?.classList.remove('collection-empty');
-  if (box) box.style.display = minifigsState.manualMinifigsEmpty === false ? '' : 'none';
+  if (box) box.hidden = minifigsState.manualMinifigsEmpty !== false;
   const n = manualMinifigs().length;
   if (G('manual-figs-n')) G('manual-figs-n').textContent = n ? tRaw('parts.group_types', { n }) : '';
   if (minifigsState.setMinifigsEmpty !== true) return;

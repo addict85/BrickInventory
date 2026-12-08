@@ -179,8 +179,8 @@ test('UX findings 36–42', { concurrency: 1, timeout: 280_000 }, async t => {
     await b.evaluate(klick('.man-tile[data-arg="part"][data-arg2="3001"] .delbtn'));
     await until(`!document.querySelector('.man-tile[data-arg="part"][data-arg2="3001"]')`, 'Teil gelöscht');
     assert.notEqual(
-      await b.evaluate(`document.getElementById('confirm-modal').style.display`),
-      'flex',
+      await b.evaluate(`document.getElementById('confirm-modal').classList.contains('open')`),
+      true,
       'confirmation prompt before something restorable',
     );
     await until(`!!document.querySelector('#toasts .toast-action')`, 'Rückgängig im Toast');
@@ -193,11 +193,14 @@ test('UX findings 36–42', { concurrency: 1, timeout: 280_000 }, async t => {
     await b.evaluate(klick('#set-modal [data-click="openAcqModal"]'));
     await until(`!!document.querySelector('#acq-modal [data-click="acqDelete"]')`, 'Kaufpreise');
     await b.evaluate(klick('#acq-modal [data-click="acqDelete"]'));
-    await until(`document.getElementById('confirm-modal').style.display === 'flex'`, 'Rückfrage vor Unwiderruflichem');
+    await until(
+      `document.getElementById('confirm-modal').classList.contains('open')`,
+      'Rückfrage vor Unwiderruflichem',
+    );
     // The dialog below is inert while the question is open (41).
     assert.equal(await b.evaluate(`document.getElementById('acq-modal').inert`), true, 'dialog below is operable');
     await b.evaluate(klick('#cd-cancel'));
-    await until(`document.getElementById('confirm-modal').style.display !== 'flex'`, 'abgebrochen');
+    await until(`!document.getElementById('confirm-modal').classList.contains('open')`, 'abgebrochen');
     await closed();
     await settle();
   });

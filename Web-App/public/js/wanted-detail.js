@@ -48,7 +48,7 @@ export async function openWantedDetail(arg) {
   setHtml(G('mk-m-sparkline-content'), html`<span class="text-mut text-1">${tRaw('common.loading')}</span>`);
   G('mk-m-market-rows').replaceChildren();
   setHtml(G('mk-m-det'), rawHtml(detailRows(w)));
-  G('mk-m-bricklink').style.display = 'none';
+  G('mk-m-bricklink').hidden = true;
   // The price comparison link hangs off the wanted item, not the catalog: a set unknown there still has its own address.
   showLink('mk-m-comparison', w.price_comparison_url);
   document.querySelector('#mk-detail-modal .more-menu')?.removeAttribute('open');
@@ -129,11 +129,8 @@ function showLink(id, url) {
   if (!el) return;
   if (url) {
     el.href = url;
-    el.style.display = '';
-  } else {
-    el.removeAttribute('href');
-    el.style.display = 'none';
-  }
+  } else el.removeAttribute('href');
+  el.hidden = !url;
 }
 
 const DASH = '—';

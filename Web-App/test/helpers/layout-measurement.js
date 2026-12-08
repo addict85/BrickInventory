@@ -14,7 +14,7 @@ const AXE = fs.readFileSync(
 /** The topmost open dialog (like obersterDialog in dialogs.js), otherwise null. */
 const TOPMOST = `(() => { let d = null, z = -Infinity;
   for (const el of document.querySelectorAll('.ovl[role=dialog]')) {
-    const isOpen = el.style.display ? el.style.display !== 'none' : el.classList.contains('open');
+    const isOpen = el.classList.contains('open');
     const zi = parseInt(getComputedStyle(el).zIndex, 10) || 0;
     if (isOpen && zi >= z) { d = el; z = zi; } }
   return d; })()`;

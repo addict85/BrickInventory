@@ -240,10 +240,7 @@ function close(dialog) {
   const close = /** @type {HTMLElement|null} */ (dialog.querySelector('[data-dialog-close]'));
   withRouter(() => {
     if (close) close.click();
-    else {
-      dialog.classList.remove('open');
-      dialog.style.display = dialog.style.display ? 'none' : '';
-    }
+    else dialog.classList.remove('open');
   });
 }
 

@@ -212,32 +212,16 @@ function checkActions() {
 }
 
 /**
- * All style values that stand like this in the source: data-style="…" in the markup and the
- * style parameters of the building blocks (components.js). js/styles.js only applies
- * these — an injected data-style with a different value stays ineffective.
- * Values with `${…}` do not count; the caller sets those itself at runtime.
+ * The CSP drops style attributes, and js/styles.js no longer turns data-style into one: such an
+ * attribute would silently do nothing. Visibility goes through `hidden`, layout through classes.
  */
-function allowedStyles() {
-  const files = [
-    'index.html',
-    ...fs
-      .readdirSync(path.join(PUBLIC, 'js'))
-      .filter(f => f.endsWith('.js') && f !== path.basename(OUT_REL))
-      .map(f => 'js/' + f),
-  ];
-  const values = new Set();
-  /** @type {Record<string, string>} */
-  const entity = { '&amp;': '&', '&quot;': '"', '&#39;': "'", '&lt;': '<', '&gt;': '>' };
-  for (const d of files) {
-    const s = fs.readFileSync(path.join(PUBLIC, d), 'utf8');
-    for (const m of s.matchAll(/data-style=(\\?["'])([\s\S]*?)\1/g)) {
-      const raw = m[2] ?? '';
-      if (!raw.includes('${'))
-        values.add(raw.replace(/\\(["'])/g, '$1').replace(/&(amp|quot|#39|lt|gt);/g, e => entity[e] ?? e));
-    }
-    for (const m of s.matchAll(/\b(?:style|rowsStyle|valueStyle):\s*'([^'$]*)'/g)) values.add(m[1] ?? '');
+function checkNoInlineStyle() {
+  const files = ['index.html', ...appModule().map(m => `js/${m}`)];
+  const found = files.filter(f => /\bdata-style=/.test(fs.readFileSync(path.join(PUBLIC, f), 'utf8')));
+  if (found.length) {
+    console.error(`[build-frontend] data-style has no effect (use hidden or a class): ${found.join(', ')}`);
+    process.exit(1);
   }
-  return [...values].sort();
 }
 
 /** Bundles to `outAbs` (delivery, test-run.js). */
@@ -259,7 +243,6 @@ function buildBundle(outAbs, opt = {}) {
       '--format=iife',
       ...(opt.sourceMap ? [] : ['--minify']),
       '--charset=utf8',
-      `--define:__ALLOWED_STYLES__=${JSON.stringify(allowedStyles())}`,
       `--outfile=${outAbs}`,
       ...(opt.sourceMap ? ['--sourcemap=inline', '--sources-content=true'] : []),
     ],
@@ -267,7 +250,7 @@ function buildBundle(outAbs, opt = {}) {
   );
 }
 
-/** Most recent change to everything the bundle is built from (also index.html: data-style values). */
+/** Most recent change to everything the bundle is built from (also index.html, which the checks read). */
 function newestSource() {
   const files = [
     ...fs
@@ -302,6 +285,7 @@ function placeBundleSafe(outAbs = path.join(PUBLIC, OUT_REL)) {
 function main() {
   checkComplete();
   checkActions();
+  checkNoInlineStyle();
   if (process.argv.includes('--check')) {
     console.log('[build-frontend] File mapping complete.');
     return;
@@ -336,7 +320,6 @@ module.exports = {
   COMPONENTS,
   isAppModule,
   appModule,
-  allowedStyles,
   buildBundle,
   placeBundleSafe,
   newestSource,

@@ -259,8 +259,9 @@ in git). Ausserhalb des Bündels laufen nur `theme-boot.js`, die Wörterbücher 
 - **Ansichten untereinander:** Ereignisse (`events.js`), Haken der Navigation
   (`view-hooks.js`), Sprungziele (`targets.js`).
 - **Markup:** Tag `html` (maskiert jeden Wert), nur über `setHtml()`/`insertHtml()`
-  in die Seite (`biome/ui-markup.grit`); Inline-Stile als `data-style` gegen eine
-  beim Bauen erzeugte Freigabeliste.
+  in die Seite (`biome/ui-markup.grit`). Sichtbarkeit über das `hidden`-Attribut,
+  Aussehen über Klassen (`biome/ui-inline-style.grit`); nur Laufzeitwerte (Breite,
+  Farbe aus dem Katalog) kommen über `data-width` & Co. (`styles.js`).
 - **Texte:** `t()` maskiert eingesetzte Werte, `tRaw()` nicht (für `textContent`).
 - **Prüfung:** jsdom-Tests über das echte Bündel (`test/helpers/ui.js`) oder echte
   Module (`moduleWindow()` in `test/helpers/bundle.js`), Chrome-Tests über

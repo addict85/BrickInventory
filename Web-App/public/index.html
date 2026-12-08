@@ -82,7 +82,7 @@
   <script src="/js/theme-boot.js?v=2026.10.27.1901"></script>
 <!-- The icon family: stroke icons on a 24 grid, colour from the text.
    Usage: <svg class="ico" aria-hidden="true"><use href="#i-NAME"/></svg> -->
-<svg xmlns="http://www.w3.org/2000/svg" data-style="display:none" aria-hidden="true">
+<svg xmlns="http://www.w3.org/2000/svg" hidden aria-hidden="true">
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-collection" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></symbol>
   <symbol id="i-set" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></symbol>
@@ -145,11 +145,11 @@
 </svg>
 
 <!-- import-detail-panel removed — clicking bar reopens overlay -->
-<div id="import-detail-panel" data-style="display:none"><span id="gib-stats"></span><span id="gib-panel-set"></span><div id="gib-prog-wrap"><div id="gib-panel-fill"></div><div id="gib-panel-footer"></div></div><div id="gib-log"></div></div>
+<div id="import-detail-panel" hidden><span id="gib-stats"></span><span id="gib-panel-set"></span><div id="gib-prog-wrap"><div id="gib-panel-fill"></div><div id="gib-panel-footer"></div></div><div id="gib-log"></div></div>
 
 <!-- LOGIN -->
 <!-- No inline background any more: it overrode every theme rule, see --screen-bg in styles.css -->
-<div id="startup-screen" class="start-surface">
+<div id="startup-screen" class="start-surface" hidden>
   <div class="start-badge">
     <svg width="48" height="48" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><rect x="18" y="38" width="84" height="68" rx="3" fill="#e63329"/><polygon points="18,38 30,20 102,20 102,38" fill="#cc2a21"/><polygon points="102,20 118,30 118,86 102,106" fill="#b5231c"/><rect x="24" y="54" width="72" height="40" rx="2" fill="#fff"/><rect x="29" y="58" width="46" height="15" rx="2" fill="#f5a800"/><text x="52" y="69" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="11" fill="#3b2600">BIM</text></svg>
     <div>
@@ -168,8 +168,8 @@
       <span id="startup-pct">0%</span>
     </div>
     <!-- Current step -->
-    <div id="startup-sub-label" class="progress-title" data-style="display:none" data-i18n="startup.current_step">Aktueller Schritt</div>
-    <div id="startup-sub-wrap" data-style="display:none">
+    <div id="startup-sub-label" class="progress-title" hidden data-i18n="startup.current_step">Aktueller Schritt</div>
+    <div id="startup-sub-wrap" hidden>
       <div class="bar bar-flat">
         <div id="startup-sub-bar" class="bar-fill bar-green"></div>
       </div>
@@ -181,7 +181,7 @@
   </div>
 </div>
 
-<main id="login-screen">
+<main id="login-screen" hidden>
   <div class="lcard max-440">
     <div class="llogo"><svg width="44" height="44" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" class="logo-image" aria-hidden="true" focusable="false">
   <rect x="18" y="38" width="84" height="68" rx="3" fill="#e63329"/>
@@ -197,7 +197,7 @@
     <!-- ── LOGIN ─────────────────────────────────────────────────────── -->
     <div id="panel-login">
       <h1 class="vh" data-i18n="login.submit">Anmelden</h1>
-      <div class="lerr" id="lerr" role="alert"></div>
+      <div class="lerr" id="lerr" role="alert" hidden></div>
       <div class="login-hint" id="login-hint" role="status" hidden></div>
       <p class="login-hint login-warning" id="login-without-https" data-i18n="auth.without_https" hidden>Verbindung unverschlüsselt: Passwort und Sitzung gehen ungeschützt durchs Netz.</p>
       <!-- A FORM so password managers offer saving and filling: … -->
@@ -206,7 +206,7 @@
         <div class="fg"><label for="lp" data-i18n="login.password">Passwort</label><div class="secret-field"><input type="password" id="lp" autocomplete="current-password" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="lp" aria-pressed="false" aria-controls="lp" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
         <!-- After a failed login: the code field only on request, the refusal does not say whether the account has a factor. -->
         <button type="button" class="btn bs btn-sm" id="lc-open" data-i18n="login.have_code" hidden>Ich habe einen Code</button>
-        <div class="fg" id="lc-row" data-style="display:none"><label for="lc" data-i18n="login.code">Code aus der Authenticator-App</label><input type="text" id="lc" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" maxlength="24" aria-describedby="lc-hint" /><div class="text-small space-top-3" id="lc-hint" data-i18n="login.code_hint">Oder einer deiner Wiederherstellungscodes</div>
+        <div class="fg" id="lc-row" hidden><label for="lc" data-i18n="login.code">Code aus der Authenticator-App</label><input type="text" id="lc" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" maxlength="24" aria-describedby="lc-hint" /><div class="text-small space-top-3" id="lc-hint" data-i18n="login.code_hint">Oder einer deiner Wiederherstellungscodes</div>
           <button type="button" class="btn bs btn-sm space-top-075" id="lc-passkey" data-click="passkeyLogin" data-i18n="pk.instead_of_code" hidden>Passkey statt Code verwenden</button></div>
         <button type="button" class="btn bp button-wide" id="btn-login" data-i18n="login.submit">Anmelden</button>
         <button type="button" class="btn bs button-wide space-top-075" id="btn-passkey" data-click="passkeyLogin" data-i18n="pk.login" hidden>Mit Passkey anmelden</button>
@@ -214,21 +214,21 @@
       <div class="login-links">
         <a class="color-primary" href="#" id="link-forgot" data-i18n="login.forgot">Passwort vergessen?</a>
         <span class="text-mut" id="forgot-admin" data-i18n="login.forgot_admin" hidden>Passwort vergessen? Der Administrator kann es zurücksetzen.</span>
-        <span id="link-register-wrap" data-style="display:none"><span data-i18n="login.register_prompt">Neu hier?</span> <a href="#" id="link-register" data-i18n="login.register_link">Registrieren</a></span>
+        <span id="link-register-wrap" hidden><span data-i18n="login.register_prompt">Neu hier?</span> <a href="#" id="link-register" data-i18n="login.register_link">Registrieren</a></span>
       </div>
       <div class="login-footer">
         <p class="text-small text-mut login-footer-hint" id="setup-check-hint" hidden data-i18n="es.link_hint">Frisch installiert? Hier siehst du, ob Datenbank, HTTPS, erstes Konto und Rebrickable-Schlüssel eingerichtet sind.</p>
         <button type="button" class="btn bs btn-sm" id="btn-setup-check" hidden aria-describedby="setup-check-hint" data-click="checkSetup" data-i18n="es.link">Was fehlt noch zur Einrichtung?</button>
       </div>
       <div class="start-footer" data-version></div>
-      <div id="verified-msg" role="status" data-style="display:none"><span data-i18n="verify.success" data-ico="ok">E-Mail erfolgreich bestätigt. Du kannst dich jetzt anmelden.</span></div>
+      <div id="verified-msg" role="status" hidden><span data-i18n="verify.success" data-ico="ok">E-Mail erfolgreich bestätigt. Du kannst dich jetzt anmelden.</span></div>
     </div>
 
     <!-- ── REGISTRATION ─────────────────────────────────────────────── -->
-    <div id="panel-register" data-style="display:none">
+    <div id="panel-register" hidden>
       <h1 class="login-subline" data-i18n="register.title">Registrieren</h1>
-      <div class="lerr" id="reg-err" role="alert"></div>
-      <div class="success-box" id="reg-success" data-style="display:none"></div>
+      <div class="lerr" id="reg-err" role="alert" hidden></div>
+      <div class="success-box" id="reg-success" hidden></div>
       <form class="sform" id="reg-form" data-submit="btn-register">
         <p class="text-small text-mut required-note" data-i18n="form.required_note">* Pflichtfeld</p>
         <div class="reg-names">
@@ -254,11 +254,11 @@
     </div>
 
     <!-- ── FORGOTTEN PASSWORD ─────────────────────────────────────────── -->
-    <div id="panel-forgot" data-style="display:none">
+    <div id="panel-forgot" hidden>
       <h1 class="login-subline" data-i18n="reset.title">Passwort vergessen</h1>
       <p class="text-small text-mut" id="forgot-explanation" data-i18n="reset.explanation">Gib die E-Mail-Adresse deines Kontos ein. Wir senden dir einen Link, mit dem du ein neues Passwort setzt.</p>
-      <div class="lerr" id="forgot-err" role="alert"></div>
-      <div class="success-box" id="forgot-success" data-style="display:none"></div>
+      <div class="lerr" id="forgot-err" role="alert" hidden></div>
+      <div class="success-box" id="forgot-success" hidden></div>
       <form class="sform" id="forgot-form" data-submit="btn-forgot">
         <div class="fg"><label for="forgot-email" data-i18n="auth.email_label">E-Mail-Adresse</label><input type="email" id="forgot-email" autocomplete="email" aria-describedby="forgot-explanation" /></div>
         <button type="button" class="btn bp button-wide" id="btn-forgot" data-i18n="auth.send_reset_link">Link senden</button>
@@ -269,10 +269,10 @@
     </div>
 
     <!-- ── RESET PASSWORD ── -->
-    <div id="panel-reset" data-style="display:none">
+    <div id="panel-reset" hidden>
       <h1 class="login-subline" data-i18n="reset.new_password">Neues Passwort setzen</h1>
-      <div class="lerr" id="reset-err" role="alert"></div>
-      <div class="success-box" id="reset-success" data-style="display:none"></div>
+      <div class="lerr" id="reset-err" role="alert" hidden></div>
+      <div class="success-box" id="reset-success" hidden></div>
       <form class="sform" id="reset-form" data-submit="btn-reset">
         <div class="fg"><label for="reset-pass" data-i18n="reset.new_password_label">Neues Passwort (min. 12 Zeichen, kein häufiges)</label><input type="password" id="reset-pass" autocomplete="new-password" /></div>
         <div class="fg"><label for="reset-pass2" data-i18n="reset.repeat">Passwort wiederholen</label><input type="password" id="reset-pass2" autocomplete="new-password" /></div>
@@ -281,20 +281,20 @@
     </div>
 
     <!-- ── CONFIRM E-MAIL (link from the mail, confirmed only by the button) ── -->
-    <div id="panel-verify" data-style="display:none">
+    <div id="panel-verify" hidden>
       <h1 class="login-subline" data-i18n="verify.title">E-Mail-Adresse bestätigen</h1>
       <p class="text-small space-bottom-075" id="verify-target"></p>
-      <div class="lerr" id="verify-err" role="alert"></div>
+      <div class="lerr" id="verify-err" role="alert" hidden></div>
       <button type="button" class="btn bp button-wide" id="btn-verify" data-i18n="verify.button">Adresse bestätigen</button>
       <div class="login-footer">
         <a class="color-primary" href="#" id="link-verify-to-login" data-i18n="auth.back_to_login">← Zurück zur Anmeldung</a>
       </div>
     </div>
 
-    <div id="panel-maillink" data-style="display:none">
+    <div id="panel-maillink" hidden>
       <h1 class="login-subline" id="maillink-title"></h1>
       <p class="text-small space-bottom-075" id="maillink-text"></p>
-      <div class="lerr" id="maillink-err" role="alert"></div>
+      <div class="lerr" id="maillink-err" role="alert" hidden></div>
       <p class="text-small space-bottom-075" id="maillink-ok" role="status" hidden></p>
       <button type="button" class="btn bp button-wide" id="btn-maillink"></button>
       <div class="login-footer">
@@ -303,10 +303,10 @@
     </div>
 
     <!-- ── REPLACE THE START PASSWORD (server: 403 password_change_required) ─ -->
-    <div id="panel-required-change" data-style="display:none">
+    <div id="panel-required-change" hidden>
       <h1 class="login-subline" data-i18n="required.title">Vorläufiges Passwort ersetzen</h1>
       <div class="text-small space-bottom-075" id="required-hint" data-i18n="required.hint">Dieses Passwort hat ein Administrator für dich gesetzt. Bitte wähle jetzt ein eigenes.</div>
-      <div class="lerr" id="required-err" role="alert"></div>
+      <div class="lerr" id="required-err" role="alert" hidden></div>
       <form class="sform" data-submit="btn-required">
         <div class="fg"><label for="required-new" data-i18n="settings.password.new">Neues Passwort</label><div class="secret-field"><input type="password" id="required-new" autocomplete="new-password" aria-describedby="required-rule" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="required-new" aria-pressed="false" aria-controls="required-new" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div>
           <div class="text-small" id="required-rule" data-i18n="required.rule" data-i18n-vars='{"n":"12"}'>Mindestens 12 Zeichen, kein häufig verwendetes Passwort.</div></div>
@@ -315,7 +315,7 @@
       </form>
       <button type="button" class="btn bs button-wide space-top-075" data-click="requiredLogout" data-i18n="sf_required.logout">Abmelden</button>
     </div>
-    <div id="panel-second-factor-required" data-style="display:none">
+    <div id="panel-second-factor-required" hidden>
       <h1 class="login-subline" data-i18n="sf_required.title">Zweiten Faktor einrichten</h1>
       <div class="text-small space-bottom-075" id="sf-required-hint" data-i18n="sf_required.hint">Administratorkonten brauchen einen zweiten Faktor. Bitte jetzt einen Code-Generator einrichten, danach öffnet sich die Anwendung.</div>
       <div id="sf-required-surface" class="space-bottom-075"></div>
@@ -337,17 +337,17 @@
     <div class="prog-hint" id="prog-hint" data-i18n="prog.hint_background">Teile, Anleitungen, Teilbilder und Preise werden danach im Hintergrund geladen.</div>
     <div class="prog-bar-wrap" id="prog-bar-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="prog-title-txt"><div class="prog-bar" id="prog-bar"></div></div>
     <div class="prog-footer" id="prog-footer" role="status" data-i18n="common.please_wait">Bitte warten…</div>
-    <div id="csv-log" class="csv-log" data-style="display:none"></div>
+    <div id="csv-log" class="csv-log" hidden></div>
     <div class="button-row-center">
       <button class="btn bs btn-sm" id="btn-failed-rows" hidden data-click="downloadFailedRows" data-i18n="csv.failed_rows" data-ico="export">Fehler als CSV</button>
-      <button class="btn bd btn-sm" id="btn-cancel-import" data-writing data-style="display:none" data-i18n="csv.cancel" data-ico="close">Abbrechen</button>
-      <button class="btn bp btn-sm" id="btn-close-import" data-style="display:none" data-click="closeImportProgress" data-i18n="csv.close" data-ico="ok">Schliessen</button>
+      <button class="btn bd btn-sm" id="btn-cancel-import" data-writing hidden data-i18n="csv.cancel" data-ico="close">Abbrechen</button>
+      <button class="btn bp btn-sm" id="btn-close-import" hidden data-click="closeImportProgress" data-i18n="csv.close" data-ico="ok">Schliessen</button>
     </div>
   </div>
 </div>
 
 <!-- APP -->
-<div id="app">
+<div id="app" hidden>
   <header>
     <div class="logo"><svg width="28" height="28" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" class="logo-image" aria-hidden="true" focusable="false">
   <rect x="18" y="38" width="84" height="68" rx="3" fill="#e63329"/>
@@ -375,7 +375,7 @@
 </svg><p class="brand">Brick<wbr>Inventory <span>Manager</span></p><span class="header-view" id="header-view" hidden></span></div>
     <div class="hright">
       <!-- Inline CSV import progress -->
-      <div id="global-import-bar" class="import-bar" data-style="display:none">
+      <div id="global-import-bar" class="import-bar" hidden>
         <span class="text-1"><svg class="ico" aria-hidden="true"><use href="#i-set"/></svg></span>
         <div class="import-bar-bar" data-click="gibToggle">
           <div id="gib-fill" class="bar-fill"></div>
@@ -389,7 +389,7 @@
           <button class="ubadge ubadge-button" id="btn-umenu" data-click="userMenu"
                   aria-haspopup="true" aria-expanded="false"
                   aria-controls="umenu-pop"><svg class="ico ubadge-ico" aria-hidden="true"><use href="#i-profile"/></svg><span class="ubadge-name" id="ubadge">—</span><span class="ubadge-stripes" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></span><span class="vh" data-i18n="menu.open">Menü</span></button>
-          <div class="umenu-pop" id="umenu-pop" role="menu" aria-labelledby="btn-umenu" data-style="display:none">
+          <div class="umenu-pop" id="umenu-pop" role="menu" aria-labelledby="btn-umenu" hidden>
             <!-- Only the account: tools and stock live on "Mehr", which is always in the bar; the menu repeated it. -->
             <div class="umenu-group-title" id="umenu-gr-account" role="presentation" data-i18n="more.group_account">Konto</div>
             <div class="umenu-group" role="group" aria-labelledby="umenu-gr-account">
@@ -415,8 +415,8 @@
     <a class="ntab" href="#/mehr" data-tab="more" data-i18n-tab="nav.more"><svg class="ico" aria-hidden="true"><use href="#i-more"/></svg> <span class="tab-label">Mehr</span></a>
     <!-- Pages behind "More", as in the Android app: no place of their own in the bar. -->
     <a class="ntab ntab-sub" href="#/bauliste" data-tab="partslist" data-i18n-tab="nav.partslist"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg> <span class="tab-label">Bauliste</span></a>
-    <a class="ntab ntab-sub" href="#/einstellungen" id="ntab-settings" data-tab="settings" data-i18n-tab="more.settings" data-style="display:none"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> <span class="tab-label">Server-Verwaltung</span></a>
-    <a class="ntab ntab-sub" href="#/hintergrund" id="ntab-monitor" data-tab="monitor" data-i18n-tab="nav.monitoring" data-style="display:none"><svg class="ico" aria-hidden="true"><use href="#i-monitoring"/></svg> <span class="tab-label">Hinter­grund­arbeiten</span></a>
+    <a class="ntab ntab-sub" href="#/einstellungen" id="ntab-settings" data-tab="settings" data-i18n-tab="more.settings" hidden><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> <span class="tab-label">Server-Verwaltung</span></a>
+    <a class="ntab ntab-sub" href="#/hintergrund" id="ntab-monitor" data-tab="monitor" data-i18n-tab="nav.monitoring" hidden><svg class="ico" aria-hidden="true"><use href="#i-monitoring"/></svg> <span class="tab-label">Hinter­grund­arbeiten</span></a>
   </nav>
 
   <div class="offline-band" id="offline-band" role="status" hidden></div>
@@ -484,9 +484,9 @@
             <option value="purchase_desc" data-i18n="gallery.sort.purchase_desc">Kaufdatum ↓</option>
             <option value="purchase_asc" data-i18n="gallery.sort.purchase_asc">Kaufdatum ↑</option>
           </select>
-          <select id="scope-gallery" class="scope-select" aria-label="Konten" data-i18n="household.scope_label" data-i18n-attr="aria-label" data-change="onScopeChange" data-arg="gallery" data-style="display:none"></select>
+          <select id="scope-gallery" class="scope-select" aria-label="Konten" data-i18n="household.scope_label" data-i18n-attr="aria-label" data-change="onScopeChange" data-arg="gallery" hidden></select>
           <!-- Location: the same shape as the account filter next to it. Stays … -->
-          <select id="storage-gallery" class="scope-select" aria-label="Lagerort" data-i18n="detail.storage" data-i18n-attr="aria-label" data-change="onStorageChange" data-arg="gallery" data-style="display:none"></select>
+          <select id="storage-gallery" class="scope-select" aria-label="Lagerort" data-i18n="detail.storage" data-i18n-attr="aria-label" data-change="onStorageChange" data-arg="gallery" hidden></select>
           <div class="vtgl" role="group" aria-label="Ansicht" data-i18n="parts.view_label" data-i18n-attr="aria-label">
             <button type="button" class="vb active" aria-pressed="true" id="vg" aria-label="Karten" data-i18n="parts.view.grid" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></button>
             <button type="button" class="vb" aria-pressed="false" id="vl" aria-label="Tabelle" data-i18n="parts.view.table" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
@@ -549,7 +549,7 @@
           <p class="text-small text-mut required-note" data-i18n="form.required_note">* Pflichtfeld</p>
           <div class="fg"><label for="mk-num" data-i18n="gallery.add.number">Set (Nummer oder Name) *</label><span class="suggest-anchor"><input type="text" id="mk-num" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" aria-required="true" placeholder="z. B. 75192-1" data-i18n="gallery.add.number_ph" data-i18n-attr="placeholder" /><ul class="suggest-list" id="mk-num-list" hidden></ul></span></div>
           <div class="fg max-110"><label for="mk-cond" data-i18n="common.condition">Zustand</label><select class="selection-compact" id="mk-cond"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div>
-          <div class="fg min-180" id="mk-owner-box" data-style="display:none"><label for="mk-owner" data-i18n="household.for_account">Konto</label><select class="selection-compact" id="mk-owner"></select></div>
+          <div class="fg min-180" id="mk-owner-box" hidden><label for="mk-owner" data-i18n="household.for_account">Konto</label><select class="selection-compact" id="mk-owner"></select></div>
           <button type="button" class="btn bp" id="mk-add" data-click="addWantedItem" data-i18n="wanted.add.submit" data-ico="plus">Auf die Merkliste</button>
           <!-- CSV import, the same shape as for parts and minifigs … -->
           <label class="btn bs cursor-pointer"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg><span data-i18n="import.csv_read">CSV-Datei einlesen</span><input type="file" id="mk-csv-file" aria-label="CSV-Datei" data-i18n="import.csv_file" data-i18n-attr="aria-label" accept=".csv,.txt" class="file-hidden" data-change="importWantedCsv" /></label>
@@ -575,7 +575,7 @@
           <option value="price_desc" data-i18n="gallery.sort.price_desc">Preis ↓</option>
           <option value="price_asc" data-i18n="gallery.sort.price_asc">Preis ↑</option>
         </select>
-        <select id="scope-wanted" class="scope-select" aria-label="Konten" data-i18n="household.scope_label" data-i18n-attr="aria-label" data-change="onScopeChange" data-arg="wanted" data-style="display:none"></select>
+        <select id="scope-wanted" class="scope-select" aria-label="Konten" data-i18n="household.scope_label" data-i18n-attr="aria-label" data-change="onScopeChange" data-arg="wanted" hidden></select>
       </div>
 
       <div id="mk-list"></div>
@@ -605,11 +605,11 @@
           </div>
         </details>
       </div>
-        <div class="csv-status" id="part-csv-status" role="status" data-style="display:none"></div>
+        <div class="csv-status" id="part-csv-status" role="status" hidden></div>
         <!-- mp stats hidden, kept for JS -->
-        <span id="mp-count" data-style="display:none"></span>
-        <span id="mp-qty" data-style="display:none"></span>
-        <span id="mp-val" data-style="display:none"></span>
+        <span id="mp-count" hidden></span>
+        <span id="mp-qty" hidden></span>
+        <span id="mp-val" hidden></span>
 
 
       <!-- Search/filter/sorting — DELIBERATELY below the capture box instead of in … -->
@@ -626,9 +626,9 @@
             <option value="name" data-i18n="parts.order.name">Nach Name</option>
             <option value="quantity" data-i18n="parts.order.qty">Nach Anzahl</option>
           </select>
-          <select id="scope-parts" class="scope-select" aria-label="Konten" data-i18n="household.scope_label" data-i18n-attr="aria-label" data-change="onScopeChange" data-arg="parts" data-style="display:none"></select>
+          <select id="scope-parts" class="scope-select" aria-label="Konten" data-i18n="household.scope_label" data-i18n-attr="aria-label" data-change="onScopeChange" data-arg="parts" hidden></select>
           <!-- Location: the same shape as the account filter next to it. Stays … -->
-          <select id="storage-parts" class="scope-select" aria-label="Lagerort" data-i18n="detail.storage" data-i18n-attr="aria-label" data-change="onStorageChange" data-arg="parts" data-style="display:none"></select>
+          <select id="storage-parts" class="scope-select" aria-label="Lagerort" data-i18n="detail.storage" data-i18n-attr="aria-label" data-change="onStorageChange" data-arg="parts" hidden></select>
           <select class="w-auto max-240" id="parts-color" aria-label="Nach Farbe filtern" data-i18n="parts.filter.color" data-i18n-attr="aria-label" data-change="setColorFilter"></select>
           <select class="w-auto max-240" id="parts-cat" aria-label="Nach Kategorie filtern" data-i18n="parts.filter.category" data-i18n-attr="aria-label" data-change="setCatFilter"></select>
           <!-- Value holder for the buttons next to it: the same view choice as for the sets. -->
@@ -643,7 +643,7 @@
       </div>
 
       <!-- The manually captured parts stand BELOW the filter bar … -->
-      <section class="parts-group group-manual" id="manual-parts-box" aria-labelledby="manual-parts-title" data-style="display:none">
+      <section class="parts-group group-manual" id="manual-parts-box" aria-labelledby="manual-parts-title" hidden>
         <div class="group-hd"><svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg><h2 class="group-title" id="manual-parts-title" data-i18n="parts.manual_section">Manuell erfasste Teile</h2><span class="group-sub" id="manual-parts-n"></span></div>
         <div id="manual-parts-list"></div>
       </section>
@@ -656,7 +656,7 @@
       <div class="load-dot" id="parts-sentinel"></div>
 
     </div>
-    <div id="tab-manual-parts" data-style="display:none"><!-- redirected --></div>
+    <div id="tab-manual-parts" hidden><!-- redirected --></div>
 
     <!-- ══ MINIFIGS ══ -->
     <div class="tab" id="tab-minifigs">
@@ -672,7 +672,7 @@
         <div class="bstat bstat-slate"><div class="bstat-l" data-i18n="figs.stat.total_qty">Figuren gesamt</div><div class="bstat-v" id="mf-total">—</div><div class="bstat-s"></div></div>
         <div class="bstat bstat-petrol"><div class="bstat-l" data-i18n="figs.stat.types">Figurensorten</div><div class="bstat-v" id="mf-unique">—</div><div class="bstat-s"></div></div>
       </div>
-      <span id="mf-val" data-style="display:none"></span>
+      <span id="mf-val" hidden></span>
 
       <!-- ── Manually captured minifigs — large box as for parts ── -->
       <div class="capture-bar">
@@ -686,13 +686,13 @@
           </div>
         </details>
       </div>
-        <div class="csv-status" id="fig-csv-status" role="status" data-style="display:none"></div>
+        <div class="csv-status" id="fig-csv-status" role="status" hidden></div>
 
 
       <!-- Search/filter/sorting — DELIBERATELY below the capture box instead of in … -->
       <div class="filter-row">
           <input class="search-field" type="text" id="fig-search" placeholder="Minifiguren suchen…" data-i18n="figs.search" data-i18n-attr="placeholder" data-input="filterFigs" data-i18n-aria="figs.search_aria" aria-label="Minifiguren suchen">
-          <select id="scope-minifigs" class="scope-select" aria-label="Konten" data-i18n="household.scope_label" data-i18n-attr="aria-label" data-change="onScopeChange" data-arg="minifigs" data-style="display:none"></select>
+          <select id="scope-minifigs" class="scope-select" aria-label="Konten" data-i18n="household.scope_label" data-i18n-attr="aria-label" data-change="onScopeChange" data-arg="minifigs" hidden></select>
           <!-- Value holder for the buttons next to it: the same view choice as for the sets. -->
           <select class="vh" tabindex="-1" aria-hidden="true" id="figs-view" aria-label="Ansicht" data-i18n="parts.view_label" data-i18n-attr="aria-label" data-change="renderFigsAll">
             <option value="grid" data-i18n="parts.view.grid">Karten</option>
@@ -706,7 +706,7 @@
 
       <!-- As for parts: the manually captured minifigs stand BELOW the filter bar,
          because the filter affects both lists. -->
-      <section class="parts-group group-manual" id="manual-figs-box" aria-labelledby="manual-figs-title" data-style="display:none">
+      <section class="parts-group group-manual" id="manual-figs-box" aria-labelledby="manual-figs-title" hidden>
         <div class="group-hd"><svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg><h2 class="group-title" id="manual-figs-title" data-i18n="figs.manual_section">Manuell erfasste Minifiguren</h2><span class="group-sub" id="manual-figs-n"></span></div>
         <div id="manual-figs-list"></div>
       </section>
@@ -723,7 +723,7 @@
         <div><h1 class="ptitle" data-tab-title="finance"><span class="ptitle-icon"></span><span data-i18n="finance.title">Finanzen</span></h1>
         <p class="ptitle-sub" data-i18n="page.sub.finance">Was deine Sammlung gekostet hat und was sie heute wert ist.</p></div>
         <!-- margin-left:auto: … -->
-        <select id="scope-finance" class="scope-select right-aligned" aria-label="Konten" data-i18n="household.scope_label" data-i18n-attr="aria-label" data-change="onScopeChange" data-arg="finance" data-style="display:none"></select>
+        <select id="scope-finance" class="scope-select right-aligned" aria-label="Konten" data-i18n="household.scope_label" data-i18n-attr="aria-label" data-change="onScopeChange" data-arg="finance" hidden></select>
       </div>
       <!-- One leading figure: market value and profit; the purchase sums stand folded below. -->
       <div class="fgrid fin-hero" id="fin-sum">
@@ -747,7 +747,7 @@
           <div class="chart-values">
             <div class="text-small"><span id="portfolio-current-label">Marktwert</span>: <span class="value-primary" id="portfolio-current">—</span></div>
           </div>
-          <span id="portfolio-purchase" data-style="display:none"></span>
+          <span id="portfolio-purchase" hidden></span>
         </div>
         <div class="chart-wrap chart-surface" id="portfolio-chart">
           <div class="chart-hint" data-i18n="finance.chart.loading">Laden…</div>
@@ -764,11 +764,11 @@
         </div>
       </div>
 
-      <div id="fin-figs-banner" class="fin-banner" data-style="display:none">
+      <div id="fin-figs-banner" class="fin-banner" hidden>
         <span class="text-3-mut" data-i18n="finance.figs_label" data-ico="minifig">Minifiguren</span>
         <span class="value-primary" id="fin-figs-val">—</span>
       </div>
-      <div id="fin-parts-banner" class="fin-banner" data-style="display:none">
+      <div id="fin-parts-banner" class="fin-banner" hidden>
         <span class="text-3-mut" data-i18n="parts.single_parts" data-ico="part">Einzel-Teile</span>
         <span class="value-primary" id="fin-parts-val">—</span>
       </div>
@@ -828,7 +828,7 @@
               <input class="without-border" type="checkbox" id="pl-stock-lose" data-change="plFillStock"><span data-i18n="pl.only_loose">nur manuell erfasste Teile berücksichtigen</span></label>
             <!-- Which kind of parts counts (above) and whose (here); without a check only
                the own account. Only visible for a main account with sub-accounts. -->
-            <label id="pl-stock-subs-box" class="pl-choice" data-style="display:none">
+            <label id="pl-stock-subs-box" class="pl-choice" hidden>
               <input class="without-border" type="checkbox" id="pl-stock-subs" data-change="plFillStock"><span data-i18n="pl.include_subs">Unterkonten mit einbeziehen</span></label>
           </div>
       </details>
@@ -864,7 +864,7 @@
           <button type="button" class="more-item" data-more-id="profile" data-click="openView" data-arg="profile"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg><span data-i18n="more.profile">Konto &amp; Einstellungen</span></button>
           <button type="button" class="more-item" data-more-id="app" data-click="openView" data-arg="app"><svg class="ico" aria-hidden="true"><use href="#i-app"/></svg><span data-i18n="more.app">Android-App</span></button>
         </section>
-        <section class="more-group admin-only" aria-labelledby="more-gr-admin" data-style="display:none">
+        <section class="more-group admin-only" aria-labelledby="more-gr-admin" hidden>
           <h2 class="more-title" id="more-gr-admin" data-i18n="more.group_admin">Verwaltung</h2>
           <button type="button" class="more-item" data-more-id="settings" data-click="openTab" data-arg="settings"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg><span data-i18n="more.settings">Server-Verwaltung</span></button>
           <button type="button" class="more-item" data-more-id="monitor" data-click="openTab" data-arg="monitor"><svg class="ico" aria-hidden="true"><use href="#i-monitoring"/></svg><span data-i18n="more.monitor">Hintergrundarbeiten</span></button>
@@ -885,8 +885,8 @@
 
       <!-- ── GLOBAL SETTINGS (admins only) ── -->
       <!-- The key sits on the INNER field, not on the <div>. … -->
-      <div class="sgroup-label" id="global-settings-label" data-style="display:none"><span data-i18n="settings.global_title" data-ico="globe">Globale Einstellungen</span> <span class="admin-hint" data-i18n="settings.users_admin_badge">(Administrator)</span></div>
-      <div class="sgrid2" id="global-settings-grid" data-style="display:none">
+      <div class="sgroup-label" id="global-settings-label" hidden><span data-i18n="settings.global_title" data-ico="globe">Globale Einstellungen</span> <span class="admin-hint" data-i18n="settings.users_admin_badge">(Administrator)</span></div>
+      <div class="sgrid2" id="global-settings-grid" hidden>
         <nav class="settings-nav full" aria-label="Abschnitte" data-i18n="settings.sections" data-i18n-attr="aria-label">
           <a class="settings-link" href="#settings-design" data-click="settingsSection" data-arg="settings-design" data-i18n="settings.general_title">Erscheinungsbild</a>
           <a class="settings-link" href="#settings-bl" data-click="settingsSection" data-arg="settings-bl">BrickLink</a>
@@ -954,7 +954,7 @@
             <div class="source-status" id="check-brickset" role="status"></div>
           </div>
         </div>
-        <div class="ssec full" id="usermgmt" data-style="display:none">
+        <div class="ssec full" id="usermgmt" hidden>
           <h2 class="stit"><svg class="ico" aria-hidden="true"><use href="#i-household"/></svg> <span data-i18n="settings.users_title">Kontenverwaltung</span> <span class="admin-hint" data-i18n="settings.users_admin_badge">(Administrator)</span></h2>
           <div class="registration-box">
             <div>
@@ -992,7 +992,7 @@
           </div>
         </div>
         <div class="ssec full" id="settings-smtp">
-          <h2 class="stit"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg> E-Mail / SMTP <span class="ao" data-style="display:none" data-i18n="settings.admins_only" data-ico="warning">Nur Administratoren</span></h2>
+          <h2 class="stit"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg> E-Mail / SMTP <span class="ao" hidden data-i18n="settings.admins_only" data-ico="warning">Nur Administratoren</span></h2>
           <div class="sform">
             <div class="ibox space-bottom-075" data-i18n="settings.smtp.hint">Für Registrierungsbestätigungen und Passwort-Rücksetzungen. Ohne Mailserver stehen die Links im Protokoll des Servers.</div>
             <div class="host-port">
@@ -1003,7 +1003,7 @@
             <div class="fg"><label for="smtp-pass" data-i18n="settings.smtp.pass">Passwort</label><div class="secret-field"><input type="password" id="smtp-pass" autocomplete="off" spellcheck="false" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="smtp-pass" aria-pressed="false" aria-controls="smtp-pass" aria-label="Anzeigen" data-i18n="settings.secret_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
             <div class="fg"><label for="smtp-from" data-i18n="settings.smtp.from">Absender (Von)</label><input type="text" id="smtp-from" placeholder="BrickInventory Manager &lt;noreply@example.com&gt;" /></div>
             <div class="fg"><label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" id="smtp-secure" aria-label="SMTP-Verschlüsselung" data-i18n="settings.smtp.secure_label" data-i18n-attr="aria-label" /> TLS/SSL (Port 465)</label></div>
-            <p class="hint-warning" id="smtp-tls-legacy" role="status" data-style="display:none" data-i18n="settings.smtp.tls_legacy">Die Ausnahme «Zertifikat nicht prüfen» gibt es nicht mehr. Für ein selbst signiertes Zertifikat bitte hier das Zertifikat (PEM) oder seinen SHA-256-Fingerabdruck eintragen, sonst schlägt der Versand fehl.</p>
+            <p class="hint-warning" id="smtp-tls-legacy" role="status" hidden data-i18n="settings.smtp.tls_legacy">Die Ausnahme «Zertifikat nicht prüfen» gibt es nicht mehr. Für ein selbst signiertes Zertifikat bitte hier das Zertifikat (PEM) oder seinen SHA-256-Fingerabdruck eintragen, sonst schlägt der Versand fehl.</p>
             <div class="fg"><label for="smtp-tls-fp" data-i18n="settings.smtp.tls_fp">SHA-256-Fingerabdruck des Serverzertifikats (optional)</label><input type="text" id="smtp-tls-fp" autocomplete="off" spellcheck="false" placeholder="AB:CD:…" /></div>
             <div class="fg"><label for="smtp-tls-ca" data-i18n="settings.smtp.tls_ca">Eigenes Zertifikat oder eigene CA als PEM (für selbst signierte Zertifikate)</label><textarea id="smtp-tls-ca" rows="3" spellcheck="false" placeholder="-----BEGIN CERTIFICATE-----"></textarea></div>
             <button class="btn bp btn-save" id="btn-sav-smtp" data-writing data-i18n="settings.save" data-ico="save">Speichern</button>
@@ -1011,7 +1011,7 @@
               <div class="fg max-240 without-border"><label for="smtp-test-email" data-i18n="settings.smtp.test_to">Test-E-Mail senden an</label><input type="email" id="smtp-test-email" placeholder="name@example.org" data-i18n="settings.smtp.test_to_ph" data-i18n-attr="placeholder" /></div>
               <button class="btn bs space-bottom-1px" id="btn-test-smtp" data-writing data-i18n="smtp.test_btn" data-ico="link">Verbindung testen</button>
             </div>
-            <div id="smtp-test-result" role="status" data-style="display:none"></div>
+            <div id="smtp-test-result" role="status" hidden></div>
           </div>
         </div>
 
@@ -1045,7 +1045,7 @@
           <h2 class="stit" data-i18n="settings.group_config" data-ico="tool">Konfiguration</h2>
           <div>
               <!-- Configuration export/import: only visible to admins -->
-              <div class="admin-only" data-style="display:none">
+              <div class="admin-only" hidden>
                 <p class="hint-paragraph" data-i18n="settings.cfg_hint">API-Keys und Einstellungen als JSON exportieren/importieren.</p>
                 <div class="row gap-10 flex-wrap items-center space-bottom-1">
                   <button class="btn bs" id="btn-cfg-export" data-i18n="settings.cfg_export" data-ico="export">Konfiguration exportieren</button>
@@ -1200,7 +1200,7 @@
         <div class="sform">
 
           <!-- Das Ausgabeland. -->
-          <div class="admin-only voucher-country" data-style="display:none">
+          <div class="admin-only voucher-country" hidden>
             <div class="fg max-17rem">
               <label for="voucher-country"><span data-i18n="vouchers.country">Ausgabeland</span> <span class="rb rv" data-i18n="vouchers.for_all">für alle Konten</span></label>
               <select id="voucher-country" data-change="saveVoucherCountry">
@@ -1286,7 +1286,7 @@
 
             <p class="text-small" id="v-required-hint" data-i18n="vouchers.required_hint">* Pflichtfeld, ausser ein gewähltes PDF enthält den Wert.</p>
             <div class="account-footer">
-              <button class="btn" id="v-cancel" data-click="cancelVoucher" data-style="display:none" data-i18n="common.cancel">Abbrechen</button>
+              <button class="btn" id="v-cancel" data-click="cancelVoucher" hidden data-i18n="common.cancel">Abbrechen</button>
               <button class="btn bp btn-save" data-click="saveVoucher" data-i18n="settings.save" data-ico="save">Speichern</button>
             </div>
           </div>
@@ -1389,7 +1389,7 @@
           <!-- Als Hauptkonto: Einladungscode erzeugen -->
         </div>
       </div>
-      <div class="ssec space-bottom-125 sform" id="household-invite-box" data-style="display:none">
+      <div class="ssec space-bottom-125 sform" id="household-invite-box" hidden>
             <h2 class="stit"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> <span data-i18n="household.invite_title">Konto einladen</span></h2>
             <div class="text-medium space-bottom-075" data-i18n="household.invite_hint">
               Erzeuge einen Einladungscode. Im anderen Konto unter Mehr → Haushalt → «Einladung annehmen» eingeben. Der Code gilt 24 Stunden und nur einmal.
@@ -1397,7 +1397,7 @@
             <button class="btn bp top-aligned" data-click="createHouseholdInvite">
               <svg class="ico" aria-hidden="true"><use href="#i-link"/></svg> <span data-i18n="household.invite_create">Einladungscode erzeugen</span>
             </button>
-            <div class="space-top-075" id="household-invite-out" data-style="display:none">
+            <div class="space-top-075" id="household-invite-out" hidden>
               <div class="fg">
                 <label for="household-invite-code" data-i18n="household.invite_code">Einladungscode</label>
                 <input class="mono-2 cursor-pointer" type="text" id="household-invite-code" readonly data-click="copyHouseholdInvite" />
@@ -1407,7 +1407,7 @@
           </div>
 
           <!-- As a separate account: redeem a code -->
-      <div class="ssec space-bottom-125 sform" id="household-redeem-box" data-style="display:none">
+      <div class="ssec space-bottom-125 sform" id="household-redeem-box" hidden>
             <h2 class="stit"><svg class="ico" aria-hidden="true"><use href="#i-key"/></svg> <span data-i18n="household.redeem_title">Einladung annehmen</span></h2>
             <div class="text-medium space-bottom-075" data-i18n="household.redeem_hint">
               Gib den Code aus dem Hauptkonto ein. Das Hauptkonto sieht und bearbeitet danach deine Sammlung; du kannst die Verknüpfung jederzeit lösen.
@@ -1479,7 +1479,7 @@
             <p class="hint-paragraph" data-i18n="trash.hint">Hierher kommen gelöschte Sets, manuell erfasste Teile und Minifiguren. Nach Ablauf der Frist werden sie endgültig entfernt.</p>
             <div id="trash-list" class="trash-list"></div>
             <div class="space-top-06">
-              <button class="btn bs btn-sm" id="trash-empty" data-click="emptyTrash" data-i18n="trash.clear" data-style="display:none">Papierkorb leeren</button>
+              <button class="btn bs btn-sm" id="trash-empty" data-click="emptyTrash" data-i18n="trash.clear" hidden>Papierkorb leeren</button>
             </div>
           </div>
         </div>
@@ -1585,7 +1585,7 @@
         <button class="btn bs btn-sm text-2" data-click="openLogViewer" data-i18n="monitor.logs_btn" data-ico="list">Protokoll anzeigen</button>
       </div>
       <!-- Hidden stubs so existing JS references don't break -->
-      <div data-style="display:none">
+      <div hidden>
         <button id="btn-job-trigger" data-writing></button>
         <button id="btn-clr" data-writing></button>
         <button id="btn-prices"></button>
@@ -1646,7 +1646,7 @@
 </div>
 
 <!-- Confirm Dialog -->
-<div class="ovl" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="cd-title" data-style="display:none">
+<div class="ovl" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="cd-title">
   <div class="modal dialog-narrow-center">
     <div class="dialog-symbol" id="cd-icon"><svg class="ico" aria-hidden="true"><use href="#i-delete"/></svg></div>
     <h2 class="dialog-title-center" id="cd-title" data-i18n="common.delete_title">Löschen?</h2>
@@ -1661,7 +1661,7 @@
   </div>
 </div>
 
-<div class="ovl ovl-step-up" id="stepup-modal" role="dialog" aria-modal="true" aria-labelledby="su-title" data-style="display:none">
+<div class="ovl ovl-step-up" id="stepup-modal" role="dialog" aria-modal="true" aria-labelledby="su-title">
   <div class="modal dialog-narrow-center">
     <div class="dialog-symbol neutral"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg></div>
     <h2 class="dialog-title-center" id="su-title" data-i18n="stepup.title">Bitte bestätigen</h2>
@@ -1706,7 +1706,7 @@
             <div class="fg"><label for="ap-price-inline" data-i18n="parts.add.price">Kaufpreis je Stück (optional)</label><input class="height-38" inputmode="decimal" type="text" autocomplete="off" id="ap-price-inline" placeholder="Leer = Marktpreis" data-i18n="parts.add.price_placeholder" data-i18n-attr="placeholder" /></div>
             <div class="fg"><label for="ap-condition" data-i18n="common.condition">Zustand</label><select class="selection-compact height-38" id="ap-condition"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div>
             <div class="fg"><label for="ap-date" data-i18n="capture.bought_am">Gekauft am</label><input class="height-38" type="date" id="ap-date" data-today /></div>
-            <div class="fg max-150" id="ap-owner-box" data-style="display:none"><label for="ap-owner" data-i18n="household.for_account">Konto</label><select class="selection-compact height-38" id="ap-owner"></select></div><div class="fg max-220" id="ap-storage-box"><span class="field-title" id="ap-storage-label" data-i18n="detail.storage">Lagerort</span><span class="row gap-6 items-center" id="ap-storage-slot"></span></div>
+            <div class="fg max-150" id="ap-owner-box" hidden><label for="ap-owner" data-i18n="household.for_account">Konto</label><select class="selection-compact height-38" id="ap-owner"></select></div><div class="fg max-220" id="ap-storage-box"><span class="field-title" id="ap-storage-label" data-i18n="detail.storage">Lagerort</span><span class="row gap-6 items-center" id="ap-storage-slot"></span></div>
             <div class="fg bottom-aligned"><button type="button" class="btn bs full-wide height-38" data-click="closeCapture" data-arg="part" data-i18n="common.cancel">Abbrechen</button></div><div class="fg bottom-aligned"><button type="button" class="btn bp full-wide height-38" id="btn-add-part" data-writing data-i18n="gallery.add.submit">Hinzufügen</button></div>
           </div>
           <div class="text-2 space-top-05 status-row" id="ap-inline-result" role="status"></div>
@@ -1729,7 +1729,7 @@
             <input class="height-38" inputmode="decimal" type="text" autocomplete="off" id="af-price-inline" placeholder="Leer = Marktpreis" data-i18n="parts.add.price_placeholder" data-i18n-attr="placeholder" /></div>
           <div class="fg"><label for="af-condition" data-i18n="common.condition">Zustand</label><select class="selection-compact height-38" id="af-condition"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div>
           <div class="fg"><label for="af-date" data-i18n="capture.bought_am">Gekauft am</label><input class="height-38" type="date" id="af-date" data-today /></div>
-            <div class="fg max-150" id="af-owner-box" data-style="display:none"><label for="af-owner" data-i18n="household.for_account">Konto</label><select class="selection-compact height-38" id="af-owner"></select></div><div class="fg max-220" id="af-storage-box"><span class="field-title" id="af-storage-label" data-i18n="detail.storage">Lagerort</span><span class="row gap-6 items-center" id="af-storage-slot"></span></div>
+            <div class="fg max-150" id="af-owner-box" hidden><label for="af-owner" data-i18n="household.for_account">Konto</label><select class="selection-compact height-38" id="af-owner"></select></div><div class="fg max-220" id="af-storage-box"><span class="field-title" id="af-storage-label" data-i18n="detail.storage">Lagerort</span><span class="row gap-6 items-center" id="af-storage-slot"></span></div>
           <div class="fg bottom-aligned"><button type="button" class="btn bs full-wide height-38" data-click="closeCapture" data-arg="fig" data-i18n="common.cancel">Abbrechen</button></div><div class="fg bottom-aligned"><button type="button" class="btn bp full-wide height-38" id="btn-add-fig" data-writing data-i18n="gallery.add.submit">Hinzufügen</button></div>
         </div>
         <div class="text-small space-top-05" data-i18n="figs.add.hint" data-ico="idea">Rebrickable- und BrickLink-Nummern unterscheiden sich meist. Ohne BrickLink-Nr. wird der Marktpreis aus den Teilen geschätzt.</div>
@@ -1756,7 +1756,7 @@
       <div class="fg"><label for="add-condition" data-i18n="common.condition">Zustand</label><select class="selection-compact" id="add-condition"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div>
       <div class="fg"><label for="add-date" data-i18n="capture.bought_am">Gekauft am</label><input class="height-38" type="date" id="add-date" data-today /></div>
       <!-- Account choice: only visible in a household (see loadHouseholdMembers) -->
-      <div class="fg" id="add-owner-box" data-style="display:none"><label for="add-owner" data-i18n="household.for_account">Konto</label><select class="selection-compact" id="add-owner"></select></div>
+      <div class="fg" id="add-owner-box" hidden><label for="add-owner" data-i18n="household.for_account">Konto</label><select class="selection-compact" id="add-owner"></select></div>
       <div class="fg" id="add-storage-box"><span class="field-title" id="add-storage-label" data-i18n="detail.storage">Lagerort</span><span class="row gap-6 items-center" id="add-storage-slot"></span></div>
       <div class="hint-warning capture-unknown" id="add-unknown" role="status" hidden></div>
       <div class="capture-footer"><button type="button" class="btn bs" data-click="closeCapture" data-arg="set" data-i18n="common.cancel">Abbrechen</button><button type="button" class="btn bp" id="btn-add" data-writing><span id="btn-add-text" data-i18n="gallery.add.submit">Hinzufügen</span></button></div>
@@ -1809,8 +1809,8 @@
     <div id="mk-m-market-rows"></div>
     <!-- Where to buy belongs to the prices; the footer keeps one row: more actions left, the one primary right. -->
     <div class="wanted-detail-links">
-      <a id="mk-m-bricklink" href="#" target="_blank" rel="noopener" data-style="display:none" data-i18n="catalog.buy_bricklink" data-ico="basket">Auf BrickLink kaufen</a>
-      <a id="mk-m-comparison" href="#" target="_blank" rel="noopener" data-style="display:none" data-i18n="detail.compare" data-ico="monitoring">Preisvergleich</a>
+      <a id="mk-m-bricklink" href="#" target="_blank" rel="noopener" hidden data-i18n="catalog.buy_bricklink" data-ico="basket">Auf BrickLink kaufen</a>
+      <a id="mk-m-comparison" href="#" target="_blank" rel="noopener" hidden data-i18n="detail.compare" data-ico="monitoring">Preisvergleich</a>
     </div>
     <div class="space-top-075" id="mk-m-price-chart">
       <h3 class="area-title space-bottom-4" data-i18n="detail.price_history">Preisverlauf</h3>
@@ -1863,7 +1863,7 @@
     <div id="cat-m-det"></div>
     <div class="mfooter spread flex-wrap gap-8">
       <div class="row gap-8 items-end flex-wrap">
-        <div class="fg max-150" id="cat-m-owner-box" data-style="display:none"><label for="cat-m-owner" data-i18n="household.for_account">Konto</label><select class="selection-compact" id="cat-m-owner"></select></div><div class="fg max-220" id="cat-m-storage-box"><span class="field-title" id="cat-m-storage-label" data-i18n="detail.storage">Lagerort</span><span class="row gap-6 items-center" id="cat-m-storage-slot"></span></div>
+        <div class="fg max-150" id="cat-m-owner-box" hidden><label for="cat-m-owner" data-i18n="household.for_account">Konto</label><select class="selection-compact" id="cat-m-owner"></select></div><div class="fg max-220" id="cat-m-storage-box"><span class="field-title" id="cat-m-storage-label" data-i18n="detail.storage">Lagerort</span><span class="row gap-6 items-center" id="cat-m-storage-slot"></span></div>
         <div class="fg max-74"><label for="cat-m-qty" data-i18n="gallery.add.qty">Anzahl</label><input inputmode="numeric" type="number" id="cat-m-qty" value="1" min="1" /></div>
         <div class="fg max-110"><label for="cat-m-price" data-i18n="gallery.add.price">Kaufpreis (optional)</label><input inputmode="decimal" type="text" autocomplete="off" id="cat-m-price" placeholder="—" /></div>
         <div class="fg max-110"><label for="cat-m-cond" data-i18n="common.condition">Zustand</label><select class="selection-compact" id="cat-m-cond"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div>
@@ -1897,7 +1897,7 @@
       <button class="btn bs btn-sm" data-click="closeWantedXml" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
     <!-- Import progress. The same two … -->
-    <div id="wanted-xml-progress" data-style="display:none">
+    <div id="wanted-xml-progress" hidden>
       <div class="prog-bar-wrap space-bottom-035" role="progressbar"
            id="wanted-xml-bar-wrap" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
            aria-label="Fortschritt des Imports" data-i18n="wanted.progress_label" data-i18n-attr="aria-label">
@@ -1927,7 +1927,7 @@
       </div>
       <button class="btn bs btn-sm" data-click="closeManDetail" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
-    <img id="man-detail-img" alt="" data-style="display:none" />
+    <img id="man-detail-img" alt="" hidden />
     <div id="man-detail-body"></div>
     <!-- No "Back" here: it was the second way out of … -->
     <div class="mfooter spread">
@@ -1948,7 +1948,7 @@
     </div>
     <!-- data-click="openImageLightboxFromEl" is the zoom; its address is in data-orig and set on opening. -->
     <img id="setitem-img" tabindex="0" role="button" aria-label="Bild vergrössern" data-i18n="common.zoom_image" data-i18n-attr="aria-label" data-click="openImageLightboxFromEl"
-         data-style="display:none" />
+         hidden />
     <div id="setitem-body"></div>
     <div class="mfooter">
       <button class="btn bs" data-click="closeSetItemDetail" data-i18n="acq.back">Zurück</button>
@@ -1957,7 +1957,7 @@
 </div>
 
 <!-- PDF viewer modal (in-app display of instructions) -->
-<div class="ovl" id="pdf-viewer-modal" role="dialog" aria-modal="true" aria-labelledby="pdf-viewer-title" data-style="display:none">
+<div class="ovl" id="pdf-viewer-modal" role="dialog" aria-modal="true" aria-labelledby="pdf-viewer-title">
   <div class="pdf-frame">
     <div class="pdf-header">
       <h2 id="pdf-viewer-title" class="pdf-title">PDF</h2>
@@ -2040,7 +2040,7 @@
 
     <section class="wiz-step" data-step="password">
       <p class="text-3" data-i18n="setup.pw_hint">Das Startpasswort stand in data/admin-startpasswort.txt. Bitte jetzt ein eigenes setzen.</p>
-      <div class="lerr" id="wiz-pw-error" role="alert"></div>
+      <div class="lerr" id="wiz-pw-error" role="alert" hidden></div>
       <form class="sform" data-submit="wiz-pw-set">
         <div class="fg"><label for="wiz-pw-new" data-i18n="settings.password.new">Neues Passwort</label><div class="secret-field"><input type="password" id="wiz-pw-new" autocomplete="new-password" data-first-focus /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="wiz-pw-new" aria-pressed="false" aria-controls="wiz-pw-new" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
         <div class="fg"><label for="wiz-pw-repeat" data-i18n="settings.password.repeat">Passwort wiederholen</label><div class="secret-field"><input type="password" id="wiz-pw-repeat" autocomplete="new-password" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="wiz-pw-repeat" aria-pressed="false" aria-controls="wiz-pw-repeat" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
@@ -2052,14 +2052,14 @@
       <h2 class="wiz-title" data-i18n="setup.currency_title">Währung</h2>
       <p class="text-3" id="wiz-currency-hint" data-i18n="setup.currency_hint">In dieser Währung stehen Kaufpreise und Marktwerte. Sie gilt für dein Konto und als Vorgabe für neue Konten; ändern lässt sie sich später unter Konto.</p>
       <div class="fg"><label for="wiz-currency" data-i18n="settings.currency">Währung</label><select id="wiz-currency" data-currencies="long" aria-describedby="wiz-currency-hint"></select></div>
-      <div class="lerr" id="wiz-currency-error" role="alert"></div>
+      <div class="lerr" id="wiz-currency-error" role="alert" hidden></div>
     </section>
 
     <section class="wiz-step" data-step="rebrickable">
       <h2 class="wiz-title">Rebrickable <span class="wiz-required" data-i18n="setup.required">notwendig</span> <span id="wiz-status-rebrickable"></span></h2>
       <p class="text-3" data-i18n="setup.rb_hint">Rebrickable liefert Sets, Teile und Bilder. Ohne diesen Schlüssel kommen keine neuen Sets, Teile und Bilder dazu. Er ist kostenlos.</p>
       <div class="fg"><label for="wiz-rb" data-i18n="setup.key">API-Schlüssel</label><input type="text" id="wiz-rb" autocomplete="off" spellcheck="false" /></div>
-      <div class="lerr" id="wiz-error-rebrickable" role="alert"></div>
+      <div class="lerr" id="wiz-error-rebrickable" role="alert" hidden></div>
       <div class="wiz-action">
         <button type="button" class="btn bs" data-click="setupSource" data-arg="rebrickable" data-i18n="setup.check">Schlüssel prüfen</button>
         <a class="wiz-link" href="https://rebrickable.com/api/" target="_blank" rel="noopener noreferrer" data-i18n="setup.where_rb">Schlüssel bei rebrickable.com anlegen (Konto → Einstellungen → API)</a>
@@ -2075,7 +2075,7 @@
         <div class="fg"><label for="wiz-bl-tv" data-i18n="settings.bl.tv">Zugangsschlüssel (Token Value)</label><input type="text" id="wiz-bl-tv" autocomplete="off" spellcheck="false" /></div>
         <div class="fg"><label for="wiz-bl-ts" data-i18n="settings.bl.ts">Zugangsgeheimnis (Token Secret)</label><input type="text" id="wiz-bl-ts" autocomplete="off" spellcheck="false" /></div>
       </div>
-      <div class="lerr" id="wiz-error-bricklink" role="alert"></div>
+      <div class="lerr" id="wiz-error-bricklink" role="alert" hidden></div>
       <div class="wiz-action">
         <button type="button" class="btn bs" data-click="setupSource" data-arg="bricklink" data-i18n="setup.check_bl">Zugang prüfen</button>
         <a class="wiz-link" href="https://www.bricklink.com/v2/api/register_consumer.page" target="_blank" rel="noopener noreferrer" data-i18n="setup.where_bl">Zugang bei bricklink.com registrieren</a>
@@ -2086,7 +2086,7 @@
       <h2 class="wiz-title">Brickset <span class="wiz-required wiz-optional" data-i18n="setup.optional">freiwillig</span> <span id="wiz-status-brickset"></span></h2>
       <p class="text-3" data-i18n="setup.bs_hint">Brickset liefert Bauanleitungen, wenn Rebrickable keine hat.</p>
       <div class="fg"><label for="wiz-bs" data-i18n="setup.key">API-Schlüssel</label><input type="text" id="wiz-bs" autocomplete="off" spellcheck="false" /></div>
-      <div class="lerr" id="wiz-error-brickset" role="alert"></div>
+      <div class="lerr" id="wiz-error-brickset" role="alert" hidden></div>
       <div class="wiz-action">
         <button type="button" class="btn bs" data-click="setupSource" data-arg="brickset" data-i18n="setup.check">Schlüssel prüfen</button>
         <a class="wiz-link" href="https://brickset.com/tools/webservices/requestkey" target="_blank" rel="noopener noreferrer" data-i18n="setup.where_bs">Schlüssel bei brickset.com anfordern</a>

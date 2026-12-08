@@ -69,7 +69,7 @@ async function loadSmtpSettings(settings) {
   if (G('smtp-secure')) G('smtp-secure').checked = s.smtp_secure === '1';
   if (G('smtp-tls-fp')) G('smtp-tls-fp').value = s.smtp_tls_fingerprint || '';
   if (G('smtp-tls-ca')) G('smtp-tls-ca').value = s.smtp_tls_ca || '';
-  if (G('smtp-tls-legacy')) G('smtp-tls-legacy').style.display = s.smtp_insecure_tls === '1' ? '' : 'none';
+  if (G('smtp-tls-legacy')) G('smtp-tls-legacy').hidden = s.smtp_insecure_tls !== '1';
   if (G('reg-enabled')) G('reg-enabled').checked = s.registration_enabled === '1';
   serverAdminState.loadedSmtp = JSON.stringify(smtpFormValues());
   registrationMailHint();
@@ -109,12 +109,11 @@ async function saveSmtp() {
   const values = smtpFormValues();
   // Save unchanged too when the old-exception hint is still showing: only a save clears it.
   const legacy = G('smtp-tls-legacy');
-  if (JSON.stringify(values) === serverAdminState.loadedSmtp && (!legacy || legacy.style.display === 'none'))
-    return { success: true };
+  if (JSON.stringify(values) === serverAdminState.loadedSmtp && (!legacy || legacy.hidden)) return { success: true };
   const d = await api('POST', '/v2/settings', values);
   if (d.success) {
     serverAdminState.loadedSmtp = JSON.stringify(values);
-    if (legacy) legacy.style.display = 'none';
+    if (legacy) legacy.hidden = true;
     registrationMailHint();
   }
   return d;
@@ -135,20 +134,15 @@ G('btn-test-smtp')?.addEventListener('click', async () => {
   const d = await api('POST', '/v2/settings/smtp-test', { to });
   release();
   if (!d) return;
-  res.style.display = 'block';
+  res.hidden = false;
+  res.dataset.state = d.success ? 'ok' : 'error';
   if (d.success) {
-    res.style.background = 'var(--g50)';
-    res.style.color = 'var(--g700)';
-    res.style.border = '1px solid var(--g300)';
     // The mail server's message id helps find the message in its own log.
     res.textContent =
       d.mode === 'console'
         ? tRaw('smtp.console')
         : [d.message || t('smtp.ok'), d.messageId].filter(Boolean).join(' · ');
   } else {
-    res.style.background = 'var(--r100)';
-    res.style.color = 'var(--r500)';
-    res.style.border = '1px solid var(--r300)';
     res.textContent = d.error || tRaw('settings.error');
   }
 });

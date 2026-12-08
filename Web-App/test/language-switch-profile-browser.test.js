@@ -62,7 +62,7 @@ test('language switch in the profile', { timeout: 180_000 }, async t => {
 
   await t.test('a setup in progress survives the switch', async () => {
     await b.evaluate(`document.querySelector('#sf-surface [data-click="setupSecondFactor"]').click(); true`);
-    await until(`document.getElementById('stepup-modal').style.display === 'flex'`, 'step-up');
+    await until(`document.getElementById('stepup-modal').classList.contains('open')`, 'step-up');
     await b.evaluate(`document.getElementById('su-pw').value = 'app-Passwort-1';
       document.getElementById('su-confirm').click(); true`);
     await until(`!!document.getElementById('sf-key')`, 'key');

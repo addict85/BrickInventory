@@ -29,7 +29,7 @@ function formatDuration(ms) {
 function showJobProgress(progress) {
   if (!progress) return;
   const pct = progress.total ? ((progress.current ?? 0) / progress.total) * 100 : 0;
-  G('job-progress-wrap').style.display = 'flex';
+  G('job-progress-wrap').hidden = false;
   G('job-prog-bar').style.width = pct + '%';
   G('job-prog-txt').textContent = `${progress.current}/${progress.total}`;
   G('job-status-detail').textContent = progress.set ? tRaw('monitor.current', { set: progress.set }) : '';
@@ -42,12 +42,12 @@ function showLastJobRun(j) {
   const sdet = G('job-status-detail');
   const nextRun = j.next_run ? `${tRaw('monitor.next_run')} ${fmtDate(j.next_run, 'when')}` : '';
   if (!j.last_run) {
-    dot.style.background = 'var(--s300)';
+    dot.dataset.state = 'idle';
     stxt.textContent = tRaw('monitor.waiting_first');
     sdet.textContent = nextRun;
     return;
   }
-  dot.style.background = j.last_errors > 0 ? 'var(--a500)' : 'var(--g500)';
+  dot.dataset.state = j.last_errors > 0 ? 'warn' : 'ok';
   stxt.textContent = tRaw('monitor.last_run_at', { time: fmtDate(j.last_run, 'datetime') });
   const parts = [];
   if (j.last_updated) parts.push(`${j.last_updated} ${tRaw('common.updated')}`);
@@ -64,16 +64,14 @@ export async function pollJobStatus() {
   const btn = G('btn-job-trigger');
   btn.disabled = !!j.running;
   if (j.running) {
-    dot.style.background = 'var(--b500)';
-    dot.style.animation = 'sp .8s linear infinite';
+    dot.dataset.state = 'running';
     G('job-status-txt').textContent = tRaw('monitor.job_running');
     showJobProgress(/** @type {{ total?: number, current?: number, set?: string } | undefined} */ (j.progress));
     // Every 5 s, not 2: a price run over hundreds of sets lasts minutes, and each poll costs a budget unit.
     nextJobPoll(5000);
     return;
   }
-  dot.style.animation = '';
-  G('job-progress-wrap').style.display = 'none';
+  G('job-progress-wrap').hidden = true;
   showLastJobRun(j);
   nextJobPoll(30000);
 }
@@ -187,8 +185,8 @@ export async function reimportMissingInstructions(btn) {
 export async function toggleBricksetQueue(btn) {
   const panel = G('brickset-queue-panel');
   if (!panel) return;
-  if (panel.style.display !== 'none') {
-    panel.style.display = 'none';
+  if (!panel.hidden) {
+    panel.hidden = true;
     const lbl = btn.querySelector('span') || btn;
     lbl.textContent = tRaw('monitor.show');
     return;
@@ -211,12 +209,12 @@ export async function loadBricksetQueue() {
   const d = await api('GET', '/v2/admin/brickset-queue');
   if (!d?.success) {
     setHtml(panel, html`<div class="text-error">${tRaw('monitor.load_error')}</div>`);
-    panel.style.display = 'block';
+    panel.hidden = false;
     return;
   }
   if (!d.entries?.length) {
     setHtml(panel, html`<div class="text-medium">${tRaw('monitor.no_entries')}</div>`);
-    panel.style.display = 'block';
+    panel.hidden = false;
     return;
   }
   setHtml(
@@ -250,7 +248,7 @@ export async function loadBricksetQueue() {
       )}
     </div>`,
   );
-  panel.style.display = 'block';
+  panel.hidden = false;
 }
 
 /**
@@ -291,7 +289,7 @@ async function deleteBricksetQueueEntry(btn, setNumber) {
   );
   if (!yes) return;
   const row = G(`bsq-${setNumber}`);
-  if (row) row.style.opacity = '0.4';
+  row?.classList.add('is-pending');
   btn.disabled = true;
   setHtml(btn, ico('clock'));
   const d = await api('DELETE', `/v2/admin/brickset-queue/${setNumber}`);
@@ -299,7 +297,7 @@ async function deleteBricksetQueueEntry(btn, setNumber) {
     if (row) row.remove();
     toast(tRaw('monitor.removed_fallback', { set: setNumber }), 'success');
   } else {
-    if (row) row.style.opacity = '1';
+    row?.classList.remove('is-pending');
     btn.disabled = false;
     setHtml(btn, ico('delete'));
     showError(d);

@@ -269,7 +269,7 @@ function restorePanel(el, panelHTML) {
   const newValue = G('brickset-queue-panel');
   if (!newValue) return;
   setHtml(newValue, rawHtml(panelHTML));
-  newValue.style.display = 'block';
+  newValue.hidden = false;
   const button = el.querySelector('[data-click="toggleBricksetQueue"] span');
   if (button) button.textContent = tRaw('monitor.collapse');
 }
@@ -294,7 +294,7 @@ export async function loadMonitor() {
     if (!d?.success) return false;
     const { jobs, schedules } = d;
     const panel = G('brickset-queue-panel');
-    const panelHTML = panel && panel.style.display !== 'none' ? panel.innerHTML : null;
+    const panelHTML = panel && !panel.hidden ? panel.innerHTML : null;
     showDbStats(d.db);
 
     setHtml(
@@ -307,7 +307,7 @@ export async function loadMonitor() {
         <thead><tr><th>${tRaw('monitor.col.service')}</th><th>${tRaw('monitor.col.state')}</th><th>${tRaw('monitor.col.schedule')}</th><th>${tRaw('monitor.col.last')}</th><th>${tRaw('monitor.col.actions')}</th></tr></thead>
         <tbody>${Object.entries(jobs).map(([k, j]) => serviceRow(k, j, schedules))}</tbody>
       </table></div>
-      ${jobs.bricksetRetry ? html`<div id="brickset-queue-panel" class="mon-panel" data-style="display:none"></div>` : ''}`,
+      ${jobs.bricksetRetry ? html`<div id="brickset-queue-panel" class="mon-panel" hidden></div>` : ''}`,
     );
 
     if (panelHTML !== null) restorePanel(el, panelHTML);

@@ -78,7 +78,6 @@ declare const QRCode: {
   new (target: HTMLElement, options: Record<string, unknown>): unknown;
   CorrectLevel: Record<'L' | 'M' | 'Q' | 'H', number>;
 };
-declare const __ALLOWED_STYLES__: string[];
 
 // A timer that never ran or has already been cleared stands as null;
 // clearTimeout/clearInterval accept null in the browser without error.

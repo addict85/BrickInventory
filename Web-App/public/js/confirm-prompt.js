@@ -72,12 +72,12 @@ function openDialog(title, msg, icon, button = null) {
   return new Promise(resolve => {
     const modal = G('confirm-modal');
     const choiceField = confirmTexts(title, msg, icon, button);
-    modal.style.display = 'flex';
+    modal.classList.add('open');
     const btnYes = G('cd-confirm');
     const btnNo = G('cd-cancel');
     /** @param {string | null} result */
     function cleanup(result) {
-      modal.style.display = 'none';
+      modal.classList.remove('open');
       btnYes.onclick = null;
       btnNo.onclick = null;
       modal.onclick = null;
@@ -179,7 +179,7 @@ function askProof(password, passkey, error, about) {
     G('su-msg').textContent = about ? `${about.text} ${tRaw(text)}` : tRaw(text);
     const field = password ? pw : code;
     for (const f of [pw, code]) proofError(f, f === field ? error || '' : '');
-    modal.style.display = 'flex';
+    modal.classList.add('open');
     setTimeout(() => field.focus(), 0);
     /** @param {{ password: string } | { code: string } | { passkey: object } | null} result */
     const done = result => {
@@ -189,7 +189,7 @@ function askProof(password, passkey, error, about) {
       const eye = document.querySelector('[data-click="toggleSecret"][data-arg="su-pw"]');
       eye?.setAttribute('aria-pressed', 'false');
       eye?.querySelector('use')?.setAttribute('href', '#i-eye');
-      modal.style.display = 'none';
+      modal.classList.remove('open');
       for (const id of ['su-confirm', 'su-cancel', 'su-passkey']) G(id).onclick = null;
       resolve(result);
     };

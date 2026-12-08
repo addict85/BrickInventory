@@ -11,11 +11,11 @@ import { viewState } from './view-state.js';
  * images.
  * `nearView`: the address waits in data-src until loadNearView() sees the tile near the view.
  * @param {{ src: string, alt: string, ph?: 'set'|'teil'|'figur', class?: string,
- *           orig?: string, style?: string, fade?: boolean, extra?: string, nearView?: boolean }} o
+ *           orig?: string, fade?: boolean, extra?: string, nearView?: boolean }} o
  */
 export function imageTag(o) {
   const source = o.nearView ? html`data-src="${safeUrl(o.src)}"` : html`src="${safeUrl(o.src)}"`;
-  return html`${html`<img ${source} alt="${o.alt || ''}"${o.class ? html` class="${o.class}"` : ''}`}${html` loading="lazy" decoding="async" data-onerror="placeholder" data-ph="${o.ph || 'set'}"`}${html`${o.orig ? html` data-orig="${safeUrl(o.orig)}"` : ''}${o.fade ? html` data-fade="1"` : ''}`}${html`${o.style ? html` data-style="${o.style}"` : ''}${o.extra ? html`${' '}${rawHtml(o.extra)}` : ''} />`}`;
+  return html`${html`<img ${source} alt="${o.alt || ''}"${o.class ? html` class="${o.class}"` : ''}`}${html` loading="lazy" decoding="async" data-onerror="placeholder" data-ph="${o.ph || 'set'}"`}${html`${o.orig ? html` data-orig="${safeUrl(o.orig)}"` : ''}${o.fade ? html` data-fade="1"` : ''}`}${html`${o.extra ? html`${' '}${rawHtml(o.extra)}` : ''} />`}`;
 }
 
 /**
@@ -38,7 +38,6 @@ export function imageProvisional(img) {
   if (img.previousElementSibling?.classList.contains('image-ph-provisional')) return;
   imagePlaceholder(img, true);
   img.hidden = true;
-  img.style.display = 'none';
   // Hidden, a lazy image never loads; but the second attempt should run.
   img.setAttribute('loading', 'eager');
 }
@@ -52,7 +51,6 @@ export function imageLoaded(img) {
   if (!ph?.classList.contains('image-ph-provisional')) return;
   ph.remove();
   img.hidden = false;
-  img.style.display = '';
 }
 
 /**

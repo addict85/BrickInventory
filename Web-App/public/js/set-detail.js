@@ -191,7 +191,7 @@ export async function openModal(sn) {
   // fullUrl(): full resolution, even when image_local points at the _thumb file
   const img = G('m-img');
   setDialogImage(img, fullUrl(set.image_local || set.image_url) || PLACEHOLDER_SET, PLACEHOLDER_SET);
-  img.style.display = 'block';
+  img.hidden = false;
 
   const content = setDetailHtml(sn, ad?.acquisitions || []);
   setHtml(G('m-det-links'), content ? content.links : '');

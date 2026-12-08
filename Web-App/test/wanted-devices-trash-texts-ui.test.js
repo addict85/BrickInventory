@@ -232,11 +232,11 @@ test('household consent: the button says „Einladung annehmen“', async () => 
     await tick(50);
     d.getElementById('household-redeem-code').value = 'ABCD-EFGH-IJKL-MNOP';
     d.querySelector('[data-click="redeemHouseholdInvite"]').click();
-    assert.ok(await waitFor(() => d.getElementById('stepup-modal').style.display === 'flex'), 'consent dialog');
+    assert.ok(await waitFor(() => d.getElementById('stepup-modal').classList.contains('open')), 'consent dialog');
     assert.equal(d.getElementById('su-confirm').textContent.trim(), 'Einladung annehmen');
     d.getElementById('su-cancel').click();
     // Any other proof keeps the plain word.
-    assert.ok(await waitFor(() => d.getElementById('stepup-modal').style.display !== 'flex'));
+    assert.ok(await waitFor(() => !d.getElementById('stepup-modal').classList.contains('open')));
   } finally {
     w.close();
   }

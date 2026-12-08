@@ -40,7 +40,7 @@ function openIt(admin, copied) {
 }
 
 const dialog = d => ({
-  open: d.getElementById('confirm-modal').style.display === 'flex',
+  open: d.getElementById('confirm-modal').classList.contains('open'),
   title: d.getElementById('cd-title').textContent,
   text: d.getElementById('cd-msg').textContent,
   pw: !!d.querySelector('#confirm-modal input[type="password"]'),
@@ -67,7 +67,7 @@ test('administrator: set up again in one dialog, then key and link', async () =>
     const on = calls.find(a => a.url.endsWith('/second-factor/setup'));
     assert.deepEqual(JSON.parse(on.body), {});
     assert.ok(await waitFor(() => d.querySelector('#sf-required-surface #sf-key')), 'no key in the mandatory field');
-    assert.equal(d.getElementById('panel-second-factor-required').style.display, 'block', 'mandatory field not open');
+    assert.equal(d.getElementById('panel-second-factor-required').hidden, false, 'mandatory field not open');
     assert.equal(d.getElementById('sf-start'), null, '„Einrichten“ once more');
     assert.equal(dialog(d).open, false, 'second password prompt');
     const link = d.getElementById('sf-otpauth');

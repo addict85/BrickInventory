@@ -34,10 +34,10 @@ export function drawScrollbar() {
   const rollbar = _scrollableArea();
   // If everything fits into the window, there is nothing to scroll — then no bar either.
   if (rollbar < 8) {
-    bar.style.display = 'none';
+    bar.hidden = true;
     return;
   }
-  bar.style.display = 'block';
+  bar.hidden = false;
   const track = bar.clientHeight;
   const share = window.innerHeight / document.documentElement.scrollHeight;
   const height = Math.max(32, Math.round(track * share));
@@ -57,7 +57,7 @@ function _createScrollbar() {
   if (!bar) {
     bar = document.createElement('div');
     bar.id = 'app-scrollbar';
-    bar.style.display = 'none';
+    bar.hidden = true;
     setHtml(bar, html`<div id="app-scrollbar-thumb"></div><div id="app-scrollbar-label"></div>`);
     document.body.appendChild(bar);
   }
@@ -101,7 +101,7 @@ export function initScrollbar() {
     if (label) {
       const text = scrollbarState.scrollLabelFn ? scrollbarState.scrollLabelFn() : null;
       label.textContent = text || '';
-      label.style.display = text ? 'block' : 'none';
+      label.hidden = !text;
       label.style.top = top + height / 2 + 'px';
     }
   };
@@ -124,9 +124,9 @@ export function initScrollbar() {
     if (!drag) return;
     drag = false;
     bar.classList.remove('dragging');
-    // Remove the inline visibility again: it beats the CSS rule for .dragging, and the
-    // year label stayed in every tab after letting go.
-    if (label) label.style.display = '';
+    // Give the label back to the CSS rule for .dragging: a leftover hidden=false is harmless, but an
+    // empty drag would otherwise keep it hidden for the next one.
+    if (label) label.hidden = false;
   };
 
   bar.addEventListener('mousedown', start);

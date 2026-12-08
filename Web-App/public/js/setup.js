@@ -44,7 +44,7 @@ function render() {
     el.classList.toggle('active', el.dataset.step === setupState.steps[setupState.now]);
   G('wiz-steps').textContent = tRaw('setup.step', { n: setupState.now + 1, of: setupState.steps.length });
   G('wiz-later').hidden = setupState.now === setupState.steps.length - 1;
-  G('wiz-back').style.display = setupState.now > 0 ? '' : 'none';
+  G('wiz-back').hidden = setupState.now === 0;
   G('wiz-next').textContent =
     setupState.now === setupState.steps.length - 1 ? tRaw('setup.finish') : tRaw('setup.next');
   // Toasts belong to the step they arose in; they're shown at the field anyway.

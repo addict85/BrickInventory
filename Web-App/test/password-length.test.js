@@ -98,7 +98,11 @@ test('the web app checks before submitting', async () => {
         `${name}: a request went out with a too short password`,
       );
       assert.ok(d.querySelector(f.where)?.textContent.includes(rule), `${name}: the rule is not named at ${f.where}`);
-      assert.notEqual(d.getElementById('confirm-modal')?.style.display, 'flex', `${name}: asked before checking`);
+      assert.notEqual(
+        d.getElementById('confirm-modal')?.classList.contains('open'),
+        true,
+        `${name}: asked before checking`,
+      );
     } finally {
       w.close();
     }

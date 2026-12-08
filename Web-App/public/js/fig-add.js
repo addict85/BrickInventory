@@ -4,7 +4,7 @@ import { registerActions } from './registry.js';
 import { closeCapture, uploadCsv } from './components.js';
 import { t, tRaw } from '../i18n.js';
 import { api } from './api.js';
-import { G } from './dom.js';
+import { G, setTone } from './dom.js';
 import { amountFromField, quantityFromField, purchaseDateValid } from './form.js';
 import { toast } from './messages.js';
 import { emptyLocationField, selectedOwner, selectedStorage } from './account-locations.js';
@@ -15,7 +15,7 @@ G('btn-add-fig')?.addEventListener('click', async () => {
   const num = G('af-num-inline')?.value.trim();
   const res = G('af-inline-result');
   if (!num) {
-    res.style.color = 'var(--r500)';
+    setTone(res, 'error');
     res.textContent = tRaw('figs.number_required');
     return;
   }
@@ -26,7 +26,7 @@ G('btn-add-fig')?.addEventListener('click', async () => {
   const btn = G('btn-add-fig');
   btn.disabled = true;
   btn.textContent = '…';
-  res.style.color = 'var(--mut)';
+  setTone(res, 'mut');
   res.textContent = tRaw('adding.progress');
   const d = await api('POST', '/v2/minifigs', {
     fig_number: num,
@@ -42,7 +42,7 @@ G('btn-add-fig')?.addEventListener('click', async () => {
   btn.textContent = tRaw('gallery.add.submit');
   if (d.success) {
     const hintF = priceOriginHint(d.price_from_condition);
-    res.style.color = 'var(--g700)';
+    setTone(res, 'ok');
     res.textContent =
       `${d.fig_number} ${d.action === 'added' ? t('common.added') : t('common.updated')}` +
       (hintF ? ` — ${hintF}` : '');
@@ -65,7 +65,7 @@ G('btn-add-fig')?.addEventListener('click', async () => {
       hintF ? 9000 : 3000,
     );
   } else {
-    res.style.color = 'var(--r500)';
+    setTone(res, 'error');
     res.textContent = d.error || tRaw('settings.error');
   }
 });

@@ -1,0 +1,9 @@
+// Visibility goes through the hidden attribute and look through classes (styles.css): an inline
+// display beat the CSS on one path and lost on another, and colours set from scripts left the
+// palette. Only values measured or computed at runtime (width, height, top) stay inline.
+language js
+
+JsAssignmentExpression(left=$l) as $hit where {
+  $l <: r"(?s).*\.style\.(?:display|cssText|color|background|border|opacity|animation|overflow|visibility)",
+  register_diagnostic(span=$hit, message="Show/hide with el.hidden, colours and looks with a class (styles.css).", severity="error")
+}

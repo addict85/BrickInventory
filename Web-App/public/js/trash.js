@@ -66,7 +66,7 @@ export async function loadTrash(focusAfter) {
       ? joinHtml(entries.map(e => row(e, accounts)))
       : html`<div class="voucher-empty" tabindex="-1">${tRaw('trash.empty')}</div>`,
   );
-  if (empty) empty.style.display = entries.length ? '' : 'none';
+  if (empty) empty.hidden = !entries.length;
   if (before < 0) return;
   const rows = list.querySelectorAll('.pk-row');
   const neighbor = rows[Math.min(before, rows.length - 1)];

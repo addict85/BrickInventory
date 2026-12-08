@@ -49,8 +49,7 @@ const PDF =
   'trailer<</Root 1 0 R>>\n%%EOF\n';
 
 const CLOSE = `(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-  document.querySelectorAll('.ovl.open').forEach(o => o.classList.remove('open'));
-  const p = document.getElementById('pdf-viewer-modal'); if (p) p.style.display = 'none'; return true; })()`;
+  document.querySelectorAll('.ovl.open').forEach(o => o.classList.remove('open')); return true; })()`;
 
 async function pdfViewer(_t, a) {
   const { b, until } = a;
@@ -84,7 +83,7 @@ async function csvProgress(_t, a) {
   await b.evaluate(file('#csv-file', 'sets.csv', 'text/csv', 'set_number,quantity\n75192-1,1\n99999-1,abc\n'));
   // If a set is already in the stock, the UI asks first.
   await b.evaluate(`new Promise(r => { const t0 = Date.now(); (function w() { const c = document.getElementById('confirm-modal');
-      if (c && c.style.display === 'flex') { document.getElementById('cd-confirm').click(); r(true); }
+      if (c && c.classList.contains('open')) { document.getElementById('cd-confirm').click(); r(true); }
       else if (document.getElementById('progress-overlay').classList.contains('open') || Date.now() - t0 > 5000) r(true); else setTimeout(w, 100); })(); })`);
   await until(`document.getElementById('progress-overlay').classList.contains('open')`, 'Overlay open');
   await until(

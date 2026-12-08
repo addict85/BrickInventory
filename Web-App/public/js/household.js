@@ -80,8 +80,8 @@ function renderHousehold(d) {
   setHtml(stateEl, joinHtml(parts));
 
   // Every account may invite and redeem: each of several parent accounts needs its own invitation.
-  if (inviteEl) inviteEl.style.display = '';
-  if (redeemEl) redeemEl.style.display = '';
+  if (inviteEl) inviteEl.hidden = false;
+  if (redeemEl) redeemEl.hidden = false;
 }
 
 export async function createHouseholdInvite() {
@@ -92,7 +92,7 @@ export async function createHouseholdInvite() {
   }
   const out = G('household-invite-out');
   G('household-invite-code').value = d.code ?? '';
-  if (out) out.style.display = '';
+  if (out) out.hidden = false;
   toast(tRaw('household.invite_created'), 'success');
 }
 

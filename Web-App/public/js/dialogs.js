@@ -8,11 +8,11 @@ const FOCUSABLE =
   'a[href], button, input:not([type="hidden"]), select, textarea, summary, [tabindex]:not([tabindex="-1"])';
 
 /**
- * Open means: class `open`, or an inline `display` other than none (confirm, PDF).
+ * Every dialog opens through the class `open` (styles.css, .ovl.open).
  * @param {HTMLElement} el
  */
 export function isOpen(el) {
-  return el.style.display ? el.style.display !== 'none' : el.classList.contains('open');
+  return el.classList.contains('open');
 }
 
 function dialogs() {
@@ -281,7 +281,7 @@ export function initDialogs() {
   });
   for (const el of dialogs()) {
     _wasOpen.set(el, isOpen(el));
-    observer.observe(el, { attributes: true, attributeFilter: ['class', 'style'] });
+    observer.observe(el, { attributes: true, attributeFilter: ['class'] });
   }
   // Capture: ahead of individual modules' own Escape handlers (user menu etc.).
   document.addEventListener('keydown', keyPressed, true);

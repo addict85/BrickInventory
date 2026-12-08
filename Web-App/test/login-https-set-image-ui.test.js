@@ -58,8 +58,8 @@ test('M1 login without a set session cookie', async t => {
     });
     try {
       assert.match(text(d.getElementById('login-hint')), COOKIE_MISSING);
-      assert.equal(d.getElementById('app').style.display, 'none', 'App opened');
-      assert.equal(d.getElementById('login-screen').style.display, 'flex');
+      assert.equal(d.getElementById('app').hidden, true, 'App opened');
+      assert.equal(d.getElementById('login-screen').hidden, false);
       assert.equal(d.getElementById('lu').value, 'anna', 'Name stays');
       assert.equal(d.getElementById('lp').value, '', 'Password does not stay');
       const later = calls.slice(calls.findIndex(a => a.url.includes('/v2/auth/login')));

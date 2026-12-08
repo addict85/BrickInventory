@@ -33,7 +33,7 @@ const JS = path.join(ROOT, 'public', 'js');
 /** The bundle from main.js, plus registry and classification on window.__rating. */
 function buildBundle() {
   const esbuild = require(path.join(ROOT, 'node_modules', 'esbuild'));
-  const { allowedStyles } = require(path.join(ROOT, 'scripts', 'build-frontend.js'));
+
   const target = path.join(os.tmpdir(), `offline-einstufung-${process.pid}.js`);
   esbuild.buildSync({
     stdin: {
@@ -50,7 +50,6 @@ function buildBundle() {
     charset: 'utf8',
     outfile: target,
     logLevel: 'error',
-    define: { __ALLOWED_STYLES__: JSON.stringify(allowedStyles()) },
   });
   return target;
 }
@@ -266,7 +265,7 @@ test('index.html and templates: exactly the writing ones locked offline', async 
     await switchTab(w, 'gallery');
     d.querySelector('#gallery .delbtn[data-click="delSetStop"]').click();
     await settle();
-    assert.equal(d.getElementById('confirm-modal').style.display === 'flex', false, 'delete prompt opened');
+    assert.equal(d.getElementById('confirm-modal').classList.contains('open'), false, 'delete prompt opened');
     assert.deepEqual(
       calls.slice(beforeCalls).filter(a => a.method !== 'GET'),
       [],

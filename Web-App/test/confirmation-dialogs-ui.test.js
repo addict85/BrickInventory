@@ -30,7 +30,7 @@ function recording(list, answer = { success: true, sets: 0, parts: 0, minifigs: 
 /** The plain question: it appears, has no password or code field, and is answered with yes. */
 async function sayYes(d) {
   const modal = d.getElementById('confirm-modal');
-  assert.ok(await waitFor(() => modal.style.display === 'flex'), 'the question appears');
+  assert.ok(await waitFor(() => modal.classList.contains('open')), 'the question appears');
   assert.equal(modal.querySelector('input[type="password"]'), null, 'the dialog has no password field');
   assert.equal(modal.querySelector('[autocomplete="one-time-code"]'), null, 'the dialog has no code field');
   d.getElementById('cd-confirm').click();
@@ -60,7 +60,7 @@ test('creating an account sends no administrator password', async () => {
     d.getElementById('nu-p').value = 'Lang-genug-Passwort-1';
     d.getElementById('btn-cu').click();
     assert.ok(await waitFor(() => calls.length === 1), `${calls.length} request(s)`);
-    assert.equal(d.getElementById('confirm-modal').style.display === 'flex', false, 'no dialog in between');
+    assert.equal(d.getElementById('confirm-modal').classList.contains('open'), false, 'no dialog in between');
     assert.deepEqual(calls[0], { username: 'bert', password: 'Lang-genug-Passwort-1', is_admin: false });
   } finally {
     w.close();
@@ -126,7 +126,7 @@ test('the voucher PDF opens without a dialog, with the ticket', async () => {
     assert.ok(await waitFor(() => d.querySelector('[data-click="openVoucherPdf"]')), 'voucher list');
     d.querySelector('[data-click="openVoucherPdf"]').click();
     assert.ok(await waitFor(() => fetches.length === 1), 'no fetch of the PDF');
-    assert.equal(d.getElementById('confirm-modal').style.display === 'flex', false, 'no dialog in between');
+    assert.equal(d.getElementById('confirm-modal').classList.contains('open'), false, 'no dialog in between');
     assert.deepEqual(releases, [{}]);
     assert.match(fetches[0], /\/api\/v2\/vouchers\/3\/pdf\?ticket=T-123$/);
   } finally {
@@ -152,7 +152,7 @@ test('number and PIN appear without a dialog', async () => {
     assert.equal(d.querySelector('.voucher-num').textContent, '…9012', 'the list shows the mask');
     d.querySelector('[data-click="toggleVoucherPin"]').click();
     assert.ok(await waitFor(() => d.querySelector('.voucher-pin code')?.textContent === '4711'), 'the PIN appears');
-    assert.equal(d.getElementById('confirm-modal').style.display === 'flex', false, 'no dialog in between');
+    assert.equal(d.getElementById('confirm-modal').classList.contains('open'), false, 'no dialog in between');
     assert.equal(d.querySelector('.voucher-num').textContent, '6123 4567 8901 2');
     assert.deepEqual(calls, [{}]);
   } finally {

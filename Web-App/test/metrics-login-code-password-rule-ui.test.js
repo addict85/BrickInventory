@@ -84,12 +84,12 @@ test('M2 a refused login names no factor; the code field opens on request and st
     await waitFor(() => !d.getElementById('lc-open').hidden);
     assert.equal(logins().length, 1);
     assert.equal(text(d.getElementById('lerr')), 'Benutzername, Passwort oder Code falsch.');
-    assert.equal(d.getElementById('lc-row').style.display, 'none', 'the code field waits for the button');
+    assert.equal(d.getElementById('lc-row').hidden, true, 'the code field waits for the button');
     assert.equal(text(d.getElementById('lc-open')), 'Ich habe einen Code');
     assert.equal(d.activeElement?.id, 'lp');
 
     d.getElementById('lc-open').click();
-    assert.equal(d.getElementById('lc-row').style.display, '');
+    assert.equal(d.getElementById('lc-row').hidden, false);
     assert.equal(d.activeElement?.id, 'lc', 'the focus goes to the code field');
     assert.equal(d.getElementById('lc-open').hidden, true);
 
@@ -100,7 +100,7 @@ test('M2 a refused login names no factor; the code field opens on request and st
 
     // The answer to the second request empties the field again; only then type the code.
     await tick(50);
-    assert.equal(d.getElementById('lc-row').style.display, '', 'an open code field stays open');
+    assert.equal(d.getElementById('lc-row').hidden, false, 'an open code field stays open');
     d.getElementById('lc').value = '123456';
     d.getElementById('btn-login').click();
     await waitFor(() => logins().length === 3);
@@ -149,7 +149,7 @@ test('N6 change password: length and repetition reported at once', async () => {
     assert.equal(text(d.getElementById('pw-r-error')), 'Passwörter stimmen nicht überein');
     assert.equal(d.activeElement?.id, 'pw-n');
     assert.equal(
-      d.getElementById('confirm-modal').style.display === 'flex',
+      d.getElementById('confirm-modal').classList.contains('open'),
       false,
       'confirmation prompt despite an error',
     );

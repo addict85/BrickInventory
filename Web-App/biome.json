@@ -114,6 +114,10 @@
       "includes": ["public/js/**", "!public/js/state.js", "!public/js/app.bundle.js", "!public/js/logviewer.js"]
     },
     {
+      "path": "./biome/ui-inline-style.grit",
+      "includes": ["public/js/**", "!public/js/styles.js", "!public/js/app.bundle.js", "!public/js/logviewer.js"]
+    },
+    {
       "path": "./biome/ui-markup.grit",
       "includes": ["public/js/**", "!public/js/dom.js", "!public/js/monitor.js", "!public/js/logviewer.js"]
     },
@@ -381,7 +385,7 @@
     {
       "includes": ["public/js/**", "!public/js/logviewer.js"],
       "javascript": {
-        "globals": ["QRCode", "__ALLOWED_STYLES__"]
+        "globals": ["QRCode"]
       },
       "linter": {
         "rules": {

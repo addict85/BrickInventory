@@ -37,7 +37,7 @@ const progressState = viewState(() => ({
 function gibHeader(s, p) {
   const _gibEl = G('global-import-bar');
   if (!_gibEl) return;
-  if (p.running) _gibEl.style.display = 'flex';
+  if (p.running) _gibEl.hidden = false;
   G('gib-fill').style.width = p.pct + '%';
   G('gib-text').textContent = p.running
     ? `${p.done}/${p.total} (${fmtPct(p.pct, { sign: false, places: 0 })})`
@@ -70,7 +70,6 @@ function gibDetails(s, p) {
   );
   const gpw = G('gib-prog-wrap');
   if (gpw && p.running) {
-    gpw.style.display = 'block';
     G('gib-panel-fill').style.width = p.pct + '%';
     G('gib-panel-footer').textContent =
       `${tRaw('csv.items_progress', { done, total })} (${fmtPct(p.pct, { sign: false, places: 0 })})`;
@@ -88,7 +87,7 @@ function gibDetails(s, p) {
 function gibFinished(s) {
   rememberLastImport(s);
   setTimeout(() => {
-    G('global-import-bar').style.display = 'none';
+    G('global-import-bar').hidden = true;
     G('import-detail-panel').classList.remove('open');
   }, 5000);
   showImportCompletion();
@@ -176,7 +175,7 @@ export function gibStart() {
   if (progressState.gibSse || progressState.gibTimer) return; // already running
   progressState.gibLastCount = 0;
   G('gib-log').replaceChildren();
-  G('global-import-bar').style.display = 'flex';
+  G('global-import-bar').hidden = false;
   G('gib-text').textContent = tRaw('csv.running_text');
   G('gib-fill').style.width = '0%';
 
@@ -299,7 +298,7 @@ function showLastImport() {
 /** Finished: "close" instead of "minimize" — a finished import does not keep running in the background. */
 export function showImportCompletion() {
   const close = G('btn-close-import');
-  if (close) close.style.display = '';
+  if (close) close.hidden = false;
   const small = /** @type {HTMLElement | null} */ (document.querySelector('#progress-overlay .prog-minimize'));
   // The end hides "cancel" and "minimize"; whoever stood on one would otherwise fall out of the modal dialog onto <body>.
   const active = document.activeElement;
@@ -312,7 +311,7 @@ export function showImportCompletion() {
  */
 export function resetGive() {
   const bar = G('global-import-bar');
-  if (bar) bar.style.display = 'none';
+  if (bar) bar.hidden = true;
   gibStop();
   if (progressState.gibCheckTimer) {
     clearInterval(progressState.gibCheckTimer);
@@ -328,7 +327,7 @@ export function resetGive() {
 function closeImportProgress() {
   hideProgress();
   const b = G('btn-close-import');
-  if (b) b.style.display = 'none';
+  if (b) b.hidden = true;
 }
 
 registerActions({
@@ -348,31 +347,31 @@ export function showProgress(title, csvMode) {
   setProgBar(0);
   G('prog-footer').textContent = tRaw('common.please_wait');
   G('prog-set-name').textContent = '';
-  G('csv-log').style.display = csvMode ? 'block' : 'none';
+  G('csv-log').hidden = !csvMode;
   G('csv-log').replaceChildren();
-  G('prog-steps').style.display = csvMode ? 'none' : '';
+  G('prog-steps').hidden = csvMode;
   // The background hint only applies to capturing a single set. In the CSV import the step list is
   // hidden anyway, there the log (`csv-log`) shows a real result per row.
-  if (G('prog-hint')) G('prog-hint').style.display = csvMode ? 'none' : '';
+  if (G('prog-hint')) G('prog-hint').hidden = csvMode;
   ['ps-meta', 'ps-image'].forEach(id => {
     const el = G(id);
     el.classList.remove('active', 'done', 'err');
   });
   G('progress-overlay').classList.add('open');
   // Reset buttons for new import
-  G('btn-cancel-import').style.display = 'none';
+  G('btn-cancel-import').hidden = true;
   const btnClose = G('btn-close-import');
-  if (btnClose) btnClose.style.display = 'none';
+  if (btnClose) btnClose.hidden = true;
   const small = /** @type {HTMLElement | null} */ (document.querySelector('#progress-overlay .prog-minimize'));
   if (small) small.hidden = false;
 }
 
 export function hideProgress() {
   G('progress-overlay').classList.remove('open');
-  G('prog-steps').style.display = '';
+  G('prog-steps').hidden = false;
   // When minimizing, show the header bar if an import is running
   if ((progressState.gibTimer || progressState.gibSse) && loggedInAccount) {
-    G('global-import-bar').style.display = 'flex';
+    G('global-import-bar').hidden = false;
   }
 }
 
@@ -389,7 +388,7 @@ function cancelImport() {
   progressState.csvPollActive = false;
   abortStream();
   api('POST', '/v2/sets/import/csv/cancel');
-  G('btn-cancel-import').style.display = 'none';
+  G('btn-cancel-import').hidden = true;
   hideProgress();
   toast(tRaw('csv.cancelled'), 'info');
   emit('setsChanged');

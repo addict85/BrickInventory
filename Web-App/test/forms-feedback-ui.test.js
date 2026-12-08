@@ -95,8 +95,8 @@ test('delete alert without question, with undo', async () => {
     assert.ok(await waitFor(() => remove(o, `/sets/${SN}/alert`).length === 1));
     assert.equal(browserConfirm, 0);
     assert.notEqual(
-      o.d.getElementById('confirm-modal').style.display,
-      'flex',
+      o.d.getElementById('confirm-modal').classList.contains('open'),
+      true,
       'Confirmation before something restorable',
     );
     const backward = await waitFor(
@@ -197,7 +197,11 @@ test('create account: rules at the field before the password prompt', async () =
       !o.d.getElementById('nu-n-error')?.hidden && o.d.getElementById('nu-n-error')?.textContent.trim(),
       'Name without an error at the field',
     );
-    assert.notEqual(o.d.getElementById('confirm-modal').style.display, 'flex', 'Password prompt despite a wrong name');
+    assert.equal(
+      o.d.getElementById('confirm-modal').classList.contains('open'),
+      false,
+      'Password prompt despite a wrong name',
+    );
     o.d.getElementById('nu-n').value = 'bert';
     o.d.getElementById('nu-p').value = 'short';
     o.d.getElementById('btn-cu').click();
