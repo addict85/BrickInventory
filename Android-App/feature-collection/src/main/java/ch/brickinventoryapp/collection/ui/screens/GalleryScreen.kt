@@ -45,6 +45,7 @@ import ch.brickinventoryapp.ui.components.FabSpace
 import ch.brickinventoryapp.ui.components.LocalOpenDetail
 import ch.brickinventoryapp.ui.components.Moved
 import ch.brickinventoryapp.ui.components.OfflineHint
+import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.ui.components.ReadableColumns
 import ch.brickinventoryapp.ui.components.SkeletonRaster
 import ch.brickinventoryapp.ui.components.SortMenu
@@ -114,6 +115,8 @@ public fun GalleryRoute(
     onSearchBarcode: () -> Unit = {},
     /** Only an admin can enter the Rebrickable key; the empty collection says so to the others. */
     admin: Boolean = false,
+    /** The scaffold's outbox, named by the offline hint (Tab hands it over). */
+    outbox: OutboxNotice = OutboxNotice.None,
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val glance by vm.viewport.collectAsStateWithLifecycle()
@@ -146,6 +149,7 @@ public fun GalleryRoute(
         onSetClick = onSetClick,
         gridState = gridState,
         admin = admin,
+        outbox = outbox,
     )
 }
 
@@ -160,6 +164,7 @@ internal fun GalleryScreen(
     gridState: LazyGridState = rememberLazyGridState(),
     onSearchBarcode: () -> Unit = {},
     admin: Boolean = false,
+    outbox: OutboxNotice = OutboxNotice.None,
 ) {
     val gallery = uiState.gallery
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
@@ -202,7 +207,7 @@ internal fun GalleryScreen(
                 onFilter = { showFilter = true }, record = addText to { showAddDialog = true },
             )
 
-            OfflineHint(gallery.offlineStatus, onAgain = events.refresh)
+            OfflineHint(gallery.offlineStatus, outbox = outbox, onAgain = events.refresh)
             // The drag spinner only over a list: on the first load the
             // skeleton already shows that something is coming, two loading indicators stacked felt restless.
             PullToRefreshBox(isRefreshing = gallery.fetch.loading && display == GalleryDisplay.LIST,

@@ -7,7 +7,6 @@ import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -19,7 +18,6 @@ import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.security.TokenEncryption
-import ch.brickinventoryapp.ui.components.LocalStepGuard
 import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.StepLock
@@ -126,14 +124,12 @@ class DevicesProtectionTest {
         val page = mutableStateOf("keine")
         compose.setContent {
             BrickInventoryManagerTheme {
-                CompositionLocalProvider(LocalStepGuard provides StepGuard { _, _ -> }) {
-                    when (page.value) {
-                        "sichtschutz" -> PrivacyShield()
-                        "schrittsperre" -> StepLock("Verwaltung") { Text("Verwalteraktion") }
-                        "vorschau" -> PrivacyShield(coverage = false)
-                    }
-                    Text("Seite")
+                when (page.value) {
+                    "sichtschutz" -> PrivacyShield()
+                    "schrittsperre" -> StepLock("Verwaltung", StepGuard { _, _ -> }) { Text("Verwalteraktion") }
+                    "vorschau" -> PrivacyShield(coverage = false)
                 }
+                Text("Seite")
             }
         }
         val window = compose.activity.window.decorView
@@ -149,9 +145,7 @@ class DevicesProtectionTest {
         var confirm: (() -> Unit)? = null
         compose.setContent {
             BrickInventoryManagerTheme {
-                CompositionLocalProvider(LocalStepGuard provides StepGuard { _, next -> confirm = next }) {
-                    StepLock("Verwaltung") { Text("Verwalteraktion") }
-                }
+                StepLock("Verwaltung", StepGuard { _, next -> confirm = next }) { Text("Verwalteraktion") }
             }
         }
         compose.waitForIdle()

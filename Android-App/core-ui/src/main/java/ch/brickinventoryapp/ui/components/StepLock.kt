@@ -8,13 +8,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -31,10 +29,10 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.theme.windowSurface
 
 /**
- * Without a provider, nothing happens: if an activity forgot it, the protection would otherwise
- * be silently off. MainActivity sets DevicesStepProtection, tests their own.
+ * Confirms nothing, so the step does not run: the default of screens that take a [StepGuard]. A preview or a
+ * forgotten argument then blocks the step instead of opening it unprotected; the routes pass the activity's.
  */
-public val LocalStepGuard: ProvidableCompositionLocal<StepGuard> = staticCompositionLocalOf { StepGuard { _, _ -> } }
+public val NoConfirmation: StepGuard = StepGuard { _, _ -> }
 
 /** The follow-up question for [WithoutLock]; tapping away cancels it, an overlapping tap doesn't count. */
 @Composable
@@ -64,11 +62,10 @@ public fun WithoutLockWarning(withoutLock: WithoutLock) {
  * If the app leaves the foreground, the area is locked again.
  */
 @Composable
-public fun StepLock(reason: String, action: StepAction = StepAction.LOCAL, content: @Composable () -> Unit) {
+public fun StepLock(reason: String, guard: StepGuard, action: StepAction = StepAction.LOCAL, content: @Composable () -> Unit) {
     // A page behind the screen lock is sensitive: no tap slipped in underneath.
     OverlayGuard()
-    val basis = LocalStepGuard.current
-    val protection = remember(basis, action) { basis.forTarget(action) }
+    val protection = remember(guard, action) { guard.forTarget(action) }
     var unlocked by remember { mutableStateOf(false) }
     val question = { protection.confirm(reason) { unlocked = true } }
     LaunchedEffect(protection) { if (!unlocked) question() }

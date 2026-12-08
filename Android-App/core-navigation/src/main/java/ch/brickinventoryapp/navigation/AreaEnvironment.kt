@@ -6,6 +6,7 @@ import androidx.navigation.NavHostController
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
+import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.uistate.ScrollMemory
 import coil3.ImageLoader
 import kotlinx.coroutines.flow.StateFlow
@@ -29,7 +30,10 @@ public interface AreaEnvironment {
     public fun loadSettings()
     public fun logout()
 
-    /** A destination of the bottom bar: title on top, bar at the bottom, snackbar in between. */
+    /**
+     * A destination of the bottom bar: title on top, bar at the bottom, snackbar in between. [content] gets the
+     * outbox for its lists' offline hints.
+     */
     @Composable
-    public fun Tab(title: String, content: @Composable () -> Unit)
+    public fun Tab(title: String, content: @Composable (OutboxNotice) -> Unit)
 }

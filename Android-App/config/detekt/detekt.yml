@@ -175,16 +175,10 @@ brickinventory:
       # Platform: SDK level and build number, fixed for the process.
       - 'LocalSdkLevel'
       - 'LocalAppVersion'
-      # Not to be touched here: the step guard carries the voucher approval (StepAction.lockWithoutKey).
-      - 'LocalStepGuard'
       # Activity-scoped (@ActivityContext), no ViewModel can hold it; to pass through AreaEnvironment.
       - 'LocalAppLock'
       # Still to remove: read by eleven screens and many tests; to pass as a parameter.
       - 'LocalAddressRules'
-      # Still to remove: the scaffold's outbox state for every list's offline hint.
-      - 'LocalOpenChanges'
-      - 'LocalShowWaiting'
-      - 'LocalOfflineHints'
 
 formatting:
   # Alignment with spaces (`val a   = …`) and long argument lists are project style;

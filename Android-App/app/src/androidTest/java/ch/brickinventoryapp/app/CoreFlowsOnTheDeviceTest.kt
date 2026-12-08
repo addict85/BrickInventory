@@ -30,8 +30,8 @@ import ch.brickinventoryapp.login.ui.screens.LoginScreenState
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.LocalAddressRules
-import ch.brickinventoryapp.ui.components.LocalOpenChanges
 import ch.brickinventoryapp.ui.components.OfflineHint
+import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -103,9 +103,7 @@ class CoreFlowsOnTheDeviceTest {
     fun theOfflineBannerNamesItsTimeAndTheWaitingChanges() {
         var again = 0
         show {
-            CompositionLocalProvider(LocalOpenChanges provides 2) {
-                OfflineHint(state = STATE_MS, onAgain = { again++ })
-            }
+            OfflineHint(state = STATE_MS, outbox = OutboxNotice(pending = 2), onAgain = { again++ })
         }
         val prefix = ctx.getString(R.string.offline_state, MARK).substringBefore(MARK)
         compose.onNode(hasText(prefix, substring = true), useUnmergedTree = true).assertIsDisplayed()

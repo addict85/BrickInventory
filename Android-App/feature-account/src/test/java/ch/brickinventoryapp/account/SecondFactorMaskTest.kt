@@ -32,11 +32,9 @@ import androidx.core.content.IntentCompat
 import ch.brickinventoryapp.account.ui.SecondFactorUiState
 import ch.brickinventoryapp.account.ui.screens.CODES_FILE
 import ch.brickinventoryapp.account.ui.screens.SecondFactorRequiredMask
-import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.auth.secretCopyable
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.components.LocalStepGuard
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.util.LocalSdkLevel
 import org.junit.After
@@ -106,8 +104,6 @@ class SecondFactorMaskTest {
                 CompositionLocalProvider(
                     LocalDensity provides Density(d.density, font),
                     LocalSdkLevel provides level.value,
-                    // The device lock counts as confirmed; the mask is what's checked.
-                    LocalStepGuard provides StepGuard { _, dann -> dann() },
                 ) {
                     SecondFactorRequiredMask(
                         uiState = uiState.value,
@@ -115,6 +111,8 @@ class SecondFactorMaskTest {
                         onConfirm = { confirmed += it },
                         onNext = { nextTapped++ },
                         onLogout = { loggedOut++ },
+                        // The device lock counts as confirmed; the mask is what's checked.
+                        guard = { _, next -> next() },
                     )
                 }
             }

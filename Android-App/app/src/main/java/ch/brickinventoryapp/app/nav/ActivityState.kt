@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.app.nav
 
 import ch.brickinventoryapp.app.csv.CsvImportViewModel
+import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.dataapi.language.AppLanguage
 import ch.brickinventoryapp.state.ui.viewmodel.AppViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
@@ -18,4 +19,9 @@ class ActivityState(
     val trust: TrustViewModel,
     /** Snackbar sentences outside the composition, in the app language. */
     val appLanguage: AppLanguage,
+    /**
+     * The device lock before sensitive steps. It needs the activity (BiometricPrompt), so no ViewModel can
+     * hold it; the destinations get it from here as a parameter.
+     */
+    val stepGuard: StepGuard,
 )

@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.finances.ui.screens.FinanceRoute
 import ch.brickinventoryapp.finances.ui.screens.PdfViewerRoute
 import ch.brickinventoryapp.finances.ui.screens.VoucherPdfProtection
@@ -26,6 +27,9 @@ import ch.brickinventoryapp.ui.ScrollPositionKeeper
 public interface FinancesNavigation : AreaEnvironment {
     public fun openSet(setNumber: String)
     public fun openSinglePiece(kind: ItemKind, id: String, colorId: Int, title: String)
+
+    /** The activity's device lock: voucher secrets open only behind it. */
+    public val stepGuard: StepGuard
 
     /** The PDF viewer; the route carries only one key (PdfSelection). */
     public fun showPdf(url: String, title: String): Unit = navController.navigate(FinanceTarget.PdfViewer(PdfSelection.put(url, title)))
@@ -74,7 +78,7 @@ public fun NavGraphBuilder.financesGraph(navigation: FinancesNavigation) {
             navigation.showPdf(voucherPdfAddress(state.serverUrl, target), title)
             voucherVm.steps.pdfAcknowledge()
         }
-        VouchersRoute(voucherVm, navigation.snackbar) { navController.popBackStack() }
+        VouchersRoute(voucherVm, navigation.snackbar, navigation.stepGuard) { navController.popBackStack() }
     }
     composable<FinanceTarget.PdfViewer> { backStackEntry ->
         val target = backStackEntry.toRoute<FinanceTarget.PdfViewer>()

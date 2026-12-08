@@ -9,6 +9,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import ch.brickinventoryapp.account.ui.screens.AccountRoute
+import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.account.ui.screens.CsvImportRoute
 import ch.brickinventoryapp.account.ui.screens.DeleteAllDataRoute
 import ch.brickinventoryapp.account.ui.screens.HouseholdRoute
@@ -35,6 +36,9 @@ import ch.brickinventoryapp.ui.ScrollPositionKeeper
 public interface AccountNavigation : AreaEnvironment {
     public val appearance: AppearanceViewModel
     public val trust: TrustViewModel
+
+    /** The activity's device lock: new recovery codes and a new key open only behind it. */
+    public val stepGuard: StepGuard
 
     /** Entering a different server; that belongs to sign-in. */
     public fun openSetup()
@@ -110,6 +114,8 @@ private fun NavGraphBuilder.subpages(navigation: AccountNavigation) {
     }
 
     composable<AccountTarget.Account> {
-        AccountRoute(snackbarHostState, dataDeletion = { DeleteAllDataRoute() }) { navController.popBackStack() }
+        AccountRoute(snackbarHostState, dataDeletion = { DeleteAllDataRoute() }, guard = navigation.stepGuard) {
+            navController.popBackStack()
+        }
     }
 }

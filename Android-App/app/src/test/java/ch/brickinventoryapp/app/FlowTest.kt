@@ -37,7 +37,6 @@ import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.LocalAddressRules
-import ch.brickinventoryapp.ui.components.LocalStepGuard
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.util.LocalSdkLevel
 import org.junit.After
@@ -237,7 +236,7 @@ class FlowTest {
 
     private fun showVoucher(protection: StepGuard, copied: MutableList<String> = mutableListOf()) {
         show {
-            CompositionLocalProvider(LocalStepGuard provides protection, LocalSdkLevel provides level) {
+            CompositionLocalProvider(LocalSdkLevel provides level) {
                 VouchersCard(
                     uiState = uiState,
                     actions = object : VoucherCardActions {
@@ -245,6 +244,7 @@ class FlowTest {
                         override fun copy(id: Int, isNumber: Boolean) { copied += id.toString() }
                         override fun delete(id: Int) { deletedVouchers += id }
                     },
+                    guard = protection,
                 )
             }
         }

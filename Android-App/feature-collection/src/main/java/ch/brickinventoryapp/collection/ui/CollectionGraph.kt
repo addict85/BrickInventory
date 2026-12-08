@@ -33,6 +33,7 @@ import ch.brickinventoryapp.state.ui.viewmodel.PurchasesViewModel
 import ch.brickinventoryapp.ui.ScrollPositionKeeper
 import ch.brickinventoryapp.ui.components.WithTarget
 import ch.brickinventoryapp.ui.listAndDetail
+import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.uistate.ScannerOrigin
 
 /** What the collection needs from the app; the entry flow hangs on the destination that scans. */
@@ -99,18 +100,18 @@ private fun NavGraphBuilder.galleryTarget(navigation: CollectionNavigation) {
         val scan = { navController.navigate(CollectionTarget.BarcodeScanner(ScannerOrigin.GALLERY_SEARCH)) }
         val searchScan = { navController.navigate(CollectionTarget.BarcodeScanner(ScannerOrigin.GALLERY_FILTER)) }
         val open: (String) -> Unit = { navController.navigate(CollectionTarget.SetDetail(it)) }
-        navigation.Tab(stringResource(R.string.nav_collection)) {
+        navigation.Tab(stringResource(R.string.nav_collection)) { outbox ->
             WithTarget(target) {
             // On wide windows the space for the detail is already there before the first tap.
             BoxWithConstraints {
                 if (listAndDetail(maxWidth.value)) {
                     GalleryAndDetail(galleryVm, entryVm, navigation.images, open = null, onSetClick = open,
                         onScanBarcode = scan, gridState = galleryGridState, onSearchBarcode = searchScan,
-                        admin = session.isAdmin) {}
+                        admin = session.isAdmin, outbox = outbox) {}
                 } else {
                     GalleryRoute(vm = galleryVm, entryVm = entryVm, imageLoader = navigation.images,
                         onScanBarcode = scan, onSetClick = open, gridState = galleryGridState, onSearchBarcode = searchScan,
-                        admin = session.isAdmin)
+                        admin = session.isAdmin, outbox = outbox)
                 }
             }
             }
@@ -189,7 +190,7 @@ private fun GalleryBesideDetailRoute(
     EntryFrame(entry, entryVm, navigation.images, onSearch = gallery::setGalleryQuery) {
         navController.navigate(CollectionTarget.SetDetail(it))
     }
-    navigation.Tab(stringResource(R.string.nav_collection)) {
+    navigation.Tab(stringResource(R.string.nav_collection)) { outbox ->
         GalleryAndDetail(
             gallery = gallery,
             entryVm = entryVm,
@@ -205,6 +206,7 @@ private fun GalleryBesideDetailRoute(
             },
             gridState = gridState,
             onCloseDetail = { navController.popBackStack() },
+            outbox = outbox,
             detail = detail,
         )
     }

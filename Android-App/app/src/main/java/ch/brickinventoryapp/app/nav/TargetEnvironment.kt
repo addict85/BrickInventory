@@ -7,6 +7,7 @@ import androidx.navigation.NavHostController
 import ch.brickinventoryapp.account.ui.AccountNavigation
 import ch.brickinventoryapp.account.ui.AccountTarget
 import ch.brickinventoryapp.app.TabScaffold
+import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.catalog.ui.CatalogNavigation
 import ch.brickinventoryapp.collection.ui.CollectionNavigation
 import ch.brickinventoryapp.collection.ui.CollectionTarget
@@ -24,6 +25,7 @@ import ch.brickinventoryapp.parts.ui.PartsNavigation
 import ch.brickinventoryapp.parts.ui.PartsTarget
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
+import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.uistate.ScannerOrigin
 import coil3.ImageLoader
 
@@ -53,9 +55,10 @@ class TargetEnvironment(
     override fun logout() { activity.app.logout() }
     override val appearance: AppearanceViewModel get() = activity.appearance
     override val trust: TrustViewModel get() = activity.trust
+    override val stepGuard: StepGuard get() = activity.stepGuard
 
     @Composable
-    override fun Tab(title: String, content: @Composable () -> Unit) = TabScaffold(title, this, content)
+    override fun Tab(title: String, content: @Composable (OutboxNotice) -> Unit) = TabScaffold(title, this, content)
 
     @Composable
     override fun record(entry: NavBackStackEntry): (EntryRequest) -> Unit =

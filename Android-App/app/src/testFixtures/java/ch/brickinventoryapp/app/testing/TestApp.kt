@@ -48,6 +48,7 @@ import ch.brickinventoryapp.state.ui.viewmodel.PurchasesViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
 import ch.brickinventoryapp.ui.components.LocalAddressRules
+import ch.brickinventoryapp.ui.components.NoConfirmation
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import coil3.ImageLoader
 import coil3.intercept.Interceptor
@@ -89,6 +90,8 @@ class TestApp(
             appearance = t.track(AppearanceViewModel(InMemoryAppearance, t.session, TestAppLanguage) {}),
             trust = t.track(TrustViewModel(testTrustRepository(InMemoryTrust()), {})),
             appLanguage = TestAppLanguage,
+            // As on a device whose lock is never confirmed: protected steps do not run.
+            stepGuard = NoConfirmation,
         )
         viewModels.apply {
             put { world.gallery(it) }

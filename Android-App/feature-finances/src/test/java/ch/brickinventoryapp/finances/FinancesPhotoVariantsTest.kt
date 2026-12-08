@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.ui.components.NoConfirmation
 import ch.brickinventoryapp.finances.ui.screens.FinanceRoute
 import ch.brickinventoryapp.finances.ui.screens.VouchersRoute
 import ch.brickinventoryapp.resources.R
@@ -87,7 +88,7 @@ class FinancesPhotoVariantsTest {
         world.paths.responses["/api/v2/vouchers"] = """{"success":true,"vouchers":[]}"""
         val vm = world.vouchers()
         studio.show("voucher-form", dark = dark) {
-            VouchersRoute(vm, remember { SnackbarHostState() }, onBack = {})
+            VouchersRoute(vm, remember { SnackbarHostState() }, NoConfirmation, onBack = {})
         }
         compose.onAllNodes(hasText(ctx.getString(R.string.vouchers_add)) and hasClickAction()).onFirst().performClick()
         compose.waitForIdle()
@@ -120,7 +121,7 @@ class FinancesPhotoVariantsTest {
         studio.germanBeforeLoading()
         world.paths.codes["/api/v2/vouchers"] = 500
         val vm = world.vouchers()
-        studio.show(name, dark = dark, font = font) { VouchersRoute(vm, remember { SnackbarHostState() }, onBack = {}) }
+        studio.show(name, dark = dark, font = font) { VouchersRoute(vm, remember { SnackbarHostState() }, NoConfirmation, onBack = {}) }
         studio.pause()
         studio.photo(name, dark = dark)
     }

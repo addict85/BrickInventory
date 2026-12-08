@@ -6,6 +6,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.SavedStateHandle
+import ch.brickinventoryapp.ui.components.NoConfirmation
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testPasskeyOrigin
@@ -61,7 +62,7 @@ class VoucherPrivacyScreenDisplayTest {
         val visible = mutableStateOf(true)
         compose.setContent {
             BrickInventoryManagerTheme {
-                if (visible.value) VouchersRoute(vm, SnackbarHostState(), onBack = {})
+                if (visible.value) VouchersRoute(vm, SnackbarHostState(), NoConfirmation, onBack = {})
             }
         }
         compose.waitForIdle()

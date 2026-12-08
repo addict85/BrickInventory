@@ -50,9 +50,7 @@ import ch.brickinventoryapp.ui.MIDDLE_WIDTH_DP
 import ch.brickinventoryapp.ui.NavigationMode
 import ch.brickinventoryapp.ui.TabTarget
 import ch.brickinventoryapp.ui.components.HeldBar
-import ch.brickinventoryapp.ui.components.LocalOfflineHints
-import ch.brickinventoryapp.ui.components.LocalOpenChanges
-import ch.brickinventoryapp.ui.components.LocalShowWaiting
+import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.ui.components.LocalSnackbarSpace
 import ch.brickinventoryapp.ui.components.OutboxBar
 import ch.brickinventoryapp.ui.components.WithTooltip
@@ -96,7 +94,8 @@ fun MainScaffold(
     pendingChanges: Int = 0,
     /** What the bar opens on a tap; null: the bar is only a notice. */
     waiting: WaitingList? = null,
-    content: @Composable () -> Unit
+    /** Gets the outbox as the lists' offline hints name it (OutboxNotice). */
+    content: @Composable (OutboxNotice) -> Unit
 ) {
     var showWaiting by rememberSaveable { mutableStateOf(false) }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -219,12 +218,12 @@ private fun MainContent(
     heldChanges: Int,
     snackbarSpace: Dp,
     onShowWaiting: (() -> Unit)?,
-    content: @Composable () -> Unit,
-) = CompositionLocalProvider(LocalShowWaiting provides onShowWaiting) {
+    content: @Composable (OutboxNotice) -> Unit,
+) {
     val offlineHints = remember { mutableIntStateOf(0) }
     // If an offline hint is shown, it names the pending changes itself.
-    if (offlineHints.intValue == 0) OutboxBar(pendingChanges)
-    HeldBar(heldChanges)
+    if (offlineHints.intValue == 0) OutboxBar(pendingChanges, onShowWaiting)
+    HeldBar(heldChanges, onShowWaiting)
     // Global CSV import bar: appears on all tabs (as in the
     // web app) as soon as an import runs — no matter where it was started.
     if (csvImport != null) {
@@ -239,11 +238,11 @@ private fun MainContent(
         }
     }
     Box(Modifier.fillMaxSize()) {
-        CompositionLocalProvider(
-            LocalSnackbarSpace provides snackbarSpace,
-            LocalOpenChanges provides pendingChanges,
-            LocalOfflineHints provides offlineHints,
-        ) { content() }
+        // Remembered: a hint registers per notice, and a new one on every count change would loop.
+        val outbox = remember(pendingChanges, onShowWaiting != null) {
+            OutboxNotice(pendingChanges, onShowWaiting) { offlineHints.intValue += it }
+        }
+        CompositionLocalProvider(LocalSnackbarSpace provides snackbarSpace) { content(outbox) }
     }
 }
 /**
@@ -255,7 +254,7 @@ private fun MainContent(
 fun TabScaffold(
     title: String,
     environment: TargetEnvironment,
-    content: @Composable () -> Unit
+    content: @Composable (OutboxNotice) -> Unit
 ) {
     val vm = environment.activity.app
     val open by vm.pendingChanges.collectAsStateWithLifecycle()

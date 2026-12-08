@@ -98,6 +98,7 @@ import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.components.OfflineHint
 import ch.brickinventoryapp.ui.components.movementReduced
 import ch.brickinventoryapp.ui.testing.driveUntil
+import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.theme.ReadingWidth
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -194,7 +195,8 @@ class ScaffoldAndFormTest {
 
     /** The scaffold with one tab; [content] is the collection page. */
     @Composable
-    private fun Scaffold(message: SnackbarHostState, open: Int = 0, waiting: WaitingList? = null, content: @Composable () -> Unit) {
+    private fun Scaffold(message: SnackbarHostState, open: Int = 0, waiting: WaitingList? = null,
+                         content: @Composable (OutboxNotice) -> Unit) {
         val nav = rememberNavController()
         val tab = remember {
             listOf(
@@ -204,8 +206,8 @@ class ScaffoldAndFormTest {
             title = "Sammlung", navController = nav, bottomNavItems = tab,
             snackbarHostState = message,
             onTabTapped = {}, pendingChanges = open, waiting = waiting,
-        ) {
-            NavHost(nav, startDestination = CollectionTarget.Gallery) { composable<CollectionTarget.Gallery> { content() } }
+        ) { outbox ->
+            NavHost(nav, startDestination = CollectionTarget.Gallery) { composable<CollectionTarget.Gallery> { content(outbox) } }
         }
     }
 
@@ -233,8 +235,8 @@ class ScaffoldAndFormTest {
     @Test
     fun `offline hint names the pending changes in a banner`() {
         show {
-            Scaffold(remember { SnackbarHostState() }, open = 3) {
-                Column { OfflineHint(1_793_000_000_000L) }
+            Scaffold(remember { SnackbarHostState() }, open = 3) { outbox ->
+                Column { OfflineHint(1_793_000_000_000L, outbox = outbox) }
             }
         }
         compose.waitForIdle()
@@ -249,7 +251,7 @@ class ScaffoldAndFormTest {
     }
 
     /**
-     * Counter-checks (measured 02.12.2026, each red on its own): MainContent without LocalShowWaiting → red
+     * Counter-checks (measured 02.12.2026, each red on its own): MainContent without onShowWaiting in the OutboxNotice → red
      * (no „Wartende Änderungen anzeigen“ on the banner); the row's button discarding at once without the
      * Prompt → red "nothing goes before the yes"; the step formatted without its sign → red (no „Anzahl −1“).
      */
@@ -261,8 +263,8 @@ class ScaffoldAndFormTest {
             WaitingChange(8, WaitingChange.Kind.SET_QUANTITY, "10001-1", 1_793_000_060_000L, -1)))
         show {
             Scaffold(remember { SnackbarHostState() }, open = changes.size,
-                waiting = WaitingList(changes) { id -> discarded += id; changes = changes.filterNot { it.id == id } }) {
-                Column { OfflineHint(1_793_000_000_000L) }
+                waiting = WaitingList(changes) { id -> discarded += id; changes = changes.filterNot { it.id == id } }) { outbox ->
+                Column { OfflineHint(1_793_000_000_000L, outbox = outbox) }
             }
         }
         val show = ctx.getString(R.string.outbox_show)
@@ -620,8 +622,8 @@ class ScaffoldAndFormTest {
     @Test
     fun `offline hint reports no error with a red surface`() {
         show {
-            Scaffold(remember { SnackbarHostState() }, open = 3) {
-                Column { OfflineHint(1_793_000_000_000L) }
+            Scaffold(remember { SnackbarHostState() }, open = 3) { outbox ->
+                Column { OfflineHint(1_793_000_000_000L, outbox = outbox) }
             }
         }
         val wait = ctx.resources.getQuantityString(R.plurals.offline_wait, 3, 3)

@@ -13,6 +13,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
+import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.login.ui.screens.LoginActions
 import ch.brickinventoryapp.login.ui.screens.LoginScreen
 import ch.brickinventoryapp.login.ui.screens.LoginScreenState
@@ -32,6 +33,9 @@ public interface LoginNavigation {
 
     /** Sign-in succeeded; the sign-in destinations leave the stack. */
     public fun loggedIn()
+
+    /** The activity's device lock: a token with full access is asked for only behind it. */
+    public val stepGuard: StepGuard
 }
 
 /**
@@ -113,6 +117,7 @@ private fun NavGraphBuilder.loginTarget(navigation: LoginNavigation) {
                 passkeyInsteadOfCode = loginUiState.passkeyInsteadOfCode,
             ),
             actions = remember(loginVm, passkeys) { GraphLoginActions(loginVm, passkeys, navController) },
+            guard = navigation.stepGuard,
         ) }
         loginUiState.qrAccount?.let { QrAccountQuestion(it, loginVm.qr::decideQrAccount) }
     }
