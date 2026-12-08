@@ -1264,6 +1264,26 @@ AS $function$
     'CHF')
 $function$;
 
+CREATE OR REPLACE FUNCTION account_proof_record(account integer)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  t regclass := to_regclass('pg_temp.account_proof');
+BEGIN
+  IF t IS NULL THEN
+    CREATE TEMPORARY TABLE account_proof (account integer NOT NULL) ON COMMIT DELETE ROWS;
+  ELSIF (SELECT pg_get_userbyid(c.relowner) FROM pg_class c WHERE c.oid = t) <> current_user THEN
+    RAISE EXCEPTION 'pg_temp.account_proof does not belong to %', current_user USING ERRCODE = '42501';
+  END IF;
+  DELETE FROM pg_temp.account_proof;
+  IF account IS NOT NULL THEN
+    INSERT INTO pg_temp.account_proof (account) VALUES (account);
+  END IF;
+END $function$;
+
 CREATE OR REPLACE FUNCTION accounts_with_set(sn text)
  RETURNS integer
  LANGUAGE sql
@@ -1312,6 +1332,17 @@ BEGIN
    WHERE target_name IS NOT NULL AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = p.target_id);
   GET DIAGNOSTICS namen = ROW_COUNT;
   RETURN alt + namen;
+END $function$;
+
+CREATE OR REPLACE FUNCTION assert_account(uid integer)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+BEGIN
+  PERFORM account_proof_record(uid);
+  RETURN uid;
 END $function$;
 
 CREATE OR REPLACE FUNCTION bump_parts_version_acquisition_upd()
@@ -1488,6 +1519,36 @@ BEGIN
   RETURN NULL;
 END $function$;
 
+CREATE OR REPLACE FUNCTION prove_account(secret text)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+DECLARE
+  digest text := encode(sha256(convert_to(COALESCE(secret, ''), 'UTF8')), 'hex');
+  found integer;
+BEGIN
+  IF COALESCE(secret, '') <> '' THEN
+    SELECT u.id INTO found
+      FROM user_sessions s
+      JOIN users u
+        ON u.id = CASE WHEN s.sess->>'userId' ~ '^[0-9]{1,9}$' THEN (s.sess->>'userId')::integer END
+     WHERE s.sid = digest AND s.expire > now() AND u.is_active
+       AND u.session_version = CASE WHEN s.sess->>'sitzungsVersion' ~ '^[0-9]{1,9}$'
+                                    THEN (s.sess->>'sitzungsVersion')::integer ELSE 0 END;
+    IF found IS NULL THEN
+      SELECT t.user_id INTO found
+        FROM api_tokens t JOIN users u ON u.id = t.user_id
+       WHERE t.token = digest AND u.is_active
+         AND (t.expires_at IS NULL OR t.expires_at > now())
+         AND (t.hard_expires_at IS NULL OR t.hard_expires_at > now());
+    END IF;
+  END IF;
+  PERFORM account_proof_record(found);
+  RETURN found;
+END $function$;
+
 CREATE OR REPLACE FUNCTION rate_per_eur(w text, t date)
  RETURNS numeric
  LANGUAGE sql
@@ -1548,10 +1609,20 @@ END $function$;
 
 CREATE OR REPLACE FUNCTION row_security_account()
  RETURNS integer
- LANGUAGE sql
- STABLE
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
-AS $function$ SELECT NULLIF(current_setting('app.account', true), '')::integer $function$;
+AS $function$
+DECLARE
+  t regclass := to_regclass('pg_temp.account_proof');
+  found integer;
+BEGIN
+  IF t IS NULL OR (SELECT pg_get_userbyid(c.relowner) FROM pg_class c WHERE c.oid = t) <> current_user THEN
+    RETURN NULL;
+  END IF;
+  SELECT p.account INTO found FROM pg_temp.account_proof p;
+  RETURN found;
+END $function$;
 
 CREATE OR REPLACE FUNCTION row_security_accounts()
  RETURNS integer[]
@@ -1561,7 +1632,7 @@ CREATE OR REPLACE FUNCTION row_security_accounts()
 AS $function$
   SELECT CASE WHEN k.id IS NULL THEN '{}'::integer[]
               ELSE k.id || ARRAY(SELECT l.sub_user_id FROM account_links l WHERE l.main_user_id = k.id) END
-    FROM (SELECT NULLIF(current_setting('app.account', true), '')::integer AS id) k
+    FROM (SELECT row_security_account() AS id) k
 $function$;
 
 CREATE OR REPLACE FUNCTION set_num_normalize()

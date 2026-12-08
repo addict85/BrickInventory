@@ -160,8 +160,11 @@ alles.
 ### Datenbankpasswörter
 `scripts/setup-secrets.sh` legt in `./geheimnisse/` je eine Datei an:
 `db_password` (Superuser `brickinventory`, nur `postgres`, `db-rolle` und `db-grants`),
-`db_app_password` (Laufzeitrolle `brickinventory_app`, mit der sich App und
-Jobs verbinden: nur Zeilen lesen und schreiben), `db_migration_password`
+`db_app_password` (Laufzeitrolle `brickinventory_app`, mit der sich die App
+verbindet: nur Zeilen lesen und schreiben, und Kontozeilen nur mit der Sitzung
+oder dem Token des Kontos), `db_jobs_password` (Jobs-Rolle
+`brickinventory_jobs`, nur im Dienst `jobs`: wie die Laufzeitrolle, darf aber
+Aufträge im Namen eines Kontos ausführen), `db_migration_password`
 (Migrationsrolle `brickinventory_migration`, Eigentümerin von Datenbank und
 Tabellen, nur im Dienst `migration`), `db_system_password` (Systemrolle
 `brickinventory_system` für App und Jobs: dieselben Rechte wie die
@@ -172,7 +175,7 @@ Vorhandene Dateien bleiben; fehlende übernimmt es aus einer alten `.env`
 erzeugt sie zufällig. Eine **bestehende** Datenbank behält ihr Passwort aus dem
 ersten Start: Liegt `./pgdata18` schon da und steht kein `DB_PASSWORD` in
 `.env`, bricht das Skript ab, statt ein unpassendes zu erzeugen. `db-rolle`
-setzt die Passwörter von Laufzeit-, System- und Migrationsrolle bei jedem
+setzt die Passwörter von Laufzeit-, Jobs-, System- und Migrationsrolle bei jedem
 `docker compose up` neu; zum Wechseln genügt es, die Datei zu ersetzen.
 
 Läuft die Datenbank noch mit dem alten Beispielpasswort `brickinventory_secret`,
@@ -414,7 +417,8 @@ docker compose exec postgres psql -h 127.0.0.1 -U brickinventory_lesen -d bricki
 Das Passwort steht in `./geheimnisse/pgweb_db_password` (der Name stammt aus
 der Zeit von pgweb). Was die Leserolle sieht, steht als Allowlist je Tabelle in
 `postgres/app-role.sh` (`READ_COLUMNS`). Reparaturen an Zeilen gehen mit
-`psql` als `brickinventory_app`, am Schema nur als `brickinventory_migration`.
+`psql` als `brickinventory_system` (die Laufzeitrolle sieht Kontozeilen nur mit
+Sitzung oder Token des Kontos), am Schema nur als `brickinventory_migration`.
 
 ## Empfohlene Umgebungsvariablen
 

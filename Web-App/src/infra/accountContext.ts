@@ -8,6 +8,10 @@ export interface AccountSource {
   apiUser?: { user_id?: number; is_admin?: boolean } | undefined;
   session?: { userId?: number; isAdmin?: unknown } | undefined;
   tokenUserId?: number | undefined;
+  /** The plaintext session id and the bearer token of a request: the database checks them itself
+   * (prove_account, migration 0150). Never logged, never in a message. */
+  sessionID?: string | undefined;
+  headers?: { authorization?: string | undefined } | undefined;
 }
 
 /** What the guards know about the open transaction (db/transaction.ts fills it): the guard
@@ -62,6 +66,26 @@ export function asWebRequest<T>(source: AccountSource, f: () => T): T {
 export function rowsContext(): { system: boolean; web: boolean; account: number | null } {
   const r = now();
   return { system: !!r.system, web: r.web, account: currentAccount()?.id ?? null };
+}
+
+/** How the database learns the account of this frame: a request shows its secret, a job names the
+ * account (only the jobs role may, migration 0150). A request without a secret for its account gets
+ * `secret: null`, which proves nothing; the database layer then refuses instead of guessing. */
+export type AccountProof = { account: number; secret: string | null } | { account: number; job: true };
+
+export function accountProof(): AccountProof | null {
+  const r = now();
+  const account = currentAccount()?.id;
+  if (r.system || account === undefined) return null;
+  if (!r.web) return { account, job: true };
+  return { account, secret: secretOf(r.source, account) };
+}
+
+/** The session only proves the account it belongs to; otherwise the bearer token of the request. */
+function secretOf(q: AccountSource | null, account: number): string | null {
+  if (q?.session?.userId === account && q.sessionID) return q.sessionID;
+  const auth = q?.headers?.authorization;
+  return typeof auth === 'string' && auth.startsWith('Bearer ') ? auth.slice(7) : null;
 }
 
 /** A service for an account other than that of the row security would silently see less; others via asRequest. */

@@ -1,8 +1,8 @@
 'use strict';
 /**
  * The roles of a test run as in production (postgres/app-role.sh): owner
- * (migrations, test data), runtime role (app), system role (BYPASSRLS), web system role
- * (BYPASSRLS, only access tables; the system context of the HTTP requests). A
+ * (migrations, test data), runtime role (app), jobs role (app plus assert_account), system role
+ * (BYPASSRLS), web system role (BYPASSRLS, only access tables; the system context of the HTTP requests). A
  * superuser would bypass row security; a missing system context would stay invisible.
  * The names depend on the template so that parallel runs on one server do not meet.
  */
@@ -11,7 +11,14 @@
 function roles(template) {
   /** @param {string} kind */
   const r = kind => ({ name: `${template}_role_${kind}`, password: `test-${template}-${kind}` });
-  return { own: r('own'), app: r('app'), system: r('system'), systemweb: r('systemweb'), read: r('read') };
+  return {
+    own: r('own'),
+    app: r('app'),
+    jobs: r('jobs'),
+    system: r('system'),
+    systemweb: r('systemweb'),
+    read: r('read'),
+  };
 }
 
 /** The same address with another role. @param {string} url @param {{ name: string, password: string }} role */

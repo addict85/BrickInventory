@@ -1,7 +1,8 @@
 #!/bin/sh
 # Roles without superuser rights: the migration role owns database, schema and
-# every object; the runtime role of app and jobs only reads and writes rows, the
-# system role too but past row security. A break-in into the app can then neither
+# every object; the runtime role of app only reads and writes rows, the jobs role
+# likewise and may name the account of a job (assert_account), the system role too
+# but past row security. A break-in into the app can then neither
 # alter or drop tables nor reach COPY … PROGRAM.
 # Runs as superuser when a database is created (docker-entrypoint-initdb.d), before
 # the migrations (service db-rolle) and after them (service db-grants); repeatable.
@@ -26,10 +27,12 @@ from_file DB_APP_PASSWORD
 from_file DB_MIGRATION_PASSWORD
 from_file DB_SYSTEM_PASSWORD
 from_file DB_SYSTEM_WEB_PASSWORD
+from_file DB_JOBS_PASSWORD
 from_file PGWEB_DB_PASSWORD
 : "${DB_APP_PASSWORD:?DB_APP_PASSWORD missing - sh scripts/setup-secrets.sh, see UPGRADE.md}"
 : "${DB_MIGRATION_PASSWORD:?DB_MIGRATION_PASSWORD missing - sh scripts/setup-secrets.sh, see UPGRADE.md#migrationsrolle}"
 : "${DB_SYSTEM_PASSWORD:?DB_SYSTEM_PASSWORD missing - sh scripts/setup-secrets.sh, see UPGRADE.md#systemrolle}"
+: "${DB_JOBS_PASSWORD:?DB_JOBS_PASSWORD missing - sh scripts/setup-secrets.sh, see UPGRADE.md#jobsrolle}"
 SU_PASSWORD="${PGPASSWORD:-${POSTGRES_PASSWORD:-}}"
 if [ "$DB_APP_PASSWORD" = "$SU_PASSWORD" ]; then
   echo "[app-role] DB_APP_PASSWORD must differ from DB_PASSWORD." >&2
@@ -54,9 +57,15 @@ if [ -n "$DB_SYSTEM_WEB_PASSWORD" ]; then
     fi
   done
 fi
+for other in "$SU_PASSWORD" "$DB_APP_PASSWORD" "$DB_MIGRATION_PASSWORD" "$DB_SYSTEM_PASSWORD" "$DB_SYSTEM_WEB_PASSWORD"; do
+  if [ "$DB_JOBS_PASSWORD" = "$other" ]; then
+    echo "[app-role] DB_JOBS_PASSWORD must differ from DB_PASSWORD, DB_APP_PASSWORD, DB_MIGRATION_PASSWORD and both system passwords." >&2
+    exit 1
+  fi
+done
 export PGWEB_DB_PASSWORD="${PGWEB_DB_PASSWORD:-}"
 if [ -n "$PGWEB_DB_PASSWORD" ]; then
-  for other in "$SU_PASSWORD" "$DB_APP_PASSWORD" "$DB_MIGRATION_PASSWORD" "$DB_SYSTEM_PASSWORD" "$DB_SYSTEM_WEB_PASSWORD"; do
+  for other in "$SU_PASSWORD" "$DB_APP_PASSWORD" "$DB_MIGRATION_PASSWORD" "$DB_SYSTEM_PASSWORD" "$DB_SYSTEM_WEB_PASSWORD" "$DB_JOBS_PASSWORD"; do
     if [ "$PGWEB_DB_PASSWORD" = "$other" ]; then
       echo "[app-role] PGWEB_DB_PASSWORD must differ from DB_PASSWORD, DB_APP_PASSWORD, DB_MIGRATION_PASSWORD and DB_SYSTEM_PASSWORD." >&2
       exit 1
@@ -69,6 +78,7 @@ export DB_MIGRATION_USER="${DB_MIGRATION_USER:-brickinventory_migration}"
 export DB_LESEN_USER="${DB_LESEN_USER:-brickinventory_lesen}"
 export DB_SYSTEM_USER="${DB_SYSTEM_USER:-brickinventory_system}"
 export DB_SYSTEM_WEB_USER="${DB_SYSTEM_WEB_USER:-brickinventory_system_web}"
+export DB_JOBS_USER="${DB_JOBS_USER:-brickinventory_jobs}"
 
 # What the read role (pgweb) may read, per table: an allowlist. A new table or
 # column stays unreadable until it is named here on purpose, so a new secret
@@ -235,6 +245,8 @@ SET ROLE NONE;
 \getenv web_role DB_SYSTEM_WEB_USER
 \getenv web_password DB_SYSTEM_WEB_PASSWORD
 \getenv web_tables WEB_TABLES
+\getenv jobs_role DB_JOBS_USER
+\getenv jobs_password DB_JOBS_PASSWORD
 SELECT pg_catalog.set_config('brickinventory.app_role', :'app_role', false) AS r,
        pg_catalog.set_config('brickinventory.app_password', :'app_password', false) AS p,
        pg_catalog.set_config('brickinventory.mig_role', :'mig_role', false) AS mr,
@@ -246,7 +258,9 @@ SELECT pg_catalog.set_config('brickinventory.app_role', :'app_role', false) AS r
        pg_catalog.set_config('brickinventory.sys_password', :'sys_password', false) AS sp,
        pg_catalog.set_config('brickinventory.web_role', :'web_role', false) AS wr,
        pg_catalog.set_config('brickinventory.web_password', :'web_password', false) AS wp,
-       pg_catalog.set_config('brickinventory.web_tables', :'web_tables', false) AS wt \gset
+       pg_catalog.set_config('brickinventory.web_tables', :'web_tables', false) AS wt,
+       pg_catalog.set_config('brickinventory.jobs_role', :'jobs_role', false) AS jr,
+       pg_catalog.set_config('brickinventory.jobs_password', :'jobs_password', false) AS jp \gset
 DO $$
 DECLARE
   app_role text := pg_catalog.current_setting('brickinventory.app_role');
@@ -254,6 +268,7 @@ DECLARE
   read_role text := pg_catalog.current_setting('brickinventory.read_role');
   sys_role text := pg_catalog.current_setting('brickinventory.sys_role');
   web_role text := pg_catalog.current_setting('brickinventory.web_role');
+  jobs_role text := pg_catalog.current_setting('brickinventory.jobs_role');
   web_pw text := pg_catalog.current_setting('brickinventory.web_password');
   read_pw text := pg_catalog.current_setting('brickinventory.read_password');
   read_list text := pg_catalog.current_setting('brickinventory.read_columns');
@@ -274,9 +289,9 @@ BEGIN
   IF NOT (SELECT rolsuper FROM pg_catalog.pg_roles WHERE rolname = current_user) THEN
     RAISE EXCEPTION 'app-role.sh must run as superuser, not as %', current_user;
   END IF;
-  IF (SELECT pg_catalog.count(DISTINCT n) FROM pg_catalog.unnest(ARRAY[app_role, mig_role, read_role, sys_role, web_role, current_user::text]) n) <> 6 THEN
-    RAISE EXCEPTION 'runtime role %, migration role %, read role %, system role %, web system role % and superuser % must differ',
-      app_role, mig_role, read_role, sys_role, web_role, current_user;
+  IF (SELECT pg_catalog.count(DISTINCT n) FROM pg_catalog.unnest(ARRAY[app_role, mig_role, read_role, sys_role, web_role, jobs_role, current_user::text]) n) <> 7 THEN
+    RAISE EXCEPTION 'runtime role %, migration role %, read role %, system role %, web system role %, jobs role % and superuser % must differ',
+      app_role, mig_role, read_role, sys_role, web_role, jobs_role, current_user;
   END IF;
   -- Event triggers would fire with superuser rights at every ALTER … OWNER below.
   IF EXISTS (SELECT FROM pg_catalog.pg_event_trigger WHERE evtenabled <> 'D') THEN
@@ -289,7 +304,8 @@ BEGIN
   -- a role attribute, not a setting an injected query of the runtime role could set.
   FOR acct IN SELECT * FROM (VALUES (mig_role, pg_catalog.current_setting('brickinventory.mig_password'), 'NOBYPASSRLS'),
                                     (app_role, pg_catalog.current_setting('brickinventory.app_password'), 'NOBYPASSRLS'),
-                                    (sys_role, pg_catalog.current_setting('brickinventory.sys_password'), 'BYPASSRLS'))
+                                    (sys_role, pg_catalog.current_setting('brickinventory.sys_password'), 'BYPASSRLS'),
+                                    (jobs_role, pg_catalog.current_setting('brickinventory.jobs_password'), 'NOBYPASSRLS'))
                              AS k(name, pw, rls) LOOP
     IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = acct.name) THEN
       EXECUTE pg_catalog.format('CREATE ROLE %I LOGIN', acct.name);
@@ -304,6 +320,14 @@ BEGIN
       EXECUTE pg_catalog.format('REVOKE %I FROM %I', r.rolname, acct.name);
     END LOOP;
   END LOOP;
+  -- The jobs role is the runtime role plus assert_account (below): every row privilege it has
+  -- comes from the membership, so the two cannot drift apart.
+  EXECUTE pg_catalog.format('GRANT %I TO %I', app_role, jobs_role);
+  -- Migration 0150 finds it by this comment, like 0119 the web system role. Rights on rows only
+  -- through the membership: whatever a migration granted it directly goes again.
+  EXECUTE pg_catalog.format('COMMENT ON ROLE %I IS %L', jobs_role, 'BrickInventory: Jobs-Rolle');
+  EXECUTE pg_catalog.format('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM %I', jobs_role);
+  EXECUTE pg_catalog.format('REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM %I', jobs_role);
 
   -- The migration role owns everything; what belonged to the runtime role or the
   -- superuser so far goes to it.
@@ -354,12 +378,16 @@ BEGIN
     END LOOP;
   END LOOP;
 
-  -- Runtime and system role: read and write rows, advance sequences, temporary
-  -- tables (shadows of the catalog import); no CREATE in database and schema. First
-  -- everything away, then exactly this: nothing stays from the time as owner.
+  -- Runtime and system role: read and write rows, advance sequences; no CREATE in database
+  -- and schema. First everything away, then exactly this: nothing stays from the time as owner.
+  -- Temporary tables (shadows of the catalog import) only for the jobs process: the web runtime
+  -- role cannot lay one in the way of the account proof (migration 0150).
+  EXECUTE pg_catalog.format('REVOKE ALL ON DATABASE %I FROM %I', db, jobs_role);
+  EXECUTE pg_catalog.format('GRANT CONNECT, TEMPORARY ON DATABASE %I TO %I', db, jobs_role);
   FOREACH writer IN ARRAY ARRAY[app_role, sys_role] LOOP
     EXECUTE pg_catalog.format('REVOKE ALL ON DATABASE %I FROM %I', db, writer);
-    EXECUTE pg_catalog.format('GRANT CONNECT, TEMPORARY ON DATABASE %I TO %I', db, writer);
+    EXECUTE pg_catalog.format('GRANT CONNECT%s ON DATABASE %I TO %I',
+                   CASE WHEN writer = app_role THEN '' ELSE ', TEMPORARY' END, db, writer);
     EXECUTE pg_catalog.format('REVOKE ALL ON SCHEMA public FROM %I', writer);
     EXECUTE pg_catalog.format('GRANT USAGE ON SCHEMA public TO %I', writer);
     EXECUTE pg_catalog.format('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM %I', writer);
@@ -474,6 +502,17 @@ BEGIN
       EXECUTE pg_catalog.format('GRANT USAGE ON SEQUENCE %s TO %I', s.name, web_role);
     END LOOP;
   END LOOP;
+  -- Only the jobs role names an account without its secret; nobody calls the proof's writer
+  -- directly. db/base.sql carries no REVOKE, so it stands here as well as in migration 0150.
+  IF pg_catalog.to_regprocedure('public.assert_account(integer)') IS NOT NULL THEN
+    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.assert_account(integer) FROM PUBLIC, %I, %I, %I',
+                   app_role, sys_role, web_role);
+    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION public.assert_account(integer) TO %I', jobs_role);
+  END IF;
+  IF pg_catalog.to_regprocedure('public.account_proof_record(integer)') IS NOT NULL THEN
+    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.account_proof_record(integer) FROM PUBLIC, %I, %I, %I, %I',
+                   app_role, jobs_role, sys_role, web_role);
+  END IF;
   FOREACH writer IN ARRAY ARRAY['public.delete_account_from_backups(integer)', 'public.accounts_with_set(text)'] LOOP
     CONTINUE WHEN pg_catalog.to_regprocedure(writer) IS NULL;
     EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, %I', writer, app_role);
@@ -522,4 +561,4 @@ BEGIN
   END LOOP;
 END $$;
 SQL
-echo "[app-role] ${DB_MIGRATION_USER} owns the database, ${DB_APP_USER} only reads and writes rows, ${DB_SYSTEM_USER} likewise across all accounts, ${DB_SYSTEM_WEB_USER} only the access tables, ${DB_LESEN_USER} only reads the allowlist."
+echo "[app-role] ${DB_MIGRATION_USER} owns the database, ${DB_APP_USER} only reads and writes rows, ${DB_JOBS_USER} likewise and names the account of a job, ${DB_SYSTEM_USER} likewise across all accounts, ${DB_SYSTEM_WEB_USER} only the access tables, ${DB_LESEN_USER} only reads the allowlist."
