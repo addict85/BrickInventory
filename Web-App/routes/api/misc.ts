@@ -1,4 +1,4 @@
-import { viewOf, guardFor } from './middleware';
+import { viewOf, guardFor } from '../../src/account/http/inbox';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 

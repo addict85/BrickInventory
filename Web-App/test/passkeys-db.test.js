@@ -105,7 +105,7 @@ test('Passkeys', { concurrency: 1 }, async t => {
   );
   app.use(
     '/api/v2',
-    _req('routes/api/middleware.js').guardFor(require('./helpers/sources').testServices().account).loginAtInbox,
+    _req('src/account/http/inbox.js').guardFor(require('./helpers/sources').testServices().account).loginAtInbox,
   );
   app.use('/api/v2/auth', require('./helpers/sources').routerFrom(_req, 'routes/auth.js'));
   app.use('/api/v2/auth', require('./helpers/sources').routerFrom(_req, 'routes/auth.js'));

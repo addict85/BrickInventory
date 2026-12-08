@@ -5,9 +5,9 @@
 import { format } from 'node:util';
 import * as logs from './repository/appLogs';
 import { processWide } from './processWide';
+import { requestContext } from './accountContext';
 
 export { requestContext } from './accountContext';
-import { requestContext } from './accountContext';
 
 /** No whitespace, no control characters or quotes. */
 const ID_RE = /^[A-Za-z0-9._:-]{1,64}$/;

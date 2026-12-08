@@ -1,6 +1,6 @@
 /** /api/v2/settings — one router, because the order before and after router.use(requireLogin)
  * is decided here in one place; settingsGlobal.ts hangs behind it. */
-import { bearerToken, guardFor } from './middleware';
+import { bearerToken, guardFor } from '../../src/account/http/inbox';
 import { buildSettingsGlobalRouter } from './settingsGlobal';
 import { userIdTheRequest, perSession } from '../../src/account/http/login';
 import { requireStepUp } from '../../src/account/http/stepUp';

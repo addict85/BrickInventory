@@ -31,7 +31,8 @@ import { API_VERSION, API_MIN_APP, checkAppVersion } from '../src/http/apiVersio
 import { PUBLIC_DIR } from '../src/infra/appPaths';
 import { sendStartPage } from '../src/profile/http/startPage';
 import { registerImgProxy } from '../routes/imgProxy';
-import { guardFor, readBody } from '../routes/api/middleware';
+import { guardFor } from '../src/account/http/inbox';
+import { readBody } from '../src/account/http/requestLimits';
 import { stepProtectionAtInbox } from '../src/account/http/stepGuard';
 import { apiThrottle } from '../src/http/apiThrottle';
 import { httpMetrics, metricsEndpoint } from '../src/http/metrics';

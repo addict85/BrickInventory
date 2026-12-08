@@ -182,7 +182,7 @@ test('per-account limits on upload', { concurrency: 1, timeout: 120_000 }, async
 // full run before 'close' and got 429. Here without network so that it does not depend on the timing.
 test('the slot is free as soon as the response is handed over', () => {
   const { EventEmitter } = require('node:events');
-  const { accountGate: accountLimit } = _req('routes/api/middleware.js');
+  const { accountGate: accountLimit } = _req('src/account/http/inbox.js');
   const limit = accountLimit('voucherPdf');
   const request = () => {
     const res = Object.assign(new EventEmitter(), {

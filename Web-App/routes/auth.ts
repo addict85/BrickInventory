@@ -1,6 +1,6 @@
 /** Login, token and profile under /api/v2/auth; the sub-routers from routes/auth/ hang behind it. */
 import { log } from '../src/infra/log';
-import { guardFor } from './api/middleware';
+import { guardFor } from '../src/account/http/inbox';
 import { cookieStaysFrom, sessionCookieName, sessionCookieOptions } from '../src/http/sessionCookie';
 import { login, establishSession, userId, signedInUserId, ipThrottle } from '../src/account/http/login';
 import type { Request, Response } from 'express';

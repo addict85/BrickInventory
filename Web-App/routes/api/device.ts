@@ -1,6 +1,6 @@
 /** The app's device key and the release of sensitive steps; only with an
  * app token, a browser session confirms with password and second factor. */
-import { guardFor } from './middleware';
+import { guardFor } from '../../src/account/http/inbox';
 import { familyFrom } from '../../src/devices';
 import { isAppToken } from '../../src/account/http/stepGuard';
 import { contractRouter } from '../../src/http/contractRouter';

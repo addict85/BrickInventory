@@ -90,14 +90,14 @@ const config = {
       comment: 'A route importing a route drags its router along; shared code lives in src/<area>/.',
       severity: 'error',
       from: { path: '^routes/', pathNot: '^routes/(api/index|auth|api/settings)\\.ts$' },
-      to: { path: '^routes/', pathNot: '^routes/api/middleware\\.ts$' },
+      to: { path: '^routes/' },
     },
     {
       name: 'route-assembly',
       comment: 'Only the assemblies take their sub-routers: auth.ts its auth/, settings.ts settingsGlobal.ts.',
       severity: 'error',
       from: { path: '^routes/(auth|api/settings)\\.ts$' },
-      to: { path: '^routes/', pathNot: '^routes/(auth/|api/settingsGlobal\\.ts$|api/middleware\\.ts$)' },
+      to: { path: '^routes/', pathNot: '^routes/(auth/|api/settingsGlobal\\.ts$)' },
     },
     {
       name: 'routes-not-to-data-or-jobs',

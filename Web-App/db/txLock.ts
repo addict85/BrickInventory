@@ -5,6 +5,7 @@ import type { Pool } from 'pg';
 import type { DbInterface } from './types';
 import { LOCKS } from '../src/infra/lockNamespaces';
 import { reportError } from '../src/infra/error';
+import type { HoldingLock } from '../src/infra/access';
 
 /** A transaction lock on (class, hashtext(key)); it ends with COMMIT or ROLLBACK.
  * Inventory locks are taken by k.transact(…, { sperren }) (src/infra/area.ts). The class
@@ -13,8 +14,6 @@ import { reportError } from '../src/infra/error';
 async function lockUntilToEnd(tx: DbInterface, kind: number, key: string): Promise<void> {
   await tx.run('SELECT pg_advisory_xact_lock($1, hashtext($2))', [kind, key]);
 }
-
-import type { HoldingLock } from '../src/infra/access';
 
 export type { HoldingLock };
 

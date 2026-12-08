@@ -1,5 +1,5 @@
 /** Visible is what the caller may write: the own account and, as main account, the sub-accounts. */
-import { guardFor } from './middleware';
+import { guardFor } from '../../src/account/http/inbox';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 

@@ -1,6 +1,6 @@
 /** /api/v2/sets — create, read, change and delete a set. Storage and alerts,
  * import and instructions hang beside it as routers of their own (index.ts). The work lives in src/sets/. */
-import { viewOf, guardFor } from './middleware';
+import { viewOf, guardFor } from '../../src/account/http/inbox';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { failDomain, notFound } from '../../src/infra/errorTexts';

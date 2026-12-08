@@ -1,5 +1,5 @@
 /** Logging in by QR code; the app picks up its token once the web session confirms (src/account/qrPairing.ts). */
-import { guardFor } from '../api/middleware';
+import { guardFor } from '../../src/account/http/inbox';
 import { signedInUserId, ipThrottle, perSession } from '../../src/account/http/login';
 import { requireStepUp } from '../../src/account/http/stepUp';
 import { contractRouter } from '../../src/http/contractRouter';

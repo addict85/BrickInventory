@@ -112,7 +112,7 @@ test('/ca.crt, settings and QR code carry the same fingerprint', { concurrency: 
   app.use(_req('routes/certificate.js').buildCertificateRouter(require('./helpers/sources').liveConfig()));
   app.use(
     '/api/v2',
-    _req('routes/api/middleware.js').guardFor(require('./helpers/sources').testServices().account).loginAtInbox,
+    _req('src/account/http/inbox.js').guardFor(require('./helpers/sources').testServices().account).loginAtInbox,
   );
   app.use('/api/v2', require('./helpers/sources').routerFrom(_req, 'routes/api/settings.js'));
   app.use('/api/v2/auth', require('./helpers/sources').routerFrom(_req, 'routes/auth.js'));

@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { type Route, time, whole, WITHOUT_BODY, TEXT, YES_NO, query, Q, PAGE, PAGES_DETAIL, outdated } from './base';
 import { GenericAdminResponse, ImportRow } from './shared';
+import { GLOBAL_RULES } from './globalRules';
 
 export { ImportRow };
-import { GLOBAL_RULES } from './globalRules';
 
 export const ApiLimits = z.looseObject({
   rebrickable: z.number().int(),

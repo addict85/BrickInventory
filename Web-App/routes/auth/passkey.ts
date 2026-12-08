@@ -1,5 +1,5 @@
 /** Managing passkeys in the own account; logging in with them happens in routes/auth.ts. */
-import { guardFor } from '../api/middleware';
+import { guardFor } from '../../src/account/http/inbox';
 import { perSession, signedInUserId } from '../../src/account/http/login';
 import { requireStepUp } from '../../src/account/http/stepUp';
 import { contractRouter } from '../../src/http/contractRouter';

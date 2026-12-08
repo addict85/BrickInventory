@@ -1,11 +1,10 @@
 // Check freely editable catalog fields before the database: that is where stored XSS began.
-
-/** What Rebrickable and BrickLink actually assign. */
-export const ITEM_NUMBER_RE = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,63}$/;
-
 import { z } from 'zod';
 import { failDomain, type ErrorCode } from './errorTexts';
 import { moneyInput } from './money';
+
+/** What Rebrickable and BrickLink actually assign. */
+export const ITEM_NUMBER_RE = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,63}$/;
 
 /** The columns are integer (int4): a larger value ended as a 500 in PostgreSQL. */
 export const LARGEST_ID = 2 ** 31 - 1;

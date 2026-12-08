@@ -3,15 +3,14 @@
  * then the CDN address applies. */
 import { withVersion } from '../contract/setNumber';
 import { parseThrottleWait as ptw } from '../externalSources';
-
-/** Without a type parameter TypeScript infers `unknown` for `new Promise`. */
-type JobHttpResult = { status: number; body: string };
-
 import { pathSegment, numbersList } from '../infra/foreignAddresses';
 import type * as repo from './repository/partsEnrichment';
 import { NO_COLOR } from '../infra/validate';
 import type { CatalogSyncContext } from './context';
 import { log } from '../infra/log';
+
+/** Without a type parameter TypeScript infers `unknown` for `new Promise`. */
+type JobHttpResult = { status: number; body: string };
 
 async function apiGet(k: CatalogSyncContext, url: string, rbKey: string) {
   let serverErrors = 0;

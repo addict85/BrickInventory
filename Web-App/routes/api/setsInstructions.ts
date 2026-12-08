@@ -3,7 +3,8 @@ import type express from 'express';
 import path from 'node:path';
 import { pathParam } from '../../src/http/httpResponse';
 import { failDomain, notFound } from '../../src/infra/errorTexts';
-import { accountGate, guardFor } from './middleware';
+import { guardFor } from '../../src/account/http/inbox';
+import { accountGate } from '../../src/account/http/requestLimits';
 import {
   privateFolder,
   privateReceive,

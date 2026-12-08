@@ -107,7 +107,7 @@
     },
     {
       "path": "./biome/thin-routes.grit",
-      "includes": ["routes/**", "!routes/api/middleware.ts"]
+      "includes": ["routes/**"]
     },
     {
       "path": "./biome/view-state.grit",
@@ -170,7 +170,8 @@
       "preset": "recommended",
       "style": {
         "useTemplate": "off",
-        "noNonNullAssertion": "off"
+        "noNonNullAssertion": "off",
+        "useImportsFirst": "error"
       },
       "suspicious": {
         "noRedundantUseStrict": "off",
@@ -182,6 +183,16 @@
     "enabled": false
   },
   "overrides": [
+    {
+      "includes": ["public/js/purchase-dialogs.js"],
+      "linter": {
+        "rules": {
+          "style": {
+            "useImportsFirst": "off"
+          }
+        }
+      }
+    },
     {
       "includes": [
         "server.ts",
