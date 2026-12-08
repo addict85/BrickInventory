@@ -36,7 +36,7 @@ test('app.account cannot be switched unnoticed within a request', { concurrency:
   t.after(() => access.pool.end().catch(() => {}));
   if (!process.env.TEST_DB_OWN_URL || (await access.asSuperuserConnected()))
     return missingPrecondition(t, 'die App läuft als Superuser (nur npm test trennt Rollen)');
-  const k = dbConfigFromEnvironment();
+  const k = dbConfigFromEnvironment(require('./helpers/sources').currentConfig());
   const own = createDb({ ...k, connection: { connectionString: process.env.TEST_DB_OWN_URL }, system: null });
   const app = createDb({ ...k, pool: { ...k.pool, max: 1 } });
   t.after(async () => {

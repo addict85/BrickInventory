@@ -38,7 +38,7 @@ function expectedHex() {
 /** Opens the TLS area with the server's response and returns what reached the QR generator. */
 /** @param {(tls: any) => any} [change] alters the response before the page sees it */
 async function qrTexts(change = tls => tls) {
-  const tls = { success: true, ...(await _req('src/infra/tlsRoot.js').tlsInfo()) };
+  const tls = { success: true, ...(await _req('src/infra/tlsRoot.js').tlsInfo(_req('src/infra/config.js').config())) };
   /** @type {string[]} */
   const texts = [];
   const { w, d } = await openUi(

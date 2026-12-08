@@ -63,7 +63,7 @@ test('start password: change it first, then everything else', { concurrency: 1 }
   app.use('/api/v2', require('./helpers/sources').routerFrom(_req, 'routes/api/index.js'));
   app.use('/api/v2/auth', require('./helpers/sources').routerFrom(_req, 'routes/auth.js'));
   // Like startup/app.ts: an error path behind everything, also behind the entrance.
-  app.use(_req('src/http/httpResponse.js').errorResponse);
+  app.use(_req('src/http/httpResponse.js').errorResponse(_req('src/infra/config.js').config()));
   const srv = app.listen(0);
   const basis = `http://localhost:${srv.address().port}/api/v2`;
   t.after(async () => {

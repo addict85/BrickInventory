@@ -2,7 +2,7 @@
 import express from 'express';
 import type { z } from 'zod';
 import type { Request, Response, NextFunction } from 'express';
-import { config } from '../infra/config';
+import type { AppConfig } from '../infra/config';
 import { routeFor, type Key, type ResponseBody, type Input, type Query } from '../contract';
 import { unknownFields } from '../contract/unknownFields';
 import { FLAT_INPUT, ErrorBody, PATH, type PathOf, type Route } from '../contract/base';
@@ -187,8 +187,10 @@ function responseAgainstContract(req: Request, res: Response, next: NextFunction
 
 /** Decided when the router is built, not per request: in production
  * the check is not even part of the chain. */
-export function checkContract(): ((req: Request, res: Response, next: NextFunction) => void) | null {
-  return config().checkContract ? responseAgainstContract : null;
+export function checkContract(
+  k: Pick<AppConfig, 'checkContract'>,
+): ((req: Request, res: Response, next: NextFunction) => void) | null {
+  return k.checkContract ? responseAgainstContract : null;
 }
 
 /** Middleware that guarantees the rest of the chain a narrower request (AuthedRequest behind requireToken);
@@ -271,12 +273,10 @@ function refuseUndecidedStepUp(key: string, res: Response): void {
   };
 }
 
-/** Checks inputs in production and responses in tests, even without being mounted in routes/api/index.ts. */
+/** Checks inputs; the response check (checkContract) sits in front of the routers where the app mounts them. */
 export function contractRouter<P extends string>(prefix: P, o: { largeIds?: boolean } = {}): ContractRouter<P> {
   // As in the contract: a different spelling is a different route (404), not the same one without an entry.
   const router = express.Router({ caseSensitive: true });
-  const check = checkContract();
-  if (check) router.use(check);
   // A path ID that is too large would otherwise come out of PostgreSQL as a 500; jobs count in bigint (largeIds).
   const atMost = o.largeIds ? Number.MAX_SAFE_INTEGER : LARGEST_ID;
   for (const name of IDS) {

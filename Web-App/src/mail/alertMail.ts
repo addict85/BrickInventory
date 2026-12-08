@@ -1,7 +1,7 @@
 /** The price alert mail: numbers and words in the recipient's language, rendered through the
  * shared template so it carries the theme. */
 import type { MailContext } from './context';
-import { baseUrl, hintWithoutBaseUrl } from '../infra/baseUrl';
+import { hintWithoutBaseUrl } from '../infra/baseUrl';
 import { esc, emailTemplate, emailBtn, infoBox, DIVIDER, mailTheme } from './template';
 
 // Through emailTemplate() like the other mails, so it carries the theme.
@@ -49,12 +49,11 @@ function alertWords(d: AlertMailData, de: boolean): { condition: string; directi
 
 /** The link is OPTIONAL: the price run has no request; without APP_BASE_URL
  * the mail goes out without a button instead of pointing at a guessed host. */
-function alertUrl(setNumber: string): string {
-  const base = baseUrl();
+function alertUrl(base: string | null, setNumber: string): string {
   if (!base)
     hintWithoutBaseUrl(
       'mailer',
-      'die Preisalarm-Mail geht OHNE den Knopf „Set ansehen" hinaus. Der Preislauf hat keine Anfrage, aus der sich der Host ableiten liesse; ohne die Variable gaebe es nur einen geratenen Link.',
+      'the price alert mail goes out WITHOUT the “view set” button: the price run has no request to derive the host from, and without the variable there would only be a guessed link.',
     );
   return base ? `${base}/?set=${encodeURIComponent(setNumber)}` : '';
 }
@@ -68,7 +67,7 @@ export async function buildAlertMail(
   const money = (n: number) => `${d.currency} ${n.toFixed(2)}`;
   const { condition, direction } = alertWords(d, de);
   const title = d.setName || d.setNumber;
-  const url = alertUrl(d.setNumber);
+  const url = alertUrl(k.config.appBaseUrl, d.setNumber);
 
   const subject = de
     ? `Preisalarm: ${d.setNumber} liegt ${direction} ${money(d.threshold)}`

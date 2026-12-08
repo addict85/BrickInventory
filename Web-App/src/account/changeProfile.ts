@@ -119,7 +119,7 @@ async function addressMails(
       ),
     );
   const lang = await language(user.id);
-  const basis = mailBasisUrl();
+  const basis = mailBasisUrl(k.config.appBaseUrl);
   let sent = false;
   const holder = await k.accounts.accountWithEmail(email);
   if (holder && holder.id !== user.id) {

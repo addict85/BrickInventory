@@ -80,6 +80,20 @@
       ]
     },
     {
+      "path": "./biome/config-at-start.grit",
+      "includes": [
+        "src/**",
+        "jobs/**",
+        "routes/**",
+        "db/**",
+        "clients/**",
+        "!src/infra/config.ts",
+        "!src/infra/appPaths.ts",
+        "!src/infra/secret.ts",
+        "!jobs/csvImportWorker.ts"
+      ]
+    },
+    {
       "path": "./biome/thin-routes.grit",
       "includes": ["routes/**", "!routes/api/middleware.ts"]
     },

@@ -198,7 +198,7 @@ async function checkPassword(
   // belongs to an account without a second factor.
   if (!user || !passwordMatches || assertLoginAllowed(user)) {
     await failedAttempt(k, 'login_failed', ip, name, user?.id);
-    return codeRefusal(withFactor ? 'credentials_or_code_invalid' : 'second_factor_required');
+    return codeRefusal(k, withFactor ? 'credentials_or_code_invalid' : 'second_factor_required');
   }
   return null;
 }
@@ -234,13 +234,13 @@ async function askForCode(
   if (typeof passwordMatches !== 'boolean') return passwordMatches;
   const fits = !!user && passwordMatches && !assertLoginAllowed(user);
   await failedAttempt(k, fits ? null : 'login_failed', ip, name, user?.id);
-  return codeRefusal('second_factor_required');
+  return codeRefusal(k, 'second_factor_required');
 }
 
 /** Keeps the code field on screen; the passkey offer depends on the server, not on the account. */
-function codeRefusal(code: ErrorCode): LoginResult {
+function codeRefusal(k: AccountContext, code: ErrorCode): LoginResult {
   const r = refusal('not_signed_in', code, undefined, false, true);
-  if (!r.ok && relyingParty() !== null) r.refusal.passkey = true;
+  if (!r.ok && relyingParty(k.config.appBaseUrl) !== null) r.refusal.passkey = true;
   return r;
 }
 
@@ -265,7 +265,7 @@ async function checkSecondFactor(
     // Immediately, not only with the account lock: whoever guesses here knows the password.
     const reached = !withPasskey && (await factorCodeWrong(k, uid));
     if (reached) hintInBackground(k, uid, 'second_factor_locked');
-    return { refused: codeRefusal('credentials_or_code_invalid') };
+    return { refused: codeRefusal(k, 'credentials_or_code_invalid') };
   }
   if (valid === 'wiederherstellung_alt') await oldCodesReport(k, uid);
   return { method: withPasskey ? 'password+passkey' : 'password+code' };
@@ -307,7 +307,7 @@ async function asWrongCode(
   const r = await hashCompared(k, ip, name, undefined, password);
   if (typeof r !== 'boolean') return r;
   await failedAttempt(k, 'login_failed', ip, name, account);
-  return codeRefusal('credentials_or_code_invalid');
+  return codeRefusal(k, 'credentials_or_code_invalid');
 }
 
 /** A lock the requester caused answers 429. The account's own brake answers like a failed login
@@ -329,7 +329,7 @@ async function lockedRefusal(
     return refusal('unavailable', 'server_busy');
   }
   await brakedAttempt(k, ip, name);
-  return codeRefusal(a.withFactor ? 'credentials_or_code_invalid' : 'second_factor_required');
+  return codeRefusal(k, a.withFactor ? 'credentials_or_code_invalid' : 'second_factor_required');
 }
 
 /** Without a second factor the owner would only have "forgot password" at a new place: one link per

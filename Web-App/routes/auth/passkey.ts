@@ -12,12 +12,15 @@ const NAME_MAX = 60;
 const passkeyName = (raw: unknown) =>
   typeof raw === 'string' && raw.trim() ? Array.from(raw.trim()).slice(0, NAME_MAX).join('') : 'Passkey';
 
-export function buildPasskeyRouter(d: Pick<Services, 'account' | 'factors'>) {
+export function buildPasskeyRouter(d: Pick<Services, 'account' | 'factors' | 'config'>) {
   const { requireLoginOrToken } = guardFor(d.account);
   const router = contractRouter('/api/v2/auth');
 
   router.endpoint('GET /api/v2/auth/passkeys', requireLoginOrToken, async req => {
-    return { available: !!relyingParty(), passkeys: await d.factors.accountPasskeys(signedInUserId(req)) };
+    return {
+      available: !!relyingParty(d.config.appBaseUrl),
+      passkeys: await d.factors.accountPasskeys(signedInUserId(req)),
+    };
   });
 
   // A new login method only from the browser session: the WebAuthn ceremony needs the

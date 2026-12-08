@@ -24,7 +24,10 @@ import type { CollectionServices } from './collection';
 import type { SetsServices } from './sets';
 import type { PartsServices } from './parts';
 import type { ManagementServices } from './management';
+import type { AppConfig } from './infra/config';
 export interface Services {
+  /** The configuration the startup read; routes and the HTTP edge take it from here, never from config(). */
+  config: Readonly<AppConfig>;
   throttle: ThrottleServices;
   settings: SettingsServices;
   mail: MailServices;

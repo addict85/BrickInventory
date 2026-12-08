@@ -1,12 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { config } from './config';
 import { processWide } from './processWide';
 
 const G = processWide('appVersion', () => ({ v: null as string | null }));
 
-export function appVersion(): string {
-  const assigned = config().appVersion;
+/** @param assigned APP_VERSION from k.config: a set value wins over version.json. */
+export function appVersion(assigned: string | null): string {
   if (assigned) return assigned;
   if (G.v) return G.v;
   try {

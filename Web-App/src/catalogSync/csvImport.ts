@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import { dbConfigFromEnvironment, createDb, type Db } from '../../db/database';
-import { databaseConnection, systemConnection } from '../infra/config';
+import { type AppConfig, databaseConnection, systemConnection } from '../infra/config';
 import { isYes } from '../infra/validate';
 import { inSystemContext } from '../infra/accountContext';
 import { buildContext } from '../infra/area';
@@ -127,9 +127,9 @@ async function importWithSwap(db: Db, report: (m: Message) => void, s: Swap): Pr
 /** The import process's access, without the server's deadlines: swapping a large
  * catalog table takes longer than a request. Even without a system role, the system access is a
  * pool of its own without a pipeline, like this process's raw pool before. */
-export function createImportAccess(): Db {
+export function createImportAccess(k: Readonly<AppConfig>): Db {
   return createDb({
-    ...dbConfigFromEnvironment(),
+    ...dbConfigFromEnvironment(k),
     pool: { max: 2 },
     system: systemConnection() ?? databaseConnection(),
   });

@@ -69,8 +69,8 @@ export function buildApp({ pool, config, sessionSecret, services, sessionStorage
   baselineProtection(app, config);
   sessionRow(app, sessionStorage ?? sessionInPostgres(pool, sessionSecret, config), services.account, config);
   filesAndImages(app, services, config);
-  apiRoutes(app, services);
-  fallbacks(app, services.profile);
+  apiRoutes(app, services, config);
+  fallbacks(app, services.profile, config);
   return app;
 }
 
@@ -126,10 +126,10 @@ function baselineProtection(app: express.Express, k: AppConfig): void {
     next();
   });
 
-  app.use(onlyOwnHost);
+  app.use(onlyOwnHost(k));
   // Before the origin check: browsers send CSP reports without a reliable origin.
   app.use(buildCspReportRouter());
-  app.use(onlyOwnOrigin);
+  app.use(onlyOwnOrigin(k));
   // no-store as the default: responses carry accounts, vouchers and tokens. Whatever is deliberately
   // cached (img-proxy, theme) sets its own header and overwrites it.
   app.use(
@@ -222,8 +222,8 @@ export function sessionInPostgres(pool: Pool, secret: string, k: AppConfig): Req
     secret: secret,
     resave: false,
     saveUninitialized: false,
-    name: sessionCookieName(),
-    cookie: sessionCookieOptions(),
+    name: sessionCookieName(k),
+    cookie: sessionCookieOptions(k),
   });
 }
 
@@ -235,7 +235,7 @@ function sessionRow(app: express.Express, store: RequestHandler, account: Accoun
 
 function filesAndImages(app: express.Express, d: Services, config: AppConfig): void {
   app.use(buildDataFilesRouter(d));
-  app.use(buildCertificateRouter());
+  app.use(buildCertificateRouter(config));
   app.use(buildWellKnownRouter(config));
   registerImgProxy(app, d);
 
@@ -262,8 +262,8 @@ export const ROUTERS = {
   auth: { mount: '/api/v2/auth', build: buildAuthRouter },
 } as const;
 
-function apiRoutes(app: express.Express, d: Services): void {
-  const check = checkContract();
+function apiRoutes(app: express.Express, d: Services, k: AppConfig): void {
+  const check = checkContract(k);
   if (check) app.use('/api/v2', check);
   // Express would find `/vouchers/1/klartext/` under `/vouchers/:id/klartext`; everything before it (throttle,
   // step guard, Caddy) sees a different path. With `/` at the end the contract only knows `/api/v2/`.
@@ -293,7 +293,7 @@ function apiInbox(app: express.Express, d: Services): void {
   app.use('/api/v2', idempotency(d.idempotency));
 }
 
-function fallbacks(app: express.Express, profile: ProfileServices): void {
+function fallbacks(app: express.Express, profile: ProfileServices, k: AppConfig): void {
   // BEFORE the SPA catch-all: otherwise a typo in the API path would get the
   // index.html with 200. Regardless of case; the routes before it pay attention to that.
   app.use((req, res, next) => (/^\/api(\/|$)/i.test(req.path) ? unknownApiPath(req, res) : next()));
@@ -307,5 +307,5 @@ function fallbacks(app: express.Express, profile: ProfileServices): void {
 
   // The one error path of all routers: an error skips everything without an error parameter
   // up to here; the routers themselves do not attach their own.
-  app.use(errorResponse);
+  app.use(errorResponse(k));
 }

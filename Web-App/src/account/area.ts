@@ -23,10 +23,12 @@ import * as qrPairingService from './qrPairing';
 import * as accountsService from './accounts';
 import type { DevicesServices } from '../devices';
 import { access, type AccountDependencies, type AccountContext } from './context';
+import { sizeBcrypt } from './bcryptLimit';
 
 export type { AccountDependencies, AccountContext } from './context';
 
 export function createAccount(a: Omit<AccountDependencies, 'compartments'>, inspect?: Inspect<AccountContext>) {
+  sizeBcrypt(a.config.bcryptWorker);
   return buildArea(
     { ...a, compartments: new Compartments() },
     access,

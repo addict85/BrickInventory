@@ -29,7 +29,7 @@ type Refusal = Extract<Awaited<ReturnType<typeof login>>, { ok: false }>['refusa
 /** The same path after password and passkey. Token OR session: the session would carry the rights past the
  * token's scope. cookie_missing always, also as false: then the UI does not guess "without HTTPS" on a 401. */
 async function signedInResponses(
-  d: Pick<Services, 'account'>,
+  d: Pick<Services, 'account' | 'config'>,
   req: Request,
   res: Response,
   user: SignedIn,
@@ -51,7 +51,7 @@ async function signedInResponses(
   res.json({
     success: true,
     ...(await d.account.loginResponse(user, wish, withToken, req.ip)),
-    cookie_missing: !withToken && cookieStaysFrom(req),
+    cookie_missing: !withToken && cookieStaysFrom(req, d.config),
   });
 }
 
@@ -66,7 +66,7 @@ function loginRejections(refusal: Refusal): never {
   throw new DomainError(kind, code, vars, extra);
 }
 
-type Deps = Pick<Services, 'settings' | 'mail' | 'account' | 'factors' | 'profile'>;
+type Deps = Pick<Services, 'settings' | 'mail' | 'account' | 'factors' | 'profile' | 'config'>;
 
 export function buildAuthRouter(d: Deps) {
   const { requireLoginOrToken } = guardFor(d.account);
@@ -133,7 +133,7 @@ async function postAuthLogout(
     req.session.destroy(() => {
       // Open streams of this session check immediately, not only at the next tick.
       reportAccessChange();
-      res.clearCookie(sessionCookieName(), sessionCookieOptions()).json({ success: true });
+      res.clearCookie(sessionCookieName(d.config), sessionCookieOptions(d.config)).json({ success: true });
     });
     return;
   }
@@ -214,7 +214,9 @@ async function deleteAuthAccount(
   await requireStepUp(d.account, req, res);
   await d.account.removeAccount(uid, null);
   log.info(`[account] account ${uid} deleted itself`);
-  req.session.destroy(() => res.clearCookie(sessionCookieName(), sessionCookieOptions()).json({ success: true }));
+  req.session.destroy(() =>
+    res.clearCookie(sessionCookieName(d.config), sessionCookieOptions(d.config)).json({ success: true }),
+  );
 }
 
 // `current` (or the code with an active factor) is the step-up proof.

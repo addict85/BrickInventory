@@ -2,7 +2,7 @@
  * Every response reveals equally little about whether an account exists. */
 import { ipThrottle } from '../../src/account/http/login';
 import { errorText, responseLanguage, failDomain } from '../../src/infra/errorTexts';
-import { baseUrl, hintWithoutBaseUrl } from '../../src/infra/baseUrl';
+import { hintWithoutBaseUrl } from '../../src/infra/baseUrl';
 import { contractRouter, type OpenRequest, type Reply } from '../../src/http/contractRouter';
 import { passwordLack, USERNAME_RE, emailValid, nameValid } from '../../src/account';
 import { relyingParty } from '../../src/factors';
@@ -19,7 +19,7 @@ function registrationShortfall(e: OpenRequest<'POST /api/v2/auth/register'>['inp
   return null;
 }
 
-type Deps = Pick<Services, 'settings' | 'mail' | 'account'>;
+type Deps = Pick<Services, 'settings' | 'mail' | 'account' | 'config'>;
 
 export function buildRegistrationRouter(d: Deps) {
   const router = contractRouter('/api/v2/auth');
@@ -80,7 +80,7 @@ async function getAuthRegistrationStatus(
   const mail = await d.mail.mailReady();
   res.json({
     enabled: mail && (await d.settings.registrationOpen()),
-    passkey: !!relyingParty(),
+    passkey: !!relyingParty(d.config.appBaseUrl),
     forgot_password: mail,
     mail_delivery: mail,
   });
@@ -117,8 +117,8 @@ async function postAuthRegister(d: Deps, req: OpenRequest<'POST /api/v2/auth/reg
 async function postAuthResendConfirmation(d: Deps, req: OpenRequest<'POST /api/v2/auth/resend-confirmation'>) {
   const { email } = req.input;
   if (!emailValid(email)) failDomain('invalid', email ? 'email_invalid' : 'email_required');
-  if (!baseUrl()) {
-    hintWithoutBaseUrl('bestaetigung-erneut', 'Bestätigungs-Mails werden nicht versendet.');
+  if (!d.config.appBaseUrl) {
+    hintWithoutBaseUrl('bestaetigung-erneut', 'confirmation mails are not sent.');
     failDomain('unavailable', 'confirmation_not_configured');
   }
   await d.account.confirmationAgainRequest(String(email));
@@ -141,8 +141,8 @@ async function postAuthForgotPassword(d: Deps, req: OpenRequest<'POST /api/v2/au
   const { email } = req.input;
   if (!emailValid(email)) failDomain('invalid', email ? 'email_invalid' : 'email_required');
   // Before the user lookup, so the rejection reveals nothing about the address.
-  if (!baseUrl()) {
-    hintWithoutBaseUrl('passwort-reset', 'Passwort-vergessen-Mails werden nicht versendet.');
+  if (!d.config.appBaseUrl) {
+    hintWithoutBaseUrl('passwort-reset', 'password reset mails are not sent.');
     failDomain('unavailable', 'password_reset_not_configured');
   }
   // Always the same answer after the same minimum duration, whether the address exists or not.

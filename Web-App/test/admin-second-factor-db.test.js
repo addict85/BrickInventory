@@ -54,7 +54,7 @@ function server(t, session, token) {
   app.use('/api/v2', require('./helpers/sources').routerFrom(_req, 'routes/api/index.js'));
   app.use('/api/v2/auth', require('./helpers/sources').routerFrom(_req, 'routes/auth.js'));
   // Like startup/app.ts: an error path behind everything, also behind the entrance.
-  app.use(_req('src/http/httpResponse.js').errorResponse);
+  app.use(_req('src/http/httpResponse.js').errorResponse(_req('src/infra/config.js').config()));
   const srv = app.listen(0);
   t.after(() => new Promise(r => srv.close(r)));
   const base = `http://localhost:${portOf(srv)}/api/v2`;

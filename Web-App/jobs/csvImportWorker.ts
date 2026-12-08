@@ -4,6 +4,7 @@ import { errorMessage, logAndContinue } from '../src/infra/error';
 import * as wantedRead from '../src/wanted/readPort';
 import { createImportAccess, createCatalogImports, csvRow } from '../src/catalogSync';
 import { log } from '../src/infra/log';
+import { config } from '../src/infra/config';
 
 // Without an IPC channel to stderr instead of a TypeError.
 function post(msg: Record<string, unknown>) {
@@ -11,7 +12,8 @@ function post(msg: Record<string, unknown>) {
   else log.error('[csv-worker] no IPC channel — message dropped:', JSON.stringify(msg).slice(0, 200));
 }
 
-const db = createImportAccess();
+// A process of its own: like server.ts it reads the configuration at its start.
+const db = createImportAccess(config());
 const pool = db.pool;
 const TASKS = createCatalogImports(db, post, wantedRead);
 

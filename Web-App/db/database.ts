@@ -6,7 +6,7 @@ import type { PoolClient, PoolConfig, QueryResult } from 'pg';
 import { Notification, type Signals } from './pgNotify';
 import type { DbInterface } from './types';
 import { errorCode, reportError } from '../src/infra/error';
-import { config, databaseConnection, systemConnection, systemWebConnection } from '../src/infra/config';
+import { type AppConfig, databaseConnection, systemConnection, systemWebConnection } from '../src/infra/config';
 import { queryWithRetry, isReading } from './retry';
 import { inTransactionPath, rowsContext } from '../src/infra/accountContext';
 import {
@@ -75,8 +75,7 @@ export interface DbConfig {
  * connection, from which the context `t` is built. */
 export interface TxHandle extends TxHandleOf<Db> {}
 
-export function dbConfigFromEnvironment(): DbConfig {
-  const K = config();
+export function dbConfigFromEnvironment(K: Readonly<AppConfig>): DbConfig {
   return {
     connection: databaseConnection(),
     system: systemConnection(),

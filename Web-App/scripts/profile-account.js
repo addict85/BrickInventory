@@ -16,7 +16,9 @@ if (!DATABASE_URL || !PROFILE_USER || !PROFILE_PASSWORD) {
 
 async function main() {
   const dbModule = require(path.join(ROOT, 'dist/db/database.js'));
-  const db = dbModule.createDb(dbModule.dbConfigFromEnvironment());
+  const db = dbModule.createDb(
+    dbModule.dbConfigFromEnvironment(require(path.join(__dirname, '..', 'dist', 'src', 'infra', 'config.js')).config()),
+  );
   await db.initSchema();
   const c = await db.pool.connect();
   try {

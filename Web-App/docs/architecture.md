@@ -56,7 +56,8 @@ src/i18n/         unterste Stufe: die Fehlertexte Deutsch/Englisch, nur Daten
 - SQL steht nur in `src/<bereich>/repository*` und `db/`
   (`biome/sql-in-repositories.grit`); Abrufe nach draussen nur über
   `src/infra/fetch.ts`, Klienten nur über `src/externalSources/sources.ts`.
-- Zeit über `k.clock`, Konfiguration über `k.config`; `config()` liest nur der Start.
+- Zeit über `k.clock`, Konfiguration über `k.config` (Routen: `d.config`); `config()` liest nur der
+  Start (`biome/config-at-start.grit`).
 
 ## Aufbau eines Bereichs
 

@@ -23,8 +23,8 @@ async function mailLanguage(k: AccountContext, uid: number): Promise<string> {
 }
 
 /** Without a base address no link, so no mail. */
-async function sendOut(mail: (basis: string) => Promise<{ success: boolean }>): Promise<boolean> {
-  const basis = mailBasisUrl();
+async function sendOut(k: AccountContext, mail: (basis: string) => Promise<{ success: boolean }>): Promise<boolean> {
+  const basis = mailBasisUrl(k.config.appBaseUrl);
   return basis ? (await mail(basis)).success : false;
 }
 
@@ -51,11 +51,11 @@ export async function tryRegistration(k: AccountContext, r: Registration): Promi
   if (holder) {
     await computeHowRegistration(r.password);
     const language = await mailLanguage(k, holder.id);
-    return sendOut(() => k.mail.mailRegistrationAttempt(holder.email, language));
+    return sendOut(k, () => k.mail.mailRegistrationAttempt(holder.email, language));
   }
   if (await k.accounts.nameTaken(r.username, 0)) {
     await computeHowRegistration(r.password);
-    return sendOut(basis => k.mail.mailUsernameTaken(r.email, r.lang, basis));
+    return sendOut(k, basis => k.mail.mailUsernameTaken(r.email, r.lang, basis));
   }
   return newAccount(k, r);
 }
@@ -77,7 +77,7 @@ async function newAccount(k: AccountContext, r: Registration): Promise<boolean> 
       logAndContinue(`registration:language ${newId}`),
     );
   const several = (await k.accounts.openRegistrations(r.email)) > 1;
-  return sendOut(basis => k.mail.mailVerification(r.email, token, basis, r.lang, 'registrierung', several));
+  return sendOut(k, basis => k.mail.mailVerification(r.email, token, basis, r.lang, 'registrierung', several));
 }
 
 /** Above the limit silently no mail: a rejection would reveal that someone is harassing the address. */
@@ -91,7 +91,7 @@ export function confirmationAgainRequest(k: AccountContext, email: string): Prom
     // Do not await, otherwise the duration of the SMTP send would reveal the address.
     if (account)
       mailLanguage(k, account.id)
-        .then(lang => k.mail.mailVerification(account.email, token, mailBasisUrl()!, lang))
+        .then(lang => k.mail.mailVerification(account.email, token, mailBasisUrl(k.config.appBaseUrl)!, lang))
         .catch(logAndContinue('resend-confirmation:send-mail'));
   });
 }
@@ -106,7 +106,7 @@ export function resetLinkRequest(kx: AccountContext, email: string): Promise<voi
     if (!user || !(await k.setResetTokenIfFree(user.id, tokenDigest(token), RESET_VALID_MIN, RESET_PAUSE_MIN))) return;
     mailLanguage(kx, user.id)
       // To the STORED address: the entered one also matches via LOWER() as a Unicode variant.
-      .then(lang => kx.mail.mailPasswordReset(user.email ?? '', token, mailBasisUrl()!, lang))
+      .then(lang => kx.mail.mailPasswordReset(user.email ?? '', token, mailBasisUrl(kx.config.appBaseUrl)!, lang))
       .catch(logAndContinue('forgot-password:send-mail'));
   });
 }

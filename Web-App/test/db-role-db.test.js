@@ -172,7 +172,7 @@ function schemaAsAccount(dbUrl, call = 'initSchemaOnce') {
     process.execPath,
     [
       '-e',
-      `const m = require('./dist/db/database.js'); const db = m.createDb(m.dbConfigFromEnvironment()); db.${call}().then(() => db.pool.end()).catch(e => { console.error(e.message); process.exit(1); })`,
+      `const m = require('./dist/db/database.js'); const db = m.createDb(m.dbConfigFromEnvironment(require('./dist/src/infra/config.js').config())); db.${call}().then(() => db.pool.end()).catch(e => { console.error(e.message); process.exit(1); })`,
     ],
     { cwd: ROOT, encoding: 'utf8', env: { ...process.env, DATABASE_URL: dbUrl } },
   );
@@ -333,7 +333,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
         process.execPath,
         [
           '-e',
-          "const m = require('./dist/db/database.js'); const db = m.createDb(m.dbConfigFromEnvironment()); require('./dist/startup/database.js').warnAtSuperuser(db).then(w => { console.log('WARNUNG=' + w); return db.pool.end(); })",
+          "const m = require('./dist/db/database.js'); const db = m.createDb(m.dbConfigFromEnvironment(require('./dist/src/infra/config.js').config())); require('./dist/startup/database.js').warnAtSuperuser(db).then(w => { console.log('WARNUNG=' + w); return db.pool.end(); })",
         ],
         { cwd: ROOT, encoding: 'utf8', env: { ...process.env, NODE_ENV: 'production', DATABASE_URL: dbUrl, ...env } },
       );
@@ -899,7 +899,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
         process.execPath,
         [
           '-e',
-          "const m = require('./dist/db/database.js'); const db = m.createDb(m.dbConfigFromEnvironment()); require('./dist/startup/database.js').warnAtRowSecurityBypass(db).then(w => { console.log('WARNUNG=' + w); return db.pool.end(); })",
+          "const m = require('./dist/db/database.js'); const db = m.createDb(m.dbConfigFromEnvironment(require('./dist/src/infra/config.js').config())); require('./dist/startup/database.js').warnAtRowSecurityBypass(db).then(w => { console.log('WARNUNG=' + w); return db.pool.end(); })",
         ],
         { cwd: ROOT, encoding: 'utf8', env: { ...process.env, NODE_ENV: 'production', DATABASE_URL: dbUrl, ...env } },
       );

@@ -58,8 +58,8 @@ export function setupStatus(k: ProfileContext, { isAdmin = false } = {}): Promis
 }
 
 async function compute(kx: ProfileContext, isAdmin: boolean): Promise<SetupStatusResponse> {
-  const ca = await tlsState();
   const k = kx.config;
+  const ca = await tlsState(k.caCertificate);
   const base = {
     ca: {
       existing: !!ca,

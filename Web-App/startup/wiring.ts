@@ -282,19 +282,32 @@ function buildAreas(db: Db, components: Assigned): Services {
     },
     show('management'),
   );
-  return { ...foundation, finances, inventory, sets, parts, minifigs, wanted, vouchers, collection, management };
+  return {
+    ...foundation,
+    config,
+    finances,
+    inventory,
+    sets,
+    parts,
+    minifigs,
+    wanted,
+    vouchers,
+    collection,
+    management,
+  };
 }
 
 /** The process's access including the first start, wired. The first start creates the first
  * account via the services that only arise after the access. */
 export function wireProcess(): { db: Db; services: Services } {
   const finished: { d: Services | null } = { d: null };
-  const db = createDb(dbConfigFromEnvironment(), {
+  const k = config();
+  const db = createDb(dbConfigFromEnvironment(k), {
     firstStart: async () => {
       if (!finished.d) throw new Error('first start before the wiring');
       await finished.d.account.createStartAdmin();
     },
   });
-  finished.d = buildServices(db);
+  finished.d = buildServices(db, { config: k });
   return { db, services: finished.d };
 }

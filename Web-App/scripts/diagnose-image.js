@@ -15,7 +15,9 @@ if (!setNumber) {
 
 const ROOT = path.join(__dirname, '..');
 const dbModule = require(path.join(ROOT, 'dist/db/database.js'));
-const db = dbModule.createDb(dbModule.dbConfigFromEnvironment());
+const db = dbModule.createDb(
+  dbModule.dbConfigFromEnvironment(require(path.join(__dirname, '..', 'dist', 'src', 'infra', 'config.js')).config()),
+);
 const { DATA_DIR } = require(path.join(ROOT, 'dist/src/infra/appPaths.js'));
 
 const row = (/** @type {string} */ k, /** @type {any} */ v) => console.log(`   ${String(k).padEnd(14)} ${v}`);

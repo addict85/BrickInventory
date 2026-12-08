@@ -3,8 +3,9 @@
  * genuine after comparing the fingerprint; name and header therefore always say so. */
 import express from 'express';
 import { tlsState } from '../src/infra/tlsRoot';
+import type { AppConfig } from '../src/infra/config';
 
-export function buildCertificateRouter() {
+export function buildCertificateRouter(k: Pick<AppConfig, 'caCertificate'>) {
   const router = express.Router();
 
   router.get('/ca.crt', async (req, res) => {
@@ -13,7 +14,7 @@ export function buildCertificateRouter() {
         .status(403)
         .type('text/plain')
         .send('Das Wurzelzertifikat gibt es nur über HTTPS (https://<Server>/ca.crt).\n');
-    const state = await tlsState();
+    const state = await tlsState(k.caCertificate);
     if (!state) return res.status(404).type('text/plain').send('Keine interne CA eingerichtet (CA_CERTIFICATE).\n');
     res.set('Cache-Control', 'no-cache');
     res.set('Content-Disposition', 'attachment; filename="brickinventory-ca-fingerabdruck-pruefen.crt"');

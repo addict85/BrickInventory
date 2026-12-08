@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import type { Request, Response, NextFunction } from 'express';
 import type { ServerResponse } from 'node:http';
-import { config } from '../infra/config';
+import type { AppConfig } from '../infra/config';
 import {
   ERRORS,
   DomainError,
@@ -70,7 +70,14 @@ function logRouteError(code: number, e: Thrown | null | undefined, error: unknow
   else log.warn('[route-warning] %s%d: %s', request, code, errorMessage(error).replace(/\n|\r/g, ''));
 }
 
-export function handleRouteError(res: ErrorTarget, error: unknown, status?: number, req?: ErrorSource): void {
+/** @param showInternals only development: there a 5xx carries the exception's text. */
+export function handleRouteError(
+  res: ErrorTarget,
+  error: unknown,
+  status?: number,
+  req?: ErrorSource,
+  showInternals = false,
+): void {
   const e = asUploadError(error) as Thrown | null | undefined;
   const code = status || statusOf(e);
   const isServerError = code >= 500;
@@ -99,7 +106,7 @@ export function handleRouteError(res: ErrorTarget, error: unknown, status?: numb
   }
   // Every error response carries a code so that the apps do not guess from the sentence.
   // Only development sees the exception's text; in production it names internals.
-  const message = config().operation ? errorText('internal_error', responseLanguage(req)) : errorMessage(e);
+  const message = showInternals ? errorMessage(e) : errorText('internal_error', responseLanguage(req));
   res.status(code).json(withRequestId({ success: false, code: 'internal_error', error: message }));
 }
 
@@ -150,8 +157,10 @@ export function pathSegments(req: { params: Record<string, string | string[] | u
 
 /** Express 5 also passes rejected promises here; a try/catch per route
  * is not needed. */
-export function errorResponse(e: unknown, req: Request, res: Response, _next: NextFunction): void {
-  handleRouteError(res, e, undefined, req);
+export function errorResponse(k: Pick<AppConfig, 'operation'>) {
+  const showInternals = !k.operation;
+  return (e: unknown, req: Request, res: Response, _next: NextFunction): void =>
+    handleRouteError(res, e, undefined, req, showInternals);
 }
 
 /** Behind all routes under /api: a typo in the path gets the same

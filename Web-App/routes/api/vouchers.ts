@@ -1,7 +1,7 @@
 // For both apps: cookie and token. The work lives in src/vouchers/service.ts.
 import type express from 'express';
 import multer from 'multer';
-import { FORM_LIMITS, totalSufficesFor, uploadTotalMb } from '../../src/http/fileUpload';
+import { FORM_LIMITS, totalSufficesFor } from '../../src/http/fileUpload';
 import { FOREIGN_FILE_CSP } from '../../src/http/serveFile';
 import { DomainError, fileError, type ErrorCode, failDomain } from '../../src/infra/errorTexts';
 import { GAP_SEC, TICKET_SEC, readAs, masked, type VoucherRow } from '../../src/vouchers';
@@ -37,7 +37,7 @@ function locked(reason: string, waitSeconds: number): never {
   throw new DomainError('too_many', code, vars, { reason, waitSeconds });
 }
 
-type Deps = Pick<Services, 'account' | 'vouchers'>;
+type Deps = Pick<Services, 'account' | 'vouchers' | 'config'>;
 
 export function buildVouchersRouter(d: Deps) {
   const { requireToken } = guardFor(d.account);
@@ -61,8 +61,8 @@ export function buildVouchersRouter(d: Deps) {
     requireToken,
     accountGate('voucherPdf'),
     async (req: express.Request, _res: express.Response, next: express.NextFunction) => {
-      if (!(await totalSufficesFor(Number(req.headers['content-length']) || 0)))
-        failDomain('storage_full', 'upload_total_full', { mb: uploadTotalMb() });
+      if (!(await totalSufficesFor(Number(req.headers['content-length']) || 0, d.config)))
+        failDomain('storage_full', 'upload_total_full', { mb: d.config.uploadTotalMb });
       next();
     },
     upload.single('file'),

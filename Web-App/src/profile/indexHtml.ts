@@ -151,7 +151,7 @@ export async function startPageHtml(k: ProfileContext, userId?: number): Promise
     }
 
     // Stamp LAST, or the German locale file's stamp would end up on the English one.
-    out = insertVersion(out, appVersion());
+    out = insertVersion(out, appVersion(k.config.appVersion));
     return stampAssetsCached(out, PUBLIC_DIR);
   } catch (_) {
     return html;

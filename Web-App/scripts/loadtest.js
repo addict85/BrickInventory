@@ -34,7 +34,9 @@ const DURATION_S = arg('dauer', 10); // measurement duration per pass
 const N_SETS = arg('sets', 800); // collection size (as in pass 119)
 
 const dbModule = require(path.join(ROOT, 'dist/db/database.js'));
-const db = dbModule.createDb(dbModule.dbConfigFromEnvironment());
+const db = dbModule.createDb(
+  dbModule.dbConfigFromEnvironment(require(path.join(__dirname, '..', 'dist', 'src', 'infra', 'config.js')).config()),
+);
 // The routes call the areas via their wiring, as in the server.
 const wiring = require(path.join(ROOT, 'dist/startup/wiring.js'));
 const services = wiring.buildServices(db);
