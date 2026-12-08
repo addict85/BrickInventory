@@ -9,7 +9,7 @@ const ENDPOINT = 'https://www.lego.com/api/graphql/giftCardBalanceQuery';
 const LOGIN = 'https://www.lego.com/api/graphql/Login';
 
 /** Here instead of in the frontend, because the route also checks the stored value. */
-export const COUNTRIES = ['de-CH', 'de-DE', 'de-AT', 'fr-FR', 'it-IT', 'nl-NL', 'en-GB', 'en-US'] as const;
+const COUNTRIES = ['de-CH', 'de-DE', 'de-AT', 'fr-FR', 'it-IT', 'nl-NL', 'en-GB', 'en-US'] as const;
 
 export const DEFAULT_COUNTRY = 'de-CH';
 
@@ -47,14 +47,14 @@ const QUERY = `query giftCardBalanceQuery($cardNumber: String!, $pin: String!) {
 export type FetchFn = LegoFetch;
 
 /** The token has expired, or the card/PIN is wrong. */
-export class NotLoggedIn extends Error {}
+class NotLoggedIn extends Error {}
 
 /** Its own type because an ACTION hangs off it: the caller stops and
  * does not ask again for a while. */
 export class BotProtection extends Error {}
 
 /** The login named its error in the body; unlike an unreadable body, this is not fatal. */
-export class LoginRejected extends Error {}
+class LoginRejected extends Error {}
 
 export interface Balance {
   amount: number;

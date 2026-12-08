@@ -36,7 +36,7 @@ export async function removeAccount(k: AccountContext, target: number, through: 
 
 /** Compensation instead of failure: the account is deleted, only its files are
  * still there. A job tries again until disk or permissions allow it. */
-export async function removeAccountFiles(k: AccountContext, target: number): Promise<'entfernt' | 'eingereiht'> {
+async function removeAccountFiles(k: AccountContext, target: number): Promise<'entfernt' | 'eingereiht'> {
   try {
     await deleteAccountFiles(target);
     return 'entfernt';

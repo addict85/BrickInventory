@@ -29,14 +29,7 @@ import { lockInventories } from './txLock';
 import type { HoldingLock, TxOptions, Access } from '../src/infra/access';
 import { log } from '../src/infra/log';
 
-export { queryWithRetry, isReading } from './retry';
-export {
-  withCommitCompanion,
-  TransactionEnded,
-  BesideTheTransaction,
-  UnboundQuery,
-  ConcurrentSavepoint,
-} from './transaction';
+export { TransactionEnded, BesideTheTransaction, UnboundQuery, ConcurrentSavepoint } from './transaction';
 export type { FirstStart } from './schemaStart';
 
 // All dependencies are up here: a require() in the body hides them
@@ -44,7 +37,7 @@ export type { FirstStart } from './schemaStart';
 
 /** NUMERIC as a number: we compute in ten-thousandths (src/infra/money.ts). Up to 2^53/10^4
  * Math.round(n × 10^4) hits the value exactly (NUMERIC(12,4) reaches 10^8); above that it throws instead of rounding silently. */
-export function numericAsNumber(v: string | null): number | null {
+function numericAsNumber(v: string | null): number | null {
   if (v === null) return null;
   const n = Number(v);
   if (Math.abs(n) >= EXACT_UNTIL) throw new RangeError(`NUMERIC ${v} is no longer exact in ten-thousandths`);
@@ -73,7 +66,7 @@ export interface DbConfig {
 
 /** What the body of a transaction gets: its queries and an access `db` over its
  * connection, from which the context `t` is built. */
-export interface TxHandle extends TxHandleOf<Db> {}
+interface TxHandle extends TxHandleOf<Db> {}
 
 export function dbConfigFromEnvironment(K: Readonly<AppConfig>): DbConfig {
   return {
@@ -104,7 +97,6 @@ export type { DbInterface };
 export type { Hit } from './types';
 
 // Inside an outer transaction repeatAtConflict has no effect; there its option decides.
-export type { TxOptions };
 const TX_CONFLICT = new Set(['40P01', '40001']);
 const TX_RETRIES = 2;
 

@@ -92,7 +92,7 @@ function streamsOf(doc: PdfLibDocument, page: PDFPage): PDFRawStream[] {
   return list.filter((s): s is PDFRawStream => s instanceof PDFRawStream);
 }
 
-export interface ReplaceResult {
+interface ReplaceResult {
   /** null if it could not be replaced safely. */
   data: Buffer | null;
   hits: number;
@@ -186,13 +186,13 @@ const MARK_HEADER = 'BIM-GUTSCHEIN v1';
 /** Semicolon as the separator, because notes have commas.
  * NOTE: the field labels (nummer=/pin=/amount=/waehrung=) are a persisted export
  * format read back by readMark() — they must not change. */
-export function markText(w: { number: string; pin: string | null; amount: number; currency: string }): string {
+function markText(w: { number: string; pin: string | null; amount: number; currency: string }): string {
   return (
     `${MARK_HEADER} nummer=${w.number}; pin=${w.pin ?? ''}; ` + `betrag=${w.amount.toFixed(2)}; waehrung=${w.currency}`
   );
 }
 
-export function readMark(line: string): ParsedVoucher | null {
+function readMark(line: string): ParsedVoucher | null {
   if (!line.includes(MARK_HEADER)) return null;
   const field = (name: string) => line.match(new RegExp(`${name}=([^;]*)`))?.[1]?.trim() ?? '';
   const number = field('nummer');

@@ -19,7 +19,7 @@ export function readRevocationList(raw: Buffer | string): string[] {
   });
 }
 
-export interface SavedList {
+interface SavedList {
   state: string;
   /** Key of the lists already stored in run_state; renaming it would void them until the next fetch. */
   nummern: string[];

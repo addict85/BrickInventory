@@ -17,7 +17,7 @@ export const FORM_LIMITS = { files: 1, fields: 20, fieldSize: 64 * 1024, parts: 
 
 /** Large enough for a BrickLink inventory export, small enough for
  * `memoryStorage`, which keeps the whole file in memory. */
-export const CSV_MAX_BYTES = 15 * 1024 * 1024;
+const CSV_MAX_BYTES = 15 * 1024 * 1024;
 
 /** memoryStorage: the imports parse the file immediately and never store it. */
 export const csvReceive = multer({
@@ -27,7 +27,7 @@ export const csvReceive = multer({
 
 /** About 20,000 items; each costs queries when mapping, the CSV limit would be
  * a multiple of what a real list needs. */
-export const XML_MAX_BYTES = 4 * 1024 * 1024;
+const XML_MAX_BYTES = 4 * 1024 * 1024;
 
 export const xmlReceive = multer({
   storage: multer.memoryStorage(),
@@ -57,11 +57,11 @@ export async function contentFitsToType(file: string, mime: string): Promise<boo
 
 /** The per-file limit does not stop anyone who sends a hundred files — and all
  * accounts share one disk. */
-export function uploadQuotaBytes(k: UploadLimits): number {
+function uploadQuotaBytes(k: UploadLimits): number {
   return k.uploadQuotaMb * 1024 * 1024;
 }
 
-export async function occupiedSpace(folder: string): Promise<number> {
+async function occupiedSpace(folder: string): Promise<number> {
   const entries = await fs.promises
     .readdir(folder, { withFileTypes: true })
     .catch(withoutMissingFile('upload:folder', []));

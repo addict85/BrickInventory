@@ -4,7 +4,7 @@ import type { Payload, JobContext } from '../jobQueue';
 import { logAndContinue } from '../infra/error';
 import type { CollectionContext } from './context';
 
-export type WantedXmlInput = Extract<Payload<'csv_import'>, { source: 'wanted_xml' }>['eingabe'];
+type WantedXmlInput = Extract<Payload<'csv_import'>, { source: 'wanted_xml' }>['eingabe'];
 
 async function importWantedXml(
   kx: CollectionContext,

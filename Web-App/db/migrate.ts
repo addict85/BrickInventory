@@ -10,7 +10,7 @@ import type { DbInterface } from './types';
 import { log } from '../src/infra/log';
 
 /** How long a migration waits for a lock and how often it tries. */
-export interface LockPeriod {
+interface LockPeriod {
   deadlineMs: number;
   attempts: number;
 }
@@ -18,7 +18,7 @@ export interface LockPeriod {
 /** If another process holds a table (web process in the middle of a request,
  * open psql session), the migration service would hang silently without a deadline. With a deadline
  * it names the reason, tries again and gives up after the attempts. */
-export const LOCK_PERIOD: LockPeriod = { deadlineMs: 30_000, attempts: 3 };
+const LOCK_PERIOD: LockPeriod = { deadlineMs: 30_000, attempts: 3 };
 
 async function withLockPeriod<T>(what: string, deadline: LockPeriod, work: () => Promise<T>): Promise<T> {
   for (let attempt = 1; ; attempt++) {
@@ -146,10 +146,10 @@ async function checkApplied(client: ClientBase, dir: string, rows: Applied[]): P
 const BACKUPS_KEPT = 3;
 /** Nobody needs a copy longer than this to undo a failed update;
  * after that it would only be a place where deleted accounts live on. */
-export const BACKUP_DEADLINE_DAYS = 30;
+const BACKUP_DEADLINE_DAYS = 30;
 /** Copies are named `pre_migration_<UTC timestamp>`; those from before the English schema
  * `vor_migration_…`. Both prefixes have 14 characters, so the timestamp starts at the same place. */
-export const BACKUP_PREFIX = 'pre_migration_';
+const BACKUP_PREFIX = 'pre_migration_';
 const BACKUP_SCHEMA = '^(pre|vor)_migration_[0-9]{17}$';
 const ANY_BACKUP = '^(pre|vor)_migration_[0-9]+$';
 

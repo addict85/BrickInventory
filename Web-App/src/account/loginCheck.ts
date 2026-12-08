@@ -98,7 +98,7 @@ export function legacyHashesChanged(): void {
 }
 
 /** Domain, not HTTP: the HTTP layer chooses the status (src/http/errorKind.ts). */
-export interface LoginRejection {
+interface LoginRejection {
   kind: ErrorKind;
   code: ErrorCode;
   vars?: Record<string, string | number>;

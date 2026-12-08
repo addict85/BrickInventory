@@ -13,4 +13,4 @@ export {
 export { imgProxyFailures } from './imgProxyStats';
 export { rebrickableSetImage } from './setImages';
 export { createImages } from './area';
-export type { ImagesDependencies, ImagesServices, ImagesContext, ImageWorker } from './area';
+export type { ImagesServices, ImageWorker } from './area';

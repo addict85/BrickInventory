@@ -97,4 +97,4 @@ async function pauseOnThrottle(k: InstructionsContext, e: unknown, run?: JobRun)
   }
 }
 
-export { TICK_AFTER_FETCH_MS, CF_PAUSES_MS, nextTag, loadInstruction };
+export { nextTag, loadInstruction };

@@ -102,4 +102,4 @@ async function backfillPartColorsImages(k: CatalogSyncContext) {
   log.info(`  [purchase-price-backfill] part images updated: ${done}/${rows.length}`);
 }
 
-export { syncSetCatalog, syncAllMissing, backfillPartColorsImages };
+export { syncAllMissing, backfillPartColorsImages };

@@ -9,7 +9,7 @@ import type { IdempotencyContext } from './context';
 /** Longer than the app's outbox keeps retrying (about 58 h): shared/idempotency.json ties both sides. */
 export const EXPIRY_HOURS = 72;
 /** After this, the first request counts as abandoned (crash, restart): longer than the longest allowed request. */
-export const ORPHANED_AFTER_S = HTTP_DEADLINES.requestTimeout / 1000 + 60;
+const ORPHANED_AFTER_S = HTTP_DEADLINES.requestTimeout / 1000 + 60;
 
 /** User and key in the context: a stored response is only valid for its own entry. */
 export const responseContext = (uid: number, key: string) => context('idempotency.response', uid, key);

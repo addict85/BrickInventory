@@ -260,5 +260,3 @@ export async function forgetImageMisses(
 export function serverLogSince(k: ManagementContext, minutes: number) {
   return k.management.logSince(minutes);
 }
-
-export { AccountImageRow } from './repository/management';

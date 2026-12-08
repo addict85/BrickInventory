@@ -22,7 +22,7 @@ export interface ProfileInput {
   last_name?: string | null | undefined;
 }
 
-export function emailWillChange(user: Account, email: string | null | undefined): email is string {
+function emailWillChange(user: Account, email: string | null | undefined): email is string {
   return !!email && email.toLowerCase() !== String(user.email || '').toLowerCase();
 }
 

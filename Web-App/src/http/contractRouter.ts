@@ -204,7 +204,7 @@ export function guard<R extends Request>(f: (req: Request, res: Response, next: 
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 /** The keys whose path lies under the router's prefix: any other does not compile. */
-export type KeyBelow<P extends string> = Key extends infer K
+type KeyBelow<P extends string> = Key extends infer K
   ? K extends `${Method} ${P}/${string}` | `${Method} ${P}`
     ? K
     : never
@@ -255,7 +255,7 @@ export type ContractRouter<P extends string> = Omit<
 
 /** A router under a different prefix than that of its keys: its routes would be
  * reachable under a path the contract does not know. */
-export class WrongMounted extends Error {
+class WrongMounted extends Error {
   constructor(prefix: string, basis: string) {
     super(`contract router for ${prefix} is mounted under ${basis || '/'}`);
   }

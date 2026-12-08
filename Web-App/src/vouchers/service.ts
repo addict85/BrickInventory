@@ -20,8 +20,6 @@ import { DEFAULT_CURRENCY } from '../contract/currencies';
 
 export type { VoucherRow } from './repository/vouchers';
 
-export { PIN_MASK } from '../contract/voucherValues';
-
 export const masked = (z: { number: string; pin: string | null }) => ({
   number: numberMask(z.number),
   pin: z.pin ? PIN_MASK : null,
@@ -56,7 +54,7 @@ const checked = (w: NewVoucher, zeroAllowed = false): Checked => ({
 type Raw = { number?: unknown; pin?: unknown; amount?: unknown; currency?: unknown };
 
 /** Only for values the server reads from a PDF itself: input is checked by the contract. */
-export function checkValues(raw: Raw): ({ ok: true } & Checked) | { ok: false; code: ErrorCode } {
+function checkValues(raw: Raw): ({ ok: true } & Checked) | { ok: false; code: ErrorCode } {
   try {
     return {
       ok: true,
@@ -88,7 +86,7 @@ export async function createVoucher(k: VoucherContext, uid: number, e: NewVouche
 }
 
 /** The batch case of a bundle PDF: what already exists gets replaced. */
-export async function batchCreate(k: VoucherContext, uid: number, found: ParsedVoucher[]) {
+async function batchCreate(k: VoucherContext, uid: number, found: ParsedVoucher[]) {
   let added = 0,
     updated = 0,
     errors = 0;
@@ -215,7 +213,7 @@ export function changeVoucher(k: VoucherContext, uid: number, id: number, e: Vou
 }
 
 /** How long a deleted voucher can be restored; the hourly cleanup removes it afterwards. */
-export const RESTORE_DAYS = 7;
+const RESTORE_DAYS = 7;
 const restoreWindowStart = (k: VoucherContext) => k.clock.now() - RESTORE_DAYS * 86_400_000;
 
 /** Marks only: row and PDF stay for the undo (restoreVoucher) until the cleanup. */
@@ -292,7 +290,7 @@ export type BalanceResult =
   | { kind: 'balance'; row: VoucherRow; displayed: string | null; currencyChanged: boolean; removed: boolean };
 
 /** The account's switch "remove empty vouchers"; off unless set. */
-export const REMOVE_EMPTY_SETTING = 'remove_empty_vouchers';
+const REMOVE_EMPTY_SETTING = 'remove_empty_vouchers';
 
 /** Only a balance LEGO actually reported as exactly zero: a failed lookup never
  * reaches here, and the soft delete keeps the card restorable like a manual one. */

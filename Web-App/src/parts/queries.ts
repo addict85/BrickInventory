@@ -113,7 +113,7 @@ function partAsResponse(r: repo.PartRow) {
   };
 }
 
-export async function tryPartsSummary(k: PartsContext, userId: Scope, o: Record<string, unknown>) {
+async function tryPartsSummary(k: PartsContext, userId: Scope, o: Record<string, unknown>) {
   const uids = asIds(userId);
   // null means: the live query takes over. Fresh only if every account is.
   if (!(await summaryFresh(k, uids))) return null;
@@ -291,7 +291,7 @@ export async function manualPartsList(
 }
 
 // Fills the "Have" column from the stock.
-export const MAX_OWNED_PARTS = 5000;
+const MAX_OWNED_PARTS = 5000;
 
 export async function ownedQuantitiesQuery(
   k: PartsContext,

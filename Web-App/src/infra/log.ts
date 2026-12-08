@@ -62,7 +62,7 @@ const isContext = (a: unknown): a is Record<string, unknown> =>
 
 /** One call stays one line in app_logs and its viewer: a line break from a request or a foreign
  * response would otherwise fake a second entry. Here once, instead of at every call. */
-export function oneLine(s: string): string {
+function oneLine(s: string): string {
   return s.replace(/\r?\n/g, ' ⏎ ').replace(/[\r\n]/g, '');
 }
 
@@ -104,7 +104,7 @@ const pidTag = String(process.pid).slice(-4);
 
 /** Fields in a fixed order: the documented line format (README, docs/ops/METRICS.md) that the
  * operators' log tools read. A rename is a breaking step in UPGRADE.md. */
-export function jsonRow(level: Level, args: unknown[], time: number, rid?: string): string {
+function jsonRow(level: Level, args: unknown[], time: number, rid?: string): string {
   const { message, context } = split(args);
   return JSON.stringify({
     time: new Date(time).toISOString(),
@@ -131,7 +131,7 @@ function writeError(count: number, e: unknown): void {
 }
 
 /** Directly to stderr, not via log — otherwise the report about app_logs would go back into it. */
-export function reportWriteError(): void {
+function reportWriteError(): void {
   if (!P.z) return;
   if (P.z.reportTimer) {
     clearTimeout(P.z.reportTimer);

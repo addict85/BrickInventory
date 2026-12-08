@@ -8,7 +8,7 @@ import { atAccessChange } from '../accessChange';
 
 export { reportAccessChange } from '../accessChange';
 
-export const WATCH_TICK_MS = 15_000;
+const WATCH_TICK_MS = 15_000;
 
 function sessionAlive(req: Request): Promise<boolean> {
   const store = req.sessionStore;

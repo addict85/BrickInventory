@@ -5,8 +5,8 @@ import { Degradations } from '../infra/result';
 import { tlsState } from '../infra/tlsRoot';
 import type { ProfileContext } from './context';
 
-export type StepId = 'database' | 'base_url' | 'https' | 'ca' | 'account' | 'source';
-export interface StepState {
+type StepId = 'database' | 'base_url' | 'https' | 'ca' | 'account' | 'source';
+interface StepState {
   id: StepId;
   ok: boolean;
   required: boolean;
@@ -34,10 +34,6 @@ const cached = (k: ProfileContext) =>
     k.settings.onGlobalChange(() => m.clear());
     return m;
   });
-
-export function forgetSetupStatus(k: ProfileContext): void {
-  cached(k).clear();
-}
 
 /** An error while checking is itself information: the row then reads "missing",
  * `degraded` names the part and the log the reason.

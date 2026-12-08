@@ -21,7 +21,7 @@ export type ConfirmationRejection = {
   stepUp?: 'password' | 'second_factor';
 };
 type Field = string | number | object | null | undefined;
-export type StepUpProof = { password?: Field; code?: Field; passkey?: Field };
+type StepUpProof = { password?: Field; code?: Field; passkey?: Field };
 
 const blank = (w: Field) => w === undefined || w === null || String(w).trim() === '';
 
@@ -55,7 +55,7 @@ async function braked(
 /** Confirming the setup also checks a code; without a brake
  * it could be guessed any number of times in a taken-over session.
  * @returns the recovery codes or the rejection */
-export async function confirmSetupThrottled(
+async function confirmSetupThrottled(
   k: AccountContext,
   uid: number,
   method: string,

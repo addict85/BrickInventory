@@ -15,4 +15,4 @@ export function withoutBricklinkPrice(entry: CatalogEntry | null | undefined, no
   return Number.isFinite(since) && now - since < UNKNOWN_APPLIES_DAYS * 86_400_000;
 }
 
-export const UNKNOWN_APPLIES_DAYS = 7;
+const UNKNOWN_APPLIES_DAYS = 7;

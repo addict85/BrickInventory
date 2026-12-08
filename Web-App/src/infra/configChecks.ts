@@ -10,7 +10,7 @@ import {
 } from './configEnvironment';
 
 /** The example password from compose.yaml; it is in every public clone. */
-export const STANDARD_DB_PASSWORD = 'brickinventory_secret';
+const STANDARD_DB_PASSWORD = 'brickinventory_secret';
 
 /** The same for server, worker and scripts: own defaults connected to a different database
  * outside of Docker. */
@@ -44,7 +44,7 @@ export function systemConnection(env: NodeJS.ProcessEnv = process.env, kind = 'P
 export const systemWebConnection = (env: NodeJS.ProcessEnv = process.env) => systemConnection(env, 'PGSYSTEM_WEB');
 
 /** A startup prohibition in production. */
-export function standardPasswordInUse(env: NodeJS.ProcessEnv = process.env): boolean {
+function standardPasswordInUse(env: NodeJS.ProcessEnv = process.env): boolean {
   const v = databaseConnection(env);
   if (!('connectionString' in v)) return v.password === STANDARD_DB_PASSWORD;
   try {

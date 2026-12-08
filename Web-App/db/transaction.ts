@@ -50,7 +50,7 @@ export function contextCheckSql(context: string): string {
 }
 
 /** If the account changes in the middle of the transaction (asRequest), the setting follows. */
-export async function contextSync(state: TxState): Promise<void> {
+async function contextSync(state: TxState): Promise<void> {
   const expected = contextSql();
   if (expected === state.context) return;
   await state.client.query(expected || CONTEXT_EMPTY);

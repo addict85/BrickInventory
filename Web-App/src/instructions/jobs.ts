@@ -22,7 +22,7 @@ const PdfPart = z.object({
   image_local: z.string().nullish(),
 });
 
-export const PdfPayload = z.object({
+const PdfPayload = z.object({
   job_id: z.string().min(1),
   user_id: z.number().int().positive(),
   sets: z.array(z.object({ set_number: z.string(), name: z.string().nullish() })),

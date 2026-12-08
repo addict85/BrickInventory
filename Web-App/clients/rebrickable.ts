@@ -263,7 +263,7 @@ async function scrapeInstructions(kl: Rb, setNumber: string) {
 
 /** Upper limit per file (an instruction rarely exceeds 150 MB): a server that sends endlessly
  * would otherwise fill the disk. Aborted within the stream. */
-export const DOWNLOAD_MAX_BYTES = 300 * 1024 * 1024;
+const DOWNLOAD_MAX_BYTES = 300 * 1024 * 1024;
 
 /** An existing file only counts when the service can read it and it is not a stub: one of
  * another owner (mode 0600) or a half-written one would otherwise never be fetched again. */

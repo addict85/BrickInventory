@@ -71,7 +71,7 @@ export interface FetchOptions {
   signal?: AbortSignal;
 }
 
-export interface FetchHeader {
+interface FetchHeader {
   status: number;
   head: IncomingHttpHeaders;
   /** The address after all redirects. */

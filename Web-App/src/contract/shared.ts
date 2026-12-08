@@ -217,7 +217,7 @@ export const Minifig = z.looseObject({
 });
 
 /** A figure from a set's contents (minifigsListOfSets): the same shape without inventory. */
-export const SetMinifig = z.looseObject({
+const SetMinifig = z.looseObject({
   fig_number: z.string(),
   fig_name: z.string(),
   quantity: z.number().int(),
@@ -265,7 +265,7 @@ export const Part = z.looseObject({
   in_sets: z.string().nullable().optional(),
 });
 
-export const SetPart = z.looseObject({ ...PART_IN_LIST, bl_color_id: z.number().int().nullable() });
+const SetPart = z.looseObject({ ...PART_IN_LIST, bl_color_id: z.number().int().nullable() });
 
 export const PartValuationItem = z.looseObject({ ...PIECE, ...PART, ...VALUED });
 export const ManualPart = z.looseObject({

@@ -15,8 +15,6 @@ async function lockUntilToEnd(tx: DbInterface, kind: number, key: string): Promi
   await tx.run('SELECT pg_advisory_xact_lock($1, hashtext($2))', [kind, key]);
 }
 
-export type { HoldingLock };
-
 /** Ascending by account, so two opposite directions (something moves between accounts) do not deadlock. */
 async function lockInventories(tx: DbInterface, lock: readonly HoldingLock[]): Promise<void> {
   const key = [...new Set(lock.map(s => `${s.account}|${s.key}`))];

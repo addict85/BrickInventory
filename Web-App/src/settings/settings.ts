@@ -24,7 +24,7 @@ export async function getSetting(
 const GLOBAL_DEFAULT_KEY: Record<string, string> = { currency: 'default_currency' };
 
 /** getSetting over a passed-in access, for areas with their own context (src/sets). */
-export async function settingWithAccess(
+async function settingWithAccess(
   db: DbInterface,
   userId: number,
   key: string,
@@ -197,7 +197,7 @@ export function isMasked(value: unknown) {
 }
 
 /** Non-administrators don't see the keys, administrators see them masked. */
-export function globalValuesForView(global: Record<string, unknown>, isAdmin: boolean) {
+function globalValuesForView(global: Record<string, unknown>, isAdmin: boolean) {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(global)) {
     if (SECRET_KEYS.has(k)) {

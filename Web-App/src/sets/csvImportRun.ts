@@ -27,8 +27,8 @@ export const SetCsvPayload = z.object({
   lauf: z.string().min(1),
   rows: z.array(CsvRowSchema),
 });
-export type CsvPayload = z.output<typeof SetCsvPayload>;
-export type CsvRow = CsvPayload['rows'][number];
+type CsvPayload = z.output<typeof SetCsvPayload>;
+type CsvRow = CsvPayload['rows'][number];
 
 async function importRow(sk: SetsContext, z: CsvRow, userId: number): Promise<ImportResult> {
   const where = z.row ? { row: z.row } : {};

@@ -7,7 +7,7 @@ export type Environment = Record<string, string | undefined>;
 
 /** Docker secrets: if X_FILE is set, X comes from the file instead of from the environment,
  * which `docker inspect` and /proc/<pid>/environ show to anyone who looks there. */
-export const FILE_VARIABLES = [
+const FILE_VARIABLES = [
   'SESSION_SECRET',
   'PGPASSWORD',
   'PGSYSTEM_PASSWORD',
@@ -36,78 +36,9 @@ export function secretsFromFiles(env: Environment): string[] {
   return error;
 }
 
-/** Every variable loadConfig reads; .env.example names them all. */
-export const VARIABLES = [
-  'NODE_ENV',
-  'PORT',
-  'HSTS_MAX_AGE',
-  'HSTS_INCLUDE_SUBDOMAINS',
-  'METRICS_TOKEN',
-  'METRICS_PORT',
-  'TRUST_PROXY',
-  'PROXY_NETWORK_CONFIRMED',
-  'SESSION_SECRET',
-  'COOKIE_SECURE',
-  'SESSION_IDLE_MINUTES',
-  'SESSION_MAX_HOURS',
-  'SESSION_ADMIN_IDLE_MINUTES',
-  'SESSION_ADMIN_MAX_HOURS',
-  'TOKEN_IDLE_DAYS',
-  'TOKEN_MAX_DAYS',
-  'ROLE',
-  'DATABASE_URL',
-  'PGHOST',
-  'PGPORT',
-  'PGUSER',
-  'PGPASSWORD',
-  'PGDATABASE',
-  'PGSYSTEM_USER',
-  'PGSYSTEM_PASSWORD',
-  'PGSYSTEM_WEB_USER',
-  'PGSYSTEM_WEB_PASSWORD',
-  'PGSSLMODE',
-  'PG_POOL_MAX',
-  'PG_POOL_MIN',
-  'PG_IDLE_MS',
-  'PG_CONN_MS',
-  'PG_STMT_MS',
-  'ADMIN_PASSWORD',
-  'APP_BASE_URL',
-  'APP_BASE_URL_MISSING_OK',
-  'APP_ROOT',
-  'APP_VERSION',
-  'DATA_KEY',
-  'DATA_KEY_FILE',
-  'DATA_KEY_ALT',
-  'DATA_KEY_ALT_FILE',
-  'ACQUISITION_TIME_ZONE',
-  'TZ',
-  'PRICE_HISTORY_KEEP_DAYS',
-  'UPLOAD_QUOTA_MB',
-  'UPLOAD_TOTAL_MB',
-  'MAIL_CONSOLE_WITH_TOKEN',
-  'IMG_USER_AGENT',
-  'IMAGE_CACHE_MAX_MB',
-  'IMAGE_FETCHES_PER_MINUTE',
-  'CSV_ROW_DEADLINE_MS',
-  'JOB_PARALLEL',
-  'BCRYPT_WORKERS',
-  'JOB_DEADLINE_SEC',
-  'CA_CERTIFICATE',
-  'CHECK_CONTRACT',
-  'PASSKEY_ANDROID_CERTIFICATES',
-  'PASSKEY_ANDROID_PACKAGE',
-  'DB_SUPERUSER_ALLOWED',
-  'ATTESTATION_ROOTS',
-  'DEVICE_KEY_OLD_UNTIL',
-  'ATTESTATION_REVOCATION_DAYS',
-  'ATTESTATION_PATCH_MINIMUM',
-  ...FILE_VARIABLES.map(n => `${n}_FILE` as const),
-] as const;
-
 /** Renamed from German to English; the old name still counts, and startup names it
  * (server.ts), so that an existing .env keeps working until it is switched over. */
-export const RENAMED_VARIABLES: Readonly<Record<string, string>> = {
+const RENAMED_VARIABLES: Readonly<Record<string, string>> = {
   ROLE: 'ROLLE',
   PROXY_NETWORK_CONFIRMED: 'PROXY_NETZ_BESTAETIGT',
   APP_BASE_URL_MISSING_OK: 'APP_BASE_URL_FEHLT_OK',

@@ -32,7 +32,7 @@ type Transports = NonNullable<WebAuthnCredential['transports']>;
 const transports = (s: string | null): { transports?: Transports } =>
   s ? { transports: s.split(',') as Transports } : {};
 
-export type PasskeyPurpose = 'register' | 'login' | 'second_factor';
+type PasskeyPurpose = 'register' | 'login' | 'second_factor';
 
 /** The browser dialog runs for at most this long. */
 const CHALLENGE_MS = 5 * 60 * 1000;

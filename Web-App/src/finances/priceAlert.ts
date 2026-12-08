@@ -14,7 +14,7 @@ async function owned(k: FinancesContext, userId: number) {
   return k.holdings.ownedSetNumbers(await k.household.scopeIds(userId));
 }
 
-export type Direction = 'below' | 'above';
+type Direction = 'below' | 'above';
 
 export interface PriceAlert {
   set_number: string;

@@ -13,7 +13,7 @@ import { log } from '../infra/log';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
 
 /** The job runs in the job process, reading happens in the web process — hence in laufzustand. */
-export const PRICE_STATUS = 'preis_job_stand';
+const PRICE_STATUS = 'preis_job_stand';
 const _log: string[] = [];
 
 const PRICE_JOB_LOCK = LOCKS.PRICE_JOB;
@@ -351,4 +351,4 @@ async function rememberStatus(k: FinancesContext, fresh: Record<string, unknown>
     .catch(logAndContinue('price-job:progress'));
 }
 
-export { runPriceRefresh, fetchPriceForSet, fetchAndCachePrice, statesPerSet, conditionsNeededFor };
+export { runPriceRefresh, fetchPriceForSet, fetchAndCachePrice, conditionsNeededFor };

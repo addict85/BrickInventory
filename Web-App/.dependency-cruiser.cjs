@@ -66,6 +66,17 @@ const config = {
       to: { circular: true },
     },
     {
+      name: 'no-orphans',
+      comment: 'A module without imports either way is dead; unused exports and files: scripts/check-unused.js (knip).',
+      severity: 'error',
+      from: {
+        orphan: true,
+        // Loaded by index.html outside the bundle (docs/architecture.md, „Oberfläche“).
+        pathNot: ['\\.d\\.ts$', '^public/js/(theme-boot|logviewer)\\.js$'],
+      },
+      to: {},
+    },
+    {
       name: 'not-to-unresolvable',
       severity: 'error',
       from: { path: `${SERVER}|^public/js/` },

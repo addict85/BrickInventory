@@ -15,7 +15,7 @@ import { log } from '../infra/log';
 const BLOCK = 5000;
 
 /** An existing day is overwritten: the ECB rarely corrects, but it does. */
-export async function saveRates(kx: FinancesContext, rates: Rate[]): Promise<number> {
+async function saveRates(kx: FinancesContext, rates: Rate[]): Promise<number> {
   let n = 0;
   for (let i = 0; i < rates.length; i += BLOCK) {
     const part = rates.slice(i, i + BLOCK);

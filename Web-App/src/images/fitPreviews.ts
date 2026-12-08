@@ -10,7 +10,7 @@ import { attempts } from '../infra/result';
 import { withoutMissingFile } from '../infra/error';
 import type { ImagesContext } from './context';
 
-export const FITTED_MARKER = 'vorschauen_eingepasst';
+const FITTED_MARKER = 'vorschauen_eingepasst';
 const OLD_EDGE = 200;
 
 async function dimensions(file: string): Promise<{ width: number; height: number } | null> {

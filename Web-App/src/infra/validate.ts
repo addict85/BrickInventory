@@ -4,7 +4,7 @@ import { failDomain, type ErrorCode } from './errorTexts';
 import { moneyInput } from './money';
 
 /** What Rebrickable and BrickLink actually assign. */
-export const ITEM_NUMBER_RE = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,63}$/;
+const ITEM_NUMBER_RE = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,63}$/;
 
 /** The columns are integer (int4): a larger value ended as a 500 in PostgreSQL. */
 export const LARGEST_ID = 2 ** 31 - 1;
@@ -105,7 +105,7 @@ export function optionalImageUrl(value: unknown): string | null {
   return u.toString();
 }
 
-export function positiveInt(value: unknown, fallback = 1, max = 1_000_000): number {
+function positiveInt(value: unknown, fallback = 1, max = 1_000_000): number {
   const n = parseInt(String(value ?? ''), 10);
   if (!Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(1, n));
@@ -159,7 +159,7 @@ export function acquisitionQuantity(value: unknown, fallback = 1): number {
 }
 
 /** Relatively changed quantity (quantity_delta): integer, |Δ| ≤ 9999; if missing, null. */
-export function quantitiesDelta(value: unknown): number | null {
+function quantitiesDelta(value: unknown): number | null {
   if (value === undefined || value === null) return null;
   const raw = typeof value === 'number' || typeof value === 'string' ? String(value).trim() : '';
   if (!/^-?\d{1,4}$/.test(raw)) failDomain('invalid', 'value_invalid');

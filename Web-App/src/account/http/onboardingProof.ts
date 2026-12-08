@@ -4,7 +4,7 @@
  * one named step, used once, five minutes (docs/SICHERHEIT.md "Step-up"). */
 import type { Request } from 'express';
 
-export const ONBOARDING_GRACE_MS = 5 * 60_000;
+const ONBOARDING_GRACE_MS = 5 * 60_000;
 export type OnboardingStep = 'password_change' | 'second_factor_setup';
 
 export function grantOnboardingProof(req: Request, step: OnboardingStep, now: number): void {

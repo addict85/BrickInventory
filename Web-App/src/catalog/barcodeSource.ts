@@ -1,6 +1,6 @@
 /** Whether a human has to look at a barcode hit depends on the path. */
 
-export const CHECKED: ReadonlySet<string> = new Set([
+const CHECKED: ReadonlySet<string> = new Set([
   'catalog_cache',
   'rebrickable-ean',
   'brickset-ean',

@@ -129,7 +129,7 @@ export async function loginFailed(
  * Above that the password only applies with a second factor; passkey and "forgot password" stay
  * open, resetting clears the counter. Known addresses count separately: otherwise
  * a stranger with 50 attempts would lock the owner out even on their own devices. */
-export const MAX_PER_ACCOUNT_DAY = 50;
+const MAX_PER_ACCOUNT_DAY = 50;
 async function _tagKey(k: AccountContext, ip: string, key: string): Promise<string> {
   const own =
     !!(await k.throttle.counterState(_knownKey(ip, key), KNOWN_MIN)) ||
@@ -248,7 +248,7 @@ const window = (kind: Brake) => (kind === 'factor' ? FACTOR_WINDOW_MIN : WINDOW_
 
 /** Across all accesses of an account, so several captured accesses do not guess several times;
  * only accesses that guessed wrong themselves get locked. */
-export const MAX_CONFIRMATION_PER_ACCOUNT = 20;
+const MAX_CONFIRMATION_PER_ACCOUNT = 20;
 const ACCOUNT_WINDOW_MIN = 24 * 60;
 const _accountConfirmationKey = (kind: Brake, uid: number) =>
   `${kind === 'factor' ? 'faktor' : 'passwort'}-bestaetigen-konto|${uid}`;

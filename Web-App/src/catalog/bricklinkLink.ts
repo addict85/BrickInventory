@@ -3,7 +3,7 @@ import { logAndContinue } from '../infra/error';
 import { withVersion, withoutVersion } from '../contract/setNumber';
 import type { CatalogContext } from './context';
 
-export type BlType = 'SET' | 'GEAR' | 'BOOK' | 'MINIFIG' | 'NONE';
+type BlType = 'SET' | 'GEAR' | 'BOOK' | 'MINIFIG' | 'NONE';
 
 export interface BlLink {
   type: BlType;
@@ -18,17 +18,17 @@ export interface BlLink {
 }
 
 // The spelling comes from src/contract/setNumber.ts, not from a third version.
-export function withVariant(setNumber: string): string {
+function withVariant(setNumber: string): string {
   return withVersion(String(setNumber || '').trim());
 }
 
-export function bareNumber(setNumber: string): string {
+function bareNumber(setNumber: string): string {
   return withoutVersion(String(setNumber || '').trim());
 }
 
 const PARAM: Record<Exclude<BlType, 'NONE'>, string> = { SET: 'S', GEAR: 'G', BOOK: 'B', MINIFIG: 'M' };
 
-export function blAddress(type: BlType, number: string): string | null {
+function blAddress(type: BlType, number: string): string | null {
   if (type === 'NONE') return null;
   const p = PARAM[type];
   // #T=<p> opens the "For Sale" tab directly, O={"iconly":0} the list view.
@@ -39,7 +39,7 @@ export function blAddress(type: BlType, number: string): string | null {
 }
 
 // Without an unambiguous mapping (e.g. collectible minifigures) a search instead of a wrong link.
-export function blSearchUrl(number: string): string {
+function blSearchUrl(number: string): string {
   return `https://www.bricklink.com/v2/search.page?q=${encodeURIComponent(bareNumber(number))}`;
 }
 

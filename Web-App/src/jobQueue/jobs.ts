@@ -10,7 +10,7 @@ export type Payload<A extends JobKind> = z.output<PayloadSchema<A>>;
 export type PayloadInput<A extends JobKind> = z.input<PayloadSchema<A>>;
 
 /** Stored in jobs.status (migration 0136). */
-export const JOB_STATUSES = ['pending', 'running', 'done', 'error', 'cancelled'] as const;
+const JOB_STATUSES = ['pending', 'running', 'done', 'error', 'cancelled'] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];
 
 /** A sentence as a code with values: the clients hold the words, in the reader's language. */

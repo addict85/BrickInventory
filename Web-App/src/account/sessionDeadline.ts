@@ -11,7 +11,7 @@ export const sessionIdleSec = (k: Pick<AppConfig, 'sessionIdleMin'>) => Math.rou
 
 // The idle deadline slides: whoever works daily would otherwise stay
 // logged in forever. The maximum duration counts from login.
-export const sessionMaxMs = (k: Pick<AppConfig, 'sessionMaxHours'>) => k.sessionMaxHours * 3_600_000;
+const sessionMaxMs = (k: Pick<AppConfig, 'sessionMaxHours'>) => k.sessionMaxHours * 3_600_000;
 
 export interface SessionDeadlines {
   maxMs: number;

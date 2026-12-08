@@ -16,7 +16,6 @@ import {
   deleteExpired,
   setUpImageDemand,
   stopImageDemand,
-  requestsPerMinute,
   takeImageRequests,
 } from './imageDemand';
 import { attempts } from '../infra/result';
@@ -72,7 +71,7 @@ async function createPreview(k: ImagesContext, relPath: string, key: string): Pr
 
 /** Several counters instead of one number, so that the log shows which exit
  * was taken. */
-export type StackResult = {
+type StackResult = {
   fetched: number;
   preview: number;
   skipped: number;
@@ -314,6 +313,6 @@ export async function processImageDemand(kx: ImagesContext, k: JobContext): Prom
   }
 }
 
-export { rememberUsed, setUpImageDemand, stopImageDemand, requestsPerMinute, BATCH, TICK_MS, PASS_MAX_NOTES };
+export { rememberUsed, setUpImageDemand, stopImageDemand, BATCH, PASS_MAX_NOTES };
 
 export { workStack as _workStack, tickPass as _tickPass, deleteExpired as _deleteExpired, writeBuffer as _writeBuffer };

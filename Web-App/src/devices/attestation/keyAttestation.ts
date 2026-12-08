@@ -31,10 +31,10 @@ const ORIGIN_CREATED = 0;
 const LOGIN_KINDS = 0b11;
 const BOOT_VERIFIED = 0;
 
-export type Confidence = 'software' | 'tee' | 'strongbox';
+type Confidence = 'software' | 'tee' | 'strongbox';
 const SECURITY: readonly Confidence[] = ['software', 'tee', 'strongbox'];
 
-export interface Description {
+interface Description {
   version: number;
   confidence: Confidence;
   keymintSecurity: Confidence;

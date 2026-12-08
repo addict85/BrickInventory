@@ -66,9 +66,9 @@ export async function deleteJob(k: InstructionsContext, id: string, uid: number)
     await fsp.unlink(file).catch(withoutMissingFile('pdf:delete-file'));
 }
 
-export const PDF_JOB_TTL = 10 * 60 * 1000;
+const PDF_JOB_TTL = 10 * 60 * 1000;
 /** Per user: one job loads hundreds of images. */
-export const MAX_JOBS_PER_USER = 2;
+const MAX_JOBS_PER_USER = 2;
 
 /** Not guessable, but sortable. */
 export function newJobId(now: number): string {

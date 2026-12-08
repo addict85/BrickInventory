@@ -2,7 +2,7 @@
  * redirect: a list from a foreign source could release revoked chains. */
 import { holeHttps } from '../src/infra/fetch';
 
-export const REVOCATION_LIST = 'https://android.googleapis.com/attestation/status';
+const REVOCATION_LIST = 'https://android.googleapis.com/attestation/status';
 const HOSTS = ['android.googleapis.com'] as const;
 
 /** The body of the list; replaced in tests through the catalog's external sources. */

@@ -17,7 +17,7 @@ const EXTENSION_TO_TYPE: Record<string, string> = {
   gif: 'image/gif',
 };
 
-export const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
+const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
 
 /** Otherwise jpg. */
 export function imageExtension(address: string): string {
@@ -31,7 +31,7 @@ export function imageExtension(address: string): string {
   return Object.hasOwn(EXTENSION_TO_TYPE, e) ? e : 'jpg';
 }
 
-export function imageTypeAllowed(contentType: string | undefined): boolean {
+function imageTypeAllowed(contentType: string | undefined): boolean {
   const type =
     String(contentType ?? '')
       .split(';')[0]

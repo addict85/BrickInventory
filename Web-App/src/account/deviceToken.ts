@@ -39,8 +39,8 @@ const TAG_MS = 86_400_000;
 
 /** From 30 days on every response reports the rotation; an unlimited token only applies to the swap after 60 days — so
  * a stolen copy dies as soon as the real device swaps, and a device that never swaps stands out. */
-export const ROTATION_DUE_DAYS = 30;
-export const ROTATION_REQUIRED_DAYS = 60;
+const ROTATION_DUE_DAYS = 30;
+const ROTATION_REQUIRED_DAYS = 60;
 /** In case the response of the swap gets lost. */
 export const OVERLAP_MS = 5 * 60 * 1000;
 /** This long after the end of the overlap an old token counts as a straggler, not as a copy. */
@@ -195,10 +195,6 @@ const TOKEN_RUNTIMES: Record<string, number> = {
   '12m': 365,
   unbegrenzt: 0,
 };
-
-/** The choices the QR dialog may offer; 6m, 12m and "unbegrenzt" exceed the default bound and are
- * only still accepted from older pages. */
-export const RUNTIME_CHOICES: readonly string[] = Object.freeze(['1m', '2m']);
 
 /** fromTable instead of direct access: 'constructor' would otherwise return an inherited function.
  * @returns days, or null for "no fixed deadline" */

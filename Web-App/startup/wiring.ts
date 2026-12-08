@@ -39,7 +39,7 @@ import * as wantedRead from '../src/wanted/readPort';
 export type { Services } from '../src/services';
 
 /** What a test provides instead of the real thing: own image works, own external sources. */
-export interface Components {
+interface Components {
   imageWorker?: ImageWorker;
   /** Replaced clients (src/externalSources/sources.ts), read at call time. */
   sources?: Partial<Sources>;
