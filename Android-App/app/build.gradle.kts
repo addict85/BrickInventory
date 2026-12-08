@@ -18,27 +18,9 @@ roborazzi {
     outputDir.set(file("src/test/screenshots"))
 }
 
-// Version from Git so that the same state yields the same version: versionName from
-// `git describe` (tag v*), versionCode = base + number of commits. The base lies above
-// the earlier codes formed from the clock, otherwise an update would be a downgrade.
-// CI clones the full history for that (android.yml: fetch-depth: 0).
-val VERSION_CODE_BASE = 200_000_000
-fun git(vararg args: String): String? = runCatching {
-    val jobRun = providers.exec {
-        commandLine("git", *args)
-        isIgnoreExitValue = true
-    }
-    if (jobRun.result.get().exitValue == 0) jobRun.standardOutput.asText.get().trim().ifEmpty { null } else null
-}.getOrNull()
-val commitCount: Int? = git("rev-list", "--count", "HEAD")?.toIntOrNull()
-val generatedVersionName: String =
-    (project.findProperty("buildVersionName") as String?)
-        ?: git("describe", "--tags", "--match", "v[0-9]*")?.removePrefix("v")
-        ?: commitCount?.let { n -> "$n-g${git("rev-parse", "--short", "HEAD") ?: "0"}" }
-        ?: "0.0.0-ohne-git"
-val generatedVersionCode: Int =
-    (project.findProperty("buildVersionCode") as String?)?.toIntOrNull()
-        ?: (VERSION_CODE_BASE + (commitCount ?: 0))
+// PlayStorePhotoTest writes the store screenshots only on request (-Pplaystore=true, PLAYSTORE.md).
+val playstore = providers.gradleProperty("playstore").getOrElse("false")
+tasks.withType<Test>().configureEach { systemProperty("playstore", playstore) }
 
 ksp {
     arg("dagger.fastInit", "enabled")

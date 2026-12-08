@@ -200,6 +200,10 @@ class PhotoStudio(
             "tablet" to "w1280dp-h800dp-land-xhdpi",
             "narrow" to "w360dp-h740dp-port-xxhdpi",
             "landscape" to "w891dp-h411dp-land-xxhdpi",
+            // Store listing (PlayStorePhotoTest): Play takes 9:16 and sides at most twice the other.
+            "store-phone" to "w411dp-h731dp-port-xxhdpi",
+            "store-tablet7" to "w600dp-h960dp-port-xhdpi",
+            "store-tablet10" to "w800dp-h1280dp-port-xhdpi",
         )
 
         /** The name with `-font200` at large font, otherwise as it is. */
