@@ -357,7 +357,7 @@
     .chart-wrap{width:100%;overflow-x:auto}
     .chart-empty{display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;padding:1.5rem 1rem;color:var(--mut);font-size:var(--fs-2)}
     .chart-empty strong{color:var(--txt);font-weight:600}
-    .pnl-period{margin-left:6px;font-size:var(--fs-1);color:var(--mut)}
+    .pnl-period{margin-right:2px;font-size:var(--fs-1);color:var(--mut)}
     .period-btn{padding:4px 14px;font-size:var(--fs-1);font-weight:600;white-space:nowrap;overflow-wrap:normal;border:1.5px solid var(--field-border);border-radius:999px;background:var(--sur);color:var(--mut);cursor:pointer;transition:all .15s}
     @media (hover:hover){.period-btn:hover:not(:disabled){border-color:var(--b600);color:var(--b600)}}
     .period-btn.active{background:var(--b600);color:var(--on-primary,#fff);border-color:var(--b600)}
@@ -719,7 +719,6 @@
     /* Price status in the finance table: check mark = price present, warning triangle = none.
        cursor:help shows that a tooltip is attached. */
     .pst{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:999px;font-size:var(--fs-1);font-weight:700;cursor:help}
-    .pst-ok{background:var(--g100);color:var(--g700)}
     .pst-err{background:var(--r100);color:var(--r700)}
     .pst-empty{background:none;box-shadow:inset 0 0 0 1px var(--bdr);color:var(--mut)}
     /* For screen readers only: column headers that stay visibly empty. No display:none — that would hide the text too. */
@@ -892,6 +891,7 @@ html{scroll-padding-top:calc(var(--bar-top,0px) + .5rem);scroll-padding-bottom:c
     .empty.empty-state h2{margin:.25rem 0 .35rem}
     .empty.empty-state p{color:var(--mut);margin:0 auto 1rem;max-width:42ch}
     .empty.empty-state .btn{display:inline-flex;align-items:center;gap:6px}
+    .empty-actions{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center}
 
 /* ══ Inline styles taken over from index.html ══
    At the end, so they win over the general rules like the inline style did; where a base rule names element
@@ -1460,7 +1460,7 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 .tab.collection-empty :is(.filter-bar,.brick-stats){display:none}
 /* Empty: the main button is in the empty state; at the top it would be doubled. */
 .tab.collection-empty .capture-bar > .btn.bp{display:none}
-.import-more,.only-phone,.hint-phone{display:none}
+.import-more,.only-phone{display:none}
 #tab-finance.finances-empty :is(#portfolio-chart-section,#fin-sum,#fin-basis,#fin-filter,.fin-search-row){display:none}
 #tab-finance.finances-error :is(.period-choice,#fin-filter,.fin-search-row){display:none}
 

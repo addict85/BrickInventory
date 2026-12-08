@@ -105,15 +105,21 @@ export function reportHits(text) {
 /**
  * An empty state: icon, one sentence and, if there is one, the next step as a button. Texts come
  * already translated or as keys; escaping happens here.
- * @param {{ ico: string, title?: string, text?: string | import('./escaping.js').SafeHtml, titleKey?: string, textKey?: string, button?: { text?: string, textKey?: string, click: string, arg?: string, ico?: string, kind?: string } }} o
+ * @typedef {{ text?: string, textKey?: string, click: string, arg?: string, ico?: string, kind?: string }} EmptyButton
+ * @param {{ ico: string, title?: string, text?: string | import('./escaping.js').SafeHtml, titleKey?: string, textKey?: string, button?: EmptyButton, second?: EmptyButton }} o
  */
 export function emptyState(o) {
-  const buttonText = o.button?.textKey
-    ? html`<span data-i18n="${o.button.textKey}">${tRaw(o.button.textKey)}</span>`
-    : html`<span>${o.button?.text}</span>`;
-  const button = o.button
-    ? html`<button type="button" class="btn ${o.button.kind || 'bp'}" data-click="${o.button.click}"${o.button.arg ? html` data-arg="${o.button.arg}"` : ''}>${ico(o.button.ico || 'plus')}${buttonText}</button>`
-    : '';
+  const one = (/** @type {EmptyButton | undefined} */ b, /** @type {string} */ kind) => {
+    if (!b) return '';
+    const text = b.textKey
+      ? html`<span data-i18n="${b.textKey}">${tRaw(b.textKey)}</span>`
+      : html`<span>${b.text}</span>`;
+    return html`<button type="button" class="btn ${b.kind || kind}" data-click="${b.click}"${b.arg ? html` data-arg="${b.arg}"` : ''}>${ico(b.ico || 'plus')}${text}</button>`;
+  };
+  // A second way in (say import next to "add") stands beside the first, quieter.
+  const button = o.second
+    ? html`<div class="empty-actions">${one(o.button, 'bp')}${one(o.second, 'bs')}</div>`
+    : one(o.button, 'bp');
   // With a key, applyLang retranslates the text if the account language is only determined later.
   const k = (/** @type {string | undefined} */ key) => (key ? ` data-i18n="${esc(key)}"` : '');
   return html`<div class="empty empty-state"><div class="empty-ico">${ico(o.ico)}</div><h2${rawHtml(k(o.titleKey))}>${o.titleKey ? tRaw(o.titleKey) : o.title}</h2>${o.text || o.textKey ? html`<p${rawHtml(k(o.textKey))}>${o.textKey ? tRaw(o.textKey) : o.text}</p>` : ''}${button}</div>`;

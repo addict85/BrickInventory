@@ -153,6 +153,8 @@ export async function loadFinance() {
   showChart(overview);
   const empty = !d.sets.length && !partsItems.length && !figsItems.length;
   G('tab-finance')?.classList.toggle('finances-empty', empty);
+  // Purchase sums and price range of nothing only repeat zeros.
+  G('fin-more').hidden = empty;
   // Nothing recorded: an empty state instead of tables reporting "price missing" five times over.
   if (empty) {
     setHtml(

@@ -224,8 +224,8 @@ async function legendTogether(_t, a) {
         return { n: e.length, chars: e.filter(x => x.querySelector('.legend-char')).length,
           separate: e.filter(x => new Set([...x.getClientRects()].map(r => Math.round(r.top))).size > 1
             || Math.abs(x.querySelector('.legend-char').getBoundingClientRect().top - x.getBoundingClientRect().top) > 8).map(x => x.textContent.trim()) }; })()`);
-      assert.equal(l.n, 3, `${width} px: entries`);
-      assert.equal(l.chars, 3, `${width} px: symbols`);
+      assert.equal(l.n, 2, `${width} px: entries`);
+      assert.equal(l.chars, 2, `${width} px: symbols`);
       assert.deepEqual(l.separate, [], `${width} px: symbol and text separated`);
     }
   } finally {

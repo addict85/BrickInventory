@@ -120,7 +120,7 @@ test('meaningful symbols in the finance table are explained', async () => {
   const { w, d } = await ui();
   await switchTab(w, 'finance');
   assert.ok(
-    await waitFor(() => d.querySelectorAll('#fin-tbl .pst:not([aria-hidden])').length >= 3),
+    await waitFor(() => d.querySelectorAll('#fin-tbl .pst:not([aria-hidden])').length >= 2),
     'Badges are missing',
   );
   const states = new Set();
@@ -132,7 +132,7 @@ test('meaningful symbols in the finance table are explained', async () => {
         `${p.className}: ${a}="${p.getAttribute(a)}"`,
       );
   }
-  assert.deepEqual([...states].sort(), ['pst-empty', 'pst-err', 'pst-ok']);
+  assert.deepEqual([...states].sort(), ['pst-empty', 'pst-err']);
 });
 
 /** Visible here means: no ancestor with display:none (markup or script). */
