@@ -13,6 +13,10 @@
  *   E  `header_up X-Request-Id {http.request.uuid}` deleted → red: “… request identifier”
  *   F  `default_sni {$BRICK_HOST}` deleted → red: “without SNI …”
  *   G  the port-80 block serves `respond 200` instead of redir → red: “port 80 only redirects …”
+ * Counter-checks for the base headers (08.12.2026; not measured locally, no Caddy binary in that
+ * environment — the CI runs this file with REQUIRE_CADDY=1):
+ *   H  the `header { ?… }` lines deleted → red: “Caddy's own answers carry the base headers”
+ *   I  `?X-Frame-Options` without `?` → red: “… the app's own values stay”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -41,6 +45,7 @@ test('Caddy logs requests without query string and credentials, and fronts the a
   const app = http.createServer((req, res) => {
     requestIds.push(req.headers['x-request-id']);
     req.resume();
+    if (req.url === '/framed') res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Set-Cookie', `sid=${SECRET}; HttpOnly`);
     res.end('ok');
   });
@@ -159,6 +164,33 @@ test('Caddy logs requests without query string and credentials, and fronts the a
 
   await t.test('without SNI the certificate of the host answers', async () => {
     assert.equal(await request('/api/v2/health', {}, ''), 200);
+  });
+
+  const headersOf = route =>
+    new Promise(done => {
+      https
+        .get(
+          { host: '127.0.0.1', port, servername: 'nas.example.lan', rejectUnauthorized: false, path: route },
+          res => {
+            res.resume();
+            done({ status: res.statusCode, headers: res.headers });
+          },
+        )
+        .on('error', e => done({ status: String(e), headers: {} }));
+    });
+
+  await t.test("Caddy's own answers carry the base headers", async () => {
+    const r = await headersOf('/metrics');
+    assert.equal(r.status, 404);
+    assert.equal(r.headers['x-content-type-options'], 'nosniff');
+    assert.equal(r.headers['x-frame-options'], 'SAMEORIGIN');
+    assert.equal(r.headers['referrer-policy'], 'same-origin');
+    assert.equal(r.headers.server, undefined);
+  });
+
+  await t.test("… the app's own values stay", async () => {
+    const r = await headersOf('/framed');
+    assert.equal(r.headers['x-frame-options'], 'DENY');
   });
 
   await t.test('port 80 only redirects, also for the root certificate', async () => {

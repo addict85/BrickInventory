@@ -98,7 +98,15 @@ https://{$BRICK_HOST} {
 			header_up X-Forwarded-For {client_ip}
 		}
 	}
-	header -Server
+	# Answers Caddy writes itself (404 for /metrics, 413 from request_body, a failed upstream) get the
+	# app's base headers too; `?` only fills what the app did not send. No HSTS here: the app
+	# decides it (HSTS_MAX_AGE=0 switches it off), Caddy cannot tell its own answers apart.
+	header {
+		-Server
+		?X-Content-Type-Options nosniff
+		?X-Frame-Options SAMEORIGIN
+		?Referrer-Policy same-origin
+	}
 }
 
 http:// {

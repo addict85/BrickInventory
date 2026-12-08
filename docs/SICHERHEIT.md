@@ -227,8 +227,8 @@ handelte der Prozess für jede gerade aktive Sitzung.
   der Tausch erbt): `src/account/passwordConfirmation.ts`,
   `src/account/loginLimiter.ts` — `second-factor-db`.
 - Kein Passwort-Orakel für gesperrte und unbestätigte Konten: Sie bekommen bei
-  richtigem Passwort dieselbe 401 `credentials_invalid` wie bei falschem
-  (gezählt als Fehlversuch). Einen neuen Bestätigungslink gibt
+  richtigem Passwort dieselbe Antwort wie bei falschem (ohne Code
+  `second_factor_required`, mit Code `credentials_or_code_invalid`; gezählt als Fehlversuch). Einen neuen Bestätigungslink gibt
   `POST /auth/bestaetigung-erneut` mit gleicher Antwort und Dauer für jede
   Adresse — `account-deactivate-db`.
 - Kein Passwort-Orakel bei zweitem Faktor (Entscheid des Inhabers): Ohne Code antwortet ein Konto mit aktivem zweitem
@@ -241,9 +241,10 @@ handelte der Prozess für jede gerade aktive Sitzung.
   oder Passkey) zeigt sich nicht als eigene Antwort, nur per Mail an den Inhaber. Das
   Passkey-Angebot (`passkey`) richtet sich nach dem Server, nicht nach dem Konto
   (`src/account/loginCheck.ts`) — `login-password-oracle-db`, `second-factor-db`,
-  `second-factor-daily-limit-db`. Restrisiko: Ein falsches Passwort auf einem Konto
-  **ohne** zweiten Faktor bleibt `credentials_invalid`; diese Antwort unterscheidet ein
-  solches Konto von einem unbekannten Namen. Web-Oberfläche und App zeigen nach
+  `second-factor-daily-limit-db`. Auch ein falsches Passwort auf einem Konto **ohne**
+  zweiten Faktor antwortet ohne Code `second_factor_required` (`checkPassword()`): Ein
+  solches Konto unterscheidet sich so nicht von einem unbekannten Namen oder einem Konto
+  mit Faktor. Web-Oberfläche und App zeigen nach
   `second_factor_required` das Codefeld (im Web mit dem Hinweis, dass sich Name und
   Passwort erst danach zeigen); ein geänderter Name blendet es wieder aus.
 - Sperre je Adresse und je Konto mit wachsender Wartezeit:
