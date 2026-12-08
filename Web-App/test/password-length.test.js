@@ -59,7 +59,7 @@ test('the web app checks before submitting', async () => {
   const forms = {
     'change password': { fields: { 'pw-n': SHORT, 'pw-r': SHORT }, button: 'btn-sav-pw', where: '#pw-n-error' },
     'create account': { fields: { 'nu-n': 'carla', 'nu-p': SHORT }, button: 'btn-cu', where: '#nu-p-error' },
-    'reset account password': { fields: { 'rpw-uid': '7', 'rpw-v': SHORT }, button: 'btn-rpw', where: '#toasts' },
+    'reset account password': { fields: { 'rpw-uid': '7', 'rpw-v': SHORT }, button: 'btn-rpw', where: '#rpw-v-error' },
     register: {
       fields: { 'reg-user': 'carla', 'reg-email': 'c@example.org', 'reg-pass': SHORT, 'reg-pass2': SHORT },
       button: 'btn-register',

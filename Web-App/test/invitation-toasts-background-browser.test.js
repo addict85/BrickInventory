@@ -99,8 +99,8 @@ test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, 
     await b.evaluate(`document.getElementById('household-redeem-code').value = 'AAAA-BBBB-CCCC-DDDD';
       document.querySelector('[data-click="redeemHouseholdInvite"]').click(); true`);
     await until(
-      `[...document.querySelectorAll('#toasts .toast.error')].some(x => /abgelaufen|ungültig/i.test(x.textContent))`,
-      'Refusal',
+      `/abgelaufen|ungültig/i.test(document.getElementById('household-redeem-code-error')?.textContent || '')`,
+      'Refusal at the code field',
     );
     assert.equal(await b.evaluate(stepUpOpen), false);
     const foreign = await fetch(`http://127.0.0.1:${port}/api/v2/settings/household/redeem/check`, {
