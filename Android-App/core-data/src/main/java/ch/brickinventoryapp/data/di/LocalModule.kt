@@ -17,6 +17,7 @@ import ch.brickinventoryapp.data.device.TokenMirror
 import ch.brickinventoryapp.data.device.WidgetStatusStore
 import ch.brickinventoryapp.data.file.InstructionDownload
 import ch.brickinventoryapp.data.local.EditingSender
+import ch.brickinventoryapp.data.local.PendingRedemptions
 import ch.brickinventoryapp.data.local.Reconcile
 import ch.brickinventoryapp.data.local.ServerSender
 import ch.brickinventoryapp.data.local.WorkManagerPlanner
@@ -81,6 +82,8 @@ import javax.inject.Singleton
 internal abstract class LocalModule {
     @Binds abstract fun planner(p: WorkManagerPlanner): OutboxPlanner
     @Binds abstract fun redemption(p: WorkManagerRedemption): RedemptionPlanner
+
+    @Binds abstract fun pendingRedemptions(p: WorkManagerRedemption): PendingRedemptions
     @Binds abstract fun sender(s: ServerSender): EditingSender
     @Binds abstract fun baseline(a: Reconcile): Baseline
     @Binds abstract fun device(p: DevicesStore): DevicesSettings

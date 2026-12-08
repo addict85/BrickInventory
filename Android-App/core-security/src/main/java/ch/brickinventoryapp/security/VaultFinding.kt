@@ -72,7 +72,10 @@ public class UnlockVault(
     override fun stale(saved: String): Boolean =
         !saved.startsWith(UNLOCKED_PREFIX) || onlyUnlocked.stale(saved.removePrefix(UNLOCKED_PREFIX))
 
-    override fun forgetLegacyStock(): Unit = legacyStock.forgetNow()
+    override fun forgetLegacyStock() {
+        legacyStock.forgetNow()
+        onlyUnlocked.forgetLegacyStock()
+    }
 
     override fun forgetNow() {
         onlyUnlocked.forgetNow()
