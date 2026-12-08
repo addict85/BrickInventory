@@ -10,6 +10,7 @@ import { registerView } from './view-hooks.js';
 import { viewState } from './view-state.js';
 import { jumpTo } from './targets.js';
 import { loggedInAccount } from './state.js';
+import { drawQrCode } from './qr-loader.js';
 
 const accessesState = viewState(() => ({
   // Account access: app tokens, QR sign-in and the TLS certificate for the app.
@@ -77,23 +78,10 @@ async function rejectQrPairing() {
   checkPairing();
 }
 
-// QR code via QRCode.js from public/vendor/qrcode (npm qrcodejs, scripts/copy-qrcode.js); without the
-// library, the content shows as plain text.
+// QR code via QRCode.js, loaded on first use (qr-loader.js); until then and without it the content shows as text.
 /** @param {HTMLElement} container @param {string} qrData */
 function drawQr(container, qrData) {
-  container.replaceChildren();
-  if (typeof QRCode === 'undefined') {
-    container.textContent = qrData;
-    return;
-  }
-  new QRCode(container, {
-    text: qrData,
-    width: 220,
-    height: 220,
-    colorDark: '#1e293b',
-    colorLight: '#ffffff',
-    correctLevel: QRCode.CorrectLevel.M,
-  });
+  drawQrCode(container, qrData, { width: 220, height: 220 });
 }
 
 /** @param {import('../../frontend-types/api').ApiResponse<'POST', '/v2/auth/qr-token'>} d the QR response @param {string | undefined} serverUrl */

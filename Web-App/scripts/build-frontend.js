@@ -75,6 +75,7 @@ const GENERIC = [
   'zoom-gestures.js',
   'lightbox.js',
   'pdfviewer.js',
+  'qr-loader.js',
   'import-stream.js',
   'progress-steps.js',
   'crosshair.js',

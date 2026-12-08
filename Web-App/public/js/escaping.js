@@ -114,7 +114,7 @@ const policy = tt?.createPolicy('app', {
 function ownScript(u) {
   const url = new URL(u, globalThis.location?.href);
   if (url.origin !== globalThis.location?.origin) return false;
-  return url.protocol === 'blob:' || /^\/(locales|vendor\/pdfjs|js)\//.test(url.pathname);
+  return url.protocol === 'blob:' || /^\/(locales|vendor\/(pdfjs|qrcode)|js)\//.test(url.pathname);
 }
 tt?.createPolicy('default', {
   createHTML: (/** @type {string} */ s) => {

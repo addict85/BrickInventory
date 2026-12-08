@@ -11,6 +11,7 @@ import { loggedInAccount } from './state.js';
 import { confirmDelete, withStepUp } from './confirm-prompt.js';
 import { registerView } from './view-hooks.js';
 import { viewState } from './view-state.js';
+import { drawQrCode } from './qr-loader.js';
 
 const secondFactorState = viewState(() => ({
   // ═══ Second factor in the profile (server: src/factors/secondFactor.ts) ══════════════
@@ -111,19 +112,13 @@ function showSetup(d) {
         ${secondFactorState.mandatory ? '' : button('loadSecondFactor', tRaw('common.cancel'))}`)}
     </form>`);
   const qr = G('sf-qr');
-  if (qr && typeof QRCode !== 'undefined') {
-    new QRCode(qr, {
-      text: d.otpauth,
-      width: 200,
-      height: 200,
-      colorDark: '#1e293b',
-      colorLight: '#ffffff',
-      correctLevel: QRCode.CorrectLevel.M,
+  if (qr)
+    drawQrCode(qr, d.otpauth ?? '', { width: 200, height: 200 }).then(drawn => {
+      if (!drawn) return;
+      // The library creates the canvas and image with no name; what's read aloud is their purpose.
+      qr.querySelector('img')?.setAttribute('alt', tRaw('sf.qr_alt'));
+      qr.querySelector('canvas')?.setAttribute('aria-hidden', 'true');
     });
-    // The library creates the canvas and image with no name; what's read aloud is their purpose.
-    qr.querySelector('img')?.setAttribute('alt', tRaw('sf.qr_alt'));
-    qr.querySelector('canvas')?.setAttribute('aria-hidden', 'true');
-  } else if (qr) qr.textContent = d.otpauth ?? '';
   // On the phone you can't scan your own screen: the link opens the authenticator app directly.
   const link = /** @type {HTMLAnchorElement | null} */ (document.getElementById('sf-otpauth'));
   if (link && /^otpauth:\/\/totp\//i.test(d.otpauth ?? '')) {
