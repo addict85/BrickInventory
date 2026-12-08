@@ -10,6 +10,7 @@ import {
   flag,
   integerIn,
   positive,
+  httpsAddress,
   readVariable,
   renamedInUse,
   secretsFromFiles,
@@ -65,6 +66,8 @@ export interface AppConfig {
   pgLockMs: number;
   adminPassword: string;
   appBaseUrl: string | null;
+  /** Where the running code is published (AGPL section 13); a modified fork points to its own. */
+  sourceUrl: string;
   appRoot: string | null;
   appVersion: string | null;
   dataKey: string;
@@ -107,6 +110,9 @@ export interface AppConfig {
 export type Role = 'web' | 'jobs' | 'both';
 
 /** Other modules name it too; maximum duration one week like the browser token. */
+/** The published code of this project; SOURCE_URL replaces it for a modified fork. */
+const DEFAULT_SOURCE_URL = 'https://github.com/addict85/BrickInventory';
+
 export const DEFAULT = {
   sessionIdleMin: 240,
   sessionMaxHours: 168,
@@ -243,6 +249,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     pgLockMs: int('PG_LOCK_MS', 10_000, 0, 86_400_000),
     adminPassword: env.ADMIN_PASSWORD || '',
     appBaseUrl: basis,
+    sourceUrl: readVariable(env, 'SOURCE_URL', httpsAddress, DEFAULT_SOURCE_URL, f),
     appRoot: text('APP_ROOT'),
     appVersion: text('APP_VERSION'),
     dataKey: readVariable(env, 'DATA_KEY', dataKey('openssl rand -base64 32'), '', f),

@@ -333,6 +333,8 @@ services:
       DEVICE_KEY_OLD_UNTIL: ${DEVICE_KEY_OLD_UNTIL:-}
       ATTESTATION_REVOCATION_DAYS: ${ATTESTATION_REVOCATION_DAYS:-}
       ATTESTATION_PATCH_MINIMUM: ${ATTESTATION_PATCH_MINIMUM:-}
+      # The "source code" link (AGPL-3.0 section 13); a modified fork names its own (.env.example).
+      SOURCE_URL: ${SOURCE_URL:-}
       # PORT: 3000
       # NODE_ENV: production
       # NODE_OPTIONS: "--max-old-space-size=384"

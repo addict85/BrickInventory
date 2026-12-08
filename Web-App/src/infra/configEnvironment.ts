@@ -96,6 +96,16 @@ export const positive = z
   .transform(Number)
   .refine(n => Number.isFinite(n) && n > 0, 'is not a positive number');
 
+/** An https address without credentials: it goes into a link every visitor sees. */
+export const httpsAddress = z.string().refine(v => {
+  try {
+    const u = new URL(v);
+    return u.protocol === 'https:' && !u.username && !u.password;
+  } catch {
+    return false;
+  }
+}, 'is not an https address');
+
 export const flag = z.enum(['1', 'true', '0', 'false'], 'is neither 1 nor 0').transform(v => v === '1' || v === 'true');
 
 /** Reads one variable through its schema; an invalid value is reported and yields the default. */

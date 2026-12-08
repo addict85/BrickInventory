@@ -1408,6 +1408,7 @@ window.I18N_EN = {
   'login.have_code': 'I have a code',
   'login.code': 'Code from your authenticator app',
   'login.code_hint': 'Or one of your recovery codes',
+  'footer.source': 'Source code (AGPL-3.0)',
   'stepup.title': 'Please confirm',
   'stepup.password_wrong': 'The password does not match. Please enter it again.',
   'stepup.confirm': 'Confirm',

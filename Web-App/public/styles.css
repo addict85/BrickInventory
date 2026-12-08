@@ -119,12 +119,14 @@
     /* Surface and text colour are set EXPLICITLY although the panel already carries both: the header readability
        test derives the text spots from the rules and measures them against their background; without its own
        background the bar's colour would be measured. */
-    .umenu-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;white-space:normal;hyphens:auto;
+    .umenu-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;white-space:normal;hyphens:auto;text-decoration:none;
                 background:var(--sur);color:var(--txt);border:0;
                 border-radius:8px;cursor:pointer;
                 padding:.5rem .7rem;font-size:var(--fs-3)}
     /* A word only breaks if it does not fit on a line on its own. */
     .umenu-item>span{min-width:0;overflow-wrap:break-word;hyphens:auto}
+    /* The source link is an <a>: the designs' link colour would otherwise win over the menu's text colour. */
+    .umenu-pop a.umenu-item{color:var(--txt)}
     @media (hover:hover){.umenu-item:hover{background:var(--b50,var(--s100))}}
     /* The line separates the views from the one action below. border:0 first: an <hr> brings its own border. */
     .umenu-divider{border:0;border-top:1px solid var(--bdr);margin:6px 4px}

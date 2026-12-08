@@ -69,6 +69,13 @@ function insertVersion(html: string, version: string): string {
   return html.replace(/(<div class="start-footer" data-version>)[^<]*(<\/div>)/, `$1${v}$2`);
 }
 
+/** Every link marked data-source-link points to the configured source (AGPL section 13): a fork that
+ * changes the code names its own. The value is a checked https address; quotes and markup are escaped anyway. */
+function insertSourceLink(html: string, sourceUrl: string): string {
+  const href = sourceUrl.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  return html.replace(/(<a\b[^>]*\sdata-source-link\b[^>]*\shref=")[^"]*(")/g, `$1${href}$2`);
+}
+
 /** Developer comments belong in the source, not in every delivery. */
 function stripComments(html: string): string {
   // Repeated: a leftover like "<!<!---->--" would form a new comment after one pass.
@@ -152,6 +159,7 @@ export async function startPageHtml(k: ProfileContext, userId?: number): Promise
 
     // Stamp LAST, or the German locale file's stamp would end up on the English one.
     out = insertVersion(out, appVersion(k.config.appVersion));
+    out = insertSourceLink(out, k.config.sourceUrl);
     return stampAssetsCached(out, PUBLIC_DIR);
   } catch (_) {
     return html;
