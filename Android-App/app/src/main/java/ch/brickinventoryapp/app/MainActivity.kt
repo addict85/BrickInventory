@@ -11,8 +11,6 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,6 +49,7 @@ import ch.brickinventoryapp.ui.components.KeyboardWithoutLearn
 import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.components.LocalAppLock
 import ch.brickinventoryapp.ui.components.LocalAppVersion
+import ch.brickinventoryapp.ui.components.LocalCrashReports
 import ch.brickinventoryapp.ui.components.LocalStepGuard
 import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.WithoutLockWarning
@@ -162,14 +161,15 @@ class MainActivity : OnlyLauncherStart() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // Before super.onCreate(): the splash screen replaces the window theme until
         // Compose has drawn the first frame — no white flash.
-        installSplashScreen()
+        // Kept until the stored sign-in is read: the start screen depends on it (AppNavigation).
+        installSplashScreen().setKeepOnScreenCondition { !vm.loginKnown.value }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // The app was closed: the MessageEntryPoint stored the target before the start.
         adoptMessageTarget()
         // Only after a fresh sign-in: the server accepts a key just then, and a new attempt
         // replaces the Keystore key a bound access already uses.
-        lifecycleScope.launch { vm.keyBindings.collect { stepGuard.bindAnServer() } }
+        lifecycleScope.launch { vm.keyBindings.collect { stepGuard.bindToServer() } }
 
         setContent {
             // Design chosen globally by the admin. Deliberately collect ONLY this field:
@@ -192,19 +192,18 @@ class MainActivity : OnlyLauncherStart() {
                     LocalStepGuard provides stepGuard,
                     LocalAppLock provides appLock,
                     LocalAddressRules provides addressRules,
+                    LocalCrashReports provides (application as BrickInventoryApp).crashes,
                 ) { KeyboardWithoutLearn {
                     // App-wide: voucher number and PIN, passwords, codes and
                     // invitations; the keyboard therefore does not learn set names either.
                     val locked by appLock.locked.collectAsStateWithLifecycle()
-                    // Locked, TalkBack reads nothing underneath either.
-                    Box(if (locked) Modifier.clearAndSetSemantics {} else Modifier) {
-                        BrickInventoryRoute(activityState(), imageLoader)
+                    LockGate(locked) { navController ->
+                        BrickInventoryRoute(activityState(), imageLoader, navController)
+                        // Without a screen lock the step guard asks here instead of silently letting through.
+                        WithoutLockWarning(stepGuard.withoutLock)
+                        MandatoryForms()
+                        TrustDialogs()
                     }
-                    // Without a screen lock the step guard asks here instead of silently letting through.
-                    WithoutLockWarning(stepGuard.withoutLock)
-                    MandatoryForms()
-                    TrustDialogs()
-                    // Topmost: the app lock also covers the mandatory forms.
                     if (locked) AppLockScreen {
                         val texts = appLanguage.localizedContext(this@MainActivity)
                         unlockWithDevicesLock(this@MainActivity, texts.getString(R.string.app_lock_locked),
@@ -235,7 +234,7 @@ class MainActivity : OnlyLauncherStart() {
         } else if (factorRequired && loggedIn) {
             val factorState by startSecondFactor.secondFactorState.collectAsStateWithLifecycle()
             SecondFactorRequiredMask(
-                condition = factorState,
+                uiState = factorState,
                 onSetUp = startSecondFactor::setUpSecondFactorOne,
                 onConfirm = startSecondFactor::confirmSecondFactor,
                 onNext = { startSecondFactor.secondFactorBack(); vm.secondFactorConfigured() },
@@ -248,7 +247,7 @@ class MainActivity : OnlyLauncherStart() {
     @Composable
     private fun TrustDialogs() {
         val certificate by trust.certificate.collectAsStateWithLifecycle()
-        val userCa by trust.userCa.an.collectAsStateWithLifecycle()
+        val userCa by trust.userCa.enabled.collectAsStateWithLifecycle()
         certificate?.let { question ->
             CertificateDialog(
                 question = question,

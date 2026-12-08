@@ -81,7 +81,7 @@ class SetDetailDisplayTest {
         avgPurchasePrice = Money.from(712.5), maxPurchasePrice = Money.from(800.0))
     private val price = SetPriceView("75192-1", CurrencyCode.CHF, avgPrice = Money.from(1249.9))
 
-    private fun condition(set: SetView) = SetDetailState(AppUiState(currency = CurrencyCode.CHF),
+    private fun detailState(set: SetView) = SetDetailState(AppUiState(currency = CurrencyCode.CHF),
         SetDetailUiState(setDetail = set, setPrice = price), StorageUiState())
 
     private fun count(text: String) = compose.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().size
@@ -91,7 +91,7 @@ class SetDetailDisplayTest {
         val images = ImageLoader.Builder(ctx).build()
         compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
-                SetDetailScreen(setNumber = "75192-1", condition = condition(falcon), actions = Actions(),
+                SetDetailScreen(setNumber = "75192-1", uiState = detailState(falcon), actions = Actions(),
                     serverUrl = "", imageLoader = images, onBack = {}, onDelete = {})
             }
          } }
@@ -105,7 +105,7 @@ class SetDetailDisplayTest {
         val images = ImageLoader.Builder(ctx).build()
         compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
-                SetDetailScreen(setNumber = "75192-1", condition = condition(falcon), actions = Actions(),
+                SetDetailScreen(setNumber = "75192-1", uiState = detailState(falcon), actions = Actions(),
                     serverUrl = "", imageLoader = images, onBack = {}, onDelete = {})
             }
          } }
@@ -121,7 +121,7 @@ class SetDetailDisplayTest {
         val images = ImageLoader.Builder(ctx).build()
         compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
-                SetDetailScreen(setNumber = "75192-1", condition = condition(falcon.copy(condition = Condition.USED)),
+                SetDetailScreen(setNumber = "75192-1", uiState = detailState(falcon.copy(condition = Condition.USED)),
                     actions = Actions(), serverUrl = "", imageLoader = images, onBack = {}, onDelete = {})
             }
          } }
@@ -136,7 +136,7 @@ class SetDetailDisplayTest {
         var set by mutableStateOf(falcon)
         compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
-                SetDetailScreen(setNumber = "75192-1", condition = condition(set), actions = actions,
+                SetDetailScreen(setNumber = "75192-1", uiState = detailState(set), actions = actions,
                     serverUrl = "", imageLoader = images, onBack = {}, onDelete = {})
             }
          } }
@@ -160,7 +160,7 @@ class SetDetailDisplayTest {
                 historyFetch = Load.Failure(ErrorClass.OFFLINE, Message.Text("Zeitüberschreitung"))), StorageUiState())
         compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
-                SetDetailScreen(setNumber = "75192-1", condition = withoutNetwork, actions = Actions(),
+                SetDetailScreen(setNumber = "75192-1", uiState = withoutNetwork, actions = Actions(),
                     serverUrl = "", imageLoader = images, onBack = {}, onDelete = {})
             }
          } }

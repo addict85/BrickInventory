@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.model.domain.StartStateView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.outsideTheSystemBars
+import ch.brickinventoryapp.ui.partsText
 import ch.brickinventoryapp.ui.theme.Spacing
 
 /**
@@ -43,9 +44,8 @@ internal fun ServerStartDisplay(status: StartStateView, modifier: Modifier = Mod
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
             )
-            // The step arrives already translated from the server — the same
-            // string the web app displays.
-            status.step?.takeIf { it.isNotBlank() }?.let {
+            // The step arrives as codes and is worded like the web app's, in the app's language.
+            partsText(status.step)?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center)

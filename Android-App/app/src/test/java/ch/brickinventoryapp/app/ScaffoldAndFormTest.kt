@@ -324,6 +324,34 @@ class ScaffoldAndFormTest {
         assertEquals(emptyList<Long>(), dropped)
     }
 
+    /**
+     * A held change lies only on this device: its trash icon and the comparison's „Verwerfen“ ask first.
+     * Counter-check (seen red): HeldRow's trash icon calling list.dropHeld directly → red „nothing goes before the yes“.
+     */
+    @Test
+    fun `a held change is discarded only after the question`() {
+        val dropped = mutableListOf<Long>()
+        var held by mutableStateOf(listOf(
+            HeldChange(4, WaitingChange.Kind.FIGURE_DELETED, "fig-1", 1_793_000_000_000L, conflict = false,
+                mine = EntryValues(deleted = true), message = "keine Berechtigung", httpCode = 403)))
+        show {
+            Scaffold(remember { SnackbarHostState() }, waiting = WaitingList(emptyList(), held,
+                dropHeld = { id -> dropped += id; held = held.filterNot { it.id == id } }) {}) {}
+        }
+        val show = ctx.getString(R.string.outbox_show)
+        compose.onNode(SemanticsMatcher("opens the list") { it.config.getOrNull(SemanticsActions.OnClick)?.label == show })
+            .performClick()
+        compose.waitForIdle()
+        val what = ctx.getString(R.string.outbox_figure_deleted, "fig-1")
+        compose.onNodeWithContentDescription(ctx.getString(R.string.outbox_discard_for, what)).performClick()
+        compose.waitForIdle()
+        assertEquals("nothing goes before the yes", emptyList<Long>(), dropped)
+        compose.onNodeWithText(ctx.getString(R.string.outbox_held_discard_text, what)).fetchSemanticsNode()
+        compose.onNode(hasText(ctx.getString(R.string.outbox_discard_confirm)) and hasClickAction()).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(4L), dropped)
+    }
+
     @Test
     fun `offline hint offers to fetch the list again`() {
         var fetched = 0

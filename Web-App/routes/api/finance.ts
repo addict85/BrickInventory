@@ -53,7 +53,7 @@ export function buildFinanceRouter(d: Pick<Services, 'account' | 'finances'>) {
 
   router.endpoint('GET /api/v2/finance/overview', requireToken, async req => {
     const period = periodFrom(singleValue(req.queryArgs.period, 'max'));
-    return { ...(await d.finances.financeOverview(req.apiUser.user_id, viewOf(req), period)) };
+    return await d.finances.financeOverview(req.apiUser.user_id, viewOf(req), period);
   });
   return router;
 }

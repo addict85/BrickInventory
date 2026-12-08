@@ -88,7 +88,7 @@ public fun PartsRoute(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun PartsScreen(
-    condition: PartsState,
+    uiState: PartsState,
     actions: PartsActions,
     imageLoader: ImageLoader,
     /**
@@ -103,12 +103,12 @@ internal fun PartsScreen(
      */
     gridState: LazyGridState = rememberLazyGridState(),
 ) {
-    val partsState = condition.partsState
-    val storageState = condition.storageState
+    val partsState = uiState.partsState
+    val storageState = uiState.storageState
     val parts = partsState.parts
     val isLoading = partsState.partsFetch.loading
     val errorText = (partsState.partsFetch as? Load.Failure)?.message?.sentence()
-    val filter = rememberPartsFilter(partsState, condition.glance, storageState, actions)
+    val filter = rememberPartsFilter(partsState, uiState.glance, storageState, actions)
 
     // Refreshing keeps the search text — otherwise the list would jump to the whole
     // stock while the field kept showing the text. As in the gallery (onRefresh =
@@ -157,7 +157,7 @@ internal fun PartsScreen(
             onReset = { searchQuery = ""; actions.setPartsQuery(""); filter.reset() },
             onAdd = { showAddDialog = true }) {
             PullToRefreshBox(isRefreshing = isLoading && parts.isNotEmpty(), onRefresh = onRefresh) {
-                PartsGrid(partsState, gridState, PartTiles(condition.state, imageLoader, onOpenDetail, actions))
+                PartsGrid(partsState, gridState, PartTiles(uiState.state, imageLoader, onOpenDetail, actions))
             }
         }
     }
@@ -172,7 +172,7 @@ internal fun PartsScreen(
 
     if (showFilter) PartsFilterSheet(filter, onClose = { showFilter = false })
 
-    if (showAddDialog) PartEntryDialog(condition, actions) { showAddDialog = false }
+    if (showAddDialog) PartEntryDialog(uiState, actions) { showAddDialog = false }
 
     // Deleted in the detail (ManualItemDetailScreen, showDeleteConfirm), not on
     // the tile.
@@ -180,11 +180,11 @@ internal fun PartsScreen(
 
 /** The entry dialog for a single part, with the account's storage locations and default condition. */
 @Composable
-private fun PartEntryDialog(condition: PartsState, actions: PartsActions, onClose: () -> Unit) {
-    val storageState = condition.storageState
+private fun PartEntryDialog(uiState: PartsState, actions: PartsActions, onClose: () -> Unit) {
+    val storageState = uiState.storageState
     AddPartDialog(
-        householdMembers = condition.glance.householdMembers,
-        colors = condition.partsState.partsColors,
+        householdMembers = uiState.glance.householdMembers,
+        colors = uiState.partsState.partsColors,
         onDismiss = onClose,
         // The SUPPLY of storage locations (not the occupied ones): on entry,
         // even an empty shelf should be offered as a choice.
@@ -194,7 +194,7 @@ private fun PartEntryDialog(condition: PartsState, actions: PartsActions, onClos
             onClose()
             actions.addPart(entry)
         },
-        defaultCondition = condition.state.userDefaultCondition ?: Condition.NEW
+        defaultCondition = uiState.state.userDefaultCondition ?: Condition.NEW
     )
 }
 

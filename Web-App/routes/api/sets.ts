@@ -13,7 +13,7 @@ export function buildSetsRouter(d: Pick<Services, 'household' | 'account' | 'set
   // Otherwise Express reads "info" or "exists" as a set number.
 
   router.endpoint('GET /api/v2/sets/info/:setNumber', requireToken, async req => {
-    return { ...(await d.sets.setInfoForAccount(req.apiUser.user_id, req.pathArgs.setNumber)) };
+    return await d.sets.setInfoForAccount(req.apiUser.user_id, req.pathArgs.setNumber);
   });
 
   /** Only the scope of the asking account (own account or household). */
@@ -23,15 +23,15 @@ export function buildSetsRouter(d: Pick<Services, 'household' | 'account' | 'set
 
   router.endpoint('GET /api/v2/sets/barcode/:barcode', requireToken, async req => {
     const barcode = req.pathArgs.barcode;
-    return { ...((await d.sets.setToBarcode(barcode)) ?? notFound('barcode_not_a_set', { barcode })) };
+    return (await d.sets.setToBarcode(barcode)) ?? notFound('barcode_not_a_set', { barcode });
   });
 
   router.endpoint('GET /api/v2/sets/:setNumber/parts-list', requireToken, async req => {
-    return { ...(await d.sets.partListWithRework(req.pathArgs.setNumber)) };
+    return await d.sets.partListWithRework(req.pathArgs.setNumber);
   });
 
   router.endpoint('GET /api/v2/sets/:setNumber/minifigs-list', requireToken, async req => {
-    return { ...(await d.sets.minifigsListOfSets(req.pathArgs.setNumber)) };
+    return await d.sets.minifigsListOfSets(req.pathArgs.setNumber);
   });
 
   router.endpoint('GET /api/v2/sets', requireToken, async req => {
@@ -112,15 +112,13 @@ export function buildSetsRouter(d: Pick<Services, 'household' | 'account' | 'set
   /** The same implementation as the webapp path (src/sets/setMove.ts), so the app does not get rules of its own. */
   router.endpoint('POST /api/v2/sets/:setNumber/move', requireToken, async req => {
     const e = req.input;
-    return {
-      ...(await d.sets.moveSet(
-        req.apiUser.user_id,
-        req.pathArgs.setNumber,
-        e.from_user_id,
-        e.to_user_id,
-        (e.acquisition_ids ?? []).map(Number),
-      )),
-    };
+    return await d.sets.moveSet(
+      req.apiUser.user_id,
+      req.pathArgs.setNumber,
+      e.from_user_id,
+      e.to_user_id,
+      (e.acquisition_ids ?? []).map(Number),
+    );
   });
   return router;
 }

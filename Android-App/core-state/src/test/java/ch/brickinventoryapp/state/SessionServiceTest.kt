@@ -5,6 +5,7 @@ import ch.brickinventoryapp.contract.User
 import ch.brickinventoryapp.contract.testing.testAppThemeResponse
 import ch.brickinventoryapp.contract.testing.testMeResponse
 import ch.brickinventoryapp.contract.testing.testStartupStatus
+import ch.brickinventoryapp.contract.testing.testTextPart
 import ch.brickinventoryapp.data.testing.FakeApi
 import ch.brickinventoryapp.data.testing.StorageSessionStore
 import ch.brickinventoryapp.data.testing.testAccountRepository
@@ -279,7 +280,7 @@ class SessionServiceTest {
     @Test
     fun `the server start is followed at intervals until the server is ready`() = withVm {
         store.server.value = "https://brick.example"
-        fake.responses["getStartupStatus"] = testStartupStatus(ready = false, step = "Katalog", progress = 2.0, total = 8)
+        fake.responses["getStartupStatus"] = testStartupStatus(ready = false, stepParts = listOf(testTextPart("csv_parts")), progress = 2.0, total = 8)
         runCurrent()
         assertNotNull(session.state.value.startupStatus)
         val first = fake.callsOf("getStartupStatus")

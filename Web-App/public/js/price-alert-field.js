@@ -1,5 +1,6 @@
 // The price alert field in a detail dialog (set, wanted entry): threshold, above/below, saved
 // while typing; and the alerts that fired since the last visit.
+import { stored } from './storage.js';
 import { registerActions } from './registry.js';
 import { html } from './escaping.js';
 import { api } from './api.js';
@@ -198,17 +199,11 @@ async function sendAlert(sn, direction, raw) {
 export async function showOpenAlerts() {
   if (!loggedInAccount?.id) return;
   const key = 'bim_alert_seen_' + loggedInAccount.id;
-  /** @type {string | null} */
-  let mark = null;
-  try {
-    mark = localStorage.getItem(key);
-  } catch (_) {}
+  const mark = stored.get(key);
   const d = await api('GET', `/v2/alerts/pending${mark ? '?since=' + encodeURIComponent(mark) : ''}`).catch(() => null);
   // Without `now` no new marker — and without a new marker better save nothing at all than a wrong one.
   if (!d?.success || !d.now) return;
-  try {
-    localStorage.setItem(key, String(d.now));
-  } catch (_) {}
+  stored.set(key, String(d.now));
   // First visit: only remember, report nothing. Otherwise a freshly logged-in account would be hit with thresholds
   // that were crossed weeks ago.
   if (!mark) return;

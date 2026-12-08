@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import ch.brickinventoryapp.login.ui.LoginForm
 import ch.brickinventoryapp.model.text.Message
+import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.preview.PreviewFrame
 import ch.brickinventoryapp.ui.preview.previewActions
 import ch.brickinventoryapp.uistate.Operation
@@ -29,7 +30,7 @@ private fun LoginRunningPreview() = PreviewFrame {
 @Composable
 private fun LoginErrorPreview() = PreviewFrame(dark = true) {
     LoginScreen(
-        LoginScreenState(serverUrl = SERVER, login = Operation.Failed(Message.Text("Benutzername oder Passwort falsch"))),
+        LoginScreenState(serverUrl = SERVER, codeNeeded = true, login = Operation.Failed(Message.Resource(R.string.login_refused))),
         previewActions<LoginActions>(),
     )
 }

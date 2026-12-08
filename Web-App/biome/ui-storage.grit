@@ -1,0 +1,8 @@
+// Browser storage goes through js/storage.js: with storage blocked even reading `localStorage`
+// throws, and one unguarded access at module load left the whole page white.
+// theme-boot.js is a classic script without imports and guards each access itself.
+language js
+
+or { `localStorage`, `sessionStorage` } as $hit where {
+  register_diagnostic(span=$hit, message="Use stored/tabStored from js/storage.js: blocked storage throws.", severity="error")
+}

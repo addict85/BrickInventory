@@ -190,3 +190,19 @@ export async function renumberShared(
     [from],
   );
 }
+
+export function rememberedBarcode(db: DbInterface, barcode: string) {
+  return db.get<{ set_number: string; source: string }>(
+    'SELECT set_number, source FROM barcode_sets WHERE barcode = $1',
+    [barcode],
+  );
+}
+
+/** A later checked answer replaces an earlier one: it is the newer word of the sources. */
+export function rememberBarcode(db: DbInterface, barcode: string, setNumber: string, source: string) {
+  return db.run(
+    `INSERT INTO barcode_sets (barcode, set_number, source) VALUES ($1, $2, $3)
+     ON CONFLICT (barcode) DO UPDATE SET set_number = EXCLUDED.set_number, source = EXCLUDED.source, created_at = now()`,
+    [barcode, setNumber, source],
+  );
+}

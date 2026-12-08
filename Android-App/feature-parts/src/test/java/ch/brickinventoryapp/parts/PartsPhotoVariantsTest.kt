@@ -102,9 +102,9 @@ class PartsPhotoVariantsTest {
         generated = true,
     )
 
-    private fun buildListPhoto(name: String, condition: PartListUiState, font: Float) {
+    private fun buildListPhoto(name: String, uiState: PartListUiState, font: Float) {
         studio.show(name, font = font) {
-            PartsListScreen(condition, serverUrl = "", imageLoader = images, onScanBarcode = {})
+            PartsListScreen(uiState, serverUrl = "", imageLoader = images, onScanBarcode = {})
         }
         studio.pause()
         studio.photo(name)

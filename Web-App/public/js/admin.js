@@ -6,6 +6,7 @@ import { ico, G, setHtml, ifVisible } from './dom.js';
 import { fmtDate } from './format.js';
 import { toast, showError } from './messages.js';
 import { html } from './escaping.js';
+import { confirmDelete } from './confirm-prompt.js';
 import { registerView } from './view-hooks.js';
 import { viewState } from './view-state.js';
 
@@ -282,8 +283,14 @@ async function retryBricksetQueueEntry(btn, setNumber) {
 // Same order as retryBricksetQueueEntry above — element first.
 /** @param {HTMLButtonElement} btn @param {string} setNumber */
 async function deleteBricksetQueueEntry(btn, setNumber) {
+  const yes = await confirmDelete(
+    tRaw('monitor.bsq_delete_title'),
+    tRaw('monitor.bsq_delete_text', { set: setNumber }),
+    'delete',
+    { button: 'confirm.btn.remove' },
+  );
+  if (!yes) return;
   const row = G(`bsq-${setNumber}`);
-  // Remove immediately from UI
   if (row) row.style.opacity = '0.4';
   btn.disabled = true;
   setHtml(btn, ico('clock'));
@@ -295,7 +302,7 @@ async function deleteBricksetQueueEntry(btn, setNumber) {
     if (row) row.style.opacity = '1';
     btn.disabled = false;
     setHtml(btn, ico('delete'));
-    toast(tRaw('monitor.delete_error'), 'error');
+    showError(d);
   }
 }
 

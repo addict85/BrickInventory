@@ -42,7 +42,7 @@ export function catCard(s) {
   // downloaded images (image_local) save the way to the CDN entirely.
   const src = s.image_local || s.image_url;
   const img = src
-    ? imageTag({ src: imgUrl(thumbUrl(src), 'only'), alt: '', fade: true, ph: 'set' })
+    ? imageTag({ src: imgUrl(thumbUrl(src), 'only'), alt: '', fade: true, ph: 'set', nearView: true })
     : html`<span class="image-ph" aria-hidden="true">${placeholderContent('set')}</span>`;
   const themeShort = s.theme_name ? s.theme_name.split(' › ').pop() : '';
   const ownedBadge = s.owned

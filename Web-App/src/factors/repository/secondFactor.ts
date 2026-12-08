@@ -22,17 +22,13 @@ export async function withActiveFactor(db: DbInterface, ids: number[]): Promise<
   return new Set(z.map(r => r.user_id));
 }
 
-export async function factorStatus(
-  db: DbInterface,
-  uid: number,
-): Promise<{ active: boolean; remaining: number; legacyUntil: Date | null }> {
-  const r = await db.get<{ active: boolean; remaining: number; legacy_until: Date | null }>(
+export async function factorStatus(db: DbInterface, uid: number): Promise<{ active: boolean; remaining: number }> {
+  const r = await db.get<{ active: boolean; remaining: number }>(
     `SELECT COALESCE((SELECT active FROM second_factor WHERE user_id = $1), FALSE) AS active,
-            (SELECT COUNT(*)::int FROM second_factor_codes WHERE user_id = $1 AND consumed_at IS NULL) AS remaining,
-            (SELECT MAX(old_valid_until) FROM second_factor_codes WHERE user_id = $1 AND consumed_at IS NULL) AS legacy_until`,
+            (SELECT COUNT(*)::int FROM second_factor_codes WHERE user_id = $1 AND consumed_at IS NULL) AS remaining`,
     [uid],
   );
-  return { active: r?.active === true, remaining: Number(r?.remaining ?? 0), legacyUntil: r?.legacy_until ?? null };
+  return { active: r?.active === true, remaining: Number(r?.remaining ?? 0) };
 }
 
 /** An active factor is never overwritten. */
@@ -70,23 +66,14 @@ export async function consumeStep(db: DbInterface, uid: number, step: number): P
   return (r.changes ?? 0) > 0;
 }
 
-export async function consumeCode(db: DbInterface, uid: number, hash: string, legacy = false): Promise<boolean> {
+export async function consumeCode(db: DbInterface, uid: number, hash: string): Promise<boolean> {
   const r = await db.run(
     `UPDATE second_factor_codes SET consumed_at = NOW()
       WHERE user_id = $1 AND code_hash = $2 AND consumed_at IS NULL
-        AND ($3::boolean IS FALSE OR old_valid_until > NOW())
         AND EXISTS (SELECT 1 FROM second_factor WHERE user_id = $1 AND active)`,
-    [uid, hash, legacy],
+    [uid, hash],
   );
   return (r.changes ?? 0) > 0;
-}
-
-/** Once one new-style code has been valid, the rest of this set are too: their deadline falls away. */
-export async function markCodesCurrent(db: DbInterface, uid: number): Promise<void> {
-  await db.run(
-    'UPDATE second_factor_codes SET old_valid_until = NULL WHERE user_id = $1 AND old_valid_until IS NOT NULL',
-    [uid],
-  );
 }
 
 /** Codes and factor together: in the caller's transaction (src/factors/secondFactor.ts, disable). */

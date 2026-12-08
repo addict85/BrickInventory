@@ -80,7 +80,7 @@ public fun ManualItemDetailRoute(
     }.collectAsStateWithLifecycle()
     val storageUiState by vm.storageState.collectAsStateWithLifecycle()
     ManualItemDetailScreen(
-        condition = SingleItemCondition(state, partsUiState, minifigsState, manDetailState, storageUiState, undo),
+        uiState = SingleItemState(state, partsUiState, minifigsState, manDetailState, storageUiState, undo),
         actions = ManualItemActions(vm, parts, figures), item = item,
         imageLoader = imageLoader, onBack = onBack,
         onNavigateToAcqMgmt = onNavigateToAcqMgmt, onColorChanged = onColorChanged,
@@ -88,7 +88,7 @@ public fun ManualItemDetailRoute(
 }
 
 /** What a manual entry's detail view shows. */
-internal data class SingleItemCondition(
+internal data class SingleItemState(
     val state: AppUiState,
     val parts: PartsUiState,
     val figures: MinifigsUiState,
@@ -129,7 +129,7 @@ private class ManualEntry(val item: PartsTarget.ManualItemDetail, val fig: Manua
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ManualItemDetailScreen(
-    condition: SingleItemCondition,
+    uiState: SingleItemState,
     actions: ManualItemActions,
     item: PartsTarget.ManualItemDetail,
     imageLoader: ImageLoader,
@@ -142,15 +142,15 @@ internal fun ManualItemDetailScreen(
      */
     onColorChanged: (newColor: Int) -> Unit = {},
 ) {
-    val state = condition.state
+    val state = uiState.state
     val currency = state.currency
     // Name and image come from the same list as in the tab (/parts/manual or
     // /minifigs/manual); it, the color choice and the purchases are loaded by the ViewModels when
     // observed, also after a deep link or a process restart.
     val isFig = item.kind == ItemKind.FIG
     val entry = ManualEntry(item,
-        fig = if (isFig) condition.figures.manualFigs?.find { it.figNumber == item.id } else null,
-        part = if (!isFig) condition.parts.manualParts?.find { it.partNumber == item.id && it.colorId == item.colorId } else null)
+        fig = if (isFig) uiState.figures.manualFigs?.find { it.figNumber == item.id } else null,
+        part = if (!isFig) uiState.parts.manualParts?.find { it.partNumber == item.id && it.colorId == item.colorId } else null)
     val fig = entry.fig
     val part = entry.part
     val title = entry.title
@@ -161,10 +161,10 @@ internal fun ManualItemDetailScreen(
     var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
 
     // The entry is gone afterwards — this screen would otherwise show a dead card.
-    val delete = { entry.delete(actions, condition.undo); onBack() }
+    val delete = { entry.delete(actions, uiState.undo); onBack() }
     Scaffold(
         // With „Rückgängig“ in the list behind it that is the safeguard; only without it, it asks.
-        topBar = { ManualItemTopBar(title, onBack) { if (condition.undo) delete() else showDeleteConfirm = true } },
+        topBar = { ManualItemTopBar(title, onBack) { if (uiState.undo) delete() else showDeleteConfirm = true } },
         containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
     ) { padding ->
 
@@ -177,16 +177,16 @@ internal fun ManualItemDetailScreen(
             item { ManualItemHeader(entry, imageUrl, imageLoader) { showImageZoom = true } }
 
             // ── Value tiles like in the set detail, in every theme ───────────────
-            item { ManualValueTiles(entry, condition.manDetailState.acquisitionTotals, currency) }
+            item { ManualValueTiles(entry, uiState.manDetailState.acquisitionTotals, currency) }
 
             // ── Details: quantity and purchase prices ──────────────────────────────────
             item {
-                ManualItemDetails(entry, condition, actions, onColorChanged) {
+                ManualItemDetails(entry, uiState, actions, onColorChanged) {
                     onNavigateToAcqMgmt(item.kind, item.id, item.colorId, title)
                 }
             }
 
-            manualMarketSection(condition.manDetailState, currency)
+            manualMarketSection(uiState.manDetailState, currency)
         }
 
         if (showDeleteConfirm) {
@@ -272,13 +272,13 @@ private fun ManualItemTopBar(title: String, onBack: () -> Unit, onDelete: () -> 
 @Composable
 private fun ManualItemDetails(
     entry: ManualEntry,
-    condition: SingleItemCondition,
+    uiState: SingleItemState,
     actions: ManualItemActions,
     onColorChanged: (newColor: Int) -> Unit,
     onEditPrices: () -> Unit,
 ) {
     val item = entry.item
-    val acquisitions = condition.manDetailState.acquisitions
+    val acquisitions = uiState.manDetailState.acquisitions
     SectionCard(title = stringResource(R.string.detail_section_item)) {
         // Quantity follows the sum of the entries, as soon as there are
         // any — after deleting an entry the counter is correct this
@@ -297,7 +297,7 @@ private fun ManualItemDetails(
         //
         // For the case that the color was loaded wrong. The field always stands there,
         // even without a color name — this particular part is exactly the one that needs correcting.
-        if (!entry.isFig) ManualColorRow(entry, condition.parts.partsColors, actions.parts, onColorChanged)
+        if (!entry.isFig) ManualColorRow(entry, uiState.parts.partsColors, actions.parts, onColorChanged)
 
         HorizontalDivider(Modifier.padding(vertical = Spacing.tiny),
             color = MaterialTheme.colorScheme.outlineVariant)
@@ -317,7 +317,7 @@ private fun ManualItemDetails(
                 value = (if (entry.isFig) entry.fig?.storage else entry.part?.storage) ?: "",
                 // The SUPPLY, not the occupied locations: even an
                 // empty shelf should be offered as a choice.
-                stock = condition.storageUiState.own.map { it.name },
+                stock = uiState.storageUiState.own.map { it.name },
                 onValue = { actions.purchases.setManualLocation(item.kind, item.id, item.colorId, it) },
                 modifier = Modifier.padding(start = Spacing.large)
                     .weight(1f).widthIn(max = 320.dp),
@@ -331,7 +331,7 @@ private fun ManualItemDetails(
         // purchase price, editing leads to the purchase-price screen.
         AcquisitionSummarySection(
             acquisitions = acquisitions,
-            currency = condition.state.currency,
+            currency = uiState.state.currency,
             onEditPrices = onEditPrices,
         )
     }

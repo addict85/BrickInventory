@@ -37,6 +37,7 @@ import ch.brickinventoryapp.state.ui.viewmodel.DevicesSettingsViewModel
 import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.withFont
+import ch.brickinventoryapp.ui.partsText
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.AppCard
 import ch.brickinventoryapp.ui.theme.LocalStatusColors
@@ -110,8 +111,8 @@ internal fun MonitoringRoute(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-public fun MonitoringScreen(condition: MonitoringState, actions: MonitoringActions, cacheEvents: CacheEvents) {
-    val monState = condition.monState
+public fun MonitoringScreen(uiState: MonitoringState, actions: MonitoringActions, cacheEvents: CacheEvents) {
+    val monState = uiState.monState
     // Expanded belongs to the person: rememberSaveable survives a process death too.
     var queueOpen by rememberSaveable { mutableStateOf(false) }
 
@@ -135,18 +136,18 @@ public fun MonitoringScreen(condition: MonitoringState, actions: MonitoringActio
             }
 
             item {
-                BackgroundSection(condition.background, actions::jobKindStart, actions::clearJobKind,
+                BackgroundSection(uiState.background, actions::jobKindStart, actions::clearJobKind,
                     actions::cancelJob, actions::retryJob)
             }
 
             item {
-                CacheAndLimitsSection(monState, condition.networks, condition.appTheme,
-                    condition.storeBytes, cacheEvents)
+                CacheAndLimitsSection(monState, uiState.networks, uiState.appTheme,
+                    uiState.storeBytes, cacheEvents)
             }
 
             // No rights check of its own: the server is authoritative (otherwise 403); a
             // third place that decides "is this an admin" would be a second truth.
-            item { LogSection(condition.admin, actions) }
+            item { LogSection(uiState.admin, actions) }
 
             items(monState.jobs.entries.toList(), key = { it.key }) { (key, job) ->
                 JobCard(

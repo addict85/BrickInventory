@@ -85,10 +85,10 @@ class CatalogPhotoTest {
 
     private fun catalogPhoto(
         dark: Boolean, device: String, name: String = "catalog", font: Float = 1f,
-        condition: CatalogUiState = CatalogUiState(loadedPages = mapOf(1 to catalogSets), total = catalogSets.size),
+        uiState: CatalogUiState = CatalogUiState(loadedPages = mapOf(1 to catalogSets), total = catalogSets.size),
     ) {
         studio.show(name, dark = dark, device = device, font = font) {
-            CatalogScreen(condition, serverUrl = "", catalog = NoCatalogActions, imageLoader = images, onSetClick = {}, onAddClick = {})
+            CatalogScreen(uiState, serverUrl = "", catalog = NoCatalogActions, imageLoader = images, onSetClick = {}, onAddClick = {})
         }
         studio.pause()
         studio.photo(name, dark = dark, device = device)
@@ -97,7 +97,7 @@ class CatalogPhotoTest {
     @Test fun catalogPhone() = catalogPhoto(false, "phone")
     @Test fun catalogTabletDark() = catalogPhoto(true, "tablet")
     @Test fun catalogFont200() = catalogPhoto(false, "phone", "catalog-font200", 2f)
-    @Test fun catalogEmpty() = catalogPhoto(false, "phone", "catalog-empty", condition = CatalogUiState())
+    @Test fun catalogEmpty() = catalogPhoto(false, "phone", "catalog-empty", uiState = CatalogUiState())
     @Test fun catalogError() = catalogPhoto(true, "phone", "catalog-error",
-        condition = CatalogUiState(fetch = Load.Failure(ErrorClass.UNKNOWN, Message.Text("Serverfehler (500)"))))
+        uiState = CatalogUiState(fetch = Load.Failure(ErrorClass.UNKNOWN, Message.Text("Serverfehler (500)"))))
 }

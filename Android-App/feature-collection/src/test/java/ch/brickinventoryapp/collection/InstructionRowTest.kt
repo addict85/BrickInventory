@@ -78,12 +78,12 @@ class InstructionRowTest {
     private val opened = mutableListOf<Pair<String, String>>()
 
     private fun show() {
-        val condition = SetDetailState(AppUiState(currency = CurrencyCode.CHF),
+        val uiState = SetDetailState(AppUiState(currency = CurrencyCode.CHF),
             SetDetailUiState(setDetail = falcon), StorageUiState())
         val images = ImageLoader.Builder(ctx).build()
         compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
-                SetDetailScreen(setNumber = "75192-1", condition = condition, actions = actions,
+                SetDetailScreen(setNumber = "75192-1", uiState = uiState, actions = actions,
                     serverUrl = server, imageLoader = images, onBack = {}, onDelete = {},
                     onOpenPdf = { url, t -> opened += url to t })
             }

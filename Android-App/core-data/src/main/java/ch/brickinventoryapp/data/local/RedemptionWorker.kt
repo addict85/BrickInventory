@@ -68,13 +68,13 @@ internal class RedemptionWorker @AssistedInject constructor(
         val secret = inputData.getString(TOKEN) ?: return null
         // Jobs of older versions without origin were meant for the registered server.
         val origin = inputData.getString(ORIGIN) ?: NetworkPolicy.origin(server)
-        return JobState.Da(RedemptionJob(server, secret, inputData.getString(PIN), origin))
+        return JobState.Present(RedemptionJob(server, secret, inputData.getString(PIN), origin))
     }
 
     override suspend fun doWork(): Result {
         val job = when (val l = withContext(areas.io) { situation() }) {
             null -> return Result.success()
-            is JobState.Da -> l.job
+            is JobState.Present -> l.job
             JobState.LockedState -> return Result.retry()
             JobState.Unreadable -> {
                 // Without an address one cannot say either which access still applies.

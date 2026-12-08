@@ -34,21 +34,18 @@ function fileOverall(stepNum: number, phase: 'download' | 'import', pct: number)
   return stepNum - 1 + frac;
 }
 
+/** A step as codes: the start screen, the monitor and the job list word it in the reader's language. */
+type Step = TextPart[];
+
 function reporter(kx: CatalogSyncContext, csvRun: CsvRun) {
-  return (step: string, progress: number, sub: string | null = null, subPart?: TextPart) => {
+  return (step: Step, progress: number, sub: string | null = null, subPart?: TextPart) => {
     void kx.jobQueue
-      .reportStartState({ ready: false, step, progress, total: TOTAL_STEPS, sub })
+      .reportStartState({ ready: false, parts: step, progress, total: TOTAL_STEPS, sub })
       .catch(logAndContinue('rb-csv:start'));
     void csvRun
-      .progress?.({
-        done: progress,
-        total: TOTAL_STEPS,
-        text: sub,
-        step: `CSV-Import: ${step}`,
-        ...(subPart ? { parts: [subPart] } : {}),
-      })
+      .progress?.({ done: progress, total: TOTAL_STEPS, parts: subPart ? [...step, subPart] : step })
       .catch(logAndContinue('rb-csv:progress'));
-    if (!sub && !step.includes('k)')) report(step);
+    if (!sub && !step.some(p => p.code === 'csv_rows')) report(step.map(p => p.code).join(' '));
   };
 }
 
@@ -58,11 +55,11 @@ async function runWorker(
   process: ImportProcess,
   task: string,
   stepNum: number,
-  stepLabel: string,
   filename: string,
 ) {
   const report = reporter(k, csvRun);
-  report(`${stepLabel} (Download…)`, fileOverall(stepNum, 'download', 0));
+  const downloading = fileStep(task, textPart('csv_downloading'));
+  report(downloading, fileOverall(stepNum, 'download', 0));
   const tmpFile = path.join(DATA_DIR, filename.replace('.gz', '.tmp'));
   let last = 0;
   try {
@@ -73,31 +70,37 @@ async function runWorker(
         last = k.clock.now();
         const pct = total > 0 ? Math.round((bytes / total) * 100) : 0;
         report(
-          `${stepLabel} (Download…)`,
+          downloading,
           fileOverall(stepNum, 'download', pct),
           total > 0 ? `${pct}%` : `${(bytes / 1048576).toFixed(1)} MB`,
           total > 0 ? textPart('percent', { pct }) : textPart('megabytes', { mb: (bytes / 1048576).toFixed(1) }),
         );
       },
     });
-    report(`${stepLabel} (importing…)`, fileOverall(stepNum, 'import', 0));
-    return await importInWorker(k, csvRun, process, task, stepNum, stepLabel);
+    report(fileStep(task, textPart('csv_importing')), fileOverall(stepNum, 'import', 0));
+    return await importInWorker(k, csvRun, process, task, stepNum);
   } finally {
     // Clean up — also on abort: inventory_parts.csv.tmp is about one gigabyte.
     await fs.promises.unlink(tmpFile).catch(withoutMissingFile('rb-csv:unlink'));
   }
 }
 
+/** The file's code followed by its phase's. */
+function fileStep(task: string, phasePart: TextPart): Step {
+  return [textPart(`csv_${task}`), phasePart];
+}
+
 function reportImport(
   report: ReturnType<typeof reporter>,
-  stepLabel: string,
+  task: string,
   stepNum: number,
   msg: { pct?: number | null; total?: number },
 ) {
-  const rowInfo = (msg.total ?? 0) > 0 ? ` (${((msg.total ?? 0) / 1000).toFixed(0)}k)` : '';
+  const k = ((msg.total ?? 0) / 1000).toFixed(0);
+  const step: Step = (msg.total ?? 0) > 0 ? fileStep(task, textPart('csv_rows', { k })) : [textPart(`csv_${task}`)];
   const pct = msg.pct ?? null;
   report(
-    `${stepLabel}${rowInfo}`,
+    step,
     fileOverall(stepNum, 'import', pct ?? 0),
     pct === null ? null : `${pct}%`,
     pct === null ? undefined : textPart('percent', { pct }),
@@ -110,7 +113,6 @@ function importInWorker(
   _workerPath: ImportProcess,
   task: string,
   stepNum: number,
-  stepLabel: string,
 ) {
   const report = reporter(kx, csvRun);
   return new Promise((resolve, reject) => {
@@ -125,7 +127,7 @@ function importInWorker(
     };
     csvRun.signal?.addEventListener('abort', cancellation, { once: true });
     worker.on('message', (msg: { type?: string; pct?: number | null; total?: number; error?: string }) => {
-      if (msg.type === 'progress') reportImport(report, stepLabel, stepNum, msg);
+      if (msg.type === 'progress') reportImport(report, task, stepNum, msg);
       else if (msg.type === 'error') reject(new Error(msg.error));
       else if (msg.type === 'complete') resolve(undefined);
     });
@@ -142,16 +144,8 @@ function importInWorker(
 async function syncCatalogExtrasDaily(k: CatalogSyncContext, csvRun: CsvRun, process: ImportProcess, today: string) {
   if ((await k.jobQueue.readState(CATALOG_EXTRAS_KEY)) === today) return;
   try {
-    await runWorker(k, csvRun, process, 'themes', TOTAL_STEPS, 'Themen laden…', 'themes.csv.gz');
-    await runWorker(
-      k,
-      csvRun,
-      process,
-      'inventory_minifigs',
-      TOTAL_STEPS,
-      'Inventar-Figuren laden…',
-      'inventory_minifigs.csv.gz',
-    );
+    await runWorker(k, csvRun, process, 'themes', TOTAL_STEPS, 'themes.csv.gz');
+    await runWorker(k, csvRun, process, 'inventory_minifigs', TOTAL_STEPS, 'inventory_minifigs.csv.gz');
     await k.jobQueue.setState(CATALOG_EXTRAS_KEY, today);
     report('catalog extras (themes + inventory_minifigs): daily import done');
   } catch (e) {
@@ -164,7 +158,7 @@ async function syncCatalogExtrasDaily(k: CatalogSyncContext, csvRun: CsvRun, pro
 async function syncPartCategoriesDaily(k: CatalogSyncContext, csvRun: CsvRun, process: ImportProcess, today: string) {
   if ((await k.jobQueue.readState(PART_CAT_KEY)) === today) return;
   try {
-    await runWorker(k, csvRun, process, 'part_categories', TOTAL_STEPS, 'Kategorien laden…', 'part_categories.csv.gz');
+    await runWorker(k, csvRun, process, 'part_categories', TOTAL_STEPS, 'part_categories.csv.gz');
     await k.jobQueue.setState(PART_CAT_KEY, today);
     report('part_categories: daily import done');
   } catch (e) {
@@ -173,16 +167,17 @@ async function syncPartCategoriesDaily(k: CatalogSyncContext, csvRun: CsvRun, pr
   }
 }
 
-const FILES: [string, string, string][] = [
-  ['colors', 'Farben laden…', 'colors.csv.gz'],
-  ['part_categories', 'Kategorien laden…', 'part_categories.csv.gz'],
-  ['parts', 'Teile laden…', 'parts.csv.gz'],
-  ['sets', 'Sets laden…', 'sets.csv.gz'],
-  ['themes', 'Themen laden…', 'themes.csv.gz'],
-  ['inventories', 'Inventare laden…', 'inventories.csv.gz'],
-  ['inventory_parts', 'Inventar-Teile laden…', 'inventory_parts.csv.gz'],
-  ['inventory_minifigs', 'Inventar-Figuren laden…', 'inventory_minifigs.csv.gz'],
-];
+// The task names the file and, as `csv_<task>`, the step's code.
+const FILES = [
+  'colors',
+  'part_categories',
+  'parts',
+  'sets',
+  'themes',
+  'inventories',
+  'inventory_parts',
+  'inventory_minifigs',
+] as const;
 
 async function loadEverything(
   kx: CatalogSyncContext,
@@ -192,8 +187,7 @@ async function loadEverything(
 ): Promise<void> {
   report(`Starting CSV sync for ${today}...`);
   try {
-    for (const [i, [task, label, file]] of FILES.entries())
-      await runWorker(kx, csvRun, process, task, i + 1, label, file);
+    for (const [i, task] of FILES.entries()) await runWorker(kx, csvRun, process, task, i + 1, `${task}.csv.gz`);
     // Written first, then "done today": otherwise a run whose marker is missing would count as finished.
     for (const k of [SYNC_KEY, PART_CAT_KEY, CATALOG_EXTRAS_KEY]) await kx.jobQueue.setState(k, today);
     report(`CSV sync complete for ${today}`);
@@ -203,7 +197,7 @@ async function loadEverything(
     // start screen would stay. The job schedules the next attempt with backoff.
     await kx.jobQueue.reportStartState({
       ready: true,
-      step: 'Katalog nicht geladen',
+      parts: [textPart('catalog_not_loaded')],
       progress: TOTAL_STEPS,
       total: TOTAL_STEPS,
     });
@@ -253,7 +247,7 @@ async function run(k: CatalogSyncContext, csvRun: CsvRun = {}, process: ImportPr
     await syncCatalogExtrasDaily(k, csvRun, process, today);
     await k.jobQueue.reportStartState({
       ready: true,
-      step: 'Bereit (Cache)',
+      parts: [textPart('ready_cached')],
       progress: TOTAL_STEPS,
       total: TOTAL_STEPS,
     });
@@ -261,7 +255,12 @@ async function run(k: CatalogSyncContext, csvRun: CsvRun = {}, process: ImportPr
     await loadEverything(k, csvRun, process, today);
   }
   await reloadBlNumbers(k, csvRun).catch(logAndContinue('rb-csv:bl-numbers'));
-  await k.jobQueue.reportStartState({ ready: true, step: 'Bereit', progress: TOTAL_STEPS, total: TOTAL_STEPS });
+  await k.jobQueue.reportStartState({
+    ready: true,
+    parts: [textPart('ready')],
+    progress: TOTAL_STEPS,
+    total: TOTAL_STEPS,
+  });
   report('Startup complete — server ready');
   await loadBlColors(k).catch(logAndContinue('rb-csv:bl-colors'));
 }

@@ -23,7 +23,7 @@ import javax.inject.Inject
 
 /** Loads a PDF for the viewer; [open] gets the source before it comes back. */
 internal interface PdfLoader {
-    suspend fun load(pdfUrl: String, open: PdfHolder, onUiState: (PdfLoadState) -> Unit): Pair<PdfSource, Int>
+    suspend fun load(pdfUrl: String, open: PdfHolder, onConditionChange: (PdfLoadState) -> Unit): Pair<PdfSource, Int>
 }
 
 @Module
@@ -48,15 +48,15 @@ internal class InstructionLoader @Inject constructor(
     private val renderer: PdfRenderConnection,
 ) : PdfLoader {
 
-    override suspend fun load(pdfUrl: String, open: PdfHolder, onUiState: (PdfLoadState) -> Unit): Pair<PdfSource, Int> {
+    override suspend fun load(pdfUrl: String, open: PdfHolder, onConditionChange: (PdfLoadState) -> Unit): Pair<PdfSource, Int> {
         // A voucher PDF carries number and PIN: no file (store == null), only a
         // memory area that dies with the viewer.
         val confidential = showsVouchers(pdfUrl)
         val store = pdfStore(ctx.cacheDir, pdfUrl, confidential)
         return if (store == null) {
-            loadIntoMemoryAndCount(pdfUrl, open, onUiState)
+            loadIntoMemoryAndCount(pdfUrl, open, onConditionChange)
         } else {
-            loadAndCount(pdfUrl, store, open, display = File(ctx.cacheDir, INSTRUCTION_DISPLAY_FOLDER), onUiState = onUiState)
+            loadAndCount(pdfUrl, store, open, display = File(ctx.cacheDir, INSTRUCTION_DISPLAY_FOLDER), onConditionChange = onConditionChange)
         }
     }
 
@@ -70,16 +70,16 @@ internal class InstructionLoader @Inject constructor(
         cacheFile: File,
         open: PdfHolder,
         display: File,
-        onUiState: (PdfLoadState) -> Unit,
+        onConditionChange: (PdfLoadState) -> Unit,
     ): Pair<PdfSource, Int> {
         var attempt = 0
         while (true) {
             attempt++
             network.load(url, cacheFile, once = pdfWithOnceTicket(url)) { loaded, total ->
                 val pct = if (total > 0) (loaded * 100 / total).toInt() else 0
-                onUiState(PdfLoadState.Downloading(pct, loaded, if (total > 0) total else 0L))
+                onConditionChange(PdfLoadState.Downloading(pct, loaded, if (total > 0) total else 0L))
             }
-            onUiState(PdfLoadState.Rendering)
+            onConditionChange(PdfLoadState.Rendering)
             catchUnlessCancelled {
                 return withContext(io) {
                     val source = PdfArea.instruction(instructions, cacheFile, display)
@@ -92,7 +92,7 @@ internal class InstructionLoader @Inject constructor(
                     cacheFile.delete()
                     File(cacheFile.path + ".part").delete()
                 }
-                onUiState(PdfLoadState.Downloading(0, 0, 0))
+                onConditionChange(PdfLoadState.Downloading(0, 0, 0))
             }
         }
     }
@@ -104,13 +104,13 @@ internal class InstructionLoader @Inject constructor(
     private suspend fun loadIntoMemoryAndCount(
         url: String,
         open: PdfHolder,
-        onUiState: (PdfLoadState) -> Unit,
+        onConditionChange: (PdfLoadState) -> Unit,
     ): Pair<PdfSource, Int> {
         val content = network.loadInTheStorage(url) { loaded, total ->
             val pct = if (total > 0) (loaded * 100 / total).toInt() else 0
-            onUiState(PdfLoadState.Downloading(pct, loaded, if (total > 0) total else 0L))
+            onConditionChange(PdfLoadState.Downloading(pct, loaded, if (total > 0) total else 0L))
         }
-        onUiState(PdfLoadState.Rendering)
+        onConditionChange(PdfLoadState.Rendering)
         return withContext(io) {
             val source = PdfArea.memory(content)
             if (!open.hold(source)) throw CancellationException("Betrachter verlassen")

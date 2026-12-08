@@ -8,6 +8,7 @@ import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import ch.brickinventoryapp.model.local.StockKind
+import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.offline.room.EncryptedInventoryFactory
 import ch.brickinventoryapp.offline.room.InventoryDatabase
 import ch.brickinventoryapp.offline.room.RoomInventory
@@ -81,10 +82,10 @@ class EncryptedStockOnTheDeviceTest {
     }
 
     private fun appDatabase(): InventoryDatabase =
-        Room.databaseBuilder(context, InventoryDatabase::class.java, name)
-            .openHelperFactory(EncryptedInventoryFactory(context, store))
-            .addMigrations(*InventoryDatabase.MIGRATIONS)
-            .build()
+        InventoryDatabase.build(
+            Room.databaseBuilder(context, InventoryDatabase::class.java, name)
+                .openHelperFactory(EncryptedInventoryFactory(context, store, LockWipe())),
+        )
 
     @Test
     fun theFileOnDiskIsEncryptedAndOpensOnlyWithItsKey() = runBlocking {

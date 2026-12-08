@@ -144,6 +144,17 @@ CREATE TABLE app_logs (
 );
 CREATE INDEX idx_app_logs_logged_at ON app_logs USING btree (logged_at DESC);
 
+CREATE TABLE barcode_sets (
+  barcode text NOT NULL,
+  set_number text NOT NULL,
+  source text NOT NULL,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT barcode_sets_barcode_check CHECK ((barcode ~ '^[0-9]{5,13}$'::text)),
+  CONSTRAINT barcode_sets_pkey PRIMARY KEY (barcode),
+  CONSTRAINT barcode_sets_set_number_check CHECK ((set_number ~ '-[0-9]+$'::text)),
+  CONSTRAINT barcode_sets_source_check CHECK ((source = ANY (ARRAY['rebrickable-ean'::text, 'brickset-ean'::text, 'brickset-item'::text, 'rebrickable-direct'::text])))
+);
+
 CREATE TABLE bl_mapping (
   type text NOT NULL,
   rb_id text NOT NULL,
@@ -930,7 +941,6 @@ CREATE TABLE second_factor_codes (
   user_id integer NOT NULL,
   code_hash text NOT NULL,
   consumed_at timestamp with time zone,
-  old_valid_until timestamp with time zone,
   CONSTRAINT second_factor_codes_pkey PRIMARY KEY (id),
   CONSTRAINT second_factor_codes_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );

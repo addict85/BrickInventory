@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.*
 import ch.brickinventoryapp.account.ui.accountGraph
 import ch.brickinventoryapp.app.nav.ActivityState
@@ -52,12 +53,13 @@ import coil3.ImageLoader
 fun BrickInventoryRoute(
     activity: ActivityState,
     imageLoader: coil3.ImageLoader,
+    navController: NavHostController = rememberNavController(),
 ) {
     val vm = activity.app
     // collectAsStateWithLifecycle: collection stops when the app is in the
     // background — no unnecessary recomposition/state processing any more.
     val state by vm.state.collectAsStateWithLifecycle()
-    val navController = rememberNavController()
+    val loginKnown by vm.loginKnown.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     // Only the ScrollMemory holds scroll positions: every destination creates its list state
     // itself and restores the position with ScrollPositionKeeper.
@@ -100,6 +102,9 @@ fun BrickInventoryRoute(
 
     // The common scope for element transitions (gallery → set detail); the
     // predictive back plays the same transition backwards.
+    // Before the store is read every user looks signed out: a graph started on setup would be
+    // rebuilt a moment later, showing setup and dropping a back stack restored after process death.
+    if (!loginKnown) return
     TransitionFrame {
     // Subtle transitions: fade in briefly and move up a bit, back in the
     // opposite direction. The default (700 ms pure crossfade) felt sluggish.

@@ -10,8 +10,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.intl.LocaleList
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.uistate.CategoryGerman
-import ch.brickinventoryapp.uistate.ColorGerman
+import ch.brickinventoryapp.uistate.GermanCategoryNames
+import ch.brickinventoryapp.uistate.GermanColorNames
 
 /** Is the UI in German? Rebrickable's catalog data never is. */
 @Composable
@@ -24,12 +24,12 @@ private fun german(): Boolean = LocalConfiguration.current.locales[0].language =
  */
 @Composable
 public fun colorTranslator(): (String) -> String =
-    if (german()) ColorGerman::translate else { name -> name }
+    if (german()) GermanColorNames::translate else { name -> name }
 
 /** Part categories in the app's language, like the colors next to them („Steine“ instead of „Bricks“). */
 @Composable
 public fun categoryTranslator(): (String) -> String =
-    if (german()) CategoryGerman::translate else { name -> name }
+    if (german()) GermanCategoryNames::translate else { name -> name }
 
 /**
  * Part and figure names stay in English: the server supplies none in German, and a word-for-word translation

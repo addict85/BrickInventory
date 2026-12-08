@@ -1,6 +1,7 @@
 /** The area's factory: services as a closure over k (buildArea, src/infra/area.ts). */
 import type { SetsDependencies, SetsContext } from './context';
 import { bound, buildArea, type Inspect } from '../infra/area';
+import { Compartments } from '../infra/cache';
 import * as acquire from './addSet';
 import * as read from './read';
 import * as remove from './delete';
@@ -16,9 +17,9 @@ import * as setsRepo from './repository/sets';
 import * as csvImportRun from './csvImportRun';
 import * as renumber from './renumber';
 
-export function createSets(a: SetsDependencies, inspect?: Inspect<SetsContext>) {
+export function createSets(a: Omit<SetsDependencies, 'compartments'>, inspect?: Inspect<SetsContext>) {
   return buildArea(
-    a,
+    { ...a, compartments: new Compartments() },
     () => ({}),
     (sk: SetsContext) => ({
       setPresent: bound(sk)(acquire.setPresent),

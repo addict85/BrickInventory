@@ -48,7 +48,7 @@ class DevicesSettingsViewModelTest {
         val alarm = MutableStateFlow(false)
         val networks = PrewarmNetwork.entries.associateWith { MutableStateFlow(it == PrewarmNetwork.WIFI) }
         override val alarmMessagesEnabled: Flow<Boolean> = alarm
-        override suspend fun setAlarmMessages(an: Boolean) { alarm.value = an }
+        override suspend fun setAlarmMessages(on: Boolean) { alarm.value = on }
         override fun warmUpAllowed(network: PrewarmNetwork): Flow<Boolean> = networks.getValue(network)
         override suspend fun warmUpSet(network: PrewarmNetwork, allowed: Boolean) { networks.getValue(network).value = allowed }
     }
@@ -56,7 +56,7 @@ class DevicesSettingsViewModelTest {
     private class Planner : AlarmPlanner {
         val jobs = mutableListOf<Boolean>()
         var error: Throwable? = null
-        override suspend fun schedule(an: Boolean): Throwable? { jobs += an; return error }
+        override suspend fun schedule(on: Boolean): Throwable? { jobs += on; return error }
     }
 
     private val store = Store()

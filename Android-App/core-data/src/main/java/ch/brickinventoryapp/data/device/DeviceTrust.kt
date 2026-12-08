@@ -13,7 +13,8 @@ import ch.brickinventoryapp.security.TrustCipher
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
-private const val AN = "an"
+// A stored value: installs before the English rename wrote "an", so the marker keeps it.
+private const val ENABLED_MARKER = "an"
 
 /**
  * Whom this device trusts: remembered pins, pins held from a scanned code and the switch for user CAs. In the
@@ -49,14 +50,14 @@ internal class DeviceTrust(
     override fun userCaAllowed(): Boolean {
         trustAdoptPlaintext()
         val secret = designMirror.getString(USER_CA_SECRET, null) ?: return false
-        return trustCipher.decrypt(secret, USER_CA) == AN
+        return trustCipher.decrypt(secret, USER_CA) == ENABLED_MARKER
     }
 
     // If „on“ cannot be encrypted, the switch stays off: better to ask again
     // than to store a permission nobody can check.
-    override fun setUserCa(an: Boolean) {
+    override fun setUserCa(on: Boolean) {
         trustAdoptPlaintext()
-        val secret = if (an) trustCipher.encrypt(AN, USER_CA) else null
+        val secret = if (on) trustCipher.encrypt(ENABLED_MARKER, USER_CA) else null
         designMirror.edit { if (secret != null) putString(USER_CA_SECRET, secret) else remove(USER_CA_SECRET) }
         userCaListener.forEach { it() }
     }
@@ -97,7 +98,7 @@ internal class DeviceTrust(
         val newValue = mutableMapOf<String, String>()
         for ((k, v) in old) {
             when {
-                k == USER_CA && v == true -> newValue[USER_CA_SECRET] = trustCipher.encrypt(AN, USER_CA) ?: return null
+                k == USER_CA && v == true -> newValue[USER_CA_SECRET] = trustCipher.encrypt(ENABLED_MARKER, USER_CA) ?: return null
                 k.startsWith(PIN_PREFIX) && v is String ->
                     newValue[pinEntry(k.removePrefix(PIN_PREFIX)) ?: return null] = trustCipher.encrypt(v, k) ?: return null
             }

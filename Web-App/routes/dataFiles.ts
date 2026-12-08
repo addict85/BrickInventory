@@ -3,7 +3,7 @@ import { guardFor } from './api/middleware';
 import { pathSegments } from '../src/http/httpResponse';
 import express, { type Request, type Response } from 'express';
 import path from 'node:path';
-import { deliverFile, FOREIGN_FILE_CSP } from '../src/http/serveFile';
+import { deliverFile, fileMissing, FOREIGN_FILE_CSP } from '../src/http/serveFile';
 import { safeDataPath } from '../src/infra/dataPath';
 
 import { signedInUserId } from '../src/account/http/login';
@@ -40,11 +40,11 @@ export function buildDataFilesRouter(d: Pick<Services, 'household' | 'account' |
       const userId = signedInUserId(req);
       const segments = pathSegments(req, 'pfad');
       const filePath = safeDataPath('uploads', segments);
-      if (!filePath || !/^\d+$/.test(segments[0] ?? '')) return res.status(404).send('Datei nicht gefunden');
+      if (!filePath || !/^\d+$/.test(segments[0] ?? '')) return fileMissing(res);
       const owner = Number(segments[0]);
       // Even administrators do not read foreign uploads (invoices, vouchers). Foreign
       // answers like missing, so one cannot tell which accounts have files.
-      if (!(await d.household.seesAccount(userId, owner))) return res.status(404).send('Datei nicht gefunden');
+      if (!(await d.household.seesAccount(userId, owner))) return fileMissing(res);
       asAttachment(res, filePath);
       deliverFile(res, filePath);
     },
@@ -59,8 +59,7 @@ export function buildDataFilesRouter(d: Pick<Services, 'household' | 'account' |
     async (req: WildcardRequest, res: Response) => {
       const segments = pathSegments(req, 'pfad');
       const filePath = safeDataPath('instructions', segments);
-      if (!filePath || !(await d.images.instructionReleased(signedInUserId(req), segments)))
-        return res.status(404).send('Datei nicht gefunden');
+      if (!filePath || !(await d.images.instructionReleased(signedInUserId(req), segments))) return fileMissing(res);
       asAttachment(res, filePath);
       deliverFile(res, filePath);
     },

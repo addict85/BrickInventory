@@ -12,7 +12,7 @@ export function buildSetupRouter(d: Pick<Services, 'account' | 'profile'>) {
     ipThrottle(d.account, 'einrichtung-stand', 120, 10 * 60 * 1000),
     async (req, res) => {
       res.set('Cache-Control', 'no-store');
-      return { ...(await d.profile.setupStatus({ isAdmin: isAdmin(req) })) };
+      return await d.profile.setupStatus({ isAdmin: isAdmin(req) });
     },
   );
   return router;

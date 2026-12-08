@@ -453,6 +453,16 @@ CREATE SEQUENCE public.auftraege_id_seq
 
 ALTER SEQUENCE public.auftraege_id_seq OWNED BY public.jobs.id;
 
+CREATE TABLE public.barcode_sets (
+    barcode text NOT NULL,
+    set_number text NOT NULL,
+    source text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT barcode_sets_barcode_check CHECK ((barcode ~ '^[0-9]{5,13}$'::text)),
+    CONSTRAINT barcode_sets_set_number_check CHECK ((set_number ~ '-[0-9]+$'::text)),
+    CONSTRAINT barcode_sets_source_check CHECK ((source = ANY (ARRAY['rebrickable-ean'::text, 'brickset-ean'::text, 'brickset-item'::text, 'rebrickable-direct'::text])))
+);
+
 CREATE TABLE public.bl_mapping (
     type text NOT NULL,
     rb_id text NOT NULL,
@@ -1167,8 +1177,7 @@ CREATE TABLE public.second_factor_codes (
     id integer NOT NULL,
     user_id integer NOT NULL,
     code_hash text NOT NULL,
-    consumed_at timestamp with time zone,
-    old_valid_until timestamp with time zone
+    consumed_at timestamp with time zone
 );
 
 CREATE TABLE public.set_acquisitions (
@@ -1561,6 +1570,9 @@ ALTER TABLE ONLY public.api_tokens
 
 ALTER TABLE ONLY public.app_logs
     ADD CONSTRAINT app_logs_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.barcode_sets
+    ADD CONSTRAINT barcode_sets_pkey PRIMARY KEY (barcode);
 
 ALTER TABLE ONLY public.bl_mapping_custom
     ADD CONSTRAINT bl_mapping_custom_pkey PRIMARY KEY (user_id, type, rb_id);
@@ -2657,5 +2669,7 @@ INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0144-
 INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0145-set-aliases.sql', '2026-12-06 16:45:09.628163+00', 'c254f7405170157e0bbd63ef91f2a10ecce11dbe3f7dac17bfcadc4d40c9213a');
 INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0146-backup-schema-prefix-english.sql', '2026-12-06 16:45:09.633467+00', '0705abff213197af58b154ae34766924e5e300540326df0d329d997d797c5b9d');
 INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0147-entry-version.sql', '2026-12-06 16:45:09.634803+00', 'f81bce73ea31661e6f73d059dd21495b3b0e63eba73c40e167101ee2186f1196');
+INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0148-legacy-recovery-codes-removed.sql', '2026-12-07 18:58:39.442029+00', 'cb3a8f445d10e8ac238cbe1a1514ca8f73358e512747319f06f440ee2df701aa');
+INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0149-barcode-sets.sql', '2026-12-08 07:21:48.697035+00', 'd36705baa8d97babf33fc3174c298de8a07cce7924ad27ebc79d6297ba3e5304');
 
 INSERT INTO public.voucher_balance_throttle (id, last_checked_at, locked_until) VALUES (1, NULL, NULL);

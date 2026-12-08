@@ -4,7 +4,7 @@ package ch.brickinventoryapp.state.ui.viewmodel
 public interface AppearanceActions {
     public fun setLanguage(languageCode: String)
     public fun setBrightness(choice: String)
-    public fun setSystemColors(an: Boolean)
-    public fun setPreviewHidden(an: Boolean)
-    public fun setWidgetValues(an: Boolean)
+    public fun setSystemColors(on: Boolean)
+    public fun setPreviewHidden(on: Boolean)
+    public fun setWidgetValues(on: Boolean)
 }

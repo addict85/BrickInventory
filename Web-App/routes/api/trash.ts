@@ -12,7 +12,7 @@ export function buildTrashRouter(d: Pick<Services, 'account' | 'inventory' | 'co
   });
 
   router.endpoint('POST /api/v2/trash/:id/restore', requireToken, async req => {
-    return { ...(await d.inventory.restore({ writer: req.apiUser.user_id }, req.pathArgs.id)) };
+    return await d.inventory.restore({ writer: req.apiUser.user_id }, req.pathArgs.id);
   });
 
   // Irreversible, but a login is enough: the client asks "are you sure?" before.
@@ -22,7 +22,7 @@ export function buildTrashRouter(d: Pick<Services, 'account' | 'inventory' | 'co
   });
 
   router.endpoint('DELETE /api/v2/inventory', requireToken, async req => {
-    return { ...(await d.collection.deleteEverythingOwn(req.apiUser.user_id)) };
+    return await d.collection.deleteEverythingOwn(req.apiUser.user_id);
   });
 
   router.endpoint('DELETE /api/v2/trash', requireToken, async req => {

@@ -1,5 +1,6 @@
 // The parts tab: parts from sets (page by page) and the manually captured parts including capture, color choice and
 // CSV import — both lists share filter and empty state.
+import { stored } from './storage.js';
 import { subscribe } from './events.js';
 import { loadDisplay, skeletonTiles, listLoadError, condBadges, ownerBadges, tileName } from './components.js';
 import { registerActions, genuine } from './registry.js';
@@ -302,21 +303,13 @@ G('parts-search').addEventListener('input', () => {
 G('parts-spare').addEventListener('change', loadPartsData);
 // The order is a preference, not a filter: it stays in the browser.
 const PARTS_ORDER_KEY = 'bim_parts_order';
-try {
-  const stored = localStorage.getItem(PARTS_ORDER_KEY);
-  // Values remembered before API v2 named the order in German.
-  const remembered = stored === 'farbe' ? 'color' : stored === 'menge' ? 'quantity' : stored;
-  if (remembered && [...G('parts-order').querySelectorAll('option')].some(o => o.value === remembered))
-    G('parts-order').value = remembered;
-} catch (_) {
-  /* without storage the default applies */
-}
+const storedOrder = stored.get(PARTS_ORDER_KEY);
+// Values remembered before API v2 named the order in German.
+const rememberedOrder = storedOrder === 'farbe' ? 'color' : storedOrder === 'menge' ? 'quantity' : storedOrder;
+if (rememberedOrder && [...G('parts-order').querySelectorAll('option')].some(o => o.value === rememberedOrder))
+  G('parts-order').value = rememberedOrder;
 G('parts-order').addEventListener('change', () => {
-  try {
-    localStorage.setItem(PARTS_ORDER_KEY, G('parts-order').value);
-  } catch (_) {
-    /* convenience only */
-  }
+  stored.set(PARTS_ORDER_KEY, G('parts-order').value);
   loadPartsData();
 });
 /**

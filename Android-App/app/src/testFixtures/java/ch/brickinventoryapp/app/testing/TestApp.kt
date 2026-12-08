@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.app.testing
 
 import android.content.Context
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.test.core.app.ApplicationProvider
@@ -68,6 +69,8 @@ class TestApp(
     val images: ImageLoader = noImages(),
     /** Name and parts per set number for the parts list. */
     partLists: (String) -> Pair<String, List<PlPart>> = { error("no parts list in this test") },
+    /** False: the session has not read the store yet, as in the first frames after a cold start. */
+    signedIn: Boolean = true,
 ) : AutoCloseable {
     val world = Examples.World(texts)
     private val t = world.t
@@ -76,7 +79,7 @@ class TestApp(
     val viewModels = ViewModelFactories()
 
     init {
-        t.session.loginChanged(SERVER, true)
+        if (signedIn) signIn()
         activity = ActivityState(
             app = t.track(AppViewModel(NoSession, t.session, t.viewport, t.scrollMemory, ScaffoldNotices(t.messages, NoOutbox), MandatorySteps(PasswordRequired(), SecondFactorRequired(), NoSession))),
             csvImport = t.track(CsvImportViewModel(CsvImportCoordinator(NoCsvImport, NoCsvImport, t.sync), NoCsvImport, texts,
@@ -106,10 +109,21 @@ class TestApp(
         }
     }
 
+    /** The store has been read: signed in on [SERVER]. */
+    fun signIn() = t.session.loginChanged(SERVER, true)
+
     /** Draws the app in [compose]'s activity; the destinations find their ViewModels there. */
     fun show(compose: AndroidComposeTestRule<*, HiltTestActivity>) {
         compose.activity.viewModels = viewModels
-        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {  BrickInventoryManagerTheme(theme = Design.CLASSIC) { BrickInventoryRoute(activity, images) }  } }
+        compose.setContent { Themed { BrickInventoryRoute(activity, images) } }
+    }
+
+    /** The app's surroundings: address rules and theme. */
+    @Composable
+    fun Themed(content: @Composable () -> Unit) {
+        CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
+            BrickInventoryManagerTheme(theme = Design.CLASSIC, content = content)
+        }
     }
 
     override fun close() = world.close()
@@ -151,11 +165,11 @@ private object InMemoryAppearance : AppearanceStore {
     override fun brightness() = "system"
     override fun applyBrightness(choice: String) = Unit
     override fun systemColors() = false
-    override fun applySystemColors(an: Boolean) = Unit
+    override fun applySystemColors(on: Boolean) = Unit
     override fun hidePreview() = false
-    override fun applyPreviewHidden(an: Boolean) = Unit
+    override fun applyPreviewHidden(on: Boolean) = Unit
     override fun showWidgetValues() = false
-    override fun showSetWidgetValues(an: Boolean) = Unit
+    override fun showSetWidgetValues(on: Boolean) = Unit
     override suspend fun saveLanguage(lang: String) = Unit
 }
 
@@ -165,5 +179,5 @@ private class InMemoryTrust : TrustStore {
     override fun pin(key: String) = pins[key]
     override fun rememberPin(key: String, fingerprint: String) { pins[key] = fingerprint }
     override fun userCaAllowed() = userCa
-    override fun setUserCa(an: Boolean) { userCa = an }
+    override fun setUserCa(on: Boolean) { userCa = on }
 }

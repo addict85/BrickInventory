@@ -46,6 +46,7 @@ public data class LoginScreenState(
     val serverUrl: String,
     val form: LoginForm = LoginForm.LOGIN,
     val login: Operation = Operation.Done,
+    /** The server refused without accepting: it may lack a code, so the screen offers the code field. */
     val codeNeeded: Boolean = false,
     val registrationOpen: Boolean? = null,
     val account: Operation = Operation.Done,
@@ -148,6 +149,7 @@ private fun LoginFormCard(state: LoginScreenState, actions: LoginActions, wide: 
     // process death on disk (ActivityManager) — no place for passwords and codes.
     var password by remember { mutableStateOf("") }
     var code     by remember { mutableStateOf("") }
+    var codeOpen by remember { mutableStateOf(false) }
     val focusMgr = LocalFocusManager.current
     val accountMessage = listOfNotNull(state.message?.sentence(), state.hint?.sentence()).joinToString(" ").ifEmpty { null }
     val accountError = state.account.errorMessage?.sentence()
@@ -155,8 +157,11 @@ private fun LoginFormCard(state: LoginScreenState, actions: LoginActions, wide: 
         when (state.form) {
             LoginForm.LOGIN -> LoginFields(
                 state = state, actions = actions,
-                input = LoginInput(username, password, code),
-                onInput = { username = it.username; password = it.password; code = it.code },
+                input = LoginInput(username, password, code, codeOpen),
+                onInput = { change ->
+                    val next = change(LoginInput(username, password, code, codeOpen))
+                    username = next.username; password = next.password; code = next.code; codeOpen = next.codeOpen
+                },
                 focusMgr = focusMgr)
 
             LoginForm.REGISTER -> RegisterFields(

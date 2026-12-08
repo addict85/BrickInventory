@@ -8,7 +8,7 @@ export function buildCatalogRouter(d: Pick<Services, 'account' | 'catalog'>) {
   const router = contractRouter('/api/v2');
 
   router.endpoint('GET /api/v2/catalog/meta', requireToken, async _req => {
-    return { ...(await d.catalog.catalogMeta()) };
+    return await d.catalog.catalogMeta();
   });
 
   router.endpoint('GET /api/v2/catalog/year-distribution', requireToken, async req => {

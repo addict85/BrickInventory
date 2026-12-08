@@ -63,7 +63,7 @@ public class DevicesStepProtection(
     public fun forgetNow(): Unit = deadlines.values.forEach(ConfirmationDeadline::forgetNow)
 
     /** After signing in: only then does the server accept the key ([KeyBinding]). */
-    public fun bindAnServer() {
+    public fun bindToServer() {
         if (activity.getSystemService<KeyguardManager>()?.isDeviceSecure != true) return
         activity.lifecycleScope.launch {
             when (val a = KeyBinding(binding, DevicesKey).bind()) {

@@ -3,6 +3,7 @@ package ch.brickinventoryapp.finances.ui.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import ch.brickinventoryapp.dataapi.device.ChartPeriodStore
 import ch.brickinventoryapp.dataapi.finances.FinancesRepository
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.finances.ui.FinanceUiState
@@ -53,6 +54,7 @@ public class FinanceViewModel @Inject constructor(
     private val changes: StockReconciliation,
     private val finances: FinancesRepository,
     private val wanted: SavedStateHandle,
+    private val periods: ChartPeriodStore,
 ) : ViewModel(), FilterChoice by area.filter, FinanceActions {
     private val session: Session = area.session
     private val filter: FilterChoice = area.filter
@@ -65,7 +67,9 @@ public class FinanceViewModel @Inject constructor(
     }
 
     private val categories = wanted.getStateFlow(CATEGORIES, ArrayList<String>())
-    private val period = wanted.getStateFlow(PERIOD, DEFAULT_PERIOD)
+    private val period = wanted.getStateFlow(PERIOD, storedPeriod())
+
+    private fun storedPeriod(): String = periods.chartPeriod()?.takeIf { it in PERIODS } ?: DEFAULT_PERIOD
     private val account = filter.accountFlow(ScopeFilter.View.FINANCE)
 
     /** „Try again“ and pull-to-refresh, for the valuation and for the overview. */
@@ -170,7 +174,12 @@ public class FinanceViewModel @Inject constructor(
 
     /** A new period is a new input; the same one again means „fetch anew“. */
     override fun loadOverview(period: String) {
-        if (this.period.value == period) againOverview.request() else wanted[PERIOD] = period
+        if (this.period.value == period) {
+            againOverview.request()
+        } else {
+            wanted[PERIOD] = period
+            periods.rememberChartPeriod(period)
+        }
     }
 
     override fun toggleFinanceCategory(category: String) {
@@ -183,13 +192,15 @@ public class FinanceViewModel @Inject constructor(
 
     private fun reset() {
         wanted[CATEGORIES] = ArrayList<String>()
-        wanted[PERIOD] = DEFAULT_PERIOD
+        // The period is a choice of this device, not of the account: it stays after signing out.
+        wanted[PERIOD] = storedPeriod()
     }
 
     private companion object {
         const val CATEGORIES = "finanz_kategorien"
         const val PERIOD = "finanz_zeitraum"
-        /** As on the web: the longest period, a week often has a single point on a fresh collection. */
-        const val DEFAULT_PERIOD = "max"
+        /** As on the web: a month shows movement without the single point a week often has. */
+        const val DEFAULT_PERIOD = "month"
+        val PERIODS = setOf("week", "month", "year", "max")
     }
 }

@@ -98,7 +98,7 @@ private val vouchers = listOf(
 @Composable
 private fun Vouchers(state: VoucherUiState) =
     VouchersPage(state, remember { SnackbarHostState() }, onBack = {}, onBalanceAll = {}, exportOn = {}) { newValue, onNew ->
-        VouchersCard(condition = state, actions = object : VoucherCardActions {}, newValue = newValue, onNew = onNew)
+        VouchersCard(uiState = state, actions = object : VoucherCardActions {}, newValue = newValue, onNew = onNew)
     }
 
 @Preview(name = "vouchers", widthDp = 411, heightDp = 891, locale = "de-rCH")

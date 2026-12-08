@@ -59,7 +59,7 @@ class PdfViewerViewModelTest {
     private val tick = StandardTestDispatcher()
 
     @Before
-    fun an() = Dispatchers.setMain(tick)
+    fun setUp() = Dispatchers.setMain(tick)
 
     @After
     fun from() = Dispatchers.resetMain()
@@ -79,9 +79,9 @@ class PdfViewerViewModelTest {
     ) : PdfLoader {
         val addresses = mutableListOf<String>()
         val source = Source()
-        override suspend fun load(pdfUrl: String, open: PdfHolder, onUiState: (PdfLoadState) -> Unit): Pair<PdfSource, Int> {
+        override suspend fun load(pdfUrl: String, open: PdfHolder, onConditionChange: (PdfLoadState) -> Unit): Pair<PdfSource, Int> {
             addresses += pdfUrl
-            progress?.let(onUiState)
+            progress?.let(onConditionChange)
             brake?.await()
             error?.let { throw it }
             open.hold(source)

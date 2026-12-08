@@ -31,6 +31,12 @@ public interface Session {
     public val state: StateFlow<AppUiState>
 
     /**
+     * False until address and token were read from the store once. Before that, [state] says „no server“
+     * for every user; whoever picks a start screen from it waits for this.
+     */
+    public val loginKnown: StateFlow<Boolean>
+
+    /**
      * Counts the sign-outs. A state instead of an event: a collector that
      * wasn't running right then would miss an event; a counter it reads the next time around.
      */
@@ -95,6 +101,9 @@ public class SessionState @Inject constructor(
             .launchIn(scope)
     }
 
+    private val _loginKnown = MutableStateFlow(false)
+    override val loginKnown: StateFlow<Boolean> = _loginKnown.asStateFlow()
+
     private val _logouts = MutableStateFlow(0L)
     override val logouts: StateFlow<Long> = _logouts.asStateFlow()
 
@@ -105,8 +114,11 @@ public class SessionState @Inject constructor(
         keyBinding.due.value = true
     }
 
-    override fun loginChanged(serverUrl: String, loggedIn: Boolean): Unit =
+    // The state first: whoever sees loginKnown turn true reads the stored values with it.
+    override fun loginChanged(serverUrl: String, loggedIn: Boolean) {
         _state.update { it.copy(serverUrl = serverUrl, isLoggedIn = loggedIn) }
+        _loginKnown.value = true
+    }
 
     override fun adminChanged(admin: Boolean): Unit = _state.update { it.copy(isAdmin = admin) }
 

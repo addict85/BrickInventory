@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.login.ui.LoginOrServerStart
 import ch.brickinventoryapp.model.domain.StartStateView
+import ch.brickinventoryapp.model.domain.TextPartView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
@@ -25,6 +26,8 @@ import org.robolectric.RobolectricTestRunner
  *
  * Counter-checks (run here): the form drawn next to the progress (`ServerStartDisplay(…); form()`) →
  * red “while the server starts …”; the LaunchedEffect inside the form branch → red “a sign-in during the start …”.
+ * Counter-check (seen red 07.12.2026): ServerStartDisplay showing the bare codes (`step.joinToString { it.code }`)
+ * → red “… the step in the app's language” (the server sends no sentence since then).
  */
 @RunWith(RobolectricTestRunner::class)
 class ServerStartLoginTest {
@@ -33,7 +36,8 @@ class ServerStartLoginTest {
     val compose = createComposeRule()
 
     private val ctx: Context = ApplicationProvider.getApplicationContext()
-    private var start by mutableStateOf<StartStateView?>(StartStateView(ready = false, step = "Datenbank", undercut = null, progress = 2.0, total = 5))
+    private var start by mutableStateOf<StartStateView?>(StartStateView(ready = false,
+        step = listOf(TextPartView("csv_parts"), TextPartView("csv_rows", mapOf("k" to "250"))), undercut = null, progress = 2.0, total = 5))
     private var loggedIn by mutableStateOf(false)
     private var jumps = 0
 
@@ -47,9 +51,11 @@ class ServerStartLoginTest {
     private fun shown(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
 
     @Test
-    fun `while the server starts the progress stands instead of the form`() {
+    fun `while the server starts the progress stands instead of the form, the step in the app's language`() {
         show()
         assertTrue(shown(ctx.getString(R.string.startup_title)))
+        val step = ctx.getString(R.string.startup_step_csv_parts) + " · " + ctx.getString(R.string.startup_step_csv_rows, "250")
+        assertTrue(step, shown(step))
         assertTrue("the form stands next to the progress", !shown("the form"))
         start = null
         compose.waitForIdle()

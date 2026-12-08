@@ -40,10 +40,10 @@ class CsvImportCoordinator @Inject constructor(
     suspend fun sequence(loggedIn: Flow<Boolean>) {
         if (!follows.compareAndSet(false, true)) return
         try {
-            loggedIn.distinctUntilChanged().collectLatest { an ->
-                if (!an && _uiState.value.jobRun.running) service.stop()
+            loggedIn.distinctUntilChanged().collectLatest { signedIn ->
+                if (!signedIn && _uiState.value.jobRun.running) service.stop()
                 _uiState.value = CsvImportUiState()
-                if (an) csvImport.observe().collect { process(it) }
+                if (signedIn) csvImport.observe().collect { process(it) }
             }
         } finally {
             follows.set(false)

@@ -165,20 +165,21 @@ test('response fields are required where the server always delivers them: option
   // is null where unknown.
   const LIMIT = {
     inventory: { free: 10, nullable: 13 },
-    settings: { free: 14, nullable: 11 },
+    settings: { free: 14, nullable: 10 },
     minifigs: { free: 21, nullable: 27 },
     finances: { free: 60, nullable: 132 },
-    shared: { free: 35, nullable: 51 },
+    // +1 each: `degraded` on PieceChanged and HouseholdJoined, sent only when a part fell back.
+    shared: { free: 36, nullable: 51 },
     device: { free: 0, nullable: 0 },
     vouchers: { free: 10, nullable: 17 },
-    household: { free: 1, nullable: 4 },
+    household: { free: 2, nullable: 4 },
     catalog: { free: 2, nullable: 21 },
-    account: { free: 52, nullable: 55 },
+    account: { free: 50, nullable: 55 },
     wanted: { free: 32, nullable: 33 },
     sets: { free: 39, nullable: 63 },
     parts: { free: 9, nullable: 20 },
     // +1 nullable: JobsResponse.db is typed now, its csv_cache.last_sync is null before the first sync.
-    management: { free: 42, nullable: 52 },
+    management: { free: 41, nullable: 52 },
   };
   const per = responseFields(openapi());
   const sum = Object.values(per).reduce((a, z) => a + z.fields, 0);

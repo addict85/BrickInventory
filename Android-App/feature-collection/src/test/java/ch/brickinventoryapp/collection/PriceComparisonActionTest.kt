@@ -113,11 +113,11 @@ class PriceComparisonActionTest {
     fun `the set detail opens the comparison the server named`() {
         val falcon = SetView("75192-1", name = "Millennium Falcon",
             priceComparisonUrl = "https://www.toppreise.ch/produktsuche?q=LEGO+75192+Millennium+Falcon")
-        val condition = SetDetailState(AppUiState(), SetDetailUiState(setDetail = falcon), StorageUiState())
+        val uiState = SetDetailState(AppUiState(), SetDetailUiState(setDetail = falcon), StorageUiState())
         val images = ImageLoader.Builder(ctx).build()
         compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
             BrickInventoryManagerTheme {
-                SetDetailScreen(setNumber = "75192-1", condition = condition, actions = NoDetail,
+                SetDetailScreen(setNumber = "75192-1", uiState = uiState, actions = NoDetail,
                     serverUrl = "", imageLoader = images, onBack = {}, onDelete = {})
             }
          } }

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AdminCondition, AdminTheme } from './management';
+import { AdminCondition, AdminTheme, TextPart } from './management';
 import {
   type Route,
   Success,
@@ -79,7 +79,8 @@ export const StartupStatus = z.looseObject({
   error: z.string().nullable().optional(),
   path: z.string().nullable().optional(),
   ready: z.boolean(),
-  step: z.string().nullable(),
+  /** The step as codes; the clients hold the words. */
+  step_parts: z.array(TextPart),
   // Completed steps plus the share of the running one (2.37 = step 3 at 37 %).
   progress: z.number().nonnegative(),
   total: z.number().int(),
@@ -174,7 +175,7 @@ export const routes = {
   'GET /api/v2/settings/theme': { response: AppThemeResponse },
   'GET /api/v2/settings': { response: SettingsResponse },
   'GET /api/v2/settings/default-condition': { response: DefaultConditionResponse },
-  'GET /api/v2/startup-status': { response: StartupStatus },
+  'GET /api/v2/startup-status': { response: StartupStatus, small: true },
   'POST /api/v2/settings/user/theme': {
     input: z.strictObject({ theme: TEXT(40).nullable().optional() }),
     response: AppThemeResponse,

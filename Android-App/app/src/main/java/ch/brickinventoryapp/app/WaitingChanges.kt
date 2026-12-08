@@ -65,6 +65,8 @@ class WaitingList(
 internal fun WaitingChangesDialog(list: WaitingList, onClose: () -> Unit) {
     var asked by rememberSaveable { mutableStateOf<Long?>(null) }
     var compared by rememberSaveable { mutableStateOf<Long?>(null) }
+    // A held change exists only on this device: discarding it is as final as a waiting one.
+    var askedHeld by rememberSaveable { mutableStateOf<Long?>(null) }
     // Everything went out, was discarded or decided while the list stood open: nothing left to show.
     val empty = list.changes.isEmpty() && list.held.isEmpty()
     LaunchedEffect(empty) { if (empty) onClose() }
@@ -80,8 +82,19 @@ internal fun WaitingChangesDialog(list: WaitingList, onClose: () -> Unit) {
         )
         return
     }
+    list.held.firstOrNull { it.id == askedHeld }?.let { h ->
+        Prompt(
+            title = stringResource(R.string.outbox_discard_title),
+            text = stringResource(R.string.outbox_held_discard_text, waitingText(h.what, h.target, h.mine.quantity)),
+            confirm = stringResource(R.string.outbox_discard_confirm),
+            onConfirm = { askedHeld = null; list.dropHeld(h.id) },
+            onCancel = { askedHeld = null },
+            symbol = Icons.Default.Delete,
+        )
+        return
+    }
     list.held.firstOrNull { it.id == compared }?.let { h ->
-        CompareDialog(h, onApply = { compared = null; list.resend(h.id) }, onDrop = { compared = null; list.dropHeld(h.id) },
+        CompareDialog(h, onApply = { compared = null; list.resend(h.id) }, onDrop = { compared = null; askedHeld = h.id },
             onClose = { compared = null })
         return
     }
@@ -95,7 +108,7 @@ internal fun WaitingChangesDialog(list: WaitingList, onClose: () -> Unit) {
         // A Column, not a LazyColumn: the dialog measures its text intrinsically, and the list is short.
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                if (list.held.isNotEmpty()) HeldSection(list) { compared = it }
+                if (list.held.isNotEmpty()) HeldSection(list, onCompare = { compared = it }, onDrop = { askedHeld = it })
                 if (list.changes.isNotEmpty()) {
                     if (list.held.isNotEmpty()) HorizontalDivider()
                     Text(stringResource(R.string.outbox_hint), style = MaterialTheme.typography.bodySmall,
@@ -112,14 +125,14 @@ internal fun WaitingChangesDialog(list: WaitingList, onClose: () -> Unit) {
 }
 
 @Composable
-private fun HeldSection(list: WaitingList, onCompare: (Long) -> Unit) {
+private fun HeldSection(list: WaitingList, onCompare: (Long) -> Unit, onDrop: (Long) -> Unit) {
     Text(stringResource(R.string.outbox_held_title), style = MaterialTheme.typography.titleSmall,
         modifier = Modifier.semantics { heading() })
     Text(stringResource(R.string.outbox_held_hint), style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
     list.held.forEachIndexed { i, h ->
         if (i > 0) HorizontalDivider()
-        HeldRow(h, onCompare = { onCompare(h.id) }, onRetry = { list.resend(h.id) }, onDrop = { list.dropHeld(h.id) })
+        HeldRow(h, onCompare = { onCompare(h.id) }, onRetry = { list.resend(h.id) }, onDrop = { onDrop(h.id) })
     }
 }
 

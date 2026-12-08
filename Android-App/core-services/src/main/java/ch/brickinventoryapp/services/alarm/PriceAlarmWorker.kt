@@ -54,9 +54,9 @@ public class PriceAlarmWorker @AssistedInject constructor(
          * throws: WorkManager can fail on its first access and once crashed the switch; the error is returned so a
          * switch left „on“ without notifications does not go unnoticed.
          */
-        public fun schedule(context: Context, an: Boolean): Throwable? = runCatching {
+        public fun schedule(context: Context, on: Boolean): Throwable? = runCatching {
             val wm = WorkManager.getInstance(context)
-            if (!an) { wm.cancelUniqueWork(NAME); return@runCatching }
+            if (!on) { wm.cancelUniqueWork(NAME); return@runCatching }
             val job = PeriodicWorkRequestBuilder<PriceAlarmWorker>(1, TimeUnit.HOURS)
                 .setConstraints(
                     Constraints.Builder()

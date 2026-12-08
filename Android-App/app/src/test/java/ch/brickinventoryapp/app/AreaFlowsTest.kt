@@ -198,13 +198,13 @@ class AreaFlowsTest {
     @Test
     fun `an empty catalog with a filter offers reset, afterwards tiles are shown`() {
         val sets = listOf(CatalogSetView(setNumber = "10305-1", name = "Lion Knights' Castle", year = 2022, numParts = 4514))
-        var condition by mutableStateOf(CatalogUiState(themeId = 721))
+        var uiState by mutableStateOf(CatalogUiState(themeId = 721))
         val actions = object : CatalogActions by NoCatalogActions {
             override fun setCatalogTheme(themeId: Int?) {
-                condition = CatalogUiState(themeId = themeId, loadedPages = mapOf(1 to sets), total = sets.size)
+                uiState = CatalogUiState(themeId = themeId, loadedPages = mapOf(1 to sets), total = sets.size)
             }
         }
-        show { CatalogScreen(condition, serverUrl = "", catalog = actions, imageLoader = images, onSetClick = {}) }
+        show { CatalogScreen(uiState, serverUrl = "", catalog = actions, imageLoader = images, onSetClick = {}) }
         compose.onNodeWithText(ctx.getString(R.string.filter_reset_all)).performClick()
         compose.waitForIdle()
         compose.onNode(hasText("Lion Knights' Castle", substring = true) and hasClickAction()).fetchSemanticsNode("no tile after the reset")
@@ -219,10 +219,10 @@ class AreaFlowsTest {
             override fun cancelBarcode() = Unit
             override fun cancelCheck() = Unit
         }
-        val condition = BarcodeDialogState(AppUiState(), ScopeUiState(),
+        val uiState = BarcodeDialogState(AppUiState(), ScopeUiState(),
             BarcodeUiState(result = "75192-1", setName = "Millennium Falcon", ownershipQuantity = 2), StorageUiState())
         val rotate = StateRestorationTester(compose)
-        rotate.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {  BrickInventoryManagerTheme { BarcodeResultDialog(condition, actions, images) }  } }
+        rotate.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {  BrickInventoryManagerTheme { BarcodeResultDialog(uiState, actions, images) }  } }
         compose.onNodeWithText(ctx.getString(R.string.barcode_already_owned, 2)).fetchSemanticsNode("ownership not named")
         compose.onNodeWithContentDescription(ctx.getString(R.string.cd_qty_increase)).performClick()
         compose.onNode(hasSetTextAction() and hasText(ctx.getString(R.string.barcode_purchase_price))).performTextInput("650")

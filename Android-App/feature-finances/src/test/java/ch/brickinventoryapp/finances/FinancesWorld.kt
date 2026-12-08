@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.SavedStateHandle
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.testVoucher
+import ch.brickinventoryapp.data.testing.InMemoryChartPeriod
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testFinancesRepository
 import ch.brickinventoryapp.data.testing.testVouchersRepository
@@ -24,7 +25,7 @@ import ch.brickinventoryapp.ui.testing.driveUntil
 /** The sample world with the finance ViewModels, as the app's photos had them. */
 internal class FinancesWorld(texts: Texts) : SampleWorld(texts) {
     fun finances() = t.track(FinanceViewModel(t.area(), t.changes, testFinancesRepository(t.api),
-        SavedStateHandle())).shown { it.financeState }
+        SavedStateHandle(), InMemoryChartPeriod())).shown { it.financeState }
 
     fun vouchers() = t.track(VoucherViewModel(testVouchersRepository(t.api), texts, noFiles, t.messages,
         testAccountRepository(t.api), SavedStateHandle()))
@@ -44,6 +45,6 @@ internal fun Vouchers() {
         testVoucher(id = 1, number = "6061 2345 6789", pin = "4711", amount = 50.0, currency = CurrencyCode("CHF")).asView(),
         testVoucher(id = 2, number = "6061 9876 5432", amount = 20.0, currency = CurrencyCode("CHF")).asView()))
     VouchersPage(vouchers, remember { SnackbarHostState() }, onBack = {}, onBalanceAll = {}, exportOn = {}) { newValue, onNew ->
-        VouchersCard(condition = vouchers, actions = object : VoucherCardActions {}, newValue = newValue, onNew = onNew)
+        VouchersCard(uiState = vouchers, actions = object : VoucherCardActions {}, newValue = newValue, onNew = onNew)
     }
 }

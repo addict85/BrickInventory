@@ -205,7 +205,7 @@ class TipTargetAndNameTest {
     @Test
     fun settings() = check("settings") {
         SettingsScreen(
-            condition = SettingsState(AppUiState(serverUrl = "https://brick.example.org"),
+            uiState = SettingsState(AppUiState(serverUrl = "https://brick.example.org"),
                 "system", Design.CLASSIC, false, false, false, false),
             actions = none<SettingsActions>(),
             appearance = none<AppearanceActions>(), exits = none<SettingsExits>(),

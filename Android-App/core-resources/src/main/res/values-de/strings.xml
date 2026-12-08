@@ -37,7 +37,8 @@
     <string name="login_code_missing">Den Code aus der Authenticator-App eingeben</string>
     <string name="login_code">Code aus der Authenticator-App</string>
     <string name="login_code_hint">Oder einer deiner Wiederherstellungscodes</string>
-    <string name="login_code_step">Code aus der Authenticator-App eingeben. Kein zweiter Faktor eingerichtet? Dann Passwort prüfen.</string>
+    <string name="login_refused">Benutzername, Passwort oder Code falsch.</string>
+    <string name="login_have_code">Ich habe einen Code</string>
     <string name="login_passkey">Mit Passkey anmelden</string>
     <string name="login_passkey_instead_of_code">Passkey statt Code verwenden</string>
     <string name="login_passkey_none">Auf diesem Gerät ist kein Passkey für diesen Server gespeichert.</string>
@@ -751,6 +752,22 @@
     <string name="login_no_account">Noch kein Konto? Registrieren</string>
     <string name="startup_title">Der Server startet</string>
     <string name="startup_hint">Der erste Start nach einer Installation holt den Katalog und dauert einige Minuten. Die App kann offen bleiben.</string>
+    <string name="startup_step_csv_colors">Farben laden…</string>
+    <string name="startup_step_csv_part_categories">Kategorien laden…</string>
+    <string name="startup_step_csv_parts">Teile laden…</string>
+    <string name="startup_step_csv_sets">Sets laden…</string>
+    <string name="startup_step_csv_themes">Themen laden…</string>
+    <string name="startup_step_csv_inventories">Inventare laden…</string>
+    <string name="startup_step_csv_inventory_parts">Inventar-Teile laden…</string>
+    <string name="startup_step_csv_inventory_minifigs">Inventar-Figuren laden…</string>
+    <string name="startup_step_csv_downloading">Download…</string>
+    <string name="startup_step_csv_importing">Import…</string>
+    <string name="startup_step_csv_rows">%1$sk Zeilen</string>
+    <string name="startup_step_catalog_loading">Katalog wird geladen…</string>
+    <string name="startup_step_catalog_not_loaded">Katalog nicht geladen</string>
+    <string name="startup_step_ready_cached">Bereit (Cache)</string>
+    <string name="startup_step_ready">Bereit</string>
+    <string name="startup_step_db_init">Datenbank wird initialisiert…</string>
     <string name="login_forgot">Passwort vergessen?</string>
     <string name="login_back">Zurück zur Anmeldung</string>
     <string name="register_title">Konto erstellen</string>
@@ -763,6 +780,7 @@
     <string name="register_password_short">Das Passwort muss mindestens 12 Zeichen lang sein.</string>
     <string name="register_password_mismatch">Die Passwörter stimmen nicht überein.</string>
     <string name="register_done">Konto erstellt. Bitte bestätige deine E-Mail-Adresse.</string>
+    <string name="register_not_sent">Konto erstellt, aber die Bestätigungsmail ging nicht hinaus. Der Administrator kann dein Konto freischalten.</string>
     <string name="register_console_hint">SMTP ist nicht eingerichtet – der Bestätigungslink steht in der Server-Konsole.</string>
     <string name="forgot_title">Passwort zurücksetzen</string>
     <string name="forgot_hint">Wir schicken dir einen Link, mit dem du ein neues Passwort setzt. Öffne ihn auf diesem Gerät – er führt zur Weboberfläche deines Servers.</string>
@@ -1171,6 +1189,7 @@
     <string name="outbox_discard_for">„%1$s“ verwerfen</string>
     <string name="outbox_discard_title">Änderung verwerfen?</string>
     <string name="outbox_discard_text">„%1$s“ wird nicht gesendet. Die Liste zeigt die Änderung noch bis zur nächsten Verbindung; danach gilt wieder der Stand des Servers.</string>
+    <string name="outbox_held_discard_text">„%1$s“ wird auf diesem Gerät gelöscht. Es gilt der Stand des Servers; das lässt sich nicht rückgängig machen.</string>
     <string name="outbox_discard_confirm">Verwerfen</string>
     <string name="outbox_discarded">Änderung verworfen</string>
     <string name="outbox_set_added">Set %1$s hinzufügen</string>
@@ -1479,4 +1498,12 @@
         <item quantity="one">%1$d PDF bereit zum Herunterladen</item>
         <item quantity="other">%1$d PDFs bereit zum Herunterladen</item>
     </plurals>
+    <string name="crash_report_title">Letzter Absturz</string>
+    <string name="crash_report_hint">Die App wurde unerwartet beendet. Der Bericht bleibt auf diesem Gerät; teile ihn selbst, wenn du Hilfe möchtest.</string>
+    <string name="crash_report_show">Anzeigen</string>
+    <string name="crash_report_copy">Kopieren</string>
+    <string name="crash_report_share">Teilen</string>
+    <string name="crash_report_delete">Löschen</string>
+    <string name="crash_report_delete_title">Absturzberichte löschen?</string>
+    <string name="crash_report_delete_text">Die gespeicherten Absturzberichte werden von diesem Gerät entfernt.</string>
 </resources>

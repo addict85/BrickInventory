@@ -17,7 +17,7 @@ public data class RedemptionJob(
 
 /** What the worker reads from its input. */
 internal sealed interface JobState {
-    data class Da(val job: RedemptionJob) : JobState
+    data class Present(val job: RedemptionJob) : JobState
 
     /** The key only works after unlocking; waiting for it is no failed attempt. */
     data object LockedState : JobState
@@ -39,7 +39,7 @@ internal class JobStore(
     fun put(job: RedemptionJob): String? = encrypt(asText(job), BINDING)
 
     fun read(secret: String): JobState = when (val b = open(secret, BINDING)) {
-        is VaultFinding.Readable -> fromText(b.plaintext)?.let { JobState.Da(it) } ?: JobState.Unreadable
+        is VaultFinding.Readable -> fromText(b.plaintext)?.let { JobState.Present(it) } ?: JobState.Unreadable
         VaultFinding.LockedState -> JobState.LockedState
         VaultFinding.Gone -> JobState.Unreadable
     }

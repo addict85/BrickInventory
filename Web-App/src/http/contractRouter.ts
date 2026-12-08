@@ -208,38 +208,58 @@ export type KeyBelow<P extends string> = Key extends infer K
     : never
   : never;
 /** What a route returns is put by the router into the envelope `{ success: true, … }`. Only
- * routes whose contract names `success` have one; the others answer themselves. */
+ * routes whose contract names `success` have one; the others answer themselves. `object`, not
+ * `Record<string, unknown>`, for a contract without fields: an interface has no index signature. */
 export type Result<K extends Key> =
   ResponseBody<K> extends infer R
     ? [keyof R] extends [never]
       ? [R] extends [never]
         ? never
-        : Record<string, unknown>
+        : object
       : 'success' extends keyof R
         ? Omit<R, 'success'>
         : never
     : never;
 // biome-ignore lint/suspicious/noConfusingVoidType: a route also answers itself (`return sendError(…)`), and that is void.
 type ReturnValue<K extends Key> = Result<K> | Response | undefined | void;
+/** Fields of a returned object the contract does not name. TypeScript checks surplus fields only on a
+ * literal written at the target type; a handler's inferred result or an interface value slips past.
+ * An open contract, or a value typed as a record, names no fields to compare. */
+type Surplus<K extends Key, T> = T extends Response
+  ? never
+  : T extends object
+    ? [keyof ResponseBody<K>] extends [never]
+      ? never
+      : string extends keyof T
+        ? never
+        : Exclude<keyof T, keyof Result<K>>
+    : never;
+/** T when it names only contract fields, otherwise T with each surplus field turned into an error. */
+export type FitsContract<K extends Key, T> = [Surplus<K, T>] extends [never]
+  ? T
+  : T & { [F in Surplus<K, T>]: 'not in the contract' };
 /** An event of a stream in the same envelope as the query's response (contract: `ereignis`). */
 export const inShell = <T extends object>(data: T) => ({ success: true as const, ...data });
 
-export type Handler<K extends Key, R extends Request> = (
+export type Handler<K extends Key, R extends Request, T extends ReturnValue<K> = ReturnValue<K>> = (
   req: Request0<K, R>,
   res: Reply<K>,
-) => ReturnValue<K> | Promise<ReturnValue<K>>;
+) => FitsContract<K, T> | Promise<FitsContract<K, T>>;
 type IntermediateStep = (req: Request, res: Response, next: NextFunction) => unknown;
 
 interface ContractRoutes<P extends string> {
   readonly prefix: P;
   /** Registers the route of the contract key: method, path and types come from it.
    * If a guard comes first, the route gets its request type. */
-  endpoint<K extends KeyBelow<P>, R extends Request>(
+  endpoint<K extends KeyBelow<P>, R extends Request, T extends ReturnValue<K>>(
     key: K,
     w: Guard<R>,
-    ...steps: [...IntermediateStep[], Handler<K, R>]
+    ...steps: [...IntermediateStep[], Handler<K, R, T>]
   ): ContractRouter<P>;
-  endpoint<K extends KeyBelow<P>>(key: K, ...steps: [...IntermediateStep[], Handler<K, Request>]): ContractRouter<P>;
+  endpoint<K extends KeyBelow<P>, T extends ReturnValue<K>>(
+    key: K,
+    ...steps: [...IntermediateStep[], Handler<K, Request, T>]
+  ): ContractRouter<P>;
   /** Mounts a router with the same or a longer prefix. */
   attachOne<Q extends `${P}${string}`>(kind: ContractRouter<Q>): ContractRouter<P>;
 }

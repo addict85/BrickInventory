@@ -1,12 +1,12 @@
 package ch.brickinventoryapp.uistate
 
 /**
- * Part categories from Rebrickable in German, word by word like [ColorGerman]: next to
+ * Part categories from Rebrickable in German, word by word like [GermanColorNames]: next to
  * „Farbe Rot“ there would otherwise stand „Kategorie Bricks“. Unknown words stay
  * English; the data itself stays English (filters and server work with it). The vocabulary
  * (CategoryWords) is generated from shared/category-words.json for both apps.
  */
-public object CategoryGerman {
+public object GermanCategoryNames {
     /** „Bricks Sloped“ → „Steine schräg“, „Minifig Upper Body“ → „Minifigur Oberkörper“. */
     public fun translate(en: String): String {
         val parts = Regex("""(\s+|,|-)""").split(en.trim()).filter { it.isNotBlank() }

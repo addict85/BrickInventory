@@ -84,7 +84,7 @@ async function getSettingsTheme(
   const uid = await userIdTheRequest(d.account, req);
   res.set('Cache-Control', 'no-cache');
   res.set('Vary', 'Cookie, Authorization');
-  return { ...(await d.settings.themeFor(uid)) };
+  return await d.settings.themeFor(uid);
 }
 
 // Before router.use(requireLogin): the app manages its accesses with a token, not with a session.
@@ -190,11 +190,11 @@ async function postSettingsUserDefaultCondition(
 
 // ── Household: linking accounts (rules in src/household/household.ts) ───────────
 async function getSettingsHousehold(d: Deps, req: Request0<'GET /api/v2/settings/household'>) {
-  return { ...(await d.household.householdStatus(req.apiUser.user_id)) };
+  return await d.household.householdStatus(req.apiUser.user_id);
 }
 
 async function postSettingsHouseholdInvite(d: Deps, req: Request0<'POST /api/v2/settings/household/invite'>) {
-  return { ...(await d.household.createInvitation(req.apiUser.user_id)) };
+  return await d.household.createInvitation(req.apiUser.user_id);
 }
 
 async function postSettingsHouseholdRedeemCheck(
@@ -203,7 +203,7 @@ async function postSettingsHouseholdRedeemCheck(
 ) {
   const tooOften = await d.account.accountThrottled('haushalt-pruefen', req.apiUser.user_id, 30, 60 * 60 * 1000);
   if (tooOften) failDomain('too_many', 'too_many_requests', { minutes: tooOften.waitMin });
-  return { ...(await d.household.checkInvitation(req.apiUser.user_id, req.input.code)) };
+  return await d.household.checkInvitation(req.apiUser.user_id, req.input.code);
 }
 
 // The main account then writes this account's inventory for good: the invitation code is the
@@ -215,32 +215,30 @@ async function postSettingsHouseholdRedeem(
 ) {
   const uid = req.apiUser.user_id;
   await requireStepUp(d.account, req, res);
-  return { ...(await d.account.joinHousehold(uid, req.input.code)) };
+  return await d.account.joinHousehold(uid, req.input.code);
 }
 
 async function postSettingsHouseholdUnlink(d: Deps, req: Request0<'POST /api/v2/settings/household/unlink'>) {
-  return {
-    ...(await d.household.unlinkAccounts(req.apiUser.user_id, req.input.sub_user_id, req.input.main_user_id)),
-  };
+  return await d.household.unlinkAccounts(req.apiUser.user_id, req.input.sub_user_id, req.input.main_user_id);
 }
 
 async function postSettingsHouseholdFormerDismiss(
   d: Deps,
   req: Request0<'POST /api/v2/settings/household/former/dismiss'>,
 ) {
-  return { ...(await d.household.discardSeparated(req.apiUser.user_id, req.input.sub_user_id)) };
+  return await d.household.discardSeparated(req.apiUser.user_id, req.input.sub_user_id);
 }
 
 /** For manual comparison; the same value is `fp` in the app's QR code. */
 async function getSettingsTls() {
-  return { ...(await tlsInfo()) };
+  return await tlsInfo();
 }
 
 // Empty means "the administrator's default".
 async function postSettingsUserTheme(d: Deps, req: Request0<'POST /api/v2/settings/user/theme'>) {
   const uid = req.apiUser.user_id;
   await d.settings.setOwnTheme(uid, req.input.theme);
-  return { ...(await d.settings.themeFor(uid)) };
+  return await d.settings.themeFor(uid);
 }
 
 /** Browser sessions beside the app accesses: a lost laptop is signed out on its own, like a phone. */

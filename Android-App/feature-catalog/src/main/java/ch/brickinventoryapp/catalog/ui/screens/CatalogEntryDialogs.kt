@@ -97,7 +97,7 @@ internal fun CatalogAddDialog(
             singleLine = true, modifier = Modifier.fillMaxWidth(),
             keyboardOptions = NumericInput.priceKeyboard()
         )
-        ConditionRow(condition = condition, onUiState = { condition = it })
+        ConditionRow(condition = condition, onConditionChange = { condition = it })
         StorageLocationEntry(storageLocation, storageLocations, { storageLocation = it })
     }
 }
@@ -139,7 +139,7 @@ internal fun WantedItemDialog(
         // Target account as when entering; hides itself with fewer than
         // two members.
         OwnerPicker(householdMembers, account, { account = it })
-        ConditionRow(condition = condition, onUiState = { condition = it })
+        ConditionRow(condition = condition, onConditionChange = { condition = it })
         HorizontalDivider()
         Text(stringResource(R.string.detail_alert),
              style = MaterialTheme.typography.labelLarge)

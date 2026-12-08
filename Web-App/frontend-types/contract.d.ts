@@ -555,6 +555,7 @@ export type ErrorCode =
   | 'set_number_required'
   | 'set_parameter_missing'
   | 'barcode_not_a_set'
+  | 'barcode_sources_slow'
   | 'part_not_manual'
   | 'color_required'
   | 'minifig_not_manual'
@@ -575,6 +576,7 @@ export type ErrorCode =
   | 'upload_quota_full'
   | 'upload_total_full'
   | 'file_not_available'
+  | 'file_not_found'
   | 'json_invalid'
   | 'request_json_invalid'
   | 'request_too_large'
@@ -905,6 +907,7 @@ export type HouseholdJoined = {
     username: string;
     [field: string]: unknown;
   };
+  degraded?: string[];
   [field: string]: unknown;
 };
 export type HouseholdMember = {
@@ -1679,6 +1682,7 @@ export type PieceChanged = {
   success: boolean;
   quantity?: number;
   version: string;
+  degraded?: string[];
   [field: string]: unknown;
 };
 export type PnlResponse = {
@@ -1963,7 +1967,6 @@ export type RawSettings = {
 };
 export type RegisterResponse = {
   success: boolean;
-  message: string;
   email_sent: boolean;
   console_mode: boolean;
   error?: string | null;
@@ -2217,7 +2220,7 @@ export type StartupStatus = {
   error?: string | null;
   path?: string | null;
   ready: boolean;
-  step: string | null;
+  step_parts: TextPart[];
   progress: number;
   total: number;
   sub: string | null;
@@ -2665,7 +2668,7 @@ export type Route =
   | { m: 'POST'; p: '/v2/admin/price-probe'; a: Diagnose }
   | { m: 'POST'; p: '/v2/admin/redownload-missing-images'; a: AdminStarted }
   | { m: 'POST'; p: '/v2/admin/reimport-instructions'; a: InstructionsEnqueued }
-  | { m: 'POST'; p: '/v2/admin/trigger-csv-sync'; a: AdminMessage }
+  | { m: 'POST'; p: '/v2/admin/trigger-csv-sync'; a: POST_api_v2_sets_import_csv_cancel }
   | { m: 'POST'; p: '/v2/admin/trigger-price-job'; a: AdminStarted }
   | { m: 'GET'; p: '/v2/alerts'; a: PriceAlertsResponse }
   | { m: 'POST'; p: '/v2/alerts/import/csv'; a: POST_api_v2_minifigs_import_csv }

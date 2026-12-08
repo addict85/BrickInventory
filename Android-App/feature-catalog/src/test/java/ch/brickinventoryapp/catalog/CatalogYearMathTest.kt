@@ -44,7 +44,7 @@ class CatalogYearMathTest {
     )
     private val TOTAL = 100
 
-    private fun year(share: Float) = CatalogYearMath.yearAnPosition(share, TOTAL, DISTRIBUTION)
+    private fun year(share: Float) = CatalogYearMath.yearAtPosition(share, TOTAL, DISTRIBUTION)
 
     @Test
     fun `nine tenths down is not yet at the oldest year`() {
@@ -82,8 +82,8 @@ class CatalogYearMathTest {
 
     @Test
     fun `without a distribution or without sets there is no label`() {
-        assertNull(CatalogYearMath.yearAnPosition(0.5f, TOTAL, emptyList()))
-        assertNull(CatalogYearMath.yearAnPosition(0.5f, 0, DISTRIBUTION))
+        assertNull(CatalogYearMath.yearAtPosition(0.5f, TOTAL, emptyList()))
+        assertNull(CatalogYearMath.yearAtPosition(0.5f, 0, DISTRIBUTION))
     }
 
     @Test
@@ -127,6 +127,6 @@ class CatalogYearMathTest {
         // Distribution covers less than `total` — sets without a year count in
         // `total` but don't appear in the distribution. Then the
         // last year applies, exactly as in the web app.
-        assertEquals(1965, CatalogYearMath.yearAnPosition(1f, 500, DISTRIBUTION))
+        assertEquals(1965, CatalogYearMath.yearAtPosition(1f, 500, DISTRIBUTION))
     }
 }

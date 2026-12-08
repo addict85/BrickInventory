@@ -17,7 +17,7 @@ const BUNDLE_PATH = process.env.TEST_BUNDLE || BUNDLE_FILE;
 const BUNDLE = fs.readFileSync(BUNDLE_PATH, 'utf8');
 
 const SIGNED_IN = {
-  '/v2/startup-status': { ready: true, progress: 0, total: 0, step: null, sub: null },
+  '/v2/startup-status': { ready: true, progress: 0, total: 0, step_parts: [], sub: null },
   '/v2/auth/me': {
     success: true,
     loggedIn: true,

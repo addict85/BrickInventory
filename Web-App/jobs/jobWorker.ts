@@ -158,7 +158,7 @@ async function afterError(
     }
     return;
   }
-  const text = errorMessage(e) || 'Unbekannter Fehler';
+  const text = errorMessage(e);
   log.warn(`[jobs] ${a.type} #${a.id} attempt ${a.attempts}/${a.max_attempts}: ${text}`);
   if (await d.failed(a, text, e instanceof PayloadInvalid)) {
     if (payload) await d.inNamesOfJob(a, async () => b?.givenUp?.(payload, text, a));

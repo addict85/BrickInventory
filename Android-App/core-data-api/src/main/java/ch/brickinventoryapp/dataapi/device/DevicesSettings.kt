@@ -12,12 +12,12 @@ public enum class PrewarmNetwork { WIFI, MOBILE, ROAMING }
  */
 public interface DevicesSettings {
     public val alarmMessagesEnabled: Flow<Boolean>
-    public suspend fun setAlarmMessages(an: Boolean)
+    public suspend fun setAlarmMessages(on: Boolean)
     public fun warmUpAllowed(network: PrewarmNetwork): Flow<Boolean>
     public suspend fun warmUpSet(network: PrewarmNetwork, allowed: Boolean)
 }
 
 /** Schedules the hourly price alert on or off; reports a failure back instead of throwing. */
 public interface AlarmPlanner {
-    public suspend fun schedule(an: Boolean): Throwable?
+    public suspend fun schedule(on: Boolean): Throwable?
 }

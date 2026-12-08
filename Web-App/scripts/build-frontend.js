@@ -53,6 +53,7 @@ const CORE = [
   'state.js',
   'load-guard.js',
   'registry.js',
+  'storage.js',
   'theme-boot.js',
 ];
 /** Tools without knowledge of sets, parts or money: page, server, forms, dialogs, navigation, chart axes. */

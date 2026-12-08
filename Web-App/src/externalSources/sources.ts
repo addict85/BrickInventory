@@ -38,7 +38,7 @@ export function buildSources(z: ClientsAccess) {
     setDetails: bs.setDetails,
     checkBricksetAccess: bs.checkBricksetAccess,
     brickset: bs,
-    productTitle: (ean13: string) => productTitle(rb.httpsGetRobust, ean13),
+    productTitle,
     loadCatalogCsv,
     /** Without a key; here so that a test replaces it per set of services (testSources). */
     legoFetch,

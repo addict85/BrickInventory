@@ -74,12 +74,7 @@ export async function loadSecondFactor() {
     if (secondFactorState.mandatory) G('sf-start')?.focus();
     return;
   }
-  // Old-style codes expire (migration 0122); only the owner knows whether the open ones are old.
-  const old = d.old_codes_until
-    ? html`<p role="note" data-style="margin:0 0 .75rem 0">${ico('warning')} ${tRaw('sf.old_codes', { bis: fmtDate(d.old_codes_until) })}</p>`
-    : '';
   render(html`<p data-style="font-size:var(--fs-3);margin:0 0 .75rem 0">${ico('ok')} ${tRaw('sf.active', { n: d.codes_left })}</p>
-    ${old}
     <div class="sf-buttons">
       ${button('newRecoveryCodes', tRaw('sf.new_codes'))}
       ${button('disableSecondFactor', tRaw(loggedInAccount?.isAdmin ? 'sf.new_setup' : 'sf.disable'), 'bd')}

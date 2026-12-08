@@ -256,7 +256,7 @@ private fun AlarmCreate(actions: SettingsActions) {
         keyboardOptions = NumericInput.setNumberKeyboard(), shape = Shapes.field,
         modifier = Modifier.amountWidth(),
     )
-    ConditionRow(condition = condition, onUiState = { condition = it }, modifier = Modifier.amountWidth())
+    ConditionRow(condition = condition, onConditionChange = { condition = it }, modifier = Modifier.amountWidth())
     SegmentChoice(
         options = listOf(AlarmDirection.BELOW to stringResource(R.string.detail_alert_chip_below),
                           AlarmDirection.OVER to stringResource(R.string.detail_alert_chip_above)),

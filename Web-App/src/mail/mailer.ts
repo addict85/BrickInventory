@@ -60,7 +60,6 @@ export type AccountNotice =
   | 'takeover_announced'
   | 'admin_takeover_announced'
   | 'admin_takeover_cancelled'
-  | 'old_codes_expiry'
   | 'admin_action_performed'
   | 'admin_action_received'
   | 'login_release'
@@ -147,9 +146,6 @@ function takeoverSentences(o: NoticeDetails, en: boolean) {
     login_release: en
       ? `your account reached the limit of failed sign-in attempts. Signing in with the password from a new place (address ${addressOr}) is blocked for now. If that was you, open the link below: it allows signing in from that address again. If not, ignore this email.`
       : `für dein Konto ist die Grenze der Fehlversuche erreicht. Mit dem Passwort ist die Anmeldung von einem neuen Ort (Adresse ${addressOr}) vorerst gesperrt. Warst du das, öffne den Link unten: Er schaltet die Anmeldung von dieser Adresse wieder frei. Sonst ignoriere diese Mail.`,
-    old_codes_expiry: en
-      ? `you signed in with a recovery code from before 1 November 2026. Codes of that kind are only accepted until ${u.until}. Create new recovery codes under Menu → Account → Two-factor authentication.`
-      : `du hast dich mit einem Wiederherstellungscode von vor dem 01.11.2026 angemeldet. Codes dieser Art gelten nur noch bis ${u.until}. Erzeuge unter Menü → Konto → Zweiter Faktor neue Wiederherstellungscodes.`,
   };
 }
 

@@ -11,6 +11,7 @@ import './view-state.js';
 import './targets.js';
 import './state.js';
 import './load-guard.js';
+import './storage.js';
 import '../i18n.js';
 
 // Building blocks

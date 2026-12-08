@@ -1293,7 +1293,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminMessage"
+                  "$ref": "#/components/schemas/POST_api_v2_sets_import_csv_cancel"
                 }
               }
             }
@@ -12453,7 +12453,8 @@
               }
             }
           }
-        }
+        },
+        "x-small": true
       }
     },
     "/api/v2/stats": {
@@ -16908,6 +16909,7 @@
           "set_number_required",
           "set_parameter_missing",
           "barcode_not_a_set",
+          "barcode_sources_slow",
           "part_not_manual",
           "color_required",
           "minifig_not_manual",
@@ -16928,6 +16930,7 @@
           "upload_quota_full",
           "upload_total_full",
           "file_not_available",
+          "file_not_found",
           "json_invalid",
           "request_json_invalid",
           "request_too_large",
@@ -18198,6 +18201,12 @@
               "username"
             ],
             "additionalProperties": {}
+          },
+          "degraded": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -21878,6 +21887,12 @@
           },
           "version": {
             "type": "string"
+          },
+          "degraded": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -23166,9 +23181,6 @@
           "success": {
             "type": "boolean"
           },
-          "message": {
-            "type": "string"
-          },
           "email_sent": {
             "type": "boolean"
           },
@@ -23184,7 +23196,6 @@
         },
         "required": [
           "success",
-          "message",
           "email_sent",
           "console_mode"
         ],
@@ -24376,11 +24387,11 @@
           "ready": {
             "type": "boolean"
           },
-          "step": {
-            "type": [
-              "string",
-              "null"
-            ]
+          "step_parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TextPart"
+            }
           },
           "progress": {
             "type": "number",
@@ -24400,7 +24411,7 @@
         },
         "required": [
           "ready",
-          "step",
+          "step_parts",
           "progress",
           "total",
           "sub"

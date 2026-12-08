@@ -32,7 +32,7 @@ class ServerStartTest {
     @Test
     fun `a progress with share is read`() = withRepo(::testManagementRepository) { paths, admin ->
         // The server reports steps including the share of the running one (2.37 of 8).
-        paths.responses["/api/v2/startup-status"] = """{"ready":false,"step":"Teile","progress":2.37,"total":8}"""
+        paths.responses["/api/v2/startup-status"] = """{"ready":false,"step_parts":[{"code":"csv_parts"}],"progress":2.37,"total":8,"sub":null}"""
         val r = runBlocking { admin.getStartupStatus() }
         assert(r is Outcome.Success) { "Start state not read: $r" }
         assertEquals(2.37f / 8, (r as Outcome.Success).data.share!!, 0.0001f)

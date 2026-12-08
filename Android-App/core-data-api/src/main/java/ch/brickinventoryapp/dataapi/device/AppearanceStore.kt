@@ -11,10 +11,10 @@ public interface AppearanceStore {
     public fun brightness(): String
     public fun applyBrightness(choice: String)
     public fun systemColors(): Boolean
-    public fun applySystemColors(an: Boolean)
+    public fun applySystemColors(on: Boolean)
     public fun hidePreview(): Boolean
-    public fun applyPreviewHidden(an: Boolean)
+    public fun applyPreviewHidden(on: Boolean)
     public fun showWidgetValues(): Boolean
-    public fun showSetWidgetValues(an: Boolean)
+    public fun showSetWidgetValues(on: Boolean)
     public suspend fun saveLanguage(lang: String)
 }

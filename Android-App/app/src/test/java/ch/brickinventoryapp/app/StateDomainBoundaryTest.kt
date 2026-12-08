@@ -51,7 +51,7 @@ class StateDomainBoundaryTest {
         "currencyAdopted" to { it.currencyAdopted(CurrencyCode.EUR) },
         "languageChanged" to { it.languageChanged("fr") },
         "setDesign" to { it.setDesign(Design.STUD) },
-        "serverStartChanged" to { it.serverStartChanged(StartStateView(false, "Katalog", null, 2.0, 8)) },
+        "serverStartChanged" to { it.serverStartChanged(StartStateView(false, emptyList(), null, 2.0, 8)) },
     )
 
     @Test

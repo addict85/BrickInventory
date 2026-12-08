@@ -1,16 +1,15 @@
 /**
  * UX check 28 on the real bundle in jsdom: singular and plural of the metrics and their explanation (M1), the
- * optional code in the second login step (M2), all field errors of the password rule at once (N6), no duplicate
+ * neutral refusal and the optional code field (M2), all field errors of the password rule at once (N6), no duplicate
  * sums in the finances (N7) and the hint without HTTPS in user language (N10).
  *
  * Counter-checks (measured 15.11.2026, each on its own, bundle rebuilt):
  *   A  kennzahl() writes only the number (label stays „Sets“) → red: “M1 a set …” („Set“ ≠ „Sets“)
  *   B  #bstat-hinweis not filled → red: “M1 a set …” (explanation missing below the bar)
- *   C  (01.12.2026) lc back in the required check of loginFieldsFilled → red: “M2 …” (no second
- *      request: the code is optional since the server asks every account without one for it)
- *   D  lc-status not set → red: “M2 …” (sentence „Code aus der Authenticator-App eingeben …“ missing)
- *   I  (06.12.2026) askSecondFactor() focuses and marks lp again instead of lc → red: “M2 …” (the
- *      focus goes to the code field)
+ *   C  (07.12.2026) lc back in the required check of loginFieldsFilled → red: “M2 …” (no second
+ *      request: the code is optional, an account without a factor may open the field too)
+ *   D  (07.12.2026) the lc-open click handler without lc.focus() → red: “M2 …” (the focus goes to the
+ *      code field)
  *   H  (01.12.2026) the sets metric back to the number of copies → red: “M1 several sets …”
  *      (4 instead of 3, no „4 Exemplare“ below)
  *   E  btn-sav-pw again with return after the error at the first field → red: “N6 …” (repetition without message)
@@ -63,13 +62,13 @@ test('M1 several sets with parts: plural, no explanation', async () => {
   }
 });
 
-test('M2 empty code in the second step: optional, the request goes without it', async () => {
+test('M2 a refused login names no factor; the code field opens on request and stays optional', async () => {
   const { w, d, calls } = await openUi(
     {
       '/v2/auth/login': {
         $status: 401,
         success: false,
-        error: 'Code aus der Authenticator-App nötig',
+        error: 'Bitte den Code aus der Authenticator-App eingeben.',
         code: 'second_factor_required',
         second_factor: true,
       },
@@ -82,19 +81,17 @@ test('M2 empty code in the second step: optional, the request goes without it', 
     d.getElementById('lu').value = 'anna';
     d.getElementById('lp').value = 'richtig-Passwort-1';
     d.getElementById('btn-login').click();
-    await waitFor(() => d.getElementById('lc-row').style.display === '');
+    await waitFor(() => !d.getElementById('lc-open').hidden);
     assert.equal(logins().length, 1);
-    const status = d.getElementById('lc-status');
-    assert.equal(status.getAttribute('role'), 'status');
-    assert.match(
-      text(status),
-      /^Code aus der Authenticator-App eingeben\. Kein zweiter Faktor eingerichtet\? Dann Passwort prüfen\./,
-    );
-    assert.match(d.getElementById('lc').getAttribute('aria-describedby') || '', /\blc-status\b/);
-    assert.equal(text(d.getElementById('lerr')), '', 'without a code, no combined message yet');
-    // The code step is the next step, not an error: the password field stays unmarked.
+    assert.equal(text(d.getElementById('lerr')), 'Benutzername, Passwort oder Code falsch.');
+    assert.equal(d.getElementById('lc-row').style.display, 'none', 'the code field waits for the button');
+    assert.equal(text(d.getElementById('lc-open')), 'Ich habe einen Code');
+    assert.equal(d.activeElement?.id, 'lp');
+
+    d.getElementById('lc-open').click();
+    assert.equal(d.getElementById('lc-row').style.display, '');
     assert.equal(d.activeElement?.id, 'lc', 'the focus goes to the code field');
-    assert.notEqual(d.getElementById('lp').getAttribute('aria-invalid'), 'true');
+    assert.equal(d.getElementById('lc-open').hidden, true);
 
     d.getElementById('btn-login').click();
     await waitFor(() => logins().length === 2);
@@ -103,6 +100,7 @@ test('M2 empty code in the second step: optional, the request goes without it', 
 
     // The answer to the second request empties the field again; only then type the code.
     await tick(50);
+    assert.equal(d.getElementById('lc-row').style.display, '', 'an open code field stays open');
     d.getElementById('lc').value = '123456';
     d.getElementById('btn-login').click();
     await waitFor(() => logins().length === 3);

@@ -111,6 +111,8 @@ export const DE = {
   set_number_required: 'set_number erforderlich',
   set_parameter_missing: 'Parameter set fehlt',
   barcode_not_a_set: 'Kein Set für „{barcode}“ gefunden. Bitte Setnummer manuell eingeben.',
+  barcode_sources_slow:
+    'Die Set-Quellen antworten gerade langsam. Die Suche läuft weiter – bitte in ein paar Sekunden nochmals scannen oder die Setnummer eingeben.',
   part_not_manual: 'Teil nicht gefunden oder nicht manuell hinzugefügt',
   color_required: 'color_id erforderlich (die neue Farbe)',
   minifig_not_manual: 'Minifigur nicht gefunden oder nicht manuell hinzugefügt',
@@ -132,6 +134,7 @@ export const DE = {
   upload_total_full:
     'Der Speicherplatz für hochgeladene Dateien auf dem Server ({mb} MB für alle Konten) ist belegt — bitte den Administrator fragen',
   file_not_available: 'Datei nicht verfügbar',
+  file_not_found: 'Datei nicht gefunden',
   json_invalid: 'Ungültige JSON-Datei',
   request_json_invalid: 'Die Anfrage ist kein gültiges JSON',
   request_too_large: 'Die Anfrage ist zu gross',

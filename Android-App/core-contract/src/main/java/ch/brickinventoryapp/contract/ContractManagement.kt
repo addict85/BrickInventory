@@ -361,10 +361,3 @@ public data class RateLimits(
     @SerialName("rebrickable") val rebrickable: RateLimit,
     @SerialName("brickset") val brickset: RateLimit,
 )
-
-@Serializable
-public data class TextPart(
-    @SerialName("code") val code: String,
-    @SerialName("values") val values: JsonObject = JsonObject(emptyMap()),
-    @SerialName("ago") val ago: String = "",
-)

@@ -1,6 +1,7 @@
 // The server administration (administrators): source credentials and limits, mail, registration,
 // caches, defaults for new accounts, the app theme and the sub-pages of the settings tab. Fills
 // its fields when the account settings are applied ('settingsApplied').
+import { stored } from './storage.js';
 import { emit, subscribe } from './events.js';
 import { registerTarget } from './targets.js';
 import { registerActions } from './registry.js';
@@ -343,22 +344,10 @@ export function settingsSection(id, ev) {
     if (l.getAttribute('data-arg') === target.id) l.setAttribute('aria-current', 'page');
     else l.removeAttribute('aria-current');
   }
-  try {
-    localStorage.setItem(ONCE_KEY, target.id);
-  } catch (_) {
-    /* convenience only */
-  }
+  stored.set(ONCE_KEY, target.id);
   if (ev) reportSection();
 }
-settingsSection(
-  (() => {
-    try {
-      return localStorage.getItem(ONCE_KEY);
-    } catch (_) {
-      return null;
-    }
-  })(),
-);
+settingsSection(stored.get(ONCE_KEY));
 
 /** Checks the stored credential, like the setup wizard — also later, without reopening it.
  * @this {HTMLButtonElement} @param {string} source */

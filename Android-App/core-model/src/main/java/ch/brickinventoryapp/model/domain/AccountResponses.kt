@@ -46,8 +46,8 @@ public data class QrPickupState(
 /** What the server offers without sign-in. */
 public data class RegistrationState(val open: Boolean, val passkey: Boolean, val passwordForget: Boolean, val mailSending: Boolean)
 
-/** A new account; [withoutMailSending]: the link stands in the server log instead of in an email. */
-public data class Registration(val message: String?, val withoutMailSending: Boolean)
+/** A new account; [emailSent]: the confirmation mail went out; [withoutMailSending]: the link stands in the server log. */
+public data class Registration(val emailSent: Boolean, val withoutMailSending: Boolean)
 
 /** The details of a new account; empty names mean „not given“. */
 public data class AccountCreation(

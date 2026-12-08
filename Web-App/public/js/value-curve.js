@@ -9,12 +9,17 @@ import { scopeMode } from './account-filter.js';
 import { chartWidth } from './chart-axes.js';
 import { portfolioChartSVG, chartEmpty } from './portfolio-chart.js';
 import { viewState } from './view-state.js';
+import { stored } from './storage.js';
 
 /** @typedef {import('./finance-metrics.js').Overview} Overview */
+// The chosen period is a preference of the device, like the parts order: kept per browser, so the
+// overview opens with it instead of asking again each time. Without a choice yet: a month.
+const PERIOD_KEY = 'bim_finance_period';
+const PERIODS = ['week', 'month', 'year', 'max'];
+const storedPeriod = stored.get(PERIOD_KEY);
 const valueCurveState = viewState(() => ({
-  // Value trend of the holdings: period, curve and reference line all from /v2/finance/overview. The longest
-  // period is preselected, as in the app: a week often has only one data point on a fresh collection.
-  chartPeriod: 'max',
+  // Value trend of the holdings: period, curve and reference line all from /v2/finance/overview.
+  chartPeriod: storedPeriod && PERIODS.includes(storedPeriod) ? storedPeriod : 'month',
   /** Last drawn snapshot — redrawn in the new width when the phone is rotated. @type {Overview | null} */
   last: null,
   curveWidth: 0,
@@ -27,14 +32,20 @@ const valueCurveState = viewState(() => ({
  */
 function setChartPeriod(period) {
   valueCurveState.chartPeriod = period;
-  // Only the period buttons: the filter chips below share the same class.
+  stored.set(PERIOD_KEY, period);
+  markPeriod();
+  loadPortfolioChart();
+}
+
+/** Only the period buttons: the filter chips below share the same class. */
+function markPeriod() {
   document.querySelectorAll('.period-choice .period-btn').forEach(b => {
-    const on = /** @type {HTMLElement} */ (b).dataset.period === period;
+    const on = /** @type {HTMLElement} */ (b).dataset.period === valueCurveState.chartPeriod;
     b.classList.toggle('active', on);
     b.setAttribute('aria-pressed', String(on));
   });
-  loadPortfolioChart();
 }
+markPeriod();
 
 /** Period and account filter of the snapshot on show, as the query of /v2/finance/overview. */
 export const overviewQuery = () =>

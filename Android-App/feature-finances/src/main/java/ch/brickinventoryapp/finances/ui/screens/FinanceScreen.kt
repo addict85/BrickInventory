@@ -79,7 +79,7 @@ public fun FinanceRoute(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun FinanceScreen(
-    condition: FinanceState,
+    uiState: FinanceState,
     actions: FinanceActions,
     imageLoader: ImageLoader,
     /** Click on a set — only the graph knows the NavController. */
@@ -89,8 +89,8 @@ internal fun FinanceScreen(
     /** Scroll state from outside: the target is discarded when a detail is opened. */
     listState: LazyListState = rememberLazyListState(),
 ) {
-    val state = condition.state
-    val financeState = condition.financeState
+    val state = uiState.state
+    val financeState = uiState.financeState
 
     val valuation = financeState.valuation
     val isLoading = financeState.valuationLoad.loading
@@ -126,7 +126,7 @@ internal fun FinanceScreen(
         val edge = PaddingValues(horizontal = Spacing.large, vertical = Spacing.medium)
         val spacing = Arrangement.spacedBy(10.dp)
         val overviewItems: LazyListScope.() -> Unit = {
-            financeOverviewItems(condition, actions, locale, ::fmtValue)
+            financeOverviewItems(uiState, actions, locale, ::fmtValue)
         }
         // The rows: filter, sets, parts, minifigures.
         val rows: LazyListScope.() -> Unit = {
@@ -168,19 +168,19 @@ private fun refresh(actions: FinanceActions, financeState: FinanceUiState) {
  * from the server's overview; the rows below come from the valuations.
  */
 private fun LazyListScope.financeOverviewItems(
-    condition: FinanceState,
+    uiState: FinanceState,
     actions: FinanceActions,
     locale: Locale,
     fmtValue: (Money?) -> String,
 ) {
-    val financeState = condition.financeState
+    val financeState = uiState.financeState
     val overview = financeState.overview
-    val members = condition.glance.householdMembers
+    val members = uiState.glance.householdMembers
     val onRefresh = { refresh(actions, financeState) }
     // Account filter — appears only for a main account with sub-accounts. It applies to
     // ALL numbers of this tab: curve, cards, sets, parts and minifigures.
     if (members.size > 1) item {
-        FinanceScopeRow(members, condition.glance.scopeModes[ScopeFilter.View.FINANCE] ?: ScopeFilter.ALL) {
+        FinanceScopeRow(members, uiState.glance.scopeModes[ScopeFilter.View.FINANCE] ?: ScopeFilter.ALL) {
             actions.setScope(ScopeFilter.View.FINANCE, it)
         }
     }

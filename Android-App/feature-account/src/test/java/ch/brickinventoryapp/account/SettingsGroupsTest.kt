@@ -70,7 +70,7 @@ class SettingsGroupsTest {
         compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
                 SettingsScreen(
-                    condition = SettingsState(AppUiState(serverUrl = "https://brick.example.org"),
+                    uiState = SettingsState(AppUiState(serverUrl = "https://brick.example.org"),
                         "system", Design.CLASSIC, false, false, false, false,
                         accountDesign = DesignChoice(Design.CLASSIC, Design.CLASSIC, null)),
                     actions = none<SettingsActions>(), appearance = none<AppearanceActions>(),

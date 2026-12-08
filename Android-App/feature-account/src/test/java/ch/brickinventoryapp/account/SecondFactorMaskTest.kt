@@ -82,7 +82,7 @@ class SecondFactorMaskTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val before = Locale.getDefault()
-    private val condition = mutableStateOf(SecondFactorUiState())
+    private val uiState = mutableStateOf(SecondFactorUiState())
     private val setUp = mutableListOf<String>()
     private val confirmed = mutableListOf<String>()
     private var nextTapped = 0
@@ -109,7 +109,7 @@ class SecondFactorMaskTest {
                     LocalStepGuard provides StepGuard { _, dann -> dann() },
                 ) {
                     SecondFactorRequiredMask(
-                        condition = condition.value,
+                        uiState = uiState.value,
                         onSetUp = { setUp += it },
                         onConfirm = { confirmed += it },
                         onNext = { nextTapped++ },
@@ -133,7 +133,7 @@ class SecondFactorMaskTest {
 
     @Test
     fun `without a password the form sets up nothing, with a password it does`() {
-        condition.value = SecondFactorUiState(active = false)
+        uiState.value = SecondFactorUiState(active = false)
         show()
         button(R.string.setup_continue).assertIsNotEnabled()
         compose.onNode(hasSetTextAction()).performTextInput("geheim-123")
@@ -144,7 +144,7 @@ class SecondFactorMaskTest {
 
     @Test
     fun `during the setup the key stands in groups and only digits go out`() {
-        condition.value = setup
+        uiState.value = setup
         show()
         compose.onNodeWithText("JBSW Y3DP EHPK 3PXP").assertExists()
         assertTrue("the key stands in plain text: no screenshot", guarded())
@@ -157,7 +157,7 @@ class SecondFactorMaskTest {
 
     @Test
     fun `after confirmation the emergency codes are shown, continuing only with the saved check`() {
-        condition.value = codes
+        uiState.value = codes
         show()
         // The code text reads character by character (readAloudAs); its text isn't in the tree.
         compose.onNodeWithContentDescription("a a a a - b b b b, c c c c - d d d d").assertExists()
@@ -176,7 +176,7 @@ class SecondFactorMaskTest {
      */
     @Test
     fun `the emergency codes can be shared without filling the clipboard`() {
-        condition.value = codes
+        uiState.value = codes
         show()
         assertEquals("nothing is shared before the tap", null,
             Shadows.shadowOf(compose.activity).peekNextStartedActivity())
@@ -195,7 +195,7 @@ class SecondFactorMaskTest {
     /** Prefers a file at a location of choice: when sharing, the target app would read along. */
     @Test
     fun `the emergency codes can be saved as a file, that checks saved`() {
-        condition.value = codes
+        uiState.value = codes
         show()
         button(R.string.zf_required_next).assertIsNotEnabled()
         button(R.string.zf_codes_save).performScrollTo().performClick()
@@ -219,7 +219,7 @@ class SecondFactorMaskTest {
     /** Every button of the code step tapped (sign-out excepted): the clipboard stays empty. */
     @Test
     fun `no button of the codes puts them into the clipboard`() {
-        condition.value = codes
+        uiState.value = codes
         show()
         val buttons = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes()
             .mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.joinToString() }
@@ -237,7 +237,7 @@ class SecondFactorMaskTest {
     fun `the key is copyable only from API 33, and then marked as confidential`() {
         assertTrue("below API 33 the system shows copied secrets", !secretCopyable(32))
         assertTrue(secretCopyable(33))
-        condition.value = setup
+        uiState.value = setup
         level.value = 32
         show()
         assertEquals("below API 33 no button to copy", 0,
@@ -257,7 +257,7 @@ class SecondFactorMaskTest {
             setup to (2 to R.string.zf_step_app_title), codes to (3 to R.string.zf_step_codes))
         show()
         for ((step, expected) in je) {
-            condition.value = step
+            uiState.value = step
             compose.waitForIdle()
             val (number, name) = expected
             compose.onNodeWithText(compose.activity.resources.getQuantityString(R.plurals.zf_step, 3, number, 3, text(name)))
@@ -267,7 +267,7 @@ class SecondFactorMaskTest {
 
     @Test
     fun `without an authenticator app the hint is announced`() {
-        condition.value = setup
+        uiState.value = setup
         show()
         button(R.string.zf_open_app).performScrollTo().performClick()
         compose.waitForIdle()
@@ -280,7 +280,7 @@ class SecondFactorMaskTest {
         val steps = listOf(SecondFactorUiState(active = false), setup, codes, SecondFactorUiState(active = true))
         show()
         steps.forEachIndexed { i, step ->
-            condition.value = step
+            uiState.value = step
             compose.waitForIdle()
             button(R.string.settings_logout).performScrollTo().performClick()
             compose.waitForIdle()
@@ -301,7 +301,7 @@ class SecondFactorMaskTest {
         show(font = 2f)
         val broken = mutableListOf<String>()
         for ((step, texts) in je) {
-            condition.value = step
+            uiState.value = step
             compose.waitForIdle()
             for (t in texts.map(::text)) if (breaksInWord(layout(t))) broken += t
         }

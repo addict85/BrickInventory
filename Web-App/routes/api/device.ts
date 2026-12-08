@@ -32,7 +32,7 @@ export function buildDeviceRouter(d: Pick<Services, 'account' | 'devices'>) {
   router.endpoint('POST /api/v2/device/step/challenge', requireToken, async req => {
     const f = family(req);
     if (!f) failDomain('forbidden', 'app_token_only');
-    return { ...(await d.devices.newChallenge(f, req.input.action)) };
+    return await d.devices.newChallenge(f, req.input.action);
   });
 
   router.endpoint('POST /api/v2/device/step/approval', requireToken, async req => {

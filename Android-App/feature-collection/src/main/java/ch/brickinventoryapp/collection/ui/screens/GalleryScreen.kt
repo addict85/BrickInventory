@@ -138,7 +138,7 @@ public fun GalleryRoute(
         )
     }
     GalleryScreen(
-        condition = GalleryState(state, glance, gallery, prices, barcodeState, storageState),
+        uiState = GalleryState(state, glance, gallery, prices, barcodeState, storageState),
         events = events,
         imageLoader = imageLoader,
         onScanBarcode = onScanBarcode,
@@ -152,7 +152,7 @@ public fun GalleryRoute(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun GalleryScreen(
-    condition: GalleryState,
+    uiState: GalleryState,
     events: GalleryEvents,
     imageLoader: ImageLoader,
     onScanBarcode: () -> Unit,
@@ -161,7 +161,7 @@ internal fun GalleryScreen(
     onSearchBarcode: () -> Unit = {},
     admin: Boolean = false,
 ) {
-    val gallery = condition.gallery
+    val gallery = uiState.gallery
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var showAddMenu by rememberSaveable { mutableStateOf(false) }
 
@@ -170,8 +170,8 @@ internal fun GalleryScreen(
     // The unsuccessful paths (EAN not resolvable, no set number, text recognition with no
     // hit) report via a field in the state; collected and acknowledged here,
     // otherwise the dialog would open again on the next recomposition.
-    LaunchedEffect(condition.barcode.requestManualEntry) {
-        if (condition.barcode.requestManualEntry) {
+    LaunchedEffect(uiState.barcode.requestManualEntry) {
+        if (uiState.barcode.requestManualEntry) {
             showAddDialog = true
             events.manualEntryAcknowledged()
         }
@@ -198,7 +198,7 @@ internal fun GalleryScreen(
             // manual or scan, so only ONE button floats at the bottom. Not in the error state:
             // without a collection there's nothing to search.
             if (display != GalleryDisplay.ERROR && display != GalleryDisplay.EMPTY) GallerySearch(
-                condition, events, searchInput, { searchInput = it }, onSearchBarcode,
+                uiState, events, searchInput, { searchInput = it }, onSearchBarcode,
                 onFilter = { showFilter = true }, record = addText to { showAddDialog = true },
             )
 
@@ -207,9 +207,9 @@ internal fun GalleryScreen(
             // skeleton already shows that something is coming, two loading indicators stacked felt restless.
             PullToRefreshBox(isRefreshing = gallery.fetch.loading && display == GalleryDisplay.LIST,
                              onRefresh = events.refresh, modifier = Modifier.fillMaxSize()) {
-                GalleryContent(display, condition, searchInput, onRefresh = events.refresh,
+                GalleryContent(display, uiState, searchInput, onRefresh = events.refresh,
                     empty = { GalleryEmpty(admin, addOn = { showAddDialog = true }, onScanBarcode) },
-                ) { GalleryRaster(condition, imageLoader, gridState, onSetClick) }
+                ) { GalleryRaster(uiState, imageLoader, gridState, onSetClick) }
             }
         }
 
@@ -237,15 +237,15 @@ internal fun GalleryScreen(
         }
     }
 
-    if (showFilter) GalleryFilter(condition, events, onClose = { showFilter = false })
-    if (showAddDialog) GalleryRecord(condition, events, imageLoader, onClose = { showAddDialog = false },
+    if (showFilter) GalleryFilter(uiState, events, onClose = { showFilter = false })
+    if (showAddDialog) GalleryRecord(uiState, events, imageLoader, onClose = { showAddDialog = false },
         onScan = { showAddDialog = false; onScanBarcode() })
 }
 
 /** Search, filter button, scan and sort above the grid. */
 @Composable
 private fun GallerySearch(
-    condition: GalleryState,
+    uiState: GalleryState,
     events: GalleryEvents,
     searchText: String,
     onSearchText: (String) -> Unit,
@@ -253,20 +253,20 @@ private fun GallerySearch(
     onFilter: () -> Unit,
     record: Pair<String, () -> Unit>,
 ) {
-    val gallery = condition.gallery
+    val gallery = uiState.gallery
     SearchWithFilter(
         value = searchText,
         onValue = { onSearchText(it); events.search(it) },
         placeholder = stringResource(R.string.gallery_search_placeholder),
-        activeFilter = FilterCount.gallery(condition.glance.householdMembers, condition.accountChoice(), condition.storage.locations,
-            condition.storageChoice(), gallery.galleryTheme),
+        activeFilter = FilterCount.gallery(uiState.glance.householdMembers, uiState.accountChoice(), uiState.storage.locations,
+            uiState.storageChoice(), gallery.galleryTheme),
         onFilter = onFilter,
         // Scanning here searches the collection; the FAB's scan adds (or opens) a set instead.
         scanOn = onSearchBarcode,
         record = record,
         active = listOfNotNull(
-            accountFilter(condition.glance.householdMembers, condition.accountChoice()) { events.account(ScopeFilter.ALL) },
-            storageFilter(condition.storage.locations, condition.storageChoice()) { events.storageLocation("") },
+            accountFilter(uiState.glance.householdMembers, uiState.accountChoice()) { events.account(ScopeFilter.ALL) },
+            storageFilter(uiState.storage.locations, uiState.storageChoice()) { events.storageLocation("") },
             gallery.galleryTheme.takeIf { it.isNotBlank() }?.let { ActiveFilter(it) { events.theme("") } },
         ),
         sorting = {
@@ -283,13 +283,13 @@ private fun GallerySearch(
 @Composable
 private fun GalleryContent(
     display: GalleryDisplay,
-    condition: GalleryState,
+    uiState: GalleryState,
     searchText: String,
     onRefresh: () -> Unit,
     empty: @Composable () -> Unit,
     list: @Composable () -> Unit,
 ) {
-    val gallery = condition.gallery
+    val gallery = uiState.gallery
     val stats = gallery.stats
     when (display) {
         GalleryDisplay.LOADS -> SkeletonRaster(ReadableColumns(160.dp), tileHeight = 252.dp,
@@ -343,12 +343,12 @@ private fun GalleryEmpty(admin: Boolean, addOn: () -> Unit, onScanBarcode: () ->
 /** Figures and tiles; the set whose detail is open next to it is marked. */
 @Composable
 private fun GalleryRaster(
-    condition: GalleryState,
+    uiState: GalleryState,
     imageLoader: ImageLoader,
     gridState: LazyGridState,
     onSetClick: (String) -> Unit,
 ) {
-    val gallery = condition.gallery
+    val gallery = uiState.gallery
     val stats = gallery.stats
     val chosen = LocalOpenDetail.current
     val columns = ReadableColumns(160.dp)
@@ -374,8 +374,8 @@ private fun GalleryRaster(
         }
         itemsIndexed(gallery.sets, key = { _, s -> s.setNumber }) { index, set ->
             Moved {
-                SetCard(set, condition.app.serverUrl, imageLoader, onSetClick, index,
-                    price = condition.prices[set.setNumber], currency = condition.app.currency,
+                SetCard(set, uiState.app.serverUrl, imageLoader, onSetClick, index,
+                    price = uiState.prices[set.setNumber], currency = uiState.app.currency,
                     picked = set.setNumber == chosen, row = row, waiting = set.setNumber in gallery.waiting)
             }
         }

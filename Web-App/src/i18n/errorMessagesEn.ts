@@ -110,6 +110,8 @@ export const EN: Record<keyof typeof DE, string> = {
   set_number_required: 'set_number is required',
   set_parameter_missing: 'Parameter “set” is missing',
   barcode_not_a_set: 'No set found for “{barcode}”. Please enter the set number manually.',
+  barcode_sources_slow:
+    'The set sources are answering slowly. The search continues – please scan again in a few seconds or enter the set number.',
   part_not_manual: 'Part not found, or not added manually',
   color_required: 'color_id is required (the new colour)',
   minifig_not_manual: 'Minifigure not found, or not added manually',
@@ -131,6 +133,7 @@ export const EN: Record<keyof typeof DE, string> = {
   upload_total_full:
     'The server space for uploaded files ({mb} MB for all accounts) is full — please ask the administrator',
   file_not_available: 'File not available',
+  file_not_found: 'File not found',
   json_invalid: 'Invalid JSON file',
   request_json_invalid: 'The request body is not valid JSON',
   request_too_large: 'The request is too large',

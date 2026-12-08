@@ -45,10 +45,10 @@ public class DevicesSettingsViewModel @Inject constructor(
      * The wish applies immediately, even if scheduling fails; the failure
      * comes with class and message into the snackbar, so „on“ without effect stands out.
      */
-    public fun alarmMessages(an: Boolean) {
+    public fun alarmMessages(on: Boolean) {
         viewModelScope.launch {
-            settings.setAlarmMessages(an)
-            val error = planner.schedule(an) ?: return@launch
+            settings.setAlarmMessages(on)
+            val error = planner.schedule(on) ?: return@launch
             messages.show(Message.Resource(R.string.alert_schedule_failed,
                 listOf("${error::class.java.simpleName}: ${error.message ?: "—"}")))
         }

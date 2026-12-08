@@ -1,5 +1,6 @@
 // The panels of the login mask (login, register, forgot password, forced change, forced second
 // factor) and what decides which login methods it offers. session.js runs the login itself.
+import { tabStored } from './storage.js';
 import { emit } from './events.js';
 import { LANG, tRaw } from '../i18n.js';
 import { api, emptyCache } from './api.js';
@@ -149,6 +150,7 @@ G('btn-forgot')?.addEventListener('click', async () => {
 export function showCodeRow(shown) {
   G('lc-row').style.display = shown ? '' : 'none';
   G('btn-passkey')?.toggleAttribute('data-code-asked', shown);
+  G('lc-open').hidden = true;
 }
 
 /**
@@ -160,7 +162,6 @@ export function showLogin(o = {}) {
   G('lp').value = '';
   G('lc').value = '';
   showCodeRow(false);
-  G('lc-status').textContent = '';
   // A shown password does not stay visible for the next login.
   if (G('lp').type !== 'password') {
     G('lp').type = 'password';
@@ -177,7 +178,7 @@ export function showLogin(o = {}) {
   formError(G('lerr'), '');
   // What "reset" means for the progress bar is decided in js/progress.js.
   resetGive();
-  sessionStorage.removeItem('webToken');
+  tabStored.remove('webToken');
   emptyCache();
   // Clear sensitive data from all tabs before hiding. Only clear the chart, not its section: it
   // carries header and period choice, which would otherwise be missing after the next login.

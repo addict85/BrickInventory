@@ -55,29 +55,29 @@ export function buildAdminRouter(d: Deps) {
 }
 
 async function getAdminJobQueue(d: Deps, req: Request0<'GET /api/v2/admin/job-queue'>) {
-  return { ...(await d.management.jobsOverview({ status: req.queryArgs.status, kind: req.queryArgs.kind })) };
+  return await d.management.jobsOverview({ status: req.queryArgs.status, kind: req.queryArgs.kind });
 }
 
 async function postAdminJobQueueCancel(d: Deps, req: Request0<'POST /api/v2/admin/job-queue/:id/cancel'>) {
-  return { ...(await d.jobQueue.cancelJob(req.pathArgs.id)) };
+  return await d.jobQueue.cancelJob(req.pathArgs.id);
 }
 
 async function postAdminJobQueueRetry(d: Deps, req: Request0<'POST /api/v2/admin/job-queue/:id/retry'>) {
-  return { ...(await d.jobQueue.retryJob(req.pathArgs.id)) };
+  return await d.jobQueue.retryJob(req.pathArgs.id);
 }
 
 async function postAdminJobQueueKindNow(d: Deps, req: Request0<'POST /api/v2/admin/job-queue/kind/:kind/now'>) {
-  return { ...(await d.jobQueue.jobKindNow(req.pathArgs.kind)) };
+  return await d.jobQueue.jobKindNow(req.pathArgs.kind);
 }
 
 async function deleteAdminJobQueueKind(d: Deps, req: Request0<'DELETE /api/v2/admin/job-queue/kind/:kind'>) {
-  return { ...(await d.management.clearJobType(req.pathArgs.kind)) };
+  return await d.management.clearJobType(req.pathArgs.kind);
 }
 
 async function postAdminTriggerCsvSync(d: Deps) {
   // If the job is already running, it stays at that one run.
   await d.management.runCatalogSyncNow();
-  return { message: 'CSV-Sync wird gestartet…' };
+  return {};
 }
 
 async function getAdminAuditLog(d: Deps) {
@@ -85,7 +85,7 @@ async function getAdminAuditLog(d: Deps) {
 }
 
 async function getAdminCacheStats(d: Deps) {
-  return { ...(await d.management.cacheStats()) };
+  return await d.management.cacheStats();
 }
 
 // Answers the recurring questions about an empty tile in one
@@ -93,7 +93,7 @@ async function getAdminCacheStats(d: Deps) {
 async function getAdminImageDiag(d: Deps, req: Request0<'GET /api/v2/admin/image-diag/:setNumber'>) {
   const sn = req.pathArgs.setNumber;
 
-  return { ...(await d.management.imageDiagnostics(sn)) };
+  return await d.management.imageDiagnostics(sn);
 }
 
 // A missing marker blocked an image for seven days, with no way back.
@@ -154,7 +154,7 @@ async function postAdminReimportInstructions(d: Deps) {
 
 // One address for webapp and app; requireApiAdmin accepts both credentials.
 async function getAdminJobStatus(d: Deps) {
-  return { ...(await d.management.priceJobStatus()) };
+  return await d.management.priceJobStatus();
 }
 
 async function postAdminTriggerPriceJob(d: Deps) {
@@ -163,7 +163,7 @@ async function postAdminTriggerPriceJob(d: Deps) {
 
 // Fills the image stock in advance instead of only while browsing.
 async function postAdminCatalogImages(d: Deps, req: Request0<'POST /api/v2/admin/catalog-images'>) {
-  return { ...(await d.management.queueCatalogImages(req.input.all_again === true)) };
+  return await d.management.queueCatalogImages(req.input.all_again === true);
 }
 
 // Images that exist according to image_local, but whose file is missing.
@@ -216,7 +216,7 @@ async function postAdminJobSchedule(d: Deps, req: Request0<'POST /api/v2/admin/j
 /** Requests an image URL from the SERVER (with, without referer, without headers) to distinguish "missing", "hotlink
  * protection" and "unreachable". POST, because a foreign page could trigger a GET with a Lax cookie via a link. */
 async function postAdminImgProbe(d: Deps, req: Request0<'POST /api/v2/admin/img-probe'>) {
-  return { ...(await d.management.imageProbe(req.input.url ?? '')) };
+  return await d.management.imageProbe(req.input.url ?? '');
 }
 
 /** Everything that flows into the market price display of a set, optionally with
@@ -224,5 +224,5 @@ async function postAdminImgProbe(d: Deps, req: Request0<'POST /api/v2/admin/img-
 async function postAdminPriceProbe(d: Deps, req: Request0<'POST /api/v2/admin/price-probe'>) {
   const setNumber = (req.input.set ?? '').trim();
   if (!setNumber) failDomain('invalid', 'set_parameter_missing');
-  return { ...(await d.management.priceProbe(req.apiUser.user_id, setNumber, req.input.live ?? false)) };
+  return await d.management.priceProbe(req.apiUser.user_id, setNumber, req.input.live ?? false);
 }

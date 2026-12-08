@@ -37,13 +37,13 @@ class SecondFactorCardPrivacyTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private val condition = mutableStateOf(SecondFactorUiState(active = false))
+    private val uiState = mutableStateOf(SecondFactorUiState(active = false))
 
     private fun show() {
         compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
                 CompositionLocalProvider(LocalStepGuard provides StepGuard { _, then -> then() }) {
-                    SecondFactorCard(condition.value, onSetUp = {}, onConfirm = {}, onNewCodes = {},
+                    SecondFactorCard(uiState.value, onSetUp = {}, onConfirm = {}, onNewCodes = {},
                         onTurnOff = {}, onBack = {})
                 }
             }
@@ -56,17 +56,17 @@ class SecondFactorCardPrivacyTest {
 
     @Test
     fun `the fresh codes guard the window`() {
-        condition.value = SecondFactorUiState(active = true, codes = listOf("aaaa-bbbb", "cccc-dddd"))
+        uiState.value = SecondFactorUiState(active = true, codes = listOf("aaaa-bbbb", "cccc-dddd"))
         show()
         assertTrue("codes in plain text without FLAG_SECURE", guarded())
-        condition.value = SecondFactorUiState(active = true)
+        uiState.value = SecondFactorUiState(active = true)
         compose.waitForIdle()
         assertFalse("FLAG_SECURE stays after the codes are gone", guarded())
     }
 
     @Test
     fun `the key guards the window`() {
-        condition.value = SecondFactorUiState(active = false, secret = "JBSWY3DPEHPK3PXP",
+        uiState.value = SecondFactorUiState(active = false, secret = "JBSWY3DPEHPK3PXP",
             otpauth = "otpauth://totp/Brick:brickfan?secret=JBSWY3DPEHPK3PXP")
         show()
         assertTrue("key in plain text without FLAG_SECURE", guarded())

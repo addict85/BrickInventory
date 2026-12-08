@@ -18,7 +18,7 @@ export async function attempts<T>(context: string, work: Promise<T> | (() => Pro
   } catch (e) {
     checkFallbackInTransaction(context, e);
     reportError(context, e);
-    return failed({ context, reason: errorMessage(e) || 'Unbekannter Fehler' });
+    return failed({ context, reason: errorMessage(e) });
   }
 }
 

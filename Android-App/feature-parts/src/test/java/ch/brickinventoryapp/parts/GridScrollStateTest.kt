@@ -59,18 +59,18 @@ class GridScrollStateTest {
     @Test
     fun `parts scroll the state they are given`() {
         val parts = (0 until 60).map { PartView(partNumber = "${3000 + it}", partName = "Part $it", colorId = 5) }
-        val condition = PartsState(PartsSessionUiState(), ScopeUiState(),
+        val uiState = PartsState(PartsSessionUiState(), ScopeUiState(),
             PartsUiState(parts = parts, manualParts = emptyList(), partsTotal = parts.size), StorageUiState())
-        val index = scrolled { PartsScreen(condition, noActions(), images, gridState = it) }
+        val index = scrolled { PartsScreen(uiState, noActions(), images, gridState = it) }
         assertTrue("the grid scrolled a state of its own (outside at $index)", index > 20)
     }
 
     @Test
     fun `figures scroll the state they are given`() {
         val figures = (0 until 60).map { FigureView(figNumber = "sw${1000 + it}", figName = "Figure $it") }
-        val condition = FiguresState(PartsSessionUiState(), ScopeUiState(),
+        val uiState = FiguresState(PartsSessionUiState(), ScopeUiState(),
             MinifigsUiState(minifigs = figures, manualFigs = emptyList()), StorageUiState())
-        val index = scrolled { MinifigsScreen(condition, noActions(), images, gridState = it) }
+        val index = scrolled { MinifigsScreen(uiState, noActions(), images, gridState = it) }
         assertTrue("the grid scrolled a state of its own (outside at $index)", index > 20)
     }
 }

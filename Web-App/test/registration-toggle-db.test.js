@@ -22,6 +22,7 @@
  *      the route does not log → red: “the administrator approves …”
  *   H  (26.11.2026) a password check back into PUT /users/:id/approve (the request
  *      carries no password) → red: “the administrator approves …” (400 instead of 200)
+ *   I  (07.12.2026) the German `message` back into the /register answer → red: “"1" opens it”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -130,6 +131,8 @@ test('registration and yes/no settings', { concurrency: 1 }, async t => {
     assert.equal((await callIt('GET', '/auth/registration-status')).body.enabled, true);
     const r = await register();
     assert.equal(r.status, 200, JSON.stringify(r.body));
+    // Both clients word the outcome from email_sent; a sentence of the server's would be one language.
+    assert.deepEqual([r.body.message, typeof r.body.email_sent], [undefined, 'boolean']);
     assert.ok(await db.get('SELECT id FROM users WHERE username = $1', [NEW]));
   });
 

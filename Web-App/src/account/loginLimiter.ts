@@ -234,7 +234,7 @@ export function countRequest(
   bucket: string,
   ip: string,
   windowMs: number,
-): Promise<{ count: number; waitMin: number }> {
+): Promise<{ count: number; waitMin: number; waitSec: number }> {
   return k.throttle.countInWindow(`${bucket}|${throttleAddress(ip)}`, windowMs / 60000);
 }
 

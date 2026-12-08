@@ -273,7 +273,7 @@ class FormsAndMarginsTest {
         show {
             Column {
                 EntryFields(count = "1", onCount = {}, countHint = text(R.string.parts_quantity_hint),
-                    price = "", onPrice = {}, condition = Condition.NEW, onUiState = {})
+                    price = "", onPrice = {}, condition = Condition.NEW, onConditionChange = {})
             }
         }
         val all = texts(compose.onRoot(useUnmergedTree = true).fetchSemanticsNode()).map { it.first }
@@ -283,9 +283,9 @@ class FormsAndMarginsTest {
 
     @Test
     fun `barcode names the number by its name and has the same help lines`() {
-        val condition = BarcodeDialogState(AppUiState(), ScopeUiState(),
+        val uiState = BarcodeDialogState(AppUiState(), ScopeUiState(),
             BarcodeUiState(result = "75192-1", setName = "Millennium Falcon", ownershipQuantity = 1), StorageUiState())
-        val root = openDialog { BarcodeResultDialog(condition, entryVm(), SampleImages.loader(ctx)) }
+        val root = openDialog { BarcodeResultDialog(uiState, entryVm(), SampleImages.loader(ctx)) }
         val all = texts(root)
         checkHints("Barcode", all.map { it.first }, null)
         val name = situation(all, "Millennium Falcon")
@@ -320,11 +320,11 @@ class FormsAndMarginsTest {
         val jobs = links(R.string.background_jobs)
         for (id in listOf(R.string.monitoring_price_cache, R.string.monitoring_appearance_default))
             assertEquals("Einzug von „${text(id)}“", jobs, links(id), 1f)
-        for ((network, an) in listOf(R.string.monitoring_prewarm_wifi to ToggleableState.On,
+        for ((network, expected) in listOf(R.string.monitoring_prewarm_wifi to ToggleableState.On,
                                   R.string.monitoring_prewarm_mobile to ToggleableState.Off)) {
             val node = compose.onNode(hasText(text(network))).fetchSemanticsNode()
             assertEquals("${text(network)} is not a switch", Role.Switch, node.config.getOrNull(SemanticsProperties.Role))
-            assertEquals("${text(network)} does not show whether it is on", an, node.config.getOrNull(SemanticsProperties.ToggleableState))
+            assertEquals("${text(network)} does not show whether it is on", expected, node.config.getOrNull(SemanticsProperties.ToggleableState))
         }
     }
 

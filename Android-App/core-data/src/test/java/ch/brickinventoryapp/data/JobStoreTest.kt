@@ -39,10 +39,10 @@ class JobStoreTest {
         val secret = store.put(job)!!
         for (part in listOf("brick", "example", "8443", "inventar", "R0VIRUlNVEVYVA", "AAAABBBBCCCC"))
             assertFalse("„$part“ stands readable in the job: $secret", part in secret)
-        assertEquals(JobState.Da(job), store.read(secret))
+        assertEquals(JobState.Present(job), store.read(secret))
 
         val without = RedemptionJob("https://nas.local", "e1:WA==", pin = null)
-        assertEquals("Without a pin, origin like the server", JobState.Da(without), store.read(store.put(without)!!))
+        assertEquals("Without a pin, origin like the server", JobState.Present(without), store.read(store.put(without)!!))
     }
 
     @Test

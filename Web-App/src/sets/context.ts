@@ -13,12 +13,15 @@ import type { SettingsServices } from '../settings';
 import type { AccountServices } from '../account';
 import type { Context } from '../infra/area';
 import type { Clock } from '../infra/clock';
+import type { Compartments } from '../infra/cache';
 
 /** What the area gets from outside, so that a test can give it its own access; that
  * all areas use the same one is ensured by buildServices (startup/wiring.ts). */
 export interface SetsDependencies {
   clock: Clock;
   config: Readonly<AppConfig>;
+  /** Process state of the area: the barcode lookups still running (barcode.ts). */
+  compartments: Compartments;
   db: Db;
   externalSources: ExternalSourcesServices;
   images: ImagesServices;

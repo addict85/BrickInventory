@@ -13,8 +13,8 @@ internal interface PartListActions {
 
     /** „Zurücksetzen“: sets and parts gone, the switches stay. */
     fun empty()
-    fun setOnlyLose(an: Boolean)
-    fun setWithSubAccounts(an: Boolean)
+    fun setOnlyLose(on: Boolean)
+    fun setWithSubAccounts(on: Boolean)
     fun createNow(input: String)
     fun loadInventory()
 }

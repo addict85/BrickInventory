@@ -84,7 +84,7 @@ public fun PartsListRoute(
     snackbar: SnackbarHostState? = null,
     vm: PartListViewModel = hiltViewModel(),
 ) {
-    val condition by vm.uiState.collectAsStateWithLifecycle()
+    val uiState by vm.uiState.collectAsStateWithLifecycle()
     val pdfStatus by vm.pdfExportStatus.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     val openWith = stringResource(R.string.pdfexp_open_with)
@@ -95,19 +95,19 @@ public fun PartsListRoute(
         }
     }
     // A removed set can come back: the chip had vanished on a single tap, without a trace.
-    val removed = condition.removed
+    val removed = uiState.removed
     if (snackbar != null) UndoMessage(removed,
         stringResource(R.string.partslist_set_removed, removed?.set?.setNumber.orEmpty()), snackbar,
         vm::undoRemove, vm::removalSeen)
     // Offer the finished PDF for sharing once; an Activity start does not belong in the ViewModel.
-    LaunchedEffect(condition.pdfFile) {
-        if (condition.pdfFile != null) {
+    LaunchedEffect(uiState.pdfFile) {
+        if (uiState.pdfFile != null) {
             ctx.startActivity(partListsSelection(ctx, openWith))
             vm.pdfOpened()
         }
     }
     PartsListScreen(
-        condition = condition,
+        uiState = uiState,
         serverUrl = serverUrl,
         imageLoader = imageLoader,
         onScanBarcode = onScanBarcode,
@@ -133,7 +133,7 @@ public fun PartsListRoute(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 public fun PartsListScreen(
-    condition: PartListUiState,
+    uiState: PartListUiState,
     serverUrl: String,
     imageLoader: ImageLoader,
     onScanBarcode: () -> Unit,
@@ -171,11 +171,11 @@ public fun PartsListScreen(
     // „Create“ with nothing to create marks the field instead of being greyed out without a reason.
     var setMissing by rememberSaveable { mutableStateOf(false) }
     val setFieldFocus = remember { FocusRequester() }
-    val sets = condition.sets
-    val parts = condition.parts
-    val isLoading = condition.generating.loading
-    val status = condition.status?.sentence().orEmpty()
-    val generated = condition.generated
+    val sets = uiState.sets
+    val parts = uiState.parts
+    val isLoading = uiState.generating.loading
+    val status = uiState.status?.sentence().orEmpty()
+    val generated = uiState.generated
 
     fun addSet(nr: String) {
         onAdd(nr)
@@ -220,8 +220,8 @@ public fun PartsListScreen(
                 val count = setsToCreate(sets, setInput)
                 CreateButton(count, isLoading) { creating(count) }
                 if (generated && parts.isNotEmpty()) {
-                    PdfButton(condition.pdf.running, condition.pdf.errorMessage?.sentence(), onExportPdf, onPdfErrorSeen)
-                    StockSection(condition, hasSubAccounts, onLoadStock, onOnlyLose, onWithSubAccounts)
+                    PdfButton(uiState.pdf.running, uiState.pdf.errorMessage?.sentence(), onExportPdf, onPdfErrorSeen)
+                    StockSection(uiState, hasSubAccounts, onLoadStock, onOnlyLose, onWithSubAccounts)
                 }
 
                 PartsListStatus(status, pdfStatus)

@@ -49,7 +49,7 @@ class ServerSwitchTest {
 
     private val a = MockWebServer()
     private val b = MockWebServer()
-    private val anA = Collections.synchronizedList(mutableListOf<String?>())
+    private val sentAuthorization = Collections.synchronizedList(mutableListOf<String?>())
     private val approval = CountDownLatch(1)
     private val arrived = CountDownLatch(1)
     private val expired = AtomicInteger()
@@ -75,9 +75,9 @@ class ServerSwitchTest {
     init {
         a.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
-                anA += request.getHeader("Authorization")
+                sentAuthorization += request.getHeader("Authorization")
                 // Only the first request is held back; everything after that answers immediately.
-                if (anA.size == 1) {
+                if (sentAuthorization.size == 1) {
                     arrived.countDown()
                     approval.await(10, TimeUnit.SECONDS)
                     return lateResponse()
@@ -128,7 +128,7 @@ class ServerSwitchTest {
             switchAndLogIn(b, "TOKEN-VON-B")
         }
         assertEquals(401, status)
-        assertFalse("A received B's token: $anA", anA.any { it?.contains("TOKEN-VON-B") == true })
+        assertFalse("A received B's token: $sentAuthorization", sentAuthorization.any { it?.contains("TOKEN-VON-B") == true })
         assertEquals("A 401 without a token does not sign out", 0, expired.get())
     }
 
@@ -149,7 +149,7 @@ class ServerSwitchTest {
             switchAndLogIn(b, "TOKEN-VON-B")
         }
         assertEquals(401, status)
-        assertEquals("A erhielt: $anA", listOf("Bearer TOKEN-VON-A"), anA.toList())
+        assertEquals("A erhielt: $sentAuthorization", listOf("Bearer TOKEN-VON-A"), sentAuthorization.toList())
     }
 
     @Test
@@ -190,7 +190,7 @@ class ServerSwitchTest {
         val status = duringOfSwitch(client(), Request.Builder().url(a.url("/api/v2/settings/theme")).build()) {
             runBlocking { limit.write { origin = NetworkPolicy.origin(address(a)); token = "TOKEN-VON-A" } }
         }
-        assertEquals(listOf(null, "Bearer TOKEN-VON-A"), anA.toList())
+        assertEquals(listOf(null, "Bearer TOKEN-VON-A"), sentAuthorization.toList())
         assertEquals(401, status)
         assertEquals("Rejected with a token, the 401 is real", 1, expired.get())
     }

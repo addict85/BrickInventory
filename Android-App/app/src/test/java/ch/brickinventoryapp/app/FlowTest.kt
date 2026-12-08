@@ -226,7 +226,7 @@ class FlowTest {
     }
 
     /** The state of the voucher card; the tests of the confirmation change it. */
-    private var condition by mutableStateOf(VoucherUiState(vouchers = listOf(
+    private var uiState by mutableStateOf(VoucherUiState(vouchers = listOf(
         testVoucher(id = 7, number = "6061 2345 6789", pin = "4711", amount = 50.0, currency = CurrencyCode("CHF")).asView())))
 
     /** The Android level the page chooses by; Robolectric itself runs against API 35. */
@@ -239,9 +239,9 @@ class FlowTest {
         show {
             CompositionLocalProvider(LocalStepGuard provides protection, LocalSdkLevel provides level) {
                 VouchersCard(
-                    condition = condition,
+                    uiState = uiState,
                     actions = object : VoucherCardActions {
-                        override fun switchPin(id: Int) { condition = condition.copy(pinVisible = condition.pinVisible + id) }
+                        override fun switchPin(id: Int) { uiState = uiState.copy(pinVisible = uiState.pinVisible + id) }
                         override fun copy(id: Int, isNumber: Boolean) { copied += id.toString() }
                         override fun delete(id: Int) { deletedVouchers += id }
                     },

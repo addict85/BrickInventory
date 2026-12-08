@@ -8,8 +8,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,7 +30,10 @@ import ch.brickinventoryapp.resources.R
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
+import coil3.network.HttpException
 import coil3.request.ImageRequest
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Test tag of the placeholder image — UI tests use it to count empty image areas. */
 public const val IMAGE_FALLBACK: String = "bild-ersatz"
@@ -59,6 +65,9 @@ public fun ProductImage(
     // composition would otherwise reset the state constantly.
     val target = (model as? ImageRequest)?.data ?: model
     var loaded by remember(target) { mutableStateOf(false) }
+    // A new attempt rebuilds the AsyncImage: Coil never asks again for a request that failed.
+    var attempt by remember(target) { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     // In the dark theme a dark surface from the theme instead of muted white: a light-gray
     // area across the whole tile glared and looked the same in every dark theme.
@@ -69,7 +78,7 @@ public fun ProductImage(
     }
     Box(modifier.then(reason), contentAlignment = Alignment.Center) {
         if (!loaded) ImageFallback(Modifier.matchParentSize(), fallbackSize)
-        if (model != null) {
+        if (model != null) key(attempt) {
             AsyncImage(
                 model = model,
                 imageLoader = imageLoader,
@@ -81,12 +90,34 @@ public fun ProductImage(
                 colorFilter = if (dark) DAMPING_DARK else null,
                 onState = { st ->
                     loaded = st is AsyncImagePainter.State.Success
-                    onState?.invoke(st)
+                    // Throttled by the server: wait as asked and try the same address again. Passed on,
+                    // the caller fell back to the full resolution, which the same budget refuses, and
+                    // the tile stayed empty until it was scrolled away.
+                    val wait = (st as? AsyncImagePainter.State.Error)?.let { throttledFor(it.result.throwable) }
+                    if (wait != null) scope.launch { delay(wait); attempt++ } else onState?.invoke(st)
                 },
             )
         }
     }
 }
+
+/**
+ * How long the server asked to wait (429, or 503 with Retry-After), in ms; null for any other error.
+ * At least [THROTTLE_MIN_MS] so a „0“ does not turn into a loop, at most [THROTTLE_MAX_MS] while the tile is on screen.
+ */
+internal fun throttledFor(error: Throwable): Long? {
+    val response = (error as? HttpException)?.response ?: return null
+    if (response.code != HTTP_TOO_MANY && response.code != HTTP_UNAVAILABLE) return null
+    val seconds = response.headers["Retry-After"]?.trim()?.toLongOrNull()
+    val ms = seconds?.times(1000) ?: if (response.code == HTTP_TOO_MANY) THROTTLE_DEFAULT_MS else return null
+    return ms.coerceIn(THROTTLE_MIN_MS, THROTTLE_MAX_MS)
+}
+
+private const val HTTP_TOO_MANY = 429
+private const val HTTP_UNAVAILABLE = 503
+private const val THROTTLE_MIN_MS = 2_000L
+private const val THROTTLE_DEFAULT_MS = 30_000L
+private const val THROTTLE_MAX_MS = 10 * 60_000L
 
 /** The background of set images: white like their own background. */
 private val IMAGE_BACKGROUND = Color.White

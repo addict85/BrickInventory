@@ -13,7 +13,7 @@ export function buildSecondFactorRouter(d: Pick<Services, 'account' | 'factors'>
   const requireLogin = requireLoginOrToken;
 
   router.endpoint('GET /api/v2/auth/second-factor', requireLogin, async req => {
-    return { ...(await d.factors.status(signedInUserId(req))) };
+    return await d.factors.status(signedInUserId(req));
   });
 
   router.endpoint('POST /api/v2/auth/second-factor/setup', requireLogin, async (req, res) => {

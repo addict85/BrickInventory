@@ -60,7 +60,7 @@ fun CsvImportBanner(
     var expanded by rememberSaveable { mutableStateOf(false) }
     val bg  = if (running) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer
     // The expander names what it does and whether it is open (TalkBack only read “3/10, button”).
-    val condition = stringResource(if (expanded) R.string.state_expanded else R.string.state_collapsed)
+    val expandState = stringResource(if (expanded) R.string.state_expanded else R.string.state_collapsed)
     val progressText = pluralStringResource(R.plurals.csv_progress, total, done, total)
     // Announced in steps of ten, not for every set.
     val level = if (total > 0) done * ANNOUNCEMENT_LEVELS / total else 0
@@ -75,7 +75,7 @@ fun CsvImportBanner(
                     expanded = !expanded
                 }
                 .semantics {
-                    stateDescription = condition
+                    stateDescription = expandState
                     if (expanded) collapse { expanded = false; true } else expand { expanded = true; true }
                 }
         ) {

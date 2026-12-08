@@ -120,10 +120,19 @@ test('metrics row, period as a segment, parts list and zoom on the phone', {
     assert.equal(m.rand, '1px');
     assert.equal(m.upper, 1, 'Zeitraum bricht um');
     assert.ok(Math.max(...m.round) <= 8, `buttons rounded like pills: ${m.round}`);
-    assert.deepEqual(m.pressed, ['false', 'false', 'false', 'true']);
-    assert.deepEqual(m.frame.slice(0, 3), Array(3).fill('rgba(0, 0, 0, 0)'), 'unselected buttons framed');
-    assert.notEqual(m.frame[3], 'rgba(0, 0, 0, 0)', 'selected button without border');
-    assert.deepEqual(m.flaeche.slice(0, 3), Array(3).fill('rgba(0, 0, 0, 0)'), 'unselected buttons with a fill');
+    // Without a remembered choice a month is selected (js/value-curve.js).
+    assert.deepEqual(m.pressed, ['false', 'true', 'false', 'false']);
+    assert.deepEqual(
+      m.frame.filter((_, i) => i !== 1),
+      Array(3).fill('rgba(0, 0, 0, 0)'),
+      'unselected buttons framed',
+    );
+    assert.notEqual(m.frame[1], 'rgba(0, 0, 0, 0)', 'selected button without border');
+    assert.deepEqual(
+      m.flaeche.filter((_, i) => i !== 1),
+      Array(3).fill('rgba(0, 0, 0, 0)'),
+      'unselected buttons with a fill',
+    );
   });
 
   await t.test('N8 390 px: parts selectable as a compact list', async () => {

@@ -146,7 +146,7 @@ internal class AccountRepositoryImpl @Inject constructor(
         safeCall {
             api.register(RegisterRequest(username = creation.user, email = creation.email, firstName = creation.firstName,
                 lastName = creation.lastName, password = creation.password, language = creation.language))
-        }.promised({ it.success }, { it.error }) { Registration(it.message, it.consoleMode) }
+        }.promised({ it.success }, { it.error }) { Registration(it.emailSent, it.consoleMode) }
 
     override suspend fun forgotPassword(email: String): Outcome<String?> =
         safeCall { api.forgotPassword(ForgotPasswordRequest(email = email)) }.promised({ it.success }, { it.error }) { it.message }

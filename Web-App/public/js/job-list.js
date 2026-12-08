@@ -10,6 +10,7 @@ import { locale, t, tRaw } from '../i18n.js';
 import { kindName, statusName } from './job-names.js';
 import { viewState } from './view-state.js';
 import { textFromParts } from './text-parts.js';
+import { confirmDelete } from './confirm-prompt.js';
 /** @typedef {import('../../frontend-types/contract').JobPause} QueuePause */
 /** @typedef {import('../../frontend-types/contract').Job} QueueJob */
 
@@ -57,9 +58,13 @@ function jobWhen(a, waiting, time) {
 
 /** @param {QueueJob} a @param {boolean} waiting */
 function jobHint(a, waiting) {
-  const status = a.progress?.total
-    ? `${Math.round(a.progress.done ?? 0)} / ${a.progress.total}`
-    : textFromParts(a.progress?.parts);
+  // Count and step side by side, as in the app: the catalog job names its file only in the parts.
+  const status = [
+    a.progress?.total ? `${Math.round(a.progress.done ?? 0)} / ${a.progress.total}` : '',
+    textFromParts(a.progress?.parts),
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const shownError = a.error_message && (a.status === 'pending' || a.status === 'error');
   return joinHtml(
     [
@@ -147,6 +152,16 @@ export async function showJobs() {
     return;
   }
   const { number, next, kinds, afterError } = jobCounts(d);
+  // Emptying spares the regular scheduled run (src/jobQueue/repository/jobs.ts); the question names what goes.
+  jobListState.clearable = Object.fromEntries(
+    kinds.map(k => [
+      k,
+      Math.max(
+        0,
+        (number[k].pending || 0) - (d.jobs.some(a => a.type === k && a.status === 'pending' && a.scheduled) ? 1 : 0),
+      ),
+    ]),
+  );
   const more = d.jobs.length - 40;
   const perKind = d.jobs.filter(a => a.status === 'pending' || a.status === 'running').map(a => a.type);
   const multiple = new Set(perKind.filter((kind, i) => perKind.indexOf(kind) !== i));
@@ -176,6 +191,8 @@ export async function showJobs() {
 const jobListState = viewState(() => ({
   /** Individual jobs: collapsed on the phone, otherwise open; a click applies until reloading. @type {boolean | null} */
   openSingle: null,
+  /** Per kind the waiting jobs "clear" would remove, as of the last load. @type {Record<string, number>} */
+  clearable: {},
 }));
 const openSingle = () =>
   jobListState.openSingle ?? !(typeof matchMedia === 'function' && matchMedia('(max-width: 640px)').matches);
@@ -205,6 +222,14 @@ async function runJobKindNow(kind) {
 
 /** @param {string} kind */
 async function emptyJobKind(kind) {
+  const n = jobListState.clearable[kind] ?? 0;
+  const yes = await confirmDelete(
+    tRaw('monitor.jobs.clear_title', { kind: kindName(kind) }),
+    tRaw('monitor.jobs.clear_text', { n, kind: kindName(kind) }),
+    'delete',
+    { button: 'confirm.btn.empty' },
+  );
+  if (!yes) return;
   const d = await api('DELETE', `/v2/admin/job-queue/kind/${encodeURIComponent(kind)}`);
   if (d?.success) toast(tRaw('monitor.jobs.emptied', { n: d.removed }), 'success');
   else showError(d);

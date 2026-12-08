@@ -33,6 +33,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.SectionTitle
+import ch.brickinventoryapp.ui.partsText
 import ch.brickinventoryapp.ui.theme.AppCard
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.util.fmtTag
@@ -46,21 +47,21 @@ import ch.brickinventoryapp.uistate.loading
  */
 @Composable
 internal fun BackgroundSection(
-    condition: BackgroundUiState,
+    uiState: BackgroundUiState,
     startOn: (kind: String, name: String) -> Unit,
     clearOn: (kind: String) -> Unit,
     onCancel: (id: String) -> Unit,
     retryOn: (id: String) -> Unit,
 ) {
-    val view = condition.view
+    val view = uiState.view
     AppCard {
         Column(Modifier.padding(Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             // „Aufträge“, not the page name again: it already stands above.
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 SectionTitle(stringResource(R.string.background_jobs))
-                if (condition.fetch.loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                if (uiState.fetch.loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
             }
-            condition.fetch.errorMessage?.let { ErrorMessage(it, style = MaterialTheme.typography.bodySmall) }
+            uiState.fetch.errorMessage?.let { ErrorMessage(it, style = MaterialTheme.typography.bodySmall) }
             if (view != null && !view.jobProcessRunning) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
                     Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)

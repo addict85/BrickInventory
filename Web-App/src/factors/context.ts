@@ -55,7 +55,6 @@ export const access = (db: Db) => ({
     activeSecret: asSystem(db, CODE_BEFORE_LOGIN, secondFactor.activeSecret),
     consumeStep: asSystem(db, CODE_BEFORE_LOGIN, secondFactor.consumeStep),
     consumeCode: asSystem(db, CODE_BEFORE_LOGIN, secondFactor.consumeCode),
-    markCodesCurrent: asSystem(db, CODE_BEFORE_LOGIN, secondFactor.markCodesCurrent),
     remove: asSystem(db, FOREIGN_ACCOUNT, secondFactor.remove),
   },
 });

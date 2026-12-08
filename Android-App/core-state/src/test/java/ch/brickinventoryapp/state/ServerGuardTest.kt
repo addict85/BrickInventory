@@ -234,8 +234,8 @@ class ServerGuardTest {
         codes["/api/v2/sets"] = 401
         val situation = State(basis(), tokens = ArrayDeque(listOf("", TOKEN)))
         fetch(client(situation), "http://localhost:3000/api/v2/sets")
-        val an = requestsTo("/api/v2/sets")
-        assertEquals(listOf(null, "Bearer $TOKEN"), an.map { it.second })
+        val sent = requestsTo("/api/v2/sets")
+        assertEquals(listOf(null, "Bearer $TOKEN"), sent.map { it.second })
         assertEquals("after following up the 401 is genuine", 1, expired.get())
     }
 

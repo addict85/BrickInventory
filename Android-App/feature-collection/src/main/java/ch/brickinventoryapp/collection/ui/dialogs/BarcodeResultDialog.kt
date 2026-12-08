@@ -74,17 +74,17 @@ public data class BarcodeDialogState(
 )
 
 @Composable
-public fun BarcodeResultDialog(condition: BarcodeDialogState, actions: EntryActions, imageLoader: ImageLoader) {
-    val state = condition.state
-    val glance = condition.glance
-    val barcodeState = condition.barcodeState
+public fun BarcodeResultDialog(uiState: BarcodeDialogState, actions: EntryActions, imageLoader: ImageLoader) {
+    val state = uiState.state
+    val glance = uiState.glance
+    val barcodeState = uiState.barcodeState
     if (barcodeState.result == null) return
 
     // Fresh per scanned barcode, and across a rotation (rememberSaveable): price
     // and storage location got lost on rotating.
     var barcodeQuantity by rememberSaveable(barcodeState.result) { mutableIntStateOf(1) }
     var barcodePriceText by rememberSaveable(barcodeState.result) { mutableStateOf("") }
-    var barcodeUiState by rememberSaveable(barcodeState.result) { mutableStateOf(state.userDefaultCondition ?: Condition.NEW) }
+    var barcodeCondition by rememberSaveable(barcodeState.result) { mutableStateOf(state.userDefaultCondition ?: Condition.NEW) }
     // Pre-fill the owner as in the gallery dialog: one's own account. The repository, API
     // and server all accept it, so this path has to ask for it too.
     var barcodeOwner by rememberSaveable(barcodeState.result, glance.householdMembers) {
@@ -92,7 +92,7 @@ public fun BarcodeResultDialog(condition: BarcodeDialogState, actions: EntryActi
     }
     // Storage location reset to the default, not to empty, so it's
     // preselected on a new entry; the default can arrive after the scan.
-    val storageUiState = condition.storageUiState
+    val storageUiState = uiState.storageUiState
     val storageDefault = storageUiState.default?.name ?: ""
     var barcodeLocation by rememberSaveable(barcodeState.result, storageDefault) { mutableStateOf(storageDefault) }
     val forPartList = barcodeState.source == ScannerOrigin.PART_LIST
@@ -113,7 +113,7 @@ public fun BarcodeResultDialog(condition: BarcodeDialogState, actions: EntryActi
                     setNumber = barcodeState.result,
                     quantity = barcodeQuantity,
                     purchasePrice = NumericInput.readMoney(barcodePriceText),
-                    condition = barcodeUiState,
+                    condition = barcodeCondition,
                     // Without a household, send nothing at all — the server then stays on
                     // one's own account (same rule as in the gallery dialog).
                     owner = if (glance.householdMembers.size > 1) barcodeOwner else null,
@@ -144,8 +144,8 @@ public fun BarcodeResultDialog(condition: BarcodeDialogState, actions: EntryActi
             PurchasePriceField(barcodePriceText, { barcodePriceText = it }, stringResource(R.string.barcode_purchase_price),
                 currency = state.currency)
             ConditionRow(
-                condition = barcodeUiState,
-                onUiState = { barcodeUiState = it }
+                condition = barcodeCondition,
+                onConditionChange = { barcodeCondition = it }
             )
             StorageLocationEntry(
                 barcodeLocation,

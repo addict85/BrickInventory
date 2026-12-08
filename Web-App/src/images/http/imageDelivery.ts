@@ -3,8 +3,9 @@
 import type { Request, Response } from 'express';
 import { userIdTheRequest } from '../../account/http/login';
 import { safeDataPath } from '../../infra/dataPath';
+import { errorText, responseLanguage } from '../../infra/errorTexts';
 import { pathSegments } from '../../http/httpResponse';
-import { responseOnFileError, sendFile } from '../../http/serveFile';
+import { fileMissing, responseOnFileError, sendFile } from '../../http/serveFile';
 import { countProxyError } from '../imgProxyStats';
 import { imageReleased } from '../imageScope';
 import { previewFrom, usablePreviewType } from '../thumbs';
@@ -66,10 +67,14 @@ function originalInsteadOfPreview(res: Response, segments: string[], next: () =>
 
 export async function deliverImage(d: ImageServices, req: Request, res: Response) {
   const imgUserId = await userIdTheRequest(d.account, req);
-  if (!imgUserId) return res.status(401).send('Nicht angemeldet');
+  if (!imgUserId)
+    return res
+      .status(401)
+      .type('text/plain')
+      .send(errorText('not_signed_in', responseLanguage(req)));
   const segments = pathSegments(req, 'pfad');
   const filePath = safeDataPath('images', segments);
-  if (!filePath || !(await imageReleased(imgUserId, segments))) return res.status(404).send('Datei nicht gefunden');
+  if (!filePath || !(await imageReleased(imgUserId, segments))) return fileMissing(res);
   // private: the response depends on a login. max-age=0 so that a replaced image applies immediately.
   res.setHeader('Cache-Control', 'private, max-age=0');
   // If the file is missing, via the image proxy to the CDN address: heals without cleanup in the DB.
@@ -77,7 +82,7 @@ export async function deliverImage(d: ImageServices, req: Request, res: Response
     const cdn = await d.images.cdnForMissingImage('/images/' + segments.join('/'));
     if (res.headersSent) return;
     if (cdn) return res.redirect(302, IMG_PROXY_PATH + '?url=' + encodeURIComponent(cdn));
-    res.status(404).send('Datei nicht gefunden');
+    fileMissing(res);
   };
   if (/_thumb\.jpg$/.test(filePath)) {
     const type = await usablePreviewType(filePath);

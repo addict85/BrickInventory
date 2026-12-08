@@ -42,14 +42,14 @@ internal object CatalogYearMath {
     fun yearFor(
         share: Float, total: Int, distribution: List<YearCountView>,
         loaded: (Int) -> Int?
-    ): Int? = loaded(numberFrom(share, total)) ?: yearAnPosition(share, total, distribution)
+    ): Int? = loaded(numberFrom(share, total)) ?: yearAtPosition(share, total, distribution)
 
     /**
      * Which year sits at this fraction of the list? As in the web app
      * (`public/js/catalog.js` → _yearOnPosition): a fraction becomes a running number,
      * which walks through the distribution until it falls into a year.
      */
-    fun yearAnPosition(share: Float, total: Int, distribution: List<YearCountView>): Int? {
+    fun yearAtPosition(share: Float, total: Int, distribution: List<YearCountView>): Int? {
         if (distribution.isEmpty() || total <= 0) return null
         var number = numberFrom(share, total)
         for (entry in distribution) {

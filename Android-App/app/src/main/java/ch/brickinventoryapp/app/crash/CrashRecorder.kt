@@ -1,0 +1,109 @@
+package ch.brickinventoryapp.app.crash
+
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
+import android.os.Build
+import ch.brickinventoryapp.model.util.CrashReports
+import java.io.File
+import java.io.InputStream
+import java.time.Instant
+import kotlin.math.abs
+
+/**
+ * Keeps the last crashes as small text files in [dir], on this device only. The person has no adb: a report they
+ * can read and share themselves is the only way to learn why the app ended. [version] is „name (code)“.
+ */
+internal class CrashRecorder(
+    private val dir: File,
+    private val version: String,
+    private val clock: () -> Long = System::currentTimeMillis,
+) : CrashReports {
+
+    /** Before anything else runs; the previous handler still ends the process as before. */
+    fun install() {
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            // Recording must never replace the crash with one of its own.
+            runCatching { record(JAVA, thread.name, error.stackTraceToString()) }
+            previous?.uncaughtException(thread, error)
+        }
+    }
+
+    /**
+     * Native crashes and ANRs never reach the handler; the system keeps them as exit records (API 30). Each one is
+     * taken once ([SEEN] holds the newest timestamp taken). A Java crash the handler already recorded with its full
+     * trace is not taken twice; one it missed (before install, another process) comes from here.
+     */
+    fun takeExitReasons(activityManager: ActivityManager, packageName: String) {
+        val seenFile = File(dir, SEEN)
+        val seen = runCatching { seenFile.readText().trim().toLong() }.getOrDefault(0L)
+        val fresh = activityManager.getHistoricalProcessExitReasons(packageName, 0, EXIT_RECORDS)
+            .filter { it.timestamp > seen && it.reason in KINDS }
+            .filterNot { it.reason == ApplicationExitInfo.REASON_CRASH && recordedNear(it.timestamp) }
+            .sortedBy { it.timestamp }
+        for (info in fresh) {
+            val kind = KINDS.getValue(info.reason)
+            // A native tombstone is binary protobuf; only an ANR's trace is text worth reading.
+            val trace = if (info.reason == ApplicationExitInfo.REASON_ANR) runCatching { info.traceInputStream?.let(::head) }.getOrNull() else null
+            record(kind, null, listOfNotNull(info.description, trace).joinToString("\n\n"), info.timestamp)
+        }
+        fresh.lastOrNull()?.let { dir.mkdirs(); seenFile.writeText(it.timestamp.toString()) }
+    }
+
+    fun record(kind: String, thread: String?, body: String, at: Long = clock()) {
+        dir.mkdirs()
+        val text = buildString {
+            appendLine("BrickInventory crash report")
+            appendLine("Time: ${Instant.ofEpochMilli(at)}")
+            appendLine("Kind: $kind")
+            appendLine("App: $version")
+            appendLine("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), ${Build.MANUFACTURER} ${Build.MODEL}")
+            thread?.let { appendLine("Thread: $it") }
+            appendLine()
+            append(body)
+        }.take(MAX_CHARS)
+        File(dir, "$PREFIX$at.txt").writeText(text)
+        reports().drop(KEEP).forEach { it.delete() }
+    }
+
+    private fun recordedNear(at: Long): Boolean = reports().any { abs(stamp(it) - at) < SAME_CRASH_MS }
+
+    private fun stamp(f: File): Long = f.name.removePrefix(PREFIX).removeSuffix(".txt").toLongOrNull() ?: 0L
+
+    /** Newest first. */
+    private fun reports(): List<File> =
+        dir.listFiles { f -> f.name.startsWith(PREFIX) }.orEmpty().sortedByDescending(::stamp)
+
+    override fun latest(): String? = reports().firstOrNull()?.let { runCatching { it.readText() }.getOrNull() }
+
+    override fun delete() {
+        reports().forEach { it.delete() }
+    }
+
+    /** At most [MAX_CHARS]; readNBytes would need API 33. */
+    private fun head(stream: InputStream): String = stream.bufferedReader().use { r ->
+        val buf = CharArray(MAX_CHARS)
+        var n = 0
+        while (n < buf.size) {
+            val k = r.read(buf, n, buf.size - n)
+            if (k < 0) break
+            n += k
+        }
+        String(buf, 0, n)
+    }
+
+    companion object {
+        const val JAVA = "crash"
+        private const val PREFIX = "crash-"
+        private const val SEEN = "exit-seen"
+        private const val KEEP = 3
+        private const val MAX_CHARS = 64 * 1024
+        private const val EXIT_RECORDS = 10
+        private const val SAME_CRASH_MS = 60_000L
+        private val KINDS = mapOf(
+            ApplicationExitInfo.REASON_CRASH to JAVA,
+            ApplicationExitInfo.REASON_CRASH_NATIVE to "native crash",
+            ApplicationExitInfo.REASON_ANR to "app not responding",
+        )
+    }
+}
