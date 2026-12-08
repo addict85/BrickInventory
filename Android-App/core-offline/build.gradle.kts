@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.brickinventory.android.unittests)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.brickinventory.android.hilt)
+    alias(libs.plugins.brickinventory.mutation)
 }
 
 ksp {
@@ -58,4 +59,14 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.room.testing)
+}
+
+// pitest (build-logic, Mutation.kt): test strength measured 08.12.2026, rounded down. The Robolectric tests
+// (Room, SQLCipher) load their own class loader and stay out.
+mutation {
+    targetClasses.add("ch.brickinventoryapp.offline.*")
+    excludedTests.add("ch.brickinventoryapp.offline.room.DatabaseLockCloseTest")
+    excludedTests.add("ch.brickinventoryapp.offline.StockMigrationTest")
+    excludedTests.add("ch.brickinventoryapp.offline.InventoryDatabaseTest")
+    threshold.set(85)
 }
