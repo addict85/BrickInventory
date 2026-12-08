@@ -18,9 +18,11 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.account.ui.DesignChoice
 import ch.brickinventoryapp.account.ui.viewmodel.AccountDesignViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.CrashReportViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsActions
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.model.appearance.Brightness
@@ -93,7 +95,9 @@ internal fun SettingsRoute(
     appearance: AppearanceViewModel,
     trust: TrustViewModel,
 ) {
+    val crashes: CrashReportViewModel = hiltViewModel()
     val appState by vm.state.collectAsStateWithLifecycle()
+    val crashReport by crashes.latest.collectAsStateWithLifecycle()
     val brightness by appearance.brightness.collectAsStateWithLifecycle()
     val design by appearance.appTheme.collectAsStateWithLifecycle()
     val systemColors by appearance.systemColors.collectAsStateWithLifecycle()
@@ -111,6 +115,7 @@ internal fun SettingsRoute(
         uiState = SettingsState(appState, brightness, design, systemColors,
             hidePreview, widgetValues, userCa, accountDesign.design, accountDesign.save.errorMessage),
         actions = vm, appearance = appearance, exits = exits, scrollState = scrollState,
+        crashReport = crashReport, onDeleteCrashReport = crashes::delete,
     )
 }
 
@@ -131,6 +136,9 @@ public fun SettingsScreen(
      * `rememberScrollState()` in here would be reset on returning.
      */
     scrollState: ScrollState,
+    /** The newest crash report of this device; without one the card is missing. */
+    crashReport: String? = null,
+    onDeleteCrashReport: () -> Unit = {},
 ) {
     Column(
         Modifier
@@ -170,7 +178,7 @@ public fun SettingsScreen(
         )
 
         PrivacyCard()
-        CrashReportCard()
+        CrashReportCard(crashReport, onDeleteCrashReport)
     }
 }
 

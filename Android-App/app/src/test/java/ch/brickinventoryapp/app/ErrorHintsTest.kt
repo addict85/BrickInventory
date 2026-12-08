@@ -72,11 +72,11 @@ class ErrorHintsTest {
 
     @Test
     fun `if the catalog detail fails, the reason with Retry is shown instead of the spinner`() {
-        val loaded = mutableListOf<String>()
+        var retried = 0
         show {
             CatalogDetailScreen(setNumber = "10305-1", loaded = Load.Failure(ErrorClass.SERVER, Message.Text("Server antwortet mit 503")), imageLoader = SampleImages.loader(ctx), serverUrl = "",
                 actions = object : CatalogDetailActions {
-                    override fun load(setNumber: String) { loaded += setNumber }
+                    override fun retry() { retried++ }
                 })
         }
         compose.onNodeWithText(ctx.getString(R.string.error_server_title)).fetchSemanticsNode("no heading of the error class")
@@ -85,7 +85,7 @@ class ErrorHintsTest {
             .let { assertEquals("the spinner is still shown", 0, it.size) }
         compose.onNodeWithText(ctx.getString(R.string.common_retry)).performClick()
         compose.waitForIdle()
-        assertEquals("retry loads the same set", listOf("10305-1", "10305-1"), loaded)
+        assertEquals("retry fetches anew", 1, retried)
     }
 
     @Test

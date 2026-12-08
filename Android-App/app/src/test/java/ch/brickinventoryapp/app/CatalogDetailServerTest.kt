@@ -77,6 +77,11 @@ class CatalogDetailServerTest {
             type.constructors.single().newInstance(testCatalogRepository(t.api), t.messages, NumbersTexts,
                 tracking.constructors.single().newInstance(t.wantedList(), t.alerts()), t.scrollMemory, handle) as ViewModel
         }
+        val detail = Class.forName("ch.brickinventoryapp.catalog.ui.viewmodel.CatalogDetailViewModel") as Class<ViewModel>
+        app.viewModels.put(detail) { handle ->
+            detail.constructors.single().newInstance(testCatalogRepository(t.api),
+                tracking.constructors.single().newInstance(t.wantedList(), t.alerts()), handle) as ViewModel
+        }
     }
 
     @Test

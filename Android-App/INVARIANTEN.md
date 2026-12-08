@@ -149,7 +149,10 @@ Zustand und eine `…Aktionen`-Schnittstelle weiter; so lässt sich jeder Bildsc
 zeigen und prüfen. Geladen wird im ViewModel, sobald jemand den Zustand beobachtet: die Eingaben
 (SavedStateHandle, Filter) sind StateFlows, der Zustand entsteht mit `combine`/`flatMapLatest` und
 `stateIn(viewModelScope, WHILE_SHOWN, …)`, aufgefrischt wird mit `revalidated()`/`refreshingOn()`
-(`state/ui/viewmodel/WhileShown.kt`, `RevalidatedTest`); nie per `LaunchedEffect`. Dialoge stehen in `ui/dialogs/`, ihr Aufruf samt Bedingung im
+(`state/ui/viewmodel/WhileShown.kt`, `RevalidatedTest`); nie per `LaunchedEffect` und ohne `Dispatchers` im
+Composable (detekt `brickinventory: LoadInComposable`). Ein Dienst kommt als Parameter oder ViewModel, nie als
+CompositionLocal; Locals nur für Theme, Layout und Plattform, Ausnahmen begründet in `config/detekt/detekt.yml`
+(detekt `brickinventory: ServiceLocal`). Dialoge stehen in `ui/dialogs/`, ihr Aufruf samt Bedingung im
 Navigationsaufbau; grosse Bildschirme teilen sich in `*Sections.kt` (detekt `LongMethod`).
 
 **Delegierte Zustands-Properties** (`val state by …collectAsStateWithLifecycle()`) erlauben
