@@ -1,6 +1,3 @@
-import com.android.build.api.artifact.SingleArtifact
-import java.io.File
-
 plugins {
     // Built-in Kotlin: since AGP 9 com.android.application compiles Kotlin
     // itself — org.jetbrains.kotlin.android must no longer be applied
@@ -63,8 +60,7 @@ android {
     // compileSdk, minSdk and targetSdk are set by brickinventory.android.application.
     defaultConfig {
         applicationId = "ch.brickinventoryapp"
-        versionCode   = generatedVersionCode
-        versionName   = generatedVersionName
+        // versionCode/versionName from Git, signature and BrickInventory.apk: build-logic, AppRelease.kt.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -76,34 +72,6 @@ android {
         systemImageSource = "aosp-atd"
     }
 
-    // Signature from environment variables or ~/.gradle/gradle.properties, never from a
-    // file in the project: it would end up in the repository on the next `git add -A`. Without values
-    // an unsigned APK is built so that a local build does not fail on it. There is
-    // no default; a hard-coded password would only look protected.
-    fun signatureValue(environment: String, property: String): String? =
-        System.getenv(environment) ?: providers.gradleProperty(property).orNull
-
-    val keyFile = signatureValue("BRICK_KEYSTORE_PFAD", "brickKeystorePfad")
-        ?.let { file(it) }
-        ?.takeIf { it.exists() }
-
-    signingConfigs {
-        if (keyFile != null) {
-            create("release") {
-                storeFile     = keyFile
-                storePassword = signatureValue("BRICK_KEYSTORE_PASSWORT", "brickKeystorePasswort")
-                keyAlias      = signatureValue("BRICK_KEY_ALIAS", "brickKeyAlias")
-                keyPassword   = signatureValue("BRICK_KEY_PASSWORT", "brickKeyPasswort")
-                // Like CI (apksigner in the signing job): no v1 — from minSdk 30
-                // no device checks the JAR signature any more —, v3 for a later
-                // key rotation.
-                enableV1Signing = false
-                enableV2Signing = true
-                enableV3Signing = true
-            }
-        }
-    }
-
     buildTypes {
         // Its own package next to the release: a debug build (debuggable, run-as can read
         // its files) never replaces the signed app or reaches its data, and Play rejects it.
@@ -112,10 +80,6 @@ android {
             versionNameSuffix = "-debug"
         }
         release {
-            // findByName instead of getByName: without a keystore the configuration
-            // does not exist, and `signingConfig = null` means
-            // "unsigned" — no build error.
-            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             // Removes unused resources (icons, layouts) from the APK
             isShrinkResources = true
@@ -173,53 +137,6 @@ configurations.configureEach {
             "datastore", "datastore-android", "datastore-core", "datastore-core-android",
             "datastore-preferences", "datastore-preferences-android",
         ).forEach { force("androidx.datastore:$it:$datastore") }
-    }
-}
-
-// Debug builds with a fixed version: from Git the manifest tasks would be stale after every
-// commit. versionCode 1 lies below every release version so that a debug build never
-// goes as an update over an installed release version.
-androidComponents {
-    onVariants(selector().withBuildType("debug")) { variant ->
-        variant.outputs.forEach { output ->
-            output.versionCode.set(1)
-            output.versionName.set("debug")
-        }
-    }
-}
-
-// The Baseline Profile plugin adds the build types benchmarkRelease and nonMinifiedRelease for
-// the generator (module baselineprofile); their unit tests would only repeat the release ones.
-androidComponents {
-    beforeVariants(selector().withBuildType("benchmarkRelease")) { it.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = false }
-    beforeVariants(selector().withBuildType("nonMinifiedRelease")) { it.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = false }
-}
-
-// The release APK additionally as BrickInventory.apk next to it; the original stays because
-// output-metadata.json points to it. Only Gradle assigns the name, the workflow checks it.
-androidComponents {
-    onVariants(selector().withBuildType("release")) { variant ->
-        val apkDir = variant.artifacts.get(SingleArtifact.APK)
-        val renameTask = tasks.register("copyReleaseApkAsBrickInventory") {
-            // Input and output named: without a change the task stays UP-TO-DATE.
-            inputs.files(apkDir.map { it.asFileTree.matching { exclude("BrickInventory.apk") } })
-            outputs.file(apkDir.map { it.file("BrickInventory.apk") })
-            doLast {
-                val dir = apkDir.get().asFile
-                val target = File(dir, "BrickInventory.apk")
-                // Signed before unsigned: if both lie there after a key change,
-                // the installable one wins, not the newest.
-                val built = File(dir, "app-release.apk").takeIf { it.isFile }
-                    ?: File(dir, "app-release-unsigned.apk").takeIf { it.isFile }
-                    ?: dir.listFiles { f -> f.name.endsWith(".apk") && f.name != target.name }
-                        ?.maxByOrNull { it.lastModified() }
-                if (built != null) built.copyTo(target, overwrite = true)
-            }
-        }
-        // Run after packaging the release APK; matching instead of afterEvaluate
-        // so that the task is only created when it is needed.
-        val pack = "package${variant.name.replaceFirstChar { it.uppercase() }}"
-        tasks.matching { it.name == pack }.configureEach { finalizedBy(renameTask) }
     }
 }
 

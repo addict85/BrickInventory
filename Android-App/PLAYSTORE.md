@@ -104,7 +104,7 @@ angestossen, siehe oben):
 
 ### Versionsnummern
 
-Nichts zu tun. `app/build.gradle.kts` erzeugt bei jedem Bau:
+Nichts zu tun. `build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/AppRelease.kt` erzeugt bei jedem Bau:
 
 ```
 versionCode = 200_000_000 + Anzahl Commits auf dem gebauten Stand

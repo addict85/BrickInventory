@@ -114,4 +114,13 @@ internal fun Project.java17(compileOptions: CompileOptions) {
     tasks.withType(KotlinJvmCompile::class.java).configureEach {
         it.compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
     }
+    warningsAsErrors()
+}
+
+/**
+ * A compiler warning fails the build: in a log of hundreds of lines nobody reads a new one, and the
+ * build cache hides it on the next run. A warning that must stay is suppressed at its line, with a reason.
+ */
+internal fun Project.warningsAsErrors() {
+    tasks.withType(KotlinJvmCompile::class.java).configureEach { it.compilerOptions.allWarningsAsErrors.set(true) }
 }

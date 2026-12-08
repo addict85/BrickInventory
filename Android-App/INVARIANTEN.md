@@ -3,7 +3,8 @@
 Regeln, die in diesem Projekt schon gebrochen wurden: je eine Regel, die Dateien, an denen
 sie hängt, und der Test, der sie hält. Die Geschichte einer Regel steht in den Commits
 (`git log -S '<Stichwort>' -- Android-App/INVARIANTEN.md`; die lange Fassung zuletzt in 94184d8).
-ob der Test die Regel noch ganz trägt, prüft er nicht. Schlägt ein Test fehl, ist die Regel
+Ob der Test die Regel noch ganz trägt, prüft er nicht; dass jede genannte Datei und jeder genannte
+Test existiert, prüft `docPathsCheck` (läuft mit `moduleEdgesCheck`). Schlägt ein Test fehl, ist die Regel
 verletzt — den Code korrigieren, nicht den Test.
 
 ## Kamera
@@ -67,8 +68,8 @@ blossen Schlüssel und keinen Rückfall auf die Prüfung im Gerät. Einzige Ausn
 (Entscheid des Nutzers): Gutscheine ohne Geräteschlüssel öffnet der Server selbst, die App
 verlangt dann nur die Displaysperre (`StepAction.lockWithoutKey`, `StepFlow`). Erzeugt zuerst im
 StrongBox, nur ohne Chip im TEE (`strongBoxFirst`).
-Dateien: `ui/components/KeyBinding.kt`, `data/account/StepBindingImpl.kt`,
-`ui/components/StrongBoxFirst.kt` · Tests: `KeyBindingTest`, `StepBindingTest`,
+Dateien: `auth/KeyBinding.kt`, `data/account/StepBindingImpl.kt`,
+`auth/StrongBoxFirst.kt` · Tests: `KeyBindingTest`, `StepBindingTest`,
 `StrongBoxFirstTest`
 
 **Ein OkHttp-Stack.** Ausserhalb von core-data kein eigener `OkHttpClient.Builder()`: Er
@@ -245,7 +246,7 @@ Test: `TipTargetAndNameTest`
 
 **Preisverlauf.** Eine `0` vor `firstRealIndex` heisst „kein Wert“; die x-Position kommt
 vom Datum; eine Skala für beide Linien. Die Rechnung liegt Compose-frei daneben.
-Dateien: `shared/ui/PriceChartMath.kt`, `shared/ui/SetDetailComponents.kt` ·
+Dateien: `uiinventory/ui/PriceChartMath.kt`, `uiinventory/ui/SetDetailComponents.kt` ·
 Test: `PriceChartMathTest`
 
 **Bewertung je Erfassung.** Jede Erfassung mit dem Marktpreis ihres Zustands; der Server
@@ -267,7 +268,7 @@ Dateien: `model/domain/Money.kt`, `model/util/DateFormat.kt` · Test: `MoneyTest
 ausgerichteten Fassung, `useLegacyPackaging = false`, `graphics-path` direkt deklariert.
 Belegt wird es nur am fertigen APK (CI). Prüfung: Review
 
-**Debug-Fassung fest**, gesetzt über `androidComponents { onVariants … }`.
+**Debug-Fassung fest**, gesetzt über `androidComponents { onVariants … }` (build-logic, `AppRelease.kt`).
 Prüfung: Review
 
 ## Daten auf dem Gerät

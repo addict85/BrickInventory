@@ -49,7 +49,7 @@ public fun previewImageLoader(): ImageLoader {
  */
 public inline fun <reified T : Any> previewActions(): T = previewActions(T::class.java)
 
-public fun <T : Any> previewActions(type: Class<T>): T = type.cast(
+public fun <T : Any> previewActions(type: Class<T>): T = checkNotNull(type.cast(
     Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { proxy, method, args ->
         when (method.name) {
             "equals" -> proxy === args?.firstOrNull()
@@ -58,7 +58,7 @@ public fun <T : Any> previewActions(type: Class<T>): T = type.cast(
             else -> zero(method.returnType)
         }
     },
-)
+))
 
 private fun zero(type: Class<*>): Any? = when (type) {
     java.lang.Boolean.TYPE -> false

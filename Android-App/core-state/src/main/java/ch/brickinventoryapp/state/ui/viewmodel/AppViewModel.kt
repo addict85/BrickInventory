@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.state.ui
+package ch.brickinventoryapp.state.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -7,6 +7,14 @@ import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.session.Session
 import ch.brickinventoryapp.session.SessionRepository
+import ch.brickinventoryapp.state.ui.MandatorySteps
+import ch.brickinventoryapp.state.ui.MessageTargetUiState
+import ch.brickinventoryapp.state.ui.OutboxDecision
+import ch.brickinventoryapp.state.ui.ScaffoldNotices
+import ch.brickinventoryapp.state.ui.Scope
+import ch.brickinventoryapp.state.ui.ScopeUiState
+import ch.brickinventoryapp.state.ui.StorageUiState
+import ch.brickinventoryapp.state.ui.setNumberFromMessage
 import ch.brickinventoryapp.uistate.ScrollMemory
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job

@@ -12,6 +12,8 @@ plugins {
     alias(libs.plugins.android.test) apply false
     alias(libs.plugins.baselineprofile) apply false
     alias(libs.plugins.kover)
+    // docPathsCheck: every file and test the documents name exists (runs with moduleEdgesCheck).
+    alias(libs.plugins.brickinventory.root)
 }
 
 val COVERAGE_MIN = 82

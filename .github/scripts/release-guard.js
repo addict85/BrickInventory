@@ -154,9 +154,9 @@ must(/git add Android-App\/\*\/src\/test\/screenshots\/\*\.png/.test(screenshots
 must(jobs['screenshots-commit'].if === "github.ref != 'refs/heads/main'", 'screenshots are committed on main');
 
 // The name of the release APK stands in ONE place: Gradle assigns it, workflows and scripts only name it.
-const gradle = read('Android-App/app/build.gradle.kts');
+const gradle = read('Android-App/build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/AppRelease.kt');
 const targets = [...gradle.matchAll(/val target = File\(dir,\s*"([^"]+\.apk)"\)/g)].map(m => m[1]);
-must(targets.length === 1, `APK target names in build.gradle.kts: ${targets}`);
+must(targets.length === 1, `APK target names in AppRelease.kt: ${targets}`);
 const built = gradle.slice(gradle.indexOf('val built ='), gradle.indexOf('if (built != null)'));
 must(built.includes('app-release.apk') && built.indexOf('app-release.apk') < built.indexOf('app-release-unsigned.apk'), 'Gradle does not prefer the signed APK');
 const texts = [

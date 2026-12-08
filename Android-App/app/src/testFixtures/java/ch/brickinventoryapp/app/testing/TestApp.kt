@@ -39,10 +39,10 @@ import ch.brickinventoryapp.security.TrustStore
 import ch.brickinventoryapp.services.service.CsvImportRunner
 import ch.brickinventoryapp.session.SessionRepository
 import ch.brickinventoryapp.state.testing.NumbersTexts
-import ch.brickinventoryapp.state.ui.AppViewModel
 import ch.brickinventoryapp.state.ui.MandatorySteps
 import ch.brickinventoryapp.state.ui.OutboxNotifier
 import ch.brickinventoryapp.state.ui.ScaffoldNotices
+import ch.brickinventoryapp.state.ui.viewmodel.AppViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.PurchasesViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.Texts

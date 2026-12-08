@@ -22,7 +22,7 @@ class NavigationModeTest {
     }
 
     @Test
-    fun `at 150 % font a phone gets the side bar, so every destination keeps its name`() {
+    fun `at 150 percent font a phone gets the side bar, so every destination keeps its name`() {
         assertEquals(NavigationMode.BAR_BOTTOM, navigationMode(411f, 1.3f))
         assertEquals(NavigationMode.SIDEBAR, navigationMode(411f, 1.5f))
         assertEquals(NavigationMode.SIDEBAR, navigationMode(411f, 2f))

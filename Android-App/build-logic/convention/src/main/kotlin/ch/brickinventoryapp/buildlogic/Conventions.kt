@@ -39,7 +39,7 @@ class AndroidLibraryConvention : Plugin<Project> {
     }
 }
 
-/** com.android.application with the same levels, targetSdk and detekt. */
+/** com.android.application with the same levels, targetSdk and detekt; version, signature and APK name (AppRelease.kt). */
 class AndroidApplicationConvention : Plugin<Project> {
     override fun apply(target: Project) {
         target.pluginFromCatalog("android.application")
@@ -49,6 +49,7 @@ class AndroidApplicationConvention : Plugin<Project> {
         android.compileSdk { version = release(Sdk.compileSdk) { minorApiLevel = Sdk.compileSdkMinor } }
         android.defaultConfig.minSdk = Sdk.minSdk
         android.defaultConfig.targetSdk = Sdk.targetSdk
+        target.appRelease(android)
         target.java17(android.compileOptions)
         target.guavaAtLeast()
         target.androidxAtLeast()
@@ -97,6 +98,7 @@ class JvmLibraryConvention : Plugin<Project> {
         target.tasks.withType(KotlinJvmCompile::class.java).configureEach {
             it.compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
         }
+        target.warningsAsErrors()
         target.tasks.withType(Test::class.java).configureEach { testLog(it) }
         target.lockClasspaths()
         target.coverage()
