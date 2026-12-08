@@ -985,9 +985,10 @@
     <string name="zf_title">Zweiter Faktor</string>
     <string name="zf_hint">Zusätzlich zum Passwort ein Code aus einer Authenticator-App. Schützt, falls jemand dein Passwort kennt.</string>
     <string name="zf_setup">Einrichten</string>
-    <string name="zf_step_app">Den Schlüssel in die Authenticator-App übernehmen und den Code eingeben, den sie zeigt.</string>
     <string name="zf_open_app">In Authenticator-App öffnen</string>
     <string name="zf_no_app">Keine Authenticator-App gefunden – den Schlüssel kopieren und von Hand eingeben.</string>
+    <string name="zf_step_type">In der Authenticator-App „Schlüssel eingeben“ wählen, diesen Schlüssel abtippen oder einfügen und den Code eingeben, den sie zeigt.</string>
+    <string name="zf_open_app_hint">Bequemer, wenn deine App Links annimmt: Das System gibt den Schlüssel an die App, die du in der Auswahl antippst – nur deine Authenticator-App wählen.</string>
     <string name="zf_copy_key">Schlüssel kopieren</string>
     <string name="zf_confirm_code">Code aus der App zur Bestätigung</string>
     <string name="zf_confirm">Bestätigen</string>

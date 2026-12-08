@@ -1006,9 +1006,10 @@
     <string name="zf_title">Two-factor authentication</string>
     <string name="zf_hint">A code from an authenticator app in addition to your password. Protects you if someone knows your password.</string>
     <string name="zf_setup">Set up</string>
-    <string name="zf_step_app">Add the key to your authenticator app, then enter the code it shows.</string>
     <string name="zf_open_app">Open in authenticator app</string>
     <string name="zf_no_app">No authenticator app found — copy the key and enter it manually.</string>
+    <string name="zf_step_type">In your authenticator app choose „Enter a setup key“, type or paste this key, then enter the code it shows.</string>
+    <string name="zf_open_app_hint">Quicker if your app accepts links: the system hands the key to the app you tap in the chooser – pick only your authenticator app.</string>
     <string name="zf_copy_key">Copy key</string>
     <string name="zf_confirm_code">Code from the app to confirm</string>
     <string name="zf_confirm">Confirm</string>
