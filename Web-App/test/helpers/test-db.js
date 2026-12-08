@@ -21,8 +21,8 @@ const id = s => `"${String(s).replace(/"/g, '""')}"`;
       const r = roles(template);
       await c.query(`CREATE DATABASE ${id(name)} TEMPLATE ${id(template)} OWNER ${id(r.own.name)}`);
       await c.query(`REVOKE TEMPORARY ON DATABASE ${id(name)} FROM PUBLIC`);
-      await c.query(`GRANT CONNECT, TEMPORARY ON DATABASE ${id(name)} TO ${id(r.app.name)}, ${id(r.system.name)}`);
-      await c.query(`GRANT CONNECT ON DATABASE ${id(name)} TO ${id(r.systemweb.name)}`);
+      await c.query(`GRANT CONNECT, TEMPORARY ON DATABASE ${id(name)} TO ${id(r.jobs.name)}, ${id(r.system.name)}`);
+      await c.query(`GRANT CONNECT ON DATABASE ${id(name)} TO ${id(r.app.name)}, ${id(r.systemweb.name)}`);
     } else if (command === 'drop') await c.query(`DROP DATABASE IF EXISTS ${id(name)} WITH (FORCE)`);
     else throw new Error(`unknown: ${command}`);
   } finally {

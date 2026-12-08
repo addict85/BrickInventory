@@ -21,7 +21,7 @@ export type ConfirmationRejection = {
   stepUp?: 'password' | 'second_factor';
 };
 type Field = string | number | object | null | undefined;
-export type StepUpProof = { password?: Field; code?: Field; passkey?: Field };
+type StepUpProof = { password?: Field; code?: Field; passkey?: Field };
 
 const blank = (w: Field) => w === undefined || w === null || String(w).trim() === '';
 
@@ -55,7 +55,7 @@ async function braked(
 /** Confirming the setup also checks a code; without a brake
  * it could be guessed any number of times in a taken-over session.
  * @returns the recovery codes or the rejection */
-export async function confirmSetupThrottled(
+async function confirmSetupThrottled(
   k: AccountContext,
   uid: number,
   method: string,
@@ -78,17 +78,22 @@ export async function confirmSetupThrottled(
 
 /** With an active factor only the factor: a phished login already gave the password away.
  * Each proof is consumed (TOTP step, recovery code, challenge), so no window stays open. */
+/** `passkeyAlone`: a passkey proves the step even without a second factor. Only for revealing vouchers:
+ * there it confirms presence on an enrolled device (fingerprint), it creates no access. */
 export async function checkStepUp(
   k: AccountContext,
   uid: number,
   method: string,
   proof: StepUpProof,
+  passkeyAlone = false,
 ): Promise<ConfirmationRejection | null> {
-  if (await k.factors.isActive(uid)) {
-    const passkey = (await k.factors.hasPasskeys(uid)) ? { passkey: true } : {};
-    const tagged = (r: ConfirmationRejection | null) => r && { ...r, stepUp: 'second_factor' as const, ...passkey };
-    if (blank(proof.code) && blank(proof.passkey)) return tagged({ kind: 'invalid', code: 'second_factor_required' });
-    const viaPasskey = !blank(proof.passkey);
+  const factor = await k.factors.isActive(uid);
+  const passkey = (factor || passkeyAlone) && (await k.factors.hasPasskeys(uid)) ? { passkey: true } : {};
+  const viaPasskey = !blank(proof.passkey) && (factor || 'passkey' in passkey);
+  if (factor || viaPasskey) {
+    const tagged = (r: ConfirmationRejection | null) =>
+      r && { ...r, stepUp: factor ? ('second_factor' as const) : ('password' as const), ...passkey };
+    if (blank(proof.code) && !viaPasskey) return tagged({ kind: 'invalid', code: 'second_factor_required' });
     return tagged(
       await braked(
         k,
@@ -104,7 +109,7 @@ export async function checkStepUp(
     );
   }
   const password = typeof proof.password === 'string' ? proof.password : '';
-  if (!password) return { kind: 'invalid', code: 'current_password_required', stepUp: 'password' };
+  if (!password) return { kind: 'invalid', code: 'current_password_required', stepUp: 'password', ...passkey };
   const r = await braked(
     k,
     'password',
@@ -119,13 +124,13 @@ export async function checkStepUp(
     if (e instanceof BcryptOverload) return { kind: 'unavailable', code: 'server_busy' } as ConfirmationRejection;
     throw e;
   });
-  return r && { ...r, stepUp: 'password' };
+  return r && { ...r, stepUp: 'password', ...passkey };
 }
 
 /** Both braked confirmations behind one service: the setup code and the step-up proof. */
 export type ConfirmationAsk =
   | { kind: 'setup'; code: string | number | null | undefined }
-  | { kind: 'step_up'; proof: StepUpProof };
+  | { kind: 'step_up'; proof: StepUpProof; passkeyAlone?: boolean };
 export async function confirmThrottled(
   k: AccountContext,
   uid: number,
@@ -133,7 +138,7 @@ export async function confirmThrottled(
   ask: ConfirmationAsk,
 ): Promise<{ ok: true; codes: string[] } | { ok: false; refusal: ConfirmationRejection }> {
   if (ask.kind === 'step_up') {
-    const refusal = await checkStepUp(k, uid, method, ask.proof);
+    const refusal = await checkStepUp(k, uid, method, ask.proof, ask.passkeyAlone);
     return refusal ? { ok: false, refusal } : { ok: true, codes: [] };
   }
   const r = await confirmSetupThrottled(k, uid, method, ask.code);

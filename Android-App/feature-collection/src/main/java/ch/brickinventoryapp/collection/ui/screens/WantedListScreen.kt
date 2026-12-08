@@ -23,6 +23,7 @@ import ch.brickinventoryapp.collection.ui.WantedItemDetailUiState
 import ch.brickinventoryapp.collection.ui.WantedUiState
 import ch.brickinventoryapp.collection.ui.viewmodel.WantedListActions
 import ch.brickinventoryapp.collection.ui.viewmodel.WantedListViewModel
+import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.data.ScopeFilter
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.WantedItemView
@@ -84,6 +85,8 @@ public fun WantedRoute(
     sideBySide: Boolean = false,
     /** The account's list of all price alerts; null where there is no way there (tests). */
     onOpenPriceAlerts: (() -> Unit)? = null,
+    /** Which links may leave the app (the detail's shop links). */
+    addresses: AddressRules,
 ) {
     val appState by vm.state.collectAsStateWithLifecycle()
     val glance by vm.viewport.collectAsStateWithLifecycle()
@@ -91,7 +94,7 @@ public fun WantedRoute(
     val detail by vm.wantedItemDetailState.collectAsStateWithLifecycle()
     val storageUiState by vm.storageState.collectAsStateWithLifecycle()
     val view = WantedListState(appState, glance, list, detail, storageUiState)
-    WantedAndDetail(view, vm, imageLoader, sideBySide, onScan, onOpenSingle, onOpenPriceAlerts)
+    WantedAndDetail(view, vm, imageLoader, sideBySide, onScan, onOpenSingle, addresses, onOpenPriceAlerts)
 }
 
 /** "removed from watchlist" with "Undo"; the timing lives in [UndoMessage]. */
@@ -111,6 +114,7 @@ internal fun WantedItemDetailRoute(
     imageLoader: coil3.ImageLoader,
     onBack: () -> Unit,
     onOpenPriceAlerts: (() -> Unit)? = null,
+    addresses: AddressRules,
 ) {
     val appState by vm.state.collectAsStateWithLifecycle()
     val glance by vm.viewport.collectAsStateWithLifecycle()
@@ -118,7 +122,7 @@ internal fun WantedItemDetailRoute(
     val detail by remember(setNumber) { vm.wantedItemDetailOf(setNumber) }.collectAsStateWithLifecycle()
     val storageUiState by vm.storageState.collectAsStateWithLifecycle()
     val view = WantedListState(appState, glance, list, detail, storageUiState)
-    WantedItemDetailScreen(view, vm, setNumber, condition, imageLoader, onBack, onOpenPriceAlerts)
+    WantedItemDetailScreen(view, vm, setNumber, condition, imageLoader, onBack, onOpenPriceAlerts, addresses)
 }
 
 /**
@@ -242,6 +246,7 @@ internal fun WantedAndDetail(
     sideBySide: Boolean,
     onScan: () -> Unit,
     onOpenSingle: (String, Condition) -> Unit,
+    addresses: AddressRules,
     onOpenPriceAlerts: (() -> Unit)? = null,
 ) {
     var open by rememberSaveable { mutableStateOf<List<String>?>(null) }
@@ -253,13 +258,15 @@ internal fun WantedAndDetail(
     }
     if (sideBySide && selection != null) {
         ListAndDetail(
+            onCloseDetail = { open = null },
             list = list,
             detail = {
                 // key: a different watchlist item is a different detail (dialogs, zoom close).
                 androidx.compose.runtime.key(selection) {
                     val detail by remember { actions.wantedItemDetailOf(selection.first) }.collectAsStateWithLifecycle()
                     WantedItemDetailScreen(view = view.copy(detail = detail), actions = actions, setNumber = selection.first, condition = selection.second,
-                        imageLoader = imageLoader, onBack = { open = null }, onOpenPriceAlerts = onOpenPriceAlerts)
+                        imageLoader = imageLoader, onBack = { open = null }, onOpenPriceAlerts = onOpenPriceAlerts,
+                        addresses = addresses)
                 }
             },
         )

@@ -9,6 +9,7 @@ import ch.brickinventoryapp.contract.testing.testVoucher
 import ch.brickinventoryapp.data.testing.InMemoryChartPeriod
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testFinancesRepository
+import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.data.testing.testVouchersRepository
 import ch.brickinventoryapp.finances.ui.VoucherUiState
 import ch.brickinventoryapp.finances.ui.screens.VoucherCardActions
@@ -28,7 +29,7 @@ internal class FinancesWorld(texts: Texts) : SampleWorld(texts) {
         SavedStateHandle(), InMemoryChartPeriod())).shown { it.financeState }
 
     fun vouchers() = t.track(VoucherViewModel(testVouchersRepository(t.api), texts, noFiles, t.messages,
-        testAccountRepository(t.api), SavedStateHandle()))
+        testAccountRepository(t.api), SavedStateHandle(), t.session, testPasskeyOrigin()))
 
     /** Drives the main looper until the world rests: it answers in ticks, the images load there too. */
     fun settle(name: String, ready: () -> Boolean, condition: () -> Any?) =

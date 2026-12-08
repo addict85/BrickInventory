@@ -100,7 +100,7 @@ public fun AddDialog(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var discardAsk by rememberSaveable { mutableStateOf(false) }
-    // Back and tapping outside end up here; Cancel and the X keep closing without asking.
+    // Back, tapping outside, Cancel and the X all end up here: whichever way out, typed input is not lost silently.
     val close: () -> Unit = { if (changed) { discardAsk = true } else { onCancel() } }
     if (discardAsk) {
         Prompt(
@@ -112,7 +112,7 @@ public fun AddDialog(
         )
     }
     if (addFullscreen()) {
-        FullscreenAdd(title, AddConfirm(confirm, onConfirm, confirmEnabled), onCancel, close, changed, content)
+        FullscreenAdd(title, AddConfirm(confirm, onConfirm, confirmEnabled), close, changed, content)
         return
     }
     AlertDialog(
@@ -130,7 +130,7 @@ public fun AddDialog(
         confirmButton = {
             Button(onClick = onConfirm, enabled = confirmEnabled, colors = mainButtonColors()) { Text(confirm) }
         },
-        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) } },
+        dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.common_cancel)) } },
     )
 }
 
@@ -197,7 +197,6 @@ internal fun addFullscreen(): Boolean {
 private fun FullscreenAdd(
     title: String,
     main: AddConfirm,
-    onCancel: () -> Unit,
     onClose: () -> Unit,
     changed: Boolean,
     content: @Composable ColumnScope.() -> Unit,
@@ -208,7 +207,7 @@ private fun FullscreenAdd(
                 Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.tiny, vertical = Spacing.small),
                     verticalAlignment = Alignment.CenterVertically) {
                     WithTooltip(stringResource(R.string.common_cancel)) {
-                        IconButton(onClick = onCancel) {
+                        IconButton(onClick = onClose) {
                             Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_cancel))
                         }
                     }

@@ -100,7 +100,8 @@ function showPeriodChange(o) {
   }
   setHtml(
     el,
-    html`${pnlBadge(c.percent)}<span class="pnl-period">${tRaw('finance.change.since', { date: fmtDate(c.since) })}</span>`,
+    // Label first: the percentage is the market value's change, not the profit next to the hero figure.
+    html`<span class="pnl-period">${tRaw('finance.change.since', { date: fmtDate(c.since) })}</span> ${pnlBadge(c.percent)}`,
   );
 }
 

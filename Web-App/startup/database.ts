@@ -40,6 +40,31 @@ export async function warnAtRowSecurityBypass(db: Db): Promise<boolean> {
   return true;
 }
 
+/** Row security rests on the database's own proof (migration 0150). A process with jobs names
+ * accounts without their secret and needs the jobs role; a web process whose role could do that
+ * would hand it to any code running in it. Same escape hatch as for the superuser. */
+export async function checkAccountProof(
+  db: Db,
+  o: { jobs: boolean; operation: boolean; allowed: boolean },
+): Promise<void> {
+  if (await db.settingOpensAccount())
+    throw new StartRefused(
+      "❌ [database] set_config('app.account') still opens an account: migration 0150 is missing — start refused.",
+    );
+  const may = await db.mayAssertAccount();
+  if (o.jobs && !may)
+    throw new StartRefused(
+      '❌ [database] Jobs act for accounts without their secret, and this role may not (assert_account): ' +
+        'connect the jobs process as the jobs role (PGUSER=brickinventory_jobs, UPGRADE.md#jobsrolle).',
+    );
+  if (o.jobs || !may || !o.operation) return;
+  const why =
+    'The web process may name any account without its secret (assert_account): connect it as ' +
+    'brickinventory_app (UPGRADE.md#jobsrolle)';
+  if (!o.allowed) throw new StartRefused(`❌ [database] ${why} — start refused.`);
+  log.warn(`⚠️  [database] ${why} (DB_SUPERUSER_ALLOWED=1).`);
+}
+
 /** The marker in the run state. A restored older backup does not bring it
  * along; then the conversion runs again on the next start. */
 export const LEGACY_STOCK_BRAND = 'altbestand_v2';
@@ -103,6 +128,8 @@ export async function prepareDatabaseBefore(db: Db, d: Services, o: { jobs?: boo
       'the role for cross-account work is subject to row security: set PGSYSTEM_USER and ' +
         'PGSYSTEM_PASSWORD(_FILE) to the system role (postgres/app-role.sh, UPGRADE.md#systemrolle).',
     );
+  const k = config();
+  await checkAccountProof(db, { jobs: o.jobs !== false, operation: k.operation, allowed: k.dbSuperuserAllowed });
   if (o.jobs === false) await waitOnLegacyStock(d);
   else {
     await legacyStockUpgrade(d);

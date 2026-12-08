@@ -5,7 +5,7 @@ import { registerActions, genuine } from './registry.js';
 import { loggedInAccount, openSet } from './state.js';
 import { esc, html, safeUrl, rawHtml } from './escaping.js';
 import { api } from './api.js';
-import { G, ico, setHtml, newTabHint } from './dom.js';
+import { G, ico, setHtml, newTabHint, setTone } from './dom.js';
 import { toast } from './messages.js';
 import { deleteFinal } from './deletion.js';
 import { t, tRaw } from '../i18n.js';
@@ -36,7 +36,7 @@ export function renderInstructions(instr, sn, fetch) {
       const label = esc(i.description) || t('instr.label');
       // Local files (PDF/image) open in the in-app viewer; external URLs open in a new tab.
       const link = isLocal
-        ? html`<a href="${safeUrl(href)}" data-click="openPdfViewerLink" data-arg="${href}" data-arg2="${i.description || ''}" data-style="cursor:pointer">${rawHtml(label)}</a>`
+        ? html`<a class="cursor-pointer" href="${safeUrl(href)}" data-click="openPdfViewerLink" data-arg="${href}" data-arg2="${i.description || ''}">${rawHtml(label)}</a>`
         : html`<a href="${safeUrl(href)}" target="_blank" rel="noopener">${rawHtml(label)}${newTabHint()}</a>`;
       // The kind as text, not only as colour or icon: “manual” can be deleted, the other two cannot.
       const kind = isUpload ? 'manual' : isLocal ? 'local' : 'external';
@@ -50,10 +50,10 @@ export function renderInstructions(instr, sn, fetch) {
     .join('');
 
   const uploadForm = html`
-    <div id="instr-upload-form" data-style="margin-top:10px;padding:10px;background:var(--s50);border:1px dashed var(--bdr);border-radius:8px">
-      <div data-style="font-size:var(--fs-1);font-weight:600;color:var(--mut);margin-bottom:7px">${tRaw('instr.upload_title')}</div>
-      <div data-style="display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end">
-        <div data-style="flex:1;min-width:140px">
+    <div class="instr-upload" id="instr-upload-form">
+      <div class="instr-label">${tRaw('instr.upload_title')}</div>
+      <div class="row gap-6 flex-wrap items-end">
+        <div class="grow min-w-140">
           <label for="instr-desc" class="field-title-small">${tRaw('instr.desc_placeholder')}</label>
           <input type="text" id="instr-desc" />
         </div>
@@ -62,17 +62,17 @@ export function renderInstructions(instr, sn, fetch) {
           <input type="file" id="instr-file" accept=".pdf,.jpg,.jpeg,.png" class="file-hidden" data-change="uploadInstr" data-arg="${sn}" />
         </label>
       </div>
-      <div id="instr-upload-status" role="status" data-style="font-size:var(--fs-1);margin-top:6px;color:var(--mut)"></div>
+      <div class="text-small space-top-6" id="instr-upload-status" role="status"></div>
     </div>`;
 
   setHtml(
     G('m-instr'),
     html`
-    <div class="row flex-wrap items-center" data-style="margin:12px 0 7px;gap:8px">
-      <h3 class="area-title" data-style="margin:0">${tRaw('instr.section_title')} ${instr.length ? html`(${instr.length})` : ''}</h3>
-      ${loggedInAccount?.isAdmin || !instr.some(i => !i.is_manual) ? html`<button data-click="redownloadInstr" data-arg="${sn}" class="btn bs btn-sm" data-style="margin-left:8px;font-size:var(--fs-0);padding:3px 8px">${tRaw('instr.reload')}</button>` : ''}
+    <div class="row flex-wrap items-center instr-head">
+      <h3 class="area-title no-margin">${tRaw('instr.section_title')} ${instr.length ? html`(${instr.length})` : ''}</h3>
+      ${loggedInAccount?.isAdmin || !instr.some(i => !i.is_manual) ? html`<button data-click="redownloadInstr" data-arg="${sn}" class="btn bs btn-sm btn-mini">${tRaw('instr.reload')}</button>` : ''}
     </div>
-    ${items ? rawHtml(items) : html`<div data-style="color:var(--mut);font-size:var(--fs-2)" role="status">${emptyText(fetch)}</div>`}
+    ${items ? rawHtml(items) : html`<div class="text-medium" role="status">${emptyText(fetch)}</div>`}
     ${uploadForm}`,
   );
 }
@@ -124,7 +124,7 @@ async function uploadInstr(sn) {
       jumpTo('setDetail', sn);
     } else {
       status.textContent = d.error || tRaw('settings.error');
-      status.style.color = 'var(--r500)';
+      setTone(status, 'error');
     }
   } catch {
     status.textContent = tRaw('common.network_error');

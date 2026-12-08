@@ -73,6 +73,10 @@ gradlePlugin {
             id = libs.plugins.brickinventory.jvm.library.get().pluginId
             implementationClass = "ch.brickinventoryapp.buildlogic.JvmLibraryConvention"
         }
+        register("root") {
+            id = libs.plugins.brickinventory.root.get().pluginId
+            implementationClass = "ch.brickinventoryapp.buildlogic.docs.RootConvention"
+        }
         register("mutation") {
             id = libs.plugins.brickinventory.mutation.get().pluginId
             implementationClass = "ch.brickinventoryapp.buildlogic.MutationConvention"

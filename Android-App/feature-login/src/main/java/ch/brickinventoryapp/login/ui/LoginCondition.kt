@@ -22,12 +22,6 @@ internal data class LoginUiState(
      */
     val form: LoginForm = LoginForm.LOGIN,
     /**
-     * Is registration open at all? `null` = not asked yet; with `null` and with
-     * `false` the link is missing — a button that fails on a 403 is worse
-     * than none at all.
-     */
-    val registrationOpen: Boolean? = null,
-    /**
      * The answer to registering or "forgot password" — the server's sentence.
      * It deliberately always answers the same way, so that nobody learns who has an account;
      * a dedicated success message would give it away.

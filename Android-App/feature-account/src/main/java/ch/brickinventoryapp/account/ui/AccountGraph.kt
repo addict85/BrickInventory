@@ -21,6 +21,7 @@ import ch.brickinventoryapp.account.ui.viewmodel.CsvUploadViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.HouseholdViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.TrashViewModel
+import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.navigation.AreaEnvironment
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
@@ -35,6 +36,9 @@ import ch.brickinventoryapp.ui.ScrollPositionKeeper
 public interface AccountNavigation : AreaEnvironment {
     public val appearance: AppearanceViewModel
     public val trust: TrustViewModel
+
+    /** The activity's device lock: new recovery codes and a new key open only behind it. */
+    public val stepGuard: StepGuard
 
     /** Entering a different server; that belongs to sign-in. */
     public fun openSetup()
@@ -110,6 +114,8 @@ private fun NavGraphBuilder.subpages(navigation: AccountNavigation) {
     }
 
     composable<AccountTarget.Account> {
-        AccountRoute(snackbarHostState, dataDeletion = { DeleteAllDataRoute() }) { navController.popBackStack() }
+        AccountRoute(snackbarHostState, dataDeletion = { DeleteAllDataRoute() }, guard = navigation.stepGuard) {
+            navController.popBackStack()
+        }
     }
 }

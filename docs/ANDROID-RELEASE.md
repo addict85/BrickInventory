@@ -4,6 +4,15 @@ Die eine Quelle für Signatur und Veröffentlichung der App: Teil 1 sind die
 Einstellungen in GitHub, die nur ein Administrator setzen kann; Teil 2 beschreibt
 Schlüssel, Etikett, Zertifikat und Prüfsummen.
 
+**Verteilung:** Die App kommt über **Google Play** mit Play App Signing. Play signiert die
+ausgelieferte App mit dem bisherigen App-Signaturschlüssel (einmal per PEPK hochgeladen,
+Schritt 9); die CI signiert das Bundle mit dem App-Signaturschlüssel, mit
+`ANDROID_AAB_SCHLUESSEL=upload` wahlweise mit einem Upload-Schlüssel (Schritt 8). Die
+App installiert keine Updates selbst und liest keine Fassungsbeschreibung. Das APK an der
+GitHub-Release trägt dieselbe Signatur und dient als nachprüfbare, bescheinigte Kopie; wer es
+installiert, bekommt Updates ebenfalls aus Play. Begründung der Sicherheitsentscheide:
+`docs/SICHERHEIT.md`, „Android: Resilienz“.
+
 ## Teil 1: Einstellungen in GitHub
 
 Signiert und veröffentlicht wird die App nur noch von
@@ -22,7 +31,7 @@ Workflow prüft sie über die API und signiert nicht, wenn eine fehlt.
 
 | Schritt | Was | Wo |
 | --- | --- | --- |
-| 1, 2 | *Prevent self-review* in `release` und `release-beschreibung` einschalten, sobald es eine zweite Person als Pflichtprüfer gibt (bis dahin nur eine Warnung) | Settings → Environments |
+| 1, 2 | *Prevent self-review* in `release` und `release-beschreibung` einschalten, sobald es eine zweite Person als Pflichtprüfer gibt (bis dahin nur eine Warnung, bewusst keine Bedingung) | Settings → Environments |
 | 3, 4 | Bypass-Listen leeren (main: niemand; Etiketten: nur *Repository admin*) | Settings → Rules → Rulesets |
 | 6 | Lesetoken `REGELN_LESETOKEN` für die Bypass-Prüfung anlegen | Developer settings, Environment `release` |
 | 7 | Offline signieren einrichten (`ANDROID_SIGNIERWEG=offline`), danach die Signier-Secrets löschen | Settings → Variables, Environment `release` |
@@ -100,14 +109,13 @@ eigenen Job und verschlüsselt mit einer eigenen Passphrase.
 6. `beschreibung.pem` (unverschlüsselt) danach sicher löschen; die verschlüsselte
    Fassung und die Passphrase getrennt aufbewahren.
 
-Der öffentliche Schlüssel in `core-resources/src/main/res/raw/beschreibungs_schluessel.pem`
+Der öffentliche Schlüssel in `core-resources/src/main/res/raw/description_key.pem`
 bleibt, wie er ist.
 
-Seit 12.11.2026 trägt die Beschreibung nur noch diese Signatur; der APK-Schlüssel
-signiert keine Beschreibung mehr. Fehlt eines der beiden Secrets, bricht *Beschreibung
-signieren* ab, statt ein Release ohne gültige Beschreibung zu veröffentlichen. Die
-Beschreibung gilt **7 Tage**: Spätestens wöchentlich ein Etikett setzen (notfalls auf
-denselben Commit), sonst meldet die App „veraltet oder manipuliert“.
+Die Beschreibung (`version-signiert.json`) liest keine App; sie ist der bescheinigte Nachweis
+des Workflows, welcher versionCode zu welchem APK gehört, und die Messlatte für das nächste
+Etikett (*versionCode über dem veröffentlichten*). Fehlt eines der beiden Secrets, bricht
+*Beschreibung signieren* ab, statt eine Release ohne Nachweis anzulegen.
 
 ### 3. Tag-Ruleset für `android-v*` und `apk-neuste`
 
@@ -241,7 +249,7 @@ Der Beschreibungsschlüssel (Schritt 2, eigene Environment) und die Herkunftsbes
 
 ### 8. Upload-Schlüssel für das App-Bundle (`ANDROID_AAB_SCHLUESSEL=upload`)
 
-Google Play signiert die App mit dem eigenen App-Signaturschlüssel neu und kennt vom
+Google Play signiert die App mit dem App-Signaturschlüssel neu und kennt vom
 Entwickler nur den **Upload-Schlüssel**. Ein eigener Upload-Schlüssel heisst: Geht er verloren
 oder wird er gestohlen, setzt Google ihn zurück, und der App-Schlüssel bleibt unberührt.
 
@@ -273,7 +281,9 @@ Checkout und keine Drittaktion; ohne das Secret bleibt es bei einem Hinweis.
    API Bundles an. Paketname: `ch.brickinventoryapp`.
 6. App-Signatur: *Vorhandenen App-Signaturschlüssel verwenden* und den bisherigen
    Release-Schlüssel per PEPK hochladen — sonst tragen GitHub-APK und Play-Fassung
-   verschiedene Signaturen und lassen sich nicht gegenseitig aktualisieren.
+   verschiedene Signaturen und lassen sich nicht gegenseitig aktualisieren, und der Server
+   nähme den Geräteschlüssel des Schrittschutzes nicht mehr an (die Key Attestation nennt
+   die Signatur der App).
 
 ### Ablauf eines Release
 
@@ -413,9 +423,9 @@ signiert ohnehin nur Commits, die auf `main` liegen. `refs/tags/apk-neuste` blei
 im Ruleset (*Restrict deletions*, *Restrict updates*): Es schützt das eingefrorene
 Etikett, nach dem ältere installierte Fassungen noch fragen.
 
-Wer `contents: write` hat, kann eine ältere Release wieder als „Latest“ markieren
-und so ein Update zurückhalten; dagegen wirkt die Frist der Beschreibung (unten).
-Schreibrecht darum nur an wenige Personen,
+Wer `contents: write` hat, kann eine ältere Release wieder als „Latest“ markieren;
+das ändert nur, wohin der Download-Link zeigt, nicht, was Play an die Geräte gibt.
+Schreibrecht trotzdem nur an wenige Personen,
 Zwei-Faktor-Pflicht für die Organisation und fein granulierte Token mit
 Ablaufdatum statt klassischer PATs mit `repo`-Scope.
 
@@ -433,7 +443,8 @@ die Meldung nennt jeweils die Einstellung:
   des Baulaufs (ohne Projektcode).
 - **Environments `release` und `release-beschreibung`:** mindestens ein Pflichtprüfer,
   nur der Zweig `main` und *Allow administrators to bypass* **aus** (`can_admins_bypass: false`).
-  *Prevent self-review* **an** (Fehler, nicht mehr Warnung: eine zweite Person prüft).
+  *Prevent self-review* aus ergibt nur eine Warnung („Selbstfreigabe“): Solange der Inhaber
+  allein veröffentlicht, wäre eine harte Bedingung eine Sperre jedes Release.
 - **Keine Umgehung:** Kein Ruleset für `main` hat einen Bypass-Akteur; bei den Etiketten
   nur die Rolle *Repository admin*. Gelesen mit `REGELN_LESETOKEN` (Teil 1 oben, Schritt 6).
 - **`main` geschützt per Ruleset** (Settings → Rules → Rulesets → New branch ruleset,
@@ -459,8 +470,8 @@ die der Signierweg ausgab.
 
 #### Release-Zertifikat und Fassung
 
-**Vor einer Neuinstallation prüfen** (wohin der feste Link `releases/latest` zeigt,
-kann jeder mit Schreibrecht ändern; ein Update prüft die App selbst): Das Release-APK ist
+**Vor einer Installation aus GitHub prüfen** (wohin der feste Link `releases/latest` zeigt,
+kann jeder mit Schreibrecht ändern; aus Play prüft Android die Signatur selbst): Das Release-APK ist
 mit dem Zertifikat
 
     SHA-256 a51ff2f425d94b6f31a06b7805013cc801791b28e58404dc26c7c8298380af06
@@ -493,74 +504,37 @@ Vor dem Veröffentlichen prüft der Job `apk-check` zweierlei
 
 #### Signierte Beschreibung, Prüfsumme des Baus
 
-- **`version-signiert.json`** (in der Release jedes Etiketts; die App liest sie über
-  `releases/latest/download/`): Der Job *APK signieren*
-  schreibt versionCode, versionName, Commit, die Adresse des
-  Fassungsanhangs, Grösse und SHA-256 des APK; signiert wird das nur mit dem
-  eigenen **Beschreibungsschlüssel** (`beschreibungssignatur`, unten,
-  `openssl dgst -sha256`). Der APK-Schlüssel signiert keine Beschreibung mehr
-  (seit 12.11.2026; der Übergangsweg `signatur` ist entfernt). Die App liest nur diese Datei
-  und prüft das geladene APK danach gegen die Prüfsumme. Wer nur Schreibrecht am
-  Repository hat, kann so kein Update umleiten oder eine ältere Fassung
-  anbieten. `apk-check` prüft Signaturen und Inhalt vor dem Veröffentlichen.
-- **Frist (sec10 N1):** Die Beschreibung trägt `ausgestellt` und `gueltigBis`
-  (7 Tage, Sekunden seit 1970, UTC). Die App merkt sich den höchsten gesehenen
-  versionCode und den spätesten Ausstellungszeitpunkt. Eine ältere oder
-  abgelaufene Beschreibung meldet sie in den Einstellungen („veraltet oder
-  manipuliert“ bzw. „eine neuere Fassung könnte existieren“) statt „aktuell“; ein
-  Zurückhalten, etwa indem eine ältere Release wieder „Latest“ wird, bleibt so nicht
-  mehr still. Angeboten wird aus einer abgelaufenen Beschreibung trotzdem, wenn sie
-  neuer ist als die installierte Fassung; die Messlatte verschiebt sie nicht. **Auffrischen:** Spätestens alle 7
-  Tage ein neues Etikett `android-v…` setzen, notfalls auf denselben Commit von
-  `main`. Gleicher versionCode und Commit gelten dabei als Wiederholung, die App
-  bietet nichts an und sieht nur die neue Frist.
+- **`version-signiert.json`** (in der Release jedes Etiketts): Der Job *APK signieren*
+  schreibt versionCode, versionName, Commit, die Adresse des Fassungsanhangs, Grösse und
+  SHA-256 des APK; signiert wird das mit dem eigenen **Beschreibungsschlüssel**
+  (`beschreibungssignatur`, `openssl dgst -sha256`). Keine App liest diese Datei: Updates
+  kommen über Play, und Android nimmt sie nur mit derselben Signatur an. Sie ist der
+  Nachweis des Workflows (bescheinigt in `android-attestation.yml`) und die Messlatte für
+  das nächste Etikett (*versionCode über dem veröffentlichten*). Die Felder `ausgestellt`
+  und `gueltigBis` (7 Tage) stehen weiter darin; geprüft werden sie von niemandem, ein
+  wöchentliches Etikett ist nicht nötig.
 - **`version.json` (unsigniert):** Liegt nur noch im eingefrorenen `apk-neuste`
-  (Stand 2.11.2026) für Fassungen vor sec8 N4; neue Releases tragen sie nicht,
-  denn keine App liest sie unter `releases/latest`. Diese Geräte brauchen das
-  Update einmal von Hand.
+  (Stand 2.11.2026) für sehr alte Fassungen; neue Releases tragen sie nicht.
 - **Prüfsumme des Baus:** Der Baujob misst das unsignierte APK und Bundle gleich
   nach `assembleRelease`, bevor Lint und weitere Gradle-Läufe Projektcode
   ausführen; signiert werden nur genau diese Bytes (bezeugt vom Job *Übergabe an das Signieren*).
-- **Schlüsselrotation:** Das Finden von Updates hängt nicht am APK-Schlüssel; eine
-  v3-Rotation des APK-Schlüssels braucht keine Rücksicht auf die Beschreibung.
-  Fassungen ohne Beschreibungsschlüssel (vor dem 10.11.2026) finden kein Update
-  mehr und brauchen es einmal von Hand.
+- **Schlüsselrotation:** Der App-Signaturschlüssel liegt bei Play; eine Rotation geht über
+  die Play Console (*App-Signaturschlüssel upgraden*) und braucht danach einen neuen Eintrag in
+  `tools/release-certificate.sha256` sowie die neue Signatur in der Prüfung der Key
+  Attestation am Server.
 
 #### Beschreibungsschlüssel (sec11 H1)
 
 Ein Schlüssel signiert Daten nur für einen Zweck: Der APK-Schlüssel signiert
-APKs, die Beschreibung bekommt einen eigenen ECDSA-Schlüssel (P-256). Kennt die
-App einen solchen Schlüssel (`core-resources/src/main/res/raw/description_key.pem`),
-nimmt sie nur dessen Signatur an. Ist die Datei leer, nimmt sie keine Beschreibung an.
+APKs, die Beschreibung bekommt einen eigenen ECDSA-Schlüssel (P-256). Sein öffentlicher
+Teil steht in `core-resources/src/main/res/raw/description_key.pem`; die App liest ihn nicht,
+*APK prüfen* (`apk-verify.sh`) vergleicht die Beschreibung des Laufs damit und bricht ab,
+wenn sie mit keinem dieser Schlüssel signiert ist.
 
-**Stand:** Eingerichtet (10.11.2026): ein Schlüssel in
-`description_key.pem`. Das Secret `BESCHREIBUNG_SCHLUESSEL` gehört
-verschlüsselt, mit eigener Passphrase `BESCHREIBUNG_PASS`, in die Environment
-`release-beschreibung` (Umzug: Teil 1 oben). Ein Release ohne die
-Secrets bricht in *APK prüfen* ab.
-
-Einrichten (einmalig, in dieser Reihenfolge):
-
-1. Schlüssel erzeugen, ausserhalb des Repositorys:
-   `openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out beschreibung.pem`
-2. Den Schlüssel mit eigener Passphrase verschlüsseln
-   (`openssl pkey -in beschreibung.pem -aes256 -out beschreibung-verschluesselt.pem`)
-   und als `BESCHREIBUNG_SCHLUESSEL`, die Passphrase als `BESCHREIBUNG_PASS` in die
-   Environment `release-beschreibung` legen. Fehlt eines davon, bricht der Job
-   *Beschreibung signieren* ab.
-3. Den öffentlichen Teil (`openssl pkey -in beschreibung.pem -pubout`) an
-   `description_key.pem` anhängen und veröffentlichen. Ab dieser
-   Fassung gilt für die App nur noch die Beschreibungssignatur. Fehlt das Secret
-   bei einem Etikett, obwohl die App einen Schlüssel nennt, bricht `apk-check`
-   ab, statt eine Beschreibung zu veröffentlichen, die die Geräte ablehnen.
-
-Wechseln: den neuen öffentlichen Schlüssel dazuschreiben und veröffentlichen,
-erst danach das Secret tauschen, den alten Eintrag später entfernen. Die App
-nimmt jeden Schlüssel der Datei an.
-
-Die Signatur mit dem APK-Schlüssel (`signatur`) ist entfernt (12.11.2026): Der
-Signierjob exportiert den APK-Schlüssel nicht mehr als PEM, `apk-check` lehnt eine
-Beschreibung ab, die das Feld wieder trägt.
+**Stand:** Eingerichtet (10.11.2026). Das Secret `BESCHREIBUNG_SCHLUESSEL` liegt
+verschlüsselt, mit eigener Passphrase `BESCHREIBUNG_PASS`, in der Environment
+`release-beschreibung` (Teil 1, Schritt 2). Wechseln: den neuen öffentlichen Schlüssel in
+`description_key.pem` dazuschreiben, das Secret tauschen, den alten Eintrag entfernen.
 
 Dazu gehört eine Branch-Protection (oder ein Ruleset) auf `main`: Merge nur
 über Pull-Request mit grüner CI, kein Force-Push. Sonst genügt ein direkter
@@ -581,10 +555,11 @@ gibt nur das Ergebnis weiter; Gradle und Werkzeuge aus dem Repository sieht der
 Schlüssel nie. Fehlt für ein Etikett eines der Secrets, wird der Lauf rot, statt
 etwas Uninstallierbares zu veröffentlichen.
 
-**Restrisiko:** Der Signaturschlüssel liegt als Environment-Secret bei GitHub.
-Wer die Environment-Regeln ändern kann (Administrator), kann signieren lassen.
-Ein Schlüssel ausserhalb von GitHub (HSM/KMS) wäre stärker; für eine
-selbst verteilte App ohne Play-Konto ist das hier bewusst nicht umgesetzt.
+**Restrisiko:** Bis zum Offline-Signieren (Teil 1, Schritt 7) liegen Release- und
+Upload-Schlüssel als Environment-Secrets bei GitHub. Wer die Environment-Regeln ändern kann
+(Administrator), kann signieren und mit dem Dienstkonto in Play einliefern; in die Produktion
+kommt eine Fassung trotzdem erst über den Track, den der Inhaber in der Play Console freigibt.
+Ein Schlüssel in HSM/KMS bleibt eine Entscheidung über Infrastruktur.
 
 #### Prüfen, ob es geklappt hat
 

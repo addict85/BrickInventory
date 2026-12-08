@@ -25,8 +25,13 @@ const _req = require('./helpers/sources').buildAndRequire();
 const express = require(path.join(ROOT, 'node_modules', 'express'));
 const session = require(path.join(ROOT, 'node_modules', 'express-session'));
 const { sessionMaxDuration } = _req('src/account/sessionDeadline.js');
-const establishSession = (...a) =>
-  _req('src/account/http/login.js').establishSession(require('./helpers/sources').testServices().account, ...a);
+const establishSession = (req, data) =>
+  _req('src/account/http/login.js').establishSession(
+    require('./helpers/sources').testServices().account,
+    req,
+    data,
+    require('./helpers/sources').liveConfig(),
+  );
 
 const { sleep } = require('./helpers/time');
 
@@ -36,11 +41,14 @@ function testApp(maxMs, adminUser = {}) {
   const app = express();
   app.use(session({ secret: 'test-geheimnis', resave: false, saveUninitialized: false }));
   app.use(
-    sessionMaxDuration({
-      maxMs,
-      adminMaxMs: adminUser.maxMs ?? maxMs,
-      adminIdleMs: adminUser.idleMs ?? LANG,
-    }),
+    sessionMaxDuration(
+      {
+        maxMs,
+        adminMaxMs: adminUser.maxMs ?? maxMs,
+        adminIdleMs: adminUser.idleMs ?? LANG,
+      },
+      require('./helpers/sources').testServices().clock,
+    ),
   );
   app.post('/anmelden', async (req, res) => {
     const admin = req.query.admin === '1';

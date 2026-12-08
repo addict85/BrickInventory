@@ -18,9 +18,9 @@ export {
   rbPage,
   readDailyRates,
 } from './sources';
-export type { Fetch, Rate, ClientsAccess, LegoFetch, Sources, RbSetPart } from './sources';
+export type { Fetch, Rate, LegoFetch, Sources, RbSetPart } from './sources';
 export { ConcurrentRateLimiter, REBRICKABLE_DEFAULT_DAILY } from './rateLimiter';
-export type { ApiName } from './apiQuota';
+
 export { createForeignSources } from './area';
-export type { ForeignSourcesDependencies, ExternalSourcesServices, ForeignSourcesContext } from './area';
-export { BRICKSET_AT_MOST, BRICKSET_TIME_OF_DAY, bricksetJobKind } from './bricksetResubmission';
+export type { ExternalSourcesServices } from './area';
+export { BRICKSET_TIME_OF_DAY, bricksetJobKind } from './bricksetResubmission';

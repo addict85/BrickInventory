@@ -71,7 +71,10 @@ test('login events in the log', { concurrency: 1 }, async t => {
   const uid = await account(NAME),
     zfId = await account(FACTOR);
   const g = await zf.beginSetup(zfId);
-  assert.ok(await zf.confirmSetup(zfId, zf.hotp(zf.fromBase32(g), zf.timeStep())), 'Precondition: factor active');
+  assert.ok(
+    await zf.confirmSetup(zfId, zf.hotp(zf.fromBase32(g), zf.timeStep(Date.now()))),
+    'Precondition: factor active',
+  );
   const emptyCounter = () =>
     db.run(`DELETE FROM rate_limit_attempts WHERE key LIKE 'login%' OR key LIKE 'sperr-hinweis%' OR key LIKE $1`, [
       `%-bestaetigen|${uid}|%`,
@@ -187,7 +190,7 @@ test('login events in the log', { concurrency: 1 }, async t => {
   await t.test('a wrong code', async () => {
     await db.run(`DELETE FROM rate_limit_attempts WHERE key LIKE 'login%'`);
     lines.length = 0;
-    const right = zf.hotp(zf.fromBase32(g), zf.timeStep());
+    const right = zf.hotp(zf.fromBase32(g), zf.timeStep(Date.now()));
     assert.equal(await signIn(FACTOR, PASS, right === '000000' ? '000001' : '000000'), 401);
     assert.deepEqual(
       eventList('second_factor_wrong').map(z => z.context.account),
@@ -197,7 +200,7 @@ test('login events in the log', { concurrency: 1 }, async t => {
 
   await t.test('a wrong setup code is in the log, the code is not', async () => {
     const secret = await zf.beginSetup(uid);
-    const right = zf.hotp(zf.fromBase32(secret), zf.timeStep());
+    const right = zf.hotp(zf.fromBase32(secret), zf.timeStep(Date.now()));
     const wrong = right === '000000' ? '000001' : '000000';
     lines.length = 0;
     assert.equal(await callFn('/second-factor/confirm', { code: wrong }), 400);

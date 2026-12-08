@@ -25,6 +25,8 @@
  *      the next one is pending”
  *   I  in erledigt() the condition `status = 'running'` removed → red: “an
  *      aborted job stays aborted”
+ * Since 08.12.2026 (measured):
+ *   J  done() ignoring forgetWhenDone → red: “a quiet scheduled run leaves only its next plan”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -287,6 +289,24 @@ test('job table', { concurrency: 1 }, async t => {
       );
       assert.ok(new Date(afterwards[1].due_at) > new Date(Date.now() + 55 * 60_000));
       await db.run(`DELETE FROM jobs WHERE type = 'cleanup'`);
+    });
+
+    await t.test('a quiet scheduled run leaves only its next plan', async () => {
+      const Z = _req('src/jobQueue/schedule.js');
+      await db.run(`DELETE FROM jobs WHERE type = 'sign_in_notices'`);
+      await Z.planAll();
+      assert.equal(await Z.pullPlanBefore('sign_in_notices'), true);
+      const w = createWorker(require('./helpers/sources').testServices().jobQueue, {
+        sign_in_notices: { run: async () => {} },
+      });
+      assert.equal(await w.processOne(), true);
+      const left = await db.all(`SELECT status FROM jobs WHERE type = 'sign_in_notices' ORDER BY id`);
+      assert.deepEqual(
+        left.map(z => z.status),
+        ['pending'],
+        'the finished run is gone, the next one is planned',
+      );
+      await db.run(`DELETE FROM jobs WHERE type = 'sign_in_notices'`);
     });
 
     await t.test('a PDF job is created in the worker', async () => {

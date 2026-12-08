@@ -2,7 +2,7 @@
 import express from 'express';
 import type { z } from 'zod';
 import type { Request, Response, NextFunction } from 'express';
-import { config } from '../infra/config';
+import type { AppConfig } from '../infra/config';
 import { routeFor, type Key, type ResponseBody, type Input, type Query } from '../contract';
 import { unknownFields } from '../contract/unknownFields';
 import { FLAT_INPUT, ErrorBody, PATH, type PathOf, type Route } from '../contract/base';
@@ -187,8 +187,10 @@ function responseAgainstContract(req: Request, res: Response, next: NextFunction
 
 /** Decided when the router is built, not per request: in production
  * the check is not even part of the chain. */
-export function checkContract(): ((req: Request, res: Response, next: NextFunction) => void) | null {
-  return config().checkContract ? responseAgainstContract : null;
+export function checkContract(
+  k: Pick<AppConfig, 'checkContract'>,
+): ((req: Request, res: Response, next: NextFunction) => void) | null {
+  return k.checkContract ? responseAgainstContract : null;
 }
 
 /** Middleware that guarantees the rest of the chain a narrower request (AuthedRequest behind requireToken);
@@ -202,7 +204,7 @@ export function guard<R extends Request>(f: (req: Request, res: Response, next: 
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 /** The keys whose path lies under the router's prefix: any other does not compile. */
-export type KeyBelow<P extends string> = Key extends infer K
+type KeyBelow<P extends string> = Key extends infer K
   ? K extends `${Method} ${P}/${string}` | `${Method} ${P}`
     ? K
     : never
@@ -235,10 +237,10 @@ type Surplus<K extends Key, T> = T extends Response
         : Exclude<keyof T, keyof Result<K>>
     : never;
 /** T when it names only contract fields, otherwise T with each surplus field turned into an error. */
-export type FitsContract<K extends Key, T> = [Surplus<K, T>] extends [never]
+type FitsContract<K extends Key, T> = [Surplus<K, T>] extends [never]
   ? T
   : T & { [F in Surplus<K, T>]: 'not in the contract' };
-/** An event of a stream in the same envelope as the query's response (contract: `ereignis`). */
+/** An event of a stream in the same envelope as the query's response (contract: `event`). */
 export const inShell = <T extends object>(data: T) => ({ success: true as const, ...data });
 
 export type Handler<K extends Key, R extends Request, T extends ReturnValue<K> = ReturnValue<K>> = (
@@ -273,7 +275,7 @@ export type ContractRouter<P extends string> = Omit<
 
 /** A router under a different prefix than that of its keys: its routes would be
  * reachable under a path the contract does not know. */
-export class WrongMounted extends Error {
+class WrongMounted extends Error {
   constructor(prefix: string, basis: string) {
     super(`contract router for ${prefix} is mounted under ${basis || '/'}`);
   }
@@ -291,12 +293,10 @@ function refuseUndecidedStepUp(key: string, res: Response): void {
   };
 }
 
-/** Checks inputs in production and responses in tests, even without being mounted in routes/api/index.ts. */
+/** Checks inputs; the response check (checkContract) sits in front of the routers where the app mounts them. */
 export function contractRouter<P extends string>(prefix: P, o: { largeIds?: boolean } = {}): ContractRouter<P> {
   // As in the contract: a different spelling is a different route (404), not the same one without an entry.
   const router = express.Router({ caseSensitive: true });
-  const check = checkContract();
-  if (check) router.use(check);
   // A path ID that is too large would otherwise come out of PostgreSQL as a 500; jobs count in bigint (largeIds).
   const atMost = o.largeIds ? Number.MAX_SAFE_INTEGER : LARGEST_ID;
   for (const name of IDS) {

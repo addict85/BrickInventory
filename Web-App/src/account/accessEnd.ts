@@ -13,7 +13,7 @@ export function listenOnRevocation(k: AccountContext): void {
   listenOnSessionVersion(k);
 }
 
-/** `eigene` is the plaintext id (req.sessionID); the table holds the hash. Without an id
+/** `own` is the plaintext id (req.sessionID); the table holds the hash. Without an id
  * (a store without ids, as in tests) there is no own row to spare: nothing falls. */
 export function limitSessions(k: AccountContext, userId: number, own: string | undefined): Promise<number> {
   if (!own) return Promise.resolve(0);
@@ -56,7 +56,7 @@ export async function endOther(
   return withAccessEnd(k, uid, async t => {
     const accesses = o.accesses ? await t.accounts.deleteOtherAccesses(uid, o.token ? tokenDigest(o.token) : null) : 0;
     const version = await increaseSessionVersion(t, uid);
-    const sessions = await t.accounts.deleteOtherSessions(uid, o.session ? sessionDigest(o.session) : '');
+    const sessions = await t.accounts.deleteOtherSessions(uid, o.session ? sessionDigest(o.session) : '', version);
     return { sessions, accesses, version };
   });
 }

@@ -11,7 +11,7 @@ und Workflow-Eigenschaften `.github/scripts/release-guard.js`.
 |---|---|
 | `web` | HTTP: Oberfläche (`public/`), API unter `/api/v2`, Bild-Proxy, `/metrics` |
 | `jobs` | Hintergrundarbeit aus der Tabelle `jobs`, Zeitpläne |
-| `beides` | beides in einem Prozess (Entwicklung, kleine Installationen) |
+| `both` | beides in einem Prozess (Entwicklung, kleine Installationen); der alte Wert `beides` gilt weiter |
 
 Prozesse sprechen über PostgreSQL miteinander (Tabellen, `LISTEN/NOTIFY` über
 `db/pgNotify.ts`), nicht über Speicher; mehrere Web-Prozesse auf einer Datenbank
@@ -56,7 +56,9 @@ src/i18n/         unterste Stufe: die Fehlertexte Deutsch/Englisch, nur Daten
 - SQL steht nur in `src/<bereich>/repository*` und `db/`
   (`biome/sql-in-repositories.grit`); Abrufe nach draussen nur über
   `src/infra/fetch.ts`, Klienten nur über `src/externalSources/sources.ts`.
-- Zeit über `k.clock`, Konfiguration über `k.config`; `config()` liest nur der Start.
+- Zeit über `k.clock` (Routen und HTTP-Hülle: `d.clock`, reine Funktionen bekommen `now`;
+  `biome/clock.grit`), Konfiguration über `k.config` (Routen: `d.config`); `config()` liest nur
+  der Start (`biome/config-at-start.grit`).
 
 ## Aufbau eines Bereichs
 
@@ -89,8 +91,10 @@ keine Bereiche, sondern die Stufen darunter.
 „Wer fragt“ steht an einer Stelle, im Aufrufrahmen (`src/infra/accountContext.ts`,
 der einzige `AsyncLocalStorage`, `biome/one-channel.grit`): Die Anfrage setzt ihn
 (`rememberRequest`), ein Auftrag ebenso (`inNamesOfJob`), Arbeit über Konten
-betritt den Systemrahmen (`inSystemContext`). Daraus setzt die Datenbankschicht je
-Transaktion `app.account` für den Zeilenschutz. Das Konto gehört zur Verbindung,
+betritt den Systemrahmen (`inSystemContext`). Daraus weist die Datenbankschicht je
+Transaktion das Konto nach (`accountProof`, `contextProof` in `db/transaction.ts`):
+eine Anfrage mit ihrer Sitzungs-ID oder ihrem Token (`prove_account`), ein Auftrag
+mit `assert_account`, das nur die Jobs-Rolle darf. Das Konto gehört zur Verbindung,
 nicht zu einem Dienst; es durch jede Signatur zu reichen, machte keine Abfrage
 richtiger. Dienste bekommen den Anfragenden trotzdem als `uid`, und der Haushalt
 prüft, dass es das Konto des Rahmens ist (`checkRequester`, sonst `ForeignAccount`).
@@ -117,11 +121,11 @@ Auftragsläufe; `/metrics` nur mit `METRICS_TOKEN` oder lokal.
 ## Zeilenschutz
 
 Der Zeilenschutz (RLS) fängt einen vergessenen Filter auf `user_id`: In Tabellen
-mit Kontodaten sieht die Laufzeitrolle nur Zeilen von `app.account` und dessen
-direkten Unterkonten; Zugangsdaten (Passkeys, zweiter Faktor, Tokens,
-Geräteschlüssel) nur das Konto selbst. Er ist keine Grenze gegen eingeschleustes
-SQL: `set_config('app.account', …)` darf jede Rolle aufrufen, dagegen helfen nur
-Parameter. Ohne Zeilenschutz sind `users`, `admin_log`, `rate_limit_attempts`,
+mit Kontodaten sieht die Laufzeitrolle nur Zeilen des Kontos, das die Datenbank in
+dieser Transaktion selbst nachgewiesen hat (Migration 0150), und dessen direkten
+Unterkonten; Zugangsdaten (Passkeys, zweiter Faktor, Tokens, Geräteschlüssel) nur
+das Konto selbst. Eingeschleustes SQL wählt kein anderes Konto: Es bräuchte den
+Klartext einer gültigen Sitzung oder eines Tokens. Ohne Zeilenschutz sind `users`, `admin_log`, `rate_limit_attempts`,
 `global_settings`, Kataloge und Zwischenspeicher; dort schützen der Filter im
 Repository und die Rechte der Rolle (`postgres/app-role.sh`: kein `password_hash`,
 keine `user_sessions`). Die Systemrolle (`BYPASSRLS`) sieht alles; was im
@@ -256,9 +260,15 @@ in git). Ausserhalb des Bündels laufen nur `theme-boot.js`, die Wörterbücher 
   bricht ab, wenn ein Name im Markup nirgends registriert ist.
 - **Ansichten untereinander:** Ereignisse (`events.js`), Haken der Navigation
   (`view-hooks.js`), Sprungziele (`targets.js`).
+- **Nachladen:** Das Bündel ist ein ES-Modul; Verwaltung (`admin-entry.js`),
+  Einrichtung (`setup-entry.js`) und Barcode-Leser lädt `main.js` per `import()`
+  als eigene Chunks (`js/chunks/`, Name mit Inhaltshash). `on-demand.js` lädt einen
+  Teil, wenn seine Ansicht öffnet oder ein Ziel/eine Aktion ihn braucht. jsdom
+  kennt keine Module und bekommt ein klassisches Einzelskript (`TEST_BUNDLE`).
 - **Markup:** Tag `html` (maskiert jeden Wert), nur über `setHtml()`/`insertHtml()`
-  in die Seite (`biome/ui-markup.grit`); Inline-Stile als `data-style` gegen eine
-  beim Bauen erzeugte Freigabeliste.
+  in die Seite (`biome/ui-markup.grit`). Sichtbarkeit über das `hidden`-Attribut,
+  Aussehen über Klassen (`biome/ui-inline-style.grit`); nur Laufzeitwerte (Breite,
+  Farbe aus dem Katalog) kommen über `data-width` & Co. (`styles.js`).
 - **Texte:** `t()` maskiert eingesetzte Werte, `tRaw()` nicht (für `textContent`).
 - **Prüfung:** jsdom-Tests über das echte Bündel (`test/helpers/ui.js`) oder echte
   Module (`moduleWindow()` in `test/helpers/bundle.js`), Chrome-Tests über

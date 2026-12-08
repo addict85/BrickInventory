@@ -107,10 +107,11 @@ test('Idempotency-Key without secrets in plaintext', { concurrency: 1 }, async t
     });
     assert.equal(fresh.status, 200, JSON.stringify(fresh.body));
     const path = `/vouchers/${fresh.body.voucher.id}/plaintext`;
-    const erst = await post(path, 'k-1', {});
+    // A fresh session per request, so no reveal window: the proof goes along (revealRelease.ts).
+    const erst = await post(path, 'k-1', { password: PASS });
     assert.deepEqual([erst.status, erst.body.pin], [200, '4321'], JSON.stringify(erst.body));
     assert.deepEqual(await row('k-1'), { status: 200, response: null });
-    const wrong = await post(path, 'k-1', {});
+    const wrong = await post(path, 'k-1', { password: PASS });
     assert.equal(wrong.status, 409, JSON.stringify(wrong.body));
     assert.equal(wrong.body.code, 'idempotency_not_repeatable');
     assert.equal(wrong.replay, null);
@@ -135,7 +136,7 @@ test('Idempotency-Key without secrets in plaintext', { concurrency: 1 }, async t
   });
 
   await t.test('the recovery codes are nowhere in plaintext either', async () => {
-    const code = zf.hotp(zf.fromBase32(g), zf.timeStep());
+    const code = zf.hotp(zf.fromBase32(g), zf.timeStep(Date.now()));
     const r = await post('/auth/second-factor/confirm', 'zf-2', { code });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.equal(r.body.codes.length, 10);

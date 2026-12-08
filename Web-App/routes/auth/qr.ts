@@ -1,5 +1,5 @@
 /** Logging in by QR code; the app picks up its token once the web session confirms (src/account/qrPairing.ts). */
-import { guardFor } from '../api/middleware';
+import { guardFor } from '../../src/account/http/inbox';
 import { signedInUserId, ipThrottle, perSession } from '../../src/account/http/login';
 import { requireStepUp } from '../../src/account/http/stepUp';
 import { contractRouter } from '../../src/http/contractRouter';
@@ -102,8 +102,8 @@ export function buildQrRouter(d: Pick<Services, 'account'>) {
     if (!perSession(req)) failDomain('forbidden', 'session_only');
     const uid = signedInUserId(req);
     await d.account.confirmPairing(req.pathArgs.id, uid, req.input.code);
-    const s = await d.account.pairingState(req.pathArgs.id, uid);
-    d.account.hintInBackground(uid, 'token_added', s?.device ?? 'qr-login');
+    // The new token is reported by the database (sign_in_notices), not by this process.
+    await d.account.pairingState(req.pathArgs.id, uid);
     return {};
   });
 

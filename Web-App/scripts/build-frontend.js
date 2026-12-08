@@ -24,6 +24,12 @@ const ESBUILD_VERSION = '0.28.2';
 /** Entry point — imports all parts in the previous order. */
 const ENTRY = 'js/main.js';
 const OUT_REL = 'js/app.bundle.js';
+/** Chunks of the parts main.js loads with import() (on-demand.js); their names carry the content hash. */
+const CHUNKS_REL = 'js/chunks';
+/** Entries of those parts: what they import belongs to the module graph as much as main.js's imports. */
+const PART_ENTRIES = ['admin-entry.js', 'setup-entry.js'];
+/** The single-file bundle for jsdom, which runs no ES modules; import() is inlined there. */
+const TEST_BUNDLE = path.join(ROOT, 'dist', 'ui-test', 'app.bundle.js');
 
 /**
  * Files under public/js/ that do NOT go through the entry point.
@@ -35,6 +41,7 @@ const STANDALONE = new Set([
   'pdfjs-boot.js', // own ES module with type="module"
   'logviewer.js', // is loaded into the popup at runtime
   'main.js', // the entry point itself
+  ...PART_ENTRIES,
   path.basename(OUT_REL),
 ]);
 
@@ -44,6 +51,7 @@ const STANDALONE = new Set([
  * components < views. Everything not listed is a view.
  */
 const CORE = [
+  'on-demand.js',
   'styles.js',
   'escaping.js',
   'events.js',
@@ -76,6 +84,7 @@ const GENERIC = [
   'zoom-gestures.js',
   'lightbox.js',
   'pdfviewer.js',
+  'qr-loader.js',
   'import-stream.js',
   'progress-steps.js',
   'crosshair.js',
@@ -134,7 +143,7 @@ const COMPONENTS = [
 ];
 
 /** Outside the app modules: entry point, bundle and the standalone scripts without relation to the bundle. */
-const NO_APP_MODULE = new Set(['main.js', path.basename(OUT_REL), 'logviewer.js', 'pdfjs-boot.js']);
+const NO_APP_MODULE = new Set(['main.js', ...PART_ENTRIES, path.basename(OUT_REL), 'logviewer.js', 'pdfjs-boot.js']);
 
 /** Whether a file name under public/js is a module of the UI (core, generic, components, views). */
 const isAppModule = (/** @type {string} */ f) => f.endsWith('.js') && !NO_APP_MODULE.has(f);
@@ -155,8 +164,16 @@ function checkComplete() {
     console.error(`[build-frontend] CORE/GENERIC/COMPONENTS name missing files: ${missing.join(', ')}`);
     process.exit(1);
   }
-  const entry = fs.readFileSync(path.join(PUBLIC, ENTRY), 'utf8');
-  const imported = new Set([...entry.matchAll(/from\s+'\.\/([^']+)'|import\s+'\.\/([^']+)'/g)].map(m => m[1] || m[2]));
+  // Transitively from main.js: a part's modules hang off its entry, which main.js loads with import().
+  const imported = new Set();
+  const pending = [path.basename(ENTRY)];
+  while (pending.length) {
+    const f = /** @type {string} */ (pending.pop());
+    if (imported.has(f) || !fs.existsSync(path.join(PUBLIC, 'js', f))) continue;
+    imported.add(f);
+    const s = fs.readFileSync(path.join(PUBLIC, 'js', f), 'utf8');
+    for (const m of s.matchAll(/from\s+'\.\/([^']+)'|import\s*\(?\s*'\.\/([^']+)'/g)) pending.push(m[1] || m[2] || '');
+  }
   const actual = fs.readdirSync(path.join(PUBLIC, 'js')).filter(f => f.endsWith('.js'));
   const orphans = actual.filter(f => !STANDALONE.has(f) && !imported.has(f) && f !== 'registry.js');
   if (orphans.length) {
@@ -211,62 +228,92 @@ function checkActions() {
 }
 
 /**
- * All style values that stand like this in the source: data-style="…" in the markup and the
- * style parameters of the building blocks (components.js). js/styles.js only applies
- * these — an injected data-style with a different value stays ineffective.
- * Values with `${…}` do not count; the caller sets those itself at runtime.
+ * The CSP drops style attributes, and js/styles.js no longer turns data-style into one: such an
+ * attribute would silently do nothing. Visibility goes through `hidden`, layout through classes.
  */
-function allowedStyles() {
-  const files = [
-    'index.html',
-    ...fs
-      .readdirSync(path.join(PUBLIC, 'js'))
-      .filter(f => f.endsWith('.js') && f !== path.basename(OUT_REL))
-      .map(f => 'js/' + f),
-  ];
-  const values = new Set();
-  /** @type {Record<string, string>} */
-  const entity = { '&amp;': '&', '&quot;': '"', '&#39;': "'", '&lt;': '<', '&gt;': '>' };
-  for (const d of files) {
-    const s = fs.readFileSync(path.join(PUBLIC, d), 'utf8');
-    for (const m of s.matchAll(/data-style=(\\?["'])([\s\S]*?)\1/g)) {
-      const raw = m[2] ?? '';
-      if (!raw.includes('${'))
-        values.add(raw.replace(/\\(["'])/g, '$1').replace(/&(amp|quot|#39|lt|gt);/g, e => entity[e] ?? e));
-    }
-    for (const m of s.matchAll(/\b(?:style|rowsStyle|valueStyle):\s*'([^'$]*)'/g)) values.add(m[1] ?? '');
+function checkNoInlineStyle() {
+  const files = ['index.html', ...appModule().map(m => `js/${m}`)];
+  const found = files.filter(f => /\bdata-style=/.test(fs.readFileSync(path.join(PUBLIC, f), 'utf8')));
+  if (found.length) {
+    console.error(`[build-frontend] data-style has no effect (use hidden or a class): ${found.join(', ')}`);
+    process.exit(1);
   }
-  return [...values].sort();
 }
 
-/** Bundles to `outAbs` (delivery, test-run.js). */
-/**
- * @param {string} outAbs
- * @param {{ sourceMap?: boolean }} [opt]  sourceMap: source map embedded, only for the
- *   coverage measurement (test-run.js --abdeckung); the delivered bundle stays without.
- */
-function buildBundle(outAbs, opt = {}) {
+/** @param {string[]} args */
+function esbuild(args) {
   // Local esbuild instead of npx — see the reasoning in scripts/build-ts.js.
   const local = path.join(ROOT, 'node_modules', '.bin', process.platform === 'win32' ? 'esbuild.cmd' : 'esbuild');
   const [cmd, prefix] = fs.existsSync(local) ? [local, []] : ['npx', ['--yes', `esbuild@${ESBUILD_VERSION}`]];
-  execFileSync(
-    cmd,
-    [
-      ...prefix,
-      path.join(PUBLIC, ENTRY),
-      '--bundle',
-      '--format=iife',
-      ...(opt.sourceMap ? [] : ['--minify']),
-      '--charset=utf8',
-      `--define:__ALLOWED_STYLES__=${JSON.stringify(allowedStyles())}`,
-      `--outfile=${outAbs}`,
-      ...(opt.sourceMap ? ['--sourcemap=inline', '--sources-content=true'] : []),
-    ],
-    { stdio: ['ignore', 'ignore', 'inherit'] },
-  );
+  execFileSync(cmd, [...prefix, path.join(PUBLIC, ENTRY), '--bundle', '--charset=utf8', ...args], {
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
 }
 
-/** Most recent change to everything the bundle is built from (also index.html: data-style values). */
+/**
+ * One classic script at `outAbs`, for jsdom (test/helpers/ui.js) and the coverage measurement.
+ * @param {string} outAbs
+ * @param {{ sourceMap?: boolean }} [opt]  sourceMap: source map embedded, only for the
+ *   coverage measurement (test-run.js --coverage).
+ */
+function buildBundle(outAbs, opt = {}) {
+  esbuild([
+    '--format=iife',
+    ...(opt.sourceMap ? ['--sourcemap=inline', '--sources-content=true'] : ['--minify']),
+    `--outfile=${outAbs}`,
+  ]);
+}
+
+/**
+ * The delivered bundle: an ES module at js/app.bundle.js and its chunks under js/chunks/. Built
+ * next to the target and moved in chunks first, entry last, so a reader never sees an entry whose
+ * chunks are missing; chunks of earlier builds are removed afterwards.
+ * @param {string} [jsDir] directory that receives app.bundle.js and chunks/
+ */
+function buildDelivery(jsDir = path.join(PUBLIC, 'js')) {
+  const temp = path.join(jsDir, `.build-${process.pid}`);
+  const chunksDir = path.join(jsDir, path.basename(CHUNKS_REL));
+  try {
+    esbuild([
+      '--format=esm',
+      '--splitting',
+      '--minify',
+      `--outdir=${temp}`,
+      `--entry-names=${path.basename(OUT_REL, '.js')}`,
+      `--chunk-names=${path.basename(CHUNKS_REL)}/[name]-[hash]`,
+    ]);
+    const fresh = fs.readdirSync(path.join(temp, path.basename(CHUNKS_REL)));
+    fs.mkdirSync(chunksDir, { recursive: true });
+    for (const f of fresh) fs.renameSync(path.join(temp, path.basename(CHUNKS_REL), f), path.join(chunksDir, f));
+    fs.renameSync(path.join(temp, path.basename(OUT_REL)), path.join(jsDir, path.basename(OUT_REL)));
+    for (const f of fs.readdirSync(chunksDir)) if (!fresh.includes(f)) fs.rmSync(path.join(chunksDir, f));
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+}
+
+/**
+ * What the page loads at startup: the entry and every chunk it imports statically, transitively.
+ * The rest (import()) waits until a part is asked for.
+ * @param {string} [jsDir]
+ * @returns {{ startup: string[], onDemand: string[] }} paths relative to jsDir
+ */
+function startupFiles(jsDir = path.join(PUBLIC, 'js')) {
+  const startup = new Set();
+  const pending = [path.basename(OUT_REL)];
+  while (pending.length) {
+    const rel = /** @type {string} */ (pending.pop());
+    if (startup.has(rel)) continue;
+    startup.add(rel);
+    const s = fs.readFileSync(path.join(jsDir, rel), 'utf8');
+    for (const m of s.matchAll(/\b(?:import|export)\s*(?:[^"'();]*?\bfrom\s*)?["'](\.[^"']+\.js)["']/g))
+      pending.push(path.posix.join(path.posix.dirname(rel), m[1] ?? ''));
+  }
+  const all = fs.readdirSync(path.join(jsDir, path.basename(CHUNKS_REL))).map(f => `${path.basename(CHUNKS_REL)}/${f}`);
+  return { startup: [...startup], onDemand: all.filter(f => !startup.has(f)) };
+}
+
+/** Most recent change to everything the bundle is built from (also index.html, which the checks read). */
 function newestSource() {
   const files = [
     ...fs
@@ -282,12 +329,13 @@ function newestSource() {
 }
 
 /**
- * The bundle is not in git; whoever reads it calls this. Via a temporary file
+ * The jsdom bundle is not in git; whoever reads it calls this. Via a temporary file
  * and rename, so that parallel readers never see half of one. true if a build happened.
  * @param {string} [outAbs]
  */
-function placeBundleSafe(outAbs = path.join(PUBLIC, OUT_REL)) {
+function placeBundleSafe(outAbs = TEST_BUNDLE) {
   if (fs.existsSync(outAbs) && fs.statSync(outAbs).mtimeMs >= newestSource()) return false;
+  fs.mkdirSync(path.dirname(outAbs), { recursive: true });
   const temp = `${outAbs}.${process.pid}.tmp`;
   try {
     buildBundle(temp);
@@ -298,9 +346,18 @@ function placeBundleSafe(outAbs = path.join(PUBLIC, OUT_REL)) {
   return true;
 }
 
+/** The delivered bundle, rebuilt only when a source is newer; true if a build happened. */
+function placeDeliverySafe() {
+  const entry = path.join(PUBLIC, OUT_REL);
+  if (fs.existsSync(entry) && fs.statSync(entry).mtimeMs >= newestSource()) return false;
+  buildDelivery();
+  return true;
+}
+
 function main() {
   checkComplete();
   checkActions();
+  checkNoInlineStyle();
   if (process.argv.includes('--check')) {
     console.log('[build-frontend] File mapping complete.');
     return;
@@ -312,11 +369,14 @@ function main() {
     buildBundle(path.resolve(target));
     return;
   }
-  const outAbs = path.join(PUBLIC, OUT_REL);
-  buildBundle(outAbs);
-
-  const after = fs.statSync(outAbs).size;
-  console.log(`[build-frontend] ${ENTRY} → ${OUT_REL}: ${(after / 1024).toFixed(0)} KB`);
+  buildDelivery();
+  const jsDir = path.join(PUBLIC, 'js');
+  const kb = (/** @type {string[]} */ files) =>
+    (files.reduce((n, f) => n + fs.statSync(path.join(jsDir, f)).size, 0) / 1024).toFixed(0);
+  const { startup, onDemand } = startupFiles(jsDir);
+  console.log(
+    `[build-frontend] ${ENTRY} → ${OUT_REL}: ${kb(startup)} KB at startup, ${kb(onDemand)} KB on demand (${CHUNKS_REL}/)`,
+  );
 
   const pdfjs = require('./copy-pdfjs').copyPdfjs();
   if (pdfjs) console.log(`[build-frontend] PDF.js ${pdfjs} aus pdfjs-dist → public/vendor/pdfjs/`);
@@ -329,14 +389,18 @@ if (require.main === module) main();
 module.exports = {
   ENTRY,
   OUT_REL,
+  CHUNKS_REL,
+  TEST_BUNDLE,
   STANDALONE,
   CORE,
   GENERIC,
   COMPONENTS,
   isAppModule,
   appModule,
-  allowedStyles,
   buildBundle,
+  buildDelivery,
+  startupFiles,
   placeBundleSafe,
+  placeDeliverySafe,
   newestSource,
 };

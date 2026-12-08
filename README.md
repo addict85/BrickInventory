@@ -188,7 +188,8 @@ cd Android-App
 ./gradlew assembleRelease      # → app/build/outputs/apk/release/
 ```
 
-Die neuste fertige APK liegt hier — **ein Klick, kein Zip, kein GitHub-Konto**:
+Die App kommt über **Google Play** und aktualisiert sich dort. Dasselbe signierte APK
+liegt als bescheinigte Kopie an jeder Release — **ein Klick, kein Zip, kein GitHub-Konto**:
 
 **<https://github.com/addict85/BrickInventory/releases/latest/download/BrickInventory.apk>**
 
@@ -200,8 +201,8 @@ Signiert und veröffentlicht wird nur ein Etikett auf `main`; andere Zweige erge
 unsigniertes APK, das nur als Artefakt des Laufs liegt. Siehe [`docs/ANDROID-RELEASE.md`](docs/ANDROID-RELEASE.md).
 
 Der frühere Link `…/releases/download/apk-neuste/BrickInventory.apk` ist eingefroren
-(Stand 2.11.2026). Eine App, die vor dieser Umstellung installiert wurde, findet
-das Update darum nicht selbst: einmal von Hand über den Link oben installieren.
+(Stand 2.11.2026). Eine App, die vor der Umstellung auf Play installiert wurde, findet
+das Update nicht selbst: einmal über Google Play installieren (gleiche Signatur, die Daten bleiben).
 
 ---
 
@@ -252,3 +253,19 @@ zu haben.
 
 Ausführliche Anleitungen: [`Web-App/README.md`](Web-App/README.md) ·
 [`Android-App/README.md`](Android-App/README.md)
+
+---
+
+## Lizenz und Mitwirken
+
+Copyright © 2026 Marco Bigolin und die Mitwirkenden von BrickInventory.
+
+BrickInventory steht unter der **GNU Affero General Public License 3.0 oder später**
+([`LICENSE`](LICENSE), SPDX `AGPL-3.0-or-later`): frei nutzbar, änderbar und selbst zu
+betreiben; wer eine veränderte Fassung weitergibt oder als Dienst übers Netz anbietet, legt
+deren Quellcode unter derselben Lizenz offen. Eingebundene Schriften und Bibliotheken behalten
+ihre eigenen Lizenzen (jeweils daneben, z. B. `Web-App/public/vendor/*/LICENSE*`).
+
+Beiträge mit Sign-off nach dem Developer Certificate of Origin:
+[`CONTRIBUTING.md`](CONTRIBUTING.md). Sicherheitslücken bitte vertraulich melden:
+[`SECURITY.md`](SECURITY.md).

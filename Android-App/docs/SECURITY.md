@@ -136,11 +136,12 @@ für heikle Schritte zählt (gesperrter Bootloader, verifizierter Start, echte
 App), prüft der Server über die Key Attestation des Geräteschlüssels
 (`docs/SICHERHEIT.md`, „Android: Resilienz“).
 
-**Kein Play Integrity:** Die App kommt über GitHub-Releases, nicht nur über Google Play.
-Play Integrity setzt die Play-Dienste und eine Prüfung über Googles Server voraus: Geräte
-ohne Google-Dienste (GrapheneOS, /e/) wären ausgesperrt, jeder Aufruf gäbe Google
-Gerätesignale, und der selbst gehostete Server bräuchte ein Google-Cloud-Projekt. Schützen
+**Kein Play Integrity, auch unter Play:** Die App kommt über Google Play, aber ein
+Integritätsurteil prüft nur, wer den Schlüssel des Google-Cloud-Projekts hinter dem Play-Konto
+hat; der selbst betriebene Server jedes Betreibers hat ihn nicht. Geräte ohne Google-Dienste
+(GrapheneOS, /e/) wären ausgesperrt, und jeder Aufruf gäbe Google Gerätesignale. Schützen
 würde es nichts, was der Server nicht ohnehin prüft (Rechte je Anfrage, Key Attestation).
+Begründung und Stand: `docs/SICHERHEIT.md`, „Android: Resilienz“.
 
 **App-Sperre:** ein Sichtschutz der Oberfläche, keine Verschlüsselung. Sie
 verdeckt die App nach der gewählten Zeit im Hintergrund; Hintergrundarbeit läuft

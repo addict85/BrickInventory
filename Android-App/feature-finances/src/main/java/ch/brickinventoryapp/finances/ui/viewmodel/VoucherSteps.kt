@@ -4,15 +4,18 @@ import ch.brickinventoryapp.finances.ui.VoucherConfirmation
 import ch.brickinventoryapp.finances.ui.VoucherPdfTarget
 import ch.brickinventoryapp.finances.ui.VoucherStep
 import ch.brickinventoryapp.model.domain.PlaintextView
+import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.outcome.Outcome
+import ch.brickinventoryapp.state.ui.stepUpRefusal
 import ch.brickinventoryapp.uistate.Operation
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * The steps that show or destroy money: PDF, export, delete and fetching the plain text. The login is enough (owner's
- * decision) and every step runs at once; a deleted card stays on the server until the snackbar's „undo“ has passed. In
- * the page state, so that leaving forgets the secrets together with the open step; [reveal] uses a fetched plain text.
+ * The steps that show or destroy money: PDF, export, delete and fetching the plain text. Revealing needs a proof once
+ * per window (device key, passkey, password or code; server: revealRelease.ts), deleting only the login: the snackbar's
+ * „undo“ brings the card back. In the page state, so that leaving forgets the secrets together with the open step;
+ * [reveal] uses a fetched plain text.
  */
 internal class VoucherSteps(
     private val page: VoucherPage,
@@ -37,19 +40,29 @@ internal class VoucherSteps(
         run(VoucherConfirmation(step, id))
     }
 
-    /** The step at its route; a rejection closes the step and goes to the snackbar. */
+    /**
+     * The step at its route; a rejection closes the step and goes to the snackbar. A refusal for want of a proof opens
+     * the gate's dialog instead, which repeats the step with the proof.
+     */
     private fun run(b: VoucherConfirmation) {
         state.update { it.copy(confirmation = b.copy(operation = Operation.Running)) }
-        page.scope.launch {
-            val error = runStep(b) ?: return@launch
-            if (stillOpen(b)) state.update { it.copy(confirmation = null) }
-            page.messages.show(page.texts.messageForSnackbar(error))
+        if (b.step == VoucherStep.DELETE) {
+            page.scope.launch { runStep(b, StepUpProof())?.let { failed(b, it) } }
+            return
+        }
+        page.gate.run(asked = false) { proof ->
+            runStep(b, proof)?.also { if (!stepUpRefusal(it)) failed(b, it) }
         }
     }
 
+    private fun failed(b: VoucherConfirmation, error: Outcome.Failure) {
+        if (stillOpen(b)) state.update { it.copy(confirmation = null) }
+        page.messages.show(page.texts.messageForSnackbar(error))
+    }
+
     /** null means done (or nothing to do without a card). */
-    private suspend fun runStep(b: VoucherConfirmation): Outcome.Failure? = when (b.step) {
-        VoucherStep.PDF, VoucherStep.EXPORT -> when (val r = repo.pdfRelease(b.id)) {
+    private suspend fun runStep(b: VoucherConfirmation, proof: StepUpProof): Outcome.Failure? = when (b.step) {
+        VoucherStep.PDF, VoucherStep.EXPORT -> when (val r = repo.pdfRelease(b.id, proof)) {
             is Outcome.Success -> {
                 if (stillOpen(b)) state.update { it.copy(confirmation = null, pdfTarget = VoucherPdfTarget(b.id, r.data)) }
                 null
@@ -63,7 +76,7 @@ internal class VoucherSteps(
             }
             is Outcome.Failure -> r
         }
-        VoucherStep.PIN_SHOW, VoucherStep.NUMBER_COPY, VoucherStep.PIN_COPY -> when (val r = repo.plaintext(b.id ?: return null)) {
+        VoucherStep.PIN_SHOW, VoucherStep.NUMBER_COPY, VoucherStep.PIN_COPY -> when (val r = repo.plaintext(b.id ?: return null, proof)) {
             is Outcome.Success -> {
                 // Left or cancelled in the meantime: the plain text is not left lying around.
                 if (stillOpen(b)) {

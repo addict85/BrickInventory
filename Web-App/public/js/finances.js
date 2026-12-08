@@ -153,6 +153,8 @@ export async function loadFinance() {
   showChart(overview);
   const empty = !d.sets.length && !partsItems.length && !figsItems.length;
   G('tab-finance')?.classList.toggle('finances-empty', empty);
+  // Purchase sums and price range of nothing only repeat zeros.
+  G('fin-more').hidden = empty;
   // Nothing recorded: an empty state instead of tables reporting "price missing" five times over.
   if (empty) {
     setHtml(
@@ -361,10 +363,8 @@ function finShows(kind) {
 
 /** Show/hide sections and update the chips. */
 function finFilterApply() {
-  // style.display instead of the hidden attribute: `.tw` sets its own display in styles.css, and an
-  // author rule beats the browser's `[hidden]`. The section would stay visible without anything failing.
   queryAll('#fin-tbl [data-fin-kind]').forEach(el => {
-    el.style.display = finShows(el.dataset.finKind ?? '') ? '' : 'none';
+    el.hidden = !finShows(el.dataset.finKind ?? '');
   });
   queryAll('#fin-filter button').forEach(b => {
     const kind = b.dataset.kind;

@@ -36,7 +36,7 @@ test('build list in the account language', async () => {
 
 async function signIn(response) {
   const o = await openUi({ '/v2/auth/login': response }, { loggedIn: false });
-  await waitFor(() => o.d.getElementById('login-screen').style.display === 'flex');
+  await waitFor(() => o.d.getElementById('login-screen').hidden === false);
   o.d.getElementById('lu').value = 'anna';
   o.d.getElementById('lp').value = 'falsch-falsch';
   o.d.getElementById('btn-login').click();

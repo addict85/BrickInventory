@@ -8,6 +8,7 @@ import { accountCurrency, settingsSnapshot } from './state.js';
 import { toast } from './messages.js';
 import { tRaw } from '../i18n.js';
 import { viewState } from './view-state.js';
+import { withStepUp } from './confirm-prompt.js';
 
 const voucherListState = viewState(() => ({
   /** @type {import('../../frontend-types/contract').Voucher[]} */
@@ -28,13 +29,26 @@ export const _plaintext = new Map();
  */
 export async function fetchPlaintext(id) {
   if (_plaintext.has(id)) return _plaintext.get(id);
-  const d = await api('POST', `/v2/vouchers/${id}/plaintext`, {});
+  const d = await revealing(proof => api('POST', `/v2/vouchers/${id}/plaintext`, proof));
+  if (d === null) return null;
   if (!d?.success) {
     if (d) toast(d.error || tRaw('vouchers.load_error'), 'error');
     return null;
   }
   _plaintext.set(id, { number: d.number, pin: d.pin });
   return _plaintext.get(id);
+}
+
+/**
+ * The server asks for a proof once per window (src/account/http/revealRelease.ts); inside it the call goes through.
+ * @template T @param {(proof: Record<string, unknown>) => Promise<T>} call @returns {Promise<T | null>} null when cancelled
+ */
+export function revealing(call) {
+  return withStepUp(call, 'password', 'code', {
+    title: tRaw('vouchers.release_title'),
+    text: tRaw('vouchers.release_text'),
+    confirm: tRaw('vouchers.release_confirm'),
+  });
 }
 
 /**

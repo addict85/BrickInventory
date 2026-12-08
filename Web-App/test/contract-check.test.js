@@ -8,13 +8,12 @@
  * Counter-checks (measured 31.10.2026):
  *   A  in checkContract() `pruefe('Antwort', …)` commented out → red: “a
  *      deviating response becomes 500” (200 instead of 500)
- *   B  the query of config().checkContract removed → red: “in production
- *      the response goes out unchecked” (500 instead of 200; measured again after the move into
- *      checkContract() when building the router 10.11.2026)
+ *   B  the query of k.checkContract in checkContract() removed → red: “in production
+ *      the response goes out unchecked” (500 instead of 200)
  *   C  in checkContract() `res.statusCode < 300` omitted → red: “an
  *      error response is not checked against the success schema”
  *   E  in responseAgainstContract() again `|| !config().checkContract` per request →
- *      red: “the check is decided when the router is built” (200 instead of 500)
+ *      red: “the check is decided when the app is built” (200 instead of 500)
  *   D  the line `pruefe('Fehlerantwort', …)` deleted → red: “an
  *      error response without code becomes 500” (404 instead of 500; measured 05.11.2026)
  */
@@ -24,8 +23,8 @@ const express = require('express');
 
 const _req = require('./helpers/sources').buildAndRequire();
 const { portOf } = require('./helpers/server');
-const { contractRouter: contractRouterFn } = _req('src/http/contractRouter.js');
-const { setConfig } = _req('src/infra/config.js');
+const { contractRouter: contractRouterFn, checkContract } = _req('src/http/contractRouter.js');
+const { config, setConfig } = _req('src/infra/config.js');
 
 /** A router with real contract keys that answers whatever the test wants. */
 function server(t, answers) {
@@ -36,6 +35,9 @@ function server(t, answers) {
   router.endpoint('PUT /api/v2/auth/users/:id/admin', (_req, res) => res.json({ success: true }));
   const app = express();
   app.use(express.json());
+  // Like startup/app.ts: the response check sits in front of the routers.
+  const check = checkContract(config());
+  if (check) app.use(check);
   app.use('/api/v2/auth', router);
   const srv = app.listen(0);
   t.after(() => new Promise(r => srv.close(r)));
@@ -91,7 +93,7 @@ test('in production the response goes out unchecked', async t => {
   assert.deepEqual([r.status, await r.json()], [200, { enabled: 'ja' }]);
 });
 
-test('the check is decided when the router is built', async t => {
+test('the check is decided when the app is built', async t => {
   const basis = server(t, { body: { enabled: 'ja' } });
   setConfig({ checkContract: false });
   t.after(() => setConfig(null));

@@ -17,9 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -28,24 +26,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import ch.brickinventoryapp.auth.SecretClipboard
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.components.LocalCrashReports
 import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.SettingsCard
 import ch.brickinventoryapp.ui.components.windowEdge
 import ch.brickinventoryapp.ui.theme.Spacing
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /**
- * „Letzter Absturz“: only when this device kept a report. The person reads, copies or shares it themselves; the app
- * never sends it anywhere. Read off the main thread, the file holds up to 64 KB.
+ * „Letzter Absturz“: only when this device kept a report ([report], read by CrashReportViewModel). The person reads,
+ * copies or shares it themselves; the app never sends it anywhere.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun CrashReportCard() {
-    val reports = LocalCrashReports.current
-    var version by rememberSaveable { mutableIntStateOf(0) }
-    val report by produceState<String?>(null, reports, version) { value = withContext(Dispatchers.IO) { reports.latest() } }
+internal fun CrashReportCard(report: String?, onDelete: () -> Unit) {
     val text = report ?: return
     var shown by rememberSaveable { mutableStateOf(false) }
     var deleteAsk by rememberSaveable { mutableStateOf(false) }
@@ -77,7 +69,7 @@ internal fun CrashReportCard() {
             title = stringResource(R.string.crash_report_delete_title),
             text = stringResource(R.string.crash_report_delete_text),
             confirm = stringResource(R.string.crash_report_delete),
-            onConfirm = { deleteAsk = false; reports.delete(); version++ },
+            onConfirm = { deleteAsk = false; onDelete() },
             onCancel = { deleteAsk = false },
             symbol = Icons.Default.Delete,
         )

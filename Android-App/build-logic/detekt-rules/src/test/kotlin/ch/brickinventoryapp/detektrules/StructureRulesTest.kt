@@ -20,6 +20,8 @@ import org.junit.Test
  *   body properties not counted → "a stored body property counts".
  *   MoneyAsDouble without `removeSuffix("?")` → "a nullable Double"; without visitTypeAlias → "an alias to Double".
  *   RepositoryArea comparing only the first parameter → "a second area"; generics ignored → "an area behind Lazy".
+ *   LoadInComposable with containsMatchIn and without `$` → "a word that only starts like open"; without the @Composable
+ *   check → "a dispatcher in a ViewModel". ServiceLocal ignoring `allowed` → "a named exception".
  */
 class StructureRulesTest {
 
@@ -60,6 +62,31 @@ class StructureRulesTest {
             "a named exception" to ("class StepBindingImpl(private val api: DeviceApi)" to 0),
             "the exception with another area" to ("class StepBindingImpl(private val api: SetsApi)" to 1),
             "no repository" to ("class Wiring(private val a: SetsApi, private val b: PartsApi)" to 0),
+        )
+    }
+
+    @Test
+    fun `LoadInComposable finds loading in a LaunchedEffect and dispatchers in a composable`() {
+        table(LoadInComposable(config("LoadInComposable" to emptyMap())),
+            "a load in a LaunchedEffect" to ("@Composable fun S(vm: V) { LaunchedEffect(Unit) { vm.load(1) } }" to 1),
+            "a refresh with a suffix" to ("@Composable fun S(vm: V) { LaunchedEffect(k) { vm.refreshWanted() } }" to 1),
+            "a bare open" to ("@Composable fun S(vm: V) { LaunchedEffect(u) { vm.open(u, s) } }" to 1),
+            "focus and navigation are no loading" to
+                ("@Composable fun S(f: F) { LaunchedEffect(Unit) { f.requestFocus(); onLoggedIn() } }" to 0),
+            "a word that only starts like open" to ("@Composable fun S() { LaunchedEffect(Unit) { openExtern(c, u) } }" to 0),
+            "a dispatcher in a composable" to
+                ("@Composable fun S() { val r by produceState(null) { value = withContext(Dispatchers.IO) { 1 } } }" to 1),
+            "a dispatcher in a ViewModel" to ("class V { fun f() = scope.launch(Dispatchers.IO) { } }" to 0),
+        )
+    }
+
+    @Test
+    fun `ServiceLocal allows only the named CompositionLocals`() {
+        table(ServiceLocal(config("ServiceLocal" to mapOf("allowed" to listOf("LocalSpacing")))),
+            "a service in a local" to ("val LocalCrashReports = staticCompositionLocalOf<CrashReports> { None }" to 1),
+            "the dynamic factory too" to ("val LocalRules = compositionLocalOf<Rules> { error(\"\") }" to 1),
+            "a named exception" to ("val LocalSpacing = staticCompositionLocalOf { Spacing() }" to 0),
+            "no local at all" to ("val spacing = Spacing()" to 0),
         )
     }
 

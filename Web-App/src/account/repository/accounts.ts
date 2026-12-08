@@ -529,7 +529,7 @@ export async function deleteAccess(
   return { count: r?.n ?? 0, label: r?.label ?? null };
 }
 
-/** All app accesses except `eigener`, including its predecessor and successor within the overlap. */
+/** All app accesses except `own`, including its predecessor and successor within the overlap. */
 export async function deleteOtherAccesses(db: DbInterface, uid: number, own: string | null): Promise<number> {
   const r = await db.get<{ n: number }>(
     `WITH weg AS (DELETE FROM api_tokens WHERE user_id = $1 AND ($2::text IS NULL OR (token <> $2
@@ -542,10 +542,23 @@ export async function deleteOtherAccesses(db: DbInterface, uid: number, own: str
   return r?.n ?? 0;
 }
 
-export async function deleteOtherSessions(db: DbInterface, uid: number, ownSidHash: string): Promise<number> {
-  return (
+/** The session that stays carries the new version at once: the database proves the rest of this
+ * request from the stored row (migration 0150), not from the copy the request writes back at its end. */
+export async function deleteOtherSessions(
+  db: DbInterface,
+  uid: number,
+  ownSidHash: string,
+  version: number,
+): Promise<number> {
+  const gone = (
     await db.run("DELETE FROM user_sessions WHERE sess::jsonb->>'userId' = $1 AND sid <> $2", [String(uid), ownSidHash])
   ).changes;
+  await db.run(
+    `UPDATE user_sessions SET sess = jsonb_set(sess::jsonb, '{sitzungsVersion}', to_jsonb($3::int))::json
+      WHERE sid = $2 AND sess::jsonb->>'userId' = $1`,
+    [String(uid), ownSidHash, version],
+  );
+  return gone;
 }
 
 export async function mustChangePassword(db: DbInterface, uid: number): Promise<boolean> {

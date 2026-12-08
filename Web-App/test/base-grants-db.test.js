@@ -47,6 +47,7 @@ const ROLES = {
   sys: { name: `${prefix}_sys`, password: `sys-${process.pid}-x` },
   web: { name: `${prefix}_web`, password: `web-${process.pid}-x` },
   read: { name: `${prefix}_read`, password: `read-${process.pid}-x` },
+  jobs: { name: `${prefix}_jobs`, password: `jobs-${process.pid}-x` },
 };
 const url = (db, role) => {
   const u = new URL(BASIS);
@@ -78,6 +79,8 @@ function appRole(db) {
       DB_SYSTEM_WEB_PASSWORD: ROLES.web.password,
       DB_LESEN_USER: ROLES.read.name,
       PGWEB_DB_PASSWORD: ROLES.read.password,
+      DB_JOBS_USER: ROLES.jobs.name,
+      DB_JOBS_PASSWORD: ROLES.jobs.password,
     },
   });
   assert.equal(r.status, 0, `app-role.sh: ${r.stderr}`);
@@ -104,13 +107,14 @@ c.connect()
   .catch(e => { console.error(e); process.exit(1); });`;
 const FROM_BASE = `
 const m = require('./dist/db/database.js');
-const db = m.createDb(m.dbConfigFromEnvironment());
+const db = m.createDb(m.dbConfigFromEnvironment(require('./dist/src/infra/config.js').config()));
 db.initSchemaOnce().then(() => db.pool.end()).catch(e => { console.error(e); process.exit(1); });`;
 
 /** Every privilege-like fact of schema public as text lines, roles by their part in the app. */
 const RIGHTS = `
 WITH r(sym, oid) AS (VALUES ('app', $1::regrole::oid), ('mig', $2::regrole::oid), ('sys', $3::regrole::oid),
-                            ('web', $4::regrole::oid), ('read', $5::regrole::oid), ('PUBLIC', 0::oid)),
+                            ('web', $4::regrole::oid), ('read', $5::regrole::oid), ('jobs', $6::regrole::oid),
+                            ('PUBLIC', 0::oid)),
 acl AS (
   SELECT 'table ' || c.relname AS obj, a.*
     FROM pg_class c, aclexplode(COALESCE(c.relacl, acldefault((CASE c.relkind WHEN 'S' THEN 's' ELSE 'r' END)::"char", c.relowner))) a
@@ -164,7 +168,7 @@ async function rights(db) {
   const c = new Client({ connectionString: url(db) });
   await c.connect();
   try {
-    const names = ['app', 'mig', 'sys', 'web', 'read'].map(k => ROLES[k].name);
+    const names = ['app', 'mig', 'sys', 'web', 'read', 'jobs'].map(k => ROLES[k].name);
     return (await c.query(RIGHTS, names)).rows.map(z => z.line);
   } finally {
     await c.end();
@@ -191,7 +195,8 @@ test('a database from db/base.sql has the rights of the migrated one', { timeout
   const fresh = `${prefix}_fresh`;
   t.after(async () => {
     for (const db of [migrated, fresh]) await admin.query(`DROP DATABASE IF EXISTS ${id(db)} WITH (FORCE)`);
-    for (const r of Object.values(ROLES)) await admin.query(`DROP ROLE IF EXISTS ${id(r.name)}`).catch(() => {});
+    for (const r of [ROLES.jobs, ...Object.values(ROLES)])
+      await admin.query(`DROP ROLE IF EXISTS ${id(r.name)}`).catch(() => {});
     await admin.end();
   });
   for (const db of [migrated, fresh]) await admin.query(`CREATE DATABASE ${id(db)}`);
@@ -209,8 +214,10 @@ test('a database from db/base.sql has the rights of the migrated one', { timeout
   assert.match(image, /'0119-systemrolle-web\.sql'/, 'db/base.sql no longer reaches 0119');
 
   await t.test('what the migrations granted, app-role.sh grants too', async () => {
-    // The read role gets its columns from app-role.sh alone, once the tables exist.
-    const notRead = (/** @type {string[]} */ lines) => lines.filter(z => !/: read /.test(z));
+    // The read role gets its columns from app-role.sh alone, once the tables exist. The jobs role is
+    // younger than 0115–0121, which find roles by their privileges: in this replay they find it through
+    // its membership in the runtime role; app-role.sh takes such direct grants back (next check).
+    const notRead = (/** @type {string[]} */ lines) => lines.filter(z => !/: (read|jobs) /.test(z));
     const want = notRead(await rights(migrated));
     assert.ok(
       want.includes('table set_aliases: web INSERT by mig') && want.includes('table admin_log: sys INSERT by mig'),

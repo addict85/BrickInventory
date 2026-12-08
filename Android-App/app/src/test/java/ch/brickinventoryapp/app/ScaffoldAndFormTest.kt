@@ -94,7 +94,6 @@ import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.ui.components.AddFab
 import ch.brickinventoryapp.ui.components.BrandsHeader
 import ch.brickinventoryapp.ui.components.IMAGE_FALLBACK
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.components.OfflineHint
 import ch.brickinventoryapp.ui.components.movementReduced
 import ch.brickinventoryapp.ui.testing.driveUntil
@@ -110,6 +109,7 @@ import ch.brickinventoryapp.uiinventory.ui.partsBreakdown
 import ch.brickinventoryapp.uistate.ErrorClass
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.Operation
+import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.uistate.loading
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -175,14 +175,14 @@ class ScaffoldAndFormTest {
     fun tearDown() = Locale.setDefault(before)
 
     private fun show(font: Float = 1f, content: @Composable () -> Unit) {
-        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
+        compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
                 val d = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(d.density, font)) {
                     Surface(color = MaterialTheme.colorScheme.background) { content() }
                 }
             }
-         } }
+        }
         compose.waitForIdle()
     }
 
@@ -194,7 +194,8 @@ class ScaffoldAndFormTest {
 
     /** The scaffold with one tab; [content] is the collection page. */
     @Composable
-    private fun Scaffold(message: SnackbarHostState, open: Int = 0, waiting: WaitingList? = null, content: @Composable () -> Unit) {
+    private fun Scaffold(message: SnackbarHostState, open: Int = 0, waiting: WaitingList? = null,
+                         content: @Composable (OutboxNotice) -> Unit) {
         val nav = rememberNavController()
         val tab = remember {
             listOf(
@@ -204,8 +205,8 @@ class ScaffoldAndFormTest {
             title = "Sammlung", navController = nav, bottomNavItems = tab,
             snackbarHostState = message,
             onTabTapped = {}, pendingChanges = open, waiting = waiting,
-        ) {
-            NavHost(nav, startDestination = CollectionTarget.Gallery) { composable<CollectionTarget.Gallery> { content() } }
+        ) { outbox ->
+            NavHost(nav, startDestination = CollectionTarget.Gallery) { composable<CollectionTarget.Gallery> { content(outbox) } }
         }
     }
 
@@ -233,8 +234,8 @@ class ScaffoldAndFormTest {
     @Test
     fun `offline hint names the pending changes in a banner`() {
         show {
-            Scaffold(remember { SnackbarHostState() }, open = 3) {
-                Column { OfflineHint(1_793_000_000_000L) }
+            Scaffold(remember { SnackbarHostState() }, open = 3) { outbox ->
+                Column { OfflineHint(1_793_000_000_000L, outbox = outbox) }
             }
         }
         compose.waitForIdle()
@@ -249,7 +250,7 @@ class ScaffoldAndFormTest {
     }
 
     /**
-     * Counter-checks (measured 02.12.2026, each red on its own): MainContent without LocalShowWaiting → red
+     * Counter-checks (measured 02.12.2026, each red on its own): MainContent without onShowWaiting in the OutboxNotice → red
      * (no „Wartende Änderungen anzeigen“ on the banner); the row's button discarding at once without the
      * Prompt → red "nothing goes before the yes"; the step formatted without its sign → red (no „Anzahl −1“).
      */
@@ -261,8 +262,8 @@ class ScaffoldAndFormTest {
             WaitingChange(8, WaitingChange.Kind.SET_QUANTITY, "10001-1", 1_793_000_060_000L, -1)))
         show {
             Scaffold(remember { SnackbarHostState() }, open = changes.size,
-                waiting = WaitingList(changes) { id -> discarded += id; changes = changes.filterNot { it.id == id } }) {
-                Column { OfflineHint(1_793_000_000_000L) }
+                waiting = WaitingList(changes) { id -> discarded += id; changes = changes.filterNot { it.id == id } }) { outbox ->
+                Column { OfflineHint(1_793_000_000_000L, outbox = outbox) }
             }
         }
         val show = ctx.getString(R.string.outbox_show)
@@ -468,7 +469,7 @@ class ScaffoldAndFormTest {
     @Test
     fun `setup in landscape shows Next without scrolling`() {
         RuntimeEnvironment.setQualifiers("de-rCH-w1280dp-h800dp-land-xhdpi")
-        show { SetupScreen(currentUrl = "http://nas:3000", onSave = {}, development = false) }
+        show { SetupScreen(currentUrl = "http://nas:3000", onSave = {}, development = false, addresses = NetworkAddressRules) }
         val height = compose.onRoot().fetchSemanticsNode().boundsInRoot.height
         // Measured unclipped: boundsInRoot would cut off a button below the fold at the edge.
         val next = compose.onNode(hasText(ctx.getString(R.string.setup_continue)) and hasClickAction()).fetchSemanticsNode()
@@ -620,8 +621,8 @@ class ScaffoldAndFormTest {
     @Test
     fun `offline hint reports no error with a red surface`() {
         show {
-            Scaffold(remember { SnackbarHostState() }, open = 3) {
-                Column { OfflineHint(1_793_000_000_000L) }
+            Scaffold(remember { SnackbarHostState() }, open = 3) { outbox ->
+                Column { OfflineHint(1_793_000_000_000L, outbox = outbox) }
             }
         }
         val wait = ctx.resources.getQuantityString(R.plurals.offline_wait, 3, 3)
@@ -665,7 +666,7 @@ class ScaffoldAndFormTest {
         RuntimeEnvironment.setQualifiers("de-rCH-w1280dp-h800dp-land-xhdpi")
         show {
             CatalogDetailScreen(setNumber = "10305-1", loaded = Load.Data(catalogDetail), imageLoader = coil3.ImageLoader.Builder(ctx).build(), serverUrl = "",
-                actions = object : CatalogDetailActions {})
+                actions = object : CatalogDetailActions {}, addresses = NetworkAddressRules)
         }
         val density = ctx.resources.displayMetrics.density
         val year = compose.onNodeWithText(ctx.getString(R.string.catalog_detail_year)).fetchSemanticsNode().boundsInRoot
@@ -684,7 +685,7 @@ class ScaffoldAndFormTest {
         RuntimeEnvironment.setQualifiers("de-rCH-w1280dp-h800dp-land-xhdpi")
         show {
             CatalogDetailScreen(setNumber = "10305-1", loaded = Load.Data(catalogDetail), imageLoader = coil3.ImageLoader.Builder(ctx).build(), serverUrl = "",
-                actions = object : CatalogDetailActions {})
+                actions = object : CatalogDetailActions {}, addresses = NetworkAddressRules)
         }
         // The name stands once, in the bar as in the set detail; the details to the right of the image.
         compose.onAllNodesWithText("Lion Knights' Castle").assertCountEquals(1)

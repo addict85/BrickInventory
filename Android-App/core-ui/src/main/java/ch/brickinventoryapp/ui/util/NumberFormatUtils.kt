@@ -21,10 +21,11 @@ import java.util.Locale
  */
 public fun appNumberLocale(): Locale {
     val device = Locale.getDefault()
-    // There is no AppCompat state in the JVM test; then the device's applies.
+    // A JVM test without Robolectric has only Android's stubs, which throw RuntimeException („not mocked“);
+    // then the device's applies. Anything else is a real fault and stays visible.
     val app = try {
         AppCompatDelegate.getApplicationLocales().let { if (it.isEmpty) null else it[0] }
-    } catch (_: Throwable) { null }
+    } catch (_: RuntimeException) { null }
     return numbersLocale(app ?: device, device)
 }
 

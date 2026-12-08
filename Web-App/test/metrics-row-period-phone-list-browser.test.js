@@ -192,7 +192,7 @@ test('metrics row, period as a segment, parts list and zoom on the phone', {
     await b.evaluate(`window.__alteSeite = true`);
     await b.tab('Page.navigate', { url: `http://127.0.0.1:${port}/` });
     await until(
-      `!window.__alteSeite && document.getElementById('login-screen')?.style.display === 'flex' && typeof document.getElementById('btn-login')?.onclick === 'function'`,
+      `!window.__alteSeite && document.getElementById('login-screen')?.hidden === false && typeof document.getElementById('btn-login')?.onclick === 'function'`,
       'Anmeldemaske',
     );
     await b.evaluate(`document.getElementById('lu').value = ''; document.getElementById('lp').value = '';

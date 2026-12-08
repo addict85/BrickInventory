@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.*
 import ch.brickinventoryapp.model.domain.OverviewChartView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.SegmentChoice
+import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.LocalChartColors
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.uiinventory.ui.PnlBadge
@@ -57,12 +58,12 @@ internal fun PortfolioChart(
             ChartHeader(texts?.marketValue)
             Spacer(Modifier.height(Spacing.medium))
             when {
-                chart == null && isLoading -> Box(Modifier.fillMaxWidth().height(180.dp), Alignment.Center) {
+                chart == null && isLoading -> Box(Modifier.fillMaxWidth().height(chartHeight()), Alignment.Center) {
                     CircularProgressIndicator(Modifier.size(24.dp))
                 }
                 chart == null || texts == null || !chart.enoughHistory -> TooFewPoints()
                 else -> {
-                    Canvas(Modifier.fillMaxWidth().height(180.dp).semantics { contentDescription = texts.summary }) {
+                    Canvas(Modifier.fillMaxWidth().height(chartHeight()).semantics { contentDescription = texts.summary }) {
                         drawOverview(chart, texts, measurer, axesStyle, referenceStyle, colors.line, colors.raster)
                     }
                 }
@@ -93,6 +94,16 @@ internal fun PortfolioChart(
         }
     }
 }
+
+/**
+ * The plot keeps its height while the axis labels grow with the font: at 200 % two label rows and the value
+ * column ate a third of a fixed 180 dp, and the line shrank to a strip.
+ */
+@Composable
+internal fun chartHeight(): Dp = CHART_PLOT + withFont(CHART_LABELS)
+
+private val CHART_PLOT = 132.dp
+private val CHART_LABELS = 48.dp
 
 /** „Wert der Sammlung“ with the market value beside it, as in the web page's chart header. */
 @OptIn(ExperimentalLayoutApi::class)

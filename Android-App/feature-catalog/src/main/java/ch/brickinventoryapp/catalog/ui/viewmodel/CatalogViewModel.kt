@@ -8,22 +8,18 @@ import ch.brickinventoryapp.catalog.ui.CatalogUiState
 import ch.brickinventoryapp.catalog.ui.WantedRequest
 import ch.brickinventoryapp.dataapi.catalog.CatalogRepository
 import ch.brickinventoryapp.dataapi.message.MessageChannel
-import ch.brickinventoryapp.model.domain.CatalogDetailView
 import ch.brickinventoryapp.model.domain.CatalogMetaView
 import ch.brickinventoryapp.model.domain.CatalogPageView
 import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.domain.CatalogSort
-import ch.brickinventoryapp.model.domain.WantedItemView
 import ch.brickinventoryapp.model.domain.YearCountView
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.state.ui.loadError
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.afterPause
 import ch.brickinventoryapp.state.ui.viewmodel.refreshingOn
-import ch.brickinventoryapp.uistate.ErrorClass
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.ScrollMemory
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -32,7 +28,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -40,7 +35,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -117,30 +111,22 @@ internal class CatalogViewModel @Inject constructor(
         .refreshingOn(flowOf(Unit)) { catalog.refreshCatalogMeta() }
 
     private val scrollTo = MutableStateFlow<Int?>(null)
-    private val detail = MutableStateFlow<Load<CatalogDetailView>>(Load.Loads)
-    /** The set the detail shows, with a counter: asking for the same set again fetches it anew. */
-    private val detailFor = MutableStateFlow<Pair<String, Int>?>(null)
 
     val state: StateFlow<CatalogUiState> = combine(
         combine(query, themeId, year, sort) { q, th, y, s -> CatalogFilters(q, th, y, CatalogSort.from(s)) },
         pages.onStart { emit(Paged()) },
         combine(distribution.onStart { emit(emptyList()) }, meta.onStart { emit(null) }) { d, m -> d to m },
-        scrollTo, detail,
-    ) { f, p, (d, m), to, det -> shown(f, p, d, m, to, det) }
-        .stateIn(viewModelScope, WHILE_SHOWN, shown(currentFilters(), Paged(fetch = Load.Data(Unit)), emptyList(), null, null, detail.value))
-
-    init {
-        // The detail is a request of its own: a newer set replaces a running fetch.
-        viewModelScope.launch { detailFor.collectLatest { it?.let { (setNumber, _) -> fetchDetail(setNumber) } } }
-    }
+        scrollTo,
+    ) { f, p, (d, m), to -> shown(f, p, d, m, to) }
+        .stateIn(viewModelScope, WHILE_SHOWN, shown(currentFilters(), Paged(fetch = Load.Data(Unit)), emptyList(), null, null))
 
     private fun currentFilters() = CatalogFilters(query.value, themeId.value, year.value, CatalogSort.from(sort.value))
 
-    private fun shown(f: CatalogFilters, p: Paged<CatalogSetView>, d: List<YearCountView>, m: CatalogMetaView?, to: Int?,
-                      det: Load<CatalogDetailView>) = CatalogUiState(
+    private fun shown(f: CatalogFilters, p: Paged<CatalogSetView>, d: List<YearCountView>, m: CatalogMetaView?, to: Int?) =
+        CatalogUiState(
         fetch = p.fetch, loadedPages = p.pages, loadingPages = p.loading, total = p.total, scrollTo = to,
         query = f.query, themeId = f.themeId, year = f.year, sort = f.sort,
-        themes = m?.themes.orEmpty(), yearMin = m?.yearMin, yearMax = m?.yearMax, yearDistribution = d, detail = det,
+        themes = m?.themes.orEmpty(), yearMin = m?.yearMin, yearMax = m?.yearMax, yearDistribution = d,
     )
 
     /** The metadata follow the store; asking again only refreshes it. */
@@ -190,10 +176,6 @@ internal class CatalogViewModel @Inject constructor(
     }
 
     // ── Detail ────────────────────────────────────────────────────────────────────
-    /** The watchlist item for [setNumber] from the watchlist cache; null as long as the set isn't on it. */
-    fun wanted(setNumber: String): Flow<WantedItemView?> =
-        tracking.item(setNumber)
-
     /** Watchlist, and if a threshold is given, the price alert right along with it. */
     fun track(w: WantedRequest) {
         viewModelScope.launch {
@@ -206,22 +188,6 @@ internal class CatalogViewModel @Inject constructor(
         }
     }
 
-    fun loadCatalogDetail(setNumber: String) {
-        detailFor.update { setNumber to (it?.second ?: 0) + 1 }
-    }
-
-    private suspend fun fetchDetail(setNumber: String) {
-        // The watchlist into the cache, so [wanted] knows the item; silent, the detail counts.
-        viewModelScope.launch { tracking.refresh() }
-        detail.value = Load.Loads
-        // The error belongs in the state, not in a snackbar: the screen has
-        // nothing to show without the detail and needs a reason and "Try again".
-        detail.value = when (val r = catalog.getCatalogSetDetail(setNumber)) {
-            is Outcome.Success -> r.data?.let { Load.Data(it) } ?: Load.Failure(ErrorClass.UNKNOWN, Message.Resource(R.string.err_set_not_found))
-            is Outcome.Failure -> loadError(r)
-        }
-    }
-
     /**
      * Mark an added set as "I own this". Adding belongs to the
      * gallery, marking to the catalog; the graph calls both in sequence, so
@@ -230,10 +196,6 @@ internal class CatalogViewModel @Inject constructor(
     fun markCaptured(setNumber: String, quantity: Int) {
         // Right away, without reloading — across all loaded pages, because the tile can sit on any of them.
         pager.edit { if (it.setNumber == setNumber) it.copy(owned = true, ownedQuantity = it.ownedQuantity + quantity) else it }
-        detail.update {
-            if (it is Load.Data && it.value.setNumber == setNumber)
-                Load.Data(it.value.copy(owned = true, ownedQuantity = it.value.ownedQuantity + quantity)) else it
-        }
     }
 }
 

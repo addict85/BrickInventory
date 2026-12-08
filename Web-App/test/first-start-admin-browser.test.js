@@ -143,7 +143,7 @@ test('first start with one password prompt', { timeout: 240_000 }, async t => {
     const _req = require('./helpers/sources').buildAndRequire();
     const zf = _req('src/factors/secondFactor.js');
     await b.evaluate(`document.getElementById('sf-code').value = ''; document.getElementById('sf-code').focus(); true`);
-    await tap(zf.hotp(zf.fromBase32(secret), zf.timeStep()));
+    await tap(zf.hotp(zf.fromBase32(secret), zf.timeStep(Date.now())));
     await enter();
     await until(`!!document.getElementById('sf-codes')`, 'Wiederherstellungscodes');
     assert.deepEqual(await b.evaluate(errorToasts), [], 'no leftover error toast');

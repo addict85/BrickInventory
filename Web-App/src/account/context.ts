@@ -10,6 +10,7 @@ import * as qrPairing from './repository/qrPairing';
 import * as startAdmin from './repository/startAdmin';
 import * as takeovers from './repository/takeovers';
 import * as accesses from './repository/accesses';
+import * as signIns from './repository/signInNotices';
 import type { SettingsServices } from '../settings';
 import type { HouseholdServices } from '../household';
 import type { JobsServices } from '../jobQueue';
@@ -44,6 +45,7 @@ const TAKEOVER = 'Admin takeover: admin and target are different accounts';
 const ACCESS = 'Only the system role writes password, rights, address and session version (0117)';
 const ADDRESS = 'Only the system role reads addresses and links (0121)';
 const ALL_NAMES = 'Other accounts: the runtime role sees only its own and the household (0121)';
+const SIGN_IN_NOTICES = 'New-device notices: only the owner writes them, the system roles call its function (0151)';
 
 /** The setup state of the start page: accounts at all, and whether the start password still applies. */
 const setupAccess = (db: Db) => ({
@@ -163,6 +165,14 @@ const sessionAccess = (db: Db) => ({
     passwordHash: asSystem(db, SYSTEM_ROLE_ONLY, accesses.passwordHash),
     legacyHashCost: asSystem(db, SYSTEM_ROLE_ONLY, accesses.legacyHashCost),
     replacePasswordHash: asSystem(db, SYSTEM_ROLE_ONLY, accesses.replacePasswordHash),
+  },
+  signIns: {
+    confirmKnownDevice: asSystem(db, SIGN_IN_NOTICES, signIns.confirmKnownDevice),
+    forgetDevices: asSystem(db, SIGN_IN_NOTICES, signIns.forgetDevices),
+    dueAccounts: asSystem(db, ALL_ACCOUNTS, signIns.dueAccounts),
+    claim: asSystem(db, ALL_ACCOUNTS, signIns.claim),
+    release: asSystem(db, ALL_ACCOUNTS, signIns.release),
+    cleanup: asSystem(db, ALL_ACCOUNTS, signIns.cleanup),
   },
 });
 

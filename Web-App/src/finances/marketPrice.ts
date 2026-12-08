@@ -203,15 +203,6 @@ export async function currentPartMarketPrice(
   return (await marketPriceWithOrigin(k, partNumber, colorId, userId, condition)).price;
 }
 
-export async function estimateFigPriceFromParts(
-  k: FinancesContext,
-  figNumber: string,
-  userId: number,
-  condition = DEFAULT_PRICE_CONDITION,
-) {
-  return (await estimateMinifigsPrice(k, figNumber, userId, condition))?.price ?? null;
-}
-
 /** The coverage (share of parts with a price) says how reliable the number is. */
 export async function estimateMinifigsPrice(
   k: FinancesContext,

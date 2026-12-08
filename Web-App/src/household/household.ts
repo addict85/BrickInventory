@@ -51,15 +51,16 @@ export function listenOnChanges(k: HouseholdContext): () => void {
 
 /** Per access (two databases, same account IDs); none within a transaction, otherwise a never-valid state would remain after ROLLBACK. */
 function memory(k: HouseholdContext): Cache<number, Household> {
-  if (k.db.inTransaction()) return new Cache<number, Household>(HOUSEHOLD_MAX, HOUSEHOLD_TTL_MS);
+  if (k.db.inTransaction())
+    return new Cache<number, Household>(HOUSEHOLD_MAX, { ms: HOUSEHOLD_TTL_MS, now: () => k.clock.now() });
   const now = state(k).value;
   const g = k.compartments.slot('household', () => ({
     state: now,
-    store: new Cache<number, Household>(HOUSEHOLD_MAX, HOUSEHOLD_TTL_MS),
+    store: new Cache<number, Household>(HOUSEHOLD_MAX, { ms: HOUSEHOLD_TTL_MS, now: () => k.clock.now() }),
   }));
   if (g.state !== now) {
     g.state = now;
-    g.store = new Cache<number, Household>(HOUSEHOLD_MAX, HOUSEHOLD_TTL_MS);
+    g.store = new Cache<number, Household>(HOUSEHOLD_MAX, { ms: HOUSEHOLD_TTL_MS, now: () => k.clock.now() });
   }
   return g.store;
 }

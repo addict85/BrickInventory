@@ -81,7 +81,7 @@ function fillFilter(id, all, entries, selected) {
     html`${html`<option value="">${all}</option>`}${[...entries].map(([value, text]) => html`<option value="${value}">${text}</option>`)}`,
   );
   el.value = selected || '';
-  el.style.display = entries.size ? '' : 'none';
+  el.hidden = !entries.size;
 }
 
 /**
@@ -122,7 +122,7 @@ export function reconcilePartsEmpty(manualEmpty) {
   const box = G('manual-parts-box');
   // Only visible once the list is loaded and shows something: before, the empty box "manually captured
   // parts" stood above the skeleton.
-  if (box) box.style.display = partsEmpty.manual === false ? '' : 'none';
+  if (box) box.hidden = partsEmpty.manual !== false;
   if (partsEmpty.sets !== true) return;
   const main = G('parts-main');
   if (partsEmpty.manual === false) {

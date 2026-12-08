@@ -3,7 +3,8 @@
 Regeln, die in diesem Projekt schon gebrochen wurden: je eine Regel, die Dateien, an denen
 sie hängt, und der Test, der sie hält. Die Geschichte einer Regel steht in den Commits
 (`git log -S '<Stichwort>' -- Android-App/INVARIANTEN.md`; die lange Fassung zuletzt in 94184d8).
-ob der Test die Regel noch ganz trägt, prüft er nicht. Schlägt ein Test fehl, ist die Regel
+Ob der Test die Regel noch ganz trägt, prüft er nicht; dass jede genannte Datei und jeder genannte
+Test existiert, prüft `docPathsCheck` (läuft mit `moduleEdgesCheck`). Schlägt ein Test fehl, ist die Regel
 verletzt — den Code korrigieren, nicht den Test.
 
 ## Kamera
@@ -63,12 +64,12 @@ Tests: `ServerSwitchTest`, `TokenSwapTest`, `RedirectTest`, `BasePathTest`,
 
 **Schrittschutz nur mit Attestation.** Der Geräteschlüssel entsteht mit der Nonce des
 Servers und geht nur als Kette hinaus; jede Absage (auch 404) hält an, es gibt keinen
-blossen Schlüssel und keinen Rückfall auf die Prüfung im Gerät. Einzige Ausnahme
-(Entscheid des Nutzers): Gutscheine ohne Geräteschlüssel öffnet der Server selbst, die App
-verlangt dann nur die Displaysperre (`StepAction.lockWithoutKey`, `StepFlow`). Erzeugt zuerst im
+blossen Schlüssel und keinen Rückfall auf die Prüfung im Gerät. Gutscheine ohne
+Geräteschlüssel lässt der Server bis zur Route durch, die dann einen Step-up-Beweis verlangt
+(`StepAction.lockWithoutKey`, `StepUpGate` in `VoucherSteps`). Erzeugt zuerst im
 StrongBox, nur ohne Chip im TEE (`strongBoxFirst`).
-Dateien: `ui/components/KeyBinding.kt`, `data/account/StepBindingImpl.kt`,
-`ui/components/StrongBoxFirst.kt` · Tests: `KeyBindingTest`, `StepBindingTest`,
+Dateien: `auth/KeyBinding.kt`, `data/account/StepBindingImpl.kt`,
+`auth/StrongBoxFirst.kt` · Tests: `KeyBindingTest`, `StepBindingTest`,
 `StrongBoxFirstTest`
 
 **Ein OkHttp-Stack.** Ausserhalb von core-data kein eigener `OkHttpClient.Builder()`: Er
@@ -149,7 +150,10 @@ Zustand und eine `…Aktionen`-Schnittstelle weiter; so lässt sich jeder Bildsc
 zeigen und prüfen. Geladen wird im ViewModel, sobald jemand den Zustand beobachtet: die Eingaben
 (SavedStateHandle, Filter) sind StateFlows, der Zustand entsteht mit `combine`/`flatMapLatest` und
 `stateIn(viewModelScope, WHILE_SHOWN, …)`, aufgefrischt wird mit `revalidated()`/`refreshingOn()`
-(`state/ui/viewmodel/WhileShown.kt`, `RevalidatedTest`); nie per `LaunchedEffect`. Dialoge stehen in `ui/dialogs/`, ihr Aufruf samt Bedingung im
+(`state/ui/viewmodel/WhileShown.kt`, `RevalidatedTest`); nie per `LaunchedEffect` und ohne `Dispatchers` im
+Composable (detekt `brickinventory: LoadInComposable`). Ein Dienst kommt als Parameter oder ViewModel, nie als
+CompositionLocal; Locals nur für Theme, Layout und Plattform, Ausnahmen begründet in `config/detekt/detekt.yml`
+(detekt `brickinventory: ServiceLocal`). Dialoge stehen in `ui/dialogs/`, ihr Aufruf samt Bedingung im
 Navigationsaufbau; grosse Bildschirme teilen sich in `*Sections.kt` (detekt `LongMethod`).
 
 **Delegierte Zustands-Properties** (`val state by …collectAsStateWithLifecycle()`) erlauben
@@ -197,8 +201,9 @@ nicht exportiert, Leserecht nur über die Auswahl des Systems, Klartext nur im S
 Dateien: `data/service/PartListsProvider.kt`, `data/util/PartListVault.kt` ·
 Test: `PartListsStoreTest`
 
-**Kein Selbst-Update.** Die App kommt über Google Play und installiert nichts selbst:
-keine Berechtigung `REQUEST_INSTALL_PACKAGES`, kein Installer-Empfänger.
+**Kein Selbst-Update.** Die App kommt über Google Play (Play App Signing mit dem bisherigen
+App-Schlüssel, Bundle mit Upload-Schlüssel) und installiert nichts selbst: keine Berechtigung
+`REQUEST_INSTALL_PACKAGES`, kein Installer-Empfänger, keine Prüfung einer Fassungsbeschreibung.
 Tests: `LibraryComponentsTest`, `tools/manifest-check.test.js`
 
 **Ein CSV-Statuspfad.** SSE zuerst, Polling nur als Rückfall, die Statuslogik in
@@ -241,7 +246,7 @@ Test: `TipTargetAndNameTest`
 
 **Preisverlauf.** Eine `0` vor `firstRealIndex` heisst „kein Wert“; die x-Position kommt
 vom Datum; eine Skala für beide Linien. Die Rechnung liegt Compose-frei daneben.
-Dateien: `shared/ui/PriceChartMath.kt`, `shared/ui/SetDetailComponents.kt` ·
+Dateien: `uiinventory/ui/PriceChartMath.kt`, `uiinventory/ui/SetDetailComponents.kt` ·
 Test: `PriceChartMathTest`
 
 **Bewertung je Erfassung.** Jede Erfassung mit dem Marktpreis ihres Zustands; der Server
@@ -256,14 +261,14 @@ Dateien: `model/domain/Money.kt`, `model/util/DateFormat.kt` · Test: `MoneyTest
 ## Bau und Plattform
 
 **SDK.** `compileSdk` = `targetSdk` (build-logic, `Sdk`), `minSdk` 30. Kein eigener
-`BackHandler` ohne Gerätetest der Wischgeste; kein `screenOrientation` oder
-`resizeableActivity`. Prüfung: Review
+`BackHandler` ohne Gerätetest der Wischgeste (der der Detailspalte: `BackGestureOnTheDeviceTest`);
+kein `screenOrientation` oder `resizeableActivity`. Prüfung: Review
 
 **16-KB-Speicherseiten.** ML Kit bleibt unbundled, DataStore per `force` auf der
 ausgerichteten Fassung, `useLegacyPackaging = false`, `graphics-path` direkt deklariert.
 Belegt wird es nur am fertigen APK (CI). Prüfung: Review
 
-**Debug-Fassung fest**, gesetzt über `androidComponents { onVariants … }`.
+**Debug-Fassung fest**, gesetzt über `androidComponents { onVariants … }` (build-logic, `AppRelease.kt`).
 Prüfung: Review
 
 ## Daten auf dem Gerät
@@ -273,7 +278,7 @@ Prüfung: Review
 
 | Klasse | Inhalt | Ablage |
 |---|---|---|
-| geheim | Token | nur AES-GCM mit Keystore-Schlüssel und AAD (`KeystoreTokenVault`); der Schlüssel früherer Fassungen wird nach dem Umschlüsseln gelöscht und nie neu angelegt (`KeystoreLegacyStockTest`) |
+| geheim | Token | nur AES-GCM mit Keystore-Schlüssel und AAD (`KeystoreTokenVault`); der Schlüssel früherer Fassungen wird nach dem Umschlüsseln gelöscht und nie neu angelegt (`KeystoreLegacyStockTest`); ein ohne Displaysperre erzeugter Schlüssel wird, sobald eine Sperre besteht, beim Start unter einen nur mit `setUnlockedDeviceRequired` erzeugten Alias umgeschlüsselt und gelöscht (`RekeyAfterScreenLockTest`); Abmelden löscht den Token-Schlüssel, solange kein Abmeldeauftrag ihn noch braucht (`LogoutCleansEverythingTest`) |
 | geheim | Gutschein-PIN, Passwörter, TOTP-Schlüssel, Wiederherstellungscodes | **nie** auf der Platte; die PIN wird vor dem Ablegen entfernt (`VouchersRepositoryImpl.withoutSecret`), ein Gutschein-PDF nur im Speicher (memfd) |
 | vertraulich | Sets, Teile, Figuren, Merkliste, Preisalarme, Lagerorte, Bewertungen, Gewinn und Wertverlauf, Gutschein-Nummer und -Betrag, Kennzahlen, Katalog-Metadaten, Haushaltsstatus und -mitglieder (Room `bestand.db`), Ausgang | SQLCipher |
 | vertraulich | Vorschaubilder, Bild-Zwischenspeicher, Bauanleitungen | `StoreCipher` (AES-GCM, Schlüssel aus dem Keystore umhüllt) |
@@ -291,8 +296,11 @@ Für alle: `allowBackup="false"`, ohne Cloud-Sicherung und Geräteumzug
 - **Pin auf eine System-Wurzel:** Nach bestätigtem öffentlichem Zertifikat gilt jede
   öffentlich gültige Kette samt Certificate Transparency (`CertificatePinTest`). Wer das
   ausschliessen will, betreibt eine eigene CA.
-- **Keine Root- oder Integritätserkennung:** Verteilung ausserhalb von Play; Geheimnisse
-  liegen im Keystore oder gar nicht auf dem Gerät.
+- **Keine Root- oder Integritätserkennung, auch unter Play:** Ein Play-Integrity-Urteil
+  prüfte nur, wer den Schlüssel des Play-Kontos hat, nicht der selbst betriebene Server;
+  Geräte ohne Google-Dienste fielen heraus. Heikle Schritte sichert die Key Attestation am
+  Server, Geheimnisse liegen im Keystore oder gar nicht auf dem Gerät
+  (`docs/SICHERHEIT.md`, „Android: Resilienz“).
 - **Widget mit Sammlungswert:** vom Nutzer angelegt, nur eine Summe, beim Abmelden geleert.
 - **Schritt-Schutz ohne Displaysperre:** Warnung, erst „Ungeschützt fortfahren“ öffnet;
   eine Bestätigung gilt 60 s und verfällt im Hintergrund.

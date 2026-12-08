@@ -101,6 +101,6 @@ class KeystoreLegacyStockTest {
             KeystoreTokenVault("a", readOnly = true, bund = bund))
         assertTrue(vault.stale(stored()))
         assertArrayEquals(ByteArray(32) { 0xcd.toByte() }, StoreKey(file, vault).fetch())
-        assertTrue("now with AAD: ${stored()}", stored().startsWith(UNLOCKED_PREFIX + "a1:"))
+        assertFalse("now with AAD, nothing left to rekey: ${stored()}", vault.stale(stored()))
     }
 }

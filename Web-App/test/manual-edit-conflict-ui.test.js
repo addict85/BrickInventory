@@ -36,7 +36,7 @@ const ifMatch = call => call.headers['If-Match'] ?? null;
 
 /** Picks an option in the conflict dialog and confirms it. @param {Document} d @param {string | null} value */
 async function choose(d, value) {
-  assert.ok(await waitFor(() => d.getElementById('confirm-modal').style.display === 'flex'), 'no conflict dialog');
+  assert.ok(await waitFor(() => d.getElementById('confirm-modal').classList.contains('open')), 'no conflict dialog');
   assert.equal(d.getElementById('cd-title').textContent, 'Dieser Eintrag wurde inzwischen anderswo geändert.');
   if (value === null) {
     d.getElementById('cd-cancel').click();

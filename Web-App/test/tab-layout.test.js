@@ -62,13 +62,11 @@ function measured(t) {
   const payload = html
     .slice(html.indexOf('<body'), html.lastIndexOf('</body>'))
     .replace(/<script[\s\S]*?<\/script>/g, '')
-    .replace(/data-style="display:none;?/g, 'style="')
-    .replace(/data-style="/g, 'style="')
     .replace(/ hidden(?=[ >])/g, '')
     .replace(/<details /g, '<details open ');
   const css = STILE.map(s => `<link rel="stylesheet" href="file://${path.join(PUBLIC, s)}">`).join('\n');
   const page = `<!doctype html><html lang="de"><head><meta charset="utf-8">${css}
-<style>#app{display:block!important}.tab{display:block!important}#login-screen,#start-skeleton{display:none!important}</style></head>
+<style>#app{display:block!important}.tab{display:block!important}#login-screen,#startup-screen,#start-skeleton{display:none!important}</style></head>
 ${payload.replace(/^<body[^>]*>/, '<body>')}
 <pre id="ergebnis"></pre>
 <script>

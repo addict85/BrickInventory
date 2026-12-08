@@ -23,7 +23,8 @@ const SOURCE_NAME: Record<string, string> = {
   bricklink: 'BrickLink',
 };
 
-/** The wizard shows the admin what to do; the raw text stays as `grund` for "details". */
+/** The code tells the wizard what the admin has to do; the raw message travels along as `reason` for the
+ * details, because the code alone hides what the remote service said. */
 function sourceRejection(e: unknown): ErrorCode {
   const f = asFetchError(e),
     text = f.message;
@@ -259,5 +260,3 @@ export async function forgetImageMisses(
 export function serverLogSince(k: ManagementContext, minutes: number) {
   return k.management.logSince(minutes);
 }
-
-export { AccountImageRow } from './repository/management';

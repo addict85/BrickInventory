@@ -39,8 +39,8 @@ const TAG_MS = 86_400_000;
 
 /** From 30 days on every response reports the rotation; an unlimited token only applies to the swap after 60 days — so
  * a stolen copy dies as soon as the real device swaps, and a device that never swaps stands out. */
-export const ROTATION_DUE_DAYS = 30;
-export const ROTATION_REQUIRED_DAYS = 60;
+const ROTATION_DUE_DAYS = 30;
+const ROTATION_REQUIRED_DAYS = 60;
 /** In case the response of the swap gets lost. */
 export const OVERLAP_MS = 5 * 60 * 1000;
 /** This long after the end of the overlap an old token counts as a straggler, not as a copy. */
@@ -54,11 +54,11 @@ function deadlineReached(moment: string | Date | null | undefined, now: number):
 const daysSince = (moment: string | Date | null | undefined, now: number): number =>
   moment ? (now - new Date(moment).getTime()) / TAG_MS : 0;
 
-export function rotationDue(u: TokenUser, now = Date.now()): boolean {
+export function rotationDue(u: TokenUser, now: number): boolean {
   return daysSince(u.rotated_at, now) >= ROTATION_DUE_DAYS;
 }
 
-export function rotationRequired(u: TokenUser, now = Date.now()): boolean {
+export function rotationRequired(u: TokenUser, now: number): boolean {
   return u.never_expires === true && daysSince(u.rotated_at, now) >= ROTATION_REQUIRED_DAYS;
 }
 
@@ -115,12 +115,12 @@ export async function checkToken(
   }
 
   // Only after the cache: whoever has a valid token in the cache is never slowed down.
-  if (toManyFailedAttempts(o.ip)) return { user: null, reason: 'too_many_requests' };
+  if (toManyFailedAttempts(o.ip, k.clock.now())) return { user: null, reason: 'too_many_requests' };
   const hashed = tokenDigest(token);
   const row: TokenUser | undefined = await k.accesses.validToken(hashed);
   if (!row) {
     forgetEntry(k, token);
-    if (!(await reportReuse(k, hashed))) await countFailedAttempt(k, o.ip);
+    if (!(await reportReuse(k, hashed))) await countFailedAttempt(k, o.ip, k.clock.now());
     return { user: null };
   }
   // Administrator rights only with scope `voll`, decided at this one place,
@@ -195,10 +195,6 @@ const TOKEN_RUNTIMES: Record<string, number> = {
   '12m': 365,
   unbegrenzt: 0,
 };
-
-/** The choices the QR dialog may offer; 6m, 12m and "unbegrenzt" exceed the default bound and are
- * only still accepted from older pages. */
-export const RUNTIME_CHOICES: readonly string[] = Object.freeze(['1m', '2m']);
 
 /** fromTable instead of direct access: 'constructor' would otherwise return an inherited function.
  * @returns days, or null for "no fixed deadline" */

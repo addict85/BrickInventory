@@ -4,15 +4,17 @@
 export class Cache<K, V> {
   private readonly entries = new Map<K, { value: V; until: number }>();
 
+  /** @param expiry `now` is the time the deadlines count on (k.clock.now of the area); `ms` the default
+   * deadline, without one an entry stays until it gives way. */
   constructor(
     private readonly max: number,
-    private readonly deadlineMs = Number.POSITIVE_INFINITY,
+    private readonly expiry: { ms: number; now: () => number } | null = null,
   ) {}
 
   hole(k: K): V | undefined {
     const e = this.entries.get(k);
     if (!e) return undefined;
-    if (e.until <= Date.now()) {
+    if (this.expiry && e.until <= this.expiry.now()) {
       this.entries.delete(k);
       return undefined;
     }
@@ -20,13 +22,13 @@ export class Cache<K, V> {
   }
 
   /** deadlineMs only applies to this entry (e.g. shorter for a failure). */
-  set(k: K, value: V, deadlineMs = this.deadlineMs): void {
+  set(k: K, value: V, deadlineMs = this.expiry?.ms ?? Number.POSITIVE_INFINITY): void {
     this.entries.delete(k);
     if (this.entries.size >= this.max) {
       const oldest = this.entries.keys().next();
       if (!oldest.done) this.entries.delete(oldest.value);
     }
-    this.entries.set(k, { value, until: Date.now() + deadlineMs });
+    this.entries.set(k, { value, until: (this.expiry?.now() ?? 0) + deadlineMs });
   }
 
   remove(k: K): void {

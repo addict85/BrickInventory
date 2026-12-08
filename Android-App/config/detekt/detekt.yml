@@ -147,6 +147,37 @@ brickinventory:
     excludes: ['**/test/**', '**/testFixtures/**']
     areas: ['StepBindingImpl:DeviceApi', 'SetCatalogRepositoryImpl:SetsApi', 'WantedRepositoryImpl:SetsApi',
       'SetFilesRepositoryImpl:SetsApi', 'AlarmRepositoryImpl:SetsApi']
+  LoadInComposable:
+    # Screens load in the ViewModel while the state is observed (INVARIANTEN.md, „Bildschirme sind zustandslos“).
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**', '**/debug/**']
+  ServiceLocal:
+    # CompositionLocals for theme, layout and platform only; a service is a parameter or a ViewModel.
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**', '**/debug/**']
+    allowed:
+      # Theme: every composable draws with it.
+      - 'LocalChartColors'
+      - 'LocalStatusColors'
+      - 'LocalIsBrickTheme'
+      - 'LocalIsColorSlotsTheme'
+      - 'LocalIsStudTheme'
+      - 'LocalIsGloss'
+      - 'LocalBrickDecor'
+      - 'LocalAccentSurfaces'
+      # Layout: where a composable sits (list or detail pane, snackbar height, shared transition).
+      - 'LocalOpenDetail'
+      - 'LocalInDetailArea'
+      - 'LocalColumnMap'
+      - 'LocalSnackbarSpace'
+      - 'LocalTransition'
+      - 'LocalTargetVisibility'
+      # Platform: SDK level and build number, fixed for the process.
+      - 'LocalSdkLevel'
+      - 'LocalAppVersion'
+      # Activity-scoped (@ActivityContext), no ViewModel can hold it. Deliberate exception: setup and settings
+      # switch the lock that also guards the activity's window, and both sit outside a common route.
+      - 'LocalAppLock'
 
 formatting:
   # Alignment with spaces (`val a   = …`) and long argument lists are project style;

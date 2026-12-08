@@ -52,8 +52,12 @@ test('offline: writing buttons locked', async t => {
         [...div.querySelectorAll('button')].map(k => k.disabled),
         [true, false],
       );
-      for (const sel of ['.ntab[data-tab="finance"]', '#btn-umenu', '.umenu-item[data-arg="profile"]'])
-        assert.equal(d.querySelector(sel).disabled, false, sel);
+      for (const sel of ['.ntab[data-tab="finance"]', '#btn-umenu', '.umenu-item[data-arg="profile"]']) {
+        // The tabs are links: they have no `disabled`, so a lock would show as aria-disabled.
+        const el = d.querySelector(sel);
+        assert.notEqual(el.disabled, true, sel);
+        assert.notEqual(el.getAttribute('aria-disabled'), 'true', sel);
+      }
     });
     await t.test('redrawn buttons too', async () => {
       const div = d.createElement('div');

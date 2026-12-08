@@ -4,8 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.account.ui.HouseholdUiState
 import ch.brickinventoryapp.account.ui.PendingInvite
-import ch.brickinventoryapp.account.ui.StepUpKind
-import ch.brickinventoryapp.account.ui.StepUpPrompt
 import ch.brickinventoryapp.dataapi.account.HouseholdRepository
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.model.domain.ErrorCode
@@ -15,12 +13,16 @@ import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.session.Session
+import ch.brickinventoryapp.state.ui.StepUpGate
 import ch.brickinventoryapp.state.ui.loadError
+import ch.brickinventoryapp.state.ui.stepUpRefusal
 import ch.brickinventoryapp.state.ui.viewmodel.FilterChoice
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.logoutSequence
 import ch.brickinventoryapp.state.ui.viewmodel.refreshingOn
 import ch.brickinventoryapp.uistate.Load
+import ch.brickinventoryapp.uistate.StepUpKind
+import ch.brickinventoryapp.uistate.StepUpPrompt
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

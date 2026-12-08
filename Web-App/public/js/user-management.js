@@ -88,6 +88,7 @@ const ACTIONS = {
   takeover_announced: () => tRaw('users.action.takeover_announced'),
   takeover_cancelled: () => tRaw('users.action.takeover_cancelled'),
   account_locked: () => tRaw('users.action.account_locked'),
+  new_device_unmailed: () => tRaw('users.action.new_device_unmailed'),
 };
 /** Who changed what on which other account — the most recent entries. */
 async function loadLog() {
@@ -101,7 +102,7 @@ async function loadLog() {
           e => html`<tr><td>${fmtDate(String(e.occurred_at), 'datetime')}</td><td>${e.verwalter_name || '—'}</td>
       <td>${(ACTIONS[String(e.action)] || (() => String(e.action)))()}${e.details ? html`: ${e.details}` : ''}</td><td>${e.target_name || '#' + e.target_id}</td></tr>`,
         )}</tbody></table></div>`
-      : html`<p data-style="color:var(--mut);font-size:var(--fs-2)">${tRaw('users.log.empty')}</p>`,
+      : html`<p class="text-medium">${tRaw('users.log.empty')}</p>`,
   );
 }
 /**
@@ -222,6 +223,8 @@ G('btn-cu').onclick = async () => {
     loadUsers();
   } else showError(d);
 };
+/** The server's password refusals belong to the field, not into a toast that vanishes. */
+const PW_CODES = new Set(['password_too_short', 'password_too_long', 'password_too_common']);
 /**
  * @param {string} uid
  * @param {string} name
@@ -230,17 +233,20 @@ function openRpw(uid, name) {
   G('rpw-uid').value = uid;
   G('rpw-uid').dataset.name = name || '';
   G('rpw-v').value = '';
+  ruleError('rpw-v', '');
   G('pw-tit').textContent = name ? tRaw('users.pw_reset_title_name', { name }) : tRaw('users.pw_reset_title');
   G('pw-modal').classList.add('open');
 }
 G('btn-rpw').onclick = async () => {
   const newPw = G('rpw-v').value;
   const rule = passwordRuleText(newPw);
-  if (rule) {
-    toast(rule, 'error');
+  ruleError('rpw-v', rule);
+  if (rule) return;
+  const d = await api('PUT', `/v2/auth/users/${G('rpw-uid').value}/password`, { password: newPw });
+  if (!d.success && PW_CODES.has(String(d.code))) {
+    ruleError('rpw-v', d.error || tRaw('settings.error'));
     return;
   }
-  const d = await api('PUT', `/v2/auth/users/${G('rpw-uid').value}/password`, { password: newPw });
   if (d.success) {
     toast(
       d.effective_at

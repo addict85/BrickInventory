@@ -54,7 +54,6 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.state.testing.shown
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.testing.SampleImages
 import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
@@ -125,14 +124,14 @@ class WrapGuardTest {
         if (font != 1f) RuntimeEnvironment.setFontScale(font)
         Locale.setDefault(Locale.forLanguageTag("de-CH"))
         drive(name, ready)
-        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
+        compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
                 val d = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(d.density, font)) {
                     Surface(color = MaterialTheme.colorScheme.background) { content() }
                 }
             }
-         } }
+        }
         drive("$name (shown)", ready)
         compose.waitForIdle()
         // Stop the clock and advance: fade-ins have then run to completion.
@@ -263,7 +262,7 @@ class WrapGuardTest {
         check("set detail $font", font, { vm.setDetailState.value.let { s ->
             s.setDetail != null && s.setPrice != null && s.priceHistory != null && s.acquisitions.isNotEmpty() &&
                 !s.detailFetch.loading && !s.priceFetch.loading && !s.historyFetch.loading && !s.purchasesFetch.loading } }) {
-            SetDetailRoute(setNumber = Examples.SET, vm = vm, serverUrl = "", imageLoader = images, onBack = {}, onDelete = {})
+            SetDetailRoute(setNumber = Examples.SET, vm = vm, serverUrl = "", imageLoader = images, onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
         }
     }
 
@@ -275,7 +274,7 @@ class WrapGuardTest {
                 url = "https://www.bricklink.com/v2/catalog/catalogitem.page?S=10305-1"))
         check("catalog detail $font", font) {
             CatalogDetailScreen(setNumber = "10305-1", loaded = Load.Data(detail), imageLoader = images, serverUrl = "",
-                actions = object : CatalogDetailActions {})
+                actions = object : CatalogDetailActions {}, addresses = NetworkAddressRules)
         }
     }
 
@@ -302,7 +301,7 @@ class WrapGuardTest {
             s.setDetail != null && s.setPrice != null && s.priceHistory != null && s.acquisitions.isNotEmpty() &&
                 !s.detailFetch.loading && !s.priceFetch.loading && !s.historyFetch.loading && !s.purchasesFetch.loading } },
             device = "w360dp-h740dp-port-xxhdpi", wholeRow = true) {
-            SetDetailRoute(setNumber = Examples.SET, vm = vm, serverUrl = "", imageLoader = images, onBack = {}, onDelete = {})
+            SetDetailRoute(setNumber = Examples.SET, vm = vm, serverUrl = "", imageLoader = images, onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
         }
         inImage("Set-Detail schmal $font", "200.90")
     }

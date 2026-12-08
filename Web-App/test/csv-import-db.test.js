@@ -270,7 +270,7 @@ test('catalog import swaps instead of clearing', async t => {
 // Counter-check (15.11.2026): in createImportAccess() `pool: { max: 2 }` deleted → red:
 // statement_timeout '30s' instead of '0' (the requests' deadlines would hit the swap).
 test("the import process builds its access via createDb, without the requests' deadlines", async t => {
-  const access = _req('src/catalogSync/index.js').createImportAccess();
+  const access = _req('src/catalogSync/index.js').createImportAccess(require('./helpers/sources').currentConfig());
   t.after(() => access.pool.end());
   let row;
   try {

@@ -10,6 +10,8 @@ import { sendError } from '../../http/httpResponse';
 import { attempts } from '../../infra/result';
 import type { AccountServices } from '../area';
 import { deviceSummary } from '../deviceSummary';
+import { deviceSecret } from './deviceCookie';
+import type { AppConfig } from '../../infra/config';
 
 /** Until the factor is set up only this works (loginAtInbox); the rule lives in openFactorRequired. */
 export async function secondFactorRequired(account: AccountServices, req: Request): Promise<boolean> {
@@ -39,7 +41,8 @@ export function login(
   return account.checkCredentials({ ip: address(req) }, username, password, code, passkeyResponse);
 }
 
-/** New session id against session fixation; save immediately so the next request already knows the new id. */
+/** New session id against session fixation; save immediately so the next request already knows the new id.
+ * The saved row raises a new-device notice in the database; the device cookie lets it drop that again. */
 export async function establishSession(
   account: AccountServices,
   req: Request,
@@ -49,6 +52,18 @@ export async function establishSession(
     isAdmin: boolean;
     mustChangePassword?: boolean;
   },
+  config: Readonly<AppConfig>,
+): Promise<void> {
+  await saveNewSession(account, req, data);
+  if (!req.sessionID) return;
+  // A failure keeps the notice: a mail too many rather than a sign-in unreported.
+  await attempts('login:known-device', account.confirmDevice(req.sessionID, deviceSecret(req, config)));
+}
+
+async function saveNewSession(
+  account: AccountServices,
+  req: Request,
+  data: Parameters<typeof establishSession>[2],
 ): Promise<void> {
   // Without an answer 0: when in doubt, the comparison signs out the next request.
   const sitzungsVersion =
@@ -56,7 +71,7 @@ export async function establishSession(
       .versionFromDb(data.userId)
       .catch(reportAndDeliver<number | null>('anmeldung:sitzungsVersion', 0))) ?? 0;
   const device = deviceSummary(req.get?.('user-agent'));
-  const extra = { angemeldetAm: Date.now(), sitzungsVersion, ...(device ? { device } : {}) };
+  const extra = { angemeldetAm: account.clock.now(), sitzungsVersion, ...(device ? { device } : {}) };
   return new Promise((resolve, reject) => {
     if (!req.session?.regenerate) {
       // Only in tests without express-session: in operation the middleware sits in front.
@@ -91,7 +106,7 @@ export async function userIdTheRequest(account: AccountServices, req: Request): 
   const user = check.user;
   if (check.reason) req.tokenRejection = check.reason;
   // The notice travels with every response; the app then swaps by itself.
-  if (user && rotationDue(user) && req.res) markRotationDue(req.res);
+  if (user && rotationDue(user, account.clock.now()) && req.res) markRotationDue(req.res);
   if (user) req.apiUser = { ...user, is_admin: !!user.is_admin };
   return user ? user.user_id : null;
 }

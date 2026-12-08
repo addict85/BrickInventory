@@ -1,7 +1,7 @@
 /** Distinguishes "failed" from "empty": a substitute value after an error looked like an empty response. */
 import { errorMessage, reportError, checkFallbackInTransaction } from './error';
 
-export interface Failure {
+interface Failure {
   context: string;
   reason: string;
 }

@@ -232,8 +232,10 @@ test('no service has a substitute database password', t => {
 // DB_SYSTEM_WEB_PASSWORD_FILE deleted → red “db-rolle creates the role system_web …”.
 // (06.12.2026) for jobs the dependency on db-grants deleted → red “jobs does not wait for
 // db-grants”; postgres again with the bind mount of app-role.sh → red “postgres mounts the
-// role script from the compose folder”.
-test('only postgres, db-rolle and db-grants know the superuser, only migration the migration role, app and jobs the runtime role', t => {
+// role script from the compose folder”. (08.12.2026, each alone) jobs again as brickinventory_app
+// with db_app_password, app additionally with db_jobs_password, for db-rolle DB_JOBS_PASSWORD_FILE
+// deleted → red each time in this test.
+test('only postgres, db-rolle and db-grants know the superuser, only migration the migration role, app the runtime role and jobs the jobs role', t => {
   const d = composeConfig(t)?.services;
   if (!d) return;
   const env = n => d[n].environment ?? {};
@@ -246,13 +248,18 @@ test('only postgres, db-rolle and db-grants know the superuser, only migration t
     ['db_app_password', 'db_system_web_password', 'session_secret'],
     'app knows more than the web system role',
   );
-  assert.deepEqual(secretNames(d.jobs), ['db_app_password', 'db_system_password'], 'jobs knows the superuser password');
+  assert.deepEqual(
+    secretNames(d.jobs),
+    ['db_jobs_password', 'db_system_password'],
+    'jobs knows the superuser password',
+  );
   for (const n of ['app', 'jobs']) {
-    assert.equal(env(n).PGUSER, 'brickinventory_app', `${n} does not connect as the app role`);
+    const runtime = n === 'app' ? 'app' : 'jobs';
+    assert.equal(env(n).PGUSER, `brickinventory_${runtime}`, `${n} does not connect as the ${runtime} role`);
     assert.equal(
       env(n).PGPASSWORD_FILE,
-      '/run/secrets/db_app_password',
-      `${n}: PGPASSWORD_FILE not from db_app_password`,
+      `/run/secrets/db_${runtime}_password`,
+      `${n}: PGPASSWORD_FILE not from db_${runtime}_password`,
     );
     const role = n === 'app' ? 'system_web' : 'system';
     assert.equal(env(n).PGSYSTEM_USER, `brickinventory_${role}`, `${n} without a system role`);
@@ -265,7 +272,7 @@ test('only postgres, db-rolle and db-grants know the superuser, only migration t
       );
   }
   for (const n of ['postgres', 'db-rolle']) {
-    for (const role of ['system', 'system_web', 'migration'])
+    for (const role of ['system', 'system_web', 'migration', 'jobs'])
       assert.equal(
         env(n)[`DB_${role.toUpperCase()}_PASSWORD_FILE`],
         `/run/secrets/db_${role}_password`,

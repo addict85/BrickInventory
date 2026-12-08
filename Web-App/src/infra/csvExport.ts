@@ -10,7 +10,7 @@ const FORMULA_START = /^[\s\u3000]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]|^[\t\r\n]/;
 const MUST_IN_QUOTE = /[",;\t\r\n]/;
 
 // Excel executed a field with = when opening.
-export function defuse(s: string): string {
+function defuse(s: string): string {
   if (!FORMULA_START.test(s)) return s;
   if (/^\s*-?\d+([.,]\d+)?\s*$/.test(s)) return s; // plain number, negative too
   return "'" + s;
@@ -28,7 +28,7 @@ export type CsvRow = Record<string, string>;
 
 /** Behind every parse() of the import paths, so that an own export is read back
  * unchanged. */
-export function csvRowsClean(records: CsvRow[]): CsvRow[] {
+function csvRowsClean(records: CsvRow[]): CsvRow[] {
   return records.map(row => {
     const out: CsvRow = {};
     for (const [k, v] of Object.entries(row)) out[k] = defusingUndo(v) as string;
@@ -36,7 +36,7 @@ export function csvRowsClean(records: CsvRow[]): CsvRow[] {
   });
 }
 
-export function csvField(v: unknown) {
+function csvField(v: unknown) {
   if (v === null || v === undefined) return '';
   const s = defuse(String(v));
   if (MUST_IN_QUOTE.test(s)) return '"' + s.replace(/"/g, '""') + '"';

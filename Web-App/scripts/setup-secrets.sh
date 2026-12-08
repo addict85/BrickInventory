@@ -70,6 +70,8 @@ set_up db_migration_password "" 24
 set_up db_system_password "" 24
 # And the web system role, which only reaches the access tables, for app (UPGRADE.md#systemrolle-web).
 set_up db_system_web_password "" 24
+# And the jobs role, the only one that may act for an account without its secret (UPGRADE.md#jobsrolle).
+set_up db_jobs_password "" 24
 # db-rolle sets the reading role's password on every run; empty means it does not log in
 # at all. The file name dates from pgweb.
 case "${PGWEB:-no}" in
@@ -99,6 +101,12 @@ done
 for other in db_password db_app_password db_migration_password db_system_password; do
   if [ "$(cat "$FOLDER/db_system_web_password")" = "$(cat "$FOLDER/$other")" ]; then
     echo "[secrets] ERROR: db_system_web_password and $other are equal; delete db_system_web_password and call again." >&2
+    exit 1
+  fi
+done
+for other in db_password db_app_password db_migration_password db_system_password db_system_web_password; do
+  if [ "$(cat "$FOLDER/db_jobs_password")" = "$(cat "$FOLDER/$other")" ]; then
+    echo "[secrets] ERROR: db_jobs_password and $other are equal; delete db_jobs_password and call again." >&2
     exit 1
   fi
 done

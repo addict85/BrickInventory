@@ -85,7 +85,7 @@ test('daily login limit per account', { concurrency: 1 }, async t => {
   /** A fresh code: the same step counts only once, hence reset beforehand. */
   const code = async () => {
     await db.run('UPDATE second_factor SET last_step = 0 WHERE user_id = $1', [id[WITH]]);
-    return zf.hotp(zf.fromBase32(secret), zf.timeStep());
+    return zf.hotp(zf.fromBase32(secret), zf.timeStep(Date.now()));
   };
   const { base } = testServer(_req, { t });
   const signIn = async (name, password, withCode) => {

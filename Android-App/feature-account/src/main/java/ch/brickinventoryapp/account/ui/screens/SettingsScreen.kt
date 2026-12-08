@@ -3,24 +3,31 @@ package ch.brickinventoryapp.account.ui.screens
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.account.ui.DesignChoice
 import ch.brickinventoryapp.account.ui.viewmodel.AccountDesignViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.CrashReportViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsActions
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.model.appearance.Brightness
@@ -50,6 +57,7 @@ import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.brightnessSelectable
 import ch.brickinventoryapp.ui.theme.centeredUntil
 import ch.brickinventoryapp.ui.title
+import ch.brickinventoryapp.ui.util.openExtern
 import ch.brickinventoryapp.uistate.errorMessage
 
 /** What settings shows; the route gathers it from the flows of three ViewModels. */
@@ -93,7 +101,9 @@ internal fun SettingsRoute(
     appearance: AppearanceViewModel,
     trust: TrustViewModel,
 ) {
+    val crashes: CrashReportViewModel = hiltViewModel()
     val appState by vm.state.collectAsStateWithLifecycle()
+    val crashReport by crashes.latest.collectAsStateWithLifecycle()
     val brightness by appearance.brightness.collectAsStateWithLifecycle()
     val design by appearance.appTheme.collectAsStateWithLifecycle()
     val systemColors by appearance.systemColors.collectAsStateWithLifecycle()
@@ -111,6 +121,7 @@ internal fun SettingsRoute(
         uiState = SettingsState(appState, brightness, design, systemColors,
             hidePreview, widgetValues, userCa, accountDesign.design, accountDesign.save.errorMessage),
         actions = vm, appearance = appearance, exits = exits, scrollState = scrollState,
+        crashReport = crashReport, onDeleteCrashReport = crashes::delete,
     )
 }
 
@@ -131,6 +142,9 @@ public fun SettingsScreen(
      * `rememberScrollState()` in here would be reset on returning.
      */
     scrollState: ScrollState,
+    /** The newest crash report of this device; without one the card is missing. */
+    crashReport: String? = null,
+    onDeleteCrashReport: () -> Unit = {},
 ) {
     Column(
         Modifier
@@ -170,7 +184,7 @@ public fun SettingsScreen(
         )
 
         PrivacyCard()
-        CrashReportCard()
+        CrashReportCard(crashReport, onDeleteCrashReport)
     }
 }
 
@@ -363,10 +377,22 @@ private fun ServerCard(
     }
 }
 
-/** Who the app talks to (MASVS-PRIVACY): the same list as in `PLAYSTORE.md`. */
+/**
+ * Who the app talks to (MASVS-PRIVACY): the same list as in `PLAYSTORE.md`. Below it the source link the AGPL asks
+ * for (section 13); `source_url` is the one value a modified build changes to name its own code.
+ */
 @Composable
 private fun PrivacyCard() {
+    val ctx = LocalContext.current
+    val source = stringResource(R.string.source_url)
     SettingsCard(title = stringResource(R.string.privacy_title), icon = Icons.Default.PrivacyTip) {
         Text(stringResource(R.string.privacy_text), style = MaterialTheme.typography.bodyMedium)
+        OutlinedButton(
+            onClick = { openExtern(ctx, source) },
+            colors = secondaryButtonColors(), border = secondaryButtonRand(true),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(SOURCE_LINK),
+        ) { Text(stringResource(R.string.source_code)) }
     }
 }
+
+internal const val SOURCE_LINK = "source-link"

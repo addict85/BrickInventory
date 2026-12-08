@@ -77,10 +77,9 @@ test('lock link in the notices about a new access', { concurrency: 1 }, async t 
   const household = testArea('household');
 
   await t.test('the mails about a new access carry a lock link', async () => {
-    const login = await call(anonymous, '/auth/login', { username: OWNER, password: PASS, label: 'Probe' });
-    assert.equal(login.status, 200, JSON.stringify(login.body));
-    assert.match((await mailTo(/App-Zugang \(„Probe“\)/))?.text ?? '', LINK, 'token_added');
     const account = testArea('account');
+    account.hintInBackground(uid, 'token_added', 'Probe');
+    assert.match((await mailTo(/App-Zugang \(„Probe“\)/))?.text ?? '', LINK, 'token_added');
     account.hintInBackground(uid, 'passkey_added', 'Telefon');
     assert.match((await mailTo(/Passkey \(„Telefon“\)/))?.text ?? '', LINK, 'passkey_added');
     account.hintInBackground(uid, 'qr_access_added');

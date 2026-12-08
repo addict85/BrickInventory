@@ -4,7 +4,7 @@ import { wakeWorker, placeJobOne } from './service';
 import type { JobsContext } from './context';
 
 /** Per scheduled kind exactly one open job `plan:<art>`: a changed time only moves faellig_ab. */
-export const planKey = (kind: JobKind) => `plan:${kind}`;
+const planKey = (kind: JobKind) => `plan:${kind}`;
 
 function planOf(k: JobsContext, kind: JobKind): Schedule {
   const plan = k.kinds.fromValue(kind)?.schedule;
@@ -14,7 +14,7 @@ function planOf(k: JobsContext, kind: JobKind): Schedule {
 
 export const hasSchedule = (k: JobsContext, kind: JobKind): boolean => !!k.kinds.fromValue(kind)?.schedule;
 
-export function readTimeOfDay(s: string | null | undefined, defaultValue: string): { h: number; min: number } {
+function readTimeOfDay(s: string | null | undefined, defaultValue: string): { h: number; min: number } {
   const m = /^(\d{1,2}):(\d{2})$/.exec(String(s ?? '').trim()) ?? /^(\d{1,2}):(\d{2})$/.exec(defaultValue);
   const h = Number(m?.[1] ?? 4),
     min = Number(m?.[2] ?? 0);
@@ -37,7 +37,7 @@ export async function dailyTimeOfDay(
   return readTimeOfDay(await k.settings.globalValue(setting), defaultValue);
 }
 
-export async function nextRun(k: JobsContext, kind: JobKind, now = k.clock.date()): Promise<Date> {
+async function nextRun(k: JobsContext, kind: JobKind, now = k.clock.date()): Promise<Date> {
   const plan = planOf(k, kind);
   if ('daily' in plan) return nextTimeOfDay(await dailyTimeOfDay(k, plan.daily.setting, plan.daily.preset), now);
   const raw = plan.minutes.setting ? await k.settings.globalValue(plan.minutes.setting) : null;

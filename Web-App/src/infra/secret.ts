@@ -25,7 +25,7 @@ export function keyFile(): string {
 }
 
 /** The location used by older installations; it is part of every backup of data/. */
-export function oldKeyFile(): string {
+function oldKeyFile(): string {
   return path.join(DATA_DIR, '.datenschluessel');
 }
 

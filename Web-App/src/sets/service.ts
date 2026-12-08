@@ -12,7 +12,6 @@ import { normalizeSetNumber } from '../contract/setNumber';
 import * as detailRepo from './repository/setDetail';
 import type { SetsContext } from './context';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
-export type { CatalogPart, ListedPart, SetMaster } from './rows';
 
 /** Create, change and output sets — one implementation for web and app, so that
  * both follow the same rules for quantity, purchase price and scope. */

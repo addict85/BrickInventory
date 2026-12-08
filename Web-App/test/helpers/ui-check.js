@@ -48,6 +48,8 @@
  *      (narrow (chart) -2 px curve) and “set detail” (101 px)
  *   U  wishlist filters again half a row each → 320 px EN “wishlist”
  *      (selection shortened “All conditions”)
+ * Counter-check (08.12.2026, bar icons-only at large text): i18n.js without aria-label on the tabs →
+ *   320 px page font 200 % red in every view (“Leiste: … abgeschnitten”, icon without a name).
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -153,7 +155,7 @@ const VIEWS = [
       switchTab('gallery'),
       file('#csv-file', 'sets.csv', 'text/csv', 'set_number,quantity\n75192-1,1\n99999-1,abc\n'),
       `new Promise(r => { const t0 = Date.now(); (function w() { const c = document.getElementById('confirm-modal');
-      if (c && c.style.display === 'flex') { document.getElementById('cd-confirm').click(); r(true); }
+      if (c && c.classList.contains('open')) { document.getElementById('cd-confirm').click(); r(true); }
       else if (document.getElementById('progress-overlay').classList.contains('open') || Date.now() - t0 > 5000) r(true); else setTimeout(w, 100); })(); })`,
       `new Promise(r => { const t0 = Date.now(); (function w() { const f = document.getElementById('prog-footer');
       if (/fertig|abgeschlossen|Fehler|done|finished/i.test(f?.textContent || '') || Date.now() - t0 > 8000) r(true); else setTimeout(w, 200); })(); })`,
@@ -179,7 +181,7 @@ const CLOSE = `(() => {
   document.querySelectorAll('.ovl.open').forEach(o => o.classList.remove('open'));
   document.querySelectorAll('details[open]:not(#mk-box):not(#pl-options)').forEach(d => { d.open = false; });
   document.querySelectorAll('#toasts .toast').forEach(x => x.remove());
-  const pop = document.getElementById('umenu-pop'); if (pop) pop.style.display = 'none';
+  const pop = document.getElementById('umenu-pop'); if (pop) pop.hidden = true;
   return true; })()`;
 
 /** Registers the test for one design and one device. */
@@ -246,8 +248,13 @@ function checkUi(design, device) {
 /** Findings that concern large font: overflow, cut-off, overlap, tap target, bar, narrow or obscured text, word break.
  * A shortened select field only counts at normal font: at 200 % not every entry fits into 320 px. */
 const LARGE = /^(Überlauf|abgeschnitten|Überlappung|Tippziel|Leiste|schmal|verdeckt|Wortbruch)/;
-const BAR = `[...document.querySelectorAll('nav .ntab')].filter(t => t.checkVisibility()).map(t => t.querySelector('.tab-label'))
-  .filter(l => l.getBoundingClientRect().width <= 1 || l.scrollWidth > l.clientWidth + 1).map(l => 'Leiste: „' + l.textContent.trim() + '“ abgeschnitten')`;
+/** Bottom bar: one row; a name is either whole or (icons only) hidden with the name as aria-label. */
+const BAR = `(() => { const tabs = [...document.querySelectorAll('nav .ntab')].filter(t => t.checkVisibility());
+  const f = tabs.filter(t => { const l = t.querySelector('.tab-label');
+    return l.getBoundingClientRect().width <= 1 ? !(t.getAttribute('aria-label') || '').trim() : l.scrollWidth > l.clientWidth + 1; })
+    .map(t => 'Leiste: „' + t.querySelector('.tab-label').textContent.trim() + '“ abgeschnitten');
+  if (new Set(tabs.map(t => Math.round(t.getBoundingClientRect().top))).size > 1) f.push('Leiste: zweizeilig');
+  return f; })()`;
 
 /**
  * All views at 320 px (or `width`) and 200 % font, in all six designs light

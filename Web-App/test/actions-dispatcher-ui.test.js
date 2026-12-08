@@ -55,8 +55,9 @@ test('a click passes arguments, field value and this through', async () => {
     assert.deepEqual(seen[0].args.slice(0, 3), ['1', 'b', 'c']);
     assert.equal(seen[0].args[3]?.type, 'click');
     assert.deepEqual(seen[1].args.slice(0, 2), ['k', '42'], 'data-val="1" passes the field value');
+    // Only after the parts loaded on demand have had their chance to register it (on-demand.js).
     assert.ok(
-      warnings.some(t => t.includes('unknown handler') && t.includes('gibtEsNicht')),
+      await waitFor(() => warnings.some(t => t.includes('unknown handler') && t.includes('gibtEsNicht'))),
       'A typo in the handler name must be noticed',
     );
   } finally {

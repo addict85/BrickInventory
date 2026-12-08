@@ -35,7 +35,7 @@ class ChartAxesTest {
     @Test
     fun `month ticks name month and year`() {
         assertEquals("Oct 2025", tickDate(day("2025-10-01"), monthly = true, Locale.forLanguageTag("en-GB")))
-        assertTrue(tickDate(day("2025-10-01"), monthly = true, Locale.forLanguageTag("de-CH"))!!.matches(Regex("Okt\\.? 2025")))
+        assertTrue(tickDate(day("2025-10-01"), monthly = true, Locale.forLanguageTag("de-CH")).matches(Regex("Okt\\.? 2025")))
     }
 
     @Test

@@ -33,7 +33,7 @@ public data class Backup(
 public data class BackupRestored(
     @SerialName("success") val success: Boolean,
     @SerialName("imported") val imported: Int,
-    @SerialName("note") val note: String,
+    @SerialName("scope") val scope: String,
     @SerialName("smtp_skipped") val smtpSkipped: List<String>,
 )
 

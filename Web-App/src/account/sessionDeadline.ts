@@ -1,5 +1,6 @@
 // Log out after hours of idleness.
 import { type AppConfig, DEFAULT } from '../infra/config';
+import type { Clock } from '../infra/clock';
 
 export const IDLE_DEFAULT_MIN = DEFAULT.sessionIdleMin;
 
@@ -10,7 +11,7 @@ export const sessionIdleSec = (k: Pick<AppConfig, 'sessionIdleMin'>) => Math.rou
 
 // The idle deadline slides: whoever works daily would otherwise stay
 // logged in forever. The maximum duration counts from login.
-export const sessionMaxMs = (k: Pick<AppConfig, 'sessionMaxHours'>) => k.sessionMaxHours * 3_600_000;
+const sessionMaxMs = (k: Pick<AppConfig, 'sessionMaxHours'>) => k.sessionMaxHours * 3_600_000;
 
 export interface SessionDeadlines {
   maxMs: number;
@@ -37,11 +38,11 @@ type SessionWithDeadline = {
 
 /** The idleness of admins is measured by the session itself (the store knows one deadline for all),
  * written at most once per minute, otherwise every request would save the session anew. */
-export function sessionMaxDuration(f: SessionDeadlines) {
+export function sessionMaxDuration(f: SessionDeadlines, clock: Clock) {
   return (req: { session?: SessionWithDeadline }, _res: unknown, next: (e?: unknown) => void) => {
     const s = req.session;
     if (!s?.userId) return next();
-    const now = Date.now();
+    const now = clock.now();
     const admin = s.isAdmin === true;
     if (typeof s.angemeldetAm !== 'number') s.angemeldetAm = now;
     if (admin && typeof s.lastlyAt !== 'number') s.lastlyAt = now;

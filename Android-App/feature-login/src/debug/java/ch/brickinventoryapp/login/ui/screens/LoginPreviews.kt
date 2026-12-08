@@ -5,6 +5,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import ch.brickinventoryapp.login.ui.LoginForm
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.preview.PreviewAddressRules
 import ch.brickinventoryapp.ui.preview.PreviewFrame
 import ch.brickinventoryapp.ui.preview.previewActions
 import ch.brickinventoryapp.uistate.Operation
@@ -45,11 +46,11 @@ private fun RegisterPreview() = PreviewFrame {
 @Preview(name = "setup", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
 private fun SetupPreview() = PreviewFrame {
-    SetupScreen(currentUrl = "", onSave = {}, development = false)
+    SetupScreen(currentUrl = "", onSave = {}, addresses = PreviewAddressRules, development = false)
 }
 
 @Preview(name = "setup-legacy-http", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
 private fun SetupLegacyPreview() = PreviewFrame {
-    SetupScreen(currentUrl = "http://nas:3000", onSave = {}, development = false)
+    SetupScreen(currentUrl = "http://nas:3000", onSave = {}, addresses = PreviewAddressRules, development = false)
 }

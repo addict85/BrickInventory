@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.catalog.ui.WantedRequest
 import ch.brickinventoryapp.dataapi.catalog.BrickLinkUrls
+import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.domain.AlarmDirection
 import ch.brickinventoryapp.model.domain.CatalogDetailView
 import ch.brickinventoryapp.model.domain.Condition
@@ -41,7 +42,6 @@ import ch.brickinventoryapp.ui.components.CatalogDetailRow
 import ch.brickinventoryapp.ui.components.DetailTopAppBar
 import ch.brickinventoryapp.ui.components.ErrorHint
 import ch.brickinventoryapp.ui.components.LoadCircle
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.components.StateHint
 import ch.brickinventoryapp.ui.components.ZoomableImageDialog
@@ -66,7 +66,8 @@ import kotlinx.coroutines.launch
 
 /** What the catalog detail can trigger; every action does nothing unless overridden (preview, test). */
 public interface CatalogDetailActions {
-    public fun load(setNumber: String): Unit = Unit
+    /** Fetch the set anew after a failure; the first fetch starts with observing the state. */
+    public fun retry(): Unit = Unit
     public fun addToGallery(request: EntryRequest): Unit = Unit
 
     /** Add to watchlist; the target account as in the entry dialog and the web app (cat-m-owner). */
@@ -102,12 +103,12 @@ public fun CatalogDetailScreen(
     wanted: WantedItemView? = null,
     /** Opened from a catalog card's plus: the add dialog is open from the start. */
     startAdding: Boolean = false,
+    /** Which links may leave the app (price comparison); the route passes core-network's rules. */
+    addresses: AddressRules,
 ) {
     val detail = loaded.dataOrNull()
-    LaunchedEffect(setNumber) { actions.load(setNumber) }
     var open by rememberSaveable { mutableStateOf(if (startAdding) CatalogDialog.ADD else null) }
     val ctx = LocalContext.current
-    val addresses = LocalAddressRules.current
     // `stringResource` instead of `ctx.getString` in the callback: a context grabbed from
     // LocalContext.current can deliver stale values after a config change (language, dark mode,
     // rotation) (Lint: LocalContextGetResourceValueCall). In
@@ -126,7 +127,7 @@ public fun CatalogDetailScreen(
     ) { padding ->
         when {
             loaded is Load.Failure -> StateHint(Modifier.padding(padding)) {
-                ErrorHint(loaded.message.sentence(), { actions.load(setNumber) }, loaded.kind)
+                ErrorHint(loaded.message.sentence(), actions::retry, loaded.kind)
             }
             detail == null -> LoadCircle(Modifier.padding(padding))
             else -> CatalogDetailContent(

@@ -3,6 +3,7 @@ import { tokensCleanup } from './deviceToken';
 import { reportPendingAddresses, reportInvalidAddresses, cleanOpenRegistrationsOn } from './accounts';
 import { cleanLoginCounterOn } from './loginLimiter';
 import { runDueTakeoversFrom } from './adminActions';
+import { cleanupSignInNotices } from './signInNotices';
 import type { AccountContext } from './context';
 
 type Step = [name: string, run: () => Promise<unknown>];
@@ -17,6 +18,7 @@ export function onCleanupSteps(k: AccountContext, tick: 'hourly' | 'daily'): Ste
   return [
     ['unconfirmed registrations', () => cleanOpenRegistrationsOn(k)],
     ['admin log', () => k.log.cleanLogOn()],
+    ['sign-in notices', () => cleanupSignInNotices(k)],
   ];
 }
 

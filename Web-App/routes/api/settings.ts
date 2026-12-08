@@ -1,6 +1,6 @@
 /** /api/v2/settings — one router, because the order before and after router.use(requireLogin)
  * is decided here in one place; settingsGlobal.ts hangs behind it. */
-import { bearerToken, guardFor } from './middleware';
+import { bearerToken, guardFor } from '../../src/account/http/inbox';
 import { buildSettingsGlobalRouter } from './settingsGlobal';
 import { userIdTheRequest, perSession } from '../../src/account/http/login';
 import { requireStepUp } from '../../src/account/http/stepUp';
@@ -28,7 +28,7 @@ const APP_DEFAULTS: Record<string, string> = {
   user_default_condition: '',
 };
 
-type Deps = Pick<Services, 'settings' | 'mail' | 'household' | 'account' | 'profile' | 'management'>;
+type Deps = Pick<Services, 'settings' | 'mail' | 'household' | 'account' | 'profile' | 'management' | 'config'>;
 
 export function buildSettingsRouter(d: Deps) {
   const { requireToken, requireLoginOrToken } = guardFor(d.account);
@@ -67,7 +67,7 @@ export function buildSettingsRouter(d: Deps) {
   );
 
   router.use('/settings', requireLogin);
-  router.endpoint('GET /api/v2/settings/tls', requireToken, () => getSettingsTls());
+  router.endpoint('GET /api/v2/settings/tls', requireToken, () => getSettingsTls(d));
   router.endpoint('POST /api/v2/settings/user/theme', requireToken, req => postSettingsUserTheme(d, req));
 
   router.attachOne(buildSettingsGlobalRouter(d));
@@ -230,8 +230,8 @@ async function postSettingsHouseholdFormerDismiss(
 }
 
 /** For manual comparison; the same value is `fp` in the app's QR code. */
-async function getSettingsTls() {
-  return await tlsInfo();
+async function getSettingsTls(d: Deps) {
+  return await tlsInfo(d.config);
 }
 
 // Empty means "the administrator's default".

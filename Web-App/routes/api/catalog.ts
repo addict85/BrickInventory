@@ -1,4 +1,5 @@
-import { guardFor, pageQueue } from './middleware';
+import { guardFor } from '../../src/account/http/inbox';
+import { pageQueue } from '../../src/account/http/requestLimits';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { notFound } from '../../src/infra/errorTexts';

@@ -10,29 +10,15 @@ import {
   flag,
   integerIn,
   positive,
+  httpsAddress,
   readVariable,
   renamedInUse,
   secretsFromFiles,
   withRenamedVariables,
 } from './configEnvironment';
 
-export {
-  FILE_VARIABLES,
-  RENAMED_VARIABLES,
-  VARIABLES,
-  renamedInUse,
-  secretsFromFiles,
-  withRenamedVariables,
-} from './configEnvironment';
-export {
-  STANDARD_DB_PASSWORD,
-  databaseConnection,
-  standardPasswordInUse,
-  startBans,
-  startWarnings,
-  systemConnection,
-  systemWebConnection,
-} from './configChecks';
+export { secretsFromFiles } from './configEnvironment';
+export { databaseConnection, startBans, startWarnings, systemConnection, systemWebConnection } from './configChecks';
 
 export interface AppConfig {
   production: boolean;
@@ -80,6 +66,8 @@ export interface AppConfig {
   pgLockMs: number;
   adminPassword: string;
   appBaseUrl: string | null;
+  /** Where the running code is published (AGPL section 13); a modified fork points to its own. */
+  sourceUrl: string;
   appRoot: string | null;
   appVersion: string | null;
   dataKey: string;
@@ -122,6 +110,9 @@ export interface AppConfig {
 export type Role = 'web' | 'jobs' | 'both';
 
 /** Other modules name it too; maximum duration one week like the browser token. */
+/** The published code of this project; SOURCE_URL replaces it for a modified fork. */
+const DEFAULT_SOURCE_URL = 'https://github.com/addict85/BrickInventory';
+
 export const DEFAULT = {
   sessionIdleMin: 240,
   sessionMaxHours: 168,
@@ -175,7 +166,7 @@ const httpAddress = z
 const dataKey = (hint: string) =>
   z.string().refine(v => Buffer.from(v, 'base64').length === 32, `must be 32 bytes as base64 (${hint})`);
 
-export const LEGACY_KEY_CUTOFF_DATE = '2027-02-01';
+const LEGACY_KEY_CUTOFF_DATE = '2027-02-01';
 const LEGACY_CUTOFF = new Date(`${LEGACY_KEY_CUTOFF_DATE}T00:00:00Z`);
 /** Only earlier, never later: a date in the distant future would let unattested keys apply permanently. */
 const legacyKeyUntil = z
@@ -189,7 +180,7 @@ const legacyKeyUntil = z
   );
 
 /** Safe enough to be inserted into a connection option. */
-export function timeZoneValid(name: string): boolean {
+function timeZoneValid(name: string): boolean {
   if (!/^[A-Za-z0-9_+\-/]+$/.test(name)) return false;
   try {
     new Intl.DateTimeFormat('de', { timeZone: name });
@@ -258,6 +249,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     pgLockMs: int('PG_LOCK_MS', 10_000, 0, 86_400_000),
     adminPassword: env.ADMIN_PASSWORD || '',
     appBaseUrl: basis,
+    sourceUrl: readVariable(env, 'SOURCE_URL', httpsAddress, DEFAULT_SOURCE_URL, f),
     appRoot: text('APP_ROOT'),
     appVersion: text('APP_VERSION'),
     dataKey: readVariable(env, 'DATA_KEY', dataKey('openssl rand -base64 32'), '', f),

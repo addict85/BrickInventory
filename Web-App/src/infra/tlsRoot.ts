@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import { config } from './config';
+import type { AppConfig } from './config';
 import { processWide } from './processWide';
 import { log } from './log';
 
@@ -34,8 +34,7 @@ export function tlsStatusFrom(pem: string): TlsState {
 
 /** Re-read as soon as the file changes: Caddy only creates it on the first
  * start, a restart of the app should not be necessary. */
-export async function tlsState(): Promise<TlsState | null> {
-  const path = config().caCertificate;
+export async function tlsState(path: string | null): Promise<TlsState | null> {
   if (!path) return null;
   try {
     // State and content from the same opened file: if Caddy swaps it in between, the intermediate state would otherwise not match.
@@ -56,10 +55,10 @@ export async function tlsState(): Promise<TlsState | null> {
   }
 }
 
-export async function tlsInfo() {
-  const state = await tlsState();
+export async function tlsInfo(k: Pick<AppConfig, 'caCertificate' | 'behindTls'>) {
+  const state = await tlsState(k.caCertificate);
   return {
-    https: config().behindTls,
+    https: k.behindTls,
     ...(state
       ? {
           fp: state.fp,

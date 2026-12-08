@@ -39,18 +39,16 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.account.ui.SecondFactorUiState
-import ch.brickinventoryapp.auth.SecretClipboard
+import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.auth.forTarget
-import ch.brickinventoryapp.auth.secretCopyable
 import ch.brickinventoryapp.model.step.StepAction
-import ch.brickinventoryapp.model.util.otpauthAddress
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.BrandsHeader
 import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.ExplainText
-import ch.brickinventoryapp.ui.components.LocalStepGuard
 import ch.brickinventoryapp.ui.components.LoginCard
 import ch.brickinventoryapp.ui.components.LoginTitle
+import ch.brickinventoryapp.ui.components.NoConfirmation
 import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.components.PasswordField
 import ch.brickinventoryapp.ui.components.PrivacyShield
@@ -62,7 +60,6 @@ import ch.brickinventoryapp.ui.theme.ReadingWidth
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.centeredUntil
-import ch.brickinventoryapp.ui.util.LocalSdkLevel
 import ch.brickinventoryapp.ui.util.NumericInput
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.loading
@@ -79,6 +76,8 @@ public fun SecondFactorRequiredMask(
     onConfirm: (code: String) -> Unit,
     onNext: () -> Unit,
     onLogout: () -> Unit,
+    /** The device lock before the key stands in plain text; the activity passes its own. */
+    guard: StepGuard = NoConfirmation,
 ) {
     // remember, not rememberSaveable: password and code don't belong in the Bundle.
     var pwCurrent by remember { mutableStateOf("") }
@@ -117,7 +116,7 @@ public fun SecondFactorRequiredMask(
                             Text(stringResource(R.string.zf_required_next))
                         }
                     }
-                    else -> MaskStart(pwCurrent, { pwCurrent = it }, uiState.fetch.loading, onSetUp)
+                    else -> MaskStart(pwCurrent, { pwCurrent = it }, uiState.fetch.loading, guard, onSetUp)
                 }
             }
             if (uiState.fetch.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -165,33 +164,9 @@ private fun MaskKey(
     onFactorCode: (String) -> Unit,
     onConfirm: (code: String) -> Unit,
 ) {
-    val context = LocalContext.current
-    val selectionTitle = stringResource(R.string.zf_open_app)
-    val tag = stringResource(R.string.app_name)
-    var withoutApp by rememberSaveable { mutableStateOf(false) }
-    PrivacyShield()
     LoginTitle(stringResource(R.string.zf_required_title))
-    Text(stringResource(R.string.zf_step_app), style = MaterialTheme.typography.bodyMedium)
-    Button(
-        onClick = {
-            val uri = otpauthAddress(uiState.otpauth)
-            withoutApp = uri == null || !openWithSelection(context, uri, selectionTitle)
-        },
-        modifier = Modifier.fillMaxWidth(),
-    ) { Text(stringResource(R.string.zf_open_app)) }
-    if (withoutApp) {
-        ErrorMessage(stringResource(R.string.zf_no_app))
-    }
-    Text(secret.chunked(4).joinToString(" "), fontFamily = FontFamily.Monospace,
-        style = MaterialTheme.typography.bodyLarge)
-    if (secretCopyable(LocalSdkLevel.current)) {
-        OutlinedButton(
-            onClick = { SecretClipboard.copy(context, tag, secret) },
-            modifier = Modifier.fillMaxWidth(),
-            colors = secondaryButtonColors(),
-            border = secondaryButtonRand(),
-        ) { Text(stringResource(R.string.zf_copy_key)) }
-    }
+    // The same way into the app as in the settings: typing first, the link as a convenience.
+    KeyForTheApp(secret, uiState.otpauth)
     OutlinedTextField(
         value = factorCode, onValueChange = { onFactorCode(NumericInput.quantity(it).take(8)) },
         label = { Text(stringResource(R.string.zf_confirm_code)) },
@@ -207,8 +182,9 @@ private fun MaskKey(
 
 /** Step 1: why it is required, and the password that starts the setup. */
 @Composable
-private fun MaskStart(pwCurrent: String, onPassword: (String) -> Unit, loading: Boolean, onSetUp: (password: String) -> Unit) {
-    val protection = LocalStepGuard.current.forTarget(StepAction.SECOND_FACTOR)
+private fun MaskStart(pwCurrent: String, onPassword: (String) -> Unit, loading: Boolean, guard: StepGuard,
+                      onSetUp: (password: String) -> Unit) {
+    val protection = guard.forTarget(StepAction.SECOND_FACTOR)
     val codesReason = stringResource(R.string.step_codes)
     LoginTitle(stringResource(R.string.zf_required_title))
     // The reason short, the details on request: at 200% font

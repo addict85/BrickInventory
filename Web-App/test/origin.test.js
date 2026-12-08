@@ -22,7 +22,7 @@
  *      APP_BASE_URL the host filter accepts no name” (200 instead of 421)
  */
 const test = require('node:test');
-const { environment } = require('./helpers/sources');
+const { environment, liveConfig } = require('./helpers/sources');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
@@ -33,7 +33,7 @@ const express = require(path.join(__dirname, '..', 'node_modules', 'express'));
 
 test('origin of writing requests', async t => {
   const app = express();
-  app.use(onlyOwnOrigin);
+  app.use(onlyOwnOrigin(liveConfig()));
   app.all('/x', (_req, res) => res.json({ ok: true }));
   const srv = app.listen(0);
   t.after(() => new Promise(r => srv.close(r)));
@@ -111,7 +111,7 @@ test('origin of writing requests', async t => {
 test('without APP_BASE_URL the host filter accepts no name, only loopback and IP addresses', async t => {
   environment({ APP_BASE_URL: undefined });
   const app = express();
-  app.use(onlyOwnHost);
+  app.use(onlyOwnHost(liveConfig()));
   app.all('/{*pfad}', (_req, res) => res.json({ ok: true }));
   const srv = app.listen(0, '127.0.0.1');
   t.after(() => new Promise(r => srv.close(r)));

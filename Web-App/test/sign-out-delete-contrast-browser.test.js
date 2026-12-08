@@ -354,7 +354,7 @@ async function remove(_t, a, name) {
   const removeIt = async (nr, question = true) => {
     await b.evaluate(`(() => { const k = document.querySelector('#gallery .sc[data-arg="${nr}"]'); k.focus();
       k.querySelector('.delbtn').click(); return true; })()`);
-    if (question) await until(`document.getElementById('confirm-modal').style.display === 'flex'`, 'Rückfrage');
+    if (question) await until(`document.getElementById('confirm-modal').classList.contains('open')`, 'Rückfrage');
     await a.settle(3000);
   };
   await removeIt('21318-1');
@@ -393,8 +393,8 @@ async function remove(_t, a, name) {
   await removeIt(nr, false);
   await until(`!document.querySelector('#gallery .sc[data-arg="${nr}"]')`, 'Set gelöscht');
   assert.notEqual(
-    await b.evaluate(`document.getElementById('confirm-modal').style.display`),
-    'flex',
+    await b.evaluate(`document.getElementById('confirm-modal').classList.contains('open')`),
+    true,
     'confirmation prompt before the own set',
   );
   await a.settle();
@@ -453,13 +453,13 @@ async function signOut(_t, a, name) {
   assert.equal(dom.theme, 'All themes');
   assert.equal(dom.zoom, '100% – reset zoom (key 0)');
 
-  // Empty collection: one way to the import on every width, in the language of the new account.
-  // innerText: only the text for this width (the other one is display:none).
-  const hint = `document.querySelector('#gallery .empty p').innerText`;
-  await until(`/“Import” button above/.test(${hint})`, 'Hinweis am Rechner');
+  // Empty collection: its own import button on every width, in the language of the new account.
+  const importButton = `[...document.querySelectorAll('#gallery .empty [data-click="importInto"]')].filter(x => x.checkVisibility()).map(x => x.innerText.trim())`;
+  const named = `(${importButton}).some(t => /CSV.*BrickLink XML/.test(t))`;
+  await until(named, 'Import-Knopf am Rechner');
   await size(b, 390, true);
   try {
-    await until(`/••• button at the top right/.test(${hint}) && !/“Import”/.test(${hint})`, 'Hinweis am Telefon');
+    await until(named, 'Import-Knopf am Telefon');
   } finally {
     await size(b, 1280, false);
   }

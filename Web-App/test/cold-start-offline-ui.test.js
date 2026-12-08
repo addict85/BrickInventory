@@ -42,7 +42,7 @@ test('without server: hint and try again', async () => {
     button.click();
     // The normal tick after an error is two seconds; the button must be faster.
     assert.ok(
-      await waitFor(() => o.d.getElementById('login-screen').style.display === 'flex', 500),
+      await waitFor(() => o.d.getElementById('login-screen').hidden === false, 500),
       'Button does not catch up on the startup immediately',
     );
     assert.ok(o.calls.length > prior);
@@ -60,7 +60,7 @@ test('a bare 401 on the session check shows the login, a server error one senten
   );
   try {
     assert.ok(
-      await waitFor(() => unauthenticated.d.getElementById('login-screen').style.display === 'flex', 2000),
+      await waitFor(() => unauthenticated.d.getElementById('login-screen').hidden === false, 2000),
       'a 401 does not lead to the login',
     );
     assert.ok(unauthenticated.d.getElementById('start-offline').hidden, 'the error box shows for a 401');

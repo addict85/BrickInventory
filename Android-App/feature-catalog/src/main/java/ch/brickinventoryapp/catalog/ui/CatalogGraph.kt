@@ -15,12 +15,12 @@ import androidx.navigation.toRoute
 import ch.brickinventoryapp.catalog.ui.screens.CatalogDetailActions
 import ch.brickinventoryapp.catalog.ui.screens.CatalogDetailScreen
 import ch.brickinventoryapp.catalog.ui.screens.CatalogRoute
+import ch.brickinventoryapp.catalog.ui.viewmodel.CatalogDetailViewModel
 import ch.brickinventoryapp.catalog.ui.viewmodel.CatalogViewModel
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.navigation.AreaEnvironment
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.uistate.Load
 
 /**
  * What the catalog needs from other areas: entering belongs to the gallery, the
@@ -66,21 +66,19 @@ public fun NavGraphBuilder.catalogGraph(navigation: CatalogNavigation) {
 private fun CatalogDetailTarget(navigation: CatalogNavigation, backStack: NavBackStackEntry) {
     val navController = navigation.navController
     val catalog = catalogViewModel(navController, backStack)
+    val detailVm: CatalogDetailViewModel = hiltViewModel(backStack)
     val state by navigation.session.collectAsStateWithLifecycle()
     val glance by navigation.viewport.collectAsStateWithLifecycle()
     val route = backStack.toRoute<CatalogTarget.CatalogDetail>()
-    val catSetNumber = route.setNumber
-    val catalogState by catalog.state.collectAsStateWithLifecycle()
+    val loaded by detailVm.detail.collectAsStateWithLifecycle()
     val storageUiState by navigation.storage.collectAsStateWithLifecycle()
     // Is the set already on the watchlist? Then the detail shows the item instead of "Add to watchlist".
-    val wanted by remember(catalog, catSetNumber) { catalog.wanted(catSetNumber) }.collectAsStateWithLifecycle(null)
+    val wanted by detailVm.wanted.collectAsStateWithLifecycle()
     val record = navigation.record(backStack)
-    // loadCatalogDetail() reports over the same channel as every ViewModel
-    // (data/MessageChannel.kt), collected in AppNavigation.kt.
     CatalogDetailScreen(
-        setNumber = catSetNumber,
-        // Don't show the last-opened one until this set's detail is there.
-        loaded = catalogState.detail.let { if (it is Load.Data && it.value.setNumber != catSetNumber) Load.Loads else it },
+        addresses = navigation.addressRules,
+        setNumber = route.setNumber,
+        loaded = loaded,
         imageLoader = navigation.images,
         serverUrl = state.serverUrl,
         defaultCondition = state.userDefaultCondition ?: Condition.NEW,
@@ -92,10 +90,11 @@ private fun CatalogDetailTarget(navigation: CatalogNavigation, backStack: NavBac
         wanted = wanted,
         startAdding = route.add,
         actions = object : CatalogDetailActions {
-            override fun load(setNumber: String) = catalog.loadCatalogDetail(setNumber)
+            override fun retry() = detailVm.retry()
             override fun addToGallery(request: EntryRequest) {
                 record(request)
                 catalog.markCaptured(request.setNumber, request.quantity)
+                detailVm.markCaptured(request.quantity)
             }
             override fun wish(request: WantedRequest) = catalog.track(request)
             override fun openInGallery(setNumber: String) = navigation.openSet(setNumber)

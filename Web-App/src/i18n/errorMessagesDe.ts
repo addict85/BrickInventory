@@ -242,4 +242,13 @@ export const DE = {
   qr_rejected: 'Die Kopplung wurde im Browser abgelehnt. Bitte einen neuen QR-Code erzeugen.',
   qr_code_wrong: 'Der Code stimmt nicht. Bitte den Code eingeben, den die App zeigt.',
   qr_not_pending: 'Kein Gerät wartet auf diese Kopplung, oder sie ist abgelaufen.',
+  account_created: 'Konto erstellt. Bitte bestätige deine E-Mail-Adresse.',
+  account_created_mail_failed:
+    'Konto erstellt, aber die Bestätigungsmail ging nicht hinaus. Ein Administrator kann das Konto freischalten.',
+  reset_link_sent: 'Falls die E-Mail existiert, wurde ein Link gesendet.',
+  password_reset_done: 'Passwort erfolgreich geändert.',
+  ca_https_only: 'Das Wurzelzertifikat gibt es nur über HTTPS (https://<Server>/ca.crt).',
+  ca_not_configured: 'Keine interne CA eingerichtet (CA_CERTIFICATE).',
+  alerts_currency_moved:
+    '{count} Alarm(e) standen in einer anderen Währung als {currency}. Die Schwellen wurden unverändert übernommen und gelten jetzt in {currency} — die Zahlen bitte nachsehen.',
 } as const;

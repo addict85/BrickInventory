@@ -72,12 +72,12 @@ function openDialog(title, msg, icon, button = null) {
   return new Promise(resolve => {
     const modal = G('confirm-modal');
     const choiceField = confirmTexts(title, msg, icon, button);
-    modal.style.display = 'flex';
+    modal.classList.add('open');
     const btnYes = G('cd-confirm');
     const btnNo = G('cd-cancel');
     /** @param {string | null} result */
     function cleanup(result) {
-      modal.style.display = 'none';
+      modal.classList.remove('open');
       btnYes.onclick = null;
       btnNo.onclick = null;
       modal.onclick = null;
@@ -149,6 +149,14 @@ function proofError(field, text) {
   }
 }
 
+/** With `about` the step is already explained: only the sentence naming the proof follows.
+ * @param {boolean} password @param {boolean} passkey @param {boolean} explained */
+function proofText(password, passkey, explained) {
+  if (explained) return `stepup.proof.${password ? 'password' : 'code'}${passkey ? '_or_passkey' : ''}`;
+  if (password) return 'stepup.password_text';
+  return passkey ? 'stepup.code_or_passkey' : 'stepup.code_text';
+}
+
 /**
  * @param {boolean} password @param {boolean} passkey @param {string | undefined} error
  * @param {{ title: string, text: string, confirm?: string }} [about]
@@ -163,7 +171,7 @@ function askProof(password, passkey, error, about) {
     G('su-code-wrap').hidden = password;
     G('su-passkey').hidden = !passkey;
     pw.value = code.value = '';
-    const text = password ? 'stepup.password_text' : passkey ? 'stepup.code_or_passkey' : 'stepup.code_text';
+    const text = proofText(password, passkey, !!about);
     G('su-title').textContent = about?.title ?? tRaw('stepup.title');
     // A consent names its action on the button; a bare "Bestätigen" left open what is agreed to.
     G('su-confirm').textContent = about?.confirm ?? tRaw('stepup.confirm');
@@ -171,7 +179,7 @@ function askProof(password, passkey, error, about) {
     G('su-msg').textContent = about ? `${about.text} ${tRaw(text)}` : tRaw(text);
     const field = password ? pw : code;
     for (const f of [pw, code]) proofError(f, f === field ? error || '' : '');
-    modal.style.display = 'flex';
+    modal.classList.add('open');
     setTimeout(() => field.focus(), 0);
     /** @param {{ password: string } | { code: string } | { passkey: object } | null} result */
     const done = result => {
@@ -181,7 +189,7 @@ function askProof(password, passkey, error, about) {
       const eye = document.querySelector('[data-click="toggleSecret"][data-arg="su-pw"]');
       eye?.setAttribute('aria-pressed', 'false');
       eye?.querySelector('use')?.setAttribute('href', '#i-eye');
-      modal.style.display = 'none';
+      modal.classList.remove('open');
       for (const id of ['su-confirm', 'su-cancel', 'su-passkey']) G(id).onclick = null;
       resolve(result);
     };

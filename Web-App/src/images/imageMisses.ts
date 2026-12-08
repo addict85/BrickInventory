@@ -109,8 +109,4 @@ async function writeBuffer(kx: ImagesContext): Promise<void> {
   });
 }
 
-export function _emptyForeground(k: ImagesContext): void {
-  state(k).front.clear();
-  state(k).reasons.clear();
-}
-export { writeBuffer as _writeBuffer, refresh as _refresh };
+export { writeBuffer as _writeBuffer };

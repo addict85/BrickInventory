@@ -50,7 +50,8 @@ services:
       DB_MIGRATION_PASSWORD_FILE: /run/secrets/db_migration_password
       DB_SYSTEM_PASSWORD_FILE: /run/secrets/db_system_password
       DB_SYSTEM_WEB_PASSWORD_FILE: /run/secrets/db_system_web_password
-    secrets: [db_password, db_app_password, db_migration_password, db_system_password, db_system_web_password]
+      DB_JOBS_PASSWORD_FILE: /run/secrets/db_jobs_password
+    secrets: [db_password, db_app_password, db_migration_password, db_system_password, db_system_web_password, db_jobs_password]
     command: postgres -c max_connections=200 -c shared_buffers=128MB
     # One process per connection: 200 connections plus background processes.
     mem_limit: ${DB_MEM_LIMIT:-1g}
@@ -82,12 +83,13 @@ services:
 
   # ── Database roles ──────────────────────────────────────────────────────────────
   # `brickinventory` is the database superuser. Database and tables belong to
-  # `brickinventory_migration` (service migration); app and jobs connect as
-  # `brickinventory_app` and may only read and write rows; for work across accounts
-  # jobs also as `brickinventory_system` (the same rights, past row security), app as
-  # `brickinventory_system_web` (only the access tables). This service creates or
-  # adjusts the roles on every `up`, before the migrations, and then ends
-  # (UPGRADE.md#eigene-datenbankrolle, #migrationsrolle).
+  # `brickinventory_migration` (service migration); app connects as
+  # `brickinventory_app` and may only read and write rows of accounts whose session or
+  # token it shows, jobs as `brickinventory_jobs` (the same rows, and it may name the
+  # account of a job); for work across accounts jobs also as `brickinventory_system`
+  # (the same rights, past row security), app as `brickinventory_system_web` (only the
+  # access tables). This service creates or adjusts the roles on every `up`, before the
+  # migrations, and then ends (UPGRADE.md#eigene-datenbankrolle, #migrationsrolle, #jobsrolle).
   db-rolle: &db-role
     # The same image as postgres (see there).
     image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE fehlt in .env - einmal sh scripts/check-image.sh ausfuehren (UPGRADE.md#image-digest)}
@@ -116,9 +118,10 @@ services:
       DB_MIGRATION_PASSWORD_FILE: /run/secrets/db_migration_password
       DB_SYSTEM_PASSWORD_FILE: /run/secrets/db_system_password
       DB_SYSTEM_WEB_PASSWORD_FILE: /run/secrets/db_system_web_password
+      DB_JOBS_PASSWORD_FILE: /run/secrets/db_jobs_password
       # Read role brickinventory_lesen (psql, README “Datenbank ansehen”); an empty file = role without login.
       PGWEB_DB_PASSWORD_FILE: /run/secrets/pgweb_db_password
-    secrets: [db_password, db_app_password, db_migration_password, db_system_password, db_system_web_password, pgweb_db_password]
+    secrets: [db_password, db_app_password, db_migration_password, db_system_password, db_system_web_password, db_jobs_password, pgweb_db_password]
     networks:
       - db-net
 
@@ -333,6 +336,8 @@ services:
       DEVICE_KEY_OLD_UNTIL: ${DEVICE_KEY_OLD_UNTIL:-}
       ATTESTATION_REVOCATION_DAYS: ${ATTESTATION_REVOCATION_DAYS:-}
       ATTESTATION_PATCH_MINIMUM: ${ATTESTATION_PATCH_MINIMUM:-}
+      # The "source code" link (AGPL-3.0 section 13); a modified fork names its own (.env.example).
+      SOURCE_URL: ${SOURCE_URL:-}
       # PORT: 3000
       # NODE_ENV: production
       # NODE_OPTIONS: "--max-old-space-size=384"
@@ -343,9 +348,10 @@ services:
       ROLE: web
 
       # ── Database connection ─────────────────────────────────────────────────
-      # The runtime role (service db-rolle above): only read and write rows.
-      # The app does not get the passwords of superuser and migration
-      # role.
+      # The runtime role (service db-rolle above): only read and write rows, and
+      # only of accounts whose session or token a request shows the database. The
+      # app does not get the passwords of superuser, migration role and jobs role:
+      # only the jobs role may act for an account without its secret.
       # PGHOST:     postgres
       # PGPORT:     5432
       PGUSER:     brickinventory_app
@@ -423,8 +429,10 @@ services:
       ROLE: jobs
       DATA_KEY_FILE: /app/keys/data-key
       DATA_KEY_ALT_FILE: /app/keys/data-key.old
-      PGUSER: brickinventory_app
-      PGPASSWORD_FILE: /run/secrets/db_app_password
+      # The jobs role: the runtime role's rows, and jobs of an account name it to the
+      # database (assert_account). Only this service gets its password (UPGRADE.md#jobsrolle).
+      PGUSER: brickinventory_jobs
+      PGPASSWORD_FILE: /run/secrets/db_jobs_password
       PGSYSTEM_USER: brickinventory_system
       PGSYSTEM_PASSWORD_FILE: /run/secrets/db_system_password
       # For links in mails (price alert) sent by the job process.
@@ -432,7 +440,7 @@ services:
       # Whoever sets DATA_KEY, TZ, ACQUISITION_TIME_ZONE or PG_* for `app` sets
       # them here too. It needs no TRUST_PROXY or CA_CERTIFICATE: it
       # accepts no requests and serves no certificate.
-    secrets: [db_app_password, db_system_password]
+    secrets: [db_jobs_password, db_system_password]
     # A heartbeat instead of HTTP: the process writes a file to /tmp every 30 s.
     healthcheck:
       test: ["CMD", "node", "-e",
@@ -637,6 +645,8 @@ secrets:
     file: ./geheimnisse/db_system_password
   db_system_web_password:
     file: ./geheimnisse/db_system_web_password
+  db_jobs_password:
+    file: ./geheimnisse/db_jobs_password
   pgweb_db_password:
     file: ./geheimnisse/pgweb_db_password
 

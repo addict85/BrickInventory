@@ -2,6 +2,7 @@ package ch.brickinventoryapp.dataapi.finances
 
 import ch.brickinventoryapp.model.domain.BalanceInfo
 import ch.brickinventoryapp.model.domain.PlaintextView
+import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.domain.VoucherInfo
 import ch.brickinventoryapp.model.domain.VoucherStorage
 import ch.brickinventoryapp.model.domain.VoucherView
@@ -31,9 +32,10 @@ public interface VouchersRepository {
 
     public suspend fun restore(id: Int): Outcome<VoucherStorage>
 
-    public suspend fun plaintext(id: Int): Outcome<PlaintextView>
+    /** [proof]: only once per window; inside it the server lets the reveal through without one. */
+    public suspend fun plaintext(id: Int, proof: StepUpProof = StepUpProof()): Outcome<PlaintextView>
 
-    public suspend fun pdfRelease(id: Int?): Outcome<String>
+    public suspend fun pdfRelease(id: Int?, proof: StepUpProof = StepUpProof()): Outcome<String>
 
     public suspend fun balance(id: Int): Outcome<BalanceInfo>
 

@@ -27,11 +27,14 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.login.ui.LoginForm
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.components.LocalStepGuard
 import ch.brickinventoryapp.ui.components.LoginTitle
 import ch.brickinventoryapp.ui.components.PasswordField
+import ch.brickinventoryapp.ui.components.PersonField
+import ch.brickinventoryapp.ui.components.autofill
+import ch.brickinventoryapp.ui.components.formKeyboard
 import ch.brickinventoryapp.ui.components.secondaryButtonColors
 import ch.brickinventoryapp.ui.components.secondaryButtonRand
 import ch.brickinventoryapp.ui.components.withFont
@@ -57,6 +60,7 @@ internal fun LoginFields(
     input: LoginInput,
     onInput: (InputChange) -> Unit,
     focusMgr: FocusManager,
+    guard: StepGuard,
 ) {
     LoginTitle(stringResource(R.string.login_title))
     // The button stays tappable; a tap with empty fields shows at the field what is missing.
@@ -85,7 +89,7 @@ internal fun LoginFields(
 
     state.login.errorMessage?.sentence()?.let { FormMessage(it, error = true) }
 
-    FullAccessSection(state.fullAccess, actions::setFullAccess)
+    FullAccessSection(state.fullAccess, actions::setFullAccess, guard)
 
     LoadButton(stringResource(R.string.login_button), running = state.login.running, active = true, onClick = logIn)
 
@@ -167,8 +171,7 @@ private fun CredentialFields(
  * says what it controls): open, it pushed the sign-in button out of the first frame at 200 %.
  */
 @Composable
-private fun FullAccessSection(fullAccess: Boolean, onFullAccess: (Boolean) -> Unit) {
-    val protection = LocalStepGuard.current
+private fun FullAccessSection(fullAccess: Boolean, onFullAccess: (Boolean) -> Unit, protection: StepGuard) {
     val fullReason = stringResource(R.string.step_full_access)
     var extended by rememberSaveable { mutableStateOf(fullAccess) }
     // The state for TalkBack: whether the section is open was otherwise only visible.
@@ -262,21 +265,23 @@ internal fun ForgotPasswordFields(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Start)
+        val send = {
+            ownError = if (email.isBlank()) needsEmail else null
+            if (ownError == null) sendOn(email)
+        }
+        // The only field: „Done“ sends, as the button does.
+        val (keys, actions) = formKeyboard(PersonField.EMAIL, onSend = { if (!running) send() })
         OutlinedTextField(
             value = email, onValueChange = { email = it },
             label = { Text(stringResource(R.string.register_email)) },
             leadingIcon = { Icon(Icons.Default.Email, null) },
-            modifier = Modifier.fillMaxWidth(), singleLine = true, shape = Shapes.field,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done,
-                keyboardType = KeyboardType.Email))
+            modifier = Modifier.fillMaxWidth().autofill(PersonField.EMAIL), singleLine = true, shape = Shapes.field,
+            keyboardOptions = keys, keyboardActions = actions)
 
         val showTo = ownError ?: error
         if (showTo != null) FormMessage(showTo, error = true)
 
-        LoadButton(stringResource(R.string.forgot_button), running = running, active = true) {
-            ownError = if (email.isBlank()) needsEmail else null
-            if (ownError == null) sendOn(email)
-        }
+        LoadButton(stringResource(R.string.forgot_button), running = running, active = true, onClick = send)
     }
 
     TextButton(onClick = { onForm(LoginForm.LOGIN) },

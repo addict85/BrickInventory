@@ -13,7 +13,7 @@ export const PERIODS: readonly Period[] = ['week', 'month', 'year', 'max'];
 const WINDOW_DAYS: Record<Period, number | null> = { week: 7, month: 30, year: 365, max: null };
 
 const pad = (n: number) => String(n).padStart(2, '0');
-export const dayOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const dayOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 const itemKey = (h: { kind: string; number: string; color: number; estimated: boolean }) =>
   `${h.kind}|${h.number}|${h.color}|${h.estimated ? 1 : 0}`;

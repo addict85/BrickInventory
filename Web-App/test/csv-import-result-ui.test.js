@@ -78,7 +78,7 @@ test('existing sets: ask first, cancel starts nothing', async () => {
   try {
     chooseFile(w, d);
     assert.ok(
-      await waitFor(() => d.getElementById('confirm-modal').style.display === 'flex'),
+      await waitFor(() => d.getElementById('confirm-modal').classList.contains('open')),
       'Confirmation prompt appears',
     );
     assert.match(d.getElementById('cd-msg').textContent, /2 Sets .* schon in der Sammlung \(10305-1, 10200-1\)/);
@@ -136,7 +136,7 @@ test('result list with rows, colors and read rows', async () => {
     assert.equal(d.querySelector('#toasts .toast .toast-text')?.textContent, 'Import: 1 ok, 1 Warnung, 3 Fehler');
     assert.equal(d.getElementById('prog-bar-wrap').getAttribute('aria-valuenow'), '100');
     assert.equal(ovl.querySelector('.prog-minimize').hidden, true, 'still „Minimieren“ after completion');
-    assert.notEqual(d.getElementById('btn-close-import').style.display, 'none', 'no „Schliessen“');
+    assert.equal(d.getElementById('btn-close-import').hidden, false, 'no „Schliessen“');
     // The failed rows as a file to fix and read in again.
     const failed = d.getElementById('btn-failed-rows');
     assert.equal(failed.hidden, false, 'no „Fehler als CSV“');
@@ -178,10 +178,10 @@ test('focus on cancel at the end stays in the dialog', async () => {
   try {
     chooseFile(w, d);
     const cancel = d.getElementById('btn-cancel-import');
-    assert.ok(await waitFor(() => cancel.style.display === 'inline-flex'), 'Cancel visible while running');
+    assert.ok(await waitFor(() => cancel.hidden === false), 'Cancel visible while running');
     cancel.focus();
     assert.equal(d.activeElement, cancel);
-    assert.ok(await waitFor(() => d.getElementById('btn-close-import').style.display !== 'none', 5000), 'Finished');
+    assert.ok(await waitFor(() => !d.getElementById('btn-close-import').hidden, 5000), 'Finished');
     const ovl = d.getElementById('progress-overlay');
     assert.ok(ovl.contains(d.activeElement), `Focus is on ${d.activeElement?.outerHTML?.slice(0, 60)}`);
     assert.equal(d.activeElement.id, 'btn-close-import');

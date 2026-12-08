@@ -60,6 +60,7 @@ import ch.brickinventoryapp.uiinventory.ui.ViewSection
 import ch.brickinventoryapp.uiinventory.ui.accountFilter
 import ch.brickinventoryapp.uistate.ListView
 import ch.brickinventoryapp.uistate.Load
+import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.uistate.loading
 import coil3.ImageLoader
 
@@ -78,12 +79,14 @@ public fun MinifigsRoute(
     imageLoader: ImageLoader,
     onOpenDetail: (figNumber: String) -> Unit = { _ -> },
     gridState: LazyGridState = rememberLazyGridState(),
+    /** The scaffold's outbox, named by the offline hint (Tab hands it over). */
+    outbox: OutboxNotice = OutboxNotice.None,
 ) {
     val state by vm.sessionValues.collectAsStateWithLifecycle()
     val glance by vm.viewport.collectAsStateWithLifecycle()
     val figures by vm.minifigsState.collectAsStateWithLifecycle()
     val storageState by vm.storageState.collectAsStateWithLifecycle()
-    MinifigsScreen(FiguresState(state, glance, figures, storageState), vm, imageLoader, onOpenDetail, gridState)
+    MinifigsScreen(FiguresState(state, glance, figures, storageState), vm, imageLoader, onOpenDetail, gridState, outbox)
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -96,6 +99,7 @@ internal fun MinifigsScreen(
     onOpenDetail: (figNumber: String) -> Unit = { _ -> },
     /** Scroll state from outside: the target is discarded when a detail is opened. */
     gridState: LazyGridState = rememberLazyGridState(),
+    outbox: OutboxNotice = OutboxNotice.None,
 ) {
     val glance = uiState.glance
     val partsState = uiState.figures
@@ -150,7 +154,7 @@ internal fun MinifigsScreen(
             active = listOfNotNull(accountFilter(householdMembers, scopeMode) { onScopeChange(ScopeFilter.ALL) }),
         )
 
-        OfflineHint(partsState.minifigsOfflineStatus, onAgain = onRefresh)
+        OfflineHint(partsState.minifigsOfflineStatus, outbox = outbox, onAgain = onRefresh)
         MinifigsContent(display, error, onRefresh, onAdd = { showAddDialog = true }, onReset = {
             search = ""; actions.setMinifigsQuery("")
             if (FilterCount.account(householdMembers, scopeMode) > 0) onScopeChange(ScopeFilter.ALL)
@@ -239,11 +243,13 @@ private fun MinifigsGrid(
         // the grid container stays the same. The manual figures stay tiles in both
         // views — like #manual-figs-list in the web app, which is not tied to
         // figs-view.
-        itemsIndexed(
+        // The server groups by the trimmed, lower-case number and the source: that pair is unique, an
+        // index would hand a row's state to another one after sorting or filtering.
+        items(
             figs,
-            key = { index, fig -> "${fig.figNumber}_${fig.source}_$index" },
-            span = { _, _ -> if (view == ListView.TABLE) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
-        ) { _, fig ->
+            key = { fig -> "${fig.figNumber.trim().lowercase()}_${fig.source}" },
+            span = { if (view == ListView.TABLE) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
+        ) { fig ->
             // BOTH views open the same dialog.
             val open = { actions.openSetItem(fig.figNumber) }
             Moved {

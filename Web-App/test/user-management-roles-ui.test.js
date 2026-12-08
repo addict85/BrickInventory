@@ -38,7 +38,7 @@ const row = (d, name) =>
   [...d.querySelectorAll('#users-tbl tbody tr')].find(r => r.querySelector('strong')?.textContent === name);
 
 async function confirm(d) {
-  assert.ok(await waitFor(() => d.getElementById('confirm-modal').style.display === 'flex'), 'no dialog');
+  assert.ok(await waitFor(() => d.getElementById('confirm-modal').classList.contains('open')), 'no dialog');
   assert.equal(d.querySelector('#confirm-modal input[type="password"]'), null, 'a password prompt');
   const title = d.getElementById('cd-title').textContent;
   d.getElementById('cd-confirm').click();
@@ -74,7 +74,7 @@ test('„Administratorrechte entziehen“ in the menu revokes after confirmation
     );
 
     x.click();
-    assert.equal(await confirm(d), '„carla“ die Administratorrolle entziehen?');
+    assert.equal(await confirm(d), '«carla» die Administratorrolle entziehen?');
     assert.ok(await waitFor(() => calls.some(a => a.method === 'PUT' && a.url.includes('/v2/auth/users/3/admin'))));
     const put = calls.find(a => a.method === 'PUT' && a.url.includes('/v2/auth/users/3/admin'));
     assert.deepEqual(JSON.parse(put.body), { is_admin: false });
@@ -107,7 +107,7 @@ test('default chip without X, „Zum Administrator machen“ in the menu appoint
     assert.equal(k.getAttribute('aria-label'), 'Zum Administrator machen: ben');
 
     k.click();
-    assert.equal(await confirm(d), '„ben“ zum Administrator machen?');
+    assert.equal(await confirm(d), '«ben» zum Administrator machen?');
     assert.ok(await waitFor(() => calls.some(a => a.method === 'PUT' && a.url.includes('/v2/auth/users/2/admin'))));
     const put = calls.find(a => a.method === 'PUT' && a.url.includes('/v2/auth/users/2/admin'));
     assert.deepEqual(JSON.parse(put.body), { is_admin: true });

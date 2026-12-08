@@ -66,6 +66,8 @@ import java.io.File
  *   logout-leaves-part-list   cleanUpAccountFiles removed → red „… Teileliste“
  *   logout-leaves-messages    cancelAll() removed → red „… Preisalarm-Meldung“
  *   logout-without-new-key  store.renew() removed → red "… old key"
+ *   logout-keeps-token-key  tokenVault.forgetNow() removed → red "the token key is deleted"
+ *   logout-ignores-job      pending() check removed → red "the job still needs the token key"
  * Counter-check (run here): cleanUpConfidentialPdfs removed from cleanUp() → red "… Voucher PDF".
  */
 @RunWith(RobolectricTestRunner::class)
@@ -84,11 +86,14 @@ class LogoutCleansEverythingTest {
         start()
     }
 
-    /** Robolectric has no AndroidKeyStore; wrapping here is only for show. */
-    private object PlainVault : TokenEncryption {
+    /** Robolectric has no AndroidKeyStore; wrapping here is only for show. Counts deleted keys. */
+    private class PlainVault : TokenEncryption {
+        var forgotten = 0
         override fun encrypt(plaintext: String) = plaintext
         override fun decrypt(saved: String) = saved
+        override fun forgetNow() { forgotten++ }
     }
+    private val tokenVault = PlainVault()
 
     @After
     fun tearDown() {
@@ -114,13 +119,13 @@ class LogoutCleansEverythingTest {
         val address = server.url("/").toString().trimEnd('/')
         val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "abmelden-${System.nanoTime()}.preferences_pb") }
         val device = DevicesStore(ctx, store, testTrustCipher())
-        val prefs = TokenStore(store, PlainVault, device, area).also { it.waitOnStart() }
+        val prefs = TokenStore(store, tokenVault, device, area).also { it.waitOnStart() }
         prefs.saveServerUrl(address)
         prefs.saveAuthToken("token-brickfan")
         prefs.saveUsername("brickfan")
         device.setAlarmBrand("2026-11-05T10:00:00Z")
 
-        val storeKey = StoreKey(File(ctx.noBackupFilesDir, "test.key"), PlainVault)
+        val storeKey = StoreKey(File(ctx.noBackupFilesDir, "test.key"), PlainVault())
         val secret = StoreCipher { storeKey.forTarget("x") }.encrypt("Sammlung von brickfan".toByteArray(), "x/1")
         val offline = TestStore()
         offline.adopt(Slots.SETS, listOf(testSetItem(setNumber = "10294-1")).map { it.asView() })
@@ -143,7 +148,7 @@ class LogoutCleansEverythingTest {
         val oldKey = storeKey.fetch().copyOf()
 
         val cleanup = DevicesCleanup(ctx, prefs, AccountDataDeletion(offline), PasswordRequired(),
-            SecondFactorRequired(), imageClient, preview, loader, Dispatchers.IO, storeKey)
+            SecondFactorRequired(), imageClient, preview, loader, Dispatchers.IO, storeKey, tokenVault) { false }
         cleanup.cleanUp()
 
         val plate = store.data.first()
@@ -165,5 +170,19 @@ class LogoutCleansEverythingTest {
         assertNotEquals("The store key is still the old one", oldKey.toList(), storeKey.fetch().toList())
         assertNull("Remains encrypted with the old key are readable",
             StoreCipher { storeKey.forTarget("x") }.decrypt(secret, "x/1"))
+        assertEquals("the token key is deleted", 1, tokenVault.forgotten)
+    }
+
+    @Test
+    fun `a waiting sign-out job keeps the token key`() = runBlocking {
+        val store = PreferenceDataStoreFactory.create { File(ctx.filesDir, "warten-${System.nanoTime()}.preferences_pb") }
+        val device = DevicesStore(ctx, store, testTrustCipher())
+        val prefs = TokenStore(store, tokenVault, device, area).also { it.waitOnStart() }
+        val storeKey = StoreKey(File(ctx.noBackupFilesDir, "warten.key"), PlainVault())
+        DevicesCleanup(ctx, prefs, AccountDataDeletion(TestStore()), PasswordRequired(), SecondFactorRequired(),
+            OkHttpClient(), PreviewMemory({ File(ctx.filesDir, "vorschau2") }, StoreCipher { storeKey.forTarget("v") }) {
+                storeKey.forTarget("n")
+            }, ImageLoader.Builder(ctx).build(), Dispatchers.IO, storeKey, tokenVault) { true }.cleanUp()
+        assertEquals("the job still needs the token key", 0, tokenVault.forgotten)
     }
 }

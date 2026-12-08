@@ -6,7 +6,7 @@ import { G } from './dom.js';
 export function closeMenu(focusBack = false) {
   const pop = G('umenu-pop');
   const inside = !!pop && pop.contains(document.activeElement);
-  if (pop) pop.style.display = 'none';
+  if (pop) pop.hidden = true;
   const button = G('btn-umenu');
   if (button) button.setAttribute('aria-expanded', 'false');
   if (button && focusBack && inside) button.focus();
@@ -15,7 +15,7 @@ export function closeMenu(focusBack = false) {
 /** The visible entries; `admin-only` is hidden for other accounts. */
 function menuEntries() {
   return /** @type {HTMLElement[]} */ ([...(G('umenu-pop')?.querySelectorAll('[role="menuitem"]') ?? [])]).filter(
-    e => e.style.display !== 'none',
+    e => !e.hidden,
   );
 }
 
@@ -23,7 +23,7 @@ function menuEntries() {
 function openMenu(last = false) {
   const pop = G('umenu-pop');
   if (!pop) return;
-  pop.style.display = 'block';
+  pop.hidden = false;
   G('btn-umenu')?.setAttribute('aria-expanded', 'true');
   const e = menuEntries();
   (last ? e[e.length - 1] : e[0])?.focus();
@@ -33,7 +33,7 @@ function openMenu(last = false) {
 export function userMenu() {
   const pop = G('umenu-pop');
   if (!pop) return;
-  if (pop.style.display !== 'none') {
+  if (!pop.hidden) {
     closeMenu();
     return;
   }
@@ -67,7 +67,7 @@ document.addEventListener('keydown', ev => {
 // otherwise it would fall to the page start.
 document.addEventListener('click', ev => {
   const pop = G('umenu-pop');
-  if (!pop || pop.style.display === 'none') return;
+  if (!pop || pop.hidden) return;
   if (ev.target instanceof Element && ev.target.closest('.umenu-wrap')) return;
   closeMenu();
 });

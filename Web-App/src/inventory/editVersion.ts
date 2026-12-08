@@ -8,7 +8,7 @@ export interface IfMatch {
 }
 
 /** The fields of a manual entry an edit can overwrite, as the list shows them. */
-export interface EntryState {
+interface EntryState {
   quantity: number;
   unit_price: number | null;
   condition: string | null;

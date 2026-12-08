@@ -12,6 +12,7 @@ import ch.brickinventoryapp.state.ui.viewmodel.Revalidated
 import ch.brickinventoryapp.uistate.ErrorClass
 import ch.brickinventoryapp.uistate.Load
 import ch.brickinventoryapp.uistate.errorMessage
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -38,6 +39,7 @@ import org.junit.Test
  *   E  in galleryDisplay() the branches ERROR and EMPTY swapped → red
  *      “a loading error …” and “an empty collection …”
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class GalleryTest {
 
     private fun set(nr: Int, theme: String? = null) = SetView(setNumber = "$nr-1", theme = theme)

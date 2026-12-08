@@ -38,7 +38,7 @@ export interface TemplateVoucher {
 const templateBytes = (): Buffer => fs.readFileSync(findTemplate());
 
 /** Same sentence and number format as on a real card, so readPageByPage reads it back. */
-export function amountSentence(amount: number, currency: string): string {
+function amountSentence(amount: number, currency: string): string {
   const value = amount
     .toLocaleString('de-CH', { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2 })
     .replace(/’/g, "'");
@@ -64,7 +64,7 @@ const STOP = 106;
 
 /** Symbol values incl. start, check digit and stop. Digits use set C (two per symbol),
  * an odd leading digit goes through set B first; anything else stays in set B. */
-export function code128Values(text: string): number[] {
+function code128Values(text: string): number[] {
   if (!/^[\x20-\x7e]+$/.test(text)) throw new Error('code128: printable ASCII only');
   const values: number[] = [];
   let rest = text;
@@ -83,7 +83,7 @@ export function code128Values(text: string): number[] {
 }
 
 /** Bars as module offsets and widths, starting with a bar. */
-export function code128Bars(text: string): { bars: [number, number][]; modules: number } {
+function code128Bars(text: string): { bars: [number, number][]; modules: number } {
   const bars: [number, number][] = [];
   let pos = 0;
   for (const v of code128Values(text)) {

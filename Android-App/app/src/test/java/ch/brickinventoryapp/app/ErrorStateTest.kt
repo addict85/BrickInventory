@@ -14,6 +14,7 @@ import ch.brickinventoryapp.data.testing.testFinancesRepository
 import ch.brickinventoryapp.data.testing.testHouseholdRepository
 import ch.brickinventoryapp.data.testing.testMinifigsRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
+import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.data.testing.testVouchersRepository
 import ch.brickinventoryapp.finances.ui.viewmodel.FinanceViewModel
 import ch.brickinventoryapp.finances.ui.viewmodel.VoucherViewModel
@@ -153,7 +154,8 @@ class ErrorStateTest {
             texts = NumbersTexts,
             reader = object : FileReader { override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null },
             messages = t.messages,
-            account = testAccountRepository(t.api), SavedStateHandle()).shown { it.state }
+            account = testAccountRepository(t.api), SavedStateHandle(),
+            session = t.session, passkeyOrigin = testPasskeyOrigin()).shown { it.state }
         assertTrue("Error", vm.state.value.fetch is Load.Failure)
         assertEquals(ErrorClass.SERVER, vm.state.value.fetch.errorKind)
     }

@@ -52,14 +52,24 @@ test('the web app checks before submitting', async () => {
   // Counter-checks (22.11.2026, each alone): the passwordRuleText check removed from btn-sav-pw
   // (settings.js), btn-cu or btn-rpw (user-management.js), btn-register, btn-reset or btn-required
   // (session.js) → red with the name of that form (rule not named, asked or sent anyway).
-  const { openUi, tick } = require('./helpers/ui');
+  const { openUi, tick, switchTab } = require('./helpers/ui');
   const SHORT = 'kurz-1';
   const { de } = require('./helpers/sources').loadTranslations();
   const rule = de['settings.password.too_short'].replace('{n}', String(PASSWORD_MIN_CHARS));
   const forms = {
     'change password': { fields: { 'pw-n': SHORT, 'pw-r': SHORT }, button: 'btn-sav-pw', where: '#pw-n-error' },
-    'create account': { fields: { 'nu-n': 'carla', 'nu-p': SHORT }, button: 'btn-cu', where: '#nu-p-error' },
-    'reset account password': { fields: { 'rpw-uid': '7', 'rpw-v': SHORT }, button: 'btn-rpw', where: '#toasts' },
+    'create account': {
+      fields: { 'nu-n': 'carla', 'nu-p': SHORT },
+      button: 'btn-cu',
+      where: '#nu-p-error',
+      view: 'settings',
+    },
+    'reset account password': {
+      fields: { 'rpw-uid': '7', 'rpw-v': SHORT },
+      button: 'btn-rpw',
+      where: '#rpw-v-error',
+      view: 'settings',
+    },
     register: {
       fields: { 'reg-user': 'carla', 'reg-email': 'c@example.org', 'reg-pass': SHORT, 'reg-pass2': SHORT },
       button: 'btn-register',
@@ -82,6 +92,8 @@ test('the web app checks before submitting', async () => {
     const { w, d, calls, settle } = await openUi({}, { loggedIn: !f.signedOut });
     try {
       await settle();
+      // The account management comes with the settings' part (on-demand.js).
+      if (f.view) await switchTab(w, f.view);
       const before = calls.length;
       for (const [id, v] of Object.entries(f.fields)) {
         const el = d.getElementById(id);
@@ -98,7 +110,11 @@ test('the web app checks before submitting', async () => {
         `${name}: a request went out with a too short password`,
       );
       assert.ok(d.querySelector(f.where)?.textContent.includes(rule), `${name}: the rule is not named at ${f.where}`);
-      assert.notEqual(d.getElementById('confirm-modal')?.style.display, 'flex', `${name}: asked before checking`);
+      assert.notEqual(
+        d.getElementById('confirm-modal')?.classList.contains('open'),
+        true,
+        `${name}: asked before checking`,
+      );
     } finally {
       w.close();
     }

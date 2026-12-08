@@ -1,7 +1,6 @@
 package ch.brickinventoryapp.collection
 
 import android.content.Context
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -31,7 +30,6 @@ import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.uistate.ErrorClass
@@ -89,12 +87,12 @@ class SetDetailDisplayTest {
     @Test
     fun `the purchase price tile shows the quantity-weighted average, not the last purchase`() {
         val images = ImageLoader.Builder(ctx).build()
-        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
+        compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
                 SetDetailScreen(setNumber = "75192-1", uiState = detailState(falcon), actions = Actions(),
-                    serverUrl = "", imageLoader = images, onBack = {}, onDelete = {})
+                    serverUrl = "", imageLoader = images, onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
             }
-         } }
+        }
         compose.waitForIdle()
         assertEquals(1, count(fmtMoney(712.5, CurrencyCode.CHF)))
         assertEquals(0, count(fmtMoney(800.0, CurrencyCode.CHF)))
@@ -103,12 +101,12 @@ class SetDetailDisplayTest {
     @Test
     fun `the market price appears once in the value tiles, not again in the price card`() {
         val images = ImageLoader.Builder(ctx).build()
-        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
+        compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
                 SetDetailScreen(setNumber = "75192-1", uiState = detailState(falcon), actions = Actions(),
-                    serverUrl = "", imageLoader = images, onBack = {}, onDelete = {})
+                    serverUrl = "", imageLoader = images, onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
             }
-         } }
+        }
         compose.waitForIdle()
         // The price card is there (its title stands next to the tile's), but does not repeat the amount.
         assertEquals(2, count(ctx.getString(R.string.detail_section_market)))
@@ -119,12 +117,12 @@ class SetDetailDisplayTest {
     @Test
     fun `the market tile names the condition its price is for`() {
         val images = ImageLoader.Builder(ctx).build()
-        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
+        compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
                 SetDetailScreen(setNumber = "75192-1", uiState = detailState(falcon.copy(condition = Condition.USED)),
-                    actions = Actions(), serverUrl = "", imageLoader = images, onBack = {}, onDelete = {})
+                    actions = Actions(), serverUrl = "", imageLoader = images, onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
             }
-         } }
+        }
         compose.waitForIdle()
         assertEquals(1, count(ctx.getString(R.string.detail_market_used)))
     }
@@ -134,12 +132,12 @@ class SetDetailDisplayTest {
         val images = ImageLoader.Builder(ctx).build()
         val actions = Actions()
         var set by mutableStateOf(falcon)
-        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
+        compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
                 SetDetailScreen(setNumber = "75192-1", uiState = detailState(set), actions = actions,
-                    serverUrl = "", imageLoader = images, onBack = {}, onDelete = {})
+                    serverUrl = "", imageLoader = images, onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
             }
-         } }
+        }
         compose.waitForIdle()
         compose.onAllNodesWithContentDescription(ctx.getString(R.string.cd_qty_decrease)).onFirst().performClick()
         compose.waitForIdle()
@@ -158,12 +156,12 @@ class SetDetailDisplayTest {
         val withoutNetwork = SetDetailState(AppUiState(currency = CurrencyCode.CHF),
             SetDetailUiState(setDetail = falcon, setPrice = price,
                 historyFetch = Load.Failure(ErrorClass.OFFLINE, Message.Text("Zeitüberschreitung"))), StorageUiState())
-        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
+        compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
                 SetDetailScreen(setNumber = "75192-1", uiState = withoutNetwork, actions = Actions(),
-                    serverUrl = "", imageLoader = images, onBack = {}, onDelete = {})
+                    serverUrl = "", imageLoader = images, onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
             }
-         } }
+        }
         compose.waitForIdle()
         val advice = ctx.getString(R.string.error_offline_text)
         // The price card sits at the bottom of the list; which scroll range it carries depends on the width.

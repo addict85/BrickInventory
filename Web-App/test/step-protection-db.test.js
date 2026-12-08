@@ -2,8 +2,8 @@
  * The step-up protection of the app on the real server (dist/server.js): an app token
  * only gets to voucher PIN and administration with a signature of the
  * device key over a one-time challenge. The browser session stays
- * with the password. By the user's decision an access without a device key
- * reaches the voucher steps anyway (the app asks for the screen lock).
+ * with the password. An access without a device key reaches the voucher
+ * steps with a step-up proof instead, which opens the same window (revealRelease.ts).
  *
  * Counter-checks (measured 09.11.2026):
  *   A  in server.ts `app.use('/api/v2', stepProtectionAtInbox)` deleted →
@@ -36,12 +36,12 @@
  *      in contractRouter the check of res.locals.schritt deleted → red: „auch anders
  *      geschrieben …“ (klartext/, DELETE vouchers/n/ and zweiter-faktor/einrichten/ 200). Each line
  *      alone catches the other two (contract-spelling-db, contract-endpoint).
- *   M  (03.12.2026) in checkApproval() the voucher exception deleted (always
- *      'no_key') → red: “without a device key an app token opens voucher PIN and
- *      PDF …” (403 device_key_missing); the exception for every action → red in
- *      the same test (second factor no longer 403) and “administrator routes …”;
- *      the exception before the key lookup → red: “with a key but without
- *      approval …” and five more (PIN 200 despite a bound key).
+ *   M  (08.12.2026) in stepGuard released() the pass for keyless voucher steps
+ *      deleted → red: “without a device key an app token reveals vouchers only with
+ *      a proof …” (403 device_key_missing instead of the step-up refusal); the pass
+ *      for every action → red in the same test (second factor no longer 403); in
+ *      requireRevealRelease() the proof skipped → red in the same test (PIN 200
+ *      without proof); openProvenRelease() not called → red: “… then stays open”.
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -159,11 +159,21 @@ test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, a
   const plaintext = o => callFn(`/vouchers/${gid}/plaintext`, { method: 'POST', body: { password: PASS }, ...o });
   let device;
 
-  await t.test('without a device key an app token opens voucher PIN and PDF, but no other step', async () => {
-    const r = await plaintext({ token });
+  await t.test('without a device key an app token reveals vouchers only with a proof, then stays open', async () => {
+    // A token of its own: the window it opens must not leak into the key tests below.
+    const keyless = (await signIn(NAME)).body.token;
+    const bare = await plaintext({ token: keyless, body: {} });
+    assert.deepEqual([bare.status, bare.body.code, bare.body.step_up], [400, 'current_password_required', 'password']);
+    const wrong = await plaintext({ token: keyless, body: { password: 'falsch' } });
+    assert.deepEqual([wrong.status, wrong.body.code], [400, 'current_password_wrong']);
+    const r = await plaintext({ token: keyless });
     assert.deepEqual([r.status, r.body.pin], [200, '4321'], JSON.stringify(r.body));
-    const all = await callFn('/vouchers/export/pdf-grant', { method: 'POST', token, body: { password: PASS } });
+    const again = await plaintext({ token: keyless, body: {} });
+    assert.deepEqual([again.status, again.body.pin], [200, '4321'], 'the window carries the next reveal');
+    const all = await callFn('/vouchers/export/pdf-grant', { method: 'POST', token: keyless, body: {} });
     assert.equal(all.status, 200, JSON.stringify(all.body));
+    const other = await plaintext({ token, body: {} });
+    assert.equal(other.status, 400, 'the window belongs to one access');
     const c = await callFn('/device/step/challenge', { method: 'POST', token, body: { action: 'voucher' } });
     assert.deepEqual([c.status, c.body.code], [403, 'device_key_missing']);
     for (const route of ['/auth/second-factor/codes', '/auth/second-factor/setup']) {

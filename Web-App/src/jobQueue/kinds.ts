@@ -21,6 +21,9 @@ export interface JobKindRegistration<A extends JobKind = JobKind> extends Handle
   schedule?: Schedule;
   /** If it carries an account's data (file content, parts lists), nothing of it stays after success. */
   discardPayload?: boolean;
+  /** A frequent scheduled run whose success says nothing: its row goes instead of staying as 'done', so the
+   * monitor shows its errors, not hundreds of empty runs a day. */
+  forgetWhenDone?: boolean;
 }
 
 export function jobKind<A extends JobKind>(a: JobKindRegistration<A>): JobKindRegistration {

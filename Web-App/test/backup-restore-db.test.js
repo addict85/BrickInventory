@@ -489,7 +489,7 @@ test('restore.sh loads as the migration role', { timeout: 240_000 }, async t => 
   }
   const name = testName('rst');
   await cleanRemainder(admin, 'rst');
-  const [target, alt, APP, MIG, READ, EVIL, SYS, SYSWEB] = [
+  const [target, alt, APP, MIG, READ, EVIL, SYS, SYSWEB, JOBS] = [
     name,
     `${name}_alt`,
     `${name}_app`,
@@ -498,12 +498,13 @@ test('restore.sh loads as the migration role', { timeout: 240_000 }, async t => 
     `${name}_boese`,
     `${name}_sys`,
     `${name}_sysweb`,
+    `${name}_jobs`,
   ];
   const id = s => `"${s}"`;
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'restore-rolle-'));
   t.after(async () => {
     for (const d of [target, alt]) await admin.query(`DROP DATABASE IF EXISTS ${id(d)} WITH (FORCE)`).catch(() => {});
-    for (const r of [APP, MIG, READ, EVIL, SYS, SYSWEB])
+    for (const r of [JOBS, APP, MIG, READ, EVIL, SYS, SYSWEB])
       await admin.query(`DROP ROLE IF EXISTS ${id(r)}`).catch(() => {});
     await admin.end();
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -526,6 +527,8 @@ test('restore.sh loads as the migration role', { timeout: 240_000 }, async t => 
     DB_SYSTEM_USER: SYS,
     DB_SYSTEM_PASSWORD: `sys-${process.pid}`,
     DB_SYSTEM_WEB_USER: SYSWEB,
+    DB_JOBS_USER: JOBS,
+    DB_JOBS_PASSWORD: `jobs-${process.pid}`,
   };
   const dbUrl = (db, user = suUser, pw = suPw) => {
     const u = new URL(basis);

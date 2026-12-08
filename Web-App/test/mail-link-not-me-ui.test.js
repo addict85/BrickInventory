@@ -17,7 +17,7 @@ test('the page names the change and only the button sends the token', async () =
     { loggedIn: false, url: 'http://localhost/email-nicht-ich#token=abc123' },
   );
   try {
-    assert.ok(await waitFor(() => d.getElementById('panel-maillink')?.style.display === 'block'), 'no mail-link panel');
+    assert.ok(await waitFor(() => d.getElementById('panel-maillink')?.hidden === false), 'no mail-link panel');
     assert.equal(d.getElementById('maillink-title').textContent, 'Das war ich nicht');
     assert.equal(
       calls.some(c => c.url.includes('email-not-me')),

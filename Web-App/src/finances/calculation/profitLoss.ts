@@ -308,7 +308,7 @@ export async function gainAndLoss(k: FinancesContext, viewerId: number, idsChoic
 /** Only over items with purchase price AND market price: a missing market price is
  * not a value of 0; counted along it would yield −100 %. A gift (purchase price 0) counts.
  * @returns null if the cost basis of these items is 0 */
-export function totalPnlPercent(rows: ProfitLossRow[]): string | null {
+function totalPnlPercent(rows: ProfitLossRow[]): string | null {
   const { purchase, market } = comparableSums(rows);
   return purchase > 0 ? (((market - purchase) / purchase) * 100).toFixed(1) : null;
 }
@@ -317,7 +317,7 @@ type ProfitLossRow = { purchase_price: number | null; current_price: number; qua
 
 /** In ten-thousandths and rounded to cents, the same rule as the overview's cards: /pnl and
  * /finance/overview then show the same cost basis and market value to the cent. */
-export function comparableSums(rows: ProfitLossRow[]): { purchase: number; market: number } {
+function comparableSums(rows: ProfitLossRow[]): { purchase: number; market: number } {
   let purchase = 0,
     market = 0;
   for (const z of rows) {
@@ -333,7 +333,7 @@ export function comparableSums(rows: ProfitLossRow[]): { purchase: number; marke
 
 /** Cost basis, market value and P/L of the finance cards over the same items, plus what is missing.
  * That way cost basis + P/L = market value always holds, and the card names the omitted items. */
-export function baseTheMetrics(rows: ProfitLossRow[]) {
+function baseTheMetrics(rows: ProfitLossRow[]) {
   const { purchase, market } = comparableSums(rows);
   let withoutMarket = 0,
     withoutMarketPurchase = 0,

@@ -59,7 +59,7 @@ test('menu, PDF.js, themes, empty states, login', { timeout: 300_000 }, async t 
 
   await t.test('menu: groups without an axe finding', async () => {
     await b.evaluate(`document.getElementById('btn-umenu').click(); true`);
-    await until(`document.getElementById('umenu-pop').style.display === 'block'`, 'Menü offen');
+    await until(`document.getElementById('umenu-pop').hidden === false`, 'Menü offen');
     const findings = await b.evaluate(`(async () => {
       if (!window.axe) (0, eval)(${JSON.stringify(AXE)});
       const r = await axe.run(document.getElementById('umenu-pop'), { resultTypes: ['violations'] });
@@ -135,7 +135,7 @@ test('menu, PDF.js, themes, empty states, login', { timeout: 300_000 }, async t 
     assert.equal(await b.evaluate(`window.__beimUmschalten`), 2, 'switched before the stylesheets were there');
 
     await b.tab('Page.reload');
-    await until(`document.getElementById('app')?.style.display === 'block'`, 'neu geladen', 300);
+    await until(`document.getElementById('app')?.hidden === false`, 'neu geladen', 300);
     assert.equal(await b.evaluate(`document.documentElement.dataset.theme`), 'hochglanz');
     assert.deepEqual((await b.evaluate(loaded('/themes/'))).sort(), ['/themes/hochglanz.css', '/themes/noppe.css']);
     // Released in the HTML, not only by the script: this way the stylesheet holds the first image like any other.

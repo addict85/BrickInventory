@@ -1,0 +1,41 @@
+# Sicherheitslücken melden
+
+*English below.*
+
+Bitte melde eine vermutete Sicherheitslücke **nicht** als öffentliches Issue, sondern
+vertraulich über GitHub: im Repository unter **Security → Report a vulnerability**
+(„Private vulnerability reporting“).
+
+Hilfreich sind:
+
+- betroffene Komponente (Web-App/Server, Android-App, Betrieb mit Docker/Caddy) und Fassung
+  bzw. Commit,
+- Schritte zum Nachstellen oder ein Proof of Concept,
+- die Auswirkung, wie du sie einschätzt.
+
+**Ablauf:** Eingang bestätigt innerhalb von 7 Tagen; Einschätzung und Plan innerhalb von
+30 Tagen. Behoben wird in der nächsten Fassung; danach veröffentlichen wir einen
+GitHub-Sicherheitshinweis und nennen dich auf Wunsch. Bitte gib uns bis zur Behebung, höchstens
+aber 90 Tage, Zeit, bevor du Details veröffentlichst.
+
+**Unterstützt** wird jeweils die neueste Fassung (Web-App: aktueller Stand von `main` bzw. das
+neueste Image; Android-App: die neueste Fassung im Play Store bzw. an der neuesten
+GitHub-Release).
+
+**Im Rahmen:** alles in diesem Repository. **Nicht im Rahmen:** Lücken in Diensten Dritter
+(Rebrickable, BrickLink, Brickset, LEGO), Angriffe, die vollen Zugriff auf den Server oder ein
+entsperrtes Gerät voraussetzen, und Funde automatischer Scanner ohne nachgewiesene Auswirkung.
+
+Das Bedrohungsmodell, die Schutzmassnahmen und die bewusst getragenen Restrisiken stehen in
+[`docs/SICHERHEIT.md`](docs/SICHERHEIT.md); was dort als Restrisiko steht, ist bekannt.
+
+---
+
+## Reporting a vulnerability (English)
+
+Please do **not** open a public issue. Report privately via GitHub: **Security → Report a
+vulnerability** in this repository. Include the affected component and version, steps to
+reproduce and the impact. We acknowledge within 7 days, assess within 30 days, fix in the next
+release and publish a GitHub security advisory (crediting you if you wish). Please allow up to
+90 days before public disclosure. Supported: the latest release only. The threat model and
+accepted residual risks are documented (in German) in `docs/SICHERHEIT.md`.

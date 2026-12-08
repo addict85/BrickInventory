@@ -30,7 +30,7 @@ test('an English reader sees the step in English, also in the sub bar', async ()
     assert.ok(await waitFor(() => step() === 'Loading colours… · Downloading…'), `step: ${step()}`);
     assert.equal(o.d.getElementById('startup-sub')?.textContent, 'Loading colours… · Downloading…');
     state.ready = true;
-    assert.ok(await waitFor(() => o.d.getElementById('login-screen').style.display === 'flex', 3000));
+    assert.ok(await waitFor(() => o.d.getElementById('login-screen').hidden === false, 3000));
   } finally {
     o.w.close();
   }

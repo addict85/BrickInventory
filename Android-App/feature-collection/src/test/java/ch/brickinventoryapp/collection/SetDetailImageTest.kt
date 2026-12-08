@@ -2,7 +2,6 @@ package ch.brickinventoryapp.collection
 
 import android.content.Context
 import android.graphics.Bitmap
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -21,7 +20,6 @@ import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import coil3.ImageLoader
 import coil3.asImage
@@ -82,12 +80,12 @@ class SetDetailImageTest {
         val images = ImageLoader.Builder(ctx).components { add(recorder) }
             .coroutineContext(Dispatchers.Main.immediate).interceptorCoroutineContext(Dispatchers.Main.immediate).build()
         val uiState = SetDetailState(AppUiState(currency = CurrencyCode.CHF), SetDetailUiState(setDetail = set), StorageUiState())
-        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
+        compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
                 SetDetailScreen(setNumber = "75192-1", uiState = uiState, actions = Silent,
-                    serverUrl = server, imageLoader = images, onBack = {}, onDelete = {})
+                    serverUrl = server, imageLoader = images, onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
             }
-         } }
+        }
         compose.waitForIdle()
         return recorder
     }

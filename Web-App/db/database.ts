@@ -5,14 +5,15 @@ import { Pool, types as pgTypes, Client } from 'pg';
 import type { PoolClient, PoolConfig, QueryResult } from 'pg';
 import { Notification, type Signals } from './pgNotify';
 import type { DbInterface } from './types';
-import { errorCode, reportError } from '../src/infra/error';
-import { config, databaseConnection, systemConnection, systemWebConnection } from '../src/infra/config';
+import { errorCode, logAndContinue, reportError } from '../src/infra/error';
+import { type AppConfig, databaseConnection, systemConnection, systemWebConnection } from '../src/infra/config';
 import { queryWithRetry, isReading } from './retry';
 import { inTransactionPath, rowsContext } from '../src/infra/accountContext';
 import {
   runningTx,
-  contextSql,
+  contextProof,
   contextCheckSql,
+  checkProven,
   txQueries,
   commitCompanion,
   withCommitCompanion,
@@ -29,14 +30,7 @@ import { lockInventories } from './txLock';
 import type { HoldingLock, TxOptions, Access } from '../src/infra/access';
 import { log } from '../src/infra/log';
 
-export { queryWithRetry, isReading } from './retry';
-export {
-  withCommitCompanion,
-  TransactionEnded,
-  BesideTheTransaction,
-  UnboundQuery,
-  ConcurrentSavepoint,
-} from './transaction';
+export { TransactionEnded, BesideTheTransaction, UnboundQuery, ConcurrentSavepoint } from './transaction';
 export type { FirstStart } from './schemaStart';
 
 // All dependencies are up here: a require() in the body hides them
@@ -44,7 +38,7 @@ export type { FirstStart } from './schemaStart';
 
 /** NUMERIC as a number: we compute in ten-thousandths (src/infra/money.ts). Up to 2^53/10^4
  * Math.round(n × 10^4) hits the value exactly (NUMERIC(12,4) reaches 10^8); above that it throws instead of rounding silently. */
-export function numericAsNumber(v: string | null): number | null {
+function numericAsNumber(v: string | null): number | null {
   if (v === null) return null;
   const n = Number(v);
   if (Math.abs(n) >= EXACT_UNTIL) throw new RangeError(`NUMERIC ${v} is no longer exact in ten-thousandths`);
@@ -73,10 +67,9 @@ export interface DbConfig {
 
 /** What the body of a transaction gets: its queries and an access `db` over its
  * connection, from which the context `t` is built. */
-export interface TxHandle extends TxHandleOf<Db> {}
+interface TxHandle extends TxHandleOf<Db> {}
 
-export function dbConfigFromEnvironment(): DbConfig {
-  const K = config();
+export function dbConfigFromEnvironment(K: Readonly<AppConfig>): DbConfig {
   return {
     connection: databaseConnection(),
     system: systemConnection(),
@@ -105,7 +98,6 @@ export type { DbInterface };
 export type { Hit } from './types';
 
 // Inside an outer transaction repeatAtConflict has no effect; there its option decides.
-export type { TxOptions };
 const TX_CONFLICT = new Set(['40P01', '40001']);
 const TX_RETRIES = 2;
 
@@ -129,6 +121,10 @@ export interface Db extends DbInterface, Access<Db> {
   /** Whether the runtime role itself already lifts row-level security (BYPASSRLS, ownership
    *  or superuser) — the single-role setup UPGRADE.md used to allow silently defeats RLS this way. */
   escapesRowSecurity(): Promise<boolean>;
+  /** Whether the runtime role may name an account without its secret (assert_account, migration 0150). */
+  mayAssertAccount(): Promise<boolean>;
+  /** Whether set_config('app.account') still opens an account to the runtime role (before migration 0150). */
+  settingOpensAccount(): Promise<boolean>;
   ownConnection(): Promise<Client>;
   /** See withCommitCompanion (transaction.ts): applies to the transactions of this call path. */
   withCommitCompanion<T>(companion: (tx: DbInterface) => Promise<void>, work: () => T): T;
@@ -201,15 +197,15 @@ function watch(r: Frame): void {
 }
 
 /** Outside a transaction: without account and system frame directly over the
- * pool, otherwise in a short one of its own so set_config(…, true) applies and the
+ * pool, otherwise in a short one of its own so the proof applies and the
  * check before COMMIT (contextCheckSql) holds. The parts go out in the pipeline at once;
  * if the query fails, the COMMIT ends the aborted transaction as ROLLBACK. The
- * connection only goes back into the pool when idle, i.e. without context. */
+ * connection only goes back into the pool when idle, i.e. without proof. */
 async function query(r: Frame, sql: string, params?: unknown[]): Promise<QueryResult> {
   watch(r);
-  const context = contextSql();
+  const proof = contextProof();
   const p = poolOfFrame(r);
-  if (!context) return p.query(sql, params);
+  if (!proof) return p.query(sql, params);
   const client = await p.connect();
   let broken: Error | undefined;
   const teardown = (e: Error) => {
@@ -217,14 +213,17 @@ async function query(r: Frame, sql: string, params?: unknown[]): Promise<QueryRe
   };
   client.on('error', teardown);
   try {
-    const [start, result, check, end] = await Promise.allSettled([
-      client.query(`BEGIN; ${context}`),
+    const [start, proven, result, check, end] = await Promise.allSettled([
+      client.query('BEGIN'),
+      client.query(proof.sql, proof.params),
       client.query(sql, params),
-      client.query(contextCheckSql(context)),
+      client.query(contextCheckSql(proof.account)),
       client.query('COMMIT'),
     ]);
     if (client.getTransactionStatus() !== 'I') broken ??= new Error('connection not idle after COMMIT');
-    for (const x of [start, result, check, end]) if (x.status === 'rejected') throw x.reason;
+    for (const x of [start, proven]) if (x.status === 'rejected') throw x.reason;
+    checkProven((proven as PromiseFulfilledResult<QueryResult>).value, proof);
+    for (const x of [result, check, end]) if (x.status === 'rejected') throw x.reason;
     return (result as PromiseFulfilledResult<QueryResult>).value;
   } finally {
     client.off('error', teardown);
@@ -248,13 +247,22 @@ async function oneTimeTransaction<T>(
   };
   client.on('error', teardown);
   try {
-    // The context in the same round trip as BEGIN; contextSync() follows changes afterwards.
-    state.context = contextSql();
-    await client.query(state.context ? `BEGIN; ${state.context}` : 'BEGIN');
+    // The proof in the same round trip as BEGIN (pipeline); contextSync() follows changes afterwards.
+    const proof = contextProof();
+    const [begun, proven] = await Promise.allSettled([
+      client.query('BEGIN'),
+      proof ? client.query(proof.sql, proof.params) : null,
+    ]);
+    for (const x of [begun, proven]) if (x.status === 'rejected') throw x.reason;
+    if (proof) {
+      checkProven((proven as PromiseFulfilledResult<QueryResult>).value, proof);
+      state.context = proof.key;
+      state.account = proof.account;
+    }
     const result = await inTransactionPath(state, () => fn(handle(state)));
     await commitCompanion()?.(handle(state));
     state.open = false;
-    if (!rowsContext().system) await client.query(contextCheckSql(state.context));
+    if (!rowsContext().system) await client.query(contextCheckSql(state.account));
     await client.query('COMMIT');
     return result;
   } catch (e) {
@@ -376,6 +384,19 @@ async function liftsRowSecurity(pool: Pool): Promise<boolean> {
   );
 }
 
+/** In a transaction that is rolled back: what row security would make of a forged setting. */
+async function settingOpensAccount(pool: Pool): Promise<boolean> {
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN');
+    await c.query(`SELECT set_config('app.account', '1', true)`);
+    return (await c.query<{ a: number | null }>('SELECT public.row_security_account() AS a')).rows[0]?.a != null;
+  } finally {
+    await c.query('ROLLBACK').catch(logAndContinue('db:start-check rollback'));
+    c.release();
+  }
+}
+
 export function createDb(k: DbConfig, o: { firstStart?: FirstStart } = {}): Db {
   const { pool, systemPool, systemWebPool } = createPools(k);
   const r: Frame = {
@@ -462,6 +483,13 @@ export function createDb(k: DbConfig, o: { firstStart?: FirstStart } = {}): Db {
       !!(await pool.query<{ s: boolean }>('SELECT rolsuper AS s FROM pg_roles WHERE rolname = current_user')).rows[0]
         ?.s,
     escapesRowSecurity: () => liftsRowSecurity(pool),
+    mayAssertAccount: async () =>
+      (
+        await pool.query<{ may: boolean }>(
+          `SELECT has_function_privilege('public.assert_account(integer)', 'EXECUTE') AS may`,
+        )
+      ).rows[0]?.may === true,
+    settingOpensAccount: () => settingOpensAccount(pool),
   };
   return access;
 }

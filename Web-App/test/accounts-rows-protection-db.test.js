@@ -14,6 +14,8 @@
  *      → red: “whoever is invited learns the name …” (the identifier instead of the name)
  *   E  in 0121 household_former_links deleted from the policy → red: “the household view
  *      names sub-accounts and separated …” (former_links empty)
+ *   F  (08.12.2026) in 0150 row_security_account() back on current_setting('app.account') → red:
+ *      “… and the web runtime role only with the session …” (set_config opens main's household)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -71,6 +73,30 @@ test('accounts only in the own household', { concurrency: 1, timeout: 120_000 },
     assert.deepEqual(await view(main), { accounts: [main, sub, earlier], links: [main] });
     assert.deepEqual(await view(sub), { accounts: [main, sub], links: [main] });
     assert.deepEqual(await view(foreign), { accounts: [foreign, foreignSub], links: [foreign] });
+  });
+
+  await t.test('… and the web runtime role only with the session of the account', async () => {
+    const { Client } = require('pg');
+    const sid = `kz-sitzung-${P}`;
+    await db.run(
+      `INSERT INTO user_sessions (sid, sess, expire)
+       VALUES (encode(sha256(convert_to($1, 'UTF8')), 'hex'), $2, now() + interval '1 hour')`,
+      [sid, JSON.stringify({ userId: main })],
+    );
+    const c = new Client({ connectionString: process.env.TEST_DB_WEB_URL || process.env.DATABASE_URL });
+    await c.connect();
+    try {
+      const accounts = async () =>
+        (await c.query('SELECT id FROM users WHERE id = ANY($1) ORDER BY id', [ids])).rows.map(z => z.id);
+      await c.query('BEGIN');
+      await c.query(`SELECT set_config('app.account', $1, true)`, [String(main)]);
+      assert.deepEqual(await accounts(), [], 'set_config opens nothing');
+      await c.query('SELECT prove_account($1)', [sid]);
+      assert.deepEqual(await accounts(), [main, sub, earlier]);
+      await c.query('ROLLBACK');
+    } finally {
+      await c.end();
+    }
   });
 
   await t.test('… not addresses, not even the own one; names only on the own account', async () => {

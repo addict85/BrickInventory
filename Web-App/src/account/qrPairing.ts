@@ -7,9 +7,8 @@ import { tokenLabel } from './tokenRequest';
 import { failDomain } from '../infra/errorTexts';
 import type { AccountContext } from './context';
 
-export type { QrState } from './repository/qrPairing';
 export const QR_TTL_MS = 5 * 60 * 1000;
-export const QR_FAILED_ATTEMPTS = 3;
+const QR_FAILED_ATTEMPTS = 3;
 
 /** Across all accounts: every open pairing is a target for the public /qr-login. */
 export const OPEN_PAIRINGS_AT_MOST = 500;

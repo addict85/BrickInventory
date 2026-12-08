@@ -105,7 +105,7 @@ test('Passkeys', { concurrency: 1 }, async t => {
   );
   app.use(
     '/api/v2',
-    _req('routes/api/middleware.js').guardFor(require('./helpers/sources').testServices().account).loginAtInbox,
+    _req('src/account/http/inbox.js').guardFor(require('./helpers/sources').testServices().account).loginAtInbox,
   );
   app.use('/api/v2/auth', require('./helpers/sources').routerFrom(_req, 'routes/auth.js'));
   app.use('/api/v2/auth', require('./helpers/sources').routerFrom(_req, 'routes/auth.js'));
@@ -221,7 +221,7 @@ test('Passkeys', { concurrency: 1 }, async t => {
 
   await t.test('passkey as second factor instead of the TOTP code, only for the own account', async () => {
     const secret = await zf.beginSetup(ids.pk_anna);
-    annaCodes = await zf.confirmSetup(ids.pk_anna, zf.hotp(zf.fromBase32(secret), zf.timeStep()));
+    annaCodes = await zf.confirmSetup(ids.pk_anna, zf.hotp(zf.fromBase32(secret), zf.timeStep(Date.now())));
     await register('pk_bert', bert);
 
     const without = await callFn('/login', { username: 'pk_anna', password: PASS, without_token: true });

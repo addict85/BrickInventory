@@ -1,4 +1,4 @@
-import { config } from '../infra/config';
+import type { AppConfig } from '../infra/config';
 import { DATA_DIR } from '../infra/appPaths';
 import multer from 'multer';
 import crypto from 'node:crypto';
@@ -9,13 +9,15 @@ import { withoutMissingFile } from '../infra/error';
 import fs from 'node:fs';
 import path from 'node:path';
 
+type UploadLimits = Pick<AppConfig, 'uploadQuotaMb' | 'uploadTotalMb'>;
+
 /** For every form with a file: without limits multer would take arbitrarily many
  * fields of 1 MB each and arbitrarily many files into memory. */
 export const FORM_LIMITS = { files: 1, fields: 20, fieldSize: 64 * 1024, parts: 21, headerPairs: 200 };
 
 /** Large enough for a BrickLink inventory export, small enough for
  * `memoryStorage`, which keeps the whole file in memory. */
-export const CSV_MAX_BYTES = 15 * 1024 * 1024;
+const CSV_MAX_BYTES = 15 * 1024 * 1024;
 
 /** memoryStorage: the imports parse the file immediately and never store it. */
 export const csvReceive = multer({
@@ -25,7 +27,7 @@ export const csvReceive = multer({
 
 /** About 20,000 items; each costs queries when mapping, the CSV limit would be
  * a multiple of what a real list needs. */
-export const XML_MAX_BYTES = 4 * 1024 * 1024;
+const XML_MAX_BYTES = 4 * 1024 * 1024;
 
 export const xmlReceive = multer({
   storage: multer.memoryStorage(),
@@ -55,11 +57,11 @@ export async function contentFitsToType(file: string, mime: string): Promise<boo
 
 /** The per-file limit does not stop anyone who sends a hundred files — and all
  * accounts share one disk. */
-export function uploadQuotaBytes(): number {
-  return config().uploadQuotaMb * 1024 * 1024;
+function uploadQuotaBytes(k: UploadLimits): number {
+  return k.uploadQuotaMb * 1024 * 1024;
 }
 
-export async function occupiedSpace(folder: string): Promise<number> {
+async function occupiedSpace(folder: string): Promise<number> {
   const entries = await fs.promises
     .readdir(folder, { withFileTypes: true })
     .catch(withoutMissingFile('upload:folder', []));
@@ -108,13 +110,12 @@ export function privateReceive(o: {
 }
 
 /** Before writing: Content-Length includes the form envelope, so it is never smaller. */
-export async function quotaSufficesFor(folder: string, length: number): Promise<boolean> {
-  return (await occupiedSpace(folder)) + length <= uploadQuotaBytes();
+export async function quotaSufficesFor(folder: string, length: number, k: UploadLimits): Promise<boolean> {
+  return (await occupiedSpace(folder)) + length <= uploadQuotaBytes(k);
 }
 
 /** The per-account quota does not stop many accounts; this limit applies to all of them together. */
 const TOTAL_ROOTS = ['uploads', 'vouchers'].map(n => path.join(DATA_DIR, n));
-export const uploadTotalMb = (): number => config().uploadTotalMb;
 
 async function totalOccupied(): Promise<number> {
   let sum = 0;
@@ -124,8 +125,8 @@ async function totalOccupied(): Promise<number> {
   return sum;
 }
 
-export async function totalSufficesFor(length: number): Promise<boolean> {
-  return (await totalOccupied()) + length <= uploadTotalMb() * 1024 * 1024;
+export async function totalSufficesFor(length: number, k: UploadLimits): Promise<boolean> {
+  return (await totalOccupied()) + length <= k.uploadTotalMb * 1024 * 1024;
 }
 
 /** The path comes from the request (multer); the service does not touch what would lie outside the storage. */
@@ -138,15 +139,15 @@ export function belowRoot(root: string, file: string): string {
 
 /** After writing: readable only by the service, content matches the type, and the
  * quota holds even without Content-Length (chunked). Otherwise the file is gone again. */
-export async function checkReceivedFile(root: string, received: string, mime: string): Promise<void> {
+export async function checkReceivedFile(root: string, received: string, mime: string, k: UploadLimits): Promise<void> {
   const file = belowRoot(root, received);
   await fs.promises.chmod(file, 0o600);
   const refusal = !(await contentFitsToType(file, mime))
     ? fileError('invalid', 'file_content_wrong')
-    : (await occupiedSpace(path.dirname(file))) > uploadQuotaBytes()
-      ? fileError('too_large', 'upload_quota_full', { mb: Math.round(uploadQuotaBytes() / 1024 / 1024) })
-      : !(await totalSufficesFor(0))
-        ? fileError('storage_full', 'upload_total_full', { mb: uploadTotalMb() })
+    : (await occupiedSpace(path.dirname(file))) > uploadQuotaBytes(k)
+      ? fileError('too_large', 'upload_quota_full', { mb: k.uploadQuotaMb })
+      : !(await totalSufficesFor(0, k))
+        ? fileError('storage_full', 'upload_total_full', { mb: k.uploadTotalMb })
         : null;
   if (!refusal) return;
   await fs.promises.rm(file, { force: true });

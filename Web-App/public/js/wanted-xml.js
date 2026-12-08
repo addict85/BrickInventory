@@ -114,11 +114,11 @@ function drawProgress(state) {
   const box = G('wanted-xml-progress');
   if (!box) return;
   if (!state?.total) {
-    box.style.display = 'none';
+    box.hidden = true;
     return;
   }
   const share = Math.max(0, Math.min(100, Math.round((state.done / state.total) * 100)));
-  box.style.display = '';
+  box.hidden = false;
   const bar = G('wanted-xml-bar');
   if (bar) bar.style.width = share + '%';
   // The same number for screen readers too: a bar that only grows wider is no information for them.
@@ -263,7 +263,7 @@ function drawSummary(d) {
   setHtml(
     el,
     html`
-    <div data-style="border:1px solid var(--bdr);border-radius:8px;padding:.6rem">
+    <div class="framed-box">
       <div><strong>${d.parsed}</strong> ${tRaw('settings.wanted_read')}${d.preview ? html` — ${tRaw('settings.wanted_preview_only')}` : ''}</div>
       ${stage('zuordnung', tRaw('settings.wanted_s1'))}
       ${stage('gleich_vermerkt', tRaw('settings.wanted_s2'))}
@@ -283,7 +283,7 @@ function drawSummary(d) {
       ${d.rebrickable?.aborted ? html`<div>${ico('warning')} ${tRaw(RB_CANCEL_REASON[d.rebrickable.aborted])}</div>` : ''}
       ${d.corrections?.rejected?.length ? html`<div>${ico('warning')} <strong>${d.corrections.rejected.length}</strong> ${tRaw('wanted.corrections_rejected')}</div>` : ''}
       ${d.aborted ? html`<div>${ico('warning')} ${tRaw('wanted.cancelled')}</div>` : ''}
-      ${!d.preview ? html`<div data-style="margin-top:.4rem"><strong>${d.created}</strong> ${tRaw('settings.wanted_written')}${d.topped_up ? html`, ${d.topped_up} ${tRaw('wanted.topped_up')}` : ''}${d.failed ? html`, ${d.failed} ${tRaw('settings.wanted_errors')}` : ''}</div>` : ''}
+      ${!d.preview ? html`<div class="space-top-04"><strong>${d.created}</strong> ${tRaw('settings.wanted_written')}${d.topped_up ? html`, ${d.topped_up} ${tRaw('wanted.topped_up')}` : ''}${d.failed ? html`, ${d.failed} ${tRaw('settings.wanted_errors')}` : ''}</div>` : ''}
     </div>`,
   );
 }

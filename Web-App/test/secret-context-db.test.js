@@ -118,7 +118,7 @@ test('secrets with context', { concurrency: 1, timeout: 120_000 }, async t => {
     // TOTP secret from a to b.
     const secretA = await zf.beginSetup(a);
     await zf.beginSetup(b);
-    const codeA = zf.hotp(zf.fromBase32(secretA), zf.timeStep());
+    const codeA = zf.hotp(zf.fromBase32(secretA), zf.timeStep(Date.now()));
     await db.run(
       'UPDATE second_factor SET secret = (SELECT secret FROM second_factor WHERE user_id = $1) WHERE user_id = $2',
       [a, b],
@@ -215,7 +215,7 @@ test('secrets with context', { concurrency: 1, timeout: 120_000 }, async t => {
     assert.match((await db.get("SELECT value FROM global_settings WHERE key = 'smtp_pass'")).value, /^v2:/);
     assert.equal(await settings.getGlobalSetting('smtp_pass'), 'Smtp-Alt-2');
     assert.match((await db.get('SELECT secret FROM second_factor WHERE user_id = $1', [b])).secret, /^v2:/);
-    assert.equal(await zf.checkCode(b, zf.hotp(zf.fromBase32(totp), zf.timeStep())), 'totp');
+    assert.equal(await zf.checkCode(b, zf.hotp(zf.fromBase32(totp), zf.timeStep(Date.now()))), 'totp');
     assert.deepEqual(await idem.begin(a, 'alt-1', fingerprint), {
       kind: 'replay',
       status: 200,

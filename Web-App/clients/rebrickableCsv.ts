@@ -19,7 +19,8 @@ export interface CsvDownload {
   atProgress?: (bytes: number, total: number) => void;
 }
 
-/** Loads `datei` (e.g. parts.csv.gz) unpacked into `ziel`. */
+/** Unpacks `file` (e.g. parts.csv.gz) into `target`. Only dump names pass, so a caller cannot steer the
+ * download to another path of the host. */
 export async function loadCatalogCsv(file: string, target: string, o: CsvDownload = {}): Promise<void> {
   if (!/^[a-z_]+\.csv\.gz$/.test(file)) throw new FetchError('address', `unknown catalog file: ${file.slice(0, 60)}`);
   const a = await openHttps(CSV_BASIS + file, {

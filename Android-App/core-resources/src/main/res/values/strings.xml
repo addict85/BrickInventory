@@ -1006,9 +1006,12 @@
     <string name="zf_title">Two-factor authentication</string>
     <string name="zf_hint">A code from an authenticator app in addition to your password. Protects you if someone knows your password.</string>
     <string name="zf_setup">Set up</string>
-    <string name="zf_step_app">Add the key to your authenticator app, then enter the code it shows.</string>
     <string name="zf_open_app">Open in authenticator app</string>
     <string name="zf_no_app">No authenticator app found — copy the key and enter it manually.</string>
+    <string name="zf_step_type">In your authenticator app choose „Enter a setup key“, type or paste this key, then enter the code it shows.</string>
+    <string name="zf_qr_hint">Authenticator app on another device? Scan this code with it.</string>
+    <string name="zf_qr_description">QR code with the key for the authenticator app</string>
+    <string name="zf_open_app_hint">Quicker if your app accepts links: the system hands the key to the app you tap in the chooser – pick only your authenticator app.</string>
     <string name="zf_copy_key">Copy key</string>
     <string name="zf_confirm_code">Code from the app to confirm</string>
     <string name="zf_confirm">Confirm</string>
@@ -1346,6 +1349,9 @@
         <item quantity="one">In the collection, %1$s copy</item>
         <item quantity="other">In the collection, %1$s copies</item>
     </plurals>
+    <string name="source_code">Source code (AGPL-3.0)</string>
+    <!-- A modified build names its own published code here (AGPL-3.0 section 13). -->
+    <string name="source_url" translatable="false">https://github.com/addict85/BrickInventory</string>
     <string name="privacy_title">Privacy</string>
     <string name="privacy_text">The app talks to:\n• your own server, which stores everything you enter;\n• Google Play services for barcode scanning and passkeys; text recognition (ML Kit) runs on the device, and the app has switched off its channel for usage statistics to Google;\n• other websites (BrickLink, instructions) only when you tap a link, in the browser.\nNo tracking, no advertising, no analytics.</string>
     <plurals name="csv_progress">
@@ -1427,6 +1433,7 @@
     <string name="account_delete_confirm_text">All data of this account is deleted at once, also on every other device and in the web app. The app then signs out. In the next step you confirm with your password, your code or a passkey.</string>
     <string name="account_delete_confirm">Continue to confirm</string>
     <string name="stepup_passkey">Confirm with a passkey</string>
+    <string name="stepup_text_password_or_passkey">Confirm with a passkey (fingerprint, face or device PIN) or enter your current password.</string>
     <string name="stepup_text_code_or_passkey">Enter a code from your authenticator app or a recovery code – or confirm with a passkey.</string>
     <string name="passkeys_title">Passkeys</string>
     <string name="passkeys_hint">Sign in without a password using fingerprint, face or device PIN. With two-factor authentication on, a passkey also replaces the code.</string>
@@ -1475,7 +1482,19 @@
     <string name="mgmt_part_percent">%1$s %%</string>
     <string name="mgmt_part_megabytes">%1$s MB</string>
     <string name="mgmt_part_instruction_pending">%1$s · %2$s pending</string>
-    <string name="mgmt_part_images_found">%1$s set(s), %2$s part(s), %3$s minifig(s)</string>
+    <string name="mgmt_part_images_found">%1$s, %2$s, %3$s</string>
+    <plurals name="mgmt_images_sets">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
+    </plurals>
+    <plurals name="mgmt_images_parts">
+        <item quantity="one">%1$d part</item>
+        <item quantity="other">%1$d parts</item>
+    </plurals>
+    <plurals name="mgmt_images_figs">
+        <item quantity="one">%1$d minifig</item>
+        <item quantity="other">%1$d minifigs</item>
+    </plurals>
     <string name="mgmt_part_loaded">%1$s / %2$s loaded</string>
     <string name="mgmt_part_images_all_cached">All images cached</string>
     <plurals name="mgmt_part_all_mapped">

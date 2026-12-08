@@ -860,7 +860,7 @@
 
     <!-- ══════════════ Server log ══════════════ -->
     <string name="admin_log_title">Server-Protokoll</string>
-    <string name="admin_log_minutes">Letzte %1$d Min</string>
+    <string name="admin_log_minutes">Letzte %1$d Min.</string>
     <string name="admin_log_empty">Keine Einträge in diesem Zeitraum.</string>
     <string name="admin_log_search">Protokoll durchsuchen</string>
     <string name="admin_log_no_match">Keine Einträge passen zum Filter</string>
@@ -985,9 +985,12 @@
     <string name="zf_title">Zweiter Faktor</string>
     <string name="zf_hint">Zusätzlich zum Passwort ein Code aus einer Authenticator-App. Schützt, falls jemand dein Passwort kennt.</string>
     <string name="zf_setup">Einrichten</string>
-    <string name="zf_step_app">Den Schlüssel in die Authenticator-App übernehmen und den Code eingeben, den sie zeigt.</string>
     <string name="zf_open_app">In Authenticator-App öffnen</string>
     <string name="zf_no_app">Keine Authenticator-App gefunden – den Schlüssel kopieren und von Hand eingeben.</string>
+    <string name="zf_step_type">In der Authenticator-App „Schlüssel eingeben“ wählen, diesen Schlüssel abtippen oder einfügen und den Code eingeben, den sie zeigt.</string>
+    <string name="zf_qr_hint">Authenticator-App auf einem anderen Gerät? Diesen Code damit scannen.</string>
+    <string name="zf_qr_description">QR-Code mit dem Schlüssel für die Authenticator-App</string>
+    <string name="zf_open_app_hint">Bequemer, wenn deine App Links annimmt: Das System gibt den Schlüssel an die App, die du in der Auswahl antippst – nur deine Authenticator-App wählen.</string>
     <string name="zf_copy_key">Schlüssel kopieren</string>
     <string name="zf_confirm_code">Code aus der App zur Bestätigung</string>
     <string name="zf_confirm">Bestätigen</string>
@@ -1325,6 +1328,7 @@
         <item quantity="one">In der Sammlung, %1$s Exemplar</item>
         <item quantity="other">In der Sammlung, %1$s Exemplare</item>
     </plurals>
+    <string name="source_code">Quellcode (AGPL-3.0)</string>
     <string name="privacy_title">Datenschutz</string>
     <string name="privacy_text">Die App spricht mit:\n• deinem eigenen Server, der alles speichert, was du erfasst;\n• den Google Play-Diensten für Barcode-Scan und Passkeys; die Texterkennung (ML Kit) läuft auf dem Gerät, ihren Kanal für Nutzungsstatistiken an Google hat die App abgeschaltet;\n• anderen Websites (BrickLink, Anleitungen) nur auf Tipp, im Browser.\nKein Tracking, keine Werbung, keine Auswertung.</string>
     <plurals name="csv_progress">
@@ -1406,6 +1410,7 @@
     <string name="account_delete_confirm_text">Alle Daten dieses Kontos werden sofort gelöscht, auch auf allen anderen Geräten und in der Web-App. Danach meldet sich die App ab. Im nächsten Schritt bestätigst du mit deinem Passwort, deinem Code oder einem Passkey.</string>
     <string name="account_delete_confirm">Weiter zum Bestätigen</string>
     <string name="stepup_passkey">Mit Passkey bestätigen</string>
+    <string name="stepup_text_password_or_passkey">Bestätige mit einem Passkey (Fingerabdruck, Gesichtserkennung oder Geräte-PIN) oder gib dein aktuelles Passwort ein.</string>
     <string name="stepup_text_code_or_passkey">Gib einen Code aus deiner Authenticator-App oder einen Wiederherstellungscode ein – oder bestätige mit einem Passkey.</string>
     <string name="csv_format_sets">set_number, quantity, purchase_price, condition, acquired_at</string>
     <string name="csv_format_parts">part_number, quantity, color_id, color_name, unit_price, condition, acquired_at</string>
@@ -1459,7 +1464,19 @@
     <string name="mgmt_part_percent">%1$s %%</string>
     <string name="mgmt_part_megabytes">%1$s MB</string>
     <string name="mgmt_part_instruction_pending">%1$s · %2$s ausstehend</string>
-    <string name="mgmt_part_images_found">%1$s Set(s), %2$s Teil(e), %3$s Minifig(s)</string>
+    <string name="mgmt_part_images_found">%1$s, %2$s, %3$s</string>
+    <plurals name="mgmt_images_sets">
+        <item quantity="one">%1$d Set</item>
+        <item quantity="other">%1$d Sets</item>
+    </plurals>
+    <plurals name="mgmt_images_parts">
+        <item quantity="one">%1$d Teil</item>
+        <item quantity="other">%1$d Teile</item>
+    </plurals>
+    <plurals name="mgmt_images_figs">
+        <item quantity="one">%1$d Minifig</item>
+        <item quantity="other">%1$d Minifigs</item>
+    </plurals>
     <string name="mgmt_part_loaded">%1$s / %2$s geladen</string>
     <string name="mgmt_part_images_all_cached">Alle Bilder gespeichert</string>
     <plurals name="mgmt_part_all_mapped">

@@ -117,7 +117,7 @@ test('“This wasn’t me” locks the account', { concurrency: 1 }, async t => 
   await t.test('the mail after turning off the second factor carries the link', async () => {
     await db.run('UPDATE users SET must_change_password = false WHERE id = $1', [uid]);
     const secret = await zf.beginSetup(uid);
-    const codes = await zf.confirmSetup(uid, zf.hotp(zf.fromBase32(secret), zf.timeStep()));
+    const codes = await zf.confirmSetup(uid, zf.hotp(zf.fromBase32(secret), zf.timeStep(Date.now())));
     const r = await call(await signedIn(), 'POST', '/auth/second-factor/disable', { code: codes[0] });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.match((await mail('second_factor_disabled'))?.lockToken ?? '', /^\d+\.\d+\./);

@@ -23,6 +23,8 @@ concurrentFutures           = "1.1.0"
 tracing                     = "2.0.5"
 emoji2                      = "1.7.0"
 activityCompose             = "1.13.0"
+# The fold of a foldable (ListAndDetail); the version Compose already brings at runtime.
+window                      = "1.5.0"
 # Sets the versions of the Compose artifacts; graphics-path stands separately below.
 composeBom                  = "2026.12.00"
 # Hilt's processor reads the Kotlin metadata of our classes; 2.60.1 brings
@@ -89,6 +91,9 @@ kover                       = "0.9.11"
 detektKotlin                = "2.0.21"
 # Mutation testing of the security modules (build-logic, Mutation.kt).
 pitest                      = "1.30.2"
+# QR code of the otpauth link in the 2FA setup (feature-account); core only, pure Java without
+# Android parts. Encoding needs Reed-Solomon and mask scoring, too much to own for one picture.
+zxing                       = "3.5.4"
 # Only @Qualifier for core-model; Hilt pulls the same version anyway.
 javaxInject                 = "1"
 
@@ -97,6 +102,7 @@ protobufJavaliteAtLeast             = { group = "com.google.protobuf",       nam
 jsoupAtLeast                        = { group = "org.jsoup",                 name = "jsoup",                             version.ref = "jsoupAtLeast" }
 wireRuntimeAtLeast                  = { group = "com.squareup.wire",         name = "wire-runtime",                      version.ref = "wireRuntimeAtLeast" }
 javax-inject                        = { group = "javax.inject",               name = "javax.inject",                      version.ref = "javaxInject" }
+zxing-core                          = { group = "com.google.zxing",           name = "core",                              version.ref = "zxing" }
 pitest-commandline                  = { group = "org.pitest",                 name = "pitest-command-line",               version.ref = "pitest" }
 junit                               = { group = "junit",                      name = "junit",                             version.ref = "junit" }
 json                                = { group = "org.json",                   name = "json",                              version.ref = "orgJson" }
@@ -117,6 +123,7 @@ androidx-lifecycle-viewmodel-compose = { group = "androidx.lifecycle",        na
 androidx-lifecycle-runtime-compose   = { group = "androidx.lifecycle",        name = "lifecycle-runtime-compose",         version.ref = "lifecycleRuntimeKtx" }
 androidx-activity-compose           = { group = "androidx.activity",          name = "activity-compose",                  version.ref = "activityCompose" }
 androidx-activity-ktx               = { group = "androidx.activity",          name = "activity-ktx",                      version.ref = "activityCompose" }
+androidx-window                     = { group = "androidx.window",            name = "window",                            version.ref = "window" }
 androidx-compose-bom                = { group = "androidx.compose",           name = "compose-bom",                       version.ref = "composeBom" }
 androidx-ui                         = { group = "androidx.compose.ui",        name = "ui" }
 androidx-ui-graphics                = { group = "androidx.compose.ui",        name = "ui-graphics" }
@@ -217,3 +224,4 @@ brickinventory-detekt              = { id = "brickinventory.detekt" }
 brickinventory-jvm-library         = { id = "brickinventory.jvm.library" }
 brickinventory-android-test        = { id = "brickinventory.android.test" }
 brickinventory-mutation            = { id = "brickinventory.mutation" }
+brickinventory-root                = { id = "brickinventory.root" }

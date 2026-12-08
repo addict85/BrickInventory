@@ -11,7 +11,7 @@ export interface Event<A extends unknown[] = []> {
   report(...a: A): Promise<boolean>;
 }
 
-export interface SignalPath {
+interface SignalPath {
   listen(channel: string, h: (payload?: string) => unknown): void;
   unlisten(channel: string, h: (payload?: string) => unknown): void;
   notify(channel: string, payload?: string): Promise<void>;

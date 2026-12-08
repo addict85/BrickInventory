@@ -15,12 +15,17 @@ jedem Push, der `Android-App/` berührt. Der Job `build` macht nacheinander:
 4. `assembleRelease bundleRelease`
 5. `:app:lintRelease` (Warnungen sind Fehler) und `detekt` (Baseline leer)
 6. Rückstand der Abhängigkeiten melden (`tools/versions-check.py`)
-7. Mutationstests der Sicherheitsmodule: `:core-security:pitest :core-network:pitest`
+7. Mutationstests: `:core-security:pitest :core-network:pitest :core-offline:pitest :core-data:pitest`
    (`build-logic/…/Mutation.kt`); rot unter der Schwelle im Build-Skript des
    Moduls, die Punktzahl steht in der Zusammenfassung des Laufs
-   (schreibt die pitest-Aufgabe selbst). core-data hat keinen pitest-Lauf: Die
-   Robolectric-Tests laufen in pitest in Zeitüberschreitungen; Token-Ablage und
-   Serververtrauen prüfen dort die Robolectric-Tests; ihre Gegenproben stehen im Kopf.
+   (schreibt die pitest-Aufgabe selbst). In core-offline laufen nur die JVM-Tests (Room-
+   und SQLCipher-Tests brauchen Robolectric). In core-data mutiert pitest nur den Ausgang
+   (`data.local` ohne die WorkManager-Worker) und führt nur dessen reine JVM-Tests aus
+   (`targetTests` im Build-Skript): Die übrigen Tests brauchen Robolectric oder den
+   Testserver, beides läuft in den pitest-Minions nicht. Die Schnittstellen zum Server
+   sind dort Proxys (`ServerSenderTest`), der Ausgang liegt im Speicher (`OutboxBench`).
+   Token-Ablage und Serververtrauen prüfen in core-data die Robolectric-Tests; ihre
+   Gegenproben stehen im Kopf.
 
 Die Schritte selbst stehen als Skripte unter `.github/scripts/android/` und
 `.github/scripts/release/`; Web-App/test/ci-scripts.test.js und
@@ -122,7 +127,7 @@ legt es als Artefakt `baseline-profile` ab und schlägt es als Pull-Request auf 
 `baseline-profile/<basis>` vor. Geheimnisse oder Variablen im Repository braucht er nicht.
 
 - Jede Gegenprobe steht im Kopf ihres Tests: was kaputt gemacht wurde und welcher
-  Test rot war. Die Sicherheitsmodule `core-security` und `core-network` prüft
+  Test rot war. `core-security`, `core-network` und `core-offline` prüft
   zusätzlich pitest mit einer Schwelle.
 - ViewModel- und Oberflächentests laufen im Takt: `PathServer.onTick()` antwortet
   ohne Netz im aufrufenden Faden und liest jede Antwort gegen das DTO der Methode.

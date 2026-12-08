@@ -57,7 +57,8 @@ test('session periods in the real app', { concurrency: 1 }, async t => {
     body: JSON.stringify({ username: NAME, password: PASS, without_token: true }),
   });
   assert.equal(r.status, 200, await r.clone().text());
-  const setCookie = r.headers.get('set-cookie') ?? '';
+  // The session cookie alone: the device cookie beside it lives 400 days on purpose (migration 0151).
+  const setCookie = r.headers.getSetCookie().find(c => /bim\.sid=/.test(c)) ?? '';
   const keks = setCookie.split(';')[0];
   const who = async () =>
     (await (await fetch(`${basis}/api/v2/auth/me`, { headers: { cookie: keks } })).json()).loggedIn;

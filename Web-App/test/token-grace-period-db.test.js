@@ -1,5 +1,9 @@
 /**
  * The sliding expiry of the app token — real database.
+ *
+ * Counter-check (08.12.2026): in _touchLastUsed() (src/account/deviceToken.ts) `deadlineLags`
+ * always false → red: “the expiry date of the app token slides with use” (the use must push
+ * the expiry date back to the full period).
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

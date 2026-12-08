@@ -24,7 +24,7 @@ test('mandatory change without old password and code', async () => {
   });
   try {
     assert.ok(
-      await waitFor(() => d.getElementById('panel-required-change')?.style.display === 'block'),
+      await waitFor(() => d.getElementById('panel-required-change')?.hidden === false),
       'precondition: mandatory change visible',
     );
     const panel = d.getElementById('panel-required-change');
@@ -35,7 +35,7 @@ test('mandatory change without old password and code', async () => {
     d.getElementById('btn-required').click();
     assert.ok(await waitFor(() => change.length === 1), `only ${change.length} request(s)`);
     assert.deepEqual(change, [{ newPassword: 'Neues-Passwort-22' }], 'one request with only the new password');
-    assert.equal(d.getElementById('confirm-modal').style.display === 'flex', false, 'no code dialog');
+    assert.equal(d.getElementById('confirm-modal').classList.contains('open'), false, 'no code dialog');
     await tick(20);
   } finally {
     w.close();

@@ -118,13 +118,13 @@ test('account: currency applies immediately, password has its own button', async
     field.dispatchEvent(new w.Event('change', { bubbles: true }));
     // Before the change a prompt says that the market prices are reloaded.
     assert.ok(
-      await waitFor(() => d.getElementById('confirm-modal').style.display === 'flex'),
+      await waitFor(() => d.getElementById('confirm-modal').classList.contains('open')),
       'confirmation prompt before the currency change',
     );
     assert.match(d.getElementById('cd-msg').textContent, /Marktpreise/);
     d.getElementById('cd-confirm').click();
     await waitFor(() => calls.some(a => a.method === 'POST' && a.url.endsWith('/v2/settings') && /CHF/.test(a.body)));
-    await waitFor(() => d.getElementById('confirm-modal').style.display !== 'flex');
+    await waitFor(() => !d.getElementById('confirm-modal').classList.contains('open'));
     assert.ok(
       calls.some(a => a.method === 'POST' && a.url.endsWith('/v2/settings') && JSON.parse(a.body).currency === 'CHF'),
     );

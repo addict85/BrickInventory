@@ -40,7 +40,7 @@ function server(calls, refusals, success) {
 
 async function dialogOpen(d) {
   const modal = d.getElementById('stepup-modal');
-  assert.ok(await waitFor(() => modal.style.display === 'flex'), 'the step-up dialog appears');
+  assert.ok(await waitFor(() => modal.classList.contains('open')), 'the step-up dialog appears');
   return modal;
 }
 
@@ -51,7 +51,7 @@ test('deleting the account asks for the password and sends it', async () => {
   });
   try {
     d.getElementById('btn-account-delete').click();
-    assert.ok(await waitFor(() => d.getElementById('confirm-modal').style.display === 'flex'));
+    assert.ok(await waitFor(() => d.getElementById('confirm-modal').classList.contains('open')));
     d.getElementById('cd-confirm').click();
     await dialogOpen(d);
     assert.equal(d.getElementById('su-pw-wrap').hidden, false, 'the password field is shown');
@@ -91,7 +91,7 @@ test('with a factor: only the code field, a wrong code asks again with the reaso
     assert.ok(await waitFor(() => calls.length === 2));
     assert.ok(
       await waitFor(
-        () => modal.style.display === 'flex' && /stimmt nicht/.test(d.getElementById('su-code-error').textContent),
+        () => modal.classList.contains('open') && /stimmt nicht/.test(d.getElementById('su-code-error').textContent),
       ),
     );
     d.getElementById('su-code').value = 'aaaa-bbbb-cccc-eeee';
@@ -117,7 +117,7 @@ test('a wrong password: the explanation stays, the refusal stands under the fiel
   });
   try {
     d.getElementById('btn-account-delete').click();
-    assert.ok(await waitFor(() => d.getElementById('confirm-modal').style.display === 'flex'));
+    assert.ok(await waitFor(() => d.getElementById('confirm-modal').classList.contains('open')));
     d.getElementById('cd-confirm').click();
     const modal = await dialogOpen(d);
     const explanation = d.getElementById('su-msg').textContent;
@@ -126,7 +126,7 @@ test('a wrong password: the explanation stays, the refusal stands under the fiel
     d.getElementById('su-confirm').click();
     assert.ok(await waitFor(() => calls.length === 2));
     const error = d.getElementById('su-pw-error');
-    assert.ok(await waitFor(() => modal.style.display === 'flex' && !error.hidden));
+    assert.ok(await waitFor(() => modal.classList.contains('open') && !error.hidden));
     assert.equal(d.getElementById('su-msg').textContent, explanation, 'the explanation stays …');
     assert.equal(
       error.textContent,

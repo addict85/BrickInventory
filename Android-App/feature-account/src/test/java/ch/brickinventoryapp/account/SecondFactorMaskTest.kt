@@ -32,11 +32,9 @@ import androidx.core.content.IntentCompat
 import ch.brickinventoryapp.account.ui.SecondFactorUiState
 import ch.brickinventoryapp.account.ui.screens.CODES_FILE
 import ch.brickinventoryapp.account.ui.screens.SecondFactorRequiredMask
-import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.auth.secretCopyable
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.components.LocalStepGuard
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import ch.brickinventoryapp.ui.util.LocalSdkLevel
 import org.junit.After
@@ -71,6 +69,7 @@ import java.util.Locale
  *   codes-share-via-clipboard      "Share" puts the codes on the clipboard → red "die Notfallcodes lassen sich teilen …"
  *   codes-copyable-again         a button copies the codes to the clipboard → red "kein Knopf der Codes …"
  *   key-copy-before-33     key copyable from API 30 → red "der Schluessel ist erst ab API 33 …"
+ *   key-after-link          KeyForTheApp with the link button first again → red "the key stands above the link"
  *   codes-save-as-share       "Save as file" shares again (ACTION_SEND) → red "die Notfallcodes lassen sich als Datei speichern …" (not measured locally)
  */
 @RunWith(RobolectricTestRunner::class)
@@ -105,8 +104,6 @@ class SecondFactorMaskTest {
                 CompositionLocalProvider(
                     LocalDensity provides Density(d.density, font),
                     LocalSdkLevel provides level.value,
-                    // The device lock counts as confirmed; the mask is what's checked.
-                    LocalStepGuard provides StepGuard { _, dann -> dann() },
                 ) {
                     SecondFactorRequiredMask(
                         uiState = uiState.value,
@@ -114,6 +111,8 @@ class SecondFactorMaskTest {
                         onConfirm = { confirmed += it },
                         onNext = { nextTapped++ },
                         onLogout = { loggedOut++ },
+                        // The device lock counts as confirmed; the mask is what's checked.
+                        guard = { _, next -> next() },
                     )
                 }
             }
@@ -266,6 +265,16 @@ class SecondFactorMaskTest {
     }
 
     @Test
+    fun `typing the key comes first, the link to the app is a convenience with its hint`() {
+        uiState.value = setup
+        show()
+        val keyTop = compose.onNodeWithText(key.chunked(4).joinToString(" ")).fetchSemanticsNode().boundsInRoot.top
+        val linkTop = button(R.string.zf_open_app).fetchSemanticsNode().boundsInRoot.top
+        assertTrue("the key stands above the link", keyTop < linkTop)
+        compose.onNodeWithText(text(R.string.zf_open_app_hint)).assertExists()
+    }
+
+    @Test
     fun `without an authenticator app the hint is announced`() {
         uiState.value = setup
         show()
@@ -293,7 +302,7 @@ class SecondFactorMaskTest {
         val je = listOf(
             SecondFactorUiState(active = false) to listOf(R.string.zf_required_title, R.string.zf_required_short,
                 R.string.common_learn_more, R.string.zf_required_password, R.string.setup_continue, R.string.settings_logout),
-            setup to listOf(R.string.zf_required_title, R.string.zf_step_app, R.string.zf_open_app,
+            setup to listOf(R.string.zf_required_title, R.string.zf_step_type, R.string.zf_open_app, R.string.zf_open_app_hint,
                 R.string.zf_copy_key, R.string.zf_confirm),
             codes to listOf(R.string.zf_required_codes_title, R.string.zf_codes_hint,
                 R.string.zf_share, R.string.zf_codes_saved, R.string.zf_required_next),

@@ -2,14 +2,11 @@ package ch.brickinventoryapp.account
 
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import ch.brickinventoryapp.account.ui.SecondFactorUiState
 import ch.brickinventoryapp.account.ui.screens.SecondFactorCard
-import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.model.appearance.Design
-import ch.brickinventoryapp.ui.components.LocalStepGuard
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -42,10 +39,8 @@ class SecondFactorCardPrivacyTest {
     private fun show() {
         compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
-                CompositionLocalProvider(LocalStepGuard provides StepGuard { _, then -> then() }) {
-                    SecondFactorCard(uiState.value, onSetUp = {}, onConfirm = {}, onNewCodes = {},
-                        onTurnOff = {}, onBack = {})
-                }
+                SecondFactorCard(uiState.value, onSetUp = {}, onConfirm = {}, onNewCodes = {},
+                    onTurnOff = {}, onBack = {}, guard = { _, then -> then() })
             }
         }
         compose.waitForIdle()

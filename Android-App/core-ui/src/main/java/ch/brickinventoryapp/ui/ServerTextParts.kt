@@ -26,6 +26,7 @@ public fun partText(res: Resources, p: TextPartView): String {
     // "3 / 5 loaded" reads the same for one and many.
     fun s(key: String) = p.values[key].orEmpty()
     fun plural(@PluralsRes id: Int, vararg more: Any) = res.getQuantityString(id, n("n"), n("n"), *more)
+    fun count(@PluralsRes id: Int, key: String) = res.getQuantityString(id, n(key), n(key))
     return when (p.code) {
         "part_mapped" -> res.getString(R.string.mgmt_part_part_mapped, s("n"), s("total"))
         "all_mapped" -> if (n("n") == 0) res.getString(R.string.mgmt_part_nothing_to_map) else plural(R.plurals.mgmt_part_all_mapped)
@@ -50,7 +51,8 @@ public fun partText(res: Resources, p: TextPartView): String {
         "percent" -> res.getString(R.string.mgmt_part_percent, s("pct"))
         "megabytes" -> res.getString(R.string.mgmt_part_megabytes, s("mb"))
         "instruction_pending" -> res.getString(R.string.mgmt_part_instruction_pending, s("set"), s("n"))
-        "images_found" -> res.getString(R.string.mgmt_part_images_found, s("sets"), s("parts"), s("figs"))
+        "images_found" -> res.getString(R.string.mgmt_part_images_found, count(R.plurals.mgmt_images_sets, "sets"),
+            count(R.plurals.mgmt_images_parts, "parts"), count(R.plurals.mgmt_images_figs, "figs"))
         "loaded" -> res.getString(R.string.mgmt_part_loaded, s("n"), s("total"))
         "images_all_cached" -> res.getString(R.string.mgmt_part_images_all_cached)
         "csv_colors" -> res.getString(R.string.startup_step_csv_colors)

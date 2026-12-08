@@ -2,7 +2,7 @@ import type { DbInterface } from '../../../db/database';
 import { marketPriceSql } from '../readPort';
 import type { Columns, Tables } from '../../../db/rows';
 
-/** An alert as overview and detail read it; `besitzt` from BESITZT. */
+/** An alert as overview and detail read it; `owns` from OWNS (is the set in the viewer's scope). */
 export type AlarmRow = Columns<
   'price_alerts',
   | 'set_number'

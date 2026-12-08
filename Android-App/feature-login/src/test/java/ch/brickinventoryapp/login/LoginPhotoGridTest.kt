@@ -7,6 +7,7 @@ import ch.brickinventoryapp.login.ui.screens.LoginActions
 import ch.brickinventoryapp.login.ui.screens.LoginScreen
 import ch.brickinventoryapp.login.ui.screens.LoginScreenState
 import ch.brickinventoryapp.login.ui.screens.SetupScreen
+import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.ui.testing.PhotoStudio
 import ch.brickinventoryapp.ui.testing.driveUntil
 import org.junit.After
@@ -57,11 +58,11 @@ class LoginPhotoGridTest(private val design: String, private val dark: Boolean, 
     }
 
     @Test
-    fun setUp() = photo("setup") { SetupScreen(currentUrl = "https://brick.fritz.box", onSave = {}, development = false) }
+    fun setUp() = photo("setup") { SetupScreen(currentUrl = "https://brick.fritz.box", onSave = {}, addresses = NetworkAddressRules, development = false) }
 
     /** A saved http address from an older version: at the top the instructions for https. */
     @Test
-    fun setUpLegacyStock() = photo("setup-legacy") { SetupScreen(currentUrl = "http://nas:3000", onSave = {}, development = false) }
+    fun setUpLegacyStock() = photo("setup-legacy") { SetupScreen(currentUrl = "http://nas:3000", onSave = {}, addresses = NetworkAddressRules, development = false) }
 
     @Test
     fun register() = photo("register") {

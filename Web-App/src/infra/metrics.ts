@@ -18,7 +18,7 @@ interface Family {
 }
 
 /** Seconds, from a fast request to a slow job. */
-export const DEFAULT_BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 300] as const;
+const DEFAULT_BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 300] as const;
 /** A label from outside (route, host) must not grow a family without bound. */
 const MAX_SERIES = 2000;
 

@@ -56,7 +56,7 @@ function groups(ip: string): number[] {
 
 /** ::ffff:a.b.c.d, ::a.b.c.d and 64:ff9b::a.b.c.d reach an IPv4 address: that one
  * is checked (blocking NAT64 entirely would break DNS64). :: and ::1 are real IPv6 addresses. */
-export function normalized(ip: string): string {
+function normalized(ip: string): string {
   if (!net.isIPv6(ip)) return ip;
   const g = groups(ip);
   const mapped = g.slice(0, 5).every(x => x === 0) && g[5] === 0xffff;
@@ -70,7 +70,7 @@ export function normalized(ip: string): string {
 const type = (ip: string) => (net.isIPv6(ip) ? 'ipv6' : 'ipv4');
 
 /** For fetches from public services (Rebrickable, LEGO, CDNs). */
-export function publicAddress(raw: string): boolean {
+function publicAddress(raw: string): boolean {
   if (!net.isIP(raw)) return false;
   const ip = normalized(raw);
   return ![NIE, LOOPBACK, INTERN].some(b => b.check(ip, type(ip)));
@@ -99,7 +99,7 @@ function inContainer(): boolean {
   return fs.existsSync('/.dockerenv') || fs.existsSync('/run/.containerenv');
 }
 
-export class TargetLocked extends Error {
+class TargetLocked extends Error {
   readonly code = 'ETARGETLOCKED';
   constructor(host: string) {
     super(`${host.slice(0, 80)} resolves to no allowed address`);
@@ -110,7 +110,7 @@ type Address = { address: string; family: number };
 type LookupCallback = (err: NodeJS.ErrnoException | null, address: string | Address[], family?: number) => void;
 
 /** As `lookup` for net/tls/https: blocked addresses drop out; if none remains, the connection fails. */
-export function checkingLookup(allowed: (ip: string) => boolean) {
+function checkingLookup(allowed: (ip: string) => boolean) {
   return (host: string, opt: dns.LookupOptions, callback: LookupCallback): void => {
     dns.lookup(host, { ...opt, all: true }, (err, addresses) => {
       if (err) return callback(err, '');

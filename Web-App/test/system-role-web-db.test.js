@@ -23,6 +23,10 @@
  *   H  `security_invoker = true` deleted in 0120 → red in the same test (all three views
  *      „ohne security_invoker“; without the list comparison: „durch die Sicht nur das eigene
  *      Konto“, a also saw b)
+ *   I  (08.12.2026) in app-role.sh the web system role left out of the REVOKE on assert_account and
+ *      0150 without its REVOKE … FROM PUBLIC → red: “… exactly these table privileges” (assert: true)
+ *   J  (08.12.2026) a request without a row in user_sessions → red: “a request does not update the
+ *      catalog itself …” (Nicht angemeldet: the database proves the account from the session)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -113,10 +117,12 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
       `SELECT has_function_privilege($1, 'delete_account_from_backups(integer)', 'EXECUTE') AS copies,
               has_function_privilege($1, 'accounts_with_set(text)', 'EXECUTE') AS num,
               has_function_privilege($1, 'admin_log_cleanup()', 'EXECUTE') AS "cleanUp",
+              has_function_privilege($1, 'assert_account(integer)', 'EXECUTE') AS "assert",
+              has_function_privilege($1, 'account_proof_record(integer)', 'EXECUTE') AS record,
               (SELECT rolbypassrls FROM pg_roles WHERE rolname = $1) AS bypass`,
       [WEB],
     );
-    assert.deepEqual(fn, { copies: true, num: true, cleanUp: false, bypass: true });
+    assert.deepEqual(fn, { copies: true, num: true, cleanUp: false, assert: false, record: false, bypass: true });
   });
 
   await t.test('every view reads with the rights of the querying role, the web role only the named ones', async tt => {
@@ -208,7 +214,14 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
     await db.run(`DELETE FROM jobs WHERE type = 'catalog_followup'`);
     await db.run(`INSERT INTO parts_catalog_pending (number) VALUES ('3001')`);
     const { summaryFresh } = _req('src/parts/summary.js');
-    await asWebRequest({ session: { userId: uid } }, () => summaryFresh(uid));
+    // A request proves its account with its session (migration 0150): a real row, as the store writes it.
+    const sid = `systemweb-teile-${process.pid}`;
+    await db.run(
+      `INSERT INTO user_sessions (sid, sess, expire)
+       VALUES (encode(sha256(convert_to($1, 'UTF8')), 'hex'), $2, now() + interval '1 hour')`,
+      [sid, JSON.stringify({ userId: uid })],
+    );
+    await asWebRequest({ session: { userId: uid }, sessionID: sid }, () => summaryFresh(uid));
     const open = async () => (await db.get('SELECT count(*)::int AS n FROM parts_catalog_pending')).n;
     assert.equal(await open(), 1, 'the request emptied the queue');
     assert.ok(await db.get(`SELECT 1 FROM jobs WHERE type = 'catalog_followup' AND status = 'pending'`));
@@ -230,6 +243,8 @@ test('Web-Systemrolle', { concurrency: 1, timeout: 180_000 }, async t => {
       PORT: String(port),
       TRUST_PROXY: 'false',
       ROLE: 'web',
+      // The web runtime role, as in compose.yaml: without assert_account (migration 0150).
+      DATABASE_URL: process.env.TEST_DB_WEB_URL,
       PGSYSTEM_USER: WEB,
       PGSYSTEM_PASSWORD: process.env.PGSYSTEM_WEB_PASSWORD,
     };

@@ -7,6 +7,7 @@ import ch.brickinventoryapp.model.domain.PdfStep
 import ch.brickinventoryapp.services.service.PdfExportState
 import ch.brickinventoryapp.services.service.PdfFollowUp
 import ch.brickinventoryapp.services.service.PdfNotifier
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +26,7 @@ import java.io.File
  *   pdf-worker-done-silent  Done no longer calls ready() → red „a finished export posts …“
  *   pdf-worker-bar-stays    clearProgress() taken out of finally → red „a cancelled run …“
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class PdfFollowUpTest {
 
     private class Recorder : PdfNotifier {

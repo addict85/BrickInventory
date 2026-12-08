@@ -44,12 +44,12 @@ test('user menu: keyboard following the menu pattern', { timeout: 120_000 }, asy
     b.evaluate(`(() => { const a = document.activeElement;
     return a.id || a.getAttribute('data-arg') || a.className || a.tagName; })()`);
   const open = () =>
-    b.evaluate(`document.getElementById('umenu-pop').style.display !== 'none'
+    b.evaluate(`!document.getElementById('umenu-pop').hidden
     && document.getElementById('btn-umenu').getAttribute('aria-expanded') === 'true'`);
   const entries = await b.evaluate(`[...document.querySelectorAll('#umenu-pop [role=menuitem]')]
-    .filter(e => e.style.display !== 'none').map(e => e.id || e.getAttribute('data-arg'))`);
-  // Only the account: tools and stock are on "Mehr", the menu no longer repeats them.
-  assert.deepEqual(entries, ['profile', 'app', 'btn-logout']);
+    .filter(e => !e.hidden).map(e => e.id || e.getAttribute('data-arg'))`);
+  // Only the account and the source link (AGPL section 13): tools and stock are on "Mehr".
+  assert.deepEqual(entries, ['profile', 'app', 'umenu-source', 'btn-logout']);
 
   await b.evaluate(`document.getElementById('btn-umenu').focus(); true`);
   await taste('Enter');

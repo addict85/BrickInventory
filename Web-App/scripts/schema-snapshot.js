@@ -164,7 +164,9 @@ async function main() {
   target.pathname = '/' + name;
   process.env.DATABASE_URL = target.toString();
   const dbModule = require(path.join(__dirname, '..', 'dist', 'db', 'database.js'));
-  const db = dbModule.createDb(dbModule.dbConfigFromEnvironment());
+  const db = dbModule.createDb(
+    dbModule.dbConfigFromEnvironment(require(path.join(__dirname, '..', 'dist', 'src', 'infra', 'config.js')).config()),
+  );
   try {
     await db.initSchemaOnce();
     fs.writeFileSync(OUT_FILE, await schemaText(db));

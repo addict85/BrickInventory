@@ -75,15 +75,15 @@ export async function openPdfViewer(url, title, opt = {}) {
     pages.scrollTop = 0;
   }
   if (loading) {
-    loading.style.display = 'flex';
+    loading.hidden = false;
     setHtml(loading, html`${html`<div class="spin"></div><span>`}${tRaw('pdf.loading')}${html`</span>`}`);
   }
-  modal.style.display = 'flex';
-  document.body.style.overflow = 'hidden';
+  modal.classList.add('open');
+  document.body.classList.add('pdf-open');
 
   const pdfjsLib = await loadPdfjs();
   if (!pdfjsLib) {
-    if (loading) setHtml(loading, html`<span data-style="color:#f88;padding:20px">${tRaw('pdf.lib_missing')}</span>`);
+    if (loading) setHtml(loading, html`<span class="pdf-load-error">${tRaw('pdf.lib_missing')}</span>`);
     return;
   }
   try {
@@ -104,12 +104,12 @@ export async function openPdfViewer(url, title, opt = {}) {
           },
     );
     pdfviewerState.doc = await task.promise;
-    if (loading) loading.style.display = 'none';
+    if (loading) loading.hidden = true;
     await _renderPdfLazy(pdfviewerState.doc, pages);
   } catch (e) {
     if (loading) {
-      loading.style.display = 'flex';
-      setHtml(loading, html`<span data-style="color:#f88;padding:20px;text-align:center">${loadFailureText(e)}</span>`);
+      loading.hidden = false;
+      setHtml(loading, html`<span class="pdf-load-error">${loadFailureText(e)}</span>`);
     }
   }
 }
@@ -161,7 +161,6 @@ async function _renderPdfLazy(pdf, container) {
     // The page is an image without a text layer; its name at least tells screen readers where they are.
     ph.setAttribute('role', 'img');
     ph.setAttribute('aria-label', tRaw('pdf.page_of', { n, m: pdf.numPages }));
-    ph.style.cssText = 'background:var(--s200);box-shadow:0 1px 5px rgba(0,0,0,.35);flex-shrink:0;margin:0 auto';
     _pdfMassPlaceholder(ph);
     container.appendChild(ph);
   }
@@ -207,7 +206,6 @@ async function _renderPdfPage(pdf, n, ph) {
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(vp.width);
     canvas.height = Math.round(vp.height);
-    canvas.style.cssText = 'width:100%;height:100%;display:block';
     canvas.setAttribute('aria-hidden', 'true');
     // The page stays white, even if the placeholder behind it is dimmed in the dark theme.
     const task = page.render({ canvasContext: canvas.getContext('2d'), viewport: vp, background: '#fff' });
@@ -324,7 +322,7 @@ function pdfZoomReset() {
 /** @param {KeyboardEvent} ev */
 function _pdfKey(ev) {
   const modal = G('pdf-viewer-modal');
-  if (modal?.style.display !== 'flex') return;
+  if (!modal?.classList.contains('open')) return;
   // In an input field + has a different meaning.
   const a = /** @type {HTMLElement | null} */ (document.activeElement);
   if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable)) return;
@@ -378,8 +376,8 @@ function closePdfViewer() {
     } catch (_) {}
     pdfviewerState.doc = null;
   }
-  modal.style.display = 'none';
-  document.body.style.overflow = '';
+  modal.classList.remove('open');
+  document.body.classList.remove('pdf-open');
 }
 
 // Printing: open the native viewer in a new tab (prints all pages reliably, without having to render the whole

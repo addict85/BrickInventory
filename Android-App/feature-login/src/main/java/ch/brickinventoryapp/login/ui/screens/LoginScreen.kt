@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.*
 import androidx.compose.ui.unit.dp
+import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.login.ui.LoginForm
 import ch.brickinventoryapp.login.ui.QrAccount
 import ch.brickinventoryapp.model.text.Message
@@ -30,6 +31,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.BrandsHeader
 import ch.brickinventoryapp.ui.components.KeyboardWithoutLearn
 import ch.brickinventoryapp.ui.components.LoginCard
+import ch.brickinventoryapp.ui.components.NoConfirmation
 import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.components.withFont
@@ -81,7 +83,12 @@ public interface LoginActions {
  * intent filter on an address that everyone sets themselves.
  */
 @Composable
-public fun LoginScreen(state: LoginScreenState, actions: LoginActions) {
+public fun LoginScreen(
+    state: LoginScreenState,
+    actions: LoginActions,
+    /** The device lock before a token with full access; the route passes the activity's. */
+    guard: StepGuard = NoConfirmation,
+) {
     // A planted tap can sign in here or confirm a passkey. The
     // visual protection for a revealed password is brought along by the PasswordField itself.
     OverlayGuard()
@@ -95,7 +102,7 @@ public fun LoginScreen(state: LoginScreenState, actions: LoginActions) {
             header = { LoginHeader(state.serverUrl, state.qrConfirmation, actions::changeServer) },
         ) { wide ->
             if (!wide) Spacer(Modifier.height(28.dp))
-            LoginFormCard(state, actions, wide)
+            LoginFormCard(state, actions, wide, guard)
         }
     }
 }
@@ -143,7 +150,7 @@ private fun LoginHeader(serverUrl: String, qrConfirmation: String?, onChangeServ
 
 /** The card with the current form; name, password and code live here, not in the ViewModel. */
 @Composable
-private fun LoginFormCard(state: LoginScreenState, actions: LoginActions, wide: Boolean) {
+private fun LoginFormCard(state: LoginScreenState, actions: LoginActions, wide: Boolean, guard: StepGuard) {
     var username by rememberSaveable { mutableStateOf("") }
     // remember, not rememberSaveable: saved state ends up in the bundle and on a
     // process death on disk (ActivityManager) — no place for passwords and codes.
@@ -162,7 +169,8 @@ private fun LoginFormCard(state: LoginScreenState, actions: LoginActions, wide: 
                     val next = change(LoginInput(username, password, code, codeOpen))
                     username = next.username; password = next.password; code = next.code; codeOpen = next.codeOpen
                 },
-                focusMgr = focusMgr)
+                focusMgr = focusMgr,
+                guard = guard)
 
             LoginForm.REGISTER -> RegisterFields(
                 running = state.account.running, message = accountMessage, error = accountError,

@@ -13,7 +13,8 @@ const COUNTS = [
   { table: 'price_alerts', owned: false },
 ] as const;
 
-/** Condition: the set with number `nummer` counts for some account. */
+/** Condition: the set `number` (an SQL expression) is owned, wanted or watched by some account; the
+ * catalog keeps such sets when it swaps and fetches their images first. */
 export const setCounts = (number: string) =>
   `(${COUNTS.map(z => `EXISTS (SELECT 1 FROM ${z.table} WHERE set_number = ${number})`).join(' OR ')})`;
 

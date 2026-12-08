@@ -1,11 +1,13 @@
 // For both apps: cookie and token. The work lives in src/vouchers/service.ts.
 import type express from 'express';
 import multer from 'multer';
-import { FORM_LIMITS, totalSufficesFor, uploadTotalMb } from '../../src/http/fileUpload';
+import { FORM_LIMITS, totalSufficesFor } from '../../src/http/fileUpload';
 import { FOREIGN_FILE_CSP } from '../../src/http/serveFile';
 import { DomainError, fileError, type ErrorCode, failDomain } from '../../src/infra/errorTexts';
 import { GAP_SEC, TICKET_SEC, readAs, masked, type VoucherRow } from '../../src/vouchers';
-import { accountGate, guardFor } from './middleware';
+import { guardFor } from '../../src/account/http/inbox';
+import { accountGate } from '../../src/account/http/requestLimits';
+import { requireRevealRelease } from '../../src/account/http/revealRelease';
 import { pageFrom } from '../../src/infra/page';
 import { contractRouter, type Request0, type Reply } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
@@ -37,7 +39,7 @@ function locked(reason: string, waitSeconds: number): never {
   throw new DomainError('too_many', code, vars, { reason, waitSeconds });
 }
 
-type Deps = Pick<Services, 'account' | 'vouchers'>;
+type Deps = Pick<Services, 'account' | 'vouchers' | 'config'>;
 
 export function buildVouchersRouter(d: Deps) {
   const { requireToken } = guardFor(d.account);
@@ -61,8 +63,8 @@ export function buildVouchersRouter(d: Deps) {
     requireToken,
     accountGate('voucherPdf'),
     async (req: express.Request, _res: express.Response, next: express.NextFunction) => {
-      if (!(await totalSufficesFor(Number(req.headers['content-length']) || 0)))
-        failDomain('storage_full', 'upload_total_full', { mb: uploadTotalMb() });
+      if (!(await totalSufficesFor(Number(req.headers['content-length']) || 0, d.config)))
+        failDomain('storage_full', 'upload_total_full', { mb: d.config.uploadTotalMb });
       next();
     },
     upload.single('file'),
@@ -70,13 +72,17 @@ export function buildVouchersRouter(d: Deps) {
   );
 
   // The batch paths BEFORE the :id paths: otherwise `:id` would catch the word "export".
-  router.endpoint('POST /api/v2/vouchers/export/pdf-grant', requireToken, req => postVouchersExportPdfGrant(d, req));
+  router.endpoint('POST /api/v2/vouchers/export/pdf-grant', requireToken, (req, res) =>
+    postVouchersExportPdfGrant(d, req, res),
+  );
   router.endpoint('GET /api/v2/vouchers/export/pdf', requireToken, (req, res) => getVouchersExportPdf(d, req, res));
   router.endpoint('PUT /api/v2/vouchers/:id', requireToken, req => putVouchers(d, req));
   router.endpoint('DELETE /api/v2/vouchers/:id', requireToken, req => deleteVouchers(d, req));
   router.endpoint('POST /api/v2/vouchers/:id/restore', requireToken, req => postVouchersRestore(d, req));
-  router.endpoint('POST /api/v2/vouchers/:id/plaintext', requireToken, req => postVouchersPlaintext(d, req));
-  router.endpoint('POST /api/v2/vouchers/:id/pdf-grant', requireToken, req => postVouchersPdfGrant(d, req));
+  router.endpoint('POST /api/v2/vouchers/:id/plaintext', requireToken, (req, res) =>
+    postVouchersPlaintext(d, req, res),
+  );
+  router.endpoint('POST /api/v2/vouchers/:id/pdf-grant', requireToken, (req, res) => postVouchersPdfGrant(d, req, res));
   router.endpoint('GET /api/v2/vouchers/:id/pdf', requireToken, (req, res) => getVouchersPdf(d, req, res));
   router.endpoint('POST /api/v2/vouchers/:id/balance', requireToken, req => postVouchersBalance(d, req));
   return router;
@@ -101,7 +107,12 @@ async function postVouchersPdf(d: Deps, req: Request0<'POST /api/v2/vouchers/pdf
 
 // Showing or deleting a voucher needs only the login, as the owner decided; an app token
 // still needs the device key's approval (`step` in the contract).
-async function postVouchersExportPdfGrant(d: Deps, req: Request0<'POST /api/v2/vouchers/export/pdf-grant'>) {
+async function postVouchersExportPdfGrant(
+  d: Deps,
+  req: Request0<'POST /api/v2/vouchers/export/pdf-grant'>,
+  res: Reply<'POST /api/v2/vouchers/export/pdf-grant'>,
+) {
+  await requireRevealRelease(d.account, req, res);
   return { ticket: await d.vouchers.releasePdf(req.apiUser.user_id, null), valid_seconds: TICKET_SEC };
 }
 
@@ -139,13 +150,23 @@ async function postVouchersRestore(d: Deps, req: Request0<'POST /api/v2/vouchers
   return { voucher: forOuter(await d.vouchers.restoreVoucher(req.apiUser.user_id, req.pathArgs.id)) };
 }
 
-async function postVouchersPlaintext(d: Deps, req: Request0<'POST /api/v2/vouchers/:id/plaintext'>) {
+async function postVouchersPlaintext(
+  d: Deps,
+  req: Request0<'POST /api/v2/vouchers/:id/plaintext'>,
+  res: Reply<'POST /api/v2/vouchers/:id/plaintext'>,
+) {
+  await requireRevealRelease(d.account, req, res);
   const id = req.pathArgs.id;
   const z = await d.vouchers.voucherPlaintext(req.apiUser.user_id, id);
   return { id: z.id, number: z.number, pin: z.pin };
 }
 
-async function postVouchersPdfGrant(d: Deps, req: Request0<'POST /api/v2/vouchers/:id/pdf-grant'>) {
+async function postVouchersPdfGrant(
+  d: Deps,
+  req: Request0<'POST /api/v2/vouchers/:id/pdf-grant'>,
+  res: Reply<'POST /api/v2/vouchers/:id/pdf-grant'>,
+) {
+  await requireRevealRelease(d.account, req, res);
   const id = req.pathArgs.id;
   return { ticket: await d.vouchers.releasePdf(req.apiUser.user_id, id), valid_seconds: TICKET_SEC };
 }

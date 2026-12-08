@@ -71,6 +71,9 @@ private fun KeepScreenOnWhile(isLoading: Boolean) {
  * The viewer at the navigation destination: fetches the ViewModel and triggers the loading.
  * The screen underneath now only gets the state.
  */
+// A deliberate exception to LoadInComposable: a download of up to 300 MB must not stop five seconds
+// after the screen goes to the background (WHILE_SHOWN); open() loads each address once per ViewModel.
+@Suppress("LoadInComposable")
 @Composable
 internal fun PdfViewerRoute(
     pdfUrl: String,

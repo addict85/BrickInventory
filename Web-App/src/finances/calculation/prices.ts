@@ -211,7 +211,7 @@ export async function fetchPrice(
   const catalogRow = pre?.catalog
     ? pre.catalog.get(withVersion(setNumber)) || null
     : await k.catalog.catalogEntry(setNumber);
-  if (withoutBricklinkPrice(catalogRow))
+  if (withoutBricklinkPrice(catalogRow, k.clock.now()))
     return { ...WITHOUT_PRICE, from_cache: true, no_price: true, bl_unknown: true };
   const ttl = hours(ttlHours);
   const source: PriceSource = {
@@ -276,6 +276,7 @@ export function setPriceFromStock(
   if (
     withoutBricklinkPrice(
       (pre.catalog.get(withVersion(setNumber)) as Parameters<typeof withoutBricklinkPrice>[0]) ?? null,
+      now,
     )
   )
     return { ...WITHOUT_PRICE, from_cache: true, no_price: true, bl_unknown: true };

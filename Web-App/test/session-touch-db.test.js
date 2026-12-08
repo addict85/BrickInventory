@@ -36,7 +36,7 @@ const WRITE = /UPDATE "?user_sessions"? SET expire/;
 /** A server with a real session store; `deadline` controls the throttling. */
 async function startServer(deadline, store) {
   const storage = new pgSession({ pool: db.pool, tableName: 'user_sessions', createTableIfMissing: false });
-  if (deadline !== null) touchThrottle(storage, deadline);
+  if (deadline !== null) touchThrottle(storage, deadline, require('./helpers/sources').testServices().clock);
   const app = express();
   app.use(
     store ??
@@ -126,7 +126,15 @@ test('session: always read, written only every few minutes', async t => {
     );
 
     // ── 4. The store of startup/app.ts is throttled too ─────────────────
-    const c = await startServer(null, sessionInPostgres(db.pool, process.env.SESSION_SECRET, config()));
+    const c = await startServer(
+      null,
+      sessionInPostgres(
+        db.pool,
+        process.env.SESSION_SECRET,
+        config(),
+        require('./helpers/sources').testServices().clock,
+      ),
+    );
     server.push(c.srv);
     const keksC = await signIn(c.base);
     seen.length = 0;

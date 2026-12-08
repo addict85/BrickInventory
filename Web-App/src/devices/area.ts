@@ -16,6 +16,7 @@ export function createDevices(a: DevicesDependencies, inspect?: Inspect<DevicesC
       newChallenge: bound(k)(deviceChallenge.newChallenge),
       resolveOne: bound(k)(deviceChallenge.resolveOne),
       checkApproval: bound(k)(deviceChallenge.checkApproval),
+      openProvenRelease: bound(k)(deviceChallenge.openProvenRelease),
       nonceForQrToken: bound(k)(deviceChallenge.nonceForQrToken),
     }),
     inspect,

@@ -39,7 +39,6 @@ import ch.brickinventoryapp.parts.ui.partsGraph
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.StartTarget
 import ch.brickinventoryapp.state.ui.startTarget
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.components.TransitionFrame
 import coil3.ImageLoader
 
@@ -78,7 +77,7 @@ fun BrickInventoryRoute(
     // CSV stream and reloading in the foreground are triggered by ViewModels and
     // activity (CsvImportViewModel, MainActivity.onResume), not by the composition.
 
-    val startDest = startRoute(startTarget(state.serverUrl, state.isLoggedIn, LocalAddressRules.current))
+    val startDest = startRoute(startTarget(state.serverUrl, state.isLoggedIn, activity.addressRules))
     val root: Any = if (startDest == CollectionTarget.Gallery) CollectionTarget.Gallery else LoginTarget.Area
     // The start of the sign-in stays as long as it runs: another one would rebuild the graph
     // and end its ViewModel in the middle of the QR sign-in.

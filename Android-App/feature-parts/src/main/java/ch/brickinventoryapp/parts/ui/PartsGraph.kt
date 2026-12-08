@@ -84,7 +84,7 @@ private fun NavGraphBuilder.partsTarget(navigation: PartsNavigation) {
         val partRoute = partsVm.delete.value.collectAsStateWithLifecycle().value
         UndoMessage(partRoute, stringResource(R.string.vm_set_deleted, partRoute?.name.orEmpty()), navigation.snackbar,
             partsVm.delete::undo, partsVm.delete::execute)
-        navigation.Tab(stringResource(R.string.nav_parts)) {
+        navigation.Tab(stringResource(R.string.nav_parts)) { outbox ->
             ScrollPositionKeeper(
                 PartsTarget.Parts.rollKey, partsGridState,
                 // `manualParts != null` means "the answer is back", even for manually
@@ -105,7 +105,8 @@ private fun NavGraphBuilder.partsTarget(navigation: PartsNavigation) {
                                 ?.find { it.partNumber == partNumber && it.colorId == colorId }
                                 ?.partName ?: partNumber)
                     },
-                    gridState = partsGridState
+                    gridState = partsGridState,
+                    outbox = outbox,
                 )
             }
         }
@@ -122,7 +123,7 @@ private fun NavGraphBuilder.minifigsTarget(navigation: PartsNavigation) {
         val minifigRoute = minifigsVm.delete.value.collectAsStateWithLifecycle().value
         UndoMessage(minifigRoute, stringResource(R.string.vm_set_deleted, minifigRoute?.name.orEmpty()), navigation.snackbar,
             minifigsVm.delete::undo, minifigsVm.delete::execute)
-        navigation.Tab(stringResource(R.string.nav_minifigs)) {
+        navigation.Tab(stringResource(R.string.nav_minifigs)) { outbox ->
             ScrollPositionKeeper(
                 PartsTarget.Minifigs.rollKey, minifigsGridState,
                 // Checked for completion, not content, as with the parts.
@@ -139,7 +140,8 @@ private fun NavGraphBuilder.minifigsTarget(navigation: PartsNavigation) {
                             figures.manualFigs?.find { it.figNumber == figNumber }
                                 ?.figName ?: figNumber)
                     },
-                    gridState = minifigsGridState
+                    gridState = minifigsGridState,
+                    outbox = outbox,
                 )
             }
         }
@@ -259,6 +261,7 @@ internal fun ListAndDetailRoute(
                     setItem.colorId.takeIf { kind == ItemKind.PART })
             }
             ListAndDetail(
+                onCloseDetail = { if (setItem.open) detailVm.closeSetItem() else manual = null },
                 list = {
                     CompositionLocalProvider(LocalOpenDetail provides openPart) {
                         list(openManual)

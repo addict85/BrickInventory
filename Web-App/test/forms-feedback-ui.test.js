@@ -30,7 +30,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { openUi, waitFor, tick, view } = require('./helpers/ui');
+const { openUi, waitFor, tick, view, switchTab } = require('./helpers/ui');
 
 const SN = '10305-1';
 const remove = (o, path) => o.calls.filter(a => a.method === 'DELETE' && a.url.includes(path));
@@ -95,8 +95,8 @@ test('delete alert without question, with undo', async () => {
     assert.ok(await waitFor(() => remove(o, `/sets/${SN}/alert`).length === 1));
     assert.equal(browserConfirm, 0);
     assert.notEqual(
-      o.d.getElementById('confirm-modal').style.display,
-      'flex',
+      o.d.getElementById('confirm-modal').classList.contains('open'),
+      true,
       'Confirmation before something restorable',
     );
     const backward = await waitFor(
@@ -144,8 +144,10 @@ test('storage locations', async () => {
     again.value = '  ';
     again.dispatchEvent(new o.w.Event('change', { bubbles: true }));
     assert.ok(
-      await waitFor(() => o.d.querySelector('#toasts .toast.error, #toasts .toast-error, #toasts [class*="error"]')),
-      'empty name without an error',
+      await waitFor(
+        () => again.getAttribute('aria-invalid') === 'true' && !o.d.getElementById('location-2-error')?.hidden,
+      ),
+      'empty name without an error at the field',
     );
 
     const fresh = o.d.getElementById('storage-new');
@@ -187,6 +189,7 @@ test('voucher sum per currency', async () => {
 test('create account: rules at the field before the password prompt', async () => {
   const o = await openUi({}, { browserLanguage: 'de-DE' });
   try {
+    await switchTab(o.w, 'settings');
     o.d.getElementById('nu-n').value = 'Bert Müller';
     o.d.getElementById('nu-p').value = 'Lang-genug-Passwort-1';
     o.d.getElementById('btn-cu').click();
@@ -195,7 +198,11 @@ test('create account: rules at the field before the password prompt', async () =
       !o.d.getElementById('nu-n-error')?.hidden && o.d.getElementById('nu-n-error')?.textContent.trim(),
       'Name without an error at the field',
     );
-    assert.notEqual(o.d.getElementById('confirm-modal').style.display, 'flex', 'Password prompt despite a wrong name');
+    assert.equal(
+      o.d.getElementById('confirm-modal').classList.contains('open'),
+      false,
+      'Password prompt despite a wrong name',
+    );
     o.d.getElementById('nu-n').value = 'bert';
     o.d.getElementById('nu-p').value = 'short';
     o.d.getElementById('btn-cu').click();

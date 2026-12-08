@@ -2,7 +2,7 @@ import { logAndContinue } from '../infra/error';
 import { withVersion } from '../contract/setNumber';
 import type { CatalogRow } from './rows';
 import type { MinifigsContext } from './context';
-export type { MinifigPart, CatalogRow } from './rows';
+export type { CatalogRow } from './rows';
 
 function catalogParts(k: MinifigsContext, figNumber: string): Promise<CatalogRow[]> {
   return k.minifigParts.catalogPartsOfMinifig(figNumber);

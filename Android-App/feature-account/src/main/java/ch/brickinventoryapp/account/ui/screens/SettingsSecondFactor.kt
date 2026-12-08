@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import ch.brickinventoryapp.account.ui.SecondFactorUiState
 import ch.brickinventoryapp.auth.SecretClipboard
+import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.auth.forTarget
 import ch.brickinventoryapp.auth.secretCopyable
 import ch.brickinventoryapp.model.step.StepAction
@@ -34,7 +35,7 @@ import ch.brickinventoryapp.model.util.otpauthAddress
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ButtonRow
 import ch.brickinventoryapp.ui.components.ErrorMessage
-import ch.brickinventoryapp.ui.components.LocalStepGuard
+import ch.brickinventoryapp.ui.components.NoConfirmation
 import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.SettingsCard
 import ch.brickinventoryapp.ui.components.announce
@@ -107,6 +108,8 @@ internal fun SecondFactorCard(
     onNewCodes: () -> Unit,
     onTurnOff: () -> Unit,
     onBack: () -> Unit,
+    /** The device lock before new codes or a new key stand in plain text; the route passes the activity's. */
+    guard: StepGuard = NoConfirmation,
 ) {
     // The confirmation code only in remember, see above.
     val draft = remember { FactorDraft() }
@@ -116,7 +119,7 @@ internal fun SecondFactorCard(
     }
     // New codes and a new key appear in plain text right after: only behind the
     // device lock (step protection). No password or code: the login is enough.
-    val protection = LocalStepGuard.current.forTarget(StepAction.SECOND_FACTOR)
+    val protection = guard.forTarget(StepAction.SECOND_FACTOR)
     val codesReason = stringResource(R.string.step_codes)
     val loading = secondFactorUiState.fetch.loading
 
@@ -213,30 +216,42 @@ private fun FreshCodes(codes: List<String>, onBack: () -> Unit) {
     Button(onClick = onBack, enabled = secured) { Text(stringResource(R.string.zf_codes_done)) }
 }
 
-/** The key: open the authenticator app with it, or type it in by hand (from API 33 also copy it). */
+/**
+ * The key: typed into the authenticator app is the main way, it works with every app and hands the secret to
+ * nobody else (from API 33 also copied). The QR code serves an authenticator on a second device and passes
+ * through no app here. Opening the otpauth link is a convenience for apps that register it: the system's
+ * picker passes the secret to whichever app is chosen, so a hint says so.
+ */
 @Composable
-private fun KeyForTheApp(secret: String, otpauth: String?) {
+internal fun KeyForTheApp(secret: String, otpauth: String?) {
     val context = LocalContext.current
     val selectionTitle = stringResource(R.string.zf_open_app)
     val keyLabel = stringResource(R.string.app_name)
     var withoutApp by rememberSaveable { mutableStateOf(false) }
     PrivacyShield()
-    Text(stringResource(R.string.zf_step_app), style = MaterialTheme.typography.bodySmall)
-    Button(
+    Text(stringResource(R.string.zf_step_type), style = MaterialTheme.typography.bodySmall)
+    Text(secret.chunked(4).joinToString(" "), fontFamily = FontFamily.Monospace,
+        style = MaterialTheme.typography.titleMedium)
+    if (secretCopyable(LocalSdkLevel.current)) {
+        Button(onClick = { SecretClipboard.copy(context, keyLabel, secret) }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.zf_copy_key))
+        }
+    }
+    otpauthAddress(otpauth)?.let { uri ->
+        Text(stringResource(R.string.zf_qr_hint), style = MaterialTheme.typography.bodySmall)
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { OtpauthQr(uri) }
+    }
+    OutlinedButton(
         onClick = {
             val uri = otpauthAddress(otpauth)
             withoutApp = uri == null || !openWithSelection(context, uri, selectionTitle)
         },
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        colors = secondaryButtonColors(), border = secondaryButtonRand(),
     ) { Text(stringResource(R.string.zf_open_app)) }
+    Text(stringResource(R.string.zf_open_app_hint), style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (withoutApp) {
         ErrorMessage(stringResource(R.string.zf_no_app), style = MaterialTheme.typography.bodySmall)
-    }
-    Text(secret.chunked(4).joinToString(" "),
-        fontFamily = FontFamily.Monospace)
-    if (secretCopyable(LocalSdkLevel.current)) {
-        OutlinedButton(onClick = { SecretClipboard.copy(context, keyLabel, secret) }, colors = secondaryButtonColors(), border = secondaryButtonRand()) {
-            Text(stringResource(R.string.zf_copy_key))
-        }
     }
 }

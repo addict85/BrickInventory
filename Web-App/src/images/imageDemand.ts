@@ -11,7 +11,7 @@ export const BATCH = 10;
 export const TICK_MS = 20_000;
 /** What nobody has looked at for days is not urgent. */
 export const NOTE_VALID_MS = 3 * 24 * 60 * 60 * 1000;
-export const IMAGE_DEMAND_KEY = 'image_demand';
+const IMAGE_DEMAND_KEY = 'image_demand';
 
 export function requestsPerMinute(): number {
   return BATCH * (60_000 / TICK_MS);
@@ -42,7 +42,10 @@ const ticks = (k: ImagesContext) => k.compartments.slot('image_demand:ticks', ()
 /** Once per set in 15 minutes, at most 5000 remembered: the image proxy asks for every
  * tile, and an account with invented numbers would otherwise fill the notes. */
 export function imageOnceReserve(k: ImagesContext, url: string, setNumber: string): void {
-  const remembered = k.compartments.slot('image_demand:remembered', () => new Cache<string, true>(5000, 15 * 60_000));
+  const remembered = k.compartments.slot(
+    'image_demand:remembered',
+    () => new Cache<string, true>(5000, { ms: 15 * 60_000, now: () => k.clock.now() }),
+  );
   if (remembered.hole(setNumber)) return;
   remembered.set(setNumber, true);
   rememberUsed(k, url, setNumber);

@@ -22,6 +22,8 @@ dependencies {
     // A passkey as step-up proof via the Credential Manager (screens/StepUpDialog.kt).
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services)
+    // The otpauth link as a QR code for an authenticator on a second device (screens/OtpauthQr.kt).
+    implementation(libs.zxing.core)
 
     // The tests build the repositories themselves (core-data testFixtures).
     testImplementation(project(":core-data"))

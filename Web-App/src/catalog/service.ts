@@ -15,7 +15,7 @@ type ThemeNode = repo.Theme;
 type ThemeTree = { byId: Map<number, ThemeNode>; children: Map<number, number[]>; pathName: Map<number, string> };
 const THEME_CACHE_TTL = 60 * 60 * 1000;
 const themesStorage = (k: CatalogContext) =>
-  k.compartments.slot('themeTree', () => new Cache<0, ThemeTree>(1, THEME_CACHE_TTL));
+  k.compartments.slot('themeTree', () => new Cache<0, ThemeTree>(1, { ms: THEME_CACHE_TTL, now: () => k.clock.now() }));
 
 async function getThemeTree(k: CatalogContext): Promise<ThemeTree> {
   const remembered = themesStorage(k).hole(0);

@@ -34,7 +34,7 @@ test('the login page renders and logs in with storage blocked', async () => {
     { loggedIn: false, browserLanguage: 'de-CH', before: blockStorage },
   );
   try {
-    assert.ok(await waitFor(() => d.getElementById('login-screen')?.style.display === 'flex'), 'login form shown');
+    assert.ok(await waitFor(() => d.getElementById('login-screen')?.hidden === false), 'login form shown');
     assert.equal(d.documentElement.lang, 'de');
     d.getElementById('lu').value = 'anna';
     d.getElementById('lp').value = 'falsch-falsch-1';

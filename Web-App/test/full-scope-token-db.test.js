@@ -51,7 +51,7 @@ test('a full-scope token needs more than the password', { concurrency: 1 }, asyn
     await db.pool.end().catch(() => {});
   });
   const secret = await zf.beginSetup(ids[1]);
-  assert.ok(Array.isArray(await zf.confirmSetup(ids[1], zf.hotp(zf.fromBase32(secret), zf.timeStep()))));
+  assert.ok(Array.isArray(await zf.confirmSetup(ids[1], zf.hotp(zf.fromBase32(secret), zf.timeStep(Date.now())))));
 
   const base = testServer(_req, { t }).base;
   const call = async (method, url, body, token) => {
@@ -80,7 +80,7 @@ test('a full-scope token needs more than the password', { concurrency: 1 }, asyn
   });
 
   await t.test('with the code the scope is voll, admin routes still wait for the device', async () => {
-    const r = await login(names[1], { code: zf.hotp(zf.fromBase32(secret), zf.timeStep() + 1) });
+    const r = await login(names[1], { code: zf.hotp(zf.fromBase32(secret), zf.timeStep(Date.now()) + 1) });
     assert.deepEqual([r.scope, r.stored], ['voll', 'voll']);
     const list = await call('GET', '/api/v2/auth/users', undefined, r.token);
     assert.equal(list.status, 403, JSON.stringify(list.body));

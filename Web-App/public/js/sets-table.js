@@ -60,13 +60,13 @@ export function valueCell(s) {
 export function tableRow(s) {
   const src = s.image_local || s.image_url || '';
   const name = s.name || s.set_number;
-  return html`<tr data-style="cursor:pointer" data-click="openModal" data-arg="${s.set_number}">
+  return html`<tr class="cursor-pointer" data-click="openModal" data-arg="${s.set_number}">
     <td>${src ? imageTag({ src: imgUrl(thumbUrl(src) || src, true), alt: '', ph: 'set' }) : html`<span class="image-ph" aria-hidden="true">${placeholderContent('set')}</span>`}</td>
-    <td>${rowsButton({ click: 'openModal', arg: s.set_number }, html`<span data-style="font-family:var(--mono);color:var(--b600);font-size:var(--fs-1);white-space:nowrap">${s.set_number}</span>`, tRaw('row.open', { name: s.name || s.set_number, nr: s.set_number }))}</td>
+    <td>${rowsButton({ click: 'openModal', arg: s.set_number }, html`<span class="item-number-small nowrap">${s.set_number}</span>`, tRaw('row.open', { name: s.name || s.set_number, nr: s.set_number }))}</td>
     <td>${s.name || '—'}</td><td>${s.year || '—'}</td><td>${s.theme || '—'}</td>
     <td>${s.pieces ? s.pieces.toLocaleString(locale()) : '—'}</td><td>${s.minifigs || '—'}</td>
     <td><span class="qbadge">×${s.quantity}</span></td>
-    <td data-style="font-size:var(--fs-1);color:var(--mut)">${s.last_purchase ? fmtDate(s.last_purchase) : '—'}</td>
+    <td class="text-small">${s.last_purchase ? fmtDate(s.last_purchase) : '—'}</td>
     <td class="number">${purchaseCell(s)}</td><td class="number" data-tab-value-for="${s.set_number}">${valueCell(s)}</td>
     <td>${s.instructions?.length ? html`<span class="ibadge">${ico('list')}${s.instructions.length}</span>` : '—'}</td>
     <td class="rows-actions" data-click="stopEvent"><button class="btn bs btn-sm" data-click="reimportParts" data-arg="${s.set_number}" title="${tRaw('detail.reimport_parts')}" aria-label="${tRaw('gallery.row.reimport', { name })}">${ico('refresh')}</button><button class="btn bs btn-sm" data-click="delSet"${genuine()} data-arg="${s.set_number}" title="${tRaw('detail.delete')}" aria-label="${tRaw('gallery.row.delete', { name })}">${TRASH_ICON_SVG}</button></td>

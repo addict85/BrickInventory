@@ -15,6 +15,7 @@ const LOCK_LINK: ReadonlySet<AccountNotice> = new Set([
   'token_added',
   'passkey_added',
   'qr_access_added',
+  'voucher_revealed',
 ]);
 
 type Details = {
@@ -31,7 +32,7 @@ type Details = {
 
 // Also runs before login and for other accounts (all administrators): it therefore reads
 // the recipient's language and household in the system frame.
-export function reportAccountChange(
+function reportAccountChange(
   k: AccountContext,
   uid: number,
   kind: AccountNotice,

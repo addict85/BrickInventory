@@ -1,5 +1,5 @@
 /** /api/v2/admin — every route through requireApiAdmin, so no handler can forget the check. */
-import { guardFor } from './middleware';
+import { guardFor } from '../../src/account/http/inbox';
 import { proxyHintStatus } from '../../src/http/proxyHint';
 import { pageFrom } from '../../src/infra/page';
 import { contractRouter, type Request0 } from '../../src/http/contractRouter';

@@ -20,7 +20,8 @@ export type AdminAction =
   | 'voucher_export'
   | 'takeover_announced'
   | 'takeover_cancelled'
-  | 'account_locked';
+  | 'account_locked'
+  | 'new_device_unmailed';
 
 /** Call before deleting — afterwards the name can no longer be determined. */
 export async function logEntry(

@@ -1,6 +1,6 @@
 /** User management for administrators: every change is logged. The admin login is
  * enough; the owner decided against asking for the password again. */
-import { guardFor } from '../api/middleware';
+import { guardFor } from '../../src/account/http/inbox';
 import { userId, signedInUserId, userName } from '../../src/account/http/login';
 import { contractRouter } from '../../src/http/contractRouter';
 import { passwordLack, USERNAME_RE } from '../../src/account';

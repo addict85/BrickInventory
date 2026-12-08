@@ -136,7 +136,7 @@ class WidgetNumbersTest {
         val lastNight = widgetAge(at(27, 23), now = at(28, 9), zurich, swiss)
         assertTrue("date instead of time: ${lastNight.stamp}", lastNight.stamp!!.startsWith("27.11."))
         // The full year, as everywhere else in the app and the web page: never „27.11.26“.
-        assertTrue("two-digit year: ${lastNight.stamp}", Regex("""^27\.11\.\d{4}$""").matches(lastNight.stamp!!))
+        assertTrue("two-digit year: ${lastNight.stamp}", Regex("""^27\.11\.\d{4}$""").matches(lastNight.stamp))
         assertEquals("ten hours old is not yet stale", false, lastNight.stale)
     }
 

@@ -236,7 +236,7 @@ async function minusAtOne(_t, a) {
   const prior = writing();
   const m = await state();
   assert.equal(m.locked, 'true', `„−“ not disabled with one copy: ${JSON.stringify(m)}`);
-  assert.equal(m.title, 'Zum Entfernen: Knopf „Löschen“ unten');
+  assert.equal(m.title, 'Zum Entfernen: Knopf «Löschen» unten');
   assert.equal(m.description, m.title, 'screen readers do not hear the hint');
   await b.evaluate(`document.getElementById('m-qty-dec').click(); true`);
   await a.sleep(700);
@@ -382,7 +382,7 @@ async function serverErrorAdmin(_t, a) {
     await b.evaluate(`location.hash = '#/finanzen'; window.__alt = true; location.reload(); true`);
     await until(`!window.__alt && !!document.querySelector('.tab.active .error-state')`, 'Error', 300);
     const m = await b.evaluate(text('.tab.active .error-state'));
-    assert.match(m, /Hintergrundarbeiten → „Protokoll anzeigen“/, m);
+    assert.match(m, /Hintergrundarbeiten → «Protokoll anzeigen»/, m);
     assert.doesNotMatch(m, /hilft der Administrator/, 'admin is referred to themselves');
   } finally {
     await b.tab('Page.removeScriptToEvaluateOnNewDocument', { identifier });
@@ -432,12 +432,12 @@ async function secondFactor(_t, a) {
   const { b, until } = a;
   await go(a, '#/konto', `!!document.querySelector('#sf-surface [data-click="newRecoveryCodes"]')`, 'Konto');
   assert.equal(await b.evaluate(`!!document.querySelector('#sf-surface input')`), false, 'code field for two actions');
-  const dialog = `({ isOpen: document.getElementById('confirm-modal').style.display === 'flex', title: ${text('#cd-title')},
+  const dialog = `({ isOpen: document.getElementById('confirm-modal').classList.contains('open'), title: ${text('#cd-title')},
     code: !!document.querySelector('#confirm-modal [autocomplete="one-time-code"]'),
     pw: !!document.querySelector('#confirm-modal input[type="password"]') })`;
   // New codes: the step-up dialog asks for a code only, no password (docs/SICHERHEIT.md).
   await b.evaluate(`document.querySelector('#sf-surface [data-click="newRecoveryCodes"]').click(); true`);
-  await until(`document.getElementById('stepup-modal').style.display === 'flex'`, 'Step-up');
+  await until(`document.getElementById('stepup-modal').classList.contains('open')`, 'Step-up');
   assert.deepEqual(
     await b.evaluate(`[document.getElementById('su-code-wrap').hidden, document.getElementById('su-pw-wrap').hidden]`),
     [false, true],
@@ -449,12 +449,12 @@ async function secondFactor(_t, a) {
   await until(`!!document.querySelector('#sf-surface [data-click="disableSecondFactor"]')`, 'zurück');
   // For admins switching off means „Neu einrichten“: a plain question, cancelled.
   await b.evaluate(`document.querySelector('#sf-surface [data-click="disableSecondFactor"]').click(); true`);
-  await until(`document.getElementById('confirm-modal').style.display === 'flex'`, 'Rückfrage Neu einrichten');
+  await until(`document.getElementById('confirm-modal').classList.contains('open')`, 'Rückfrage Neu einrichten');
   const ab = await b.evaluate(dialog);
   assert.deepEqual([ab.code, ab.pw], [false, false], JSON.stringify(ab));
   assert.match(ab.title, /Neu einrichten/);
   await b.evaluate(`document.getElementById('cd-cancel').click(); true`);
-  await until(`document.getElementById('confirm-modal').style.display !== 'flex'`, 'abgebrochen');
+  await until(`!document.getElementById('confirm-modal').classList.contains('open')`, 'abgebrochen');
 }
 
 async function pageTitle(_t, a) {

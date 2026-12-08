@@ -21,7 +21,7 @@
 | Paketname | `ch.brickinventoryapp` — **nach der ersten Veröffentlichung unveränderlich** |
 | Auslöser | automatisch nach einem grünen Baulauf zu einem Etikett `android-v…`, oder von Hand (Actions → *Android-Release* → Run workflow, Eingabe das Etikett) |
 | Spur/Status | über die Repository-Variablen `PLAY_TRACK` (Vorgabe `internal`) und `PLAY_STATUS` (Vorgabe `completed`: die Fassung wird direkt eingereicht; `draft` legt sie nur als Entwurf ab) |
-| App-Signatur | von Google verwaltet; du lieferst nur mit deinem eigenen **Upload-Schlüssel** (`docs/ANDROID-RELEASE.md`, Abschnitt 8) |
+| App-Signatur | Play App Signing mit dem bisherigen App-Schlüssel (PEPK); du lieferst nur mit deinem eigenen **Upload-Schlüssel** (`docs/ANDROID-RELEASE.md`, Abschnitt 8) |
 
 ---
 
@@ -46,8 +46,11 @@ Also:
 
 1. Play Console → **App erstellen**, Name *BrickInventory Manager*, Sprache,
    App/Spiel, kostenlos/kostenpflichtig.
-2. Beim App-Signatur-Einrichten **„Google-generierten Schlüssel verwenden"**
-   wählen (empfohlener Standardweg).
+2. Beim App-Signatur-Einrichten **„Vorhandenen App-Signaturschlüssel verwenden“**
+   wählen und den bisherigen Release-Schlüssel per PEPK hochladen
+   (`docs/ANDROID-RELEASE.md`, Abschnitt 9): Nur so tragen GitHub-APK und Play-Fassung
+   dieselbe Signatur, und nur so nimmt der Server den Geräteschlüssel des
+   Schrittschutzes an (die Key Attestation nennt die Signatur der App).
 3. Ein mit deinem Upload-Schlüssel signiertes Bundle **von Hand** hochladen
    (Erzeugen des Bundles und Signieren: `docs/ANDROID-RELEASE.md`,
    Abschnitte 7–8).
@@ -83,9 +86,21 @@ automatisieren:
 - **Store-Eintrag**: Kurz- und Vollbeschreibung, App-Symbol (512×512),
   Grafikbanner (1024×500), mindestens 2 Screenshots je Formfaktor.
 
-> Zu den Screenshots: Im Repository liegen unter `docs/screenshots/` nur
-> Aufnahmen der **Web-App**. Für den Store braucht es Aufnahmen der **App auf
-> einem Gerät** — die lassen sich nur dort erzeugen.
+### Screenshots
+
+Die Aufnahmen für den Store-Eintrag entstehen automatisch aus der Beispielwelt der Tests
+(Robolectric und Roborazzi, `app/src/test/.../PlayStorePhotoTest.kt`):
+
+```
+./gradlew :app:testDebugUnitTest --tests '*PlayStorePhotoTest' -Pplaystore=true
+```
+
+Sie liegen danach unter `playstore/phone/` (sechs, hell und dunkel, 1233 × 2193),
+`playstore/tablet7/` (drei, 1200 × 1920) und `playstore/tablet10/` (drei, 1600 × 2560),
+nummeriert in der Reihenfolge für die Play Console; `playstore/feature-graphic.png` ist das
+Grafikbanner. Ohne `-Pplaystore=true` überspringt der Testlauf (auch die CI) sie, damit die
+Bilder nur auf Wunsch neu entstehen. Die Grössen halten Googles Regel ein (Seitenverhältnis
+höchstens 2:1).
 
 ---
 
@@ -104,7 +119,7 @@ angestossen, siehe oben):
 
 ### Versionsnummern
 
-Nichts zu tun. `app/build.gradle.kts` erzeugt bei jedem Bau:
+Nichts zu tun. `build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/AppRelease.kt` erzeugt bei jedem Bau:
 
 ```
 versionCode = 200_000_000 + Anzahl Commits auf dem gebauten Stand

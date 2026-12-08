@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testAccountRepository
+import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.data.testing.testVouchersRepository
 import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.dataapi.message.MessageChannel
@@ -11,6 +12,7 @@ import ch.brickinventoryapp.finances.ui.viewmodel.VoucherViewModel
 import ch.brickinventoryapp.model.file.FileReader
 import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.session.testing.testSession
 import ch.brickinventoryapp.state.testing.NumbersTexts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -55,7 +57,8 @@ class VoucherUndoTest {
             texts = NumbersTexts,
             reader = object : FileReader { override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null },
             messages = channel,
-            account = testAccountRepository(paths.onTick()), SavedStateHandle())
+            account = testAccountRepository(paths.onTick()), SavedStateHandle(),
+            session = testSession(), passkeyOrigin = testPasskeyOrigin())
         // As the screen: observing loads the list.
         vm.viewModelScope.launch { vm.state.collect {} }
     }

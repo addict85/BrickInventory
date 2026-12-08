@@ -6,7 +6,7 @@ import { DomainError, failDomain, type ErrorKind, type ErrorCode } from '../infr
 import type { JobsContext } from './context';
 
 /** The request waits this long; afterwards the job keeps running in the background. */
-export const IMPORT_WAIT_MS = 10 * 60_000;
+const IMPORT_WAIT_MS = 10 * 60_000;
 const TICK_MS = 150;
 
 /** What the job stores: the result, or the domain error the route reports. */

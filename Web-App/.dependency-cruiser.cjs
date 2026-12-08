@@ -66,6 +66,17 @@ const config = {
       to: { circular: true },
     },
     {
+      name: 'no-orphans',
+      comment: 'A module without imports either way is dead; unused exports and files: scripts/check-unused.js (knip).',
+      severity: 'error',
+      from: {
+        orphan: true,
+        // Loaded by index.html outside the bundle (docs/architecture.md, „Oberfläche“).
+        pathNot: ['\\.d\\.ts$', '^public/js/(theme-boot|logviewer)\\.js$'],
+      },
+      to: {},
+    },
+    {
       name: 'not-to-unresolvable',
       severity: 'error',
       from: { path: `${SERVER}|^public/js/` },
@@ -90,14 +101,14 @@ const config = {
       comment: 'A route importing a route drags its router along; shared code lives in src/<area>/.',
       severity: 'error',
       from: { path: '^routes/', pathNot: '^routes/(api/index|auth|api/settings)\\.ts$' },
-      to: { path: '^routes/', pathNot: '^routes/api/middleware\\.ts$' },
+      to: { path: '^routes/' },
     },
     {
       name: 'route-assembly',
       comment: 'Only the assemblies take their sub-routers: auth.ts its auth/, settings.ts settingsGlobal.ts.',
       severity: 'error',
       from: { path: '^routes/(auth|api/settings)\\.ts$' },
-      to: { path: '^routes/', pathNot: '^routes/(auth/|api/settingsGlobal\\.ts$|api/middleware\\.ts$)' },
+      to: { path: '^routes/', pathNot: '^routes/(auth/|api/settingsGlobal\\.ts$)' },
     },
     {
       name: 'routes-not-to-data-or-jobs',
@@ -271,7 +282,7 @@ const config = {
     parser: 'swc',
     // swc keeps type-only imports as edges; tsPreCompilationDeps would need the tsc API TypeScript 7 lacks.
     doNotFollow: { path: 'node_modules' },
-    exclude: { path: '^(dist|coverage|test)/|app\\.bundle\\.js$' },
+    exclude: { path: '^(dist|coverage|test)/|app\\.bundle\\.js$|^public/js/chunks/' },
     tsConfig: { fileName: path.join(__dirname, 'tsconfig.json') },
   },
 };

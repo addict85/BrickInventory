@@ -14,7 +14,7 @@ const SIGNED_OUT = { loggedIn: false, user: null };
 
 /** is_admin is the right of THIS token: with scope `app` always false. */
 async function tokenView(account: AccountServices, res: Response, u: CheckedToken) {
-  const due = rotationDue(u);
+  const due = rotationDue(u, account.clock.now());
   if (due) markRotationDue(res);
   return {
     loggedIn: true,

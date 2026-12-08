@@ -2,7 +2,7 @@
 // quota, throttle and the Brickset resubmission. Every client receives it
 // when it is created (src/externalSources); there is no process-wide access.
 
-export type ApiName = 'bricklink' | 'rebrickable' | 'brickset';
+type ApiName = 'bricklink' | 'rebrickable' | 'brickset';
 export type KeyName =
   | 'rebrickable_api_key'
   | 'brickset_api_key'

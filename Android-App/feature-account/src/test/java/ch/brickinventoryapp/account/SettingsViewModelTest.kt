@@ -1,7 +1,6 @@
 package ch.brickinventoryapp.account
 
 import ch.brickinventoryapp.account.ui.PendingInvite
-import ch.brickinventoryapp.account.ui.StepUpKind
 import ch.brickinventoryapp.account.ui.viewmodel.HouseholdViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.data.testing.PathServer
@@ -16,6 +15,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.TestServices
 import ch.brickinventoryapp.state.testing.shown
 import ch.brickinventoryapp.uistate.Load
+import ch.brickinventoryapp.uistate.StepUpKind
 import ch.brickinventoryapp.uistate.errorMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

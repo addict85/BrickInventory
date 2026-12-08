@@ -19,6 +19,7 @@ export function createMail(a: MailDependencies, inspect?: Inspect<MailContext>) 
     mailEmailChanged: bound(k)(mailer.sendEmailChangedMail),
     mailHouseholdLinked: bound(k)(mailer.sendHouseholdLinkedMail),
     mailAccountNotice: bound(k)(mailer.sendAccountNoticeMail),
+    mailSignInNotice: bound(k)(mailer.sendSignInNoticeMail),
     sendMail: bound(k)(mailer.sendMail),
     mailPasswordReset: bound(k)(mailer.sendPasswordResetMail),
     mailRegistrationAttempt: bound(k)(mailer.sendRegistrationAttemptMail),

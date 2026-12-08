@@ -10,7 +10,7 @@ import { holeHttps } from '../src/infra/fetch';
 
 export const ECB_HISTORY = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip';
 export const ECB_DAILY_RATES = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml';
-export const ALLOWED_RATE_HOSTS = ['www.ecb.europa.eu'] as const;
+const ALLOWED_RATE_HOSTS = ['www.ecb.europa.eu'] as const;
 
 /** One rate: how many units of `currency` one euro costs on `tag` (the day). */
 export interface Rate {

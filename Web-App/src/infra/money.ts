@@ -16,7 +16,7 @@ export function inTenThousandths(amount: unknown): TenThousandths | null {
 
 /** Dot or comma, at most four decimal places, no thousands separator:
  * "1,5" and "1.5" are the same, "1.234,5" is ambiguous and is rejected. */
-export const MONEY_TEXT = /^\s*-?\d{1,12}(?:[.,]\d{1,4})?\s*$/;
+const MONEY_TEXT = /^\s*-?\d{1,12}(?:[.,]\d{1,4})?\s*$/;
 
 /** THE one reading of a money input (contract: eingabe.geld).
  * @returns null for "no amount" (missing, null, empty), otherwise the amount to four places */

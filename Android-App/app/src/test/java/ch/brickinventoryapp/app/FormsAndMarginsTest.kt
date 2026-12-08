@@ -96,7 +96,6 @@ import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.state.ui.viewmodel.PurchasesViewModel
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.testing.SampleImages
@@ -172,14 +171,14 @@ class FormsAndMarginsTest {
     private fun text(id: Int, vararg values: Any): String = if (values.isEmpty()) ctx.getString(id) else ctx.getString(id, *values)
 
     private fun show(font: Float = 1f, content: @Composable () -> Unit) {
-        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
+        compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
                 val d = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(d.density, font)) {
                     Surface(color = MaterialTheme.colorScheme.background) { content() }
                 }
             }
-         } }
+        }
         compose.waitForIdle()
     }
 
@@ -285,7 +284,7 @@ class FormsAndMarginsTest {
     fun `barcode names the number by its name and has the same help lines`() {
         val uiState = BarcodeDialogState(AppUiState(), ScopeUiState(),
             BarcodeUiState(result = "75192-1", setName = "Millennium Falcon", ownershipQuantity = 1), StorageUiState())
-        val root = openDialog { BarcodeResultDialog(uiState, entryVm(), SampleImages.loader(ctx)) }
+        val root = openDialog { BarcodeResultDialog(uiState, entryVm(), SampleImages.loader(ctx), addresses = NetworkAddressRules) }
         val all = texts(root)
         checkHints("Barcode", all.map { it.first }, null)
         val name = situation(all, "Millennium Falcon")
@@ -354,7 +353,7 @@ class FormsAndMarginsTest {
         show {
             GalleryAndDetail(gallery, entryVm(), SampleImages.loader(ctx), open = open, onSetClick = {}, onScanBarcode = {}) {
                 SetDetailRoute(setNumber = Examples.SET, vm = detail, serverUrl = "", imageLoader = SampleImages.loader(ctx),
-                    onBack = {}, onDelete = {})
+                    onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
             }
         }
         wait("gallery and detail") {
@@ -435,12 +434,12 @@ class FormsAndMarginsTest {
 
     @Test
     fun `in the dark the image lies on a dark surface`() {
-        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
+        compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC, dark = true) {
                 ProductImage(model = "/beispiel/set1.png", imageLoader = SampleImages.loader(ctx), contentDescription = "Bild",
                     modifier = Modifier.size(300.dp, 100.dp), imageBackground = true)
             }
-         } }
+        }
         compose.waitForIdle()
         val image = compose.onNodeWithContentDescription("Bild").captureToImage().asAndroidBitmap()
         // Left of the image, which stands centered with „Fit“: only the surface.

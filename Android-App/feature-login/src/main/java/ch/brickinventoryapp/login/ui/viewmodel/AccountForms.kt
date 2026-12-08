@@ -18,15 +18,8 @@ internal class AccountForms(private val page: LoginPage, private val messages: M
     private val account = page.account
     private val state = page.state
 
-    /** Without an answer, the link stays hidden: a button leading nowhere is worse than none. */
-    fun openCheckRegistration() {
-        page.scope.launch {
-            when (val r = account.getRegistrationStatus()) {
-                is Outcome.Success -> state.update { it.copy(registrationOpen = r.data.open) }
-                is Outcome.Failure -> Unit
-            }
-        }
-    }
+    /** Without an answer null, and the link stays hidden: a button leading nowhere is worse than none. */
+    suspend fun registrationOpen(): Boolean? = (account.getRegistrationStatus() as? Outcome.Success)?.data?.open
 
     fun register(username: String, email: String, firstName: String, lastName: String, password: String) {
         page.scope.launch {

@@ -79,7 +79,7 @@ test('browser sessions in the device list', { concurrency: 1 }, async t => {
     }),
   );
   app.use(_req('src/account/http/sessionCheck.js').checkSessionVersion(services.account));
-  app.use('/api/v2', _req('routes/api/middleware.js').guardFor(services.account).loginAtInbox);
+  app.use('/api/v2', _req('src/account/http/inbox.js').guardFor(services.account).loginAtInbox);
   app.use('/api/v2', S.routerFrom(_req, 'routes/api/index.js'));
   app.use('/api/v2/auth', S.routerFrom(_req, 'routes/auth.js'));
   const srv = app.listen(0);

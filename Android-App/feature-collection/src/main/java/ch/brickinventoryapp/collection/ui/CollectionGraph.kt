@@ -63,7 +63,7 @@ public fun NavGraphBuilder.collectionGraph(navigation: CollectionNavigation) {
     scannerTarget(navigation)
     composable<CollectionTarget.Comparison> {
         navigation.Tab(stringResource(R.string.comparison_title)) {
-            ComparisonRoute()
+            ComparisonRoute(navigation.addressRules)
         }
     }
 }
@@ -77,7 +77,7 @@ private fun NavGraphBuilder.galleryTarget(navigation: CollectionNavigation) {
         // The gallery loads while observing its state (GalleryViewModel).
         val gallery by galleryVm.galleryState.collectAsStateWithLifecycle()
         val entryVm: EntryViewModel = hiltViewModel()
-        EntryFrame(entry, entryVm, navigation.images, onSearch = galleryVm::setGalleryQuery) {
+        EntryFrame(entry, entryVm, navigation.images, navigation.addressRules, onSearch = galleryVm::setGalleryQuery) {
             navController.navigate(CollectionTarget.SetDetail(it))
         }
         // One state per visit; only ScrollMemory holds the position.
@@ -99,18 +99,18 @@ private fun NavGraphBuilder.galleryTarget(navigation: CollectionNavigation) {
         val scan = { navController.navigate(CollectionTarget.BarcodeScanner(ScannerOrigin.GALLERY_SEARCH)) }
         val searchScan = { navController.navigate(CollectionTarget.BarcodeScanner(ScannerOrigin.GALLERY_FILTER)) }
         val open: (String) -> Unit = { navController.navigate(CollectionTarget.SetDetail(it)) }
-        navigation.Tab(stringResource(R.string.nav_collection)) {
+        navigation.Tab(stringResource(R.string.nav_collection)) { outbox ->
             WithTarget(target) {
             // On wide windows the space for the detail is already there before the first tap.
             BoxWithConstraints {
                 if (listAndDetail(maxWidth.value)) {
                     GalleryAndDetail(galleryVm, entryVm, navigation.images, open = null, onSetClick = open,
                         onScanBarcode = scan, gridState = galleryGridState, onSearchBarcode = searchScan,
-                        admin = session.isAdmin) {}
+                        admin = session.isAdmin, outbox = outbox) {}
                 } else {
                     GalleryRoute(vm = galleryVm, entryVm = entryVm, imageLoader = navigation.images,
                         onScanBarcode = scan, onSetClick = open, gridState = galleryGridState, onSearchBarcode = searchScan,
-                        admin = session.isAdmin)
+                        admin = session.isAdmin, outbox = outbox)
                 }
             }
             }
@@ -135,6 +135,7 @@ private fun NavGraphBuilder.setDetailTarget(navigation: CollectionNavigation) {
         val detail: @Composable () -> Unit = {
         SetDetailRoute(
             setNumber = setNumber,
+            addresses = navigation.addressRules,
             vm = detailVm,
             preview = preview,
             serverUrl = state.serverUrl,
@@ -186,10 +187,10 @@ private fun GalleryBesideDetailRoute(
         navigation.scrollMemory)
     // The gallery's entry flow; the scanner hands the scan back to this destination.
     val entryVm: EntryViewModel = hiltViewModel(galleryEntry)
-    EntryFrame(entry, entryVm, navigation.images, onSearch = gallery::setGalleryQuery) {
+    EntryFrame(entry, entryVm, navigation.images, navigation.addressRules, onSearch = gallery::setGalleryQuery) {
         navController.navigate(CollectionTarget.SetDetail(it))
     }
-    navigation.Tab(stringResource(R.string.nav_collection)) {
+    navigation.Tab(stringResource(R.string.nav_collection)) { outbox ->
         GalleryAndDetail(
             gallery = gallery,
             entryVm = entryVm,
@@ -204,6 +205,8 @@ private fun GalleryBesideDetailRoute(
                 }
             },
             gridState = gridState,
+            onCloseDetail = { navController.popBackStack() },
+            outbox = outbox,
             detail = detail,
         )
     }
@@ -217,7 +220,7 @@ private fun NavGraphBuilder.wantedTargets(navigation: CollectionNavigation) {
     val navController = navigation.navController
     composable<CollectionTarget.Wanted> { entry ->
         val entryVm: EntryViewModel = hiltViewModel()
-        EntryFrame(entry, entryVm, navigation.images) { navController.navigate(CollectionTarget.SetDetail(it)) }
+        EntryFrame(entry, entryVm, navigation.images, navigation.addressRules) { navController.navigate(CollectionTarget.SetDetail(it)) }
         // List and detail side by side on wide windows (ReadingWidth.kt).
         BoxWithConstraints {
             val sideBySide = listAndDetail(maxWidth.value)
@@ -233,6 +236,7 @@ private fun NavGraphBuilder.wantedTargets(navigation: CollectionNavigation) {
                         navController.navigate(CollectionTarget.WantedItemDetail(sn, condition))
                     },
                     onOpenPriceAlerts = navigation::openPriceAlerts,
+                    addresses = navigation.addressRules,
                 )
             }
         }
@@ -249,6 +253,7 @@ private fun NavGraphBuilder.wantedTargets(navigation: CollectionNavigation) {
             imageLoader = navigation.images,
             onBack = { navController.popBackStack() },
             onOpenPriceAlerts = navigation::openPriceAlerts,
+            addresses = navigation.addressRules,
         )
     }
 }

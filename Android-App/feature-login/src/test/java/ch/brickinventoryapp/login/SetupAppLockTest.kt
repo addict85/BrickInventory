@@ -9,7 +9,6 @@ import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.login.ui.screens.SetupScreen
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.components.LocalAppLock
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
@@ -46,13 +45,13 @@ class SetupAppLockTest {
     @Test
     fun `the setup offers the app lock, with an explanation`() {
         val lock = AppLock({ 0L }, Memory())
-        compose.setContent { CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
+        compose.setContent {
             BrickInventoryManagerTheme {
                 CompositionLocalProvider(LocalAppLock provides lock) {
-                    SetupScreen(currentUrl = "", onSave = {})
+                    SetupScreen(currentUrl = "", onSave = {}, addresses = NetworkAddressRules)
                 }
             }
-         } }
+        }
         val ctx = compose.activity
         compose.onNodeWithText(ctx.getString(R.string.app_lock_set_up)).performScrollTo()
         compose.onNodeWithText(ctx.getString(R.string.app_lock_title)).assertExists()

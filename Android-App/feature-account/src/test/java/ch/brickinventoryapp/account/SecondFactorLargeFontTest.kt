@@ -11,10 +11,8 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import ch.brickinventoryapp.account.ui.SecondFactorUiState
 import ch.brickinventoryapp.account.ui.screens.SecondFactorCard
-import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.components.LocalStepGuard
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -47,10 +45,9 @@ class SecondFactorLargeFontTest {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
                 CompositionLocalProvider(
                     LocalDensity provides Density(density.density, fontScale = 2f),
-                    LocalStepGuard provides StepGuard { _, then -> then() },
                 ) {
                     SecondFactorCard(SecondFactorUiState(active = true, codesRemaining = 8), onSetUp = {},
-                        onConfirm = {}, onNewCodes = {}, onTurnOff = {}, onBack = {})
+                        onConfirm = {}, onNewCodes = {}, onTurnOff = {}, onBack = {}, guard = { _, then -> then() })
                 }
             }
         }

@@ -18,19 +18,19 @@ declare module '../jobQueue/jobs' {
 }
 
 /** Quiet hour before the catalog sync (03:00) and the Brickset retry (04:00). */
-export const VOUCHER_BALANCES_TIME_OF_DAY = { setting: 'job_time_voucher_balances', preset: '02:00' } as const;
+const VOUCHER_BALANCES_TIME_OF_DAY = { setting: 'job_time_voucher_balances', preset: '02:00' } as const;
 
 /** Waits per card while the throttle says "not yet": beyond that someone else keeps the
  * slot busy, and the card is simply checked again next night. */
 const MAX_WAITS = 10;
 
-export type Pause = (seconds: number, signal?: AbortSignal) => Promise<void>;
+type Pause = (seconds: number, signal?: AbortSignal) => Promise<void>;
 const pauseFor: Pause = (seconds, signal) => sleep(seconds * 1000, undefined, signal ? { signal } : {});
 
 /** A failed card is a value, not an exception: one unreadable card must not cost every
  * other account its check, and its reason still reaches the job's progress and the log. */
 type Outcome = 'checked' | 'removed' | 'stop' | { error: string };
-export interface NightlyReport {
+interface NightlyReport {
   checked: number;
   removed: number;
   failed: number;

@@ -3,7 +3,7 @@
 import { registerActions } from './registry.js';
 import { tRaw } from '../i18n.js';
 import { api } from './api.js';
-import { G } from './dom.js';
+import { G, setTone } from './dom.js';
 import { toast } from './messages.js';
 import { setSettingsSnapshot } from './state.js';
 import { runView } from './view-hooks.js';
@@ -33,9 +33,9 @@ async function importConfig() {
       const smtp = (d.smtp_skipped || []).join(', ');
       st.textContent = tRaw('settings.imported_note', {
         n: d.imported,
-        note: [d.note, smtp].filter(Boolean).join(': '),
+        note: [tRaw(`settings.import_scope.${d.scope}`), smtp].filter(Boolean).join(': '),
       });
-      st.style.color = 'var(--g500)';
+      setTone(st, 'ok');
       toast(tRaw('admin.config_imported'), 'success');
       // The import never takes over sensitive values (the export leaves them out too); which ones, is shown here.
       if (d.smtp_skipped?.length) toast(tRaw('settings.smtp_skipped', { keys: d.smtp_skipped.join(', ') }), 'info');
@@ -44,7 +44,7 @@ async function importConfig() {
       runView('settings', 'open');
     } else {
       st.textContent = d.error || tRaw('settings.error');
-      st.style.color = 'var(--r500)';
+      setTone(st, 'error');
     }
   } catch {
     st.textContent = tRaw('common.network_error');

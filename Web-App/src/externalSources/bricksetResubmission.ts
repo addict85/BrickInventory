@@ -4,9 +4,9 @@ import type { ForeignSourcesContext } from './context';
 
 /** One job per set, due at the configured time of day. `versuch` counts across
  * jobs: after 30 days without quota Brickset gives up. */
-export const BRICKSET_AT_MOST = 30;
+const BRICKSET_AT_MOST = 30;
 export const BRICKSET_TIME_OF_DAY = { setting: 'job_time_brickset_retry', preset: '04:00' } as const;
-export const BricksetPayload = z.object({
+const BricksetPayload = z.object({
   set_number: z.string().min(1).max(64),
   versuch: z.number().int().optional(),
 });

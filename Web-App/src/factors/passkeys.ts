@@ -11,7 +11,6 @@ import {
   type WebAuthnCredential,
 } from '@simplewebauthn/server';
 import { decodeClientDataJSON } from '@simplewebauthn/server/helpers';
-import { baseUrl } from '../infra/baseUrl';
 import { errorMessage } from '../infra/error';
 import { failDomain } from '../infra/errorTexts';
 import { searchValue } from '../infra/secret';
@@ -33,15 +32,14 @@ type Transports = NonNullable<WebAuthnCredential['transports']>;
 const transports = (s: string | null): { transports?: Transports } =>
   s ? { transports: s.split(',') as Transports } : {};
 
-export type PasskeyPurpose = 'register' | 'login' | 'second_factor';
+type PasskeyPurpose = 'register' | 'login' | 'second_factor';
 
 /** The browser dialog runs for at most this long. */
 const CHALLENGE_MS = 5 * 60 * 1000;
 
 /** A browser only allows WebAuthn for a domain name, not an IP address;
  * without a name there are no passkeys. */
-export function relyingParty(): { rpID: string; origin: string; rpName: string } | null {
-  const basis = baseUrl();
+export function relyingParty(basis: string | null): { rpID: string; origin: string; rpName: string } | null {
   if (!basis) return null;
   const u = new URL(basis);
   if (/^\d+\.\d+\.\d+\.\d+$/.test(u.hostname) || u.hostname.startsWith('[')) return null;
@@ -118,7 +116,7 @@ const userHandle = (uid: number) =>
   new Uint8Array(crypto.createHash('sha256').update(`bim:${uid}`).digest().subarray(0, 16));
 
 export async function registrationOptions(k: FactorsContext, uid: number, name: string) {
-  const rp = relyingParty();
+  const rp = relyingParty(k.config.appBaseUrl);
   if (!rp) return null;
   const present = await k.passkeys.accountCredentialIds(uid);
   const options = await generateRegistrationOptions({
@@ -142,7 +140,7 @@ export async function verifyRegistration(
   raw: unknown,
   name: string,
 ): Promise<{ id: number; name: string } | null> {
-  const rp = relyingParty();
+  const rp = relyingParty(k.config.appBaseUrl);
   const reply = asResponse<RegistrationResponseJSON>(raw);
   if (!rp || !reply) return null;
   const challenge = await resolveChallenge(k, reply.response.clientDataJSON, 'register', uid);
@@ -167,7 +165,7 @@ export async function verifyRegistration(
 }
 
 export async function authenticationOptions(k: FactorsContext, purpose: 'login' | 'second_factor') {
-  const rp = relyingParty();
+  const rp = relyingParty(k.config.appBaseUrl);
   if (!rp) return null;
   // Empty allowCredentials: the browser offers the discoverable passkeys without
   // the server revealing which account has which.
@@ -188,7 +186,7 @@ export async function verifyAuthentication(
   purpose: 'login' | 'second_factor',
   uid: number | null = null,
 ): Promise<number | null> {
-  const rp = relyingParty();
+  const rp = relyingParty(kx.config.appBaseUrl);
   const reply = asResponse<AuthenticationResponseJSON>(raw);
   if (!rp || !reply) return null;
   let challenge: string;

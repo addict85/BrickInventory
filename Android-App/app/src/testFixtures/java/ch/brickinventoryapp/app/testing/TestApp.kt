@@ -2,10 +2,10 @@ package ch.brickinventoryapp.app.testing
 
 import android.content.Context
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.account.ui.viewmodel.AccountDesignViewModel
+import ch.brickinventoryapp.account.ui.viewmodel.CrashReportViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.DevicesViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.PasskeysViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.ProfileViewModel
@@ -30,6 +30,7 @@ import ch.brickinventoryapp.finances.ui.viewmodel.VoucherViewModel
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.CsvImportStatusView
 import ch.brickinventoryapp.model.outcome.Outcome
+import ch.brickinventoryapp.model.util.CrashReports
 import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.parts.ui.PlPart
 import ch.brickinventoryapp.parts.ui.viewmodel.PartListViewModel
@@ -37,15 +38,15 @@ import ch.brickinventoryapp.security.TrustStore
 import ch.brickinventoryapp.services.service.CsvImportRunner
 import ch.brickinventoryapp.session.SessionRepository
 import ch.brickinventoryapp.state.testing.NumbersTexts
-import ch.brickinventoryapp.state.ui.AppViewModel
 import ch.brickinventoryapp.state.ui.MandatorySteps
 import ch.brickinventoryapp.state.ui.OutboxNotifier
 import ch.brickinventoryapp.state.ui.ScaffoldNotices
+import ch.brickinventoryapp.state.ui.viewmodel.AppViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.PurchasesViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
-import ch.brickinventoryapp.ui.components.LocalAddressRules
+import ch.brickinventoryapp.ui.components.NoConfirmation
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import coil3.ImageLoader
 import coil3.intercept.Interceptor
@@ -87,6 +88,9 @@ class TestApp(
             appearance = t.track(AppearanceViewModel(InMemoryAppearance, t.session, TestAppLanguage) {}),
             trust = t.track(TrustViewModel(testTrustRepository(InMemoryTrust()), {})),
             appLanguage = TestAppLanguage,
+            // As on a device whose lock is never confirmed: protected steps do not run.
+            stepGuard = NoConfirmation,
+            addressRules = NetworkAddressRules,
         )
         viewModels.apply {
             put { world.gallery(it) }
@@ -104,6 +108,7 @@ class TestApp(
             put<SecondFactorViewModel> { t.track(SecondFactorViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin())) }
             put<PasskeysViewModel> { t.track(PasskeysViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin())) }
             put<AccountDesignViewModel> { t.track(AccountDesignViewModel(testAccountRepository(t.api, t.io), t.session)) }
+            put<CrashReportViewModel> { t.track(CrashReportViewModel(CrashReports.None, t.io)) }
             put<PurchasesViewModel> { world.purchases() }
             put<TrashViewModel> { t.track(TrashViewModel(testTrashRepository(t.api), t.sync, t.messages)) }
         }
@@ -118,12 +123,10 @@ class TestApp(
         compose.setContent { Themed { BrickInventoryRoute(activity, images) } }
     }
 
-    /** The app's surroundings: address rules and theme. */
+    /** The app's surroundings: the theme. */
     @Composable
     fun Themed(content: @Composable () -> Unit) {
-        CompositionLocalProvider(LocalAddressRules provides NetworkAddressRules) {
-            BrickInventoryManagerTheme(theme = Design.CLASSIC, content = content)
-        }
+        BrickInventoryManagerTheme(theme = Design.CLASSIC, content = content)
     }
 
     override fun close() = world.close()

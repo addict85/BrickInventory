@@ -7,6 +7,9 @@
  * Counter-check (measured 12.11.2026): the state of the day of accesses.js in which
  * generateQrCode only holds the counter locally and lets it keep running when regenerating
  * → red: „der zweite Code steht nach Ablauf des ersten nicht mehr da“.
+ * Counter-checks (08.12.2026): `<script defer src="/vendor/qrcode/qrcode.min.js">` back in the <head>
+ *   → red: „QRCode.js loaded at start“; `vendor/qrcode` out of ownScript() (escaping.js) → red: „erster Code“
+ *   (Trusted Types refuses the script, the payload stays as text).
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -42,11 +45,17 @@ test('QR code: the second code stays after the first expires', { timeout: 180_00
 
   await b.evaluate(`document.querySelector('.ntab[data-tab="settings"]').click(); true`);
   await until(`typeof document.getElementById('btn-gen-qr')?.onclick === 'function'`, 'QR-Knopf verdrahtet');
+  // The library only comes with the first code, not with every start (qr-loader.js).
+  assert.equal(
+    await b.evaluate(`typeof QRCode === 'undefined' && !document.querySelector('script[src*="qrcode"]')`),
+    true,
+    'QRCode.js loaded at start',
+  );
   const image = `document.querySelector('#qr-code img')?.getAttribute('src') || ''`;
   // Every code takes a fresh proof (step-up); without a factor the password of startApp.
   const create = async () => {
     await b.evaluate(`document.getElementById('btn-gen-qr').click(); true`);
-    await until(`document.getElementById('stepup-modal').style.display === 'flex'`, 'Step-up');
+    await until(`document.getElementById('stepup-modal').classList.contains('open')`, 'Step-up');
     await b.evaluate(`document.getElementById('su-pw').value = 'app-Passwort-1';
       document.getElementById('su-confirm').click(); true`);
   };

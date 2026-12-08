@@ -151,6 +151,14 @@ export function setDone(db: DbInterface, a: Claim, discardPayload: boolean): Pro
     [a.id, a.locked_by, discardPayload],
   );
 }
+/** Like setDone, but the row goes: for kinds with `forgetWhenDone`. */
+export function deleteDone(db: DbInterface, a: Claim): Promise<State> {
+  return db.get<{ s: string }>(
+    `DELETE FROM jobs WHERE id = $1 AND locked_by = $2 AND status = 'running'
+     RETURNING COALESCE(dedupe_key, id::text) AS s`,
+    [a.id, a.locked_by],
+  );
+}
 export function setFailed(
   db: DbInterface,
   a: Claim,
@@ -315,11 +323,10 @@ export function accountRole(db: DbInterface, l: JobsReadContract, uid: number) {
 }
 export const JOB_CHANNEL = 'auftraege';
 export const JOB_STATUS_CHANNEL = 'auftrag_stand';
-export const COLUMNS =
-  'id, type, payload, user_id, dedupe_key, status, attempts, max_attempts, locked_by, error_message';
+const COLUMNS = 'id, type, payload, user_id, dedupe_key, status, attempts, max_attempts, locked_by, error_message';
 /** The identifier does not always come from the database as text; to the outside it is. */
 type RawRow = Omit<JobRow, 'id'> & { id: unknown };
-export const asRow = (z: RawRow): JobRow => ({ ...z, id: String(z.id) });
+const asRow = (z: RawRow): JobRow => ({ ...z, id: String(z.id) });
 
 export async function setDueDate(db: DbInterface, key: string, dueFrom: Date): Promise<void> {
   await db.run(`UPDATE jobs SET due_at = $2, updated_at = NOW() WHERE dedupe_key = $1 AND status = 'pending'`, [

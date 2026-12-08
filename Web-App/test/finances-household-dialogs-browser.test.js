@@ -94,16 +94,16 @@ test('finances in the household, delete dialogs, phone', { timeout: 280_000 }, a
       100,
     );
     for (const [action, title] of /** @type {[string, RegExp][]} */ ([
-      ['delUser', /^Konto „r12x_\d+“ löschen\?$/],
-      ['toggleAdmin', /^„r12x_\d+“ zum Administrator machen\?$/],
-      ['toggleActive', /^Konto „r12x_\d+“ deaktivieren\?$/],
+      ['delUser', /^Konto «r12x_\d+» löschen\?$/],
+      ['toggleAdmin', /^«r12x_\d+» zum Administrator machen\?$/],
+      ['toggleActive', /^Konto «r12x_\d+» deaktivieren\?$/],
     ])) {
       await b.evaluate(`(() => { const z = [...document.querySelectorAll('#users-tbl tbody tr')].find(r => r.querySelector('strong')?.textContent === ${JSON.stringify(OTHERS)});
         z.querySelector('[data-click="${action}"]').click(); return true; })()`);
       await until(`getComputedStyle(document.getElementById('confirm-modal')).display !== 'none'`, `Dialog ${action}`);
       assert.match(await b.evaluate(text('#cd-title')), title);
       if (action === 'delUser')
-        assert.match(await b.evaluate(text('#cd-confirm')), new RegExp(`${OTHERS}“ endgültig löschen`));
+        assert.match(await b.evaluate(text('#cd-confirm')), new RegExp(`${OTHERS}» endgültig löschen`));
       await b.evaluate(klick('#cd-cancel'));
       await until(`getComputedStyle(document.getElementById('confirm-modal')).display === 'none'`, 'Dialog zu');
     }

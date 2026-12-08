@@ -96,7 +96,7 @@ export async function loadAlertOverview() {
       <div class="alert-item-status">${badge}<span class="alert-item-last">${last}</span></div>
       <div class="alert-item-threshold">
         <span class="alert-item-direction">${direction}</span>
-        <span class="alert-item-amount"><input inputmode="decimal" type="text" autocomplete="off" value="${amountForField(a.threshold)}" aria-label="${tRaw('detail.alert_price')} ${a.set_number}"
+        <span class="alert-item-amount"><input id="${alertFieldId(key)}" inputmode="decimal" type="text" autocomplete="off" value="${amountForField(a.threshold)}" aria-label="${tRaw('detail.alert_price')} ${a.set_number}"
                data-change="changeAlertThreshold" data-arg="${key}" data-val="1" data-click="stopEvent" class="alert-item-field" />
         <span class="alert-item-currency">${a.currency_code}</span></span>
       </div>
@@ -117,6 +117,9 @@ function alertKey(s) {
   return { setNumber: String(s).slice(0, i), condition: String(s).slice(i + 1) };
 }
 
+/** @param {string} key */
+const alertFieldId = key => `alert-threshold-${key.replaceAll('|', '-')}`;
+
 /**
  * @param {string} key
  * @param {string} value
@@ -126,8 +129,7 @@ async function changeAlertThreshold(key, value) {
   // No silently writing back nonsense: whoever enters 0 or text should see that nothing happened, instead
   // of looking for an alert later that doesn't exist.
   if (!(threshold != null && threshold > 0)) {
-    toast(tRaw('alerts.bad_value'), 'error');
-    await loadAlertOverview();
+    fieldError(alertFieldId(key), tRaw('alerts.bad_value'));
     return;
   }
   const { setNumber, condition } = alertKey(key);

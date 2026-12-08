@@ -1,6 +1,6 @@
 package ch.brickinventoryapp.account.ui.viewmodel
 
-import ch.brickinventoryapp.state.ui.PasskeyAsk
+import ch.brickinventoryapp.uistate.PasskeyAsk
 
 /** The account card: profile, the stepped password change and deleting the account. */
 internal interface ProfileActions {

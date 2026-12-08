@@ -6,6 +6,7 @@ import * as loginFlow from './loginFlow';
 import * as deviceToken from './deviceToken';
 import { accountJobKinds } from './jobs';
 import * as accountNotice from './accountNotice';
+import * as signInNotices from './signInNotices';
 import * as sideRuns from './sideRuns';
 import * as changeProfile from './changeProfile';
 import * as loginLimiter from './loginLimiter';
@@ -23,10 +24,12 @@ import * as qrPairingService from './qrPairing';
 import * as accountsService from './accounts';
 import type { DevicesServices } from '../devices';
 import { access, type AccountDependencies, type AccountContext } from './context';
+import { sizeBcrypt } from './bcryptLimit';
 
 export type { AccountDependencies, AccountContext } from './context';
 
 export function createAccount(a: Omit<AccountDependencies, 'compartments'>, inspect?: Inspect<AccountContext>) {
+  sizeBcrypt(a.config.bcryptWorker);
   return buildArea(
     { ...a, compartments: new Compartments() },
     access,
@@ -35,6 +38,8 @@ export function createAccount(a: Omit<AccountDependencies, 'compartments'>, insp
       ...accounts(k),
       admin: management(k),
       sessions: sessions(k),
+      // The HTTP side (http/) has no context; it measures sessions and proofs with the same time.
+      clock: k.clock,
     }),
     inspect,
   );
@@ -51,6 +56,7 @@ function loginAndDevices(k: AccountContext) {
     createQrAccess: bound(k)(loginFlow.createQrAccess),
     // The step guard (http/stepGuard.ts) asks the account whether the request may proceed; the rule lives in devices.
     checkApproval: (...a: Parameters<DevicesServices['checkApproval']>) => k.devices.checkApproval(...a),
+    openProvenRelease: (...a: Parameters<DevicesServices['openProvenRelease']>) => k.devices.openProvenRelease(...a),
     checkToken: bound(k)(deviceToken.checkToken),
     rotateToken: bound(k)(deviceToken.rotateToken),
     deleteToken: bound(k)(deviceToken.deleteToken),
@@ -76,7 +82,8 @@ function accounts(k: AccountContext) {
     setPasswordPerLink: bound(k)(accountsService.setPasswordPerLink),
     addAccount: bound(k)(accountsService.addAccount),
     removeAccount: bound(k)(adminActions.accountRemoveBy),
-    jobKinds: accountJobKinds,
+    jobKinds: () => accountJobKinds(k),
+    confirmDevice: bound(k)(signInNotices.confirmDevice),
     adminHintInBackground: bound(k)(accountNotice.adminHintInBackground),
     hintInBackground: bound(k)(accountNotice.hintInBackground),
     joinHousehold: bound(k)(accountNotice.joinHousehold),

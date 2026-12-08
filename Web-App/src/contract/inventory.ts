@@ -13,9 +13,9 @@ import {
   query,
   Q,
 } from './base';
+import { DEGRADED, AcquisitionReply } from './shared';
 /** One account or several, separated by commas (storage locations via the household). */
 const STORAGE_ACCOUNTS = z.string().regex(/^[0-9,]{0,200}$/);
-import { DEGRADED, AcquisitionReply } from './shared';
 
 export { AcquisitionReply };
 

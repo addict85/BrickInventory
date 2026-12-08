@@ -8,7 +8,7 @@ import type { Services } from './wiring';
 import { log } from '../src/infra/log';
 
 /** The healthcheck of the `jobs` service (compose.yaml) looks at the age of this file. */
-export const HEARTBEAT_FILE = '/tmp/brickinventory-jobs.lebt';
+const HEARTBEAT_FILE = '/tmp/brickinventory-jobs.lebt';
 /** The admin sees from the same stamp in laufzustand whether a job process is running. */
 export const HEARTBEAT_KEY = 'jobs_lebenszeichen';
 const HEARTBEAT_MS = 30_000;

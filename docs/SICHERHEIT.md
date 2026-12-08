@@ -29,20 +29,35 @@ den Commits, nicht hier.
 4. **Böswilliger Upload** — PDF/Bild mit falschem Typ, Entpackbombe,
    Pfadteile im Namen.
 
-**Was der Zeilenschutz nicht leistet.** Die Zeilenregeln folgen `app.konto`, und
-das kann jede Rolle per `set_config()` umsetzen (Migration 0112). Sie fangen
-deshalb **vergessene Filter** ab — eine Abfrage ohne Bedingung auf `user_id` —,
-aber kein eingeschleustes SQL: Eine eingeschleuste Anweisung, die das Konto selbst
-umsetzt, liest danach das andere Konto; in einer Transaktion mit mehreren
-Anweisungen (`einmaligeTransaktion`, `db/database.ts`) gilt das Umsetzen auch für
-die folgenden. Eine Prüfung von `app.konto` vor dem COMMIT hälfe nicht: Gelesenes
-ist dann gelesen, und die Anweisung kann das Konto vorher zurücksetzen. Gegen
-eingeschleustes SQL schützen gebundene Parameter (kein SQL aus Zeichenketten der
-Eingabe) und die Rollenrechte: Die Laufzeitrolle liest weder Passwort-Hashes noch
-Sitzungen (0115), keine Adressen und Links in `users` (0121) und schreibt weder
-Passwort noch Verwalterrecht (0117). In `users` sieht sie nur das eigene Konto und
-den Haushalt, in `account_links` nur Verknüpfungen mit dem eigenen Konto (0121) —
-`accounts-rows-protection-db`.
+**Was der Zeilenschutz leistet und was nicht.** Die Zeilenregeln folgen dem
+Konto, das die Datenbank selbst nachgewiesen hat (Migration 0150). Eine Anfrage
+legt in jeder Transaktion ihre Sitzungs-ID oder ihr Token im Klartext vor
+(`prove_account()`, gebundener Parameter, nie im Protokoll); die Funktion der
+Eigentümerin prüft es wie die App (SHA-256 gegen `user_sessions` bzw.
+`api_tokens`, Ablauf, Sitzungsversion, aktives Konto) und legt das Konto in einer
+temporären Tabelle der Eigentümerin ab, die mit dem COMMIT leer wird.
+`row_security_account()` liest nur diese; `set_config('app.account', …)` öffnet
+nichts mehr. Die Laufzeitrolle `brickinventory_app` kann die Tabelle weder
+beschreiben noch eine gleichnamige vorher anlegen (kein `TEMPORARY`); eine fremde
+gleichnamige Tabelle gilt ohnehin als kein Nachweis. Aufträge handeln ohne
+Geheimnis: `assert_account()` darf nur die Jobs-Rolle `brickinventory_jobs`
+ausführen, die nur der Dienst `jobs` hat. Vor dem COMMIT prüft die
+Datenbankschicht, dass das nachgewiesene Konto noch das des Aufrufrahmens ist
+(`contextCheckSql`, `db/transaction.ts`); eine Sitzung, die mitten in der Anfrage
+endet, bricht sie mit 401 ab. Kosten: rund 0,1–0,2 ms je Transaktion mit Konto
+(gemessen im Commit dieser Änderung) — `account-proof-db`, `rls-context-guard-db`.
+
+Eingeschleustes SQL kann damit kein anderes Konto mehr wählen: Es bräuchte den
+Klartext einer gültigen Sitzung oder eines Tokens, und die Laufzeitrolle liest
+weder Sitzungen noch Tokens (gespeichert sind ohnehin nur Hashes). Was der
+Zeilenschutz weiterhin nicht leistet: Innerhalb des nachgewiesenen Kontos und
+seines Haushalts entscheiden die Filter der Abfrage (`scopeIds()`), und Tabellen
+ohne Zeilenschutz schützen die Rollenrechte: Die Laufzeitrolle liest weder
+Passwort-Hashes noch Sitzungen (0115), keine Adressen und Links in `users`
+(0121) und schreibt weder Passwort noch Verwalterrecht (0117). In `users` sieht
+sie nur das eigene Konto und den Haushalt, in `account_links` nur Verknüpfungen
+mit dem eigenen Konto (0121) — `accounts-rows-protection-db`. Gebundene
+Parameter (kein SQL aus Zeichenketten der Eingabe) bleiben die erste Wehr.
 
 **Zwei Systemrollen.** Den Zeilenschutz heben zwei Rollen auf (`BYPASSRLS`):
 `brickinventory_system` hält nur der Dienst `jobs` (Aufträge, Umschlüsselung,
@@ -62,9 +77,10 @@ Aufräumen über alle Konten). Der Web-Prozess hat nur
   `parts.part_number`/`source`, `minifigs.fig_number`) für die Übersichten der
   Verwaltung, dazu den Stand je Konto (`parts_version_user`), den Trigger beim
   Löschen eines Kontos hochzählen;
-- zwei Funktionen der Eigentümerin: `konten_mit_set()` (nur die Zahl der Konten
-  mit einem Set) und `konto_aus_sicherungen_loeschen()` (ein gelöschtes Konto
-  auch aus den Kopien vor Migrationen).
+- drei Funktionen der Eigentümerin: `konten_mit_set()` (nur die Zahl der Konten
+  mit einem Set), `konto_aus_sicherungen_loeschen()` (ein gelöschtes Konto
+  auch aus den Kopien vor Migrationen) und `confirm_known_device()` (Gerät bei
+  der Anmeldung, 0151). `known_devices` und `sign_in_notices` erreicht sie nicht.
 
 Gutscheine, Kaufpreise, Sammlung, Papierkorb, Merkliste, Preisalarme,
 Teilezusammenfassungen, Importe, Idempotenz und die Kopien vor Migrationen
@@ -73,22 +89,70 @@ der Fehler auf diese Tabellen beschränkt. `test/system-role-web-db.test.js` hä
 die Liste fest; alle Tests über `testServer` laufen mit dieser Rolle.
 
 **Codeausführung im Prozess.** Wer im Web-Prozess Code ausführt (eingeschleuste
-Abhängigkeit, RCE), hat Laufzeit- und Web-Systemrolle. Über `app.konto` liest er
-mit der Laufzeitrolle trotzdem jedes Konto der Reihe nach, Gutscheine
-eingeschlossen; Passwörter, Verwalterrecht und Sitzungen ändert er über die
-Web-Systemrolle. Die engere Rolle begrenzt Logikfehler, keine Codeausführung.
-Wer Code im Dienst `jobs` ausführt, hat die volle Systemrolle. Dagegen helfen nur
+Abhängigkeit, RCE), hat Laufzeit- und Web-Systemrolle, nicht die Jobs-Rolle. Mit
+der Laufzeitrolle erreicht er nur Konten, deren Sitzungs-ID oder Token er im
+Klartext hat — die Anfragen, die während des Einbruchs durch den Prozess laufen.
+Ein Konto nach dem anderen still über `app.account` lesen geht nicht mehr, und die
+Hashes, die die Web-Systemrolle in `user_sessions` und `api_tokens` lesen darf,
+taugen nicht als Nachweis.
+
+Die Web-Systemrolle schreibt `user_sessions` und `api_tokens` (Sitzungsspeicher,
+Anmeldung, QR-Kopplung) und liest die Sitzungsversion. Wer Code im Web-Prozess
+ausführt, kann damit selbst eine Sitzungszeile oder ein Token für ein beliebiges
+aktives Konto anlegen und es nachweisen. **Still geht das nicht mehr**
+(Migration 0151): Trigger der Eigentümerin schreiben für jede Zeile, die ein
+Konto bekommt (INSERT, Upsert, geänderte `userId` oder `sid`, neues oder
+umgeschriebenes Token) eine Meldung in `sign_in_notices`; der Dienst `jobs`
+schickt sie nach rund zwei Minuten als Mail „Neue Anmeldung“ mit „Das war ich
+nicht – Konto sperren“, höchstens eine je Konto und Stunde
+(`src/account/signInNotices.ts`). Laufzeit- und Web-Systemrolle können die
+Meldungen weder ändern noch löschen und `known_devices` nicht schreiben. Fallen
+lassen kann eine Meldung nur die Datenbank selbst:
+- `confirm_known_device()` mit dem Geheimnis des Geräte-Cookies `__Host-device`
+  (256 Bit, httpOnly, 400 Tage), dessen SHA-256 für dieses Konto schon bekannt
+  ist. Ein unbekanntes Gerät wird nur zusammen mit einer offenen Meldung
+  eingetragen — über eine ältere Sitzung lässt sich keines still bekannt machen.
+- das erste Gerät eines Kontos, das noch nie eine Sitzung, ein Token, eine
+  Meldung oder ein Gerät hatte; Konten von vor 0151 tragen dafür eine Marke.
+- eine Token-Erneuerung, bei der beim COMMIT der lebende Vorgänger desselben
+  Kontos und derselben Familie auf das neue Token zeigt, auf die Überlappung
+  gekürzt ist und keinen anderen Nachfolger hat (aufgeschobener
+  Constraint-Trigger). Ein ersetzter Vorgänger lässt sich danach nicht wieder
+  beleben (`sign_in_token_guard`).
+— `sign-in-notices-db`.
+
+Was bleibt, ehrlich:
+- **Gerade aktive Sitzungen und Geräte:** Anfragen, die während des Einbruchs
+  durch den Prozess laufen, zeigen ihm Sitzungs-ID, Token und Geräte-Cookie. Damit
+  liest er dieses Konto ohne neue Zeile, und mit dem Geräte-Geheimnis legt er
+  eine Sitzung an, die als bekanntes Gerät gilt.
+- **Mail umleiten oder abschalten:** Die Web-Systemrolle schreibt
+  `global_settings` (SMTP-Server, Benutzer, Absender) und `users.email`. Wer den
+  Versand abschaltet, lässt die Meldungen ungesendet; `jobs` trägt sie dann ins
+  Verwaltungsprotokoll ein (`new_device_unmailed`), das nur anfügbar ist. Wer den
+  SMTP-Server oder die Adresse des Kontos auf sich umstellt, liest die Mail
+  selbst; beides bleibt als Änderung sichtbar, wird aber nicht gemeldet.
+- **Gefälschte Erneuerung:** Sie bleibt ohne Mail, beendet aber das Token des
+  echten Geräts nach fünf Minuten; die App meldet sich ab bzw. meldet die
+  Wiederverwendung (`token_reused`), sobald der Angreifer das neue Token benutzt.
+- **Ein Konto ohne jede Anmeldung** (neu angelegt, noch nie angemeldet): Die
+  erste Sitzung darauf gilt als erstes Gerät. Das echte erste Gerät meldet dann
+  eine neue Anmeldung.
+- **Passwörter und Verwalterrecht** setzt die Web-Systemrolle weiterhin; das ist
+  laut (Mails an das Konto, Verwaltungsprotokoll), aber möglich. Ganz schliessen
+  liesse sich das nur, wenn die Datenbank die Anmeldung selbst prüft (argon2 läuft
+  in der App, nicht in PostgreSQL).
+
+Mit `ROLE=beides` hat der eine Prozess die Jobs-Rolle; eingeschleuster Code darf
+dort jedes Konto per `assert_account()` nennen, der Gewinn gegen Codeausführung
+entfällt. Wer ihn will, betreibt `app` und `jobs` getrennt (Docker-Standard). Wer
+Code im Dienst `jobs` ausführt, hat Jobs- und volle Systemrolle. Dagegen helfen nur
 Lieferkette, Container-Härtung (ohne root, schreibgeschützt) und die getrennte
 Migrationsrolle, die keinem Prozess der App gehört. Das Verwaltungsprotokoll ist
 für beide Systemrollen nur anfügbar: Eine Spur lässt sich so nicht nachträglich
-tilgen.
-
-Ein echter Gewinn gegen Codeausführung verlangte, dass die Datenbank das Konto
-selbst nachweist — `app.konto` nur über eine Funktion, die einen Sitzungs- oder
-Token-Hash gegen die Tabelle prüft, Verwaltungsrechte daraus abgeleitet,
-Anmeldung als Funktion, die nur das Konto zum passenden Nachweis liefert. Das ist
-ein Umbau der Datenbankschicht und der Anmeldung, kein Rechteschnitt; selbst dann
-handelte der Prozess für jede gerade aktive Sitzung.
+tilgen. Der Klartext des Nachweises geht als Parameter an PostgreSQL; mit
+`log_statement` oder `log_min_duration_statement` stünde er im Protokoll der
+Datenbank — im Betrieb nicht einschalten oder `log_parameter_max_length = 0` setzen.
 
 5. **Lieferkette** — npm-Pakete, Actions, Container-Images, fremde
    Antworten von Rebrickable, Brickset, LEGO.
@@ -127,7 +191,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
   ihn weiterreicht; Köpfe müssen in 10 s da sein. Die App
   selbst: Kopf 15 s, ganze Anfrage 5 min (Uploads), ohne Anmeldung Rumpf
   10 s (sonst 408 `anfrage_zu_langsam`): `Caddyfile`, `server.ts`,
-  `rumpfFrist` in `routes/api/middleware.ts` — `caddy-login-brake`,
+  `bodyDeadline` in `src/account/http/requestLimits.ts` — `caddy-login-brake`,
   `security-server-limits-db`.
 - Die Wurzel signiert die Blätter (`sign_with_root`) und steht in der
   ausgelieferten Kette; die App pinnt ihren SPKI-Fingerabdruck aus dem QR-Code
@@ -177,7 +241,18 @@ handelte der Prozess für jede gerade aktive Sitzung.
     Bestätigungsbremse je Zugang und Konto (`passwort`/`faktor`), der Inhaber erfährt es
     per Mail. Die Web-Oberfläche fragt im Dialog `stepup-modal`
     (`withStepUp()` in `js/confirm-prompt.js`), die App vor dem Aufruf.
-  - Alle übrigen Schritte (Gutscheine, Einstellungen, Token widerrufen, „andere beenden“,
+  - Gutscheine aufdecken (Nummer und PIN, PDF, Export aller PDFs: `POST /vouchers/:id/plaintext`,
+    `/vouchers/:id/pdf-grant`, `/vouchers/export/pdf-grant`; Entscheid des Inhabers 08.12.2026):
+    ein Beweis, dann ein **Freigabefenster** für diesen Zugang, 5 Minuten ohne Gutscheinschritt,
+    höchstens 30 Minuten (`src/account/http/revealRelease.ts`). Im Browser liegt das Fenster in
+    der serverseitigen Sitzung und endet mit der Abmeldung; ein App-Zugang mit Geräteschlüssel
+    öffnet es mit der signierten Freigabe (Fingerabdruck oder Displaysperre), einer ohne Schlüssel
+    mit demselben Beweis wie im Browser. Als Beweis zählt hier ein Passkey mit Nutzerprüfung auch
+    ohne zweiten Faktor: Er belegt die Anwesenheit am eingerichteten Gerät und legt keinen Zugang
+    an. Das erste Aufdecken je Zugang und Monat meldet dem Inhaber eine Mail mit „Konto sperren“
+    (`voucher_revealed`). Gutschein löschen bleibt ohne Beweis (rückgängig machbar) —
+    `voucher-release-db`, `step-protection-db`, in der App `VoucherPlaintextTest`.
+  - Alle übrigen Schritte (Einstellungen, Token widerrufen, „andere beenden“,
     Papierkorb, Verwalterrouten) fragen weiter nichts nach; ältere Apps dürfen die Felder
     dort senden, der Server übergeht sie (`legacyConfirmation()`) — `login-is-enough-db`.
   - Wer den zweiten Faktor verloren hat: Der Verwalter entfernt ihn
@@ -201,23 +276,28 @@ handelte der Prozess für jede gerade aktive Sitzung.
     QR-Zugang noch Passkey an; diese Schritte gibt es nur in der Web-Oberfläche.
   Die Mail an die alte Adresse trägt „Das war ich nicht“: ein Einmal-Link,
   der die Adressänderung zurücknimmt und alle Zugänge beendet — `email-not-me-db`.
-  Die Hinweis-Mails nach Passwortwechsel, abgeschaltetem zweitem Faktor, neuem App-Zugang,
-  neuem Passkey, neuer QR-Kopplung und Haushaltsbeitritt tragen
+  Die Hinweis-Mails nach Passwortwechsel, abgeschaltetem zweitem Faktor, neuem dauerhaftem
+  App-Zugang (Einstellungen), neuem Passkey, neuer QR-Kopplung, Haushaltsbeitritt und neuem
+  Gerät tragen
   „Das war ich nicht – Konto sperren“: ein signierter Link (7 Tage, einmal gültig,
-  `src/account/accountLock.ts`), der alle Sitzungen, Tokens und Passkeys beendet, wie
+  `src/account/accountLock.ts`), der alle Sitzungen, Tokens und Passkeys beendet, die bekannten
+  Geräte vergisst (0151), wie
   „Passwort vergessen“ die Verknüpfung mit Hauptkonten und offene Haushaltseinladungen
   löst, eine offene Adressänderung verwirft und das Passwort durch ein unbekanntes ersetzt;
-  die Mail `account_locked` nennt, was wegfiel. Zurück nur über „Passwort vergessen“,
+  die Mail `account_locked` nennt, was wegfiel. Eine App-Anmeldung (Passwort, Passkey, QR)
+  meldet nur noch die Datenbank als neues Gerät (0151); die frühere sofortige Mail
+  `token_added` des Web-Prozesses entfiel dort, sie wiederholte die Meldung nur und liess sich
+  vom Prozess selbst unterdrücken (Entscheid des Inhabers 08.12.2026). Zurück nur über „Passwort vergessen“,
   Eintrag `account_locked` im Verwaltungsprotokoll — `account-lock-db`,
-  `account-lock-more-notices-db`, `mail-link-lock-ui`. Eine Signatur, die nicht aus
+  `account-lock-more-notices-db`, `sign-in-notices-db`, `mail-link-lock-ui`. Eine Signatur, die nicht aus
   64 Hex-Zeichen besteht, ist „Link ungültig“ (`sameSignature` in `src/infra/secret.ts`).
 - Der Code beim Einrichten des zweiten Faktors hat eine Bremse je Konto
   **und** Zugang (Sitzung, gehasht, oder Token-Familie über `created_at`, das
   der Tausch erbt): `src/account/passwordConfirmation.ts`,
   `src/account/loginLimiter.ts` — `second-factor-db`.
 - Kein Passwort-Orakel für gesperrte und unbestätigte Konten: Sie bekommen bei
-  richtigem Passwort dieselbe 401 `credentials_invalid` wie bei falschem
-  (gezählt als Fehlversuch). Einen neuen Bestätigungslink gibt
+  richtigem Passwort dieselbe Antwort wie bei falschem (ohne Code
+  `second_factor_required`, mit Code `credentials_or_code_invalid`; gezählt als Fehlversuch). Einen neuen Bestätigungslink gibt
   `POST /auth/bestaetigung-erneut` mit gleicher Antwort und Dauer für jede
   Adresse — `account-deactivate-db`.
 - Kein Passwort-Orakel bei zweitem Faktor (Entscheid des Inhabers): Ohne Code antwortet ein Konto mit aktivem zweitem
@@ -230,9 +310,10 @@ handelte der Prozess für jede gerade aktive Sitzung.
   oder Passkey) zeigt sich nicht als eigene Antwort, nur per Mail an den Inhaber. Das
   Passkey-Angebot (`passkey`) richtet sich nach dem Server, nicht nach dem Konto
   (`src/account/loginCheck.ts`) — `login-password-oracle-db`, `second-factor-db`,
-  `second-factor-daily-limit-db`. Restrisiko: Ein falsches Passwort auf einem Konto
-  **ohne** zweiten Faktor bleibt `credentials_invalid`; diese Antwort unterscheidet ein
-  solches Konto von einem unbekannten Namen. Web-Oberfläche und App zeigen nach
+  `second-factor-daily-limit-db`. Auch ein falsches Passwort auf einem Konto **ohne**
+  zweiten Faktor antwortet ohne Code `second_factor_required` (`checkPassword()`): Ein
+  solches Konto unterscheidet sich so nicht von einem unbekannten Namen oder einem Konto
+  mit Faktor. Web-Oberfläche und App zeigen nach
   `second_factor_required` das Codefeld (im Web mit dem Hinweis, dass sich Name und
   Passwort erst danach zeigen); ein geänderter Name blendet es wieder aus.
 - Sperre je Adresse und je Konto mit wachsender Wartezeit:
@@ -284,13 +365,13 @@ handelte der Prozess für jede gerade aktive Sitzung.
   sie älter als `ATTESTATION_REVOCATION_DAYS` (7), nimmt der Server keinen neuen
   Schlüssel an, statt ungeprüft anzunehmen (UPGRADE.md bis 83d65e5d, §60) —
   `devices-attestation`, `step-protection-db`, `attestation-revocation-list-db`.
-  Ausnahme auf Entscheid des Nutzers (03.12.2026): Hat ein App-Zugang keinen
-  Geräteschlüssel, öffnet der Server die Gutscheinschritte (PIN, PDF, Löschen)
-  trotzdem, und die App verlangt dafür nur die Displaysperre des Geräts
-  (`checkApproval` in `src/devices/deviceChallenge.ts`). In Kauf genommen: Ein
-  gestohlenes App-Token ohne Schlüssel liest Gutschein-PIN und -PDF. Ein Zugang
-  mit Schlüssel braucht weiter die Freigabe; Verwaltung und zweiter Faktor
-  bleiben ohne Schlüssel zu (`device_key_missing`) — `step-protection-db`.
+  Hat ein App-Zugang keinen Geräteschlüssel, lässt der Schrittschutz die
+  Gutscheinschritte bis zur Route durch; Aufdecken verlangt dort einen Step-up-Beweis
+  (Passwort, Code oder Passkey) und öffnet damit dasselbe Fenster wie die signierte
+  Freigabe (`openProvenRelease`), Löschen geht ohne. Ein gestohlenes App-Token ohne
+  Schlüssel liest damit keine PIN mehr (bis 08.12.2026 genügte die Displaysperre der
+  App). Ein Zugang mit Schlüssel braucht weiter die Freigabe; Verwaltung und zweiter
+  Faktor bleiben ohne Schlüssel zu (`device_key_missing`) — `step-protection-db`.
 - Passwörter vergleicht nur `passwortPasst` (`src/account/passwordHash.ts`):
   `bcrypt.compare` steht nur im Pool, `@node-rs/argon2` nur dort —
   `login-is-enough-db`. Den Notausgang des Verwalters
@@ -300,6 +381,10 @@ handelte der Prozess für jede gerade aktive Sitzung.
 - Hinweis-Mails bei neuem App-Token und QR-Zugang (Inhaber), neuem Verwalter
   und vom Verwalter entferntem zweitem Faktor (alle Verwalter, das Konto
   selbst): `src/account/accountNotice.ts` — `access-hint-db`.
+- Mail „Neue Anmeldung“ bei jedem neuen Gerät (Browser ohne bekanntes
+  Geräte-Cookie, jedes neue App-Token ausser einer Erneuerung), von der Datenbank
+  erzwungen und vom Dienst `jobs` versandt, mit „Konto sperren“; siehe
+  „Codeausführung im Prozess“ — `sign-in-notices-db`.
 - Wiederherstellungscodes: 80 Bit, als HMAC mit Teilschlüssel des
   Datenschlüssels und an das Konto gebunden — `second-factor-db`. Codes von vor
   dem 01.11.2026 (50 Bit, SHA-256) gelten nur noch 90 Tage ab dem Update (0122);
@@ -327,7 +412,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
   `change-password`, `logout` und `POST /geraet/schluessel` (der
   Geräteschlüssel der App, den der Server nur gleich nach der Anmeldung
   annimmt), sonst 403 `passwort_wechsel_noetig`: `VOR_DEM_WECHSEL` in
-  `routes/api/middleware.ts` — `password-required-switch-db`, `step-protection-db`.
+  `src/account/http/inbox.ts` — `password-required-switch-db`, `step-protection-db`.
 - Benutzernamen ohne Rücksicht auf Gross-/Kleinschreibung eindeutig
   (Index, Migration 0090) — `account-create-db`.
 - „Alle meine Daten löschen" löscht nur das eigene Konto, nach einer Rückfrage
@@ -672,36 +757,56 @@ handelte der Prozess für jede gerade aktive Sitzung.
 
 ## Android: Resilienz (MASVS)
 
+**Verteilung:** Die App kommt über **Google Play** (Play App Signing). Google signiert die
+ausgelieferte App mit dem App-Signaturschlüssel des Projekts, den der Inhaber einmal per PEPK
+hinterlegt hat (derselbe Schlüssel wie in `Android-App/tools/release-certificate.sha256`); das
+Bundle signiert die CI mit dem App-Signaturschlüssel (wahlweise mit einem Upload-Schlüssel,
+`ANDROID_AAB_SCHLUESSEL=upload`, docs/ANDROID-RELEASE.md Schritt 8). Die App
+installiert und prüft keine Updates selbst (`REQUEST_INSTALL_PACKAGES` fehlt, siehe
+„Bekannte Restrisiken“). Das APK an jeder GitHub-Release trägt dieselbe Signatur und ist nur
+eine nachprüfbare Kopie (Bescheinigung über Sigstore); eine von dort installierte App bekommt
+ihre Updates ebenfalls aus Play.
+
 Angestrebt ist **MASVS L1 ohne RESILIENCE (Profil „L1“, nicht „R“)**, mit einzelnen
 L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
 
 - Keine Root-, Debugger-, Hook- oder Play-Integrity-Erkennung und kein Abgleich
-  der eigenen Signatur zur Laufzeit. Die App ist quelloffen und selbst verteilt;
-  wer sie auf seinem Gerät untersucht, ist meist ihr Besitzer. Solche Prüfungen
-  lassen sich mit Frida oder Magisk umgehen und sperrten Nutzer eigener ROMs aus,
-  ohne Daten zu schützen.
+  der eigenen Signatur zur Laufzeit. Die App ist quelloffen; wer sie auf seinem Gerät
+  untersucht, ist meist ihr Besitzer. Solche Prüfungen lassen sich mit Frida oder Magisk
+  umgehen und sperrten Nutzer eigener ROMs aus, ohne Daten zu schützen.
 - Was sie schützen sollten, liegt an anderer Stelle: Der Server prüft jeden
   Zugriff; Token und lokale Ablagen sind im Keystore bzw. mit einem davon
-  umhüllten Schlüssel verschlüsselt, beim Abmelden wird dieser erneuert; Updates
-  sind signiert und werden vor der Installation geprüft; PDFs von Dritten
-  rendert ein isolierter Prozess.
+  umhüllten Schlüssel verschlüsselt, beim Abmelden wird dieser erneuert; ein Update
+  nimmt Android nur mit derselben Signatur an, und es kommt nur über Play; PDFs von
+  Dritten rendert ein isolierter Prozess.
 - R8 verkleinert und benennt um, auch die API-Modelle; Keep-Regeln nur, wo
   Reflexion oder das Framework es verlangen (`Android-App/app/proguard-rules.pro`).
 
-- **MASVS-R wird nicht angestrebt, Play Integrity nicht eingebaut**: Die App wird nicht über Google Play verteilt; Play Integrity
-  bräuchte ein Google-Cloud-Projekt und ein Play-Konto, meldete jede Prüfung an
-  Google und schlösse eigene ROMs aus. Was davon für die Daten zählt, prüft der
-  Server selbst und nicht umgehbar in der App: Den Geräteschlüssel des
-  Schrittschutzes nimmt er nur mit Key Attestation an (TEE oder StrongBox,
-  Gerätesperre, App-Paket und Signatur, gesperrter Bootloader und verifizierter
-  Start aus RootOfTrust, keine widerrufene Kette, auf Wunsch Mindest-Patchstand;
-  siehe „Anmeldung und Sitzung“). Heikle Schritte (Verwaltung, zweiter Faktor,
-  Gutschein-PIN eines Zugangs mit Schlüssel) gehen damit nur von einem
-  unveränderten Gerät mit echter App; Gutscheine eines Zugangs ohne Schlüssel
-  öffnet der Server auf Entscheid des Nutzers auch so (siehe oben).
+- **MASVS-R wird nicht angestrebt, Play Integrity nicht eingebaut — auch unter Play
+  (Stand 08.12.2026):** Die Verteilung über Play ändert an den Gründen nichts.
+  1. *Wer prüft:* Ein Integritätsurteil entschlüsselt und prüft nur, wer den Schlüssel des
+     Google-Cloud-Projekts hinter dem Play-Konto hat. Der Server läuft aber bei jedem
+     Betreiber selbst; jeder bräuchte diesen Schlüssel (dann wäre er kein Geheimnis mehr)
+     oder fragte für jede Prüfung bei einem Dienst des Entwicklers nach (ein zentraler
+     Dienst, den das Projekt bewusst nicht hat).
+  2. *Wen es aussperrt:* Geräte ohne zertifizierte Google-Dienste (GrapheneOS, /e/, eigene
+     ROMs) bestehen `MEETS_DEVICE_INTEGRITY` nicht und verlören heikle Schritte.
+  3. *Was es meldet:* Jede Prüfung gibt Google Gerätesignale und den Zeitpunkt der Nutzung.
+  4. *Was es zusätzlich brächte:* Für die Daten zählt die Integrität bei heiklen Schritten,
+     und die prüft der Server selbst und nicht umgehbar in der App: Den Geräteschlüssel des
+     Schrittschutzes nimmt er nur mit Key Attestation an (TEE oder StrongBox,
+     Gerätesperre, App-Paket und Signatur, gesperrter Bootloader und verifizierter
+     Start aus RootOfTrust, keine widerrufene Kette, auf Wunsch Mindest-Patchstand;
+     siehe „Anmeldung und Sitzung“). Die geprüfte Signatur ist die des App-Signaturschlüssels;
+     darum muss Play mit dem bisherigen Schlüssel signieren (PEPK), nicht mit einem von
+     Google erzeugten. Play-Lizenzprüfung („aus Play installiert“) schützt keine Daten.
+  Heikle Schritte (Verwaltung, zweiter Faktor, Gutschein-PIN eines Zugangs mit Schlüssel)
+  gehen damit nur von einem unveränderten Gerät mit echter App; Gutscheine eines Zugangs
+  ohne Schlüssel nur mit einem Step-up-Beweis (siehe oben).
   Nicht abgedeckt: Lesen und Ändern auf einem gerooteten oder mit Hooks
   versehenen Gerät ausserhalb dieser Schritte (Anzeige, Bestand) und eine
-  Lücke im Gerät selbst, die RootOfTrust nicht verrät.
+  Lücke im Gerät selbst, die RootOfTrust nicht verrät. Neu zu entscheiden, sobald der
+  Server Integritätsurteile ohne Google-Konto des Betreibers prüfen kann.
 - **App-Sperre ist ein Sichtschutz der Oberfläche** (N3): Sie verdeckt die App
   nach der gewählten Zeit im Hintergrund und verlangt zum Weitermachen
   Gerätesperre oder Biometrie. Neu installiert mit Displaysperre steht sie auf
@@ -713,13 +818,13 @@ L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
   (ab Android 13 `setRecentsScreenshotEnabled(false)`, darunter FLAG_SECURE),
   unabhängig von „Vorschau verbergen“.
 - **Release-Signatur** (N5): Der Signierschlüssel liegt als Base64-Secret in der
-  GitHub-Environment `release` (`.github/workflows/android-signing.yml`); dass
-  der Inhaber seine eigene Freigabe erteilen darf (`prevent_self_review` aus),
-  meldet der Workflow nur als Warnung. Bewusste Entscheidung des
-  Ein-Personen-Projekts: Heute gibt eine Person frei. Wie sich das ohne zweiten
-  Menschen stärken lässt, steht im nächsten Abschnitt; umgesetzt ist davon nichts,
-  der Inhaber entscheidet. Das Restrisiko steht unten („Update der Android-App per
-  Sideload“).
+  GitHub-Environment `release` (`.github/workflows/android-signing.yml`); ein Upload-Schlüssel
+  für Play ist wahlweise (Entscheid des Inhabers 08.12.2026: keine Pflicht). Dass der Inhaber
+  seine eigene Freigabe erteilen darf
+  (`prevent_self_review` aus), meldet der Workflow nur als Warnung und bleibt so: Bewusste
+  Entscheidung des Ein-Personen-Projekts, eine harte Bedingung sperrte jedes Release, solange
+  es keinen zweiten Menschen gibt. Wie sich das stärken lässt, steht im nächsten Abschnitt.
+  Das Restrisiko steht unten („Updates der Android-App über Google Play“).
 - **Erstkontakt und neuer Serverschlüssel unter öffentlicher CA** (Prüfung
   476e4a4, M1; Tiefprüfung A-S-5): Auf Android 11–15 nur mit abgetipptem
   Fingerabdruck aus dem Browser am Rechner, ab Android 16 (CT im System) mit
@@ -734,73 +839,34 @@ L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
 
 ### Release-Freigabe stärken (Anleitung für den Inhaber)
 
-Heute genügt eine Person mit Zugang zum GitHub-Konto, um ein Update zu
-veröffentlichen, das jede installierte App annimmt: Sie gibt `release` und
-`release-beschreibung` frei, beide Schlüssel liegen als Secret bei GitHub. Drei
-Wege machen daraus mehr als eine Hürde; jeder lässt sich einzeln einführen.
-Workflow-Änderungen dafür bespricht der Inhaber vorher, sie stehen hier nur als
-Vorschlag.
+Heute genügt eine Person mit Zugang zum GitHub-Konto und zur Environment `release`, um ein
+Bundle in Play einzuliefern; was Play an die Geräte gibt, entscheidet der Track
+(`PLAY_TRACK`, Vorgabe `internal`) und, für die Produktion, die Freigabe in der Play Console.
+Drei Wege machen daraus mehr als eine Hürde; jeder lässt sich einzeln einführen.
+Workflow-Änderungen dafür bespricht der Inhaber vorher, sie stehen hier nur als Vorschlag.
 
-1. **Beschreibungsschlüssel offline (Hardware).** Die App nimmt eine Fassung
-   nur mit einer Beschreibung an, die einer der Schlüssel aus
-   `Android-App/core-resources/src/main/res/raw/beschreibungs_schluessel.pem` signiert hat
-   (ECDSA P-256, SHA-256). Liegt dieser Schlüssel nicht bei GitHub, genügt ein
-   erbeutetes Konto nicht mehr.
-   - Schlüssel auf einem Token erzeugen, etwa YubiKey (PIV, Slot 9c):
-     `ykman piv keys generate --algorithm ECCP256 9c beschreibung.pub.pem`, dann
-     `ykman piv certificates generate --subject "CN=BrickInventory Beschreibung" 9c beschreibung.pub.pem`.
-     Ohne Token: auf einem Rechner ohne Netz mit
-     `openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -aes256 -out beschreibung.pem`.
-   - Den öffentlichen Teil **zusätzlich** in `beschreibungs_schluessel.pem`
-     eintragen und eine Fassung mit dem bisherigen Schlüssel veröffentlichen. Erst
-     wenn die Geräte sie haben, mit dem neuen signieren; danach den alten Block
-     und die Secrets `BESCHREIBUNG_SCHLUESSEL`/`BESCHREIBUNG_PASS` entfernen.
-   - Signieren je Fassung: Der Job `describe` legt dann statt zu signieren
-     `version-daten.json` als Artefakt ab (Workflow-Änderung). Der Inhaber prüft
-     Prüfsumme und Inhalt (versionCode, apkSha256 gegen den Lauf), signiert lokal
-     — mit Token z. B. `openssl dgst -sha256 -sign "pkcs11:object=Private key for Digital Signature" -provider pkcs11 version-daten.json > beschreibung.sig`,
-     offline mit `openssl dgst -sha256 -sign beschreibung.pem` — und lädt
-     `version-signiert.json` (Format wie im Workflow: `daten` und
-     `beschreibungssignatur` in Base64) an die Release.
-   - Vor dem Hochladen gegenprüfen und zusammensetzen:
-     `openssl dgst -sha256 -verify beschreibung.pub.pem -signature beschreibung.sig version-daten.json`,
-     dann `jq -n --arg d "$(base64 -w0 version-daten.json)" --arg s "$(base64 -w0 beschreibung.sig)" '{daten:$d, beschreibungssignatur:$s}' > version-signiert.json`
-     und `gh release upload <etikett> version-signiert.json`. Der öffentliche Teil
-     muss als `-----BEGIN PUBLIC KEY-----` (SPKI) in der App stehen; offline liefert
-     ihn `openssl pkey -in beschreibung.pem -pubout`.
-   - Die Frist bleibt sieben Tage: Auch das Auffrischen braucht dann jede Woche den
-     Token. Ohne Auffrischen bietet die App eine neuere Fassung weiter an, warnt aber,
-     dass es Neueres geben könnte.
+1. **Offline signieren** (`ANDROID_SIGNIERWEG=offline`, `docs/ANDROID-RELEASE.md`, Schritt 7):
+   Upload- und Release-Schlüssel liegen dann nicht mehr bei GitHub; ein erbeutetes Konto
+   liefert kein Bundle mehr ein, das Play annimmt.
 2. **Zweiter Prüfer.** Eine zweite Person (eigenes Konto mit Zwei-Faktor) unter
    *Settings → Environments → release* und *release-beschreibung* als
-   *Required reviewer* eintragen und *Prevent self-review* einschalten; der
-   Workflow meldet das dann nicht als Warnung. Der zweite Prüfer gibt nur
+   *Required reviewer* eintragen und *Prevent self-review* einschalten; die Warnung
+   „Selbstfreigabe“ im Lauf *APK signieren* fehlt dann. Der zweite Prüfer gibt nur
    frei, wenn Etikett, Commit und Änderungen zu einer angekündigten Fassung passen.
    *Allow administrators to bypass* bleibt aus (der Workflow prüft es).
    - Prüfen: `gh api repos/<besitzer>/<repo>/environments/release --jq '.protection_rules'`
-     zeigt `"prevent_self_review": true` und den zweiten Prüfer; dasselbe für
-     `release-beschreibung`. Die Warnung „Selbstfreigabe“ im Lauf *APK signieren* fehlt dann.
+     zeigt `"prevent_self_review": true` und den zweiten Prüfer.
    - Der zweite Prüfer bekommt Leserecht am Repository, kein Schreibrecht: Er muss
      nur freigeben, nicht pushen; *Deployment branches* bleibt auf `main`.
-3. **Haltefenster vor „Latest“.** Die App liest nur die als „Latest“ markierte
-   Release. Veröffentlicht der Workflow zunächst ohne diese Marke
-   (`gh release create … --latest=false`) und setzt sie erst nach 48–72 Stunden
-   von Hand (`gh release edit <etikett> --latest`), bleibt Zeit, eine unerwartete
-   Release zu bemerken (GitHub-Benachrichtigung „Releases“ für das Repository
-   abonnieren) und sie zu löschen, bevor ein Gerät sie lädt. Nachteil: Ein
-   dringender Fix braucht ebenso lang oder einen bewussten Handgriff.
-   - Workflow-Änderung: in `android-release.yml` bei `gh release create` `--latest`
-     durch `--latest=false` ersetzen.
-   - Im Fenster: `gh release download <etikett> -p 'BrickInventory-*.apk' -p version-signiert.json`,
-     `sha256sum` des APK mit `apkSha256` aus `daten` (Base64) und mit der Summe im Lauf
-     (*Übergabe an das Signieren*) vergleichen; Commit des Etiketts gegen `main` prüfen.
-   - Erst dann `gh release edit <etikett> --latest`. Die Frist der Beschreibung läuft
-     ab dem Signieren: Bei 72 Stunden Fenster bleiben vier Tage bis zum Auffrischen.
-     Bis zur Marke prüft das nächste Etikett seine Fassung gegen die alte „Latest“.
+3. **Haltefenster in Play.** Der Job `play` liefert in einen Test-Track (`internal`); in die
+   Produktion hebt der Inhaber eine Fassung erst nach 48–72 Stunden in der Play Console,
+   gern als gestaffelte Einführung. So bleibt Zeit, eine unerwartete Fassung zu bemerken
+   (Mail der Play Console bei jeder Einlieferung) und sie anzuhalten, bevor sie Geräte
+   erreicht. Nachteil: Ein dringender Fix braucht ebenso lang oder einen bewussten Handgriff.
 
 Reihenfolge nach Wirkung: 1 nimmt GitHub den Schlüssel, 2 verlangt einen
 zweiten Menschen, 3 gibt Zeit zum Bemerken. Ein Schlüssel in HSM oder Cloud-KMS
-für die APK-Signatur bleibt eine Entscheidung über Infrastruktur.
+für die Upload-Signatur bleibt eine Entscheidung über Infrastruktur.
 
 Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz“ und
 „Daten auf dem Gerät“. Eine Änderung dieser Entscheidung gehört hierher.
@@ -891,8 +957,8 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 - **Updates der Android-App über Google Play**: Die App installiert keine Pakete
   selbst und verlangt `REQUEST_INSTALL_PACKAGES` nicht; die Prüfung des fertigen
   APK (`tools/manifest-permissions.txt`) ist rot, sobald die Berechtigung wieder
-  auftaucht. Restrisiko: Wer das Play-Konto oder den Upload-Schlüssel erbeutet,
-  kann Updates veröffentlichen.
+  auftaucht. Restrisiko: Wer das Play-Konto erbeutet oder den Signierschlüssel zusammen mit
+  einem Weg in Play (Dienstkonto in der Environment `release`), kann Updates einliefern.
 - **Step-up ohne zweiten Faktor ist das Passwort**: Wer Sitzung und Passwort zusammen
   abgreift (Phishing-Seite, Schadsoftware im Browser), besteht den Step-up. Mit TOTP oder
   Passkey nicht. Ausgleich: Hinweis-Mail mit „Das war ich nicht – Konto sperren“ nach

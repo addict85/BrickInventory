@@ -219,7 +219,7 @@ test('finance table, storage locations, number format, screen reader', {
       ['status', 'polite'],
     );
     assert.equal(await search('Titanic'), '1 Set gefunden');
-    assert.equal(await search('qxzqxz'), 'Keine Treffer für „qxzqxz“');
+    assert.equal(await search('qxzqxz'), 'Keine Treffer für «qxzqxz»');
     await search('');
   });
 
@@ -240,7 +240,7 @@ test('finance table, storage locations, number format, screen reader', {
     await until(`document.getElementById('mk-detail-modal').classList.contains('open')`, 'Merkposten-Dialog');
     // The BrickLink button only appears with a catalog response; it is measured even without one.
     await b.evaluate(
-      `document.getElementById('mk-m-bricklink').style.display = ''; document.getElementById('mk-m-comparison').style.display = ''; true`,
+      `document.getElementById('mk-m-bricklink').hidden = false; document.getElementById('mk-m-comparison').hidden = false; true`,
     );
     await settle();
     const eng = await b.evaluate(

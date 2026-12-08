@@ -11,7 +11,7 @@ import type { Payload } from '../../jobQueue';
  * the event loop, which in the "beides" process also answers requests. */
 
 export type PdfPart = Payload<'pdf'>['parts'][number];
-export type PdfSet = Payload<'pdf'>['sets'][number];
+type PdfSet = Payload<'pdf'>['sets'][number];
 
 /** Only inside the image folder: the list comes from the client, an `image_local`
  * like `/images/../../…` would otherwise read foreign files into the PDF. */
@@ -242,4 +242,4 @@ if (!isMainThread && parentPort && (workerData as ThreadJob | undefined)?.kind =
   );
 }
 
-export { pdfImagePath, buildPdf, drawPdfInThread };
+export { buildPdf, drawPdfInThread };

@@ -24,6 +24,24 @@ CREATE FUNCTION public.account_currency(uid integer) RETURNS text
     'CHF')
 $$;
 
+CREATE FUNCTION public.account_proof_record(account integer) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $$
+DECLARE
+  t regclass := to_regclass('pg_temp.account_proof');
+BEGIN
+  IF t IS NULL THEN
+    CREATE TEMPORARY TABLE account_proof (account integer NOT NULL) ON COMMIT DELETE ROWS;
+  ELSIF (SELECT pg_get_userbyid(c.relowner) FROM pg_class c WHERE c.oid = t) <> current_user THEN
+    RAISE EXCEPTION 'pg_temp.account_proof does not belong to %', current_user USING ERRCODE = '42501';
+  END IF;
+  DELETE FROM pg_temp.account_proof;
+  IF account IS NOT NULL THEN
+    INSERT INTO pg_temp.account_proof (account) VALUES (account);
+  END IF;
+END $$;
+
 CREATE FUNCTION public.accounts_with_set(sn text) RETURNS integer
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'pg_temp'
@@ -66,6 +84,15 @@ BEGIN
    WHERE target_name IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.users u WHERE u.id = p.target_id);
   GET DIAGNOSTICS namen = ROW_COUNT;
   RETURN alt + namen;
+END $$;
+
+CREATE FUNCTION public.assert_account(uid integer) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $$
+BEGIN
+  PERFORM public.account_proof_record(uid);
+  RETURN uid;
 END $$;
 
 CREATE FUNCTION public.bump_parts_version_acquisition_upd() RETURNS trigger
@@ -127,6 +154,43 @@ BEGIN
   RETURN NULL;
 END $$;
 
+CREATE FUNCTION public.confirm_known_device(session_hash text, device_secret text) RETURNS boolean
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $$
+DECLARE
+  device text;
+  uid integer;
+  known boolean;
+BEGIN
+  IF COALESCE(device_secret, '') = '' THEN
+    RETURN false;
+  END IF;
+  device := encode(sha256(convert_to(device_secret, 'UTF8')), 'hex');
+  SELECT public.sign_in_session_account(s.sess) INTO uid
+    FROM public.user_sessions s WHERE s.sid = session_hash AND s.expire > now();
+  IF uid IS NULL THEN
+    RETURN false;
+  END IF;
+  PERFORM pg_advisory_xact_lock(83, uid);
+  UPDATE public.known_devices SET last_seen = now() WHERE user_id = uid AND device_hash = device;
+  known := FOUND;
+  IF NOT known AND public.sign_in_first_device(uid, session_hash) THEN
+    INSERT INTO public.known_devices (user_id, device_hash) VALUES (uid, device);
+    known := true;
+  END IF;
+  IF known THEN
+    UPDATE public.sign_in_notices SET suppressed_at = now()
+     WHERE user_id = uid AND kind = 'session' AND access_hash = session_hash
+       AND suppressed_at IS NULL AND sent_at IS NULL;
+  ELSIF EXISTS (SELECT 1 FROM public.sign_in_notices n
+                 WHERE n.user_id = uid AND n.kind = 'session' AND n.access_hash = session_hash
+                   AND n.suppressed_at IS NULL AND n.sent_at IS NULL) THEN
+    INSERT INTO public.known_devices (user_id, device_hash) VALUES (uid, device) ON CONFLICT DO NOTHING;
+  END IF;
+  RETURN known;
+END $$;
+
 CREATE FUNCTION public.delete_account_from_backups(uid integer) RETURNS integer
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'pg_temp'
@@ -168,6 +232,15 @@ BEGIN
   END IF;
   RETURN NEW;
 END $$;
+
+CREATE FUNCTION public.forget_known_devices(uid integer) RETURNS void
+    LANGUAGE sql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $$
+  DELETE FROM public.known_devices WHERE user_id = uid AND device_hash IS NOT NULL;
+  INSERT INTO public.known_devices (user_id, device_hash)
+  SELECT u.id, NULL FROM public.users u WHERE u.id = uid ON CONFLICT DO NOTHING;
+$$;
 
 CREATE FUNCTION public.image_master(pfad text) RETURNS text
     LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
@@ -227,6 +300,34 @@ BEGIN
   RETURN NULL;
 END $$;
 
+CREATE FUNCTION public.prove_account(secret text) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $_$
+DECLARE
+  digest text := encode(sha256(convert_to(COALESCE(secret, ''), 'UTF8')), 'hex');
+  found integer;
+BEGIN
+  IF COALESCE(secret, '') <> '' THEN
+    SELECT u.id INTO found
+      FROM public.user_sessions s
+      JOIN public.users u
+        ON u.id = CASE WHEN s.sess->>'userId' ~ '^[0-9]{1,9}$' THEN (s.sess->>'userId')::integer END
+     WHERE s.sid = digest AND s.expire > now() AND u.is_active
+       AND u.session_version = CASE WHEN s.sess->>'sitzungsVersion' ~ '^[0-9]{1,9}$'
+                                    THEN (s.sess->>'sitzungsVersion')::integer ELSE 0 END;
+    IF found IS NULL THEN
+      SELECT t.user_id INTO found
+        FROM public.api_tokens t JOIN public.users u ON u.id = t.user_id
+       WHERE t.token = digest AND u.is_active
+         AND (t.expires_at IS NULL OR t.expires_at > now())
+         AND (t.hard_expires_at IS NULL OR t.hard_expires_at > now());
+    END IF;
+  END IF;
+  PERFORM public.account_proof_record(found);
+  RETURN found;
+END $_$;
+
 CREATE FUNCTION public.rate_per_eur(w text, t date) RETURNS numeric
     LANGUAGE sql STABLE
     AS $$
@@ -281,9 +382,19 @@ BEGIN
 END $$;
 
 CREATE FUNCTION public.row_security_account() RETURNS integer
-    LANGUAGE sql STABLE
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'pg_temp'
-    AS $$ SELECT NULLIF(current_setting('app.account', true), '')::integer $$;
+    AS $$
+DECLARE
+  t regclass := to_regclass('pg_temp.account_proof');
+  found integer;
+BEGIN
+  IF t IS NULL OR (SELECT pg_get_userbyid(c.relowner) FROM pg_class c WHERE c.oid = t) <> current_user THEN
+    RETURN NULL;
+  END IF;
+  SELECT p.account INTO found FROM pg_temp.account_proof p;
+  RETURN found;
+END $$;
 
 CREATE FUNCTION public.row_security_accounts() RETURNS integer[]
     LANGUAGE sql STABLE
@@ -291,7 +402,7 @@ CREATE FUNCTION public.row_security_accounts() RETURNS integer[]
     AS $$
   SELECT CASE WHEN k.id IS NULL THEN '{}'::integer[]
               ELSE k.id || ARRAY(SELECT l.sub_user_id FROM public.account_links l WHERE l.main_user_id = k.id) END
-    FROM (SELECT NULLIF(current_setting('app.account', true), '')::integer AS id) k
+    FROM (SELECT public.row_security_account() AS id) k
 $$;
 
 CREATE FUNCTION public.set_num_normalize() RETURNS trigger
@@ -313,6 +424,106 @@ END $$;
 CREATE FUNCTION public.set_number_with_version(n text) RETURNS text
     LANGUAGE sql IMMUTABLE
     AS $_$ SELECT CASE WHEN n IS NULL OR n ~ '-[0-9]+$' THEN n ELSE n || '-1' END $_$;
+
+CREATE FUNCTION public.sign_in_cleanup() RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $$
+DECLARE
+  gone integer;
+BEGIN
+  WITH stale AS (DELETE FROM public.known_devices
+                  WHERE device_hash IS NOT NULL AND last_seen < now() - interval '400 days' RETURNING user_id)
+  INSERT INTO public.known_devices (user_id, device_hash) SELECT DISTINCT user_id, NULL FROM stale ON CONFLICT DO NOTHING;
+  DELETE FROM public.sign_in_notices WHERE created_at < now() - interval '90 days';
+  GET DIAGNOSTICS gone = ROW_COUNT;
+  RETURN gone;
+END $$;
+
+CREATE FUNCTION public.sign_in_first_device(uid integer, own_access text) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $_$
+  SELECT NOT EXISTS (SELECT 1 FROM public.known_devices d WHERE d.user_id = uid)
+     AND NOT EXISTS (SELECT 1 FROM public.api_tokens t WHERE t.user_id = uid AND t.token <> own_access)
+     AND NOT EXISTS (SELECT 1 FROM public.sign_in_notices n WHERE n.user_id = uid AND n.access_hash <> own_access)
+     AND NOT EXISTS (SELECT 1 FROM public.user_sessions s
+                      WHERE s.sid <> own_access AND s.sess->>'userId' ~ '^[0-9]{1,9}$'
+                        AND (s.sess->>'userId')::integer = uid)
+$_$;
+
+CREATE FUNCTION public.sign_in_session_account(sess json) RETURNS integer
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $_$
+  SELECT CASE WHEN sess->>'userId' ~ '^[0-9]{1,9}$' THEN (sess->>'userId')::integer END
+$_$;
+
+CREATE FUNCTION public.sign_in_session_notice() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $$
+BEGIN
+  INSERT INTO public.sign_in_notices (user_id, kind, access_hash, label)
+  SELECT u.id, 'session', NEW.sid, left(NEW.sess->>'device', 100)
+    FROM public.users u WHERE u.id = public.sign_in_session_account(NEW.sess);
+  RETURN NULL;
+END $$;
+
+CREATE FUNCTION public.sign_in_token_guard() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $$
+BEGIN
+  IF OLD.replaced_by IS NOT NULL
+     AND (NEW.replaced_by IS NULL OR NEW.sliding OR NEW.never_expires
+          OR COALESCE(NEW.expires_at, 'infinity') > COALESCE(OLD.expires_at, 'infinity')
+          OR COALESCE(NEW.hard_expires_at, 'infinity') > COALESCE(OLD.hard_expires_at, 'infinity')) THEN
+    RAISE EXCEPTION 'a replaced token stays replaced' USING ERRCODE = '42501';
+  END IF;
+  IF OLD.previous_token IS NOT NULL AND NEW.previous_token IS DISTINCT FROM OLD.previous_token
+     AND EXISTS (SELECT 1 FROM public.api_tokens p WHERE p.token = OLD.previous_token) THEN
+    RAISE EXCEPTION 'the predecessor still lives' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END $$;
+
+CREATE FUNCTION public.sign_in_token_notice() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $$
+DECLARE
+  first boolean := false;
+BEGIN
+  IF TG_OP = 'INSERT' AND NEW.previous_token IS NULL THEN
+    PERFORM pg_advisory_xact_lock(83, NEW.user_id);
+    first := public.sign_in_first_device(NEW.user_id, NEW.token);
+    IF first THEN
+      INSERT INTO public.known_devices (user_id, device_hash) VALUES (NEW.user_id, NULL) ON CONFLICT DO NOTHING;
+    END IF;
+  END IF;
+  INSERT INTO public.sign_in_notices (user_id, kind, access_hash, label, suppressed_at)
+  VALUES (NEW.user_id, 'token', NEW.token, left(NEW.label, 100), CASE WHEN first THEN now() END);
+  RETURN NULL;
+END $$;
+
+CREATE FUNCTION public.sign_in_token_renewal() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.api_tokens n JOIN public.api_tokens o ON o.token = n.previous_token
+              WHERE n.token = NEW.token AND o.user_id = n.user_id AND o.replaced_by = n.token
+                AND NOT o.sliding AND NOT o.never_expires
+                AND o.expires_at > now() AND o.expires_at <= now() + interval '10 minutes'
+                AND date_trunc('milliseconds', o.created_at) = date_trunc('milliseconds', n.created_at)
+                AND NOT EXISTS (SELECT 1 FROM public.api_tokens x WHERE x.previous_token = o.token AND x.token <> n.token)) THEN
+    UPDATE public.sign_in_notices SET suppressed_at = now()
+     WHERE kind = 'token' AND access_hash = NEW.token AND user_id = NEW.user_id
+       AND suppressed_at IS NULL AND sent_at IS NULL;
+  END IF;
+  RETURN NULL;
+END $$;
 
 SET default_tablespace = '';
 
@@ -604,6 +815,14 @@ CREATE TABLE public.job_pauses (
 
 CREATE TABLE public.job_types (
     type text NOT NULL
+);
+
+CREATE TABLE public.known_devices (
+    user_id integer NOT NULL,
+    device_hash text,
+    first_seen timestamp with time zone DEFAULT now() NOT NULL,
+    last_seen timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT known_devices_device_hash_check CHECK ((device_hash ~ '^[0-9a-f]{64}$'::text))
 );
 
 CREATE TABLE public.minifig_acquisitions (
@@ -1314,6 +1533,27 @@ CREATE SEQUENCE public.shared_instructions_id_seq
 
 ALTER SEQUENCE public.shared_instructions_id_seq OWNED BY public.shared_instructions.id;
 
+CREATE TABLE public.sign_in_notices (
+    id bigint NOT NULL,
+    user_id integer NOT NULL,
+    kind text NOT NULL,
+    access_hash text NOT NULL,
+    label text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    suppressed_at timestamp with time zone,
+    sent_at timestamp with time zone,
+    CONSTRAINT sign_in_notices_kind_check CHECK ((kind = ANY (ARRAY['session'::text, 'token'::text])))
+);
+
+ALTER TABLE public.sign_in_notices ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.sign_in_notices_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
 CREATE TABLE public.step_up_approvals (
     user_id integer NOT NULL,
     token_family timestamp with time zone NOT NULL,
@@ -1778,6 +2018,9 @@ ALTER TABLE ONLY public.shared_instructions
 ALTER TABLE ONLY public.shared_instructions
     ADD CONSTRAINT shared_instructions_set_number_url_key UNIQUE (set_number, url);
 
+ALTER TABLE ONLY public.sign_in_notices
+    ADD CONSTRAINT sign_in_notices_pkey PRIMARY KEY (id);
+
 ALTER TABLE ONLY public.step_up_approvals
     ADD CONSTRAINT step_up_approvals_pkey PRIMARY KEY (user_id, token_family, action);
 
@@ -2002,9 +2245,17 @@ CREATE INDEX idx_webauthn_challenges_account ON public.webauthn_challenges USING
 
 CREATE INDEX idx_webauthn_challenges_deadline ON public.webauthn_challenges USING btree (expires_at);
 
+CREATE UNIQUE INDEX known_devices_device ON public.known_devices USING btree (user_id, COALESCE(device_hash, ''::text));
+
 CREATE INDEX pdf_tickets_expires_at ON public.pdf_tickets USING btree (expires_at);
 
 CREATE INDEX pdf_tickets_user_id ON public.pdf_tickets USING btree (user_id);
+
+CREATE INDEX sign_in_notices_access ON public.sign_in_notices USING btree (access_hash);
+
+CREATE INDEX sign_in_notices_account ON public.sign_in_notices USING btree (user_id, created_at);
+
+CREATE INDEX sign_in_notices_open ON public.sign_in_notices USING btree (created_at) WHERE ((suppressed_at IS NULL) AND (sent_at IS NULL));
 
 CREATE UNIQUE INDEX storage_locations_account_name ON public.storage_locations USING btree (user_id, lower(name));
 
@@ -2061,6 +2312,18 @@ CREATE TRIGGER set_minifigs_set_number BEFORE INSERT OR UPDATE OF set_number ON 
 CREATE TRIGGER set_parts_set_number BEFORE INSERT OR UPDATE OF set_number ON public.set_parts FOR EACH ROW EXECUTE FUNCTION public.set_number_normalize();
 
 CREATE TRIGGER sets_set_number BEFORE INSERT OR UPDATE OF set_number ON public.sets FOR EACH ROW EXECUTE FUNCTION public.set_number_normalize();
+
+CREATE TRIGGER sign_in_session_insert AFTER INSERT ON public.user_sessions FOR EACH ROW WHEN ((public.sign_in_session_account(new.sess) IS NOT NULL)) EXECUTE FUNCTION public.sign_in_session_notice();
+
+CREATE TRIGGER sign_in_session_update AFTER UPDATE ON public.user_sessions FOR EACH ROW WHEN (((public.sign_in_session_account(new.sess) IS NOT NULL) AND (((old.sid)::text IS DISTINCT FROM (new.sid)::text) OR (public.sign_in_session_account(old.sess) IS DISTINCT FROM public.sign_in_session_account(new.sess))))) EXECUTE FUNCTION public.sign_in_session_notice();
+
+CREATE TRIGGER sign_in_token_guard BEFORE UPDATE ON public.api_tokens FOR EACH ROW EXECUTE FUNCTION public.sign_in_token_guard();
+
+CREATE TRIGGER sign_in_token_insert AFTER INSERT ON public.api_tokens FOR EACH ROW EXECUTE FUNCTION public.sign_in_token_notice();
+
+CREATE CONSTRAINT TRIGGER sign_in_token_renewal AFTER INSERT ON public.api_tokens DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.previous_token IS NOT NULL)) EXECUTE FUNCTION public.sign_in_token_renewal();
+
+CREATE TRIGGER sign_in_token_update AFTER UPDATE OF token, user_id ON public.api_tokens FOR EACH ROW WHEN (((old.token IS DISTINCT FROM new.token) OR (old.user_id IS DISTINCT FROM new.user_id))) EXECUTE FUNCTION public.sign_in_token_notice();
 
 CREATE TRIGGER trg_bump_parts_version_del AFTER DELETE ON public.parts REFERENCING OLD TABLE AS alt FOR EACH STATEMENT EXECUTE FUNCTION public.bump_parts_version_del();
 
@@ -2197,6 +2460,9 @@ ALTER TABLE ONLY public.jobs
 ALTER TABLE ONLY public.jobs
     ADD CONSTRAINT jobs_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
+ALTER TABLE ONLY public.known_devices
+    ADD CONSTRAINT known_devices_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
 ALTER TABLE ONLY public.minifig_acquisitions
     ADD CONSTRAINT minifig_acquisitions_user_fk FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
@@ -2271,6 +2537,9 @@ ALTER TABLE ONLY public.sets
 
 ALTER TABLE ONLY public.sets
     ADD CONSTRAINT sets_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.sign_in_notices
+    ADD CONSTRAINT sign_in_notices_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 ALTER TABLE ONLY public.step_up_approvals
     ADD CONSTRAINT step_up_approvals_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
@@ -2530,6 +2799,7 @@ INSERT INTO public.job_types (type) VALUES ('account_files');
 INSERT INTO public.job_types (type) VALUES ('revocation_list');
 INSERT INTO public.job_types (type) VALUES ('catalog_followup');
 INSERT INTO public.job_types (type) VALUES ('voucher_balances');
+INSERT INTO public.job_types (type) VALUES ('sign_in_notices');
 
 INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0001-baseline.sql', '2026-10-28 17:10:03.530662+00', '39083650d47643c61ef5779b6398bf7fcb442930caac9fd501f3655962672f0e');
 INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0003-preisverlauf-teile-minifiguren.sql', '2026-10-28 17:10:03.532728+00', '68a2a26b36db3e33eaef01812ef40b5e83587ed03d8cb737d6221b896fa75ac2');
@@ -2671,5 +2941,7 @@ INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0146-
 INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0147-entry-version.sql', '2026-12-06 16:45:09.634803+00', 'f81bce73ea31661e6f73d059dd21495b3b0e63eba73c40e167101ee2186f1196');
 INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0148-legacy-recovery-codes-removed.sql', '2026-12-07 18:58:39.442029+00', 'cb3a8f445d10e8ac238cbe1a1514ca8f73358e512747319f06f440ee2df701aa');
 INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0149-barcode-sets.sql', '2026-12-08 07:21:48.697035+00', 'd36705baa8d97babf33fc3174c298de8a07cce7924ad27ebc79d6297ba3e5304');
+INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0150-account-proof.sql', '2026-12-08 18:46:04.078863+00', '19bd2468d9b4c5d12eb8b6e6541e4ba9caf58049b6b78273dd79392e7802b0ec');
+INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0151-sign-in-notices.sql', '2026-12-08 20:54:45.5729+00', 'a711ecfdb0b3984897c3a2873c343b50686825f0040608a7b719d23b7a02791b');
 
 INSERT INTO public.voucher_balance_throttle (id, last_checked_at, locked_until) VALUES (1, NULL, NULL);

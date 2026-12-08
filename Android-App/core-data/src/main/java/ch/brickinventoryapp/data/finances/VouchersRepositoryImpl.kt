@@ -5,6 +5,7 @@ import ch.brickinventoryapp.contract.SecondFactorRequest
 import ch.brickinventoryapp.contract.VoucherReply
 import ch.brickinventoryapp.contract.VoucherRequest
 import ch.brickinventoryapp.contract.mapping.asView
+import ch.brickinventoryapp.data.account.asRequest
 import ch.brickinventoryapp.data.api.VouchersApi
 import ch.brickinventoryapp.data.collection.asRequest
 import ch.brickinventoryapp.data.device.NetworkState.RetryPolicy
@@ -18,6 +19,7 @@ import ch.brickinventoryapp.dataapi.finances.VouchersRepository
 import ch.brickinventoryapp.model.domain.BalanceInfo
 import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.domain.PlaintextView
+import ch.brickinventoryapp.model.domain.StepUpProof
 import ch.brickinventoryapp.model.domain.VoucherInfo
 import ch.brickinventoryapp.model.domain.VoucherStorage
 import ch.brickinventoryapp.model.domain.VoucherView
@@ -95,16 +97,16 @@ internal class VouchersRepositoryImpl @Inject constructor(
     override suspend fun restore(id: Int): Outcome<VoucherStorage> = safeCall { api.restoreVoucher(id) }.saved().refreshed()
 
     /** Number and PIN in plaintext; never in cache or store. */
-    override suspend fun plaintext(id: Int): Outcome<PlaintextView> =
-        safeCall { api.voucherPlaintext(id, SecondFactorRequest()) }.mapData { it.asView() }
+    override suspend fun plaintext(id: Int, proof: StepUpProof): Outcome<PlaintextView> =
+        safeCall { api.voucherPlaintext(id, proof.asRequest()) }.mapData { it.asView() }
 
     /**
      * A one-time ticket for the PDF of a voucher, without [id] for the PDF
      * of all. The one place for the release contract; the address for it is built by
      * voucherPdfAddress() in VoucherAddresses.kt.
      */
-    override suspend fun pdfRelease(id: Int?): Outcome<String> {
-        val request = SecondFactorRequest()
+    override suspend fun pdfRelease(id: Int?, proof: StepUpProof): Outcome<String> {
+        val request = proof.asRequest()
         return safeCall { if (id == null) api.voucherExportRelease(request) else api.voucherPdfRelease(id, request) }
             .mapData { it.ticket }
     }

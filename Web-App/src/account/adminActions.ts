@@ -17,7 +17,7 @@ import type { Takeover, TakeoverKind } from './repository/takeovers';
 import type { AccountContext } from './context';
 import type { ResetSideEffects } from '../mail';
 
-export function writeRole(k: AccountContext, actor: number, target: number, wanted: boolean) {
+function writeRole(k: AccountContext, actor: number, target: number, wanted: boolean) {
   return withAccessEnd(k, target, async t => {
     const r = await setAdminFlag(t, target, wanted);
     if (r.changed) await rememberAdminAction(t, actor, target, wanted ? 'admin_appointed' : 'admin_revoked');
@@ -70,9 +70,9 @@ export async function unlockRegistration(k: AccountContext, actor: number, targe
 /** A captured administrator session must not immediately take over another account
  * (password, second factor) or remove an administrator account: only after TAKEOVER_HOURS, with a
  * mail and a cancel link to the target; a login of the target or the link cancels the change. */
-export const TAKEOVER_HOURS = 24;
+const TAKEOVER_HOURS = 24;
 type AdminRoute = { effectiveFrom: Date | null };
-export type Teardown = Extract<TakeoverKind, 'deactivate' | 'revoke_role' | 'delete'>;
+type Teardown = Extract<TakeoverKind, 'deactivate' | 'revoke_role' | 'delete'>;
 const isTakeover = (a: TakeoverKind) => a === 'password' || a === 'second_factor';
 
 /** For every account, not only administrators: with the new password the account is someone
@@ -222,6 +222,7 @@ async function lockByLink(k: AccountContext, token: string): Promise<void> {
     if (!(await t.accounts.setPasswordHash(uid, unknown))) return null;
     await endAccesses(t, uid);
     await t.factors.revokePasskeys(uid);
+    await t.signIns.forgetDevices(uid);
     const household = await t.household.unlinkForeignAccess(uid);
     const address = await t.accounts.discardPendingAddress(uid);
     await rememberAdminAction(t, uid, uid, 'account_locked');

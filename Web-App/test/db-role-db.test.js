@@ -49,7 +49,7 @@
  *      (permission denied for table schema_migrations) and “what the
  *      migration role creates later …” (permission denied for table spaeter)
  *   R  `GRANT CONNECT, TEMPORARY` → only CONNECT → red: “… may not DROP …”,
- *      “the catalog import swaps as runtime role” (temporary tables)
+ *      “the catalog import swaps as jobs role” (temporary tables)
  *   S  csvSwap.ts again `CREATE UNLOGGED TABLE` → red: “the catalog import
  *      swaps as runtime role” (permission denied for schema public)
  *   T  the database handed back to the runtime role → red: “existing
@@ -127,6 +127,8 @@ const READ = `${prefix}_lesen`.toLowerCase();
 const EVIL = `${prefix}_boese`.toLowerCase();
 const SYS = `${prefix}_sys`.toLowerCase();
 const SYSWEB = `${prefix}_sysweb`.toLowerCase();
+const JOBS = `${prefix}_jobs`.toLowerCase();
+const JOBS_PW = `jobs-${process.pid}-geheim`;
 const SYS_PW = `sys-${process.pid}-geheim`;
 const READ_PW = `lesen-${process.pid}-geheim`;
 const PASSWORD = `app-${process.pid}-geheim`;
@@ -161,6 +163,8 @@ function setUpRole(db, more = {}) {
       DB_SYSTEM_USER: SYS,
       DB_SYSTEM_WEB_USER: SYSWEB,
       DB_SYSTEM_PASSWORD: SYS_PW,
+      DB_JOBS_USER: JOBS,
+      DB_JOBS_PASSWORD: JOBS_PW,
       ...more,
     },
   });
@@ -172,7 +176,7 @@ function schemaAsAccount(dbUrl, call = 'initSchemaOnce') {
     process.execPath,
     [
       '-e',
-      `const m = require('./dist/db/database.js'); const db = m.createDb(m.dbConfigFromEnvironment()); db.${call}().then(() => db.pool.end()).catch(e => { console.error(e.message); process.exit(1); })`,
+      `const m = require('./dist/db/database.js'); const db = m.createDb(m.dbConfigFromEnvironment(require('./dist/src/infra/config.js').config())); db.${call}().then(() => db.pool.end()).catch(e => { console.error(e.message); process.exit(1); })`,
     ],
     { cwd: ROOT, encoding: 'utf8', env: { ...process.env, DATABASE_URL: dbUrl } },
   );
@@ -240,7 +244,8 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
   t.after(async () => {
     for (const db of [previous, fresh, migration])
       await admin.query(`DROP DATABASE IF EXISTS ${id(db)} WITH (FORCE)`).catch(() => {});
-    for (const r of [ROLE, MIG, READ, EVIL, SYS]) await admin.query(`DROP ROLE IF EXISTS ${id(r)}`).catch(() => {});
+    for (const r of [JOBS, ROLE, MIG, READ, EVIL, SYS])
+      await admin.query(`DROP ROLE IF EXISTS ${id(r)}`).catch(() => {});
     await admin.end();
   });
 
@@ -333,7 +338,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
         process.execPath,
         [
           '-e',
-          "const m = require('./dist/db/database.js'); const db = m.createDb(m.dbConfigFromEnvironment()); require('./dist/startup/database.js').warnAtSuperuser(db).then(w => { console.log('WARNUNG=' + w); return db.pool.end(); })",
+          "const m = require('./dist/db/database.js'); const db = m.createDb(m.dbConfigFromEnvironment(require('./dist/src/infra/config.js').config())); require('./dist/startup/database.js').warnAtSuperuser(db).then(w => { console.log('WARNUNG=' + w); return db.pool.end(); })",
         ],
         { cwd: ROOT, encoding: 'utf8', env: { ...process.env, NODE_ENV: 'production', DATABASE_URL: dbUrl, ...env } },
       );
@@ -419,8 +424,9 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     ).rows.map(z => z.attname);
     assert.deepEqual(columns, ['first_name', 'last_name'], 'in users the runtime role only writes the names');
 
-    // And the way an injected query tried it:
-    await as(db, ROLE, PASSWORD, async app => {
+    // And the way an injected query tried it. The jobs role has exactly the runtime role's rights
+    // (membership) and may name the account (assert_account, 0150), which the runtime role may not.
+    await as(db, JOBS, JOBS_PW, async app => {
       for (const sql of [
         'UPDATE users SET is_admin = true WHERE id = $1',
         "UPDATE users SET password_hash = 'x' WHERE id = $1",
@@ -436,7 +442,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
       // The name only on the own account (0121): without an account no row, with an account the own one.
       assert.equal((await app.query(`UPDATE users SET first_name = 'Neu' WHERE id = $1`, [account])).rowCount, 0);
       await app.query('BEGIN');
-      await app.query(`SELECT set_config('app.account', $1, true)`, [String(account)]);
+      await app.query('SELECT assert_account($1)', [account]);
       assert.equal((await app.query(`UPDATE users SET first_name = 'Neu' WHERE id = $1`, [account])).rowCount, 1);
       await app.query('COMMIT');
       await app.query(`INSERT INTO admin_log (target_id, action) VALUES ($1, 'probe')`, [account]);
@@ -481,7 +487,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     const [A, B, C] = (
       await as(db, null, null, c => c.query(`SELECT id FROM users WHERE username LIKE 'kt\\_%' ORDER BY username`))
     ).rows.map(z => z.id);
-    await as(db, ROLE, PASSWORD, async app => {
+    await as(db, JOBS, JOBS_PW, async app => {
       for (const sql of [
         'SELECT password_hash FROM users',
         'SELECT * FROM users',
@@ -495,14 +501,14 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
       assert.equal((await app.query('SELECT username FROM users WHERE id = $1', [A])).rowCount, 0);
       await app.query('BEGIN');
       try {
-        await app.query(`SELECT set_config('app.account', $1, true)`, [String(A)]);
+        await app.query('SELECT assert_account($1)', [A]);
         assert.equal((await app.query('SELECT username FROM users WHERE id = $1', [A])).rows[0].username, 'kt_a');
       } finally {
         await app.query('ROLLBACK');
       }
       await app.query('BEGIN');
       try {
-        await app.query(`SELECT set_config('app.account', $1, true)`, [String(C)]);
+        await app.query('SELECT assert_account($1)', [C]);
         // Entering oneself into a foreign household would mean seeing its rows.
         await assert.rejects(
           app.query('INSERT INTO account_links (main_user_id, sub_user_id) VALUES ($1, $2)', [C, A]),
@@ -513,12 +519,12 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
       }
       await app.query('BEGIN');
       try {
-        await app.query(`SELECT set_config('app.account', $1, true)`, [String(C)]);
+        await app.query('SELECT assert_account($1)', [C]);
         assert.equal((await app.query('DELETE FROM account_links WHERE main_user_id = $1', [A])).rowCount, 0);
         // C no longer sees foreign links (0121), not even for reading.
         assert.equal((await app.query('SELECT 1 FROM account_links WHERE main_user_id = $1', [A])).rowCount, 0);
         assert.equal((await app.query('SELECT 1 FROM account_link_invites')).rowCount, 1, 'own invitation');
-        await app.query(`SELECT set_config('app.account', $1, true)`, [String(A)]);
+        await app.query('SELECT assert_account($1)', [A]);
         assert.equal((await app.query('SELECT 1 FROM account_link_invites')).rowCount, 0, 'foreign invitation');
         assert.equal((await app.query('DELETE FROM account_links WHERE sub_user_id = $1', [B])).rowCount, 1);
       } finally {
@@ -609,10 +615,11 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     assert.equal((await rightsTheRole(admin, MIG)).rolsuper, false);
   });
 
-  await t.test('runtime and system role may not DROP, ALTER or CREATE, only rows', async () => {
+  await t.test('runtime, jobs and system role may not DROP, ALTER or CREATE, only rows', async () => {
     assert.equal(setUpRole(fresh).status, 0);
     for (const [user, pw] of [
       [ROLE, PASSWORD],
+      [JOBS, JOBS_PW],
       [SYS, SYS_PW],
     ])
       await as(fresh, user, pw, async app => {
@@ -633,7 +640,8 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
           'CREATE TRIGGER probe BEFORE INSERT ON users FOR EACH ROW EXECUTE FUNCTION suppress_redundant_updates_trigger()',
         ])
           await assert.rejects(app.query(sql), /permission denied|must be owner/, `${user} may: ${sql}`);
-        // Write rows, advance sequences, create temporary objects: everything the app needs.
+        // Write rows, advance sequences, temporary tables only for jobs (catalog import): everything the
+        // app needs. The web runtime role has none, it could lay one in the way of the account proof.
         // (the runtime role only partly writes users, see “only … writes credentials”.)
         const { id: row } = (
           await app.query(`INSERT INTO app_logs (level, message) VALUES ('info', 'laufzeitprobe') RETURNING id`)
@@ -641,13 +649,14 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
         await app.query(`UPDATE app_logs SET message = 'L' WHERE id = $1`, [row]);
         assert.equal((await app.query('SELECT message FROM app_logs WHERE id = $1', [row])).rows[0].message, 'L');
         await app.query('DELETE FROM app_logs WHERE id = $1', [row]);
-        await app.query('CREATE TEMP TABLE probe (x int)');
+        if (user === ROLE) await assert.rejects(app.query('CREATE TEMP TABLE probe (x int)'), /permission denied/);
+        else await app.query('CREATE TEMP TABLE probe (x int)');
       });
   });
 
-  await t.test('the catalog import swaps as the runtime role', async () => {
+  await t.test('the catalog import swaps as the jobs role', async () => {
     const exchange = require(path.join(ROOT, 'dist', 'src', 'catalogSync', 'repository', 'csvSwap.js'));
-    await as(fresh, ROLE, PASSWORD, async app => {
+    await as(fresh, JOBS, JOBS_PW, async app => {
       // The repository takes a transaction handle; here one over the raw connection of the role.
       const tx = {
         run: async (sql, p) => ({ changes: (await app.query(sql, p)).rowCount ?? 0 }),
@@ -790,7 +799,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     } finally {
       await l.end();
     }
-    const app = new Client({ connectionString: url(fresh, ROLE, PASSWORD) });
+    const app = new Client({ connectionString: url(fresh, JOBS, JOBS_PW) });
     await app.connect();
     try {
       await app.query('CREATE TEMP TABLE probe (x int)');
@@ -880,6 +889,12 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
       assert.equal(await count(app), 0, 'without an account the runtime role sees no row');
       await app.query('BEGIN');
       await app.query(`SELECT set_config('app.account', $1::text, true)`, [account]);
+      assert.equal(await count(app), 0, 'set_config no longer opens an account (0150)');
+      await app.query('COMMIT');
+    });
+    await as(fresh, JOBS, JOBS_PW, async app => {
+      await app.query('BEGIN');
+      await app.query('SELECT assert_account($1)', [account]);
       assert.equal(await count(app), 1, 'with an account it sees that account’s row');
       await app.query('COMMIT');
     });
@@ -899,7 +914,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
         process.execPath,
         [
           '-e',
-          "const m = require('./dist/db/database.js'); const db = m.createDb(m.dbConfigFromEnvironment()); require('./dist/startup/database.js').warnAtRowSecurityBypass(db).then(w => { console.log('WARNUNG=' + w); return db.pool.end(); })",
+          "const m = require('./dist/db/database.js'); const db = m.createDb(m.dbConfigFromEnvironment(require('./dist/src/infra/config.js').config())); require('./dist/startup/database.js').warnAtRowSecurityBypass(db).then(w => { console.log('WARNUNG=' + w); return db.pool.end(); })",
         ],
         { cwd: ROOT, encoding: 'utf8', env: { ...process.env, NODE_ENV: 'production', DATABASE_URL: dbUrl, ...env } },
       );
@@ -972,6 +987,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
       PGWEB_DB_PASSWORD_FILE: file('read', READ_PW),
       DB_MIGRATION_PASSWORD_FILE: file('mig', MIG_PW),
       DB_SYSTEM_PASSWORD_FILE: file('sys', SYS_PW),
+      DB_JOBS_PASSWORD_FILE: file('jobs', JOBS_PW),
       PGPASSWORD_FILE: file('su', decodeURIComponent(BASIS.password)),
     };
     const withoutValues = more => {
@@ -986,6 +1002,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
         DB_LESEN_USER: READ,
         DB_SYSTEM_USER: SYS,
         DB_SYSTEM_WEB_USER: SYSWEB,
+        DB_JOBS_USER: JOBS,
         ...environment,
         ...more,
       };
@@ -995,6 +1012,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
         'DB_MIGRATION_PASSWORD',
         'PGWEB_DB_PASSWORD',
         'DB_SYSTEM_PASSWORD',
+        'DB_JOBS_PASSWORD',
       ])
         if (!(k in more)) delete env[k];
       return spawnSync('sh', [SCRIPT], { encoding: 'utf8', env });
@@ -1076,7 +1094,7 @@ case "$2 $4" in
   up*) exit 0 ;;
   'run db-rolle') DB_APP_PASSWORD_FILE='${g}/db_app_password' DB_MIGRATION_PASSWORD_FILE='${g}/db_migration_password' \
        PGWEB_DB_PASSWORD_FILE='${g}/pgweb_db_password' \
-       DB_SYSTEM_PASSWORD_FILE='${g}/db_system_password' exec sh '${SCRIPT}' ;;
+       DB_SYSTEM_PASSWORD_FILE='${g}/db_system_password' DB_JOBS_PASSWORD_FILE='${g}/db_jobs_password' exec sh '${SCRIPT}' ;;
   'run migration') cd '${ROOT}' && DATABASE_URL="postgres://${MIG}:$(cat '${g}/db_migration_password')@${BASIS.host}/${migration}" \
        exec '${process.execPath}' dist/startup/migrate.js ;;
   exec*) shift 6; PGPASSWORD="$(cat '${g}/db_password')" PGOPTIONS='-c search_path=pg_catalog,pg_temp' exec psql -h '${BASIS.hostname}' -p '${BASIS.port || 5432}' "$@" ;;
@@ -1103,6 +1121,7 @@ esac
             DB_LESEN_USER: READ,
             DB_SYSTEM_USER: SYS,
             DB_SYSTEM_WEB_USER: SYSWEB,
+            DB_JOBS_USER: JOBS,
             PGPASSWORD_FILE: path.join(g, 'db_password'),
           },
         });

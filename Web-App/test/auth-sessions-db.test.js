@@ -1,5 +1,11 @@
 /**
  * Password change against a real database and a real session store.
+ *
+ * Counter-checks (08.12.2026), in endAccesses() (src/account/accounts.ts):
+ *   A  endAllSessions() removed → red: “the admin reset throws out the taken-over window”, “the own
+ *      password change throws out the other windows”, “resetting via link ends sessions and tokens”
+ *   B  revokeAllTokens() removed → red: “bearer tokens of the account expire along with it”,
+ *      “resetting via link ends sessions and tokens”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

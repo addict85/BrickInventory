@@ -11,7 +11,7 @@ import type { InstructionsContext } from '../context';
 import { log } from '../../infra/log';
 
 /** Fetch missing images first, then draw in a thread of its own. */
-export type PdfPayload = Payload<'pdf'>;
+type PdfPayload = Payload<'pdf'>;
 
 const isMinifig = (p: PdfPart) => !!p.is_fig || String(p.part_number).startsWith('fig-');
 const cdnAddress = (url: string) => {

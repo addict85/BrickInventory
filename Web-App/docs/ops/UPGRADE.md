@@ -30,7 +30,7 @@ siehe [Stichtag 0050](#stichtag-0050).
 | App-, Caddy- und PostgreSQL-Image als signaturgeprüfter Digest | `.env`: `BRICK_IMAGE`, `CADDY_IMAGE`, `POSTGRES_IMAGE` | [Images](#image-digest) |
 | Passwörter als Docker-Secrets | `./geheimnisse/` (700, Dateien 444) | [Geheimnisse](#geheimnisse) |
 | Datenschlüssel ausserhalb von `data/` | `./keys/data-key` (Ordner: `DATA_KEY_DIR`) oder Secret `data_key` | [Datenschlüssel](#datenschluessel-ort) |
-| Vier Datenbankrollen: Migration, Laufzeit, System, Web-System | `postgres/app-role.sh` im PostgreSQL-Image (Dienste `db-rolle`, `db-grants`) | [Rollen](#eigene-datenbankrolle) |
+| Fünf Datenbankrollen: Migration, Laufzeit, Jobs, System, Web-System | `postgres/app-role.sh` im PostgreSQL-Image (Dienste `db-rolle`, `db-grants`) | [Rollen](#eigene-datenbankrolle) |
 | Migrationen nur über den Dienst `migration` | `compose.yaml` | [Migrationsrolle](#migrationsrolle) |
 | Zertifikat aus eigener, auf `BRICK_HOST` beschränkter CA oder Let's Encrypt | `./caddy/ca/` bzw. `BRICK_TLS=acme` | [CA](#ca-einrichten) |
 | `VORGELAGERTER_PROXY` gesetzt (`keiner` oder Adresse) | `.env` | [Proxy](#vorgelagerter-proxy) |
@@ -41,7 +41,9 @@ Ohne Docker (`npm start` mit eigener Datenbank) gilt dasselbe sinngemäss:
 `postgres/app-role.sh` als Superuser mit den Passwörtern der Rollen
 ausführen, Migrationen mit `node dist/startup/migrate.js` als Migrationsrolle,
 danach `postgres/app-role.sh` noch einmal ([Rechte nach den Migrationen](#rechte-nach-migration)),
-den Server als `brickinventory_app` mit `PGSYSTEM_USER`/`PGSYSTEM_PASSWORD`
+den Webprozess (`ROLE=web`) als `brickinventory_app`, den Jobs-Prozess
+(`ROLE=jobs`, auch `ROLE=beides`) als `brickinventory_jobs`
+([Jobs-Rolle](#jobsrolle)), jeweils mit `PGSYSTEM_USER`/`PGSYSTEM_PASSWORD`
 und `PGSYSTEM_WEB_USER`/`PGSYSTEM_WEB_PASSWORD`.
 
 <a id="startpruefungen"></a>
@@ -61,6 +63,11 @@ Protokoll, wenn:
   Zeilenschutz umgeht (Eigentümerin der Tabellen oder `BYPASSRLS`) — siehe
   [Superuser-Ausnahme](#superuser-ausnahme);
 - die Systemrolle dem Zeilenschutz unterliegt ([Systemrolle](#systemrolle));
+- `set_config('app.account', …)` der Laufzeitrolle noch ein Konto öffnet
+  (Migration 0150 fehlt), ein Prozess mit Aufträgen (`ROLE=jobs` oder
+  `beides`) nicht als Jobs-Rolle verbindet oder der reine Webprozess
+  (`ROLE=web`) `assert_account` ausführen darf ([Jobs-Rolle](#jobsrolle));
+  die letzte Prüfung lässt `DB_SUPERUSER_ALLOWED=1` mit Warnung durch;
 - die Datenbank älter als Migration 0050 ist ([Stichtag](#stichtag-0050)) oder
   Migrationen offen sind, die nur der Dienst `migration` einspielen darf;
 - der Datenschlüssel fehlt, kein gültiger Schlüssel ist, unter altem und neuem
@@ -206,7 +213,8 @@ Gespeicherte Idempotenz-Antworten werden dabei verworfen.
 | Rolle | Wer | Darf |
 | --- | --- | --- |
 | `brickinventory_migration` | Dienst `migration` | besitzt Datenbank, Schema, Tabellen; spielt Migrationen ein |
-| `brickinventory_app` | `app`, `jobs` | Zeilen lesen und schreiben, unter Zeilenschutz |
+| `brickinventory_app` | `app` | Zeilen lesen und schreiben, unter Zeilenschutz; ein Konto nur mit dessen Sitzung oder Token |
+| `brickinventory_jobs` | `jobs` | wie app (Mitglied), dazu `assert_account`: Aufträge im Namen eines Kontos |
 | `brickinventory_system` | `jobs` (und Aufträge) | wie app, mit `BYPASSRLS` |
 | `brickinventory_system_web` | `app` | `BYPASSRLS`, nur Zugangs-, Verwaltungs- und kontolose Tabellen |
 
@@ -256,6 +264,24 @@ Verwaltung als `brickinventory_system_web` (Passwort
 die Kopien vor Migrationen erreicht nur `jobs`; die Umschlüsselung alter Werte
 läuft nur dort, `app` wartet beim Start darauf. Ohne Docker
 `PGSYSTEM_WEB_USER`/`PGSYSTEM_WEB_PASSWORD` setzen.
+
+<a id="jobsrolle"></a>
+**Jobs-Rolle:** Seit Migration 0150 weist die Datenbank das Konto einer Anfrage
+selbst nach: Die Laufzeitrolle sieht Kontozeilen nur, wenn die Transaktion die
+Sitzungs-ID oder das Token des Kontos vorlegt (`prove_account`). Aufträge
+handeln ohne dieses Geheimnis; das darf nur `brickinventory_jobs`
+(`assert_account`, Passwort `./geheimnisse/db_jobs_password`). Nur der Dienst
+`jobs` bekommt dieses Passwort. Ohne Docker `postgres/app-role.sh` mit
+`DB_JOBS_PASSWORD` aufrufen und den Jobs-Prozess mit `PGUSER=brickinventory_jobs`
+starten. Mit `ROLE=beides` verbindet der eine Prozess als Jobs-Rolle; damit
+dürfte auch eingeschleuster Code in seinen Anfragen jedes Konto nennen. Wer
+die Trennung will, betreibt `app` und `jobs` getrennt (`docs/SICHERHEIT.md`,
+„Codeausführung im Prozess“). Prüfen:
+
+```bash
+docker compose exec postgres psql -U brickinventory -d brickinventory -c \
+  "SELECT r, has_function_privilege(r, 'assert_account(integer)', 'EXECUTE') FROM unnest(ARRAY['brickinventory_app', 'brickinventory_jobs']) r"
+```
 
 <a id="ca-einrichten"></a>
 ### Zertifikat
@@ -430,6 +456,37 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
   einen frischen Beweis; ältere Apps bekommen 400.
 - **HSTS:** `includeSubDomains` nur mit `HSTS_INCLUDE_SUBDOMAINS=1`.
 - **Diese Fassung:**
+  - **Mail bei Anmeldung von einem neuen Gerät (0151):** Die Datenbank legt für
+    jede neue Browser-Sitzung und jedes neue App-Token eine Meldung an; der Dienst
+    `jobs` schickt sie (Auftrag `sign_in_notices`, alle zwei Minuten). Nichts zu
+    tun mit Docker: `db-grants` vergibt die Rechte nach der Migration. Ohne Docker
+    `postgres/app-role.sh` nach der Migration ausführen. Bestehende Konten gelten
+    als schon angemeldet: Die erste Anmeldung jedes Browsers nach dem Update meldet
+    eine Mail (danach kennt die Datenbank sein Geräte-Cookie). Ohne Mailserver steht
+    die Meldung im Verwaltungsprotokoll (`new_device_unmailed`). Eigene Werkzeuge,
+    die als Laufzeit- oder Systemrolle `known_devices` oder `sign_in_notices`
+    schreiben wollen, dürfen das nicht; ein ersetztes Token lässt sich nicht mehr
+    zurückverlängern. Prüfen:
+
+    ```bash
+    docker compose exec postgres psql -U brickinventory -d brickinventory -c \
+      "SELECT r, has_table_privilege(r, 'sign_in_notices', 'DELETE') AS loeschen, has_function_privilege(r, 'confirm_known_device(text,text)', 'EXECUTE') AS geraet FROM unnest(ARRAY['brickinventory_app', 'brickinventory_system_web', 'brickinventory_system']) r"
+    ```
+
+    Erwartet: `loeschen` überall `f`, `geraet` nur bei den beiden Systemrollen `t`.
+  - **Datenbank weist das Konto nach (0150), neue Jobs-Rolle**
+    ([Jobs-Rolle](#jobsrolle)): Vor dem Update `sh scripts/check-image.sh`
+    (legt `./geheimnisse/db_jobs_password` an; wer selbst baut:
+    `sh scripts/setup-secrets.sh`), dann `docker compose up -d`. Wer
+    `compose.yaml` angepasst hat, übernimmt für `postgres` und `db-rolle`
+    `DB_JOBS_PASSWORD_FILE` samt Secret `db_jobs_password` und für `jobs`
+    `PGUSER: brickinventory_jobs` mit `PGPASSWORD_FILE:
+    /run/secrets/db_jobs_password`; sonst startet `jobs` nicht. Ohne Docker:
+    `postgres/app-role.sh` mit `DB_JOBS_PASSWORD`, Jobs-Prozess als
+    `brickinventory_jobs`. Eigene Werkzeuge, die als Laufzeitrolle
+    `set_config('app.account', …)` setzen, sehen keine Kontozeilen mehr; sie
+    nehmen die Systemrolle oder die Eigentümerin. Die Laufzeitrolle
+    `brickinventory_app` legt keine temporären Tabellen mehr an.
   - **Eigenes PostgreSQL-Image** ([PostgreSQL-Image](#postgres-image)):
     `compose.yaml` verlangt `POSTGRES_IMAGE` und startet ohne nicht. Einmal
     `sh scripts/check-image.sh` ausführen, dann `docker compose up -d`. Der

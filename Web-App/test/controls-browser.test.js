@@ -71,9 +71,9 @@ test('operation: focus, target sizes, hover, login mask', { timeout: 240_000 }, 
   await t.test('Escape in the confirmation dialog: focus back on the delete button', async () => {
     // Delete stands openly in the dialog's footer, outside "more actions": the focus returns to it.
     await b.evaluate(`document.getElementById('btn-md').focus(); document.getElementById('btn-md').click(); true`);
-    await until(`document.getElementById('confirm-modal').style.display !== 'none'`, 'Confirmation');
+    await until(`document.getElementById('confirm-modal').classList.contains('open')`, 'Confirmation');
     await printEscape();
-    assert.equal(await b.evaluate(`document.getElementById('confirm-modal').style.display`), 'none');
+    assert.equal(await b.evaluate(`document.getElementById('confirm-modal').classList.contains('open')`), false);
     assert.equal(
       await b.evaluate(`document.activeElement === document.getElementById('btn-md')`),
       true,
@@ -86,7 +86,7 @@ test('operation: focus, target sizes, hover, login mask', { timeout: 240_000 }, 
     await b.evaluate(`(() => { const m = document.querySelector('#set-modal details.more-menu');
       m.querySelector('.more-list').append(document.getElementById('btn-md')); m.open = true;
       document.getElementById('btn-md').focus(); document.getElementById('btn-md').click(); return true; })()`);
-    await until(`document.getElementById('confirm-modal').style.display !== 'none'`, 'Confirmation');
+    await until(`document.getElementById('confirm-modal').classList.contains('open')`, 'Confirmation');
     await b.evaluate(`document.querySelector('#set-modal details.more-menu').open = false; true`);
     await printEscape();
     const onSummary = await b.evaluate(

@@ -3,8 +3,6 @@ package ch.brickinventoryapp.account.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.account.ui.SecondFactorUiState
-import ch.brickinventoryapp.account.ui.StepUpKind
-import ch.brickinventoryapp.account.ui.StepUpPrompt
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.device.PasskeyOrigin
 import ch.brickinventoryapp.dataapi.message.MessageChannel
@@ -14,11 +12,17 @@ import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.model.util.otpauthAddress
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.Session
-import ch.brickinventoryapp.state.ui.PasskeyAsk
+import ch.brickinventoryapp.state.ui.StepUpGate
+import ch.brickinventoryapp.state.ui.confirmWithPasskey
 import ch.brickinventoryapp.state.ui.loadError
+import ch.brickinventoryapp.state.ui.stepUpKind
+import ch.brickinventoryapp.state.ui.stepUpRefusal
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.refreshingOn
 import ch.brickinventoryapp.uistate.Load
+import ch.brickinventoryapp.uistate.PasskeyAsk
+import ch.brickinventoryapp.uistate.StepUpKind
+import ch.brickinventoryapp.uistate.StepUpPrompt
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

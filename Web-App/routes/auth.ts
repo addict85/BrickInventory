@@ -1,6 +1,6 @@
 /** Login, token and profile under /api/v2/auth; the sub-routers from routes/auth/ hang behind it. */
 import { log } from '../src/infra/log';
-import { guardFor } from './api/middleware';
+import { guardFor } from '../src/account/http/inbox';
 import { cookieStaysFrom, sessionCookieName, sessionCookieOptions } from '../src/http/sessionCookie';
 import { login, establishSession, userId, signedInUserId, ipThrottle } from '../src/account/http/login';
 import type { Request, Response } from 'express';
@@ -29,7 +29,7 @@ type Refusal = Extract<Awaited<ReturnType<typeof login>>, { ok: false }>['refusa
 /** The same path after password and passkey. Token OR session: the session would carry the rights past the
  * token's scope. cookie_missing always, also as false: then the UI does not guess "without HTTPS" on a 401. */
 async function signedInResponses(
-  d: Pick<Services, 'account'>,
+  d: Pick<Services, 'account' | 'config' | 'clock'>,
   req: Request,
   res: Response,
   user: SignedIn,
@@ -38,24 +38,29 @@ async function signedInResponses(
 ) {
   await d.account.admin.cancelTakeovers(Number(user.id));
   if (!withToken) {
-    await establishSession(d.account, req, {
-      userId: Number(user.id),
-      username: user.username,
-      isAdmin: user.is_admin,
-      mustChangePassword: user.must_change_password === true,
-    });
-    if (user.must_change_password === true) grantOnboardingProof(req, 'password_change');
+    await establishSession(
+      d.account,
+      req,
+      {
+        userId: Number(user.id),
+        username: user.username,
+        isAdmin: user.is_admin,
+        mustChangePassword: user.must_change_password === true,
+      },
+      d.config,
+    );
+    if (user.must_change_password === true) grantOnboardingProof(req, 'password_change', d.clock.now());
     else if (await d.account.openFactorRequired(Number(user.id), user.is_admin === true))
-      grantOnboardingProof(req, 'second_factor_setup');
+      grantOnboardingProof(req, 'second_factor_setup', d.clock.now());
   }
   res.json({
     success: true,
     ...(await d.account.loginResponse(user, wish, withToken, req.ip)),
-    cookie_missing: !withToken && cookieStaysFrom(req),
+    cookie_missing: !withToken && cookieStaysFrom(req, d.config),
   });
 }
 
-/** `zweiter_faktor` shows the code field (or `passkey`), `unverified` shows "Resend email?". */
+/** `second_factor` shows the code field (or `passkey`), `unverified` shows "Resend email?". */
 function loginRejections(refusal: Refusal): never {
   const { kind, code, vars, unverified, secondFactor, passkey } = refusal;
   const extra = secondFactor
@@ -66,7 +71,7 @@ function loginRejections(refusal: Refusal): never {
   throw new DomainError(kind, code, vars, extra);
 }
 
-type Deps = Pick<Services, 'settings' | 'mail' | 'account' | 'factors' | 'profile'>;
+type Deps = Pick<Services, 'settings' | 'mail' | 'account' | 'factors' | 'profile' | 'config' | 'clock'>;
 
 export function buildAuthRouter(d: Deps) {
   const { requireLoginOrToken } = guardFor(d.account);
@@ -133,7 +138,7 @@ async function postAuthLogout(
     req.session.destroy(() => {
       // Open streams of this session check immediately, not only at the next tick.
       reportAccessChange();
-      res.clearCookie(sessionCookieName(), sessionCookieOptions()).json({ success: true });
+      res.clearCookie(sessionCookieName(d.config), sessionCookieOptions(d.config)).json({ success: true });
     });
     return;
   }
@@ -214,7 +219,9 @@ async function deleteAuthAccount(
   await requireStepUp(d.account, req, res);
   await d.account.removeAccount(uid, null);
   log.info(`[account] account ${uid} deleted itself`);
-  req.session.destroy(() => res.clearCookie(sessionCookieName(), sessionCookieOptions()).json({ success: true }));
+  req.session.destroy(() =>
+    res.clearCookie(sessionCookieName(d.config), sessionCookieOptions(d.config)).json({ success: true }),
+  );
 }
 
 // `current` (or the code with an active factor) is the step-up proof.
@@ -231,14 +238,19 @@ async function postAuthChangePassword(
   // Ends all accesses, including the own; the session is rebuilt afterwards.
   const account = await d.account.changeOwnPassword(uid, newPassword, req.input.passkeys_revoked === true);
   if (req.session?.userId && account) {
-    await establishSession(d.account, req, {
-      userId: uid,
-      username: account.username,
-      isAdmin: req.session.isAdmin === true,
-      mustChangePassword: false,
-    });
+    await establishSession(
+      d.account,
+      req,
+      {
+        userId: uid,
+        username: account.username,
+        isAdmin: req.session.isAdmin === true,
+        mustChangePassword: false,
+      },
+      d.config,
+    );
     if (await d.account.openFactorRequired(uid, req.session.isAdmin === true))
-      grantOnboardingProof(req, 'second_factor_setup');
+      grantOnboardingProof(req, 'second_factor_setup', d.clock.now());
   }
   return {};
 }

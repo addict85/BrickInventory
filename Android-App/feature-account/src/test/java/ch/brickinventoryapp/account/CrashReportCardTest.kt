@@ -1,17 +1,19 @@
 package ch.brickinventoryapp.account
 
 import androidx.activity.ComponentActivity
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import ch.brickinventoryapp.account.ui.screens.CrashReportCard
+import ch.brickinventoryapp.account.ui.viewmodel.CrashReportViewModel
 import ch.brickinventoryapp.model.util.CrashReports
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.ui.components.LocalCrashReports
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -22,8 +24,9 @@ import org.robolectric.RobolectricTestRunner
 /**
  * „Letzter Absturz“ appears in the settings only while a report is kept, and goes once it is deleted.
  *
- * Counter-check (seen red): CrashReportCard without its `?: return` (shown with an empty report)
- *   → red “without a report there is no entry”.
+ * Counter-checks (seen red): CrashReportCard without its `?: return` (shown with an empty report)
+ *   → red “without a report there is no entry”; CrashReportViewModel.delete() without `changed.request()`
+ *   → red “deleted, the entry is gone”.
  */
 @RunWith(RobolectricTestRunner::class)
 class CrashReportCardTest {
@@ -36,9 +39,14 @@ class CrashReportCardTest {
         override fun delete() { text = null }
     }
 
+    /** As the settings route: the ViewModel reads the report, the card only shows it. */
     private fun show(reports: CrashReports) {
+        val vm = CrashReportViewModel(reports, Dispatchers.Unconfined)
         compose.setContent {
-            BrickInventoryManagerTheme { CompositionLocalProvider(LocalCrashReports provides reports) { CrashReportCard() } }
+            BrickInventoryManagerTheme {
+                val report by vm.latest.collectAsState()
+                CrashReportCard(report, vm::delete)
+            }
         }
         compose.waitForIdle()
     }

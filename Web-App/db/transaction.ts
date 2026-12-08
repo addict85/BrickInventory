@@ -1,15 +1,16 @@
 /** The state of a transaction: row-level-security context, savepoints, stragglers
  * and frame switches. createDb() (database.ts) opens it; whoever queries in it gets
  * its handle (`tx`, `tx.db`) passed explicitly. */
-import type { Pool, PoolClient } from 'pg';
+import type { Pool, PoolClient, QueryResult } from 'pg';
 import type { DbInterface } from './types';
 import {
   companionOfPath,
   withCompanion,
   transactionOfPath,
-  rowsContext,
+  accountProof,
   type PathTransaction,
 } from '../src/infra/accountContext';
+import { DomainError } from '../src/infra/errorTexts';
 
 /** `open` guards against stragglers after COMMIT; `db` is the access that opened it. */
 export type TxState = PathTransaction & {
@@ -18,7 +19,9 @@ export type TxState = PathTransaction & {
   db: object;
   pool: Pool;
   innermost: string | null;
+  /** The key of the proof the transaction holds (contextProof), '' without one. */
   context: string;
+  account: number | null;
 };
 
 /** The open transaction of this call path, for the guards (UnboundQuery, fallback value). */
@@ -27,34 +30,59 @@ export function runningTx(): TxState | null {
   return t && 'client' in t ? (t as TxState) : null;
 }
 
-/** For row-level security (migration 0111): who is asking, only until the end
- * of the transaction. A value at session level would stick to the pool connection
- * and apply to the next request of another account. The account id
- * is a checked integer and may therefore go into the SQL. The system frame
- * is carried by the role of the connection (migration 0112), not a setting. */
-export function contextSql(): string {
-  const { system, account } = rowsContext();
-  if (system || account === null) return '';
-  return `SELECT set_config('app.account', '${account}', true)`;
+/** For row-level security: the database itself establishes who is asking, for this transaction
+ * only (migration 0150). A request hands over its session id or token, which the database checks;
+ * a job names its account, which only the jobs role may. The secret goes as a parameter, never into
+ * the SQL text. The system frame is carried by the role of the connection (migration 0112). */
+export interface ContextProof {
+  /** Tells whether the transaction already holds this proof (contextSync). */
+  key: string;
+  sql: string;
+  params: unknown[];
+  account: number;
 }
-const CONTEXT_EMPTY = "SELECT set_config('app.account', '', true)";
 
-/** Any SQL can set app.account (an injection): before COMMIT it must still be what `context` set,
- * otherwise this fails and the transaction ends as ROLLBACK. */
-export function contextCheckSql(context: string): string {
-  const account = /'app\.account', '(\d*)'/.exec(context)?.[1] ?? '';
+export function contextProof(): ContextProof | null {
+  const p = accountProof();
+  if (!p) return null;
+  if ('job' in p) return { key: `job:${p.account}`, sql: ASSERT, params: [p.account], account: p.account };
+  return { key: `proof:${p.account}:${p.secret ?? ''}`, sql: PROVE, params: [p.secret], account: p.account };
+}
+const PROVE = 'SELECT public.prove_account($1) AS account';
+const ASSERT = 'SELECT public.assert_account($1) AS account';
+const CONTEXT_EMPTY = 'SELECT public.prove_account(NULL) AS account';
+
+/** The session or token ended in the meantime (logout elsewhere, expired): the request has no
+ * account any more, and the database would show it nothing. */
+class AccountNotProven extends DomainError {
+  constructor() {
+    super('not_signed_in', 'not_signed_in');
+  }
+}
+
+/** The database's answer to the proof must name the account of the frame. */
+export function checkProven(r: QueryResult, proof: ContextProof): void {
+  if (Number((r.rows[0] as { account?: unknown } | undefined)?.account) !== proof.account) throw new AccountNotProven();
+}
+
+/** Injected SQL that knows another live secret could prove a second account in the middle: before
+ * COMMIT the proven account must still be the frame's, otherwise the transaction ends as ROLLBACK. */
+export function contextCheckSql(account: number | null): string {
+  const expected = account === null ? 'NULL' : String(Math.trunc(account));
   return (
-    `DO $$BEGIN IF COALESCE(current_setting('app.account', true), '') <> '${account}' THEN ` +
-    `RAISE EXCEPTION 'app.account changed within the transaction' USING ERRCODE = '42501'; END IF; END$$`
+    `DO $$BEGIN IF public.row_security_account() IS DISTINCT FROM ${expected} THEN ` +
+    `RAISE EXCEPTION 'the proven account changed within the transaction' USING ERRCODE = '42501'; END IF; END$$`
   );
 }
 
-/** If the account changes in the middle of the transaction (asRequest), the setting follows. */
-export async function contextSync(state: TxState): Promise<void> {
-  const expected = contextSql();
-  if (expected === state.context) return;
-  await state.client.query(expected || CONTEXT_EMPTY);
-  state.context = expected;
+/** If the account changes in the middle of the transaction (asRequest), the proof follows. */
+async function contextSync(state: TxState): Promise<void> {
+  const expected = contextProof();
+  if ((expected?.key ?? '') === state.context) return;
+  if (expected) checkProven(await state.client.query(expected.sql, expected.params), expected);
+  else await state.client.query(CONTEXT_EMPTY);
+  state.context = expected?.key ?? '';
+  state.account = expected?.account ?? null;
 }
 
 /** What the body of a transaction gets: its queries and `db`, a whole access
@@ -149,8 +177,9 @@ export function innerTransaction<T>(
   state.innermost = name;
   return (async () => {
     const { client } = state;
-    // ROLLBACK TO also undoes a set_config() from the savepoint.
+    // ROLLBACK TO also undoes a proof from the savepoint.
     const contextBefore = state.context;
+    const accountBefore = state.account;
     try {
       openStill(state);
       await client.query(`SAVEPOINT ${name}`);
@@ -163,6 +192,7 @@ export function innerTransaction<T>(
         if (!state.open) throw e;
         await client.query(`ROLLBACK TO SAVEPOINT ${name}`);
         state.context = contextBefore;
+        state.account = accountBefore;
         if (e !== null && typeof e === 'object') fromSavepointCaught.add(e);
         throw e;
       }
@@ -177,12 +207,13 @@ export function innerTransaction<T>(
 const fromSavepointCaught = new WeakSet<object>();
 
 /** The state of a new transaction; it is also its guard against fallback values. */
-export function newTxStatus(t: Omit<TxState, 'spoils' | 'open' | 'innermost' | 'context'>): TxState {
+export function newTxStatus(t: Omit<TxState, 'spoils' | 'open' | 'innermost' | 'context' | 'account'>): TxState {
   const state: TxState = {
     ...t,
     open: true,
     innermost: null,
     context: '',
+    account: null,
     spoils: e => state.open && !(e !== null && typeof e === 'object' && fromSavepointCaught.has(e)),
   };
   return state;

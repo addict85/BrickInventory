@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.collection.ui.screens.WantedRoute
+import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.ui.testing.PhotoStudio
@@ -51,7 +52,7 @@ class WantedAddByNameTest {
         val vm = world.wantedList().also { it.loadWanted() }
         PhotoStudio(compose, world::settle).show("wanted-by-name", ready = { vm.wantedState.value.wantedItem.isNotEmpty() },
             condition = { vm.wantedState.value }) {
-            WantedRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build(), onScan = {}, onOpenSingle = { _, _ -> })
+            WantedRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build(), onScan = {}, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules)
         }
         compose.onNodeWithContentDescription(ctx.getString(R.string.wanted_add_title)).performClick()
         compose.onNodeWithText(ctx.getString(R.string.gallery_set_by_number_or_name)).performTextInput("Falcon")

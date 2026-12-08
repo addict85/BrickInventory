@@ -11,10 +11,10 @@ import { accountCurrency, loggedInAccount, openSet } from './state.js';
 import { closeModal, setQuantitiesField } from './detail-fields.js';
 import { deleteFinal } from './deletion.js';
 import { acqSummary, sumsText, convertedText, summary } from './purchase-price-display.js';
-export { acquisitionPrice, renderAcquisitionSummary } from './purchase-price-display.js';
 import { renderMarketRows } from './charts.js';
 import { acquisition, saved, setWithFocus, isoTag, dateField, savedBrand, showSaved } from './entry-state.js';
 import { reportTo } from './error-capture.js';
+export { acquisitionPrice, renderAcquisitionSummary } from './purchase-price-display.js';
 // Purchase price modal and detail window for manual entries: both are capture, not administration, and
 // therefore do not belong in admin.js.
 /** @typedef {import('../../frontend-types/contract').HouseholdMember} Account */
@@ -30,10 +30,7 @@ export function openAcqModal(sn) {
   // Header
   G('acq-modal-tit').textContent = tRaw('detail.purchase_price');
   G('acq-modal-sub').textContent = sn + (openSet?.name ? ' – ' + openSet.name : '');
-  setHtml(
-    G('acq-modal-body'),
-    html`<div data-style="color:var(--mut);font-size:var(--fs-2)">${tRaw('common.loading')}</div>`,
-  );
+  setHtml(G('acq-modal-body'), html`<div class="text-medium">${tRaw('common.loading')}</div>`);
   G('set-modal').classList.remove('open');
   saved.clear();
   G('acq-modal').classList.add('open');
@@ -92,10 +89,7 @@ async function loadAcqModal(sn) {
  */
 export function renderAcqModalBody(sn, acqs, totals) {
   if (!acqs.length) {
-    setHtml(
-      G('acq-modal-body'),
-      html`<div data-style="color:var(--mut);font-size:var(--fs-3);padding:.5rem 0">—</div>`,
-    );
+    setHtml(G('acq-modal-body'), html`<div class="text-3-mut pad-y-05">—</div>`);
     return;
   }
   let markup = html`<div class="tw"><table class="dt acq-table" aria-label="${tRaw('detail.purchase_price')}">

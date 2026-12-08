@@ -19,8 +19,8 @@ export type StepAction = (typeof ACTIONS)[number];
 
 /** Only right after logging in: whoever came later with a stolen token
  * could otherwise register their own key. */
-export const KEY_DEADLINE_S = 10 * 60;
-export const CHALLENGE_DEADLINE_S = 2 * 60;
+const KEY_DEADLINE_S = 10 * 60;
+const CHALLENGE_DEADLINE_S = 2 * 60;
 const CHALLENGES_OPEN = 5;
 const NONCES_OPEN = 3;
 /** Admin stays open in the app until it goes to the background;
@@ -41,7 +41,7 @@ export function familyFrom(
 }
 
 /** Only EC P-256 as SPKI (Base64), just as the keystore's PublicKey.getEncoded() delivers it. */
-export function readKey(b64: string): KeyObject | null {
+function readKey(b64: string): KeyObject | null {
   try {
     const k = createPublicKey({ key: Buffer.from(b64, 'base64'), format: 'der', type: 'spki' });
     return k.asymmetricKeyType === 'ec' && k.asymmetricKeyDetails?.namedCurve === 'prime256v1' ? k : null;
@@ -169,8 +169,10 @@ export type Check = 'released' | 'no_key' | 'approval_needed';
 export async function checkApproval(k: DevicesContext, f: Family, action: StepAction): Promise<Check> {
   if (await k.deviceKeys.useRelease(f, action, RELEASE_IDLE_S)) return 'released';
   if (await k.deviceKeys.keyThe(f, k.config.deviceKeyLegacyUntil)) return 'approval_needed';
-  // The user's decision: an access without a device key still opens voucher PIN and PDF; the app
-  // asks for the screen lock locally instead. Accepted risk: a stolen unbound app token reads them.
-  // A bound key keeps the challenge above; admin and second factor stay closed.
-  return action === 'voucher' ? 'released' : 'no_key';
+  return 'no_key';
+}
+
+/** A fresh step-up proof stands in for the missing device key: it opens the same window as a signed challenge. */
+export async function openProvenRelease(k: DevicesContext, f: Family, action: StepAction): Promise<Date> {
+  return k.deviceKeys.openRelease(f, action, RELEASE_IDLE_S, RELEASE_AT_MOST_S);
 }

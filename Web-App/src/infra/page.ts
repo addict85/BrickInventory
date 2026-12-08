@@ -4,7 +4,7 @@ export interface PagesWish {
   page_size?: number | undefined;
 }
 
-export const PAGE_AT_MOST = 500;
+const PAGE_AT_MOST = 500;
 
 /** The caller computes sums over the whole list so that they are the same on every
  * page. Without page_size everything comes: that is how older app versions call. */

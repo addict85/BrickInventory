@@ -23,6 +23,7 @@
  *   I  (06.12.2026) the PostgreSQL image not checked (`postgres=$POSTGRES_REPO:$tag`) → red:
  *      “… the digest ends up in .env” and “if the check of the PostgreSQL image fails …”;
  *      for db-grants again `image: postgres:18-alpine@sha256:…` → red: “without BRICK_IMAGE, …”
+ *   J  (08.12.2026) in the script db_jobs_password not checked → red: “… and that of the jobs role …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -247,5 +248,20 @@ test('… also that of the web system role, if only it is missing', t => {
   const r = run(t, { cosignResponse: signature(D1), secret: previous });
   assert.equal(r.code, 0, r.log);
   assert.match(r.secret('db_system_web_password'), /^[0-9a-f]{48}$/);
+  for (const [n, w] of Object.entries(previous)) assert.equal(r.secret(n), w, `${n} changed`);
+});
+
+test('… and that of the jobs role, if only it is missing', t => {
+  const previous = {
+    db_password: 'su',
+    db_app_password: 'app',
+    db_migration_password: 'mig',
+    db_system_password: 'sys',
+    db_system_web_password: 'web',
+    session_secret: 's'.repeat(48),
+  };
+  const r = run(t, { cosignResponse: signature(D1), secret: previous });
+  assert.equal(r.code, 0, r.log);
+  assert.match(r.secret('db_jobs_password'), /^[0-9a-f]{48}$/);
   for (const [n, w] of Object.entries(previous)) assert.equal(r.secret(n), w, `${n} changed`);
 });

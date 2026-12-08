@@ -10,7 +10,7 @@ import { addLockSet } from './repository/sets';
 import { rebrickableNumber, rememberResolution, type Resolution } from './setNumbers';
 import type { SetsContext } from './context';
 
-export interface RenumberOptions {
+interface RenumberOptions {
   /** Only these accounts (a capture's follow-up); otherwise every account holding the number. */
   accounts?: number[];
   /** Queue the follow-up (catalog, parts, images) for the new number; a running follow-up continues itself. */
@@ -18,7 +18,7 @@ export interface RenumberOptions {
 }
 
 /** In one transaction; nothing is deleted that is not merged into the target first. */
-export async function renumberSet(sk: SetsContext, r: Resolution, o: RenumberOptions): Promise<number[]> {
+async function renumberSet(sk: SetsContext, r: Resolution, o: RenumberOptions): Promise<number[]> {
   const from = r.alias;
   const to = r.set_number;
   if (!from || from === to) return [];
@@ -62,7 +62,7 @@ export async function settleCapturedNumber(sk: SetsContext, raw: string, account
   return r.set_number;
 }
 
-export const REPAIR_STATE = 'set_number_repair';
+const REPAIR_STATE = 'set_number_repair';
 
 /** One-time and idempotent: numbers already settled have an alias and are no longer held. Stops at the
  * Brickset quota or when Rebrickable is disrupted, and is marked done only after a complete pass. */

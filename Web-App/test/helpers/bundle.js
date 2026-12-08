@@ -1,15 +1,15 @@
 /**
- * The bundle (public/js/app.bundle.js) is a product and not in git.
- * Every test that reads it or starts a server with a UI fetches it
- * here; the build itself is only in scripts/build-frontend.js.
+ * The bundles are products and not in git: the delivered ES module (public/js/app.bundle.js with
+ * its chunks, for servers) and one classic script for jsdom, which runs no modules (TEST_BUNDLE).
+ * The build itself is only in scripts/build-frontend.js.
  */
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { OUT_REL, placeBundleSafe } = require('../../scripts/build-frontend');
+const { TEST_BUNDLE, placeBundleSafe } = require('../../scripts/build-frontend');
 
 const ROOT = path.join(__dirname, '..', '..');
-const BUNDLE_FILE = path.join(ROOT, 'public', OUT_REL);
+const BUNDLE_FILE = TEST_BUNDLE;
 
 /**
  * A bundle from main.js plus `extra` (source text with imports relative to
@@ -21,7 +21,6 @@ const BUNDLE_FILE = path.join(ROOT, 'public', OUT_REL);
  */
 function buildTestBundle(name, extra) {
   const esbuild = require(path.join(ROOT, 'node_modules', 'esbuild'));
-  const { allowedStyles } = require('../../scripts/build-frontend');
   const target = path.join(os.tmpdir(), `${name}-${process.pid}.js`);
   esbuild.buildSync({
     stdin: {
@@ -35,7 +34,6 @@ function buildTestBundle(name, extra) {
     charset: 'utf8',
     outfile: target,
     logLevel: 'error',
-    define: { __ALLOWED_STYLES__: JSON.stringify(allowedStyles()) },
   });
   process.on('exit', () => fs.rmSync(target, { force: true }));
   return target;
@@ -56,7 +54,6 @@ function moduleWindow(modules, o = {}) {
   let file = _moduleBundles.get(key);
   if (!file) {
     const esbuild = require(path.join(ROOT, 'node_modules', 'esbuild'));
-    const { allowedStyles } = require('../../scripts/build-frontend');
     const names = Object.keys(modules);
     const contents =
       names.map((n, i) => `import * as m${i} from './${modules[n]}';`).join('\n') +
@@ -69,7 +66,6 @@ function moduleWindow(modules, o = {}) {
       charset: 'utf8',
       outfile: file,
       logLevel: 'error',
-      define: { __ALLOWED_STYLES__: JSON.stringify(allowedStyles()) },
     });
     const built = file;
     process.on('exit', () => fs.rmSync(built, { force: true }));

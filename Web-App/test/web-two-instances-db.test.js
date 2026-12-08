@@ -34,7 +34,14 @@ const dbModule = require(path.join(ROOT, 'dist', 'db', 'database.js'));
 
 /** An instance as server.ts builds one: own access, own services, own app; a set session. */
 function instance(t, uid) {
-  const db = dbModule.createDb(dbModule.dbConfigFromEnvironment());
+  const db = dbModule.createDb(dbModule.dbConfigFromEnvironment(require('./helpers/sources').currentConfig()));
+  const sid = require('node:crypto').randomBytes(24).toString('hex');
+  const stored = db.pool.query(
+    `INSERT INTO user_sessions (sid, sess, expire)
+     VALUES (encode(sha256(convert_to($1, 'UTF8')), 'hex'), $2, now() + interval '1 day')`,
+    [sid, JSON.stringify({ cookie: {}, userId: uid })],
+  );
+  stored.catch(() => {});
   const clock = _req('src/infra/clock.js').settableClock();
   const services = _req('startup/wiring.js').buildServices(db, { clock: clock });
   const app = _req('startup/app.js').buildApp({
@@ -42,9 +49,11 @@ function instance(t, uid) {
     config: _req('src/infra/config.js').config(),
     sessionSecret: 'zwei-instanzen-geheimnis-lang-genug',
     services: services,
+    // A real session row: the database proves the account from the session id (migration 0150).
     sessionStorage: (req, _res, next) => {
       req.session = { userId: uid };
-      next();
+      req.sessionID = sid;
+      stored.then(() => next(), next);
     },
   });
   const srv = app.listen(0);

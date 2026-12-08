@@ -67,6 +67,12 @@ const ROUTES = [
   'POST /api/v2/auth/qr-token',
   'POST /api/v2/settings/household/redeem',
 ];
+/** Marked `stepUp` too, but with a window instead of a proof each time: voucher-release-db.test.js. */
+const REVEAL = [
+  'POST /api/v2/vouchers/:id/plaintext',
+  'POST /api/v2/vouchers/:id/pdf-grant',
+  'POST /api/v2/vouchers/export/pdf-grant',
+];
 /** The steps that create lasting access, with a body that succeeds once proven. */
 const LASTING = {
   'POST /api/v2/auth/token-create': { label: 'Probe', scope: 'app' },
@@ -94,7 +100,9 @@ async function withFactor(uid) {
 /** A code of the step `offset` steps away; a used step and every earlier one no longer apply. */
 function totp(uid, offset) {
   const z = db.get('SELECT secret FROM second_factor WHERE user_id = $1', [uid]);
-  return z.then(r => zf.hotp(zf.fromBase32(decrypt(r.secret, zf.secondFactorContext(uid))), zf.timeStep() + offset));
+  return z.then(r =>
+    zf.hotp(zf.fromBase32(decrypt(r.secret, zf.secondFactorContext(uid))), zf.timeStep(Date.now()) + offset),
+  );
 }
 
 test('step-up for the takeover steps', { concurrency: 1 }, async t => {
@@ -131,7 +139,7 @@ test('step-up for the takeover steps', { concurrency: 1 }, async t => {
   await t.test('every stepUp route is tested here', () => {
     const { CONTRACT } = _req('src/contract/index.js');
     const marked = Object.keys(CONTRACT).filter(k => CONTRACT[k].stepUp);
-    assert.deepEqual(marked.sort(), [...ROUTES].sort());
+    assert.deepEqual(marked.sort(), [...ROUTES, ...REVEAL].sort());
   });
 
   // ── Without a second factor: the password ──

@@ -102,7 +102,7 @@ export function locationBlock(id, value, attrs = '') {
   return html`
       <select id="${id}-sel" class="alert-field" aria-label="${tRaw('detail.storage')}" data-place-selection="1"
               data-change="locationSelected" data-arg="${id}">${locationOptions(place)}</select>
-      <input type="text" id="${id}" class="alert-field" maxlength="60" aria-label="${tRaw('detail.storage')}" data-style="display:none"
+      <input type="text" id="${id}" class="alert-field" maxlength="60" aria-label="${tRaw('detail.storage')}" hidden
              placeholder="${tRaw('detail.storage_ph')}" value="${place}"
              data-blur="locationTyped" ${rawHtml(attrs)} />
     `;
@@ -119,11 +119,11 @@ export function locationSelected(id) {
   if (isNewEntry(sel)) {
     // Clear, show, focus: whoever chooses "new place" wants to type — not delete the old name first.
     field.value = '';
-    field.style.display = '';
+    field.hidden = false;
     field.focus();
     return;
   }
-  field.style.display = 'none';
+  field.hidden = true;
   field.value = sel.value;
   // The change event by hand: a programmatically set value triggers none. Via the
   // event delegation (actions.js) it lands at exactly the handler that also saves an input made by
@@ -144,7 +144,7 @@ export function locationTyped() {
     detailFieldsState.locations = [...detailFieldsState.locations, place].sort((a, b) => a.localeCompare(b));
   setHtml(sel, locationOptions(place));
   sel.value = place;
-  if (place) this.style.display = 'none';
+  if (place) this.hidden = true;
 }
 
 /**
@@ -248,7 +248,7 @@ export function initStorageSelects(locations) {
     const el = G('storage-' + view);
     if (!el) continue;
     if (!locations.length) {
-      el.style.display = 'none';
+      el.hidden = true;
       continue;
     }
     setHtml(el, rawHtml(opts));
@@ -257,6 +257,6 @@ export function initStorageSelects(locations) {
     const saved = locationMode(view);
     el.value = [...el.options].some(o => o.value === saved) ? saved : '';
     if (el.value !== saved) setLocationMode(view, el.value);
-    el.style.display = '';
+    el.hidden = false;
   }
 }

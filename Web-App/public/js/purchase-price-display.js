@@ -15,8 +15,8 @@ import { accountCurrency } from './state.js';
  */
 export function acqSummary(totals) {
   const quantity = totals?.quantity ?? 0;
-  return html`<div id="acq-summary" data-style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:.75rem .5rem 0;border-top:2px solid var(--bdr);margin-top:.25rem">
-    <span data-style="font-size:var(--fs-2);color:var(--mut)">${tRaw('detail.qty')}: <strong id="acq-total-qty">${quantity}</strong></span>
+  return html`<div class="acq-totals" id="acq-summary">
+    <span class="text-medium">${tRaw('detail.qty')}: <strong id="acq-total-qty">${quantity}</strong></span>
     <span id="acq-total-price" class="price price-strong">${sumsText(totals)}</span>
     ${sumsHint(totals)}
   </div>`;
@@ -30,7 +30,7 @@ export function sumsText(totals) {
 
 /** @param {AcquisitionSum | null | undefined} totals */
 function sumsHint(totals) {
-  return html`<span id="acq-sum-hint" class="acq-legend" data-style="flex-basis:100%"${totals?.without_rate ? '' : ' hidden'}>${totals?.without_rate ? tRaw('acq.without_rate', { n: totals.without_rate }) : ''}</span>`;
+  return html`<span id="acq-sum-hint" class="acq-legend full-row"${totals?.without_rate ? '' : ' hidden'}>${totals?.without_rate ? tRaw('acq.without_rate', { n: totals.without_rate }) : ''}</span>`;
 }
 
 /**
@@ -79,7 +79,7 @@ function legendEstimated(acqs) {
  * @param {string} _sn
  */
 export function renderAcquisitionSummary(acqs, _sn) {
-  if (!acqs?.length) return html`<div data-style="color:var(--mut);font-size:var(--fs-2)">—</div>`;
+  if (!acqs?.length) return html`<div class="text-medium">—</div>`;
   return html`${acqs.map(a => {
     const cond =
       a.condition === 'U'
@@ -87,11 +87,11 @@ export function renderAcquisitionSummary(acqs, _sn) {
         : html`<span class="cond-badge cond-new">${tRaw('common.condition_new')}</span>`;
     const price = acquisitionPrice(a, a.purchase_price);
     const dateFmt = a.created_at ? fmtDate(a.created_at) : '';
-    return html`<div data-style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:2px 0">
-      <span data-style="color:var(--mut);font-size:var(--fs-1);min-width:24px;white-space:nowrap">×${a.quantity}</span>
+    return html`<div class="acq-line">
+      <span class="text-small acq-unit">×${a.quantity}</span>
       ${cond}
       ${price}
-      ${dateFmt ? html`<span data-style="font-size:var(--fs-1);color:var(--mut)">${dateFmt}</span>` : ''}
+      ${dateFmt ? html`<span class="text-small">${dateFmt}</span>` : ''}
     </div>`;
   })}${legendEstimated(acqs)}`;
 }
@@ -104,7 +104,7 @@ export function renderAcquisitionSummary(acqs, _sn) {
  * @param {number} _colorId
  */
 export function renderManAcqSummary(acqs, _type, _id, _colorId) {
-  if (!acqs?.length) return html`<div data-style="color:var(--mut);font-size:var(--fs-2)">—</div>`;
+  if (!acqs?.length) return html`<div class="text-medium">—</div>`;
   return html`${acqs.map(a => {
     const cond =
       a.condition === 'U'
@@ -112,11 +112,11 @@ export function renderManAcqSummary(acqs, _type, _id, _colorId) {
         : html`<span class="cond-badge cond-new">${tRaw('common.condition_new')}</span>`;
     const price = acquisitionPrice(a, a.unit_price);
     const dateFmt = a.created_at ? fmtDate(a.created_at) : '';
-    return html`<div data-style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:2px 0">
-      <span data-style="color:var(--mut);font-size:var(--fs-1);min-width:24px;white-space:nowrap">×${a.quantity}</span>
+    return html`<div class="acq-line">
+      <span class="text-small acq-unit">×${a.quantity}</span>
       ${cond}
       ${price}
-      ${dateFmt ? html`<span data-style="font-size:var(--fs-1);color:var(--mut)">${dateFmt}</span>` : ''}
+      ${dateFmt ? html`<span class="text-small">${dateFmt}</span>` : ''}
     </div>`;
   })}${legendEstimated(acqs)}`;
 }
@@ -124,11 +124,11 @@ export function renderManAcqSummary(acqs, _type, _id, _colorId) {
 /** Short version in the set detail including the button to the purchase price dialog.
  * @param {Acquisition[] | null | undefined} acqs @param {string} sn */
 export function summary(acqs, sn) {
-  return html`${renderAcquisitionSummary(acqs, sn)}${html`<button class="btn bs btn-sm" data-click="openAcqModal" data-arg="${sn}" data-style="margin-top:4px;font-size:var(--fs-1);padding:2px 10px">${ico('edit')} ${tRaw('detail.edit_prices')}</button>`}`;
+  return html`${renderAcquisitionSummary(acqs, sn)}${html`<button class="btn bs btn-sm btn-tiny" data-click="openAcqModal" data-arg="${sn}">${ico('edit')} ${tRaw('detail.edit_prices')}</button>`}`;
 }
 
 /** The same for a manually captured part or a figure.
  * @param {Acquisition[] | null | undefined} acqs @param {string} type @param {string} id @param {number} colorId */
 export function summaryMan(acqs, type, id, colorId) {
-  return html`${renderManAcqSummary(acqs, type, id, colorId)}${html`<button class="btn bs btn-sm" data-click="openManAcqModal" data-style="margin-top:4px;font-size:var(--fs-1);padding:2px 10px">${ico('edit')} ${tRaw('detail.edit_prices')}</button>`}`;
+  return html`${renderManAcqSummary(acqs, type, id, colorId)}${html`<button class="btn bs btn-sm btn-tiny" data-click="openManAcqModal">${ico('edit')} ${tRaw('detail.edit_prices')}</button>`}`;
 }

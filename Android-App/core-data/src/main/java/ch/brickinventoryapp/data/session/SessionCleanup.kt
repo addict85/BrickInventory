@@ -6,6 +6,7 @@ import ch.brickinventoryapp.data.account.AccountDataDeleter
 import ch.brickinventoryapp.data.cache.PreviewMemory
 import ch.brickinventoryapp.data.device.SessionEnd
 import ch.brickinventoryapp.data.di.ImageClient
+import ch.brickinventoryapp.data.local.PendingRedemptions
 import ch.brickinventoryapp.data.util.cleanUpAccountFiles
 import ch.brickinventoryapp.data.util.cleanUpConfidentialPdfs
 import ch.brickinventoryapp.data.util.cleanUpInstructions
@@ -16,6 +17,7 @@ import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.security.StoreKey
+import ch.brickinventoryapp.security.TokenEncryption
 import coil3.ImageLoader
 import coil3.annotation.ExperimentalCoilApi
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -41,6 +43,8 @@ internal class DevicesCleanup @Inject constructor(
     private val imageLoader: ImageLoader,
     @param:Dispatcher(BrickDispatchers.IO) private val io: CoroutineDispatcher,
     private val store: StoreKey,
+    private val tokenVault: TokenEncryption,
+    private val redemptions: PendingRedemptions,
 ) : SessionCleanup {
     @OptIn(ExperimentalCoilApi::class)
     override suspend fun cleanUp() {
@@ -64,5 +68,8 @@ internal class DevicesCleanup @Inject constructor(
         catchUnlessCancelled { NotificationManagerCompat.from(ctx).cancelAll() }
         // Finally a new store key: remnants on the flash are no longer readable afterwards.
         withContext(io) { catchUnlessCancelled { store.renew() } }
+        // The token key too: a copied ciphertext stays worthless, and the next sign-in creates the
+        // key with today's screen lock. A waiting sign-out job still needs it to revoke its token.
+        catchUnlessCancelled { if (!redemptions.pending()) tokenVault.forgetNow() }
     }
 }

@@ -1,6 +1,5 @@
 package ch.brickinventoryapp.catalog.ui
 
-import ch.brickinventoryapp.model.domain.CatalogDetailView
 import ch.brickinventoryapp.model.domain.CatalogSetView
 import ch.brickinventoryapp.model.domain.CatalogSort
 import ch.brickinventoryapp.model.domain.CatalogThemeView
@@ -43,7 +42,4 @@ public data class CatalogUiState(
      * already dropped, same as there.
      */
     val yearDistribution: List<YearCountView> = emptyList(),
-    // Detail
-    /** An error stands here instead of the spinner, with a reason and "Try again". */
-    val detail: Load<CatalogDetailView> = Load.Loads,
 )

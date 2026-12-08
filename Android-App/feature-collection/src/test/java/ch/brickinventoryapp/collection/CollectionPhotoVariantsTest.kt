@@ -35,6 +35,7 @@ import ch.brickinventoryapp.collection.ui.viewmodel.GalleryViewModel
 import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailViewModel
 import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.ItemKind
+import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.state.testing.ContextTexts
@@ -101,7 +102,7 @@ class CollectionPhotoVariantsTest {
 
     @Composable
     private fun Detail(vm: SetDetailViewModel) =
-        SetDetailRoute(setNumber = SampleWorld.SET, vm = vm, serverUrl = "", imageLoader = images, onBack = {}, onDelete = {})
+        SetDetailRoute(setNumber = SampleWorld.SET, vm = vm, serverUrl = "", imageLoader = images, onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
 
     private fun galleryPhoto(name: String, design: String = "classic", dark: Boolean = false,
                              language: String? = PhotoStudio.GERMAN, font: Float = 1f) {
@@ -166,7 +167,7 @@ class CollectionPhotoVariantsTest {
         val vm = world.wantedList().also { it.loadWanted() }
         studio.show("wanted-list-font200", font = 2.0f, ready = { vm.wantedState.value.wantedItem.isNotEmpty() },
             condition = { vm.wantedState.value }) {
-            WantedRoute(vm = vm, imageLoader = images, onScan = {}, onOpenSingle = { _, _ -> })
+            WantedRoute(vm = vm, imageLoader = images, onScan = {}, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules)
         }
         studio.photo("wanted-list-font200")
     }
@@ -188,7 +189,7 @@ class CollectionPhotoVariantsTest {
         val vm = world.wantedList().also { it.loadWanted() }
         studio.show(name, dark = dark, font = font, device = device, ready = { vm.wantedState.value.wantedItem.isNotEmpty() },
             condition = { vm.wantedState.value }) {
-            WantedRoute(vm = vm, imageLoader = images, onScan = {}, onOpenSingle = { _, _ -> })
+            WantedRoute(vm = vm, imageLoader = images, onScan = {}, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules)
         }
         // The dialog focuses its first field; the blinking cursor never lets Compose come to rest.
         compose.mainClock.autoAdvance = false
@@ -217,7 +218,7 @@ class CollectionPhotoVariantsTest {
         val vm = world.wantedList().also { it.loadWanted() }
         studio.show("wanted-list-detail", device = "tablet", ready = { vm.wantedState.value.wantedItem.isNotEmpty() },
             condition = { vm.wantedState.value }) {
-            WantedRoute(vm = vm, imageLoader = images, sideBySide = true, onScan = {}, onOpenSingle = { _, _ -> })
+            WantedRoute(vm = vm, imageLoader = images, sideBySide = true, onScan = {}, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules)
         }
         compose.onNode(hasText("Titanic", substring = true) and hasClickAction()).performClick()
         // Compose first: the detail starts its own loading (LaunchedEffect).
@@ -304,7 +305,7 @@ class CollectionPhotoVariantsTest {
         val vm = world.wantedList().also { it.loadWanted() }
         studio.show("wanted-list-empty", dark = true, ready = { vm.wantedState.value.let { !it.fetch.loading && it.fetch !is Load.Failure } },
             condition = { vm.wantedState.value }) {
-            WantedRoute(vm = vm, imageLoader = images, onScan = {}, onOpenSingle = { _, _ -> })
+            WantedRoute(vm = vm, imageLoader = images, onScan = {}, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules)
         }
         studio.photo("wanted-list-empty", dark = true)
     }
@@ -314,7 +315,7 @@ class CollectionPhotoVariantsTest {
     @Test fun comparisonFont200() = comparisonPhoto("comparison-font200", 2f)
 
     private fun comparisonPhoto(name: String, font: Float, dark: Boolean = false) {
-        studio.show(name, dark = dark, font = font) { ComparisonScreen(ComparisonUiState(), NoComparison) }
+        studio.show(name, dark = dark, font = font) { ComparisonScreen(ComparisonUiState(), NoComparison, addresses = NetworkAddressRules) }
         studio.pause()
         studio.photo(name, dark = dark)
     }
@@ -342,7 +343,7 @@ class CollectionPhotoVariantsTest {
         val vm = world.wantedList().also { it.loadWanted() }
         studio.show("wanted-list-error", ready = { vm.wantedState.value.let { !it.fetch.loading && it.fetch is Load.Failure } },
             condition = { vm.wantedState.value }) {
-            WantedRoute(vm = vm, imageLoader = images, onScan = {}, onOpenSingle = { _, _ -> })
+            WantedRoute(vm = vm, imageLoader = images, onScan = {}, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules)
         }
         studio.pause()
         studio.photo("wanted-list-error")
@@ -393,7 +394,7 @@ class CollectionPhotoVariantsTest {
         // The account's currency as on every other card (CHF), not the state's default.
         val condition = BarcodeDialogState(AppUiState(currency = CurrencyCode.CHF), ScopeUiState(),
             BarcodeUiState(result = "75192-1", setName = "Millennium Falcon", ownershipQuantity = 1), StorageUiState())
-        studio.showDialog("dialog-barcode-result", dark = dark) { BarcodeResultDialog(condition, world.entry(), images) }
+        studio.showDialog("dialog-barcode-result", dark = dark) { BarcodeResultDialog(condition, world.entry(), images, addresses = NetworkAddressRules) }
         studio.dialogPhoto("dialog-barcode-result", "classic", dark, "phone", 1f)
     }
 

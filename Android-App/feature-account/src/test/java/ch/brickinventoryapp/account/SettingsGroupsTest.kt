@@ -1,13 +1,17 @@
 package ch.brickinventoryapp.account
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.account.ui.DesignChoice
+import ch.brickinventoryapp.account.ui.screens.SOURCE_LINK
 import ch.brickinventoryapp.account.ui.screens.SettingsExits
 import ch.brickinventoryapp.account.ui.screens.SettingsScreen
 import ch.brickinventoryapp.account.ui.screens.SettingsState
@@ -23,6 +27,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.lang.reflect.Proxy
 
@@ -36,6 +41,9 @@ import java.lang.reflect.Proxy
  *   the design choice in the device card → red “the design and the way to the account …”
  *   AccountLink without onClick → red the same check (openAccount not called)
  *   the logout button back at the end → red “signing out is not offered here …”
+ * Counter-checks for the source link (08.12.2026, run locally):
+ *   the button's onClick emptied → red “the source link opens the published code …” (no intent)
+ *   openExtern() with http instead of the resource → red the same check (no intent)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "de-rCH-w411dp-h2400dp-port-xxhdpi")
@@ -89,6 +97,16 @@ class SettingsGroupsTest {
         assertTrue("account link in the account card", account < top(R.string.settings_account_open))
         compose.onNode(hasText(ctx.getString(R.string.settings_account_open)) and hasClickAction()).performClick()
         assertEquals(listOf("account"), opened)
+    }
+
+    @Test
+    fun `the source link opens the published code in the browser`() {
+        show()
+        compose.onNodeWithTag(SOURCE_LINK).performScrollTo().performClick()
+        val started = shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>()).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, started?.action)
+        assertEquals(ctx.getString(R.string.source_url), started?.data?.toString())
+        assertTrue("only browsable apps answer", started?.hasCategory(Intent.CATEGORY_BROWSABLE) == true)
     }
 
     @Test

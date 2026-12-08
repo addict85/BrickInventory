@@ -45,6 +45,7 @@ export function buildApiRouter(
     | 'vouchers'
     | 'collection'
     | 'management'
+    | 'config'
   >,
 ) {
   const router = contractRouter('/api/v2');

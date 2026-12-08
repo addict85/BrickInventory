@@ -1,14 +1,10 @@
-# 🧱 BrickInventory Manager
+# BrickInventory Manager — Web-App
 
-Vollständige Node.js Webapp zur Verwaltung deiner Klemmbaustein-Sammlung.
-
-## Features
-- **Galerie** – Sets verwalten (einzeln oder per CSV), Bild, Name, Jahr, Thema
-- **Teile-Übersicht** – alle Teile aller Sets, gruppiert nach Farbe, filterbar
-- **Finanzen** – Marktwert via BrickLink Preisführer
-- **Einstellungen** – Benutzerverwaltung, API-Keys, Währung
-- **Anleitungen** – automatisch von Brickset heruntergeladen (PDF, lokal gespeichert)
-- **Login** – eigene Bibliothek pro Benutzer
+Der Server und die Web-Oberfläche. Was die App kann, wie das Repository
+aufgebaut ist und den Schnellstart beschreibt das
+[README im Wurzelordner](../README.md); hier steht der Betrieb im Einzelnen:
+Compose, HTTPS, Variablen, Sicherung, Entwicklung und Tests. Wo was im Code
+hingehört: [`docs/architecture.md`](docs/architecture.md).
 
 ## Docker (empfohlen)
 
@@ -164,8 +160,11 @@ alles.
 ### Datenbankpasswörter
 `scripts/setup-secrets.sh` legt in `./geheimnisse/` je eine Datei an:
 `db_password` (Superuser `brickinventory`, nur `postgres`, `db-rolle` und `db-grants`),
-`db_app_password` (Laufzeitrolle `brickinventory_app`, mit der sich App und
-Jobs verbinden: nur Zeilen lesen und schreiben), `db_migration_password`
+`db_app_password` (Laufzeitrolle `brickinventory_app`, mit der sich die App
+verbindet: nur Zeilen lesen und schreiben, und Kontozeilen nur mit der Sitzung
+oder dem Token des Kontos), `db_jobs_password` (Jobs-Rolle
+`brickinventory_jobs`, nur im Dienst `jobs`: wie die Laufzeitrolle, darf aber
+Aufträge im Namen eines Kontos ausführen), `db_migration_password`
 (Migrationsrolle `brickinventory_migration`, Eigentümerin von Datenbank und
 Tabellen, nur im Dienst `migration`), `db_system_password` (Systemrolle
 `brickinventory_system` für App und Jobs: dieselben Rechte wie die
@@ -176,7 +175,7 @@ Vorhandene Dateien bleiben; fehlende übernimmt es aus einer alten `.env`
 erzeugt sie zufällig. Eine **bestehende** Datenbank behält ihr Passwort aus dem
 ersten Start: Liegt `./pgdata18` schon da und steht kein `DB_PASSWORD` in
 `.env`, bricht das Skript ab, statt ein unpassendes zu erzeugen. `db-rolle`
-setzt die Passwörter von Laufzeit-, System- und Migrationsrolle bei jedem
+setzt die Passwörter von Laufzeit-, Jobs-, System- und Migrationsrolle bei jedem
 `docker compose up` neu; zum Wechseln genügt es, die Datei zu ersetzen.
 
 Läuft die Datenbank noch mit dem alten Beispielpasswort `brickinventory_secret`,
@@ -193,7 +192,7 @@ ab — Preise, Anleitungen, Bilder, PDF, Importe, Katalogabgleich, Aufräumen.
 Alles davon steht als Auftrag in der Tabelle `jobs`, auch die Zeitpläne;
 „Monitoring → Hintergrundarbeiten“ zeigt sie samt Fehlern und lässt sie
 abbrechen, wiederholen oder vorziehen. Ohne Compose (`npm start`) gilt
-`ROLE=beides`: ein Prozess für alles. Ein Update von einer Fassung mit
+`ROLE=both`: ein Prozess für alles. Ein Update von einer Fassung mit
 Cluster beschreibt UPGRADE.md#mehrere-web-prozesse.
 
 Mehrere `app`-Prozesse auf derselben Datenbank sind erlaubt (etwa
@@ -418,7 +417,8 @@ docker compose exec postgres psql -h 127.0.0.1 -U brickinventory_lesen -d bricki
 Das Passwort steht in `./geheimnisse/pgweb_db_password` (der Name stammt aus
 der Zeit von pgweb). Was die Leserolle sieht, steht als Allowlist je Tabelle in
 `postgres/app-role.sh` (`READ_COLUMNS`). Reparaturen an Zeilen gehen mit
-`psql` als `brickinventory_app`, am Schema nur als `brickinventory_migration`.
+`psql` als `brickinventory_system` (die Laufzeitrolle sieht Kontozeilen nur mit
+Sitzung oder Token des Kontos), am Schema nur als `brickinventory_migration`.
 
 ## Empfohlene Umgebungsvariablen
 

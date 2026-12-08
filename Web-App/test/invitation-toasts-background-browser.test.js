@@ -40,7 +40,7 @@ const { LAYOUT } = require('./helpers/layout-measurement');
 const klick = sel => `document.querySelector(${JSON.stringify(sel)})?.click(); true`;
 const text = sel => `(document.querySelector(${JSON.stringify(sel)})?.textContent || '').replace(/\\s+/g, ' ').trim()`;
 const open = `getComputedStyle(document.getElementById('confirm-modal')).display !== 'none'`;
-const stepUpOpen = `document.getElementById('stepup-modal').style.display === 'flex'`;
+const stepUpOpen = `document.getElementById('stepup-modal').classList.contains('open')`;
 const CODE = /^[2-9A-HJKMNP-Z]{4}(-[2-9A-HJKMNP-Z]{4}){3}$/;
 
 test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, async t => {
@@ -88,10 +88,10 @@ test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, 
     await b.evaluate(`document.getElementById('household-redeem-code').value = ${JSON.stringify(code.replace(/-/g, '').toLowerCase())};
       document.querySelector('[data-click="redeemHouseholdInvite"]').click(); true`);
     await until(stepUpOpen, 'Confirmation with the proof');
-    assert.equal(await b.evaluate(text('#su-title')), `Einladung von „${OTHERS}“ annehmen?`);
+    assert.equal(await b.evaluate(text('#su-title')), `Einladung von «${OTHERS}» annehmen?`);
     assert.match(
       await b.evaluate(text('#su-msg')),
-      new RegExp(`„${OTHERS}“ kann danach deine Sets, Teile und Minifiguren sehen und ändern`),
+      new RegExp(`«${OTHERS}» kann danach deine Sets, Teile und Minifiguren sehen und ändern`),
     );
     await b.evaluate(klick('#su-cancel'));
     await until(`!(${stepUpOpen})`, 'Dialog zu');
@@ -99,8 +99,8 @@ test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, 
     await b.evaluate(`document.getElementById('household-redeem-code').value = 'AAAA-BBBB-CCCC-DDDD';
       document.querySelector('[data-click="redeemHouseholdInvite"]').click(); true`);
     await until(
-      `[...document.querySelectorAll('#toasts .toast.error')].some(x => /abgelaufen|ungültig/i.test(x.textContent))`,
-      'Refusal',
+      `/abgelaufen|ungültig/i.test(document.getElementById('household-redeem-code-error')?.textContent || '')`,
+      'Refusal at the code field',
     );
     assert.equal(await b.evaluate(stepUpOpen), false);
     const foreign = await fetch(`http://127.0.0.1:${port}/api/v2/settings/household/redeem/check`, {
@@ -118,7 +118,7 @@ test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, 
     await b.evaluate(
       `document.getElementById('prof-email').value = 'neu-${process.pid}@example.org'; document.getElementById('btn-sav-prof').click(); true`,
     );
-    await until(`document.getElementById('stepup-modal').style.display === 'flex'`, 'Step-up');
+    await until(`document.getElementById('stepup-modal').classList.contains('open')`, 'Step-up');
     await b.evaluate(`document.getElementById('su-code').value = ${JSON.stringify(app.furtherCodes[0])};
       document.getElementById('su-confirm').click(); true`);
     const fresh = async () => (await db.get('SELECT new_email FROM users WHERE id = $1', [app.uid]))?.new_email;
@@ -281,6 +281,6 @@ test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, 
       `/neu-${process.pid}@example\\.org/.test(document.getElementById('verify-target')?.textContent || '')`,
       'Target named',
     );
-    assert.match(await b.evaluate(text('#verify-target')), new RegExp(`Konto „${NAME}“`));
+    assert.match(await b.evaluate(text('#verify-target')), new RegExp(`Konto «${NAME}»`));
   });
 });
