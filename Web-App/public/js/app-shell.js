@@ -12,6 +12,8 @@ import { removeStartupScaffold } from './start-box.js';
 import { gibCheckOnLoad } from './progress.js';
 import { loadHouseholdMembers } from './account-locations.js';
 import { showOpenAlerts } from './price-alert-field.js';
+import { loadPart } from './on-demand.js';
+import { jumpTo } from './targets.js';
 import { DEFAULT_CURRENCY } from './currencies.js';
 import { reportTo } from './error-capture.js';
 
@@ -22,6 +24,8 @@ export function showApp() {
   }, 1000);
   G('login-screen').hidden = true;
   G('app').hidden = false;
+  // The wizard is for a fresh installation and only for administrators; others never load it.
+  if (loggedInAccount?.isAdmin) loadPart('setup').then(() => jumpTo('setupWizard'), reportTo('app-shell'));
   showUsernames();
   initDefaultCondition();
   // Account selection when capturing — stays hidden if there is nothing to choose.

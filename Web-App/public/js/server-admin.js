@@ -394,3 +394,7 @@ registerActions({
   settingsSection,
   saveRegEnabled,
 });
+
+// Loaded on demand (admin-entry.js): settings applied before the part arrived count as well. Last,
+// because applying reaches the module state declared above.
+if (settingsSnapshot) applyServerSettings(settingsSnapshot);

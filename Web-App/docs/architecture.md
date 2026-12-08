@@ -258,6 +258,11 @@ in git). Ausserhalb des Bündels laufen nur `theme-boot.js`, die Wörterbücher 
   bricht ab, wenn ein Name im Markup nirgends registriert ist.
 - **Ansichten untereinander:** Ereignisse (`events.js`), Haken der Navigation
   (`view-hooks.js`), Sprungziele (`targets.js`).
+- **Nachladen:** Das Bündel ist ein ES-Modul; Verwaltung (`admin-entry.js`),
+  Einrichtung (`setup-entry.js`) und Barcode-Leser lädt `main.js` per `import()`
+  als eigene Chunks (`js/chunks/`, Name mit Inhaltshash). `on-demand.js` lädt einen
+  Teil, wenn seine Ansicht öffnet oder ein Ziel/eine Aktion ihn braucht. jsdom
+  kennt keine Module und bekommt ein klassisches Einzelskript (`TEST_BUNDLE`).
 - **Markup:** Tag `html` (maskiert jeden Wert), nur über `setHtml()`/`insertHtml()`
   in die Seite (`biome/ui-markup.grit`). Sichtbarkeit über das `hidden`-Attribut,
   Aussehen über Klassen (`biome/ui-inline-style.grit`); nur Laufzeitwerte (Breite,

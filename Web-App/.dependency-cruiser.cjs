@@ -282,7 +282,7 @@ const config = {
     parser: 'swc',
     // swc keeps type-only imports as edges; tsPreCompilationDeps would need the tsc API TypeScript 7 lacks.
     doNotFollow: { path: 'node_modules' },
-    exclude: { path: '^(dist|coverage|test)/|app\\.bundle\\.js$' },
+    exclude: { path: '^(dist|coverage|test)/|app\\.bundle\\.js$|^public/js/chunks/' },
     tsConfig: { fileName: path.join(__dirname, 'tsconfig.json') },
   },
 };

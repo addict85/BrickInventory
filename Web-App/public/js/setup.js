@@ -8,9 +8,9 @@ import { hideRbHint, showRbHint } from './account.js';
 import { toast, discardToasts, showError } from './messages.js';
 import { openCapture, clearerReason } from './components.js';
 import { html } from './escaping.js';
-import { accountCurrency, loggedInAccount, setAccountCurrency } from './state.js';
-import { subscribe } from './events.js';
+import { accountCurrency, setAccountCurrency } from './state.js';
 import { viewState } from './view-state.js';
+import { registerTarget } from './targets.js';
 
 const setupState = viewState(() => ({
   // ═══ First-run setup wizard (server: routes/api/settings.ts /settings/einrichtung) ═
@@ -276,7 +276,4 @@ registerActions({
   setupTarget,
 });
 
-subscribe('appShown', () => {
-  // The wizard is for a fresh installation and only for administrators.
-  if (loggedInAccount?.isAdmin) checkSetup();
-});
+registerTarget({ setupWizard: checkSetup });

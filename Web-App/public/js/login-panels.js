@@ -9,7 +9,8 @@ import { formError, passwordRuleText } from './form.js';
 import { loggedInAccount, setGallerySets } from './state.js';
 import { removeStartupScaffold } from './start-box.js';
 import { resetGive } from './progress.js';
-import { setupCheckButtonRefresh } from './setup-status.js';
+import { loadPart } from './on-demand.js';
+import { jumpTo } from './targets.js';
 import { viewState } from './view-state.js';
 
 /**
@@ -202,7 +203,10 @@ const loginPanelsState = viewState(() => ({
 export async function checkRegistrationEnabled() {
   // The same occasion as the login methods: whoever shows the login page should know whether the
   // initial setup is still open — at startup as after logout.
-  setupCheckButtonRefresh();
+  loadPart('setup').then(
+    () => jumpTo('setupCheckButton'),
+    e => console.warn('[login] setup check not loaded:', e),
+  );
   const run = ++loginPanelsState.loginMethodsRun;
   // Only stands again once the most recent answer is entered (browser tests wait for it).
   delete G('login-screen').dataset.loginMethods;

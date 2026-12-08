@@ -50,7 +50,7 @@ function distIsFresh() {
  *  The bundle belongs to it because every server with a UI delivers it. */
 function buildDist() {
   if (_built) return;
-  require('./bundle').placeBundleSafe();
+  require('../../scripts/build-frontend').placeDeliverySafe();
   if (!distIsFresh()) {
     const { execFileSync } = require('node:child_process');
     execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-ts.js'), '--outdir', path.join(ROOT, 'dist')], {

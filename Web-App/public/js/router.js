@@ -3,6 +3,7 @@ import { toast, discardToasts } from './messages.js';
 import { tRaw } from '../i18n.js';
 import { onDialogChange, isOpen, topDialog } from './dialogs.js';
 import { jumpTo } from './targets.js';
+import { viewReady } from './on-demand.js';
 import { loggedInAccount } from './state.js';
 import { viewState } from './view-state.js';
 
@@ -254,7 +255,13 @@ function showView(view, sub) {
   const rejected = ONLY_ADMIN.has(view) && !loggedInAccount?.isAdmin;
   if (rejected) view = 'gallery';
   withRouter(() => {
-    if (view === 'settings' && SECTION_ID[sub]) jumpTo('settingsSection', SECTION_ID[sub]);
+    // The section switch lives in the settings' part (on-demand.js); it may arrive after the view opens.
+    const section = view === 'settings' ? SECTION_ID[sub] : undefined;
+    if (section)
+      viewReady('settings').then(
+        () => jumpTo('settingsSection', section),
+        e => console.warn('[router] settings not loaded:', e),
+      );
     if (view !== routerState.view || !document.getElementById('tab-' + view)?.classList.contains('active')) {
       if (VIEWS.has(view)) jumpTo('view', view);
       else {

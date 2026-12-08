@@ -159,6 +159,7 @@
       "public/i18n.js",
       "public/locales/**",
       "!public/js/app.bundle.js",
+      "!public/js/chunks",
       "!**/*.json",
       "!**/*.css",
       "!test/fixtures"

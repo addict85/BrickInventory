@@ -1,0 +1,47 @@
+/**
+ * The delivered bundle starts without the administration, setup and barcode code: those parts
+ * sit in chunks that main.js loads with import() (on-demand.js). Measured on a real build.
+ *
+ * Counter-checks (08.12.2026, each alone, reset afterwards):
+ *   A  `import './server-admin.js';` back into main.js → red: “startup carries no admin code”
+ *      (the SMTP test path in a startup file)
+ *   B  `import './setup-entry.js';` statically in main.js → red: “startup carries no admin
+ *      code” (setup-status.js at startup)
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { buildDelivery, startupFiles } = require('../scripts/build-frontend');
+
+/** Address strings survive minifying; each belongs to exactly one module of a part. */
+const ON_DEMAND_ONLY = {
+  'server-admin.js': '/v2/settings/smtp-test',
+  'admin.js': '/v2/admin/brickset-queue',
+  'monitor.js': '/v2/admin/jobs',
+  'setup-status.js': '/v2/setup/state',
+  'setup.js': '/v2/settings/setup/complete',
+  'barcode-reader.js': '/v2/sets/barcode/',
+};
+
+test('startup carries no admin code, the parts follow as chunks', { timeout: 60_000 }, t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'teilung-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  buildDelivery(dir);
+  const { startup, onDemand } = startupFiles(dir);
+  const read = (/** @type {string[]} */ files) => files.map(f => fs.readFileSync(path.join(dir, f), 'utf8'));
+  const atStart = read(startup).join('\n');
+  const later = read(onDemand).join('\n');
+
+  for (const [module, marker] of Object.entries(ON_DEMAND_ONLY)) {
+    assert.ok(!atStart.includes(marker), `${module} is loaded at startup (${marker})`);
+    assert.ok(later.includes(marker), `${module} is in no chunk (${marker})`);
+  }
+  const size = (/** @type {string[]} */ files) => files.reduce((n, f) => n + fs.statSync(path.join(dir, f)).size, 0);
+  assert.ok(size(onDemand) > 30_000, `only ${size(onDemand)} bytes on demand`);
+  assert.ok(size(startup) < size([...startup, ...onDemand]) - 30_000, 'startup is not smaller');
+  // A chunk importing the entry by its bare name would run the app a second time next to the
+  // stamped `app.bundle.js?v=…` of the page.
+  assert.ok(!later.includes('app.bundle'), 'a chunk imports the entry');
+});

@@ -32,7 +32,7 @@ COPY . .
 ARG APP_VERSION=
 RUN APP_VERSION="$APP_VERSION" node scripts/build-ts.js --outdir dist
 
-# Frontend: one bundle (scripts/build-frontend.js) instead of many script requests.
+# Frontend: one ES module plus chunks for the parts loaded on demand (scripts/build-frontend.js).
 # The page loads theme-boot.js, pdfjs-boot.js and logviewer.js separately; they are
 # minified on their own. The sources in the repository stay readable.
 RUN node scripts/build-frontend.js \

@@ -2137,8 +2137,8 @@
   <script src="/locales/de.js?v=2026.10.27.1901" data-i18n-locale></script>
 <template id="pdfjs-source"><script type="module" src="/js/pdfjs-boot.js?v=2026.10.27.1901"></script></template>
 <template id="qrcode-source"><script src="/vendor/qrcode/qrcode.min.js"></script></template>
-<!-- One bundle instead of twelve single files. … -->
-<script src="/js/app.bundle.js?v=2026.10.27.1901"></script>
+<!-- One ES module; administration, setup and the barcode scanner follow from js/chunks/ when needed. -->
+<script type="module" src="/js/app.bundle.js?v=2026.10.27.1901"></script>
 <!-- Known locations — ONE list for all input fields (set detail, … -->
 <datalist id="locations"></datalist>
 

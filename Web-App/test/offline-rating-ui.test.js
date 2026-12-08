@@ -40,7 +40,8 @@ function buildBundle() {
       contents:
         "import './main.js';\nimport { actionNames } from './registry.js';\n" +
         "import { WRITING_ACTIONS, READING_ACTIONS } from './connection.js';\n" +
-        'window.__rating = { actionNames, WRITING_ACTIONS, READING_ACTIONS };\n',
+        "import { loadAllParts } from './on-demand.js';\n" +
+        'window.__rating = { actionNames, WRITING_ACTIONS, READING_ACTIONS, loadAllParts };\n',
       resolveDir: JS,
       loader: 'js',
       sourcefile: 'einstufung-einstieg.js',
@@ -131,6 +132,8 @@ const DATA = {
 test('every registered action is classified exactly once', async () => {
   const { w } = await openUi();
   try {
+    // The parts loaded on demand register their handlers only then (on-demand.js).
+    await w.__rating.loadAllParts();
     const { actionNames, WRITING_ACTIONS: s, READING_ACTIONS: l } = w.__rating;
     const names = Array.from(actionNames());
     assert.ok(names.length > 150, `only ${names.length} handlers registered — does the registry still work?`);
@@ -157,6 +160,7 @@ test('every registered action is classified exactly once', async () => {
 test('one button per action: exactly the writing ones are locked offline', async () => {
   const { w, d } = await openUi();
   try {
+    await w.__rating.loadAllParts();
     const { actionNames, WRITING_ACTIONS: s } = w.__rating;
     const box = d.createElement('div');
     for (const n of actionNames()) {

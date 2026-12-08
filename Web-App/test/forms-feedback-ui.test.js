@@ -30,7 +30,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { openUi, waitFor, tick, view } = require('./helpers/ui');
+const { openUi, waitFor, tick, view, switchTab } = require('./helpers/ui');
 
 const SN = '10305-1';
 const remove = (o, path) => o.calls.filter(a => a.method === 'DELETE' && a.url.includes(path));
@@ -189,6 +189,7 @@ test('voucher sum per currency', async () => {
 test('create account: rules at the field before the password prompt', async () => {
   const o = await openUi({}, { browserLanguage: 'de-DE' });
   try {
+    await switchTab(o.w, 'settings');
     o.d.getElementById('nu-n').value = 'Bert Müller';
     o.d.getElementById('nu-p').value = 'Lang-genug-Passwort-1';
     o.d.getElementById('btn-cu').click();

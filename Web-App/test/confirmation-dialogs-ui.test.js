@@ -16,7 +16,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { openUi, waitFor, tick, view } = require('./helpers/ui');
+const { openUi, waitFor, tick, view, switchTab } = require('./helpers/ui');
 
 /** Remembers every body and answers like the server after the decision.
  * @param {unknown[]} list @param {Record<string, unknown>} [answer] */
@@ -56,6 +56,8 @@ test('creating an account sends no administrator password', async () => {
     '/v2/auth/users': (url, o) => (o?.method === 'POST' ? recording(calls)(url, o) : { success: true, users: [] }),
   });
   try {
+    // The account management comes with the settings' part (on-demand.js).
+    await switchTab(w, 'settings');
     d.getElementById('nu-n').value = 'bert';
     d.getElementById('nu-p').value = 'Lang-genug-Passwort-1';
     d.getElementById('btn-cu').click();
