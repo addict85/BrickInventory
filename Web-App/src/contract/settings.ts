@@ -149,7 +149,8 @@ export const ConfigExport = z.looseObject({
 export const BackupRestored = z.looseObject({
   success: z.literal(true),
   imported: whole,
-  note: z.string(),
+  /** Which settings the file could change: an account only its own, an admin the global ones too. */
+  scope: z.enum(['user', 'all']),
   smtp_skipped: z.array(z.string()),
 });
 /** Reachable without login (compose.yaml); everything except the status only for the admin. */

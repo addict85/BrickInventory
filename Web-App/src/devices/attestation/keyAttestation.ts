@@ -57,7 +57,7 @@ function list(t: Tlv): Map<number, Tlv> {
 
 function confidence(t: Tlv | undefined): Confidence {
   const s = SECURITY[theNumber(expect(t, UNIVERSAL.ENUMERATED))];
-  if (!s) throw new TheError('KeyDescription: unbekannte Sicherheitsstufe');
+  if (!s) throw new TheError('KeyDescription: unknown security level');
   return s;
 }
 

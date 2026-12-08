@@ -131,7 +131,7 @@ export async function loadSetInstructions(k: InstructionsContext, setNumber: str
   }
 
   if (!instrList.length) {
-    if (primaryFailed) throw new InstructionSourcesUnreachable(`Anleitungsquelle für ${n} nicht erreichbar`);
+    if (primaryFailed) throw new InstructionSourcesUnreachable(`instruction source for ${n} not reachable`);
     return 0;
   }
   return saveInstructions(k, n, instrList);

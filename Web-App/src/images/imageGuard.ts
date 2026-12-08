@@ -73,7 +73,7 @@ export async function readableImage(filePath: string) {
     const pixels = dim.width * dim.height;
     if (pixels > MAX_PIXELS) {
       log.error(
-        `[image-guard] abgelehnt: ${dim.width}×${dim.height} = ${Math.round(pixels / 1e6)} MP > ${MAX_PIXELS / 1e6} MP — ${filePath}`,
+        `[image-guard] rejected: ${dim.width}×${dim.height} = ${Math.round(pixels / 1e6)} MP > ${MAX_PIXELS / 1e6} MP — ${filePath}`,
       );
       return false;
     }

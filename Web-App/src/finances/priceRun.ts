@@ -227,7 +227,7 @@ async function runPriceRefresh(kx: FinancesContext, k?: JobContext) {
     return;
   }
   const releaseLock = await acquireRunLock(kx);
-  if (!releaseLock) throw new JobMove(new Date(kx.clock.now() + 60_000), 'Läuft bereits in einem anderen Prozess');
+  if (!releaseLock) throw new JobMove(new Date(kx.clock.now() + 60_000), 'already running in another process');
   const t0 = kx.clock.now();
   const st: RunState = { updated: 0, skipped: 0, errors: 0, omitted: 0, current: 0, total: 0 };
   await k?.progress({ done: 0, total: 0, text: 'Starte…', parts: [textPart('starting')] });

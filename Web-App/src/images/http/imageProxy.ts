@@ -165,7 +165,7 @@ function intoCache(
   body.on('data', (chunk: Buffer) => {
     bytes += chunk.length;
     if (bytes > PROXY_CACHE_MAX_BYTES) {
-      discard(`grösser als ${Math.round(PROXY_CACHE_MAX_BYTES / 1024 / 1024)} MB`);
+      discard(`larger than ${Math.round(PROXY_CACHE_MAX_BYTES / 1024 / 1024)} MB`);
       body.destroy();
       res.destroy();
     }
@@ -226,7 +226,7 @@ function unpacked(raw: Readable, enc: string, res: Response, url: string, expect
   res.on('finish', () => {
     if (!enc && expected > 0 && sentToClient !== expected) {
       imgProxyFailures.other++;
-      imgProxyFailures.lastError = `Länge weicht ab: ${sentToClient}/${expected} — ${url}`;
+      imgProxyFailures.lastError = `length differs: ${sentToClient}/${expected} — ${url}`;
       log.error(`[img-proxy] ${sentToClient} of ${expected} bytes went to the client: ${url}`);
     }
   });

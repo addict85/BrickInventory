@@ -782,6 +782,8 @@ window.I18N_DE = {
   'settings.imported_note': '{n} Einstellungen importiert. {note}',
   'settings.imported_note_one': '{n} Einstellung importiert. {note}',
   'settings.smtp_skipped': 'Nicht übernommen: {keys}. Diese Werte bitte im Formular setzen.',
+  'settings.import_scope.user': 'Nur Benutzer-Einstellungen importiert',
+  'settings.import_scope.all': 'Globale und Benutzer-Einstellungen importiert',
 
   'instr.section_title': 'Anleitungen',
   'instr.reload': 'Neu laden',

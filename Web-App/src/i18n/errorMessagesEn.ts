@@ -238,4 +238,13 @@ export const EN: Record<keyof typeof DE, string> = {
   qr_rejected: 'Pairing was declined in the browser. Please create a new QR code.',
   qr_code_wrong: 'The code does not match. Please enter the code shown in the app.',
   qr_not_pending: 'No device is waiting for this pairing, or it has expired.',
+  account_created: 'Account created. Please confirm your email address.',
+  account_created_mail_failed:
+    'Account created, but the confirmation mail did not go out. The administrator can activate the account.',
+  reset_link_sent: 'If the address exists, a link has been sent.',
+  password_reset_done: 'Password changed.',
+  ca_https_only: 'The root certificate is only available over HTTPS (https://<server>/ca.crt).',
+  ca_not_configured: 'No internal CA set up (CA_CERTIFICATE).',
+  alerts_currency_moved:
+    '{count} alert(s) were in a currency other than {currency}. The thresholds were taken over unchanged and now apply in {currency} — please check the numbers.',
 };

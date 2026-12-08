@@ -30,8 +30,8 @@ process.on('message', async (msg: { task?: string } | null) => {
   // What arrives via IPC is checked by no compiler: without this check
   // TASKS['constructor']() would be an empty "success" that sets the daily marker.
   if (!Object.hasOwn(TASKS, task)) {
-    // Goes to the server log, not a user message — hence untranslated.
-    post({ type: 'error', task, error: `Unbekannte Aufgabe: ${task}` });
+    // Goes to the server log, not a user message.
+    post({ type: 'error', task, error: `unknown task: ${task}` });
     return endWithError();
   }
   try {

@@ -126,11 +126,7 @@ export async function importConfig(kx: ManagementContext, uid: number, admin: bo
   }
   // Only admins: otherwise every account could clear the price cache with a one-line file.
   if (admin) await rescheduleJobs(kx);
-  if (!admin) return { imported, note: 'Nur Benutzer-Einstellungen importiert', smtp_skipped: [] };
-  const note =
-    'Globale + Benutzer-Einstellungen importiert' +
-    (smtpSkipped.length
-      ? '; Mailserver, Registrierung und API-Schlüssel nicht übernommen — bitte im Formular setzen'
-      : '');
-  return { imported, note, smtp_skipped: smtpSkipped };
+  // The UI words the scope in the reader's language (settings.import_scope.*).
+  if (!admin) return { imported, scope: 'user' as const, smtp_skipped: [] };
+  return { imported, scope: 'all' as const, smtp_skipped: smtpSkipped };
 }

@@ -494,12 +494,12 @@ fun testBackup(
 fun testBackupRestored(
     success: Boolean = false,
     imported: Int = 0,
-    note: String = "",
+    scope: String = "",
     smtpSkipped: List<String> = emptyList(),
 ): BackupRestored = BackupRestored(
     success = success,
     imported = imported,
-    note = note,
+    scope = scope,
     smtpSkipped = smtpSkipped,
 )
 

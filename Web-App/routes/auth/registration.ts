@@ -104,9 +104,7 @@ async function postAuthRegister(d: Deps, req: OpenRequest<'POST /api/v2/auth/reg
     lang: language === 'en' ? 'en' : 'de',
   });
   return {
-    message: sent
-      ? 'Konto erstellt. Bitte bestätige deine E-Mail-Adresse.'
-      : 'Konto erstellt, aber die Bestätigungsmail ging nicht hinaus. Der Verwalter kann das Konto freischalten.',
+    message: errorText(sent ? 'account_created' : 'account_created_mail_failed', responseLanguage(req)),
     email_sent: sent,
     // Registration requires a mail server (above): the console never prints the link.
     console_mode: false,
@@ -147,7 +145,7 @@ async function postAuthForgotPassword(d: Deps, req: OpenRequest<'POST /api/v2/au
   }
   // Always the same answer after the same minimum duration, whether the address exists or not.
   await d.account.resetLinkRequest(String(email));
-  return { message: 'Falls die E-Mail existiert, wurde ein Link gesendet.' };
+  return { message: errorText('reset_link_sent', responseLanguage(req)) };
 }
 
 async function postAuthResetPassword(d: Deps, req: OpenRequest<'POST /api/v2/auth/reset-password'>) {
@@ -163,7 +161,7 @@ async function postAuthResetPassword(d: Deps, req: OpenRequest<'POST /api/v2/aut
   // Only the request that consumes the link sets its password.
   const uid = await d.account.setPasswordPerLink(token, password);
   if (!uid) failDomain('invalid', 'token_invalid');
-  return { message: 'Passwort erfolgreich geändert.' };
+  return { message: errorText('password_reset_done', responseLanguage(req)) };
 }
 
 // Links from mails, without login: the token is the right, the throttle stops guessing.

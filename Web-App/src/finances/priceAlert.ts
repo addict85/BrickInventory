@@ -1,7 +1,7 @@
 /** The price run fetches the market prices anyway; the only missing step here was
  * to compare a threshold against them. An alert belongs to ONE account. */
 import { reportError, errorMessage } from '../infra/error';
-import { failDomain } from '../infra/errorTexts';
+import { errorText, failDomain } from '../infra/errorTexts';
 import type { MailServices } from '../mail';
 import { toCsv, csvRowsFromRequest, skippedHint, csvFirst } from '../infra/csvExport';
 import { normalizeSetNumber } from '../contract/setNumber';
@@ -280,12 +280,14 @@ export async function alertsFromCsv(k: FinancesContext, uid: number, currency: s
     results,
     skipped: skipped.length || undefined,
     skipped_hint: skippedHint(skipped) || undefined,
+    // The import runs as a job without a request: the note speaks the account's language.
     ...(foreignCurrency
       ? {
-          currency_note:
-            `${foreignCurrency} Alarm(e) standen in einer anderen Währung als ${currency}. ` +
-            `Die Schwellen wurden unverändert übernommen und gelten jetzt in ${currency} — ` +
-            'die Zahlen bitte nachsehen.',
+          currency_note: errorText(
+            'alerts_currency_moved',
+            (await k.settings.userValue(uid, 'language', 'de')) === 'en' ? 'en' : 'de',
+            { count: foreignCurrency, currency },
+          ),
         }
       : {}),
   };

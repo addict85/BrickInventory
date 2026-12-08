@@ -66,7 +66,7 @@ async function createPreview(k: ImagesContext, relPath: string, key: string): Pr
   // An error is remembered as well: the file would otherwise come back on every pass.
   const r = await attempts('image-job:create-preview', () => k.imageWorker.createPreview(relPath));
   const ok = r.ok && !!r.value;
-  if (!ok) rememberMissing(k, 'thumb:' + key, 'Vorschau konnte nicht erzeugt werden');
+  if (!ok) rememberMissing(k, 'thumb:' + key, 'preview could not be created');
   return ok;
 }
 
@@ -159,7 +159,7 @@ async function onlyPreview(k: ImagesContext, setNumber: string, preview: string,
   }
   st.result.noPreview++;
   st.somethingToDo = true;
-  st.reasons.push(`${setNumber}: Vorschau fehlgeschlagen`);
+  st.reasons.push(`${setNumber}: preview failed`);
 }
 
 /** @returns true if the CDN throttles and the batch aborts */
@@ -180,13 +180,13 @@ async function afterFailure(
   // ONLY a 404/410 means "the image does not exist"; timeouts and network dropouts must not
   // block an image permanently.
   const hardMissing = info.status === 404 || info.status === 410;
-  if (hardMissing) rememberMissing(k, 'set:' + setNumber, `HTTP ${status} vom CDN`);
+  if (hardMissing) rememberMissing(k, 'set:' + setNumber, `HTTP ${status} from the CDN`);
   else st.somethingToDo = true;
   st.result.notLoaded++;
   st.reasons.push(
-    `${setNumber}: Download fehlgeschlagen` +
-      (status ? ` (HTTP ${status})` : ' (kein Statuscode — vorübergehend?)') +
-      (hardMissing ? '' : ', wird erneut versucht'),
+    `${setNumber}: download failed` +
+      (status ? ` (HTTP ${status})` : ' (no status code — temporary?)') +
+      (hardMissing ? '' : ', will be retried'),
   );
   return false;
 }
@@ -215,7 +215,7 @@ async function workRow(k: ImagesContext, r: ImageRequest, st: StackStatus): Prom
     result.knownMissing++;
     // Name it: without a set number there is no way to image-diag.
     const reason = reasonFor(k, 'set:' + r.set_number);
-    st.reasons.push(`${r.set_number}: als fehlend bekannt` + (reason ? ` (${reason})` : ''));
+    st.reasons.push(`${r.set_number}: known as missing` + (reason ? ` (${reason})` : ''));
     return 'next';
   }
   // The pause stands BETWEEN two requests to the CDN — not before the first and not for sets whose file
