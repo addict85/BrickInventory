@@ -103,7 +103,7 @@ test('finances in the household, delete dialogs, phone', { timeout: 280_000 }, a
       await until(`getComputedStyle(document.getElementById('confirm-modal')).display !== 'none'`, `Dialog ${action}`);
       assert.match(await b.evaluate(text('#cd-title')), title);
       if (action === 'delUser')
-        assert.match(await b.evaluate(text('#cd-confirm')), new RegExp(`${OTHERS}“ endgültig löschen`));
+        assert.match(await b.evaluate(text('#cd-confirm')), new RegExp(`${OTHERS}» endgültig löschen`));
       await b.evaluate(klick('#cd-cancel'));
       await until(`getComputedStyle(document.getElementById('confirm-modal')).display === 'none'`, 'Dialog zu');
     }
