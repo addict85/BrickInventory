@@ -36,7 +36,7 @@ export interface CacheEntry {
 /** Upper bound for an entry; a revocation clears it immediately (NOTIFY). */
 export const TOKEN_TTL_MS = 5 * 1000;
 
-/** Per access: a token only applies in the database it comes from. `stand` counts
+/** Per access: a token only applies in the database it comes from. `state` counts
  * every clearing: a row read before a revocation does not get in afterwards. */
 const store = (k: AccountContext) =>
   k.compartments.slot('tokenCache', () => ({ entries: new Map<string, CacheEntry>(), state: 0, distributed: false }));

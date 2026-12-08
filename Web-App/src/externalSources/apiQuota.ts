@@ -10,11 +10,11 @@ const DEFAULTS: Record<ApiName, number> = { bricklink: 4000, rebrickable: REBRIC
 
 /** Per account (except admins): otherwise a sub-account would use up
  * everyone's quota. */
-export const SHARE_PER_ACCOUNT = 0.25;
+const SHARE_PER_ACCOUNT = 0.25;
 
 /** All non-admins together; the other half stays with the admins and the
  * background. Counted in the row `account = -1`. */
-export const SHARE_ALL_ACCOUNTS = 0.5;
+const SHARE_ALL_ACCOUNTS = 0.5;
 const ALL_ACCOUNTS = -1;
 
 const today = (k: ForeignSourcesContext) => k.clock.date().toISOString().slice(0, 10);

@@ -105,7 +105,7 @@ test('voucher reveal window in the browser', { concurrency: 1 }, async t => {
       const res = { locals: {} };
       const req = { session: sess, headers: {}, input: {} };
       try {
-        await requireRevealRelease({}, req, res, realNow + offset);
+        await requireRevealRelease(/** @type {any} */ ({ clock: { now: () => 0 } }), req, res, realNow + offset);
         return 'open';
       } catch {
         return 'closed';

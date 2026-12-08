@@ -11,7 +11,7 @@ und Workflow-Eigenschaften `.github/scripts/release-guard.js`.
 |---|---|
 | `web` | HTTP: Oberfläche (`public/`), API unter `/api/v2`, Bild-Proxy, `/metrics` |
 | `jobs` | Hintergrundarbeit aus der Tabelle `jobs`, Zeitpläne |
-| `beides` | beides in einem Prozess (Entwicklung, kleine Installationen) |
+| `both` | beides in einem Prozess (Entwicklung, kleine Installationen); der alte Wert `beides` gilt weiter |
 
 Prozesse sprechen über PostgreSQL miteinander (Tabellen, `LISTEN/NOTIFY` über
 `db/pgNotify.ts`), nicht über Speicher; mehrere Web-Prozesse auf einer Datenbank
@@ -56,7 +56,9 @@ src/i18n/         unterste Stufe: die Fehlertexte Deutsch/Englisch, nur Daten
 - SQL steht nur in `src/<bereich>/repository*` und `db/`
   (`biome/sql-in-repositories.grit`); Abrufe nach draussen nur über
   `src/infra/fetch.ts`, Klienten nur über `src/externalSources/sources.ts`.
-- Zeit über `k.clock`, Konfiguration über `k.config`; `config()` liest nur der Start.
+- Zeit über `k.clock` (Routen und HTTP-Hülle: `d.clock`, reine Funktionen bekommen `now`;
+  `biome/clock.grit`), Konfiguration über `k.config` (Routen: `d.config`); `config()` liest nur
+  der Start (`biome/config-at-start.grit`).
 
 ## Aufbau eines Bereichs
 

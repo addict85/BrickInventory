@@ -15,8 +15,8 @@ async function bricksetFollowUp(k: InstructionsContext, n: Payload<'brickset'>, 
     ]);
     if (Math.max(0, limit - (status.count || 0)) <= 0) {
       const pausedUntil = await k.externalSources.brickset.dueFrom(false);
-      await k.jobQueue.pauseKind('brickset', pausedUntil, 'Brickset-Tageskontingent erschöpft');
-      throw new JobMove(pausedUntil, 'Brickset-Tageskontingent erschöpft');
+      await k.jobQueue.pauseKind('brickset', pausedUntil, 'Brickset daily quota used up');
+      throw new JobMove(pausedUntil, 'Brickset daily quota used up');
     }
   } catch (e) {
     if (e instanceof JobMove) throw e;

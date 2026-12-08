@@ -34,7 +34,7 @@ const dbModule = require(path.join(ROOT, 'dist', 'db', 'database.js'));
 
 /** An instance as server.ts builds one: own access, own services, own app; a set session. */
 function instance(t, uid) {
-  const db = dbModule.createDb(dbModule.dbConfigFromEnvironment());
+  const db = dbModule.createDb(dbModule.dbConfigFromEnvironment(require('./helpers/sources').currentConfig()));
   const clock = _req('src/infra/clock.js').settableClock();
   const services = _req('startup/wiring.js').buildServices(db, { clock: clock });
   const app = _req('startup/app.js').buildApp({

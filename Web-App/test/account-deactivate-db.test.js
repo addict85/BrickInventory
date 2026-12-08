@@ -76,12 +76,12 @@ test('deactivate and reactivate an account', { concurrency: 1 }, async t => {
       secret: 'deaktivieren-test-geheimnis-lang-genug',
       resave: false,
       saveUninitialized: false,
-      name: _req('src/http/sessionCookie.js').sessionCookieName(),
+      name: _req('src/http/sessionCookie.js').sessionCookieName(_req('src/infra/config.js').config()),
     }),
   );
   app.use(
     '/api/v2',
-    _req('routes/api/middleware.js').guardFor(require('./helpers/sources').testServices().account).loginAtInbox,
+    _req('src/account/http/inbox.js').guardFor(require('./helpers/sources').testServices().account).loginAtInbox,
   );
   app.use('/api/v2/auth', require('./helpers/sources').routerFrom(_req, 'routes/auth.js'));
   const srv = app.listen(0);

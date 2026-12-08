@@ -28,7 +28,7 @@ export async function requireRevealRelease(
   account: AccountServices,
   req: Request,
   res: Response,
-  now = Date.now(),
+  now = account.clock.now(),
 ): Promise<void> {
   const app = isAppToken(req);
   // For an app token the guard already slid a key-signed or proven window (stepRelease).

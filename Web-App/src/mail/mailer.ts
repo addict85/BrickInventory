@@ -1,7 +1,6 @@
 // Sending mail is a tool, not a route.
 
 import type { MailContext } from './context';
-import { baseUrl } from '../infra/baseUrl';
 import { esc, emailTemplate, emailBtn, infoBox, DIVIDER, mailTheme } from './template';
 import { sendMail, testSmtp } from './transport';
 import { failDomain } from '../infra/errorTexts';
@@ -32,7 +31,7 @@ export async function mailReady(
 ): Promise<boolean> {
   const value = async (n: 'smtp_host' | 'smtp_user') =>
     incoming[n] !== undefined ? String(incoming[n] ?? '') : await setting(k, n);
-  return !!baseUrl() && !!(await value('smtp_host')) && !!(await value('smtp_user'));
+  return !!k.config.appBaseUrl && !!(await value('smtp_host')) && !!(await value('smtp_user'));
 }
 
 export type AccountNotice =
@@ -253,8 +252,7 @@ function noticeSentence(kind: AccountNotice, o: NoticeDetails, en: boolean): str
 }
 
 /** Cancelling a takeover or releasing a blocked sign-in: only with a public base URL. */
-function noticeLink(o: NoticeDetails, en: boolean): { url: string; button: string } | null {
-  const base = baseUrl();
+function noticeLink(base: string | null, o: NoticeDetails, en: boolean): { url: string; button: string } | null {
   if (base && o.cancelToken)
     return {
       url: `${base}/uebernahme-abbrechen#token=${o.cancelToken}`,
@@ -298,7 +296,7 @@ export async function sendAccountNoticeMail(
     ? 'If this was not you, reset your password via “Forgot password”, check Menu → Account and Menu → Household — or ask the administrator.'
     : 'Warst du das nicht, setze dein Passwort über „Passwort vergessen“ zurück und prüfe Menü → Konto und Menü → Haushalt — oder wende dich an den Administrator.';
   const hello = en ? 'Hello' : 'Hallo';
-  const link = noticeLink(o, en);
+  const link = noticeLink(k.config.appBaseUrl, o, en);
   const text = `${hello} ${username},\n\n${said}\n${link ? `\n${link.url}\n` : ''}${household ? `\n${household}\n` : ''}\n${note}\n\nBrickInventory Manager`;
   const html = `<p style="margin:0 0 8px">${hello} <strong>${esc(username)}</strong>,</p>
        <p style="margin:0 0 16px">${esc(said)}</p>${link ? emailBtn(link.url, link.button, theme) : ''}${household ? `<p style="margin:0 0 16px">${esc(household)}</p>` : ''}`;

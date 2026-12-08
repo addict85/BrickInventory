@@ -12,7 +12,7 @@ import type { ImagesContext } from './context';
 
 // Queue, lock and resizing belong together.
 
-export const PROXY_THUMB_SIZE = 200;
+const PROXY_THUMB_SIZE = 200;
 
 /** Preview images are the most expensive work in the server and occupy the
  * event loop; a request never waits for them, they are created in the background. */
@@ -42,7 +42,7 @@ export function queueThumb(k: ImagesContext, srcFile: string, thumbFile: string)
   drainThumbQueue(k);
 }
 
-export function drainThumbQueue(k: ImagesContext) {
+function drainThumbQueue(k: ImagesContext) {
   const st = state(k);
   const { _thumbQueue, _thumbInFlight } = st;
   while (st.running < THUMB_MAX_PARALLEL && _thumbQueue.length) {
@@ -60,7 +60,7 @@ export function drainThumbQueue(k: ImagesContext) {
 /** ONE preview run for the whole server, not per worker process. */
 const THUMB_LOCK_KEY = LOCKS.PROXY_THUMBS;
 
-export async function withPreviewLock<T>(k: ImagesContext, work: () => Promise<T>): Promise<T | false> {
+async function withPreviewLock<T>(k: ImagesContext, work: () => Promise<T>): Promise<T | false> {
   // NOT from the pool: a lock held there took the connection from ordinary
   // requests.
   const st = state(k);

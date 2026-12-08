@@ -40,7 +40,7 @@ test('the suite separates the roles as in production', async t => {
     { super: false, bypass: true, ownership: false },
     'the system frame queries as system role',
   );
-  const k = dbConfigFromEnvironment();
+  const k = dbConfigFromEnvironment(require('./helpers/sources').currentConfig());
   const own = createDb({ ...k, connection: { connectionString: process.env.TEST_DB_OWN_URL }, system: null });
   try {
     assert.deepEqual(

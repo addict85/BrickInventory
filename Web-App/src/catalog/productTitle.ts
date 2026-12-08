@@ -5,7 +5,7 @@ const QUANTITY_WORD =
   /^\s*(?:x\s*)?(?:pcs?|pieces?|piece|teil(?:e|en)?|stück(?:e|en)?|stueck(?:e|en)?|stein(?:e|en)?|bricks?|parts?|element(?:e|en|s)?)\b/i;
 
 /** Must match `QUALITY` in setNumberCandidates() (Kotlin). */
-export const QUALITY = [5, 4, 6, 7, 3];
+const QUALITY = [5, 4, 6, 7, 3];
 
 function qualityIndex(places: number): number {
   const i = QUALITY.indexOf(places);

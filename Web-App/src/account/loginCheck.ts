@@ -81,9 +81,9 @@ const LEGACY_CHECK_MS = 600_000;
 let legacy: { cost: Promise<number | null>; at: number } | null = null;
 
 function legacyHashCost(k: AccountContext): Promise<number | null> {
-  if (!legacy || Date.now() - legacy.at > LEGACY_CHECK_MS) {
+  if (!legacy || k.clock.now() - legacy.at > LEGACY_CHECK_MS) {
     const cost = k.accesses.legacyHashCost();
-    legacy = { cost, at: Date.now() };
+    legacy = { cost, at: k.clock.now() };
     cost.catch(() => {
       legacy = null;
     });
@@ -97,7 +97,7 @@ export function legacyHashesChanged(): void {
 }
 
 /** Domain, not HTTP: the HTTP layer chooses the status (src/http/errorKind.ts). */
-export interface LoginRejection {
+interface LoginRejection {
   kind: ErrorKind;
   code: ErrorCode;
   vars?: Record<string, string | number>;
@@ -197,7 +197,7 @@ async function checkPassword(
   // belongs to an account without a second factor.
   if (!user || !passwordMatches || assertLoginAllowed(user)) {
     await failedAttempt(k, 'login_failed', ip, name, user?.id);
-    return codeRefusal(withFactor ? 'credentials_or_code_invalid' : 'second_factor_required');
+    return codeRefusal(k, withFactor ? 'credentials_or_code_invalid' : 'second_factor_required');
   }
   return null;
 }
@@ -233,13 +233,13 @@ async function askForCode(
   if (typeof passwordMatches !== 'boolean') return passwordMatches;
   const fits = !!user && passwordMatches && !assertLoginAllowed(user);
   await failedAttempt(k, fits ? null : 'login_failed', ip, name, user?.id);
-  return codeRefusal('second_factor_required');
+  return codeRefusal(k, 'second_factor_required');
 }
 
 /** Keeps the code field on screen; the passkey offer depends on the server, not on the account. */
-function codeRefusal(code: ErrorCode): LoginResult {
+function codeRefusal(k: AccountContext, code: ErrorCode): LoginResult {
   const r = refusal('not_signed_in', code, undefined, false, true);
-  if (!r.ok && relyingParty() !== null) r.refusal.passkey = true;
+  if (!r.ok && relyingParty(k.config.appBaseUrl) !== null) r.refusal.passkey = true;
   return r;
 }
 
@@ -264,7 +264,7 @@ async function checkSecondFactor(
     // Immediately, not only with the account lock: whoever guesses here knows the password.
     const reached = !withPasskey && (await factorCodeWrong(k, uid));
     if (reached) hintInBackground(k, uid, 'second_factor_locked');
-    return { refused: codeRefusal('credentials_or_code_invalid') };
+    return { refused: codeRefusal(k, 'credentials_or_code_invalid') };
   }
   return { method: withPasskey ? 'password+passkey' : 'password+code' };
 }
@@ -298,7 +298,7 @@ async function asWrongCode(
   const r = await hashCompared(k, ip, name, undefined, password);
   if (typeof r !== 'boolean') return r;
   await failedAttempt(k, 'login_failed', ip, name, account);
-  return codeRefusal('credentials_or_code_invalid');
+  return codeRefusal(k, 'credentials_or_code_invalid');
 }
 
 /** A lock the requester caused answers 429. The account's own brake answers like a failed login
@@ -320,7 +320,7 @@ async function lockedRefusal(
     return refusal('unavailable', 'server_busy');
   }
   await brakedAttempt(k, ip, name);
-  return codeRefusal(a.withFactor ? 'credentials_or_code_invalid' : 'second_factor_required');
+  return codeRefusal(k, a.withFactor ? 'credentials_or_code_invalid' : 'second_factor_required');
 }
 
 /** Without a second factor the owner would only have "forgot password" at a new place: one link per

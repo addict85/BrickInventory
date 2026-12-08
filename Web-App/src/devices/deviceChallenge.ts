@@ -19,8 +19,8 @@ export type StepAction = (typeof ACTIONS)[number];
 
 /** Only right after logging in: whoever came later with a stolen token
  * could otherwise register their own key. */
-export const KEY_DEADLINE_S = 10 * 60;
-export const CHALLENGE_DEADLINE_S = 2 * 60;
+const KEY_DEADLINE_S = 10 * 60;
+const CHALLENGE_DEADLINE_S = 2 * 60;
 const CHALLENGES_OPEN = 5;
 const NONCES_OPEN = 3;
 /** Admin stays open in the app until it goes to the background;
@@ -41,7 +41,7 @@ export function familyFrom(
 }
 
 /** Only EC P-256 as SPKI (Base64), just as the keystore's PublicKey.getEncoded() delivers it. */
-export function readKey(b64: string): KeyObject | null {
+function readKey(b64: string): KeyObject | null {
   try {
     const k = createPublicKey({ key: Buffer.from(b64, 'base64'), format: 'der', type: 'spki' });
     return k.asymmetricKeyType === 'ec' && k.asymmetricKeyDetails?.namedCurve === 'prime256v1' ? k : null;

@@ -18,9 +18,9 @@ import { signal } from '../infra/event';
 import type { JobsContext } from './context';
 
 /** A new or again due job wakes the job process; the payload names the kind. */
-export const NEW_JOB = signal(repo.JOB_CHANNEL);
+const NEW_JOB = signal(repo.JOB_CHANNEL);
 /** A status change wakes the status streams; the payload names the key. */
-export const JOB_STATUS = signal(repo.JOB_STATUS_CHANNEL);
+const JOB_STATUS = signal(repo.JOB_STATUS_CHANNEL);
 
 export function wakeWorker(k: JobsContext, kind: string): Promise<void> {
   return NEW_JOB.report(k.db.notification, kind);
@@ -31,7 +31,7 @@ async function reportStatus(k: JobsContext, z: { s: string } | undefined): Promi
 }
 
 /** 30 s, doubled per attempt, at most one hour. */
-export function waitTimeSec(attempt: number): number {
+function waitTimeSec(attempt: number): number {
   return Math.min(3600, 30 * 2 ** Math.max(0, attempt - 1));
 }
 

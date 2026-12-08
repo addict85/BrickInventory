@@ -8,7 +8,7 @@ import { LOCKS } from '../../infra/lockNamespaces';
  * column names come only from the source code. */
 
 /** The repository swaps only these tables; another name throws instead of clearing a foreign one. */
-export const CSV_TABLES = [
+const CSV_TABLES = [
   'rb_colors',
   'rb_part_categories',
   'rb_parts',

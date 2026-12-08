@@ -3,7 +3,6 @@
 import type { MailContext } from './context';
 import { esc, emailTemplate, emailBtn, infoBox, DIVIDER, mailTheme } from './template';
 import { sendMail } from './transport';
-import { baseUrl } from '../infra/baseUrl';
 
 /** No name: the address is unconfirmed, and both name and username are chosen by whoever
  * registers — a greeting built from them would carry foreign text into a server mail.
@@ -230,7 +229,7 @@ export async function sendHouseholdLinkedMail(
   lockToken?: string,
 ) {
   const theme = await mailTheme(k);
-  const base = baseUrl();
+  const base = k.config.appBaseUrl;
   const lock = base && lockToken ? `${base}/konto-sperren#token=${lockToken}` : null;
   const L =
     lang === 'en'

@@ -63,6 +63,8 @@ export function createImages(
       queueThumb: bound(k)(proxyThumbs.queueThumb),
       cacheHit: bound(k)(imgCacheServe.cacheHit),
       cleanImageCacheOn: imgCacheServe.cleanImageCacheOn,
+      rememberCacheGrowth: (bytes: number) =>
+        imgCacheServe.rememberCacheGrowth(bytes, k.config.imageCacheMaxMb * 1024 * 1024, k.clock.now()),
       loadImage: bound(k)(imageFile.loadImage),
       fitTailoredPreviews: (local: { web: string; file: string }[]) => fitPreviews.fitTailoredPreviews(k, local),
       openImage: (...x: Parameters<ImagesContext['externalSources']['sources']['openImage']>) =>

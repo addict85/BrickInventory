@@ -36,7 +36,7 @@ const mod = require(path.join(__dirname, '..', 'dist', 'db', 'database.js'));
 const TABLE_NAME = `sp_gleichzeitig_${process.pid}`;
 
 test('savepoints of a transaction', { concurrency: 1 }, async t => {
-  const db = mod.createDb(mod.dbConfigFromEnvironment());
+  const db = mod.createDb(mod.dbConfigFromEnvironment(require('./helpers/sources').currentConfig()));
   try {
     await db.run(`CREATE TABLE ${TABLE_NAME} (wert TEXT NOT NULL)`);
   } catch (e) {
@@ -91,7 +91,7 @@ test('savepoints of a transaction', { concurrency: 1 }, async t => {
 
   await t.test('a straggler does not spoil the next transaction of its connection', async () => {
     // A pool with one connection: the next transaction surely gets the same.
-    const k = mod.dbConfigFromEnvironment();
+    const k = mod.dbConfigFromEnvironment(require('./helpers/sources').currentConfig());
     const eng = mod.createDb({ ...k, pool: { ...k.pool, max: 1 } });
     try {
       let stragglers;

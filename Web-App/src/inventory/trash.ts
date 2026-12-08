@@ -8,7 +8,7 @@ import type { InventoryReadContract } from './readContract';
 import { failDomain, notFound } from '../infra/errorTexts';
 
 export type Kind = PaperKind;
-export const RETENTION_DAYS = 30;
+const RETENTION_DAYS = 30;
 
 const ACQUISITIONS: Record<Kind, string> = {
   set: 'set_acquisitions',

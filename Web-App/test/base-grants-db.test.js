@@ -104,7 +104,7 @@ c.connect()
   .catch(e => { console.error(e); process.exit(1); });`;
 const FROM_BASE = `
 const m = require('./dist/db/database.js');
-const db = m.createDb(m.dbConfigFromEnvironment());
+const db = m.createDb(m.dbConfigFromEnvironment(require('./dist/src/infra/config.js').config()));
 db.initSchemaOnce().then(() => db.pool.end()).catch(e => { console.error(e); process.exit(1); });`;
 
 /** Every privilege-like fact of schema public as text lines, roles by their part in the app. */

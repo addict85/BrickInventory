@@ -190,7 +190,7 @@ test('mails on new accesses', { concurrency: 1 }, async t => {
   await t.test('own second factor set up and switched off', async () => {
     const zf = _req('src/factors/secondFactor.js');
     const { secret } = await callFn('POST', '/second-factor/setup', { password: PASS });
-    const code = offset => zf.hotp(zf.fromBase32(secret), zf.timeStep() + offset);
+    const code = offset => zf.hotp(zf.fromBase32(secret), zf.timeStep(Date.now()) + offset);
     await callFn('POST', '/second-factor/confirm', { code: code(0) });
     assert.deepEqual(
       (await mails('second_factor_enabled', 1)).map(m => m.an),

@@ -31,7 +31,7 @@ export interface ItemResult {
 }
 
 /** As an interface: the route plugs in the real functions, a test counters. */
-export interface Creator {
+interface Creator {
   part: (uid: number, body: Record<string, unknown>) => Promise<unknown>;
   minifig: (uid: number, body: Record<string, unknown>) => Promise<unknown>;
   set: (

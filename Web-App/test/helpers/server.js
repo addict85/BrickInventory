@@ -31,11 +31,11 @@ function asSession(/** @type {Record<string, any>} */ s) {
  *                                itself in the TEARDOWN — even if an assertion fails before.
  */
 function testServer(_req, { session = {}, t } = {}) {
-  const { testAccess, testServices } = require('./sources');
+  const { testAccess, testServices, liveConfig } = require('./sources');
   const posed = asSession(session);
   const app = _req('startup/app.js').buildApp({
     pool: testAccess().systemWebPool,
-    config: _req('src/infra/config.js').config(),
+    config: liveConfig(),
     sessionSecret: 'test-sitzungsgeheimnis-lang-genug',
     services: testServices(),
     sessionStorage: (/** @type {any} */ req, /** @type {any} */ _res, /** @type {Function} */ next) => {

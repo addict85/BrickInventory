@@ -31,10 +31,10 @@ const ORIGIN_CREATED = 0;
 const LOGIN_KINDS = 0b11;
 const BOOT_VERIFIED = 0;
 
-export type Confidence = 'software' | 'tee' | 'strongbox';
+type Confidence = 'software' | 'tee' | 'strongbox';
 const SECURITY: readonly Confidence[] = ['software', 'tee', 'strongbox'];
 
-export interface Description {
+interface Description {
   version: number;
   confidence: Confidence;
   keymintSecurity: Confidence;
@@ -57,7 +57,7 @@ function list(t: Tlv): Map<number, Tlv> {
 
 function confidence(t: Tlv | undefined): Confidence {
   const s = SECURITY[theNumber(expect(t, UNIVERSAL.ENUMERATED))];
-  if (!s) throw new TheError('KeyDescription: unbekannte Sicherheitsstufe');
+  if (!s) throw new TheError('KeyDescription: unknown security level');
   return s;
 }
 

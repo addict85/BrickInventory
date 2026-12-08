@@ -181,7 +181,8 @@ function buildAndRequire() {
   const dbModule = require(path.join(ROOT, 'dist', 'db/database.js'));
   // Like server.ts: the access creates the first account in an empty database.
   const firstStart = () => testServices().account.createStartAdmin();
-  const testDb = () => (_testDb ??= dbModule.createDb(dbModule.dbConfigFromEnvironment(), { firstStart }));
+  const testDb = () =>
+    (_testDb ??= dbModule.createDb(dbModule.dbConfigFromEnvironment(currentConfig()), { firstStart }));
   _accessFactory = testDb;
   // The same wiring as the server (buildServices), built only on first use:
   // a test provides clients via testSources(), even after this call.
@@ -189,15 +190,11 @@ function buildAndRequire() {
     const contexts = {};
     // The configuration that buildServices passes reads on access: a test that
     // changes a value with environment()/setConfig() also sees it in k.config.
-    const K = require(path.join(ROOT, 'dist', 'src/infra/config.js'));
-    const config = {};
-    for (const n of Object.keys(K.config()))
-      Object.defineProperty(config, n, { enumerable: true, get: () => K.config()[n] });
     const d = V().buildServices(testDb(), {
       imageWorker: _imageWorker,
       sources: _sources,
       contexts,
-      config,
+      config: liveConfig(),
       clock: testClock(),
     });
     return { d, contexts };
@@ -263,7 +260,7 @@ function withContext(rel, mod) {
 function ownerAccess(dbModule, testDb, firstStart) {
   const url = process.env.TEST_DB_OWN_URL;
   if (!url || url === process.env.DATABASE_URL) return testDb();
-  const k = dbModule.dbConfigFromEnvironment();
+  const k = dbModule.dbConfigFromEnvironment(currentConfig());
   // Like server.ts: the first start creates the first account in the system context.
   const { inSystemContext } = require(path.join(ROOT, 'dist', 'src/infra/accountContext.js'));
   const own = dbModule.createDb(
@@ -287,12 +284,15 @@ function withAccountTheRequest(m) {
   if (!isRouter(m)) return m;
   const { asRequest } = require(path.join(ROOT, 'dist', 'src/infra/accountContext.js'));
   const { errorResponse } = require(path.join(ROOT, 'dist', 'src/http/httpResponse.js'));
-  // Like startup/app.ts: the app attaches the error path, not the router.
+  const { checkContract } = require(path.join(ROOT, 'dist', 'src/http/contractRouter.js'));
+  // Like startup/app.ts: the app attaches the error path and the response check, not the router.
+  const k = liveConfig();
   const nextPos = (req, res, next) => e =>
-    e && e !== 'route' && e !== 'router' ? errorResponse(e, req, res, next) : next();
+    e && e !== 'route' && e !== 'router' ? errorResponse(k)(e, req, res, next) : next();
+  const check = checkContract(k) ?? ((_req, _res, go) => go());
   return new Proxy(m, {
     apply: (target, thisArg, [req, res, next]) =>
-      asRequest(req, () => target.call(thisArg, req, res, nextPos(req, res, next))),
+      asRequest(req, () => check(req, res, () => target.call(thisArg, req, res, nextPos(req, res, next)))),
   });
 }
 
@@ -420,8 +420,25 @@ function mountRouters(/** @type {import('express').Express} */ app) {
     app.use(r.mount, withAccountTheRequest(r.build(testServices())));
 }
 
+/** A configuration that reads config() on every access: a test that changes a value with
+ *  environment()/setConfig() also sees it in k.config and in the app of testServer(). */
+function liveConfig() {
+  const K = require(path.join(ROOT, 'dist', 'src/infra/config.js'));
+  const config = {};
+  for (const n of Object.keys(K.config()))
+    Object.defineProperty(config, n, { enumerable: true, get: () => K.config()[n] });
+  return config;
+}
+
+/** The configuration of the process as config() reads it now; a test passes it where the code takes k.config. */
+function currentConfig() {
+  return require(path.join(ROOT, 'dist', 'src/infra/config.js')).config();
+}
+
 module.exports = {
   ROOT,
+  currentConfig,
+  liveConfig,
   environment,
   buildAndRequire,
   testAccess,

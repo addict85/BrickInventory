@@ -110,7 +110,7 @@ test('row security of the account tables', { concurrency: 1 }, async t => {
       GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO ${id(r)}`);
   }
   // One connection: this way it shows whether an account sticks to it.
-  const k = dbConfigFromEnvironment();
+  const k = dbConfigFromEnvironment(require('./helpers/sources').currentConfig());
   const app = createDb({
     connection: k.connection,
     pool: { ...k.pool, max: 1, options: `${k.pool.options} -c role=${ROLE}` },

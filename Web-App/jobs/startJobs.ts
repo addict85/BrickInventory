@@ -16,5 +16,4 @@ function startJobWorker(d: Pick<Services, 'jobQueue'>, o: WorkerOptions & { kind
   return worker;
 }
 
-export type JobWorker = ReturnType<typeof startJobWorker>;
 export { editor, startJobWorker };

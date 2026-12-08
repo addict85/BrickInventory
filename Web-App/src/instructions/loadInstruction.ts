@@ -92,9 +92,9 @@ async function pauseOnThrottle(k: InstructionsContext, e: unknown, run?: JobRun)
   }
   if (msg.includes('Tageslimit') || msg.includes('rate limit') || msg.includes('429')) {
     const pausedUntil = nextTag(k.clock.date());
-    await k.jobQueue.pauseKind('instructions', pausedUntil, 'Tageskontingent erschöpft');
-    throw new JobMove(pausedUntil, 'Tageskontingent erschöpft');
+    await k.jobQueue.pauseKind('instructions', pausedUntil, 'daily quota used up');
+    throw new JobMove(pausedUntil, 'daily quota used up');
   }
 }
 
-export { TICK_AFTER_FETCH_MS, CF_PAUSES_MS, nextTag, loadInstruction };
+export { nextTag, loadInstruction };

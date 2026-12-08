@@ -17,7 +17,7 @@ import { readManualMinifigs } from './queries';
 // prices: the RB→BL mapping is reliable for parts, not for minifigs.
 
 // Price and condition once for single entry and CSV import; the market price applies without a price.
-export async function manualMinifigPurchase(
+async function manualMinifigPurchase(
   k: MinifigsContext,
   uid: number,
   {
@@ -255,11 +255,7 @@ export async function minifigAcquisitionsInScope(k: MinifigsContext, uidChoice: 
   return k.manualMinifigs.minifigAcquisitions(uid, figNumber);
 }
 
-export function findManualMinifig(
-  k: MinifigsContext,
-  uid: number,
-  figNumber: string,
-): Promise<{ id: number } | undefined> {
+function findManualMinifig(k: MinifigsContext, uid: number, figNumber: string): Promise<{ id: number } | undefined> {
   return k.manualMinifigs.manualMinifigRow(uid, figNumber);
 }
 

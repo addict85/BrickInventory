@@ -22,7 +22,7 @@ async function reloadPrices(kx: FinancesContext, n: Payload<'price_refresh'>, k:
   for (const [i, p] of n.items.entries()) {
     checkAbort(k);
     if (!(await kx.externalSources.quotaFree('bricklink')).allowed)
-      throw new JobMove(new Date(kx.clock.now() + 6 * 3600_000), 'BrickLink-Tageskontingent erschöpft');
+      throw new JobMove(new Date(kx.clock.now() + 6 * 3600_000), 'BrickLink daily quota used up');
     await fetchOne(kx, p, n.user_id, n.currency, ttl).catch((e: unknown) =>
       reportError(`price-reload:${p.kind} ${p.number}`, e),
     );

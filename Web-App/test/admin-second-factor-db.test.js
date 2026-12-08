@@ -49,12 +49,12 @@ function server(t, session, token) {
   });
   app.use(
     '/api/v2',
-    _req('routes/api/middleware.js').guardFor(require('./helpers/sources').testServices().account).loginAtInbox,
+    _req('src/account/http/inbox.js').guardFor(require('./helpers/sources').testServices().account).loginAtInbox,
   );
   app.use('/api/v2', require('./helpers/sources').routerFrom(_req, 'routes/api/index.js'));
   app.use('/api/v2/auth', require('./helpers/sources').routerFrom(_req, 'routes/auth.js'));
   // Like startup/app.ts: an error path behind everything, also behind the entrance.
-  app.use(_req('src/http/httpResponse.js').errorResponse);
+  app.use(_req('src/http/httpResponse.js').errorResponse(_req('src/infra/config.js').config()));
   const srv = app.listen(0);
   t.after(() => new Promise(r => srv.close(r)));
   const base = `http://localhost:${portOf(srv)}/api/v2`;
@@ -139,7 +139,7 @@ test('second factor for admins', { concurrency: 1 }, async t => {
   await t.test('… the setup works, afterwards everything', async () => {
     const e = await asChief('POST', '/auth/second-factor/setup', { password: PASS });
     assert.equal(e.status, 200, JSON.stringify(e.body));
-    const code = zf.hotp(zf.fromBase32(e.body.secret), zf.timeStep());
+    const code = zf.hotp(zf.fromBase32(e.body.secret), zf.timeStep(Date.now()));
     const b = await asChief('POST', '/auth/second-factor/confirm', { code });
     assert.equal(b.status, 200, JSON.stringify(b.body));
     assert.equal((await asChief('GET', '/settings')).status, 200);

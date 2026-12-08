@@ -38,7 +38,7 @@ test('Verwalterrecht als boolean', { concurrency: 1 }, async t => {
   });
 
   await t.test('requireToken passes a boolean on', async () => {
-    const { requireToken } = _req('routes/api/middleware.js').guardFor(
+    const { requireToken } = _req('src/account/http/inbox.js').guardFor(
       require('./helpers/sources').testServices().account,
     );
     for (const [token, want] of [

@@ -5,7 +5,7 @@ import { processEvent } from '../infra/event';
 import type { AccountContext } from './context';
 
 const CACHE_MS = 5_000;
-/** Per access; `stand` counts every clearing so that an older read state does not get back in. */
+/** Per access; `state` counts every clearing so that an older read state does not get back in. */
 const store = (k: AccountContext) =>
   k.compartments.slot('sessionVersion', () => ({
     entries: new Map<number, { version: number | null; until: number }>(),

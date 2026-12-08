@@ -1,7 +1,8 @@
 /** Global settings, import and export, setup, source and SMTP test; in settings.ts behind requireLogin. */
 import multer from 'multer';
 import { FORM_LIMITS } from '../../src/http/fileUpload';
-import { accountGate, guardFor } from './middleware';
+import { guardFor } from '../../src/account/http/inbox';
+import { accountGate } from '../../src/account/http/requestLimits';
 import { hasGlobalValues } from '../../src/management';
 import { isAdmin, userName } from '../../src/account/http/login';
 import { released, asAdmin } from '../../src/account/http/stepGuard';

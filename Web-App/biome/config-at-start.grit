@@ -1,0 +1,9 @@
+// The configuration is read once at the start and handed on (k.config, d.config, a parameter): code
+// that reads config() itself cannot be given another one by a test or a second access in one process.
+// Exceptions (biome.json): the entry points of a process (server.ts, startup/, jobs/csvImportWorker.ts),
+// and appPaths.ts and secret.ts, whose paths and data key belong to the process before any access exists.
+language js
+
+`config()` as $hit where {
+  register_diagnostic(span=$hit, message="config() only at the start: take k.config, d.config or a parameter.", severity="error")
+}

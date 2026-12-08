@@ -10,7 +10,9 @@ import { ALLOWED_IMAGE_HOSTS, hostAllowed } from '../infra/foreignAddresses';
 // Positive hits stay valid (previews are never deleted); negative ones
 // are rechecked after 10 min so that freshly created ones appear.
 const NEGATIVE_MS = 10 * 60 * 1000;
-const _thumbCache = new Cache<string, boolean>(20000);
+// Process caches of the disk: their deadlines are elapsed time, not a moment of k.clock.
+const ELAPSED = { ms: Number.POSITIVE_INFINITY, now: () => performance.now() };
+const _thumbCache = new Cache<string, boolean>(20000, ELAPSED);
 
 export function resolveImageLocal(localPath: string | null | undefined) {
   if (!localPath) return localPath;
@@ -42,7 +44,7 @@ export function proxyImageUrl(url: string | null | undefined) {
 
 // For callers without a stored image_local column (catalog), which would
 // otherwise recheck existence on every request.
-const _existsCache = new Cache<string, boolean>(20000);
+const _existsCache = new Cache<string, boolean>(20000, ELAPSED);
 
 /** Returns the preview-preferred path on a hit, otherwise null.
  * @param publicRelPath e.g. "/images/sets/10283-1.jpg" */

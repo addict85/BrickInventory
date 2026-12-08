@@ -315,11 +315,10 @@ export function accountRole(db: DbInterface, l: JobsReadContract, uid: number) {
 }
 export const JOB_CHANNEL = 'auftraege';
 export const JOB_STATUS_CHANNEL = 'auftrag_stand';
-export const COLUMNS =
-  'id, type, payload, user_id, dedupe_key, status, attempts, max_attempts, locked_by, error_message';
+const COLUMNS = 'id, type, payload, user_id, dedupe_key, status, attempts, max_attempts, locked_by, error_message';
 /** The identifier does not always come from the database as text; to the outside it is. */
 type RawRow = Omit<JobRow, 'id'> & { id: unknown };
-export const asRow = (z: RawRow): JobRow => ({ ...z, id: String(z.id) });
+const asRow = (z: RawRow): JobRow => ({ ...z, id: String(z.id) });
 
 export async function setDueDate(db: DbInterface, key: string, dueFrom: Date): Promise<void> {
   await db.run(`UPDATE jobs SET due_at = $2, updated_at = NOW() WHERE dedupe_key = $1 AND status = 'pending'`, [

@@ -100,7 +100,9 @@ async function withFactor(uid) {
 /** A code of the step `offset` steps away; a used step and every earlier one no longer apply. */
 function totp(uid, offset) {
   const z = db.get('SELECT secret FROM second_factor WHERE user_id = $1', [uid]);
-  return z.then(r => zf.hotp(zf.fromBase32(decrypt(r.secret, zf.secondFactorContext(uid))), zf.timeStep() + offset));
+  return z.then(r =>
+    zf.hotp(zf.fromBase32(decrypt(r.secret, zf.secondFactorContext(uid))), zf.timeStep(Date.now()) + offset),
+  );
 }
 
 test('step-up for the takeover steps', { concurrency: 1 }, async t => {

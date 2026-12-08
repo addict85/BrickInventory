@@ -10,7 +10,7 @@ export interface Clock {
 export const systemClock: Clock = { now: () => Date.now(), date: () => new Date() };
 
 /** Runs with the system time but can be set ahead: a test jumps over a deadline instead of waiting for it. */
-export interface SettableClock extends Clock {
+interface SettableClock extends Clock {
   ago(ms: number): void;
   back(): void;
 }

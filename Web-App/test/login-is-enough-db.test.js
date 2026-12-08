@@ -81,7 +81,7 @@ async function withFactor(uid) {
   const z = await db.get('SELECT secret FROM second_factor WHERE user_id = $1', [uid]);
   const codes = await zf.confirmSetup(
     uid,
-    zf.hotp(zf.fromBase32(decrypt(z.secret, zf.secondFactorContext(uid))), zf.timeStep()),
+    zf.hotp(zf.fromBase32(decrypt(z.secret, zf.secondFactorContext(uid))), zf.timeStep(Date.now())),
   );
   assert.ok(Array.isArray(codes), 'Precondition: factor active');
 }

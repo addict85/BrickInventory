@@ -33,8 +33,6 @@ export async function dataZip(
   target: Writable,
   atError: (e: Error) => void,
 ): Promise<void> {
-  // archiver 8 is an ES module; from CommonJS only require() works, no import.
-  const { ZipArchive } = require('archiver') as { ZipArchive: new (o: object) => ZipArchiveHandle };
   const [setsCsv, partsCsv, figsCsv, noteCsv, alarmCsv] = await Promise.all([
     k.sets.setsAsCsv(uid),
     k.inventory.partsAsCsv(uid),
@@ -42,19 +40,34 @@ export async function dataZip(
     k.wanted.wantedListCsv(uid),
     k.finances.priceAlert.priceAlertsAsCsv(uid),
   ]);
+  await zipCsvs(
+    {
+      'sets.csv': setsCsv,
+      'teile.csv': partsCsv,
+      'minifiguren.csv': figsCsv,
+      'merkliste.csv': noteCsv,
+      'preisalarme.csv': alarmCsv,
+    },
+    target,
+    atError,
+  );
+}
+
+/** Each CSV with a byte order mark: without it Excel reads the umlauts as Latin-1. */
+export async function zipCsvs(
+  files: Record<string, string>,
+  target: Writable,
+  atError: (e: Error) => void,
+): Promise<void> {
+  // archiver 8 is an ES module; from CommonJS only require() works, no import.
+  const { ZipArchive } = require('archiver') as { ZipArchive: new (o: object) => ZipArchiveHandle };
   const archive = new ZipArchive({ zlib: { level: 9 } });
   archive.on('error', atError);
   archive.pipe(target);
-  for (const [name, content] of [
-    ['sets.csv', setsCsv],
-    ['teile.csv', partsCsv],
-    ['minifiguren.csv', figsCsv],
-    ['merkliste.csv', noteCsv],
-    ['preisalarme.csv', alarmCsv],
-  ] as const)
-    archive.append('﻿' + content, { name });
+  for (const [name, content] of Object.entries(files)) archive.append('\uFEFF' + content, { name });
   await archive.finalize();
 }
+
 interface ZipArchiveHandle {
   on(e: 'error', f: (e: Error) => void): void;
   pipe(z: Writable): void;
@@ -126,11 +139,7 @@ export async function importConfig(kx: ManagementContext, uid: number, admin: bo
   }
   // Only admins: otherwise every account could clear the price cache with a one-line file.
   if (admin) await rescheduleJobs(kx);
-  if (!admin) return { imported, note: 'Nur Benutzer-Einstellungen importiert', smtp_skipped: [] };
-  const note =
-    'Globale + Benutzer-Einstellungen importiert' +
-    (smtpSkipped.length
-      ? '; Mailserver, Registrierung und API-Schlüssel nicht übernommen — bitte im Formular setzen'
-      : '');
-  return { imported, note, smtp_skipped: smtpSkipped };
+  // The UI words the scope in the reader's language (settings.import_scope.*).
+  if (!admin) return { imported, scope: 'user' as const, smtp_skipped: [] };
+  return { imported, scope: 'all' as const, smtp_skipped: smtpSkipped };
 }

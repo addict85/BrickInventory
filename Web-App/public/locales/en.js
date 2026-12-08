@@ -773,6 +773,8 @@ window.I18N_EN = {
   'settings.imported_note': '{n} settings imported. {note}',
   'settings.imported_note_one': '{n} setting imported. {note}',
   'settings.smtp_skipped': 'Not imported: {keys}. Please set these values in the form.',
+  'settings.import_scope.user': 'Only user settings imported',
+  'settings.import_scope.all': 'Global and user settings imported',
   'instr.section_title': 'Instructions',
   'instr.reload': 'Reload',
   'instr.upload_title': 'Upload instructions manually (PDF/JPG/PNG, max. 50 MB)',

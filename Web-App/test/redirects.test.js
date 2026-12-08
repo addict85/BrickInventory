@@ -1,5 +1,11 @@
 /**
  * Outgoing redirects: limited, only https, without secrets.
+ *
+ * Counter-checks (08.12.2026), in nextRedirect() (src/infra/foreignAddresses.ts):
+ *   A  headers kept on every host instead of only the same one → red: “a redirect does not take
+ *      the key along to a foreign host”
+ *   B  the https check removed → red: “a downgrade to http is not followed”
+ * The host list has its own counter-checks further down.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

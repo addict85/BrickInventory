@@ -9,7 +9,7 @@ const ENDPOINT = 'https://www.lego.com/api/graphql/giftCardBalanceQuery';
 const LOGIN = 'https://www.lego.com/api/graphql/Login';
 
 /** Here instead of in the frontend, because the route also checks the stored value. */
-export const COUNTRIES = ['de-CH', 'de-DE', 'de-AT', 'fr-FR', 'it-IT', 'nl-NL', 'en-GB', 'en-US'] as const;
+const COUNTRIES = ['de-CH', 'de-DE', 'de-AT', 'fr-FR', 'it-IT', 'nl-NL', 'en-GB', 'en-US'] as const;
 
 export const DEFAULT_COUNTRY = 'de-CH';
 
@@ -47,14 +47,14 @@ const QUERY = `query giftCardBalanceQuery($cardNumber: String!, $pin: String!) {
 export type FetchFn = LegoFetch;
 
 /** The token has expired, or the card/PIN is wrong. */
-export class NotLoggedIn extends Error {}
+class NotLoggedIn extends Error {}
 
 /** Its own type because an ACTION hangs off it: the caller stops and
  * does not ask again for a while. */
 export class BotProtection extends Error {}
 
 /** The login named its error in the body; unlike an unreadable body, this is not fatal. */
-export class LoginRejected extends Error {}
+class LoginRejected extends Error {}
 
 export interface Balance {
   amount: number;
@@ -195,10 +195,16 @@ async function buildSession(fetchFn: FetchFn, locale: string): Promise<Session> 
   return { token, cookies: jar, expiry: jwtExpiry(token) };
 }
 
-async function getSession(store: SessionStore, fetchFn: FetchFn, locale: string, fresh = false): Promise<Session> {
+async function getSession(
+  store: SessionStore,
+  fetchFn: FetchFn,
+  locale: string,
+  now: number,
+  fresh = false,
+): Promise<Session> {
   const have = store.get(locale);
   // Five minutes of buffer before expiry.
-  if (!fresh && have && have.expiry - Date.now() > 5 * 60_000) return have;
+  if (!fresh && have && have.expiry - now > 5 * 60_000) return have;
   const isNew = await buildSession(fetchFn, locale);
   store.set(locale, isNew);
   return isNew;
@@ -277,20 +283,20 @@ export async function fetchBalance(
   store: SessionStore,
   number: string,
   pin: string,
-  opt: { locale?: string; fetch: FetchFn },
+  opt: { locale?: string; fetch: FetchFn; now: number },
 ): Promise<Balance> {
   const locale = opt.locale || DEFAULT_COUNTRY;
   const fetchFn = opt.fetch;
 
   const wasInStore = store.has(locale);
   try {
-    const s = await getSession(store, fetchFn, locale);
+    const s = await getSession(store, fetchFn, locale, opt.now);
     try {
       return await queryBalance(fetchFn, number, pin, locale, s);
     } catch (e) {
       if (!(e instanceof NotLoggedIn) || !wasInStore) throw e;
       log.warn(`[balance] token expired, new session for ${short(number)}`);
-      const fresh = await getSession(store, fetchFn, locale, true);
+      const fresh = await getSession(store, fetchFn, locale, opt.now, true);
       return await queryBalance(fetchFn, number, pin, locale, fresh);
     }
   } catch (e) {

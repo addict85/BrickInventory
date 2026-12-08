@@ -16,11 +16,11 @@ import { log } from '../infra/log';
 
 export const GAP_SEC = 30;
 
-export const BOT_PROTECTION_PAUSE_MIN = 30;
+const BOT_PROTECTION_PAUSE_MIN = 30;
 
 /** Ahead of the shared limit: one account alone does not permanently occupy the
  * 30s slot, nor trigger bot protection for everyone arbitrarily often. */
-export const ACCOUNT_PER_HOUR = 20;
+const ACCOUNT_PER_HOUR = 20;
 const accountKey = (uid: number) => `guthaben-konto|${uid}`;
 
 export interface Locked {
@@ -31,7 +31,7 @@ export interface Locked {
 export type Lookup = { kind: 'balance'; balance: Balance } | ({ kind: 'locked' } & Locked);
 
 /** In the database, so the limit holds across every process. */
-export async function claimSlot(k: VoucherContext, uid: number): Promise<{ free: true } | ({ free: false } & Locked)> {
+async function claimSlot(k: VoucherContext, uid: number): Promise<{ free: true } | ({ free: false } & Locked)> {
   return k.transact(async t => {
     // In case an older backup lacks the row. NULL means "never" — a date would be a claim.
     await repo.ensureThrottleRow(t.db);
@@ -64,7 +64,7 @@ export async function claimSlot(k: VoucherContext, uid: number): Promise<{ free:
 }
 
 /** @returns the pause in seconds, as reported to the frontend */
-export async function lockForBotProtection(k: VoucherContext): Promise<number> {
+async function lockForBotProtection(k: VoucherContext): Promise<number> {
   await k.balanceThrottle.lockThrottle(BOT_PROTECTION_PAUSE_MIN);
   return BOT_PROTECTION_PAUSE_MIN * 60;
 }
@@ -90,7 +90,7 @@ export async function checkBalanceThrottled(
     // "undefined", and only "not set" makes fetchBalance use the real fetch.
     const through = { locale: opt.locale || DEFAULT_COUNTRY, fetch: opt.fetch ?? k.externalSources.sources.legoFetch };
     const store = k.compartments.slot<SessionStore>('voucherBalanceSessions', () => new Map());
-    const balance = await fetchBalance(store, number, pin, through);
+    const balance = await fetchBalance(store, number, pin, { ...through, now: k.clock.now() });
     return { kind: 'balance', balance };
   } catch (e) {
     if (e instanceof BotProtection) {

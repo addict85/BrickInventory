@@ -14,7 +14,7 @@ async function adminWithFactor(_req, uid) {
   return _req('src/infra/accountContext.js').asRequest({ apiUser: { user_id: uid } }, async () => {
     const secret = await zf.beginSetup(uid);
     if (!secret) throw new Error(`Account ${uid} already has a second factor`);
-    return zf.confirmSetup(uid, zf.hotp(zf.fromBase32(secret), zf.timeStep()));
+    return zf.confirmSetup(uid, zf.hotp(zf.fromBase32(secret), zf.timeStep(Date.now())));
   });
 }
 

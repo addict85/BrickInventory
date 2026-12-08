@@ -137,11 +137,11 @@ test('join household', { concurrency: 1 }, async t => {
   await t.test('with a second factor its code, not the password', async () => {
     const zf = _req('src/factors/secondFactor.js');
     const secret = await zf.beginSetup(kind);
-    assert.ok(Array.isArray(await zf.confirmSetup(kind, zf.hotp(zf.fromBase32(secret), zf.timeStep()))));
+    assert.ok(Array.isArray(await zf.confirmSetup(kind, zf.hotp(zf.fromBase32(secret), zf.timeStep(Date.now())))));
     const { code } = await createInvitation(main2);
     const onlyPassword = await redeemIt({ code, password: PASS });
     assert.deepEqual([onlyPassword.status, onlyPassword.body.code], [400, 'second_factor_required']);
-    const factorCode = zf.hotp(zf.fromBase32(secret), zf.timeStep() + 1);
+    const factorCode = zf.hotp(zf.fromBase32(secret), zf.timeStep(Date.now()) + 1);
     // Wait for the hint mail: written to stdout late, it disturbs the test run.
     const lines = [],
       original = console.log;

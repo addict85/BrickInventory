@@ -16,6 +16,8 @@
  *   E  (02.12.2026) ui-core-imports-only-core matching no file → red: "public/js/escaping.js reports
  *      exactly its rules"
  *   F  (02.12.2026) routes-no-file-system matching no file → red: "routes/toFs.ts reports exactly its rules"
+ *   G  (08.12.2026) the new config-at-start.grit, clock.grit and no-orphans without fixtures → red: "15 plugins;
+ *      a new one needs a fixture" and "every named dependency-cruiser rule has a fixture"
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -56,7 +58,7 @@ test('every grit plugin reports its planted violation and nothing else', t => {
     found.set(file, (found.get(file) ?? new Set()).add(d.message));
   }
   const plugins = fs.readdirSync(path.join(ROOT, 'biome')).filter(f => f.endsWith('.grit'));
-  assert.equal(plugins.length, 14, `${plugins.length} plugins; a new one needs a fixture`);
+  assert.equal(plugins.length, 16, `${plugins.length} plugins; a new one needs a fixture`);
   const fixtures = filesIn(path.join(FIXTURES, 'biome')).map(f => path.basename(f, path.extname(f)));
   for (const plugin of plugins) {
     const name = path.basename(plugin, '.grit');

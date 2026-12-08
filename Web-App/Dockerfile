@@ -91,7 +91,7 @@ ENV NODE_ENV=production
 ENV PORT=3000
 ENV NODE_OPTIONS="--max-old-space-size=384"
 # One process for web and jobs; compose.yaml splits them with ROLE=web and ROLE=jobs.
-ENV ROLE=beides
+ENV ROLE=both
 
 # ── Database ───────────────────────────────────────────────────────────────────
 ENV PGHOST=postgres

@@ -127,7 +127,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
   ihn weiterreicht; Köpfe müssen in 10 s da sein. Die App
   selbst: Kopf 15 s, ganze Anfrage 5 min (Uploads), ohne Anmeldung Rumpf
   10 s (sonst 408 `anfrage_zu_langsam`): `Caddyfile`, `server.ts`,
-  `rumpfFrist` in `routes/api/middleware.ts` — `caddy-login-brake`,
+  `bodyDeadline` in `src/account/http/requestLimits.ts` — `caddy-login-brake`,
   `security-server-limits-db`.
 - Die Wurzel signiert die Blätter (`sign_with_root`) und steht in der
   ausgelieferten Kette; die App pinnt ihren SPKI-Fingerabdruck aus dem QR-Code
@@ -339,7 +339,7 @@ handelte der Prozess für jede gerade aktive Sitzung.
   `change-password`, `logout` und `POST /geraet/schluessel` (der
   Geräteschlüssel der App, den der Server nur gleich nach der Anmeldung
   annimmt), sonst 403 `passwort_wechsel_noetig`: `VOR_DEM_WECHSEL` in
-  `routes/api/middleware.ts` — `password-required-switch-db`, `step-protection-db`.
+  `src/account/http/inbox.ts` — `password-required-switch-db`, `step-protection-db`.
 - Benutzernamen ohne Rücksicht auf Gross-/Kleinschreibung eindeutig
   (Index, Migration 0090) — `account-create-db`.
 - „Alle meine Daten löschen" löscht nur das eigene Konto, nach einer Rückfrage

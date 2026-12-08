@@ -190,7 +190,7 @@ export type Backup = {
 export type BackupRestored = {
   success: true;
   imported: number;
-  note: string;
+  scope: 'user' | 'all';
   smtp_skipped: string[];
   [field: string]: unknown;
 };
@@ -677,7 +677,14 @@ export type ErrorCode =
   | 'qr_without_base_url'
   | 'qr_rejected'
   | 'qr_code_wrong'
-  | 'qr_not_pending';
+  | 'qr_not_pending'
+  | 'account_created'
+  | 'account_created_mail_failed'
+  | 'reset_link_sent'
+  | 'password_reset_done'
+  | 'ca_https_only'
+  | 'ca_not_configured'
+  | 'alerts_currency_moved';
 export type FigsValuationResponse = {
   converted_purchase_prices: number;
   success: boolean;

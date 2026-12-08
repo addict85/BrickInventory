@@ -1,0 +1,13 @@
+// The services' time is k.clock: a test sets it ahead instead of waiting, and every deadline of one
+// access counts on the same clock. Elapsed time of a process cache or timer is performance.now().
+// Exceptions (biome.json): src/infra/clock.ts is the clock; log.ts stamps lines with the real moment;
+// db/migrate.ts names its backup before any services exist; clients/bricklink.ts signs OAuth with the
+// real second, which BrickLink checks against its own clock.
+language js
+
+or {
+  `Date.now()`,
+  `new Date()`
+} as $hit where {
+  register_diagnostic(span=$hit, message="Time via k.clock (now as a parameter in pure functions).", severity="error")
+}

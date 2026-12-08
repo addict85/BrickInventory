@@ -290,7 +290,7 @@ export async function listPartAcquisitions(
   return k.manualParts.partAcquisitions(uid, partNumber, V0.colorId(colorId));
 }
 
-export function manualPartExists(
+function manualPartExists(
   k: PartsContext,
   uid: number,
   partNumber: string,

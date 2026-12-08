@@ -1,6 +1,6 @@
 import type { DbInterface } from '../../../db/database';
 
-export type QrState = 'open' | 'waiting' | 'confirmed' | 'collected' | 'rejected' | 'expired';
+type QrState = 'open' | 'waiting' | 'confirmed' | 'collected' | 'rejected' | 'expired';
 
 export interface QrRow {
   id: number;

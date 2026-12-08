@@ -151,7 +151,7 @@ export async function computeHowRegistration(password: string): Promise<void> {
 }
 
 /** Longer than any confirmation link is valid; after that name and address are free again. */
-export const REGISTRATION_DEADLINE_DAYS = 7;
+const REGISTRATION_DEADLINE_DAYS = 7;
 export function cleanOpenRegistrationsOn(k: AccountContext): Promise<number> {
   return accessTransaction(k, t => t.accounts.deleteOpenRegistrations(REGISTRATION_DEADLINE_DAYS));
 }

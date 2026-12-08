@@ -274,5 +274,4 @@ function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = 
   return { processOne, launch, stop, running: () => running.size, lastRound: () => lastRound };
 }
 
-export { JobInterrupted, JobLost, JobMove, createWorker };
-export type { JobContext };
+export { JobMove, createWorker };

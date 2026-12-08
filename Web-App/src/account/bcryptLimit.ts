@@ -1,8 +1,8 @@
 import os from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
-import { newPool } from './bcryptPool';
-import { config } from '../infra/config';
+import { newPool, type Pool } from './bcryptPool';
+import { processWide } from '../infra/processWide';
 
 /** Every password check costs computing time and memory (argon2id, old bcrypt hashes, passwordHash.ts).
  * The brakes per address and account do not help against many addresses; this limit fixes the
@@ -81,13 +81,35 @@ export function quotaCores(root = '/sys/fs/cgroup'): number | null {
 /** Every worker takes a good 12 MB; the host's cores say nothing about the
  * container's memory limit. BCRYPT_WORKERS raises the default of 4. */
 export function bcryptWorkers(
-  assigned = config().bcryptWorker,
+  assigned: number | null,
   cores = os.availableParallelism(),
   quota = quotaCores(),
 ): number {
   return assigned ?? Math.max(2, Math.min(cores, quota ?? cores, 4));
 }
 
-const CORES = bcryptWorkers();
-export const bcryptGate = newLimit(CORES, CORES * 8, 5000);
-export const bcryptPool = newPool(CORES);
+const B = processWide('bcrypt', () => ({ gate: null as Gate | null, pool: null as Pool | null }));
+
+/** createAccount sizes it from k.config; the first size holds, because the workers serve every access
+ * of the process. A tool without the account area gets the default. */
+export function sizeBcrypt(assigned: number | null): void {
+  if (B.gate) return;
+  const cores = bcryptWorkers(assigned);
+  B.gate = newLimit(cores, cores * 8, 5000);
+  B.pool = newPool(cores);
+}
+const sized = () => {
+  sizeBcrypt(null);
+  return B as { gate: Gate; pool: Pool };
+};
+
+export const bcryptGate: Gate = {
+  run: (work, priority) => sized().gate.run(work, priority),
+  state: () => sized().gate.state(),
+};
+export const bcryptPool: Pool = {
+  hash: (password, rounds) => sized().pool.hash(password, rounds),
+  compare: (password, hash) => sized().pool.compare(password, hash),
+  state: () => sized().pool.state(),
+  finish: () => sized().pool.finish(),
+};

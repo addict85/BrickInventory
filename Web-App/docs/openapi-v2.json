@@ -15487,8 +15487,12 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
-          "note": {
-            "type": "string"
+          "scope": {
+            "type": "string",
+            "enum": [
+              "user",
+              "all"
+            ]
           },
           "smtp_skipped": {
             "type": "array",
@@ -15500,7 +15504,7 @@
         "required": [
           "success",
           "imported",
-          "note",
+          "scope",
           "smtp_skipped"
         ],
         "additionalProperties": {}
@@ -17040,7 +17044,14 @@
           "qr_without_base_url",
           "qr_rejected",
           "qr_code_wrong",
-          "qr_not_pending"
+          "qr_not_pending",
+          "account_created",
+          "account_created_mail_failed",
+          "reset_link_sent",
+          "password_reset_done",
+          "ca_https_only",
+          "ca_not_configured",
+          "alerts_currency_moved"
         ]
       },
       "FigsValuationResponse": {

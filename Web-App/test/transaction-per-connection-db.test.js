@@ -28,7 +28,7 @@ const { config } = require(path.join(DIST, 'src', 'infra', 'config.js'));
 const { inSystemContext } = require(path.join(DIST, 'src', 'infra', 'accountContext.js'));
 
 test('transaction context per connection', { concurrency: 1 }, async t => {
-  const k0 = mod.dbConfigFromEnvironment();
+  const k0 = mod.dbConfigFromEnvironment(require('./helpers/sources').currentConfig());
   const db = mod.createDb({ ...k0, pool: { ...k0.pool, max: 1 } });
   try {
     await db.get('SELECT 1');

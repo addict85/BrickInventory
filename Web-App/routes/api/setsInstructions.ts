@@ -3,14 +3,13 @@ import type express from 'express';
 import path from 'node:path';
 import { pathParam } from '../../src/http/httpResponse';
 import { failDomain, notFound } from '../../src/infra/errorTexts';
-import { accountGate, guardFor } from './middleware';
+import { guardFor } from '../../src/account/http/inbox';
+import { accountGate } from '../../src/account/http/requestLimits';
 import {
-  uploadQuotaBytes,
   privateFolder,
   privateReceive,
   quotaSufficesFor,
   totalSufficesFor,
-  uploadTotalMb,
   checkReceivedFile,
 } from '../../src/http/fileUpload';
 import { INSTRUCTION_ROOT } from '../../src/sets';
@@ -19,22 +18,22 @@ import { released } from '../../src/account/http/stepGuard';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 
-const uploadQuotaMb = () => Math.round(uploadQuotaBytes() / 1024 / 1024);
+type Deps = Pick<Services, 'account' | 'sets' | 'config'>;
 
 /** Ownership and quota BEFORE writing, otherwise up to 50 MB would sit on the disk. */
 const beforeTheUpload =
-  (d: Pick<Services, 'account' | 'sets'>) =>
-  async (req: express.Request, _res: express.Response, next: express.NextFunction) => {
+  (d: Deps) => async (req: express.Request, _res: express.Response, next: express.NextFunction) => {
     const uid = signedInUserId(req);
     if (!(await d.sets.setBelongsAccount(uid, pathParam(req, 'setNumber')))) notFound();
     const length = Number(req.headers['content-length']) || 0;
-    if (!(await quotaSufficesFor(path.join(INSTRUCTION_ROOT, String(uid)), length)))
-      failDomain('too_large', 'upload_quota_full', { mb: uploadQuotaMb() });
-    if (!(await totalSufficesFor(length))) failDomain('storage_full', 'upload_total_full', { mb: uploadTotalMb() });
+    if (!(await quotaSufficesFor(path.join(INSTRUCTION_ROOT, String(uid)), length, d.config)))
+      failDomain('too_large', 'upload_quota_full', { mb: d.config.uploadQuotaMb });
+    if (!(await totalSufficesFor(length, d.config)))
+      failDomain('storage_full', 'upload_total_full', { mb: d.config.uploadTotalMb });
     next();
   };
 
-export function buildSetsInstructionsRouter(d: Pick<Services, 'account' | 'sets'>) {
+export function buildSetsInstructionsRouter(d: Deps) {
   const { requireToken } = guardFor(d.account);
   const router = contractRouter('/api/v2');
 
@@ -66,7 +65,7 @@ export function buildSetsInstructionsRouter(d: Pick<Services, 'account' | 'sets'
     uploadInstr.single('file'),
     async req => {
       if (!req.file) failDomain('invalid', 'no_file');
-      await checkReceivedFile(INSTRUCTION_ROOT, req.file.path, req.file.mimetype);
+      await checkReceivedFile(INSTRUCTION_ROOT, req.file.path, req.file.mimetype, d.config);
       const uid = signedInUserId(req),
         sn = req.pathArgs.setNumber;
       const desc = (req.input.description || req.file.originalname).substring(0, 200);

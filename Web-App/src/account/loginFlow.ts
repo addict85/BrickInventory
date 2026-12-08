@@ -5,7 +5,7 @@ import { createToken, runtimeDays, tokenDays } from './deviceToken';
 import { tokenDetails, tokenLabel, tokenScope } from './tokenRequest';
 import { hintInBackground } from './accountNotice';
 import * as QR from './qrPairing';
-import { baseUrl, hintWithoutBaseUrl, viaTls } from '../infra/baseUrl';
+import { hintWithoutBaseUrl, viaTls } from '../infra/baseUrl';
 import { tlsState } from '../infra/tlsRoot';
 import { leafFingerprint } from '../infra/tlsLeaf';
 import { failDomain } from '../infra/errorTexts';
@@ -75,9 +75,9 @@ export async function devicesTokenIssue(
 /** Refuse instead of guessing without an address: a wrong address in the QR code would
  * only show up later in another network. */
 export async function createQrAccess(k: AccountContext, uid: number, validity: unknown) {
-  const basis = baseUrl();
+  const basis = k.config.appBaseUrl;
   if (!basis) {
-    hintWithoutBaseUrl('auth:qr', 'der QR-Code zur Verknuepfung der App laesst sich nicht erzeugen.');
+    hintWithoutBaseUrl('auth:qr', 'the QR code for linking the app cannot be created.');
     failDomain('unavailable', 'qr_without_base_url');
   }
   // The QR code says how long the access will run: the bound applies here already.
@@ -86,7 +86,7 @@ export async function createQrAccess(k: AccountContext, uid: number, validity: u
   hintInBackground(k, uid, 'qr_access_added');
   // `fp` only with TLS: the app pins the root of the internal CA with it. `leaf` names the
   // server's own certificate, which the app compares on first contact; also under a public CA.
-  const ca = viaTls(basis) ? await tlsState() : null;
+  const ca = viaTls(basis) ? await tlsState(k.config.caCertificate) : null;
   const leaf = viaTls(basis) ? await leafFingerprint(basis, ca?.pem ?? null) : null;
   return {
     token,

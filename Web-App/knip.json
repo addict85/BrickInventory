@@ -1,0 +1,21 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "server.ts",
+    "jobs/csvImportWorker.ts",
+    "src/account/bcryptWorker.ts",
+    "startup/migrate.ts",
+    "src/contract/index.ts",
+    "src/contract/openapi.ts"
+  ],
+  "project": [
+    "server.ts",
+    "src/**/*.ts",
+    "routes/**/*.ts",
+    "jobs/**/*.ts",
+    "db/**/*.ts",
+    "clients/**/*.ts",
+    "startup/**/*.ts"
+  ],
+  "include": ["exports", "types", "files"]
+}

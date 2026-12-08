@@ -1,10 +1,7 @@
 // First: an invalid value ends the start with a message before any module reads it.
 import { config } from './startup/checkConfig';
-// Logging first: from here on every log line is a JSON line and goes
-// to app_logs as soon as the pool is up.
+// installLog() below turns every log line into a JSON line that goes to app_logs once the pool is up.
 import { installLog, log, logToDatabase, emptyLog } from './src/infra/log';
-installLog();
-
 import http, { type Server } from 'node:http';
 import type { Db } from './db/database';
 import { errorMessage, logAndContinue } from './src/infra/error';
@@ -20,6 +17,9 @@ import { closeAllSse } from './src/http/sseRegistry';
 import { closeBufferAndTicks } from './startup/shutdown';
 import { registerCollectors, startMetricsServer } from './startup/metrics';
 import { inSystemContext } from './src/infra/accountContext';
+
+// Imports load before any statement runs, wherever this line stands; it comes first after them.
+installLog();
 
 // Only log: a rejected promise is usually a side task without catch;
 // requests and jobs keep their state in the database. A restart would tear

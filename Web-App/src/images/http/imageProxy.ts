@@ -12,7 +12,7 @@ import { userIdTheRequest } from '../../account/http/login';
 import { beforeThe, withoutMissingFile, errorMessage, reportError } from '../../infra/error';
 import { streamFileToResponse } from '../../http/httpResponse';
 import { queueForCdnFetch } from '../../http/accountLimit';
-import { rememberCacheGrowth, imageType } from '../imgCacheServe';
+import { imageType } from '../imgCacheServe';
 import { deliverFromCache } from './imageCacheDelivery';
 import { imgProxyFailures, countProxyError } from '../imgProxyStats';
 import { proxyAddress, proxyCacheKey } from '../images';
@@ -124,7 +124,7 @@ async function storeAsSetImage(d: ImageServices, cacheFile: string, setNumber: s
   await fs.promises.mkdir(SET_IMAGES_DIR, { recursive: true });
   await fs.promises.copyFile(cacheFile, part);
   await fs.promises.rename(part, target);
-  rememberCacheGrowth((await fs.promises.stat(target)).size, d.images.imageLimits().cacheMaxBytes);
+  d.images.rememberCacheGrowth((await fs.promises.stat(target)).size);
 }
 
 /** The decompressed stream goes into the cache on the side — first into .tmp, then atomically. */
@@ -179,7 +179,7 @@ function intoCache(
       }
       await fs.promises.writeFile(cacheFile + '.ct', contentType);
       await fs.promises.rename(tmpFile, cacheFile);
-      rememberCacheGrowth(st.size, d.images.imageLimits().cacheMaxBytes);
+      d.images.rememberCacheGrowth(st.size);
       if (o.setNumber)
         await setImageFromCache(d, url, o.setNumber, cacheFile).catch(e => countProxyError('img-proxy:set-image', e));
       // Create it right away, otherwise later for a whole tile wall at once.
@@ -227,7 +227,7 @@ function unpacked(raw: Readable, enc: string, res: Response, url: string, expect
   res.on('finish', () => {
     if (!enc && expected > 0 && sentToClient !== expected) {
       imgProxyFailures.other++;
-      imgProxyFailures.lastError = `Länge weicht ab: ${sentToClient}/${expected} — ${url}`;
+      imgProxyFailures.lastError = `length differs: ${sentToClient}/${expected} — ${url}`;
       log.error(`[img-proxy] ${sentToClient} of ${expected} bytes went to the client: ${url}`);
     }
   });

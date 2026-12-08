@@ -1,7 +1,7 @@
 /** Purchase price acquisitions; the rules live in src/collection/acquisitions.ts. */
 import { acquisitionTotals } from '../../src/inventory';
 import { Degradations } from '../../src/infra/result';
-import { viewOf, guardFor } from './middleware';
+import { viewOf, guardFor } from '../../src/account/http/inbox';
 import type { AcquisitionKind } from '../../src/collection';
 import { contractRouter, type Request0 } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';

@@ -1,4 +1,8 @@
 import { systemClock, type Clock } from '../infra/clock';
+import { reportError } from '../infra/error';
+import { checkAndCountQuota, REBRICKABLE_DEFAULT_DAILY } from './apiQuota';
+import { attempts } from '../infra/result';
+import type { ForeignSourcesContext } from './context';
 
 /** Rebrickable allows one call per second on average; a 429 names the
  * waiting time, and exactly that long is held back. */
@@ -58,11 +62,6 @@ export class RateLimiter {
     return { limit: this.maxRequests, window: this.windowMs, queued: this.queue.length };
   }
 }
-
-import { reportError } from '../infra/error';
-import { checkAndCountQuota, REBRICKABLE_DEFAULT_DAILY } from './apiQuota';
-import { attempts } from '../infra/result';
-import type { ForeignSourcesContext } from './context';
 
 /** A single UPDATE moves the point in time forward — two processes never get
  * the same slot, without one holding a lock while it waits. */

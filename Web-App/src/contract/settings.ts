@@ -13,6 +13,7 @@ import {
   SIMPLE,
 } from './base';
 import { GLOBAL_RULES } from './globalRules';
+import { DEGRADED, GenericResponse } from './shared';
 
 /** What POST /settings accepts: global only from the admin, per account from everyone. */
 export const GLOBAL_SETTINGS = [
@@ -45,7 +46,6 @@ type Setting = (typeof GLOBAL_SETTINGS)[number] | (typeof ACCOUNT_SETTINGS)[numb
 const settingFields = Object.fromEntries(
   [...GLOBAL_SETTINGS, ...ACCOUNT_SETTINGS].map(k => [k, SIMPLE.optional()]),
 ) as Record<Setting, z.ZodOptional<typeof SIMPLE>>;
-import { DEGRADED, GenericResponse } from './shared';
 
 export const AppThemeResponse = z.looseObject({
   success: z.boolean(),
@@ -150,7 +150,8 @@ export const ConfigExport = z.looseObject({
 export const BackupRestored = z.looseObject({
   success: z.literal(true),
   imported: whole,
-  note: z.string(),
+  /** Which settings the file could change: an account only its own, an admin the global ones too. */
+  scope: z.enum(['user', 'all']),
   smtp_skipped: z.array(z.string()),
 });
 /** Reachable without login (compose.yaml); everything except the status only for the admin. */

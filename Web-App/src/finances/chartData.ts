@@ -2,7 +2,7 @@
  * chart builder. */
 import { marketPriceFrom } from '../catalog';
 
-export interface ChartPoint {
+interface ChartPoint {
   x: string;
   y: number;
 }
@@ -14,7 +14,7 @@ export interface Measurement {
   qty_avg_price?: number | string | null;
 }
 
-export interface ChartSeries {
+interface ChartSeries {
   name: string;
   values: ChartPoint[];
   /** Index of the first real value; padded zeros come before it. */

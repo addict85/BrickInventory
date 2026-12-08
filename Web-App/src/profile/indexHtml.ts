@@ -43,7 +43,7 @@ export function startPageStyleHash(production: boolean): string {
 // Process-local; simpler than LISTEN/NOTIFY for a setting that rarely changes.
 const THEME_TTL_MS = 30_000;
 
-export function forgetTheme() {
+function forgetTheme() {
   Z.theme = null;
 }
 
@@ -64,13 +64,13 @@ async function readIndex(production: boolean): Promise<string> {
 }
 
 /** The login screen names the shipped build; without a known version the line stays empty. */
-export function insertVersion(html: string, version: string): string {
+function insertVersion(html: string, version: string): string {
   const v = version && version !== 'unbekannt' ? `Version ${version.replace(/[^\w.+-]/g, '')}` : '';
   return html.replace(/(<div class="start-footer" data-version>)[^<]*(<\/div>)/, `$1${v}$2`);
 }
 
 /** Developer comments belong in the source, not in every delivery. */
-export function stripComments(html: string): string {
+function stripComments(html: string): string {
   // Repeated: a leftover like "<!<!---->--" would form a new comment after one pass.
   let before: string;
   do {
@@ -151,7 +151,7 @@ export async function startPageHtml(k: ProfileContext, userId?: number): Promise
     }
 
     // Stamp LAST, or the German locale file's stamp would end up on the English one.
-    out = insertVersion(out, appVersion());
+    out = insertVersion(out, appVersion(k.config.appVersion));
     return stampAssetsCached(out, PUBLIC_DIR);
   } catch (_) {
     return html;

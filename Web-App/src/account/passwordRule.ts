@@ -15,7 +15,7 @@ export function passwordToShort(password: unknown): boolean {
 
 /** argon2id reads the whole password; the limit only keeps oversized inputs away
  * (the same as in the API contract, src/contract/account.ts). */
-export const PASSWORD_MAX_CHARS = 1024;
+const PASSWORD_MAX_CHARS = 1024;
 
 /** Shipped along (common-passwords.txt next to this file), without a network query. */
 function common(): Set<string> {

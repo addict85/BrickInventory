@@ -10,7 +10,7 @@ import type { ItemKey } from './readModel';
 
 /** Only conditions with an acquisition: otherwise a curve would stand without a reference value.
  * @param fallback What applies if there is NO acquisition AT ALL. */
-export function statesForHistory(claimed: string[], fallback: string[]): string[] {
+function statesForHistory(claimed: string[], fallback: string[]): string[] {
   return claimed.length ? claimed : fallback;
 }
 
@@ -148,7 +148,7 @@ export async function priceHistorySet(
 // The same response shape as for sets; web and app both ask here.
 
 /** Only for conditions with an acquisition, otherwise the percentage would lack its basis. */
-export async function conditionRows(
+async function conditionRows(
   k: FinancesContext,
   kind: 'part' | 'fig',
   keySql: string,

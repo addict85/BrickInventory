@@ -12,7 +12,7 @@ const ACCOUNT = z.number().int().positive();
 const text = z.string();
 
 /** A correction to the wanted-list preview; the import matches `blId` against the entry. */
-export const WantedCorrection = z.object({
+const WantedCorrection = z.object({
   index: z.number().int().min(0),
   bl_id: z.string().max(64),
   kind: z.enum(['part', 'fig', 'set']),
@@ -75,7 +75,7 @@ export function runImport<T = Record<string, unknown>, Q extends ImportSource = 
   return k.jobQueue.waitOnJob<T, 'csv_import'>('csv_import', payload, { ...o, userId: uid });
 }
 
-export type ImportPayload = z.output<typeof ImportPayloadSchema>;
+type ImportPayload = z.output<typeof ImportPayloadSchema>;
 
 async function resultFrom(kx: CollectionContext, n: ImportPayload, k: JobContext): Promise<Record<string, unknown>> {
   const uid = n.user_id;

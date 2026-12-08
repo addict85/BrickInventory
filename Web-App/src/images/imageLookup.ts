@@ -6,9 +6,12 @@ import type { ImagesContext } from './context';
  * file name stem (image_master()). */
 const CACHE_MS = 10 * 60 * 1000;
 const cdnStorage = (k: ImagesContext) =>
-  k.compartments.slot('cdnToPath', () => new Cache<string, { url: string | null }>(5000, CACHE_MS));
+  k.compartments.slot(
+    'cdnToPath',
+    () => new Cache<string, { url: string | null }>(5000, { ms: CACHE_MS, now: () => k.clock.now() }),
+  );
 
-export function imageMasterFromPath(webPath: string): string {
+function imageMasterFromPath(webPath: string): string {
   const file = webPath.split('/').pop() || '';
   return file.replace(/_thumb\.jpg$/i, '').replace(/\.[^.]+$/, '');
 }
@@ -27,4 +30,3 @@ export async function cdnForMissingImage(k: ImagesContext, webPath: string): Pro
 }
 
 /** For tests, so that the query's plan can be checked. */
-export { CDN_QUERY } from './repository/imageMasterCdn';

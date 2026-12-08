@@ -35,7 +35,7 @@ function catalogOfSets(sk: SetsContext, setNumber: string): Promise<CatalogPart[
 /** Unpaged; the page fields are there because the app shares them with the inventory's parts list. */
 const onePage = (n: number) => ({ total: n, page: 1, page_size: n });
 
-export const SOURCE_DISRUPTED = 'quelle_gestoert';
+const SOURCE_DISRUPTED = 'quelle_gestoert';
 
 /** If Rebrickable is disrupted, the response says so; an empty list would mean "the set has no parts". */
 async function partsFromRebrickable(sk: SetsContext, n: string, bare: string) {
@@ -101,7 +101,7 @@ function mergedRows(parts: ListedPart[], catalog: Map<string, CatalogPart>) {
   return rows;
 }
 
-export async function partListOfSets(sk: SetsContext, setNum: string, enrich: (sn: string) => Promise<unknown>) {
+async function partListOfSets(sk: SetsContext, setNum: string, enrich: (sn: string) => Promise<unknown>) {
   const n = withVersion(setNum),
     bare = withoutVersion(n);
   const invId = await sk.catalog.newestInventory(setNum);

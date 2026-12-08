@@ -2,7 +2,7 @@
  * If a cookie session lacks any origin information, it is rejected;
  * no browser sends a bearer token on its own. */
 import type { Request, Response, NextFunction } from 'express';
-import { config } from '../infra/config';
+import type { AppConfig } from '../infra/config';
 import { carriesSessionCookie } from './sessionCookie';
 import { sendError } from './httpResponse';
 
@@ -17,33 +17,36 @@ function hostOf(address: string): string | null {
   }
 }
 
-function ownHosts(req: Request): Set<string> {
+function ownHosts(req: Request, address: string | null): Set<string> {
   const hosts = new Set<string>();
   const header = String(req.headers.host || '').toLowerCase();
   if (header) hosts.add(header);
-  const address = config().appBaseUrl;
   const basis = address ? hostOf(address) : null;
   if (basis) hosts.add(basis);
   return hosts;
 }
 
-export function onlyOwnOrigin(req: Request, res: Response, next: NextFunction) {
-  if (READING.has(req.method)) return next();
+export const onlyOwnOrigin =
+  (k: Pick<AppConfig, 'appBaseUrl'>) =>
+  (req: Request, res: Response, next: NextFunction): void =>
+    originFits(req, k.appBaseUrl) ? next() : sendError(req, res, 'forbidden', 'foreign_origin');
+
+function originFits(req: Request, address: string | null): boolean {
+  if (READING.has(req.method)) return true;
   // With a cookie the session decides; a bearer header next to it switches nothing off.
   const withSession = carriesSessionCookie(String(req.headers.cookie || ''));
-  if (!withSession && String(req.headers.authorization || '').startsWith('Bearer ')) return next();
-  const reject = () => sendError(req, res, 'forbidden', 'foreign_origin');
+  if (!withSession && String(req.headers.authorization || '').startsWith('Bearer ')) return true;
 
   const origin = String(req.headers['sec-fetch-site'] || '');
-  if (origin) return origin === 'same-origin' || origin === 'none' ? next() : reject();
+  if (origin) return origin === 'same-origin' || origin === 'none';
 
   const source = req.headers.origin ?? req.headers.referer;
   if (source !== undefined) {
     const host = hostOf(String(source));
-    return host && ownHosts(req).has(host) ? next() : reject();
+    return !!host && ownHosts(req, address).has(host);
   }
   // A browser that reports nothing cannot be checked.
-  return withSession ? reject() : next();
+  return !withSession;
 }
 
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -58,12 +61,12 @@ function ownIp(req: Request): string {
 
 /** Only the name from APP_BASE_URL, against DNS rebinding; without it no name at all. Exempt: loopback,
  * IP addresses (the Android app; only a name can be redirected), root certificate, health. */
-export function onlyOwnHost(req: Request, res: Response, next: NextFunction) {
+export const onlyOwnHost = (k: Pick<AppConfig, 'appBaseUrl'>) => (req: Request, res: Response, next: NextFunction) => {
   if (FREE.test(req.path)) return next();
-  const address = config().appBaseUrl;
+  const address = k.appBaseUrl;
   const name = (h: string) => h.toLowerCase().replace(/:\d+$/, '').replace(/\.$/, '');
   const header = name(String(req.headers.host || ''));
   if (LOOPBACK.has(header) || IP_ADDRESS.test(header) || (address && header === name(hostOf(address) ?? '')))
     return next();
   sendError(req, res, 'misdirected', 'foreign_host', { address: address ?? ownIp(req) });
-}
+};

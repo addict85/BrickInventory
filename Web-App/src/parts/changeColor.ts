@@ -18,7 +18,7 @@ export type ColorChange = {
 
 /** `vorhanden`: already there (even from a set list); `rebrickable`: fetched;
  * `null`: found nowhere. */
-export type ImageSource = 'vorhanden' | 'rebrickable' | null;
+type ImageSource = 'vorhanden' | 'rebrickable' | null;
 
 /** After the transaction, never inside it: the fetch may take time and fail without
  * taking the change down with it. */

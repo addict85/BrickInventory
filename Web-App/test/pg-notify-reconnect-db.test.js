@@ -30,7 +30,7 @@ const db = testData();
 const CHILD = `
 process.env.DATABASE_URL = ${JSON.stringify(process.env.DATABASE_URL)};
 const dbModule = require(${JSON.stringify(path.join(ROOT, 'dist/db/database.js'))});
-const db     = dbModule.createDb(dbModule.dbConfigFromEnvironment());
+const db     = dbModule.createDb(dbModule.dbConfigFromEnvironment(require(${JSON.stringify(path.join(ROOT, 'dist/src/infra/config.js'))}).config()));
 const notify = db.notification;
 const { until } = require(${JSON.stringify(path.join(__dirname, 'helpers', 'time.js'))});
 const LISTEN = \`SELECT pid FROM pg_stat_activity WHERE datname = current_database() AND query LIKE 'LISTEN "reconnect_probe"%'\`;
@@ -108,7 +108,7 @@ test('close() during connection setup leaves no connection open', async t => {
   const kind = `
 process.env.DATABASE_URL = ${JSON.stringify(process.env.DATABASE_URL)};
 const dbModule = require(${JSON.stringify(path.join(ROOT, 'dist/db/database.js'))});
-const db = dbModule.createDb(dbModule.dbConfigFromEnvironment());
+const db = dbModule.createDb(dbModule.dbConfigFromEnvironment(require(${JSON.stringify(path.join(ROOT, 'dist/src/infra/config.js'))}).config()));
 const notify = db.notification;
 notify.listen('rennen_probe', () => {});
 notify.close().then(() => console.log('GESCHLOSSEN'));

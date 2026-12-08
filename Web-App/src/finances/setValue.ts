@@ -21,7 +21,7 @@ function num(v: unknown): number {
 
 /** In ONE query for many sets.
  * @returns Map "setNumber|condition" → market price */
-export async function loadConditionPrices(
+async function loadConditionPrices(
   k: FinancesContext,
   setNumbers: string[],
   currency: string,

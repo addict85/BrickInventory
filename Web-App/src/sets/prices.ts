@@ -62,7 +62,7 @@ function marketMinusPurchase(market: unknown, purchase: unknown): number | null 
 
 /** The currency from the settings, not from the request: two sources
  * would drift apart at the next change. */
-export async function currencyOf(sk: SetsContext, uid: number): Promise<string> {
+async function currencyOf(sk: SetsContext, uid: number): Promise<string> {
   return String(await sk.settings.userValue(uid, 'currency', DEFAULT_CURRENCY));
 }
 

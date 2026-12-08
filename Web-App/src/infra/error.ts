@@ -42,7 +42,7 @@ export function checkFallbackInTransaction(context: string, e: unknown): void {
 }
 
 /** An error of the server (pg.DatabaseError) carries SQLSTATE and severity. */
-export function isDatabaseError(e: unknown): boolean {
+function isDatabaseError(e: unknown): boolean {
   const c = errorCode(e);
   return !!c && /^[0-9A-Z]{5}$/.test(c) && typeof (e as { severity?: unknown }).severity === 'string';
 }

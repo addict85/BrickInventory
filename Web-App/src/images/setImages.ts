@@ -6,12 +6,12 @@ import { FetchError } from '../infra/fetch';
 import { withoutMissingFile } from '../infra/error';
 import { IMAGE_HEADERS } from '../externalSources';
 import type { ImagesContext } from './context';
-
-/** What the image works need; it is created before the area's context (area.ts). */
-export type ImageWorkerContext = Pick<ImagesContext, 'config' | 'externalSources'>;
 import { SET_IMAGES_DIR } from '../infra/appPaths';
 import { withVersion } from '../contract/setNumber';
 import { proxyCachePathFor } from './images';
+
+/** What the image works need; it is created before the area's context (area.ts). */
+export type ImageWorkerContext = Pick<ImagesContext, 'config' | 'externalSources'>;
 
 // Fetch set images from the CDN; here instead of in the router so that callers import properly.
 
@@ -20,7 +20,7 @@ export const SET_IMG_MAX_BYTES = 20 * 1024 * 1024;
 
 /** The same browser identifier as the image proxy: the CDN rejects an own one with 403,
  * and the image job would then pause endlessly. IMG_USER_AGENT stays as a way out. */
-export function imageUserAgent(k: Pick<AppConfig, 'imageUserAgent'>): string {
+function imageUserAgent(k: Pick<AppConfig, 'imageUserAgent'>): string {
   return k.imageUserAgent || String(IMAGE_HEADERS['User-Agent']);
 }
 

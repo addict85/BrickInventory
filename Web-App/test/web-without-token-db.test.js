@@ -47,7 +47,7 @@ test('browser without token', { concurrency: 1 }, async t => {
     )
   ).id;
 
-  const KEKS = _req('src/http/sessionCookie.js').sessionCookieName();
+  const KEKS = _req('src/http/sessionCookie.js').sessionCookieName(_req('src/infra/config.js').config());
   const app = express();
   app.use(express.json());
   app.use(

@@ -49,7 +49,7 @@ async function withFactor(uid) {
   await S.asAccount(uid, () => zf.beginSetup(uid));
   const z = await db.get('SELECT secret FROM second_factor WHERE user_id = $1', [uid]);
   const secret = zf.fromBase32(decrypt(z.secret, zf.secondFactorContext(uid)));
-  return S.asAccount(uid, () => zf.confirmSetup(uid, zf.hotp(secret, zf.timeStep())));
+  return S.asAccount(uid, () => zf.confirmSetup(uid, zf.hotp(secret, zf.timeStep(Date.now()))));
 }
 const mails = [];
 S.replaceServices('mail', {

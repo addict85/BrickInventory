@@ -356,7 +356,7 @@ test('ANOTHER process sees that the job has run', { concurrency: 1 }, async t =>
       `
     const V = require(${JSON.stringify(path.join(ROOT, 'dist', 'startup', 'wiring.js'))});
     const { dbConfigFromEnvironment, createDb } = require(${JSON.stringify(path.join(ROOT, 'dist', 'db', 'database.js'))});
-    const db = createDb(dbConfigFromEnvironment(), { firstStart: async () => {} });
+    const db = createDb(dbConfigFromEnvironment(require(${JSON.stringify(path.join(ROOT, 'dist', 'src/infra/config.js'))}).config()), { firstStart: async () => {} });
     const contexts = {};
     V.buildServices(db, { contexts });
     const IQ = require(${JSON.stringify(path.join(ROOT, 'dist', 'src/images/imageDemandRun.js'))});

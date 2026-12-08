@@ -58,7 +58,7 @@ async function startServer(ttlSec, throttleMs) {
     createTableIfMissing: false,
     ...(ttlSec === null ? {} : { ttl: ttlSec }),
   });
-  if (throttleMs !== null) touchThrottle(storage, throttleMs);
+  if (throttleMs !== null) touchThrottle(storage, throttleMs, require('./helpers/sources').testServices().clock);
   const app = express();
   app.use(
     session({

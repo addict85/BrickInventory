@@ -1,11 +1,6 @@
-/** Read once instead of in three places with their own spelling. */
-import { config } from './config';
+/** The base URL warnings and helpers; the address itself is k.config.appBaseUrl. */
 import { processWide } from './processWide';
 import { log } from './log';
-
-export function baseUrl(): string | null {
-  return config().appBaseUrl;
-}
 
 // Once per area: callers run in loops.
 export function hintWithoutBaseUrl(area: string, sequence: string): void {
@@ -17,9 +12,8 @@ export function hintWithoutBaseUrl(area: string, sequence: string): void {
 
 /** For links in mails, never from headers: Host or X-Forwarded-Host could
  * be steered to a foreign site — even a "test server" is often on the net. */
-export function mailBasisUrl(): string | null {
-  const basis = baseUrl();
-  if (!basis) hintWithoutBaseUrl('auth', 'Links in E-Mails werden nicht verschickt.');
+export function mailBasisUrl(basis: string | null): string | null {
+  if (!basis) hintWithoutBaseUrl('auth', 'links in mails are not sent.');
   return basis;
 }
 

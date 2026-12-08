@@ -5,6 +5,10 @@
  * Counter-check (measured on 29.10.2026): in importConfig() the message about
  * smtp_uebergangen removed → red: “the skipped SMTP fields stand in
  * a message”.
+ *
+ * The server names the scope as a code (`scope`), the UI words it.
+ * Counter-check (08.12.2026): in config-transfer.js the scope text left out of the
+ * status line → red: “the status line names the scope in the reader's language”.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -15,7 +19,7 @@ test('the skipped SMTP fields stand in one message', async () => {
     '/v2/settings/import': {
       success: true,
       imported: 3,
-      note: '',
+      scope: 'all',
       smtp_skipped: ['smtp_host', 'smtp_insecure_tls'],
     },
   });
@@ -25,6 +29,11 @@ test('the skipped SMTP fields stand in one message', async () => {
     field.dispatchEvent(new w.Event('change', { bubbles: true }));
     const found = await waitFor(() => d.body.textContent.includes('Nicht übernommen: smtp_host, smtp_insecure_tls'));
     assert.ok(found, 'no message with the skipped fields');
+    assert.match(
+      d.getElementById('cfg-import-status').textContent,
+      /Globale und Benutzer-Einstellungen importiert: smtp_host/,
+      "the status line names the scope in the reader's language",
+    );
   } finally {
     w.close();
   }

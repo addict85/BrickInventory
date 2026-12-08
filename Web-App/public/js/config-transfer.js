@@ -33,7 +33,7 @@ async function importConfig() {
       const smtp = (d.smtp_skipped || []).join(', ');
       st.textContent = tRaw('settings.imported_note', {
         n: d.imported,
-        note: [d.note, smtp].filter(Boolean).join(': '),
+        note: [tRaw(`settings.import_scope.${d.scope}`), smtp].filter(Boolean).join(': '),
       });
       st.style.color = 'var(--g500)';
       toast(tRaw('admin.config_imported'), 'success');

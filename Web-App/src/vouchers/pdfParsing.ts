@@ -13,7 +13,7 @@ export interface ParsedVoucher {
 const CURRENCIES = CURRENCY_LIST;
 
 /** Without guessing: an ambiguous notation stays null. */
-export function parseNumber(raw: string): number | null {
+function parseNumber(raw: string): number | null {
   const s = raw.replace(/[\s'’`]/g, '');
   if (!/^\d[\d.,]*$/.test(s)) return null;
 
@@ -234,7 +234,7 @@ export function pdfText(data: Buffer): string {
 }
 
 /** Public, so the mapping "which number is what" can be checked without a PDF. */
-export function valuesFromText(text: string): ParsedVoucher {
+function valuesFromText(text: string): ParsedVoucher {
   const w = CURRENCIES.join('|');
 
   // First the phrasings that NAME the amount, then "any number next to a

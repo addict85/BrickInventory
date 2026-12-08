@@ -2,7 +2,7 @@
  * /api/v2 entrance, with its own guard: it streams image bytes with its own cache headers, not a contract response. */
 import type { Express, Request, Response } from 'express';
 import { passThroughImage, setNumberFromImageAddress } from '../src/images/http/imageProxy';
-import { guardFor } from './api/middleware';
+import { guardFor } from '../src/account/http/inbox';
 import { IMG_PROXY_PATH } from '../src/images';
 import type { Services } from '../src/services';
 

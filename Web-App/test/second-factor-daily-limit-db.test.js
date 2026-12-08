@@ -72,9 +72,9 @@ test('daily limit for second-factor codes at login', { concurrency: 1, timeout: 
   // 30-s boundary that step would fall out of the window (CI red once), so wait for the next step.
   const msLeft = 30_000 - (Date.now() % 30_000);
   if (msLeft < 5_000) await new Promise(r => setTimeout(r, msLeft + 100));
-  const codes = await zf.confirmSetup(uid, zf.hotp(key, zf.timeStep() - 1));
+  const codes = await zf.confirmSetup(uid, zf.hotp(key, zf.timeStep(Date.now()) - 1));
   assert.equal(codes?.length, 10, 'setup');
-  const s = zf.timeStep();
+  const s = zf.timeStep(Date.now());
   const valid = [-1, 0, 1].map(v => zf.hotp(key, s + v));
   const WRONG = ['000000', '111111', '222222', '333333'].find(c => !valid.includes(c));
 
@@ -107,7 +107,7 @@ test('daily limit for second-factor codes at login', { concurrency: 1, timeout: 
   });
 
   await t.test('above the limit even a correct one-time code does not apply', async () => {
-    const r = await signIn(zf.hotp(key, zf.timeStep()));
+    const r = await signIn(zf.hotp(key, zf.timeStep(Date.now())));
     assert.equal(r.ok, false, 'correct one-time code accepted above the limit');
     assert.equal(r.refusal?.code, 'credentials_or_code_invalid');
   });

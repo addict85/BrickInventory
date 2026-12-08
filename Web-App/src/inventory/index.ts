@@ -10,8 +10,8 @@ export {
 } from './shared';
 export { normalizeLocation } from './storageLocation';
 export { quantityRequest } from './manualQuantity';
-export { withVersionCheck, stillAt, type EntryState, type IfMatch, type VersionedEntry } from './editVersion';
+export { withVersionCheck, stillAt, type IfMatch } from './editVersion';
 export { acquisitionTotals } from './acquisitions';
 export { createInventory } from './area';
 export { financeReadModel as inventoryFinanceReadModel } from './repository/financeReadModel';
-export type { InventoryServices, InventoryContext } from './area';
+export type { InventoryServices } from './area';

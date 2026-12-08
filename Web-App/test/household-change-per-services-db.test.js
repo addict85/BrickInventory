@@ -25,7 +25,10 @@ test('household changes per set of services', { concurrency: 1 }, async t => {
   const db = testData();
   const { buildServices } = _req('startup/wiring.js');
   // Two accesses like two processes (web and jobs).
-  const accesses = [createDb(dbConfigFromEnvironment()), createDb(dbConfigFromEnvironment())];
+  const accesses = [
+    createDb(dbConfigFromEnvironment(require('./helpers/sources').currentConfig())),
+    createDb(dbConfigFromEnvironment(require('./helpers/sources').currentConfig())),
+  ];
   const [a, b] = accesses.map(z => buildServices(z));
   const names = [`hhd_h_${process.pid}`, `hhd_u_${process.pid}`];
   await db.run('DELETE FROM users WHERE username = ANY($1)', [names]);

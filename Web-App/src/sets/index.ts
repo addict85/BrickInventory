@@ -3,13 +3,9 @@
 
 export { createSets } from './area';
 export type { SetsServices } from './area';
-export type { SetsContext } from './context';
-export { SOURCE_DISRUPTED } from './content';
 export { setCsvRows } from './csvImport';
 export { INSTRUCTION_ROOT } from './instructions';
-export type { Acquisition, NewSet, SetRecorded, ExistingSet, Progress } from './addSet';
+export type { Acquisition, Progress } from './addSet';
 export type { Shift } from './setMove';
-export type { BarcodeHits } from './barcode';
 export type { ImportRow } from './csvImport';
-export type { CatalogPart, ListedPart, SetMaster } from './rows';
 export { SetCsvPayload } from './csvImportRun';

@@ -529,7 +529,7 @@ export async function deleteAccess(
   return { count: r?.n ?? 0, label: r?.label ?? null };
 }
 
-/** All app accesses except `eigener`, including its predecessor and successor within the overlap. */
+/** All app accesses except `own`, including its predecessor and successor within the overlap. */
 export async function deleteOtherAccesses(db: DbInterface, uid: number, own: string | null): Promise<number> {
   const r = await db.get<{ n: number }>(
     `WITH weg AS (DELETE FROM api_tokens WHERE user_id = $1 AND ($2::text IS NULL OR (token <> $2

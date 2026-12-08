@@ -174,7 +174,7 @@ export async function priceProbe(k: ManagementContext, uid: number, setNumber: s
   out.currency = await k.settings.userValue(uid, 'currency', DEFAULT_CURRENCY);
   // "BrickLink does not know the set": if it is set, fetchPrice silently delivers 0.
   const catalog = await k.catalog.catalogEntry(setNumber);
-  out.katalog = catalog ? { ...catalog, applies_as_unknown: withoutBricklinkPrice(catalog) } : null;
+  out.katalog = catalog ? { ...catalog, applies_as_unknown: withoutBricklinkPrice(catalog, k.clock.now()) } : null;
   // Exactly the call that finances makes.
   try {
     out.finances_price = await k.finances.fetchPrice(setNumber, chosen, 'sold', out.currency, out.ttl_hours);

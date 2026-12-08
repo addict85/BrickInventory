@@ -36,11 +36,14 @@ function testApp(maxMs, adminUser = {}) {
   const app = express();
   app.use(session({ secret: 'test-geheimnis', resave: false, saveUninitialized: false }));
   app.use(
-    sessionMaxDuration({
-      maxMs,
-      adminMaxMs: adminUser.maxMs ?? maxMs,
-      adminIdleMs: adminUser.idleMs ?? LANG,
-    }),
+    sessionMaxDuration(
+      {
+        maxMs,
+        adminMaxMs: adminUser.maxMs ?? maxMs,
+        adminIdleMs: adminUser.idleMs ?? LANG,
+      },
+      require('./helpers/sources').testServices().clock,
+    ),
   );
   app.post('/anmelden', async (req, res) => {
     const admin = req.query.admin === '1';

@@ -30,7 +30,7 @@ const { inSystemContext, asRequest } = require(path.join(__dirname, '..', 'dist'
 const PID = 'SELECT pg_backend_pid() AS p';
 
 test('queries next to a transaction', { concurrency: 1 }, async t => {
-  const k = mod.dbConfigFromEnvironment();
+  const k = mod.dbConfigFromEnvironment(require('./helpers/sources').currentConfig());
   const db = mod.createDb({ ...k, system: { ...k.connection } });
   try {
     await db.get(PID);
