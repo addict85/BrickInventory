@@ -456,6 +456,24 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
   einen frischen Beweis; ältere Apps bekommen 400.
 - **HSTS:** `includeSubDomains` nur mit `HSTS_INCLUDE_SUBDOMAINS=1`.
 - **Diese Fassung:**
+  - **Mail bei Anmeldung von einem neuen Gerät (0151):** Die Datenbank legt für
+    jede neue Browser-Sitzung und jedes neue App-Token eine Meldung an; der Dienst
+    `jobs` schickt sie (Auftrag `sign_in_notices`, alle zwei Minuten). Nichts zu
+    tun mit Docker: `db-grants` vergibt die Rechte nach der Migration. Ohne Docker
+    `postgres/app-role.sh` nach der Migration ausführen. Bestehende Konten gelten
+    als schon angemeldet: Die erste Anmeldung jedes Browsers nach dem Update meldet
+    eine Mail (danach kennt die Datenbank sein Geräte-Cookie). Ohne Mailserver steht
+    die Meldung im Verwaltungsprotokoll (`new_device_unmailed`). Eigene Werkzeuge,
+    die als Laufzeit- oder Systemrolle `known_devices` oder `sign_in_notices`
+    schreiben wollen, dürfen das nicht; ein ersetztes Token lässt sich nicht mehr
+    zurückverlängern. Prüfen:
+
+    ```bash
+    docker compose exec postgres psql -U brickinventory -d brickinventory -c \
+      "SELECT r, has_table_privilege(r, 'sign_in_notices', 'DELETE') AS loeschen, has_function_privilege(r, 'confirm_known_device(text,text)', 'EXECUTE') AS geraet FROM unnest(ARRAY['brickinventory_app', 'brickinventory_system_web', 'brickinventory_system']) r"
+    ```
+
+    Erwartet: `loeschen` überall `f`, `geraet` nur bei den beiden Systemrollen `t`.
   - **Datenbank weist das Konto nach (0150), neue Jobs-Rolle**
     ([Jobs-Rolle](#jobsrolle)): Vor dem Update `sh scripts/check-image.sh`
     (legt `./geheimnisse/db_jobs_password` an; wer selbst baut:

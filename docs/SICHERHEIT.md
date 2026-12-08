@@ -77,9 +77,10 @@ Aufräumen über alle Konten). Der Web-Prozess hat nur
   `parts.part_number`/`source`, `minifigs.fig_number`) für die Übersichten der
   Verwaltung, dazu den Stand je Konto (`parts_version_user`), den Trigger beim
   Löschen eines Kontos hochzählen;
-- zwei Funktionen der Eigentümerin: `konten_mit_set()` (nur die Zahl der Konten
-  mit einem Set) und `konto_aus_sicherungen_loeschen()` (ein gelöschtes Konto
-  auch aus den Kopien vor Migrationen).
+- drei Funktionen der Eigentümerin: `konten_mit_set()` (nur die Zahl der Konten
+  mit einem Set), `konto_aus_sicherungen_loeschen()` (ein gelöschtes Konto
+  auch aus den Kopien vor Migrationen) und `confirm_known_device()` (Gerät bei
+  der Anmeldung, 0151). `known_devices` und `sign_in_notices` erreicht sie nicht.
 
 Gutscheine, Kaufpreise, Sammlung, Papierkorb, Merkliste, Preisalarme,
 Teilezusammenfassungen, Importe, Idempotenz und die Kopien vor Migrationen
@@ -95,18 +96,52 @@ Ein Konto nach dem anderen still über `app.account` lesen geht nicht mehr, und 
 Hashes, die die Web-Systemrolle in `user_sessions` und `api_tokens` lesen darf,
 taugen nicht als Nachweis.
 
-Bleibt, und das ist das grösste Restrisiko: Die Web-Systemrolle schreibt
-`user_sessions` und `api_tokens` (Sitzungsspeicher, Anmeldung, QR-Kopplung) und
-liest die Sitzungsversion. Wer Code im Web-Prozess ausführt, kann damit selbst
-eine Sitzungszeile oder ein Token für ein beliebiges aktives Konto anlegen und es
-danach nachweisen — ohne Mail, aber mit einer Zeile, die in den Sitzungen bzw.
-App-Zugängen des Kontos erscheint und in Sicherungen bleibt. Ebenso setzt er über
-die Web-Systemrolle Passwörter und Verwalterrecht; das ist laut (Mails an das
-Konto, Verwaltungsprotokoll), aber möglich. Schliessen liesse sich das nur, wenn
-die Datenbank auch die Anmeldung selbst prüft — eine Funktion, die eine Sitzung
-nur gegen Passwort-, Passkey- oder Einmalnachweis anlegt — statt dem Prozess zu
-glauben, der sie anlegt. Das ist ein Umbau der Anmeldung (argon2 läuft in der
-App, nicht in PostgreSQL) und nicht Teil dieser Stufe.
+Die Web-Systemrolle schreibt `user_sessions` und `api_tokens` (Sitzungsspeicher,
+Anmeldung, QR-Kopplung) und liest die Sitzungsversion. Wer Code im Web-Prozess
+ausführt, kann damit selbst eine Sitzungszeile oder ein Token für ein beliebiges
+aktives Konto anlegen und es nachweisen. **Still geht das nicht mehr**
+(Migration 0151): Trigger der Eigentümerin schreiben für jede Zeile, die ein
+Konto bekommt (INSERT, Upsert, geänderte `userId` oder `sid`, neues oder
+umgeschriebenes Token) eine Meldung in `sign_in_notices`; der Dienst `jobs`
+schickt sie nach rund zwei Minuten als Mail „Neue Anmeldung“ mit „Das war ich
+nicht – Konto sperren“, höchstens eine je Konto und Stunde
+(`src/account/signInNotices.ts`). Laufzeit- und Web-Systemrolle können die
+Meldungen weder ändern noch löschen und `known_devices` nicht schreiben. Fallen
+lassen kann eine Meldung nur die Datenbank selbst:
+- `confirm_known_device()` mit dem Geheimnis des Geräte-Cookies `__Host-device`
+  (256 Bit, httpOnly, 400 Tage), dessen SHA-256 für dieses Konto schon bekannt
+  ist. Ein unbekanntes Gerät wird nur zusammen mit einer offenen Meldung
+  eingetragen — über eine ältere Sitzung lässt sich keines still bekannt machen.
+- das erste Gerät eines Kontos, das noch nie eine Sitzung, ein Token, eine
+  Meldung oder ein Gerät hatte; Konten von vor 0151 tragen dafür eine Marke.
+- eine Token-Erneuerung, bei der beim COMMIT der lebende Vorgänger desselben
+  Kontos und derselben Familie auf das neue Token zeigt, auf die Überlappung
+  gekürzt ist und keinen anderen Nachfolger hat (aufgeschobener
+  Constraint-Trigger). Ein ersetzter Vorgänger lässt sich danach nicht wieder
+  beleben (`sign_in_token_guard`).
+— `sign-in-notices-db`.
+
+Was bleibt, ehrlich:
+- **Gerade aktive Sitzungen und Geräte:** Anfragen, die während des Einbruchs
+  durch den Prozess laufen, zeigen ihm Sitzungs-ID, Token und Geräte-Cookie. Damit
+  liest er dieses Konto ohne neue Zeile, und mit dem Geräte-Geheimnis legt er
+  eine Sitzung an, die als bekanntes Gerät gilt.
+- **Mail umleiten oder abschalten:** Die Web-Systemrolle schreibt
+  `global_settings` (SMTP-Server, Benutzer, Absender) und `users.email`. Wer den
+  Versand abschaltet, lässt die Meldungen ungesendet; `jobs` trägt sie dann ins
+  Verwaltungsprotokoll ein (`new_device_unmailed`), das nur anfügbar ist. Wer den
+  SMTP-Server oder die Adresse des Kontos auf sich umstellt, liest die Mail
+  selbst; beides bleibt als Änderung sichtbar, wird aber nicht gemeldet.
+- **Gefälschte Erneuerung:** Sie bleibt ohne Mail, beendet aber das Token des
+  echten Geräts nach fünf Minuten; die App meldet sich ab bzw. meldet die
+  Wiederverwendung (`token_reused`), sobald der Angreifer das neue Token benutzt.
+- **Ein Konto ohne jede Anmeldung** (neu angelegt, noch nie angemeldet): Die
+  erste Sitzung darauf gilt als erstes Gerät. Das echte erste Gerät meldet dann
+  eine neue Anmeldung.
+- **Passwörter und Verwalterrecht** setzt die Web-Systemrolle weiterhin; das ist
+  laut (Mails an das Konto, Verwaltungsprotokoll), aber möglich. Ganz schliessen
+  liesse sich das nur, wenn die Datenbank die Anmeldung selbst prüft (argon2 läuft
+  in der App, nicht in PostgreSQL).
 
 Mit `ROLE=beides` hat der eine Prozess die Jobs-Rolle; eingeschleuster Code darf
 dort jedes Konto per `assert_account()` nennen, der Gewinn gegen Codeausführung
@@ -242,14 +277,15 @@ Datenbank — im Betrieb nicht einschalten oder `log_parameter_max_length = 0` s
   Die Mail an die alte Adresse trägt „Das war ich nicht“: ein Einmal-Link,
   der die Adressänderung zurücknimmt und alle Zugänge beendet — `email-not-me-db`.
   Die Hinweis-Mails nach Passwortwechsel, abgeschaltetem zweitem Faktor, neuem App-Zugang,
-  neuem Passkey, neuer QR-Kopplung und Haushaltsbeitritt tragen
+  neuem Passkey, neuer QR-Kopplung, Haushaltsbeitritt und neuem Gerät tragen
   „Das war ich nicht – Konto sperren“: ein signierter Link (7 Tage, einmal gültig,
-  `src/account/accountLock.ts`), der alle Sitzungen, Tokens und Passkeys beendet, wie
+  `src/account/accountLock.ts`), der alle Sitzungen, Tokens und Passkeys beendet, die bekannten
+  Geräte vergisst (0151), wie
   „Passwort vergessen“ die Verknüpfung mit Hauptkonten und offene Haushaltseinladungen
   löst, eine offene Adressänderung verwirft und das Passwort durch ein unbekanntes ersetzt;
   die Mail `account_locked` nennt, was wegfiel. Zurück nur über „Passwort vergessen“,
   Eintrag `account_locked` im Verwaltungsprotokoll — `account-lock-db`,
-  `account-lock-more-notices-db`, `mail-link-lock-ui`. Eine Signatur, die nicht aus
+  `account-lock-more-notices-db`, `sign-in-notices-db`, `mail-link-lock-ui`. Eine Signatur, die nicht aus
   64 Hex-Zeichen besteht, ist „Link ungültig“ (`sameSignature` in `src/infra/secret.ts`).
 - Der Code beim Einrichten des zweiten Faktors hat eine Bremse je Konto
   **und** Zugang (Sitzung, gehasht, oder Token-Familie über `created_at`, das
@@ -341,6 +377,10 @@ Datenbank — im Betrieb nicht einschalten oder `log_parameter_max_length = 0` s
 - Hinweis-Mails bei neuem App-Token und QR-Zugang (Inhaber), neuem Verwalter
   und vom Verwalter entferntem zweitem Faktor (alle Verwalter, das Konto
   selbst): `src/account/accountNotice.ts` — `access-hint-db`.
+- Mail „Neue Anmeldung“ bei jedem neuen Gerät (Browser ohne bekanntes
+  Geräte-Cookie, jedes neue App-Token ausser einer Erneuerung), von der Datenbank
+  erzwungen und vom Dienst `jobs` versandt, mit „Konto sperren“; siehe
+  „Codeausführung im Prozess“ — `sign-in-notices-db`.
 - Wiederherstellungscodes: 80 Bit, als HMAC mit Teilschlüssel des
   Datenschlüssels und an das Konto gebunden — `second-factor-db`. Codes von vor
   dem 01.11.2026 (50 Bit, SHA-256) gelten nur noch 90 Tage ab dem Update (0122);

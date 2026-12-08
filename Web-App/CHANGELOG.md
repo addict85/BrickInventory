@@ -15,6 +15,11 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## Jüngste Fassung
 
+- Mail „Neue Anmeldung“, wenn sich ein neues Gerät anmeldet (Browser ohne bekanntes
+  Geräte-Cookie `__Host-device`, jedes neue App-Token ausser einer Erneuerung), mit „Das war ich
+  nicht – Konto sperren“. Die Datenbank legt die Meldung an (Migration 0151), der Dienst `jobs`
+  schickt höchstens eine Mail je Konto und Stunde; der Web-Prozess kann sie nicht unterdrücken.
+  Ohne Mailserver steht sie im Verwaltungsprotokoll (UPGRADE.md, „Diese Fassung“).
 - Gutscheine aufdecken (PIN, PDF, Export) verlangt einmal einen Nachweis (Passkey, Passwort oder
   zweiter Faktor) und bleibt dann 5 Minuten ohne Gutscheinschritt offen, höchstens 30 Minuten. Das
   erste Aufdecken je Zugang meldet eine Hinweis-Mail. App-Zugänge ohne Geräteschlüssel bekommen
@@ -27,7 +32,7 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
   keinen neuen Schlüssel an, solange `./data` Daten enthält (UPGRADE.md#schluessel-ordner).
 - PostgreSQL kommt als eigenes, signiertes Image mit dem Rollenskript
   (`POSTGRES_IMAGE`); nach den Migrationen richtet der Dienst `db-grants` die Rechte ein.
-- `db/base.sql` reicht bis Migration 0147.
+- `db/base.sql` reicht bis Migration 0151.
 - Protokollzeile mit englischen Schlüsseln (`time`, `level`, `context`).
 - `Idempotency-Key` gilt 72 Stunden, länger als die App wiederholt.
 - Ein Startverbot (Superuser, Zeilenschutz umgangen) erscheint als eigene Meldung,
