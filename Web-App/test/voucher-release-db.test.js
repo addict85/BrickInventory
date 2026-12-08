@@ -147,7 +147,8 @@ test('voucher reveal window in the browser', { concurrency: 1 }, async t => {
   await t.test('with a factor the password alone does not unlock, its code does', async () => {
     await zf.beginSetup(factor);
     const secret = (await db.get('SELECT secret FROM second_factor WHERE user_id = $1', [factor])).secret;
-    const code = off => zf.hotp(zf.fromBase32(decrypt(secret, zf.secondFactorContext(factor))), zf.timeStep() + off);
+    const code = off =>
+      zf.hotp(zf.fromBase32(decrypt(secret, zf.secondFactorContext(factor))), zf.timeStep(Date.now()) + off);
     const codes = await zf.confirmSetup(factor, code(0));
     assert.ok(Array.isArray(codes), 'Precondition: factor active');
     const id2 = await card(factor);
