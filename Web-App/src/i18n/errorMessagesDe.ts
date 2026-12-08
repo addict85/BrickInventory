@@ -111,6 +111,8 @@ export const DE = {
   set_number_required: 'set_number erforderlich',
   set_parameter_missing: 'Parameter set fehlt',
   barcode_not_a_set: 'Kein Set für „{barcode}“ gefunden. Bitte Setnummer manuell eingeben.',
+  barcode_sources_slow:
+    'Die Set-Quellen antworten gerade langsam. Die Suche läuft weiter – bitte in ein paar Sekunden nochmals scannen oder die Setnummer eingeben.',
   part_not_manual: 'Teil nicht gefunden oder nicht manuell hinzugefügt',
   color_required: 'color_id erforderlich (die neue Farbe)',
   minifig_not_manual: 'Minifigur nicht gefunden oder nicht manuell hinzugefügt',

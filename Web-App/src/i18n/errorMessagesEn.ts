@@ -110,6 +110,8 @@ export const EN: Record<keyof typeof DE, string> = {
   set_number_required: 'set_number is required',
   set_parameter_missing: 'Parameter “set” is missing',
   barcode_not_a_set: 'No set found for “{barcode}”. Please enter the set number manually.',
+  barcode_sources_slow:
+    'The set sources are answering slowly. The search continues – please scan again in a few seconds or enter the set number.',
   part_not_manual: 'Part not found, or not added manually',
   color_required: 'color_id is required (the new colour)',
   minifig_not_manual: 'Minifigure not found, or not added manually',

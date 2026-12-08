@@ -16909,6 +16909,7 @@
           "set_number_required",
           "set_parameter_missing",
           "barcode_not_a_set",
+          "barcode_sources_slow",
           "part_not_manual",
           "color_required",
           "minifig_not_manual",

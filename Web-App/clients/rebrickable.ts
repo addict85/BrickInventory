@@ -115,7 +115,8 @@ async function httpsGetRobust(
     if (r.status === 429) {
       const wait = parseThrottleWait(r.body.toString('utf-8'));
       log.info(`[rebrickable] 429 throttled, waiting ${wait}ms...`);
-      kl.method.throttle.foreground.throttle(wait);
+      // Pauses Rebrickable for every process; another host's 429 (instruction images) says nothing.
+      if (new URL(url).hostname === 'rebrickable.com') kl.method.throttle.foreground.throttle(wait);
       if (attempt < 3) {
         await sleep(wait);
         continue;

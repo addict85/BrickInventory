@@ -172,6 +172,7 @@ admin_log: SELECT, INSERT
 api_cadence: rows
 api_calls: rows
 app_logs: rows
+barcode_sets: rows
 bl_mapping: rows
 catalog_cache: rows
 exchange_rates: rows

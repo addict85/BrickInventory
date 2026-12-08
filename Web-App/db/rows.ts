@@ -79,6 +79,12 @@ export interface Tables {
     message: string;
     logged_at: Date;
   };
+  barcode_sets: {
+    barcode: string;
+    set_number: string;
+    source: string;
+    created_at: Date;
+  };
   bl_mapping: {
     type: string;
     rb_id: string;

@@ -28,6 +28,8 @@ const os = require('node:os');
 const path = require('node:path');
 
 process.env.IMAGE_FETCHES_PER_MINUTE = '1000';
+// The number resolution needs up to six throttled Rebrickable calls; the scan budget is barcode-lookup-db's.
+process.env.BARCODE_BUDGET_MS = '60000';
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
 const { buildAndRequire, testServices, asAccount } = require('./helpers/sources');
 const _req = buildAndRequire();

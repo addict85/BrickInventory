@@ -19,10 +19,18 @@ export function setMaster(db: DbInterface, setNumber: string) {
   );
 }
 
+/** For the barcode answer, so that a set the catalog knows needs no Rebrickable call: Rebrickable's
+ * image first as its API would answer, the figures also from the CSV inventory. */
 export function setCatalog(db: DbInterface, setNumber: string) {
   return db.get<SetMaster>(
-    `SELECT ${SET.name} AS name, c.image_local, c.image_url, ${SET.year} AS year,
-           ${SET.parts} AS pieces, ${SET.theme} AS theme, ${SET.minifigs} AS minifigs
+    `SELECT ${SET.name} AS name, c.image_local, COALESCE(NULLIF(rs.set_img_url, ''), c.image_url) AS image_url,
+           ${SET.year} AS year, ${SET.parts} AS pieces, ${SET.theme} AS theme,
+           COALESCE(${SET.minifigs},
+             (SELECT CASE WHEN COUNT(i.id) > 0 THEN COALESCE(SUM(m.quantity), 0)::int END
+                FROM rb_inventories i LEFT JOIN rb_inventory_minifigs m ON m.inventory_id = i.id
+               WHERE i.id = (SELECT n.id FROM rb_inventories n WHERE n.set_num = rs.set_num
+                              ORDER BY n.version DESC LIMIT 1))) AS minifigs,
+           ${SET.name} = 'Set ' || rs.set_num AND ${SET.year} IS NULL AS placeholder
       FROM rb_sets rs LEFT JOIN rb_themes rt ON rt.id = rs.theme_id
       LEFT JOIN set_catalog c ON c.set_number = rs.set_num
      WHERE rs.set_num = $1`,
