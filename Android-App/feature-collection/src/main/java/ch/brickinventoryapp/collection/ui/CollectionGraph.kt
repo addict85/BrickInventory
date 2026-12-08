@@ -204,6 +204,7 @@ private fun GalleryBesideDetailRoute(
                 }
             },
             gridState = gridState,
+            onCloseDetail = { navController.popBackStack() },
             detail = detail,
         )
     }

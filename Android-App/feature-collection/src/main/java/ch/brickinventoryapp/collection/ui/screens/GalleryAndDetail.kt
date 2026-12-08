@@ -34,9 +34,12 @@ public fun GalleryAndDetail(
     onSearchBarcode: () -> Unit = {},
     /** Only an admin can enter the Rebrickable key; the empty collection says so to the others. */
     admin: Boolean = false,
+    /** Closes the open detail; back then closes it before it leaves the gallery, as in [ListAndDetail]. */
+    onCloseDetail: (() -> Unit)? = null,
     detail: @Composable () -> Unit,
 ) {
     ListAndDetail(
+        onCloseDetail = onCloseDetail.takeIf { open != null },
         list = {
             CompositionLocalProvider(LocalOpenDetail provides open) {
                 GalleryRoute(vm = gallery, entryVm = entryVm, imageLoader = imageLoader,
