@@ -15,6 +15,7 @@ export const viewOf = (req: AuthedRequest & { queryArgs: { accounts?: string | u
   user: req.apiUser.user_id,
   accounts: req.queryArgs.accounts,
 });
+
 export function bearerToken(req: { headers: { authorization?: string | undefined } }): string | null {
   const auth = req.headers.authorization || '';
   return auth.startsWith('Bearer ') ? auth.slice(7) : null;
