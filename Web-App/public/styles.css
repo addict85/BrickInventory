@@ -175,7 +175,7 @@
 
     nav{background:var(--sur);border-bottom:1px solid var(--bdr);display:flex;padding:0 1rem;overflow-x:auto;position:sticky;top:var(--header-h);z-index:99;scrollbar-width:none;-ms-overflow-style:none}
     nav::-webkit-scrollbar{display:none}
-    .ntab{background:none;border:0;border-bottom:2px solid transparent;font-family:inherit;padding:12px 13px;cursor:pointer;font-size:var(--fs-3);font-weight:600;color:var(--mut);border-bottom:2px solid transparent;transition:all .15s;display:flex;align-items:center;gap:6px;white-space:nowrap;margin-bottom:-1px}
+    .ntab{background:none;border:0;text-decoration:none;line-height:normal;border-bottom:2px solid transparent;font-family:inherit;padding:12px 13px;cursor:pointer;font-size:var(--fs-3);font-weight:600;color:var(--mut);border-bottom:2px solid transparent;transition:all .15s;display:flex;align-items:center;gap:6px;white-space:nowrap;margin-bottom:-1px}
     @media (hover:hover){.ntab:hover{color:var(--txt)}}
     .ntab.active{color:var(--b600);border-bottom-color:var(--b600)}
     /* The admin pages have a tab but no place in the bar: they are reached through the menu. Parts and minifigs
@@ -1053,6 +1053,7 @@ select.selection-compact,.fg select.selection-compact{padding:.45rem .7rem;borde
    Without their own rule links were browser blue (#0000EE), also in dark mode. Buttons as links (.btn) keep their colour. */
 a{color:var(--b600);text-underline-offset:2px}
 @media (hover:hover){a:hover{text-decoration:underline}}
+.ntab:hover{text-decoration:none}
 @media (hover:hover){a.btn:hover{text-decoration:none}}
 
 /* ── Errors, connection, loading ──────────────────────────────────────────── */

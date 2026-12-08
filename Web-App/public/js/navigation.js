@@ -141,7 +141,11 @@ export function bindTabs() {
     // Avoid duplicate listeners
     if (t._tabBound) return;
     t._tabBound = true;
-    t.addEventListener('click', () => {
+    t.addEventListener('click', ev => {
+      // The tabs are links (#/path), so a new tab or window still works; a plain click switches in place and
+      // the router writes the address with the view's filters itself.
+      if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button > 0) return;
+      ev.preventDefault();
       document.querySelectorAll('.ntab').forEach(x => {
         x.classList.remove('active');
       });
