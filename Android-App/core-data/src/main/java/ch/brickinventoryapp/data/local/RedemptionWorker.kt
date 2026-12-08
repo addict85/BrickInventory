@@ -30,6 +30,8 @@ import ch.brickinventoryapp.data.redemption.RedemptionPlanner
 import ch.brickinventoryapp.data.redemption.RedemptionStep
 import ch.brickinventoryapp.data.redemption.redemptionStep
 import ch.brickinventoryapp.dataapi.language.AppLanguage
+import ch.brickinventoryapp.model.coroutines.BrickDispatchers
+import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.network.util.AppLog
 import ch.brickinventoryapp.network.util.NetworkPolicy
 import ch.brickinventoryapp.resources.R
@@ -38,6 +40,7 @@ import ch.brickinventoryapp.security.TokenEncryption
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -143,12 +146,24 @@ internal class RedemptionWorker @AssistedInject constructor(
 /** The job under the details' key, the same for scheduler and worker. */
 internal fun DevicesStore.jobStore() = JobStore(this::encryptDetail, this::openDetail)
 
+/** Whether a sign-out job still waits; it holds a token ciphertext under the token key. */
+internal fun interface PendingRedemptions {
+    suspend fun pending(): Boolean
+}
+
 /** One job per sign-out; without network it waits, failed it comes back with backoff. */
 internal class WorkManagerRedemption @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val device: DevicesStore,
     private val appLanguage: AppLanguage,
-) : RedemptionPlanner {
+    @param:Dispatcher(BrickDispatchers.IO) private val io: CoroutineDispatcher,
+) : RedemptionPlanner, PendingRedemptions {
+    // WorkManager tags every request with its worker class, jobs of older versions included.
+    override suspend fun pending(): Boolean = withContext(io) {
+        WorkManager.getInstance(context).getWorkInfosByTag(RedemptionWorker::class.java.name).get()
+            .any { !it.state.isFinished }
+    }
+
     override fun scheduleWork(job: RedemptionJob) {
         // Locked no ciphertext arises; then the user learns of it at the next start,
         // instead of the address lying readably in the queue.

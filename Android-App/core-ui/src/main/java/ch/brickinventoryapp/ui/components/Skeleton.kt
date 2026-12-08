@@ -66,10 +66,10 @@ public fun SkeletonRaster(
     // One shimmer for all tiles: if it runs across all of them together, it reads as one
     // surface loading. The tone comes from skeletonTone (Theme.kt), so the tiles
     // stand out from the background in every theme.
-    val gone by rememberInfiniteTransition(label = "skelett").animateFloat(
+    val gone by rememberInfiniteTransition(label = "skeleton").animateFloat(
         initialValue = -600f, targetValue = 1800f,
         animationSpec = infiniteRepeatable(tween(1400, easing = LinearEasing), RepeatMode.Restart),
-        label = "skelett-schimmer",
+        label = "skeleton-shimmer",
     )
     val reason = skeletonTone(MaterialTheme.colorScheme)
     val light = skeletonTone(MaterialTheme.colorScheme, 0.04f)

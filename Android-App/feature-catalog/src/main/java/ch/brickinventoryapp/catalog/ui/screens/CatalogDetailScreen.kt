@@ -66,7 +66,8 @@ import kotlinx.coroutines.launch
 
 /** What the catalog detail can trigger; every action does nothing unless overridden (preview, test). */
 public interface CatalogDetailActions {
-    public fun load(setNumber: String): Unit = Unit
+    /** Fetch the set anew after a failure; the first fetch starts with observing the state. */
+    public fun retry(): Unit = Unit
     public fun addToGallery(request: EntryRequest): Unit = Unit
 
     /** Add to watchlist; the target account as in the entry dialog and the web app (cat-m-owner). */
@@ -104,7 +105,6 @@ public fun CatalogDetailScreen(
     startAdding: Boolean = false,
 ) {
     val detail = loaded.dataOrNull()
-    LaunchedEffect(setNumber) { actions.load(setNumber) }
     var open by rememberSaveable { mutableStateOf(if (startAdding) CatalogDialog.ADD else null) }
     val ctx = LocalContext.current
     val addresses = LocalAddressRules.current
@@ -126,7 +126,7 @@ public fun CatalogDetailScreen(
     ) { padding ->
         when {
             loaded is Load.Failure -> StateHint(Modifier.padding(padding)) {
-                ErrorHint(loaded.message.sentence(), { actions.load(setNumber) }, loaded.kind)
+                ErrorHint(loaded.message.sentence(), actions::retry, loaded.kind)
             }
             detail == null -> LoadCircle(Modifier.padding(padding))
             else -> CatalogDetailContent(

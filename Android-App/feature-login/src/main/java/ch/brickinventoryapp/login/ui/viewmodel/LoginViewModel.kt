@@ -8,12 +8,17 @@ import ch.brickinventoryapp.login.ui.LoginForm
 import ch.brickinventoryapp.login.ui.LoginUiState
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.state.ui.viewmodel.Messages
+import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.logoutSequence
+import ch.brickinventoryapp.state.ui.viewmodel.servers
 import ch.brickinventoryapp.uistate.withoutError
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -47,6 +52,11 @@ internal class LoginViewModel @Inject constructor(
     internal val password = PasswordSignIn(page)
     internal val qr = QrSignIn(page, pins)
     internal val forms = AccountForms(page, messages)
+
+    /** Is registration open on this server? Asked while the sign-in screen is shown, anew per address. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    internal val registrationOpen: StateFlow<Boolean?> =
+        steps.session.servers().mapLatest { forms.registrationOpen() }.stateIn(viewModelScope, WHILE_SHOWN, null)
 
     init {
         // The open form and the admin checkbox survive a process death; the typed text lives

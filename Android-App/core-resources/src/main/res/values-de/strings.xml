@@ -860,7 +860,7 @@
 
     <!-- ══════════════ Server log ══════════════ -->
     <string name="admin_log_title">Server-Protokoll</string>
-    <string name="admin_log_minutes">Letzte %1$d Min</string>
+    <string name="admin_log_minutes">Letzte %1$d Min.</string>
     <string name="admin_log_empty">Keine Einträge in diesem Zeitraum.</string>
     <string name="admin_log_search">Protokoll durchsuchen</string>
     <string name="admin_log_no_match">Keine Einträge passen zum Filter</string>
@@ -985,9 +985,10 @@
     <string name="zf_title">Zweiter Faktor</string>
     <string name="zf_hint">Zusätzlich zum Passwort ein Code aus einer Authenticator-App. Schützt, falls jemand dein Passwort kennt.</string>
     <string name="zf_setup">Einrichten</string>
-    <string name="zf_step_app">Den Schlüssel in die Authenticator-App übernehmen und den Code eingeben, den sie zeigt.</string>
     <string name="zf_open_app">In Authenticator-App öffnen</string>
     <string name="zf_no_app">Keine Authenticator-App gefunden – den Schlüssel kopieren und von Hand eingeben.</string>
+    <string name="zf_step_type">In der Authenticator-App „Schlüssel eingeben“ wählen, diesen Schlüssel abtippen oder einfügen und den Code eingeben, den sie zeigt.</string>
+    <string name="zf_open_app_hint">Bequemer, wenn deine App Links annimmt: Das System gibt den Schlüssel an die App, die du in der Auswahl antippst – nur deine Authenticator-App wählen.</string>
     <string name="zf_copy_key">Schlüssel kopieren</string>
     <string name="zf_confirm_code">Code aus der App zur Bestätigung</string>
     <string name="zf_confirm">Bestätigen</string>
@@ -1460,7 +1461,19 @@
     <string name="mgmt_part_percent">%1$s %%</string>
     <string name="mgmt_part_megabytes">%1$s MB</string>
     <string name="mgmt_part_instruction_pending">%1$s · %2$s ausstehend</string>
-    <string name="mgmt_part_images_found">%1$s Set(s), %2$s Teil(e), %3$s Minifig(s)</string>
+    <string name="mgmt_part_images_found">%1$s, %2$s, %3$s</string>
+    <plurals name="mgmt_images_sets">
+        <item quantity="one">%1$d Set</item>
+        <item quantity="other">%1$d Sets</item>
+    </plurals>
+    <plurals name="mgmt_images_parts">
+        <item quantity="one">%1$d Teil</item>
+        <item quantity="other">%1$d Teile</item>
+    </plurals>
+    <plurals name="mgmt_images_figs">
+        <item quantity="one">%1$d Minifig</item>
+        <item quantity="other">%1$d Minifigs</item>
+    </plurals>
     <string name="mgmt_part_loaded">%1$s / %2$s geladen</string>
     <string name="mgmt_part_images_all_cached">Alle Bilder gespeichert</string>
     <plurals name="mgmt_part_all_mapped">

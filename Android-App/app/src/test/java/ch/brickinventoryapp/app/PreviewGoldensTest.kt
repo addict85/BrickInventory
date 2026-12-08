@@ -23,7 +23,7 @@ class PreviewGoldensTest {
         .includePrivatePreviews().getPreviews()
 
     /** Android-App/; Gradle starts the tests in the module folder. */
-    private val project = File("").absoluteFile.parentFile
+    private val project = checkNotNull(File("").absoluteFile.parentFile)
 
     private val areas = project.listFiles { f -> f.isDirectory && f.name.startsWith("feature-") }.orEmpty().sortedBy { it.name }
 

@@ -39,11 +39,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.account.ui.SecondFactorUiState
-import ch.brickinventoryapp.auth.SecretClipboard
 import ch.brickinventoryapp.auth.forTarget
-import ch.brickinventoryapp.auth.secretCopyable
 import ch.brickinventoryapp.model.step.StepAction
-import ch.brickinventoryapp.model.util.otpauthAddress
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.BrandsHeader
 import ch.brickinventoryapp.ui.components.ErrorMessage
@@ -62,7 +59,6 @@ import ch.brickinventoryapp.ui.theme.ReadingWidth
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.ui.theme.centeredUntil
-import ch.brickinventoryapp.ui.util.LocalSdkLevel
 import ch.brickinventoryapp.ui.util.NumericInput
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.loading
@@ -165,33 +161,9 @@ private fun MaskKey(
     onFactorCode: (String) -> Unit,
     onConfirm: (code: String) -> Unit,
 ) {
-    val context = LocalContext.current
-    val selectionTitle = stringResource(R.string.zf_open_app)
-    val tag = stringResource(R.string.app_name)
-    var withoutApp by rememberSaveable { mutableStateOf(false) }
-    PrivacyShield()
     LoginTitle(stringResource(R.string.zf_required_title))
-    Text(stringResource(R.string.zf_step_app), style = MaterialTheme.typography.bodyMedium)
-    Button(
-        onClick = {
-            val uri = otpauthAddress(uiState.otpauth)
-            withoutApp = uri == null || !openWithSelection(context, uri, selectionTitle)
-        },
-        modifier = Modifier.fillMaxWidth(),
-    ) { Text(stringResource(R.string.zf_open_app)) }
-    if (withoutApp) {
-        ErrorMessage(stringResource(R.string.zf_no_app))
-    }
-    Text(secret.chunked(4).joinToString(" "), fontFamily = FontFamily.Monospace,
-        style = MaterialTheme.typography.bodyLarge)
-    if (secretCopyable(LocalSdkLevel.current)) {
-        OutlinedButton(
-            onClick = { SecretClipboard.copy(context, tag, secret) },
-            modifier = Modifier.fillMaxWidth(),
-            colors = secondaryButtonColors(),
-            border = secondaryButtonRand(),
-        ) { Text(stringResource(R.string.zf_copy_key)) }
-    }
+    // The same way into the app as in the settings: typing first, the link as a convenience.
+    KeyForTheApp(secret, uiState.otpauth)
     OutlinedTextField(
         value = factorCode, onValueChange = { onFactorCode(NumericInput.quantity(it).take(8)) },
         label = { Text(stringResource(R.string.zf_confirm_code)) },

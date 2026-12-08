@@ -11,3 +11,9 @@ brickinventory:
   RepositoryArea:
     active: false
     areas: []
+  LoadInComposable:
+    active: false
+    loading: '^((load|refresh|fetch|reload)([A-Z]\w*)?|open)$'
+  ServiceLocal:
+    active: false
+    allowed: []

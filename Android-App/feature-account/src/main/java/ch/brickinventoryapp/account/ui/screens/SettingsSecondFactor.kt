@@ -213,30 +213,37 @@ private fun FreshCodes(codes: List<String>, onBack: () -> Unit) {
     Button(onClick = onBack, enabled = secured) { Text(stringResource(R.string.zf_codes_done)) }
 }
 
-/** The key: open the authenticator app with it, or type it in by hand (from API 33 also copy it). */
+/**
+ * The key: typed into the authenticator app is the main way, it works with every app and hands the secret to
+ * nobody else (from API 33 also copied). Opening the otpauth link is a convenience for apps that register it:
+ * the system's picker passes the secret to whichever app is chosen, so a hint says so.
+ */
 @Composable
-private fun KeyForTheApp(secret: String, otpauth: String?) {
+internal fun KeyForTheApp(secret: String, otpauth: String?) {
     val context = LocalContext.current
     val selectionTitle = stringResource(R.string.zf_open_app)
     val keyLabel = stringResource(R.string.app_name)
     var withoutApp by rememberSaveable { mutableStateOf(false) }
     PrivacyShield()
-    Text(stringResource(R.string.zf_step_app), style = MaterialTheme.typography.bodySmall)
-    Button(
+    Text(stringResource(R.string.zf_step_type), style = MaterialTheme.typography.bodySmall)
+    Text(secret.chunked(4).joinToString(" "), fontFamily = FontFamily.Monospace,
+        style = MaterialTheme.typography.titleMedium)
+    if (secretCopyable(LocalSdkLevel.current)) {
+        Button(onClick = { SecretClipboard.copy(context, keyLabel, secret) }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.zf_copy_key))
+        }
+    }
+    OutlinedButton(
         onClick = {
             val uri = otpauthAddress(otpauth)
             withoutApp = uri == null || !openWithSelection(context, uri, selectionTitle)
         },
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        colors = secondaryButtonColors(), border = secondaryButtonRand(),
     ) { Text(stringResource(R.string.zf_open_app)) }
+    Text(stringResource(R.string.zf_open_app_hint), style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (withoutApp) {
         ErrorMessage(stringResource(R.string.zf_no_app), style = MaterialTheme.typography.bodySmall)
-    }
-    Text(secret.chunked(4).joinToString(" "),
-        fontFamily = FontFamily.Monospace)
-    if (secretCopyable(LocalSdkLevel.current)) {
-        OutlinedButton(onClick = { SecretClipboard.copy(context, keyLabel, secret) }, colors = secondaryButtonColors(), border = secondaryButtonRand()) {
-            Text(stringResource(R.string.zf_copy_key))
-        }
     }
 }

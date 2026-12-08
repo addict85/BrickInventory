@@ -253,6 +253,7 @@ internal fun WantedAndDetail(
     }
     if (sideBySide && selection != null) {
         ListAndDetail(
+            onCloseDetail = { open = null },
             list = list,
             detail = {
                 // key: a different watchlist item is a different detail (dialogs, zoom close).

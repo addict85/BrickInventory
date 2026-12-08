@@ -12,11 +12,11 @@ case "${ROUTE:-secret}" in
     echo "::warning title=Schlüssel als Secret::The release key is a GitHub secret. Switch to ANDROID_SIGNIERWEG=offline and delete the secrets (docs/ANDROID-RELEASE.md, step 7)." ;;
   *) echo "::error::ANDROID_SIGNIERWEG=“$ROUTE” is neither offline nor secret. Nothing is signed."; exit 1 ;;
 esac
-case "${BUNDLE_KEY:-app}" in
-  upload) ;;
+# Play App Signing with its own upload key is the default; `app` is only an explicit way back.
+case "${BUNDLE_KEY:-upload}" in
+  upload) BUNDLE_KEY=upload ;;
   app)
-    BUNDLE_KEY=app
-    echo "::warning title=Kein Upload-Schlüssel::The app bundle carries the app key. Set up a separate upload key for Google Play (ANDROID_AAB_SCHLUESSEL=upload, docs/ANDROID-RELEASE.md, step 8)." ;;
+    echo "::warning title=Kein Upload-Schlüssel::ANDROID_AAB_SCHLUESSEL=app: the app bundle carries the app key. Register an upload key with Google Play and remove the variable (docs/ANDROID-RELEASE.md, step 8)." ;;
   *) echo "::error::ANDROID_AAB_SCHLUESSEL=“$BUNDLE_KEY” is neither upload nor app. Nothing is signed."; exit 1 ;;
 esac
 { echo "route=$ROUTE"; echo "bundle_key=$BUNDLE_KEY"; } >> "$GITHUB_OUTPUT"

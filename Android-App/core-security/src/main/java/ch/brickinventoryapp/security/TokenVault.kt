@@ -63,8 +63,22 @@ internal class KeystoreTokenVault(
     private val deviceSecure: () -> Boolean = { true },
 ) : TokenEncryption {
 
+    /**
+     * Only ever generated with the unlocked condition, never through the fallback below: a key here is known
+     * to be strong, which the one under [alias] cannot prove (the Keystore does not report the condition).
+     */
+    private val lockedAlias = alias + LOCKED_SUFFIX
+
     private fun key(): SecretKey? =
         bund.fetch(alias) ?: if (readOnly) null else create()
+
+    /** With a screen lock an [onlyUnlocked] vault writes only under [lockedAlias]; otherwise as before. */
+    private fun writeKey(): Pair<String, SecretKey> =
+        if (onlyUnlocked && deviceSecure()) {
+            PREFIX_LOCKED to (bund.fetch(lockedAlias) ?: bund.generate(lockedAlias, onlyUnlocked = true))
+        } else {
+            PREFIX_AAD to checkNotNull(key())
+        }
 
     // Android 12–14 refuses the unlocked condition without a screen lock ("System error").
     // Such a device is never locked, so the condition protects nothing there; without the
@@ -81,11 +95,12 @@ internal class KeystoreTokenVault(
 
     override fun encryptBytes(plaintext: ByteArray): String {
         check(!readOnly) { "Legacy vault does not encrypt" }
+        val (prefix, k) = writeKey()
         val c = Cipher.getInstance(TRANSFORMATION)
-        c.init(Cipher.ENCRYPT_MODE, key())
+        c.init(Cipher.ENCRYPT_MODE, k)
         c.updateAAD(AAD)
         val secret = c.doFinal(plaintext)
-        return PREFIX_AAD + Base64.getEncoder().encodeToString(c.iv + secret)
+        return prefix + Base64.getEncoder().encodeToString(c.iv + secret)
     }
 
     /** For callers who only know „readable or not“; a locked Keystore also reads as null here. */
@@ -100,9 +115,10 @@ internal class KeystoreTokenVault(
     override fun openBytes(saved: String): ByteArray? = openBytesWithRetry { decryptRaw(saved) }
 
     private fun decryptRaw(saved: String): ByteArray? {
-        val withAad = saved.startsWith(PREFIX_AAD)
-        val raw = Base64.getDecoder().decode(saved.removePrefix(PREFIX_AAD))
-        val k = key()
+        val locked = saved.startsWith(PREFIX_LOCKED)
+        val withAad = locked || saved.startsWith(PREFIX_AAD)
+        val raw = Base64.getDecoder().decode(saved.removePrefix(PREFIX_LOCKED).removePrefix(PREFIX_AAD))
+        val k = if (locked) bund.fetch(lockedAlias) else key()
         if (raw.size <= IV_LENGTH || k == null) return null
         val c = Cipher.getInstance(TRANSFORMATION)
         c.init(Cipher.DECRYPT_MODE, k, GCMParameterSpec(GCM_TAG_BITS, raw, 0, IV_LENGTH))
@@ -110,9 +126,22 @@ internal class KeystoreTokenVault(
         return c.doFinal(raw, IV_LENGTH, raw.size - IV_LENGTH)
     }
 
-    override fun stale(saved: String): Boolean = !saved.startsWith(PREFIX_AAD)
+    // A key made without a lock may lack the condition; once the device has a lock, the start
+    // (LegacyTokenTakeover, StoreKey) re-encrypts under [lockedAlias] and drops the old alias.
+    override fun stale(saved: String): Boolean = when {
+        saved.startsWith(PREFIX_LOCKED) -> false
+        !saved.startsWith(PREFIX_AAD) -> true
+        else -> onlyUnlocked && deviceSecure()
+    }
 
-    override fun forgetNow() = bund.delete(alias)
+    override fun forgetLegacyStock() {
+        if (onlyUnlocked && bund.fetch(lockedAlias) != null) bund.delete(alias)
+    }
+
+    override fun forgetNow() {
+        bund.delete(alias)
+        bund.delete(lockedAlias)
+    }
 
     companion object {
         private const val ALIAS = "brickinventory_auth_token"
@@ -123,6 +152,9 @@ internal class KeystoreTokenVault(
         private const val GCM_TAG_BITS = 128
         /** Base64 doesn't know a colon. Whoever strips `a1:` fails on the AAD, instead of reading it as legacy data. */
         private const val PREFIX_AAD = "a1:"
+        /** Like [PREFIX_AAD], under the key of [lockedAlias]. */
+        private const val PREFIX_LOCKED = "l1:"
+        private const val LOCKED_SUFFIX = "_sperre"
         private val AAD = "token".toByteArray(Charsets.UTF_8)
     }
 }

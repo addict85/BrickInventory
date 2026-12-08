@@ -97,11 +97,7 @@ private fun NavGraphBuilder.loginTarget(navigation: LoginNavigation) {
         val loginUiState by loginVm.loginState.collectAsStateWithLifecycle()
         val activity = LocalContext.current
         val passkeys = remember(activity) { CredentialManagerQuery(activity) }
-        // Once on entering: is registration even open?
-        // Reachable without signing in — the question does come before there
-        // is an account. `Unit` as the key: exactly once per setup, not
-        // on every state change.
-        LaunchedEffect(Unit) { loginVm.forms.openCheckRegistration() }
+        val registrationOpen by loginVm.registrationOpen.collectAsStateWithLifecycle()
         LoginOrServerStart(state.startupStatus, state.isLoggedIn, navigation::loggedIn) { LoginScreen(
             state = LoginScreenState(
                 serverUrl = state.serverUrl,
@@ -109,7 +105,7 @@ private fun NavGraphBuilder.loginTarget(navigation: LoginNavigation) {
                 qrConfirmation = loginUiState.qrConfirmation,
                 codeNeeded = loginUiState.codeNeeded,
                 form = loginUiState.form,
-                registrationOpen = loginUiState.registrationOpen,
+                registrationOpen = registrationOpen,
                 account = loginUiState.account,
                 message = loginUiState.message,
                 hint = loginUiState.hint,

@@ -10,16 +10,24 @@ import io.gitlab.arturbosch.detekt.api.RuleSet
 import io.gitlab.arturbosch.detekt.api.RuleSetProvider
 import io.gitlab.arturbosch.detekt.api.Severity
 import io.gitlab.arturbosch.detekt.api.config
+import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtClass
+import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
+import org.jetbrains.kotlin.psi.KtLambdaExpression
+import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtParameter
+import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtTypeAlias
+import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
+import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
 
 /** The project's structure rules; config/detekt/detekt.yml and the module files switch them on. */
 public class BrickInventoryRules : RuleSetProvider {
     override val ruleSetId: String = "brickinventory"
 
     override fun instance(config: Config): RuleSet =
-        RuleSet(ruleSetId, listOf(StateWidth(config), MoneyAsDouble(config), RepositoryArea(config)))
+        RuleSet(ruleSetId, listOf(StateWidth(config), MoneyAsDouble(config), RepositoryArea(config),
+            LoadInComposable(config), ServiceLocal(config)))
 }
 
 /**
@@ -108,5 +116,71 @@ public class RepositoryArea(config: Config = Config.empty) : Rule(config) {
     private companion object {
         const val SUFFIX = "RepositoryImpl"
         val AREA = Regex("""\b\w+Api\b""")
+    }
+}
+
+/**
+ * A screen loads in its ViewModel, while someone observes the state (INVARIANTEN.md, „Bildschirme sind
+ * zustandslos“): a LaunchedEffect that loads runs again after every recreation and is invisible to tests
+ * without Compose, and a dispatcher in a composable moves work the ViewModel owns into the UI.
+ */
+public class LoadInComposable(config: Config = Config.empty) : Rule(config) {
+    override val issue: Issue = Issue(javaClass.simpleName, Severity.Maintainability,
+        "Load in the ViewModel, not in a LaunchedEffect or on a dispatcher in a composable.", Debt.TWENTY_MINS)
+
+    /** Calls in a LaunchedEffect that load: `load…`, `refresh…`, `fetch…`, `reload…` and a bare `open`. */
+    private val loading: String by config("""^((load|refresh|fetch|reload)([A-Z]\w*)?|open)$""")
+
+    override fun visitCallExpression(expression: KtCallExpression) {
+        super.visitCallExpression(expression)
+        if (expression.calleeExpression?.text != "LaunchedEffect") return
+        val pattern = Regex(loading)
+        // valueArguments include the trailing lambda.
+        val body = expression.valueArguments.mapNotNull { it.getArgumentExpression() as? KtLambdaExpression }
+        for (call in body.flatMap { it.collectDescendantsOfType<KtCallExpression>() }) {
+            val name = call.calleeExpression?.text ?: continue
+            if (pattern.matches(name)) {
+                report(CodeSmell(issue, Entity.from(call),
+                    "$name() in a LaunchedEffect: load in the ViewModel when the state is observed (stateIn WHILE_SHOWN)."))
+            }
+        }
+    }
+
+    override fun visitDotQualifiedExpression(expression: KtDotQualifiedExpression) {
+        super.visitDotQualifiedExpression(expression)
+        if (expression.receiverExpression.text.substringAfterLast('.') != "Dispatchers") return
+        if (expression.getStrictParentOfType<KtDotQualifiedExpression>()?.receiverExpression == expression) return
+        val function = expression.getStrictParentOfType<KtNamedFunction>() ?: return
+        if (function.annotationEntries.none { it.shortName?.asString() == "Composable" }) return
+        report(CodeSmell(issue, Entity.from(expression),
+            "${expression.text} in the composable ${function.name}: the ViewModel chooses the dispatcher."))
+    }
+}
+
+/**
+ * CompositionLocals are for what every composable may read implicitly: theme, layout, platform. A service in
+ * a local is a hidden parameter: screens cannot be shown without it, and tests forget to provide it.
+ * [allowed] names the exceptions, each with its reason in detekt.yml.
+ */
+public class ServiceLocal(config: Config = Config.empty) : Rule(config) {
+    override val issue: Issue = Issue(javaClass.simpleName, Severity.Maintainability,
+        "CompositionLocals only for theme and layout; services are parameters or ViewModels.", Debt.TWENTY_MINS)
+
+    private val allowed: List<String> by config(emptyList())
+
+    override fun visitProperty(property: KtProperty) {
+        super.visitProperty(property)
+        val created = property.initializer as? KtCallExpression ?: return
+        val factory = created.calleeExpression?.text ?: return
+        if (factory !in FACTORIES) return
+        val name = property.name ?: return
+        if (name in allowed) return
+        report(CodeSmell(issue, Entity.atName(property),
+            "$name: a CompositionLocal for a service; pass it as a parameter or through a ViewModel, " +
+                "or name it under ServiceLocal.allowed with its reason."))
+    }
+
+    private companion object {
+        val FACTORIES = setOf("compositionLocalOf", "staticCompositionLocalOf", "compositionLocalWithComputedDefaultOf")
     }
 }

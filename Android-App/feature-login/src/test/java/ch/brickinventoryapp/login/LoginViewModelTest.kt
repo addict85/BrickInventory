@@ -27,8 +27,10 @@ import ch.brickinventoryapp.state.ui.FilterStore
 import ch.brickinventoryapp.state.ui.ScopeService
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.running
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -489,6 +491,25 @@ class LoginViewModelTest {
         vm().password.login("brickfan", "geheim")
         assertTrue("https sign-in", paths.requestsTo("/auth/login").size == 2)
         assertTrue(paths.bodyBytes.last(), paths.bodyBytes.last().contains("\"never_expires\":true"))
+    }
+
+    /**
+     * Counter-checks (JUnit locally, each measured red once):
+     *   registration-eager      registrationOpen with SharingStarted.Eagerly → red „nothing is asked before …“
+     *   registration-one-server servers() replaced by flowOf(Unit) → red „a new address asks anew“
+     */
+    @Test
+    fun `the sign-in screen asks whether registration is open, per server, only while shown`() {
+        paths.responses["/api/v2/auth/registration-status"] = """{"enabled":true}"""
+        t.session.loginChanged(paths.server.url("/").toString(), loggedIn = false)
+        val vm = vm()
+        assertNull("nothing is asked before the screen observes", vm.registrationOpen.value)
+        val shown = CoroutineScope(Dispatchers.Main).launch { vm.registrationOpen.collect {} }
+        assertEquals(true, vm.registrationOpen.value)
+        paths.responses["/api/v2/auth/registration-status"] = """{"enabled":false}"""
+        t.session.loginChanged(paths.server.url("/zweiter/").toString(), loggedIn = false)
+        assertEquals("a new address asks anew", false, vm.registrationOpen.value)
+        shown.cancel()
     }
 
     @Test

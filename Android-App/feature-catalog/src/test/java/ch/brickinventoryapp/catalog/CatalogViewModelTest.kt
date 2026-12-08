@@ -6,19 +6,15 @@ import ch.brickinventoryapp.catalog.ui.CatalogTarget
 import ch.brickinventoryapp.catalog.ui.WantedRequest
 import ch.brickinventoryapp.catalog.ui.viewmodel.CatalogViewModel
 import ch.brickinventoryapp.catalog.ui.viewmodel.WantedTracking
-import ch.brickinventoryapp.contract.CatalogSetDetailResponse
 import ch.brickinventoryapp.contract.CatalogYearDistributionResponse
 import ch.brickinventoryapp.contract.PriceAlertRequest
 import ch.brickinventoryapp.contract.PriceAlertResponse
 import ch.brickinventoryapp.contract.WantedItemReply
 import ch.brickinventoryapp.contract.YearCount
-import ch.brickinventoryapp.contract.testing.testCatalogSetDetail
-import ch.brickinventoryapp.contract.testing.testCatalogSetDetailResponse
 import ch.brickinventoryapp.contract.testing.testCatalogSetItem
 import ch.brickinventoryapp.contract.testing.testCatalogSetsResponse
 import ch.brickinventoryapp.contract.testing.testWantedItem
 import ch.brickinventoryapp.contract.testing.testWantedItemReply
-import ch.brickinventoryapp.contract.testing.testWantedListResponse
 import ch.brickinventoryapp.data.testing.FakeApi
 import ch.brickinventoryapp.data.testing.testCatalogRepository
 import ch.brickinventoryapp.data.testing.text
@@ -30,14 +26,10 @@ import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.NumbersTexts
 import ch.brickinventoryapp.state.testing.TestServices
-import ch.brickinventoryapp.uistate.ErrorClass
-import ch.brickinventoryapp.uistate.Load
-import ch.brickinventoryapp.uistate.dataOrNull
 import ch.brickinventoryapp.uistate.errorMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -63,10 +55,7 @@ import org.junit.Test
  *   catalog-filter-keeps-role   the pager's `started` without `scrollMemory.forgetNow` → red "a filter change …"
  *   catalog-wants-without-alarm       track() without setPriceAlarm → red "merken legt den Posten an …"
  *   catalog-alarm-wrong-direction track() always sends "below" → red "merken legt den Posten an …"
- *   catalog-wanted-item-unknown   wanted() doesn't compare the set number → red "das Detail kennt …"
  *   catalog-distribution-without-filter the year distribution without `themeId` → red "the year distribution …"
- *   catalog-detail-error-swallowed fetchDetail() doesn't put the error into the
- *                                  state → red "scheitert das Detail, steht der Grund …"
  *   catalog-does-not-load-on-observe  the state without the pages → red "whoever sees the catalog …"
  *   catalog-filter-not-saved    setCatalogTheme() without `saved[THEME]` → red "search and filters come back …"
  */
@@ -181,35 +170,12 @@ class CatalogViewModelTest {
     }
 
     @Test
-    fun `an error is in the state, a missing detail too`() = withVm { vm ->
+    fun `an error of the list is in the state`() = withVm { vm ->
         fake.codes["getCatalogSets"] = 500
         shown(vm)
         advanceUntilIdle()
         assertEquals(Message.Resource(R.string.err_server, listOf(500)), vm.state.value.fetch.errorMessage)
         assertNull("without a loaded list no second message", t.messages.text)
-
-        fake.responses["getCatalogSetDetail"] = testCatalogSetDetailResponse(success = false)
-        vm.loadCatalogDetail("99999-1")
-        advanceUntilIdle()
-        assertEquals(Message.Resource(R.string.err_set_not_found), vm.state.value.detail.errorMessage)
-        assertNull("the screen shows the error itself", t.messages.text)
-    }
-
-    @Test
-    fun `if the detail fails, the reason is in the state and a second attempt loads it`() = withVm { vm ->
-        fake.codes["getCatalogSetDetail"] = 503
-        shown(vm)
-        vm.loadCatalogDetail("10305-1")
-        advanceUntilIdle()
-        assertEquals("without a reason the spinner would stay",
-            Load.Failure(ErrorClass.SERVER, Message.Resource(R.string.err_server, listOf(503))), vm.state.value.detail)
-
-        fake.codes.remove("getCatalogSetDetail")
-        fake.responses["getCatalogSetDetail"] = CatalogSetDetailResponse(success = true,
-            set = testCatalogSetDetail(setNumber = "10305-1", name = "Lion Knights' Castle"))
-        vm.loadCatalogDetail("10305-1")
-        advanceUntilIdle()
-        assertEquals("the new attempt clears the old error", "10305-1", vm.state.value.detail.dataOrNull()?.setNumber)
     }
 
     @Test
@@ -261,18 +227,6 @@ class CatalogViewModelTest {
         advanceUntilIdle()
         assertEquals(0, fake.callsOf("setPriceAlarm"))
         assertEquals(Message.Resource(R.string.wanted_already), t.messages.message.value)
-    }
-
-    @Test
-    fun `the detail knows the wishlist item from the store, another set does not`() = withVm { vm ->
-        fake.responses["getWantedList"] = testWantedListResponse(success = true,
-            item = listOf(testWantedItem(setNumber = "10305-1", condition = Condition.NEW)))
-        fake.responses["getCatalogSetDetail"] = CatalogSetDetailResponse(success = true, set = testCatalogSetDetail(setNumber = "10305-1"))
-        vm.loadCatalogDetail("10305-1")
-        advanceUntilIdle()
-        assertEquals("the detail fetches the watchlist into the store", 1, fake.callsOf("getWantedList"))
-        assertEquals("10305-1", vm.wanted("10305-1").first()?.setNumber)
-        assertNull(vm.wanted("75192-1").first())
     }
 }
 

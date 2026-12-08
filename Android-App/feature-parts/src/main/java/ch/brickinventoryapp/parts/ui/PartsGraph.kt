@@ -259,6 +259,7 @@ internal fun ListAndDetailRoute(
                     setItem.colorId.takeIf { kind == ItemKind.PART })
             }
             ListAndDetail(
+                onCloseDetail = { if (setItem.open) detailVm.closeSetItem() else manual = null },
                 list = {
                     CompositionLocalProvider(LocalOpenDetail provides openPart) {
                         list(openManual)

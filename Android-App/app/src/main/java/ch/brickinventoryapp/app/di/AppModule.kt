@@ -3,11 +3,13 @@ package ch.brickinventoryapp.app.di
 import android.content.Context
 import androidx.glance.appwidget.updateAll
 import ch.brickinventoryapp.BuildConfig
+import ch.brickinventoryapp.app.BrickInventoryApp
 import ch.brickinventoryapp.app.MessageEntryPoint
 import ch.brickinventoryapp.app.widget.CollectionWidget
 import ch.brickinventoryapp.app.widget.WidgetStore
 import ch.brickinventoryapp.data.device.StartDestination
 import ch.brickinventoryapp.model.util.AppVersion
+import ch.brickinventoryapp.model.util.CrashReports
 import ch.brickinventoryapp.state.ui.LogoutHook
 import ch.brickinventoryapp.state.ui.WidgetKick
 import dagger.Module
@@ -30,6 +32,10 @@ object AppModule {
      */
     @Provides
     fun provideStartDestination(): StartDestination = StartDestination(MessageEntryPoint::class.java)
+
+    /** The recorder lives on the Application: it is installed before Hilt builds anything. */
+    @Provides
+    fun provideCrashReports(@ApplicationContext ctx: Context): CrashReports = (ctx as BrickInventoryApp).crashes
 
     @Provides
     fun provideAppVersion(): AppVersion = AppVersion(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)

@@ -8,10 +8,10 @@ import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.session.Session
 import ch.brickinventoryapp.session.SessionRepository
 import ch.brickinventoryapp.state.testing.TestServices
-import ch.brickinventoryapp.state.ui.AppViewModel
 import ch.brickinventoryapp.state.ui.MandatorySteps
 import ch.brickinventoryapp.state.ui.OutboxNotifier
 import ch.brickinventoryapp.state.ui.ScaffoldNotices
+import ch.brickinventoryapp.state.ui.viewmodel.AppViewModel
 import ch.brickinventoryapp.uistate.ScrollMemory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

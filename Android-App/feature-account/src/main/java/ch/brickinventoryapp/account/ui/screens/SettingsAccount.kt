@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -20,7 +19,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.account.ui.AccountUiState
 import ch.brickinventoryapp.model.domain.ProfileView
@@ -28,9 +26,12 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.PasswordSwitchCheck
 import ch.brickinventoryapp.ui.components.PasswordSwitchFields
+import ch.brickinventoryapp.ui.components.PersonField
 import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.SettingsCard
 import ch.brickinventoryapp.ui.components.announce
+import ch.brickinventoryapp.ui.components.autofill
+import ch.brickinventoryapp.ui.components.formKeyboard
 import ch.brickinventoryapp.ui.components.rememberPasswordSwitchCheck
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Shapes
@@ -205,19 +206,21 @@ private fun ProfileFields(
             else -> null
         },
         isError = emailMissing || !profile.emailConfirmed,
-        modifier = Modifier.fillMaxWidth().focusRequester(focus.getValue(ProfileField.EMAIL)),
+        modifier = Modifier.fillMaxWidth().focusRequester(focus.getValue(ProfileField.EMAIL)).autofill(PersonField.EMAIL),
         singleLine = true, shape = Shapes.field,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
+        keyboardOptions = formKeyboard(PersonField.EMAIL).first)
     OutlinedTextField(
         value = draft.firstName, onValueChange = { draft.firstName = it; onEdit() },
         label = { Text(stringResource(R.string.register_first_name)) },
         leadingIcon = { Icon(Icons.Default.Badge, null) },
-        modifier = Modifier.fillMaxWidth(), singleLine = true, shape = Shapes.field)
+        modifier = Modifier.fillMaxWidth().autofill(PersonField.FIRST_NAME), singleLine = true, shape = Shapes.field,
+        keyboardOptions = formKeyboard(PersonField.FIRST_NAME).first)
     OutlinedTextField(
         value = draft.lastName, onValueChange = { draft.lastName = it; onEdit() },
         label = { Text(stringResource(R.string.register_last_name)) },
         leadingIcon = { Icon(Icons.Default.Badge, null) },
-        modifier = Modifier.fillMaxWidth(), singleLine = true, shape = Shapes.field)
+        modifier = Modifier.fillMaxWidth().autofill(PersonField.LAST_NAME), singleLine = true, shape = Shapes.field,
+        keyboardOptions = formKeyboard(PersonField.LAST_NAME).first)
 }
 
 /** Change password. AccountCard holds the inputs; the card only displays them and reports changes. */

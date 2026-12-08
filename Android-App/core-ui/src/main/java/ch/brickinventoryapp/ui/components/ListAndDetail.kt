@@ -1,11 +1,15 @@
 package ch.brickinventoryapp.ui.components
 
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
@@ -21,12 +25,17 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -34,6 +43,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowInfoTracker
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.theme.Spacing
 
@@ -51,17 +62,60 @@ public val LocalOpenDetail: ProvidableCompositionLocal<String?> = staticComposit
 @Composable
 public fun ListAndDetail(
     modifier: Modifier = Modifier,
+    /**
+     * Closes the detail pane. Given, back closes it before it leaves the list: on a phone the detail is a page
+     * of its own that back closes too, and on a tablet back would otherwise jump past the list it stands next to.
+     */
+    onCloseDetail: (() -> Unit)? = null,
     list: @Composable () -> Unit,
     detail: @Composable () -> Unit,
 ) {
-    Row(modifier.fillMaxSize()) {
-        Box(Modifier.weight(0.42f).fillMaxHeight()) { list() }
-        VerticalDivider()
+    BackHandler(enabled = onCloseDetail != null) { onCloseDetail?.invoke() }
+    val hinge = rememberHinge()
+    var row by remember { mutableStateOf<Rect?>(null) }
+    val split = row?.let { r -> hinge?.let { hingeSplit(it.left, it.right, r.left, r.right) } }
+    val density = LocalDensity.current
+    Row(modifier.fillMaxSize().onGloballyPositioned { row = it.boundsInWindow() }) {
+        if (split != null) {
+            // On a foldable the panes meet at the hinge: no text runs across the fold.
+            Box(Modifier.width(with(density) { split.first.toDp() }).fillMaxHeight()) { list() }
+            Spacer(Modifier.width(with(density) { split.second.toDp() }))
+        } else {
+            Box(Modifier.weight(0.42f).fillMaxHeight()) { list() }
+            VerticalDivider()
+        }
         Box(Modifier.weight(0.58f).fillMaxHeight()) {
             CompositionLocalProvider(LocalInDetailArea provides true) { detail() }
         }
     }
 }
+
+/** A vertical fold that separates the window (or hides content), in window pixels; null on any other window. */
+@Composable
+private fun rememberHinge(): Rect? {
+    val activity = LocalActivity.current ?: return null
+    val layout by remember(activity) { WindowInfoTracker.getOrCreate(activity).windowLayoutInfo(activity) }
+        .collectAsState(initial = null)
+    val fold = layout?.displayFeatures?.filterIsInstance<FoldingFeature>()?.firstOrNull {
+        it.orientation == FoldingFeature.Orientation.VERTICAL &&
+            (it.isSeparating || it.occlusionType == FoldingFeature.OcclusionType.FULL)
+    } ?: return null
+    return Rect(fold.bounds.left.toFloat(), fold.bounds.top.toFloat(), fold.bounds.right.toFloat(), fold.bounds.bottom.toFloat())
+}
+
+/**
+ * List width and gap in pixels when a hinge from [hingeLeft] to [hingeRight] crosses the row from [rowLeft] to
+ * [rowRight]; null when it lies outside or would leave a pane narrower than a quarter of the row.
+ */
+internal fun hingeSplit(hingeLeft: Float, hingeRight: Float, rowLeft: Float, rowRight: Float): Pair<Float, Float>? {
+    val width = rowRight - rowLeft
+    val list = hingeLeft - rowLeft
+    val detail = rowRight - hingeRight
+    if (width <= 0f || list < width * MIN_PANE || detail < width * MIN_PANE) return null
+    return list to (hingeRight - hingeLeft)
+}
+
+private const val MIN_PANE = 0.25f
 
 /**
  * Does the screen sit as the right half next to its list? Then its

@@ -39,8 +39,8 @@ import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.network.util.AppLog
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.services.alarm.PriceAlertRepository
-import ch.brickinventoryapp.state.ui.AppViewModel
 import ch.brickinventoryapp.state.ui.MessageInbox
+import ch.brickinventoryapp.state.ui.viewmodel.AppViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
 import ch.brickinventoryapp.ui.components.AppLockScreen
@@ -49,7 +49,6 @@ import ch.brickinventoryapp.ui.components.KeyboardWithoutLearn
 import ch.brickinventoryapp.ui.components.LocalAddressRules
 import ch.brickinventoryapp.ui.components.LocalAppLock
 import ch.brickinventoryapp.ui.components.LocalAppVersion
-import ch.brickinventoryapp.ui.components.LocalCrashReports
 import ch.brickinventoryapp.ui.components.LocalStepGuard
 import ch.brickinventoryapp.ui.components.PrivacyShield
 import ch.brickinventoryapp.ui.components.WithoutLockWarning
@@ -192,7 +191,6 @@ class MainActivity : OnlyLauncherStart() {
                     LocalStepGuard provides stepGuard,
                     LocalAppLock provides appLock,
                     LocalAddressRules provides addressRules,
-                    LocalCrashReports provides (application as BrickInventoryApp).crashes,
                 ) { KeyboardWithoutLearn {
                     // App-wide: voucher number and PIN, passwords, codes and
                     // invitations; the keyboard therefore does not learn set names either.

@@ -239,11 +239,13 @@ private fun MinifigsGrid(
         // the grid container stays the same. The manual figures stay tiles in both
         // views — like #manual-figs-list in the web app, which is not tied to
         // figs-view.
-        itemsIndexed(
+        // The server groups by the trimmed, lower-case number and the source: that pair is unique, an
+        // index would hand a row's state to another one after sorting or filtering.
+        items(
             figs,
-            key = { index, fig -> "${fig.figNumber}_${fig.source}_$index" },
-            span = { _, _ -> if (view == ListView.TABLE) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
-        ) { _, fig ->
+            key = { fig -> "${fig.figNumber.trim().lowercase()}_${fig.source}" },
+            span = { if (view == ListView.TABLE) GridItemSpan(maxLineSpan) else GridItemSpan(1) },
+        ) { fig ->
             // BOTH views open the same dialog.
             val open = { actions.openSetItem(fig.figNumber) }
             Moved {
