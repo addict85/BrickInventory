@@ -11,7 +11,7 @@ import { setScrollLabel } from './scrollbar.js';
 import { tRaw } from '../i18n.js';
 import { subscribe, emit } from './events.js';
 import { esc } from './escaping.js';
-import { toast } from './messages.js';
+import { fieldError } from './form.js';
 import { api } from './api.js';
 import { closeMenu } from './menus.js';
 import { viewState } from './view-state.js';
@@ -328,8 +328,7 @@ export async function openComparison() {
   const field = /** @type {HTMLInputElement | null} */ (G('comparison-query'));
   const query = field?.value.trim() ?? '';
   if (!query) {
-    field?.focus();
-    toast(tRaw('comparison.empty'), 'error');
+    fieldError('comparison-query', tRaw('comparison.empty'));
     return;
   }
   let number = /^\d{3,7}(-\d+)?$/.test(query) ? (query.includes('-') ? query : `${query}-1`) : '';
@@ -340,7 +339,7 @@ export async function openComparison() {
   const d = number ? await api('GET', `/v2/catalog/sets/${encodeURIComponent(number)}`) : null;
   const url = d?.set?.price_comparison_url;
   if (!url) {
-    toast(tRaw('comparison.unknown'), 'error');
+    fieldError('comparison-query', tRaw('comparison.unknown'));
     return;
   }
   window.open(url, '_blank', 'noopener');

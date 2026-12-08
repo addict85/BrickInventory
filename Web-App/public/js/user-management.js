@@ -222,6 +222,8 @@ G('btn-cu').onclick = async () => {
     loadUsers();
   } else showError(d);
 };
+/** The server's password refusals belong to the field, not into a toast that vanishes. */
+const PW_CODES = new Set(['password_too_short', 'password_too_long', 'password_too_common']);
 /**
  * @param {string} uid
  * @param {string} name
@@ -230,17 +232,20 @@ function openRpw(uid, name) {
   G('rpw-uid').value = uid;
   G('rpw-uid').dataset.name = name || '';
   G('rpw-v').value = '';
+  ruleError('rpw-v', '');
   G('pw-tit').textContent = name ? tRaw('users.pw_reset_title_name', { name }) : tRaw('users.pw_reset_title');
   G('pw-modal').classList.add('open');
 }
 G('btn-rpw').onclick = async () => {
   const newPw = G('rpw-v').value;
   const rule = passwordRuleText(newPw);
-  if (rule) {
-    toast(rule, 'error');
+  ruleError('rpw-v', rule);
+  if (rule) return;
+  const d = await api('PUT', `/v2/auth/users/${G('rpw-uid').value}/password`, { password: newPw });
+  if (!d.success && PW_CODES.has(String(d.code))) {
+    ruleError('rpw-v', d.error || tRaw('settings.error'));
     return;
   }
-  const d = await api('PUT', `/v2/auth/users/${G('rpw-uid').value}/password`, { password: newPw });
   if (d.success) {
     toast(
       d.effective_at

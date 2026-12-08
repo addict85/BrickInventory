@@ -3,6 +3,7 @@ import { t, tRaw } from '../i18n.js';
 import { api } from './api.js';
 import { G, setHtml } from './dom.js';
 import { toast, showError } from './messages.js';
+import { fieldError, responseError } from './form.js';
 import { esc, html, rawHtml, joinHtml } from './escaping.js';
 import { confirmDelete, withStepUp } from './confirm-prompt.js';
 import { registerView } from './view-hooks.js';
@@ -108,16 +109,25 @@ export async function copyHouseholdInvite() {
   }
 }
 
+/** Refusals that concern the typed code stand at its field. */
+const INVITE_FIELDS = {
+  invite_code_invalid: 'household-redeem-code',
+  invite_code_expired: 'household-redeem-code',
+  account_with_itself: 'household-redeem-code',
+  account_already_linked: 'household-redeem-code',
+  link_creates_cycle: 'household-redeem-code',
+};
+
 export async function redeemHouseholdInvite() {
   const code = (G('household-redeem-code')?.value || '').trim();
   if (!code) {
-    toast(tRaw('household.redeem_empty'), 'error');
+    fieldError('household-redeem-code', tRaw('household.redeem_empty'));
     return;
   }
   // Resolve the code first: whoever agrees should know whom they are giving access.
   const p = await api('POST', '/v2/settings/household/redeem/check', { code });
   if (!p.success) {
-    showError(p);
+    responseError(p, INVITE_FIELDS, tRaw('settings.error'));
     return;
   }
   const name = p.inviter.username;
@@ -137,7 +147,7 @@ export async function redeemHouseholdInvite() {
   );
   if (!d) return;
   if (!d.success) {
-    showError(d);
+    responseError(d, INVITE_FIELDS, tRaw('settings.error'));
     return;
   }
   G('household-redeem-code').value = '';

@@ -2112,7 +2112,8 @@
   <div class="modal max-360">
     <div class="mhd"><h2 class="mtit" id="pw-tit" data-i18n="users.pw_reset_title">Passwort zurücksetzen</h2><button class="btn bs btn-sm" data-click="closePwModal" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <form class="sform" data-submit="btn-rpw">
-      <div class="fg"><label for="rpw-v" data-i18n="users.pw_modal.new_password">Neues Passwort</label><input type="password" id="rpw-v" data-first-focus /></div>
+      <div class="fg"><label for="rpw-v" data-i18n="users.pw_modal.new_password">Neues Passwort</label><input type="password" id="rpw-v" autocomplete="new-password" aria-describedby="rpw-v-rule" data-first-focus />
+        <div class="text-small" id="rpw-v-rule" data-i18n="required.rule" data-i18n-vars='{"n":"12"}'>Mindestens 12 Zeichen, kein häufig verwendetes Passwort.</div></div>
       <input type="hidden" id="rpw-uid" />
       <div class="dialog-footer dialog-footer-eng">
         <button type="button" class="btn bs" data-click="closePwModal" data-i18n="users.pw_modal.cancel">Abbrechen</button>

@@ -5,6 +5,7 @@ import { api, apiData } from './api.js';
 import { ico, G, setHtml, ifVisible } from './dom.js';
 import { fmtDate } from './format.js';
 import { reportAtField, toast, showError } from './messages.js';
+import { fieldError } from './form.js';
 import { LANG, locale, t, tRaw } from '../i18n.js';
 import { showJobs } from './job-list.js';
 import { viewState } from './view-state.js';
@@ -141,7 +142,7 @@ const schedInput = (schedules, k) => {
   const sc = schedules?.[k];
   if (!sc) return html`<span class="mon-quiet">${tRaw('monitor.sched.none')}</span>`;
   if (sc.type === 'daily') {
-    return html`<label class="mon-plan">${tRaw('monitor.sched.daily')} <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM" class="job-sched-input mon-time" value="${sc.time}" aria-label="${tRaw('monitor.sched.daily_hint')}" data-change="saveJobTime" data-arg="${k}"></label>`;
+    return html`<label class="mon-plan">${tRaw('monitor.sched.daily')} <input type="text" inputmode="numeric" maxlength="5" id="job-time-${k}" placeholder="HH:MM" class="job-sched-input mon-time" value="${sc.time}" aria-label="${tRaw('monitor.sched.daily_hint')}" data-change="saveJobTime" data-arg="${k}"></label>`;
   }
   if (sc.type === 'interval') {
     return html`<label class="mon-plan">${tRaw('monitor.sched.all')} <input inputmode="numeric" type="number" min="5" class="job-sched-input mon-minutes" aria-label="${tRaw('monitor.sched.interval_hint')}" value="${sc.minutes}" data-change="saveJobMinutes" data-arg="${k}"> ${tRaw('monitor.sched.min')}</label>`;
@@ -338,11 +339,8 @@ export function clickJobTrigger() {
 export function saveJobTime(k) {
   const m = /^\s*(\d{1,2})\s*[:.]?\s*(\d{2})\s*$/.exec(this.value);
   const valid = !!m && +m[1] < 24 && +m[2] < 60;
-  this.setAttribute('aria-invalid', String(!valid));
-  if (!valid) {
-    toast(tRaw('monitor.sched.invalid'), 'error');
-    return;
-  }
+  fieldError(this.id, valid ? '' : tRaw('monitor.sched.invalid'));
+  if (!valid) return;
   this.value = m[1].padStart(2, '0') + ':' + m[2];
   saveJobSchedule(k, { time: this.value }, this);
 }

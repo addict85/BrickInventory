@@ -65,7 +65,7 @@ export async function loadLocationManagement() {
         const occ = occupancy.get(o.name);
         const { how, occupied } = occupancyOf(occ);
         return html`<div data-style="display:contents">
-      <span class="location-field" data-style="padding:6px 0;border-bottom:1px solid var(--bdr);display:flex;align-items:center"><input type="text" maxlength="60" value="${o.name}" aria-label="${tRaw('storage.rename', { name: o.name })}"
+      <span class="location-field" data-style="padding:6px 0;border-bottom:1px solid var(--bdr);display:flex;align-items:center"><input type="text" id="location-${o.id}" maxlength="60" value="${o.name}" aria-label="${tRaw('storage.rename', { name: o.name })}"
              data-change="renameLocation" data-arg="${o.id}" data-val="1" data-counter class="location-input" /></span>
       <span class="location-used" data-style="padding:6px 0 6px 8px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;font-size:var(--fs-1);color:var(--mut);white-space:nowrap;justify-content:flex-end"><span class="location-badge${occ ? '' : ' location-free'}">${how}</span>${o.id === defaultId ? html`<span class="rb ra location-preset">${tRaw('storage.preset')}</span>` : ''}</span>
       <span data-style="padding:6px 0 6px 8px;border-bottom:1px solid var(--bdr);display:flex;align-items:center"><button class="btn bs location-icon" data-click="toggleLocationDefault" data-arg="${o.id}"
@@ -124,14 +124,21 @@ async function renameLocation(id, value) {
   // has its own button right next to it. (On the LOCATION AT THE SET it's the other way round — there,
   // clearing is the natural gesture to drop the assignment.)
   if (!name) {
-    toast(tRaw('storage.name_missing'), 'error');
-    await loadLocationManagement();
+    fieldError(`location-${id}`, tRaw('storage.name_missing'));
     return;
   }
   const d = await api('PUT', `/v2/storage/locations/${encodeURIComponent(id)}`, { name });
   if (!d?.success) {
-    showError(d);
-  } else toast(tRaw('storage.renamed', { name }), 'success');
+    responseError(
+      d,
+      { storage_too_long: `location-${id}`, storage_duplicate: `location-${id}` },
+      tRaw('settings.error'),
+    );
+    // A refusal of the name stays at the field for correcting; anything else restores the stored names.
+    if (!G(`location-${id}`)?.hasAttribute('aria-invalid')) await loadLocationManagement();
+    return;
+  }
+  toast(tRaw('storage.renamed', { name }), 'success');
   await loadLocationManagement();
   // The assignments moved along with it (renamed on the server) — the gallery would otherwise keep
   // showing the old name.
