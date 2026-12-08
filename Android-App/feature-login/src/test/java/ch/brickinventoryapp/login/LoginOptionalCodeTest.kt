@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.AnnotatedString
 import ch.brickinventoryapp.login.ui.screens.LoginActions
 import ch.brickinventoryapp.login.ui.screens.LoginScreen
 import ch.brickinventoryapp.login.ui.screens.LoginScreenState
@@ -37,6 +39,8 @@ import org.robolectric.RobolectricTestRunner
  *     the code field waits …” (field present before the tap)
  *   - a new name no longer resetting the open field → red “another name closes the code field …”
  *   - PasskeyButton deciding by `state.codeNeeded` again → red “the passkey stands in for the code only …”
+ *   - the fields copying the drawn input again (`onInput(input.copy(…))`) → red “name and password filled in one
+ *     frame …” (the password wiped the name; the profile generator and password managers fill like this)
  */
 @RunWith(RobolectricTestRunner::class)
 class LoginOptionalCodeTest {
@@ -103,6 +107,21 @@ class LoginOptionalCodeTest {
         codeField().performTextInput("123456")
         signIn()
         assertEquals(listOf(Triple("anna", "richtig-richtig-1", null), Triple("anna", "richtig-richtig-1", "123456")), calls)
+    }
+
+    @Test
+    fun `name and password filled in one frame both go along`() {
+        show()
+        compose.waitForIdle()
+        val fields = compose.onAllNodes(hasSetTextAction())
+        val name = fields[0].fetchSemanticsNode().config[SemanticsActions.SetText].action
+        val password = fields[1].fetchSemanticsNode().config[SemanticsActions.SetText].action
+        compose.runOnUiThread {
+            name?.invoke(AnnotatedString("anna"))
+            password?.invoke(AnnotatedString("richtig-richtig-1"))
+        }
+        signIn()
+        assertEquals(listOf(Triple("anna", "richtig-richtig-1", null)), calls)
     }
 
     @Test

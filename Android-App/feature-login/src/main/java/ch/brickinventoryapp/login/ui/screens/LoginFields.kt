@@ -44,12 +44,18 @@ import ch.brickinventoryapp.uistate.running
 /** What is typed into the sign-in form; LoginFormCard holds it. [codeOpen]: the code field was asked for. */
 internal data class LoginInput(val username: String, val password: String, val code: String, val codeOpen: Boolean = false)
 
+/**
+ * A change applied to the form as it is when it lands, not as it was drawn: a password manager fills name and
+ * password in one frame, and a copy of the drawn state let the second change wipe the first.
+ */
+internal typealias InputChange = (LoginInput) -> LoginInput
+
 @Composable
 internal fun LoginFields(
     state: LoginScreenState,
     actions: LoginActions,
     input: LoginInput,
-    onInput: (LoginInput) -> Unit,
+    onInput: (InputChange) -> Unit,
     focusMgr: FocusManager,
 ) {
     LoginTitle(stringResource(R.string.login_title))
@@ -64,10 +70,13 @@ internal fun LoginFields(
     }
 
     // The server asks unknown names for a code too: a corrected name starts over.
-    val typed = { next: LoginInput ->
-        val nameChanged = next.username != input.username && (state.codeNeeded || input.codeOpen)
-        if (nameChanged) actions.forgetCode()
-        onInput(if (nameChanged) next.copy(code = "", codeOpen = false) else next)
+    val typed = { change: InputChange ->
+        onInput { current ->
+            val next = change(current)
+            val nameChanged = next.username != current.username && (state.codeNeeded || current.codeOpen)
+            if (nameChanged) actions.forgetCode()
+            if (nameChanged) next.copy(code = "", codeOpen = false) else next
+        }
     }
     // Every refusal reads alike (no hint whether the account has a factor), so the code field
     // waits behind a button instead of telling accounts without a factor to enter one.
@@ -92,7 +101,7 @@ internal fun LoginFields(
 @Composable
 private fun CredentialFields(
     input: LoginInput,
-    onInput: (LoginInput) -> Unit,
+    onInput: (InputChange) -> Unit,
     offerCode: Boolean,
     tried: Boolean,
     focusMgr: FocusManager,
@@ -101,7 +110,7 @@ private fun CredentialFields(
     val nameMissing = tried && input.username.isBlank()
     val passwordMissing = tried && input.password.isBlank()
     OutlinedTextField(
-        value = input.username, onValueChange = { onInput(input.copy(username = it)) },
+        value = input.username, onValueChange = { v -> onInput { it.copy(username = v) } },
         label = { Text(stringResource(R.string.login_username_or_email)) },
         isError = nameMissing,
         supportingText = if (nameMissing) ({ Text(stringResource(R.string.login_username_or_email_missing)) }) else null,
@@ -114,7 +123,7 @@ private fun CredentialFields(
     )
 
     PasswordField(
-        value = input.password, onValue = { onInput(input.copy(password = it)) },
+        value = input.password, onValue = { v -> onInput { it.copy(password = v) } },
         label = stringResource(R.string.login_password),
         modifier = Modifier.fillMaxWidth(),
         hint = if (passwordMissing) stringResource(R.string.login_password_missing) else null,
@@ -128,7 +137,7 @@ private fun CredentialFields(
             }),
     )
 
-    if (offerCode) TextButton(onClick = { onInput(input.copy(codeOpen = true)) }) {
+    if (offerCode) TextButton(onClick = { onInput { it.copy(codeOpen = true) } }) {
         Text(stringResource(R.string.login_have_code))
     }
     // Text instead of number: a recovery code (letters) fits in it too.
@@ -138,7 +147,7 @@ private fun CredentialFields(
         val codeFocus = remember { FocusRequester() }
         LaunchedEffect(Unit) { codeFocus.requestFocus() }
         OutlinedTextField(
-            value = input.code, onValueChange = { onInput(input.copy(code = it.take(24))) },
+            value = input.code, onValueChange = { v -> onInput { it.copy(code = v.take(24)) } },
             label = { Text(stringResource(R.string.login_code)) },
             supportingText = { Text(stringResource(R.string.login_code_hint)) },
             leadingIcon = { Icon(Icons.Default.Key, null) },

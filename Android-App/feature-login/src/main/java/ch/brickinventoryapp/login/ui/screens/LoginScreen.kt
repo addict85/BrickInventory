@@ -158,7 +158,10 @@ private fun LoginFormCard(state: LoginScreenState, actions: LoginActions, wide: 
             LoginForm.LOGIN -> LoginFields(
                 state = state, actions = actions,
                 input = LoginInput(username, password, code, codeOpen),
-                onInput = { username = it.username; password = it.password; code = it.code; codeOpen = it.codeOpen },
+                onInput = { change ->
+                    val next = change(LoginInput(username, password, code, codeOpen))
+                    username = next.username; password = next.password; code = next.code; codeOpen = next.codeOpen
+                },
                 focusMgr = focusMgr)
 
             LoginForm.REGISTER -> RegisterFields(
