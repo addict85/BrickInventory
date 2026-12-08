@@ -860,7 +860,7 @@
 
     <!-- ══════════════ Server log ══════════════ -->
     <string name="admin_log_title">Server-Protokoll</string>
-    <string name="admin_log_minutes">Letzte %1$d Min</string>
+    <string name="admin_log_minutes">Letzte %1$d Min.</string>
     <string name="admin_log_empty">Keine Einträge in diesem Zeitraum.</string>
     <string name="admin_log_search">Protokoll durchsuchen</string>
     <string name="admin_log_no_match">Keine Einträge passen zum Filter</string>
@@ -1460,7 +1460,19 @@
     <string name="mgmt_part_percent">%1$s %%</string>
     <string name="mgmt_part_megabytes">%1$s MB</string>
     <string name="mgmt_part_instruction_pending">%1$s · %2$s ausstehend</string>
-    <string name="mgmt_part_images_found">%1$s Set(s), %2$s Teil(e), %3$s Minifig(s)</string>
+    <string name="mgmt_part_images_found">%1$s, %2$s, %3$s</string>
+    <plurals name="mgmt_images_sets">
+        <item quantity="one">%1$d Set</item>
+        <item quantity="other">%1$d Sets</item>
+    </plurals>
+    <plurals name="mgmt_images_parts">
+        <item quantity="one">%1$d Teil</item>
+        <item quantity="other">%1$d Teile</item>
+    </plurals>
+    <plurals name="mgmt_images_figs">
+        <item quantity="one">%1$d Minifig</item>
+        <item quantity="other">%1$d Minifigs</item>
+    </plurals>
     <string name="mgmt_part_loaded">%1$s / %2$s geladen</string>
     <string name="mgmt_part_images_all_cached">Alle Bilder gespeichert</string>
     <plurals name="mgmt_part_all_mapped">

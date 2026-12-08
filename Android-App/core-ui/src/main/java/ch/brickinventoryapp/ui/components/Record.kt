@@ -46,7 +46,7 @@ public val LocalSnackbarSpace: ProvidableCompositionLocal<Dp> = compositionLocal
 @Composable
 public fun AddFab(description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val brick = LocalIsBrickTheme.current
-    val viaSnackbar by animateDpAsState(LocalSnackbarSpace.current, label = "fab-ueber-snackbar")
+    val viaSnackbar by animateDpAsState(LocalSnackbarSpace.current, label = "fab-above-snackbar")
     FloatingActionButton(
         onClick = onClick,
         modifier = modifier.padding(bottom = viaSnackbar),

@@ -1476,7 +1476,19 @@
     <string name="mgmt_part_percent">%1$s %%</string>
     <string name="mgmt_part_megabytes">%1$s MB</string>
     <string name="mgmt_part_instruction_pending">%1$s · %2$s pending</string>
-    <string name="mgmt_part_images_found">%1$s set(s), %2$s part(s), %3$s minifig(s)</string>
+    <string name="mgmt_part_images_found">%1$s, %2$s, %3$s</string>
+    <plurals name="mgmt_images_sets">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
+    </plurals>
+    <plurals name="mgmt_images_parts">
+        <item quantity="one">%1$d part</item>
+        <item quantity="other">%1$d parts</item>
+    </plurals>
+    <plurals name="mgmt_images_figs">
+        <item quantity="one">%1$d minifig</item>
+        <item quantity="other">%1$d minifigs</item>
+    </plurals>
     <string name="mgmt_part_loaded">%1$s / %2$s loaded</string>
     <string name="mgmt_part_images_all_cached">All images cached</string>
     <plurals name="mgmt_part_all_mapped">
