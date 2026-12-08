@@ -43,7 +43,10 @@ class BaselineProfileGenerator {
         device.findObject(By.text("Continue"))?.click()
         device.wait(Until.hasObject(By.text(SIGN_IN)), WAIT_MS)
         trustCertificate(fingerprint)
-        val fields = device.findObjects(By.clazz(EDIT))
+        device.wait(Until.hasObject(By.text(SIGN_IN)), WAIT_MS)
+        device.waitForIdle()
+        // The last two fields: the sign-in screen keeps the server address in a field above them.
+        val fields = device.findObjects(By.clazz(EDIT)).takeLast(2)
         fields.getOrNull(0)?.text = user
         fields.getOrNull(1)?.text = password
         device.findObject(By.text(SIGN_IN))?.click()
