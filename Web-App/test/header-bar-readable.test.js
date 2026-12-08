@@ -40,6 +40,7 @@ function headerBar() {
   const html = require('./helpers/sources').withoutHtmlComments(fs.readFileSync(P('public', 'index.html'), 'utf8'));
   const head = html
     .slice(html.indexOf('<header'), html.indexOf('</header>') + 9)
+    .replace(/(id="umenu-pop"[^>]*?) hidden>/, '$1>')
     .replace('<span class="ubadge-name" id="ubadge">—</span>', '<span class="ubadge-name" id="ubadge">anna</span>');
   assert.match(head, /id="umenu-pop"/, 'The menu toggle is no longer in the header bar');
   return head;
