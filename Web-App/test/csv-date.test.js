@@ -1,5 +1,13 @@
 /**
- * Dates from CSV files.
+ * Dates from CSV files (csvDate in src/infra/csvExport.ts): day before month, ISO unchanged,
+ * two-digit years, impossible dates rejected.
+ *
+ * Counter-checks (08.12.2026):
+ *   A  day and month swapped in csvDate() → red: “day first, not month”, “two-digit years”,
+ *      “impossible dates are rejected”, “every CSV import normalizes the date”
+ *   B  the check against a real date removed → red: “impossible dates are rejected” and
+ *      “every CSV import normalizes the date”
+ *   C  every two-digit year as 20xx → red: “two-digit years”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

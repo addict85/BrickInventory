@@ -54,7 +54,7 @@ export function targetInFolder(folder: string, file: string): string | null {
 
 /** First into a temporary file, so that an aborted download does not later
  * count as "already present".
- * @returns whether the image now lies under `ziel` */
+ * @returns whether the image now lies under `target` */
 export async function loadImage(
   k: ImagesContext,
   address: string,

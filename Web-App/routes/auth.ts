@@ -55,7 +55,7 @@ async function signedInResponses(
   });
 }
 
-/** `zweiter_faktor` shows the code field (or `passkey`), `unverified` shows "Resend email?". */
+/** `second_factor` shows the code field (or `passkey`), `unverified` shows "Resend email?". */
 function loginRejections(refusal: Refusal): never {
   const { kind, code, vars, unverified, secondFactor, passkey } = refusal;
   const extra = secondFactor

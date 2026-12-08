@@ -1,47 +1,35 @@
 /**
- * The ZIP export produces a valid archive — with exactly the API that
- * routes/api/settings.ts uses.
+ * The ZIP export (zipCsvs in src/management/dataExport.ts) produces an archive that unpacks, with
+ * every file and the byte order mark Excel needs; and the dependency tree stays free of the old
+ * glob and minimatch that archiver once pulled in.
+ *
+ * Counter-checks (08.12.2026):
+ *   A  in zipCsvs() the '\uFEFF' before the content removed → red: “the data export produces an
+ *      unpackable ZIP” (The BOM is missing)
+ *   B  in zipCsvs() `await archive.finalize()` removed → red: the same test (the archive never ends;
+ *      node:test reports the promise still pending)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { PassThrough } = require('node:stream');
 
-/** Builds an archive like routes/api/settings.ts and returns the bytes. */
-function zipIt(files) {
-  const { ZipArchive } = require('archiver');
-  return new Promise((done, error) => {
-    const parts = [];
-    const out = new PassThrough();
-    out.on('data', c => parts.push(c));
-    out.on('end', () => done(Buffer.concat(parts)));
-    const archive = new ZipArchive({ zlib: { level: 9 } });
-    archive.on('error', error);
-    archive.pipe(out);
-    for (const [name, content] of Object.entries(files)) {
-      archive.append('\uFEFF' + content, { name });
-    }
-    archive.finalize().catch(error);
-  });
-}
+const { zipCsvs } = require('./helpers/sources').buildAndRequire()('src/management/dataExport.js');
 
-test('archiver is usable from CommonJS', () => {
-  // The statement has stayed the same: the server is CommonJS, and what it
-  // `require()`s, it must also be able to use. What has changed is what
-  // "use" means — in archiver 7 calling a function, since 8 constructing a
-  // class.
-  const mod = require('archiver');
-  assert.equal(
-    typeof mod.ZipArchive,
-    'function',
-    'archiver no longer exports ZipArchive — routes/api/settings.ts relies on it. ' +
-      "Before 8.x the same path was called archiver('zip', opts).",
-  );
-  const a = new mod.ZipArchive({ zlib: { level: 9 } });
-  for (const m of ['append', 'pipe', 'finalize', 'on']) {
-    assert.equal(typeof a[m], 'function', `The archive lacks ${m}() — exactly what the data export uses.`);
-  }
-});
+/** The bytes zipCsvs writes. */
+async function zipIt(files) {
+  const parts = [];
+  const out = new PassThrough();
+  out.on('data', c => parts.push(c));
+  const ended = new Promise(done => out.on('end', done));
+  let failure = null;
+  await zipCsvs(files, out, e => {
+    failure = e;
+  });
+  await ended;
+  if (failure) throw failure;
+  return Buffer.concat(parts);
+}
 
 test('the data export produces an unpackable ZIP', async () => {
   const b = await zipIt({

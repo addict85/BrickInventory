@@ -1,14 +1,10 @@
-# 🧱 BrickInventory Manager
+# BrickInventory Manager — Web-App
 
-Vollständige Node.js Webapp zur Verwaltung deiner Klemmbaustein-Sammlung.
-
-## Features
-- **Galerie** – Sets verwalten (einzeln oder per CSV), Bild, Name, Jahr, Thema
-- **Teile-Übersicht** – alle Teile aller Sets, gruppiert nach Farbe, filterbar
-- **Finanzen** – Marktwert via BrickLink Preisführer
-- **Einstellungen** – Benutzerverwaltung, API-Keys, Währung
-- **Anleitungen** – automatisch von Brickset heruntergeladen (PDF, lokal gespeichert)
-- **Login** – eigene Bibliothek pro Benutzer
+Der Server und die Web-Oberfläche. Was die App kann, wie das Repository
+aufgebaut ist und den Schnellstart beschreibt das
+[README im Wurzelordner](../README.md); hier steht der Betrieb im Einzelnen:
+Compose, HTTPS, Variablen, Sicherung, Entwicklung und Tests. Wo was im Code
+hingehört: [`docs/architecture.md`](docs/architecture.md).
 
 ## Docker (empfohlen)
 
@@ -193,7 +189,7 @@ ab — Preise, Anleitungen, Bilder, PDF, Importe, Katalogabgleich, Aufräumen.
 Alles davon steht als Auftrag in der Tabelle `jobs`, auch die Zeitpläne;
 „Monitoring → Hintergrundarbeiten“ zeigt sie samt Fehlern und lässt sie
 abbrechen, wiederholen oder vorziehen. Ohne Compose (`npm start`) gilt
-`ROLE=beides`: ein Prozess für alles. Ein Update von einer Fassung mit
+`ROLE=both`: ein Prozess für alles. Ein Update von einer Fassung mit
 Cluster beschreibt UPGRADE.md#mehrere-web-prozesse.
 
 Mehrere `app`-Prozesse auf derselben Datenbank sind erlaubt (etwa

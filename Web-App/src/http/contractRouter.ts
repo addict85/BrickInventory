@@ -223,7 +223,7 @@ export type Result<K extends Key> =
     : never;
 // biome-ignore lint/suspicious/noConfusingVoidType: a route also answers itself (`return sendError(…)`), and that is void.
 type ReturnValue<K extends Key> = Result<K> | Response | undefined | void;
-/** An event of a stream in the same envelope as the query's response (contract: `ereignis`). */
+/** An event of a stream in the same envelope as the query's response (contract: `event`). */
 export const inShell = <T extends object>(data: T) => ({ success: true as const, ...data });
 
 export type Handler<K extends Key, R extends Request> = (

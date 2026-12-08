@@ -51,7 +51,8 @@ export const PUBLIC_ROUTES: ReadonlyArray<string> = [
 ];
 const PUBLIC = new Set(PUBLIC_ROUTES);
 
-/** `pfad` relative to /api/v2; HEAD counts as GET. */
+/** `path` relative to /api/v2, where the entrance is mounted; HEAD counts as GET because Express answers
+ * it with the GET route. */
 export function isPublicRoute(method: string, path: string): boolean {
   return PUBLIC.has(`${method === 'HEAD' ? 'GET' : method} ${path}`);
 }

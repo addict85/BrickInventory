@@ -51,7 +51,7 @@ export const SET = {
 export type BlKind = 'part' | 'fig' | 'set';
 
 /** LEFT JOIN on the shared mapping and the account's own for `account`
- * (migration 0094); without an account the own one stays empty. `art` and `account` are
+ * (migration 0094); without an account the own one stays empty. `kind` and `account` are
  * column names or fixed values, not parameters. */
 export function blJoin(rbColumn: string, kind: BlKind, account: string | null, alias = 'blz'): string {
   return `LEFT JOIN bl_mapping ${alias}

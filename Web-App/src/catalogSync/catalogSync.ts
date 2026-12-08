@@ -26,8 +26,7 @@ async function partImageFile(
 }
 
 async function syncSetCatalog(k: CatalogSyncContext, setNumber: string) {
-  // withVersion(): otherwise `alt` would yield the same value as `n`, and the bare
-  // number would never be checked.
+  // The catalog stores numbers with their version (-1); a bare number would match no row.
   const n = withVersion(setNumber);
 
   const state = await k.csvCatalog.catalogImageStatus(n);

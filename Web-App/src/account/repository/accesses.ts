@@ -235,7 +235,7 @@ export async function deleteTokensOfAccount(
   else await db.run('DELETE FROM api_tokens WHERE user_id = $1', [userId]);
 }
 
-/** Keeps the `behalten` most recently used besides `eigene` (the hash of the id); the others fall. */
+/** Keeps the `keep` most recently used besides `own` (the hash of the id); the others fall. */
 export async function capSessions(db: DbInterface, userId: number, own: string, keep: number): Promise<number> {
   return (
     (
