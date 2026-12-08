@@ -1671,3 +1671,4 @@ html:has(#tab-profile.active,#tab-monitor.active){scroll-padding-top:calc(var(--
 .dt-devices .device-summary{display:none}
 .dt-devices .rb{white-space:nowrap}
 .location-preset{margin-left:6px}
+.required-note{margin:0 0 .25rem;flex-basis:100%;grid-column:1/-1}

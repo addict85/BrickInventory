@@ -22,7 +22,7 @@ const SET = {
 };
 
 for (const [fetch, expected, label] of [
-  ['unreachable', 'Anleitungen gerade nicht abrufbar (Quelle nicht erreichbar). Später „Neu laden“.', 'unreachable …'],
+  ['unreachable', 'Anleitungen gerade nicht abrufbar (Quelle nicht erreichbar). Später «Neu laden».', 'unreachable …'],
   ['pending', 'Anleitungen werden gesucht …', 'still searching …'],
   ['none', 'Keine automatischen Anleitungen gefunden.', 'none found'],
 ])

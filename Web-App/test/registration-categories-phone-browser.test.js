@@ -191,10 +191,10 @@ test('registration, categories, phone, terms', { timeout: 300_000 }, async t => 
     await until(`!!document.querySelector('[data-click="unlinkHousehold"]')`, 'Haushalt');
     await b.evaluate(klick('[data-click="unlinkHousehold"]'));
     await until(open, 'Dialog');
-    assert.equal(await b.evaluate(text('#cd-title')), `Verknüpfung mit „${KIND}“ lösen?`);
+    assert.equal(await b.evaluate(text('#cd-title')), `Verknüpfung mit «${KIND}» lösen?`);
     assert.match(
       await b.evaluate(text('#cd-msg')),
-      new RegExp(`Sammlung von „${KIND}“ danach nicht mehr.*zwischen den Konten verschoben habt`),
+      new RegExp(`Sammlung von «${KIND}» danach nicht mehr.*zwischen den Konten verschoben habt`),
     );
     await closed();
   });
@@ -220,7 +220,7 @@ test('registration, categories, phone, terms', { timeout: 300_000 }, async t => 
       `[...document.querySelectorAll('#users-tbl tbody tr')].find(r => r.textContent.includes(${JSON.stringify(WAITING)})).querySelector('[data-click="unlockAccount"]').click(); true`,
     );
     await until(open, 'Dialog');
-    assert.equal(await b.evaluate(text('#cd-title')), `Konto „${WAITING}“ freischalten?`);
+    assert.equal(await b.evaluate(text('#cd-title')), `Konto «${WAITING}» freischalten?`);
     await closed();
   });
 

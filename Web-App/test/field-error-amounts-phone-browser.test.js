@@ -114,7 +114,7 @@ async function purchasePriceDialog(_t, a) {
   assert.ok(m.zustand >= 80, `„Zustand“ nur ${m.zustand} px breit`);
   await enter('12,x');
   await until(
-    `/„12,x“ ist kein Betrag/.test(${text('.acq-table .field-error')})`,
+    `/«12,x» ist kein Betrag/.test(${text('.acq-table .field-error')})`,
     'Unreadable still means „kein Betrag“',
   );
   await enter('199,99');

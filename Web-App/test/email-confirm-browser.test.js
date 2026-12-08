@@ -37,8 +37,8 @@ const visible = id => `getComputedStyle(document.getElementById('${id}')).displa
 const text = id => `(document.getElementById('${id}')?.textContent || '')`;
 /** The button is enabled as soon as the page names the link's account. */
 const accountNamed =
-  name => `!document.getElementById('btn-verify').disabled && ${text('verify-target')}.includes('„${name}“')
-  && ${text('btn-verify')}.includes('„${name}“')`;
+  name => `!document.getElementById('btn-verify').disabled && ${text('verify-target')}.includes('«${name}»')
+  && ${text('btn-verify')}.includes('«${name}»')`;
 
 test('email confirmation via button', { timeout: 180_000 }, async t => {
   const app = await startApp(t, { name: `bestaetigen_${process.pid}` });
@@ -91,7 +91,7 @@ test('email confirmation via button', { timeout: 180_000 }, async t => {
     await app.until(accountNamed(`bestaetigen2_${process.pid}`), 'account of the link named');
     assert.match(
       await app.b.evaluate(text('verify-target')),
-      new RegExp(`als „bestaetigen_${process.pid}“`),
+      new RegExp(`als «bestaetigen_${process.pid}»`),
       'a foreign link names both accounts',
     );
     await app.b.evaluate(`fetch('/api/v2/auth/logout', { method: 'POST' }).then(() => true)`);

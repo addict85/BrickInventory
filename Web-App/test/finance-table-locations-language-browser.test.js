@@ -219,7 +219,7 @@ test('finance table, storage locations, number format, screen reader', {
       ['status', 'polite'],
     );
     assert.equal(await search('Titanic'), '1 Set gefunden');
-    assert.equal(await search('qxzqxz'), 'Keine Treffer für „qxzqxz“');
+    assert.equal(await search('qxzqxz'), 'Keine Treffer für «qxzqxz»');
     await search('');
   });
 

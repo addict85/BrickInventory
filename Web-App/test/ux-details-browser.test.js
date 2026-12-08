@@ -59,7 +59,7 @@ test('UX details', { timeout: 240_000 }, async t => {
     await until(`/Importieren/.test(document.getElementById('tab-gallery')?.textContent || '')`, 'empty state', 200);
     const hint = await b.evaluate(`document.querySelector('#tab-gallery .empty-state')?.textContent || ''`);
     assert.doesNotMatch(hint, /Mehr →/);
-    assert.match(hint, /„Importieren“/);
+    assert.match(hint, /«Importieren»/);
   });
 
   await t.test('sort options in pairs', async () => {

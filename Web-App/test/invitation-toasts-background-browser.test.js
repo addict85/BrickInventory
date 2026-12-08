@@ -88,10 +88,10 @@ test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, 
     await b.evaluate(`document.getElementById('household-redeem-code').value = ${JSON.stringify(code.replace(/-/g, '').toLowerCase())};
       document.querySelector('[data-click="redeemHouseholdInvite"]').click(); true`);
     await until(stepUpOpen, 'Confirmation with the proof');
-    assert.equal(await b.evaluate(text('#su-title')), `Einladung von „${OTHERS}“ annehmen?`);
+    assert.equal(await b.evaluate(text('#su-title')), `Einladung von «${OTHERS}» annehmen?`);
     assert.match(
       await b.evaluate(text('#su-msg')),
-      new RegExp(`„${OTHERS}“ kann danach deine Sets, Teile und Minifiguren sehen und ändern`),
+      new RegExp(`«${OTHERS}» kann danach deine Sets, Teile und Minifiguren sehen und ändern`),
     );
     await b.evaluate(klick('#su-cancel'));
     await until(`!(${stepUpOpen})`, 'Dialog zu');
@@ -281,6 +281,6 @@ test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, 
       `/neu-${process.pid}@example\\.org/.test(document.getElementById('verify-target')?.textContent || '')`,
       'Target named',
     );
-    assert.match(await b.evaluate(text('#verify-target')), new RegExp(`Konto „${NAME}“`));
+    assert.match(await b.evaluate(text('#verify-target')), new RegExp(`Konto «${NAME}»`));
   });
 });

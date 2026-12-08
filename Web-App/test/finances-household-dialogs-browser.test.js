@@ -94,9 +94,9 @@ test('finances in the household, delete dialogs, phone', { timeout: 280_000 }, a
       100,
     );
     for (const [action, title] of /** @type {[string, RegExp][]} */ ([
-      ['delUser', /^Konto „r12x_\d+“ löschen\?$/],
-      ['toggleAdmin', /^„r12x_\d+“ zum Administrator machen\?$/],
-      ['toggleActive', /^Konto „r12x_\d+“ deaktivieren\?$/],
+      ['delUser', /^Konto «r12x_\d+» löschen\?$/],
+      ['toggleAdmin', /^«r12x_\d+» zum Administrator machen\?$/],
+      ['toggleActive', /^Konto «r12x_\d+» deaktivieren\?$/],
     ])) {
       await b.evaluate(`(() => { const z = [...document.querySelectorAll('#users-tbl tbody tr')].find(r => r.querySelector('strong')?.textContent === ${JSON.stringify(OTHERS)});
         z.querySelector('[data-click="${action}"]').click(); return true; })()`);
