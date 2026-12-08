@@ -29,20 +29,35 @@ den Commits, nicht hier.
 4. **Böswilliger Upload** — PDF/Bild mit falschem Typ, Entpackbombe,
    Pfadteile im Namen.
 
-**Was der Zeilenschutz nicht leistet.** Die Zeilenregeln folgen `app.konto`, und
-das kann jede Rolle per `set_config()` umsetzen (Migration 0112). Sie fangen
-deshalb **vergessene Filter** ab — eine Abfrage ohne Bedingung auf `user_id` —,
-aber kein eingeschleustes SQL: Eine eingeschleuste Anweisung, die das Konto selbst
-umsetzt, liest danach das andere Konto; in einer Transaktion mit mehreren
-Anweisungen (`einmaligeTransaktion`, `db/database.ts`) gilt das Umsetzen auch für
-die folgenden. Eine Prüfung von `app.konto` vor dem COMMIT hälfe nicht: Gelesenes
-ist dann gelesen, und die Anweisung kann das Konto vorher zurücksetzen. Gegen
-eingeschleustes SQL schützen gebundene Parameter (kein SQL aus Zeichenketten der
-Eingabe) und die Rollenrechte: Die Laufzeitrolle liest weder Passwort-Hashes noch
-Sitzungen (0115), keine Adressen und Links in `users` (0121) und schreibt weder
-Passwort noch Verwalterrecht (0117). In `users` sieht sie nur das eigene Konto und
-den Haushalt, in `account_links` nur Verknüpfungen mit dem eigenen Konto (0121) —
-`accounts-rows-protection-db`.
+**Was der Zeilenschutz leistet und was nicht.** Die Zeilenregeln folgen dem
+Konto, das die Datenbank selbst nachgewiesen hat (Migration 0150). Eine Anfrage
+legt in jeder Transaktion ihre Sitzungs-ID oder ihr Token im Klartext vor
+(`prove_account()`, gebundener Parameter, nie im Protokoll); die Funktion der
+Eigentümerin prüft es wie die App (SHA-256 gegen `user_sessions` bzw.
+`api_tokens`, Ablauf, Sitzungsversion, aktives Konto) und legt das Konto in einer
+temporären Tabelle der Eigentümerin ab, die mit dem COMMIT leer wird.
+`row_security_account()` liest nur diese; `set_config('app.account', …)` öffnet
+nichts mehr. Die Laufzeitrolle `brickinventory_app` kann die Tabelle weder
+beschreiben noch eine gleichnamige vorher anlegen (kein `TEMPORARY`); eine fremde
+gleichnamige Tabelle gilt ohnehin als kein Nachweis. Aufträge handeln ohne
+Geheimnis: `assert_account()` darf nur die Jobs-Rolle `brickinventory_jobs`
+ausführen, die nur der Dienst `jobs` hat. Vor dem COMMIT prüft die
+Datenbankschicht, dass das nachgewiesene Konto noch das des Aufrufrahmens ist
+(`contextCheckSql`, `db/transaction.ts`); eine Sitzung, die mitten in der Anfrage
+endet, bricht sie mit 401 ab. Kosten: rund 0,1–0,2 ms je Transaktion mit Konto
+(gemessen im Commit dieser Änderung) — `account-proof-db`, `rls-context-guard-db`.
+
+Eingeschleustes SQL kann damit kein anderes Konto mehr wählen: Es bräuchte den
+Klartext einer gültigen Sitzung oder eines Tokens, und die Laufzeitrolle liest
+weder Sitzungen noch Tokens (gespeichert sind ohnehin nur Hashes). Was der
+Zeilenschutz weiterhin nicht leistet: Innerhalb des nachgewiesenen Kontos und
+seines Haushalts entscheiden die Filter der Abfrage (`scopeIds()`), und Tabellen
+ohne Zeilenschutz schützen die Rollenrechte: Die Laufzeitrolle liest weder
+Passwort-Hashes noch Sitzungen (0115), keine Adressen und Links in `users`
+(0121) und schreibt weder Passwort noch Verwalterrecht (0117). In `users` sieht
+sie nur das eigene Konto und den Haushalt, in `account_links` nur Verknüpfungen
+mit dem eigenen Konto (0121) — `accounts-rows-protection-db`. Gebundene
+Parameter (kein SQL aus Zeichenketten der Eingabe) bleiben die erste Wehr.
 
 **Zwei Systemrollen.** Den Zeilenschutz heben zwei Rollen auf (`BYPASSRLS`):
 `brickinventory_system` hält nur der Dienst `jobs` (Aufträge, Umschlüsselung,
@@ -73,22 +88,36 @@ der Fehler auf diese Tabellen beschränkt. `test/system-role-web-db.test.js` hä
 die Liste fest; alle Tests über `testServer` laufen mit dieser Rolle.
 
 **Codeausführung im Prozess.** Wer im Web-Prozess Code ausführt (eingeschleuste
-Abhängigkeit, RCE), hat Laufzeit- und Web-Systemrolle. Über `app.konto` liest er
-mit der Laufzeitrolle trotzdem jedes Konto der Reihe nach, Gutscheine
-eingeschlossen; Passwörter, Verwalterrecht und Sitzungen ändert er über die
-Web-Systemrolle. Die engere Rolle begrenzt Logikfehler, keine Codeausführung.
-Wer Code im Dienst `jobs` ausführt, hat die volle Systemrolle. Dagegen helfen nur
+Abhängigkeit, RCE), hat Laufzeit- und Web-Systemrolle, nicht die Jobs-Rolle. Mit
+der Laufzeitrolle erreicht er nur Konten, deren Sitzungs-ID oder Token er im
+Klartext hat — die Anfragen, die während des Einbruchs durch den Prozess laufen.
+Ein Konto nach dem anderen still über `app.account` lesen geht nicht mehr, und die
+Hashes, die die Web-Systemrolle in `user_sessions` und `api_tokens` lesen darf,
+taugen nicht als Nachweis.
+
+Bleibt, und das ist das grösste Restrisiko: Die Web-Systemrolle schreibt
+`user_sessions` und `api_tokens` (Sitzungsspeicher, Anmeldung, QR-Kopplung) und
+liest die Sitzungsversion. Wer Code im Web-Prozess ausführt, kann damit selbst
+eine Sitzungszeile oder ein Token für ein beliebiges aktives Konto anlegen und es
+danach nachweisen — ohne Mail, aber mit einer Zeile, die in den Sitzungen bzw.
+App-Zugängen des Kontos erscheint und in Sicherungen bleibt. Ebenso setzt er über
+die Web-Systemrolle Passwörter und Verwalterrecht; das ist laut (Mails an das
+Konto, Verwaltungsprotokoll), aber möglich. Schliessen liesse sich das nur, wenn
+die Datenbank auch die Anmeldung selbst prüft — eine Funktion, die eine Sitzung
+nur gegen Passwort-, Passkey- oder Einmalnachweis anlegt — statt dem Prozess zu
+glauben, der sie anlegt. Das ist ein Umbau der Anmeldung (argon2 läuft in der
+App, nicht in PostgreSQL) und nicht Teil dieser Stufe.
+
+Mit `ROLE=beides` hat der eine Prozess die Jobs-Rolle; eingeschleuster Code darf
+dort jedes Konto per `assert_account()` nennen, der Gewinn gegen Codeausführung
+entfällt. Wer ihn will, betreibt `app` und `jobs` getrennt (Docker-Standard). Wer
+Code im Dienst `jobs` ausführt, hat Jobs- und volle Systemrolle. Dagegen helfen nur
 Lieferkette, Container-Härtung (ohne root, schreibgeschützt) und die getrennte
 Migrationsrolle, die keinem Prozess der App gehört. Das Verwaltungsprotokoll ist
 für beide Systemrollen nur anfügbar: Eine Spur lässt sich so nicht nachträglich
-tilgen.
-
-Ein echter Gewinn gegen Codeausführung verlangte, dass die Datenbank das Konto
-selbst nachweist — `app.konto` nur über eine Funktion, die einen Sitzungs- oder
-Token-Hash gegen die Tabelle prüft, Verwaltungsrechte daraus abgeleitet,
-Anmeldung als Funktion, die nur das Konto zum passenden Nachweis liefert. Das ist
-ein Umbau der Datenbankschicht und der Anmeldung, kein Rechteschnitt; selbst dann
-handelte der Prozess für jede gerade aktive Sitzung.
+tilgen. Der Klartext des Nachweises geht als Parameter an PostgreSQL; mit
+`log_statement` oder `log_min_duration_statement` stünde er im Protokoll der
+Datenbank — im Betrieb nicht einschalten oder `log_parameter_max_length = 0` setzen.
 
 5. **Lieferkette** — npm-Pakete, Actions, Container-Images, fremde
    Antworten von Rebrickable, Brickset, LEGO.

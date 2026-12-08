@@ -91,8 +91,10 @@ keine Bereiche, sondern die Stufen darunter.
 „Wer fragt“ steht an einer Stelle, im Aufrufrahmen (`src/infra/accountContext.ts`,
 der einzige `AsyncLocalStorage`, `biome/one-channel.grit`): Die Anfrage setzt ihn
 (`rememberRequest`), ein Auftrag ebenso (`inNamesOfJob`), Arbeit über Konten
-betritt den Systemrahmen (`inSystemContext`). Daraus setzt die Datenbankschicht je
-Transaktion `app.account` für den Zeilenschutz. Das Konto gehört zur Verbindung,
+betritt den Systemrahmen (`inSystemContext`). Daraus weist die Datenbankschicht je
+Transaktion das Konto nach (`accountProof`, `contextProof` in `db/transaction.ts`):
+eine Anfrage mit ihrer Sitzungs-ID oder ihrem Token (`prove_account`), ein Auftrag
+mit `assert_account`, das nur die Jobs-Rolle darf. Das Konto gehört zur Verbindung,
 nicht zu einem Dienst; es durch jede Signatur zu reichen, machte keine Abfrage
 richtiger. Dienste bekommen den Anfragenden trotzdem als `uid`, und der Haushalt
 prüft, dass es das Konto des Rahmens ist (`checkRequester`, sonst `ForeignAccount`).
@@ -119,11 +121,11 @@ Auftragsläufe; `/metrics` nur mit `METRICS_TOKEN` oder lokal.
 ## Zeilenschutz
 
 Der Zeilenschutz (RLS) fängt einen vergessenen Filter auf `user_id`: In Tabellen
-mit Kontodaten sieht die Laufzeitrolle nur Zeilen von `app.account` und dessen
-direkten Unterkonten; Zugangsdaten (Passkeys, zweiter Faktor, Tokens,
-Geräteschlüssel) nur das Konto selbst. Er ist keine Grenze gegen eingeschleustes
-SQL: `set_config('app.account', …)` darf jede Rolle aufrufen, dagegen helfen nur
-Parameter. Ohne Zeilenschutz sind `users`, `admin_log`, `rate_limit_attempts`,
+mit Kontodaten sieht die Laufzeitrolle nur Zeilen des Kontos, das die Datenbank in
+dieser Transaktion selbst nachgewiesen hat (Migration 0150), und dessen direkten
+Unterkonten; Zugangsdaten (Passkeys, zweiter Faktor, Tokens, Geräteschlüssel) nur
+das Konto selbst. Eingeschleustes SQL wählt kein anderes Konto: Es bräuchte den
+Klartext einer gültigen Sitzung oder eines Tokens. Ohne Zeilenschutz sind `users`, `admin_log`, `rate_limit_attempts`,
 `global_settings`, Kataloge und Zwischenspeicher; dort schützen der Filter im
 Repository und die Rechte der Rolle (`postgres/app-role.sh`: kein `password_hash`,
 keine `user_sessions`). Die Systemrolle (`BYPASSRLS`) sieht alles; was im
