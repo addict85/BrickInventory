@@ -4,6 +4,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -389,7 +390,7 @@ private fun PrivacyCard() {
         OutlinedButton(
             onClick = { openExtern(ctx, source) },
             colors = secondaryButtonColors(), border = secondaryButtonRand(true),
-            modifier = Modifier.fillMaxWidth().testTag(SOURCE_LINK),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(SOURCE_LINK),
         ) { Text(stringResource(R.string.source_code)) }
     }
 }
