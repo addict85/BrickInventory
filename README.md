@@ -253,3 +253,17 @@ zu haben.
 
 Ausführliche Anleitungen: [`Web-App/README.md`](Web-App/README.md) ·
 [`Android-App/README.md`](Android-App/README.md)
+
+---
+
+## Lizenz und Mitwirken
+
+BrickInventory steht unter der **GNU Affero General Public License 3.0 oder später**
+([`LICENSE`](LICENSE), SPDX `AGPL-3.0-or-later`): frei nutzbar, änderbar und selbst zu
+betreiben; wer eine veränderte Fassung weitergibt oder als Dienst übers Netz anbietet, legt
+deren Quellcode unter derselben Lizenz offen. Eingebundene Schriften und Bibliotheken behalten
+ihre eigenen Lizenzen (jeweils daneben, z. B. `Web-App/public/vendor/*/LICENSE*`).
+
+Beiträge mit Sign-off nach dem Developer Certificate of Origin:
+[`CONTRIBUTING.md`](CONTRIBUTING.md). Sicherheitslücken bitte vertraulich melden:
+[`SECURITY.md`](SECURITY.md).
