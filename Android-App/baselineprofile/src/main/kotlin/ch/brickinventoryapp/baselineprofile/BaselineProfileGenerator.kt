@@ -61,7 +61,7 @@ class BaselineProfileGenerator {
     // the same way a user types it from the web app.
     private fun MacrobenchmarkScope.trustCertificate(fingerprint: String?): Boolean {
         if (fingerprint == null || !device.wait(Until.hasObject(By.text(UNKNOWN)), DIALOG_MS)) return false
-        device.findObject(By.text("Compare manually"))?.click()
+        device.findObject(By.text("Without QR code"))?.click()
         val trust = By.text("Trust this certificate")
         device.wait(Until.hasObject(trust), WAIT_MS)
         device.findObject(By.clazz(EDIT).hasAncestor(By.hasDescendant(trust), DIALOG_DEPTH))?.text = fingerprint

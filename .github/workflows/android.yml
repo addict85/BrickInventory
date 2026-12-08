@@ -365,7 +365,9 @@ jobs:
       - name: Bildschirmfotos aufnehmen
         run: |
           rm -f */src/test/screenshots/*.png
-          ./gradlew --no-daemon recordRoborazziDebug
+          # The areas first: app's PreviewGoldensTest checks that their images exist.
+          ./gradlew --no-daemon recordRoborazziDebug -x :app:testDebugUnitTest
+          ./gradlew --no-daemon :app:recordRoborazziDebug
           test "$(ls */src/test/screenshots/*.png 2>/dev/null | wc -l)" -gt 0
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
