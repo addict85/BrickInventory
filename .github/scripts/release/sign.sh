@@ -79,8 +79,8 @@ if [ "$ROUTE" != probe ] && [ "$BUNDLE_KEY" = upload ] && [ -n "$EXPECTED" ] && 
   exit 1
 fi
 
-# The app checks only `beschreibungssignatur` (job describe) and the deadline `gueltigBis`. Seven
-# days: a withheld description shows after a week, not only after a month.
+# No app reads this description (updates come through Google Play); it is the workflow's own
+# record of the published versionCode (version-above.sh) and is attested with the APK.
 META="$IN_DIR/apk/release/output-metadata.json"
 V_CODE=$(jq -r '.elements[0].versionCode' "$META")
 ISSUED=$(date -u +%s)
