@@ -24,6 +24,24 @@ CREATE FUNCTION public.account_currency(uid integer) RETURNS text
     'CHF')
 $$;
 
+CREATE FUNCTION public.account_proof_record(account integer) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $$
+DECLARE
+  t regclass := to_regclass('pg_temp.account_proof');
+BEGIN
+  IF t IS NULL THEN
+    CREATE TEMPORARY TABLE account_proof (account integer NOT NULL) ON COMMIT DELETE ROWS;
+  ELSIF (SELECT pg_get_userbyid(c.relowner) FROM pg_class c WHERE c.oid = t) <> current_user THEN
+    RAISE EXCEPTION 'pg_temp.account_proof does not belong to %', current_user USING ERRCODE = '42501';
+  END IF;
+  DELETE FROM pg_temp.account_proof;
+  IF account IS NOT NULL THEN
+    INSERT INTO pg_temp.account_proof (account) VALUES (account);
+  END IF;
+END $$;
+
 CREATE FUNCTION public.accounts_with_set(sn text) RETURNS integer
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'pg_temp'
@@ -66,6 +84,15 @@ BEGIN
    WHERE target_name IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.users u WHERE u.id = p.target_id);
   GET DIAGNOSTICS namen = ROW_COUNT;
   RETURN alt + namen;
+END $$;
+
+CREATE FUNCTION public.assert_account(uid integer) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $$
+BEGIN
+  PERFORM public.account_proof_record(uid);
+  RETURN uid;
 END $$;
 
 CREATE FUNCTION public.bump_parts_version_acquisition_upd() RETURNS trigger
@@ -227,6 +254,34 @@ BEGIN
   RETURN NULL;
 END $$;
 
+CREATE FUNCTION public.prove_account(secret text) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $_$
+DECLARE
+  digest text := encode(sha256(convert_to(COALESCE(secret, ''), 'UTF8')), 'hex');
+  found integer;
+BEGIN
+  IF COALESCE(secret, '') <> '' THEN
+    SELECT u.id INTO found
+      FROM public.user_sessions s
+      JOIN public.users u
+        ON u.id = CASE WHEN s.sess->>'userId' ~ '^[0-9]{1,9}$' THEN (s.sess->>'userId')::integer END
+     WHERE s.sid = digest AND s.expire > now() AND u.is_active
+       AND u.session_version = CASE WHEN s.sess->>'sitzungsVersion' ~ '^[0-9]{1,9}$'
+                                    THEN (s.sess->>'sitzungsVersion')::integer ELSE 0 END;
+    IF found IS NULL THEN
+      SELECT t.user_id INTO found
+        FROM public.api_tokens t JOIN public.users u ON u.id = t.user_id
+       WHERE t.token = digest AND u.is_active
+         AND (t.expires_at IS NULL OR t.expires_at > now())
+         AND (t.hard_expires_at IS NULL OR t.hard_expires_at > now());
+    END IF;
+  END IF;
+  PERFORM public.account_proof_record(found);
+  RETURN found;
+END $_$;
+
 CREATE FUNCTION public.rate_per_eur(w text, t date) RETURNS numeric
     LANGUAGE sql STABLE
     AS $$
@@ -281,9 +336,19 @@ BEGIN
 END $$;
 
 CREATE FUNCTION public.row_security_account() RETURNS integer
-    LANGUAGE sql STABLE
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'pg_temp'
-    AS $$ SELECT NULLIF(current_setting('app.account', true), '')::integer $$;
+    AS $$
+DECLARE
+  t regclass := to_regclass('pg_temp.account_proof');
+  found integer;
+BEGIN
+  IF t IS NULL OR (SELECT pg_get_userbyid(c.relowner) FROM pg_class c WHERE c.oid = t) <> current_user THEN
+    RETURN NULL;
+  END IF;
+  SELECT p.account INTO found FROM pg_temp.account_proof p;
+  RETURN found;
+END $$;
 
 CREATE FUNCTION public.row_security_accounts() RETURNS integer[]
     LANGUAGE sql STABLE
@@ -291,7 +356,7 @@ CREATE FUNCTION public.row_security_accounts() RETURNS integer[]
     AS $$
   SELECT CASE WHEN k.id IS NULL THEN '{}'::integer[]
               ELSE k.id || ARRAY(SELECT l.sub_user_id FROM public.account_links l WHERE l.main_user_id = k.id) END
-    FROM (SELECT NULLIF(current_setting('app.account', true), '')::integer AS id) k
+    FROM (SELECT public.row_security_account() AS id) k
 $$;
 
 CREATE FUNCTION public.set_num_normalize() RETURNS trigger
@@ -2671,5 +2736,6 @@ INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0146-
 INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0147-entry-version.sql', '2026-12-06 16:45:09.634803+00', 'f81bce73ea31661e6f73d059dd21495b3b0e63eba73c40e167101ee2186f1196');
 INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0148-legacy-recovery-codes-removed.sql', '2026-12-07 18:58:39.442029+00', 'cb3a8f445d10e8ac238cbe1a1514ca8f73358e512747319f06f440ee2df701aa');
 INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0149-barcode-sets.sql', '2026-12-08 07:21:48.697035+00', 'd36705baa8d97babf33fc3174c298de8a07cce7924ad27ebc79d6297ba3e5304');
+INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0150-account-proof.sql', '2026-12-08 18:46:04.078863+00', '19bd2468d9b4c5d12eb8b6e6541e4ba9caf58049b6b78273dd79392e7802b0ec');
 
 INSERT INTO public.voucher_balance_throttle (id, last_checked_at, locked_until) VALUES (1, NULL, NULL);

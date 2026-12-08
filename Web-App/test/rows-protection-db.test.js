@@ -43,7 +43,7 @@
  *      “with account A …”, “a sub-account …”, „ohne Konto …“, “foreign user_id …”,
  *      „inSystemContext mitten …“, “a signal handler …”, “a request inherits …”;
  *      only the policy removed (RLS on) → the same and “a job …” (0 rows)
- *   B  in contextSql() (db/database.ts) always '' → red: all subtests
+ *   B  in contextSql() (now contextProof(), db/transaction.ts) always '' → red: all subtests
  *   C  set_config(…, false) instead of true for app.account → red: „ohne Konto …“ (the
  *      connection carries account A on) and “in the system context …”
  *   D  row_security_accounts() without the sub-accounts → red: “with account A …”,
@@ -109,6 +109,8 @@ test('row security of the account tables', { concurrency: 1 }, async t => {
       GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${id(r)};
       GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO ${id(r)}`);
   }
+  // The role runs jobs and requests of accounts here: like the jobs role, it may name the account (0150).
+  await su.exec(`GRANT EXECUTE ON FUNCTION assert_account(integer) TO ${id(ROLE)}`);
   // One connection: this way it shows whether an account sticks to it.
   const k = dbConfigFromEnvironment(require('./helpers/sources').currentConfig());
   const app = createDb({

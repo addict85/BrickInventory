@@ -25,6 +25,7 @@ const ROOT = path.join(__dirname, '..');
 const SCRIPT = path.join(ROOT, 'scripts', 'setup-secrets.sh');
 const NAMES = [
   'db_app_password',
+  'db_jobs_password',
   'db_migration_password',
   'db_password',
   'db_system_password',

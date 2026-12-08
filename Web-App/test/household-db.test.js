@@ -104,6 +104,8 @@ async function seed() {
   } finally {
     client.release();
   }
+  // As db-grants after the migration service: db/base.sql carries no grants.
+  require('./helpers/app-role').grantsAsInProduction();
 
   // 'enkel' (U.grandchild) hangs on kindA: this allows checking that rights are not
   // passed on along a chain. The user names are data the messages and the sorting show.

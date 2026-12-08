@@ -5,22 +5,73 @@
  */
 
 /** What express-session offers on a session. regenerate and destroy empty the same
- * object instead of setting a new one: so the test reads afterwards in `session` what the route wrote. */
-function asSession(/** @type {Record<string, any>} */ s) {
-  const clear = (/** @type {Function} [fertig] */ done) => {
+ * object instead of setting a new one: so the test reads afterwards in `session` what the route wrote.
+ * Behind it lies a real row in user_sessions (`row`): the database proves the account of every request
+ * from the session id itself (prove_account, migration 0150), as in production. */
+function asSession(/** @type {Record<string, any>} */ s, /** @type {SessionRow} */ row) {
+  const clear = () => {
     for (const k of Object.keys(s)) delete s[k];
-    done?.();
   };
   const methods = {
-    regenerate: clear,
-    destroy: clear,
-    save: (/** @type {Function} [fertig] */ done) => done?.(),
+    regenerate: (/** @type {Function} [fertig] */ done) => {
+      clear();
+      row.renew().then(
+        () => done?.(),
+        (/** @type {unknown} */ e) => done?.(e),
+      );
+    },
+    destroy: (/** @type {Function} [fertig] */ done) => {
+      clear();
+      row.drop().then(
+        () => done?.(),
+        (/** @type {unknown} */ e) => done?.(e),
+      );
+    },
+    save: (/** @type {Function} [fertig] */ done) =>
+      row.write(s).then(
+        () => done?.(),
+        (/** @type {unknown} */ e) => done?.(e),
+      ),
     reload: (/** @type {Function} [fertig] */ done) => done?.(),
     touch: () => {},
   };
   for (const [k, f] of Object.entries(methods))
     if (typeof s[k] !== 'function') Object.defineProperty(s, k, { value: f, configurable: true, writable: true });
   return s;
+}
+
+/** @typedef {{ sid: () => string, write: (s: Record<string, any>) => Promise<void>, renew: () => Promise<void>, drop: () => Promise<void> }} SessionRow */
+
+/** The posed session's row, written by the owner beside the app's pools: a test that breaks
+ * those (a read error) still gets its session to the route.
+ * @param {import('pg').Pool} pool @returns {SessionRow} */
+function sessionRow(pool) {
+  const crypto = require('node:crypto');
+  const digest = (/** @type {string} */ sid) => crypto.createHash('sha256').update(sid).digest('hex');
+  let sid = crypto.randomBytes(24).toString('base64url');
+  // Without an account no row, as with saveUninitialized: false; a test without a database stays without one.
+  let stored = false;
+  const drop = async () => {
+    if (stored) await pool.query('DELETE FROM user_sessions WHERE sid = $1', [digest(sid)]);
+    stored = false;
+  };
+  return {
+    sid: () => sid,
+    write: async s => {
+      if (!s.userId) return drop();
+      stored = true;
+      await pool.query(
+        `INSERT INTO user_sessions (sid, sess, expire) VALUES ($1, $2, now() + interval '1 day')
+         ON CONFLICT (sid) DO UPDATE SET sess = EXCLUDED.sess, expire = EXCLUDED.expire`,
+        [digest(sid), JSON.stringify({ cookie: {}, ...s })],
+      );
+    },
+    renew: async () => {
+      await drop();
+      sid = crypto.randomBytes(24).toString('base64url');
+    },
+    drop,
+  };
 }
 
 /**
@@ -31,16 +82,23 @@ function asSession(/** @type {Record<string, any>} */ s) {
  *                                itself in the TEARDOWN — even if an assertion fails before.
  */
 function testServer(_req, { session = {}, t } = {}) {
-  const { testAccess, testServices, liveConfig } = require('./sources');
-  const posed = asSession(session);
+  const { testAccess, testData, testServices, liveConfig } = require('./sources');
+  const pool = testAccess().systemWebPool;
+  const row = sessionRow(testData().pool);
+  const posed = asSession(session, row);
   const app = _req('startup/app.js').buildApp({
-    pool: testAccess().systemWebPool,
+    pool,
     config: liveConfig(),
     sessionSecret: 'test-sitzungsgeheimnis-lang-genug',
     services: testServices(),
+    // As express-session: the store holds what the session said at the end of the last request.
     sessionStorage: (/** @type {any} */ req, /** @type {any} */ _res, /** @type {Function} */ next) => {
       req.session = posed;
-      next();
+      Object.defineProperty(req, 'sessionID', { get: row.sid, configurable: true });
+      row.write(posed).then(
+        () => next(),
+        (/** @type {unknown} */ e) => next(e),
+      );
     },
   });
   const srv = app.listen(0);

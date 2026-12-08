@@ -62,7 +62,7 @@ function errorText(e) {
   return e === null || e === undefined ? 'unknown error' : String(e) || 'unknown error';
 }
 
-const USER = { id: null, username: 'loadtest-user' };
+const USER = { id: null, username: 'loadtest-user', sid: require('node:crypto').randomBytes(24).toString('hex') };
 
 // ── Seed: a collection of realistic size ────────────────────────────────────
 async function seed() {
@@ -73,6 +73,11 @@ async function seed() {
 
   await db.run(`INSERT INTO users (username, password_hash) VALUES ($1, 'x')`, [USER.username]);
   USER.id = (await db.get(`SELECT id FROM users WHERE username = $1`, [USER.username])).id;
+  // A real session row: the database proves the account of every request from its id (migration 0150).
+  await db.run(
+    `INSERT INTO user_sessions (sid, sess, expire) VALUES (encode(sha256(convert_to($1, 'UTF8')), 'hex'), $2, now() + interval '1 day')`,
+    [USER.sid, JSON.stringify({ cookie: {}, userId: USER.id, username: USER.username })],
+  );
 
   await db.run(`INSERT INTO rb_themes (id, name) SELECT g, 'Theme '||g FROM generate_series(1, 12) g
                 ON CONFLICT (id) DO NOTHING`);
@@ -198,6 +203,7 @@ function buildApp() {
     services,
     sessionStorage: (/** @type {any} */ req, /** @type {any} */ _res, /** @type {any} */ next) => {
       req.session = { userId: USER.id, username: USER.username, isAdmin: false };
+      req.sessionID = USER.sid;
       next();
     },
   });

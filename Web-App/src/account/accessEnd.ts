@@ -56,7 +56,7 @@ export async function endOther(
   return withAccessEnd(k, uid, async t => {
     const accesses = o.accesses ? await t.accounts.deleteOtherAccesses(uid, o.token ? tokenDigest(o.token) : null) : 0;
     const version = await increaseSessionVersion(t, uid);
-    const sessions = await t.accounts.deleteOtherSessions(uid, o.session ? sessionDigest(o.session) : '');
+    const sessions = await t.accounts.deleteOtherSessions(uid, o.session ? sessionDigest(o.session) : '', version);
     return { sessions, accesses, version };
   });
 }

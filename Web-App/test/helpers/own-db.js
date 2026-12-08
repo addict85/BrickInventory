@@ -2,9 +2,11 @@
 /**
  * Preloaded into every test file (scripts/test-run.js): an own copy of the template
  * so that files run in parallel without sharing rows, NOTIFY channels or locks.
- * The app connects as in production as the runtime role, the system context as the
- * system role (in HTTP requests as the web system role), the owner writes test data (helpers/roles.js, sources.js);
- * files with the marker `@superuser` still run as superuser.
+ * The app connects like a process with ROLE=both as the jobs role (the runtime role plus
+ * assert_account: jobs of an account run in the test process too, requests prove their session),
+ * the system context as the system role (in HTTP requests as the web system role), the owner writes
+ * test data (helpers/roles.js, sources.js). TEST_DB_WEB_URL is the web runtime role alone.
+ * Files with the marker `@superuser` still run as superuser.
  */
 // Only in the test runner's child and only once: started servers inherit the environment including the marker.
 const template = process.env.TEST_DB_TEMPLATE;
@@ -25,7 +27,8 @@ if (process.env.NODE_TEST_CONTEXT && template && process.env.TEST_DATABASE_URL &
   const superuser = asSuperuser(source);
   process.env.TEST_DB_SU_URL = su;
   process.env.TEST_DB_OWN_URL = superuser ? su : asRole(su, r.own);
-  process.env.TEST_DATABASE_URL = superuser ? su : asRole(su, r.app);
+  process.env.TEST_DATABASE_URL = superuser ? su : asRole(su, r.jobs);
+  process.env.TEST_DB_WEB_URL = superuser ? su : asRole(su, r.app);
   if (!superuser) {
     process.env.PGSYSTEM_USER = r.system.name;
     process.env.PGSYSTEM_PASSWORD = r.system.password;
