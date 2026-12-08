@@ -27,6 +27,7 @@ export const KIND_NAMES = {
   revocation_list: () => tRaw('monitor.kind.revocation_list'),
   catalog_followup: () => tRaw('monitor.kind.catalog_catch_up'),
   voucher_balances: () => tRaw('monitor.kind.voucher_balances'),
+  sign_in_notices: () => tRaw('monitor.kind.sign_in_notices'),
 };
 /** @type {Record<string, () => string>} */
 const STATUS_NAMES = {

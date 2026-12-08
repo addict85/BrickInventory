@@ -528,6 +528,7 @@ window.I18N_EN = {
   'users.action.voucher_export': 'Vouchers exported as PDF',
   'users.action.takeover_announced': 'Change to an account announced',
   'users.action.account_locked': 'Account locked by its owner (“This wasn’t me”)',
+  'users.action.new_device_unmailed': 'Sign-in from a new device, no mail could be sent',
   'users.action.takeover_cancelled': 'Announced change dropped by the account (sign-in or link)',
   'users.takeover_later':
     'The change takes effect on {time} unless the account signs in before then or cancels via the link in the email. The account and all administrators were notified by email.',
@@ -879,6 +880,7 @@ window.I18N_EN = {
   'monitor.kind.cleanup': 'Clean-up (hourly)',
   'monitor.kind.cleanup_daily': 'Clean-up (daily)',
   'monitor.kind.voucher_balances': 'Voucher balances (nightly)',
+  'monitor.kind.sign_in_notices': 'Send new-device notices',
   'prog.processing': 'Processing…',
   'prog.step_meta': 'Fetch set information',
   'prog.step_image': 'Download image',

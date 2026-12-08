@@ -2,7 +2,7 @@
 
 *English version below.*
 
-Stand: 1. Dezember 2026
+Stand: 8. Dezember 2026
 
 ## Verantwortlich und Kontakt
 
@@ -75,6 +75,14 @@ Daten zur IP-Adresse speichert der Server nur zum Schutz der Anmeldung und nur b
   (bei IPv6 den Netzanteil) und werden einen Tag nach dem letzten Versuch gelöscht.
 - **Bekannte Anmeldeorte:** ein Schlüsselwert (HMAC) aus Adresse und Konto, aus dem sich die
   Adresse nicht zurückrechnen lässt; gelöscht 30 Tage nach der letzten Anmeldung von dort.
+- **Bekannte Geräte (Web-Oberfläche):** Bei der Anmeldung im Browser setzt der Server ein
+  Cookie `__Host-device` (ohne HTTPS `device`) mit einer Zufallszahl, nur für diesen Server,
+  400 Tage gültig. Gespeichert wird nur ihr SHA-256-Wert mit Zeit der ersten und letzten
+  Anmeldung, damit eine Anmeldung von einem neuen Gerät per Mail gemeldet werden kann. Der Wert
+  wird 400 Tage nach der letzten Anmeldung mit diesem Gerät gelöscht; übrig bleibt nur der
+  Vermerk, dass sich das Konto schon einmal angemeldet hat.
+- **Meldungen neuer Anmeldungen:** Art (Browser oder App), Gerätebezeichnung (z. B.
+  „Firefox · Linux“ oder der Name des App-Zugangs) und Zeitpunkt; gelöscht nach 90 Tagen.
 - **App-Zugänge und QR-Kopplungen:** nur der Adressbereich (/24 bzw. /48), solange der
   Zugang besteht; eine QR-Kopplung wird eine Stunde nach Ablauf gelöscht.
 - **Protokoll:** Anmeldeereignisse mit Adresse stehen im Server-Protokoll; die Kopie in der
@@ -96,7 +104,7 @@ der oben genannten Adresse.
 
 # Privacy Policy – BrickInventory
 
-Last updated: 1 December 2026
+Last updated: 8 December 2026
 
 ## Controller and contact
 
@@ -168,6 +176,14 @@ The server keeps IP-related data only to protect sign-in, and only for a limited
   network part) and are deleted one day after the last attempt.
 - **Known sign-in places:** a keyed hash (HMAC) of address and account from which the address
   cannot be recovered; deleted 30 days after the last sign-in from there.
+- **Known devices (web interface):** when you sign in with a browser, the server sets a cookie
+  `__Host-device` (`device` without HTTPS) holding a random number, for this server only and
+  valid for 400 days. Only its SHA-256 value is stored, with the time of the first and last
+  sign-in, so that a sign-in from a new device can be reported by mail. The value is deleted 400
+  days after the last sign-in with that device; only the note that the account has signed in
+  before remains.
+- **Notices of new sign-ins:** kind (browser or app), device name (e.g. "Firefox · Linux" or the
+  name of the app token) and time; deleted after 90 days.
 - **App tokens and QR pairings:** only the address range (/24 or /48), as long as the token
   exists; a QR pairing is deleted one hour after it expires.
 - **Logs:** sign-in events with the address are in the server log; the copy in the database

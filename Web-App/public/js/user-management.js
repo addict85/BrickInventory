@@ -88,6 +88,7 @@ const ACTIONS = {
   takeover_announced: () => tRaw('users.action.takeover_announced'),
   takeover_cancelled: () => tRaw('users.action.takeover_cancelled'),
   account_locked: () => tRaw('users.action.account_locked'),
+  new_device_unmailed: () => tRaw('users.action.new_device_unmailed'),
 };
 /** Who changed what on which other account — the most recent entries. */
 async function loadLog() {

@@ -89,6 +89,7 @@ export const DECLARED_KINDS: Record<JobKind, true> = {
   prices: true,
   revocation_list: true,
   rework: true,
+  sign_in_notices: true,
   voucher_balances: true,
 };
 

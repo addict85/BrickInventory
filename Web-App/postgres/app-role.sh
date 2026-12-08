@@ -444,6 +444,16 @@ BEGIN
     EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.admin_log_cleanup() FROM %I', app_role);
     EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION public.admin_log_cleanup() TO %I', sys_role);
   END IF;
+  -- New-device notices (migration 0151): only the owner's triggers and functions write them, so the
+  -- web process can neither hold a notice back nor make a device known. The jobs service reads the
+  -- notices and marks them sent.
+  IF pg_catalog.to_regclass('public.known_devices') IS NOT NULL THEN
+    EXECUTE pg_catalog.format('REVOKE ALL ON public.known_devices FROM %I, %I', app_role, sys_role);
+  END IF;
+  IF pg_catalog.to_regclass('public.sign_in_notices') IS NOT NULL THEN
+    EXECUTE pg_catalog.format('REVOKE ALL ON public.sign_in_notices FROM %I, %I', app_role, sys_role);
+    EXECUTE pg_catalog.format('GRANT SELECT, UPDATE (sent_at) ON public.sign_in_notices TO %I', sys_role);
+  END IF;
   FOR r IN SELECT c.oid::pg_catalog.regclass AS name FROM pg_catalog.pg_class c
              JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
             WHERE n.nspname OPERATOR(pg_catalog.~) '^(pre|vor)_migration_[0-9]+$' AND c.relkind = 'r' LOOP
@@ -512,6 +522,27 @@ BEGIN
   IF pg_catalog.to_regprocedure('public.account_proof_record(integer)') IS NOT NULL THEN
     EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.account_proof_record(integer) FROM PUBLIC, %I, %I, %I, %I',
                    app_role, jobs_role, sys_role, web_role);
+  END IF;
+  -- db/base.sql carries no REVOKE FROM PUBLIC either: the device check and forgetting devices for both
+  -- system roles, the cleanup for the jobs service, the trigger helpers for nobody.
+  IF pg_catalog.to_regprocedure('public.confirm_known_device(text, text)') IS NOT NULL THEN
+    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.confirm_known_device(text, text) FROM PUBLIC, %I, %I',
+                   app_role, jobs_role);
+    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION public.confirm_known_device(text, text) TO %I, %I',
+                   sys_role, web_role);
+    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.forget_known_devices(integer) FROM PUBLIC, %I, %I',
+                   app_role, jobs_role);
+    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION public.forget_known_devices(integer) TO %I, %I',
+                   sys_role, web_role);
+    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.sign_in_cleanup() FROM PUBLIC, %I, %I, %I',
+                   app_role, jobs_role, web_role);
+    EXECUTE pg_catalog.format('GRANT EXECUTE ON FUNCTION public.sign_in_cleanup() TO %I', sys_role);
+    FOREACH writer IN ARRAY ARRAY['public.sign_in_first_device(integer, text)', 'public.sign_in_session_notice()',
+                                  'public.sign_in_token_notice()', 'public.sign_in_token_renewal()',
+                                  'public.sign_in_token_guard()'] LOOP
+      EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, %I, %I, %I, %I',
+                     writer, app_role, jobs_role, sys_role, web_role);
+    END LOOP;
   END IF;
   FOREACH writer IN ARRAY ARRAY['public.delete_account_from_backups(integer)', 'public.accounts_with_set(text)'] LOOP
     CONTINUE WHEN pg_catalog.to_regprocedure(writer) IS NULL;

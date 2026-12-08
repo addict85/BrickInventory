@@ -18,6 +18,7 @@ export {
 } from './transport';
 export * from './accountMails';
 export * from './alertMail';
+export * from './signInMail';
 
 /** Without a mail server there is no notice: the console does not reach the owner. */
 export async function mailConfigured(k: MailContext): Promise<boolean> {

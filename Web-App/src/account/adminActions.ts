@@ -222,6 +222,7 @@ async function lockByLink(k: AccountContext, token: string): Promise<void> {
     if (!(await t.accounts.setPasswordHash(uid, unknown))) return null;
     await endAccesses(t, uid);
     await t.factors.revokePasskeys(uid);
+    await t.signIns.forgetDevices(uid);
     const household = await t.household.unlinkForeignAccess(uid);
     const address = await t.accounts.discardPendingAddress(uid);
     await rememberAdminAction(t, uid, uid, 'account_locked');
