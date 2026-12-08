@@ -68,6 +68,10 @@ test('daily limit for second-factor codes at login', { concurrency: 1, timeout: 
 
   const secret = await zf.beginSetup(uid);
   const key = zf.fromBase32(secret);
+  // Setup takes the previous step so the current one stays unused for the sign-in below; just before a
+  // 30-s boundary that step would fall out of the window (CI red once), so wait for the next step.
+  const msLeft = 30_000 - (Date.now() % 30_000);
+  if (msLeft < 5_000) await new Promise(r => setTimeout(r, msLeft + 100));
   const codes = await zf.confirmSetup(uid, zf.hotp(key, zf.timeStep() - 1));
   assert.equal(codes?.length, 10, 'setup');
   const s = zf.timeStep();
