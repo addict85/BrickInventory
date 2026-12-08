@@ -194,16 +194,6 @@
   },
   "overrides": [
     {
-      "includes": ["public/js/purchase-dialogs.js"],
-      "linter": {
-        "rules": {
-          "style": {
-            "useImportsFirst": "off"
-          }
-        }
-      }
-    },
-    {
       "includes": [
         "server.ts",
         "src/**",
