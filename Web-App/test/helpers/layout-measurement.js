@@ -20,11 +20,11 @@ const TOPMOST = `(() => { let d = null, z = -Infinity;
   return d; })()`;
 
 /** axe on the open page, all levels: “moderate” (heading order, landmarks) and “minor” are also
- * findings a review finds. */
+ * findings a review finds. target-size (WCAG 2.2 AA, 24 px) is off in axe by default and switched on here. */
 const AXE_RUN = `(async () => {
   if (!window.axe) { (0, eval)(${JSON.stringify(AXE)}); }
   const d = ${TOPMOST}; const root = d?.querySelector('.modal') || d || document;
-  const r = await axe.run(root, { resultTypes: ['violations'], rules: { region: { enabled: false } } });
+  const r = await axe.run(root, { resultTypes: ['violations'], rules: { region: { enabled: false }, 'target-size': { enabled: true } } });
   return r.violations
     .flatMap(v => v.nodes.slice(0, 4).map(n => v.id + ': ' + n.target.join(' ') + (n.any?.[0]?.message ? ' — ' + n.any[0].message.slice(0, 90) : '')));
 })()`;
