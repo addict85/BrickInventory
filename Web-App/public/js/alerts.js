@@ -118,7 +118,7 @@ function alertKey(s) {
 }
 
 /** @param {string} key */
-const alertFieldId = key => `alert-threshold-${key.replace('|', '-')}`;
+const alertFieldId = key => `alert-threshold-${key.replaceAll('|', '-')}`;
 
 /**
  * @param {string} key

@@ -170,7 +170,15 @@ test('Caddy logs requests without query string and credentials, and fronts the a
     new Promise(done => {
       https
         .get(
-          { host: '127.0.0.1', port, servername: 'nas.example.lan', rejectUnauthorized: false, path: route },
+          {
+            host: '127.0.0.1',
+            port,
+            servername: 'nas.example.lan',
+            rejectUnauthorized: false,
+            path: route,
+            // Without it Caddy matches no site and answers an empty 200 of its own.
+            headers: { host: 'nas.example.lan' },
+          },
           res => {
             res.resume();
             done({ status: res.statusCode, headers: res.headers });
