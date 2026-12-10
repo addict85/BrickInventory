@@ -18,6 +18,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,6 +60,10 @@ class StockFlowAcrossLockTest {
     fun `locked, the count waits for unlocking and then shows the current rows`() = runBlocking {
         outbox.enqueue("a", Editing.SetQuantity("10001-1", 1), now = 1, key = "k-1")
         helper.lock()
+        // Room still refreshes behind the write; the stock closes as soon as that ends (DatabaseLockCloseTest).
+        val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(1)
+        while (helper.isOpen && System.nanoTime() < until) Thread.sleep(10)
+        assertFalse("locked, the stock closes", helper.isOpen)
         var failure: Throwable? = null
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, e -> failure = e })
         val counts = Channel<Int>(Channel.UNLIMITED)
