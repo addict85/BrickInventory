@@ -60,7 +60,12 @@ test('the loop only copies root.crt, even if Caddy creates the CA only later', a
   const p = spawn('sh', ['-c', rerouted], {
     detached: true,
     stdio: 'ignore',
-    env: { PATH: process.env.PATH, CA_WITHOUT_NAME_CONSTRAINTS: 'yes', UPSTREAM_PROXY: 'none' },
+    env: {
+      PATH: process.env.PATH,
+      CA_WITHOUT_NAME_CONSTRAINTS: 'yes',
+      UPSTREAM_PROXY: 'none',
+      BRICK_HOST: 'nas.example.lan',
+    },
   });
   t.after(() => {
     try {
