@@ -43,6 +43,8 @@
     <string name="login_passkey_instead_of_code">Passkey statt Code verwenden</string>
     <string name="login_passkey_none">Auf diesem Gerät ist kein Passkey für diesen Server gespeichert.</string>
     <string name="login_passkey_error">Der Passkey konnte nicht abgefragt werden.</string>
+    <string name="login_passkey_error_reason">Der Passkey konnte nicht abgefragt werden (%1$s).</string>
+    <string name="login_passkey_error_domain">Android hat diese App für den Server nicht bestätigt und gibt den Passkey deshalb nicht heraus. Auf dem Server muss PASSKEY_ANDROID_CERTIFICATES den Fingerabdruck des App-Signaturschlüssels enthalten (%1$s).</string>
     <string name="login_passkey_rpid_missing">Der Server hat nicht gesagt, für welche Domain der Passkey gilt. Aus Sicherheitsgründen wurde abgebrochen; melde dich mit Passwort an.</string>
     <string name="login_passkey_rpid_foreign">Der Server verlangt einen Passkey für eine andere Domain als %1$s. Aus Sicherheitsgründen wurde abgebrochen: Prüfe die Serveradresse oder melde dich mit Passwort an.</string>
     <string name="settings_user_ca">Nutzer-Zertifizierungsstellen vertrauen (Risiko)</string>

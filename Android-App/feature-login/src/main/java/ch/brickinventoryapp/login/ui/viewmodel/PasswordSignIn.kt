@@ -15,6 +15,7 @@ import ch.brickinventoryapp.security.checkRpId
 import ch.brickinventoryapp.security.hostOf
 import ch.brickinventoryapp.state.ui.errorMessage
 import ch.brickinventoryapp.state.ui.failed
+import ch.brickinventoryapp.state.ui.passkeyFailureMessage
 import ch.brickinventoryapp.uistate.Operation
 import ch.brickinventoryapp.uistate.ended
 import kotlinx.coroutines.flow.update
@@ -122,7 +123,7 @@ internal class PasswordSignIn(private val page: LoginPage) {
                 ?: passkeyFailed(Message.Resource(R.string.login_passkey_error))
             PasskeyResult.Cancelled -> passkeyFailed(null)
             PasskeyResult.NoPasskey -> passkeyFailed(Message.Resource(R.string.login_passkey_none))
-            is PasskeyResult.Failure -> passkeyFailed(Message.Resource(R.string.login_passkey_error))
+            is PasskeyResult.Failure -> passkeyFailed(passkeyFailureMessage(e.reason))
         }
     }
 

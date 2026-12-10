@@ -8,6 +8,7 @@ import androidx.credentials.PublicKeyCredential
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
+import ch.brickinventoryapp.uistate.passkeyReason
 
 /**
  * [PasskeyQuery] via the Android Credential Manager. The system's picker dialog attaches to the Activity
@@ -32,6 +33,6 @@ internal class CredentialManagerQuery(context: Context) : PasskeyQuery {
     } catch (_: NoCredentialException) {
         PasskeyResult.NoPasskey
     } catch (e: GetCredentialException) {
-        PasskeyResult.Failure(e.type)
+        PasskeyResult.Failure(passkeyReason(e.type, e.errorMessage))
     }
 }

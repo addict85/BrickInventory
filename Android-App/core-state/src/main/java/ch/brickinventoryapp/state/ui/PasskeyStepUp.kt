@@ -40,8 +40,24 @@ public suspend fun passkeyStepUp(
         is PasskeyAnswer.Response -> PasskeyProof.Ready(a.json)
         PasskeyAnswer.Cancelled -> PasskeyProof.Missing(null)
         PasskeyAnswer.NoPasskey -> missing(R.string.login_passkey_none)
-        PasskeyAnswer.Failure -> missing(R.string.login_passkey_error)
+        is PasskeyAnswer.Failure -> PasskeyProof.Missing(passkeyFailureMessage(a.reason))
     }
 }
+
+/**
+ * The message for a passkey query Android refused, with its reason. A security error means Android did not
+ * confirm the app for this server (assetlinks.json, the certificate fingerprint on the server): that is
+ * fixed on the server, so the message says where.
+ */
+public fun passkeyFailureMessage(reason: String?): Message {
+    val r = reason?.trim().orEmpty()
+    return when {
+        r.contains("SECURITY_ERROR", ignoreCase = true) -> Message.Resource(R.string.login_passkey_error_domain, listOf(r.take(REASON_LENGTH)))
+        r.isEmpty() -> Message.Resource(R.string.login_passkey_error)
+        else -> Message.Resource(R.string.login_passkey_error_reason, listOf(r.take(REASON_LENGTH)))
+    }
+}
+
+private const val REASON_LENGTH = 200
 
 private fun missing(text: Int) = PasskeyProof.Missing(Message.Resource(text))
