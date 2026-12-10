@@ -100,16 +100,18 @@ test('account bar, field error in the grid, bottom bar, set image', { concurrenc
         ['Hintergrundarbeiten', '#/hintergrund', '#tab-monitor .account-nav'],
         ['Einstellungen', '#/einstellungen/benutzer', '#global-settings-grid > .settings-nav'],
       ])
-        await t.test(`M2 ${width} px ${dark ? 'dark' : 'light'}: jump bar ${viewName} scrolls with the page`, async () => {
-          await size(b, width, phone ? 844 : 900, phone);
-          await b.tab('Emulation.setEmulatedMedia', {
-            features: [{ name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' }],
-          });
-          await closed(hash);
-          await until(`!!document.querySelector(${JSON.stringify(bar)})?.checkVisibility()`, `Bar ${viewName}`);
-          await b.evaluate(`scrollTo(0, document.documentElement.scrollHeight); true`);
-          await settle(400);
-          const m = await b.evaluate(`(() => {
+        await t.test(
+          `M2 ${width} px ${dark ? 'dark' : 'light'}: jump bar ${viewName} scrolls with the page`,
+          async () => {
+            await size(b, width, phone ? 844 : 900, phone);
+            await b.tab('Emulation.setEmulatedMedia', {
+              features: [{ name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' }],
+            });
+            await closed(hash);
+            await until(`!!document.querySelector(${JSON.stringify(bar)})?.checkVisibility()`, `Bar ${viewName}`);
+            await b.evaluate(`scrollTo(0, document.documentElement.scrollHeight); true`);
+            await settle(400);
+            const m = await b.evaluate(`(() => {
             const nav = document.querySelector(${JSON.stringify(bar)});
             const r = nav.getBoundingClientRect();
             return {
@@ -120,23 +122,24 @@ test('account bar, field error in the grid, bottom bar, set image', { concurrenc
               pageWider: document.documentElement.scrollWidth > innerWidth,
             };
           })()`);
-          assert.ok(m.scrolled > 300, `Page too short to scroll (${m.scrolled} px)`);
-          // The user's wish (10.12.2026): a bar left standing lay over the text; it scrolls away instead.
-          // The settings column on the desktop is taller than the view, so its top edge is what counts.
-          assert.equal(m.position, 'static', 'Bar sticks instead of scrolling with the page');
-          assert.ok(m.upper < m.want - 1, `Bar lies over the text: top ${m.upper} px, main bars end at ${m.want} px`);
-          assert.equal(m.pageWider, false, 'Page wider than the window');
-          if (viewName !== 'Hintergrundarbeiten') return;
-          // A jump to the very top: the heading is in view and not below the main bars.
-          await b.evaluate(`document.querySelector('${bar} a[data-arg="mon-t-quotas"]').click(); true`);
-          await settle(400);
-          const z =
-            await b.evaluate(`(() => { const h = document.getElementById('mon-t-quotas').getBoundingClientRect();
+            assert.ok(m.scrolled > 300, `Page too short to scroll (${m.scrolled} px)`);
+            // The user's wish (10.12.2026): a bar left standing lay over the text; it scrolls away instead.
+            // The settings column on the desktop is taller than the view, so its top edge is what counts.
+            assert.equal(m.position, 'static', 'Bar sticks instead of scrolling with the page');
+            assert.ok(m.upper < m.want - 1, `Bar lies over the text: top ${m.upper} px, main bars end at ${m.want} px`);
+            assert.equal(m.pageWider, false, 'Page wider than the window');
+            if (viewName !== 'Hintergrundarbeiten') return;
+            // A jump to the very top: the heading is in view and not below the main bars.
+            await b.evaluate(`document.querySelector('${bar} a[data-arg="mon-t-quotas"]').click(); true`);
+            await settle(400);
+            const z =
+              await b.evaluate(`(() => { const h = document.getElementById('mon-t-quotas').getBoundingClientRect();
             return { focused: document.activeElement.id, upper: h.top, lower: h.bottom,
               bar: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar-top')) || 0, h: innerHeight }; })()`);
-          assert.equal(z.focused, 'mon-t-quotas', 'Focus on the heading');
-          assert.ok(z.upper >= z.bar - 1 && z.lower <= z.h, `Heading covered or not in view: ${JSON.stringify(z)}`);
-        });
+            assert.equal(z.focused, 'mon-t-quotas', 'Focus on the heading');
+            assert.ok(z.upper >= z.bar - 1 && z.lower <= z.h, `Heading covered or not in view: ${JSON.stringify(z)}`);
+          },
+        );
 
   await t.test('N2 field errors in the two-column dialog below their field', async () => {
     await size(b, 1280, 900, false);
