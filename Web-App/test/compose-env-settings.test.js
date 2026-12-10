@@ -8,6 +8,8 @@
  *   B  `file: ${SECRETS_DIR:-./geheimnisse}/db_jobs_password` back to ./geheimnisse → red:
  *      “the folders come from .env”
  *   C  `<<: *settings` at jobs deleted → red: “server settings reach app and jobs”
+ *   D  `scale: ${CADDY_ENABLED:-1}` at caddy deleted → red: “an own proxy instead of Caddy …”
+ *   E  `name: ${BRICK_NETWORK_NAME:-}` deleted → red: “an own proxy instead of Caddy …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -55,4 +57,28 @@ test('server settings reach app and jobs, empty means the default', t => {
   }
   assert.equal(c.services.migration.environment.TZ, 'Europe/Zurich');
   assert.equal(c.services.app.environment.SESSION_IDLE_MINUTES, '60');
+});
+
+test('an own proxy instead of Caddy: no Caddy, a joinable network, its address trusted', t => {
+  const c = composeConfigWith(t, {
+    CADDY_ENABLED: '0',
+    BRICK_NETWORK_NAME: 'brickinventory-net',
+    BRICK_SUBNET: '172.30.5.0/24',
+    PROXY_IP: '172.30.5.20',
+    UPSTREAM_PROXY: '',
+  });
+  if (!c) return;
+  assert.deepEqual([c.services.caddy.scale, c.services['caddy-rechte'].scale], [0, 0]);
+  assert.equal(c.networks['brickinventory-net'].name, 'brickinventory-net');
+  assert.equal(c.networks['brickinventory-net'].ipam.config[0].subnet, '172.30.5.0/24');
+  assert.equal(c.services.app.environment.TRUST_PROXY, '172.30.5.20');
+});
+
+test('with Caddy by default, in a network of this project', t => {
+  const c = composeConfig(t);
+  if (!c) return;
+  assert.deepEqual([c.services.caddy.scale ?? 1, c.services['caddy-rechte'].scale ?? 1], [1, 1]);
+  assert.notEqual(c.networks['brickinventory-net'].name, 'brickinventory-net');
+  assert.equal(c.services.caddy.networks['brickinventory-net'].ipv4_address, '172.28.73.10');
+  assert.equal(c.services.app.environment.TRUST_PROXY, '172.28.73.10');
 });

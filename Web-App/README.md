@@ -135,6 +135,40 @@ denselben Hinweis unter **Hintergrundarbeiten**. Wer sich von einem Gerät schon
 angemeldet hat, wird von Fehlversuchen Fremder über dieselbe Adresse nicht
 ausgesperrt.
 
+<a id="eigener-proxy"></a>
+### Eigener Proxy statt Caddy
+
+Übernimmt ein eigener Proxy (Nginx Proxy Manager, Traefik …) das HTTPS, braucht es
+Caddy nicht. Alles steht in `.env`; `compose.yaml` bleibt unverändert:
+
+```
+CADDY_ENABLED=0                        # Caddy und caddy-rechte starten nicht
+BRICK_NETWORK_NAME=brickinventory-net  # fester Netzname, dem der Proxy beitritt
+PROXY_IP=172.28.73.10                  # feste Adresse des Proxys in diesem Netz
+APP_BASE_URL=https://lego.example.org  # die Adresse, unter der der Proxy die App ausliefert
+```
+
+Der Proxy tritt dem Netz mit genau dieser Adresse bei und leitet an
+`http://brickinventory-app:3000` weiter; er muss `X-Forwarded-For` und
+`X-Forwarded-Proto` setzen (bei Nginx Proxy Manager die Vorgabe). Die App glaubt
+nur dieser Adresse (`TRUST_PROXY` folgt `PROXY_IP`). In der Compose-Datei des Proxys:
+
+```yaml
+services:
+  web-proxy:
+    networks:
+      brickinventory-net:
+        ipv4_address: 172.28.73.10
+networks:
+  brickinventory-net:
+    external: true
+```
+
+Läuft der Proxy im selben Compose-Projekt, entfällt der Block `networks:` unten.
+Überschneidet sich der Bereich `172.28.73.0/24` mit einem anderen Netz, setzt
+`BRICK_SUBNET` einen anderen und `PROXY_IP` eine Adresse darin. Ohne Caddy gibt es
+keine eigene CA und kein `/ca.crt`; das Zertifikat kommt vom Proxy.
+
 ### Ohne HTTPS (bewusste Ausnahme)
 
 Wer ohne TLS betreiben will (etwa zum Ausprobieren auf `localhost`), nimmt in

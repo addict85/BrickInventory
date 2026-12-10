@@ -345,7 +345,7 @@ services:
       # Whose X-Forwarded-For and X-Forwarded-Proto are believed: exactly Caddy's
       # (fixed address below). Only then does the server know the request
       # came over TLS (cookie with Secure, HSTS).
-      TRUST_PROXY: ${TRUST_PROXY:-172.28.73.10}
+      TRUST_PROXY: ${TRUST_PROXY:-${PROXY_IP:-172.28.73.10}}
       # A network of more than eight addresses in TRUST_PROXY only with 1 (UPGRADE.md#runde-24).
       PROXY_NETWORK_CONFIRMED: ${PROXY_NETWORK_CONFIRMED:-0}
       # Sessions, device tokens and HTTPS headers (.env.example).
@@ -477,6 +477,8 @@ services:
   #     for every address — only explicitly, never as a silent fallback.
   # Without one of them Caddy does not start. Port 80 only redirects, /ca.crt only
   # over HTTPS; the log names the fingerprint for comparison.
+  # CADDY_ENABLED=0 leaves both Caddy services out, for an own proxy in front
+  # of the app at PROXY_IP (README.md, “Eigener Proxy statt Caddy”).
   # ── Rights for Caddy ────────────────────────────────────────────────────────────
   # Caddy runs without root as 10443:10443. This service hands it on every
   # `up` its folders, the root's volume and the key of the own CA
@@ -487,6 +489,7 @@ services:
     image: ${CADDY_IMAGE:?CADDY_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#caddy-image)}
     pull_policy: missing
     container_name: brickinventory-caddy-rechte
+    scale: ${CADDY_ENABLED:-1}
     logging: *protokoll
     restart: "no"
     user: root
@@ -524,6 +527,7 @@ services:
       context: .
       dockerfile: Dockerfile.caddy
     container_name: brickinventory-caddy
+    scale: ${CADDY_ENABLED:-1}
     logging: *protokoll
     restart: unless-stopped
     mem_limit: ${CADDY_MEM_LIMIT:-256m}
@@ -621,7 +625,9 @@ services:
       ACME_EMAIL: ${ACME_EMAIL:-}
       CA_WITHOUT_NAME_CONSTRAINTS: ${CA_WITHOUT_NAME_CONSTRAINTS:-${CA_OHNE_NAMENSBESCHRAENKUNG:-no}}
       PROXY_NETWORK_CONFIRMED: ${PROXY_NETWORK_CONFIRMED:-0}
-      UPSTREAM_PROXY: ${UPSTREAM_PROXY:-${VORGELAGERTER_PROXY:?set UPSTREAM_PROXY in .env - none (Caddy reached directly) or the address of the proxy in front - see UPGRADE.md#vorgelagerter-proxy}}
+      # Required for Caddy; its start script refuses an empty value (not compose, so that
+      # CADDY_ENABLED=0 needs no value).
+      UPSTREAM_PROXY: ${UPSTREAM_PROXY:-${VORGELAGERTER_PROXY:-}}
     ports:
       - "${HTTPS_BIND:-0.0.0.0}:443:443"
       - "${HTTPS_BIND:-0.0.0.0}:80:80"
@@ -637,7 +643,7 @@ services:
     networks:
       brickinventory-net:
         # Exactly this address stands in the app's TRUST_PROXY.
-        ipv4_address: 172.28.73.10
+        ipv4_address: ${PROXY_IP:-172.28.73.10}
 
 volumes:
   # Only the CA's root certificate, written by Caddy, read by the app.
@@ -666,15 +672,17 @@ secrets:
     file: ${SECRETS_DIR:-./geheimnisse}/pgweb_db_password
 
 networks:
-  # A fixed network: a reverse proxy in front gets a fixed address in it
-  # (ipv4_address: 172.28.73.10), and TRUST_PROXY names exactly that. Trusting a
+  # A fixed network: the proxy in front of the app (Caddy or an own one) gets the
+  # fixed address PROXY_IP in it, and TRUST_PROXY names exactly that. Trusting a
   # whole Docker network would let every container in it fake addresses.
   # Over the fixed subnet a DOCKER-USER rule blocks the way into the LAN (UPGRADE.md#heimnetz-sperre).
+  # BRICK_NETWORK_NAME gives it a fixed name an own proxy's compose file can join.
   brickinventory-net:
+    name: ${BRICK_NETWORK_NAME:-}
     driver: bridge
     ipam:
       config:
-        - subnet: 172.28.73.0/24
+        - subnet: ${BRICK_SUBNET:-172.28.73.0/24}
   # Only postgres, db-rolle, migration, app and jobs, without a way out: the database
   # needs none, and a fault in it thus reaches no foreign target.
   db-net:

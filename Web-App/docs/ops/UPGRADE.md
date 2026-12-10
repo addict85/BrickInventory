@@ -473,6 +473,10 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
   Skripte lesen ihre Einstellungen jetzt auch aus `.env`. Ein `APP_DATA_DIR`,
   das nicht `data` heisst, braucht für Sicherung und Wiederherstellung GNU tar;
   das Archiv enthält weiterhin `data/`, alte Sicherungen bleiben einspielbar.
+  Neu für einen eigenen Proxy statt Caddy: `CADDY_ENABLED=0`,
+  `BRICK_NETWORK_NAME`, `BRICK_SUBNET`, `PROXY_IP` (README.md, „Eigener Proxy
+  statt Caddy“). `UPSTREAM_PROXY` prüft jetzt Caddys Startskript statt
+  `docker compose`: Fehlt es, startet Caddy nicht und sagt im Log, was fehlt.
 - **Diese Fassung:**
   - **Mail bei Anmeldung von einem neuen Gerät (0151):** Die Datenbank legt für
     jede neue Browser-Sitzung und jedes neue App-Token eine Meldung an; der Dienst

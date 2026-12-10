@@ -8,8 +8,8 @@
  *   E  in the startup script `""` deleted from the error branch → red: “without input
  *      Caddy does not start” (empty)
  *   F  the branch `none | keiner)` deleted → red: “none (and the older keiner) yield the empty list”
- *   G  `:?` at UPSTREAM_PROXY in compose.yaml back to `:-` → red:
- *      “compose requires the input”
+ *   G  (10.12.2026) `:-` at UPSTREAM_PROXY in compose.yaml back to `:?` → red:
+ *      “compose leaves the check to Caddy …” (compose refuses without the value)
  *   H  (14.11.2026) the prefix check deleted → red: “a too wide
  *      network does not start …” (0.0.0.0/0: Caddy starts)
  *   I  (14.11.2026) min=8 instead of 16 → red: the same (192.168.0.0/15 starts)
@@ -64,11 +64,10 @@ function startScript(value, confirmed = false) {
 }
 
 test('UPSTREAM_PROXY is required: none or addresses', async t => {
-  await t.test('compose requires the value', st => {
+  await t.test('compose leaves the check to Caddy, so a setup without Caddy needs no value', st => {
     const r = require('./helpers/compose').composeWithout('UPSTREAM_PROXY');
     if (!r) return st.skip('no docker compose');
-    assert.notEqual(r.status, 0, 'compose starts without UPSTREAM_PROXY');
-    assert.match(r.stderr, /UPSTREAM_PROXY.*none/);
+    assert.equal(r.status, 0, r.stderr);
   });
   await t.test('the name from before the English rename still counts', st => {
     const c = require('./helpers/compose').composeConfigWith(st, {
