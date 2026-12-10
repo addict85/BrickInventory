@@ -19,7 +19,9 @@ data/
 schluessel/
 # Docker-Secrets (scripts/setup-secrets.sh) und Empfänger der Sicherung
 geheimnisse/
+secrets/
 backup-empfaenger.txt
+backup-recipients.txt
 # Standardziel von scripts/backup.sh: Dumps samt Schlüsselkopie
 backups/
 pgdata/

@@ -40,7 +40,7 @@ test('the hint is under background jobs', async () => {
     await waitFor(() => d.getElementById('mon-proxy-hint'));
     const t = text(d.getElementById('mon-proxy-hint'));
     assert.match(t, /Seit 61 Minuten kommen alle 301 Anfragen mit derselben Client-Adresse 172\.28\.73\.20/);
-    assert.match(t, /VORGELAGERTER_PROXY/);
+    assert.match(t, /UPSTREAM_PROXY/);
   } finally {
     w.close();
   }

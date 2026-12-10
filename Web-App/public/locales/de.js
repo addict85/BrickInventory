@@ -885,7 +885,7 @@ window.I18N_DE = {
   'monitor.proxy.docker_network':
     'Ein Reverse-Proxy erreicht den Server aus dem Docker-Netz unter {ip}, sein X-Forwarded-For wird verworfen: Alle Clients teilen sich eine Adresse (Anmeldesperre, Drosseln). Ist das der eigene Proxy: TRUST_PROXY={ip} setzen (README.md).',
   'monitor.proxy.one_address':
-    'Seit {minutes} Minuten kommen alle {count} Anfragen mit derselben Client-Adresse {ip}. Steht vor Caddy ein weiterer Proxy (z. B. Nginx Proxy Manager), teilen sich alle Clients diese Adresse: Fehlversuche eines Fremden sperren alle aus. Seine Adresse in VORGELAGERTER_PROXY (.env) eintragen (README.md, «Proxy vor Caddy»).',
+    'Seit {minutes} Minuten kommen alle {count} Anfragen mit derselben Client-Adresse {ip}. Steht vor Caddy ein weiterer Proxy (z. B. Nginx Proxy Manager), teilen sich alle Clients diese Adresse: Fehlversuche eines Fremden sperren alle aus. Seine Adresse in UPSTREAM_PROXY (.env) eintragen (README.md, «Proxy vor Caddy»).',
   'monitor.kind.image_follow_up': 'Bilder herunterladen (CDN)',
   'monitor.kind.cleanup': 'Aufräumen (stündlich)',
   'monitor.kind.cleanup_daily': 'Aufräumen (täglich)',

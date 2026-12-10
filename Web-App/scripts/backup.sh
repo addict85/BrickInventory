@@ -23,32 +23,43 @@
 # (BACKUP_SCHLUESSEL_ZIEL is the older name and stays accepted).
 #
 # Encrypted by default: recipients (public age keys, age1…) from
-# ./backup-empfaenger.txt (one per line), BACKUP_AGE_EMPFAENGER_DATEI or
-# BACKUP_AGE_EMPFAENGER. Only *.age files are written; the private key is needed
-# only by restore.sh (BACKUP_AGE_IDENTITAET) and does not belong on this machine.
-# Without a recipient nothing is backed up, unless BACKUP_KLARTEXT=ja says so
+# ./backup-recipients.txt (one per line), BACKUP_AGE_RECIPIENTS_FILE or
+# BACKUP_AGE_RECIPIENTS, from the environment or .env. Only *.age files are written; the
+# private key is needed only by restore.sh (BACKUP_AGE_IDENTITY) and does not belong on
+# this machine. Without a recipient nothing is backed up, unless BACKUP_PLAINTEXT=yes says so
 # explicitly (UPGRADE.md#backup-empfaenger).
 set -eu
 umask 077
 
 AGE="${AGE:-age}"
 ENCRYPT=""
-if [ -z "${BACKUP_AGE_EMPFAENGER:-}" ] && [ -z "${BACKUP_AGE_EMPFAENGER_DATEI:-}" ] && [ -f ./backup-empfaenger.txt ]; then
-  BACKUP_AGE_EMPFAENGER_DATEI=./backup-empfaenger.txt
+. "$(dirname "$0")/data-key-location.sh"
+# Settings from the environment or .env; the German names from before still count.
+RECIPIENTS=$(setting BACKUP_AGE_RECIPIENTS BACKUP_AGE_EMPFAENGER "")
+RECIPIENTS_FILE=$(setting BACKUP_AGE_RECIPIENTS_FILE BACKUP_AGE_EMPFAENGER_DATEI "")
+PLAINTEXT=$(setting BACKUP_PLAINTEXT BACKUP_KLARTEXT "")
+if [ -z "$RECIPIENTS" ] && [ -z "$RECIPIENTS_FILE" ]; then
+  if [ -f ./backup-recipients.txt ]; then RECIPIENTS_FILE=./backup-recipients.txt
+  elif [ -f ./backup-empfaenger.txt ]; then RECIPIENTS_FILE=./backup-empfaenger.txt
+  fi
 fi
-if [ -n "${BACKUP_AGE_EMPFAENGER:-}" ] || [ -n "${BACKUP_AGE_EMPFAENGER_DATEI:-}" ]; then
+DATA=$(app_data_dir)
+DATA_PARENT=$(dirname "$DATA")
+DATA_BASE=$(basename "$DATA")
+RENAME=$(data_tar_rename "$DATA") || { echo "[backup] ERROR: nothing backed up." >&2; exit 1; }
+if [ -n "$RECIPIENTS" ] || [ -n "$RECIPIENTS_FILE" ]; then
   command -v "$AGE" >/dev/null 2>&1 || { echo "[backup] ERROR: age is missing (apt install age); nothing backed up." >&2; exit 1; }
-  if [ -n "${BACKUP_AGE_EMPFAENGER_DATEI:-}" ]; then
-    [ -r "$BACKUP_AGE_EMPFAENGER_DATEI" ] || { echo "[backup] ERROR: $BACKUP_AGE_EMPFAENGER_DATEI is not readable." >&2; exit 1; }
+  if [ -n "$RECIPIENTS_FILE" ]; then
+    [ -r "$RECIPIENTS_FILE" ] || { echo "[backup] ERROR: $RECIPIENTS_FILE is not readable." >&2; exit 1; }
   fi
   ENCRYPT=1
-elif [ "${BACKUP_KLARTEXT:-}" = ja ]; then
-  echo "[backup] WARNING: not encrypted (BACKUP_KLARTEXT=ja); the dump holds accounts, password hashes and sessions." >&2
+elif [ "$PLAINTEXT" = yes ] || [ "$PLAINTEXT" = ja ]; then
+  echo "[backup] WARNING: not encrypted (BACKUP_PLAINTEXT=yes); the dump holds accounts, password hashes and sessions." >&2
 else
   echo "[backup] ERROR: no recipient for the encryption; nothing backed up." >&2
   echo "[backup]   On ANOTHER machine: age-keygen -o backup-schluessel.txt; put the public" >&2
-  echo "[backup]   key (age1…) into ./backup-empfaenger.txt here (UPGRADE.md#backup-empfaenger)." >&2
-  echo "[backup]   Unencrypted only explicitly: BACKUP_KLARTEXT=ja" >&2
+  echo "[backup]   key (age1…) into ./backup-recipients.txt here (UPGRADE.md#backup-empfaenger)." >&2
+  echo "[backup]   Unencrypted only explicitly: BACKUP_PLAINTEXT=yes" >&2
   exit 1
 fi
 # Plain text never reaches the target: the data runs straight into age, which writes
@@ -61,8 +72,8 @@ trap 'rm -rf "$WORK"; [ -z "$PART" ] || rm -f "$PART"' EXIT
 trap 'exit 1' HUP INT TERM
 write_to() {
   if [ -z "$ENCRYPT" ]; then cat > "$1"
-  elif [ -n "${BACKUP_AGE_EMPFAENGER_DATEI:-}" ]; then "$AGE" -R "$BACKUP_AGE_EMPFAENGER_DATEI" -o "$1"
-  else "$AGE" -r "$BACKUP_AGE_EMPFAENGER" -o "$1"
+  elif [ -n "$RECIPIENTS_FILE" ]; then "$AGE" -R "$RECIPIENTS_FILE" -o "$1"
+  else "$AGE" -r "$RECIPIENTS" -o "$1"
   fi
 }
 finish() {
@@ -74,8 +85,8 @@ finish() {
 
 # The service creates its files readable only for itself (umask 077). Under another
 # user they would be missing from the archive, and that only shows when restoring.
-if [ -d data ]; then
-  UNREADABLE=$( { find data \( -path data/img_proxy_cache -o -path data/.datenschluessel \) -prune -o -type f -print 2>"$WORK/find" \
+if [ -d "$DATA" ]; then
+  UNREADABLE=$( { find "$DATA" \( -path "$DATA/img_proxy_cache" -o -path "$DATA/.datenschluessel" \) -prune -o -type f -print 2>"$WORK/find" \
                 | while IFS= read -r f; do [ -r "$f" ] || { echo "$f"; break; }; done; sed -n 1p "$WORK/find"; } | sed -n 1p)
   if [ -n "$UNREADABLE" ]; then
     echo "[backup] ERROR: data/ is not completely readable ($UNREADABLE); nothing backed up." >&2
@@ -86,7 +97,7 @@ fi
 
 TARGET="${1:-./backups}"
 STAMP="$(date +%Y-%m-%d_%H%M)"
-KEEP_DAYS="${BACKUP_KEEP_DAYS:-30}"
+KEEP_DAYS=$(setting BACKUP_KEEP_DAYS "" 30)
 
 # Service names from compose.yaml
 DB_SERVICE="${DB_SERVICE:-postgres}"
@@ -132,7 +143,8 @@ echo "[backup] runtime data → $DATA_FILE"
 # (data/images) adds them to the exclusions as well.
 PART="$DATA_FILE.part"
 # Without pipefail a file carries tar's status out of the pipe.
-{ tar czf - --exclude='data/img_proxy_cache' --exclude='data/.datenschluessel' data || echo $? > "$WORK/tar"; } \
+{ tar czf - -C "$DATA_PARENT" ${RENAME:+--transform="s,^$RENAME,data,"} \
+    --exclude="$DATA_BASE/img_proxy_cache" --exclude="$DATA_BASE/.datenschluessel" "$DATA_BASE" || echo $? > "$WORK/tar"; } \
   | write_to "$PART"
 if [ -s "$WORK/tar" ]; then
   echo "[backup] ERROR: tar ended with status $(cat "$WORK/tar"); data/ not backed up." >&2
@@ -140,13 +152,12 @@ if [ -s "$WORK/tar" ]; then
 fi
 finish "$DATA_FILE"
 
-. "$(dirname "$0")/data-key-location.sh"
 KEY=$(data_key_file "$(data_key_dir)")
-if [ ! -f "$KEY" ] && [ -f data/.datenschluessel ]; then
-  KEY=data/.datenschluessel
+if [ ! -f "$KEY" ] && [ -f "$DATA/.datenschluessel" ]; then
+  KEY="$DATA/.datenschluessel"
   echo "[backup] Note: the key still lies in the data folder; moving it to keys/ is described in UPGRADE.md." >&2
 fi
-VAULT="${BACKUP_KEY_TARGET:-${BACKUP_SCHLUESSEL_ZIEL:-}}"
+VAULT=$(setting BACKUP_KEY_TARGET BACKUP_SCHLUESSEL_ZIEL "")
 if [ ! -f "$KEY" ]; then
   echo "[backup] Note: no key file; if the key is in DATA_KEY, keep it separately." >&2
 elif [ -n "$VAULT" ]; then

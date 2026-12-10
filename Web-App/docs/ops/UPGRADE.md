@@ -33,9 +33,9 @@ siehe [Stichtag 0050](#stichtag-0050).
 | Fünf Datenbankrollen: Migration, Laufzeit, Jobs, System, Web-System | `postgres/app-role.sh` im PostgreSQL-Image (Dienste `db-rolle`, `db-grants`) | [Rollen](#eigene-datenbankrolle) |
 | Migrationen nur über den Dienst `migration` | `compose.yaml` | [Migrationsrolle](#migrationsrolle) |
 | Zertifikat aus eigener, auf `BRICK_HOST` beschränkter CA oder Let's Encrypt | `./caddy/ca/` bzw. `BRICK_TLS=acme` | [CA](#ca-einrichten) |
-| `VORGELAGERTER_PROXY` gesetzt (`keiner` oder Adresse) | `.env` | [Proxy](#vorgelagerter-proxy) |
+| `UPSTREAM_PROXY` gesetzt (`none` oder Adresse) | `.env` | [Proxy](#vorgelagerter-proxy) |
 | `APP_BASE_URL` gesetzt | `.env` | [Startprüfungen](#startpruefungen) |
-| Sicherungen verschlüsselt an einen age-Empfänger | `./backup-empfaenger.txt` | [Sicherung](#backup-empfaenger) |
+| Sicherungen verschlüsselt an einen age-Empfänger | `./backup-recipients.txt` | [Sicherung](#backup-empfaenger) |
 
 Ohne Docker (`npm start` mit eigener Datenbank) gilt dasselbe sinngemäss:
 `postgres/app-role.sh` als Superuser mit den Passwörtern der Rollen
@@ -79,7 +79,7 @@ Daten enthält ([Schlüsselordner](#schluessel-ordner)); dann starten auch `app`
 und `jobs` nicht.
 
 Laut, aber erlaubt (Warnung bei jedem Start): `DB_SUPERUSER_ALLOWED=1`,
-`CA_OHNE_NAMENSBESCHRAENKUNG=ja`, ein Datenschlüssel noch in `data/` oder unter
+`CA_WITHOUT_NAME_CONSTRAINTS=yes`, ein Datenschlüssel noch in `data/` oder unter
 seinem alten Namen `datenschluessel`.
 
 ## Einrichten und Umstellen
@@ -291,13 +291,13 @@ Caddy startet nur mit einer von drei Angaben:
 - **Eigene, auf `BRICK_HOST` beschränkte CA (empfohlen im Heimnetz):**
   `sudo sh scripts/setup-ca.sh` schreibt Wurzel und Zwischenstelle nach
   `./caddy/ca/` und verwirft den Schlüssel der Wurzel (behalten:
-  `WURZEL_SCHLUESSEL=/media/usb/…`). Danach Caddy anhalten, die alte CA
+  `ROOT_KEY_TARGET=/media/usb/…`). Danach Caddy anhalten, die alte CA
   entfernen (`sudo rm -rf caddy/data/caddy/pki/authorities/local
   caddy/data/caddy/certificates/local`), Caddy starten, auf jedem Gerät die
   neue Wurzel installieren und die Android-App einmal neu verknüpfen.
 - **Öffentlicher Name:** `BRICK_TLS=acme` (optional `ACME_EMAIL`) — Let's
   Encrypt, keine Wurzel auf den Geräten.
-- **Übergang, bewusst:** `CA_OHNE_NAMENSBESCHRAENKUNG=ja` — Caddys eigene CA,
+- **Übergang, bewusst:** `CA_WITHOUT_NAME_CONSTRAINTS=yes` — Caddys eigene CA,
   Warnung bei jedem Start.
 
 <a id="wurzelzertifikat"></a>
@@ -322,12 +322,12 @@ Caddy anhalten, unter `caddy/data/caddy/certificates/<aussteller>/<BRICK_HOST>/`
 <a id="vorgelagerter-proxy"></a>
 ### Proxy vor Caddy
 
-`.env` braucht `VORGELAGERTER_PROXY=keiner` (Caddy direkt erreichbar) oder die
+`.env` braucht `UPSTREAM_PROXY=none` (Caddy direkt erreichbar) oder die
 Adresse des Proxys davor, wie Caddy sie sieht (README.md, „Proxy vor Caddy“).
 Sonst bricht `docker compose` ab.
 
 <a id="runde-24"></a>
-`TRUST_PROXY` und `VORGELAGERTER_PROXY` nehmen ohne Weiteres nur einzelne
+`TRUST_PROXY` und `UPSTREAM_PROXY` nehmen ohne Weiteres nur einzelne
 Adressen oder Netze bis 8 Adressen (IPv4 `/29`, IPv6 `/120`); ein weiteres Netz
 braucht zusätzlich `PROXY_NETWORK_CONFIRMED=1` in `.env` (gilt für App und
 Caddy), höchstens `/16` bzw. `/64`.
@@ -339,13 +339,13 @@ Caddy), höchstens `/16` bzw. `/64`.
 
 1. Auf einem **anderen** Rechner `age-keygen -o backup-schluessel.txt`, die
    Datei offline aufbewahren.
-2. Den öffentlichen Schlüssel (`age1…`) in `./backup-empfaenger.txt`
+2. Den öffentlichen Schlüssel (`age1…`) in `./backup-recipients.txt`
    eintragen, einen je Zeile.
 3. `apt install age`, dann `./scripts/backup.sh`.
-4. Probe: `BACKUP_AGE_IDENTITAET=backup-schluessel.txt ./scripts/restore.sh
+4. Probe: `BACKUP_AGE_IDENTITY=backup-schluessel.txt ./scripts/restore.sh
    backups/db_….sql.gz.age backups/data_….tar.gz.age`.
 
-Unverschlüsselt nur mit `BACKUP_KLARTEXT=ja`.
+Unverschlüsselt nur mit `BACKUP_PLAINTEXT=yes`.
 
 <a id="backup-vollstaendig"></a>
 Das Skript bricht ab, statt unvollständig zu sichern: Ist unter `data/` etwas
@@ -438,7 +438,7 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
 - **Caddy als signiertes Image** ([Images](#image-digest)): `CADDY_IMAGE` in `.env`.
 - **Systemrolle (0112)** und **Web-Systemrolle (0119)**: neue Passwortdateien,
   von `check-image.sh` angelegt; wer selbst baut, ruft `setup-secrets.sh`.
-- **`VORGELAGERTER_PROXY` Pflicht**; Proxy-Netze nur klein oder bestätigt
+- **`UPSTREAM_PROXY` Pflicht**; Proxy-Netze nur klein oder bestätigt
   ([Proxy](#vorgelagerter-proxy)).
 <a id="runde-25"></a>
 - **Rechte der Laufzeitrolle (0114–0118, 0121–0123):** Passwort-Hashes,
@@ -455,6 +455,24 @@ eigene Werkzeuge bricht. Was hier nicht steht, erledigt `docker compose up -d`.
 - **Step-up:** E-Mail, Passwort, zweiter Faktor und Konto löschen verlangen
   einen frischen Beweis; ältere Apps bekommen 400.
 - **HSTS:** `includeSubDomains` nur mit `HSTS_INCLUDE_SUBDOMAINS=1`.
+<a id="englische-namen"></a>
+- **Alle Einstellungen in `.env`, englische Namen:** `compose.yaml` reicht jede
+  Einstellung aus `.env` an die Dienste weiter (vollständige Liste in
+  `.env.example`), auch die Ordner: `APP_DATA_DIR`, `PG_DATA_DIR`, `SECRETS_DIR`,
+  `DATA_KEY_DIR`, `CADDY_DIR`. Wer `compose.yaml` bisher für Pfade oder
+  Einstellungen angepasst hat, trägt sie jetzt in `.env` ein und nimmt
+  `compose.yaml` unverändert. **`compose.yaml` und `Caddyfile` nur zusammen
+  ersetzen** (`git pull` tut das): Caddy liest jetzt `UPSTREAM_PROXY`,
+  `BRICK_TLS_ISSUER`, `BRICK_TLS_OPTIONS` und `BRICK_OWN_CA`. Neue Namen, die
+  alten gelten weiter: `UPSTREAM_PROXY` (`VORGELAGERTER_PROXY`, Wert `none`
+  statt `keiner`), `CA_WITHOUT_NAME_CONSTRAINTS=yes` (`CA_OHNE_NAMENSBESCHRAENKUNG=ja`),
+  `BRICK_TLS=internal` (`intern`), `SECRETS_DIR` (`GEHEIMNIS_ORDNER`),
+  `PG_DATA_DIR` (`PGDATEN_ORDNER`), `ENV_FILE` (`ENV_DATEI`), für die Skripte
+  `BACKUP_AGE_RECIPIENTS(_FILE)`, `BACKUP_PLAINTEXT=yes`, `BACKUP_AGE_IDENTITY`,
+  `./backup-recipients.txt`, `CA_DIR`, `ROOT_KEY_TARGET`, `RENEW=1`. Die
+  Skripte lesen ihre Einstellungen jetzt auch aus `.env`. Ein `APP_DATA_DIR`,
+  das nicht `data` heisst, braucht für Sicherung und Wiederherstellung GNU tar;
+  das Archiv enthält weiterhin `data/`, alte Sicherungen bleiben einspielbar.
 - **Diese Fassung:**
   - **Mail bei Anmeldung von einem neuen Gerät (0151):** Die Datenbank legt für
     jede neue Browser-Sitzung und jedes neue App-Token eine Meldung an; der Dienst

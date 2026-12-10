@@ -16,7 +16,7 @@
 		# A proxy in front of Caddy (Nginx Proxy Manager or similar): Caddy believes
 		# X-Forwarded-For only from its address, read from the right (strict), so a client
 		# cannot prepend its own entry. `keiner` (start script): nobody.
-		trusted_proxies static {$VORGELAGERTER_PROXY}
+		trusted_proxies static {$UPSTREAM_PROXY}
 		trusted_proxies_strict
 	}
 	# A device that comes by IP address sends no name (SNI).
@@ -26,7 +26,7 @@
 	pki {
 		ca local {
 			name "BrickInventory"
-			{$BRICK_CA_EIGEN}
+			{$BRICK_OWN_CA}
 		}
 	}
 }
@@ -64,8 +64,8 @@ https://{$BRICK_HOST} {
 		# The same key on renewal: under a public CA the Android app pins the leaf's key and
 		# asks on a new one. That keeps a change rare and noticeable (UPGRADE.md#schluessel-behalten).
 		reuse_private_keys
-		issuer {$BRICK_TLS_AUSSTELLER} {
-			{$BRICK_TLS_OPTIONEN}
+		issuer {$BRICK_TLS_ISSUER} {
+			{$BRICK_TLS_OPTIONS}
 		}
 	}
 	# Access log as JSON on stdout, so Docker rotates it (compose.yaml). Without the query string and

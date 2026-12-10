@@ -161,7 +161,7 @@ test('without cosign: abort with a hint', t => {
   // Only the tools up to the query, so that an installed cosign does not count.
   const bin = path.join(location, 'bin');
   fs.mkdirSync(bin);
-  for (const w of ['sed', 'tail'])
+  for (const w of ['sed', 'tail', 'dirname'])
     fs.symlinkSync(spawnSync('sh', ['-c', `command -v ${w}`], { encoding: 'utf8' }).stdout.trim(), path.join(bin, w));
   const r = spawnSync('/bin/sh', [path.join(ROOT, 'scripts', 'check-image.sh')], {
     cwd: location,
@@ -180,7 +180,7 @@ test('without BRICK_IMAGE, CADDY_IMAGE and POSTGRES_IMAGE compose does not start
         PATH: process.env.PATH,
         HOME: process.env.HOME,
         BRICK_HOST: 'nas.lan',
-        VORGELAGERTER_PROXY: 'keiner',
+        UPSTREAM_PROXY: 'none',
         ...env,
       },
     });
@@ -192,13 +192,13 @@ test('without BRICK_IMAGE, CADDY_IMAGE and POSTGRES_IMAGE compose does not start
   }
   const without = call({ CADDY_IMAGE: 'y', POSTGRES_IMAGE: 'z' });
   assert.notEqual(without.status, 0);
-  assert.match(without.stderr, /BRICK_IMAGE fehlt in \.env - einmal sh scripts\/check-image\.sh ausfuehren/);
+  assert.match(without.stderr, /BRICK_IMAGE missing in \.env - run sh scripts\/check-image\.sh once/);
   const withoutCaddy = call({ BRICK_IMAGE: 'x', POSTGRES_IMAGE: 'z' });
   assert.notEqual(withoutCaddy.status, 0);
-  assert.match(withoutCaddy.stderr, /CADDY_IMAGE fehlt in \.env - einmal sh scripts\/check-image\.sh ausfuehren/);
+  assert.match(withoutCaddy.stderr, /CADDY_IMAGE missing in \.env - run sh scripts\/check-image\.sh once/);
   const withoutPostgres = call({ BRICK_IMAGE: 'x', CADDY_IMAGE: 'y' });
   assert.notEqual(withoutPostgres.status, 0);
-  assert.match(withoutPostgres.stderr, /POSTGRES_IMAGE fehlt in \.env - einmal sh scripts\/check-image\.sh ausfuehren/);
+  assert.match(withoutPostgres.stderr, /POSTGRES_IMAGE missing in \.env - run sh scripts\/check-image\.sh once/);
   const withIt = JSON.parse(
     call({
       BRICK_IMAGE: `addict85/brickinventory@${D1}`,

@@ -87,11 +87,11 @@ function viaProxy(trust, ips, { minutes }) {
 }
 const many = (ip, n = ONE_ADDRESS.requests + 10) => Array(n).fill(ip);
 
-test('a single client address over an hour is reported — once, with VORGELAGERTER_PROXY', () => {
+test('a single client address over an hour is reported — once, with UPSTREAM_PROXY', () => {
   const m = viaProxy('172.28.73.10', many('::ffff:172.28.73.20', 2 * ONE_ADDRESS.requests), { minutes: 61 });
   assert.equal(m.length, 1, 'a single client address over an hour is reported');
   assert.match(m[0], /client address 172\.28\.73\.20\b/);
-  assert.match(m[0], /VORGELAGERTER_PROXY/);
+  assert.match(m[0], /UPSTREAM_PROXY/);
 });
 
 test('two client addresses, too short or without TRUST_PROXY: no hint', () => {
@@ -110,7 +110,7 @@ test('two client addresses, too short or without TRUST_PROXY: no hint', () => {
   );
   // Without TRUST_PROXY only the hint about the untrusted proxy reports (above).
   assert.deepEqual(
-    viaProxy(undefined, many('192.168.1.20'), { minutes: 120 }).filter(t => /VORGELAGERTER_PROXY/.test(t)),
+    viaProxy(undefined, many('192.168.1.20'), { minutes: 120 }).filter(t => /UPSTREAM_PROXY/.test(t)),
     [],
     'without TRUST_PROXY',
   );

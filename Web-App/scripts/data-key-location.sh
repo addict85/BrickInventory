@@ -3,17 +3,34 @@
 # environment or .env, else ./keys; an install not yet moved still has ./schluessel and
 # the file names from before the English rename (UPGRADE.md#schluessel-ordner).
 
+. "$(dirname "$0")/env-setting.sh"
+
 # The host folder of the data key.
 data_key_dir() {
-  dir="${DATA_KEY_DIR:-}"
-  if [ -z "$dir" ] && [ -f "${ENV_DATEI:-.env}" ]; then
-    dir=$(sed -n 's/^DATA_KEY_DIR=//p' "${ENV_DATEI:-.env}" | tail -n 1 | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/")
-  fi
+  dir=$(setting DATA_KEY_DIR "" "")
   if [ -z "$dir" ]; then
     dir=./keys
     [ -e keys/data-key ] || [ ! -e schluessel/datenschluessel ] || dir=./schluessel
   fi
   printf '%s\n' "$dir"
+}
+
+# The host folder of the runtime data (APP_DATA_DIR, as compose.yaml mounts it).
+app_data_dir() {
+  setting APP_DATA_DIR "" ./data | sed -e 's#/*$##' -e 's#^\./##'
+}
+
+# The archive always names the folder data/, so a backup restores into any APP_DATA_DIR.
+# A folder named otherwise needs GNU tar to rename it on the way.
+# data_tar_rename FOLDER: the tar options for that, or an error.
+data_tar_rename() {
+  base=$(basename "$1")
+  [ "$base" != data ] || return 0
+  if ! tar --help 2>/dev/null | grep -q -- '--transform'; then
+    echo "APP_DATA_DIR $1 is not named data and this tar cannot rename (GNU tar needed)." >&2
+    return 1
+  fi
+  printf '%s\n' "$base"
 }
 
 # The current key file in that folder; the old name only while the new one is missing.

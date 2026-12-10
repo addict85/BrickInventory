@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, '..', '..');
 /** The minimal .env a start needs; TRUST_PROXY and the like stay unset so their defaults show. */
 const ENV = {
   BRICK_HOST: 'nas.lan',
-  VORGELAGERTER_PROXY: 'keiner',
+  UPSTREAM_PROXY: 'none',
   BRICK_IMAGE: 'brickinventory:probe',
   CADDY_IMAGE: 'brickinventory-caddy:probe',
   POSTGRES_IMAGE: 'brickinventory-postgres:probe',

@@ -15,4 +15,6 @@ test
 *.log
 public/js/app.bundle.js
 geheimnisse
+secrets
 backup-empfaenger.txt
+backup-recipients.txt

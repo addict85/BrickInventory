@@ -1,14 +1,14 @@
 /**
- * With VORGELAGERTER_PROXY Caddy believes the proxy in front of it about X-Forwarded-For,
- * read from the right; with `keiner` nobody; without input it does not start. The value
+ * With UPSTREAM_PROXY Caddy believes the proxy in front of it about X-Forwarded-For,
+ * read from the right; with `none` nobody; without input it does not start. The value
  * goes through the startup script from compose.yaml into a real Caddy (CADDY_BIN or
  * `caddy` in the path) in front of an echo server; without Caddy only the startup script.
  *
  * Counter-checks for the mandatory input (measured 13.11.2026, each alone):
  *   E  in the startup script `""` deleted from the error branch → red: “without input
  *      Caddy does not start” (empty)
- *   F  the branch `keiner)` deleted → red: “keiner yields the empty list”
- *   G  `:?` at VORGELAGERTER_PROXY in compose.yaml back to `:-` → red:
+ *   F  the branch `none | keiner)` deleted → red: “none (and the older keiner) yield the empty list”
+ *   G  `:?` at UPSTREAM_PROXY in compose.yaml back to `:-` → red:
  *      “compose requires the input”
  *   H  (14.11.2026) the prefix check deleted → red: “a too wide
  *      network does not start …” (0.0.0.0/0: Caddy starts)
@@ -19,8 +19,8 @@
  *      red: the same (with confirmation 172.18.0.0/16 does not start)
  *
  * Counter-checks (measured 13.11.2026 with Caddy v2.11.8, each alone):
- *   A  `trusted_proxies static {$VORGELAGERTER_PROXY}` deleted → red:
- *      “with VORGELAGERTER_PROXY the app sees the client” (127.0.0.1)
+ *   A  `trusted_proxies static {$UPSTREAM_PROXY}` deleted → red:
+ *      “with UPSTREAM_PROXY the app sees the client” (127.0.0.1)
  *   B  `trusted_proxies_strict` deleted → red: the same (6.6.6.6, the entry
  *      prepended by the client)
  *   C  in the block `handle` `header_up X-Forwarded-For {client_ip}` deleted →
@@ -49,12 +49,12 @@ function startScript(value, confirmed = false) {
     const script = require('./helpers/compose')
       .caddyStartScript()
       .replaceAll('/ca-wurzel', tmp)
-      .replace(/exec caddy run .*/, 'printf "%s" "${VORGELAGERTER_PROXY-ungesetzt}"');
+      .replace(/exec caddy run .*/, 'printf "%s" "${UPSTREAM_PROXY-ungesetzt}"');
     // acme: no root folder, no loop in the background.
     const env = {
       PATH: process.env.PATH,
       BRICK_TLS: 'acme',
-      ...(value === undefined ? {} : { VORGELAGERTER_PROXY: value }),
+      ...(value === undefined ? {} : { UPSTREAM_PROXY: value }),
       ...(confirmed ? { PROXY_NETWORK_CONFIRMED: '1' } : {}),
     };
     return spawnSync('sh', ['-c', script], { env, encoding: 'utf8', timeout: 10_000 });
@@ -63,19 +63,27 @@ function startScript(value, confirmed = false) {
   }
 }
 
-test('VORGELAGERTER_PROXY is required: keiner or addresses', async t => {
+test('UPSTREAM_PROXY is required: none or addresses', async t => {
   await t.test('compose requires the value', st => {
-    const r = require('./helpers/compose').composeWithout('VORGELAGERTER_PROXY');
+    const r = require('./helpers/compose').composeWithout('UPSTREAM_PROXY');
     if (!r) return st.skip('no docker compose');
-    assert.notEqual(r.status, 0, 'compose starts without VORGELAGERTER_PROXY');
-    assert.match(r.stderr, /VORGELAGERTER_PROXY.*keiner/);
+    assert.notEqual(r.status, 0, 'compose starts without UPSTREAM_PROXY');
+    assert.match(r.stderr, /UPSTREAM_PROXY.*none/);
+  });
+  await t.test('the name from before the English rename still counts', st => {
+    const c = require('./helpers/compose').composeConfigWith(st, {
+      UPSTREAM_PROXY: '',
+      VORGELAGERTER_PROXY: '172.28.73.20',
+    });
+    if (!c) return;
+    assert.equal(c.services.caddy.environment.UPSTREAM_PROXY, '172.28.73.20');
   });
   await t.test('without a value Caddy does not start', () => {
     for (const value of [undefined, '', 'private_ranges', '10.0.0.1 }', '10.0.0.1\nhttp:// {']) {
       const r = startScript(value);
       assert.notEqual(r.status, 0, `${JSON.stringify(value)}: Caddy startet`);
       assert.equal(r.stdout, '', JSON.stringify(value));
-      assert.match(r.stderr, /VORGELAGERTER_PROXY in \.env setzen: keiner/);
+      assert.match(r.stderr, /set UPSTREAM_PROXY in \.env: none/);
     }
   });
   await t.test('a network that is too wide does not start (like TRUST_PROXY: IPv4 from /16, IPv6 from /64)', () => {
@@ -83,7 +91,7 @@ test('VORGELAGERTER_PROXY is required: keiner or addresses', async t => {
       const r = startScript(value, true);
       assert.notEqual(r.status, 0, `${value}: Caddy startet`);
       assert.equal(r.stdout, '', value);
-      assert.match(r.stderr, /ist zu weit/, value);
+      assert.match(r.stderr, /is too wide/, value);
     }
   });
   await t.test('a network spanning more than eight addresses only with PROXY_NETWORK_CONFIRMED=1', () => {
@@ -94,8 +102,9 @@ test('VORGELAGERTER_PROXY is required: keiner or addresses', async t => {
       assert.deepEqual([startScript(value, true).status, startScript(value, true).stdout], [0, value]);
     }
   });
-  await t.test('keiner yields the empty list, addresses stay', () => {
-    assert.deepEqual([startScript('keiner').status, startScript('keiner').stdout], [0, '']);
+  await t.test('none (and the older keiner) yield the empty list, addresses stay', () => {
+    for (const none of ['none', 'keiner'])
+      assert.deepEqual([startScript(none).status, startScript(none).stdout], [0, '']);
     const r = startScript('172.28.73.20 fd00::100/120 172.18.0.8/29 fd00::1');
     assert.deepEqual([r.status, r.stdout], [0, '172.28.73.20 fd00::100/120 172.18.0.8/29 fd00::1'], r.stderr);
   });
@@ -163,9 +172,9 @@ async function startCaddy(t, appPort, upstream) {
         XDG_CONFIG_HOME: path.join(tmp, 'c'),
         BRICK_HOST: 'nas.example.lan',
         BRICK_BASE_URL: 'https://nas.example.lan',
-        BRICK_TLS_AUSSTELLER: 'internal',
-        BRICK_TLS_OPTIONEN: 'sign_with_root',
-        ...(upstream === undefined ? {} : { VORGELAGERTER_PROXY: upstream }),
+        BRICK_TLS_ISSUER: 'internal',
+        BRICK_TLS_OPTIONS: 'sign_with_root',
+        ...(upstream === undefined ? {} : { UPSTREAM_PROXY: upstream }),
       },
     });
     caddy.stderr.on('data', d => {
@@ -196,23 +205,23 @@ test('Caddy gives the app the client address behind an upstream proxy', {
   t.after(() => app.close());
   const appPort = /** @type {import('node:net').AddressInfo} */ (app.address()).port;
 
-  await t.test('keiner: the address that reaches Caddy', async t2 => {
-    const request = await startCaddy(t2, appPort, startScript('keiner').stdout);
+  await t.test('none: the address that reaches Caddy', async t2 => {
+    const request = await startCaddy(t2, appPort, startScript('none').stdout);
     assert.equal((await request('GET', '/api/v2/sets', '198.51.100.7')).body, '127.0.0.1');
     assert.equal((await request('POST', '/api/v2/auth/login', '198.51.100.7')).body, '127.0.0.1');
   });
 
-  await t.test('with VORGELAGERTER_PROXY: the client, read from the right', async t2 => {
+  await t.test('with UPSTREAM_PROXY: the client, read from the right', async t2 => {
     const request = await startCaddy(t2, appPort, startScript('10.9.9.9 127.0.0.1').stdout);
     assert.equal(
       (await request('GET', '/api/v2/sets', '6.6.6.6, 198.51.100.7')).body,
       '198.51.100.7',
-      'with VORGELAGERTER_PROXY the app sees the client',
+      'with UPSTREAM_PROXY the app sees the client',
     );
     assert.equal(
       (await request('POST', '/api/v2/auth/login', '6.6.6.6, 198.51.100.7')).body,
       '198.51.100.7',
-      'with VORGELAGERTER_PROXY the app sees the client on the sign-in paths too',
+      'with UPSTREAM_PROXY the app sees the client on the sign-in paths too',
     );
   });
 

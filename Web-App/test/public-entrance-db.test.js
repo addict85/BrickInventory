@@ -95,8 +95,8 @@ function caddyConfig() {
         XDG_CONFIG_HOME: home,
         BRICK_HOST: 'nas.example.lan',
         BRICK_BASE_URL: 'https://nas.example.lan',
-        BRICK_TLS_AUSSTELLER: 'internal',
-        BRICK_TLS_OPTIONEN: 'sign_with_root',
+        BRICK_TLS_ISSUER: 'internal',
+        BRICK_TLS_OPTIONS: 'sign_with_root',
       },
     });
     assert.equal(r.status, 0, r.stderr);

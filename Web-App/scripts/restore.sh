@@ -4,8 +4,8 @@
 # Usage:
 #   ./scripts/restore.sh backups/db_YYYY-MM-DD_HHMM.sql.gz [backups/data_YYYY-MM-DD_HHMM.tar.gz]
 #
-# Encrypted backups (*.age, backup.sh with BACKUP_AGE_EMPFAENGER):
-#   BACKUP_AGE_IDENTITAET=/path/to/private/key ./scripts/restore.sh backups/db_….sql.gz.age …
+# Encrypted backups (*.age, backup.sh with BACKUP_AGE_RECIPIENTS):
+#   BACKUP_AGE_IDENTITY=/path/to/private/key ./scripts/restore.sh backups/db_….sql.gz.age …
 # Decrypted into a folder for the owner only, which disappears at the end.
 #
 # Without ON_ERROR_STOP psql reports exit 0 even for half a broken dump, and one
@@ -36,16 +36,21 @@ confirmed() {
   [ "$answer" = "yes" ] || [ "$answer" = "ja" ]
 }
 
+. "$(dirname "$0")/data-key-location.sh"
+IDENTITY=$(setting BACKUP_AGE_IDENTITY BACKUP_AGE_IDENTITAET "")
+DATA=$(app_data_dir)
+RENAME=$(data_tar_rename "$DATA") || { echo "[restore] ERROR: nothing changed." >&2; exit 1; }
+
 case "$DUMP$DATA_TAR" in
   *.age*)
-    [ -n "${BACKUP_AGE_IDENTITAET:-}" ] || { echo "[restore] ERROR: *.age needs BACKUP_AGE_IDENTITAET (private key)." >&2; exit 1; }
+    [ -n "$IDENTITY" ] || { echo "[restore] ERROR: *.age needs BACKUP_AGE_IDENTITY (private key)." >&2; exit 1; }
     umask 077
     WORK=$(mktemp -d)
     trap 'rm -rf "$WORK"' EXIT
     decrypt() {
       case "$1" in
         *.age) out="$WORK/$(basename "$1" .age)"
-               "${AGE:-age}" -d -i "$BACKUP_AGE_IDENTITAET" -o "$out" "$1" \
+               "${AGE:-age}" -d -i "$IDENTITY" -o "$out" "$1" \
                  || { echo "[restore] ERROR: $1 could not be decrypted; nothing changed." >&2; exit 1; }
                echo "$out" ;;
         *) echo "$1" ;;
@@ -110,17 +115,16 @@ echo "[restore] database restored."
 #    instruction list point nowhere until everything is loaded again.
 if [ -n "$DATA_TAR" ]; then
   echo "[restore] runtime data from $DATA_TAR …"
-  tar xzf "$DATA_TAR" --no-same-owner data
-  echo "[restore] data/ restored."
+  tar xzf "$DATA_TAR" --no-same-owner -C "$(dirname "$DATA")" ${RENAME:+--transform="s,^data,$RENAME,"} data
+  echo "[restore] $DATA restored."
 else
   echo "[restore] Note: no data archive given; images/instructions stay as they are."
 fi
 
 # The data key is not in the archive (see backup.sh). Without it the encrypted values
 # of the dump can no longer be read, and the key service stops the restart.
-. "$(dirname "$0")/data-key-location.sh"
 KEY=$(data_key_file "$(data_key_dir)")
-if [ ! -f "$KEY" ] && [ ! -f data/.datenschluessel ]; then
+if [ ! -f "$KEY" ] && [ ! -f "$DATA/.datenschluessel" ]; then
   echo "[restore] ATTENTION: $KEY is missing. Before the restart put the" >&2
   echo "[restore]   separately saved file there (or set DATA_KEY); otherwise API keys," >&2
   echo "[restore]   SMTP password, voucher PINs and the second factor can no longer be read." >&2

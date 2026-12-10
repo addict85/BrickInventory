@@ -94,7 +94,7 @@ function onlyClientAddress(
       `⚠️ [security] For ${minutes} minutes all ${count} requests via the proxy have come with the same ` +
         `client address ${withoutV4Shell(ip)}. If another proxy stands in front of Caddy (e.g. Nginx Proxy Manager), ` +
         "all clients share this address: a stranger's failed attempts lock everyone out, and registration and " +
-        '"forgot password" are throttled for all together. Enter this proxy\'s address in VORGELAGERTER_PROXY ' +
+        '"forgot password" are throttled for all together. Enter this proxy\'s address in UPSTREAM_PROXY ' +
         '(.env) — see README.md, section „Proxy vor Caddy“.',
     );
   };

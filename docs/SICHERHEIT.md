@@ -167,7 +167,7 @@ Datenbank — im Betrieb nicht einschalten oder `log_parameter_max_length = 0` s
 - Keine CA ohne Namensbeschränkung als stiller Rückfall: Caddy startet nur mit
   eigener, auf `BRICK_HOST` beschränkter CA (`scripts/setup-ca.sh`), mit
   `BRICK_TLS=acme` (öffentlicher Name) oder ausdrücklich mit
-  `CA_OHNE_NAMENSBESCHRAENKUNG=ja`; ohne Aussteller aus dem Startskript ist
+  `CA_WITHOUT_NAME_CONSTRAINTS=yes`; ohne Aussteller aus dem Startskript ist
   das Caddyfile ungültig. Das Protokoll von Caddy und `setup-ca.sh`
   nennen den SHA-256-Fingerabdruck der Wurzel zum Abgleich auf dem Gerät —
   `ca-own-root`.
@@ -751,8 +751,8 @@ Datenbank — im Betrieb nicht einschalten oder `log_parameter_max_length = 0` s
   `PGPASSWORD_FILE`, `DATABASE_URL_FILE`, `ADMIN_PASSWORD_FILE`) —
   `secret-files`.
 - Sicherungen immer mit age an öffentliche Schlüssel verschlüsselt
-  (`./backup-empfaenger.txt`), ohne Klartext daneben; ohne Empfänger keine
-  Sicherung, ausser mit ausdrücklichem `BACKUP_KLARTEXT=ja`. Der private
+  (`./backup-recipients.txt`), ohne Klartext daneben; ohne Empfänger keine
+  Sicherung, ausser mit ausdrücklichem `BACKUP_PLAINTEXT=yes`. Der private
   Schlüssel liegt nicht auf dem Server — `backup-encrypted`.
 
 ## Android: Resilienz (MASVS)
@@ -882,7 +882,7 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   vertraut ihr für jede Adresse. Wer `caddy/data/` (Schlüssel) erbeutet, kann
   diesen Geräten jede Seite vortäuschen. Die App vertraut nur dem gepinnten
   Schlüssel. Die eigene CA aus `scripts/setup-ca.sh` ist auf `BRICK_HOST`
-  namensbeschränkt; nur mit `CA_OHNE_NAMENSBESCHRAENKUNG=ja` gilt Caddys eigene
+  namensbeschränkt; nur mit `CA_WITHOUT_NAME_CONSTRAINTS=yes` gilt Caddys eigene
   CA für jede Adresse.
 - **Klartext**: Wer Port 3000 wieder veröffentlicht, schickt im Browser
   Passwort und Sitzung unverschlüsselt. Die Android-App verbindet sich nur

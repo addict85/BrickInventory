@@ -19,6 +19,36 @@ x-protokoll: &protokoll
     max-size: "10m"
     max-file: "5"
 
+# Settings from .env for app and jobs. Empty means the server's default (.env.example
+# names each), so every setting is made in .env and this file stays as released.
+x-settings: &settings
+  APP_BASE_URL: ${APP_BASE_URL:-https://${BRICK_HOST}}
+  TZ: ${TZ:-}
+  ACQUISITION_TIME_ZONE: ${ACQUISITION_TIME_ZONE:-}
+  SOURCE_URL: ${SOURCE_URL:-}
+  UPLOAD_QUOTA_MB: ${UPLOAD_QUOTA_MB:-}
+  UPLOAD_TOTAL_MB: ${UPLOAD_TOTAL_MB:-20480}
+  PRICE_HISTORY_KEEP_DAYS: ${PRICE_HISTORY_KEEP_DAYS:-}
+  IMG_USER_AGENT: ${IMG_USER_AGENT:-}
+  IMAGE_CACHE_MAX_MB: ${IMAGE_CACHE_MAX_MB:-}
+  IMAGE_FETCHES_PER_MINUTE: ${IMAGE_FETCHES_PER_MINUTE:-}
+  CSV_ROW_DEADLINE_MS: ${CSV_ROW_DEADLINE_MS:-}
+  BARCODE_BUDGET_MS: ${BARCODE_BUDGET_MS:-}
+  BCRYPT_WORKERS: ${BCRYPT_WORKERS:-}
+  METRICS_TOKEN: ${METRICS_TOKEN:-}
+  PASSKEY_ANDROID_CERTIFICATES: ${PASSKEY_ANDROID_CERTIFICATES:-}
+  PASSKEY_ANDROID_PACKAGE: ${PASSKEY_ANDROID_PACKAGE:-}
+  DEVICE_KEY_OLD_UNTIL: ${DEVICE_KEY_OLD_UNTIL:-}
+  ATTESTATION_REVOCATION_DAYS: ${ATTESTATION_REVOCATION_DAYS:-}
+  ATTESTATION_PATCH_MINIMUM: ${ATTESTATION_PATCH_MINIMUM:-}
+  PG_POOL_MAX: ${PG_POOL_MAX:-}
+  PG_POOL_MIN: ${PG_POOL_MIN:-}
+  PG_IDLE_MS: ${PG_IDLE_MS:-}
+  PG_CONN_MS: ${PG_CONN_MS:-}
+  PG_STMT_MS: ${PG_STMT_MS:-}
+  PG_IDLE_TX_MS: ${PG_IDLE_TX_MS:-}
+  PG_LOCK_MS: ${PG_LOCK_MS:-}
+
 services:
 
   # ── PostgreSQL database ─────────────────────────────────────────────────────────
@@ -31,7 +61,7 @@ services:
     # signature-checked digest: the role script then comes with the same release as the
     # migrations. scripts/check-image.sh writes POSTGRES_IMAGE into .env; whoever builds
     # themselves sets an own name (only `postgres` has `build:`).
-    image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE fehlt in .env - einmal sh scripts/check-image.sh ausfuehren (UPGRADE.md#image-digest)}
+    image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
     build:
       context: .
@@ -70,7 +100,7 @@ services:
       - /var/run/postgresql:rw,nosuid,nodev,size=16m
       - /tmp:rw,noexec,nosuid,nodev,size=64m
     volumes:
-      - ./pgdata18:/var/lib/postgresql
+      - ${PG_DATA_DIR:-./pgdata18}:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U brickinventory -d brickinventory"]
       interval: 10s
@@ -92,7 +122,7 @@ services:
   # migrations, and then ends (UPGRADE.md#eigene-datenbankrolle, #migrationsrolle, #jobsrolle).
   db-rolle: &db-role
     # The same image as postgres (see there).
-    image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE fehlt in .env - einmal sh scripts/check-image.sh ausfuehren (UPGRADE.md#image-digest)}
+    image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
     container_name: brickinventory-db-rolle
     logging: *protokoll
@@ -144,7 +174,7 @@ services:
   # name: overrides and container names refer to it, like db-rolle.
   schluessel:
     # The same image as app (see there).
-    image: ${BRICK_IMAGE:?BRICK_IMAGE fehlt in .env - einmal sh scripts/check-image.sh ausfuehren (UPGRADE.md#image-digest)}
+    image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
     container_name: brickinventory-schluessel
     logging: *protokoll
@@ -165,7 +195,7 @@ services:
       DATA_KEY_CREATE: ${DATA_KEY_CREATE:-}
     volumes:
       - ${DATA_KEY_DIR:-./keys}:/app/keys
-      - ./data:/app/data:ro
+      - ${APP_DATA_DIR:-./data}:/app/data:ro
 
   # ── Rights on ./data ────────────────────────────────────────────────────────────
   # Hands ./data to brickinv on every `up` (repair owners, marker, subfolders)
@@ -174,7 +204,7 @@ services:
   # read-only image. BRICKINV_CHOWN applies here.
   daten-rechte:
     # The same image as app (see there).
-    image: ${BRICK_IMAGE:?BRICK_IMAGE fehlt in .env - einmal sh scripts/check-image.sh ausfuehren (UPGRADE.md#image-digest)}
+    image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
     container_name: brickinventory-daten-rechte
     logging: *protokoll
@@ -200,7 +230,7 @@ services:
     environment:
       BRICKINV_CHOWN: ${BRICKINV_CHOWN:-auto}
     volumes:
-      - ./data:/app/data
+      - ${APP_DATA_DIR:-./data}:/app/data
 
   # ── Schema and migrations ───────────────────────────────────────────────────────
   # On the first start loads the base schema with the first administrator, then
@@ -210,7 +240,7 @@ services:
   # `docker compose logs migration`). No way out: db-net only.
   migration:
     # The same image as app (see there).
-    image: ${BRICK_IMAGE:?BRICK_IMAGE fehlt in .env - einmal sh scripts/check-image.sh ausfuehren (UPGRADE.md#image-digest)}
+    image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
     container_name: brickinventory-migration
     logging: *protokoll
@@ -233,11 +263,13 @@ services:
       daten-rechte:
         condition: service_completed_successfully
     volumes:
-      - ./data:/app/data
+      - ${APP_DATA_DIR:-./data}:/app/data
     environment:
       PGUSER: brickinventory_migration
       PGPASSWORD_FILE: /run/secrets/db_migration_password
-      # Whoever sets ACQUISITION_TIME_ZONE for `app` sets the same here (acquisition day, migration 0078).
+      # The same acquisition day as app and jobs (migration 0078).
+      TZ: ${TZ:-}
+      ACQUISITION_TIME_ZONE: ${ACQUISITION_TIME_ZONE:-}
     secrets: [db_migration_password]
     networks:
       - db-net
@@ -248,7 +280,7 @@ services:
     # can be moved. scripts/check-image.sh verifies the signature and writes
     # BRICK_IMAGE into .env. Whoever builds themselves sets BRICK_IMAGE to an
     # own name; only `app` has `build:`, so `--build` builds once.
-    image: ${BRICK_IMAGE:?BRICK_IMAGE fehlt in .env - einmal sh scripts/check-image.sh ausfuehren (UPGRADE.md#image-digest)}
+    image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
     build:
       context: .
@@ -292,7 +324,7 @@ services:
     volumes:
       # All images including previews lie under data/ (src/infra/appPaths.ts);
       # a backup of ./data includes them.
-      - ./data:/app/data
+      - ${APP_DATA_DIR:-./data}:/app/data
       # The data key for stored secrets, apart from ./data: a backup of data/
       # (scripts/backup.sh) thus never contains it. Read-only: the service
       # `schluessel` creates it, so a bug in the server
@@ -302,6 +334,7 @@ services:
       # there); the app does not see Caddy's folder with the CA key.
       - ca-wurzel:/caddy-ca:ro
     environment:
+      <<: *settings
 
       # ── Secrets as files (secrets below) ────────────────────────────────────
       # scripts/setup-secrets.sh creates them. The server reads X_FILE
@@ -309,20 +342,21 @@ services:
       SESSION_SECRET_FILE: /run/secrets/session_secret
 
       # ── App ──────────────────────────────────────────────────────────────────
-      # The address under which the server is reachable from outside: mails, QR code,
-      # passkeys. Without it https://BRICK_HOST — Caddy's address.
-      APP_BASE_URL: ${APP_BASE_URL:-https://${BRICK_HOST}}
       # Whose X-Forwarded-For and X-Forwarded-Proto are believed: exactly Caddy's
       # (fixed address below). Only then does the server know the request
       # came over TLS (cookie with Secure, HSTS).
       TRUST_PROXY: ${TRUST_PROXY:-172.28.73.10}
       # A network of more than eight addresses in TRUST_PROXY only with 1 (UPGRADE.md#runde-24).
       PROXY_NETWORK_CONFIRMED: ${PROXY_NETWORK_CONFIRMED:-0}
-      # Space for the uploads of all accounts together, in MB.
-      UPLOAD_TOTAL_MB: ${UPLOAD_TOTAL_MB:-20480}
-      # Shorter deadlines for administrator sessions: idle in minutes, maximum in hours.
+      # Sessions, device tokens and HTTPS headers (.env.example).
+      SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-}
+      SESSION_MAX_HOURS: ${SESSION_MAX_HOURS:-}
       SESSION_ADMIN_IDLE_MINUTES: ${SESSION_ADMIN_IDLE_MINUTES:-30}
       SESSION_ADMIN_MAX_HOURS: ${SESSION_ADMIN_MAX_HOURS:-12}
+      TOKEN_IDLE_DAYS: ${TOKEN_IDLE_DAYS:-}
+      TOKEN_MAX_DAYS: ${TOKEN_MAX_DAYS:-}
+      HSTS_MAX_AGE: ${HSTS_MAX_AGE:-}
+      HSTS_INCLUDE_SUBDOMAINS: ${HSTS_INCLUDE_SUBDOMAINS:-}
       # The CA's root certificate for /ca.crt and the fingerprint in the QR code.
       CA_CERTIFICATE: /caddy-ca/root.crt
       # Created by the first start. Older installations with data/.datenschluessel
@@ -330,14 +364,6 @@ services:
       DATA_KEY_FILE: /app/keys/data-key
       # Only present during a rotation (scripts/rotate-data-key.sh).
       DATA_KEY_ALT_FILE: /app/keys/data-key.old
-      # Passkeys and device keys of the Android app, /.well-known/assetlinks.json (.env.example).
-      PASSKEY_ANDROID_CERTIFICATES: ${PASSKEY_ANDROID_CERTIFICATES:-}
-      PASSKEY_ANDROID_PACKAGE: ${PASSKEY_ANDROID_PACKAGE:-}
-      DEVICE_KEY_OLD_UNTIL: ${DEVICE_KEY_OLD_UNTIL:-}
-      ATTESTATION_REVOCATION_DAYS: ${ATTESTATION_REVOCATION_DAYS:-}
-      ATTESTATION_PATCH_MINIMUM: ${ATTESTATION_PATCH_MINIMUM:-}
-      # The "source code" link (AGPL-3.0 section 13); a modified fork names its own (.env.example).
-      SOURCE_URL: ${SOURCE_URL:-}
       # PORT: 3000
       # NODE_ENV: production
       # NODE_OPTIONS: "--max-old-space-size=384"
@@ -362,16 +388,6 @@ services:
       PGSYSTEM_USER: brickinventory_system_web
       PGSYSTEM_PASSWORD_FILE: /run/secrets/db_system_web_password
       # PGDATABASE: brickinventory
-
-      # ── DB connection pool ──────────────────────────────────────────────────
-      # Maximum concurrent connections per process (default 15; app and jobs
-      # together 30). Only set it when the Postgres instance has a small
-      # max_connections.
-      # PG_POOL_MAX: 15
-      # PG_POOL_MIN:  2      # connections always kept warm
-      # PG_IDLE_MS:   30000  # idle timeout in ms (default: 30 s)
-      # PG_CONN_MS:   5000   # connect timeout in ms (default: 5 s)
-      # PG_STMT_MS:   30000  # max. query time in ms (default: 30 s)
     secrets: [session_secret, db_app_password, db_system_web_password]
 
     healthcheck:
@@ -392,7 +408,7 @@ services:
   # them. The migration service has applied the migrations before.
   jobs:
     # The same image as app (see there).
-    image: ${BRICK_IMAGE:?BRICK_IMAGE fehlt in .env - einmal sh scripts/check-image.sh ausfuehren (UPGRADE.md#image-digest)}
+    image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
     container_name: brickinventory-jobs
     logging: *protokoll
@@ -423,10 +439,14 @@ services:
     # Images, instructions, PDFs and the data key lie where
     # `app` looks for them too.
     volumes:
-      - ./data:/app/data
+      - ${APP_DATA_DIR:-./data}:/app/data
       - ${DATA_KEY_DIR:-./keys}:/app/keys:ro
     environment:
+      <<: *settings
       ROLE: jobs
+      JOB_PARALLEL: ${JOB_PARALLEL:-}
+      JOB_DEADLINE_SEC: ${JOB_DEADLINE_SEC:-}
+      METRICS_PORT: ${METRICS_PORT:-}
       DATA_KEY_FILE: /app/keys/data-key
       DATA_KEY_ALT_FILE: /app/keys/data-key.old
       # The jobs role: the runtime role's rows, and jobs of an account name it to the
@@ -435,11 +455,6 @@ services:
       PGPASSWORD_FILE: /run/secrets/db_jobs_password
       PGSYSTEM_USER: brickinventory_system
       PGSYSTEM_PASSWORD_FILE: /run/secrets/db_system_password
-      # For links in mails (price alert) sent by the job process.
-      APP_BASE_URL: ${APP_BASE_URL:-https://${BRICK_HOST}}
-      # Whoever sets DATA_KEY, TZ, ACQUISITION_TIME_ZONE or PG_* for `app` sets
-      # them here too. It needs no TRUST_PROXY or CA_CERTIFICATE: it
-      # accepts no requests and serves no certificate.
     secrets: [db_jobs_password, db_system_password]
     # A heartbeat instead of HTTP: the process writes a file to /tmp every 30 s.
     healthcheck:
@@ -456,9 +471,9 @@ services:
   # ── Caddy — HTTPS in front of the app ───────────────────────────────────────────
   #
   # Three ways to the certificate for BRICK_HOST, chosen at start:
-  #   • an own CA restricted to BRICK_HOST in ./caddy/ca (scripts/setup-ca.sh)
+  #   • an own CA restricted to BRICK_HOST in CADDY_DIR/ca (scripts/setup-ca.sh)
   #   • BRICK_TLS=acme: a public name with Let's Encrypt, without an own CA
-  #   • CA_OHNE_NAMENSBESCHRAENKUNG=ja: Caddy's own CA, valid on every device
+  #   • CA_WITHOUT_NAME_CONSTRAINTS=yes: Caddy's own CA, valid on every device
   #     for every address — only explicitly, never as a silent fallback.
   # Without one of them Caddy does not start. Port 80 only redirects, /ca.crt only
   # over HTTPS; the log names the fingerprint for comparison.
@@ -469,7 +484,7 @@ services:
   caddy-rechte:
     # The same Caddy image as caddy (see there): the official one would bring a
     # second, unverified Caddy binary into operation, although only chown runs here.
-    image: ${CADDY_IMAGE:?CADDY_IMAGE fehlt in .env - einmal sh scripts/check-image.sh ausfuehren (UPGRADE.md#caddy-image)}
+    image: ${CADDY_IMAGE:?CADDY_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#caddy-image)}
     pull_policy: missing
     container_name: brickinventory-caddy-rechte
     logging: *protokoll
@@ -493,9 +508,9 @@ services:
         chown 10443:10443 /ca-eigen
         if [ -e /ca-eigen/zwischen.key ]; then chown 10443:10443 /ca-eigen/zwischen.key; fi
     volumes:
-      - ./caddy/data:/data
-      - ./caddy/config:/config
-      - ./caddy/ca:/ca-eigen
+      - ${CADDY_DIR:-./caddy}/data:/data
+      - ${CADDY_DIR:-./caddy}/config:/config
+      - ${CADDY_DIR:-./caddy}/ca:/ca-eigen
       - ca-wurzel:/ca-wurzel
 
   caddy:
@@ -503,7 +518,7 @@ services:
     # built and keyless-signed by docker-publish.yml; scripts/check-image.sh
     # verifies the signature and writes CADDY_IMAGE as a digest. Whoever builds
     # themselves sets CADDY_IMAGE to an own name and calls `up -d --build`.
-    image: ${CADDY_IMAGE:?CADDY_IMAGE fehlt in .env - einmal sh scripts/check-image.sh ausfuehren (UPGRADE.md#caddy-image)}
+    image: ${CADDY_IMAGE:?CADDY_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#caddy-image)}
     pull_policy: missing
     build:
       context: .
@@ -535,53 +550,53 @@ services:
     # ca-wurzel, which the app sees read-only. A file mount of root.crt
     # does not work — if the file is missing on the first start, Docker creates a
     # directory in its place, and Caddy cannot write its CA.
-    # The issuer is chosen here: without BRICK_TLS_AUSSTELLER the
+    # The issuer is chosen here: without BRICK_TLS_ISSUER the
     # Caddyfile is invalid, so a start bypassing this script does not
     # fall back silently to Caddy's unrestricted CA.
     command:
       - sh
       - -c
       - |
-        case "$${VORGELAGERTER_PROXY:-}" in
-          keiner) export VORGELAGERTER_PROXY= ;;
+        case "$${UPSTREAM_PROXY:-}" in
+          none | keiner) export UPSTREAM_PROXY= ;;
           "" | *[!0-9A-Fa-f.:/\ ]*)
-            echo "[caddy] FEHLER: VORGELAGERTER_PROXY in .env setzen: keiner (Caddy direkt erreichbar) oder die Adresse(n) des Proxys davor." >&2
-            echo "[caddy]   Ohne sie teilen sich hinter Nginx Proxy Manager o. ä. alle Clients eine Adresse (README.md, „Proxy vor Caddy“)." >&2
+            echo "[caddy] ERROR: set UPSTREAM_PROXY in .env: none (Caddy reached directly) or the address(es) of the proxy in front." >&2
+            echo "[caddy]   Without it all clients behind Nginx Proxy Manager or the like share one address (README.md, „Proxy vor Caddy“)." >&2
             exit 1 ;;
         esac
         # A wide network would believe every device in it its address, and the per-address throttles would run empty. The same
         # limit as TRUST_PROXY (src/infra/proxyTrust.ts): more than 8 addresses only with PROXY_NETWORK_CONFIRMED=1.
-        for a in $${VORGELAGERTER_PROXY}; do
+        for a in $${UPSTREAM_PROXY}; do
           p=$${a##*/}; eng=29; weit=16
           case "$$a" in *:*) eng=120; weit=64 ;; esac
           min=$$eng; [ "$${PROXY_NETWORK_CONFIRMED:-0}" = 1 ] && min=$$weit
           if [ "$$p" != "$$a" ] && { case "$$p" in "" | *[!0-9]*) true ;; *) [ "$$p" -lt "$$min" ] ;; esac; }; then
-            echo "[caddy] FEHLER: VORGELAGERTER_PROXY $$a ist zu weit (über 8 Adressen nur mit PROXY_NETWORK_CONFIRMED=1, höchstens /$$weit); am besten nur die Adresse des Proxys davor (z. B. 172.18.0.5)." >&2
+            echo "[caddy] ERROR: UPSTREAM_PROXY $$a is too wide (more than 8 addresses only with PROXY_NETWORK_CONFIRMED=1, at most /$$weit); best only the address of the proxy in front (e.g. 172.18.0.5)." >&2
             exit 1
           fi
         done
         q=
         if [ -s /ca-eigen/zwischen.key ]; then
           q=/ca-eigen/root.crt
-          export BRICK_TLS_AUSSTELLER=internal BRICK_TLS_OPTIONEN='ca local'
-          export BRICK_CA_EIGEN="$$(printf 'root {\ncert /ca-eigen/root.crt\n}\nintermediate {\ncert /ca-eigen/zwischen-kette.crt\nkey /ca-eigen/zwischen.key\n}')"
+          export BRICK_TLS_ISSUER=internal BRICK_TLS_OPTIONS='ca local'
+          export BRICK_OWN_CA="$$(printf 'root {\ncert /ca-eigen/root.crt\n}\nintermediate {\ncert /ca-eigen/zwischen-kette.crt\nkey /ca-eigen/zwischen.key\n}')"
         elif [ "$${BRICK_TLS:-}" = acme ]; then
           case "$${ACME_EMAIL:-}" in
-            *[!A-Za-z0-9@._+-]*) echo "[caddy] FEHLER: ACME_EMAIL enthält unerlaubte Zeichen." >&2; exit 1 ;;
+            *[!A-Za-z0-9@._+-]*) echo "[caddy] ERROR: ACME_EMAIL contains characters that are not allowed." >&2; exit 1 ;;
           esac
-          export BRICK_TLS_AUSSTELLER=acme BRICK_TLS_OPTIONEN="$${ACME_EMAIL:+email $$ACME_EMAIL}"
+          export BRICK_TLS_ISSUER=acme BRICK_TLS_OPTIONS="$${ACME_EMAIL:+email $$ACME_EMAIL}"
           # Otherwise a root from before would still be served by the app as /ca.crt.
           rm -f /ca-wurzel/root.crt
-        elif [ "$${CA_OHNE_NAMENSBESCHRAENKUNG:-}" = ja ]; then
+        elif [ "$${CA_WITHOUT_NAME_CONSTRAINTS:-}" = yes ] || [ "$${CA_WITHOUT_NAME_CONSTRAINTS:-}" = ja ]; then
           q=/data/caddy/pki/authorities/local/root.crt
-          export BRICK_TLS_AUSSTELLER=internal BRICK_TLS_OPTIONEN=sign_with_root
-          echo "[caddy] WARNUNG: Caddys eigene CA ohne Namensbeschränkung (CA_OHNE_NAMENSBESCHRAENKUNG=ja)." >&2
-          echo "[caddy]   Jedes Gerät mit dieser Wurzel traut ihr für JEDE Adresse. Besser: sudo sh scripts/setup-ca.sh" >&2
+          export BRICK_TLS_ISSUER=internal BRICK_TLS_OPTIONS=sign_with_root
+          echo "[caddy] WARNING: Caddy's own CA without name constraints (CA_WITHOUT_NAME_CONSTRAINTS=yes)." >&2
+          echo "[caddy]   Every device with this root trusts it for ANY address. Better: sudo sh scripts/setup-ca.sh" >&2
         else
-          echo "[caddy] FEHLER: keine eigene, auf BRICK_HOST beschränkte CA in ./caddy/ca." >&2
-          echo "[caddy]   Einrichten: sudo sh scripts/setup-ca.sh (UPGRADE.md#ca-einrichten)." >&2
-          echo "[caddy]   Öffentlicher Name mit Let's Encrypt: BRICK_TLS=acme in .env." >&2
-          echo "[caddy]   Caddys unbeschränkte CA nur ausdrücklich: CA_OHNE_NAMENSBESCHRAENKUNG=ja in .env." >&2
+          echo "[caddy] ERROR: no own CA restricted to BRICK_HOST in CADDY_DIR/ca (./caddy/ca)." >&2
+          echo "[caddy]   Set it up: sudo sh scripts/setup-ca.sh (UPGRADE.md#ca-einrichten)." >&2
+          echo "[caddy]   A public name with Let's Encrypt: BRICK_TLS=acme in .env." >&2
+          echo "[caddy]   Caddy's unrestricted CA only explicitly: CA_WITHOUT_NAME_CONSTRAINTS=yes in .env." >&2
           exit 1
         fi
         if [ -n "$$q" ]; then
@@ -593,20 +608,20 @@ services:
             if [ -f "$$q" ] && [ "$$gemeldet" != "$$(cksum < "$$q")" ]; then
               gemeldet=$$(cksum < "$$q")
               fp=$$(sed -n '/-BEGIN/,/-END/p' "$$q" | sed '1d;$$d' | base64 -d | sha256sum | cut -c1-64 | tr a-f A-F | sed 's/../&:/g;s/:$$//')
-              echo "[caddy] Wurzel für /ca.crt, SHA-256-Fingerabdruck zum Abgleich auf dem Gerät: $$fp"
+              echo "[caddy] root for /ca.crt, SHA-256 fingerprint to compare on the device: $$fp"
             fi
             sleep 5
           done &
         fi
         exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
     environment:
-      BRICK_HOST: ${BRICK_HOST:?BRICK_HOST in .env setzen (Name oder IP des Servers) - siehe UPGRADE.md}
+      BRICK_HOST: ${BRICK_HOST:?set BRICK_HOST in .env (name or IP of the server) - see UPGRADE.md}
       BRICK_BASE_URL: ${APP_BASE_URL:-https://${BRICK_HOST}}
-      BRICK_TLS: ${BRICK_TLS:-intern}
+      BRICK_TLS: ${BRICK_TLS:-internal}
       ACME_EMAIL: ${ACME_EMAIL:-}
-      CA_OHNE_NAMENSBESCHRAENKUNG: ${CA_OHNE_NAMENSBESCHRAENKUNG:-nein}
+      CA_WITHOUT_NAME_CONSTRAINTS: ${CA_WITHOUT_NAME_CONSTRAINTS:-${CA_OHNE_NAMENSBESCHRAENKUNG:-no}}
       PROXY_NETWORK_CONFIRMED: ${PROXY_NETWORK_CONFIRMED:-0}
-      VORGELAGERTER_PROXY: ${VORGELAGERTER_PROXY:?VORGELAGERTER_PROXY in .env setzen - keiner (Caddy direkt erreichbar) oder die Adresse des Proxys davor - siehe UPGRADE.md#vorgelagerter-proxy}
+      UPSTREAM_PROXY: ${UPSTREAM_PROXY:-${VORGELAGERTER_PROXY:?set UPSTREAM_PROXY in .env - none (Caddy reached directly) or the address of the proxy in front - see UPGRADE.md#vorgelagerter-proxy}}
     ports:
       - "${HTTPS_BIND:-0.0.0.0}:443:443"
       - "${HTTPS_BIND:-0.0.0.0}:80:80"
@@ -614,10 +629,10 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       # CA (root and key) and certificates. Back them up too: if the CA is
       # lost, every device needs the new root certificate.
-      - ./caddy/data:/data
+      - ${CADDY_DIR:-./caddy}/data:/data
       # The own CA restricted to BRICK_HOST, if set up.
-      - ./caddy/ca:/ca-eigen:ro
-      - ./caddy/config:/config
+      - ${CADDY_DIR:-./caddy}/ca:/ca-eigen:ro
+      - ${CADDY_DIR:-./caddy}/config:/config
       - ca-wurzel:/ca-wurzel
     networks:
       brickinventory-net:
@@ -634,21 +649,21 @@ volumes:
 # readable (444) like Docker secrets in Swarm, so the services read them without root.
 secrets:
   session_secret:
-    file: ./geheimnisse/session_secret
+    file: ${SECRETS_DIR:-./geheimnisse}/session_secret
   db_password:
-    file: ./geheimnisse/db_password
+    file: ${SECRETS_DIR:-./geheimnisse}/db_password
   db_app_password:
-    file: ./geheimnisse/db_app_password
+    file: ${SECRETS_DIR:-./geheimnisse}/db_app_password
   db_migration_password:
-    file: ./geheimnisse/db_migration_password
+    file: ${SECRETS_DIR:-./geheimnisse}/db_migration_password
   db_system_password:
-    file: ./geheimnisse/db_system_password
+    file: ${SECRETS_DIR:-./geheimnisse}/db_system_password
   db_system_web_password:
-    file: ./geheimnisse/db_system_web_password
+    file: ${SECRETS_DIR:-./geheimnisse}/db_system_web_password
   db_jobs_password:
-    file: ./geheimnisse/db_jobs_password
+    file: ${SECRETS_DIR:-./geheimnisse}/db_jobs_password
   pgweb_db_password:
-    file: ./geheimnisse/pgweb_db_password
+    file: ${SECRETS_DIR:-./geheimnisse}/pgweb_db_password
 
 networks:
   # A fixed network: a reverse proxy in front gets a fixed address in it

@@ -169,7 +169,7 @@ test('backup and restore', async t => {
       const r = spawnSync('sh', [path.join(ROOT, 'scripts', 'backup.sh'), path.join(tmp, 'target')], {
         cwd: work,
         encoding: 'utf8',
-        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, BACKUP_KLARTEXT: 'ja' },
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, BACKUP_PLAINTEXT: 'yes' },
         timeout: CALL_DEADLINE,
       });
       assert.equal(r.status, 0, r.stderr);
@@ -363,7 +363,7 @@ test('backup.sh: the data key does not go into the archive', t => {
     spawnSync('sh', [path.join(ROOT, 'scripts', 'backup.sh'), path.join(tmp, 'ziel')], {
       cwd: work,
       encoding: 'utf8',
-      env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, BACKUP_KLARTEXT: 'ja', ...env },
+      env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, BACKUP_PLAINTEXT: 'yes', ...env },
       timeout: CALL_DEADLINE,
     });
 
@@ -429,7 +429,7 @@ for (const [name, layout] of Object.entries({
       env: {
         ...process.env,
         PATH: `${bin}:${process.env.PATH}`,
-        BACKUP_KLARTEXT: 'ja',
+        BACKUP_PLAINTEXT: 'yes',
         DATA_KEY_DIR: '',
         BACKUP_KEY_TARGET: '',
         BACKUP_SCHLUESSEL_ZIEL: '',

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Creates ./geheimnisse/: one file per secret, mounted by compose.yaml as a Docker secret.
+# Creates SECRETS_DIR (./geheimnisse): one file per secret, mounted by compose.yaml as a Docker secret.
 # `docker inspect` shows environment variables to anyone with Docker access; files under
 # /run/secrets/ it does not. UPGRADE.md#geheimnisse.
 #
@@ -11,15 +11,11 @@
 # generated: without a value in .env the script then aborts.
 set -eu
 
-FOLDER="${GEHEIMNIS_ORDNER:-./geheimnisse}"
-ENV_DATEI="${ENV_DATEI:-.env}"
-PGDATA="${PGDATEN_ORDNER:-./pgdata18}"
-
-# Last line NAME=… from .env, without surrounding quotes.
-from_env() {
-  [ -f "$ENV_DATEI" ] || return 0
-  sed -n "s/^$1=//p" "$ENV_DATEI" | tail -n 1 | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"
-}
+. "$(dirname "$0")/env-setting.sh"
+# The folders compose.yaml mounts (SECRETS_DIR, PG_DATA_DIR in .env).
+FOLDER=$(setting SECRETS_DIR GEHEIMNIS_ORDNER ./geheimnisse)
+PGDATA=$(setting PG_DATA_DIR PGDATEN_ORDNER ./pgdata18)
+from_env() { env_file_value "$1"; }
 # Hex from /dev/urandom: only [0-9a-f], so it also fits into a connection URL.
 random_hex() { od -An -tx1 -N"$1" /dev/urandom | tr -d ' \n'; }
 
@@ -39,7 +35,7 @@ set_up() {
   [ -z "$2" ] || value=$(from_env "$2")
   if [ -n "$value" ]; then
     write_secret "$1" "$value"
-    echo "[secrets] $1 taken over from $ENV_DATEI ($2)."
+    echo "[secrets] $1 taken over from $ENV_FILE ($2)."
   elif [ "$3" -gt 0 ]; then
     write_secret "$1" "$(random_hex "$3")"
     echo "[secrets] $1 newly generated."
@@ -54,9 +50,9 @@ mkdir -p "$FOLDER"
 chmod 700 "$FOLDER"
 
 if [ ! -s "$FOLDER/db_password" ] && [ -z "$(from_env DB_PASSWORD)" ] && [ -d "$PGDATA" ]; then
-  echo "[secrets] ERROR: $PGDATA already exists, but there is no DB_PASSWORD in $ENV_DATEI." >&2
+  echo "[secrets] ERROR: $PGDATA already exists, but there is no DB_PASSWORD in $ENV_FILE." >&2
   echo "[secrets]   The superuser's password is stored in the database; a new one would not fit." >&2
-  echo "[secrets]   Put the current value as DB_PASSWORD=… into $ENV_DATEI and call again." >&2
+  echo "[secrets]   Put the current value as DB_PASSWORD=… into $ENV_FILE and call again." >&2
   exit 1
 fi
 
@@ -116,6 +112,6 @@ for v in SESSION_SECRET DB_PASSWORD DB_APP_PASSWORD PGWEB_PASSWORD PGWEB_DB_PASS
   [ -z "$(from_env "$v")" ] || old="$old $v"
 done
 if [ -n "$old" ]; then
-  echo "[secrets] Now delete from $ENV_DATEI (compose.yaml no longer reads them):$old" >&2
+  echo "[secrets] Now delete from $ENV_FILE (compose.yaml no longer reads them):$old" >&2
 fi
 echo "[secrets] done: $FOLDER (folder 700, files 444). Not into the repository, not into backups next to the dump."

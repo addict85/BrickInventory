@@ -13,7 +13,7 @@ Im Ordner mit `compose.yaml`, Schritt für Schritt:
 ```bash
 cp .env.example .env
 echo BRICK_HOST=nas.example.lan >> .env   # Name oder IP-Adresse des Servers
-echo VORGELAGERTER_PROXY=keiner >> .env   # oder die Adresse eines Proxys davor (README, „Proxy vor Caddy“)
+echo UPSTREAM_PROXY=none >> .env         # oder die Adresse eines Proxys davor (README, „Proxy vor Caddy“)
 sh scripts/setup-secrets.sh      # Sitzungsgeheimnis und DB-Passwörter nach ./geheimnisse/
 sudo sh scripts/setup-ca.sh          # eigene CA, die nur für BRICK_HOST gilt (siehe unten)
 sh scripts/check-image.sh               # Signatur prüfen, Image als Digest in .env, pull (braucht cosign)
@@ -26,7 +26,7 @@ entsteht und warum:
 
 1. **`.env`** braucht `BRICK_HOST`: den Namen oder die IP-Adresse, unter
    der Geräte den Server erreichen (für Passkeys ein Name), und
-   `VORGELAGERTER_PROXY`: `keiner` oder die Adresse eines Proxys vor Caddy
+   `UPSTREAM_PROXY`: `none` oder die Adresse eines Proxys vor Caddy
    (Abschnitt „Proxy vor Caddy“). Alle anderen Variablen haben Vorgaben
    (`.env.example`).
 2. **`./geheimnisse/`** (Ordner 700) hält Sitzungsgeheimnis und Passwörter als
@@ -34,7 +34,7 @@ entsteht und warum:
    ein, `docker inspect` zeigt sie so nicht. In `.env` gehören sie nicht.
 3. **`./caddy/ca/`** hält die eigene CA (Abschnitt unten). Ohne sie startet
    Caddy nur mit `BRICK_TLS=acme` (öffentlicher Name, Let's Encrypt) oder dem
-   ausdrücklichen Schalter `CA_OHNE_NAMENSBESCHRAENKUNG=ja` (UPGRADE.md,
+   ausdrücklichen Schalter `CA_WITHOUT_NAME_CONSTRAINTS=yes` (UPGRADE.md,
    Abschnitt 33). Die App selbst veröffentlicht keinen Port.
 4. **Das Image** `addict85/brickinventory` gilt für `app`, `jobs` und
    `schluessel`. `scripts/check-image.sh` prüft mit `cosign verify` die
@@ -89,13 +89,13 @@ unter `./caddy/ca/` eine Wurzel an, die nur für `BRICK_HOST` gilt (Name
 Constraints; bei einem Namen sind IP-Adressen ganz ausgeschlossen), und eine
 Zwischenstelle (rund zehn Jahre), mit der Caddy signiert. Den Schlüssel der
 Wurzel verwirft das Skript; wer ihn behalten will, gibt mit
-`sudo WURZEL_SCHLUESSEL=/media/usb/wurzel.key sh scripts/setup-ca.sh` einen Ort ausserhalb des Servers
+`sudo ROOT_KEY_TARGET=/media/usb/wurzel.key sh scripts/setup-ca.sh` einen Ort ausserhalb des Servers
 an. Auf dem Server liegt dann nur der Schlüssel der Zwischenstelle
 (`./caddy/ca/zwischen.key`, wie ein Passwort behandeln); auch er taugt nur
 für `BRICK_HOST`. Ohne `./caddy/ca/` startet Caddy nicht — ausser mit
 `BRICK_TLS=acme` (ein öffentlicher Name, Zertifikat von Let's Encrypt, keine
 eigene Wurzel auf den Geräten) oder ausdrücklich mit
-`CA_OHNE_NAMENSBESCHRAENKUNG=ja` (Caddys unbeschränkte CA). Umstieg einer bestehenden Installation: `UPGRADE.md`,
+`CA_WITHOUT_NAME_CONSTRAINTS=yes` (Caddys unbeschränkte CA). Umstieg einer bestehenden Installation: `UPGRADE.md`,
 Abschnitt 32.
 
 ### Proxy vor Caddy
@@ -108,12 +108,12 @@ ohne weitere Angabe nur dessen Adresse. Dann teilen sich alle Clients eine
 Adresse: Fehlversuche eines Fremden sperren alle aus, Registrierung und
 „Passwort vergessen“ sind für alle zusammen gedrosselt.
 
-Deshalb ist `VORGELAGERTER_PROXY` in `.env` eine Pflichtangabe; ohne sie
+Deshalb ist `UPSTREAM_PROXY` in `.env` eine Pflichtangabe; ohne sie
 startet Caddy nicht und sagt, was fehlt. Zwei Möglichkeiten:
 
 ```
-VORGELAGERTER_PROXY=keiner          # Caddy ist direkt erreichbar (Ports 80/443)
-VORGELAGERTER_PROXY=172.28.73.20    # Adresse des Proxys davor, wie Caddy sie sieht
+UPSTREAM_PROXY=none            # Caddy ist direkt erreichbar (Ports 80/443)
+UPSTREAM_PROXY=172.28.73.20    # Adresse des Proxys davor, wie Caddy sie sieht
 ```
 
 Mehrere Adressen stehen durch Leerzeichen getrennt. Mit einer Adresse glaubt Caddy nur ihm `X-Forwarded-For` und liest es von rechts; ein
@@ -130,7 +130,7 @@ Proxy muss `X-Forwarded-For` setzen (bei Nginx Proxy Manager die Vorgabe).
 Kommen über eine Stunde und mindestens 300 Anfragen alle mit derselben
 Client-Adresse an, meldet die App im Protokoll `[sicherheit] Seit … Minuten
 kommen alle … Anfragen … mit derselben Client-Adresse` — meist genau dieser Fall
-(etwa `keiner` eingetragen, obwohl ein Proxy davor steht). Verwalter sehen
+(etwa `none` eingetragen, obwohl ein Proxy davor steht). Verwalter sehen
 denselben Hinweis unter **Hintergrundarbeiten**. Wer sich von einem Gerät schon
 angemeldet hat, wird von Fehlversuchen Fremder über dieselbe Adresse nicht
 ausgesperrt.
@@ -300,10 +300,10 @@ ein einzelner `node --test test/<datei>` baut es selbst, wenn es fehlt oder
 ./scripts/backup.sh            # pg_dump + data/ nach ./backups, mit age verschlüsselt
 ```
 Sicherungen sind **immer verschlüsselt**: Die öffentlichen age-Schlüssel der
-Empfänger stehen in `./backup-empfaenger.txt` (einer je Zeile); der private
+Empfänger stehen in `./backup-recipients.txt` (einer je Zeile); der private
 Schlüssel liegt auf einem anderen Rechner und wird nur zum Wiederherstellen
-gebraucht (`BACKUP_AGE_IDENTITAET=… ./scripts/restore.sh …`). Ohne Empfänger
-sichert das Skript nichts, ausser mit ausdrücklichem `BACKUP_KLARTEXT=ja`.
+gebraucht (`BACKUP_AGE_IDENTITY=… ./scripts/restore.sh …`). Ohne Empfänger
+sichert das Skript nichts, ausser mit ausdrücklichem `BACKUP_PLAINTEXT=yes`.
 Einrichten: UPGRADE.md#ca-einrichten.
 Ein Dateikopie-Backup von `pgdata/` bei laufendem PostgreSQL ist **wertlos**.
 
@@ -426,8 +426,8 @@ Sitzung oder Token des Kontos), am Schema nur als `brickinventory_migration`.
 |---|---|
 | `APP_BASE_URL` | Die Adresse, unter der der Server von **aussen** erreichbar ist (z. B. `https://lego.example.org`). Sie steckt in den Links der E-Mails und im **QR-Code zur Verknüpfung der App**. Ohne sie gehen **keine Links per Mail** hinaus (die Adresse wird nie aus dem Host-Header abgeleitet — ein gefälschter bekäme sonst den Reset-Link), Passwort-vergessen antwortet 503; der QR-Code wird **gar nicht erst erzeugt** — er trüge sonst die Adresse aus der Browserzeile, und die App fände den Server ausserhalb des Heimnetzes nie wieder. Ist sie gesetzt, antwortet die App nur unter diesem Namen (sonst 421; frei bleiben `localhost`, App-Token, `/ca.crt` und die Gesundheitspfade). |
 | `APP_BASE_URL_MISSING_OK` | Nur `1`: Im Betrieb (`NODE_ENV=production`) startet der Web-Prozess ohne `APP_BASE_URL` sonst nicht, weil der Host-Filter fehlte. `compose.yaml` setzt `APP_BASE_URL` immer. |
-| `TRUST_PROXY` | Wem der Server `X-Forwarded-For`/`-Proto` glaubt — nur **ausdrücklich genannten** Adressen. `compose.yaml` setzt die feste Adresse von Caddy (`172.28.73.10`). Ohne Angabe (ausserhalb von Compose) **nur Loopback** (`127.0.0.0/8`, `::1`). Steht ein Proxy davor, seine **feste** Adresse eintragen: im Compose-Netz `brickinventory-net` (`172.28.73.0/24`) z. B. `172.28.73.10` per `ipv4_address`, auf einem anderen Rechner z. B. `192.168.1.5`. Mehrere durch Komma; Netze nur bis 8 Adressen (IPv4 ab `/29`, IPv6 ab `/120`), weitere bis `/16` bzw. `/64` nur mit `PROXY_NETWORK_CONFIRMED=1` (gilt auch für `VORGELAGERTER_PROXY`). `false` schaltet es ganz ab. `docker`, `true` und Hop-Zahlen verweigern den Start: Damit könnte jeder Container oder Client im Netz seine Absenderadresse selbst angeben und die Anmeldesperre umgehen. |
-| `VORGELAGERTER_PROXY` | Pflicht mit `compose.yaml`, nur für Caddy: `keiner` (Caddy direkt erreichbar, glaubt keinem `X-Forwarded-For`) oder die Adresse(n) eines Proxys **vor** Caddy (z. B. Nginx Proxy Manager), durch Leerzeichen getrennt. Siehe „Proxy vor Caddy“. |
+| `TRUST_PROXY` | Wem der Server `X-Forwarded-For`/`-Proto` glaubt — nur **ausdrücklich genannten** Adressen. `compose.yaml` setzt die feste Adresse von Caddy (`172.28.73.10`). Ohne Angabe (ausserhalb von Compose) **nur Loopback** (`127.0.0.0/8`, `::1`). Steht ein Proxy davor, seine **feste** Adresse eintragen: im Compose-Netz `brickinventory-net` (`172.28.73.0/24`) z. B. `172.28.73.10` per `ipv4_address`, auf einem anderen Rechner z. B. `192.168.1.5`. Mehrere durch Komma; Netze nur bis 8 Adressen (IPv4 ab `/29`, IPv6 ab `/120`), weitere bis `/16` bzw. `/64` nur mit `PROXY_NETWORK_CONFIRMED=1` (gilt auch für `UPSTREAM_PROXY`). `false` schaltet es ganz ab. `docker`, `true` und Hop-Zahlen verweigern den Start: Damit könnte jeder Container oder Client im Netz seine Absenderadresse selbst angeben und die Anmeldesperre umgehen. |
+| `UPSTREAM_PROXY` | Pflicht mit `compose.yaml`, nur für Caddy: `none` (Caddy direkt erreichbar, glaubt keinem `X-Forwarded-For`) oder die Adresse(n) eines Proxys **vor** Caddy (z. B. Nginx Proxy Manager), durch Leerzeichen getrennt. Siehe „Proxy vor Caddy“. |
 | `UPLOAD_QUOTA_MB` | Wie viel Platz eigene Anleitungen (PDF/JPG/PNG) je Konto belegen dürfen, in MB (Vorgabe `2048`). Der Inhalt jeder Datei wird geprüft; eine Datei, deren Inhalt nicht zum Typ passt, wird abgewiesen. |
 | `DATA_KEY` | Schlüssel (32 Byte, Base64) für die verschlüsselten Geheimnisse in der Datenbank: `openssl rand -base64 32`. Geht `DATA_KEY_FILE` vor. |
 | `DATA_KEY_FILE` | Datei mit dem Schlüssel, ausserhalb von `data/` (compose.yaml: `/app/keys/data-key`, Vorgabe `<APP_ROOT>/keys/data-key`). Fehlt sie, nimmt der Server dieselbe Datei unter ihrem alten Namen `datenschluessel` (mit Warnung); fehlt auch die, legt der erste Start sie an (nur für den Besitzer lesbar). |
