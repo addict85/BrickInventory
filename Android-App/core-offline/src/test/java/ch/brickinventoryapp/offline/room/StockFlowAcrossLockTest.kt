@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -20,18 +21,24 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * A flow on the stock collected while the device is locked waits for unlocking instead of ending with
  * StockLocked in its collector's scope: the outbox notices collect for the whole process, and an
  * exception there ends the app.
  *
- * Counter-check (seen red 10.12.2026): `.acrossDeviceLock(gate)` at RoomOutbox.count removed → red
- * “locked, the collector does not fail” (StockLocked reaches the handler).
+ * Counter-checks (seen red 10.12.2026, each alone):
+ *   `.acrossDeviceLock(gate)` at RoomOutbox.count removed → red “locked, the collector does not fail”
+ *   (StockLocked reaches the handler)
+ *   in LaterOpened.lock() `gate.open.value = false` removed → red “locked, the gate is shut”
+ *   in acrossDeviceLock() `if (locked)` negated → red “locked, the flow waits instead of retrying” (it
+ *   retries without pause)
  */
 @RunWith(RobolectricTestRunner::class)
 class StockFlowAcrossLockTest {
@@ -64,6 +71,7 @@ class StockFlowAcrossLockTest {
         val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(1)
         while (helper.isOpen && System.nanoTime() < until) Thread.sleep(10)
         assertFalse("locked, the stock closes", helper.isOpen)
+        assertFalse("locked, the gate is shut", gate.open.value)
         var failure: Throwable? = null
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, e -> failure = e })
         val counts = Channel<Int>(Channel.UNLIMITED)
@@ -78,6 +86,32 @@ class StockFlowAcrossLockTest {
         } finally {
             scope.cancel()
         }
+    }
+
+    @Test
+    fun `locked, the flow waits instead of retrying, and other failures pass through`() = runBlocking {
+        val shut = StockGate().apply { open.value = false }
+        val attempts = AtomicInteger()
+        val values = Channel<Int>(Channel.UNLIMITED)
+        // Its own scope: a flow retrying without pause never suspends, and a child would keep the test waiting.
+        val scope = CoroutineScope(Dispatchers.IO)
+        scope.launch {
+            flow {
+                attempts.incrementAndGet()
+                if (!shut.open.value) throw StockLocked()
+                emit(attempts.get())
+            }.acrossDeviceLock(shut).collect { values.send(it) }
+        }
+        try {
+            assertNull(withTimeoutOrNull(WAIT_MS) { values.receive() })
+            assertEquals("locked, the flow waits instead of retrying", 1, attempts.get())
+            shut.open.value = true
+            assertEquals("unlocked, it starts over once", 2, withTimeout(WAIT_MS * 10) { values.receive() })
+        } finally {
+            scope.cancel()
+        }
+        val other = runCatching { flow<Int> { throw IllegalStateException("x") }.acrossDeviceLock(shut).collect {} }
+        assertTrue("another failure is not swallowed", other.exceptionOrNull() is IllegalStateException)
     }
 
     private companion object {
