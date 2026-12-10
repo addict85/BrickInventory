@@ -12,6 +12,10 @@ import androidx.sqlite.db.SupportSQLiteQuery
 import androidx.sqlite.db.SupportSQLiteStatement
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.security.StoreKey
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.retryWhen
 import net.zetetic.database.sqlcipher.SQLiteDatabase
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import java.io.File
@@ -20,6 +24,8 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+import javax.inject.Inject
+import javax.inject.Singleton
 
 /**
  * The stock database (inventory, purchase prices, outbox) lies encrypted with SQLCipher; its key is derived
@@ -30,10 +36,11 @@ internal class EncryptedInventoryFactory(
     private val context: Context,
     private val store: StoreKey,
     private val lockWipe: LockWipe,
+    private val gate: StockGate = StockGate(),
 ) : SupportSQLiteOpenHelper.Factory {
     override fun create(configuration: SupportSQLiteOpenHelper.Configuration): SupportSQLiteOpenHelper {
         val file = context.getDatabasePath(configuration.name ?: InventoryDatabase.NAME)
-        val helper = LaterOpened(configuration.name, { store.state }) {
+        val helper = LaterOpened(configuration.name, { store.state }, gate) {
             System.loadLibrary("sqlcipher")
             val password = sqlcipherPassword(store.forTarget(PURPOSE))
             prepare(file, password, store.newCreated)
@@ -57,6 +64,23 @@ internal class EncryptedInventoryFactory(
 /** Thrown instead of opening the stock while the device is locked; callers retry after unlocking. */
 internal class StockLocked : IOException("the stock database stays closed while the device is locked")
 
+/** Whether the stock may open: false from the device lock until unlocking. */
+@Singleton
+internal class StockGate @Inject constructor() {
+    internal val open = MutableStateFlow(true)
+}
+
+/**
+ * A Room flow opens the database when collected and again when Room refreshes it; locked, that throws
+ * [StockLocked]. Long-lived collectors (outbox notices, the screens) would end with it, unhandled in their
+ * scope; instead the flow waits for unlocking and starts over, so it shows the current rows again.
+ */
+internal fun <T> Flow<T>.acrossDeviceLock(gate: StockGate): Flow<T> = retryWhen { cause, _ ->
+    val locked = generateSequence(cause) { it.cause }.any { it is StockLocked }
+    if (locked) gate.open.first { it }
+    locked
+}
+
 /**
  * Passes on to the actual helper, which exists only at first access. After
  * a new store key ([state]) it is rebuilt, empty and with the new one.
@@ -69,6 +93,7 @@ internal class StockLocked : IOException("the stock database stays closed while 
 internal class LaterOpened(
     override val databaseName: String?,
     private val state: () -> Long,
+    private val gate: StockGate = StockGate(),
     private val generate: () -> SupportSQLiteOpenHelper,
 ) : SupportSQLiteOpenHelper {
     @Volatile private var wal: Boolean? = null
@@ -100,11 +125,13 @@ internal class LaterOpened(
     /** Device locked: close now if idle, otherwise when the last running operation ends. */
     fun lock() = synchronized(guard) {
         locked = true
+        gate.open.value = false
         if (running == 0) shutDown()
     }
 
     fun unlock() {
         locked = false
+        gate.open.value = true
     }
 
     /** A new operation on the closed file while locked would reopen it: it fails instead. */

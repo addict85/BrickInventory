@@ -24,13 +24,16 @@ import kotlinx.serialization.json.Json
 import javax.inject.Inject
 
 /** [LocalInventory] via Room: rows and state per area and kind. */
-internal class RoomInventory @Inject constructor(private val db: InventoryDatabase) : LocalInventory {
+internal class RoomInventory @Inject constructor(
+    private val db: InventoryDatabase,
+    private val gate: StockGate = StockGate(),
+) : LocalInventory {
     private val dao get() = db.stock()
 
     override fun observe(area: String, kind: StockKind): Flow<Local<LocalRow>> =
         combine(dao.observe(area, kind.name), dao.observeStatus(area, kind.name)) { rows, state ->
             Local(rows.map(::asLocal), state)
-        }
+        }.acrossDeviceLock(gate)
 
     override suspend fun read(area: String, kind: StockKind) =
         Local(dao.read(area, kind.name).map(::asLocal), dao.state(area, kind.name))
@@ -81,11 +84,12 @@ internal fun containsPattern(search: String): String =
  */
 internal class RoomOutbox @Inject constructor(
     private val db: InventoryDatabase,
+    private val gate: StockGate = StockGate(),
     private val json: Json = BrickJson,
 ) : Outbox {
     private val dao get() = db.outbox()
 
-    override fun count(area: String) = dao.count(area)
+    override fun count(area: String) = dao.count(area).acrossDeviceLock(gate)
 
     override suspend fun enqueue(area: String, editing: Editing, now: Long, key: String) =
         dao.addOne(OutboxRow(area = area, editing = InitialForm.encode(json, editing),
@@ -127,7 +131,8 @@ internal class RoomOutbox @Inject constructor(
     }
 
     // An item a later update can no longer read stays in the table until sign-out rather than vanish unseen.
-    override fun held(area: String): Flow<List<HeldItem>> = db.held().observe(area).map { rows -> rows.mapNotNull(::heldItem) }
+    override fun held(area: String): Flow<List<HeldItem>> =
+        db.held().observe(area).map { rows -> rows.mapNotNull(::heldItem) }.acrossDeviceLock(gate)
 
     override suspend fun release(area: String, id: Long): HeldItem? {
         val row = db.held().one(area, id) ?: return null
@@ -158,7 +163,7 @@ internal class RoomOutbox @Inject constructor(
                 runCatching { json.decodeFromString(DiscardedRow.serializer(), z.content) }.getOrNull()
                     ?.let { DiscardedItem(z.key, it.target, it.message, it.httpCode, it.unreadable) }
             }
-        }
+        }.acrossDeviceLock(gate)
 
     override suspend fun acknowledgeDiscarded(area: String, id: String) = stock.deleteKeys(area, DISCARDED, listOf(id))
 
