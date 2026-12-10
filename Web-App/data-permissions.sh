@@ -58,11 +58,11 @@ case "${BRICKINV_CHOWN:-auto}" in
     ;;
   *)
     if [ "$(cat "$MARKE" 2>/dev/null)" = "$ZIEL_UID" ]; then
-      # The marker vouches for the state when it was set. Images and instructions keep being
-      # written; one written later under another UID (an old container still running during an
-      # update, a restore as root) stays unreadable with mode 0600. Read-only search, no writes.
-      if [ -n "$(find /app/data/images /app/data/instructions -xdev ! -uid "$ZIEL_UID" -print -quit 2>/dev/null)" ]; then
-        echo "[daten-rechte] Fremde Eigentuemer in Bildern oder Anleitungen gefunden."
+      # The marker vouches for the state when it was set. Every folder the service writes into
+      # keeps growing; a file written later under another UID (an old container during an update,
+      # a restore as root) stays unreadable with mode 0600. Read-only search, no writes.
+      if [ -n "$(find /app/data/images /app/data/instructions /app/data/vouchers /app/data/uploads -xdev ! -uid "$ZIEL_UID" -print -quit 2>/dev/null)" ]; then
+        echo "[daten-rechte] Fremde Eigentuemer in Bildern, Anleitungen, Belegen oder Uploads gefunden."
         berichtige || true
       fi
     elif [ -n "$(find /app/data -xdev ! -uid "$ZIEL_UID" -print -quit 2>/dev/null)" ]; then
