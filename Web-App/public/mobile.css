@@ -621,6 +621,10 @@
   :root .btn.button-floating:disabled { opacity: 1; background: var(--s100); color: var(--mut); border-color: var(--bdr); }
   /* The last row scrolls out above the floating button: distance to its top edge plus some air. */
   main:has(:is(#tab-gallery, #tab-parts, #tab-minifigs).active) { padding-bottom: calc(var(--floating-bottom) + var(--floating-height) + 1rem); }
+  /* Back to top above the bottom bar, and above the floating add button where there is one. */
+  .to-top { right: 16px; bottom: var(--floating-bottom); }
+  .to-top.to-top-high { bottom: calc(var(--floating-bottom) + var(--floating-height) + 12px); }
+  .to-top-tip { display: none; }
 
   /* Key figures wrap: with five-digit numbers the line no longer fit and widened the page. */
   .brick-stats { flex-wrap: wrap; gap: .35rem; margin-bottom: var(--sp-3); }

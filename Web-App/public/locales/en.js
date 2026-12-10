@@ -330,6 +330,7 @@ window.I18N_EN = {
   'auth.resend_mail': 'Resend confirmation link',
   'auth.resend_need_email': 'Please enter your email address above instead of the username.',
   'common.close': 'Close',
+  'common.to_top': 'Back to top',
   'common.zoom_image': 'Enlarge image',
   'common.image_view': 'Image view',
   'common.delete_item': 'Delete entry',

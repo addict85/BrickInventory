@@ -755,6 +755,18 @@
 /* Focus never below the header or the bottom bar (WCAG 2.4.11); js/mobile.js measures the heights. */
 html{scroll-padding-top:calc(var(--bar-top,0px) + .5rem);scroll-padding-bottom:calc(var(--bar-bottom,0px) + .5rem)}
 
+/* Back to top: round, left of the scroll bar; the label only on hover or keyboard focus. */
+.to-top{position:fixed;z-index:95;right:24px;bottom:24px;width:44px;height:44px;padding:0;border-radius:999px;
+  display:flex;align-items:center;justify-content:center;background:var(--sur);color:var(--txt);
+  border:1px solid var(--bdr);box-shadow:var(--sh2),0 6px 16px rgba(15,23,42,.18);cursor:pointer}
+.to-top[hidden]{display:none}
+.to-top .ico{width:20px;height:20px}
+.to-top-tip{position:absolute;right:52px;white-space:nowrap;padding:4px 10px;border-radius:6px;background:var(--txt);
+  color:var(--sur);font-size:var(--fs-1);opacity:0;pointer-events:none;transition:opacity .15s}
+.to-top:is(:hover,:focus-visible) .to-top-tip{opacity:1}
+@media (prefers-reduced-motion: reduce){.to-top-tip{transition:none}}
+@media (forced-colors: active){.to-top{border:1px solid ButtonText}}
+
 #app-scrollbar{
   position:fixed;top:0;right:0;width:14px;height:100vh;z-index:200;
   touch-action:none;user-select:none;
