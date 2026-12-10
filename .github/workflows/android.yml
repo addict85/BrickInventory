@@ -133,6 +133,7 @@ jobs:
       # Only this runner reaches Google Maven; a lag is reported, red only if nothing was measured.
       - name: Sind die Abhängigkeiten auf der neuesten Fassung?
         if: ${{ !cancelled() }}
+        timeout-minutes: 6
         run: python3 tools/versions-check.py gradle/libs.versions.toml
       - name: Berichte sichern
         if: always()

@@ -10,8 +10,8 @@
  *      wraps”)
  *
  * Counter-check (measured 10.12.2026, bundle rebuilt):
- *   C  in mobile.css `.header-remove .account-nav { top: … }` deleted → red: “short window …” (gap of the
- *      header's height above the bar, content visible through it)
+ *   C  (measured 10.12.2026) .account-nav back to position:sticky → red: “… px …” (bar sticks) and
+ *      “short window …” (bar lies over the text)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -67,8 +67,8 @@ test('N5 jump bar in the account', { timeout: 240_000 }, async t => {
         await app.until(`document.getElementById('tab-profile').classList.contains('active')`, 'Account open');
         await app.settle();
         const m = await app.b.evaluate(MASS);
-        // Since round 27 it sticks below the header (sticky); fixed like the main navigation stays wrong.
-        assert.equal(m.situation, 'sticky', 'Bar sticks like the main navigation');
+        // Scrolls with the page: sticky, it lay over the text (user's wish 10.12.2026).
+        assert.equal(m.situation, 'static', 'Bar sticks instead of scrolling with the page');
         assert.ok(m.belowTitle, 'Bar is not below the title');
         assert.equal(m.lines, 1, 'Bar wraps');
         assert.ok(m.linkHeight >= 40, `Links too small: ${m.linkHeight} px`);
@@ -91,7 +91,7 @@ test('N5 jump bar in the account', { timeout: 240_000 }, async t => {
         await app.b.evaluate(`scrollTo(0, 0); true`);
       });
     }
-  await t.test('short window: the jump bar follows the hidden header, no gap above it', async () => {
+  await t.test('short window: the jump bar scrolls away, nothing over the text', async () => {
     // 200 % zoom on a laptop: below 500 px height the header gives way when scrolling down.
     await app.b.tab('Emulation.setDeviceMetricsOverride', {
       width: 1440,
@@ -110,6 +110,6 @@ test('N5 jump bar in the account', { timeout: 240_000 }, async t => {
       const nav = document.querySelector('nav:not(.settings-nav)').getBoundingClientRect();
       return { bar: Math.round(bar.top), nav: Math.round(nav.bottom) };
     })()`);
-    assert.equal(m.bar, m.nav, `short window: the bar sits at ${m.bar} px, the main bar ends at ${m.nav} px`);
+    assert.ok(m.bar < m.nav, `short window: the bar sits at ${m.bar} px below the main bar (${m.nav} px)`);
   });
 });
