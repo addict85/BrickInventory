@@ -1,0 +1,45 @@
+/**
+ * A rejection that only asks for the next step (code, password, device lock, PDF grant) is logged as a
+ * note, not a warning: every sign-in with a second factor and every voucher release starts with one.
+ * A real rejection (wrong code, no right) stays a warning.
+ *
+ * Counter-check (measured 10.12.2026): the `PROMPTS.has(e?.code)` branch in httpResponse.ts deleted →
+ * red: “a prompt is a note” (warn instead of info).
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { buildAndRequire } = require('./helpers/sources');
+
+const load = buildAndRequire();
+const { handleRouteError } = load('src/http/httpResponse.js');
+const { installLog } = load('src/infra/log.js');
+const { DomainError } = load('src/infra/errorTexts.js');
+
+function answer(error) {
+  const rows = { info: [], warn: [] };
+  const back = installLog({ out: z => rows.info.push(z), err: z => rows.warn.push(z), now: () => 0 });
+  const res = { headersSent: false, status: () => res, json: () => res };
+  try {
+    handleRouteError(res, error, undefined, { method: 'POST', originalUrl: '/api/v2/auth/login' });
+  } finally {
+    back();
+  }
+  return rows;
+}
+
+test('a prompt is a note, a real rejection a warning', () => {
+  for (const code of [
+    'second_factor_required',
+    'current_password_required',
+    'step_approval_required',
+    'pdf_grant_required',
+  ]) {
+    const r = answer(new DomainError('not_signed_in', code));
+    assert.equal(r.warn.length, 0, `${code}: ${r.warn.join()}`);
+    assert.match(r.info.join(), /route-prompt.*auth\/login/, code);
+  }
+  for (const code of ['credentials_or_code_invalid', 'admins_only']) {
+    const r = answer(new DomainError('not_signed_in', code));
+    assert.match(r.warn.join(), /route-warning/, code);
+  }
+});
