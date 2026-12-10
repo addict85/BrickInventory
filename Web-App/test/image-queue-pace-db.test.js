@@ -73,7 +73,7 @@ const created = [];
 function finishedImage(sn) {
   for (const f of [`${sn}.jpg`, `${sn}_thumb.jpg`]) {
     const p = path.join(SET_IMAGES_DIR, f);
-    fs.writeFileSync(p, 'x');
+    fs.writeFileSync(p, 'not an image'); // present: not empty
     created.push(p);
   }
 }
