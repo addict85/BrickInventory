@@ -121,7 +121,6 @@ function jobCounts(d) {
     if (a.due_at && Date.parse(a.due_at) > now) {
       number[a.type] ||= {};
       number[a.type].planned = (number[a.type].planned || 0) + 1;
-      number[a.type].pending = Math.max(0, (number[a.type].pending || 0) - 1);
     }
     if (a.attempts > 1 || a.error_message) afterError[a.type] = (afterError[a.type] || 0) + 1;
   }
@@ -140,11 +139,11 @@ function jobKindsTable(kinds, number, afterError, next) {
       <tbody>${kinds.map(
         kind => html`<tr>
         <td>${kindName(kind)}</td>
-        <td class="number">${digit(number[kind].pending)}${afterError[kind] ? html`<span class="mon-quiet mon-extra">${tRaw('monitor.jobs.of_which_after_error', { n: afterError[kind] })}</span>` : ''}</td>
+        <td class="number">${digit(Math.max(0, (number[kind].pending || 0) - (number[kind].planned || 0)))}${afterError[kind] ? html`<span class="mon-quiet mon-extra">${tRaw('monitor.jobs.of_which_after_error', { n: afterError[kind] })}</span>` : ''}</td>
         <td class="number">${digit(number[kind].running, 'mon-running')}</td>
         <td class="number">${digit(number[kind].error, 'mon-error')}</td>
         <td>${next[kind] ? fmtDate(next[kind], 'when') : ''}</td>
-        <td><div class="mon-buttons">${button('runJobKindNow', kind, tRaw('monitor.jobs.now'), kindName(kind))}${number[kind].pending || number[kind].planned ? button('emptyJobKind', kind, tRaw('monitor.jobs.clear'), kindName(kind)) : ''}</div></td>
+        <td><div class="mon-buttons">${button('runJobKindNow', kind, tRaw('monitor.jobs.now'), kindName(kind))}${jobListState.clearable[kind] ? button('emptyJobKind', kind, tRaw('monitor.jobs.clear'), kindName(kind)) : ''}</div></td>
       </tr>`,
       )}</tbody></table></div>`;
 }
@@ -154,7 +153,8 @@ function jobKindsTable(kinds, number, afterError, next) {
 export async function showJobs() {
   const el = G('jobs-card');
   if (!el) return;
-  const d = await api('GET', '/v2/admin/job-queue');
+  // With the failed ones: the kinds table counts them, so the list must show their error.
+  const d = await api('GET', '/v2/admin/job-queue?status=pending,running,error');
   if (!d?.success) {
     el.replaceChildren();
     return;
