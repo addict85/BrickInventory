@@ -15,6 +15,10 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## Jüngste Fassung
 
+- Eine leere Bilddatei (abgebrochener Download) gilt als fehlend: Das Set-Bild kommt über den
+  Bild-Proxy und wird vom Bildauftrag neu geholt, statt bei jedem Aufruf `[image-guard] 0 bytes read`
+  zu melden.
+- `BRICK_HOST` braucht es nur noch mit Caddy; mit `CADDY_ENABLED=0` startet Compose ohne den Wert.
 - Alle Einstellungen gehen über `.env`; `compose.yaml` bleibt wie ausgeliefert. Neu weitergereicht
   werden unter anderem `IMG_USER_AGENT`, `TZ`, `ACQUISITION_TIME_ZONE`, Sitzungs- und
   Token-Fristen, HSTS, `PG_*` und die Ordner `APP_DATA_DIR`, `PG_DATA_DIR`, `SECRETS_DIR`,

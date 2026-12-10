@@ -9,6 +9,7 @@ import type { ImagesContext } from './context';
 import { SET_IMAGES_DIR } from '../infra/appPaths';
 import { withVersion } from '../contract/setNumber';
 import { proxyCachePathFor } from './images';
+import { imageFilePresent } from './imageGuard';
 
 /** What the image works need; it is created before the area's context (area.ts). */
 export type ImageWorkerContext = Pick<ImagesContext, 'config' | 'externalSources'>;
@@ -32,12 +33,8 @@ export function rebrickableSetImage(setNumber: string): string {
 /** If image and preview already lie in images/sets, the image job needs nothing more. */
 export async function setImageComplete(setNumber: string): Promise<boolean> {
   const safe = setNumber.replace(/[^a-z0-9-]/gi, '_');
-  const present = (file: string) =>
-    fs.promises.access(path.join(SET_IMAGES_DIR, file)).then(
-      () => true,
-      () => false,
-    );
-  return (await present(`${safe}.jpg`)) && (await present(`${safe}_thumb.jpg`));
+  const present = (file: string) => imageFilePresent(path.join(SET_IMAGES_DIR, file));
+  return present(`${safe}.jpg`) && present(`${safe}_thumb.jpg`);
 }
 
 /** The add dialog already showed this image through the proxy, which keeps only complete images:
@@ -65,13 +62,7 @@ export async function downloadSetImage(
   const safe = setNumber.replace(/[^a-z0-9-]/gi, '_');
   const localPath = path.join(SET_IMAGES_DIR, `${safe}.jpg`);
   const relPath = `/images/sets/${safe}.jpg`;
-  if (
-    await fs.promises.access(localPath).then(
-      () => true,
-      () => false,
-    )
-  )
-    return relPath;
+  if (imageFilePresent(localPath)) return relPath;
   if (await fromProxyCache(url, localPath)) return relPath;
   const buf = await k.externalSources.sources
     .fetchImage(url, {

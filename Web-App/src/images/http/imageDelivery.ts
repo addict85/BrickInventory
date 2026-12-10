@@ -9,6 +9,7 @@ import { fileMissing, responseOnFileError, sendFile } from '../../http/serveFile
 import { countProxyError } from '../imgProxyStats';
 import { imageReleased } from '../imageScope';
 import { previewFrom, usablePreviewType } from '../thumbs';
+import { imageFilePresent } from '../imageGuard';
 import { IMG_PROXY_PATH } from '../images';
 import type { ImageServices } from './imageProxy';
 
@@ -56,7 +57,8 @@ function originalInsteadOfPreview(res: Response, segments: string[], next: () =>
     .split('/')
     .filter(Boolean);
   const originalPath = safeDataPath('images', originalSegs);
-  if (!originalPath) return false;
+  // An empty original would go out as a broken image; via the proxy it is fetched again.
+  if (!originalPath || !imageFilePresent(originalPath)) return false;
   const originalWeb = '/images/' + originalSegs.join('/');
   sendOr(res, originalPath, next);
   res.once('finish', () => {
@@ -89,5 +91,6 @@ export async function deliverImage(d: ImageServices, req: Request, res: Response
     if (!type) return originalInsteadOfPreview(res, segments, viaCdn) || viaCdn();
     res.type(type);
   }
+  if (!/_thumb\.jpg$/.test(filePath) && !imageFilePresent(filePath)) return viaCdn();
   sendOr(res, filePath, () => (originalInsteadOfPreview(res, segments, viaCdn) ? Promise.resolve() : viaCdn()));
 }

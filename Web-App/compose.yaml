@@ -561,6 +561,10 @@ services:
       - sh
       - -c
       - |
+        if [ -z "$${BRICK_HOST:-}" ]; then
+          echo "[caddy] ERROR: set BRICK_HOST in .env (name or IP of the server) - see UPGRADE.md" >&2
+          exit 1
+        fi
         case "$${UPSTREAM_PROXY:-}" in
           none | keiner) export UPSTREAM_PROXY= ;;
           "" | *[!0-9A-Fa-f.:/\ ]*)
@@ -619,7 +623,8 @@ services:
         fi
         exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
     environment:
-      BRICK_HOST: ${BRICK_HOST:?set BRICK_HOST in .env (name or IP of the server) - see UPGRADE.md}
+      # Required for Caddy like UPSTREAM_PROXY below: checked by its start script, not by compose.
+      BRICK_HOST: ${BRICK_HOST:-}
       BRICK_BASE_URL: ${APP_BASE_URL:-https://${BRICK_HOST}}
       BRICK_TLS: ${BRICK_TLS:-internal}
       ACME_EMAIL: ${ACME_EMAIL:-}
