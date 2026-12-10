@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import { resolveWebPath } from '../infra/appPaths';
 import sharp from 'sharp';
-import { MAX_PIXELS, readableImage } from './imageGuard';
+import { MAX_PIXELS, imageFilePresent, readableImage } from './imageGuard';
 
 const THUMB_SIZE = 200;
 
@@ -72,7 +72,7 @@ export async function previewFrom(localPath: string) {
   const fsPath = resolveWebPath(localPath);
   if (!fsPath) return null;
 
-  if (!fs.existsSync(fsPath)) return null;
+  if (!imageFilePresent(fsPath)) return null;
 
   const ext = path.extname(fsPath);
   const thumbFs = fsPath.replace(ext, '_thumb.jpg');

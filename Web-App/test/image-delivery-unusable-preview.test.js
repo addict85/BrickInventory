@@ -13,6 +13,13 @@
  *      red: “the unreadable preview is rebuilt”, “empty preview: the original goes out” (not rebuilt)
  *   C  usablePreviewType() accepting an empty file (bytesRead check removed) → red:
  *      “empty preview: the original goes out” (200 with 0 bytes)
+ *
+ * Counter-checks (seen red 10.12.2026), an empty original left by an aborted download:
+ *   D  imageFilePresent() (src/images/imageGuard.ts) back to a plain existence check → red: “empty original:
+ *      via the proxy” (200 with 0 bytes, twice), “the image job replaces an empty original” (kept),
+ *      “an empty original is not complete” (true)
+ *   E  in deliverImage() the check before sendOr() removed → red: “empty original: via the proxy” (the
+ *      original itself, 200 with 0 bytes)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -22,7 +29,8 @@ const path = require('node:path');
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bi-unusable-preview-'));
 process.env.APP_ROOT = root;
-const _req = require('./helpers/sources').buildAndRequire();
+const { buildAndRequire, testSources } = require('./helpers/sources');
+const _req = buildAndRequire();
 
 const SERVICE = 65534;
 const asRoot = process.getuid?.() === 0;
@@ -72,7 +80,12 @@ test('a preview that cannot be served falls back instead of 500', async t => {
   put('5-1.jpg', ORIGINAL);
   put('5-1_thumb.jpg', PREVIEW);
   put('6-1.jpg', ORIGINAL, false);
+  put('7-1.jpg', '');
+  put('8-1.jpg', '');
+  put('8-1_thumb.jpg', PREVIEW);
   const cdn = {
+    '/images/sets/7-1.jpg': 'https://cdn.rebrickable.com/media/sets/7-1.jpg',
+    '/images/sets/7-1_thumb.jpg': 'https://cdn.rebrickable.com/media/sets/7-1.jpg',
     '/images/sets/2-1_thumb.jpg': 'https://cdn.rebrickable.com/media/sets/2-1.jpg',
     '/images/sets/6-1.jpg': 'https://cdn.rebrickable.com/media/sets/6-1.jpg',
   };
@@ -144,5 +157,27 @@ test('a preview that cannot be served falls back instead of 500', async t => {
     const r = await get('/images/sets/6-1.jpg');
     assert.equal(r.status, 302);
     assert.match(r.location ?? '', /6-1\.jpg$/);
+  });
+
+  await t.test('empty original: via the proxy, for the original and for its preview', async () => {
+    for (const p of ['/images/sets/7-1.jpg', '/images/sets/7-1_thumb.jpg']) {
+      const r = await get(p);
+      assert.equal(r.status, 302, `${p}: ${r.status} with ${r.body.length} bytes`);
+      assert.match(r.location ?? '', /7-1\.jpg$/);
+    }
+  });
+
+  await t.test('an empty original is not complete, even with a preview', async () => {
+    const { setImageComplete } = _req('src/images/setImages.js');
+    assert.equal(await asService(() => setImageComplete('8-1')), false);
+    assert.equal(await asService(() => setImageComplete('5-1')), true);
+  });
+
+  await t.test('the image job replaces an empty original', async tt => {
+    const { downloadSetImage } = _req('src/images/setImages.js');
+    testSources(tt, { fetchImage: async () => ({ status: 200, body: ORIGINAL }) });
+    const url = 'https://cdn.rebrickable.com/media/sets/8-1.jpg';
+    assert.equal(await asService(() => downloadSetImage(url, '8-1')), '/images/sets/8-1.jpg');
+    assert.deepEqual(fs.readFileSync(path.join(sets, '8-1.jpg')), ORIGINAL, 'the empty file was kept');
   });
 });

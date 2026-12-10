@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import { APP_ROOT, IMAGES_DIR } from '../infra/appPaths';
 import path from 'node:path';
 import { Cache } from '../infra/cache';
+import { imageFilePresent } from './imageGuard';
 import { ALLOWED_IMAGE_HOSTS, hostAllowed } from '../infra/foreignAddresses';
 
 // Positive hits stay valid (previews are never deleted); negative ones
@@ -55,7 +56,7 @@ export function imageIfPresent(publicRelPath: string) {
   const fsPath = publicRelPath.startsWith('/images/')
     ? path.join(IMAGES_DIR, publicRelPath.slice('/images/'.length))
     : path.join(APP_ROOT, publicRelPath.replace(/^\//, ''));
-  const exists = fs.existsSync(fsPath);
+  const exists = imageFilePresent(fsPath);
   _existsCache.set(publicRelPath, exists, exists ? undefined : NEGATIVE_MS);
   return exists ? resolveImageLocal(publicRelPath) : null;
 }

@@ -48,7 +48,7 @@ test('a hopeless preview is only attempted ONCE', { concurrency: 1 }, async t =>
   fsm.mkdirSync(SET_IMAGES_DIR, { recursive: true });
   const P = `WB${process.pid}`;
   const file = path.join(SET_IMAGES_DIR, `${P}_1.jpg`);
-  fsm.writeFileSync(file, 'x'); // image present, preview impossible
+  fsm.writeFileSync(file, 'not an image'); // present (not empty), preview impossible
   const MISSES = _req('src/images/imageMisses.js');
   const IQ = _req('src/images/imageDemandRun.js');
   await db.run(`DELETE FROM image_misses WHERE cache_key LIKE $1`, ['thumb:%' + P + '%']);

@@ -15,6 +15,10 @@
  *   I  (14.11.2026) min=8 instead of 16 → red: the same (192.168.0.0/15 starts)
  *   J  (14.11.2026, round 24) eng=16 instead of 29 → red: “a network over eight addresses only
  *      with …” (172.18.0.0/16 starts without confirmation)
+ *   L  (10.12.2026) BRICK_HOST in compose.yaml back to `:?` → red: “compose leaves BRICK_HOST to Caddy …”
+ *      (compose refuses without the value)
+ *   M  (10.12.2026) the BRICK_HOST check in the startup script deleted → red: “without BRICK_HOST Caddy
+ *      does not start” (it starts)
  *   K  (14.11.2026) the line `min=$$eng; [ … ] && min=$$weit` without confirmation branch →
  *      red: the same (with confirmation 172.18.0.0/16 does not start)
  *
@@ -43,7 +47,7 @@ const CADDY = process.env.CADDY_BIN || (spawnSync('caddy', ['version']).status =
 if (!CADDY && process.env.REQUIRE_CADDY === '1') throw new Error('REQUIRE_CADDY=1, but no Caddy (CADDY_BIN)');
 
 /** Caddy's startup script from compose.yaml ($$ → $); instead of `exec caddy` it outputs the value Caddy would get. */
-function startScript(value, confirmed = false) {
+function startScript(value, confirmed = false, host = 'nas.example.lan') {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'caddy-start-'));
   try {
     const script = require('./helpers/compose')
@@ -54,6 +58,7 @@ function startScript(value, confirmed = false) {
     const env = {
       PATH: process.env.PATH,
       BRICK_TLS: 'acme',
+      ...(host ? { BRICK_HOST: host } : {}),
       ...(value === undefined ? {} : { UPSTREAM_PROXY: value }),
       ...(confirmed ? { PROXY_NETWORK_CONFIRMED: '1' } : {}),
     };
@@ -68,6 +73,16 @@ test('UPSTREAM_PROXY is required: none or addresses', async t => {
     const r = require('./helpers/compose').composeWithout('UPSTREAM_PROXY');
     if (!r) return st.skip('no docker compose');
     assert.equal(r.status, 0, r.stderr);
+  });
+  await t.test('compose leaves BRICK_HOST to Caddy, so a setup without Caddy needs no value', st => {
+    const r = require('./helpers/compose').composeWithout('BRICK_HOST');
+    if (!r) return st.skip('no docker compose');
+    assert.equal(r.status, 0, r.stderr);
+  });
+  await t.test('without BRICK_HOST Caddy does not start', () => {
+    const r = startScript('none', false, '');
+    assert.notEqual(r.status, 0, 'Caddy starts');
+    assert.match(r.stderr, /set BRICK_HOST in \.env/);
   });
   await t.test('the name from before the English rename still counts', st => {
     const c = require('./helpers/compose').composeConfigWith(st, {

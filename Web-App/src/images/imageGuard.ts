@@ -8,6 +8,19 @@ import fs from 'node:fs';
 export const MAX_PIXELS = 40_000_000;
 
 const HEADER_BYTES = 65536;
+/** Fewer bytes cannot hold an image header: an aborted download, never a picture. */
+const MIN_IMAGE_BYTES = 10;
+
+/** Present means usable: an empty file left by an aborted download counts as missing, so the
+ * caller fetches the image again instead of serving or keeping the empty file. */
+export function imageFilePresent(filePath: string): boolean {
+  try {
+    const st = fs.statSync(filePath);
+    return st.isFile() && st.size >= MIN_IMAGE_BYTES;
+  } catch {
+    return false;
+  }
+}
 
 /** Markers without a length: start of image, TEM and the restart markers. */
 const standalone = (marker: number) => marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7);
@@ -61,7 +74,7 @@ export async function readableImage(filePath: string) {
     const { bytesRead } = await fh.read(buf, 0, HEADER_BYTES, 0);
     // An empty or truncated file is not an image: otherwise the fallback
     // "unknown format" would let it through.
-    if (bytesRead < 10) {
+    if (bytesRead < MIN_IMAGE_BYTES) {
       log.warn(`[image-guard] ${bytesRead} bytes read — not an image file: ${filePath}`);
       return false;
     }

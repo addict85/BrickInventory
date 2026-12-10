@@ -233,6 +233,7 @@ test("the start script chooses own CA, acme or explicitly Caddy's CA — otherwi
         BRICK_TLS: 'internal',
         CA_WITHOUT_NAME_CONSTRAINTS: 'no',
         UPSTREAM_PROXY: 'none',
+        BRICK_HOST: 'nas.example.lan',
         ...env,
       },
     });
