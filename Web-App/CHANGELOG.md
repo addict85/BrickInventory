@@ -15,6 +15,11 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## Jüngste Fassung
 
+- Der Start (`daten-rechte`) berichtigt fremde Eigentümer jetzt auch unter `vouchers/` und `uploads/`,
+  nicht nur bei Bildern und Anleitungen. Vorher scheiterte etwa „Nachholen nach dem Start“ mit
+  `EACCES … vouchers/…pdf`.
+- Die Sprungleisten in Konto, Hintergrundarbeiten und Einstellungen scrollen mit der Seite, statt
+  oben festzukleben und beim Scrollen über dem Text zu liegen.
 - Eine leere Bilddatei (abgebrochener Download) gilt als fehlend: Das Set-Bild kommt über den
   Bild-Proxy und wird vom Bildauftrag neu geholt, statt bei jedem Aufruf `[image-guard] 0 bytes read`
   zu melden.

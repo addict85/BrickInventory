@@ -1003,7 +1003,8 @@ input.search-field{width:220px}
    !important because the login shows #usermgmt inline. */
 /* The column grows with the font (em), otherwise it cuts long names at 200 %. */
 #global-settings-grid{grid-template-columns:minmax(max(170px,10.7em),max(210px,13.2em)) minmax(0,1fr);align-items:start}
-#global-settings-grid > .settings-nav{grid-column:1;grid-row:1 / span 20;flex-direction:column;align-items:stretch;position:sticky;top:calc(var(--bar-top,0px) + 1rem)}
+/* Static, not sticky like the generic nav: a bar left standing lay over the text while scrolling. */
+#global-settings-grid > .settings-nav{grid-column:1;grid-row:1 / span 20;flex-direction:column;align-items:stretch;position:static}
 #global-settings-grid > .settings-nav a{justify-content:flex-start}
 /* The section bar is a <nav> too: the bar colour of the themes belongs to the main navigation only. */
 :root[data-theme] nav.settings-nav{background:none;background-image:none;border:0;box-shadow:none}
@@ -1012,9 +1013,8 @@ input.search-field{width:220px}
 #global-settings-grid > .ssec:not(.settings-active){display:none !important}
 @media(max-width:700px){
   #global-settings-grid{grid-template-columns:minmax(0,1fr)}
-  /* Like the jump bar in the account: a long section would otherwise scroll it out of view. */
   #global-settings-grid > .settings-nav{grid-row:auto;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;
-    top:var(--bar-top,0px);bottom:auto;left:auto;right:auto;z-index:20;background:var(--bg)}
+    bottom:auto;left:auto;right:auto}
   /* Arrow at the edge while sections lie there (data-more from mobile.js): a round outlined button instead of a
      glyph that was easy to miss; sticky keeps it at the bar edge while scrolling. */
   :is(.settings-nav,.account-nav)[data-more*="r"]::after,:is(.settings-nav,.account-nav)[data-more*="l"]::before{position:sticky;flex:none;display:flex;align-items:center;
@@ -1493,15 +1493,11 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 }
 
 /* Account and background jobs: the same tabs as a jump bar above all sections; on the phone a scrolling row.
-   It sticks below header and bar (--bar-top from mobile.js), otherwise it was gone after the first jump;
-   its own background covers the content below. */
+   It scrolls with the page: a sticky bar lay over the text below it. */
 .account-nav{display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid var(--bdr);margin-bottom:1rem;grid-column:1/-1;
-  position:sticky;top:var(--bar-top,0px);z-index:20;background:var(--bg)}
+  background:var(--bg)}
 .account-nav .settings-link{border-left:0;border-bottom:3px solid transparent;border-radius:0;white-space:nowrap}
 #tab-profile [tabindex="-1"],#tab-monitor .mon-title{scroll-margin-top:72px}
-/* The focused field must not disappear below the sticky bar (WCAG 2.4.11). */
-html:has(#tab-profile.active,#tab-monitor.active){scroll-padding-top:calc(var(--bar-top,0px) + 3.5rem)}
-@media(max-width:700px){html:has(#tab-settings.active){scroll-padding-top:calc(var(--bar-top,0px) + 3.5rem)}}
 @media(max-width:700px){.account-nav{flex-wrap:nowrap;overflow-x:auto}.account-nav .settings-link{flex:none}}
 
 /* Setup: one service per step, the buttons in a fixed footer. */

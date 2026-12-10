@@ -19,6 +19,7 @@ case where the report says nothing and would still look reassuring.
 import re
 import sys
 import time
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
@@ -28,6 +29,11 @@ PRE = re.compile(r"alpha|beta|rc|dev|snapshot|eap|-m\d", re.I)
 
 
 _cached = {}
+_dead_hosts = set()
+# A slow repository must not hold the release build: once a host fails or the budget
+# is spent, the rest stays UNCLEAR instead of waiting up to four minutes per URL.
+BUDGET_SECONDS = 240
+_deadline = time.monotonic() + BUDGET_SECONDS
 
 
 def fetch(url, attempts=6):
@@ -38,8 +44,14 @@ def fetch(url, attempts=6):
     """
     if url in _cached:
         return _cached[url]
+    host = urllib.parse.urlsplit(url).netloc
+    if host in _dead_hosts or time.monotonic() > _deadline:
+        _cached[url] = None
+        return None
     last = None
     for i in range(attempts):
+        if time.monotonic() > _deadline:
+            break
         try:
             with urllib.request.urlopen(url, timeout=30) as r:
                 _cached[url] = r.read()
@@ -48,7 +60,8 @@ def fetch(url, attempts=6):
             last = e
             if i < attempts - 1:
                 time.sleep(4 * (i + 1))
-    print("    (not reachable after %d attempts: %s — %s)" % (attempts, url, last))
+    print("    (not reachable: %s — %s)" % (url, last))
+    _dead_hosts.add(host)
     _cached[url] = None
     return None
 

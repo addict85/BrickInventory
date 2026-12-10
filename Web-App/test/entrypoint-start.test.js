@@ -41,7 +41,13 @@ function runPermissions(o = {}) {
     stub('id', o.root ? 'echo 0' : 'echo 4242');
     stub('chown', '');
     stub('mkdir', '');
-    stub('find', `case "$*" in *-print*) printf '%s' "$FIND_HIT";; *-exec*) ${o.failRepair ? 'exit 1' : ':'};; esac`);
+    // A search hits only when the foreign file lies below one of its starting points.
+    stub(
+      'find',
+      `case "$*" in *-print*) for a in "$@"; do case "$a" in -*|!) break;; esac
+        case "$FIND_HIT" in "$a"/*) printf '%s' "$FIND_HIT"; exit 0;; esac; done;;
+        *-exec*) ${o.failRepair ? 'exit 1' : ':'};; esac`,
+    );
     stub('su-exec', o.failSu ? 'exit 1' : '');
     const script = name =>
       fs.writeFileSync(
@@ -54,7 +60,7 @@ function runPermissions(o = {}) {
       'sh',
       ['-c', `sh '${path.join(app, o.root ? 'docker-entrypoint.sh' : 'data-permissions.sh')}' >> '${log}' 2>&1`],
       {
-        env: { PATH: `${bin}:/usr/bin:/bin`, FIND_HIT: o.findHit ?? '', ...o.env },
+        env: { PATH: `${bin}:/usr/bin:/bin`, FIND_HIT: (o.findHit ?? '').replaceAll('/app', app), ...o.env },
         encoding: 'utf8',
       },
     );
@@ -119,7 +125,8 @@ test('a normal start does not go through all files', () => {
   // change the search over everything runs again.
   const marked = searches(runPermissions({ marker: '4242' }).calls);
   assert.equal(marked.length, 1, 'with the marker images and instructions are not searched');
-  assert.match(marked[0], /^\+ find \/app\/data\/images \/app\/data\/instructions /, 'the marker saves nothing');
+  assert.match(marked[0], /^\+ find \/app\/data\/images .*-xdev/, 'the marker saves nothing');
+  assert.doesNotMatch(marked[0], /^\+ find \/app\/data -xdev/, 'the marker saves nothing');
   const other = searches(runPermissions({ marker: '1000' }).calls);
   assert.match(other[0] ?? '', /^\+ find \/app\/data -xdev/, 'a marker of another UID is trusted');
 });
@@ -131,6 +138,16 @@ test('a foreign image after the marker is repaired', () => {
   const r = runPermissions({ marker: '4242', findHit: '/app/data/images/sets/1-1_thumb.jpg' });
   assert.equal(r.status, 0, r.lines.join('\n'));
   assert.equal(repairs(r.calls).length, 1, 'a foreign owner under images/ survives the marker');
+});
+
+// Counter-check (measured 10.12.2026): vouchers/ and uploads/ removed from the find in the marker
+// branch → red: both cases (“EACCES … vouchers/2/1.pdf” on the NAS, the start repaired nothing).
+test('a foreign voucher or upload after the marker is repaired', () => {
+  for (const hit of ['/app/data/vouchers/2/1.pdf', '/app/data/uploads/a.csv']) {
+    const r = runPermissions({ marker: '4242', findHit: hit });
+    assert.equal(r.status, 0, r.lines.join('\n'));
+    assert.equal(repairs(r.calls).length, 1, `a foreign owner at ${hit} survives the marker`);
+  }
 });
 
 // Counter-check (seen red 05.12.2026): in berichtige() (data-permissions.sh) `|| true` after the
