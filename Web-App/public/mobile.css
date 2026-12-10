@@ -550,6 +550,10 @@
 @media (max-height: 500px) and (min-width: 641px) {
   nav { transition: top .2s ease; }
   .header-remove nav { top: 0; }
+  /* The jump bars move up with the bar; otherwise the header's height stays open above them. */
+  :is(.account-nav, #global-settings-grid > .settings-nav) { transition: top .2s ease; }
+  .header-remove .account-nav { top: calc(var(--bar-top, 0px) - var(--header-h)); }
+  .header-remove #global-settings-grid > .settings-nav { top: calc(var(--bar-top, 0px) - var(--header-h) + 1rem); }
 }
 @media (max-height: 500px) and (max-width: 640px) {
   /* Without the header the jump bar moves to the very top instead of leaving a gap above it. */
@@ -565,7 +569,7 @@
   .ntab .tab-label { white-space: nowrap; }
 }
 @media (max-height: 500px) and (prefers-reduced-motion: reduce) {
-  header, nav { transition: none; }
+  header, nav, .account-nav, #global-settings-grid > .settings-nav { transition: none; }
 }
 /* Large text on the phone: header and two-row bar took about 40 % of the height; both give way when scrolling down. */
 @media (max-width: 640px) {
