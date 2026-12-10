@@ -738,7 +738,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "maxLength": 20
+              "maxLength": 60
             }
           },
           {
