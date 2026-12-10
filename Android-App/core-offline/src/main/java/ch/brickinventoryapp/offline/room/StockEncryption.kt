@@ -36,7 +36,7 @@ internal class EncryptedInventoryFactory(
     private val context: Context,
     private val store: StoreKey,
     private val lockWipe: LockWipe,
-    private val gate: StockGate,
+    private val gate: StockGate = StockGate(),
 ) : SupportSQLiteOpenHelper.Factory {
     override fun create(configuration: SupportSQLiteOpenHelper.Configuration): SupportSQLiteOpenHelper {
         val file = context.getDatabasePath(configuration.name ?: InventoryDatabase.NAME)
