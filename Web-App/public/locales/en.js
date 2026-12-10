@@ -330,6 +330,7 @@ window.I18N_EN = {
   'auth.resend_mail': 'Resend confirmation link',
   'auth.resend_need_email': 'Please enter your email address above instead of the username.',
   'common.close': 'Close',
+  'common.to_top': 'Back to top',
   'common.zoom_image': 'Enlarge image',
   'common.image_view': 'Image view',
   'common.delete_item': 'Delete entry',
@@ -875,7 +876,7 @@ window.I18N_EN = {
   'monitor.proxy.docker_network':
     'A reverse proxy reaches the server from the Docker network at {ip}; its X-Forwarded-For is discarded, so all clients share one address (sign-in lock, throttles). If this is your own proxy: set TRUST_PROXY={ip} (README.md).',
   'monitor.proxy.one_address':
-    'For {minutes} minutes, all {count} requests have come with the same client address {ip}. If another proxy (e.g. Nginx Proxy Manager) sits in front of Caddy, all clients share this address: failed attempts by a stranger lock everyone out. Enter its address in VORGELAGERTER_PROXY (.env) (README.md, “Proxy vor Caddy”).',
+    'For {minutes} minutes, all {count} requests have come with the same client address {ip}. If another proxy (e.g. Nginx Proxy Manager) sits in front of Caddy, all clients share this address: failed attempts by a stranger lock everyone out. Enter its address in UPSTREAM_PROXY (.env) (README.md, “Proxy vor Caddy”).',
   'monitor.kind.image_follow_up': 'Image download (CDN)',
   'monitor.kind.cleanup': 'Clean-up (hourly)',
   'monitor.kind.cleanup_daily': 'Clean-up (daily)',

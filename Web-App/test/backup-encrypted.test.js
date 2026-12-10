@@ -1,7 +1,7 @@
 /**
- * Encrypted backups: backup.sh with BACKUP_AGE_EMPFAENGER stores only
+ * Encrypted backups: backup.sh with BACKUP_AGE_RECIPIENTS stores only
  * *.age files (no plain text next to them), restore.sh decrypts them with
- * BACKUP_AGE_IDENTITAET and then checks as usual. Real `age`, `docker`
+ * BACKUP_AGE_IDENTITY and then checks as usual. Real `age`, `docker`
  * is a stand-in that delivers a complete dump or plays psql.
  *
  * Counter-checks (measured 03.11.2026, each alone):
@@ -14,10 +14,10 @@
  *   D  (03.11.2026, default encrypted) in backup.sh the abort without
  *      recipient deleted (branch `else … exit 1`) → red: “without recipient
  *      no backup"
- *   E  the default ./backup-empfaenger.txt deleted → red: “the recipients
- *      from backup-empfaenger.txt apply without further input" (abort instead of .age)
- *   F  BACKUP_KLARTEXT no longer respected (branch deleted) → red:
- *      “unencrypted only with BACKUP_KLARTEXT=ja"
+ *   E  the default ./backup-recipients.txt deleted → red: “the recipients
+ *      from backup-recipients.txt apply without further input" (abort instead of .age)
+ *   F  BACKUP_PLAINTEXT no longer respected (branch deleted) → red:
+ *      “unencrypted only with BACKUP_PLAINTEXT=yes"
  * Counter-checks (measured 04.11.2026, each alone):
  *   G  scripts/backup.sh at state 5c2e641 (gzip/tar write to the target, age
  *      afterwards) → red: “there is never plain text at the target …” (db_….sql.gz seen)
@@ -91,7 +91,7 @@ test('no plaintext next to the encrypted backup', t => {
     return;
   }
   const a = setup(t);
-  const r = a.lauf('backup.sh', [a.target], { BACKUP_AGE_EMPFAENGER: a.recipient });
+  const r = a.lauf('backup.sh', [a.target], { BACKUP_AGE_RECIPIENTS: a.recipient });
   assert.equal(r.status, 0, r.stderr);
   const files = fs.readdirSync(a.target).sort();
   assert.deepEqual(
@@ -114,7 +114,7 @@ test('restore.sh loads the encrypted backup', t => {
     return;
   }
   const a = setup(t);
-  assert.equal(a.lauf('backup.sh', [a.target], { BACKUP_AGE_EMPFAENGER: a.recipient }).status, 0);
+  assert.equal(a.lauf('backup.sh', [a.target], { BACKUP_AGE_RECIPIENTS: a.recipient }).status, 0);
   const [data, dump] = fs
     .readdirSync(a.target)
     .sort()
@@ -122,8 +122,8 @@ test('restore.sh loads the encrypted backup', t => {
   fs.rmSync(path.join(a.work, 'data'), { recursive: true });
   const without = a.lauf('restore.sh', [dump, data], {}, 'yes\n');
   assert.notEqual(without.status, 0, 'restored without a private key');
-  assert.match(without.stderr, /BACKUP_AGE_IDENTITAET/);
-  const r = a.lauf('restore.sh', [dump, data], { BACKUP_AGE_IDENTITAET: a.identity }, 'yes\n');
+  assert.match(without.stderr, /BACKUP_AGE_IDENTITY/);
+  const r = a.lauf('restore.sh', [dump, data], { BACKUP_AGE_IDENTITY: a.identity }, 'yes\n');
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(fs.readFileSync(path.join(a.tmp, 'eingespielt.sql'), 'utf8'), /CREATE TABLE probe\(\);/);
   assert.equal(fs.readFileSync(path.join(a.work, 'data', 'uploads', 'anleitung.pdf'), 'utf8'), '%PDF-1.4 geheim');
@@ -132,7 +132,7 @@ test('restore.sh loads the encrypted backup', t => {
 test('without age no plaintext', t => {
   const a = setup(t);
   const r = a.lauf('backup.sh', [a.target], {
-    BACKUP_AGE_EMPFAENGER: 'age1probe',
+    BACKUP_AGE_RECIPIENTS: 'age1probe',
     AGE: path.join(a.tmp, 'gibt-es-nicht'),
   });
   assert.notEqual(r.status, 0, 'no plain text without age');
@@ -144,19 +144,19 @@ test('without recipients no backup', t => {
   const r = a.lauf('backup.sh', [a.target]);
   assert.notEqual(r.status, 0, 'backed up without a recipient');
   assert.match(r.stderr, /no recipient.*nothing backed up/s);
-  assert.match(r.stderr, /backup-empfaenger\.txt/);
-  assert.match(r.stderr, /BACKUP_KLARTEXT=ja/);
+  assert.match(r.stderr, /backup-recipients\.txt/);
+  assert.match(r.stderr, /BACKUP_PLAINTEXT=yes/);
   assert.deepEqual(fs.existsSync(a.target) ? fs.readdirSync(a.target) : [], []);
 });
 
-test('the recipients from backup-empfaenger.txt apply without further information', t => {
+test('the recipients from backup-recipients.txt apply without further information', t => {
   if (!hasAge) {
     if (process.env.CI) assert.fail('age is missing in the CI run');
     t.skip('age not installed');
     return;
   }
   const a = setup(t);
-  fs.writeFileSync(path.join(a.work, 'backup-empfaenger.txt'), `# Sicherung\n${a.recipient}\n`);
+  fs.writeFileSync(path.join(a.work, 'backup-recipients.txt'), `# Sicherung\n${a.recipient}\n`);
   const r = a.lauf('backup.sh', [a.target]);
   assert.equal(r.status, 0, r.stderr);
   const files = fs.readdirSync(a.target).sort();
@@ -167,17 +167,17 @@ test('the recipients from backup-empfaenger.txt apply without further informatio
   // Round trip: restore.sh decrypts with the private key and restores.
   const [data, dump] = files.map(n => path.join(a.target, n));
   fs.rmSync(path.join(a.work, 'data'), { recursive: true });
-  const z = a.lauf('restore.sh', [dump, data], { BACKUP_AGE_IDENTITAET: a.identity }, 'yes\n');
+  const z = a.lauf('restore.sh', [dump, data], { BACKUP_AGE_IDENTITY: a.identity }, 'yes\n');
   assert.equal(z.status, 0, z.stdout + z.stderr);
   assert.match(fs.readFileSync(path.join(a.tmp, 'eingespielt.sql'), 'utf8'), /CREATE TABLE probe\(\);/);
   assert.equal(fs.readFileSync(path.join(a.work, 'data', 'uploads', 'anleitung.pdf'), 'utf8'), '%PDF-1.4 geheim');
 });
 
-test('unencrypted only with BACKUP_KLARTEXT=ja', t => {
+test('unencrypted only with BACKUP_PLAINTEXT=yes', t => {
   const a = setup(t);
-  const no = a.lauf('backup.sh', [a.target], { BACKUP_KLARTEXT: '1' });
-  assert.notEqual(no.status, 0, 'BACKUP_KLARTEXT=1 is not enough, only „ja“');
-  const r = a.lauf('backup.sh', [a.target], { BACKUP_KLARTEXT: 'ja' });
+  const no = a.lauf('backup.sh', [a.target], { BACKUP_PLAINTEXT: '1' });
+  assert.notEqual(no.status, 0, 'BACKUP_PLAINTEXT=1 is not enough, only „ja“');
+  const r = a.lauf('backup.sh', [a.target], { BACKUP_PLAINTEXT: 'yes' });
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stderr, /WARNING: not encrypted/);
   assert.deepEqual(
@@ -214,7 +214,7 @@ printf -- '-- PostgreSQL database dump complete\\n'
     `#!/bin/sh\n'${realTar}' "$@"; s=$?; ls '${a.target}' >> '${probe}'; exit $s\n`,
     { mode: 0o755 },
   );
-  const r = a.lauf('backup.sh', [a.target], { BACKUP_AGE_EMPFAENGER: a.recipient });
+  const r = a.lauf('backup.sh', [a.target], { BACKUP_AGE_RECIPIENTS: a.recipient });
   assert.equal(r.status, 0, r.stderr);
   const seen = fs.readFileSync(probe, 'utf8').split('\n').filter(Boolean);
   assert.ok(
@@ -238,7 +238,7 @@ test('a dump without an end marker leaves nothing at the target', t => {
   fs.writeFileSync(path.join(a.tmp, 'bin', 'docker'), "#!/bin/sh\nprintf -- '-- Dump, abgebrochen\\n'\nexit 1\n", {
     mode: 0o755,
   });
-  const r = a.lauf('backup.sh', [a.target], { BACKUP_AGE_EMPFAENGER: a.recipient });
+  const r = a.lauf('backup.sh', [a.target], { BACKUP_AGE_RECIPIENTS: a.recipient });
   assert.notEqual(r.status, 0, 'a torso counts as a backup');
   assert.match(r.stderr, /end marker missing/);
   assert.deepEqual(fs.readdirSync(a.target), [], 'a half file stays at the destination');
@@ -269,7 +269,7 @@ test('a tar error aborts and leaves no archive', t => {
     "#!/bin/sh\nprintf 'halb'\necho 'tar: data/x: Cannot open' >&2\nexit 2\n",
     { mode: 0o755 },
   );
-  const r = a.lauf('backup.sh', [a.target], { BACKUP_KLARTEXT: 'ja' });
+  const r = a.lauf('backup.sh', [a.target], { BACKUP_PLAINTEXT: 'yes' });
   assert.notEqual(r.status, 0, 'a tar error aborts …');
   assert.match(r.stderr, /tar ended with status 2/);
   assert.deepEqual(
@@ -296,7 +296,8 @@ test('an unreadable file under data/ aborts before the dump', t => {
     execFileSync('chown', ['-R', '65534:65534', a.tmp]);
     fs.chownSync(secret, 0, 0);
     const script = path.join(a.tmp, 'backup.sh');
-    fs.copyFileSync(path.join(ROOT, 'scripts', 'backup.sh'), script);
+    for (const f of ['backup.sh', 'data-key-location.sh', 'env-setting.sh'])
+      fs.copyFileSync(path.join(ROOT, 'scripts', f), path.join(a.tmp, f));
     fs.chmodSync(script, 0o755);
     r = spawnSync('setpriv', ['--reuid=65534', '--regid=65534', '--clear-groups', 'sh', script, a.target], {
       cwd: a.work,
@@ -304,7 +305,7 @@ test('an unreadable file under data/ aborts before the dump', t => {
       env: {
         ...process.env,
         PATH: `${path.join(a.tmp, 'bin')}:${process.env.PATH}`,
-        BACKUP_KLARTEXT: 'ja',
+        BACKUP_PLAINTEXT: 'yes',
         TMPDIR: a.tmp,
       },
       timeout: CALL_DEADLINE,
@@ -315,10 +316,54 @@ test('an unreadable file under data/ aborts before the dump', t => {
     t.after(() => {
       if (fs.existsSync(secret)) fs.chmodSync(secret, 0o600);
     });
-    r = a.lauf('backup.sh', [a.target], { BACKUP_KLARTEXT: 'ja' });
+    r = a.lauf('backup.sh', [a.target], { BACKUP_PLAINTEXT: 'yes' });
   }
   assert.notEqual(r.status, 0, 'an unreadable file under data/ …');
   assert.match(r.stderr, /not completely readable \(data\/uploads\/fremd\.pdf\)/, r.stderr);
   assert.match(r.stderr, /root or with the UID of the service/);
   assert.deepEqual(fs.existsSync(a.target) ? fs.readdirSync(a.target) : [], [], 'abort before the dump');
+});
+
+// Counter-checks (measured 10.12.2026, each alone):
+//   L  in backup.sh the fallback to BACKUP_KLARTEXT deleted (setting without old name) → red:
+//      “settings from .env count, the older names too”
+//   M  in data-key-location.sh app_data_dir back to a fixed ./data → red: “APP_DATA_DIR …”
+//      (backup without the folder's files)
+//   N  in restore.sh the --transform deleted → red: “APP_DATA_DIR …” (restored into ./data)
+test('settings from .env count, the older names too', t => {
+  const a = setup(t);
+  fs.writeFileSync(path.join(a.work, '.env'), 'BACKUP_PLAINTEXT="yes"\n');
+  const r = a.lauf('backup.sh', [a.target]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /WARNING: not encrypted/);
+  fs.writeFileSync(path.join(a.work, '.env'), 'BACKUP_KLARTEXT=ja\n');
+  const older = a.lauf('backup.sh', [path.join(a.tmp, 'ziel2')]);
+  assert.equal(older.status, 0, older.stderr);
+});
+
+test('APP_DATA_DIR: backup and restore use that folder, the archive still names data/', async t => {
+  for (const name of ['brickdata', 'data']) {
+    await t.test(name, st => {
+      const a = setup(st);
+      const folder = path.join(a.tmp, 'nas', name);
+      fs.mkdirSync(path.dirname(folder));
+      fs.renameSync(path.join(a.work, 'data'), folder);
+      fs.writeFileSync(path.join(a.work, '.env'), `APP_DATA_DIR=${folder}/\nBACKUP_PLAINTEXT=yes\n`);
+      const r = a.lauf('backup.sh', [a.target]);
+      assert.equal(r.status, 0, r.stderr);
+      const files = fs.readdirSync(a.target);
+      const data = path.join(a.target, files.find(n => n.startsWith('data_')) ?? '');
+      const dump = path.join(a.target, files.find(n => n.startsWith('db_')) ?? '');
+      assert.deepEqual(execFileSync('tar', ['tzf', data], { encoding: 'utf8' }).trim().split('\n').sort(), [
+        'data/',
+        'data/uploads/',
+        'data/uploads/anleitung.pdf',
+      ]);
+      fs.rmSync(path.join(folder, 'uploads'), { recursive: true });
+      const z = a.lauf('restore.sh', [dump, data], {}, 'yes\n');
+      assert.equal(z.status, 0, z.stdout + z.stderr);
+      assert.equal(fs.readFileSync(path.join(folder, 'uploads', 'anleitung.pdf'), 'utf8'), '%PDF-1.4 geheim');
+      assert.equal(fs.existsSync(path.join(a.work, 'data')), false, 'restored into ./data');
+    });
+  }
 });

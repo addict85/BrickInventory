@@ -11,7 +11,7 @@ server="https://$PROFILE_HOST:8443"
 DATA_KEY=$(openssl rand -base64 32)
 export DATA_KEY
 PROFILE_USER="$user" PROFILE_PASSWORD="$password" node scripts/profile-account.js
-CA_ORDNER="$RUNNER_TEMP/ca" sh scripts/setup-ca.sh "$PROFILE_HOST"
+CA_DIR="$RUNNER_TEMP/ca" sh scripts/setup-ca.sh "$PROFILE_HOST"
 fingerprint=$(openssl x509 -in "$RUNNER_TEMP/ca/root.crt" -pubkey -noout \
   | openssl pkey -pubin -outform der | openssl dgst -sha256 -r | cut -d' ' -f1)
 SESSION_SECRET=$(openssl rand -hex 32) PORT=3000 APP_BASE_URL="$server" DB_SUPERUSER_ALLOWED=1 \

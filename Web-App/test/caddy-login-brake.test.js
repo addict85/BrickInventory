@@ -118,8 +118,8 @@ test('Caddy passes the login paths on unthrottled, but only with a complete body
         XDG_CONFIG_HOME: path.join(tmp, 'c'),
         BRICK_HOST: 'nas.example.lan',
         BRICK_BASE_URL: 'https://nas.example.lan',
-        BRICK_TLS_AUSSTELLER: 'internal',
-        BRICK_TLS_OPTIONEN: 'sign_with_root',
+        BRICK_TLS_ISSUER: 'internal',
+        BRICK_TLS_OPTIONS: 'sign_with_root',
       },
     });
     caddy.stderr.on('data', d => {

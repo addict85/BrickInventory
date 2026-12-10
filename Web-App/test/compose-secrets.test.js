@@ -30,7 +30,7 @@ function config(extra = []) {
       PATH: process.env.PATH,
       HOME: process.env.HOME,
       BRICK_HOST: 'nas.example.lan',
-      VORGELAGERTER_PROXY: 'keiner',
+      UPSTREAM_PROXY: 'none',
       BRICK_IMAGE: `addict85/brickinventory@sha256:${'0'.repeat(64)}`,
       CADDY_IMAGE: 'brickinventory-caddy:probe',
       POSTGRES_IMAGE: 'brickinventory-postgres:probe',

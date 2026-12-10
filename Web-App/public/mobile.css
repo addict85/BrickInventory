@@ -550,6 +550,10 @@
 @media (max-height: 500px) and (min-width: 641px) {
   nav { transition: top .2s ease; }
   .header-remove nav { top: 0; }
+  /* The jump bars move up with the bar; otherwise the header's height stays open above them. */
+  :is(.account-nav, #global-settings-grid > .settings-nav) { transition: top .2s ease; }
+  .header-remove .account-nav { top: calc(var(--bar-top, 0px) - var(--header-h)); }
+  .header-remove #global-settings-grid > .settings-nav { top: calc(var(--bar-top, 0px) - var(--header-h) + 1rem); }
 }
 @media (max-height: 500px) and (max-width: 640px) {
   /* Without the header the jump bar moves to the very top instead of leaving a gap above it. */
@@ -565,7 +569,7 @@
   .ntab .tab-label { white-space: nowrap; }
 }
 @media (max-height: 500px) and (prefers-reduced-motion: reduce) {
-  header, nav { transition: none; }
+  header, nav, .account-nav, #global-settings-grid > .settings-nav { transition: none; }
 }
 /* Large text on the phone: header and two-row bar took about 40 % of the height; both give way when scrolling down. */
 @media (max-width: 640px) {
@@ -617,6 +621,10 @@
   :root .btn.button-floating:disabled { opacity: 1; background: var(--s100); color: var(--mut); border-color: var(--bdr); }
   /* The last row scrolls out above the floating button: distance to its top edge plus some air. */
   main:has(:is(#tab-gallery, #tab-parts, #tab-minifigs).active) { padding-bottom: calc(var(--floating-bottom) + var(--floating-height) + 1rem); }
+  /* Back to top above the bottom bar, and above the floating add button where there is one. */
+  .to-top { right: 16px; bottom: var(--floating-bottom); }
+  .to-top.to-top-high { bottom: calc(var(--floating-bottom) + var(--floating-height) + 12px); }
+  .to-top-tip { display: none; }
 
   /* Key figures wrap: with five-digit numbers the line no longer fit and widened the page. */
   .brick-stats { flex-wrap: wrap; gap: .35rem; margin-bottom: var(--sp-3); }
@@ -786,4 +794,13 @@
   #tab-parts:has(#parts-view option[value="table"]:checked) .part-card > .part-color { grid-area: color; justify-content: flex-start; }
   #tab-parts:has(#parts-view option[value="table"]:checked) .part-card > .tile-more { grid-area: more; text-align: right; }
   #tab-parts:has(#parts-view option[value="table"]:checked) .part-card .part-qty { margin: 0; }
+}
+
+/* Room at the end of the page for "back to top" (and the add button below it): the last line scrolls out
+   above both instead of staying covered. Last in the file, so it wins over the padding rules above. */
+@media (max-width: 640px) {
+  main:not(#login-screen) { padding-bottom: calc(var(--floating-bottom) + 44px + 1rem); }
+  main:not(#login-screen):has(:is(#tab-gallery, #tab-parts, #tab-minifigs).active) {
+    padding-bottom: calc(var(--floating-bottom) + var(--floating-height) + 12px + 44px + 1rem);
+  }
 }

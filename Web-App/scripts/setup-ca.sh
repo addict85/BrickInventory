@@ -8,32 +8,33 @@
 #   sh scripts/setup-ca.sh [BRICK_HOST]
 #
 #   BRICK_HOST         name or IP address; without it from the environment or .env
-#   CA_ORDNER          target, default ./caddy/ca (compose.yaml mounts it into Caddy)
-#   WURZEL_SCHLUESSEL  path where the root key should stay (USB stick, password safe);
-#                      empty = discard
-#   NEU=1              replace an existing CA (every device then needs the new root,
+#   CA_DIR             target, default CADDY_DIR/ca from .env, else ./caddy/ca
+#                      (compose.yaml mounts it into Caddy); CA_ORDNER still counts
+#   ROOT_KEY_TARGET    path where the root key should stay (USB stick, password safe);
+#                      empty = discard; WURZEL_SCHLUESSEL still counts
+#   RENEW=1            replace an existing CA (every device then needs the new root,
 #                      the app a new QR code)
 set -eu
 
-HOST="${1:-${BRICK_HOST:-}}"
-if [ -z "$HOST" ] && [ -f .env ]; then
-  HOST=$(sed -n 's/^BRICK_HOST=//p' .env | tail -n 1 | tr -d '"'"'"' ')
-fi
+. "$(dirname "$0")/env-setting.sh"
+HOST="${1:-$(setting BRICK_HOST "" "" | tr -d ' ')}"
 [ -n "$HOST" ] || { echo "[ca] BRICK_HOST is missing (argument, environment or .env)." >&2; exit 1; }
-FOLDER="${CA_ORDNER:-./caddy/ca}"
-WURZEL_SCHLUESSEL="${WURZEL_SCHLUESSEL:-}"
+EXPLICIT="${CA_DIR:-${CA_ORDNER:-}}"
+FOLDER="${EXPLICIT:-$(setting CADDY_DIR "" ./caddy)/ca}"
+ROOT_KEY_TARGET="${ROOT_KEY_TARGET:-${WURZEL_SCHLUESSEL:-}}"
+RENEW="${RENEW:-${NEU:-0}}"
 DAYS_ROOT=3650
 DAYS_INTERMEDIATE=3649
 command -v openssl >/dev/null || { echo "[ca] openssl is missing." >&2; exit 1; }
 # ./caddy/ca belongs to root or Caddy's id (caddy-rechte in compose.yaml hands the key
 # over on every `up`); only root can write there.
-if [ -z "${CA_ORDNER:-}" ] && [ "$(id -u)" != "0" ]; then
-  echo "[ca] Run with sudo: ./caddy/ca belongs to root or Caddy, not to this user." >&2
+if [ -z "$EXPLICIT" ] && [ "$(id -u)" != "0" ]; then
+  echo "[ca] Run with sudo: $FOLDER belongs to root or Caddy, not to this user." >&2
   exit 1
 fi
 
-if [ -e "$FOLDER/root.crt" ] && [ "${NEU:-0}" != "1" ]; then
-  echo "[ca] $FOLDER/root.crt already exists; replace it only with NEU=1." >&2
+if [ -e "$FOLDER/root.crt" ] && [ "$RENEW" != "1" ]; then
+  echo "[ca] $FOLDER/root.crt already exists; replace it only with RENEW=1." >&2
   exit 1
 fi
 
@@ -91,10 +92,10 @@ for f in root.crt zwischen.crt zwischen-kette.crt zwischen.key; do
   mv "$FOLDER/$f.new" "$FOLDER/$f"
 done
 
-if [ -n "$WURZEL_SCHLUESSEL" ]; then
-  cp "$WORK/root.key" "$WURZEL_SCHLUESSEL"
-  chmod 600 "$WURZEL_SCHLUESSEL"
-  echo "[ca] root key at $WURZEL_SCHLUESSEL; take it off the server."
+if [ -n "$ROOT_KEY_TARGET" ]; then
+  cp "$WORK/root.key" "$ROOT_KEY_TARGET"
+  chmod 600 "$ROOT_KEY_TARGET"
+  echo "[ca] root key at $ROOT_KEY_TARGET; take it off the server."
 else
   echo "[ca] root key discarded. A new intermediate (in $DAYS_INTERMEDIATE days) then means: a new CA."
 fi

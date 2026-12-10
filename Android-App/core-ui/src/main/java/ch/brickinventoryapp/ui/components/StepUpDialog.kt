@@ -35,6 +35,7 @@ import ch.brickinventoryapp.uistate.PasskeyAnswer
 import ch.brickinventoryapp.uistate.PasskeyAsk
 import ch.brickinventoryapp.uistate.StepUpKind
 import ch.brickinventoryapp.uistate.StepUpPrompt
+import ch.brickinventoryapp.uistate.passkeyReason
 
 /**
  * The step-up proof before a takeover step (address, password, second factor, deleting the
@@ -105,13 +106,13 @@ private class CredentialManagerAsk(context: Context) : PasskeyAsk {
         val response = CredentialManager.create(activity).getCredential(
             activity, GetCredentialRequest(listOf(GetPublicKeyCredentialOption(optionsJson))))
         (response.credential as? PublicKeyCredential)?.let { PasskeyAnswer.Response(it.authenticationResponseJson) }
-            ?: PasskeyAnswer.Failure
+            ?: PasskeyAnswer.Failure(response.credential.type)
     } catch (_: GetCredentialCancellationException) {
         PasskeyAnswer.Cancelled
     } catch (_: NoCredentialException) {
         PasskeyAnswer.NoPasskey
-    } catch (_: GetCredentialException) {
-        PasskeyAnswer.Failure
+    } catch (e: GetCredentialException) {
+        PasskeyAnswer.Failure(passkeyReason(e.type, e.errorMessage))
     }
 }
 

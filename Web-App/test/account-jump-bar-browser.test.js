@@ -9,6 +9,10 @@
  *   B  mobile rule .account-nav{flex-wrap:nowrap;overflow-x:auto} removed → red: both 390 px cases (“bar
  *      wraps”)
  *
+ * Counter-check (measured 10.12.2026, bundle rebuilt):
+ *   C  in mobile.css `.header-remove .account-nav { top: … }` deleted → red: “short window …” (gap of the
+ *      header's height above the bar, content visible through it)
+ *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -87,4 +91,25 @@ test('N5 jump bar in the account', { timeout: 240_000 }, async t => {
         await app.b.evaluate(`scrollTo(0, 0); true`);
       });
     }
+  await t.test('short window: the jump bar follows the hidden header, no gap above it', async () => {
+    // 200 % zoom on a laptop: below 500 px height the header gives way when scrolling down.
+    await app.b.tab('Emulation.setDeviceMetricsOverride', {
+      width: 1440,
+      height: 480,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await app.b.evaluate(`location.hash = '#/hintergrund'; true`);
+    await app.until(`document.getElementById('tab-monitor').classList.contains('active')`, 'Background jobs open');
+    await app.settle();
+    for (const y of [400, 900]) await app.b.evaluate(`scrollTo(0, ${y}); true`);
+    await app.until(`document.documentElement.classList.contains('header-remove')`, 'header gives way');
+    await app.settle(500);
+    const m = await app.b.evaluate(`(() => {
+      const bar = document.querySelector('#tab-monitor .account-nav').getBoundingClientRect();
+      const nav = document.querySelector('nav:not(.settings-nav)').getBoundingClientRect();
+      return { bar: Math.round(bar.top), nav: Math.round(nav.bottom) };
+    })()`);
+    assert.equal(m.bar, m.nav, `short window: the bar sits at ${m.bar} px, the main bar ends at ${m.nav} px`);
+  });
 });

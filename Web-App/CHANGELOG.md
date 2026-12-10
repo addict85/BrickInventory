@@ -15,6 +15,14 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## Jüngste Fassung
 
+- Alle Einstellungen gehen über `.env`; `compose.yaml` bleibt wie ausgeliefert. Neu weitergereicht
+  werden unter anderem `IMG_USER_AGENT`, `TZ`, `ACQUISITION_TIME_ZONE`, Sitzungs- und
+  Token-Fristen, HSTS, `PG_*` und die Ordner `APP_DATA_DIR`, `PG_DATA_DIR`, `SECRETS_DIR`,
+  `CADDY_DIR`. Die Namen in `.env.example` sind englisch (`UPSTREAM_PROXY`,
+  `CA_WITHOUT_NAME_CONSTRAINTS`, `BACKUP_AGE_RECIPIENTS` …); die deutschen gelten weiter
+  (UPGRADE.md, „Alle Einstellungen in `.env`“).
+- Betrieb hinter einem eigenen Proxy ohne Caddy: `CADDY_ENABLED=0`, dazu `BRICK_NETWORK_NAME`,
+  `BRICK_SUBNET` und `PROXY_IP` in `.env` (README.md, „Eigener Proxy statt Caddy“).
 - App-Anmeldungen schicken nur noch die Mail „Neue Anmeldung“ des neuen Geräts, nicht zusätzlich
   „Neuer App-Zugang“. Der Versand der Gerätemeldungen alle 2 Minuten hinterlässt bei Erfolg keine
   Zeile mehr im Auftragsprotokoll; Fehler bleiben sichtbar.

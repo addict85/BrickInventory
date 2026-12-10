@@ -59,6 +59,15 @@ interface Thrown {
   message?: unknown;
 }
 
+/** Rejections that only ask for the next step (code, password, device lock, PDF grant): every sign-in
+ * with a second factor and every voucher release starts with one. As warnings they buried the real ones. */
+const PROMPTS: ReadonlySet<unknown> = new Set([
+  'second_factor_required',
+  'current_password_required',
+  'step_approval_required',
+  'pdf_grant_required',
+]);
+
 // Internals go to the log, not to the client.
 /** A 4xx is an answer, not a server error: with a stack every wrong input would fill the log
  * and hide the real errors. Only the path says which route it was: one place often serves several. */
@@ -67,6 +76,7 @@ function logRouteError(code: number, e: Thrown | null | undefined, error: unknow
   // Without line breaks: a path or text with a line break would otherwise fake a second log line.
   const request = where ? `${req?.method || '?'} ${String(where).split('?')[0]} `.replace(/\n|\r/g, '') : '';
   if (code >= 500) log.error('[route-error] %s%d:', request, code, e?.stack || e?.message || e);
+  else if (PROMPTS.has(e?.code)) log.info('[route-prompt] %s%d: %s', request, code, e?.code);
   else log.warn('[route-warning] %s%d: %s', request, code, errorMessage(error).replace(/\n|\r/g, ''));
 }
 

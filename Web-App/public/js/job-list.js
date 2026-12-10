@@ -100,6 +100,8 @@ const jobRow = (a, multiple) => {
 };
 
 /** Per kind the jobs by status, the next run (the earliest waiting job) and the retries after an error.
+ * A waiting job due later is the planned next run of a schedule, not open work: it shows as the next run
+ * only, otherwise "open" stayed at 1 after "now" because the schedule plans its next run at once.
  * @param {import('../../frontend-types/api').ApiSuccess<'GET', '/v2/admin/job-queue'>} d the job queue */
 function jobCounts(d) {
   /** @type {Record<string, Record<string, number>>} */
@@ -112,9 +114,14 @@ function jobCounts(d) {
   const next = {};
   /** @type {Record<string, number>} */
   const afterError = {};
+  const now = Date.now();
   for (const a of d.jobs) {
     if (a.status !== 'pending') continue;
     if (a.due_at && (!next[a.type] || a.due_at < next[a.type])) next[a.type] = a.due_at;
+    if (a.due_at && Date.parse(a.due_at) > now) {
+      number[a.type] ||= {};
+      number[a.type].planned = (number[a.type].planned || 0) + 1;
+    }
     if (a.attempts > 1 || a.error_message) afterError[a.type] = (afterError[a.type] || 0) + 1;
   }
   const kinds = Object.keys(number).sort((a, b) => kindName(a).localeCompare(kindName(b), locale()));
@@ -132,11 +139,11 @@ function jobKindsTable(kinds, number, afterError, next) {
       <tbody>${kinds.map(
         kind => html`<tr>
         <td>${kindName(kind)}</td>
-        <td class="number">${digit(number[kind].pending)}${afterError[kind] ? html`<span class="mon-quiet mon-extra">${tRaw('monitor.jobs.of_which_after_error', { n: afterError[kind] })}</span>` : ''}</td>
+        <td class="number">${digit(Math.max(0, (number[kind].pending || 0) - (number[kind].planned || 0)))}${afterError[kind] ? html`<span class="mon-quiet mon-extra">${tRaw('monitor.jobs.of_which_after_error', { n: afterError[kind] })}</span>` : ''}</td>
         <td class="number">${digit(number[kind].running, 'mon-running')}</td>
         <td class="number">${digit(number[kind].error, 'mon-error')}</td>
         <td>${next[kind] ? fmtDate(next[kind], 'when') : ''}</td>
-        <td><div class="mon-buttons">${button('runJobKindNow', kind, tRaw('monitor.jobs.now'), kindName(kind))}${number[kind].pending ? button('emptyJobKind', kind, tRaw('monitor.jobs.clear'), kindName(kind)) : ''}</div></td>
+        <td><div class="mon-buttons">${button('runJobKindNow', kind, tRaw('monitor.jobs.now'), kindName(kind))}${jobListState.clearable[kind] ? button('emptyJobKind', kind, tRaw('monitor.jobs.clear'), kindName(kind)) : ''}</div></td>
       </tr>`,
       )}</tbody></table></div>`;
 }
@@ -146,7 +153,8 @@ function jobKindsTable(kinds, number, afterError, next) {
 export async function showJobs() {
   const el = G('jobs-card');
   if (!el) return;
-  const d = await api('GET', '/v2/admin/job-queue');
+  // With the failed ones: the kinds table counts them, so the list must show their error.
+  const d = await api('GET', '/v2/admin/job-queue?status=pending,running,error');
   if (!d?.success) {
     el.replaceChildren();
     return;

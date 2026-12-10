@@ -8,17 +8,14 @@
 # First installation and every update: this script, then `docker compose up -d`.
 set -eu
 
-ENV_DATEI="${ENV_DATEI:-.env}"
 REPO=addict85/brickinventory
 CADDY_REPO=addict85/brickinventory-caddy
 POSTGRES_REPO=addict85/brickinventory-postgres
 IDENTITY='https://github.com/addict85/BrickInventory/.github/workflows/docker-publish.yml@refs/heads/main'
 ISSUER='https://token.actions.githubusercontent.com'
 
-from_env() {
-  [ -f "$ENV_DATEI" ] || return 0
-  sed -n "s/^$1=//p" "$ENV_DATEI" | tail -n 1 | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"
-}
+. "$(dirname "$0")/env-setting.sh"
+from_env() { env_file_value "$1"; }
 
 tag=$(from_env BRICK_TAG)
 tag="${tag:-latest}"
@@ -51,16 +48,16 @@ caddy=$(verify "$CADDY_REPO") || exit 1
 postgres=$(verify "$POSTGRES_REPO") || exit 1
 
 # Through cat instead of mv: .env keeps owner and permissions.
-{ [ -f "$ENV_DATEI" ] && grep -v -e '^BRICK_IMAGE=' -e '^CADDY_IMAGE=' -e '^POSTGRES_IMAGE=' "$ENV_DATEI" || true
-  echo "BRICK_IMAGE=$app"; echo "CADDY_IMAGE=$caddy"; echo "POSTGRES_IMAGE=$postgres"; } > "$ENV_DATEI.new"
-cat "$ENV_DATEI.new" > "$ENV_DATEI"
-rm -f "$ENV_DATEI.new"
-echo "[image] checked and written to $ENV_DATEI: BRICK_IMAGE=$app"
-echo "[image] checked and written to $ENV_DATEI: CADDY_IMAGE=$caddy"
-echo "[image] checked and written to $ENV_DATEI: POSTGRES_IMAGE=$postgres"
+{ [ -f "$ENV_FILE" ] && grep -v -e '^BRICK_IMAGE=' -e '^CADDY_IMAGE=' -e '^POSTGRES_IMAGE=' "$ENV_FILE" || true
+  echo "BRICK_IMAGE=$app"; echo "CADDY_IMAGE=$caddy"; echo "POSTGRES_IMAGE=$postgres"; } > "$ENV_FILE.new"
+cat "$ENV_FILE.new" > "$ENV_FILE"
+rm -f "$ENV_FILE.new"
+echo "[image] checked and written to $ENV_FILE: BRICK_IMAGE=$app"
+echo "[image] checked and written to $ENV_FILE: CADDY_IMAGE=$caddy"
+echo "[image] checked and written to $ENV_FILE: POSTGRES_IMAGE=$postgres"
 # An update may need a new secret (last db_jobs_password, UPGRADE.md#jobsrolle);
 # compose.yaml does not start without the file. Existing ones stay.
-SECRETS="${GEHEIMNIS_ORDNER:-./geheimnisse}"
+SECRETS=$(setting SECRETS_DIR GEHEIMNIS_ORDNER ./geheimnisse)
 if [ -d "$SECRETS" ] && { [ ! -s "$SECRETS/db_system_password" ] || [ ! -s "$SECRETS/db_system_web_password" ] ||
   [ ! -s "$SECRETS/db_jobs_password" ]; }; then
   sh "$(dirname "$0")/setup-secrets.sh"

@@ -2,7 +2,7 @@
  * The own root CA (scripts/setup-ca.sh) applies only to BRICK_HOST,
  * its key does not stay lying around, and Caddy signs with the intermediate
  * only if ./caddy/ca is set up; without it Caddy only starts with
- * BRICK_TLS=acme or explicitly with CA_OHNE_NAMENSBESCHRAENKUNG=ja. …
+ * BRICK_TLS=acme or explicitly with CA_WITHOUT_NAME_CONSTRAINTS=yes. …
  *
  * Counter-checks (measured 03.11.2026, each alone):
  *   A  nameConstraints deleted from [wurzel] in setup-ca.sh → red:
@@ -19,8 +19,8 @@
  *   F  (03.11.2026, no silent fallback) in the startup script the branch `else …
  *      exit 1` replaced by the fallback to Caddy's CA → red: “without own CA
  *      and without switch Caddy does not start”
- *   G  in the Caddyfile `issuer {$BRICK_TLS_AUSSTELLER}` replaced by
- *      `issuer {$BRICK_TLS_AUSSTELLER:internal}` → red: “without
+ *   G  in the Caddyfile `issuer {$BRICK_TLS_ISSUER}` replaced by
+ *      `issuer {$BRICK_TLS_ISSUER:internal}` → red: “without
  *      issuer the Caddyfile is invalid” (only with Caddy)
  *   I  in setup-ca.sh the line “SHA-256 of the certificate …” deleted →
  *      red: “a root for a name …”
@@ -58,7 +58,7 @@ function setUpAccount(dir, host, more = {}) {
   return spawnSync('sh', [SCRIPT, host], {
     encoding: 'utf8',
     cwd: path.dirname(dir),
-    env: { PATH: process.env.PATH, CA_ORDNER: dir, ...more },
+    env: { PATH: process.env.PATH, CA_DIR: dir, ...more },
   });
 }
 
@@ -142,13 +142,13 @@ test('a root for a name: only this name, no IP addresses', async t => {
     );
   });
 
-  await t.test('an existing CA stays without NEU=1, the root key only on request', () => {
+  await t.test('an existing CA stays without RENEW=1, the root key only on request', () => {
     const prior = fs.readFileSync(path.join(dir, 'root.crt'), 'utf8');
     const again = setUpAccount(dir, 'nas.example.lan');
     assert.notEqual(again.status, 0);
     assert.equal(fs.readFileSync(path.join(dir, 'root.crt'), 'utf8'), prior);
     const store = path.join(tmp, 'wurzel.key');
-    const fresh = setUpAccount(dir, 'nas.example.lan', { NEU: '1', WURZEL_SCHLUESSEL: store });
+    const fresh = setUpAccount(dir, 'nas.example.lan', { RENEW: '1', ROOT_KEY_TARGET: store });
     assert.equal(fresh.status, 0, fresh.stderr);
     assert.equal(
       public_key(crypto.createPrivateKey(fs.readFileSync(store))),
@@ -230,9 +230,9 @@ test("the start script chooses own CA, acme or explicitly Caddy's CA — otherwi
       stdio: ['ignore', out, fail],
       env: {
         PATH: process.env.PATH,
-        BRICK_TLS: 'intern',
-        CA_OHNE_NAMENSBESCHRAENKUNG: 'nein',
-        VORGELAGERTER_PROXY: 'keiner',
+        BRICK_TLS: 'internal',
+        CA_WITHOUT_NAME_CONSTRAINTS: 'no',
+        UPSTREAM_PROXY: 'none',
         ...env,
       },
     });
@@ -244,7 +244,7 @@ test("the start script chooses own CA, acme or explicitly Caddy's CA — otherwi
       ended !== null ||
       (fs.existsSync(`${location}/umgebung`) &&
         (!withCa && env.BRICK_TLS === 'acme' ? true : fs.existsSync(`${vol}/root.crt`)) &&
-        /Fingerabdruck|^$/.test(fs.readFileSync(path.join(location, 'aus'), 'utf8') || ''));
+        /fingerprint|^$/.test(fs.readFileSync(path.join(location, 'aus'), 'utf8') || ''));
     for (let i = 0; i < 80 && !done(); i++) await new Promise(r => setTimeout(r, 100));
     await new Promise(r => setTimeout(r, 200));
     try {
@@ -262,10 +262,10 @@ test("the start script chooses own CA, acme or explicitly Caddy's CA — otherwi
       stdout: fs.readFileSync(path.join(location, 'aus'), 'utf8'),
       stderr: fs.readFileSync(path.join(location, 'fehl'), 'utf8'),
       root: fs.existsSync(`${vol}/root.crt`) ? fs.readFileSync(`${vol}/root.crt`, 'utf8') : null,
-      issuer: value('BRICK_TLS_AUSSTELLER'),
-      options: value('BRICK_TLS_OPTIONEN'),
-      own: environment?.includes('BRICK_CA_EIGEN=')
-        ? environment.slice(environment.indexOf('BRICK_CA_EIGEN=')).split('\n').slice(0, 7).join('\n')
+      issuer: value('BRICK_TLS_ISSUER'),
+      options: value('BRICK_TLS_OPTIONS'),
+      own: environment?.includes('BRICK_OWN_CA=')
+        ? environment.slice(environment.indexOf('BRICK_OWN_CA=')).split('\n').slice(0, 7).join('\n')
         : null,
     };
   };
@@ -277,20 +277,22 @@ test("the start script chooses own CA, acme or explicitly Caddy's CA — otherwi
     assert.equal(r.root, null, 'the app gets Caddy’s unrestricted root');
     assert.match(r.stderr, /scripts\/setup-ca\.sh/);
     assert.match(r.stderr, /BRICK_TLS=acme/);
-    assert.match(r.stderr, /CA_OHNE_NAMENSBESCHRAENKUNG=ja/);
+    assert.match(r.stderr, /CA_WITHOUT_NAME_CONSTRAINTS=yes/);
   });
-  await t.test("Caddy's CA only with CA_OHNE_NAMENSBESCHRAENKUNG=ja, with a warning", async () => {
-    const r = await run(false, { CA_OHNE_NAMENSBESCHRAENKUNG: 'ja' });
+  await t.test("Caddy's CA only with CA_WITHOUT_NAME_CONSTRAINTS=yes, with a warning", async () => {
+    const r = await run(false, { CA_WITHOUT_NAME_CONSTRAINTS: 'yes' });
     assert.equal(r.ended, null, r.stderr);
     assert.deepEqual([r.root, r.issuer, r.options, r.own], [caddysRoot, 'internal', 'sign_with_root', null]);
-    assert.match(r.stderr, /WARNUNG: Caddys eigene CA ohne Namensbeschränkung/);
+    assert.match(r.stderr, /WARNING: Caddy's own CA without name constraints/);
+    const older = await run(false, { CA_WITHOUT_NAME_CONSTRAINTS: 'ja' });
+    assert.deepEqual([older.ended, older.issuer], [null, 'internal'], 'the older value ja still counts');
   });
   await t.test('the log names the fingerprint of the root', async () => {
-    const r = await run(false, { CA_OHNE_NAMENSBESCHRAENKUNG: 'ja' });
+    const r = await run(false, { CA_WITHOUT_NAME_CONSTRAINTS: 'yes' });
     const fp = new crypto.X509Certificate(caddysRoot).fingerprint256;
     assert.match(
       r.stdout,
-      new RegExp(`SHA-256-Fingerabdruck zum Abgleich auf dem Gerät: ${fp}$`, 'm'),
+      new RegExp(`SHA-256 fingerprint to compare on the device: ${fp}$`, 'm'),
       r.stdout + r.stderr,
     );
   });
@@ -302,10 +304,10 @@ test("the start script chooses own CA, acme or explicitly Caddy's CA — otherwi
         'eigene wurzel\n',
         'internal',
         'ca local',
-        'BRICK_CA_EIGEN=root {\ncert /ca-eigen/root.crt\n}\nintermediate {\ncert /ca-eigen/zwischen-kette.crt\nkey /ca-eigen/zwischen.key\n}',
+        'BRICK_OWN_CA=root {\ncert /ca-eigen/root.crt\n}\nintermediate {\ncert /ca-eigen/zwischen-kette.crt\nkey /ca-eigen/zwischen.key\n}',
       ],
     );
-    assert.doesNotMatch(r.stderr, /WARNUNG/);
+    assert.doesNotMatch(r.stderr, /WARNING/);
   });
   await t.test('public name with acme: no own CA needed, no root for the app', async () => {
     const r = await run(false, { BRICK_TLS: 'acme', ACME_EMAIL: 'betrieb@example.org' });
@@ -347,11 +349,11 @@ test('Caddy delivers the root along', { skip: !CADDY && 'no Caddy (CADDY_BIN)' }
         BRICK_BASE_URL: 'https://nas.example.lan',
         ...(withCa
           ? {
-              BRICK_TLS_AUSSTELLER: 'internal',
-              BRICK_TLS_OPTIONEN: 'ca local',
-              BRICK_CA_EIGEN: `root {\ncert ${dir}/root.crt\n}\nintermediate {\ncert ${dir}/zwischen-kette.crt\nkey ${dir}/zwischen.key\n}`,
+              BRICK_TLS_ISSUER: 'internal',
+              BRICK_TLS_OPTIONS: 'ca local',
+              BRICK_OWN_CA: `root {\ncert ${dir}/root.crt\n}\nintermediate {\ncert ${dir}/zwischen-kette.crt\nkey ${dir}/zwischen.key\n}`,
             }
-          : { BRICK_TLS_AUSSTELLER: 'internal', BRICK_TLS_OPTIONEN: 'sign_with_root' }),
+          : { BRICK_TLS_ISSUER: 'internal', BRICK_TLS_OPTIONS: 'sign_with_root' }),
       },
     });
     p.stderr.on('data', d => {
@@ -398,7 +400,7 @@ test('Caddy delivers the root along', { skip: !CADDY && 'no Caddy (CADDY_BIN)' }
   try {
     const r = await chain(null);
     assert.ok(r, `Caddy without its own CA does not answer:\n${log}`);
-    assert.equal(r.list.length, 2, 'with CA_OHNE_NAMENSBESCHRAENKUNG=ja: leaf and Caddy’s root');
+    assert.equal(r.list.length, 2, 'with CA_WITHOUT_NAME_CONSTRAINTS=yes: leaf and Caddy’s root');
   } finally {
     p2.kill('SIGKILL');
   }
@@ -417,7 +419,7 @@ test('without an issuer the Caddyfile is invalid', { skip: !CADDY && 'no Caddy (
     ['internal', 'ca local', { module: 'internal', ca: 'local' }],
     ['acme', 'email a@example.org', { module: 'acme', email: 'a@example.org' }],
   ]) {
-    const r = adapt({ BRICK_TLS_AUSSTELLER: issuer, BRICK_TLS_OPTIONEN: options });
+    const r = adapt({ BRICK_TLS_ISSUER: issuer, BRICK_TLS_OPTIONS: options });
     assert.equal(r.status, 0, r.stderr);
     assert.deepEqual(JSON.parse(r.stdout).apps.tls.automation.policies, [
       { subjects: ['nas.example.lan'], issuers: [expected], reuse_private_keys: true },
@@ -429,7 +431,7 @@ test('Caddy keeps the key when renewing', { skip: !CADDY && 'no Caddy (CADDY_BIN
   for (const issuer of ['internal', 'acme']) {
     const r = spawnSync(CADDY, ['adapt', '--config', path.join(ROOT, 'Caddyfile'), '--adapter', 'caddyfile'], {
       encoding: 'utf8',
-      env: { PATH: process.env.PATH, BRICK_HOST: 'nas.example.lan', BRICK_TLS_AUSSTELLER: issuer },
+      env: { PATH: process.env.PATH, BRICK_HOST: 'nas.example.lan', BRICK_TLS_ISSUER: issuer },
     });
     assert.equal(r.status, 0, r.stderr);
     const [policy] = JSON.parse(r.stdout).apps.tls.automation.policies;

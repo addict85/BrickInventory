@@ -288,7 +288,7 @@ export const routes = {
   'GET /api/v2/admin/job-queue': {
     small: true,
     response: JobQueueResponse,
-    query: query({ status: Q.text(20), kind: Q.text(40) }),
+    query: query({ status: Q.text(60), kind: Q.text(40) }),
   },
   'POST /api/v2/sets/import/csv/cancel': { input: WITHOUT_BODY, response: GenericAdminResponse },
   'POST /api/v2/admin/job-schedule': {

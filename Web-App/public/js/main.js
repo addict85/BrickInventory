@@ -93,6 +93,7 @@ import './build-list-export.js';
 import './catalog.js';
 import './catalog-detail.js';
 import './mobile.js';
+import './to-top.js';
 import './actions.js';
 import './pdfviewer.js';
 import './purchase-price-display.js';

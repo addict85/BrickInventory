@@ -127,6 +127,9 @@ import java.util.concurrent.ConcurrentHashMap
  * Counter-checks, measured red as patches (patch since removed):
  *   qr-first-contact-without-retry  after the yes to the first contact the QR sign-in is not repeated
  *       → red “after the yes to the first contact the QR code signs in without a new scan”
+ * Counter-check (measured 10.12.2026):
+ *   passkey-reason  PasswordSignIn back to Message.Resource(login_passkey_error) on Failure → red “a passkey
+ *       Android refuses names Android's reason …”
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LoginViewModelTest {
@@ -714,6 +717,22 @@ class LoginViewModelTest {
         // The server's sentence, from the error layer as with the password.
         assertTrue("Error of the server", vm.loginState.value.login.errorMessage.text == "Passkeys brauchen eine Domain")
         assertTrue("Without options the Credential Manager is not asked", fake.options.isEmpty())
+    }
+
+    @Test
+    fun `a passkey Android refuses names Android's reason, a security error points to the server`() {
+        paths.responses["/api/v2/auth/passkey/login/options"] = optionsBody
+        store.url = "https://brick.example.org"
+        val vm = vm()
+        vm.password.loginPasskey(FakePasskey(PasskeyResult.Failure("TYPE_SECURITY_ERROR: The incoming request cannot be validated")))
+        val domain = vm.loginState.value.login.errorMessage as? Message.Resource
+        assertEquals(R.string.login_passkey_error_domain, domain?.id)
+        assertEquals(listOf("TYPE_SECURITY_ERROR: The incoming request cannot be validated"), domain?.values)
+        vm.password.loginPasskey(FakePasskey(PasskeyResult.Failure("TYPE_UNKNOWN: provider crashed")))
+        val other = vm.loginState.value.login.errorMessage as? Message.Resource
+        assertEquals(R.string.login_passkey_error_reason, other?.id)
+        assertEquals(listOf("TYPE_UNKNOWN: provider crashed"), other?.values)
+        assertTrue(paths.requests.toString(), paths.requests.none { it == "POST /api/v2/auth/passkey/login" })
     }
 
     @Test

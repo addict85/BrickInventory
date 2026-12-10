@@ -106,8 +106,8 @@ test('Caddy logs requests without query string and credentials, and fronts the a
         XDG_CONFIG_HOME: path.join(tmp, 'c'),
         BRICK_HOST: 'nas.example.lan',
         BRICK_BASE_URL: 'https://nas.example.lan',
-        BRICK_TLS_AUSSTELLER: 'internal',
-        BRICK_TLS_OPTIONEN: 'sign_with_root',
+        BRICK_TLS_ISSUER: 'internal',
+        BRICK_TLS_OPTIONS: 'sign_with_root',
       },
     });
     caddy.stdout.on('data', d => {

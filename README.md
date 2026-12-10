@@ -84,7 +84,7 @@ git clone https://github.com/addict85/BrickInventory.git
 cd BrickInventory/Web-App
 cp .env.example .env
 echo BRICK_HOST=nas.example.lan >> .env   # Name oder IP-Adresse des Servers
-echo VORGELAGERTER_PROXY=keiner >> .env   # oder die Adresse eines Proxys davor (README, „Proxy vor Caddy“)
+echo UPSTREAM_PROXY=none >> .env   # oder die Adresse eines Proxys davor (README, „Proxy vor Caddy“)
 sh scripts/setup-secrets.sh      # Sitzungsgeheimnis und DB-Passwörter nach ./geheimnisse/
 sudo sh scripts/setup-ca.sh          # eigene CA, die nur für BRICK_HOST gilt
 sh scripts/check-image.sh               # Signatur prüfen, Image als Digest in .env, pull (braucht cosign)
