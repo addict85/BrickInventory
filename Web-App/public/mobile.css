@@ -795,3 +795,12 @@
   #tab-parts:has(#parts-view option[value="table"]:checked) .part-card > .tile-more { grid-area: more; text-align: right; }
   #tab-parts:has(#parts-view option[value="table"]:checked) .part-card .part-qty { margin: 0; }
 }
+
+/* Room at the end of the page for "back to top" (and the add button below it): the last line scrolls out
+   above both instead of staying covered. Last in the file, so it wins over the padding rules above. */
+@media (max-width: 640px) {
+  main:not(#login-screen) { padding-bottom: calc(var(--floating-bottom) + 44px + 1rem); }
+  main:not(#login-screen):has(:is(#tab-gallery, #tab-parts, #tab-minifigs).active) {
+    padding-bottom: calc(var(--floating-bottom) + var(--floating-height) + 12px + 44px + 1rem);
+  }
+}

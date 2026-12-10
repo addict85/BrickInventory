@@ -232,6 +232,7 @@ export const READING_ACTIONS = new Set([
   'loadTokens',
   'openWantedDetail',
   'openTab',
+  'toTop',
   'openView',
   'importInto',
   'openComparison',
