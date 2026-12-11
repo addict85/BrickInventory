@@ -56,7 +56,7 @@ test('the add dialog shows the image via the proxy, adding keeps that copy', { c
     res.end(IMAGE);
   });
   testSources(t, {
-    holeSet: async n => ({
+    fetchSet: async n => ({
       set_num: n,
       name: 'Inside Santa',
       year: 2026,

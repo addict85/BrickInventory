@@ -211,7 +211,7 @@ function run(start: string, o: FetchOptions): Promise<Run> {
 }
 
 /** Whole response into memory — for API responses and small images. */
-export function holeHttps(url: string, o: FetchOptions): Promise<FetchResponse> {
+export function fetchHttps(url: string, o: FetchOptions): Promise<FetchResponse> {
   return measured(url, o, fetchWhole(url, o));
 }
 

@@ -169,7 +169,7 @@ test('new-device notices', { concurrency: 1, timeout: 120_000 }, async t => {
     const version = (await db.get('SELECT session_version FROM users WHERE id = $1', [web])).session_version;
     await webSystem.query(`INSERT INTO user_sessions (sid, sess, expire) VALUES ($1, $2, now() + interval '1 hour')`, [
       sid,
-      JSON.stringify({ cookie: {}, userId: web, sitzungsVersion: version }),
+      JSON.stringify({ cookie: {}, userId: web, sessionVersion: version }),
     ]);
     assert.equal(await open(web), 1);
     const own = crypto.randomBytes(32).toString('base64url');

@@ -355,7 +355,7 @@ test('step-up for the takeover steps', { concurrency: 1 }, async t => {
     // The recovery ended every access: a fresh login.
     const { session_version } = await db.get('SELECT session_version FROM users WHERE id = $1', [lost]);
     const again = testServer(_req, {
-      session: { userId: lost, username: names[4], isAdmin: false, sitzungsVersion: session_version },
+      session: { userId: lost, username: names[4], isAdmin: false, sessionVersion: session_version },
       t,
     }).base;
     refused(await call(again, 'DELETE /api/v2/auth/account'), 'current_password_required', 'password');

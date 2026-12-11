@@ -38,7 +38,7 @@ test('CSV import: no double booking', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
   // Adding asks no network; the held lock per set number makes a line slow.
   testSources(t, {
-    holeSet: async () => {
+    fetchSet: async () => {
       throw new Error('Network during capture');
     },
   });

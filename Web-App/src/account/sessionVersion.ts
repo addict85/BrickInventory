@@ -16,7 +16,7 @@ const remembered = (k: AccountContext) => store(k).entries;
 
 /** A second web process would otherwise keep the old version for up to five seconds: every increment
  * is announced via NOTIFY. Without a standing listen connection only the database counts (fail closed). */
-const CHANNEL = 'sitzung_version';
+const CHANNEL = 'session_version';
 const increased = (k: AccountContext) =>
   k.compartments.slot('sessionVersionSignal', () => {
     const e = processEvent('sessionVersion', CHANNEL);

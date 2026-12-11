@@ -40,7 +40,7 @@ export function buildSecondFactorRouter(d: Pick<Services, 'account' | 'factors'>
       token: header.startsWith('Bearer ') ? header.slice(7) : null,
       accesses: true,
     });
-    if (req.session?.userId) req.session.sitzungsVersion = version;
+    if (req.session?.userId) req.session.sessionVersion = version;
     d.account.hintInBackground(uid, 'second_factor_enabled');
     return { codes };
   });

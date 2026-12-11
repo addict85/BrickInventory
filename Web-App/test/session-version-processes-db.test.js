@@ -62,16 +62,16 @@ test('session version across all processes', { concurrency: 1 }, async t => {
   const done = () => {
     ready = true;
   };
-  signals.listen('sitzung_version', done);
+  signals.listen('session_version', done);
   await until(() => ready, 5000);
-  signals.unlisten('sitzung_version', done);
+  signals.unlisten('session_version', done);
   assert.ok(ready, 'the listen connection did not come about');
 
   await t.test('an increment from another process applies immediately', async () => {
     const prior = await sv.currentSessionVersion(uid);
     await higher();
     assert.equal(await sv.currentSessionVersion(uid), prior, 'precondition: the cache still holds it');
-    await otherOne.query("SELECT pg_notify('sitzung_version', 'anderer')");
+    await otherOne.query("SELECT pg_notify('session_version', 'anderer')");
     const fresh = await inDb();
     assert.ok(
       await until(async () => (await sv.currentSessionVersion(uid)) === fresh, 1000),
@@ -82,9 +82,9 @@ test('session version across all processes', { concurrency: 1 }, async t => {
   await t.test('an increment here notifies the others', async () => {
     const belongsTo = [];
     otherOne.on('notification', m => belongsTo.push(m.channel));
-    await otherOne.query('LISTEN sitzung_version');
+    await otherOne.query('LISTEN session_version');
     await _req('src/account/accessEnd.js').endAllSessions(uid);
     await until(() => belongsTo.length > 0, 1000);
-    assert.deepEqual(belongsTo.slice(0, 1), ['sitzung_version']);
+    assert.deepEqual(belongsTo.slice(0, 1), ['session_version']);
   });
 });

@@ -46,7 +46,7 @@ test('CSV import as a job', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
   // Adding asks no network; provided only so that a return to it would show.
   testSources(t, {
-    holeSet: async () => {
+    fetchSet: async () => {
       throw new Error('Network during capture');
     },
   });

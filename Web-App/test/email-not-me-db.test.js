@@ -73,7 +73,7 @@ test('„Das war ich nicht“ takes an address change back', { concurrency: 1 },
   // Every redeemed link ends the sessions: each change comes from a fresh one.
   const signedIn = async () => {
     const v = (await db.get('SELECT session_version FROM users WHERE id = $1', [uid])).session_version;
-    return testServer(_req, { session: { userId: uid, username: NAME, sitzungsVersion: v }, t }).base;
+    return testServer(_req, { session: { userId: uid, username: NAME, sessionVersion: v }, t }).base;
   };
   const requestChange = async email => {
     const r = await post(await signedIn(), '/auth/profile', { username: NAME, email, password_current: PASS }, 'PUT');

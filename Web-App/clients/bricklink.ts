@@ -1,18 +1,18 @@
 // An API client, not a router: key and quota come in through ./access.
 import crypto from 'node:crypto';
-import { holeHttps, excerpt } from '../src/infra/fetch';
+import { fetchHttps, excerpt } from '../src/infra/fetch';
 import type { ClientsAccess, KeyName } from './access';
 
 const BASE = 'https://api.bricklink.com/api/store/v1';
 
-async function getCredentials(kl: Pick<ClientsAccess, 'key'>) {
+async function getCredentials(client: Pick<ClientsAccess, 'key'>) {
   const key: KeyName[] = [
     'bricklink_consumer_key',
     'bricklink_consumer_secret',
     'bricklink_token',
     'bricklink_token_secret',
   ];
-  const rows = await Promise.all(key.map(async key => ({ key, value: await kl.key(key) })));
+  const rows = await Promise.all(key.map(async key => ({ key, value: await client.key(key) })));
   const c: Record<string, string> = {};
   rows.forEach(r => {
     c[r.key] = r.value;
@@ -73,7 +73,7 @@ class BricklinkNotReachable extends Error {
 }
 
 async function httpsGet(url: string, authHeader: string): Promise<{ status: number; body: string; target: string }> {
-  const r = await holeHttps(url, {
+  const r = await fetchHttps(url, {
     hosts: ['api.bricklink.com'],
     maxBytes: 8 * 1024 * 1024,
     timeoutMs: 20_000,
@@ -101,12 +101,12 @@ function readJson(body: string, status: number) {
 }
 
 async function bricklinkRequest(
-  kl: Pick<ClientsAccess, 'key' | 'count'>,
+  client: Pick<ClientsAccess, 'key' | 'count'>,
   method: string,
   path: string,
   queryParams: Record<string, string | number> = {},
 ) {
-  const raw = await getCredentials(kl);
+  const raw = await getCredentials(client);
   if (
     !raw.bricklink_consumer_key ||
     !raw.bricklink_consumer_secret ||
@@ -137,7 +137,7 @@ async function bricklinkRequest(
     : '';
   // Counted here, at the only exit to BrickLink: fallbacks (sold →
   // stock, set → gear → book) are calls of their own and cost their own quota.
-  const rl = await kl.count('bricklink');
+  const rl = await client.count('bricklink');
   if (!rl.allowed) throw new Error(`BrickLink Tageslimit erreicht (${rl.limit} Aufrufe/Tag)`);
   const { status, body, target } = await httpsGet(baseUrl + qs, buildAuthHeader(method, baseUrl, queryParams, creds));
   if (status >= 300 && status < 400)
@@ -154,12 +154,12 @@ async function bricklinkRequest(
 
 /** A small signed request — for the test button of the setup. */
 /** One client per access: key and quota come from there. */
-export function createBricklink(kl: Pick<ClientsAccess, 'key' | 'count'>) {
+export function createBricklink(client: Pick<ClientsAccess, 'key' | 'count'>) {
   return {
     bricklinkRequest: (method: string, path: string, queryParams: Record<string, string | number> = {}) =>
-      bricklinkRequest(kl, method, path, queryParams),
+      bricklinkRequest(client, method, path, queryParams),
     checkBricklinkAccess: async (): Promise<void> => {
-      await bricklinkRequest(kl, 'GET', '/colors/1');
+      await bricklinkRequest(client, 'GET', '/colors/1');
     },
   };
 }

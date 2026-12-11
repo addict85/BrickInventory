@@ -21,7 +21,7 @@
  * (asAccount, route via testServer) as the runtime role; test data via the owner role.
  *   B' (13.11.) B repeated via the set-up sources → red: “the request asks
  *      no network …” (name „Testset“ already in the request) and “the job …”
- *   G  (13.11.) in setAngaben() (rebrickableCatalog.ts) again the imported holeSet
+ *   G  (13.11.) in setAngaben() (rebrickableCatalog.ts) again the imported fetchSet
  *      instead of quellen(k) → red: “the job completes …” (no network call counted)
  *   H  (29.11.) in rememberCatalogPlaceholder() the set_catalog row again without
  *      image_url → red: “the new set has its image address before the job runs”
@@ -49,7 +49,7 @@ test('add a set without network and without a race', { concurrency: 1 }, async t
   // Every source in the network set up and counted.
   const net = [];
   testSources(t, {
-    holeSet: async sn => {
+    fetchSet: async sn => {
       net.push(`rebrickable ${sn}`);
       if (sn === OFFLINE) throw Object.assign(new Error('offline'), { code: 'ECONNREFUSED' });
       return { set_num: sn, name: 'Testset', year: 2020, theme_id: 990001, num_parts: 10, set_img_url: null };

@@ -32,13 +32,13 @@ export function buildDataFilesRouter(d: Pick<Services, 'household' | 'account' |
   // The main account sees the uploads of its sub-accounts, not the other way round. A
   // first segment without a user id is rejected.
   router.get(
-    '/data/uploads/*pfad',
+    '/data/uploads/*path',
     noStore,
     requireLoginOrToken,
     inboundLock,
     async (req: WildcardRequest, res: Response) => {
       const userId = signedInUserId(req);
-      const segments = pathSegments(req, 'pfad');
+      const segments = pathSegments(req, 'path');
       const filePath = safeDataPath('uploads', segments);
       if (!filePath || !/^\d+$/.test(segments[0] ?? '')) return fileMissing(res);
       const owner = Number(segments[0]);
@@ -53,11 +53,11 @@ export function buildDataFilesRouter(d: Pick<Services, 'household' | 'account' |
   // Stored shared, but under the set number: only for sets in the own scope,
   // otherwise the same 404 as for a missing file.
   router.get(
-    '/data/instructions/*pfad',
+    '/data/instructions/*path',
     requireLoginOrToken,
     inboundLock,
     async (req: WildcardRequest, res: Response) => {
-      const segments = pathSegments(req, 'pfad');
+      const segments = pathSegments(req, 'path');
       const filePath = safeDataPath('instructions', segments);
       if (!filePath || !(await d.images.instructionReleased(signedInUserId(req), segments))) return fileMissing(res);
       asAttachment(res, filePath);

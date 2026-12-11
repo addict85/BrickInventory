@@ -1,7 +1,7 @@
 /** Images from the CDNs (Rebrickable, BrickLink, Brickset, LEGO): host list,
  * headers and connection pool in one place instead of per caller. */
 import https from 'node:https';
-import { openHttps, holeHttps, type FetchStream, type FetchResponse } from '../src/infra/fetch';
+import { openHttps, fetchHttps, type FetchStream, type FetchResponse } from '../src/infra/fetch';
 import { ALLOWED_IMAGE_HOSTS } from '../src/infra/foreignAddresses';
 import { publicLookup } from '../src/infra/targetAddress';
 
@@ -60,5 +60,5 @@ export function openImage(url: string, o: ImageFetch): Promise<FetchStream> {
 
 /** The whole image in memory: for small set images. */
 export function fetchImage(url: string, o: ImageFetch): Promise<FetchResponse> {
-  return holeHttps(url, options(o));
+  return fetchHttps(url, options(o));
 }

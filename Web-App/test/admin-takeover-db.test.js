@@ -280,7 +280,7 @@ test('admin takes over an account', { concurrency: 1, timeout: 180_000 }, async 
     inTime(await callFn('PUT', `/users/${vw}/password`, { password: NEW, admin_password: PASS }));
     const version = (await db.get('SELECT session_version AS v FROM users WHERE id = $1', [vw])).v;
     const target = testServer(_req, {
-      session: { userId: vw, username: names[2], isAdmin: true, sitzungsVersion: version },
+      session: { userId: vw, username: names[2], isAdmin: true, sessionVersion: version },
       t,
     }).base.replace('localhost', '127.0.0.1');
     const qr = await callFn('POST', '/qr-token', { password: PASS, code: owned[0] }, target);

@@ -1,0 +1,22 @@
+/** Sessions stored before the English names carry `sitzungsVersion`/`angemeldetAm`. Migration 0154
+ * renames them in the store; a request served by a process of the previous version can still write
+ * them back during the rollout, so the session middleware adopts them once. The new name wins. */
+type StoredSession = { sessionVersion?: number; signedInAt?: number } & Record<string, unknown>;
+
+const LEGACY = { sitzungsVersion: 'sessionVersion', angemeldetAm: 'signedInAt' } as const;
+
+export function adoptLegacySessionNames(s: StoredSession): void {
+  for (const [old, now] of Object.entries(LEGACY)) {
+    if (!(old in s)) continue;
+    if (typeof s[now] !== 'number' && typeof s[old] === 'number') s[now] = s[old] as number;
+    delete s[old];
+  }
+}
+
+/** Right after the session store, before the version check reads `sessionVersion`. */
+export function legacySessionNames() {
+  return (req: { session?: object }, _res: unknown, next: () => void) => {
+    if (req.session) adoptLegacySessionNames(req.session as StoredSession);
+    next();
+  };
+}

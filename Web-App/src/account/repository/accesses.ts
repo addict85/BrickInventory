@@ -286,7 +286,7 @@ export interface SessionRow {
 /** The account's browser sessions; `sid` is the stored hash, never the cookie value. */
 export function sessionsOfAccount(db: DbInterface, userId: number): Promise<SessionRow[]> {
   return db.all<SessionRow>(
-    `SELECT sid, sess::jsonb->>'device' AS device, sess::jsonb->>'angemeldetAm' AS signed_in_ms,
+    `SELECT sid, sess::jsonb->>'device' AS device, sess::jsonb->>'signedInAt' AS signed_in_ms,
             COALESCE(sess::jsonb->>'isAdmin' = 'true', false) AS is_admin, expire
        FROM user_sessions WHERE sess::jsonb->>'userId' = $1 AND expire > NOW() ORDER BY expire DESC`,
     [String(userId)],
@@ -301,7 +301,7 @@ export async function endSessionRow(db: DbInterface, userId: number, sid: string
   ).changes;
   if (gone)
     await db.run(
-      `UPDATE user_sessions SET sess = jsonb_set(sess::jsonb, '{sitzungsVersion}', to_jsonb($2::int))::json
+      `UPDATE user_sessions SET sess = jsonb_set(sess::jsonb, '{sessionVersion}', to_jsonb($2::int))::json
         WHERE sess::jsonb->>'userId' = $1`,
       [String(userId), version],
     );

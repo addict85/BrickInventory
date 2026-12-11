@@ -1,6 +1,6 @@
 /** Google's revocation list of attestation keys. Only this host, no
  * redirect: a list from a foreign source could release revoked chains. */
-import { holeHttps } from '../src/infra/fetch';
+import { fetchHttps } from '../src/infra/fetch';
 
 const REVOCATION_LIST = 'https://android.googleapis.com/attestation/status';
 const HOSTS = ['android.googleapis.com'] as const;
@@ -9,7 +9,7 @@ const HOSTS = ['android.googleapis.com'] as const;
 export type RevocationFetch = (signal?: AbortSignal) => Promise<Buffer>;
 
 export const revocationListFetch: RevocationFetch = async signal => {
-  const r = await holeHttps(REVOCATION_LIST, {
+  const r = await fetchHttps(REVOCATION_LIST, {
     hosts: HOSTS,
     maxBytes: 8 * 1024 * 1024,
     timeoutMs: 60_000,

@@ -29,7 +29,7 @@ const { httpsStub, reply } = require('./helpers/https-stub');
 const M = _req('src/infra/metrics.js');
 const { metricsEndpoint } = _req('src/http/metrics.js');
 const { registerCollectors, startMetricsServer } = _req('startup/metrics.js');
-const { holeHttps } = _req('src/infra/fetch.js');
+const { fetchHttps } = _req('src/infra/fetch.js');
 
 /** The value of one series, or undefined. */
 function value(text, name, labels) {
@@ -132,8 +132,8 @@ test('metrics', { concurrency: 1 }, async t => {
     M.resetMetrics();
     await httpsStub(st, (_c, res) => reply(res, 503, 'weg'));
     const o = { hosts: ['rebrickable.com'], maxBytes: 1000, timeoutMs: 5000 };
-    assert.equal((await holeHttps('https://rebrickable.com/api/v3/lego/sets/', o)).status, 503);
-    await assert.rejects(holeHttps('https://angreifer-123.example.org/x', o), /not allowed/);
+    assert.equal((await fetchHttps('https://rebrickable.com/api/v3/lego/sets/', o)).status, 503);
+    await assert.rejects(fetchHttps('https://angreifer-123.example.org/x', o), /not allowed/);
     const text = await M.renderMetrics();
     assert.equal(value(text, 'external_requests_total', { host: 'rebrickable.com', outcome: '5xx' }), 1);
     assert.equal(value(text, 'external_requests_total', { host: 'other', outcome: 'address' }), 1);

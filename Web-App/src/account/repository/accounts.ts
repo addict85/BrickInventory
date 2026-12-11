@@ -554,7 +554,7 @@ export async function deleteOtherSessions(
     await db.run("DELETE FROM user_sessions WHERE sess::jsonb->>'userId' = $1 AND sid <> $2", [String(uid), ownSidHash])
   ).changes;
   await db.run(
-    `UPDATE user_sessions SET sess = jsonb_set(sess::jsonb, '{sitzungsVersion}', to_jsonb($3::int))::json
+    `UPDATE user_sessions SET sess = jsonb_set(sess::jsonb, '{sessionVersion}', to_jsonb($3::int))::json
       WHERE sid = $2 AND sess::jsonb->>'userId' = $1`,
     [String(uid), ownSidHash, version],
   );

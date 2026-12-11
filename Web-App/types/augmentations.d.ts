@@ -12,7 +12,7 @@ declare module 'express-session' {
     username?: string;
     isAdmin?: boolean;
     /** Time of login (ms), basis of the maximum duration */
-    angemeldetAm?: number;
+    signedInAt?: number;
     /** "Firefox · Windows" at login, for the device list (src/account/deviceSummary.ts). */
     device?: string;
     /** Last request of an admin session, to the minute (src/account/sessionDeadline.ts). */
@@ -20,7 +20,7 @@ declare module 'express-session' {
     /** Start password not yet replaced; undefined for sessions from before the field. */
     mustChangePassword?: boolean;
     /** users.session_version at login; if it differs, the session has ended. */
-    sitzungsVersion?: number;
+    sessionVersion?: number;
     /** One forced first-run step that needs no further proof (src/account/http/onboardingProof.ts). */
     onboardingProof?: { step: 'password_change' | 'second_factor_setup'; until: number };
     /** Revealing vouchers stays open until `until` (sliding), never past `max` (src/account/http/revealRelease.ts). */

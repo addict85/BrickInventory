@@ -92,7 +92,7 @@ test('a preview that cannot be served falls back instead of 500', async t => {
   const d = { account: {}, images: { cdnForMissingImage: async (/** @type {string} */ p) => cdn[p] ?? null } };
 
   const app = express();
-  app.get('/images/*pfad', (req, res) => {
+  app.get('/images/*path', (req, res) => {
     Object.assign(req, { session: { userId: 1 } });
     return deliverImage(d, req, res);
   });

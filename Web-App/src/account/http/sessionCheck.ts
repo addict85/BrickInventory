@@ -15,7 +15,7 @@ export function checkSessionVersion(account: AccountServices) {
     const s = req.session;
     if (!s?.userId) return next();
     try {
-      if ((await account.sessions.currentVersion(s.userId)) === (s.sitzungsVersion ?? 0)) return next();
+      if ((await account.sessions.currentVersion(s.userId)) === (s.sessionVersion ?? 0)) return next();
     } catch (e) {
       return next(busy(e));
     }

@@ -34,7 +34,7 @@ test('after the stream no step of the progress dialog hangs on active', { concur
   await catalogSet(db, SN, { name: 'Probe' });
   // Rebrickable and Brickset at the wiring: the catalog has no image yet, so the stream fetches it.
   testSources(t, {
-    holeSet: async n => ({ set_num: n, name: 'Probe', year: 2020, theme_id: 1, num_parts: 10, set_img_url: null }),
+    fetchSet: async n => ({ set_num: n, name: 'Probe', year: 2020, theme_id: 1, num_parts: 10, set_img_url: null }),
     getThemeName: async () => 'City',
     brickset: { setDetails: async () => null },
   });

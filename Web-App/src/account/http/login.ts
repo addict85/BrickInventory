@@ -66,12 +66,12 @@ async function saveNewSession(
   data: Parameters<typeof establishSession>[2],
 ): Promise<void> {
   // Without an answer 0: when in doubt, the comparison signs out the next request.
-  const sitzungsVersion =
+  const sessionVersion =
     (await account.sessions
       .versionFromDb(data.userId)
-      .catch(reportAndDeliver<number | null>('anmeldung:sitzungsVersion', 0))) ?? 0;
+      .catch(reportAndDeliver<number | null>('login:sessionVersion', 0))) ?? 0;
   const device = deviceSummary(req.get?.('user-agent'));
-  const extra = { angemeldetAm: account.clock.now(), sitzungsVersion, ...(device ? { device } : {}) };
+  const extra = { signedInAt: account.clock.now(), sessionVersion, ...(device ? { device } : {}) };
   return new Promise((resolve, reject) => {
     if (!req.session?.regenerate) {
       // Only in tests without express-session: in operation the middleware sits in front.

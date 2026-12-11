@@ -19,6 +19,7 @@ import {
   sessionIdleMs,
   sessionIdleSec,
   sessionMaxDuration,
+  legacySessionNames,
 } from '../src/account';
 import { startPageStyleHash, type ProfileServices } from '../src/profile';
 import { checkSessionVersion } from '../src/account/http/sessionCheck';
@@ -238,6 +239,7 @@ export function sessionInPostgres(pool: Pool, secret: string, k: AppConfig, cloc
 function sessionRow(app: express.Express, store: RequestHandler, account: AccountServices, k: AppConfig): void {
   app.use(deviceCookieWriter(k));
   app.use(store);
+  app.use(legacySessionNames());
   app.use(checkSessionVersion(account));
   app.use(sessionMaxDuration(sessionDeadlines(k), account.clock));
 }

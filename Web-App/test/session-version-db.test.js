@@ -34,7 +34,7 @@ const pgSession = require(path.join(ROOT, 'node_modules', 'connect-pg-simple'))(
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
 
 const NAMES = ['sv_chef', 'sv_second', 'sv_nutzer'];
-const PW = 'sitzungsVersion-1';
+const PW = 'sessionVersion-1';
 
 test('ended sessions stay ended, even when written back', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;

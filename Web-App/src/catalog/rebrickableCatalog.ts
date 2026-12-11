@@ -26,7 +26,7 @@ export async function setDetails(k: CatalogContext, setNumber: string) {
   // the real name on the next capture. A re-query happens at most daily.
   if (cached?.name && cached.name !== `Set ${n}`) return cached;
   if (cached?.fetched_at && k.clock.now() - new Date(cached.fetched_at).getTime() < 86_400_000) return null;
-  const data = await k.externalSources.sources.holeSet(n);
+  const data = await k.externalSources.sources.fetchSet(n);
   if (!data) {
     await k.rebrickableCache.rememberUnknownSet(n, !!(await k.externalSources.sources.getRbKey()));
     return null;

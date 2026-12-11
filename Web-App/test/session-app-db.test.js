@@ -84,7 +84,7 @@ test('session periods in the real app', { concurrency: 1 }, async t => {
 
   await t.test('after the maximum duration nobody is logged in anymore', async () => {
     const { sid } = await row();
-    await db.run(`UPDATE user_sessions SET sess = jsonb_set(sess::jsonb, '{angemeldetAm}', '1')::json WHERE sid = $1`, [
+    await db.run(`UPDATE user_sessions SET sess = jsonb_set(sess::jsonb, '{signedInAt}', '1')::json WHERE sid = $1`, [
       sid,
     ]);
     assert.equal(await who(), false);
