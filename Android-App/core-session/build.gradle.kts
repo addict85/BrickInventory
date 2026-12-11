@@ -22,5 +22,18 @@ dependencies {
 
     testFixturesImplementation(project(":core-data-api"))
     testFixturesImplementation(libs.kotlinx.coroutines.android)
-    // SessionService is tested in core-state: its tests assemble it together with the scope.
+    // SessionService's own steps are tested here with fakes for the scope above; 401, expiry and rights in core-state.
+    testImplementation(project(":core-data"))
+    testImplementation(testFixtures(project(":core-data")))
+    testImplementation(project(":core-network"))
+}
+
+// This module's own tests alone, measured line coverage rounded down: it may rise, never sink. The root
+// rule (koverVerifyApp over all modules) let code here go untested as long as other modules made up for it.
+kover {
+    reports {
+        variant("app") {
+            verify { rule { minBound(50) } }
+        }
+    }
 }
