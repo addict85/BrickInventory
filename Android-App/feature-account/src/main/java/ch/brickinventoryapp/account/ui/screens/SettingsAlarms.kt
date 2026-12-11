@@ -32,7 +32,6 @@ import ch.brickinventoryapp.ui.components.Announcement
 import ch.brickinventoryapp.ui.components.ExplainText
 import ch.brickinventoryapp.ui.components.LockReason
 import ch.brickinventoryapp.ui.components.Prompt
-import ch.brickinventoryapp.ui.components.SegmentChoice
 import ch.brickinventoryapp.ui.components.SettingsCard
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.withFont
@@ -42,6 +41,7 @@ import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.ui.util.NumericInput
 import ch.brickinventoryapp.ui.util.fmtInput
 import ch.brickinventoryapp.ui.util.fmtMoney
+import ch.brickinventoryapp.uiinventory.ui.AlarmDirectionChoice
 import ch.brickinventoryapp.uiinventory.ui.ConditionRow
 import ch.brickinventoryapp.uiinventory.ui.FinanceImage
 import coil3.ImageLoader
@@ -136,11 +136,8 @@ private fun PriceAlarmRow(
         // "threshold" instead of naming it a second time.
         val number = AlarmInput.number(value)
         // The direction can be toggled as in the web app; saved right away.
-        SegmentChoice(
-            options = listOf(AlarmDirection.BELOW to stringResource(R.string.detail_alert_chip_below),
-                              AlarmDirection.OVER to stringResource(R.string.detail_alert_chip_above)),
-            chosen = a.direction,
-            onChoice = { newValue -> if (newValue != a.direction) actions.changeAlarmThreshold(a.setNumber, a.condition, newValue, number ?: a.threshold) },
+        AlarmDirectionChoice(
+            chosen = a.direction, onChoice = { newValue -> if (newValue != a.direction) actions.changeAlarmThreshold(a.setNumber, a.condition, newValue, number ?: a.threshold) },
             modifier = Modifier.amountWidth(),
         )
         AlarmThresholdField(a, value, number, actions) { value = it }
@@ -257,9 +254,7 @@ private fun AlarmCreate(actions: SettingsActions) {
         modifier = Modifier.amountWidth(),
     )
     ConditionRow(condition = condition, onConditionChange = { condition = it }, modifier = Modifier.amountWidth())
-    SegmentChoice(
-        options = listOf(AlarmDirection.BELOW to stringResource(R.string.detail_alert_chip_below),
-                          AlarmDirection.OVER to stringResource(R.string.detail_alert_chip_above)),
+    AlarmDirectionChoice(
         chosen = direction, onChoice = { direction = it }, modifier = Modifier.amountWidth(),
     )
     OutlinedTextField(

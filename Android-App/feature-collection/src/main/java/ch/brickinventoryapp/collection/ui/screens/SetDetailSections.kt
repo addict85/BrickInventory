@@ -49,6 +49,7 @@ import ch.brickinventoryapp.ui.util.fmtInput
 import ch.brickinventoryapp.ui.util.fmtInt
 import ch.brickinventoryapp.ui.util.fmtMoney
 import ch.brickinventoryapp.uiinventory.ui.AcquisitionSummarySection
+import ch.brickinventoryapp.uiinventory.ui.AlarmDirectionChoice
 import ch.brickinventoryapp.uiinventory.ui.DetailRow2
 import ch.brickinventoryapp.uiinventory.ui.LocationField
 import ch.brickinventoryapp.uiinventory.ui.MarketPriceByCondition
@@ -370,11 +371,8 @@ internal fun LazyListScope.setDetailAlarmSection(
             // Segments instead of a picker field: exactly two options, both readable
             // without expanding. The direction only goes along if a threshold is given — otherwise
             // the call would amount to a delete.
-            SegmentChoice(
-                options = listOf(AlarmDirection.BELOW to stringResource(R.string.detail_alert_chip_below),
-                                  AlarmDirection.OVER to stringResource(R.string.detail_alert_chip_above)),
-                chosen = direction,
-                onChoice = { newValue -> direction = newValue
+            AlarmDirectionChoice(
+                chosen = direction, onChoice = { newValue -> direction = newValue
                     if (threshold.isNotBlank()) onSet(setNumber, newValue, threshold, condition) },
             )
             // Below the chips at full width: next to them there was no room left at large font size.

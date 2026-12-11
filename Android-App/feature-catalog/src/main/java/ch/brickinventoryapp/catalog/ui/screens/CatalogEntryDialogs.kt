@@ -16,10 +16,10 @@ import ch.brickinventoryapp.model.domain.EntryRequest
 import ch.brickinventoryapp.model.domain.MemberView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.AddDialog
-import ch.brickinventoryapp.ui.components.SegmentChoice
 import ch.brickinventoryapp.ui.components.announce
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.util.NumericInput
+import ch.brickinventoryapp.uiinventory.ui.AlarmDirectionChoice
 import ch.brickinventoryapp.uiinventory.ui.ConditionRow
 import ch.brickinventoryapp.uiinventory.ui.OwnerPicker
 import ch.brickinventoryapp.uiinventory.ui.StorageLocationEntry
@@ -143,11 +143,8 @@ internal fun WantedItemDialog(
         HorizontalDivider()
         Text(stringResource(R.string.detail_alert),
              style = MaterialTheme.typography.labelLarge)
-        SegmentChoice(
-            options = listOf(AlarmDirection.BELOW to stringResource(R.string.detail_alert_chip_below),
-                              AlarmDirection.OVER to stringResource(R.string.detail_alert_chip_above)),
-            chosen = direction,
-            onChoice = { direction = it },
+        AlarmDirectionChoice(
+            chosen = direction, onChoice = { direction = it },
         )
         // A threshold is a price — the same input rule and
         // the same keyboard as everywhere (util/NumericInput.kt).
