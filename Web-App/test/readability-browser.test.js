@@ -3,7 +3,7 @@
  *
  * Counter-checks (measured on 27.10.):
  *   A  --on-primary removed in themes/werkbank.css → red: „werkbank: Primärknopf"
- *   B  .lerr again with --r500 → red: „Anmeldefehler"
+ *   B  .lerr again with --r500 → red: “contrast, file fields and tile font”
  *   C  .file-hidden with display:none → red: „Datei-Feld fokussierbar"
  *   D  (28.10.) :focus-visible again 2px in var(--b600) → red: „Fokusring hell: 2px“
  *   F  (28.10.) .cond-new again with var(--g600) → red: „hell: Etikett Neu 3:1“;

@@ -4,7 +4,7 @@
  * back to the login form.
  *
  * Counter-check (measured 31.10.2026): in checkAuth() the line `if (angemeldetesKonto) return;`
- * removed → red: „die App bleibt sichtbar“ (#app has display: none, the
+ * removed → red: “a late startup response "not logged in" does not end the fresh login” (#app has display: none, the
  * login form stands there again). On 11.11.2026 repeated with settle() instead of a 5 s pause:
  * red as well.
  */

@@ -3,7 +3,7 @@
  * import process is handed into the catalog sync by the handler table.
  *
  * Counter-check (measured 15.11.2026): in startup/wiring.ts
- * `d.catalog.jobKinds('')` instead of the path → red: “the catalog sync gets the import process”.
+ * `d.catalog.jobKinds('')` instead of the path → red: “the catalog reconciliation gets the import process”.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

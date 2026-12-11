@@ -8,8 +8,7 @@
  *      → red: “a prefix of the identifier is rejected” (200 instead of 400)
  *   B  (26.11.2026) a password check back into DELETE /settings/tokens/:tokenId
  *      → red: “a foreign access ends without password …” (400 instead of 200)
- *   C  hintInBackground() deleted on revocation → red: “… the owner
- *      gets a hint”
+ *   C  hintInBackground() deleted on revocation → red: “a foreign access ends without password, and the owner gets a notice”
  *   D  in andere-beenden `null` instead of the own hash passed to
  *      deleteOtherAccesses → red: “all others: … the own one stays”
  *   E  deleteAccess without `user_id = $1` → red: “a foreign account

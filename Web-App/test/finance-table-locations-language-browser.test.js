@@ -6,22 +6,22 @@
  *
  * Counter-checks (measured 05.11.2026, each alone, bundle rebuilt):
  *   A  .tw without position:relative AND the media rule for 641–1100 px
- *      deleted → red: “finances table without sideways scrolling” (page 913,
+ *      deleted → red: “finance table without horizontal scrolling at 683, 820, 1024 and 1280 px” (page 913,
  *      1034, 1050 px wide at 683, 820, 1024 px). A alone stays green: the
  *      tablet rule already makes the table fit.
  *   B  only the media rule deleted → red: the same check (the table
  *      scrolls in its box, “Stand” lies outside)
  *   C  locale() again with fallback 'de-CH' → red: “number format …”,
- *      “foreign currency …” and “language switch …” (placeholder “z. B. 79.99”)
+ *      “foreign currency …” and “a language change rebuilds generated select fields, aria-label and placeholders” (placeholder “z. B. 79.99”)
  *   D  einstandZelle() without the branch for kaufpreis_original → red:
  *      “foreign currency and tile …”
  *   E  loadLocations() fills the select from /v2/storage again → red:
  *      “new storage location …”
  *   F  the listener on languageChanged in account-locations.js deleted → red:
- *      “language switch …” (afterwards also the two following ones, the page stays
+ *      “a language change rebuilds generated select fields, aria-label and placeholders” (afterwards also the two following ones, the page stays
  *      English)
  *   G  data-i18n-aria not evaluated → red: the same three
- *   H  reportHits() deleted in renderGallery → red: “hit count …”
+ *   H  reportHits() deleted in renderGallery → red: “number of hits after the search in a live region”
  *   I  the owner line deleted in the set detail → red: “set detail names …”
  *   K  .button-filled back to flex:1 → red: “wishlist item dialog …” (text
  *      wider than the button)

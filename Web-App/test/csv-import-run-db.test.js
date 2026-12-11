@@ -8,8 +8,7 @@
  *
  * Counter-checks (measured on 28.10.2026, repeated on 29.10. after the move into the
  * job — both red again):
- *   A  `isTimeout` back into the retry condition → red: “after a
- *      timeout no second attempt” (2 calls)
+ *   A  `isTimeout` back into the retry condition → red: “no second attempt after a timeout” (2 calls)
  *   B  jobUpdate in the loop without `run` (all three calls in
  *      runCsvImportFrom) → red: “a superseded run stops” (the old
  *      run kept booking all five sets)

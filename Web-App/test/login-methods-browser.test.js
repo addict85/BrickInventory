@@ -7,7 +7,7 @@
  *
  * Counter-checks (measured 14.11.2026, bundle rebuilt):
  *   A  in checkRegistrationEnabled the check `lauf !== _loginMethodsRun`
- *      removed → red: „die jüngste Antwort gilt“ (link-forgot hidden)
+ *      removed → red: “login methods: the most recent response applies” (link-forgot hidden)
  *   B  `dataset.loginMethods = 'loaded'` removed → red: timeout
  *      „Anmeldewege eingetragen“
  */

@@ -3,8 +3,8 @@
  * font. Own file because startApp closes the pool at the end.
  *
  * Counter-checks (measured 13.11.2026, each alone):
- *   P  mobile.css again `.ptitle { overflow-wrap: anywhere }` → red: break after “Backg” without hyphen
- *   Q  en.js 'parts.stat.colors' back to 'Colors' → red: “American spelling”
+ *   P  mobile.css again `.ptitle { overflow-wrap: anywhere }` → red: break after “English UI: wrapping and terms” without hyphen
+ *   Q  en.js 'parts.stat.colors' back to 'Colors' → red: “English UI: wrapping and terms”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

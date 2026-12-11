@@ -4,7 +4,7 @@
  * Counter-checks (seen red, each alone):
  *   A  fromUs() always returns true → red “an extension triggers no error with us”
  *   B  fromUs() without the slash after the origin → red “a foreign host with our name …”
- *   C  the fromUs() check removed from the 'error' listener → red “… (error)” cases
+ *   C  the fromUs() check removed from the 'error' listener → red “an extension triggers no error with us”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

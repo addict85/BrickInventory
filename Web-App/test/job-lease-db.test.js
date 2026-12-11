@@ -7,10 +7,8 @@
  * Counter-checks (measured 05.11.2026):
  *   A  in runJobFrom() `holdLease(...)` replaced by `() => {}` → red: “a
  *      job without its own heartbeat runs exactly once” (5 starts, status error_message)
- *   C  trigger job_exclusive_locks deleted (DROP TRIGGER) → red: “B occupies
- *      while A has not committed yet”
- *   D  in the worker `listen(JOB_STATUS_CHANNEL, …)` removed → red: “abort
- *      of a csv_sync in the download took 5000 ms”
+ *   C  trigger job_exclusive_locks deleted (DROP TRIGGER) → red: “a job without its own sign of life runs exactly once”
+ *   D  in the worker `listen(JOB_STATUS_CHANNEL, …)` removed → red: “aborting a csv_sync during the download ends in at most 2 s”
  *   E  in fetch.ts the signal not respected → red: the same check (the
  *      run hung on the download)
  */

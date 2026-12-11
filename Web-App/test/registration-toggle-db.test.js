@@ -5,8 +5,8 @@
  *
  * Counter-checks (measured 01.11.2026):
  *   A  routes/auth.ts at state e21f747 (lock only at `=== '0'`) → red from
- *      „ohne Zeile bleibt sie zu" on (account created, 200)
- *   B  registrationOpen() with `!== '0'` → red: „ohne Zeile …" and “"false"
+ *      “without mail sending it stays closed and cannot be switched on” on (account created, 200)
+ *   B  registrationOpen() with `!== '0'` → red: “"1" opens it” and “"false"
  *      is closed” (the display reports enabled: true)
  *   C  isValidGlobalValue() always delivers true → red: “the form only takes
  *      0 or 1” (200, "false" stored)

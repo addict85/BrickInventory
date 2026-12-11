@@ -6,9 +6,8 @@
  *
  * Counter-checks (measured on 30.10.2026):
  *   A  the catch-up loop over _handlers removed in connect() → red:
- *      „beim Verbinden fragt der Handler einmal von sich aus“
- *   B  quoteIdent() lets every name through → red: „ein Kanalname mit
- *      Leerzeichen wird abgewiesen“ (afterwards the run hangs on the invalid channel)
+ *      “missed signals are caught up when connecting”
+ *   B  quoteIdent() lets every name through → red: “when sending, channel and payload are bound, not inserted” (afterwards the run hangs on the invalid channel)
  * Counter-checks (22.11.2026, each alone):
  *   D  notifyVia builds `SELECT pg_notify('${channel}', '${payload}')` → red “when sending, channel and
  *      payload are bound …” (nothing arrives)

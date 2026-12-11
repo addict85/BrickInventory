@@ -8,8 +8,7 @@
  * Counter-checks (measured on 04.11.2026, one change each, reverted afterwards):
  *   A  (30.11.2026) checkStepUp() asks for the password even with a factor → red:
  *      “with a second factor its code” (400 second_factor_required … instead of 200)
- *   B  deleteOwnAccount() without the administrator condition → red: “the last
- *      administrator stays”
+ *   B  deleteOwnAccount() without the administrator condition → red: “the last admin stays”
  *   C  deleteOpenRegistrations() without `registration_pending` → red:
  *      “unconfirmed registrations …” (the account with a new address is gone)
  *   D  the step missing in cleanupDaily() → red: the same check

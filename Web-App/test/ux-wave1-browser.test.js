@@ -20,7 +20,7 @@
  *   G  SERVED without [data-change] → red: “offline” (#m-qty free); updateInert() returning at
  *      once → red: “delete rule” (dialog below not inert) and “inert background”; announce()
  *      always polite → red: “inert background and live regions”
- *   H  monitor.js back to alert() → red: “no alert”
+ *   H  monitor.js back to alert() → red: “no browser alert: a blocked pop-up is a toast”
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
 const test = require('node:test');

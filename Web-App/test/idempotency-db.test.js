@@ -9,7 +9,7 @@
  *      “repetition does not act twice" (quantity 4 instead of 3), no replay header
  *   B  in begin() the fingerprint comparison removed → red:
  *      “different content under the same key" (200 instead of 422)
- *   C  end() also remembers 5xx → red: “a server error frees the key"
+ *   C  end() also remembers 5xx → red: “a server error releases the key, a 4xx is remembered”
  *   D  cleanupIdempotency without deadline (delete everything) → red: the fresh entry is missing
  *   E  EXPIRY_HOURS back to 24 → red: “the server keeps keys as long as shared/ promises”; cleanup
  *      with EXPIRY_HOURS - 2 → red: “a key within the deadline survives the cleanup”

@@ -6,16 +6,14 @@
  * (CHECK_CONTRACT not 1) the response goes out unchecked.
  *
  * Counter-checks (measured 31.10.2026):
- *   A  in checkContract() `pruefe('Antwort', …)` commented out → red: “a
- *      deviating response becomes 500” (200 instead of 500)
+ *   A  in checkContract() `pruefe('Antwort', …)` commented out → red: “a deviating response becomes a 500” (200 instead of 500)
  *   B  the query of k.checkContract in checkContract() removed → red: “in production
  *      the response goes out unchecked” (500 instead of 200)
  *   C  in checkContract() `res.statusCode < 300` omitted → red: “an
  *      error response is not checked against the success schema”
  *   E  in responseAgainstContract() again `|| !config().checkContract` per request →
  *      red: “the check is decided when the app is built” (200 instead of 500)
- *   D  the line `pruefe('Fehlerantwort', …)` deleted → red: “an
- *      error response without code becomes 500” (404 instead of 500; measured 05.11.2026)
+ *   D  the line `pruefe('Fehlerantwort', …)` deleted → red: “an error response without a code becomes a 500” (404 instead of 500; measured 05.11.2026)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

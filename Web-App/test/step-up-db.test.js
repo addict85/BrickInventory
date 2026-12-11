@@ -21,7 +21,7 @@
  *   H  requireStepUp() removed from POST /auth/token-create → red: “lasting access: without
  *      proof, wrong and right password” and “lasting access with a factor …” (500 undecided)
  *   I  the same in POST /auth/qr-token → red: the same two tests
- *   J  passkey register/options back to “proof only with TOTP” → red: “lasting access: without
+ *   J  passkey register/options back to “without a factor a passkey deletes only with the password” → red: “lasting access: without
  *      proof, wrong and right password”; the same for DELETE /passkeys/:id → red: “without a
  *      factor a passkey deletes only with the password”
  *   K  requireStepUp() reading `code` instead of the route's `factor_code` → red: “an app token

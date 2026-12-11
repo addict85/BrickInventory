@@ -6,7 +6,7 @@
  *
  * Counter-check (measured 13.11.2026):
  *   A  in middleware.ts the role not passed to fingerprint() → red:
- *      “an app token does not get the administrator response” (200 with
+ *      “idempotency: admin responses only for the admin role” (200 with
  *      Idempotent-Replay instead of 422)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.

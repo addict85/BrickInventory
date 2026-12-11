@@ -4,8 +4,8 @@
  * admin an access to foreign accounts for 48 hours.
  *
  * Counter-checks (measured on 27.10.):
- *   A  the replacement in linkForConsole removed → red: „in Produktion ohne Token"
- *   B  masked again only with NODE_ENV=production → red: „ohne NODE_ENV ohne Token"
+ *   A  the replacement in linkForConsole removed → red: “NODE_ENV opens nothing — not even development”
+ *   B  masked again only with NODE_ENV=production → red: “NODE_ENV opens nothing — not even development”
  * Counter-checks (measured on 29.10.2026, switch instead of NODE_ENV):
  *   C  the replacement removed → red: “without switch …”, “NODE_ENV …” and
  *      “with MAIL_CONSOLE_WITH_TOKEN=1 …” (the value „ja“)

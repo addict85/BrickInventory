@@ -20,21 +20,19 @@
  * Counter-checks for revocation list, RootOfTrust and patch level (measured 14.11.2026):
  *   H  in checkChain() the line with `e.revoked.has(…)` deleted → red:
  *      “a chain with a revoked serial number …”
- *   I  in seriennummer() `.replace(/^0+(?=.)/, '')` deleted → red: “… also with
- *      a leading zero …”
+ *   I  in seriennummer() `.replace(/^0+(?=.)/, '')` deleted → red: “the serial number stands as in Google's list: hex lower case, without the leading zero”
  *   J  in checkBoot() the check for BOOT_VERIFIED deleted → red:
  *      “a device with unverified boot …”
  *   K  in checkBoot() `if (!gesperrt[0]) return 'bootloader_unlocked'` deleted →
- *      red: “an open bootloader …”
+ *      red: “a device with unverified boot, unlocked bootloader or without RootOfTrust is rejected”
  *   L  in checkDescription() the patch level line deleted → red: “a
  *      patch level below the minimum …”
  *   M  in readRevocationList() the check of the key (hex) deleted → red:
- *      “a list in another shape …”
- *   N  in applicableList() the age limit deleted → red: “a too old list …”
+ *      “Google's list is read; a list in a different shape throws instead of half applying”
+ *   N  in applicableList() the age limit deleted → red: “a stored list that is too old, missing or damaged does not apply”
  *
  * Counter-checks for the issuers (measured 15.11.2026):
- *   O  in checkLinks() `|| attestationExtension(roh[i])` deleted → red: “an
- *      attested key as issuer …” (the case with CA bit)
+ *   O  in checkLinks() `|| attestationExtension(roh[i])` deleted → red: “an attested key as the issuer of a leaf is rejected, even with the CA bit” (the case with CA bit)
  *   P  in checkLinks() `!c.ca ||` deleted → red: “an issuer without CA bit or
  *      without keyCertSign …” (ca of node:crypto also checks keyUsage)
  */

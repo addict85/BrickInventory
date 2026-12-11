@@ -7,16 +7,12 @@
  * Counter-checks (measured 16.11.2026, each on its own, bundle rebuilt):
  *   A  in rolle() the X also for the own account (`self` ignored) → red:
  *      “own account: chip without X” and “a single administrator: no X”
- *   B  data-arg2 on the X again fixed '0' → red: “X on the administrator chip revokes
- *      after confirmation” (is_admin true instead of false)
+ *   B  data-arg2 on the X again fixed '0' → red: “„Administratorrechte entziehen“ in the menu revokes after confirmation” (is_admin true instead of false)
  *   C  aria-label on the X again without the account name (users.role.admin) → red:
- *      “X on the administrator chip …” (name of the button)
- *   D  the appoint button left out in rolle() → red: “default chip without X,
- *      + administrator appoints” and “a single administrator: no X”
- *   E  the list no longer output in angekuendigt() → red: “X on the
- *      administrator chip …” (Angekündigt missing after the response)
- *   F  (26.11.2026) toggleAdmin sends `admin_password` again → red: “X on the
- *      administrator chip …” (the body; a login is enough, docs/SICHERHEIT.md)
+ *      “default chip without X, „Zum Administrator machen“ in the menu appoints” (name of the button)
+ *   D  the appoint button left out in rolle() → red: “default chip without X, „Zum Administrator machen“ in the menu appoints” and “a single administrator: no X”
+ *   E  the list no longer output in angekuendigt() → red: “default chip without X, „Zum Administrator machen“ in the menu appoints” (Angekündigt missing after the response)
+ *   F  (26.11.2026) toggleAdmin sends `admin_password` again → red: “default chip without X, „Zum Administrator machen“ in the menu appoints” (the body; a login is enough, docs/SICHERHEIT.md)
  *   G  (01.12.2026) the appoint button back next to the chip → red: “default chip without X,
  *      „Zum Administrator machen“ …” (not in the menu)
  * Since 02.12.2026 revoking moved from the chip's X into the menu (UX review 6, W11); A–C and F

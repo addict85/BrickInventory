@@ -6,7 +6,7 @@
  *
  * Counter-checks (measured 12.11.2026, each on its own, bundle rebuilt):
  *   A  in mengenBlock() `if (!inHousehold(set))` to `if (true)` → red:
- *      „Set-Detail im Haushalt“ (no row per account)
+ *      “set detail in the household, schedules, tiles” (no row per account)
  *   B  in untertitel() again only the foreign accounts → red: same place
  *      („Konto: …_kind“ instead of „Konten: r19_… (ich), …_kind“)
  *   C  ladeSetNachtraege(sn) removed in frischeDetailAuf() → red: same place
@@ -16,7 +16,7 @@
  *   E  reportAtField() removed in frischeDetailAuf() → red: same place (no
  *      „Gespeichert ✓“)
  *   F  in monitor.js the schedule fields back into the services table → red:
- *      „Einstellungen an einem Ort“ (fields under background jobs)
+ *      “set detail in the household, schedules, tiles” (fields under background jobs)
  *   G  loadSchedules() not called when opening the settings → red:
  *      same place („Zeitpläne als Felder“)
  *   H  reportAtField() removed in saveCacheTtl → red: same place
@@ -24,8 +24,7 @@
  *   I  in mobile.css the header of the collection again with a visible title →
  *      red: „Telefon: erste Karte“ (43 % of the height)
  *   K  dismissRbHint() without localStorage → red: same place (banner after reloading)
- *   L  .delbtn again with font-size var(--fs-1) → red: „Pfad, Kacheln,
- *      Achse“ (symbol too small)
+ *   L  .delbtn again with font-size var(--fs-1) → red: “set detail in the household, schedules, tiles” (symbol too small)
  *   M  tile trash can again only hidden at (hover:none) and (pointer:coarse)
  *      → red: same place („Papierkorb auf jeder Kachel“)
  *   N  tile without „n Käufe, zuletzt“ → red: same place („Gekauft 02.06.2026“)

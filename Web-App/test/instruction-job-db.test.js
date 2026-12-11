@@ -8,8 +8,7 @@
  * Counter-checks (measured on 30.10.2026):
  *   A  `if (lastFetchWasExternal())` removed before the tick pause → red: “after
  *      a supplied set nobody waits”
- *   B  in the Cloudflare ladder `level + 1` replaced by `level` → red: “the
- *      Cloudflare ladder rises and ends the next day”
+ *   B  in the Cloudflare ladder `level + 1` replaced by `level` → red: “the Cloudflare ladder climbs and ends the next day”
  *   C  in withLock() the check `!rows[0]?.ok` replaced by `false` → red:
  *      “if another process holds the lock, nothing is fetched”
  *

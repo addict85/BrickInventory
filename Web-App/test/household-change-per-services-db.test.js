@@ -4,10 +4,8 @@
  * (like a second process) learns of a change via NOTIFY.
  *
  * Counter-checks (measured 14.11.2026):
- *   A  atHouseholdChange() back into a list of the module → red: “a set
- *      only clears its own dependents” (the other set's callback ran along)
- *   B  listenOnChanges() without clearing (callback empty) → red: “another
- *      set learns of the change via NOTIFY” (old view)
+ *   A  atHouseholdChange() back into a list of the module → red: “a set only clears its dependents” (the other set's callback ran along)
+ *   B  listenOnChanges() without clearing (callback empty) → red: “another set learns about the change via NOTIFY” (old view)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

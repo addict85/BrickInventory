@@ -11,15 +11,14 @@
  *      removed) → red: “proxy in the Docker network without matching TRUST_PROXY …”
  *      (with TRUST_PROXY=docker the hint stayed away)
  * Counter-check (measured on 30.10.2026):
- *   D  the gateway hint again names `TRUST_PROXY=${ip}` → red: „rät, den
- *      Clients hinter dem Gateway zu glauben“
+ *   D  the gateway hint again names `TRUST_PROXY=${ip}` → red: “proxy via the gateway is reported, only once — without advice to trust the gateway”
  * A proxy in front of the trusted proxy (measured 13.11.2026, each on its own):
  *   E  in onlyClientAddress() the abort on a second address
- *      deleted → red: „zwei Client-Adressen: kein Hinweis“
+ *      deleted → red: “a single client address over an hour is reported — once, with UPSTREAM_PROXY”
  *   F  the time condition (`uhr() - seit < ONE_ADDRESS.ms`) deleted → red:
- *      „nach zehn Minuten noch kein Hinweis“
+ *      “a single client address over an hour is reported — once, with UPSTREAM_PROXY”
  *   G  the call of eineAddress() deleted in proxyHint() → red:
- *      „eine einzige Client-Adresse über eine Stunde wird gemeldet“
+ *      “a single client address over an hour is reported — once, with UPSTREAM_PROXY”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

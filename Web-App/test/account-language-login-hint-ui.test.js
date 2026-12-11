@@ -7,7 +7,7 @@
  *
  * Counter-checks (measured on 03.11.2026):
  *   A  plRenderSets() back with titel/text instead of titleKey/textKey → red:
- *      “build list in account language” (“Noch keine Sets …”; measured again 13.11.2026
+ *      “build list in the account language” (“Noch keine Sets …”; measured again 13.11.2026
  *      with titel instead of titleKey: “Diese Bauliste ist noch leer”)
  *   B  in doLogin back to d.code==='credentials_invalid' → red: both
  *      login tests

@@ -5,12 +5,10 @@
  * before it needs a database.
  *
  * Counter-checks (measured on 30.10.2026):
- *   A  the call of startBans() removed in server.ts → red: „der Server
- *      läuft mit dem Beispielpasswort weiter“ (both subchecks)
+ *   A  the call of startBans() removed in server.ts → red: “example database password: startup refused” (both subchecks)
  *   B  the TRUST_PROXY branch removed in startBans() → red only at
  *      „TRUST_PROXY=docker“
- *   C  startBans() without the query on NODE_ENV → red: „ausserhalb von
- *      Produktion kein Verbot“
+ *   C  startBans() without the query on NODE_ENV → red: “outside production no ban, with an own password none”
  * Counter-checks (measured 04.11.2026):
  *   D  sitzungsGeheimnis() again with `!config().production` instead of
  *      `config().entwicklung` → red: “without NODE_ENV no public

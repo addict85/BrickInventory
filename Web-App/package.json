@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "typecheck:frontend": "tsc -p tsconfig.frontend.json && tsc -p tsconfig.frontend-scripts.json && node scripts/check-deprecated.js",
     "typecheck:tests": "tsc -p tsconfig.test.json",
-    "lint": "biome lint --error-on-warnings .",
+    "lint": "biome lint --error-on-warnings . && node scripts/check-counter-checks.js",
     "format:check": "biome format .",
     "format:all": "biome format --write .",
     "deps": "depcruise --config .dependency-cruiser.cjs src routes jobs db clients startup server.ts public/js public/i18n.js && node scripts/check-unused.js",

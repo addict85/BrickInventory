@@ -6,9 +6,9 @@
  * Counter-checks (measured 01.11.2026, each on its own):
  *   A  throttleAddress() returns the address unchanged → red: „ipThrottle:
  *      der sechste Versuch aus demselben /64 wird abgewiesen", „Anmeldung:
- *      Spraying aus einem /64 trifft die Grenze je Adresse" and „Schlüssel …"
+ *      Spraying aus einem /64 trifft die Grenze je Adresse" and “key per address: /64, IPv4 in IPv6, others stay”
  *   B  throttleAddress() left out in countRequest → red only „ipThrottle: …"
- *   C  the ::ffff: detection removed → red: „IPv4 in IPv6 zählt wie IPv4"
+ *   C  the ::ffff: detection removed → red: “key per address: /64, IPv4 in IPv6, others stay”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */

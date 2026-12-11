@@ -3,8 +3,7 @@
  * change — for session and app token, not only in the UI.
  *
  * Counter-checks (measured 01.11.2026):
- *   A  the check removed in loginAtInbox → red: „Sitzung kommt am
- *      Wechsel vorbei“ and „Token kommt am Wechsel vorbei“
+ *   A  the check removed in loginAtInbox → red: “session and token only get as far as the change” and “session and token only get as far as the change”
  *   B  switchMust() only reads the session field (without fallback to the
  *      database) → red: “a session from before the field …”
  *   C  change-password no longer in VOR_DEM_WECHSEL → red: “the change itself works”

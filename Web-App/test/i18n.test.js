@@ -16,8 +16,7 @@
  *      imgUrl(fullUrl(…), false) → red: “the purchase price detail dialog …”.
  *      `fullUrl(rawImgSrc)` alone stays green: fullUrl() now routes a
  *      CDN address via the proxy itself (bilder-proxy-oberflaeche D).
- *   E  (30.11.2026) de.js reset.invalid_token back to “Ungültiger Token.” → red: “the German texts
- *      … plain language”
+ *   E  (30.11.2026) de.js reset.invalid_token back to “Ungültiger Token.” → red: “the German texts the page loads speak plain language, not jargon”
  *   G  (02.12.2026) katName() returns `label` instead of categoryName(label) → red: “category names: …”
  *      (de); categoryName() without `if (LANG !== 'de') return en;` → red: the same check (en);
  *      `', '` for a comma replaced by `' , '` → red: the same check (de, „Stangen, Leitern …“)

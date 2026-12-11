@@ -3,36 +3,33 @@
  * and N1–N10. Finally the admin logs out and an English account logs in.
  *
  * Counter-checks (measured 14.11.2026, each on its own, bundle rebuilt):
- *   A  logout without reloading (only showLogin) → red: „Abmelden verwirft das
- *      vorige Konto“ (r23_…_kind, „199,99“, „Alle Themen“, „Sets im Katalog“)
+ *   A  logout without reloading (only showLogin) → red: “logout, deleting in the household, offline banner, contrast mode” (r23_…_kind, „199,99“, „Alle Themen“, „Sets im Katalog“)
  *   B  bim_lang kept on logout → red: same place („Anmeldemaske nicht in
  *      der Browsersprache“)
- *   C  .mon-table td again a flex row without wrapping → red: „Alle Ansichten
- *      bei 390 px“ and „Hintergrundarbeiten“ (407 > 390)
- *   D  loeschWahl() without the household case → red: „Löschen im Haushalt“ (accounts missing)
+ *   C  .mon-table td again a flex row without wrapping → red: “logout, deleting in the household, offline banner, contrast mode” and “logout, deleting in the household, offline banner, contrast mode” (407 > 390)
+ *   D  loeschWahl() without the household case → red: “logout, deleting in the household, offline banner, contrast mode” (accounts missing)
  *   E  fokusVerloren() returns immediately → red: same place (focus not on the set)
  *   F  .offline-band again top:0;z-index:120 → red: „Offline-Band“ (menu covered)
  *   F2 (11.12.2026) .offline-band again sticky at top:var(--band-top) below the bar → red: „Offline-Band“
  *      (band at 102 px instead of 0 at 1280 × 900)
- *   G  without the 429 branch in clearerReason() → red: „Drossel“ (text);
+ *   G  without the 429 branch in clearerReason() → red: “logout, deleting in the household, offline banner, contrast mode” (text);
  *      .toast-close without position:absolute → red: same place (✕ 65 px below the top edge)
- *   H  again loadGallery() and loadStats() on tab change → red: „Drossel“
+ *   H  again loadGallery() and loadStats() on tab change → red: “logout, deleting in the household, offline banner, contrast mode”
  *      (twice /v2/stats)
- *   I  alsKarten() without phoneWidth() → red: „Telefon nur Karten …“ (as a consequence
- *      also „Drossel“ and „Kontrastmodus“: the table stays)
- *   K  „Ø Kaufpreis“ never chosen → red: „Set-Detail“
- *   L  .btn.bp in contrast mode without a border → red: „Kontrastmodus“ (0px)
- *   M  theme-boot.js does not set data-rb-band → red: „Startgerüst“
+ *   I  alsKarten() without phoneWidth() → red: “logout, deleting in the household, offline banner, contrast mode” (as a consequence
+ *      also „Drossel“ and “logout, deleting in the household, offline banner, contrast mode”: the table stays)
+ *   K  „Ø Kaufpreis“ never chosen → red: “logout, deleting in the household, offline banner, contrast mode”
+ *   L  .btn.bp in contrast mode without a border → red: “logout, deleting in the household, offline banner, contrast mode” (0px)
+ *   M  theme-boot.js does not set data-rb-band → red: “logout, deleting in the household, offline banner, contrast mode”
  *   N  (14.11.2026, since UX check 25 without the column „Stückpreis“) wertMitStueck() also at quantity 1 with
  *      „je …“ → red: „Finanzen“
- *   O  zoom button without data-i18n-aria → red: „Abmelden …“ (aria-label German)
- *   P  „davon N nach Fehler“ never shown → red: „Hintergrundarbeiten“
- *   Q  pl.first_set again without a reason → red: „Bauliste“ (lock without a reason); since round 24 without
+ *   O  zoom button without data-i18n-aria → red: “logout, deleting in the household, offline banner, contrast mode” (aria-label German)
+ *   P  „davon N nach Fehler“ never shown → red: “logout, deleting in the household, offline banner, contrast mode”
+ *   Q  pl.first_set again without a reason → red: “logout, deleting in the household, offline banner, contrast mode” (lock without a reason); since round 24 without
  *      button: btn-pl-gen not hidden → red: „Bauliste“ (visible without a set)
- *   R  atPhoneSwitch() does not redraw the collection → red: „Telefon nur
- *      Karten …“ (timeout), as a consequence „Drossel“, „Kontrastmodus“, „Abmelden …“
+ *   R  atPhoneSwitch() does not redraw the collection → red: “logout, deleting in the household, offline banner, contrast mode” (timeout), as a consequence „Drossel“, „Kontrastmodus“, „Abmelden …“
  *   S  (16.11.2026) in loeschWahl() „aus allen Konten“ again as the first (preselected) option →
- *      red: „Löschen im Haushalt“
+ *      red: “logout, deleting in the household, offline banner, contrast mode”
  *
  * Without Chrome (CHROME_BIN, google-chrome, chromium) it is skipped.
  * Prerequisite: test DB via TEST_DATABASE_URL.

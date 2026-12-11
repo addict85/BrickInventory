@@ -7,16 +7,14 @@
  * Counter-checks (measured on 03.11.2026, each alone):
  *   A  in newLimit() the queue limit removed → red: both
  *      tests (the surplus one waited instead of being rejected)
- *   B  checkCredentials() without bcryptGate.run() → red: “with a full
- *      barrier …” (the login got through)
+ *   B  checkCredentials() without bcryptGate.run() → red: “with a full limit, the login answers 503” (the login got through)
  *
  * Whoever last logged in from this address with this name waits
  * at the front and is not rejected because of the queue length (round 12, H3).
  * Counter-checks (measured 04.11.2026):
- *   D  in newLimit() `priority` ignored → red: “priority …” and “with a
- *      full barrier …” (the known login is not in the queue)
+ *   D  in newLimit() `priority` ignored → red: “priority …” and “with a full limit, the login answers 503” (the known login is not in the queue)
  *   E  checkCredentials() without knownLogin() (always false) → red:
- *      “with a full barrier …” (the same)
+ *      “with a full limit, the login answers 503” (the same)
  *
  * REQUIRE_DB=1.
  */

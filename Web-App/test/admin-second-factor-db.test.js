@@ -6,12 +6,11 @@
  *
  * Counter-checks (measured on 04.11.2026, one change each, reverted afterwards):
  *   A  in loginAtInbox the check secondFactorRequired deleted → red:
- *      “without second factor only its setup”, “… app token …” (the full
+ *      “without a second factor only its setup”, “… app token …” (the full
  *      token gets through) and “a passkey suffices”
  *   B  /zweiter-faktor/einrichten deleted from TO_SETUP → red:
- *      “… setup works, then everything”
- *   C  secondFactorRequired() also counts passkeys (hatPasskeys) → red: “a
- *      passkey alone does not suffice”
+ *      “… the setup works, afterwards everything”
+ *   C  secondFactorRequired() also counts passkeys (hatPasskeys) → red: “a passkey alone is not enough”
  *   D  in signedInResponses `secondFactorRequired` always false → red:
  *      “login and /auth/me name the obligation”
  *

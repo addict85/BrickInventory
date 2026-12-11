@@ -13,7 +13,7 @@
  *      runtime value is applied“
  * Counter-check (measured on 29.10.2026):
  *   D  form-action, base-uri and object-src removed from the CSP in server.ts
- *      → red: „form-action, base-uri und object-src greifen“
+ *      → red: “form-action, base-uri and object-src take effect”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */

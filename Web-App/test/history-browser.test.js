@@ -10,8 +10,7 @@
  *      “back closes the dialog” (dialog stays, view switches)
  *   C  routeOnStart() removed in showApp → red: all four (the router
  *      never starts; “reload” shows the collection instead of the finances)
- *   D  reportFilter() removed in the event of the filter fields → red: “filter in
- *      the address”
+ *   D  reportFilter() removed in the event of the filter fields → red: “filters in the address”
  *   E  (01.12.2026) applyOn() back to “open only when no detail is open” → red: “a link to
  *      another set replaces the open detail” (the first set stays)
  */

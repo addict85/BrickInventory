@@ -8,21 +8,19 @@
  *   A  PUT /profile writes the address to users.email immediately again → red:
  *      “a new address only applies after the link”
  *   B  registerAccount() writes the address to users.email again → red:
- *      “the pending address occupies nothing” and “on redeeming …”
+ *      “the pending address occupies nothing” and “before redeeming the link only names its account”
  *   C  activeAccountAfterEmail() without `AND email_verified` → red: “forgot
  *      password only for confirmed addresses”
- *   D  assertLoginAllowed() without the condition `registration_pending` → red: “a
- *      foreign registration does not lock the address” (mallory logs in)
+ *   D  assertLoginAllowed() without the condition `registration_pending` → red: “a foreign registration does not block the address” (mallory logs in)
  *   E  adoptEmailNew() without OHNE_RUECKSETZLINK → red: “once redeemed the
  *      new address applies” (the reset link to the old address still applies)
  *   F  in 0096 the condition `NOT registration_pending` deleted → red:
- *      “migration 0096 …”; in 0097 `email = NULL` deleted → red: “migrations
+ *      “migrations 0096 and 0097 make the legacy data pending, startup reports it”; in 0097 `email = NULL` deleted → red: “migrations
  *      0096 and 0097 …” (measured on a fresh DB, otherwise the checksum applies)
  *   G  reportPendingAddresses() without a query (empty list) → red: the same check
  *   H  renewEmailTokenIfFree() without `HAVING COUNT(*) = 1` → red: “a new
  *      link only for the only open registration”
- *   I  the preview also names new_email (name and address) → red: “the
- *      preview only names the username”
+ *   I  the preview also names new_email (name and address) → red: “before redeeming the link only names its account”
  *   K  the preview calls verifyEmailToken() → red: “… does not redeem”
  *   L  POST /register does not pass `mehrere` → red: “with several open
  *      registrations the mail carries the hint”

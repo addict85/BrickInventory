@@ -16,7 +16,7 @@
  *   H2  in moveSource again 403 no_write_access for foreign
  *       rows → red: “a foreign entry responds like a missing one”
  *   H4  `app.use(onlyOwnHost)` deleted in server.ts → red: „ein fremder
- *       Host-Kopf …“; the exception for IP addresses deleted → red: „IP-Host“; bearer again
+ *       Host-Kopf …“; the exception for IP addresses deleted → red: “a foreign Host header is rejected, the own one is not”; bearer again
  *       as an exception → red: „öffnet einen fremden Namen nicht“
  *   H5  GET /verify confirms by itself again (verifyEmailToken in the handler)
  *       → red: „der Link allein bestätigt nichts“

@@ -5,25 +5,21 @@
  * voucher card, offline banner and focus after Esc.
  *
  * Counter-checks (measured 04.11.2026, each on its own, bundle rebuilt):
- *   A  category in the SQL again COALESCE(…, 'Unbekannt') → red: „Kategorie in
- *      Tabelle und Filter“
- *   B  confirmedSignedIn() again location.replace('/') → red: „Bestätigung
- *      angemeldet“ (no toast)
- *   C  .v-more > .more-list again min-width:14rem → red: „Weitere Aktionen bei
- *      320 px und 200 %“
+ *   A  category in the SQL again COALESCE(…, 'Unbekannt') → red: “category in table and filter”
+ *   B  confirmedSignedIn() again location.replace('/') → red: “registration, categories, phone, terms” (no toast)
+ *   C  .v-more > .more-list again min-width:14rem → red: “more actions at 320 px and 200 %”
  *   D  container rule (max-width: 15em) for the floating button ineffective
- *      → red: „Schwebender Knopf bei 200 %“
- *   E  unlinkHousehold() without names → red: „Verknüpfung lösen nennt das Konto“
+ *      → red: “floating button at 200 %”
+ *   E  unlinkHousehold() without names → red: “unlink names the account”
  *   F  loadWanted() does not collapse the form in the error case → red:
  *      „Merkliste: Fehler 500 über der Falz“
  *   G  approve button gone / role again „Admin“ / switch free without mail
  *      → each red: „Verwaltung: wartendes Konto, Schalter ohne Mail“
- *   H  .voucher-actions > .more-menu again flex → red: „Gutscheinkarte ruhig“
+ *   H  .voucher-actions > .more-menu again flex → red: “voucher card calm”
  *   I  offline banner again with a date → red: „Offline-Band: heute“
- *   K  fallback to the heading in dialogs.js gone → red: „Fokus nach Esc
- *      bei Direktaufruf“
+ *   K  fallback to the heading in dialogs.js gone → red: “focus after Esc on direct call”
  *   L  „Registrieren“ again <p> / confirming stays bp without a pending
- *      address → each red: „Bestätigung angemeldet“
+ *      address → each red: “registration, categories, phone, terms”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

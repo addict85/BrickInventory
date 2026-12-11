@@ -5,11 +5,10 @@
  * paths that need foreign names (check invitation, household view) keep working.
  *
  * Counter-checks (measured 16.11.2026, each alone):
- *   A  in 0121 the policy on users replaced by `USING (true)` → red: “injected SQL
- *      sees only own account and household” (all four accounts visible)
+ *   A  in 0121 the policy on users replaced by `USING (true)` → red: “injected SQL only sees the own account and household” (all four accounts visible)
  *   B  in 0121 the policy `lesen` on account_links unchanged (USING true) → red: the same
  *      check (the foreign link is visible)
- *   C  in 0121 the REVOKE of the address columns deleted → red: “… addresses not”
+ *   C  in 0121 the REVOKE of the address columns deleted → red: “… not addresses, not even the own one; names only on the own account”
  *   D  in src/household/household.ts checkInvitation back with repo.accountName (runtime role)
  *      → red: “whoever is invited learns the name …” (the identifier instead of the name)
  *   E  in 0121 household_former_links deleted from the policy → red: “the household view

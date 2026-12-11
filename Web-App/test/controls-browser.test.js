@@ -9,8 +9,7 @@
  *      “Escape with collapsed menu: focus on more actions”
  *   B  button again with data-style="padding:1px 6px;…" and without text → red:
  *      “reimport parts: labeled, 24 px, without inline style”
- *   C  rule input[type="checkbox"]{width:24px…} removed → red: “checkbox
- *      passkeys 24 px”
+ *   C  rule input[type="checkbox"]{width:24px…} removed → red: “passkeys check box 24 px”
  *   D  .period-btn:hover again without @media (hover:hover) → red:
  *      “hover only on pointer devices”
  *   E  .bs again with border var(--bdr) → red: “login mask” classic, brick,
@@ -19,7 +18,7 @@
  *      confirmation dialog: focus back on the delete button”
  *   G  (07.11.) `checked` removed from the checkbox #pw-pk in index.html → red:
  *      “password change: passkeys checkbox is preselected”
- *   (First run: red at “Passwort vergessen?” 131×20, “Build …” 2.97:1 and
+ *   (First run: red at “operation: focus, target sizes, hover, login mask” 131×20, “Build …” 2.97:1 and
  *   brick dark “Anmelden” 2.11:1 — fixed, see commit.)
  */
 const test = require('node:test');

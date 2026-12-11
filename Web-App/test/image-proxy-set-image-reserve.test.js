@@ -4,8 +4,7 @@
  * If both already lie there, and for other images, the note stays out.
  *
  * Counter-check (06.11.2026): in passThroughImage() the line with
- * setImageComplete()/bildVormerken() deleted → red: “a missing
- * set image is noted”.
+ * setImageComplete()/bildVormerken() deleted → red: “a missing set image is reserved”.
  * Counter-check (08.11.2026): the call storeAsSetImage() deleted in passThroughImage()
  * → red: “what the proxy has lies under images/sets afterwards”.
  * Counter-checks (09.11.2026): bildVormerken() again before deliverFromCache() and

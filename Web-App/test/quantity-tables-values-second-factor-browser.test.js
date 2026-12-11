@@ -5,23 +5,23 @@
  * Counter-checks (measured 14.11.2026, each on its own, bundle or dist rebuilt):
  *   A  mQtyDec() without `if (n <= 1) return` → red: „„−“ bei einem Exemplar“ (field shows 0); setQuantitiesField()
  *      without aria-disabled → red: same place (not locked)
- *   B  .load-dot again height:1px → red: „Schwebender Knopf verdeckt nichts“ (parts 390 px: closing line
+ *   B  .load-dot again height:1px → red: “quantity, table values, second factor, build list” (parts 390 px: closing line
  *      751 > button 716)
- *   C  updateGalleryPrices() without [data-tabwert-for] → red: „Tabellenansicht …“ (market value „—“)
- *   D  column „Stückpreis“ including cells back → red: „Finanzen ohne leere Spalte“; parts/figures again with
+ *   C  updateGalleryPrices() without [data-tabwert-for] → red: “quantity, table values, second factor, build list” (market value „—“)
+ *   D  column „Stückpreis“ including cells back → red: “quantity, table values, second factor, build list”; parts/figures again with
  *      an empty state cell → red: same place
- *   E  finance.stat.purchase_basis again „Kaufpreis der Positionen mit Marktpreis“ → red: „Finanzbegriffe“;
+ *   E  finance.stat.purchase_basis again “quantity, table values, second factor, build list” → red: “quantity, table values, second factor, build list”;
  *      finance.basis.computed again with the second sentence → red: same place (390 px: 5 instead of 3 lines)
- *   F  clearerReason() without the branch for admins → red: „Serverfehler für Verwalter“
- *   G  bar again for every service with total > 0 → red: „Aufträge und Fortschritt“ (also „idle“, „done“);
+ *   F  clearerReason() without the branch for admins → red: “quantity, table values, second factor, build list”
+ *   G  bar again for every service with total > 0 → red: “quantity, table values, second factor, build list” (also „idle“, „done“);
  *      .mon-extra without display:block → red: same place (number 123 px left of the edge, addition next to it)
  *   H  (30.11.2026) newRecoveryCodes() without withStepUp() → red: “second factor: the code in the step-up
  *      dialog” (no dialog, the server's refusal as a toast)
- *   I  refreshPageName() without observeSetDetail() → red: „Seitentitel im Set-Detail“
+ *   I  refreshPageName() without observeSetDetail() → red: “quantity, table values, second factor, build list”
  *   K  .pl-bar without align-self:stretch → red: „Bauliste: breites Feld“ (1280 px: 205 px);
  *      mobile.css without .pl-setnr { flex-basis: 100% } → red: same place (390 px: 209 of 358 px)
- *   L  .wanted-box-header without display:flex/align-items:center → red: „Merkliste zugeklappt“ (top 9, bottom 32 px)
- *   M  thumbs.ts again fit: 'cover' (dist rebuilt) → red: „Bilder verschiedener Form“ (r25breit-1: preview 1:1
+ *   L  .wanted-box-header without display:flex/align-items:center → red: “quantity, table values, second factor, build list” (top 9, bottom 32 px)
+ *   M  thumbs.ts again fit: 'cover' (dist rebuilt) → red: “quantity, table values, second factor, build list” (r25breit-1: preview 1:1
  *      instead of 8:1)
  *   N  (26.11.2026) a password input back into #confirm-modal → red: “second factor: the code in the step-up
  *      dialog” (pw true)

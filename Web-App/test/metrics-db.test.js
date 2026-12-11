@@ -12,8 +12,7 @@
  *   E  escapeLabel() returns the value unchanged → red: “label values are escaped”
  *   F  withRequestId() returns the body unchanged → red: “an error response names the request …”
  *   G  registerCollectors() without the queue → red: “pools and the queue are read …”
- *   H  the row of jobs_queue deleted in docs/ops/METRICS.md → red: “every family the run produced
- *      is documented” (['jobs_queue gauge'])
+ *   H  the row of jobs_queue deleted in docs/ops/METRICS.md → red: “metrics” (['jobs_queue gauge'])
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

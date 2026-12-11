@@ -2,8 +2,8 @@
  * The trash on the tile is at least 44 × 44 px large on the desktop too, measured in the browser:
  * a near miss next to a delete button lands on the tile and opens it, with a mouse as with a finger.
  *
- * Counter-checks: in styles.css `.delbtn` back to 26 px (07.11.) → red: “delete button measures 26×26”;
- *   back to 32 px (29.11.) → red: “delete button measures 32×32”.
+ * Counter-checks: in styles.css `.delbtn` back to 26 px (07.11.) → red: “delete button on the tile measures at least 44 × 44 px on desktop”;
+ *   back to 32 px (29.11.) → red: “delete button on the tile measures at least 44 × 44 px on desktop”.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

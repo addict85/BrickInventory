@@ -5,7 +5,7 @@
  *
  * Counter-checks (seen 02.12.2026, each on its own):
  *   A  the `!field?.deprecated` condition removed → red: “a deprecated field passes”
- *   B  the stale-entry list removed from the result → red: “an allowed name that no longer occurs”
+ *   B  the stale-entry list removed from the result → red: “an allowed name passes; one that no longer occurs is named”
  *   C  SNAKE widened to /^[A-Za-z0-9_]+$/ → red: “a camelCase field is named”
  *   D  (11.12.2026) the `key === 'enum'` branch removed → red: “a German enum value is named, an allowed
  *      one passes”

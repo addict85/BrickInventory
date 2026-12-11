@@ -14,8 +14,7 @@
  *      twice; deleted there individually it stayed green)
  *   C  the check sessionAlive() deleted in accessAppliesStill() → red: “session
  *      logged out: the stream ends”
- *   D  setInterval deleted in watchViaAccess() → red: „ohne Ereignis endet
- *      der Strom im Takt“
+ *   D  setInterval deleted in watchViaAccess() → red: “without an event the stream ends on the tick”
  */
 require('./helpers/system-frame');
 const test = require('node:test');

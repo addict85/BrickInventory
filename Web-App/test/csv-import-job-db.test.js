@@ -9,14 +9,12 @@
  *   A  the counter rebuilt (globalThis.__importe up and down again in runCsvImportFrom,
  *      addSetIntern only enqueues at 0) → red: “a
  *      set of another account gets its follow-up work during the import”
- *   B  setImportFort only for status 'running' → red: “an interrupted
- *      import resumes” (the run marked as orphaned stood still)
- *   C  in runCsvImportFrom `stand.current` not respected → red: “an
- *      interrupted import resumes” (r2 was booked a second time)
+ *   B  setImportFort only for status 'running' → red: “an interrupted import continues” (the run marked as orphaned stood still)
+ *   C  in runCsvImportFrom `stand.current` not respected → red: “an interrupted import continues” (r2 was booked a second time)
  *   C' (13.11.2026) C repeated with real adding and provided Rebrickable
- *      → red: “an interrupted import resumes” (91002-1 a second time)
+ *      → red: “an interrupted import continues” (91002-1 a second time)
  *   C" (14.11.2026) C, since adding no longer asks the network: the import is stuck at
- *      the held lock per set number → red: “an interrupted import resumes”
+ *      the held lock per set number → red: “an interrupted import continues”
  *   D  (13.11.2026) in the worker the job without its account (inNamesOfJob with
  *      asRequest({})) → red: both subtests (the import does not see its state)
  *

@@ -7,10 +7,9 @@
  *
  * Counter-checks (measured 05.11.2026, each alone):
  *   A  in setPasswordHash() `must_change_password = true` removed → red:
- *      “a password set by the administrator …” (mustChangePassword false,
+ *      “a password set by an admin” (mustChangePassword false,
  *      /stats 200)
- *   B  in addAccountOne() the column omitted again → red: “an account
- *      created by the administrator …”
+ *   B  in addAccountOne() the column omitted again → red: “an account created by an admin”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */

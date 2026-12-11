@@ -3,13 +3,13 @@
  * the hint without HTTPS up front (N1), the error state of the finances (N3) and the set image as a button (N7).
  *
  * Counter-checks (measured 15.11.2026, each on its own, bundle rebuilt):
- *   A  doLogin() without the branch d.keks_fehlt → red: “M1 … server reports …” (app opens and loads without session)
- *   B  withoutHttps() only with isSecureContext (without location.protocol) → red: “M1 … older server …”
+ *   A  doLogin() without the branch d.keks_fehlt → red: “server reports keks_fehlt: the app stays closed, hint instead of "expired"” (app opens and loads without session)
+ *   B  withoutHttps() only with isSecureContext (without location.protocol) → red: “older server without the information, http://localhost: the cookie hint anyway”
  *      („Sitzung abgelaufen“) and “N1 … http://localhost” (hint hidden)
  *   C  hint login-without-https never shown → red: “N1” in both cases without HTTPS
  *   D  filterBedienbar() without the class finances-error → red: “N3 …” (in the error case)
  *   E  zoomStatus() without the branch for the button → red: “N7 …” (button stays disabled with an image)
- *   F  sessionEnded without !_cookieSet → red: “M1 … server confirms …” (cookie hint instead of „abgelaufen“)
+ *   F  sessionEnded without !_cookieSet → red: “server confirms the cookie (keks_fehlt: false): a 401 means expired” (cookie hint instead of „abgelaufen“)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

@@ -10,10 +10,8 @@
  *   B  createInvitation again with randomBytes(24).base64url → red: “invitation code
  *      in groups of four” (format) and “invitation names the main account”
  *      (entered in lower case without dashes: expired)
- *   C  (30.11.2026) btn-sav-prof without withStepUp() → red: “e-mail change with the code
- *      in the step-up dialog, the new address waits for its link”
- *   D  discardToasts again “all with a button stay” → red: “toast of the view
- *      closes on switching”
+ *   C  (30.11.2026) btn-sav-prof without withStepUp() → red: “email change with the code in the step-up dialog, the new address waits for its link”
+ *   D  discardToasts again “all with a button stay” → red: “the view's toast closes on a switch”
  *   E  Delete branch removed in actions.js → red: “delete cross: Delete on the card”
  *   F  priceRow again with gift in the price box → red: “gift as a badge”
  *   G  jobIconSvg without imgDl and pdfJobs → red: “background jobs: every service
@@ -24,7 +22,7 @@
  *   M  (01.12.2026) showAccessHint() not called → red: the same test (no hint under the card)
  *   I  the rules .button-floating > span { display: none } removed → red:
  *      “floating button: only icon” (measured again 05.11.2026 with waiting for the state:
- *      red after 5 s at “when scrolling only the icon”)
+ *      red after 5 s at “floating button: icon only”)
  *   K  referenceLine without the space test at the top → red: “sub-account: purchase price
  *      label in the chart” (cut off at the top)
  *   L  showConfirmationTarget not called → red: “confirmation page names

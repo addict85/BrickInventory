@@ -11,7 +11,7 @@
  *   B  in 0151 the trigger sign_in_session_insert deleted → red: every browser test, among them
  *      “an unknown device …” and “a session row written by the web system role …” (no notice)
  *   C  in 0151 sign_in_token_renewal() only asks for a predecessor of the same account (replaced_by,
- *      sliding, deadline dropped) → red: “a genuine renewal … a forged one …” (the forgery is silent)
+ *      sliding, deadline dropped) → red: “a genuine renewal → no mail; a forged one → a mail, and it cannot be undone” (the forgery is silent)
  *   D  in 0151 sign_in_token_guard() returns NEW at once → red: the same test (the predecessor of
  *      the forged renewal comes back to life)
  *   E  in 0151 confirm_known_device() skips the first device (`AND false`) → red: “the first device

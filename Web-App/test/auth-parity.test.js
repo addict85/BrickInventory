@@ -10,7 +10,7 @@
  * every password path ends the accesses → auth-sessions-db; equal bcrypt cost
  * on all paths → passwort-regel-db; sliding period and count of the cleanup →
  * token-grace-period-db. Counter-check: `loadConfig` accepts TOKEN_IDLE_DAYS=0 → red
- * “the sliding period cannot be switched off”.
+ * “the sliding deadline cannot be switched off”.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

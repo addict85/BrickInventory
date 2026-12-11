@@ -9,8 +9,7 @@
  * Counter-checks (measured on 30.10.2026):
  *   A  the check `url.startsWith('https://')` removed and again `http`
  *      for http addresses → red: “an http address is fetched”
- *   B  the abort in the data handler removed → red: “the too large file
- *      lies on disk”
+ *   B  the abort in the data handler removed → red: “above the limit: aborted in the stream, nothing stored”
  *   C  (05.12.2026) again `if (fs.existsSync(destPath)) return true` → red: “an empty file in place
  *      is fetched again”
  *   D  (05.12.2026) the `.part` name replaced by destPath → red: “the target only appears complete”

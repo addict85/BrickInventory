@@ -2,10 +2,10 @@
  * The selectable lifetime of a QR access — and who may select it.
  *
  * Counter-check (26.11.2026): the session check removed in /qr-token → red in step
- * “0. A code only from the session” (a token alone got 200); the step-up proof itself is
+ * “QR access: the lifetime is chosen by the creator, not by the redeemer” (a token alone got 200); the step-up proof itself is
  * checked in test/step-up-db.test.js
  * Counter-check (measured on 03.11.): in /qr-token `?? APP_MAX_DURATION_DAYS`
- * removed → red „Ohne Wahl gilt die Höchstdauer von 180 Tagen"
+ * removed → red “QR access: the lifetime is chosen by the creator, not by the redeemer”
  * Counter-check (22.11.2026): tokenDays() without Math.min (a choice above TOKEN_MAX_DAYS
  * applies) → red in 3b („12m“ gives 365); the cleanup step `boundUnlimited` deleted → red in 3c
  * (both measured: red “QR access: the lifetime is chosen by the creator …”)"

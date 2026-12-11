@@ -13,7 +13,7 @@
  *   F  `kept(r) ||` removed → red „real release and publish runs are never deleted …“
  *   G  newest chosen by id only → red „the later created run stays …“
  *   H  the `head_branch === 'main'` line removed → red „main's newest successful run stays …“
- *   I  `!noise(r) &&` removed → red „a failed run stays one day …“ and „real release … skipped ones“
+ *   I  `!noise(r) &&` removed → red „a failed run stays one day …“ and “real release and publish runs are never deleted, however old; their skipped ones are”
  *   J  the `tagged.has(r.head_sha)` line removed → red „the security run of a tagged commit …“
  */
 const test = require('node:test');

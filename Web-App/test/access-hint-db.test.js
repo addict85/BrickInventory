@@ -8,11 +8,10 @@
  *   A  hintInBackground() removed in /token-create → red: “new token"
  *   B  hintInBackground() removed in /qr-token → red: “new QR access"
  *   C  adminHintInBackground() removed in PUT /users/:id/admin → red:
- *      “appointed administrator"
- *   D  in activeAdmin() `is_admin AND` removed → red: “new
- *      administrator account" (the mail also went to the ordinary account)
+ *      “appointed admin”
+ *   D  in activeAdmin() `is_admin AND` removed → red: “new admin account” (the mail also went to the ordinary account)
  *   E  hintInBackground() removed in PUT /users/:id/password → red:
- *      “foreign password by an administrator”
+ *      “password set by an admin”
  * Counter-check (measured 04.11.2026):
  *   F  (08.12.2026) hintInBackground('token_added') back in loginResponse() (src/account/loginFlow.ts) →
  *      red: “a login sends no immediate token mail” (the database reports it, sign-in-notices-db)

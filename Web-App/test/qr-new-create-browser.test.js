@@ -6,7 +6,7 @@
  *
  * Counter-check (measured 12.11.2026): the state of the day of accesses.js in which
  * generateQrCode only holds the counter locally and lets it keep running when regenerating
- * → red: „der zweite Code steht nach Ablauf des ersten nicht mehr da“.
+ * → red: “QR code: the second code stays after the first expires”.
  * Counter-checks (08.12.2026): `<script defer src="/vendor/qrcode/qrcode.min.js">` back in the <head>
  *   → red: „QRCode.js loaded at start“; `vendor/qrcode` out of ownScript() (escaping.js) → red: „erster Code“
  *   (Trusted Types refuses the script, the payload stays as text).

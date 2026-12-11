@@ -7,7 +7,7 @@
  * Counter-checks (measured 08.11.2026, each alone, reset afterwards):
  *   B  in handle() the loop over data-arg… stopped after data-arg2
  *      (list without data-arg3) → red: “a click passes arguments …”
- *   C  `fn.apply(el, args)` → `fn(...args)` → red: “a click passes … this”
+ *   C  `fn.apply(el, args)` → `fn(...args)` → red: “a click passes arguments, field value and this through”
  *   D  the `true` (capture) removed from the error listener → red: “an image error
  *      is retried once …” and “the zoom keeps …” (error does not bubble)
  *   E  the branch `if (!el.dataset.retried && el.src)` removed → red: “an

@@ -8,21 +8,18 @@
  *   A  in backup.sh `rm -f "$1"` after encrypting deleted → red:
  *      “no plain text next to the encrypted backup" (and part 2)
  *   B  in restore.sh decryption skipped (DUMP stays *.age) → red:
- *      “restore.sh restores the encrypted backup" (end marker missing)
+ *      “restore.sh loads the encrypted backup” (end marker missing)
  *   C  in backup.sh the check for age at the start deleted → red: “without age
  *      no plain text"
  *   D  (03.11.2026, default encrypted) in backup.sh the abort without
- *      recipient deleted (branch `else … exit 1`) → red: “without recipient
- *      no backup"
- *   E  the default ./backup-recipients.txt deleted → red: “the recipients
- *      from backup-recipients.txt apply without further input" (abort instead of .age)
+ *      recipient deleted (branch `else … exit 1`) → red: “without recipients no backup”
+ *   E  the default ./backup-recipients.txt deleted → red: “the recipients from backup-recipients.txt apply without further information” (abort instead of .age)
  *   F  BACKUP_PLAINTEXT no longer respected (branch deleted) → red:
  *      “unencrypted only with BACKUP_PLAINTEXT=yes"
  * Counter-checks (measured 04.11.2026, each alone):
  *   G  scripts/backup.sh at state 5c2e641 (gzip/tar write to the target, age
- *      afterwards) → red: “there is never plain text at the target …” (db_….sql.gz seen)
- *   H  in backup.sh the removal of $PART in the trap deleted → red: “a dump
- *      without end marker leaves nothing at the target”
+ *      afterwards) → red: “there is never plaintext at the target, not even during the backup” (db_….sql.gz seen)
+ *   H  in backup.sh the removal of $PART in the trap deleted → red: “a dump without an end marker leaves nothing at the target”
  *   I  in restore.sh the pre-pass against backslash lines deleted → red:
  *      “restore.sh rejects psql commands in the dump”
  * Counter-checks (round 13, H4; measured 04.11.2026, each alone):

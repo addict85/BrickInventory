@@ -13,11 +13,10 @@
  *   D  in rumpffeld() the line for Z.NULL_SEND deleted → red: “an optional
  *      body field only goes out when set …”
  *   E  in vereine() required taken from the first form instead of from all → red:
- *      “forms of the same name become one …”
+ *      “shapes with the same name become one: fields merged, required only where all require it”
  *   F  in withSlotType() the domain type not inserted (String stays) → red: “a domain type
  *      replaces the text …”
- *   G  (15.11.2026) in klasse() `|| withoutEmptyValue(t)` deleted → red: “a required field
- *      whose shape has no empty value …” and “the checked-in Kotlin types …”
+ *   G  (15.11.2026) in klasse() `|| withoutEmptyValue(t)` deleted → red: “a required response field has no default, an optional one reads as its empty value” and “the checked-in Kotlin types …”
  *   H  (28.11.2026) in kind() a required response field again `= emptyValue(t)` → red: “a required
  *      response field has no default …”, “lists, references …” and the checked-in check
  *   I  in kind() the refusal of DEFAULTS for required fields deleted → red: “a default for a
@@ -27,7 +26,7 @@
  *      shape with required fields gets a test builder …”
  *   M  (01.12.2026) in collect() deprecation() ignored (required as in the contract, no filter) → red:
  *      “a deprecated field is optional and marked …”
- *   L  (01.12.2026) contract.js --check builds into dist/ again → red: “… and leaves dist/ alone”
+ *   L  (01.12.2026) contract.js --check builds into dist/ again → red: “the checked-in Kotlin types are generated from openapi-v2.json, and the check leaves dist/ alone”
  *      (the parallel suite loads from dist/ while this runs)
  */
 const test = require('node:test');

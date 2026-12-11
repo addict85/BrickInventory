@@ -11,8 +11,7 @@
  *      removed → red: “an image above the limit …” (without Content-Length)
  *   C  in setImages.ts the console.error for the reason 'too-large' removed → red:
  *      “the local download …”
- *   D  in imageProxy.ts queueThumb(…) moved before the rename → red: “the
- *      preview is created …” (the source file does not exist yet)
+ *   D  in imageProxy.ts queueThumb(…) moved before the rename → red: “the preview arises from the completely written cache” (the source file does not exist yet)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

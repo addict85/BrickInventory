@@ -5,8 +5,7 @@
  * not via regex. Skipped without Docker CLI, not in CI.
  *
  * Counter-checks (measured 03.11.2026, each alone):
- *   A  for app again `SESSION_SECRET: ${SESSION_SECRET:-x}` → red: “app:
- *      secret as environment variable (SESSION_SECRET)”
+ *   A  for app again `SESSION_SECRET: ${SESSION_SECRET:-x}` → red: “the data key as a Docker secret: schluessel, app and jobs see the mounted file”
  *   B  for jobs `secrets: [db_app_password]` deleted → red: “jobs:
  *      PGPASSWORD_FILE points to a secret that is not mounted”
  *   C  (30.11.2026) in compose.data-key-secret.yaml `data_key` dropped from the secrets of jobs

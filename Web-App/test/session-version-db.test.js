@@ -6,12 +6,11 @@
  * is recreated by inserting the old row again.
  *
  * Counter-checks (measured 01.11.2026, each on its own):
- *   A  checkSessionVersion() always calls next() → red: „die zurückgeschriebene
- *      Verwaltersitzung gilt nicht mehr" and „das andere Fenster bleibt draussen"
+ *   A  checkSessionVersion() always calls next() → red: “revocation of rights: the written-back administrator session no longer applies” and “end other windows: the own one stays, the other stays out”
  *   B  increaseSessionVersion() removed in endAllSessions (src/account/accessEnd.ts) → red:
- *      „die zurückgeschriebene Verwaltersitzung gilt nicht mehr"
+ *      “revocation of rights: the written-back administrator session no longer applies”
  *   C  in routes/api/settings.ts the new version not written into the own
- *      session → red: „das eigene Fenster bleibt angemeldet"
+ *      session → red: “end other windows: the own one stays, the other stays out”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */

@@ -5,7 +5,7 @@
  *
  * Counter-checks (measured 22.11.2026, each alone):
  *   A  in buildAuthHeader() the query parameters left out of the signature base → red:
- *      “a signed GET … the signature checks out”
+ *      “a signed GET returns `data`; the signature checks out”
  *   B  the quota check removed → red: “an exhausted daily quota asks nothing”
  *   C  the 3xx branch removed → red: “a redirect means maintenance” (non-JSON instead)
  *   D  in readJson() excerpt(body) replaced by the raw body → red: “HTML instead of JSON …”

@@ -8,7 +8,7 @@
  *
  * Counter-check (measured 01.11.2026): in pumpe() the check `if (beendet)`
  * after the occupation and the wait for pumpLauf in stoppe() removed → red:
- * “the job does not stay occupied” (status 'laeuft', the handler started).
+ * “switching off during a claim” (status 'laeuft', the handler started).
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */

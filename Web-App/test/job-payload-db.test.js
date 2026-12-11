@@ -5,12 +5,10 @@
  * no longer fits fails finally immediately and with a clear text.
  *
  * Counter-checks (measured 05.11.2026):
- *   A  checkPayload() omitted in placeJobOne() → red: “a wrong
- *      payload is rejected on enqueuing” (the row stood in the table)
+ *   A  checkPayload() omitted in placeJobOne() → red: “a wrong payload is rejected when queuing” (the row stood in the table)
  *   B  in the worker a.payload passed instead of the checked one → red: “the worker
  *      passes the checked payload” (the foreign field arrived)
- *   C  fehlgeschlagen() without immediatelyFinal → red: “an old payload
- *      fails finally immediately” (status open for the second attempt)
+ *   C  fehlgeschlagen() without immediatelyFinal → red: “an old payload fails immediately and permanently” (status open for the second attempt)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */

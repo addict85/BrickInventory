@@ -16,18 +16,17 @@
  *   D  in signedInResponses (routes/auth.ts) cancelTakeovers deleted → red:
  *      “a login of the target cancels the announcement” (the factor fell anyway)
  *   E  in takeDue the condition on the still active administrator deleted → red:
- *      “… whoever lost the role enforces nothing anymore” (the hash was replaced)
- *   F  in the cleanup run `endAccesses` deleted → red: “… after the period …”
+ *      “… whoever lost the role no longer enforces anything” (the hash was replaced)
+ *   F  in the cleanup run `endAccesses` deleted → red: “an admin account: announced, effective only after the deadline, then the accesses end”
  * Counter-checks (measured 16.11.2026, each alone):
  *   G  in aktivSetzen (adminActions.ts) the announcement deleted → red: “deactivating,
  *      revoking the role and deleting …” (deactivated immediately, no effective_at)
  *   H  in executeTeardown the branch `loeschen` routed to deactivate → red: the same check
  *      (the account stayed)
  *   I  redeemMailLink without abort (search only) → red: “the link from the mail …”
- *   J  in takeDue the check for a simultaneously due deactivation deleted → red: “… drops
- *      if the target was deactivated” (case a, the hash was replaced); the check for the
+ *   J  in takeDue the check for a simultaneously due deactivation deleted → red: “a due takeover is dropped if the target was deactivated” (case a, the hash was replaced); the check for the
  *      log entry since the announcement deleted → red: the same check (case b)
- *   K  in routes/auth/qr.ts cancelTakeovers deleted → red: “a QR collection …”
+ *   K  in routes/auth/qr.ts cancelTakeovers deleted → red: “a QR pickup of the target cancels the announcement”
  *   L  accountsList without `angekuendigt` → red: “the account list shows …”
  */
 const test = require('node:test');

@@ -16,7 +16,7 @@
  *      once” (img “BIM 6+”)
  *   E  placeholder of the tile again role="img" aria-label=set name → red:
  *      “logo and card names once” (Titanic twice in the name)
- *   F  openSetItemDetail again without colorName → red: “color name German”
+ *   F  openSetItemDetail again without colorName → red: “color name in German”
  *   G  the rule :root .btn.knopf-schwebend:disabled removed → red:
  *      “offline: button opaque” (opacity 0.5)
  *   H  #toasts at the top on the phone again → red: “toast does not cover the title”

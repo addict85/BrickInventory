@@ -7,10 +7,8 @@
  * (import-fehler.csv), import as a job with a provided acquireSet.
  *
  * Counter-checks (measured 05.11.2026, each alone):
- *   A  csvMenge() again with .replace(/[^0-9]/g, '') → red: “every line with
- *      its result” (line 5 booked as “+1 copy”)
- *   B  `if (!sn) continue;` instead of the error line → red: “every line with
- *      its result” (line 7 missing, 7 instead of 8 results)
+ *   A  csvMenge() again with .replace(/[^0-9]/g, '') → red: “every row with its result” (line 5 booked as “+1 copy”)
+ *   B  `if (!sn) continue;` instead of the error line → red: “every row with its result” (line 7 missing, 7 instead of 8 results)
  *   C  buildJobStatus counts katalog_offen as ok again → red: “sums”
  *      (ok 4, warn 0)
  *   D  in startSetCsvImport alreadyPresent() replaced by [] → red: “the

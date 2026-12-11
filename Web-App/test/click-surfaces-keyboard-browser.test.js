@@ -7,14 +7,13 @@
  *
  * Counter-checks (measured 04.11.2026, each alone, bundle rebuilt):
  *   A  minifigure tile from sets again without tabindex and role (minifigs.js) →
- *      red: “every click surface is operable” (minifigures: DIV.part-card
+ *      red: “every click area is operable” (minifigures: DIV.part-card
  *      openSetItemDetail) and “minifigure from set via keyboard”
  *   B  finance row of parts and minifigures again without tabindex (finances.js)
- *      → red: “every click surface is operable” (finances: TR openManDetail)
- *   C  table row of the minifigures again without tabindex → red: “every click surface
- *      is operable” (minifigures table: TR openSetItemDetail)
+ *      → red: “every click area is operable” (finances: TR openManDetail)
+ *   C  table row of the minifigures again without tabindex → red: “every click area is operable” (minifigures table: TR openSetItemDetail)
  *   D  (05.11.2026) row button of the minifigure table replaced by plain text
- *      → red: “every click surface is operable” (minifigures table: TR
+ *      → red: “every click area is operable” (minifigures table: TR
  *      openSetItemDetail) and “minifigure from set via keyboard” (table)
  */
 const test = require('node:test');
