@@ -62,14 +62,27 @@ export interface FetchOptions {
   timeoutMs: number;
   headers?: Record<string, string>;
   redirects?: number;
-  /** Brings its own name resolution; without it publicLookup checks the target. */
-  agent?: https.Agent;
+  /** Keeps connections open (image proxy); the pooled agent checks the target like every request. */
+  keepAlive?: boolean;
   /** POST follows no redirect: a 303 would mean GET, a 307 would pass the body on. */
   method?: 'GET' | 'POST';
   bodyText?: string;
   /** A job that gets aborted also ends its fetch including the body. */
   signal?: AbortSignal;
 }
+
+/** Limited so a wall of tiles does not open any number of TLS connections; IPv4, because requests
+ * without an IPv6 route would otherwise run silently until the deadline. */
+let pool: https.Agent | null = null;
+const keepAlivePool = () =>
+  (pool ??= new https.Agent({
+    keepAlive: true,
+    maxSockets: 32,
+    maxFreeSockets: 16,
+    timeout: 30_000,
+    family: 4,
+    lookup: publicLookup,
+  }));
 
 interface FetchHeader {
   status: number;
@@ -184,7 +197,9 @@ function run(start: string, o: FetchOptions): Promise<Run> {
           done = true;
           finished({ response: r, url: u, deadline, abort });
         };
-        const connection = o.agent ? { agent: o.agent } : { lookup: publicLookup };
+        // Always publicLookup, also with the pool: an agent of the caller would bring its own resolution
+        // and reach private addresses.
+        const connection = o.keepAlive ? { agent: keepAlivePool(), lookup: publicLookup } : { lookup: publicLookup };
         req =
           o.method === 'POST'
             ? https.request(u, { method: 'POST', family: 4, headers: header, ...connection }, atResponse)

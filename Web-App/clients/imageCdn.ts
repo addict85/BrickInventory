@@ -1,9 +1,7 @@
 /** Images from the CDNs (Rebrickable, BrickLink, Brickset, LEGO): host list,
  * headers and connection pool in one place instead of per caller. */
-import https from 'node:https';
 import { openHttps, fetchHttps, type FetchStream, type FetchResponse } from '../src/infra/fetch';
 import { ALLOWED_IMAGE_HOSTS } from '../src/infra/foreignAddresses';
-import { publicLookup } from '../src/infra/targetAddress';
 
 const BROWSER =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
@@ -21,16 +19,6 @@ export const IMAGE_HEADERS_WITHOUT_REFERER: Readonly<Record<string, string>> = {
   Accept: IMAGE_ASSUMPTION,
 };
 
-/** Limited so a wall of tiles does not open any number of TLS connections;
- * IPv4, because requests without an IPv6 route would otherwise run silently until the deadline. */
-const POOL = new https.Agent({
-  keepAlive: true,
-  maxSockets: 32,
-  maxFreeSockets: 16,
-  timeout: 30_000,
-  family: 4,
-  lookup: publicLookup,
-});
 
 export interface ImageFetch {
   maxBytes: number;
@@ -49,7 +37,7 @@ const options = (o: ImageFetch) => ({
   timeoutMs: o.timeoutMs ?? 30_000,
   headers: o.headers ?? { ...IMAGE_HEADERS },
   ...(o.redirects !== undefined ? { redirects: o.redirects } : {}),
-  ...(o.pool ? { agent: POOL } : {}),
+  ...(o.pool ? { keepAlive: true } : {}),
   ...(o.signal ? { signal: o.signal } : {}),
 });
 

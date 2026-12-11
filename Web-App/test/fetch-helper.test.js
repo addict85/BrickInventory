@@ -16,6 +16,10 @@
  *      “body without length over the limit"
  *   D  in foreignAddresses.ts the header filter on host change removed → red:
  *      “Authorization does not stay on host change"
+ *   E  (11.12.2026) in fetch.ts `lookup: publicLookup` dropped from the pooled agent and its requests → red:
+ *      “the connection pool resolves through publicLookup too” ('network' instead of 'address')
+ * The requests reach the test server through a global agent that connects to 127.0.0.1 itself: fetch.ts
+ * takes no agent of the caller, and publicLookup would refuse localhost.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -87,15 +91,18 @@ class Redirector extends https.Agent {
   }
 }
 
-const agent = new https.Agent({ ca: cert });
-const opt = (more = {}) => ({ hosts: [`localhost:${port}`], maxBytes: 1000, timeoutMs: 3000, agent, ...more });
+const opt = (more = {}) => ({ hosts: [`localhost:${port}`], maxBytes: 1000, timeoutMs: 3000, ...more });
+const originalAgent = https.globalAgent;
 const basis = () => `https://localhost:${port}`;
 
 test.before(async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', () => r(null)));
   port = portOf(server);
+  https.globalAgent = new Redirector();
 });
 test.after(() => {
+  https.globalAgent.destroy();
+  https.globalAgent = originalAgent;
   server.closeAllConnections();
   server.close();
 });
@@ -181,6 +188,10 @@ test('body above the limit, announced or without a length', async () => {
     s.on('end', () => done(null));
   });
   assert.equal(error?.reason, 'too-large', 'the stream does not end with an error');
+});
+
+test('the connection pool resolves through publicLookup too', async () => {
+  assert.equal(await reason(fetchHttps(`${basis()}/bild.jpg`, opt({ keepAlive: true }))), 'address');
 });
 
 test('a silent server runs into the timeout', async () => {
