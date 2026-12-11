@@ -224,7 +224,7 @@ private fun NavGraphBuilder.wantedTargets(navigation: CollectionNavigation) {
         // List and detail side by side on wide windows (ReadingWidth.kt).
         BoxWithConstraints {
             val sideBySide = listAndDetail(maxWidth.value)
-            navigation.Tab(stringResource(R.string.nav_wanted)) {
+            navigation.Tab(stringResource(R.string.nav_wanted)) { outbox ->
                 val wantedList = hiltViewModel<WantedListViewModel>()
                 WantedItemUndoRoute(wantedList, navigation.snackbar)
                 WantedRoute(
@@ -237,6 +237,7 @@ private fun NavGraphBuilder.wantedTargets(navigation: CollectionNavigation) {
                     },
                     onOpenPriceAlerts = navigation::openPriceAlerts,
                     addresses = navigation.addressRules,
+                    outbox = outbox,
                 )
             }
         }

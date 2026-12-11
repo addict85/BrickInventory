@@ -18,6 +18,8 @@ public data class WantedUiState(
     val wantedItem: List<WantedItemView> = emptyList(),
     /** The last fetch from the server; the list itself comes from the cache. */
     val fetch: Load<Unit> = Load.Data(Unit),
+    /** List from disk storage instead of the server: the cache's timestamp, else null. */
+    val offlineStatus: Long? = null,
     // Three values here; the fourth, the owner, lives as in every view in
     // AppUiState.scopeModes — the same choice under the same key as in gallery, parts,
     // minifigures and finances.

@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material3.*
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -42,6 +43,7 @@ import ch.brickinventoryapp.ui.components.ListAndDetail
 import ch.brickinventoryapp.ui.components.LoadState
 import ch.brickinventoryapp.ui.components.Moved
 import ch.brickinventoryapp.ui.components.NoHitsHint
+import ch.brickinventoryapp.ui.components.OfflineHint
 import ch.brickinventoryapp.ui.components.ScanButton
 import ch.brickinventoryapp.ui.components.SearchField
 import ch.brickinventoryapp.ui.components.SelectionChip
@@ -55,6 +57,7 @@ import ch.brickinventoryapp.ui.loadingIndicator
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.uiinventory.ui.ScopeFilterRow
+import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.uistate.errorKind
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.loading
@@ -87,6 +90,8 @@ public fun WantedRoute(
     onOpenPriceAlerts: (() -> Unit)? = null,
     /** Which links may leave the app (the detail's shop links). */
     addresses: AddressRules,
+    /** The scaffold's outbox, named by the offline hint (Tab hands it over). */
+    outbox: OutboxNotice = OutboxNotice.None,
 ) {
     val appState by vm.state.collectAsStateWithLifecycle()
     val glance by vm.viewport.collectAsStateWithLifecycle()
@@ -94,7 +99,7 @@ public fun WantedRoute(
     val detail by vm.wantedItemDetailState.collectAsStateWithLifecycle()
     val storageUiState by vm.storageState.collectAsStateWithLifecycle()
     val view = WantedListState(appState, glance, list, detail, storageUiState)
-    WantedAndDetail(view, vm, imageLoader, sideBySide, onScan, onOpenSingle, addresses, onOpenPriceAlerts)
+    WantedAndDetail(view, vm, imageLoader, sideBySide, onScan, onOpenSingle, addresses, onOpenPriceAlerts, outbox)
 }
 
 /** "removed from watchlist" with "Undo"; the timing lives in [UndoMessage]. */
@@ -139,6 +144,7 @@ internal fun WantedListScreen(
     onOpen: (String, Condition) -> Unit,
     /** Set number and condition of the watchlist item whose detail is open next to it. */
     chosen: Pair<String, Condition>? = null,
+    outbox: OutboxNotice = OutboxNotice.None,
 ) {
     val condition = view.list
     // The image addresses point to one's own server (proxy), not raw at the
@@ -155,8 +161,7 @@ internal fun WantedListScreen(
     // The same building blocks in the same order as in the gallery: account filter,
     // search field, chips. No storage-location filter — what you don't own sits nowhere; but
     // the condition, because the same set can stand new and used.
-    val scopeMode = glance.scopeModes[ScopeFilter.View.WANTED_LIST]
-        ?: ScopeFilter.ALL
+    val scopeMode = glance.scopeModes[ScopeFilter.View.WANTED_LIST] ?: ScopeFilter.ALL
     // The input field holds its own text (typing stays smooth); the
     // debouncing lives in the ViewModel. If the value changes from outside, the
     // field follows — the same line as in the gallery.
@@ -164,9 +169,7 @@ internal fun WantedListScreen(
 
     // Two empty messages: "No watchlist items yet" says something about the list,
     // "nothing found" about the filter; a load error a third.
-    val filtered = condition.query.isNotBlank() ||
-        condition.stateFilter != null ||
-        scopeMode != ScopeFilter.ALL
+    val filtered = condition.query.isNotBlank() || condition.stateFilter != null || scopeMode != ScopeFilter.ALL
     val error = condition.fetch.errorMessage?.sentence()
     val display = loadingIndicator(condition.wantedItem.isNotEmpty(), condition.fetch.loading, error, filtered)
     Box(Modifier.fillMaxSize()) {
@@ -195,7 +198,10 @@ internal fun WantedListScreen(
                 modifier = Modifier.padding(horizontal = Spacing.edge).padding(bottom = Spacing.small),
             )
 
-            Column(Modifier.fillMaxSize().padding(horizontal = Spacing.edge)) {
+            // Cached rows stay readable offline; the drag spinner only over a list, as in the gallery.
+            OfflineHint(condition.offlineStatus, outbox = outbox, onAgain = actions::loadWanted)
+            PullToRefreshBox(isRefreshing = condition.fetch.loading && display == LoadingIndicator.LIST,
+                onRefresh = actions::loadWanted, modifier = Modifier.fillMaxSize().padding(horizontal = Spacing.edge)) {
                 LoadState(
                     display = display,
                     error = error,
@@ -248,13 +254,14 @@ internal fun WantedAndDetail(
     onOpenSingle: (String, Condition) -> Unit,
     addresses: AddressRules,
     onOpenPriceAlerts: (() -> Unit)? = null,
+    outbox: OutboxNotice = OutboxNotice.None,
 ) {
     var open by rememberSaveable { mutableStateOf<List<String>?>(null) }
     val selection = open?.let { it[0] to (Condition.from(it[1]) ?: Condition.NEW) }
     val list: @Composable () -> Unit = {
         WantedListScreen(view = view, actions = actions, imageLoader = imageLoader, onScan = onScan,
             onOpen = { sn, z -> if (sideBySide) open = listOf(sn, z.identifier) else onOpenSingle(sn, z) },
-            chosen = selection.takeIf { sideBySide })
+            chosen = selection.takeIf { sideBySide }, outbox = outbox)
     }
     if (sideBySide && selection != null) {
         ListAndDetail(

@@ -119,7 +119,7 @@ public class WantedListViewModel @Inject constructor(
 
     private fun shown(st: WantedUiState, l: Revalidated<WantedItemView>, v: ReservedWantedItem?): WantedUiState {
         val listed = st.copy(wantedItem = if (l.local.state != null) l.local.list else emptyList(),
-            fetch = l.fetch.let { f -> if (f is Load.Data) Load.Data(Unit, l.offlineState) else f })
+            fetch = l.fetch.let { f -> if (f is Load.Data) Load.Data(Unit, l.offlineState) else f }, offlineStatus = l.offlineState)
         return if (v == null) listed
         else listed.copy(wantedItem = listed.wantedItem.filterNot { it.setNumber == v.setNumber && it.condition == v.condition })
     }
