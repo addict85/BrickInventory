@@ -1,6 +1,6 @@
 // How the collection draws a set: the tile with image, badges, purchase and market price, and the
 // empty state with or without a filter. collection.js decides what is shown.
-import { condBadges, ownerBadges, pnlBadge, estimatedPurchase, tileName } from './components.js';
+import { condBadges, ownerBadges, pnlBadge, estimatedPurchase, tileName, tileOpen } from './components.js';
 import { genuine } from './registry.js';
 import { t, tRaw } from '../i18n.js';
 import { html, rawHtml } from './escaping.js';
@@ -121,12 +121,19 @@ export function gridCard(s) {
   // Without a year, theme or real name, the catalog does not (yet) know this number.
   const unknown = !s.year && !s.theme && (!s.name || s.name === 'Set ' + s.set_number);
   const k = tileName(3);
-  return html`<div class="sc"${themeFanTone(s)} tabindex="0" role="button"${k.attr} aria-keyshortcuts="Delete" data-click="openModal" data-arg="${s.set_number}">
-    <div class="ca"><span class="delbtn" data-click="delSetStop"${genuine()} aria-hidden="true" data-arg="${s.set_number}" data-key-hint="${tRaw('tile.delete_key')}" title="${t('detail.delete')}">${TRASH_ICON_SVG}</span></div>
+  const open = tileOpen({
+    click: 'openModal',
+    args: [s.set_number],
+    k,
+    label: s.name || tRaw('common.unknown'),
+    prefix: s.set_number,
+    shortcut: 'Delete',
+  });
+  return html`<div class="sc"${themeFanTone(s)} data-click="openModal" data-arg="${s.set_number}">
     <div class="sci">${img}</div>
     <div class="scb">
-      <div class="snum">${s.set_number}</div>
-      <div class="sname">${s.name || tRaw('common.unknown')}</div>
+      <div class="snum" aria-hidden="true">${s.set_number}</div>
+      <div class="sname">${open}</div>
       <div class="smeta"${k.teil(0)}>
         <span class="smeta-text"${s.theme ? html` title="${s.theme}"` : ''}>${s.year || '—'}${s.theme ? html`${' · '}${s.theme}` : ''}</span>
         <div class="sbadges">${gridBadges(s, condBadge, unknown)}</div>
@@ -134,5 +141,6 @@ export function gridCard(s) {
       <div class="price-badge"${k.teil(1)} data-price-for="${s.set_number}"${price ? '' : ' hidden'}>${price}</div>
       ${buyFmt ? html`<div class="tile-date"${k.teil(2)} title="${t('gallery.card.bought')}">${ico('calendar')} ${buyText}</div>` : html`<div class="tile-date" ${k.teil(2)}></div>`}
     </div>
+    <div class="ca"><button type="button" class="delbtn" tabindex="-1" data-click="delSetStop"${genuine()} data-arg="${s.set_number}" data-key-hint="${tRaw('tile.delete_key')}" title="${t('detail.delete')}" aria-label="${tRaw('tile.delete_named', { name: s.set_number })}">${TRASH_ICON_SVG}</button></div>
   </div>`;
 }

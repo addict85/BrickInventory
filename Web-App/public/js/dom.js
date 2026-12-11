@@ -2,6 +2,7 @@ import { tRaw } from '../i18n.js';
 import { asHtml, esc, html, rawHtml } from './escaping.js';
 import { viewState } from './view-state.js';
 import { applyStyles } from './styles.js';
+import { roveGrids } from './roving-grid.js';
 
 // Small DOM helpers every view needs: get elements, icons, empty state, busy buttons. Without
 // dependencies beyond escaping and language, so that every module can load them.
@@ -211,6 +212,7 @@ export function setHtml(el, content) {
   el.innerHTML = asHtml(content);
   // In the same step as the markup: code that measures right afterwards already sees the width.
   applyStyles(/** @type {HTMLElement} */ (el));
+  roveGrids(el);
 }
 
 /**
@@ -224,5 +226,7 @@ export function insertHtml(el, where, content) {
   if (!el) return;
   el.insertAdjacentHTML(where, asHtml(content));
   const outside = /^(beforebegin|afterend)$/i.test(where);
-  applyStyles(/** @type {HTMLElement} */ (outside ? el.parentElement : el));
+  const around = /** @type {HTMLElement} */ (outside ? el.parentElement : el);
+  applyStyles(around);
+  if (around) roveGrids(around);
 }

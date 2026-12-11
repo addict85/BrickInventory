@@ -2,7 +2,7 @@
 import { loadGuard } from './load-guard.js';
 import { subscribe } from './events.js';
 import { genuine, registerActions } from './registry.js';
-import { listLoadError, condBadges, ownerBadges, rowsButton, skeletonTiles, tileName } from './components.js';
+import { listLoadError, condBadges, ownerBadges, rowsButton, skeletonTiles, tileName, tileOpen } from './components.js';
 import { t, tRaw } from '../i18n.js';
 import { html, rawHtml } from './escaping.js';
 import { api } from './api.js';
@@ -344,17 +344,25 @@ export function renderManualFigsTable() {
       const priceStr = figPrice != null ? tRaw('finance.per', { price: fmtN(figPrice, accountCurrency) }) : '—';
       const condBadge = condBadges(f);
       const k = tileName();
-      return html`<div class="man-tile cursor-pointer" tabindex="0" role="button"${k.attr} aria-keyshortcuts="Delete" data-click="openManDetail" data-arg="fig" data-arg2="${f.fig_number}" data-arg3="0">
-        <div class="ca"><span class="delbtn" data-click="deleteManualFigStop"${genuine()} aria-hidden="true" data-arg="${f.fig_number}" data-arg2="${f.user_id || ''}" data-key-hint="${tRaw('tile.delete_key')}" title="${t('figs.delete')}">${TRASH_ICON_SVG}</span></div>
+      const open = tileOpen({
+        click: 'openManDetail',
+        args: ['fig', f.fig_number, 0],
+        k,
+        label: f.fig_name || '—',
+        prefix: f.fig_number,
+        shortcut: 'Delete',
+      });
+      return html`<div class="man-tile cursor-pointer" data-click="openManDetail" data-arg="fig" data-arg2="${f.fig_number}" data-arg3="0">
         ${img}
-        <div class="man-tile-num">${f.fig_number}</div>
-        <div class="man-tile-name">${f.fig_name || '—'}</div>
+        <div class="man-tile-num" aria-hidden="true">${f.fig_number}</div>
+        <div class="man-tile-name">${open}</div>
         <div class="tile-more"${k.teil(0)}>
         <div class="tag-row">
           <span class="qbadge">×${f.quantity}</span>${condBadge}${ownerBadges(f)}
         </div>
         <div class="price man-price">${priceStr}</div>
         </div>
+        <div class="ca"><button type="button" class="delbtn" tabindex="-1" data-click="deleteManualFigStop"${genuine()} data-arg="${f.fig_number}" data-arg2="${f.user_id || ''}" data-key-hint="${tRaw('tile.delete_key')}" title="${t('figs.delete')}" aria-label="${tRaw('tile.delete_named', { name: f.fig_number })}">${TRASH_ICON_SVG}</button></div>
       </div>`;
     })}
   </div>`,

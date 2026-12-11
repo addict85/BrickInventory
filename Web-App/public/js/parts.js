@@ -2,7 +2,15 @@
 // CSV import — both lists share filter and empty state.
 import { stored } from './storage.js';
 import { subscribe } from './events.js';
-import { loadDisplay, skeletonTiles, listLoadError, condBadges, ownerBadges, tileName } from './components.js';
+import {
+  loadDisplay,
+  skeletonTiles,
+  listLoadError,
+  condBadges,
+  ownerBadges,
+  tileName,
+  tileOpen,
+} from './components.js';
 import { registerActions, genuine } from './registry.js';
 import { colorName, t, tRaw } from '../i18n.js';
 import { escHex, html } from './escaping.js';
@@ -379,11 +387,18 @@ export function renderManualParts() {
       const priceStr = partPrice != null ? tRaw('finance.per', { price: fmtN(partPrice, accountCurrency) }) : '—';
       const condBadge = condBadges(p);
       const k = tileName();
-      return html`<div class="man-tile cursor-pointer" tabindex="0" role="button"${k.attr} aria-keyshortcuts="Delete" data-click="openManDetail" data-arg="part" data-arg2="${p.part_number}" data-arg3="${p.color_id || 0}">
-        <div class="ca"><span class="delbtn" data-click="deleteManualPartStop"${genuine()} aria-hidden="true" data-arg="${p.part_number}" data-arg2="${p.color_id || 0}" data-arg3="${p.user_id || ''}" data-key-hint="${tRaw('tile.delete_key')}" title="${t('parts.delete.title')}">${TRASH_ICON_SVG}</span></div>
+      const open = tileOpen({
+        click: 'openManDetail',
+        args: ['part', p.part_number, p.color_id || 0],
+        k,
+        label: p.part_name || '—',
+        prefix: p.bl_part_number || p.part_number,
+        shortcut: 'Delete',
+      });
+      return html`<div class="man-tile cursor-pointer" data-click="openManDetail" data-arg="part" data-arg2="${p.part_number}" data-arg3="${p.color_id || 0}">
         ${img}
-        <div class="man-tile-num" title="${p.part_number}">${p.bl_part_number || p.part_number}</div>
-        <div class="man-tile-name">${p.part_name || '—'}</div>
+        <div class="man-tile-num" title="${p.part_number}" aria-hidden="true">${p.bl_part_number || p.part_number}</div>
+        <div class="man-tile-name">${open}</div>
         ${colorRow}
         <div class="tile-more"${k.teil(0)}>
         <div class="tag-row">
@@ -391,6 +406,7 @@ export function renderManualParts() {
         </div>
         <div class="price man-price">${priceStr}</div>
         </div>
+        <div class="ca"><button type="button" class="delbtn" tabindex="-1" data-click="deleteManualPartStop"${genuine()} data-arg="${p.part_number}" data-arg2="${p.color_id || 0}" data-arg3="${p.user_id || ''}" data-key-hint="${tRaw('tile.delete_key')}" title="${t('parts.delete.title')}" aria-label="${tRaw('tile.delete_named', { name: p.bl_part_number || p.part_number })}">${TRASH_ICON_SVG}</button></div>
       </div>`;
     })}
   </div>`,

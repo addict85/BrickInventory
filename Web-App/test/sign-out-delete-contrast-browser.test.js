@@ -361,7 +361,7 @@ async function remove(_t, a, name) {
   const { b, until } = a;
   await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="21318-1"]')`, 'Sammlung');
   const removeIt = async (nr, question = true) => {
-    await b.evaluate(`(() => { const k = document.querySelector('#gallery .sc[data-arg="${nr}"]'); k.focus();
+    await b.evaluate(`(() => { const k = document.querySelector('#gallery .sc[data-arg="${nr}"]'); k.querySelector('.tile-open').focus();
       k.querySelector('.delbtn').click(); return true; })()`);
     if (question) await until(`document.getElementById('confirm-modal').classList.contains('open')`, 'Rückfrage');
     await a.settle(3000);
@@ -394,7 +394,7 @@ async function remove(_t, a, name) {
     .find(e => e.method === 'Network.requestWillBeSent' && e.params.request.method === 'DELETE')?.params.request.url;
   assert.match(target, /\/v2\/sets\/21318-1\?accounts=\d+$/, 'only the sub-account selected');
   const active = `(() => { const e = document.activeElement; return e.tagName + ' ' + (e.dataset.arg || e.textContent.trim().slice(0, 20)); })()`;
-  assert.equal(await b.evaluate(active), 'DIV 21318-1', 'focus not on the remaining set');
+  assert.equal(await b.evaluate(active), 'BUTTON 21318-1', 'focus not on the remaining set');
 
   const rowList = await b.evaluate(`[...document.querySelectorAll('#gallery .sc')].map(k => k.dataset.arg)`);
   const nr = rowList[1];
@@ -407,7 +407,7 @@ async function remove(_t, a, name) {
     'confirmation prompt before the own set',
   );
   await a.settle();
-  assert.equal(await b.evaluate(active), `DIV ${rowList[2]}`, 'focus after deleting not on the next card');
+  assert.equal(await b.evaluate(active), `BUTTON ${rowList[2]}`, 'focus after deleting not on the next card');
   await b.evaluate(
     `(() => { const k = [...document.querySelectorAll('#toasts .toast-action')].at(-1); k.focus(); k.click(); return true; })()`,
   );

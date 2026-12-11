@@ -1,6 +1,6 @@
 // How the catalog draws: a set's card and the empty state (with or without a filter, by role
 // and key). The catalog view decides when.
-import { tileName } from './components.js';
+import { tileName, tileOpen } from './components.js';
 import { locale, tRaw } from '../i18n.js';
 import { imageTag, placeholderContent, imgUrl, thumbUrl } from './images.js';
 import { emptyState, ico, resetButton } from './dom.js';
@@ -55,15 +55,19 @@ export function catCard(s) {
   const thema = s.theme_id;
   const hue = thema != null && Number.isInteger(thema) ? html` data-fan="${((thema % 12) + 12) % 12}"` : '';
   const k = tileName();
-  // The plus in the corner is a mouse shortcut like the tiles' delete cross (no button inside the card);
-  // the key „+“ is its keyboard path.
-  return html`<div class="sc"${hue} tabindex="0" role="button"${k.attr} aria-keyshortcuts="+" data-sn="${s.set_number}" data-year="${s.year || ''}" data-click="openCatModal" data-arg="${s.set_number}">
-    <div class="ca"><span class="delbtn addbtn" data-click="quickAddCatalogSet" aria-hidden="true" data-arg="${s.set_number}"
-         data-key-hint="${tRaw('catalog.add_key')}" title="${tRaw('catalog.add_to_gallery')}">${ico('plus')}</span></div>
+  const open = tileOpen({
+    click: 'openCatModal',
+    args: [s.set_number],
+    k,
+    label: s.name || '—',
+    prefix: s.set_number,
+    shortcut: '+',
+  });
+  return html`<div class="sc"${hue} data-sn="${s.set_number}" data-year="${s.year || ''}" data-click="openCatModal" data-arg="${s.set_number}">
     <div class="sci">${img}</div>
     <div class="scb">
-      <div class="snum">${s.set_number}</div>
-      <div class="sname">${s.name || '—'}</div>
+      <div class="snum" aria-hidden="true">${s.set_number}</div>
+      <div class="sname">${open}</div>
       <div class="smeta"${k.teil(0)}>
         <span class="smeta-text"${themeShort ? html` title="${themeShort}"` : ''}>${s.year || '—'}${themeShort ? html`${' · '}${themeShort}` : ''}</span>
         <div class="sbadges">
@@ -72,5 +76,7 @@ export function catCard(s) {
         </div>
       </div>
     </div>
+    <div class="ca"><button type="button" class="delbtn addbtn" tabindex="-1" data-click="quickAddCatalogSet" data-arg="${s.set_number}"
+         data-key-hint="${tRaw('catalog.add_key')}" title="${tRaw('catalog.add_to_gallery')}" aria-label="${tRaw('catalog.add_named', { name: s.set_number })}">${ico('plus')}</button></div>
   </div>`;
 }

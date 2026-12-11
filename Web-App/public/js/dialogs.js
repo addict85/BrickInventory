@@ -187,7 +187,9 @@ function focusLost() {
   const { locations } = dialogsState.focus;
   dialogsState.focus = null;
   for (const o of locations) {
-    const target = /** @type {HTMLElement | null} */ (document.querySelector(`#app .tab.active ${o}`));
+    const found = document.querySelector(`#app .tab.active ${o}`);
+    // A tile takes the focus on its title button (js/roving-grid.js), not on itself.
+    const target = /** @type {HTMLElement | null} */ (found?.querySelector(':scope .tile-open') ?? found);
     if (target && visible(target)) {
       target.focus({ preventScroll: true });
       if (document.activeElement === target) return;

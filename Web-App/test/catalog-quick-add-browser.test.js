@@ -5,7 +5,7 @@
  *
  * Counter-checks (measured red here):
  *   A  catCard without the .ca plus → red: “the plus opens the add form”
- *   B  actions.js reacting only to Delete again → red: “+ on the focused card” (detail stays closed)
+ *   B  (11.12.2026) js/roving-grid.js reacting only to Delete → red: “+ on the focused card” (detail stays closed)
  *   C  quickAddCatalogSet without qty.focus() and qty.select() → red: “the plus opens the add form” (focus on the panel)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).
@@ -41,9 +41,9 @@ test('catalog cards: quick add by mouse and keyboard', { timeout: 180000 }, asyn
   await t.test('the plus opens the add form', async () => {
     const plus = await b.evaluate(`(() => {
       const p = document.querySelector(${JSON.stringify(CARD + ' > .ca > .delbtn')});
-      return p ? { hidden: p.getAttribute('aria-hidden'), hint: p.dataset.keyHint } : null;
+      return p ? { tag: p.tagName, named: !!p.getAttribute('aria-label'), hint: p.dataset.keyHint } : null;
     })()`);
-    assert.deepEqual(plus, { hidden: 'true', hint: '+ fügt hinzu' }, 'plus in the corner, a mouse shortcut');
+    assert.deepEqual(plus, { tag: 'BUTTON', named: true, hint: '+ fügt hinzu' }, 'plus in the corner, a real button');
     await b.evaluate(`document.querySelector(${JSON.stringify(CARD + ' > .ca > .delbtn')}).click(); true`);
     await until(`${OPEN} && document.activeElement?.id === 'cat-m-qty'`, 'detail open, cursor in the quantity');
     assert.equal(await b.evaluate(`document.getElementById('cat-m-tit').textContent`), 'Millennium Falcon');
@@ -52,7 +52,7 @@ test('catalog cards: quick add by mouse and keyboard', { timeout: 180000 }, asyn
   });
 
   await t.test('+ on the focused card, focus back on the card afterwards', async () => {
-    await b.evaluate(`document.querySelector(${JSON.stringify(CARD)}).focus(); true`);
+    await b.evaluate(`document.querySelector(${JSON.stringify(CARD + ' .tile-open')}).focus(); true`);
     await b.tab('Input.dispatchKeyEvent', {
       type: 'keyDown',
       key: '+',
@@ -67,6 +67,6 @@ test('catalog cards: quick add by mouse and keyboard', { timeout: 180000 }, asyn
     );
     await b.evaluate(CLOSE);
     await until(`!(${OPEN})`, 'detail closed');
-    await until(`document.activeElement?.matches(${JSON.stringify(CARD)})`, 'focus back on the card');
+    await until(`document.activeElement?.matches(${JSON.stringify(CARD + ' .tile-open')})`, 'focus back on the card');
   });
 });

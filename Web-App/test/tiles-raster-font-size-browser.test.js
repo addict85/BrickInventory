@@ -63,24 +63,24 @@ async function go(a, hash, ready, was) {
 async function tileNames(_t, a, name) {
   const { b } = a;
   await go(a, '#/sammlung', `!!document.querySelector('#gallery [data-arg="21318-1"]')`, 'Sammlung');
-  const set = await vorgelesen(b, '#gallery .sc[data-arg="21318-1"]');
+  const set = await vorgelesen(b, '#gallery .sc[data-arg="21318-1"] .tile-open');
   assert.equal(set.name, '21318-1 Tree House');
   assert.match(set.description, /2019 · Ideas/);
   assert.match(set.description, /Marktpreis/);
   assert.match(set.description, new RegExp(`${name} \\(ich\\)`));
 
   await go(a, '#/teile', `!!document.querySelector('#tab-parts .part-card')`, 'Teile');
-  const part = await vorgelesen(b, '#tab-parts .part-card');
+  const part = await vorgelesen(b, '#tab-parts .part-card .tile-open');
   assert.match(part.name, /^\d+ (Brick|Plate) \d x \d \S+$/);
   assert.ok(part.name.length <= 40, part.name);
   assert.match(part.description, /×12/);
 
-  await go(a, '#/minifiguren', `!!document.querySelector('#tab-minifigs [role="button"]')`, 'Minifiguren');
-  const minifig = await vorgelesen(b, '#tab-minifigs [role="button"][data-arg2="fig-000001"]');
+  await go(a, '#/minifiguren', `!!document.querySelector('#tab-minifigs .tile-open')`, 'Minifiguren');
+  const minifig = await vorgelesen(b, '#tab-minifigs .tile-open[data-arg2="fig-000001"]');
   assert.equal(minifig.name, 'fig-000001 Marty McFly');
 
   await go(a, '#/katalog', `!!document.querySelector('#catalog-grid .sc')`, 'Katalog');
-  const catalog = await vorgelesen(b, '#catalog-grid .sc[data-arg="10294-1"]');
+  const catalog = await vorgelesen(b, '#catalog-grid .sc[data-arg="10294-1"] .tile-open');
   assert.equal(catalog.name, '10294-1 Titanic');
   assert.match(catalog.description, /Teile/);
 }

@@ -12,6 +12,7 @@ window.I18N_EN = {
   // Navigation tabs
   'nav.collection': 'Collection',
   'a11y.skip_to_content': 'Skip to content',
+  'a11y.skip_list': 'Skip the list',
   'nav.main': 'Main navigation',
   'nav.gallery': 'Collection',
   'nav.catalog': 'Catalogue',
@@ -48,6 +49,7 @@ window.I18N_EN = {
   'catalog.pieces_n_one': '{n} piece',
   'catalog.owned': 'Owned',
   'catalog.add_key': '+ adds',
+  'catalog.add_named': 'Add {name} to the collection',
   'catalog.add_to_gallery': 'Add to collection',
   'nav.wanted': 'Wishlist',
   'wanted.title': 'Wishlist',
@@ -314,6 +316,7 @@ window.I18N_EN = {
   'gallery.row.reimport': 'Re-import parts of {name}',
   'gallery.row.delete': 'Delete {name}',
   'tile.delete_key': 'Del deletes',
+  'tile.delete_named': 'Delete {name}',
   'common.remove': 'Remove',
   'common.loading': 'Loading…',
   'common.unknown': 'Unknown',

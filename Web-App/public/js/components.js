@@ -6,7 +6,7 @@ import { fmtBig, fmtPct, isGift, todayIso } from './format.js';
 import { toast, showError } from './messages.js';
 import { tRaw } from '../i18n.js';
 import { registerActions, resolveAction } from './registry.js';
-import { esc, html, rawHtml } from './escaping.js';
+import { esc, html, joinHtml, rawHtml } from './escaping.js';
 import { loggedInAccount, accountCurrency } from './state.js';
 import { viewState } from './view-state.js';
 
@@ -186,6 +186,19 @@ export function rowsButton(target, visible, name) {
 const componentsState = viewState(() => ({
   tileNr: 0,
 }));
+/**
+ * The tile's one control: a real button on its title, the grid's tab stop (js/roving-grid.js). The tile
+ * keeps data-click for the pointer; `shortcut` is the key of its corner button (Delete, +).
+ * @param {{ click: string, args: (string | number)[], k: ReturnType<typeof tileName>, label: unknown, prefix?: string, shortcut?: string }} o
+ */
+export function tileOpen(o) {
+  const names = ['data-arg', 'data-arg2', 'data-arg3'];
+  const args = joinHtml(o.args.map((a, i) => html` ${names[i]}="${String(a)}"`));
+  const key = o.shortcut ? html` aria-keyshortcuts="${o.shortcut}"` : '';
+  const prefix = o.prefix ? html`<span class="visually-hidden">${o.prefix} </span>` : '';
+  return html`<button type="button" class="tile-open" tabindex="-1" data-click="${o.click}"${args}${o.k.attr}${key}>${prefix}${o.label}</button>`;
+}
+
 /** A tile's name only from number and name, the rest as description: an aria-label missed "label in
  * name". @param {number} [parts] describing elements; `k.teil(i)` gives id and aria-hidden */
 export function tileName(parts = 1) {

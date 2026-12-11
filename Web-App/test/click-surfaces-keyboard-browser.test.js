@@ -3,7 +3,7 @@
  * all main pages, in card and table view and in the household, every
  * visible element with data-click that is not a button, link or field has
  * tabindex="0" and a role; a table row carries a row button for it
- * (.row-open) with the same action. Excepted …
+ * (.row-open), a tile its title button (.tile-open), with the same action. Excepted …
  *
  * Counter-checks (measured 04.11.2026, each alone, bundle rebuilt):
  *   A  minifigure tile from sets again without tabindex and role (minifigs.js) →
@@ -53,7 +53,8 @@ const PAGES = [
 const UNBEDIENBAR = `(() => {
   const NATIV = new Set(['BUTTON', 'A', 'INPUT', 'SELECT', 'TEXTAREA', 'SUMMARY', 'LABEL', 'OPTION']);
   const operable = (el) => NATIV.has(el.tagName) || (el.tabIndex >= 0 && el.hasAttribute('tabindex') && !!el.getAttribute('role'))
-    || (el.tagName === 'TR' && !!el.querySelector('.row-open[data-click="' + el.dataset.click + '"]'));
+    || (el.tagName === 'TR' && !!el.querySelector('.row-open[data-click="' + el.dataset.click + '"]'))
+    || !!el.querySelector(':scope .tile-open[data-click="' + el.dataset.click + '"]');
   const findings = new Set();
   for (const el of document.querySelectorAll('[data-click]')) {
     if (!el.checkVisibility() || operable(el) || el.dataset.click === 'stopEvent') continue;
@@ -96,7 +97,7 @@ test('click areas with the keyboard', { timeout: 280_000 }, async t => {
     await b.evaluate(`document.querySelectorAll('.ovl.open').forEach(o => o.classList.remove('open')); true`);
     await b.evaluate(switchTab('minifigs'));
     for (const [value, sel] of [
-      ['grid', '#figs-list .part-card[data-click="openSetItemDetail"]'],
+      ['grid', '#figs-list .part-card[data-click="openSetItemDetail"] .tile-open'],
       ['table', '#figs-list tr .row-open[data-click="openSetItemDetail"]'],
     ]) {
       await b.evaluate(viewName('figs-view', value));

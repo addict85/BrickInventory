@@ -3,7 +3,7 @@
  * then names the key, so an accidental press explains itself; a delete with the mouse does not.
  *
  * Counter-checks (measured 06.12.2026, each alone, bundle rebuilt):
- *   A  actions.js without the 'bim:delete-key' event → red: “the Delete key names itself in the undo
+ *   A  (11.12.2026) js/roving-grid.js without the 'bim:delete-key' event → red: “the Delete key names itself in the undo
  *      message” (message without „(Entf-Taste)“)
  *   B  deleteRestorable() without resetting the mark → red: “a delete with the mouse …” (hint again)
  */
@@ -25,7 +25,7 @@ test('delete with the Delete key', { timeout: 180_000 }, async t => {
   await settle();
 
   await t.test('the Delete key names itself in the undo message', async () => {
-    await b.evaluate(`document.querySelector('#gallery .sc[aria-keyshortcuts="Delete"]').focus(); true`);
+    await b.evaluate(`document.querySelector('#gallery .sc .tile-open[aria-keyshortcuts="Delete"]').focus(); true`);
     await b.tab('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...DELETE });
     await b.tab('Input.dispatchKeyEvent', { type: 'keyUp', ...DELETE });
     await until(`${toasts}.some(x => /gelöscht|deleted/.test(x))`, 'undo message');

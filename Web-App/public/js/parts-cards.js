@@ -1,6 +1,6 @@
 // How the parts tab draws a part (card and table row), groups parts by color and fills the
 // counters above the list.
-import { partsBreakdown, rowsButton, tileName } from './components.js';
+import { partsBreakdown, rowsButton, tileName, tileOpen } from './components.js';
 import { colorName, locale, t, tRaw } from '../i18n.js';
 import { escHex, html, rawHtml } from './escaping.js';
 import { api } from './api.js';
@@ -92,11 +92,18 @@ export function partsCard(p) {
   const rawSrc = p.image_local || p.image_url || '';
   // The tile opens the detail dialog: for a part from a set it is the only place with the full-size
   // image and the sets it comes from.
-  return html`<div class="part-card cursor-pointer" tabindex="0" role="button"${k.attr} data-click="openSetItemDetail" data-arg="part" data-arg2="${p.part_number}" data-arg3="${p.color_id || 0}">
+  const open = tileOpen({
+    click: 'openSetItemDetail',
+    args: ['part', p.part_number, p.color_id || 0],
+    k,
+    label: html`${p.part_name || '—'}<span class="visually-hidden"> ${colorName(p.color_name)}</span>`,
+    prefix: p.bl_part_number || p.part_number,
+  });
+  return html`<div class="part-card cursor-pointer" data-click="openSetItemDetail" data-arg="part" data-arg2="${p.part_number}" data-arg3="${p.color_id || 0}">
     ${rawSrc ? imageTag({ src: imgUrl(thumbUrl(rawSrc) || rawSrc, true), alt: '', class: 'part-img', fade: true, orig: imgUrl(fullUrl(rawSrc), false), ph: 'part' }) : html`<span class="image-ph part-img" aria-hidden="true">${placeholderContent('part')}</span>`}
-    <div class="part-num" title="${p.part_number}">${p.bl_part_number || p.part_number}</div>
-    <div class="part-name">${p.part_name || '—'}</div>
-    <div class="part-color"><div class="color-dot" data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></div>${colorName(p.color_name)}</div>
+    <div class="part-num" title="${p.part_number}" aria-hidden="true">${p.bl_part_number || p.part_number}</div>
+    <div class="part-name">${open}</div>
+    <div class="part-color" aria-hidden="true"><div class="color-dot" data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></div>${colorName(p.color_name)}</div>
     <div class="tile-more"${k.teil(0)}>
     <div class="part-qty">×${(p.total_quantity || 0).toLocaleString(locale())}</div>
     ${sparePartBadge(p)}

@@ -17,7 +17,6 @@ import { DEFAULT } from '../src/infra/config';
 import { counter, histogram } from '../src/infra/metrics';
 import { log } from '../src/infra/log';
 
-
 export interface WorkerOptions {
   parallel?: number;
   tickMs?: number;

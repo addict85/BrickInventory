@@ -12,7 +12,7 @@
  *      (entered in lower case without dashes: expired)
  *   C  (30.11.2026) btn-sav-prof without withStepUp() → red: “email change with the code in the step-up dialog, the new address waits for its link”
  *   D  discardToasts again “all with a button stay” → red: “the view's toast closes on a switch”
- *   E  Delete branch removed in actions.js → red: “delete cross: Delete on the card”
+ *   E  (11.12.2026) Delete branch removed in js/roving-grid.js → red: “delete cross: Del on the card”
  *   F  priceRow again with gift in the price box → red: “gift as a badge”
  *   G  jobIconSvg without imgDl and pdfJobs → red: “background jobs: every service
  *      with an icon”
@@ -149,10 +149,10 @@ test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, 
     await settle();
     // An own set (not shared with the sub-account): restorable, so Del deletes at once and offers undo.
     const z =
-      await b.evaluate(`(() => { const k = document.querySelector('#gallery .sc[data-arg="75192-1"]'); k.focus();
-      return { taste: k.getAttribute('aria-keyshortcuts'), cross: k.querySelector('.delbtn').getAttribute('aria-hidden'),
+      await b.evaluate(`(() => { const t = document.querySelector('#gallery .sc[data-arg="75192-1"]'), k = t.querySelector('.tile-open'); k.focus();
+      return { taste: k.getAttribute('aria-keyshortcuts'), cross: t.querySelector('.delbtn').tagName,
         focused: document.activeElement === k }; })()`);
-    assert.deepEqual(z, { taste: 'Delete', cross: 'true', focused: true });
+    assert.deepEqual(z, { taste: 'Delete', cross: 'BUTTON', focused: true });
     for (const type of ['rawKeyDown', 'keyUp'])
       await b.tab('Input.dispatchKeyEvent', { type, key: 'Delete', code: 'Delete', windowsVirtualKeyCode: 46 });
     await until(`!document.querySelector('#gallery .sc[data-arg="75192-1"]')`, 'deleted');

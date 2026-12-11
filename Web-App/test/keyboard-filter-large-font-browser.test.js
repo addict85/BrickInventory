@@ -200,11 +200,11 @@ async function entfDeletes(_t, a) {
   await b.evaluate(`document.getElementById('gs').focus(); true`);
   for (let i = 0; i < 12; i++) {
     await taste(b, 'Tab', 9);
-    if (await b.evaluate(`document.activeElement.matches('#gallery .sc')`)) break;
+    if (await b.evaluate(`document.activeElement.matches('#gallery .sc .tile-open')`)) break;
   }
-  await until(`document.activeElement.matches('#gallery .sc')`, 'Card reached with Tab', 5);
+  await until(`document.activeElement.matches('#gallery .sc .tile-open')`, 'Card reached with Tab', 5);
   const m =
-    await b.evaluate(`(() => { const d = document.activeElement.querySelector('.delbtn'), r = d.getBoundingClientRect();
+    await b.evaluate(`(() => { const d = document.activeElement.closest('.sc').querySelector('.delbtn'), r = d.getBoundingClientRect();
     return { width: r.width, deckend: getComputedStyle(d.parentElement).opacity, label: getComputedStyle(d, '::before').content }; })()`);
   assert.ok(m.width > 0 && m.deckend === '1', `Trash button invisible: ${JSON.stringify(m)}`);
   assert.equal(m.label, '"Entf löscht"');
@@ -408,7 +408,7 @@ async function language(_t, a) {
 async function undoFocus(_t, a) {
   const { b, until } = a;
   await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="75192-1"]')`, 'Sammlung');
-  await b.evaluate(`(() => { const k = document.querySelector('#gallery .sc[data-arg="75192-1"]'); k.focus();
+  await b.evaluate(`(() => { const k = document.querySelector('#gallery .sc[data-arg="75192-1"]'); k.querySelector('.tile-open').focus();
     k.querySelector('.delbtn').click(); return true; })()`);
   // Restorable: no question (js/deletion.js).
   await until(`!document.querySelector('#gallery .sc[data-arg="75192-1"]')`, 'deleted');

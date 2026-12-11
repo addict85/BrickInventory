@@ -138,7 +138,7 @@ export async function deleteManualFig(figNumber, owner, ref) {
   const d = await deleteRestorable({
     request: () => writeEntry(entry, 'DELETE', null),
     message: tRaw('figs.deleted'),
-    focus: `.man-tile[data-arg="fig"][data-arg2="${CSS.escape(figNumber)}"]`,
+    focus: `.man-tile[data-arg="fig"][data-arg2="${CSS.escape(figNumber)}"] .tile-open`,
   });
   if (!d) return false;
   emit('figsChanged');
@@ -177,7 +177,7 @@ export async function deleteManualPart(partNumber, colorId, owner, ref) {
   const d = await deleteRestorable({
     request: () => writeEntry(entry, 'DELETE', null),
     message: tRaw('parts.deleted'),
-    focus: `.man-tile[data-arg="part"][data-arg2="${CSS.escape(partNumber)}"][data-arg3="${colorId || 0}"]`,
+    focus: `.man-tile[data-arg="part"][data-arg2="${CSS.escape(partNumber)}"][data-arg3="${colorId || 0}"] .tile-open`,
   });
   if (!d) return false;
   emit('manualPartsChanged');

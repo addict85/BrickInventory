@@ -13,6 +13,7 @@ window.I18N_DE = {
   // Navigation tabs
   'nav.collection': 'Sammlung',
   'a11y.skip_to_content': 'Zum Inhalt springen',
+  'a11y.skip_list': 'Liste überspringen',
   'nav.main': 'Hauptnavigation',
   'nav.gallery': 'Sammlung',
   'nav.catalog': 'Katalog',
@@ -50,6 +51,7 @@ window.I18N_DE = {
   'catalog.pieces_n': '{n} Teile',
   'catalog.pieces_n_one': '{n} Teil',
   'catalog.add_key': '+ fügt hinzu',
+  'catalog.add_named': '{name} zur Sammlung hinzufügen',
   'catalog.add_to_gallery': 'Zur Sammlung hinzufügen',
   'nav.wanted': 'Merkliste',
   'wanted.title': 'Merkliste',
@@ -318,6 +320,7 @@ window.I18N_DE = {
   'gallery.row.reimport': 'Teile von {name} neu importieren',
   'gallery.row.delete': '{name} löschen',
   'tile.delete_key': 'Entf löscht',
+  'tile.delete_named': '{name} löschen',
   'common.remove': 'Entfernen',
   'common.loading': 'Laden…',
   'common.unknown': 'Unbekannt',
