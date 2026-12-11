@@ -99,7 +99,7 @@ Herunterladen gibt es nur für Anleitungen, nicht für Gutscheine (der
 Druckdialog kann „Als PDF speichern“).
 
 **Abmelden:** Token, Bestand samt Kennzahlen und Ausgang, Vorschauen, beide
-Bildcaches, PDFs, Widget-Zahlen und alle Meldungen der App sind danach
+Bildcaches, PDFs, Widget-Zahlen, Absturzberichte und alle Meldungen der App sind danach
 weg, die Marke des Preisalarms ebenfalls. Zuletzt erneuert `StoreKey` den
 Schlüssel (Datei und Keystore-Alias neu): Was mit dem alten verschlüsselt war, auch
 gelöschte Reste auf dem Flash, ist nicht mehr lesbar. `LogoutCleansEverythingTest`
@@ -127,6 +127,14 @@ gilt als „kein Pin“ bzw. „Schalter aus“; der Nutzer bestätigt dann neu.
 älterer Fassungen wird einmal übernommen und gelöscht, später auftauchender nur
 gelöscht (`TrustEncryptedTest`). Wer Code mit der UID der App ausführt,
 kann den Keystore weiterhin benutzen wie die App.
+
+**Absturzberichte im Klartext, ohne Meldungstexte:** `CrashRecorder` schreibt die letzten drei
+Abstürze nach `noBackupFilesDir/crashes`, damit jemand ohne adb einen Bericht lesen und selbst
+teilen kann. Der Handler läuft vor Hilt und vor dem Keystore; ein Absturz genau dort soll
+noch aufgezeichnet werden, deshalb keine Verschlüsselung mit `StoreCipher`. Dafür enthält
+der Bericht nur Klassen und Aufrufstellen, keine Texte der Ausnahmen (sie können Serverantworten,
+Namen oder Setnummern tragen), und das Abmelden löscht ihn (`CrashRecorderTest`,
+`LogoutCleansEverythingTest`).
 
 **Kein Selbst-Update:** Die App kommt über Google Play und aktualisiert sich dort.
 Sie lädt und installiert selbst keine APK und verlangt `REQUEST_INSTALL_PACKAGES`

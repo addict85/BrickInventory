@@ -19,13 +19,14 @@ import org.robolectric.shadows.ShadowActivityManager.ApplicationExitInfoBuilder
 import java.io.File
 
 /**
- * The crash report on the device: the handler writes the whole trace with its causes and then hands the crash on
- * unchanged; ANRs and native crashes come from the system's exit records, each once; only the last three stay.
+ * The crash report on the device: the handler writes the trace with its causes (classes and frames, no messages)
+ * and then hands the crash on unchanged; ANRs and native crashes come from the system's exit records, each once; only the last three stay.
  *
  * Counter-checks (each alone, seen red):
  *   install() without `previous?.uncaughtException` → red “the previous handler still ends the process”
  *   record() without its write                        → red “a report is kept” (and the count of three)
  *   takeExitReasons() without the SEEN marker         → red “an exit record is taken once”
+ *   the handler back on stackTraceToString()           → red “no exception message reaches the report”
  */
 @RunWith(RobolectricTestRunner::class)
 class CrashRecorderTest {
@@ -54,8 +55,10 @@ class CrashRecorderTest {
         assertEquals("the previous handler still ends the process", listOf<Throwable>(crash), handed)
         val report = recorder.latest()
         assertNotNull("a report is kept", report)
-        assertTrue("the report holds the trace with its cause",
-            report!!.contains("Unreadable ResponseBody") && report.contains("Caused by: java.io.IOException: stream reset"))
+        assertTrue("the report holds the trace with its cause", report!!.contains("java.lang.IllegalStateException") &&
+            report.contains("Caused by: java.io.IOException") && report.contains("\tat ch.brickinventoryapp.app.CrashRecorderTest"))
+        assertTrue("no exception message reaches the report: $report",
+            "Unreadable ResponseBody" !in report && "stream reset" !in report)
         assertTrue("version and thread", report.contains("App: 9.9 (99)") && report.contains("Thread: OkHttp Dispatcher"))
     }
 

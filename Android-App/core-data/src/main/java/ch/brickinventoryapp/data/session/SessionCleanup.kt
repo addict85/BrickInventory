@@ -15,6 +15,7 @@ import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
 import ch.brickinventoryapp.dataapi.session.SessionCleanup
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
+import ch.brickinventoryapp.model.util.CrashReports
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.security.StoreKey
 import ch.brickinventoryapp.security.TokenEncryption
@@ -41,6 +42,7 @@ internal class DevicesCleanup @Inject constructor(
     @param:ImageClient private val imageHttpClient: OkHttpClient,
     private val preview: PreviewMemory,
     private val imageLoader: ImageLoader,
+    private val crashes: CrashReports,
     @param:Dispatcher(BrickDispatchers.IO) private val io: CoroutineDispatcher,
     private val store: StoreKey,
     private val tokenVault: TokenEncryption,
@@ -58,6 +60,8 @@ internal class DevicesCleanup @Inject constructor(
             catchUnlessCancelled { cleanUpAccountFiles(ctx.filesDir, ctx.getExternalFilesDir(null)) }
             catchUnlessCancelled { imageHttpClient.cache?.evictAll() }
             catchUnlessCancelled { preview.clearAll() }
+            // A trace names screens and classes the account used; the next person on the device gets none of it.
+            catchUnlessCancelled { crashes.delete() }
         }
         // Memory first, otherwise Coil writes to disk again on the next hit.
         catchUnlessCancelled {

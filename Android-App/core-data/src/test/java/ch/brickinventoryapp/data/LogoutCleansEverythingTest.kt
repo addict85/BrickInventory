@@ -21,6 +21,7 @@ import ch.brickinventoryapp.dataapi.session.PasswordRequired
 import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.MetricsView
+import ch.brickinventoryapp.model.util.CrashReports
 import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.Slots
 import ch.brickinventoryapp.security.StoreCipher
@@ -68,6 +69,7 @@ import java.io.File
  *   logout-without-new-key  store.renew() removed → red "… old key"
  *   logout-keeps-token-key  tokenVault.forgetNow() removed → red "the token key is deleted"
  *   logout-ignores-job      pending() check removed → red "the job still needs the token key"
+ *   logout-keeps-crashes    crashes.delete() removed → red "Crash reports"
  * Counter-check (run here): cleanUpConfidentialPdfs removed from cleanUp() → red "… Voucher PDF".
  */
 @RunWith(RobolectricTestRunner::class)
@@ -94,6 +96,13 @@ class LogoutCleansEverythingTest {
         override fun forgetNow() { forgotten++ }
     }
     private val tokenVault = PlainVault()
+
+    /** One kept report, as CrashRecorder keeps them in the app. */
+    private class KeptCrash : CrashReports {
+        var text: String? = "java.lang.IllegalStateException\n\tat ch.brickinventoryapp.app.MainActivity.onCreate"
+        override fun latest(): String? = text
+        override fun delete() { text = null }
+    }
 
     @After
     fun tearDown() {
@@ -146,9 +155,10 @@ class LogoutCleansEverythingTest {
         assertTrue("Precondition: image cache filled", imageClient.cache!!.urls().hasNext())
         assertTrue("Precondition: preview stored", File(ctx.filesDir, "vorschau").walkTopDown().any { it.isFile })
         val oldKey = storeKey.fetch().copyOf()
+        val crashes = KeptCrash()
 
         val cleanup = DevicesCleanup(ctx, prefs, AccountDataDeletion(offline), PasswordRequired(),
-            SecondFactorRequired(), imageClient, preview, loader, Dispatchers.IO, storeKey, tokenVault) { false }
+            SecondFactorRequired(), imageClient, preview, loader, crashes, Dispatchers.IO, storeKey, tokenVault) { false }
         cleanup.cleanUp()
 
         val plate = store.data.first()
@@ -167,6 +177,7 @@ class LogoutCleansEverythingTest {
         assertFalse("Instruction", instruction.exists())
         assertFalse("Voucher PDF", voucher.exists())
         assertEquals("Price alert notification", 0, messages.allNotifications.size)
+        assertNull("Crash reports", crashes.latest())
         assertNotEquals("The store key is still the old one", oldKey.toList(), storeKey.fetch().toList())
         assertNull("Remains encrypted with the old key are readable",
             StoreCipher { storeKey.forTarget("x") }.decrypt(secret, "x/1"))
@@ -182,7 +193,7 @@ class LogoutCleansEverythingTest {
         DevicesCleanup(ctx, prefs, AccountDataDeletion(TestStore()), PasswordRequired(), SecondFactorRequired(),
             OkHttpClient(), PreviewMemory({ File(ctx.filesDir, "vorschau2") }, StoreCipher { storeKey.forTarget("v") }) {
                 storeKey.forTarget("n")
-            }, ImageLoader.Builder(ctx).build(), Dispatchers.IO, storeKey, tokenVault) { true }.cleanUp()
+            }, ImageLoader.Builder(ctx).build(), CrashReports.None, Dispatchers.IO, storeKey, tokenVault) { true }.cleanUp()
         assertEquals("the job still needs the token key", 0, tokenVault.forgotten)
     }
 }
