@@ -14,7 +14,7 @@
  *   D  (02.11.2026) in checkCredentials() the lock check again as its own
  *      refusal after the password → red: “login is blocked, the list shows it, the log names it” and “unconfirmed: the same refusal, new link without account information” (403)
  *   E  (02.11.2026) in renewEmailTokenIfFree() the pause removed → red:
- *      “token and session stop applying immediately”
+ *      “unconfirmed: the same refusal, new link without account information”
  *   F  (26.11.2026) a password check back into PUT /users/:id/active (the
  *      requests carry no password, the session is enough) → red: “token and
  *      session stop applying immediately” (400 instead of 200)

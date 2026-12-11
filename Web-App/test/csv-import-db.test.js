@@ -24,7 +24,7 @@
  *
  * Counter-check for “an error in the middle of the file leaves the old state” (22.11.2026):
  *   J  in importWithSwap() the target table cleared before db.transaction (the classic “clear,
- *      then fill”) → red: “an empty file does not replace the existing data”
+ *      then fill”) → red: “an error in the middle of the file leaves the old state”
  *
  * Prerequisite: test DB (content is emptied!) via TEST_DATABASE_URL.
  * Without DB: skip.

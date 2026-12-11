@@ -14,7 +14,7 @@
  *      linkForConsole() → red: “the console shows the real link”
  *   E  targetThrottled() removed in /forgot-password → red: “the fourth
  *      reset link to the same address does not come”
- *   F  sendVerificationMail() ignores `mehrere` → red: “the mail about the taken username does not name it” (measured 04.11.2026)
+ *   F  sendVerificationMail() ignores `mehrere` → red: “several registrations: the mail refers to the confirmation page without names” (measured 04.11.2026)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */

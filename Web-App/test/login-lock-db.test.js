@@ -9,7 +9,7 @@
  *   C  proxyTrust('') delivers true → red: “proxyTrust: whom X-Forwarded-For is believed”
  *   D  (27.10.) default again with uniquelocal → red: “proxyTrust: whom X-Forwarded-For is believed”
  *   E  (27.10.) exception for known addresses removed → red: “the lock per name does not lock out the owner”
- *   G  (27.10.) app.disable('x-powered-by') removed → red: “proxyTrust: whom X-Forwarded-For is believed”
+ *   G  (27.10.) app.disable('x-powered-by') removed → red: “server.ts: TRUST_PROXY=false — X-Forwarded-For is ignored” (“The server reveals X-Powered-By”)
  *   J  (29.10.) default without TRUST_PROXY again the Docker network → red:
  *      „ohne TRUST_PROXY dem Docker-Netz vertraut: 172.18.0.2"
  *   K  (30.10.) proxyTrust again accepts „docker" (172.16/12 without gateway)

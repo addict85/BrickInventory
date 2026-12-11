@@ -14,7 +14,7 @@
  *   G  sums.sh: `sha256sum -c -` → `cat > /dev/null` → red “a changed byte passes” (the 64-hex
  *      check alone stays green: sha256sum rejects a malformed line too; it only names the cause)
  *   H  android-attestation.yml: `sha256sum -c -` → `cat > /dev/null` → red “a changed byte is attested”
- *   I  gradle-retry.sh: `run "$@" --refresh-dependencies` → `run "$@"` → red “the environment needs a reviewer, no admin bypass and only the branch main”
+ *   I  gradle-retry.sh: `run "$@" --refresh-dependencies` → `run "$@"` → red “a missing Gradle plugin is retried once, asking the repositories again”
  *   J  web-changes.sh: `shared/|` removed from PATTERN → red “a change under shared/ runs the suite”
  *   K  compose-images.sh: `@sha256` → `@sha512` in the sed pattern → red “the pinned images are read”;
  *      (06.12.2026) the line reading Dockerfile.postgres deleted → red: the same check (no image found)
