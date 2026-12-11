@@ -120,7 +120,12 @@ internal class HouseholdRepositoryImpl @Inject constructor(
     override suspend fun getPartAcquisitions(partNumber: String, colorId: Int): Outcome<PurchasesView> =
         safeCall { api.getPartAcquisitions(partNumber, colorId) }.mapData { it.asPurchases() }
 
-    override suspend fun updatePartAcquisition(partNumber: String, colorId: Int, id: Int, correction: PurchaseCorrection): Outcome<PurchaseChange> =
+    override suspend fun updatePartAcquisition(
+        partNumber: String,
+        colorId: Int,
+        id: Int,
+        correction: PurchaseCorrection,
+    ): Outcome<PurchaseChange> =
         withSummary { api.updatePartAcquisition(partNumber, colorId, id, correction.forPiece()) }
 
     override suspend fun deletePartAcquisition(partNumber: String, colorId: Int, id: Int): Outcome<Unit> =

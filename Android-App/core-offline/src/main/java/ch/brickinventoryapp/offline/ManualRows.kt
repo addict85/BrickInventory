@@ -18,13 +18,15 @@ internal object ManualRows {
 
     fun purchase(z: ValuationPurchaseRow) = ValuationPurchaseView(
         id = z.id, condition = z.condition, quantity = z.quantity,
-        purchasePrice = z.purchasePrice.asMoney(), avgPrice = z.priceCut.asMoney(), totalAvg = z.totalAvg, valueTotal = z.valueTotal.asMoney(),
+        purchasePrice = z.purchasePrice.asMoney(), avgPrice = z.priceCut.asMoney(), totalAvg = z.totalAvg,
+        valueTotal = z.valueTotal.asMoney(),
         pnlPercent = z.pnlPercent, createdAt = parseInstant(z.createdAt), purchaseTotal = z.purchaseTotal.asMoney()
     )
 
     fun manualPart(p: ManualPartView) = ManualPartRow(
         id = p.id, partNumber = p.partNumber, blPartNumber = p.blPartNumber,
-        partName = p.partName, colorId = p.colorId, colorName = p.colorName, colorHex = p.colorHex, quantity = p.quantity, imageUrl = p.imageUrl,
+        partName = p.partName, colorId = p.colorId, colorName = p.colorName, colorHex = p.colorHex, quantity = p.quantity,
+        imageUrl = p.imageUrl,
         imageLocal = p.imageLocal, unitPrice = p.unitPrice?.asDouble(), purchasePrice = p.purchasePrice?.asDouble(),
         purchasePriceCut = p.avgPurchasePrice?.asDouble(), priceCut = p.avgPrice?.asDouble(),
         pnlPercent = p.pnlPercent, valueTotal = p.valueTotal?.asDouble(),
@@ -35,7 +37,8 @@ internal object ManualRows {
 
     fun manualPart(z: ManualPartRow) = ManualPartView(
         id = z.id, partNumber = z.partNumber, blPartNumber = z.blPartNumber,
-        partName = z.partName, colorId = z.colorId, colorName = z.colorName, colorHex = z.colorHex, quantity = z.quantity, imageUrl = z.imageUrl,
+        partName = z.partName, colorId = z.colorId, colorName = z.colorName, colorHex = z.colorHex, quantity = z.quantity,
+        imageUrl = z.imageUrl,
         imageLocal = z.imageLocal, unitPrice = z.unitPrice.asMoney(), purchasePrice = z.purchasePrice.asMoney(),
         avgPurchasePrice = z.purchasePriceCut.asMoney(), avgPrice = z.priceCut.asMoney(),
         pnlPercent = z.pnlPercent, valueTotal = z.valueTotal.asMoney(),

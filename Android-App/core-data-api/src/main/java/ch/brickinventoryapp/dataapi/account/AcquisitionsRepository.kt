@@ -28,7 +28,12 @@ public interface AcquisitionsRepository {
 
     public suspend fun getPartAcquisitions(partNumber: String, colorId: Int): Outcome<PurchasesView>
 
-    public suspend fun updatePartAcquisition(partNumber: String, colorId: Int, id: Int, correction: PurchaseCorrection): Outcome<PurchaseChange>
+    public suspend fun updatePartAcquisition(
+        partNumber: String,
+        colorId: Int,
+        id: Int,
+        correction: PurchaseCorrection,
+    ): Outcome<PurchaseChange>
 
     public suspend fun deletePartAcquisition(partNumber: String, colorId: Int, id: Int): Outcome<Unit>
 

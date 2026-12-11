@@ -51,7 +51,8 @@ internal object LocalApplication {
     private fun recorded(list: List<SetView>, b: Editing.RecordSet): List<SetView> {
         val a = b.wish
         if (list.none { it.setNumber == a.setNumber }) {
-            return listOf(SetView(setNumber = a.setNumber, quantity = a.quantity, condition = a.condition, storage = a.storageLocation)) + list
+            val added = SetView(setNumber = a.setNumber, quantity = a.quantity, condition = a.condition, storage = a.storageLocation)
+            return listOf(added) + list
         }
         return list.map { if (it.setNumber == a.setNumber) it.copy(quantity = it.quantity + a.quantity) else it }
     }

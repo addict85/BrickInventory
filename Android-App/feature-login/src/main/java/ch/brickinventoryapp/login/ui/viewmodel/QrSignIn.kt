@@ -132,7 +132,8 @@ internal class QrSignIn(private val page: LoginPage, private val pins: QrPinRule
 
     private suspend fun fetchQrToken(pickup: String): String? {
         val sentence = when (val r = account.pickUpQr(pickup)) {
-            is Outcome.Success -> r.data.token?.let { return it } ?: r.data.error?.let(Message::Text) ?: Message.Resource(R.string.err_qr_login_failed)
+            is Outcome.Success -> r.data.token?.let { return it }
+                ?: r.data.error?.let(Message::Text) ?: Message.Resource(R.string.err_qr_login_failed)
             is Outcome.Failure -> errorMessage(r)
         }
         qrFailed(sentence)

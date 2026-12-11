@@ -217,7 +217,8 @@ internal class PartsRepositoryImpl @Inject constructor(
         val without = colorId == NO_COLOR
         val entry = PartEntry(
             number = partNumber, colorId = colorId, colorName = colorName.takeUnless { without },
-            colorHex = colorHex.takeUnless { without }, quantity = quantity, unitPrice = unitPrice, condition = condition, owner = ownerUserId,
+            colorHex = colorHex.takeUnless { without }, quantity = quantity, unitPrice = unitPrice, condition = condition,
+            owner = ownerUserId,
             storageLocation = storage
         )
         val request = entry.asRequest()

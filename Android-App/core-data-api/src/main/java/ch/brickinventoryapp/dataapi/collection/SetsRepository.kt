@@ -33,7 +33,12 @@ public interface SetsRepository {
     public suspend fun addSet(wish: EntryRequest): Outcome<SetRecorded> =
         addSet(wish.setNumber, wish.quantity, wish.purchasePrice, wish.condition, wish.owner, wish.storageLocation)
 
-    public suspend fun setQuantity(setNumber: String, quantity: Int, purchasePrice: Money? = null, condition: Condition? = null): Outcome<Int?>
+    public suspend fun setQuantity(
+        setNumber: String,
+        quantity: Int,
+        purchasePrice: Money? = null,
+        condition: Condition? = null,
+    ): Outcome<Int?>
 
     public suspend fun changeQuantityBy(setNumber: String, step: Int): Outcome<Int?>
 

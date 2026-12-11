@@ -120,6 +120,7 @@ internal fun errorText(reason: PdfFailure, sentence: Sentence): String = when (r
             Outcome.Failure.Timeout -> sentence(R.string.err_timeout, emptyList())
             is Outcome.Failure.Rejected -> sentence(R.string.err_session_expired, emptyList())
             Outcome.Failure.Plaintext -> sentence(R.string.err_plaintext, emptyList())
-            is Outcome.Failure.EmptyResponse, is Outcome.Failure.Refusal, is Outcome.Failure.Unknown -> sentence(R.string.pdfexp_unknown_error, emptyList())
+            is Outcome.Failure.EmptyResponse, is Outcome.Failure.Refusal, is Outcome.Failure.Unknown ->
+                sentence(R.string.pdfexp_unknown_error, emptyList())
         }
 }

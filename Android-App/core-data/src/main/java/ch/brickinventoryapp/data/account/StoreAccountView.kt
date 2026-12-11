@@ -117,7 +117,8 @@ internal class StoreAccountView @Inject constructor(
         allPages({ it.parts }, { "${it.partNumber}|${it.colorId}|${it.isSpare}" }, { it.total }, retry) { page ->
             safeCall {
                 parts.getParts(
-                    search = a.search, color = a.color.value, category = a.category.value, page = page, pageSize = 500, excludeManual = "1", accounts = a.accounts?.request,
+                    search = a.search, color = a.color.value, category = a.category.value, page = page, pageSize = 500,
+                    excludeManual = "1", accounts = a.accounts?.request,
                     spare = a.spareParts.asQuery(), withSets = withSetsAsQuery(a.withSets), storage = a.storageLocation
                 )
             }

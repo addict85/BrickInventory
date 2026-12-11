@@ -83,7 +83,8 @@ internal fun PartListJob.asRequest() = PdfJobRequest(
     parts = rows.map { z ->
         PdfJobPart(
             partNumber = z.number, blPartNumber = z.blNumber, partName = z.name, colorName = z.colorName,
-            colorHex = z.colorHex, colorId = z.colorId, quantity = z.quantity, isFig = z.figure, imageUrl = z.image, imageLocal = z.imageLocal
+            colorHex = z.colorHex, colorId = z.colorId, quantity = z.quantity, isFig = z.figure,
+            imageUrl = z.image, imageLocal = z.imageLocal
         )
     },
 )

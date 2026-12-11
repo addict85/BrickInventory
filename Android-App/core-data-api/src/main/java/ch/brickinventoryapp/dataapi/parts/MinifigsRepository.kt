@@ -39,7 +39,14 @@ public interface MinifigsRepository {
                            storage: String? = null
     ): Outcome<Recorded>
 
-    public suspend fun updateMinifig(figNumber: String, quantity: Int, unitPrice: Money?, blFigNumber: String? = null, condition: Condition? = null, owner: Int? = null): Outcome<Unit>
+    public suspend fun updateMinifig(
+        figNumber: String,
+        quantity: Int,
+        unitPrice: Money?,
+        blFigNumber: String? = null,
+        condition: Condition? = null,
+        owner: Int? = null,
+    ): Outcome<Unit>
 
     public suspend fun deleteMinifig(figNumber: String, owner: Int? = null): Outcome<Unit>
 
