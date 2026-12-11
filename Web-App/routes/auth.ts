@@ -97,7 +97,7 @@ export function buildAuthRouter(d: Deps) {
   );
   router.endpoint(
     'POST /api/v2/auth/passkey/login',
-    ipThrottle(d.account, 'passkey-anmelden', 30, 60 * 60 * 1000),
+    ipThrottle(d.account, 'passkey-login', 30, 60 * 60 * 1000),
     (req, res) => postAuthPasskeyLogin(d, req, res),
   );
 

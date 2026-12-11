@@ -96,6 +96,7 @@ function noticeLink(base: string | null, o: NoticeDetails, L: MailTexts): { url:
   if (base && o.cancelToken)
     return { url: `${base}/uebernahme-abbrechen#token=${o.cancelToken}`, button: L.noticeMail.cancelButton };
   if (base && o.releaseToken)
+    // biome-ignore lint/plugin/german-names: page address (routes/pages.ts)
     return { url: `${base}/anmeldung-freigeben#token=${o.releaseToken}`, button: L.noticeMail.releaseButton };
   if (base && o.lockToken) return { url: `${base}/konto-sperren#token=${o.lockToken}`, button: L.lockButton };
   return null;

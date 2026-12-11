@@ -53,7 +53,7 @@ async function currencyInTransaction(t: Tx, userId: number, currency: string) {
 /** For the whole household, otherwise two currencies would give a wrong total; redeemInvitation() locks the same way. */
 async function setHouseholdCurrency(k: SettingsContext, userId: number, currency: string) {
   // Over grandchildren and foreign main accounts (sharedWithForeignMain): further than the row guard reaches.
-  const before = await inSystemContext('haushaltswaehrung', () =>
+  const before = await inSystemContext('household currency', () =>
     k.transact(t => currencyInTransaction(t, userId, currency)),
   );
   if (before !== currency) {

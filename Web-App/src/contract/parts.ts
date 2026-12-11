@@ -100,7 +100,7 @@ export const PartsStatsResponse = z.looseObject({
 });
 
 export const PartColorResponse = z.looseObject({
-  image: z.string().nullable(),
+  image: z.enum(['present', 'rebrickable']).nullable(),
   success: z.boolean(),
   combined: z.boolean(),
   moved: z.number().int(),

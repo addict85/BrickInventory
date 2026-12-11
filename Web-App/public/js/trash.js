@@ -12,6 +12,7 @@ import { emit } from './events.js';
 // The server stores a snapshot on deletion (src/inventory/trash.ts); here it is shown,
 // restored or removed permanently.
 
+// biome-ignore lint/plugin/german-names: stored trash kinds (src/contract/inventory.ts)
 const ICON = { set: 'set', teil: 'part', figur: 'minifig' };
 
 /**

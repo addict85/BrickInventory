@@ -162,10 +162,7 @@ export async function openRegistrations(db: DbInterface, email: string): Promise
 
 /** Like adoptEmailNew, but without a link: the address may belong to another account by now.
  * In the caller's transaction; a concurrent winner shows up there as 23505. */
-export async function switchRegistrationFree(
-  tx: DbInterface,
-  id: number,
-): Promise<'ok' | 'not_pending' | 'taken'> {
+export async function switchRegistrationFree(tx: DbInterface, id: number): Promise<'ok' | 'not_pending' | 'taken'> {
   const k = await tx.get<{ new_email: string | null }>(
     'SELECT new_email FROM users WHERE id = $1 AND registration_pending AND NOT email_verified FOR UPDATE',
     [id],

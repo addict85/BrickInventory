@@ -117,11 +117,7 @@ async function pricePlacesPerAccount(k: FinancesContext): Promise<Map<number, st
 }
 
 /** BrickLink at its daily limit or unreachable: said once per run, the rest follows next run. */
-function noteUnavailable(
-  k: Pick<FinancesContext, 'clock'>,
-  st: RunState,
-  r: 'rate_limited' | 'unreachable',
-): void {
+function noteUnavailable(k: Pick<FinancesContext, 'clock'>, st: RunState, r: 'rate_limited' | 'unreachable'): void {
   const limit = r === 'rate_limited';
   if (limit ? !st.limitReached : !st.notReachable)
     report(

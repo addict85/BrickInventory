@@ -47,8 +47,8 @@ async function pullAfter(
     await step('anleitung-einreihen', () => sk.instructions.enqueueInstruction(setNumber));
   }
   checkAbort(run);
-  await step('teile-anreichern', () => sk.catalogSync.enrichSetParts(setNumber));
-  await step('figuren-anreichern', () => sk.catalogSync.enrichSetMinifigs(setNumber));
+  await step('enrich-parts', () => sk.catalogSync.enrichSetParts(setNumber));
+  await step('enrich-minifigs', () => sk.catalogSync.enrichSetMinifigs(setNumber));
   // Brickset only fills gaps; the CSV import does not ask it when creating.
   if (kind === 'csv') await step('brickset', () => sk.catalogSync.fillFromBrickset(setNumber));
   checkAbort(run);

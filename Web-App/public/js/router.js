@@ -15,10 +15,12 @@ import { viewState } from './view-state.js';
 /** @type {Record<string, string>} */
 export const PATHS = {
   gallery: 'sammlung',
+  // biome-ignore lint/plugin/german-names: page addresses users have bookmarked
   parts: 'teile',
   minifigs: 'minifiguren',
   partslist: 'bauliste',
   finance: 'finanzen',
+  // biome-ignore lint/plugin/german-names: page addresses users have bookmarked
   wanted: 'merkliste',
   catalog: 'katalog',
   more: 'mehr',
@@ -28,6 +30,7 @@ export const PATHS = {
   vouchers: 'gutscheine',
   alerts: 'alarme',
   locations: 'lagerorte',
+  // biome-ignore lint/plugin/german-names: page addresses users have bookmarked
   household: 'haushalt',
   data: 'daten',
   trash: 'papierkorb',
@@ -81,6 +84,7 @@ const FILTER = {
     'parts-search': 'suche',
     'parts-spare': 'ersatz',
     'parts-order': 'ordnung',
+    // biome-ignore lint/plugin/german-names: page addresses users have bookmarked
     'parts-color': 'farbe',
     'parts-cat': 'kategorie',
   },

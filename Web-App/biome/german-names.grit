@@ -1,0 +1,17 @@
+// Identifiers and values are English (CLAUDE.md, "Sprache"); German texts users see live in
+// public/locales and src/i18n. Stems rather than a dictionary: few enough to stay readable, and each
+// one was a real German leftover. A stored or legacy value stays with
+// `biome-ignore lint/plugin/german-names: <why>`.
+language js
+
+or {
+  JsIdentifierBinding() as $hit,
+  JsReferenceIdentifier() as $hit,
+  JsLiteralMemberName() as $hit,
+  JsName() as $hit,
+  JsStringLiteralExpression() as $hit,
+  JsTemplateChunkElement() as $hit
+} where {
+  $hit <: r"(?s).*(?:[äöüÄÖÜß]|\bhole[A-Z]|[Ss]itzung|[Ee]ingabe|nicht_|[Uu]nbekannt|[Aa]uftrag|[Hh]aushalt|[Kk]ontingent|\b[pP]fad|\b[Ff]arbe|\b[Tt]eile|\b[Ff]igur(?:en)?\b|[Mm]erkliste|[Aa]nmeld|\bkl\b).*",
+  register_diagnostic(span=$hit, message="German in code: identifiers and values are English; texts go to the locales.", severity="error")
+}

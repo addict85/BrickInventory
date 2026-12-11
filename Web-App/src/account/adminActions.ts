@@ -183,7 +183,7 @@ export async function runDueTakeoversFrom(k: AccountContext): Promise<number> {
 export async function cancelTakeovers(
   k: AccountContext,
   uid: number,
-  route: 'anmeldung' | 'link' = 'anmeldung',
+  route: 'login' | 'link' = 'login',
 ): Promise<TakeoverKind[]> {
   const kinds = await k.takeovers.abortTakeovers(uid);
   if (!kinds.length) return kinds;

@@ -36,7 +36,7 @@ export function figCard(f) {
   const k = tileName();
   return html`<div class="part-card cursor-pointer pos-relative" tabindex="0" role="button"${k.attr}${f.source === 'manual' ? html` aria-keyshortcuts="Delete"` : ''} data-click="${f.source === 'manual' ? 'openManDetail' : 'openSetItemDetail'}" data-arg="fig" data-arg2="${f.fig_number}" data-arg3="0">
     ${delBtn}
-    ${imgSrc ? imageTag({ src: imgSrc, alt: '', class: 'part-img', fade: true, orig: fullUrl(imgSrc), ph: 'figur' }) : html`<span class="image-ph part-img" aria-hidden="true">${placeholderContent('figur')}</span>`}
+    ${imgSrc ? imageTag({ src: imgSrc, alt: '', class: 'part-img', fade: true, orig: fullUrl(imgSrc), ph: 'minifig' }) : html`<span class="image-ph part-img" aria-hidden="true">${placeholderContent('minifig')}</span>`}
     <div class="part-num">${f.fig_number}</div>
     <div class="part-name">${f.fig_name || '—'}</div>
     <div class="tile-more"${k.teil(0)}>

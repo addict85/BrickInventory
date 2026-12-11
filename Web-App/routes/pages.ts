@@ -21,6 +21,7 @@ export function buildPagesRouter(d: Pick<Services, 'account' | 'profile' | 'imag
       '/verify',
       '/reset-password',
       '/uebernahme-abbrechen',
+      // biome-ignore lint/plugin/german-names: address in mails already sent
       '/anmeldung-freigeben',
       '/email-nicht-ich',
       '/konto-sperren',

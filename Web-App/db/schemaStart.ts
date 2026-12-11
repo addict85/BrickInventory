@@ -16,6 +16,7 @@ export type FirstStart = () => Promise<void>;
 // and all migrations after it only know schemas from here on. Anything older first
 // installs a version that still includes the earlier startup stages (UPGRADE.md).
 // Moves once a year; files before it may then go (docs/ops/MIGRATIONS.md).
+// biome-ignore lint/plugin/german-names: name of an applied migration file
 export const MINIMUM_VERSION = '0050-teilezaehler-nur-bestehende-konten.sql';
 
 /** An EMPTY database gets db/base.sql (an image of the migrations), then

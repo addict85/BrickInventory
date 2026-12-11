@@ -140,6 +140,7 @@ function drawHeader(doc: Doc, sets: PdfSet[], parts: PdfPart[]) {
     .text(`Sets: ${sets.map(s => s.set_number).join(', ')}`, { align: 'left' });
   doc.moveDown(0.5);
   const totalQty = parts.reduce((s, p) => s + (parseInt(String(p.quantity), 10) || 0), 0);
+  // biome-ignore lint/plugin/german-names: the part list PDF has no language yet
   doc.fontSize(9).fillColor('#64748b').text(`${parts.length} Teiletypen · ${totalQty.toLocaleString()} Teile total`);
   doc.moveDown(1);
 }
@@ -176,6 +177,7 @@ function drawColorGroup(
     .fontSize(10)
     .font('Helvetica-Bold')
     .fillColor('#1e293b')
+    // biome-ignore lint/plugin/german-names: the part list PDF has no language yet
     .text(colorName || '(Keine Farbe)', dotX + 14, dotY, { continued: false });
   doc.moveDown(0.2);
 

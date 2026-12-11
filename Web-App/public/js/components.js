@@ -54,11 +54,11 @@ export function loadDisplay(text, o = {}) {
  * what is coming. The text is for screen readers.
  * @param {number} count
  * @param {string} text already translated
- * @param {'set'|'teil'} [kind]
+ * @param {'set'|'part'} [kind]
  */
 export function skeletonTiles(count, text, kind = 'set') {
-  const grid = kind === 'teil' ? 'parts-grid' : 'sgrid';
-  const tile = html`<div class="${kind === 'teil' ? 'part-card' : 'sc'} skeleton" aria-hidden="true"><div class="skeleton-image"></div><div class="skeleton-row"></div><div class="skeleton-row short"></div></div>`;
+  const grid = kind === 'part' ? 'parts-grid' : 'sgrid';
+  const tile = html`<div class="${kind === 'part' ? 'part-card' : 'sc'} skeleton" aria-hidden="true"><div class="skeleton-image"></div><div class="skeleton-row"></div><div class="skeleton-row short"></div></div>`;
   return html`<div class="${grid} skeleton-grid" role="status" aria-busy="true"><span class="vh">${rawHtml(text)}</span>${Array.from({ length: count }, () => tile)}</div>`;
 }
 

@@ -153,7 +153,11 @@ test('administrator sessions have shorter periods', async t => {
 test('a session stored under the old names keeps its version and its start', () => {
   const clock = { now: () => 10 * LANG };
   let ended = false;
-  const legacy = { userId: 7, sitzungsVersion: 3, angemeldetAm: LANG, destroy: f => ((ended = true), f()) };
+  const destroy = f => {
+    ended = true;
+    f();
+  };
+  const legacy = { userId: 7, sitzungsVersion: 3, angemeldetAm: LANG, destroy };
   const req = { session: legacy };
   legacySessionNames()(req, {}, () => {});
   assert.deepEqual([legacy.sessionVersion, 'sitzungsVersion' in legacy], [3, false]);

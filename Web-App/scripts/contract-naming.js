@@ -55,6 +55,8 @@ function* nodes(doc) {
   }
 }
 
+/** @param {unknown} list @returns {string[]} */
+const stringValues = list => (Array.isArray(list) ? list.filter(v => typeof v === 'string') : []);
 /** @param {Map<string, Set<string>>} m @param {string} key @param {string} where */
 const note = (m, key, where) => m.set(key, (m.get(key) ?? new Set()).add(where));
 /** @param {Map<string, Set<string>>} m @param {(key: string, where: string) => string} say */
@@ -85,7 +87,7 @@ function namingViolations(doc, allowed = LEGACY, allowedValues = LEGACY_VALUES) 
       if (name in allowed) seen.add(name);
       else if (!SNAKE.test(name) && !field?.deprecated) note(wrong, name, where);
     }
-    for (const v of Array.isArray(node.enum) ? node.enum.filter(v => typeof v === 'string') : []) {
+    for (const v of stringValues(node.enum)) {
       if (v in allowedValues) seenValues.add(v);
       else if (GERMAN.test(v)) note(german, v, where);
     }

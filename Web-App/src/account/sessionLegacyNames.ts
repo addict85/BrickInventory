@@ -3,6 +3,7 @@
  * them back during the rollout, so the session middleware adopts them once. The new name wins. */
 type StoredSession = { sessionVersion?: number; signedInAt?: number } & Record<string, unknown>;
 
+// biome-ignore lint/plugin/german-names: stored names of earlier versions
 const LEGACY = { sitzungsVersion: 'sessionVersion', angemeldetAm: 'signedInAt' } as const;
 
 export function adoptLegacySessionNames(s: StoredSession): void {

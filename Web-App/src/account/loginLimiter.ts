@@ -33,6 +33,7 @@ const _nameKey = (name: string) => `login-name|${singleValue(name).toLowerCase()
 /** The known row lives 30 days and the reading role reads the table: it only
  * holds the HMAC of the address; it stays the same for the same address and keeps counting. */
 function addressDigest(ip: string): string {
+  // biome-ignore lint/plugin/german-names: HKDF purpose of stored values; a new one forgets them
   return searchValue('anmeldeadresse', throttleAddress(ip));
 }
 const _knownKey = (ip: string, name: string) => `login-bekannt|${addressDigest(ip)}|${singleValue(name).toLowerCase()}`;
@@ -51,6 +52,7 @@ async function accountKey(k: AccountContext, username: string): Promise<string> 
 /** An unknown name is often a mistyped password, and the reading role reads the
  * table: only the HMAC, which stays the same for the same name and keeps counting. */
 function namedDigest(name: string): string {
+  // biome-ignore lint/plugin/german-names: HKDF purpose of stored values; a new one forgets them
   return searchValue('anmeldename', name);
 }
 
@@ -141,6 +143,7 @@ async function _tagKey(k: AccountContext, ip: string, key: string): Promise<stri
  * link lets the address of the locked login count like a known one for a day. */
 const _releaseKey = (key: string, fingerprint: string) => `login-freigabe|${key}|${fingerprint}`;
 const releaseSignature = (uid: number, fingerprint: string, until: number) =>
+  // biome-ignore lint/plugin/german-names: HKDF purpose of links already sent
   searchValue('anmeldefreigabe', `${uid}|${fingerprint}|${until}`);
 export function releaseToken(k: AccountContext, ip: string, uid: number): string {
   const fingerprint = addressDigest(ip);
@@ -294,6 +297,7 @@ export async function confirmationSucceeded(
 /** Whoever knows the password would otherwise slowly guess the code under every waiting time;
  * above the limit (24 h per account) only recovery code and passkey apply. */
 export const MAX_FACTOR_LOGIN_PER_ACCOUNT = 20;
+// biome-ignore lint/plugin/german-names: stored counter; a new key would reset a running lock
 const _factorLoginKey = (uid: number) => `faktor-anmeldung-konto|${uid}`;
 export async function factorCodeLocked(k: AccountContext, uid: number): Promise<boolean> {
   return (

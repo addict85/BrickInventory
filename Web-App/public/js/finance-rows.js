@@ -126,7 +126,7 @@ function pmValues(it, acq) {
 
 /** @param {ManualItem} it */
 function pmImage(it) {
-  const kind = it.fig_number ? 'figur' : 'teil';
+  const kind = it.fig_number ? 'minifig' : 'part';
   const source = it.image_local || it.image_url;
   if (!source) return html`<span class="image-ph" aria-hidden="true">${placeholderContent(kind)}</span>`;
   return imageTag({

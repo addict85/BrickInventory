@@ -257,7 +257,7 @@ export function manualQuery(view, searchId) {
 /** @param {ManualPart | ManualMinifig} p @param {boolean} isPart */
 function manualImageCell(p, isPart) {
   const imgSrc = imgUrl(thumbUrl(p.image_local || p.image_url) || p.image_local || p.image_url || '', true);
-  const ph = isPart ? 'teil' : 'figur';
+  const ph = isPart ? 'part' : 'minifig';
   return imgSrc
     ? imageTag({ src: imgSrc, alt: '', class: 'image-small', ph })
     : html`<span class="image-ph image-small" aria-hidden="true">${placeholderContent(ph)}</span>`;

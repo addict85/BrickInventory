@@ -63,10 +63,8 @@ export function buildRegistrationRouter(d: Deps) {
   router.endpoint('POST /api/v2/auth/lock-account', ipThrottle(d.account, 'konto-sperren', 20, 60 * 60 * 1000), req =>
     postAuthLockAccount(d, req),
   );
-  router.endpoint(
-    'POST /api/v2/auth/approve-login',
-    ipThrottle(d.account, 'anmeldung-freigeben', 20, 60 * 60 * 1000),
-    req => postAuthApproveLogin(d, req),
+  router.endpoint('POST /api/v2/auth/approve-login', ipThrottle(d.account, 'login-release', 20, 60 * 60 * 1000), req =>
+    postAuthApproveLogin(d, req),
   );
   return router;
 }

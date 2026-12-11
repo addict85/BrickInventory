@@ -62,6 +62,7 @@ function deliverAndCleanOn(
   pdfPath: string,
 ) {
   res.setHeader('Content-Type', 'application/pdf');
+  // biome-ignore lint/plugin/german-names: file name the user keeps
   res.setHeader('Content-Disposition', 'attachment; filename="teileliste.pdf"');
   const cleanUp = () => {
     d.instructions.pdf.remove(jobId, uid).catch((e: unknown) => reportError('pdf:delete-job', e));

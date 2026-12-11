@@ -9,6 +9,7 @@
     ['bim_lager_', 'bim_location_'],
     ['bim_rb_hinweis_weg:', 'bim_rb_hint_dismissed:'],
     ['bim_alarm_marke_', 'bim_alert_seen_'],
+    // biome-ignore lint/plugin/german-names: storage key of earlier versions, read once
     ['bim_scope_merkliste', 'bim_scope_wanted'],
     ['bim_teile_ordnung', 'bim_parts_order'],
     ['bim_einst_abschnitt', 'bim_settings_section'],

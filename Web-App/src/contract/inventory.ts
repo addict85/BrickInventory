@@ -98,9 +98,12 @@ export const StoragesResponse = z.looseObject({
   locations: z.array(Storage),
 });
 
+// biome-ignore lint/plugin/german-names: stored trash kinds, read by the released app
+const TrashKind = z.enum(['set', 'teil', 'figur']);
+
 export const TrashEntry = z.looseObject({
   id: whole,
-  type: z.enum(['set', 'teil', 'figur']),
+  type: TrashKind,
   number: z.string(),
   color_id: whole.nullable(),
   /** English, as in the catalog, for the client to translate; empty without a colour. */
@@ -114,7 +117,7 @@ export const TrashEntry = z.looseObject({
 export const Trash = z.looseObject({ success: z.literal(true), entries: z.array(TrashEntry) });
 export const Restored = z.looseObject({
   success: z.literal(true),
-  type: z.enum(['set', 'teil', 'figur']),
+  type: TrashKind,
   number: z.string(),
   user_id: whole,
 });

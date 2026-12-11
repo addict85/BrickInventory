@@ -220,7 +220,7 @@ export function renderFigs(list, target) {
         const captured = dateVal ? fmtDate(dateVal) : '—';
         // Clickable like the tile: the same detail dialog in both views.
         return html`<tr class="cursor-pointer" data-click="${f.source === 'manual' ? 'openManDetail' : 'openSetItemDetail'}" data-arg="fig" data-arg2="${f.fig_number}" data-arg3="0">
-          <td>${imgSrc ? imageTag({ src: imgSrc, alt: '', class: 'image-small', ph: 'figur' }) : html`<span class="image-ph image-small" aria-hidden="true">${placeholderContent('figur')}</span>`}</td>
+          <td>${imgSrc ? imageTag({ src: imgSrc, alt: '', class: 'image-small', ph: 'minifig' }) : html`<span class="image-ph image-small" aria-hidden="true">${placeholderContent('minifig')}</span>`}</td>
           <td>${rowsButton(
             {
               click: f.source === 'manual' ? 'openManDetail' : 'openSetItemDetail',
@@ -335,8 +335,8 @@ export function renderManualFigsTable() {
     ${manualMinifigs().map(f => {
       const imgSrc = imgUrl(thumbUrl(f.image_local || f.image_url) || f.image_local || f.image_url || '', true);
       const img = imgSrc
-        ? imageTag({ src: imgSrc, alt: '', class: 'man-tile-img', ph: 'figur' })
-        : html`<span class="image-ph man-tile-img" aria-hidden="true">${placeholderContent('figur')}</span>`;
+        ? imageTag({ src: imgSrc, alt: '', class: 'man-tile-img', ph: 'minifig' })
+        : html`<span class="image-ph man-tile-img" aria-hidden="true">${placeholderContent('minifig')}</span>`;
       // Quantity-weighted purchase price over the acquisitions (the server computes it). unit_price is the most recently
       // written single value of the master row — with two acquisitions at different prices it was
       // wrong.

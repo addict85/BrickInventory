@@ -16,15 +16,15 @@ export type ColorChange = {
   image: ImageSource;
 };
 
-/** `vorhanden`: already there (even from a set list); `rebrickable`: fetched;
+/** `present`: already there (even from a set list); `rebrickable`: fetched;
  * `null`: found nowhere. */
-type ImageSource = 'vorhanden' | 'rebrickable' | null;
+type ImageSource = 'present' | 'rebrickable' | null;
 
 /** After the transaction, never inside it: the fetch may take time and fail without
  * taking the change down with it. */
 async function fetchImageLater(k: PartsContext, partNumber: string, color: number): Promise<ImageSource> {
   const local = await k.catalog.catalogPart(partNumber, color);
-  if (local?.imageSource === 'farbe') return 'vorhanden';
+  if (local?.imageSource === 'color') return 'present';
 
   // The change already stands; a failed fetch only drops the image.
   const info = await attempts('partColor:lookupPart', () => k.externalSources.sources.lookupPart(partNumber, color));

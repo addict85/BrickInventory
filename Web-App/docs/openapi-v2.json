@@ -20823,9 +20823,17 @@
         "type": "object",
         "properties": {
           "image": {
-            "type": [
-              "string",
-              "null"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "present",
+                  "rebrickable"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "success": {

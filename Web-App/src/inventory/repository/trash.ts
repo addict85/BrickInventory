@@ -18,6 +18,7 @@ const TABLES: Record<PaperKind, { table: string; where: string }[]> = {
     { table: 'parts', where: "user_id = $1 AND part_number = $2 AND color_id = $3 AND source = 'manual'" },
     { table: 'part_acquisitions', where: 'user_id = $1 AND part_number = $2 AND color_id = $3' },
   ],
+  // biome-ignore lint/plugin/german-names: stored trash kinds, read by the released app
   figur: [
     { table: 'minifigs', where: "user_id = $1 AND fig_number = $2 AND source = 'manual'" },
     { table: 'minifig_acquisitions', where: 'user_id = $1 AND fig_number = $2' },
@@ -46,11 +47,12 @@ const LABEL: Record<PaperKind, string> = {
   set: 'SELECT name AS b FROM rb_sets WHERE set_num = $1 AND $2::int IS NOT NULL',
   // Without the colour: it is stored in English, the list translates it from color_id.
   teil: `SELECT ${PART.name} AS b
-            FROM (SELECT $1::text AS nr, $2::int AS konto, $3::int AS farbe) x
-            ${partViewJoin('x.konto', 'x.nr', 'x.farbe')}`,
+            FROM (SELECT $1::text AS num, $2::int AS account, $3::int AS color) x
+            ${partViewJoin('x.account', 'x.num', 'x.color')}`,
+  // biome-ignore lint/plugin/german-names: stored trash kinds, read by the released app
   figur: `SELECT ${MINIFIG.name} AS b
-            FROM (SELECT $1::text AS nr, $2::int AS konto) x
-            ${minifigViewJoin('x.konto', 'x.nr')}`,
+            FROM (SELECT $1::text AS num, $2::int AS account) x
+            ${minifigViewJoin('x.account', 'x.num')}`,
 };
 
 /** So that the list stays readable even without a catalog row. */

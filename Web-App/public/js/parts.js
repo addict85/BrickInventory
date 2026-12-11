@@ -106,7 +106,7 @@ async function loadPartsData() {
   partsEmpty.sets = null;
 
   const main = G('parts-main');
-  setHtml(main, skeletonTiles(12, tRaw('parts.loading'), 'teil'));
+  setHtml(main, skeletonTiles(12, tRaw('parts.loading'), 'part'));
   await loadPartsPage(true);
 }
 
@@ -305,6 +305,7 @@ G('parts-spare').addEventListener('change', loadPartsData);
 const PARTS_ORDER_KEY = 'bim_parts_order';
 const storedOrder = stored.get(PARTS_ORDER_KEY);
 // Values remembered before API v2 named the order in German.
+// biome-ignore lint/plugin/german-names: sort order stored by earlier versions
 const rememberedOrder = storedOrder === 'farbe' ? 'color' : storedOrder === 'menge' ? 'quantity' : storedOrder;
 if (rememberedOrder && [...G('parts-order').querySelectorAll('option')].some(o => o.value === rememberedOrder))
   G('parts-order').value = rememberedOrder;
@@ -367,8 +368,8 @@ export function renderManualParts() {
       // Preview via the server proxy as everywhere: never the CDN image in full resolution in the tile.
       const imgSrc = imgUrl(thumbUrl(p.image_local || p.image_url) || p.image_local || p.image_url || '', true);
       const img = imgSrc
-        ? imageTag({ src: imgSrc, alt: '', class: 'man-tile-img', ph: 'teil' })
-        : html`<span class="image-ph man-tile-img" aria-hidden="true">${placeholderContent('teil')}</span>`;
+        ? imageTag({ src: imgSrc, alt: '', class: 'man-tile-img', ph: 'part' })
+        : html`<span class="image-ph man-tile-img" aria-hidden="true">${placeholderContent('part')}</span>`;
       const colorRow = p.color_name
         ? html`<div class="man-tile-color">${p.color_hex ? html`<span class="man-tile-swatch" data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></span>` : ''}${colorName(p.color_name)}</div>`
         : '';

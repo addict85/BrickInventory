@@ -1471,7 +1471,7 @@ export type ParsedVoucher = {
   [field: string]: unknown;
 };
 export type PartColorResponse = {
-  image: string | null;
+  image: 'present' | 'rebrickable' | null;
   success: boolean;
   combined: boolean;
   moved: number;

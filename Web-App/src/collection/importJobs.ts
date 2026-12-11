@@ -57,10 +57,7 @@ declare module '../jobQueue/jobs' {
 
 export type ImportSource = z.input<typeof ImportPayloadSchema>['source'];
 /** What the import needs from the source. */
-export type ImportInput<Q extends ImportSource> = Extract<
-  z.input<typeof ImportPayloadSchema>,
-  { source: Q }
->['input'];
+export type ImportInput<Q extends ImportSource> = Extract<z.input<typeof ImportPayloadSchema>, { source: Q }>['input'];
 
 /** The route submits and waits; the import runs in the job process. */
 export function runImport<T = Record<string, unknown>, Q extends ImportSource = ImportSource>(
