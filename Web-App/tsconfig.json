@@ -1,15 +1,13 @@
 {
-  // tsc prüft nur (noEmit); übersetzt wird mit esbuild (Docker-Bau, npm run
-  // build) bzw. tsx (npm run dev). Jeder Schalter unten wurde erst
-  // eingeschaltet, als er 0 Meldungen ergab; ein dauerhaft roter Schalter
-  // wird übersehen. Stand messen: npx tsc --noEmit [--<schalter>]
+  // tsc only checks (noEmit); esbuild (Docker build, npm run build) and tsx (npm run dev)
+  // compile. A switch below was only turned on once it gave 0 messages: a switch that stays red
+  // gets ignored. Measure with: npx tsc --noEmit [--<switch>]
   "compilerOptions": {
     "target": "es2022",
     "module": "node16",
     "moduleResolution": "node16",
     "allowImportingTsExtensions": false,
-    // scripts/ und test/ sind JavaScript und werden mitgeprüft; dist/ ist
-    // Erzeugnis und liegt in exclude.
+    // scripts/ is JavaScript and checked too; dist/ is generated and excluded.
     "allowJs": true,
     "checkJs": true,
     "noEmit": true,
@@ -27,14 +25,14 @@
     "noImplicitThis": true,
     "exactOptionalPropertyTypes": true,
     "noImplicitAny": true,
-    // In JavaScript darf alles geworfen werden; gelesen wird über
-    // fehlertext()/fehlerCode() (src/infra/error.ts), nicht über e.message.
+    // JavaScript may throw anything; read it through errorMessage()/errorCode()
+    // (src/infra/error.ts), not through e.message.
     "useUnknownInCatchVariables": true,
     "noUncheckedIndexedAccess": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    // Ein Handler mit AuthedRequest passt nur hinter einen Wächter, der es
-    // zusichert (Waechter/VertragsRouter in src/contract/pruefen.ts).
+    // A handler taking AuthedRequest only fits behind a guard that guarantees it
+    // (Guard/contractRouter in src/http/contractRouter.ts).
     "strictFunctionTypes": true
   },
   "include": [
