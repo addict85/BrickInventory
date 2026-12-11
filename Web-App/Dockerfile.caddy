@@ -1,4 +1,4 @@
-# Caddy, the only service with open ports, with updated go-jose and x/net: the official
+# Caddy, the only service with open ports, with updated go-jose, x/net and compress: the official
 # release ships versions with known vulnerabilities. Built as in the Caddy docs ("Adding
 # modules"); the runtime stays the official Alpine image, whose sh, sed and cmp the start
 # command in compose.yaml needs.
@@ -9,6 +9,7 @@ ENV GOTOOLCHAIN=go1.27.4
 RUN xcaddy build v2.11.9 \
       --with github.com/go-jose/go-jose/v4@v4.1.9 \
       --replace golang.org/x/net=golang.org/x/net@v0.62.0 \
+      --replace github.com/klauspost/compress=github.com/klauspost/compress@v1.20.5 \
       --output /usr/bin/caddy
 
 FROM caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0

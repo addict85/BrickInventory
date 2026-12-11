@@ -15,6 +15,10 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## Jüngste Fassung
 
+- Neue Basis-Images (PostgreSQL, Caddy, Node) prüft Dependabot jetzt täglich. Ein solcher PR wird
+  automatisch gemergt, sobald alle Prüfungen grün sind; danach starten CI und der Image-Bau von selbst.
+  Die Freigabe `docker-hub` bleibt von Hand.
+- Caddy: `klauspost/compress` auf 1.20.5 (CVE-2026-116591, HIGH).
 - Ein Teil, das von Hand oder per CSV mit seiner BrickLink-Nummer erfasst wird, landet unter der
   Rebrickable-Nummer und bekommt Namen und Bild aus dem Katalog. Bestehende manuelle Teile stellt die
   Migration 0152 einmalig um, wenn die Zuordnung eindeutig ist.

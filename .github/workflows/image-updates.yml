@@ -1,0 +1,42 @@
+name: Image-Updates
+
+# Dependabot's new base-image digests (postgres, caddy, node) go in by themselves once every check
+# on the PR is green; then CI and the image build start on main. The build keeps its docker-hub
+# approval. Reads no code of the PR: the script only calls the API (.github/scripts/image-update.js).
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] runs no PR code; merges only Dependabot's image PRs of this repository
+    workflows: [CI, Sicherheit]
+    types: [completed]
+
+permissions: {}
+
+# CI and Sicherheit both finish: one merge is enough, the second run finds the PR gone.
+concurrency:
+  group: image-updates
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    name: Image-Update übernehmen
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (startsWith(github.event.workflow_run.head_branch, 'dependabot/docker/') ||
+       startsWith(github.event.workflow_run.head_branch, 'dependabot/docker_compose/'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+      checks: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false, sparse-checkout: .github/scripts }
+      - name: Mergen, CI und Image-Bau starten
+        env:
+          GH_TOKEN: '${{ github.token }}'
+          BRANCH: '${{ github.event.workflow_run.head_branch }}'
+          SHA: '${{ github.event.workflow_run.head_sha }}'
+        run: node .github/scripts/image-update.js
