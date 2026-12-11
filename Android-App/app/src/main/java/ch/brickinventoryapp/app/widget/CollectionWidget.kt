@@ -40,9 +40,9 @@ import ch.brickinventoryapp.app.AppLockStore
 import ch.brickinventoryapp.app.MainActivity
 import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.data.device.WidgetStatusStore
+import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.dataapi.device.AppearanceStore
 import ch.brickinventoryapp.dataapi.finances.FinancesRepository
-import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.dataapi.session.Credentials
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.outcome.Outcome
@@ -161,7 +161,7 @@ class CollectionWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(setOf(SMALL, MEDIUM, TALL))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val access = runCatching { EntryPointAccessors.fromApplication(context, WidgetAccess::class.java) }.getOrNull()
+        val access = catchUnlessCancelled { EntryPointAccessors.fromApplication(context, WidgetAccess::class.java) }.getOrNull()
         val loggedIn = catchUnlessCancelled { access?.credentials()?.tokenNow()?.isNotBlank() == true }.getOrDefault(false)
         // Money values only if the user allows them on the home screen and the app lock does not apply.
         val show = access?.appearance()?.showWidgetValues() == true &&

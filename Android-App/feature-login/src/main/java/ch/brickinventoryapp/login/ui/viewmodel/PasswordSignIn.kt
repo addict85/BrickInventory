@@ -10,6 +10,7 @@ import ch.brickinventoryapp.model.domain.TOKEN_SCOPE_FULL
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.model.trust.RpIdFinding
+import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.security.checkRpId
 import ch.brickinventoryapp.security.hostOf
@@ -121,7 +122,7 @@ internal class PasswordSignIn(private val page: LoginPage) {
         val outcome = query.fetch(options.toString())
         if (store.serverUrlNow() != address) return passkeyFailed(Message.Resource(R.string.login_passkey_error))
         return when (val e = outcome) {
-            is PasskeyResult.Response -> runCatching { Json.parseToJsonElement(e.json).jsonObject }.getOrNull()
+            is PasskeyResult.Response -> catchUnlessCancelled { Json.parseToJsonElement(e.json).jsonObject }.getOrNull()
                 ?: passkeyFailed(Message.Resource(R.string.login_passkey_error))
             PasskeyResult.Cancelled -> passkeyFailed(null)
             PasskeyResult.NoPasskey -> passkeyFailed(Message.Resource(R.string.login_passkey_none))

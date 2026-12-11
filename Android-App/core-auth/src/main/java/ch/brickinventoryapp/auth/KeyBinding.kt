@@ -3,6 +3,7 @@ package ch.brickinventoryapp.auth
 import ch.brickinventoryapp.model.step.KeyNonce
 import ch.brickinventoryapp.model.step.StepBinding
 import ch.brickinventoryapp.model.step.StepResponse
+import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -36,9 +37,9 @@ public class KeyBinding(
             is KeyNonce.Nonce -> n.value
             is KeyNonce.Rejected -> return Verdict.Rejected(n.message)
         }
-        val challenge = runCatching { Base64.getUrlDecoder().decode(nonce) }.getOrNull()
+        val challenge = catchUnlessCancelled { Base64.getUrlDecoder().decode(nonce) }.getOrNull()
             ?: return Verdict.Rejected(null)
-        val chain = withContext(keystore) { runCatching { key.createWithAttestation(challenge) }.getOrNull() }
+        val chain = withContext(keystore) { catchUnlessCancelled { key.createWithAttestation(challenge) }.getOrNull() }
         // Without attestation, the Keystore only supplies the key's self-signed certificate.
         if (chain == null || chain.size < 2) return Verdict.WithoutAttestation
         return when (val r = binding.depositChain(chain)) {

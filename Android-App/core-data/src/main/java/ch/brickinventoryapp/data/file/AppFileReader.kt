@@ -9,6 +9,7 @@ import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.file.FileReader
 import ch.brickinventoryapp.model.file.FileRef
 import ch.brickinventoryapp.model.file.Read
+import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -27,10 +28,10 @@ internal class AppFileReader @Inject constructor(
     // readLimited() reads only up to the limit anyway.
     override suspend fun readAtMost(file: FileRef, limit: Long): Read? = withContext(io) {
         val uri = file.value.toUri()
-        runCatching {
-            if ((size(uri) ?: 0L) > limit) return@runCatching Read.ToLarge
-            val one = ctx.contentResolver.openInputStream(uri) ?: return@runCatching null
-            val bytes = one.use { readLimited(it, limit) } ?: return@runCatching Read.ToLarge
+        catchUnlessCancelled {
+            if ((size(uri) ?: 0L) > limit) return@catchUnlessCancelled Read.ToLarge
+            val one = ctx.contentResolver.openInputStream(uri) ?: return@catchUnlessCancelled null
+            val bytes = one.use { readLimited(it, limit) } ?: return@catchUnlessCancelled Read.ToLarge
             Read.Content(ctx.contentResolver.getType(uri), bytes)
         }.getOrNull()
     }
@@ -43,7 +44,7 @@ internal class AppFileReader @Inject constructor(
 
     override suspend fun name(file: FileRef): String? = withContext(io) {
         val uri = file.value.toUri()
-        runCatching {
+        catchUnlessCancelled {
             ctx.contentResolver.query(uri, null, null, null, null)?.use { c ->
                 val i = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                 if (i >= 0 && c.moveToFirst()) c.getString(i) else null

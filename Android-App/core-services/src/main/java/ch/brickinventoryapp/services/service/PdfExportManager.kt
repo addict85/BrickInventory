@@ -125,7 +125,7 @@ internal class PdfExportManager @Inject constructor(
                 is Outcome.Success -> {
                     val file = partListVault.put(context.filesDir, context.getExternalFilesDir(null), r.data)
                     // Even encrypted, the inventory only stays as long as someone wants to open it.
-                    runCatching { PartListsCleaner.scheduleWork(context) }
+                    catchUnlessCancelled { PartListsCleaner.scheduleWork(context) }
                     publish(jobId, PdfExportState.Done(file))
                 }
                 is Outcome.Failure -> publish(jobId, PdfExportState.Error(PdfFailure.Fetch(r)))

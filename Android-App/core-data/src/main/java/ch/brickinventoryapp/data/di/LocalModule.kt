@@ -51,6 +51,7 @@ import ch.brickinventoryapp.dataapi.stock.Baseline
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
+import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.network.util.AppLog
 import ch.brickinventoryapp.offline.LocalInventory
 import ch.brickinventoryapp.offline.OfflineStore
@@ -126,7 +127,7 @@ internal abstract class LocalModule {
         fun offlineStore(stock: LocalInventory, outbox: Outbox, owner: CacheOwner, planner: OutboxPlanner,
                           @ApplicationScope area: CoroutineScope, json: Json, @ApplicationContext ctx: Context,
                           @Dispatcher(BrickDispatchers.IO) io: CoroutineDispatcher): OfflineStore {
-            area.launch(io) { runCatching { cleanOldResponseStore(ctx.noBackupFilesDir, ctx.cacheDir) } }
+            area.launch(io) { catchUnlessCancelled { cleanOldResponseStore(ctx.noBackupFilesDir, ctx.cacheDir) } }
             return OfflineStore(stock, outbox, areaSource = { owner.accountArea()?.let(::areaName) },
                 planner = planner,
                 areaFlow = owner.accountAreaFlow().map { it?.let(::areaName) }

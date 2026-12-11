@@ -147,6 +147,11 @@ brickinventory:
     excludes: ['**/test/**', '**/testFixtures/**']
     areas: ['StepBindingImpl:DeviceApi', 'SetCatalogRepositoryImpl:SetsApi', 'WantedRepositoryImpl:SetsApi',
       'SetFilesRepositoryImpl:SetsApi', 'AlarmRepositoryImpl:SetsApi']
+  RunCatchingSuspend:
+    # runCatching swallows a coroutine's cancellation; catchUnlessCancelled lets it through. Tests may
+    # catch on purpose, to look at what was thrown.
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
   LoadInComposable:
     # Screens load in the ViewModel while the state is observed (INVARIANTEN.md, „Bildschirme sind zustandslos“).
     active: true

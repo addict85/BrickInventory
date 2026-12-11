@@ -14,6 +14,7 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.domain.NO_COLOR
 import ch.brickinventoryapp.model.domain.PurchaseCorrection
 import ch.brickinventoryapp.model.outcome.Outcome
+import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.session.Session
@@ -172,7 +173,7 @@ public class PurchasesViewModel @Inject constructor(
         unitPrice: Money?, condition: Condition?, quantity: Int?, date: String?,
     ) {
         viewModelScope.launch {
-            val tag = date?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() }
+            val tag = date?.let { catchUnlessCancelled { LocalDate.parse(it.take(10)) }.getOrNull() }
             val req = PurchaseCorrection(price = unitPrice, condition = condition, quantity = quantity, datum = tag)
             val r = if (type == ItemKind.FIG) household.updateFigAcquisition(id, acqId, req)
                     else household.updatePartAcquisition(id, colorId, acqId, req)

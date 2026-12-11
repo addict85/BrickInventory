@@ -226,7 +226,7 @@ public class TokenStore @Inject constructor(
                 (!NetworkPolicy.sameOrigin(origin, normalized) ||
                     !NetworkPolicy.sameServer(oldAddress, normalized))
             if (other) {
-                orphanedToken(plate, oldAddress)?.let { runCatching { redemption.get().scheduleWork(it) } }
+                orphanedToken(plate, oldAddress)?.let { catchUnlessCancelled { redemption.get().scheduleWork(it) } }
                 _authTokenState.value = ""; _tokenOriginState.value = null
             }
             _serverUrlState.value = normalized
