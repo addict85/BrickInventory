@@ -305,9 +305,14 @@ Für alle: `allowBackup="false"`, ohne Cloud-Sicherung und Geräteumzug
 - **Schritt-Schutz ohne Displaysperre:** Warnung, erst „Ungeschützt fortfahren“ öffnet;
   eine Bestätigung gilt 60 s und verfällt im Hintergrund.
 - **Token ohne Nutzerauthentisierung:** Hintergrundarbeit (Preisalarm, Widget, Ausgang,
-  Entwertung) braucht ihn; dagegen 180 Tage Höchstdauer, Rotation, Entwertung. Er liegt
-  unter einem Schlüssel, der nur entsperrt arbeitet, ohne Ausweg auf einen schwächeren
-  (`UnlockVault`); bei gesperrtem Gerät wird nicht getauscht (`TokenSwapTest`).
+  Entwertung) braucht ihn; dagegen 90 Tage Höchstdauer, Rotation, Entwertung. Er liegt
+  unter einem Schlüssel, der nur entsperrt arbeitet (`UnlockVault`); bei gesperrtem Gerät
+  wird nicht getauscht (`TokenSwapTest`).
+- **Token-Schlüssel ohne Entsperr-Bedingung, wenn das Gerät keine Displaysperre hat:**
+  Android 12–14 verweigert die Bedingung dort, ohne Ausweg könnte sich niemand ohne Sperre
+  anmelden; ein Gerät ohne Sperre ist nie gesperrt, die Bedingung schützte nichts. Mit
+  Sperre gibt es keinen Ausweg auf den schwächeren Schlüssel (`KeystoreTokenVault.create`).
+  Die Einstellungen (App-Sperre) weisen auf einem Gerät ohne Sperre darauf hin.
 - **Pins unter einem Schlüssel ohne Entsperr-Bedingung:** Die TLS-Prüfung braucht sie bei
   jeder Verbindung. Sie sind öffentlich (Fingerabdrücke), nur ihre Unverfälschtheit zählt;
   die Namen verraten den Server nicht.

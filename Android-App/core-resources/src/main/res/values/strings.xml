@@ -956,7 +956,7 @@
     <string name="app_lock_set_up">On a new installation it is set to 5 minutes if the phone has a screen lock. It covers the app and asks for your fingerprint or device lock; you can change it at any time in Settings.</string>
     <string name="app_lock_title">Lock the app</string>
     <string name="app_lock_hint">After this many minutes in the background the app asks for your fingerprint or device lock.</string>
-    <string name="app_lock_without_screen_lock">Needs a screen lock on this device.</string>
+    <string name="app_lock_without_screen_lock">Needs a screen lock on this device. Without one, your sign-in is also kept under a key that works at any time; whoever has the phone gets into the app. Set up a lock under Settings → Security.</string>
     <string name="app_lock_from">Off</string>
     <string name="app_lock_minutes">%1$d min</string>
     <string name="app_lock_locked">BrickInventory is locked</string>

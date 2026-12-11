@@ -938,7 +938,7 @@
     <string name="app_lock_set_up">Neu installiert ist sie auf 5 Minuten gestellt, wenn das Telefon eine Displaysperre hat. Sie verdeckt die App und fragt nach Fingerabdruck oder Gerätesperre; ändern lässt sie sich jederzeit in den Einstellungen.</string>
     <string name="app_lock_title">App sperren</string>
     <string name="app_lock_hint">Nach so vielen Minuten im Hintergrund fragt die App nach Fingerabdruck oder Gerätesperre.</string>
-    <string name="app_lock_without_screen_lock">Braucht eine Displaysperre auf diesem Gerät.</string>
+    <string name="app_lock_without_screen_lock">Braucht eine Displaysperre auf diesem Gerät. Ohne Sperre liegt auch die Anmeldung unter einem Schlüssel, der jederzeit arbeitet; wer das Telefon hat, kommt an die App. Richte unter Einstellungen → Sicherheit eine Sperre ein.</string>
     <string name="app_lock_from">Aus</string>
     <string name="app_lock_minutes">%1$d Min.</string>
     <string name="app_lock_locked">BrickInventory ist gesperrt</string>

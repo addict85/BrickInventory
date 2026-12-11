@@ -109,7 +109,15 @@ prüft das ausgeführt.
 Widget und Ausgang arbeiten im Hintergrund nur in einem Prozess, der seit dem letzten
 Entsperren läuft; ein bei gesperrtem Gerät neu gestarteter wartet bis zum Entsperren
 (`readToken`, Rückzug von WorkManager). Abgefedert ist der Rest durch die Rotation mit
-Wiederverwendungserkennung am Server und die harte Höchstdauer von 180 Tagen.
+Wiederverwendungserkennung am Server und die harte Höchstdauer von 90 Tagen.
+
+**Ausnahme ohne Displaysperre:** Android 12–14 verweigert `setUnlockedDeviceRequired`
+auf einem Gerät ohne Displaysperre („System error“). Dort erzeugt `KeystoreTokenVault`
+den Schlüssel ohne diese Bedingung; sonst könnte sich niemand ohne Sperre anmelden. Ein
+solches Gerät ist nie gesperrt, die Bedingung schützte dort also nichts, doch der Token
+liegt damit unter einem schwächeren Schlüssel. Die Einstellungen (App-Sperre) sagen das
+auf einem Gerät ohne Sperre. Wird später eine Sperre eingerichtet, schreibt die App unter
+dem strengen Alias (Endung `_sperre`) neu. Mit Displaysperre bleibt ein Fehler ein Fehler.
 
 **Pins und Nutzer-CA-Schalter verschlüsselt:** Sie liegen in `design_spiegel.xml`
 als `TrustCipher` (AES-GCM, an den Namen des Eintrags gebunden) unter einem
