@@ -11,6 +11,8 @@
  *   E  fokusVerloren() returns immediately → red: same place (focus not on the set)
  *   F  .offline-band again top:0;z-index:120 → red: „Offline-Band“ (menu covered)
  *   F2 (11.12.2026) .offline-band again sticky at top:var(--band-top) below the bar → red: „Offline-Band“
+ *   F3 (11.12.2026) measureBars() without the band in --bar-top (js/mobile.js) → red: “offline band” (a control
+ *      scrolled to the top edge lies behind band and bars: 110 against 139 px)
  *      (band at 102 px instead of 0 at 1280 × 900)
  *   G  without the 429 branch in clearerReason() → red: “logout, deleting in the household, offline banner, contrast mode” (text);
  *      .toast-close without position:absolute → red: same place (✕ 65 px below the top edge)
@@ -302,6 +304,23 @@ async function offlineBand(_t, a) {
       assert.ok(m.nav >= m.bandBottom - 1, `bar under the band: ${JSON.stringify(m)}`);
       if (height === 900) assert.ok(m.shown, `header hidden at full height: ${JSON.stringify(m)}`);
     }
+    // A control scrolled to the top edge (scrollIntoView, as the views do) stays below band, header and bar:
+    // scroll-padding counts the band.
+    await b.tab('Emulation.setDeviceMetricsOverride', {
+      width: 1280,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    const h = await b.evaluate(`(() => { const tab = document.querySelector('#tab-finance');
+      const gap = () => Object.assign(document.createElement('div'), { className: 'probe-gap' });
+      const probe = Object.assign(document.createElement('button'), { textContent: 'probe' });
+      const [a, z] = [gap(), gap()]; a.style.height = z.style.height = '3000px';
+      tab.append(a, probe, z); scrollTo(0, document.body.scrollHeight); probe.focus({ preventScroll: true });
+      probe.scrollIntoView({ block: 'start' });
+      const r = { probe: Math.round(probe.getBoundingClientRect().top), bars: Math.round(document.querySelector('nav').getBoundingClientRect().bottom) };
+      a.remove(); probe.remove(); z.remove(); return r; })()`);
+    assert.ok(h.probe >= h.bars, `focused control behind band and bars: ${JSON.stringify(h)}`);
   } finally {
     await b.tab('Network.emulateNetworkConditions', {
       offline: false,
