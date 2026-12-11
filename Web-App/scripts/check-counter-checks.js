@@ -14,6 +14,8 @@ const { parseSync } = require('@swc/core');
 
 const TEST_DIR = path.join(__dirname, '..', 'test');
 const COMMENT = /^(\/\*\*?|\*\/?|\/\/)/;
+/** Stands for a `${…}` of a template: matches anything. */
+const WILD = '\uE000';
 
 /** The comment lines before the first line of code, joined, without the comment marks. @param {string} source */
 function header(source) {
@@ -37,8 +39,17 @@ const norm = s =>
 /** The text of a string or template literal; a `${…}` becomes a wildcard. @param {any} n */
 function textOf(n) {
   if (n?.type === 'StringLiteral') return n.value;
-  if (n?.type === 'TemplateLiteral') return n.quasis.map((/** @type {any} */ q) => q.cooked ?? q.raw).join('\u0000');
+  if (n?.type === 'TemplateLiteral') return n.quasis.map((/** @type {any} */ q) => q.cooked ?? q.raw).join(WILD);
   return null;
+}
+
+/** The name of a test(), it(), describe() or t.test() call, else null. @param {any} n */
+function testName(n) {
+  if (n.type !== 'CallExpression' || !n.arguments?.[0]) return null;
+  const callee = n.callee;
+  const name = callee?.type === 'Identifier' ? callee.value : callee?.property?.value;
+  const first = textOf(n.arguments[0].expression);
+  return ['test', 'it', 'describe'].includes(name) && first !== null ? norm(first) : null;
 }
 
 /** Test names (test, it, describe, t.test) and all literals of a file, read by a parser, so an
@@ -53,12 +64,8 @@ function strings(source) {
     if (!n || typeof n !== 'object') return;
     const text = textOf(n);
     if (text !== null) all.push(norm(text));
-    if (n.type === 'CallExpression' && n.arguments?.[0]) {
-      const callee = n.callee;
-      const name = callee?.type === 'Identifier' ? callee.value : callee?.property?.value;
-      const first = textOf(n.arguments[0].expression);
-      if (['test', 'it', 'describe'].includes(name) && first !== null) names.push(norm(first));
-    }
+    const name = testName(n);
+    if (name !== null) names.push(name);
     for (const v of Object.values(n)) if (v && typeof v === 'object') visit(v);
   };
   if (source) visit(parseSync(source, { syntax: 'ecmascript', script: true }));
@@ -79,9 +86,9 @@ function overlaps(/** @type {string} */ quote, /** @type {string} */ piece, min 
 function matches(quote, name) {
   // An ellipsis inside the quote leaves out words of the name.
   if (quote.includes('…')) return quote.split('…').every(p => matches(norm(p), name));
-  if (!name.includes('\u0000')) return name.includes(quote);
+  if (!name.includes(WILD)) return name.includes(quote);
   if (name.length > 400) return false;
-  const pieces = name.split('\u0000');
+  const pieces = name.split(WILD);
   let at = 0;
   const inOrder = pieces.every(p => {
     at = quote.indexOf(p, at);
@@ -89,7 +96,7 @@ function matches(quote, name) {
     at += p.length;
     return true;
   });
-  return inOrder || name.replace(/\u0000/g, '').includes(quote) || pieces.some(p => overlaps(quote, p));
+  return inOrder || name.replaceAll(WILD, '').includes(quote) || pieces.some(p => overlaps(quote, p));
 }
 
 /** The quoted parts after "red", with the test file they refer to. @param {string} text @param {string} own */
