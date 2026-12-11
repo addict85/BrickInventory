@@ -82,7 +82,7 @@
     /* The header grows with the font: at 200 % the account button stuck out of a fixed 58 px.
        The tab bar sticks below it and reads the same height. */
     :root{--header-h:max(58px,2rem + 14px)}
-    header{background:var(--sur);border-bottom:1px solid var(--bdr);padding:0 1.5rem;display:flex;align-items:center;justify-content:space-between;height:var(--header-h);position:sticky;top:0;z-index:100;box-shadow:var(--sh0)}
+    header{background:var(--sur);border-bottom:1px solid var(--bdr);padding:0 1.5rem;display:flex;align-items:center;justify-content:space-between;height:var(--header-h);position:sticky;top:var(--band-h,0px);z-index:100;box-shadow:var(--sh0)}
     .logo{display:flex;align-items:center;gap:9px}
     .logo .icon{width:30px;height:30px;background:var(--b600);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:15px}
     .logo .brand{font-size:var(--fs-4);font-weight:800}
@@ -173,7 +173,7 @@
     .ubadge-stripes{flex:0 0 auto;font-size:var(--fs-3);line-height:1;opacity:.75}
     .ubadge-button[aria-expanded="true"] .ubadge-stripes{opacity:1}
 
-    nav{background:var(--sur);border-bottom:1px solid var(--bdr);display:flex;padding:0 1rem;overflow-x:auto;position:sticky;top:var(--header-h);z-index:99;scrollbar-width:none;-ms-overflow-style:none}
+    nav{background:var(--sur);border-bottom:1px solid var(--bdr);display:flex;padding:0 1rem;overflow-x:auto;position:sticky;top:calc(var(--header-h) + var(--band-h,0px));z-index:99;scrollbar-width:none;-ms-overflow-style:none}
     nav::-webkit-scrollbar{display:none}
     .ntab{background:none;border:0;text-decoration:none;line-height:normal;border-bottom:2px solid transparent;font-family:inherit;padding:12px 13px;cursor:pointer;font-size:var(--fs-3);font-weight:600;color:var(--mut);border-bottom:2px solid transparent;transition:all .15s;display:flex;align-items:center;gap:6px;white-space:nowrap;margin-bottom:-1px}
     @media (hover:hover){.ntab:hover{color:var(--txt)}}
@@ -1074,8 +1074,9 @@ a{color:var(--b600);text-underline-offset:2px}
 /* ── Errors, connection, loading ──────────────────────────────────────────── */
 .error-state .empty-ico .ico{color:var(--a-text)}
 .error-state p{margin:0 0 .9rem}
-/* Sticks below header and bar instead of over them (height from js/mobile.js): on top it covered the user menu. */
-.offline-band{position:sticky;top:var(--band-top,0px);z-index:98;display:flex;justify-content:center;gap:8px;padding:8px 16px;
+/* First in #app and sticky at the very top; header and bar stick below it (--band-h from js/mobile.js), so it
+   neither covers the user menu nor is left in the middle of the page when the header gives way. */
+.offline-band{position:sticky;top:0;z-index:101;display:flex;justify-content:center;gap:8px;padding:8px 16px;
   background:var(--a100);color:var(--a-text);border-bottom:1px solid var(--bdr);font-size:var(--fs-2);font-weight:600;text-align:center}
 .offline-band[hidden]{display:none}
 /* Compact on one line; when narrow the button goes below the text, closing stays at the top right. */

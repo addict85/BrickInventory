@@ -549,7 +549,7 @@
 }
 @media (max-height: 500px) and (min-width: 641px) {
   nav { transition: top .2s ease; }
-  .header-remove nav { top: 0; }
+  .header-remove nav { top: var(--band-h, 0px); }
 }
 @media (max-height: 500px) and (max-width: 640px) {
   .ntab { padding: 10px 2px; gap: 0; }

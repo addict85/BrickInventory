@@ -158,20 +158,21 @@
       banner = document.getElementById('offline-band');
     const navBottom = !!nav && getComputedStyle(nav).position === 'fixed';
     const bars = (header?.offsetHeight || 0) + (nav && !navBottom ? nav.offsetHeight : 0);
-    const top = bars + (banner && !banner.hidden ? banner.offsetHeight : 0);
+    const band = banner && !banner.hidden ? banner.offsetHeight : 0;
+    const top = bars + band;
     const bottom = navBottom ? nav.offsetHeight : 0;
     // Only write on change: every write triggers layout, and the observer below would see itself.
     for (const [name, value] of [
       ['--bar-top', `${Math.round(top)}px`],
       ['--bar-bottom', `${Math.round(bottom)}px`],
-      ['--band-top', `${Math.round(bars)}px`],
+      ['--band-h', `${Math.round(band)}px`],
     ])
       if (root.style.getPropertyValue(name) !== value) root.style.setProperty(name, value);
   }
   document.addEventListener('focusin', measureBars, true);
   window.addEventListener('resize', measureBars, { passive: true });
   if (typeof ResizeObserver === 'function')
-    for (const l of document.querySelectorAll('header, nav:not(.settings-nav)'))
+    for (const l of document.querySelectorAll('header, nav:not(.settings-nav), #offline-band'))
       new ResizeObserver(() => requestAnimationFrame(measureBars)).observe(l);
   measureBars();
 
