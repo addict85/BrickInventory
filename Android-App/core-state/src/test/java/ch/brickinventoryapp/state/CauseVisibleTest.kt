@@ -16,6 +16,10 @@ import org.junit.Test
  *
  *  1. For UNBEKANNT the cause is APPENDED — otherwise the message is
  *     meaningless again.
+ *  2. For every named cause the library text stays out of the sentence.
+ *
+ * Counter-check (seen red): withTechnicalCause() returning only the sentence → red
+ *   „with an unknown cause the technical message is included“.
  */
 class CauseVisibleTest {
 

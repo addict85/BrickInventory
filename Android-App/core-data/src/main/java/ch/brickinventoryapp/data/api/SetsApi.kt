@@ -157,7 +157,7 @@ public interface SetsApi : PartsQueryApi, MinifigsQueryApi {
      * POST although nothing is changed: over a thousand part-color pairs would give an address
      * that no proxy lets through.
      */
-    // ── Preisalarm ──────────────────────────────────────────────────────────
+    // ── Price alert ─────────────────────────────────────────────────────────
     //
     // Without `accounts=`: an alert belongs to exactly ONE account (see the price alert).
     /**

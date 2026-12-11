@@ -25,6 +25,9 @@ import org.junit.Test
  * delivers NUMERIC as a string, and the server passes the history rows
  * through unchanged. The app's JSON parser is therefore configured to be lenient —
  * that is exactly what is checked here too.
+ *
+ * Counter-check (seen red): PriceByCondition.present() without the used row → red
+ *   „market price and development per condition“ (expected 2 rows, was 1).
  */
 class PriceHistorySerializationTest {
 

@@ -214,7 +214,7 @@ function buildKotlinDark(data) {
 /**
  * ${HINT}
  *
-${wrap(data._dunkel_warum, 72)
+${wrap(data._dark_why, 72)
   .map((/** @type {string} */ z) => ` * ${z}`)
   .join('\n')}
  *

@@ -16,7 +16,7 @@ import retrofit2.http.Query
  */
 public interface CatalogApi {
 
-    // ── Katalog ──────────────────────────────────────────────────────────────
+    // ── Catalog ──────────────────────────────────────────────────────────────
     @GET("api/v2/catalog/meta")
     public suspend fun getCatalogMeta(): Response<CatalogMetaResponse>
 

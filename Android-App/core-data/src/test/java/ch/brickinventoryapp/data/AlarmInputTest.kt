@@ -16,6 +16,9 @@ import org.junit.Test
  *
  * Saving happens while TYPING, not when leaving the field; that is why
  * intermediate states like „249.“ also run through this function.
+ *
+ * Counter-check (seen red): AlarmInput.number() without `replace(',', '.')` → red
+ *   „the comma of the German keyboard counts as a point“ („249,90 ergab null“).
  */
 class AlarmInputTest {
 
@@ -48,15 +51,8 @@ class AlarmInputTest {
 
     @Test
     fun `a point at the end is a number, not a delete`() {
-        // ── What I first claimed wrongly ─────────────────────────────────
-        //
-        // „249.“ is not a delete:
-        // Double.parseDouble("249.") is 249.0 — Java accepts the point at the
-        // end. The web app likewise (parseFloat("249.") is 249).
-        //
-        // This check now stands here so that the right answer
-        // is recorded and nobody (me) assumes the plausible one
-        // again.
+        // „249.“ is not a delete: Double.parseDouble("249.") is 249.0, and the web app's
+        // parseFloat("249.") is 249 as well. The plausible assumption is the wrong one here.
         assert(AlarmInput.number("249.") == Money(2_490_000)) {
             "249. ergab ${AlarmInput.number("249.")}"
         }

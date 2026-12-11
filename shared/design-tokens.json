@@ -224,7 +224,7 @@
     }
   },
   "_erbt_warum": "A theme can INHERIT the palette of another. \"hochglanz\" needs this: it is \"noppe\" as a glossy brochure — the same colors, plus layers (curvature, highlights, light streaks) that are not color values. Writing the eleven values down a second time would be a copy, and a copy does not follow along the next time.",
-  "_dunkel_warum": "The dark variant PER theme, active with <html data-dunkel> (device choice “dark when the system is dark”). Before, whoever wanted dark got the theme `werkbank` — i.e. a different theme. 'basis' assigns surfaces, gray axis and status colors for all themes (the same roles as in `themes/werkbank.css`); per theme only the brand colors stand here, lightened so that text and lines in them stay readable on a dark background. Text on the brand color is then dark (--auf-primaer). Werkbank is already dark and has no variant. Both UIs read this section: the generator creates the dark blocks in public/tokens.css and the app table ui/theme/DarkTokens.kt from it.",
+  "_dark_why": "The dark variant PER theme, active with <html data-dunkel> (device choice “dark when the system is dark”): going dark must keep the chosen theme, not switch to another one. 'basis' holds surfaces, gray axis and status colors for all themes; per theme only the brand colors, lightened so that text and lines in them stay readable on a dark background. Werkbank is already dark and has no variant.",
   "dunkel": {
     "basis": {
       "s50": "#11151a",

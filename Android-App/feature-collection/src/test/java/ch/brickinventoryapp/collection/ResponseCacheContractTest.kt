@@ -15,6 +15,9 @@ import org.junit.Test
 /**
  * The server's answers pass through serialization without loss; how they lie in the
  * store is checked by StoreShapeTest and StoreVersionTest with their own row form.
+ *
+ * Counter-check (seen red): SetItem.instructions under another @SerialName → red
+ *   „SetsResponse survives the round trip“ (expected 1 instruction, was 0).
  */
 class ResponseCacheContractTest {
 
