@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testHouseholdRepository
+import ch.brickinventoryapp.data.testing.testManagementRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
 import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.dataapi.session.LoginStore
@@ -11,6 +12,7 @@ import ch.brickinventoryapp.login.ui.LoginForm
 import ch.brickinventoryapp.login.ui.PasskeyQuery
 import ch.brickinventoryapp.login.ui.PasskeyResult
 import ch.brickinventoryapp.login.ui.QrAccount
+import ch.brickinventoryapp.login.ui.SetupCheck
 import ch.brickinventoryapp.login.ui.viewmodel.LoginSession
 import ch.brickinventoryapp.login.ui.viewmodel.LoginViewModel
 import ch.brickinventoryapp.login.ui.viewmodel.QrPinRules
@@ -42,6 +44,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.net.ConnectException
 import java.util.Base64
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
@@ -123,6 +126,11 @@ import java.util.concurrent.ConcurrentHashMap
  *   AH afterCertificateQuestion() without `confirmByLeaf` → red “the server key from the QR code
  *      answers the first contact …”; confirmByLeaf adopting without the comparison → red “a QR
  *      code naming a different server key …” (run locally, seen red)
+ *   AI checkServerUrl() saving without asking (straight to saveServerUrl) → red “Next saves only an
+ *      address where a BrickInventory Manager answers …” (seen red)
+ *   AJ asSetupCheck() without the transient branch → red “an unreachable address can be saved anyway …”
+ *      (Failed instead of NotFound; seen red)
+ *   AK PasswordSignIn back to failed(r) for every failure → red “a 404 at sign-in says …” (seen red)
  *
  * Counter-checks, measured red as patches (patch since removed):
  *   qr-first-contact-without-retry  after the yes to the first contact the QR sign-in is not repeated
@@ -167,7 +175,8 @@ class LoginViewModelTest {
             testPartsRepository(t.api))
         val logout = SessionFake { store.log += "abmelden" }
         return t.track(LoginViewModel(LoginSession(t.session, viewport, store, logout, NetworkAddressRules),
-            QrPinRules(store, { it in roots }, NetworkAddressRules, question), testAccountRepository(t.api), t.hints, saved))
+            QrPinRules(store, { it in roots }, NetworkAddressRules, question), testAccountRepository(t.api), t.hints, saved,
+            testManagementRepository(t.api)))
     }
 
     @Before
@@ -546,6 +555,40 @@ class LoginViewModelTest {
         assertTrue("Nothing saved: ${store.log}", store.log.isEmpty())
         assertTrue("The code did not go out", paths.requestsTo("qr-login").isEmpty())
         assertFalse(t.session.state.value.isLoggedIn)
+    }
+
+    @Test
+    fun `Next saves only an address where a BrickInventory Manager answers, asked as pairing target`() {
+        val vm = vm()
+        vm.checkServerUrl("brick.example.org")
+        assertEquals("the test server answers 404", SetupCheck.NotBrickInventory, vm.loginState.value.setup)
+        assertEquals("asked as pairing target, nothing saved", listOf("ziel:https://brick.example.org", "ziel:null"), store.log.toList())
+
+        paths.responses["/api/v2/startup-status"] = """{"ready":true,"step_parts":[],"progress":0,"total":0,"sub":null}"""
+        vm.checkServerUrl("brick.example.org")
+        assertEquals(SetupCheck.Saved, vm.loginState.value.setup)
+        assertEquals("url:https://brick.example.org", store.log.last { it.startsWith("url:") })
+        vm.setupSeen()
+        assertEquals(SetupCheck.Idle, vm.loginState.value.setup)
+    }
+
+    @Test
+    fun `an unreachable address can be saved anyway, once the user saw it`() {
+        paths.priority = { _, path -> if (path.startsWith("/api/v2/startup-status")) throw ConnectException("kein Netz") else null }
+        val vm = vm()
+        vm.checkServerUrl("brick.example.org")
+        assertEquals("a typo or no network: not a server problem", SetupCheck.NotFound, vm.loginState.value.setup)
+        assertFalse("nothing saved yet", store.log.any { it.startsWith("url:") })
+        assertTrue(vm.saveServerUrl("brick.example.org"))
+        assertEquals(SetupCheck.Saved, vm.loginState.value.setup)
+        assertTrue(store.log.contains("url:https://brick.example.org"))
+    }
+
+    @Test
+    fun `a 404 at sign-in says that no BrickInventory Manager runs at the address`() {
+        val vm = vm()
+        vm.password.login("brickfan", "geheim")
+        assertEquals("t${R.string.setup_not_brickinventory}", vm.loginState.value.login.errorMessage.text)
     }
 
     @Test

@@ -142,6 +142,11 @@
     <string name="api_app_too_old">This app is too old for the server. Please update the app in Google Play.</string>
     <string name="api_server_too_old">The server is older than this app. Some functions may be missing — please update the server.</string>
     <string name="setup_continue">Continue</string>
+    <string name="setup_checking">Checking the address …</string>
+    <string name="setup_address_not_found">Address not found. Check the spelling. If the phone has no network right now, you can save it anyway.</string>
+    <string name="setup_not_brickinventory">No BrickInventory Manager runs at this address.</string>
+    <string name="setup_change_address">Change address</string>
+    <string name="setup_save_anyway">Save anyway</string>
     <string name="setup_qr_detected">QR code detected</string>
     <string name="setup_qr_scan_hint">Scan the BrickInventory QR code</string>
 

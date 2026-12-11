@@ -68,7 +68,9 @@ internal class QrPinRules @Inject constructor(
      * the yes the pin applies, the request never went out: a second attempt, instead of
      * showing "no connection" and making the user scan again.
      */
-    suspend fun <T> afterCertificateQuestion(address: String, leaf: String? = null, fetch: suspend () -> Outcome<T>): Outcome<T> {
+    suspend fun <T> afterCertificateQuestion(
+        address: String, leaf: String? = null, onDeclined: () -> Unit = {}, fetch: suspend () -> Outcome<T>,
+    ): Outcome<T> {
         val r = fetch()
         val key = pinKey(address) ?: return r
         if (r !is Outcome.Failure || question.open.value?.key != key) return r
@@ -76,7 +78,9 @@ internal class QrPinRules @Inject constructor(
         // dialog. Only a mismatch leaves the question open, for the user to decide.
         if (leaf != null) question.confirmByLeaf(rememberedPins, leaf)
         question.open.first { it == null }
-        return if (store.rememberedPin(key) != null) fetch() else r
+        if (store.rememberedPin(key) != null) return fetch()
+        onDeclined()
+        return r
     }
 
     /** The store's permanent pins as the question sees them; a held pin plays no part in a yes. */

@@ -74,7 +74,9 @@ internal class PasswordSignIn(private val page: LoginPage) {
                     state.update { it.copy(passkeyInsteadOfCode = r.data.passkeyInsteadOfCode) }
                 afterResponse(r.data.response, username, withCode)
             }
-            is Outcome.Failure -> state.update { it.copy(login = failed(r)) }
+            is Outcome.Failure -> state.update {
+                it.copy(login = if (r.notBrickInventory) Operation.Failed(Message.Resource(R.string.setup_not_brickinventory)) else failed(r))
+            }
         }
     }
 

@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testHouseholdRepository
+import ch.brickinventoryapp.data.testing.testManagementRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
 import ch.brickinventoryapp.dataapi.session.LoginStore
 import ch.brickinventoryapp.login.ui.qrAddressInvalid
@@ -149,7 +150,7 @@ class QrAddressTest {
             testPartsRepository(t.api))
         val vm = t.track(LoginViewModel(LoginSession(t.session, viewport, store, logout, NetworkAddressRules),
             QrPinRules(store, { false }, NetworkAddressRules, CertificateQuestion()), testAccountRepository(t.api), t.hints,
-            SavedStateHandle()))
+            SavedStateHandle(), testManagementRepository(t.api)))
         vm.qr.loginWithQrToken("https://brick.meinserver.ch@evil.example", "bim:x")
         assertFalse(vm.saveServerUrl("https://brick.meinserver.ch@evil.example"))
         assertEquals(emptyList<String>(), store.log.toList())

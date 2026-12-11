@@ -125,6 +125,11 @@
     <string name="api_app_too_old">Diese App ist zu alt für den Server. Bitte die App in Google Play aktualisieren.</string>
     <string name="api_server_too_old">Der Server ist älter als diese App. Manches fehlt womöglich – bitte den Server aktualisieren.</string>
     <string name="setup_continue">Weiter</string>
+    <string name="setup_checking">Adresse wird geprüft …</string>
+    <string name="setup_address_not_found">Adresse nicht gefunden. Prüfe die Schreibweise. Hat das Telefon gerade kein Netz, kannst du sie trotzdem speichern.</string>
+    <string name="setup_not_brickinventory">Unter dieser Adresse läuft kein BrickInventory Manager.</string>
+    <string name="setup_change_address">Adresse ändern</string>
+    <string name="setup_save_anyway">Trotzdem speichern</string>
     <string name="setup_qr_detected">QR-Code erkannt</string>
     <string name="setup_qr_scan_hint">BrickInventory QR-Code scannen</string>
 
