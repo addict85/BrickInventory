@@ -50,6 +50,15 @@ const TEXTS = {
   ready: () => tRaw('startup.step.ready'),
   db_init: () => tRaw('startup.step.db_init'),
   catalog_loading: () => tRaw('startup.step.catalog_loading'),
+  image_pass: w => tRaw('monitor.sub.image_pass', w),
+  image_not_loaded: w => tRaw('monitor.sub.image_not_loaded', w),
+  image_no_preview: w => tRaw('monitor.sub.image_no_preview', w),
+  image_known_missing: w => tRaw('monitor.sub.image_known_missing', w),
+  image_without_number: w => tRaw('monitor.sub.image_without_number', w),
+  image_set_aside: w => tRaw('monitor.sub.image_set_aside', w),
+  image_without_entry: w => tRaw('monitor.sub.image_without_entry', w),
+  cloudflare_wait: w => tRaw('monitor.sub.cloudflare_wait', w),
+  cloudflare_tomorrow: () => tRaw('monitor.sub.cloudflare_tomorrow'),
   // Data, not a sentence: a job's error or pause reason.
   text: w => String(w?.text ?? ''),
 };

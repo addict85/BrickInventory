@@ -65,7 +65,7 @@ async function readIndex(production: boolean): Promise<string> {
 
 /** The login screen names the shipped build; without a known version the line stays empty. */
 function insertVersion(html: string, version: string): string {
-  const v = version && version !== 'unbekannt' ? `Version ${version.replace(/[^\w.+-]/g, '')}` : '';
+  const v = version && version !== 'unknown' ? `Version ${version.replace(/[^\w.+-]/g, '')}` : '';
   return html.replace(/(<div class="start-footer" data-version>)[^<]*(<\/div>)/, `$1${v}$2`);
 }
 

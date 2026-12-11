@@ -9,6 +9,8 @@
  *   d) BL color taken instead of the mapped one     → 4 red
  *   e) (14.11.2026) in the wanted creator for sets `ifPresent: 'aufstocken'`
  *      omitted → 9 red (`aufgestockt` 0: the second time said “exists”)
+ *   f) (11.12.2026) the open item's log row without `code` (the former German `error`) → 9 red
+ *      (“Without a reason the row shows only the number”; the bar would read German in English)
  *
  * Two predictions were too narrow, and both say something about this test:
  *
@@ -324,7 +326,14 @@ test('wanted list: preview and writing via the real address', { concurrency: 1 }
       true,
       'An open item is a remark, not an error — the same ' + 'grouping as for the numbers above',
     );
-    assert.ok(open.error, 'Without a reason the row shows only the number');
+    assert.equal(open.code, 'wanted_number_unknown', 'Without a reason the row shows only the number');
+    const { buildJobStatus } = _req('src/jobQueue/importJob.js');
+    const shown = buildJobStatus({ ...job, results }, { headers: { 'accept-language': 'en' } });
+    assert.match(
+      shown.results.find(r => r.set_number === '99999').error,
+      /^No Rebrickable number is known/,
+      'the reason in the bar reads in the viewer’s language',
+    );
   });
 
   await t.test('10. a PREVIEW creates no job', async () => {

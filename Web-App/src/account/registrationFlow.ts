@@ -18,7 +18,7 @@ const RESET_VALID_MIN = 60,
 /** Exception: the mail goes out even without a readable setting, then in German.
  * The owner's account is not the request's (row-level security). */
 async function mailLanguage(k: AccountContext, uid: number): Promise<string> {
-  const value = inSystemContext('registrierung', () => k.settings.userValue(uid, 'language', 'de'));
+  const value = inSystemContext('registration', () => k.settings.userValue(uid, 'language', 'de'));
   return String(await value.catch(reportAndDeliver('registration:language', 'de')));
 }
 
@@ -74,11 +74,11 @@ async function newAccount(k: AccountContext, r: Registration): Promise<boolean> 
     until: new Date(k.clock.now() + 24 * HOUR_MS),
   }).catch(asDuplicate('username_or_email_taken'));
   if (newId)
-    await inSystemContext('registrierung', () => k.settings.setUserSetting(newId, 'language', r.lang)).catch(
+    await inSystemContext('registration', () => k.settings.setUserSetting(newId, 'language', r.lang)).catch(
       logAndContinue(`registration:language ${newId}`),
     );
   const several = (await k.accounts.openRegistrations(r.email)) > 1;
-  return sendOut(k, basis => k.mail.mailVerification(r.email, token, basis, r.lang, 'registrierung', several));
+  return sendOut(k, basis => k.mail.mailVerification(r.email, token, basis, r.lang, 'registration', several));
 }
 
 /** Above the limit silently no mail: a rejection would reveal that someone is harassing the address. */

@@ -6,7 +6,7 @@ import { accountGate } from '../../src/account/http/requestLimits';
 import { hasGlobalValues } from '../../src/management';
 import { isAdmin, userName } from '../../src/account/http/login';
 import { released, asAdmin } from '../../src/account/http/stepGuard';
-import { failDomain, DomainError } from '../../src/infra/errorTexts';
+import { failDomain, DomainError, responseLanguage } from '../../src/infra/errorTexts';
 import { emailValid } from '../../src/infra/validate';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
@@ -85,7 +85,7 @@ export function buildSettingsGlobalRouter(
     if (!emailValid(to)) {
       failDomain('invalid', 'no_target_email');
     }
-    res.json(await d.mail.sendSmtpTest(to));
+    res.json(await d.mail.sendSmtpTest(to, responseLanguage(req)));
   });
 
   // Open as long as the administrator has not completed it AND something

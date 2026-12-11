@@ -40,11 +40,37 @@ const LEGACY_VALUES = {
   hochglanz: 'design name: stored in the settings of existing accounts and shown as a proper name',
 };
 
+/** Every node of the document with where it stands (route or schema name). @param {Record<string, any>} doc */
+function* nodes(doc) {
+  /** @type {[unknown, string][]} */
+  const open = [];
+  for (const [route, ops] of Object.entries(doc.paths ?? {}))
+    for (const [method, op] of Object.entries(ops)) open.push([op, `${method.toUpperCase()} ${route}`]);
+  for (const [name, schema] of Object.entries(doc.components?.schemas ?? {})) open.push([schema, name]);
+  while (open.length) {
+    const [node, where] = /** @type {[unknown, string]} */ (open.pop());
+    if (!node || typeof node !== 'object') continue;
+    yield { node: /** @type {Record<string, any>} */ (node), where };
+    for (const value of Object.values(node)) open.push([value, where]);
+  }
+}
+
+/** @param {Map<string, Set<string>>} m @param {string} key @param {string} where */
+const note = (m, key, where) => m.set(key, (m.get(key) ?? new Set()).add(where));
+/** @param {Map<string, Set<string>>} m @param {(key: string, where: string) => string} say */
+const report = (m, say) => [...m].map(([key, where]) => say(key, [...where].sort().join(', ')));
+/** @param {Record<string, string>} allowed @param {Set<string>} seen @param {string} what */
+const stale = (allowed, seen, what) =>
+  Object.keys(allowed)
+    .filter(k => !seen.has(k))
+    .map(k => `${what}${k} is allowed in scripts/contract-naming.js but no longer in the contract`);
+
 /**
- * Every property name in the document that is neither snake_case, deprecated nor in `allowed`,
- * with where it stands; plus allow-list entries that no longer occur.
+ * Every property name in the document that is neither snake_case, deprecated nor in `allowed`, every
+ * German enum value not in `allowedValues`, with where it stands; plus allow-list entries that no longer occur.
  * @param {Record<string, any>} doc the OpenAPI document
  * @param {Record<string, string>} [allowed]
+ * @param {Record<string, string>} [allowedValues]
  * @returns {string[]}
  */
 function namingViolations(doc, allowed = LEGACY, allowedValues = LEGACY_VALUES) {
@@ -54,38 +80,21 @@ function namingViolations(doc, allowed = LEGACY, allowedValues = LEGACY_VALUES) 
   const german = new Map();
   const seen = new Set();
   const seenValues = new Set();
-  /** @param {Record<string, any>} properties @param {string} where */
-  const check = (properties, where) => {
-    for (const [name, field] of Object.entries(properties)) {
+  for (const { node, where } of nodes(doc)) {
+    for (const [name, field] of Object.entries(node.properties ?? {})) {
       if (name in allowed) seen.add(name);
-      else if (!SNAKE.test(name) && !field?.deprecated) wrong.set(name, (wrong.get(name) ?? new Set()).add(where));
+      else if (!SNAKE.test(name) && !field?.deprecated) note(wrong, name, where);
     }
-  };
-  /** @param {unknown} node @param {string} where */
-  const walk = (node, where) => {
-    if (!node || typeof node !== 'object') return;
-    for (const [key, value] of Object.entries(node)) {
-      if (key === 'properties' && value && typeof value === 'object') check(value, where);
-      if (key === 'enum' && Array.isArray(value))
-        for (const v of value.filter(v => typeof v === 'string')) {
-          if (v in allowedValues) seenValues.add(v);
-          else if (GERMAN.test(v)) german.set(v, (german.get(v) ?? new Set()).add(where));
-        }
-      walk(value, where);
+    for (const v of Array.isArray(node.enum) ? node.enum.filter(v => typeof v === 'string') : []) {
+      if (v in allowedValues) seenValues.add(v);
+      else if (GERMAN.test(v)) note(german, v, where);
     }
-  };
-  for (const [route, ops] of Object.entries(doc.paths ?? {}))
-    for (const [method, op] of Object.entries(ops)) walk(op, `${method.toUpperCase()} ${route}`);
-  for (const [name, schema] of Object.entries(doc.components?.schemas ?? {})) walk(schema, name);
+  }
   return [
-    ...[...wrong].map(([name, where]) => `${name} is not snake_case (${[...where].sort().join(', ')})`),
-    ...[...german].map(([v, where]) => `enum value ${v} is German (${[...where].sort().join(', ')})`),
-    ...Object.keys(allowed)
-      .filter(name => !seen.has(name))
-      .map(name => `${name} is allowed in scripts/contract-naming.js but no longer in the contract`),
-    ...Object.keys(allowedValues)
-      .filter(v => !seenValues.has(v))
-      .map(v => `enum value ${v} is allowed in scripts/contract-naming.js but no longer in the contract`),
+    ...report(wrong, (name, where) => `${name} is not snake_case (${where})`),
+    ...report(german, (v, where) => `enum value ${v} is German (${where})`),
+    ...stale(allowed, seen, ''),
+    ...stale(allowedValues, seenValues, 'enum value '),
   ];
 }
 

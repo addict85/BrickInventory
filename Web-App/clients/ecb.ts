@@ -90,5 +90,5 @@ export function firstZipFile(zip: Buffer): Buffer {
   const raw = zip.subarray(data, data + packed);
   if (method === 0) return Buffer.from(raw);
   if (method === 8) return inflateRawSync(raw);
-  throw new Error(`ZIP: Kompression ${method} unbekannt`);
+  throw new Error(`ZIP: compression ${method} unknown`);
 }

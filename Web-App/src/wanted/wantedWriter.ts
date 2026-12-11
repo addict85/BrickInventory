@@ -17,6 +17,7 @@ export interface ItemResult {
   rb_color: number | null;
   confidence: Confidence | null;
   outcome: 'created' | 'topped_up' | 'open' | 'error';
+  /** Only for outcome 'error': the exception's message. */
   reason?: string;
   /** Identifier instead of a sentence, so that the UI renders it in the viewer's language. */
   reason_code?: 'number_unknown' | 'color_unknown';
@@ -58,12 +59,6 @@ export interface WriteOptions {
 export function reportRow(a: Resolution): ItemResult {
   // A color that cannot be mapped is not invented: color_id 0 is black at
   // Rebrickable, not "no color".
-  const reason =
-    a.rbId === null
-      ? 'Zu dieser BrickLink-Nummer ist keine Rebrickable-Nummer bekannt'
-      : a.colorPending
-        ? `BrickLink-Farbe ${a.items.blColor} ist im Katalog keiner Rebrickable-Farbe zugeordnet`
-        : undefined;
   const reasonCode: ItemResult['reason_code'] =
     a.rbId === null ? 'number_unknown' : a.colorPending ? 'color_unknown' : undefined;
   return {
@@ -77,7 +72,6 @@ export function reportRow(a: Resolution): ItemResult {
     rb_color: a.rbColor,
     confidence: a.confidence,
     outcome: a.rbId === null ? 'open' : 'created',
-    ...(reason ? { reason } : {}),
     ...(reasonCode ? { reason_code: reasonCode } : {}),
     color_name: a.rbColorName,
     color_hex: a.rbColorHex,

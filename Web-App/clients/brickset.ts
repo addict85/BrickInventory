@@ -112,7 +112,7 @@ async function checkRateLimit(client: ClientsAccess, setNumber: string) {
   try {
     const rl = await client.count('brickset');
     if (!rl.allowed) {
-      await enqueueRetry(client, setNumber, `Tageslimit erreicht (${rl.count}/${rl.limit} Aufrufe)`);
+      await enqueueRetry(client, setNumber, `daily limit reached (${rl.count}/${rl.limit} calls)`);
       return false;
     }
     return true;

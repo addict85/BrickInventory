@@ -204,10 +204,10 @@ test('the job also reports pure skips', () => {
     work: 0,
   };
   const text = message(onlySkipped);
-  assert.match(text, /10 bearbeitet/, 'A pass with nothing but skips does not name its number');
+  assert.match(text, /10 processed/, 'A pass with nothing but skips does not name its number');
   assert.match(
     text,
-    /10 bereits vorhanden/,
+    /10 already present/,
     'The message does not name the skips — then one does not know whether the ' + 'job is working or only idling',
   );
 });

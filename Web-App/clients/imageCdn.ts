@@ -19,7 +19,6 @@ export const IMAGE_HEADERS_WITHOUT_REFERER: Readonly<Record<string, string>> = {
   Accept: IMAGE_ASSUMPTION,
 };
 
-
 export interface ImageFetch {
   maxBytes: number;
   timeoutMs?: number;

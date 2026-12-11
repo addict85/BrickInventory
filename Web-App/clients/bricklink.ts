@@ -87,7 +87,7 @@ function targetHost(target: string): string {
   try {
     return new URL(target).hostname;
   } catch {
-    return 'unbekannt';
+    return 'unknown';
   }
 }
 
@@ -138,7 +138,7 @@ async function bricklinkRequest(
   // Counted here, at the only exit to BrickLink: fallbacks (sold →
   // stock, set → gear → book) are calls of their own and cost their own quota.
   const rl = await client.count('bricklink');
-  if (!rl.allowed) throw new Error(`BrickLink Tageslimit erreicht (${rl.limit} Aufrufe/Tag)`);
+  if (!rl.allowed) throw new Error(`BrickLink daily limit reached (${rl.limit} calls/day)`);
   const { status, body, target } = await httpsGet(baseUrl + qs, buildAuthHeader(method, baseUrl, queryParams, creds));
   if (status >= 300 && status < 400)
     throw new BricklinkNotReachable(

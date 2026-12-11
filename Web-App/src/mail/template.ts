@@ -17,7 +17,7 @@ const LOGO_HTML = `
 <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" style="margin:0 auto 18px">
   <tr><td>
     <table role="presentation" cellspacing="0" cellpadding="0" border="0">
-      <!-- Dachfläche (oben, dunkler) -->
+      <!-- Roof face (top, darker) -->
       <tr>
         <td colspan="4" style="height:8px;background:#cc2a21;border-radius:3px 3px 0 0;font-size:0;line-height:0">&nbsp;</td>
         <td style="width:7px;height:8px;background:#b5231c;font-size:0;line-height:0">&nbsp;</td>
@@ -36,7 +36,7 @@ const LOGO_HTML = `
         </td>
         <td style="width:7px;background:#b5231c;font-size:0">&nbsp;</td>
       </tr>
-      <!-- Frontfläche mit Label -->
+      <!-- Front face with label -->
       <tr>
         <td style="width:6px;background:#e63329;font-size:0">&nbsp;</td>
         <td colspan="3" style="background:#e63329;padding:5px 5px 6px 4px">

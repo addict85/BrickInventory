@@ -28,11 +28,11 @@ function buildVersion(env = process.env, cwd = ROOT) {
           encoding: 'utf8',
           stdio: ['ignore', 'pipe', 'ignore'],
         },
-      ).trim() || 'unbekannt'
+      ).trim() || 'unknown'
     );
   } catch {
     // No Git (Docker context without .git): without a build argument it stays open.
-    return 'unbekannt';
+    return 'unknown';
   }
 }
 

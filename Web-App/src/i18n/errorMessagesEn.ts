@@ -198,6 +198,8 @@ export const EN: Record<keyof typeof DE, string> = {
   balance_bot_protection: 'LEGO rejected the query (bot protection). The query is paused for another {min} minutes.',
   balance_failed: 'The balance could not be queried: {reason}',
   balance_country_invalid: 'The configured card country is unknown. Please choose one under Menu → Vouchers.',
+  wanted_number_unknown: 'No Rebrickable number is known for this BrickLink number',
+  wanted_color_unknown: 'BrickLink colour {blColor} is not mapped to any Rebrickable colour in the catalogue',
   corrections_invalid: 'The corrections could not be read (not a valid JSON array).',
   no_wanted_list: 'This is not a BrickLink wanted list (no <INVENTORY> in the file).',
   id_invalid: 'Invalid ID',
@@ -231,6 +233,8 @@ export const EN: Record<keyof typeof DE, string> = {
   smtp_not_configured: 'SMTP is not configured (host or username missing)',
   smtp_certificate:
     'Mail server certificate not confirmed ({reason}). Enter the certificate (PEM) or its SHA-256 fingerprint under Settings → Email.',
+  smtp_no_starttls:
+    'The mail server offers no STARTTLS; nothing is sent unencrypted. Choose port 465 with “SSL/TLS” or turn on STARTTLS on the mail server.',
   smtp_error: 'SMTP connection failed: {reason}',
   no_target_email: 'No target email address given. Please enter one.',
   url_invalid: 'Invalid URL',

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { reportError } from '../infra/error';
 import { reasonFor, isKnownMissing, rememberMissing } from './imageMisses';
 import { SET_IMAGES_DIR } from '../infra/appPaths';
-import { JobInterrupted, JobMove, type JobContext } from '../jobQueue';
+import { JobInterrupted, JobMove, textPart, type JobContext } from '../jobQueue';
 import {
   BATCH,
   TICK_MS,
@@ -106,15 +106,28 @@ function emptyResult(): StackResult {
 }
 
 /** Only what is NOT zero — otherwise the one important number drowns in zeros. */
+const EXTRAS = [
+  ['notLoaded', 'image_not_loaded', 'download failed'],
+  ['noPreview', 'image_no_preview', 'preview failed'],
+  ['knownMissing', 'image_known_missing', 'known as missing'],
+  ['withoutNumber', 'image_without_number', 'without set number'],
+  ['setAside', 'image_set_aside', 'set aside'],
+  ['withoutEntry', 'image_without_entry', 'without catalog entry'],
+] as const;
+
+/** For the log. */
 export function message(e: StackResult): string {
-  const parts = [`${e.fetched} geladen`, `${e.preview} Vorschau erzeugt`, `${e.skipped} bereits vorhanden`];
-  if (e.notLoaded) parts.push(`${e.notLoaded} Download fehlgeschlagen`);
-  if (e.noPreview) parts.push(`${e.noPreview} Vorschau fehlgeschlagen`);
-  if (e.knownMissing) parts.push(`${e.knownMissing} als fehlend bekannt`);
-  if (e.withoutNumber) parts.push(`${e.withoutNumber} ohne Setnummer`);
-  if (e.setAside) parts.push(`${e.setAside} zurückgelegt`);
-  if (e.withoutEntry) parts.push(`${e.withoutEntry} ohne Katalogeintrag`);
-  return `${e.total} bearbeitet: ${parts.join(', ')}`;
+  const parts = [`${e.fetched} loaded`, `${e.preview} previews made`, `${e.skipped} already present`];
+  for (const [field, , words] of EXTRAS) if (e[field]) parts.push(`${e[field]} ${words}`);
+  return `${e.total} processed: ${parts.join(', ')}`;
+}
+
+/** For the job list: codes, the words are in the client's language. */
+export function messageParts(e: StackResult) {
+  return [
+    textPart('image_pass', { total: e.total, fetched: e.fetched, preview: e.preview, skipped: e.skipped }),
+    ...EXTRAS.filter(([field]) => e[field]).map(([field, code]) => textPart(code, { n: e[field] ?? 0 })),
+  ];
 }
 
 /** In the database too, because the tile reads in another process. */
@@ -306,9 +319,9 @@ export async function processImageDemand(kx: ImagesContext, k: JobContext): Prom
     if (e.total || e.setAside) log.info(`[image-queue] ${message(e)}`);
     const pause = await kx.jobQueue.readPause('image_demand');
     if (pause && new Date(pause.until_at).getTime() > kx.clock.now())
-      throw new JobMove(new Date(pause.until_at), pause.reason ?? 'CDN drosselt');
+      throw new JobMove(new Date(pause.until_at), pause.reason ?? 'CDN throttles');
     if (!e.total) return;
-    if (!(await k.progress({ text: message(e) }))) return; // aborted
+    if (!(await k.progress({ parts: messageParts(e) }))) return; // aborted
     await wait(TICK_MS);
   }
 }

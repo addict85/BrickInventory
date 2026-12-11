@@ -1782,6 +1782,16 @@ window.I18N_DE = {
   'monitor.sub.instruction_pending': '{set} · {n} ausstehend',
   'monitor.sub.images_found': '{sets} Set(s), {parts} Teil(e), {figs} Minifig(s)',
   'monitor.sub.loaded': '{n} / {total} geladen',
+  'monitor.sub.image_pass':
+    '{total} bearbeitet: {fetched} geladen, {preview} Vorschau erzeugt, {skipped} bereits vorhanden',
+  'monitor.sub.image_not_loaded': '{n} Download fehlgeschlagen',
+  'monitor.sub.image_no_preview': '{n} Vorschau fehlgeschlagen',
+  'monitor.sub.image_known_missing': '{n} als fehlend bekannt',
+  'monitor.sub.image_without_number': '{n} ohne Setnummer',
+  'monitor.sub.image_set_aside': '{n} zurückgelegt',
+  'monitor.sub.image_without_entry': '{n} ohne Katalogeintrag',
+  'monitor.sub.cloudflare_wait': 'Cloudflare-Sperre: {min} min warten (Versuch {attempt})',
+  'monitor.sub.cloudflare_tomorrow': 'Cloudflare-Sperre: bis morgen pausiert',
   'monitor.sub.images_all_cached': 'Alle Bilder gespeichert',
   'account.currency_change_title': 'Währung wechseln?',
   'account.currency_change_text':

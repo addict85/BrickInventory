@@ -6,7 +6,7 @@
  * The pacing of the image background job — and who can see it from outside.
  *
  * ── the owner's log ──────────────────────────────────────────────
- *     [image-queue] 10 bearbeitet: 0 geladen, 0 Vorschau erzeugt, 10 bereits vorhanden
+ *     [image-queue] 10 processed: 0 loaded, 0 previews made, 10 already present
  * five times in a row, with 1113 notes in the queue, and in the
  * tile next to it “Job noch nicht gelaufen".
  *
@@ -459,7 +459,7 @@ test('every exit of the loop has a counter', { concurrency: 1 }, async t => {
       assert.equal(e.total, 2);
       assert.match(
         IQ.message(e),
-        /2 Download fehlgeschlagen/,
+        /2 download failed/,
         'The message does not name the failure — then it shows zero three times ' + 'and the question remains open',
       );
     } finally {

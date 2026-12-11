@@ -143,7 +143,7 @@ test('change email', { concurrency: 1 }, async t => {
       // The owner of the taken address gets a hint instead of a link.
       assert.deepEqual(attempts, [
         { an: `${NAME}@frei.example`, kind: 'link' },
-        { an: occupied, kind: 'adresse' },
+        { an: occupied, kind: 'address' },
       ]);
       assert.equal(await address(), `${NAME}@alt.example`);
     } finally {

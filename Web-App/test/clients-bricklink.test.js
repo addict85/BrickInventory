@@ -60,7 +60,7 @@ test('an exhausted daily quota asks nothing', async t => {
   const stub = await httpsStub(t, (_c, res) => reply(res, 200, fixture('bricklink-price.json')));
   await assert.rejects(
     createBricklink(clientsAccess({ allowed: false })).bricklinkRequest('GET', PRICE),
-    /Tageslimit erreicht \(100 Aufrufe\/Tag\)/,
+    /daily limit reached \(100 calls\/day\)/,
   );
   assert.equal(stub.calls.length, 0);
 });
