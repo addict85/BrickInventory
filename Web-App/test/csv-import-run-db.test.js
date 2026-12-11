@@ -10,7 +10,7 @@
  * job — both red again):
  *   A  `isTimeout` back into the retry condition → red: “after a
  *      timeout no second attempt” (2 calls)
- *   B  jobUpdate in the loop without `lauf` (all three calls in
+ *   B  jobUpdate in the loop without `run` (all three calls in
  *      runCsvImportFrom) → red: “a superseded run stops” (the old
  *      run kept booking all five sets)
  *

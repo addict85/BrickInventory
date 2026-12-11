@@ -86,7 +86,7 @@ export function deleteAlarmOfSets(sk: SetsContext, uid: number, sn: string, cond
 export async function startAlarmCsvImport(sk: SetsContext, uid: number, text: string) {
   return sk.jobQueue.waitOnJob<CsvImportReport, 'csv_import'>(
     'csv_import',
-    { user_id: uid, source: 'alarme_csv', eingabe: { currency: await currencyOf(sk, uid), text } },
+    { user_id: uid, source: 'alerts_csv', input: { currency: await currencyOf(sk, uid), text } },
     { userId: uid },
   );
 }

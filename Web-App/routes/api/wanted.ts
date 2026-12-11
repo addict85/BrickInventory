@@ -136,7 +136,7 @@ export function buildWantedRouter(d: Pick<Services, 'settings' | 'household' | '
       if (!req.file) failDomain('invalid', 'no_file');
       const owner = await d.household.writeTarget(req.apiUser.user_id, req.input.owner_user_id);
 
-      return await d.collection.runImport<CsvImportReport>(req.apiUser.user_id, 'merkliste_csv', {
+      return await d.collection.runImport<CsvImportReport>(req.apiUser.user_id, 'wanted_csv', {
         owner,
         text: req.file.buffer.toString('utf-8'),
       });

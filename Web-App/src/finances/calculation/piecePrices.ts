@@ -112,7 +112,7 @@ export async function fetchPartPrice(
     remember: (c, g) =>
       rememberWithHistory(
         g,
-        'prices:teileverlauf schreiben',
+        'prices:write part history',
         (avg, qavg) => cache.rememberPartPrice(number, f, c, currency, avg, qavg),
         (avg, qavg) => cache.rememberPartHistory(number, f, c, currency, avg, qavg),
       ),
@@ -140,7 +140,7 @@ export async function fetchMinifigPrice(
     remember: (c, g) =>
       rememberWithHistory(
         g,
-        'prices:figurverlauf schreiben',
+        'prices:write minifig history',
         (avg, qavg) => cache.rememberMinifigPrice(figNumber, c, currency, avg, qavg),
         (avg, qavg) => cache.rememberMinifigHistory(figNumber, c, currency, avg, qavg),
       ),

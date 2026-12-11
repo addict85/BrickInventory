@@ -26189,9 +26189,20 @@
                   ]
                 },
                 "confidence": {
-                  "type": [
-                    "string",
-                    "null"
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "mapped",
+                        "same_number",
+                        "catalog_match",
+                        "rebrickable",
+                        "corrected"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
                   ]
                 },
                 "condition": {
@@ -26228,9 +26239,17 @@
                   ]
                 },
                 "reason_code": {
-                  "type": [
-                    "string",
-                    "null"
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "number_unknown",
+                        "color_unknown"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
                   ]
                 }
               },

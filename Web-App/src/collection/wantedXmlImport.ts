@@ -4,7 +4,7 @@ import type { Payload, JobContext } from '../jobQueue';
 import { logAndContinue } from '../infra/error';
 import type { CollectionContext } from './context';
 
-type WantedXmlInput = Extract<Payload<'csv_import'>, { source: 'wanted_xml' }>['eingabe'];
+type WantedXmlInput = Extract<Payload<'csv_import'>, { source: 'wanted_xml' }>['input'];
 
 async function importWantedXml(
   kx: CollectionContext,
@@ -45,7 +45,7 @@ async function importWantedXml(
       ...(e.corrections ? { corrections: e.corrections } : {}),
       // An account's correction applies only to it; shared only what Rebrickable has confirmed.
       rememberNumber: (kind, rbId, blId, source) =>
-        source === 'korrigiert'
+        source === 'corrected'
           ? kx.catalog.rememberOwnBlNumber(uid, kind, rbId, blId)
           : kx.catalog.rememberBlNumber(kind, rbId, blId),
       progress: state => {

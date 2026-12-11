@@ -69,7 +69,7 @@ function buildAuthHeader(
 
 /** Maintenance: BrickLink redirects every request; not an error of the single set. */
 class BricklinkNotReachable extends Error {
-  code = 'bricklink_nicht_erreichbar';
+  code = 'bricklink_unreachable';
 }
 
 async function httpsGet(url: string, authHeader: string): Promise<{ status: number; body: string; target: string }> {

@@ -14,6 +14,8 @@
  *   E  (14.11.2026) the calls here without asAccount (without the request's account) → red: all
  *      three (import_cancelled: jobStatus runs under row security and only sees the
  *      own job in the request's account).
+ *   F  (11.12.2026) 0153 without the rename of `eingabe` → red: “a job placed before 0153 still runs”
+ *      (the job ends as error, the part is missing)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -26,6 +28,7 @@ const _req = buildAndRequire();
 const { dataOrSkip } = require('./helpers/db');
 const { importWorker } = require('./helpers/jobs');
 const path = require('node:path');
+const fs = require('node:fs');
 
 // Before loading the worker: the alert import throws a domain error.
 const { fileError } = _req('src/infra/errorTexts.js');
@@ -56,7 +59,7 @@ test('import as a job', { concurrency: 1 }, async t => {
 
   await t.test('without a worker the job stays open', async () => {
     await assert.rejects(
-      importAsTask(uid, 'teile_csv', { text: csv('ohne1') }, { waitMs: 300 }),
+      importAsTask(uid, 'parts_csv', { text: csv('ohne1') }, { waitMs: 300 }),
       (/** @type {any} */ e) => e.code === 'import_still_running' && e.kind === 'upstream_timeout',
     );
     const a = await db.get(
@@ -64,14 +67,14 @@ test('import as a job', { concurrency: 1 }, async t => {
       WHERE type = 'csv_import' AND user_id = $1 ORDER BY id DESC LIMIT 1`,
       [uid],
     );
-    assert.deepEqual(a, { status: 'pending', source: 'teile_csv' });
+    assert.deepEqual(a, { status: 'pending', source: 'parts_csv' });
     assert.equal(await db.get("SELECT 1 FROM parts WHERE user_id = $1 AND part_number = 'ohne1'", [uid]), undefined);
     await db.run("DELETE FROM jobs WHERE type = 'csv_import' AND user_id = $1", [uid]);
   });
 
   await t.test('with a worker the result comes', async tt => {
     importWorker(tt, _req);
-    const r = await importAsTask(uid, 'teile_csv', { text: csv('mit1') });
+    const r = await importAsTask(uid, 'parts_csv', { text: csv('mit1') });
     assert.equal(r.success, undefined, 'the envelope of the response is set by the route, not the service');
     assert.equal(r.total, 1);
     assert.equal(r.added + r.updated, 1, JSON.stringify(r));
@@ -84,10 +87,28 @@ test('import as a job', { concurrency: 1 }, async t => {
     assert.deepEqual(a, { status: 'done', result: null }, 'read is read');
   });
 
+  await t.test('a job placed before 0153 still runs', async tt => {
+    const legacy = { user_id: uid, source: 'teile_csv', eingabe: { text: csv('alt1') } };
+    const { id } = await db.get(
+      `INSERT INTO jobs (type, payload, user_id) VALUES ('csv_import', $1, $2) RETURNING id`,
+      [JSON.stringify(legacy), uid],
+    );
+    const migration = fs.readFileSync(path.join(__dirname, '..', 'db/migrations/0153-job-payload-english.sql'), 'utf8');
+    await db.run(`BEGIN; ${migration} COMMIT;`);
+    importWorker(tt, _req);
+    let job;
+    for (let i = 0; i < 100 && !['done', 'error'].includes(job?.status); i++) {
+      await new Promise(r => setTimeout(r, 50));
+      job = await db.get('SELECT status, error_message FROM jobs WHERE id = $1', [id]);
+    }
+    assert.equal(job?.status, 'done', JSON.stringify(job));
+    assert.ok(await db.get("SELECT 1 FROM parts WHERE user_id = $1 AND part_number = 'alt1'", [uid]));
+  });
+
   await t.test('a domain error arrives with a code', async tt => {
     importWorker(tt, _req);
     await assert.rejects(
-      importAsTask(uid, 'alarme_csv', { currency: 'CHF', text: 'set_number\n1-1\n' }),
+      importAsTask(uid, 'alerts_csv', { currency: 'CHF', text: 'set_number\n1-1\n' }),
       (/** @type {any} */ e) => e.code === 'alert_threshold_invalid' && e.kind === 'invalid',
     );
   });

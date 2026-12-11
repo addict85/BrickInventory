@@ -11,7 +11,7 @@
  *      only for parts without a number, up to the limit”
  *   D  RebrickableLocked counted as 'failure' → red: “a locked Rebrickable ends the run with its reason”
  *   E  correctedQuantity() accepts 0 → red: “corrections are checked against the item and its values”
- *   F  `confidence` always 'korrigiert' on a change → red: “only a changed number counts as corrected”
+ *   F  `confidence` always 'corrected' on a change → red: “only a changed number counts as corrected”
  *   G  describeFound() `guessed: x.guessed` without the find → red: “guessed only when something was found”
  */
 const test = require('node:test');
@@ -90,13 +90,13 @@ test('wanted list resolution', { concurrency: 1 }, async t => {
   await t.test("the account's own mapping wins over the shared one", async () => {
     const [own] = await asAccount(uid, () => R.resolveLocalOn([item('part', 'wr-bl1')], uid));
     assert.equal(own.rbId, 'wr-own');
-    assert.equal(own.confidence, 'zuordnung');
+    assert.equal(own.confidence, 'mapped');
     const [shared] = await asAccount(uid, () => R.resolveLocalOn([item('part', 'wr-bl1')], null));
     assert.equal(shared.rbId, 'wr-rb1', 'without an account the shared mapping applies');
     const [identical] = await asAccount(uid, () => R.resolveLocalOn([item('part', 'wr-bl3')], uid));
     assert.deepEqual(
       [identical.rbId, identical.confidence],
-      ['wr-bl3', 'gleich_vermerkt'],
+      ['wr-bl3', 'same_number'],
       "the account's own note wins even over a stronger shared level",
     );
   });
@@ -108,9 +108,9 @@ test('wanted list resolution', { concurrency: 1 }, async t => {
     assert.deepEqual(
       out.map(a => [a.rbId, a.confidence]),
       [
-        ['wr-rbcat', 'zuordnung'],
-        ['wr-bl2', 'gleich_vermerkt'],
-        ['wr-plain', 'katalogtreffer'],
+        ['wr-rbcat', 'mapped'],
+        ['wr-bl2', 'same_number'],
+        ['wr-plain', 'catalog_match'],
       ],
     );
   });
@@ -217,7 +217,7 @@ test('wanted list resolution', { concurrency: 1 }, async t => {
       rbId: 'wr-rb',
       rbColor: 99101,
       rbColorName: 'Testrot',
-      confidence: 'katalogtreffer',
+      confidence: 'catalog_match',
     });
     const { up } = R.applyCorrections(
       [base, base, base],
@@ -227,8 +227,8 @@ test('wanted list resolution', { concurrency: 1 }, async t => {
         { index: 2, bl_id: 'wr-a', kind: 'part', rb_color: null },
       ],
     );
-    assert.deepEqual([up[0].confidence, up[0].items.quantity, up[0].rbColorName], ['katalogtreffer', 4, 'Testrot']);
-    assert.deepEqual([up[1].confidence, up[1].rbColor, up[1].rbColorName], ['korrigiert', 99102, null]);
+    assert.deepEqual([up[0].confidence, up[0].items.quantity, up[0].rbColorName], ['catalog_match', 4, 'Testrot']);
+    assert.deepEqual([up[1].confidence, up[1].rbColor, up[1].rbColorName], ['corrected', 99102, null]);
     assert.equal(up[2].colorPending, true, 'a cleared color of a colored item is pending again');
   });
 

@@ -2604,14 +2604,14 @@ export type WantedXmlResult = {
     rb_color?: number | null;
     color_name?: string | null;
     color_hex?: string | null;
-    confidence?: string | null;
+    confidence?: 'mapped' | 'same_number' | 'catalog_match' | 'rebrickable' | 'corrected' | null;
     condition?: string | null;
     max_price?: number | null;
     name?: string | null;
     name_guessed?: boolean;
     image?: string | null;
     reason?: string | null;
-    reason_code?: string | null;
+    reason_code?: 'number_unknown' | 'color_unknown' | null;
     [field: string]: unknown;
   }>;
   open: Array<{

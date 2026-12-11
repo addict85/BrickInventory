@@ -125,7 +125,7 @@ test('CSV import as a job', { concurrency: 1 }, async t => {
           run_id: run,
         }),
       );
-      await placeJobOne('csv_import', { user_id: a, lauf: run, rows }, { userId: a });
+      await placeJobOne('csv_import', { user_id: a, run: run, rows }, { userId: a });
       for (let i = 0; i < 100 && (await state())?.current !== '76001-1'; i++) await sleep(20);
       assert.equal((await state())?.current, '76001-1', 'the import is stuck in the first set');
 
@@ -174,7 +174,7 @@ test('CSV import as a job', { concurrency: 1 }, async t => {
       await db.run(
         `INSERT INTO jobs (type, payload, user_id, status, attempts, deadline_at)
                     VALUES ('csv_import', $1, $2, 'running', 1, NOW() - INTERVAL '1 minute')`,
-        [JSON.stringify({ user_id: a, lauf: run, rows }), a],
+        [JSON.stringify({ user_id: a, run: run, rows }), a],
       );
       const s = await untilDone();
       assert.equal(s.status, 'done');

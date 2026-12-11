@@ -322,7 +322,7 @@ export function accountRole(db: DbInterface, l: JobsReadContract, uid: number) {
   return db.get<{ is_admin: boolean }>(`SELECT is_admin FROM ${l.ACCOUNTS} k WHERE id = $1`, [uid]);
 }
 export const JOB_CHANNEL = 'auftraege';
-export const JOB_STATUS_CHANNEL = 'auftrag_stand';
+export const JOB_STATUS_CHANNEL = 'job_status';
 const COLUMNS = 'id, type, payload, user_id, dedupe_key, status, attempts, max_attempts, locked_by, error_message';
 /** The identifier does not always come from the database as text; to the outside it is. */
 type RawRow = Omit<JobRow, 'id'> & { id: unknown };

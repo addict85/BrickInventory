@@ -219,7 +219,7 @@ export async function fulfillWantedItem(
   const sn = normalizeSetNumber(setNumber);
 
   // Two conditions: `wantedKey` is the wanted item's key, which disappears;
-  // `eingabe.condition` is the one the set is recorded in.
+  // `input.condition` is the one the set is recorded in.
   const wantedCondition = await conditionOrDefault(k, wantedKey, ownerId);
   const condition = body.condition == null ? wantedCondition : await conditionOrDefault(k, body.condition, ownerId);
   const quantity = V.acquisitionQuantity(body.quantity ?? 1);

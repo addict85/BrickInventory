@@ -60,7 +60,7 @@ async function getPartsCategories(d: Deps, req: Request0<'GET /api/v2/parts/cate
 
 async function postPartsImportCsv(d: Deps, req: Request0<'POST /api/v2/parts/import/csv'>) {
   if (!req.file) failDomain('invalid', 'no_file');
-  return await d.collection.runImport<CsvImportReport>(req.apiUser.user_id, 'teile_csv', {
+  return await d.collection.runImport<CsvImportReport>(req.apiUser.user_id, 'parts_csv', {
     text: req.file.buffer.toString('utf-8'),
   });
 }

@@ -6,9 +6,9 @@ const SET_NUMBER = z.string().min(1).max(64);
 const CONDITION = z.enum(['N', 'U']);
 const PriceItem = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('set'), number: SET_NUMBER, condition: CONDITION }),
-  z.object({ kind: z.literal('teil'), number: SET_NUMBER, farbe: z.number().int(), condition: CONDITION }),
-  z.object({ kind: z.literal('figur'), number: SET_NUMBER, condition: CONDITION }),
-  z.object({ kind: z.literal('schaetzung'), number: SET_NUMBER, condition: CONDITION }),
+  z.object({ kind: z.literal('part'), number: SET_NUMBER, color: z.number().int(), condition: CONDITION }),
+  z.object({ kind: z.literal('minifig'), number: SET_NUMBER, condition: CONDITION }),
+  z.object({ kind: z.literal('estimate'), number: SET_NUMBER, condition: CONDITION }),
 ]);
 export const PRICE_ITEM_AT_MOST = 2000;
 export const PricesReload = z.object({

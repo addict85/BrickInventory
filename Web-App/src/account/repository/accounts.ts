@@ -165,12 +165,12 @@ export async function openRegistrations(db: DbInterface, email: string): Promise
 export async function switchRegistrationFree(
   tx: DbInterface,
   id: number,
-): Promise<'ok' | 'nicht_wartend' | 'vergeben'> {
+): Promise<'ok' | 'not_pending' | 'taken'> {
   const k = await tx.get<{ new_email: string | null }>(
     'SELECT new_email FROM users WHERE id = $1 AND registration_pending AND NOT email_verified FOR UPDATE',
     [id],
   );
-  if (!k) return 'nicht_wartend';
+  if (!k) return 'not_pending';
   if (
     k.new_email &&
     (await tx.get<Hit>(
@@ -178,7 +178,7 @@ export async function switchRegistrationFree(
       [k.new_email, id],
     ))
   )
-    return 'vergeben';
+    return 'taken';
   await tx.run(
     `UPDATE users SET email = COALESCE(new_email, email), email_verified = true, registration_pending = false,
                ${WITHOUT_EMAIL_NEW} WHERE id = $1`,

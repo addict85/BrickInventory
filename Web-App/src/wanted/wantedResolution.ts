@@ -6,16 +6,16 @@ import type { WantedKind, WantedItem } from './wantedParser';
 import type { WantedContext } from './context';
 
 export type Confidence =
-  | 'zuordnung'
-  | 'gleich_vermerkt'
+  | 'mapped'
+  | 'same_number'
   /** The number appears like this in the Rebrickable catalog — probably, not certainly. */
-  | 'katalogtreffer'
+  | 'catalog_match'
   /** Mapped AND confirmed (external_ids.BrickLink); a level of its own, so that the
    * report shows what a fetch cost. */
   | 'rebrickable'
   /** Entered by hand — a level of its own, so that the report does not claim the
    * catalog delivered what someone typed. */
-  | 'korrigiert';
+  | 'corrected';
 
 export interface Resolution {
   items: WantedItem;
@@ -45,11 +45,11 @@ export async function resolveLocalOn(
   const own = new Set<string>();
   for (const z of await k.wantedList.mappings(numbers, uid)) {
     const key = `${z.type}:${z.bl_id ?? z.rb_id}`;
-    const level: Confidence = z.bl_id ? 'zuordnung' : 'gleich_vermerkt';
+    const level: Confidence = z.bl_id ? 'mapped' : 'same_number';
     const already = mapping.get(key);
     if (z.own) own.add(key);
     else if (own.has(key)) continue;
-    if (!already || (already.confidence !== 'zuordnung' && level === 'zuordnung')) {
+    if (!already || (already.confidence !== 'mapped' && level === 'mapped')) {
       mapping.set(key, { rbId: z.rb_id, confidence: level });
     }
   }
@@ -77,7 +77,7 @@ export async function resolveLocalOn(
       confidence = hits.confidence;
     } else if (catalog.has(`${p.kind}:${p.blId}`)) {
       rbId = p.blId;
-      confidence = 'katalogtreffer';
+      confidence = 'catalog_match';
     }
 
     const color = p.blColor === null ? null : (colorMap.get(p.blColor) ?? null);
@@ -297,9 +297,9 @@ function corrected(a: Resolution | undefined, k: Correction): Resolution | 'reje
     // The color name belonged to the old number and is fetched again below.
     rbColorName: sameColor ? a.rbColorName : null,
     rbColorHex: sameColor ? a.rbColorHex : null,
-    // `korrigiert` only for a changed number: the level decides whether the
+    // `corrected` only for a changed number: the level decides whether the
     // mapping is remembered; a changed quantity says nothing about the number.
-    confidence: numberChanged ? ('korrigiert' as const) : a.confidence,
+    confidence: numberChanged ? ('corrected' as const) : a.confidence,
     colorPending: rbId !== null && a.items.blColor !== null && rbColor === null,
   };
 }

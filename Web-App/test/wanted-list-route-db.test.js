@@ -154,7 +154,7 @@ test('wanted list: preview and writing via the real address', { concurrency: 1 }
     const { body } = await uploadIt(srv.base, XML);
     assert.deepEqual(
       body.levels,
-      { gleich_vermerkt: 1, zuordnung: 1 },
+      { same_number: 1, mapped: 1 },
       `levels: ${JSON.stringify(body.levels)} — expected one each from bl_mapping`,
     );
     assert.equal(body.open.length, 1, `${body.open.length} open instead of 1`);

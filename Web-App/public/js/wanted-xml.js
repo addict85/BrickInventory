@@ -265,11 +265,11 @@ function drawSummary(d) {
     html`
     <div class="framed-box">
       <div><strong>${d.parsed}</strong> ${tRaw('settings.wanted_read')}${d.preview ? html` — ${tRaw('settings.wanted_preview_only')}` : ''}</div>
-      ${stage('zuordnung', tRaw('settings.wanted_s1'))}
-      ${stage('gleich_vermerkt', tRaw('settings.wanted_s2'))}
-      ${stage('katalogtreffer', tRaw('settings.wanted_s3'))}
+      ${stage('mapped', tRaw('settings.wanted_s1'))}
+      ${stage('same_number', tRaw('settings.wanted_s2'))}
+      ${stage('catalog_match', tRaw('settings.wanted_s3'))}
       ${stage('rebrickable', tRaw('settings.wanted_s4'))}
-      ${stage('korrigiert', tRaw('wanted.s_corrected'))}
+      ${stage('corrected', tRaw('wanted.s_corrected'))}
       ${d.open?.length ? html`<div>${ico('warning')} <strong>${d.open.length}</strong> ${tRaw('settings.wanted_open')}</div>` : ''}
       ${d.color_pending ? html`<div>${ico('warning')} <strong>${d.color_pending}</strong> ${tRaw('settings.wanted_color_open')}</div>` : ''}
       ${

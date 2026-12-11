@@ -72,7 +72,7 @@ test('a redirect means maintenance and is not followed', async t => {
     .catch(x => x);
   assert.ok(e instanceof BricklinkNotReachable, String(e));
   assert.match(e.message, /redirect 302 to www\.bricklink\.com/);
-  assert.equal(e.code, 'bricklink_nicht_erreichbar');
+  assert.equal(e.code, 'bricklink_unreachable');
   assert.equal(stub.calls.length, 1);
 });
 
