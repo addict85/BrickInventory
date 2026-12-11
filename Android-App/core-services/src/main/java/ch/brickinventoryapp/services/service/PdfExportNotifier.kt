@@ -6,9 +6,9 @@ import android.app.PendingIntent
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import ch.brickinventoryapp.data.device.onlyUnlocked
-import ch.brickinventoryapp.dataapi.language.AppLanguage
+import ch.brickinventoryapp.data.service.PartListsProvider
+import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.dataapi.parts.PdfFailure
-import ch.brickinventoryapp.dataapi.parts.partListsSelection
 import ch.brickinventoryapp.model.domain.PdfProgress
 import ch.brickinventoryapp.resources.R
 
@@ -16,7 +16,7 @@ import ch.brickinventoryapp.resources.R
  * The PDF export's notifications, in the app's language: setApplicationLocales() only
  * localizes activities, so below Android 13 a worker would otherwise speak the system language.
  */
-internal class AndroidPdfNotifier(context: Context, appLanguage: AppLanguage) : PdfNotifier {
+internal class AndroidPdfNotifier(context: Context, appLanguage: LocalizedLanguage) : PdfNotifier {
 
     private val loc: Context = appLanguage.localizedContext(context)
     private val manager = loc.getSystemService(NotificationManager::class.java)
@@ -47,7 +47,7 @@ internal class AndroidPdfNotifier(context: Context, appLanguage: AppLanguage) : 
     override fun clearProgress() = manager.cancel(NOTIFICATION_ID)
 
     private fun openPdfIntent(): PendingIntent {
-        val view = partListsSelection(loc, loc.getString(R.string.pdfexp_open_with))
+        val view = PartListsProvider.selection(loc, loc.getString(R.string.pdfexp_open_with))
         return PendingIntent.getActivity(loc, 0, view, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 

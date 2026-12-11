@@ -29,7 +29,7 @@ import ch.brickinventoryapp.data.redemption.RedemptionJob
 import ch.brickinventoryapp.data.redemption.RedemptionPlanner
 import ch.brickinventoryapp.data.redemption.RedemptionStep
 import ch.brickinventoryapp.data.redemption.redemptionStep
-import ch.brickinventoryapp.dataapi.language.AppLanguage
+import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.network.util.AppLog
@@ -61,7 +61,7 @@ internal class RedemptionWorker @AssistedInject constructor(
     private val lock: DeviceLock,
     /** Reads the job (JobStore) and records a failed one (RedemptionLog). */
     private val device: DevicesStore,
-    private val appLanguage: AppLanguage,
+    private val appLanguage: LocalizedLanguage,
 ) : CoroutineWorker(context, params) {
 
     /** New ones only encrypted ([JOB]); a job of an older version still carries fields. */
@@ -115,7 +115,7 @@ internal class RedemptionWorker @AssistedInject constructor(
         private const val CHANNEL = "abmeldung"
 
         /** The hint to sign out users in the web app under „Angemeldete Geräte“. */
-        fun showMessage(context: Context, server: String, appLanguage: AppLanguage) {
+        fun showMessage(context: Context, server: String, appLanguage: LocalizedLanguage) {
             // From Android 13 a runtime permission; without it the hint stays for the next start (AppViewModel).
             if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
                     context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
@@ -155,7 +155,7 @@ internal fun interface PendingRedemptions {
 internal class WorkManagerRedemption @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val device: DevicesStore,
-    private val appLanguage: AppLanguage,
+    private val appLanguage: LocalizedLanguage,
     @param:Dispatcher(BrickDispatchers.IO) private val io: CoroutineDispatcher,
 ) : RedemptionPlanner, PendingRedemptions {
     // WorkManager tags every request with its worker class, jobs of older versions included.

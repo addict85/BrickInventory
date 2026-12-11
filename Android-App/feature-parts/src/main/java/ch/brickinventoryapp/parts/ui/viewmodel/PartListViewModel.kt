@@ -210,7 +210,11 @@ public class PartListViewModel @Inject constructor(
             ?: Message.Resource(R.string.pdfexp_server_error)
     }
 
-    override fun pdfOpened(): Unit = _uiState.update { it.copy(pdfFile = null) }
+    override fun openPdf(chooserTitle: String) {
+        if (_uiState.value.pdfFile == null) return
+        export.open(chooserTitle)
+        _uiState.update { it.copy(pdfFile = null) }
+    }
     override fun pdfErrorSeen(): Unit = _uiState.update { it.copy(pdf = it.pdf.withoutError()) }
 
     private fun exportJob(sets: List<PlSet>, parts: List<PlPart>): PartListJob {

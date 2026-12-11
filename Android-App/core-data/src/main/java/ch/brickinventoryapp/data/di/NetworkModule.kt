@@ -4,8 +4,8 @@ import ch.brickinventoryapp.data.cache.PreviewMemory
 import ch.brickinventoryapp.data.cache.WarmUp
 import ch.brickinventoryapp.data.redemption.Redeemer
 import ch.brickinventoryapp.data.token.TokenSwap
+import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.dataapi.device.ConnectionDrop
-import ch.brickinventoryapp.dataapi.language.AppLanguage
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.dataapi.session.PasswordRequired
 import ch.brickinventoryapp.dataapi.session.RightsSignal
@@ -48,7 +48,7 @@ internal object NetworkModule {
     fun provideApiOkHttpClient(
         @dagger.hilt.android.qualifiers.ApplicationContext context: android.content.Context,
         prefs: NetworkStores,
-        appLanguage: AppLanguage,
+        appLanguage: LocalizedLanguage,
         sessionExpired: SessionExpiredSignal,
         messages: MessageChannel,
         question: CertificateQuestion,
@@ -69,7 +69,7 @@ internal object NetworkModule {
         // as for provideImageLoader in this file.
         @dagger.hilt.android.qualifiers.ApplicationContext context: android.content.Context,
         prefs: NetworkStores,
-        appLanguage: AppLanguage,
+        appLanguage: LocalizedLanguage,
         sessionExpired: SessionExpiredSignal,
         preview: PreviewMemory,
         question: CertificateQuestion,
@@ -177,7 +177,7 @@ internal object NetworkModule {
     fun provideSseOkHttpClient(
         @dagger.hilt.android.qualifiers.ApplicationContext context: android.content.Context,
         prefs: NetworkStores,
-        appLanguage: AppLanguage,
+        appLanguage: LocalizedLanguage,
         sessionExpired: SessionExpiredSignal,
         question: CertificateQuestion,
         swapping: TokenSwap,

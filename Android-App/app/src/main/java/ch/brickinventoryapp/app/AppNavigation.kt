@@ -28,7 +28,7 @@ import ch.brickinventoryapp.catalog.ui.CatalogTarget
 import ch.brickinventoryapp.catalog.ui.catalogGraph
 import ch.brickinventoryapp.collection.ui.CollectionTarget
 import ch.brickinventoryapp.collection.ui.collectionGraph
-import ch.brickinventoryapp.dataapi.language.AppLanguage
+import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.finances.ui.FinanceTarget
 import ch.brickinventoryapp.finances.ui.financesGraph
 import ch.brickinventoryapp.login.ui.LoginTarget
@@ -167,11 +167,11 @@ internal fun tabTheBar(): List<Tab> {
 }
 
 /**
- * The UI forms the snackbar sentence, in the app's language ([AppLanguage]);
+ * The UI forms the snackbar sentence, in the app's language ([LocalizedLanguage]);
  * outside the composition, hence not via [ch.brickinventoryapp.ui.sentence]. A value
  * that is itself a message is formed first.
  */
-internal fun Message.asSet(ctx: Context, appLanguage: AppLanguage): String {
+internal fun Message.asSet(ctx: Context, appLanguage: LocalizedLanguage): String {
     val c = appLanguage.localizedContext(ctx)
     return when (this) {
         is Message.Text -> text

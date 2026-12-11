@@ -42,7 +42,7 @@ import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.data.device.WidgetStatusStore
 import ch.brickinventoryapp.dataapi.device.AppearanceStore
 import ch.brickinventoryapp.dataapi.finances.FinancesRepository
-import ch.brickinventoryapp.dataapi.language.AppLanguage
+import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.dataapi.session.Credentials
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.model.outcome.Outcome
@@ -91,7 +91,7 @@ interface WidgetAccess {
     fun credentials(): Credentials
     fun appearance(): AppearanceStore
     fun widgetStatusStore(): WidgetStatusStore
-    fun appLanguage(): AppLanguage
+    fun appLanguage(): LocalizedLanguage
 }
 
 /**

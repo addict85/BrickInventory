@@ -16,7 +16,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.createGraph
 import ch.brickinventoryapp.app.ui.components.UserCaDialog
 import ch.brickinventoryapp.data.service.PartListsProvider
-import ch.brickinventoryapp.dataapi.parts.partListsSelection
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.services.alarm.PriceAlarmWorker
 import ch.brickinventoryapp.state.ui.MessageInbox
@@ -52,7 +51,7 @@ import org.robolectric.shadows.ShadowDialog
  *       start …”
  *   (f) removeForeignDetails() leaves the extras → red “without extras
  *       a foreign deep link …” and “a foreign start …”
- *   (g) partListsSelection() returns the view without createChooser → red
+ *   (g) PartListsProvider.selection() returns the view without createChooser → red
  *       “the parts list goes out only via the system's chooser” (patch part-list-without-selection)
  */
 @RunWith(RobolectricTestRunner::class)
@@ -156,7 +155,7 @@ class ForeignEntryTest {
 
     @Test
     fun `the parts list goes out only via the system's chooser`() {
-        val selection = partListsSelection(ctx, "Teileliste")
+        val selection = PartListsProvider.selection(ctx, "Teileliste")
         assertEquals("without a chooser the default app would get the inventory", Intent.ACTION_CHOOSER, selection.action)
         val target = IntentCompat.getParcelableExtra(selection, Intent.EXTRA_INTENT, Intent::class.java)!!
         assertEquals(Intent.ACTION_VIEW, target.action)

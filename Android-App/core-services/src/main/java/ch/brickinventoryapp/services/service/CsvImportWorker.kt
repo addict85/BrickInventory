@@ -13,8 +13,8 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import ch.brickinventoryapp.data.di.Scopes
 import ch.brickinventoryapp.data.stream.CsvImportSseClient
+import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.dataapi.collection.SetFilesRepository
-import ch.brickinventoryapp.dataapi.language.AppLanguage
 import ch.brickinventoryapp.model.domain.CsvImportStatusView
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
@@ -67,7 +67,7 @@ internal class CsvImportWorker @AssistedInject constructor(
     @Assisted params: WorkerParameters,
     private val files: SetFilesRepository,
     private val sseClient: CsvImportSseClient,
-    private val appLanguage: AppLanguage,
+    private val appLanguage: LocalizedLanguage,
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {

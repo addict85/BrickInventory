@@ -1,15 +1,14 @@
 package ch.brickinventoryapp.data.util
 
 import android.content.Context
-import ch.brickinventoryapp.dataapi.language.AppLanguage
 import ch.brickinventoryapp.model.util.TextSource
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
-/** Via AppLanguage, not the context directly: the app can have a different language than the system. */
+/** Via LocalizedLanguage, not the context directly: the app can have a different language than the system. */
 internal class AppTextSource @Inject constructor(
     @param:ApplicationContext private val ctx: Context,
-    private val appLanguage: AppLanguage,
+    private val appLanguage: LocalizedLanguage,
 ) : TextSource {
     override fun text(id: Int, vararg args: Any?): String {
         val c = appLanguage.localizedContext(ctx)

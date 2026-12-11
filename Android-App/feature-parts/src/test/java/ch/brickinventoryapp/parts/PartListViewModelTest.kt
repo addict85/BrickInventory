@@ -64,6 +64,8 @@ import java.io.File
  *      generated = false) → red “undo after removing brings back the generated list”;
  *      removalSeen() clearing unconditionally → red “a newer removal keeps its undo”
  *      (not locally runnable, to be checked in CI)
+ *   G  openPdf() without `export.open(chooserTitle)` → red “a finished PDF is offered once …”
+ *      („The finished list goes to the chooser once“)
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PartListViewModelTest {
@@ -106,7 +108,9 @@ class PartListViewModelTest {
         override val progress: Flow<PdfProgress?> = flowOf(null),
     ) : PartListsExport {
         val jobs = mutableListOf<PartListJob>()
+        val opened = mutableListOf<String>()
         override suspend fun generate(job: PartListJob): ExportResult { jobs += job; return outcome }
+        override fun open(chooserTitle: String) { opened += chooserTitle }
     }
 
     private fun vm(
@@ -203,7 +207,8 @@ class PartListViewModelTest {
         val job = export.jobs.single()
         assertEquals("The job names the set", listOf("10294-1"), job.sets.map { it.number })
         assertEquals(listOf("3001" to 2), job.rows.map { it.number to it.quantity })
-        vm.pdfOpened()
+        vm.openPdf("Öffnen mit")
+        assertEquals("The finished list goes to the chooser once", listOf("Öffnen mit"), export.opened)
         assertNull(vm.uiState.value.pdfFile)
 
         val without = vm(Source(mapOf("10294-1" to listOf(part("3001", 2)))))

@@ -4,8 +4,8 @@ import ch.brickinventoryapp.core.data.BuildConfig
 import ch.brickinventoryapp.data.device.NetworkTrust
 import ch.brickinventoryapp.data.device.TokenMirror
 import ch.brickinventoryapp.data.token.TokenStore
+import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.data.util.networkRecording
-import ch.brickinventoryapp.dataapi.language.AppLanguage
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.dataapi.session.PasswordRequired
 import ch.brickinventoryapp.dataapi.session.RightsSignal
@@ -125,7 +125,7 @@ internal fun buildInterceptorClient(
     isApiClient: Boolean,
     sessionExpired: SessionExpiredSignal,
     ctx: android.content.Context,
-    appLanguage: AppLanguage,
+    appLanguage: LocalizedLanguage,
     /** Where a version hint goes; only the API client reports. */
     messages: MessageChannel? = null,
     /** Waits for the decision about an unknown certificate. */

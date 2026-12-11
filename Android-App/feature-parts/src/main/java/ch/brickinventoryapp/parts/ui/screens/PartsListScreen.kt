@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -26,7 +25,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import ch.brickinventoryapp.dataapi.parts.partListsSelection
 import ch.brickinventoryapp.parts.ui.PartListUiState
 import ch.brickinventoryapp.parts.ui.PlSet
 import ch.brickinventoryapp.parts.ui.normalized
@@ -86,7 +84,6 @@ public fun PartsListRoute(
 ) {
     val uiState by vm.uiState.collectAsStateWithLifecycle()
     val pdfStatus by vm.pdfExportStatus.collectAsStateWithLifecycle()
-    val ctx = LocalContext.current
     val openWith = stringResource(R.string.pdfexp_open_with)
     LaunchedEffect(barcodeSetNumber) {
         if (barcodeSetNumber != null) {
@@ -99,12 +96,9 @@ public fun PartsListRoute(
     if (snackbar != null) UndoMessage(removed,
         stringResource(R.string.partslist_set_removed, removed?.set?.setNumber.orEmpty()), snackbar,
         vm::undoRemove, vm::removalSeen)
-    // Offer the finished PDF for sharing once; an Activity start does not belong in the ViewModel.
+    // Offer the finished PDF for sharing once; the export opens it, the screen only names the chooser.
     LaunchedEffect(uiState.pdfFile) {
-        if (uiState.pdfFile != null) {
-            ctx.startActivity(partListsSelection(ctx, openWith))
-            vm.pdfOpened()
-        }
+        if (uiState.pdfFile != null) vm.openPdf(openWith)
     }
     PartsListScreen(
         uiState = uiState,

@@ -3,9 +3,12 @@ package ch.brickinventoryapp.data.service
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.ParcelFileDescriptor
@@ -14,7 +17,6 @@ import android.os.storage.StorageManager
 import android.provider.OpenableColumns
 import ch.brickinventoryapp.data.util.PartListVault
 import ch.brickinventoryapp.data.util.readFromStorage
-import ch.brickinventoryapp.dataapi.parts.PART_LIST_NAME
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -34,7 +36,7 @@ public class PartListsProvider : ContentProvider() {
         public fun partListVault(): PartListVault
     }
 
-    private val reader by lazy { Handler(HandlerThread("teileliste").apply { start() }.looper) }
+    private val reader by lazy { Handler(HandlerThread("part-list-reader").apply { start() }.looper) }
 
     override fun onCreate(): Boolean = true
 
@@ -74,6 +76,36 @@ public class PartListsProvider : ContentProvider() {
     override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
 
     override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int = 0
+
+    public companion object {
+        /** The name under which the target app sees the parts list. */
+        private const val PART_LIST_NAME = "teileliste.pdf"
+
+        /**
+         * Open the parts list, always via the system's chooser: it carries the whole inventory, and an
+         * app registered as default for PDFs would otherwise get it unnoticed including read permission.
+         */
+        public fun selection(ctx: Context, title: String): Intent {
+            val uri = Uri.Builder().scheme("content").authority(authority(ctx)).path(PART_LIST_NAME).build()
+            val view = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/pdf")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            return Intent.createChooser(view, title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+
+        // The authority is written only in the app manifest; reading it back keeps one source.
+        private fun authority(ctx: Context): String {
+            val pm = ctx.packageManager
+            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getPackageInfo(ctx.packageName, PackageManager.PackageInfoFlags.of(PackageManager.GET_PROVIDERS.toLong()))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getPackageInfo(ctx.packageName, PackageManager.GET_PROVIDERS)
+            }
+            return info.providers.orEmpty().single { it.name == PartListsProvider::class.java.name }.authority
+        }
+    }
 }
 
 /** A plaintext in memory as a file; overwritten on closing. */

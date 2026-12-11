@@ -26,4 +26,7 @@ public interface PartListsExport {
     /** Where a running export stands, null without an export. */
     public val progress: Flow<PdfProgress?>
     public suspend fun generate(job: PartListJob): ExportResult
+
+    /** Offers the finished list to another app, via the system's chooser titled [chooserTitle]. */
+    public fun open(chooserTitle: String)
 }

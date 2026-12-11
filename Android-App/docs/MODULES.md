@@ -28,7 +28,7 @@ Modulkanten und echte Zusatzabhängigkeiten:
 | `brickinventory.android.hilt` | KSP, Hilt, `hilt-android` und `hilt-compiler` |
 | `brickinventory.android.feature` | die vier oben, `core-ktx`, Navigation, Robolectric- und Compose-Testbibliotheken samt Testressourcen — ein Bereich |
 | `brickinventory.detekt` | Aufgabe `detekt` (Regeln in `config/detekt/detekt.yml`, je Modul zusätzlich `config/detekt/modules/<modul>.yml`, z. B. die Importgrenze von `core-ui`; `baseline.xml` bleibt leer); kommt mit library/application/jvm.library |
-| `brickinventory.jvm.library` | `org.jetbrains.kotlin.jvm`, Java und Kotlin 17, Testprotokoll, detekt — für `core-model` |
+| `brickinventory.jvm.library` | `org.jetbrains.kotlin.jvm`, Java und Kotlin 17, Testprotokoll, detekt — für `core-model`, `core-contract` und `core-data-api` |
 | `brickinventory.root` | im Wurzelprojekt: `docPathsCheck` (jede in INVARIANTEN.md und MODULES.md genannte Datei und jeder Test existiert), läuft mit `moduleEdgesCheck` |
 
 Alle Konventionen übersetzen Kotlin mit `allWarningsAsErrors`: eine Warnung bricht den Bau; wo eine bleiben muss,
@@ -37,7 +37,8 @@ steht ein `@Suppress` mit Grund an der Stelle.
 Modulkanten (`project(":…")`) trägt keine Konvention ein; sie stehen im Skript
 des Moduls, die Konvention prüft sie nur. Ein SDK-Sprung ist eine Zeile in
 `build-logic/convention/src/main/kotlin/ch/brickinventoryapp/buildlogic/Sdk.kt`.
-`core-model` und `core-contract` bleiben reines Kotlin (`brickinventory.jvm.library`).
+`core-model`, `core-contract` und `core-data-api` bleiben reines Kotlin (`brickinventory.jvm.library`);
+`ModuleEdges.jvmOnly` lässt für sie `brickinventory.android.library` nicht zu.
 
 | Modul | Paketstamm | Inhalt |
 | --- | --- | --- |
@@ -48,7 +49,7 @@ des Moduls, die Konvention prüft sie nur. Ein SDK-Sprung ist eine Zeile in
 | `core-network` | `ch.brickinventoryapp.network` | Wächter-Interceptor (`ServerGuard`), Netzrichtlinie, Adress- und Bild-Host-Prüfung (für Bereiche, Sitzung und Zustand als `NetworkAddressRules` hinter `AddressRules`; nur `core-data`, `core-security` und die App kennen `core-network`), `AppLog` (Logcat nur im Debug-Build); kennt weder Room noch Hilt |
 | `core-security` | `ch.brickinventoryapp.security` | Token-Tresor im Keystore, Ablageschlüssel und verschlüsselte Ablagen, TLS-Vertrauen zum eigenen Server (Pins), Passkey-Regeln; kennt weder Room noch Repositories |
 | `core-offline` | `ch.brickinventoryapp.offline` | Room samt Schema (`core-offline/schemas`, SQLCipher), Offlineablage, Ausgang und lokale Anwendung von Bearbeitungen, alles in Fachtypen; kennt weder Netz noch Repositories noch das Wire-Format |
-| `core-data-api` | `ch.brickinventoryapp.dataapi` | Was die Bereiche von der Datenschicht sehen: Repository-Schnittstellen je Bereich (`dataapi.account`, `.catalog`, `.collection`, `.finances`, `.parts`), `AccountView`, `StockReconciliation`, `Baseline`, `MessageChannel`, `LoginStore`, Sitzungssignale und -ablage (`dataapi.session`: `SessionStore`, `Credentials`, `ServerLogout`, `SessionCleanup` …), Geräteablagen und Vertrauen zum Server (`dataapi.device`: `TrustRepository`, `PasskeyOrigin`), `SetCreator`, `InstructionRepository`/`InstructionFiles` und ihre Typen; ohne Retrofit, DataStore, Room und Hilt. Die Bereiche, `core-session` und `core-state` hängen nur hieran (`ModuleEdges.depthCores` verbietet `feature-* → core-data`, `ModuleEdges.cores` `core-session`/`core-state → core-data` im Hauptcode) |
+| `core-data-api` | `ch.brickinventoryapp.dataapi` | Was die Bereiche von der Datenschicht sehen: Repository-Schnittstellen je Bereich (`dataapi.account`, `.catalog`, `.collection`, `.finances`, `.parts`), `AccountView`, `StockReconciliation`, `Baseline`, `MessageChannel`, `LoginStore`, Sitzungssignale und -ablage (`dataapi.session`: `SessionStore`, `Credentials`, `ServerLogout`, `SessionCleanup` …), Geräteablagen und Vertrauen zum Server (`dataapi.device`: `TrustRepository`, `PasskeyOrigin`), `SetCreator`, `InstructionRepository`/`InstructionFiles` und ihre Typen, `AppLanguage` (nur die Wahl der Sprache); reines Kotlin ohne Android, ohne Retrofit, DataStore, Room und Hilt. Was einen `Context` braucht, liegt in `core-data` (`LocalizedLanguage`, `PartListsProvider.selection`). Die Bereiche, `core-session` und `core-state` hängen nur hieran (`ModuleEdges.depthCores` verbietet `feature-* → core-data`, `ModuleEdges.cores` `core-session`/`core-state → core-data` im Hauptcode) |
 | `core-data` | `ch.brickinventoryapp.data` | Retrofit, OkHttp, Repositories (geben Fach- und Ansichtstypen zurück), DataStore, Senden des Ausgangs (Abgleich, Worker), Abmelde-Arbeiter, Vertrag und Strom des PDF-Auftrags. Implementierungen der Schnittstellen aus `core-data-api` nach Bereich in `data.catalog`, `data.collection`, `data.parts`, `data.finances`, `data.account`, `internal`, gebunden in `di/RepositoryModule`; gemeinsamer Kern (Abrufhelfer; `Outcome` liegt in `core-model`) in `data.repository`, kennt keinen Bereich. Testhilfen (Test-API, Testserver, Repository-Fabriken) in `src/testFixtures`, Paket `data.testing` |
 | `core-services` | `ch.brickinventoryapp.services` | CSV-Import und PDF-Export im Hintergrund sowie stündlicher Preisalarm, alles über WorkManager (keine Vordergrunddienste); hängt an `core-data` |
 | `core-auth` | `ch.brickinventoryapp.auth` | Nachweis am Gerät: App-Sperre (`AppLock`), Schrittschutz (`StepGuard`, `DevicesStepProtection`, `StepFlow`), Keystore-Schlüssel und Schlüsselbestätigung (`KeyBinding`), geheime Zwischenablage; ohne Compose, kennt nur `core-model` |

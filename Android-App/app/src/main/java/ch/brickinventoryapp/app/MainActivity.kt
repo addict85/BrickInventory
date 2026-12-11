@@ -31,7 +31,7 @@ import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.auth.DevicesStepProtection
 import ch.brickinventoryapp.auth.SecretClipboard
 import ch.brickinventoryapp.auth.unlockWithDevicesLock
-import ch.brickinventoryapp.dataapi.language.AppLanguage
+import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.login.ui.screens.CertificateQrScanner
 import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.util.AppVersion
@@ -93,7 +93,7 @@ class MainActivity : OnlyLauncherStart() {
     @Inject lateinit var priceAlarms: PriceAlertRepository
 
     /** The app language for texts outside the composition (toasts, the lock prompt). */
-    @Inject lateinit var appLanguage: AppLanguage
+    @Inject lateinit var appLanguage: LocalizedLanguage
 
     /** For the screens that check a server address or open a link (ActivityState.addressRules). */
     @Inject lateinit var addressRules: AddressRules

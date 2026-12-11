@@ -66,6 +66,16 @@ object ModuleEdges {
         "core-session", "core-state",
     )
 
+    /**
+     * Core modules in plain Kotlin: types and interfaces every layer shares. An Android type there
+     * (Context, Intent, Uri) would tie the shared language to the platform and its tests to Robolectric.
+     */
+    val jvmOnly: Set<String> = setOf("core-model", "core-contract", "core-data-api")
+
+    /** The violation if [module] applies the Android library plugin although it must stay plain Kotlin. */
+    fun androidViolation(module: String): String? =
+        if (module in jvmOnly) "$module stays plain Kotlin (ModuleEdges.jvmOnly): use brickinventory.jvm.library" else null
+
     /** Who includes core-contract: only the repositories translate; the store holds domain types. */
     val wireMarker: Set<String> = setOf("core-data")
 

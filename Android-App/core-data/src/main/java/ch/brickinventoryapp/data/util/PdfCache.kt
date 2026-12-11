@@ -40,14 +40,20 @@ public fun cleanUpConfidentialPdfs(cacheDir: File) {
 }
 
 /**
+ * The plaintext parts list of older versions. Its name only happens to equal the provider's display name
+ * (what the target app sees); it must stay as it was on disk even if that display name changes.
+ */
+private const val LEGACY_PART_LIST_FILE = "teileliste.pdf"
+
+/**
  * Where the parts list goes: it carries the inventory, so into filesDir. Copies
  * of older versions (externally readable below Android 8/9, internally in plaintext) are
  * removed in the process.
  */
 internal fun partListsStore(intern: File, extern: File?): File {
-    extern?.let { File(it, "pdf/teileliste.pdf").delete() }
+    extern?.let { File(File(it, "pdf"), LEGACY_PART_LIST_FILE).delete() }
     val folder = File(intern, "pdf").apply { mkdirs() }
-    File(folder, "teileliste.pdf").delete()
+    File(folder, LEGACY_PART_LIST_FILE).delete()
     return File(folder, PART_LIST_FILE)
 }
 
@@ -60,7 +66,7 @@ public const val PART_LIST_DEADLINE_MS: Long = 30L * 60 * 1000
 
 /** Deletes the parts list if it is older than [deadline]; at start and in the job after the export. */
 public fun cleanOldPartListOn(intern: File, now: Long, deadline: Long = PART_LIST_DEADLINE_MS): Boolean {
-    File(File(intern, "pdf"), "teileliste.pdf").delete()
+    File(File(intern, "pdf"), LEGACY_PART_LIST_FILE).delete()
     val file = File(File(intern, "pdf"), PART_LIST_FILE)
     return file.isFile && now - file.lastModified() >= deadline && file.delete()
 }

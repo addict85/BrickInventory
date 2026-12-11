@@ -25,7 +25,7 @@ import ch.brickinventoryapp.data.di.Scopes
 import ch.brickinventoryapp.data.util.cleanOldPartListOn
 import ch.brickinventoryapp.data.util.cleanUpConfidentialPdfs
 import ch.brickinventoryapp.data.util.cleanUpPlaintextInstructions
-import ch.brickinventoryapp.dataapi.language.AppLanguage
+import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.network.util.AppLog
@@ -50,7 +50,7 @@ class BrickInventoryApp : Application(), Configuration.Provider {
     private val alerts get() = alertsLazy.get()
     private val language get() = languageLazy.get()
     @Inject lateinit var areas: Scopes
-    @Inject lateinit var appLanguage: AppLanguage
+    @Inject lateinit var appLanguage: LocalizedLanguage
     @Inject lateinit var workerFactory: HiltWorkerFactory
     @Inject lateinit var sessionLazy: dagger.Lazy<SessionRepository>
     @Inject lateinit var outboxNotifierLazy: dagger.Lazy<OutboxNotifier>

@@ -76,6 +76,7 @@ object Examples {
                 override val progress = flowOf<PdfProgress?>(null)
                 override suspend fun generate(job: PartListJob): ExportResult =
                     ExportResult.Failure(PdfFailure.Fetch(Outcome.Failure.Network()))
+                override fun open(chooserTitle: String) = Unit
             }, handle))
 
         fun entry(handle: SavedStateHandle = SavedStateHandle()) = t.track(EntryViewModel(t.area(), testSetsRepository(t.api), ScanLookup(t.setCatalog(), testCatalogRepository(t.api)), t.wantedList(), object : SetCreator {

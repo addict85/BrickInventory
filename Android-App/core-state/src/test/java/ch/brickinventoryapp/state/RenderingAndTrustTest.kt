@@ -1,6 +1,5 @@
 package ch.brickinventoryapp.state
 
-import android.content.Context
 import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.data.testing.StorageSessionStore
 import ch.brickinventoryapp.data.testing.TestAppLanguage
@@ -79,7 +78,6 @@ class RenderingAndTrustTest {
     private class RecordingLanguage : AppLanguage {
         val applied = mutableListOf<String>()
         override fun applyLanguage(languageCode: String) { applied += languageCode }
-        override fun localizedContext(base: Context): Context = base
     }
 
     @Test

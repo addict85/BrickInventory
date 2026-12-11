@@ -9,7 +9,7 @@ import ch.brickinventoryapp.app.AppLockStore
 import ch.brickinventoryapp.app.devicesStarts
 import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.auth.DevicesStepProtection
-import ch.brickinventoryapp.dataapi.language.AppLanguage
+import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.model.step.StepBinding
 import ch.brickinventoryapp.resources.R
 import dagger.Module
@@ -40,7 +40,7 @@ internal object ActivityModule {
     /** Toasts in the app language: below Android 13 the activity carries the system's. */
     @Provides
     @ActivityScoped
-    fun stepGuard(activity: Activity, binding: StepBinding, appLanguage: AppLanguage): DevicesStepProtection {
+    fun stepGuard(activity: Activity, binding: StepBinding, appLanguage: LocalizedLanguage): DevicesStepProtection {
         fun text(id: Int) = appLanguage.localizedContext(activity).getString(id)
         fun toast(text: String) = Toast.makeText(activity, text, Toast.LENGTH_LONG).show()
         return DevicesStepProtection(

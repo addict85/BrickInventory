@@ -22,6 +22,7 @@ import ch.brickinventoryapp.data.parts.MinifigsRepositoryImpl
 import ch.brickinventoryapp.data.parts.PartsRepositoryImpl
 import ch.brickinventoryapp.data.util.AppCompatLanguage
 import ch.brickinventoryapp.data.util.InstructionStore
+import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.account.AccountSettingsRepository
 import ch.brickinventoryapp.dataapi.account.AccountView
@@ -90,6 +91,7 @@ internal abstract class RepositoryModule {
     @Binds abstract fun stock(s: StoreStockReconciliation): StockReconciliation
     @Binds abstract fun accountView(v: StoreAccountView): AccountView
     @Binds abstract fun appLanguage(l: AppCompatLanguage): AppLanguage
+    @Binds abstract fun localizedLanguage(l: AppCompatLanguage): LocalizedLanguage
     @Binds abstract fun instructionFiles(s: InstructionStore): InstructionFiles
     @Binds abstract fun trust(t: ServerTrustRepository): TrustRepository
     @Binds abstract fun passkeyOrigin(o: SecurityPasskeyOrigin): PasskeyOrigin
