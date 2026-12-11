@@ -99,13 +99,20 @@ https://{$BRICK_HOST} {
 		}
 	}
 	# Answers Caddy writes itself (404 for /metrics, 413 from request_body, a failed upstream) get the
-	# app's base headers too; `?` only fills what the app did not send. No HSTS here: the app
-	# decides it (HSTS_MAX_AGE=0 switches it off), Caddy cannot tell its own answers apart.
+	# app's base headers too; `?` only fills what the app did not send. HSTS from the same variables
+	# as the app (src/infra/config.ts), so even an answer without the app keeps the browser on HTTPS;
+	# HSTS_MAX_AGE=0 sends max-age=0, which makes the browser forget the rule.
+	map {env.HSTS_INCLUDE_SUBDOMAINS} {hsts_subdomains} {
+		1 "; includeSubDomains"
+		true "; includeSubDomains"
+		default ""
+	}
 	header {
 		-Server
 		?X-Content-Type-Options nosniff
 		?X-Frame-Options SAMEORIGIN
 		?Referrer-Policy same-origin
+		?Strict-Transport-Security "max-age={$HSTS_MAX_AGE:31536000}{hsts_subdomains}"
 	}
 }
 
