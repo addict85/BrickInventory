@@ -15,6 +15,8 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## Jüngste Fassung
 
+- Der Balken „Keine Verbindung …“ steht ganz oben im Fenster; Kopfzeile und Leiste rücken darunter.
+  Vorher blieb er beim Scrollen mitten auf der Seite stehen, sobald die Kopfzeile wegfuhr (grosser Zoom).
 - Der Start (`daten-rechte`) berichtigt fremde Eigentümer jetzt auch unter `vouchers/` und `uploads/`,
   nicht nur bei Bildern und Anleitungen. Vorher scheiterte etwa „Nachholen nach dem Start“ mit
   `EACCES … vouchers/…pdf`.

@@ -12,6 +12,8 @@
  *   D  loeschWahl() without the household case → red: „Löschen im Haushalt“ (accounts missing)
  *   E  fokusVerloren() returns immediately → red: same place (focus not on the set)
  *   F  .offline-band again top:0;z-index:120 → red: „Offline-Band“ (menu covered)
+ *   F2 (11.12.2026) .offline-band again sticky at top:var(--band-top) below the bar → red: „Offline-Band“
+ *      (band at 102 px instead of 0 at 1280 × 900)
  *   G  without the 429 branch in clearerReason() → red: „Drossel“ (text);
  *      .toast-close without position:absolute → red: same place (✕ 65 px below the top edge)
  *   H  again loadGallery() and loadStats() on tab change → red: „Drossel“
@@ -286,14 +288,23 @@ async function offlineBand(_t, a) {
   try {
     await b.evaluate(`document.querySelector('.ntab[data-tab="finance"]').click(); true`);
     await until(`!document.getElementById('offline-band').hidden`, 'Offline-Band');
-    await b.evaluate(`window.scrollTo(0, 600); true`);
-    await until('window.scrollY > 300', 'gerollt');
-    const m = await b.evaluate(`(() => { const band = document.getElementById('offline-band').getBoundingClientRect();
-      const k = document.getElementById('btn-umenu').getBoundingClientRect();
-      const upper = document.elementFromPoint(k.left + k.width / 2, k.top + k.height / 2);
-      return { band: band.top, bar: document.querySelector('nav').getBoundingClientRect().bottom, menu: !!upper?.closest('#btn-umenu') }; })()`);
-    assert.ok(m.menu, 'user menu covered');
-    assert.ok(m.band >= m.bar - 1, `band above the bar: ${JSON.stringify(m)}`);
+    // At 900 px the header stays; at 450 px (200 % zoom) it gives way when scrolling down.
+    for (const height of [900, 450]) {
+      await b.tab('Emulation.setDeviceMetricsOverride', { width: 1280, height, deviceScaleFactor: 1, mobile: false });
+      await b.evaluate(`window.scrollTo(0, 0); window.scrollTo(0, 600); true`);
+      await until('window.scrollY > 300', 'gerollt');
+      await a.settle(400);
+      const m = await b.evaluate(`(() => { const band = document.getElementById('offline-band').getBoundingClientRect();
+        const box = s => document.querySelector(s).getBoundingClientRect();
+        const k = box('#btn-umenu'), shown = k.bottom > band.bottom + 1;
+        const upper = document.elementFromPoint(k.left + k.width / 2, k.top + k.height / 2);
+        return { height: innerHeight, band: Math.round(band.top), bandBottom: Math.round(band.bottom), shown,
+          menu: !shown || !!upper?.closest('#btn-umenu'), nav: Math.round(box('nav').top) }; })()`);
+      assert.equal(m.band, 0, `band not at the top: ${JSON.stringify(m)}`);
+      assert.ok(m.menu, `user menu covered: ${JSON.stringify(m)}`);
+      assert.ok(m.nav >= m.bandBottom - 1, `bar under the band: ${JSON.stringify(m)}`);
+      if (height === 900) assert.ok(m.shown, `header hidden at full height: ${JSON.stringify(m)}`);
+    }
   } finally {
     await b.tab('Network.emulateNetworkConditions', {
       offline: false,
@@ -301,6 +312,7 @@ async function offlineBand(_t, a) {
       downloadThroughput: -1,
       uploadThroughput: -1,
     });
+    await size(b, 1280, false);
     await b.evaluate(`window.scrollTo(0, 0); true`);
   }
   await until(`document.getElementById('offline-band').hidden`, 'wieder verbunden', 300).catch(() => {});
