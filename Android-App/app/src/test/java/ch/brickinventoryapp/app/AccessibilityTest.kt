@@ -94,6 +94,7 @@ import ch.brickinventoryapp.ui.screens.CameraOverlay
 import ch.brickinventoryapp.ui.testing.SampleImages
 import ch.brickinventoryapp.ui.theme.AppCard
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
+import ch.brickinventoryapp.ui.util.fmtShare
 import ch.brickinventoryapp.uiinventory.ui.FilterChoice
 import ch.brickinventoryapp.uiinventory.ui.FilterSection
 import org.junit.After
@@ -347,16 +348,16 @@ class AccessibilityTest {
         val large = ctx.getString(R.string.pdfview_zoom_in)
         val button = compose.onNodeWithContentDescription(large).fetchSemanticsNode()
         assertEquals(Role.Button, role(button))
-        compose.onNodeWithText("100 %").fetchSemanticsNode()
+        compose.onNodeWithText(fmtShare(1.0)).fetchSemanticsNode()
         compose.onNodeWithContentDescription(large).performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("150 %").fetchSemanticsNode("zooming in has no effect")
-        compose.onNodeWithText("150 %").performClick()
+        compose.onNodeWithText(fmtShare(1.5)).fetchSemanticsNode("zooming in has no effect")
+        compose.onNodeWithText(fmtShare(1.5)).performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("100 %").fetchSemanticsNode("the factor does not reset")
+        compose.onNodeWithText(fmtShare(1.0)).fetchSemanticsNode("the factor does not reset")
         compose.onNode(isDialog()).performTouchInput { doubleClick() }
         compose.waitForIdle()
-        compose.onNodeWithText("200 %").fetchSemanticsNode("double tap does not zoom")
+        compose.onNodeWithText(fmtShare(2.0)).fetchSemanticsNode("double tap does not zoom")
     }
 
     @OptIn(ExperimentalComposeUiApi::class)

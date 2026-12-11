@@ -623,6 +623,9 @@ class LoginViewModelTest {
         paths.priority = { _, path -> if (path.startsWith("/api/v2/startup-status")) throw ConnectException("kein Netz") else null }
         val vm = vm()
         vm.checkServerUrl("brick.example.org")
+        // Retrofit rethrows a transport error via Dispatchers.Default: the answer arrives off the test clock.
+        val until = System.currentTimeMillis() + 5_000
+        while (vm.loginState.value.setup == SetupCheck.Running && System.currentTimeMillis() < until) Thread.sleep(10)
         assertEquals("a typo or no network: not a server problem", SetupCheck.NotFound, vm.loginState.value.setup)
         assertFalse("nothing saved yet", store.log.any { it.startsWith("url:") })
         assertTrue(vm.saveServerUrl("brick.example.org"))
