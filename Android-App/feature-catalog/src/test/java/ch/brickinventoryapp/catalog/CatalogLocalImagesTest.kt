@@ -82,8 +82,12 @@ class CatalogLocalImagesTest {
 
     @Test
     fun `the catalog grid loads the server's own preview`() {
-        val set = CatalogSetView(setNumber = "75192-1", name = "Millennium Falcon",
-            imageLocal = "/images/sets/75192-1_thumb.jpg", imageUrl = cdn)
+        val set = CatalogSetView(
+            setNumber = "75192-1",
+            name = "Millennium Falcon",
+            imageLocal = "/images/sets/75192-1_thumb.jpg",
+            imageUrl = cdn
+        )
         val state = CatalogUiState(total = 1, loadedPages = mapOf(1 to listOf(set)))
         compose.setContent { BrickInventoryManagerTheme { CatalogScreen(state, server, Silent, images, onSetClick = {}) } }
         compose.waitForIdle()
@@ -92,12 +96,22 @@ class CatalogLocalImagesTest {
 
     @Test
     fun `the catalog detail loads the server's own full image`() {
-        val detail = CatalogDetailView(setNumber = "75192-1", name = "Millennium Falcon",
-            imageLocal = "/images/sets/75192-1_thumb.jpg", imageUrl = cdn)
+        val detail = CatalogDetailView(
+            setNumber = "75192-1",
+            name = "Millennium Falcon",
+            imageLocal = "/images/sets/75192-1_thumb.jpg",
+            imageUrl = cdn
+        )
         compose.setContent {
             BrickInventoryManagerTheme {
-                CatalogDetailScreen(setNumber = "75192-1", loaded = Load.Data(detail), imageLoader = images,
-                    serverUrl = server, actions = object : CatalogDetailActions {}, addresses = NetworkAddressRules)
+                CatalogDetailScreen(
+                    setNumber = "75192-1",
+                    loaded = Load.Data(detail),
+                    imageLoader = images,
+                    serverUrl = server,
+                    actions = object : CatalogDetailActions {},
+                    addresses = NetworkAddressRules
+                )
             }
         }
         compose.waitForIdle()
@@ -114,14 +128,23 @@ class CatalogLocalImagesTest {
             BrickInventoryManagerTheme {
                 Column {
                     CatalogSetCard(set, imageLoader = images, serverUrl = server, onClick = {})
-                    CatalogDetailScreen(setNumber = "75192-1", loaded = Load.Data(detail), imageLoader = images,
-                        serverUrl = server, actions = object : CatalogDetailActions {}, addresses = NetworkAddressRules)
+                    CatalogDetailScreen(
+                        setNumber = "75192-1",
+                        loaded = Load.Data(detail),
+                        imageLoader = images,
+                        serverUrl = server,
+                        actions = object : CatalogDetailActions {},
+                        addresses = NetworkAddressRules
+                    )
                 }
             }
         }
         compose.waitForIdle()
         assertTrue("requested: ${recorder.requests}", recorder.requests.size >= 2)
-        assertEquals("straight to the CDN", emptyList<String>(),
-            recorder.requests.filterNot { it.startsWith("$server/api/v2/img-proxy?url=") })
+        assertEquals(
+            "straight to the CDN",
+            emptyList<String>(),
+            recorder.requests.filterNot { it.startsWith("$server/api/v2/img-proxy?url=") }
+        )
     }
 }

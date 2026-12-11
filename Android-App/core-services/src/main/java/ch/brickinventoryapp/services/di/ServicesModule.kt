@@ -16,6 +16,8 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 internal abstract class ServicesModule {
     @Binds abstract fun csvService(d: WorkManagerCsvImportRunner): CsvImportRunner
+
     @Binds abstract fun alarm(p: WorkManagerAlarmPlanner): AlarmPlanner
+
     @Binds abstract fun priceAlarms(d: PriceAlertPass): PriceAlertRepository
 }

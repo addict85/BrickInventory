@@ -59,9 +59,16 @@ class ManualItemDetailDisplayTest {
     private fun count(text: String) = compose.onAllNodes(hasText(text, substring = true), useUnmergedTree = true)
         .fetchSemanticsNodes().size
 
-    private fun purchases() = world.t.track(PurchasesViewModel(world.t.area(), world.t.changes,
-        testHouseholdRepository(world.t.api), testFinancesRepository(world.t.api), testPartsRepository(world.t.api),
-        testMinifigsRepository(world.t.api)))
+    private fun purchases() = world.t.track(
+        PurchasesViewModel(
+            world.t.area(),
+            world.t.changes,
+        testHouseholdRepository(world.t.api),
+            testFinancesRepository(world.t.api),
+            testPartsRepository(world.t.api),
+        testMinifigsRepository(world.t.api)
+        )
+    )
 
     @Test
     fun `the detail view shows value tiles, market price and price history, without a large price row`() {
@@ -77,8 +84,15 @@ class ManualItemDetailDisplayTest {
         compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
                 Surface(color = MaterialTheme.colorScheme.background) {
-                    ManualItemDetailRoute(vm, parts, world.figures(), item = PartsTarget.ManualItemDetail(ItemKind.PART, "3001", 5, "Brick 2 x 4"),
-                        imageLoader = SampleImages.loader(ctx), onBack = {}, onNavigateToAcqMgmt = { _, _, _, _ -> })
+                    ManualItemDetailRoute(
+                        vm,
+                        parts,
+                        world.figures(),
+                        item = PartsTarget.ManualItemDetail(ItemKind.PART, "3001", 5, "Brick 2 x 4"),
+                        imageLoader = SampleImages.loader(ctx),
+                        onBack = {},
+                        onNavigateToAcqMgmt = { _, _, _, _ -> }
+                    )
                 }
             }
         }

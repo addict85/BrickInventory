@@ -22,8 +22,11 @@ import kotlin.math.abs
 
 /** A time tick's label: the calendar day as the server sent it, without the device's zone. */
 public fun tickDate(day: Instant, monthly: Boolean, locale: Locale): String =
-    if (monthly) DateTimeFormatter.ofPattern("MMM yyyy", locale).format(day.calendarDay())
-    else fmtDatum(day, locale, DateYear.WITHOUT).orEmpty()
+    if (monthly) {
+        DateTimeFormatter.ofPattern("MMM yyyy", locale).format(day.calendarDay())
+    } else {
+        fmtDatum(day, locale, DateYear.WITHOUT).orEmpty()
+    }
 
 /**
  * An amount of the value axis, whole, in the response's currency with thousands per [locale].
@@ -44,7 +47,10 @@ public fun axisAmount(value: Money, currencyCode: CurrencyCode, locale: Locale, 
 
 /** An amount in at most four characters plus unit: 850, 1,7k, 12k, 1,2M. */
 internal fun compactAmount(value: Double, locale: Locale): String {
-    val nf = NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1; minimumFractionDigits = 0 }
+    val nf = NumberFormat.getNumberInstance(locale).apply {
+        maximumFractionDigits = 1
+    minimumFractionDigits = 0
+    }
     val amount = abs(value)
     return when {
         amount >= 1_000_000 -> nf.format(value / 1_000_000) + "M"

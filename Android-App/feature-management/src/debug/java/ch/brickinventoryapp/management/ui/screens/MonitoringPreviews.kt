@@ -21,9 +21,16 @@ private val events = CacheEvents({}, {}, { _, _ -> }, {}, {}, {}, { _, _, _ -> }
 
 @Composable
 private fun Monitoring(mon: MonitoringUiState, background: BackgroundUiState = BackgroundUiState()) = MonitoringScreen(
-    MonitoringState(mon, background, ManagementUiState(), PrewarmNetwork.entries.associateWith { it == PrewarmNetwork.WIFI },
-        Design.CLASSIC, storeBytes = 12_345_678L),
-    previewActions<MonitoringActions>(), events,
+    MonitoringState(
+        mon,
+        background,
+        ManagementUiState(),
+        PrewarmNetwork.entries.associateWith { it == PrewarmNetwork.WIFI },
+        Design.CLASSIC,
+        storeBytes = 12_345_678L
+    ),
+    previewActions<MonitoringActions>(),
+    events,
 )
 
 @Preview(name = "monitoring", widthDp = 411, heightDp = 891, locale = "de-rCH")

@@ -6,6 +6,7 @@ import ch.brickinventoryapp.model.outcome.Outcome
 public interface PartListsSource {
     public suspend fun resolveSetOn(setNumber: String, serverUrl: String): Outcome<Pair<String, List<PlPart>>>
     public suspend fun withInventory(parts: List<PlPart>, onlyLose: Boolean, withSubAccounts: Boolean): List<PlPart>?
+
     /** As in the web app and PDF: by color, then by part number (BrickLink number, where there is one). */
     public fun sorted(parts: Collection<PlPart>): List<PlPart>
 }

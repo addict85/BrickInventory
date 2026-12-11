@@ -47,16 +47,29 @@ class InvitationCopyTest {
     private fun buttons(id: Int) = compose.onAllNodes(hasText(text(id)) and hasClickAction()).fetchSemanticsNodes().size
 
     private fun show() {
-        val status = HouseholdStatusView(isMain = true, isSub = false, currency = CurrencyCode("CHF"),
-            parentAccounts = emptyList(), subAccounts = emptyList(), openInvites = 1, formerLinks = emptyList())
+        val status = HouseholdStatusView(
+            isMain = true,
+            isSub = false,
+            currency = CurrencyCode("CHF"),
+            parentAccounts = emptyList(),
+            subAccounts = emptyList(),
+            openInvites = 1,
+            formerLinks = emptyList()
+        )
         compose.setContent {
             BrickInventoryManagerTheme {
                 // As in the subpage: a scrollable column.
                 CompositionLocalProvider(LocalSdkLevel provides level.value) {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
-                        HouseholdCard(HouseholdUiState(status = status, inviteCode = "ABCD-1234"),
-                            onCreateInvite = {}, onRedeemInvite = {}, onAnswerInvite = {}, onUnlink = {}, onUnlinkParent = {},
-                            onDiscard = {})
+                        HouseholdCard(
+                            HouseholdUiState(status = status, inviteCode = "ABCD-1234"),
+                            onCreateInvite = {},
+                            onRedeemInvite = {},
+                            onAnswerInvite = {},
+                            onUnlink = {},
+                            onUnlinkParent = {},
+                            onDiscard = {}
+                        )
                     }
                 }
             }

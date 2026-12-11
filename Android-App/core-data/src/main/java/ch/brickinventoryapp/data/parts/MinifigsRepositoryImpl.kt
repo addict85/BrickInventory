@@ -78,15 +78,29 @@ internal class MinifigsRepositoryImpl @Inject constructor(
             safeCall { api.setFigStorage(figNumber, StorageRequest(storage = location)) }
         }.promised({ it.success }) { it.storage }
 
-    override suspend fun addMinifig(figNumber: String, blFigNumber: String?, quantity: Int,
-                           unitPrice: Money?, condition: Condition?,
+    override suspend fun addMinifig(
+        figNumber: String,
+        blFigNumber: String?,
+        quantity: Int,
+                           unitPrice: Money?,
+        condition: Condition?,
                            ownerUserId: Int?,
-                           storage: String?): Outcome<Recorded> =
-        FigureEntry(number = figNumber, blNumber = blFigNumber, quantity = quantity, unitPrice = unitPrice, condition = condition,
-            owner = ownerUserId, storageLocation = storage).let { entry ->
+                           storage: String?
+    ): Outcome<Recorded> =
+        FigureEntry(
+            number = figNumber,
+            blNumber = blFigNumber,
+            quantity = quantity,
+            unitPrice = unitPrice,
+            condition = condition,
+            owner = ownerUserId,
+            storageLocation = storage
+        ).let { entry ->
             val request = entry.asRequest()
-            store.write(Editing.RecordFigure(entry),
-                { AddMinifigResponse(success = true, action = "gepuffert", figNumber = figNumber) }) { key ->
+            store.write(
+                Editing.RecordFigure(entry),
+                { AddMinifigResponse(success = true, action = "gepuffert", figNumber = figNumber) }
+            ) { key ->
                 safeCall { api.addMinifig(request, key) }
             }.promised({ it.success }) { Recorded(it.action == "added", it.figNumber, it.priceFromCondition) }
         }
@@ -96,10 +110,22 @@ internal class MinifigsRepositoryImpl @Inject constructor(
      *
      * @param owner owner of the card; null = own account.
      */
-    override suspend fun updateMinifig(figNumber: String, quantity: Int, unitPrice: Money?, blFigNumber: String?, condition: Condition?, owner: Int?): Outcome<Unit> {
+    override suspend fun updateMinifig(
+        figNumber: String,
+        quantity: Int,
+        unitPrice: Money?,
+        blFigNumber: String?,
+        condition: Condition?,
+        owner: Int?
+    ): Outcome<Unit> {
         val row = manualRow(figNumber, owner)
-        val change = QuantityChange(quantity = quantity, step = row?.quantity?.let { quantity - it }, unitPrice = unitPrice,
-            condition = condition, blNumber = blFigNumber)
+        val change = QuantityChange(
+            quantity = quantity,
+            step = row?.quantity?.let { quantity - it },
+            unitPrice = unitPrice,
+            condition = condition,
+            blNumber = blFigNumber
+        )
         val editing = Editing.EditFigure(figNumber, change, owner, row?.version)
         val r = store.write(editing, { GenericResponse(success = true) }) { key ->
             store.directWithPrecondition(editing, Json::figureConflict, ::refreshManualFigures) {
@@ -134,7 +160,9 @@ internal class MinifigsRepositoryImpl @Inject constructor(
     override suspend fun getMinifigStats(accounts: AccountSelection?): Outcome<MinifigsMetricsView> =
         safeCall { api.getMinifigStats(accounts?.request) }.mapData { it.stats.asView() }
 
-    override suspend fun getSetsWithMinifig(figNumber: String,
-                                accounts: AccountSelection?): Outcome<UsageView> =
+    override suspend fun getSetsWithMinifig(
+        figNumber: String,
+                                accounts: AccountSelection?
+    ): Outcome<UsageView> =
         safeCall { api.getSetsWithMinifig(figNumber, accounts?.request) }.promised({ it.success }) { it.asView() }
 }

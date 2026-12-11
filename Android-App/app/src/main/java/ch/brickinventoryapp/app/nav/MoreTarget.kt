@@ -32,9 +32,11 @@ internal fun NavGraphBuilder.moreTarget(u: TargetEnvironment) {
             MoreScreen(
                 onTarget = { target ->
                     // The server administration lives in the web app; its own address, https only.
-                    if (target == ServerAdministration)
+                    if (target == ServerAdministration) {
                         openExtern(ctx, addresses.external(addresses.own(state.serverUrl, "/#/einstellungen")))
-                    else navController.openOfMore(target)
+                    } else {
+                        navController.openOfMore(target)
+                    }
                 },
                 isAdmin = state.isAdmin,
                 onLogout = {

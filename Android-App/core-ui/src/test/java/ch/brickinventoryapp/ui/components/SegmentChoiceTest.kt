@@ -80,7 +80,10 @@ class SegmentChoiceTest {
         val checkmark = with(density) { (SegmentedButtonDefaults.IconSize + 8.dp).toPx() }
         val air = with(density) { CHECKMARK_AIR.toPx() }
         val needed = label.size.width + checkmark + 2 * air
-        assertTrue("label ${label.size.width} px and checkmark need $needed px, " +
-            "the segment has ${segment.size.width} px", needed <= segment.size.width + 1f)
+        assertTrue(
+            "label ${label.size.width} px and checkmark need $needed px, " +
+            "the segment has ${segment.size.width} px",
+                needed <= segment.size.width + 1f
+        )
     }
 }

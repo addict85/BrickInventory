@@ -77,5 +77,8 @@ public fun Outcome<*>.fetched(): Load<Unit> = when (this) {
  * Append the technical cause — but only where the string alone says nothing.
  */
 internal fun withTechnicalCause(sentence: String, f: Outcome.Failure): String =
-    if (f is Outcome.Failure.Unknown && !f.technical.isNullOrBlank()) "$sentence (${f.technical})"
-    else sentence
+    if (f is Outcome.Failure.Unknown && !f.technical.isNullOrBlank()) {
+        "$sentence (${f.technical})"
+    } else {
+        sentence
+    }

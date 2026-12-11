@@ -62,8 +62,11 @@ fun CertificateDialog(
     /** Scanning the web app's certificate code; null where there is no camera (previews). */
     codeScan: CodeScan? = null,
 ) {
-    if (question.kind == CertificateUnresolved.Kind.CODE_MISMATCH) CodeDeviationDialog(question, onCancel)
-    else CertificateQuestionDialog(question, userCaEnabled, trustOn, onUserCa, onCancel, codeScan)
+    if (question.kind == CertificateUnresolved.Kind.CODE_MISMATCH) {
+        CodeDeviationDialog(question, onCancel)
+    } else {
+        CertificateQuestionDialog(question, userCaEnabled, trustOn, onUserCa, onCancel, codeScan)
+    }
 }
 
 /**
@@ -94,8 +97,19 @@ private fun CertificateQuestionDialog(
         ScannerDialog(scan, onDone = { scanning = false }) { codeFinding = it }
         return
     }
-    QuestionDialog(question, userCaEnabled, trustOn, onUserCa, onCancel,
-        scan?.let { ScanOffer(codeFinding) { codeFinding = null; scanning = true } })
+    QuestionDialog(
+        question,
+        userCaEnabled,
+        trustOn,
+        onUserCa,
+        onCancel,
+        scan?.let {
+            ScanOffer(codeFinding) {
+            codeFinding = null
+        scanning = true
+        }
+        }
+    )
 }
 
 /** The QR route of a question: the last scan's result and how to start a new one. */
@@ -144,7 +158,10 @@ private fun QuestionDialog(
                     FingerprintDisplay(question, changed)
                     FingerprintField(
                         input = input,
-                        onInput = { input = it; finding = null },
+                        onInput = {
+                            input = it
+                        finding = null
+                        },
                         needed = Transcript.NEEDED,
                         help = stringResource(inputHelp(question.kind)),
                         error = { counted -> transcriptError(finding, counted) },
@@ -160,8 +177,10 @@ private fun QuestionDialog(
         },
         confirmButton = {
             // Folded away the button would trust nothing anyway; it appears with the field.
-            if (manual) TrustButton(changed, active = input.isNotBlank()) {
+            if (manual) {
+                TrustButton(changed, active = input.isNotBlank()) {
                 finding = findingAfter(trustOn(input), input, question.fingerprint)
+            }
             }
         },
         dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) } },
@@ -172,10 +191,23 @@ private fun QuestionDialog(
 @Composable
 private fun ManualToggle(open: Boolean, onToggle: () -> Unit) {
     val state = stringResource(if (open) R.string.state_expanded else R.string.state_collapsed)
-    TextButton(onClick = onToggle, modifier = Modifier.semantics {
+    TextButton(
+        onClick = onToggle,
+        modifier = Modifier.semantics {
         stateDescription = state
-        if (open) collapse { onToggle(); true } else expand { onToggle(); true }
-    }) {
+        if (open) {
+            collapse {
+            onToggle()
+        true
+        }
+        } else {
+            expand {
+            onToggle()
+        true
+        }
+        }
+    }
+    ) {
         Text(stringResource(R.string.cert_manual_compare))
         Icon(if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null)
     }
@@ -185,7 +217,10 @@ private fun ManualToggle(open: Boolean, onToggle: () -> Unit) {
 @Composable
 private fun ScannerDialog(scan: CodeScan, onDone: () -> Unit, onFinding: (CodeCheck) -> Unit) {
     Dialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        scan.scanner({ payload -> onDone(); onFinding(scan.trust(payload)) }, onDone)
+        scan.scanner({ payload ->
+            onDone()
+        onFinding(scan.trust(payload))
+        }, onDone)
     }
 }
 
@@ -208,8 +243,11 @@ private fun TrustButton(changed: Boolean, active: Boolean, onClick: () -> Unit) 
     TextButton(
         onClick = onClick,
         enabled = active,
-        colors = if (changed) ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                 else ButtonDefaults.textButtonColors(),
+        colors = if (changed) {
+            ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+        } else {
+            ButtonDefaults.textButtonColors()
+        },
     ) { Text(stringResource(if (changed) R.string.cert_trust_new else R.string.cert_trust)) }
 }
 
@@ -218,16 +256,22 @@ private fun TrustButton(changed: Boolean, active: Boolean, onClick: () -> Unit) 
 private fun FingerprintDisplay(question: CertificateUnresolved, changed: Boolean) {
     question.expected?.let {
         Text(stringResource(R.string.cert_previous), style = MaterialTheme.typography.labelMedium)
-        Text(fingerprintReadable(it), fontFamily = FontFamily.Monospace,
+        Text(
+            fingerprintReadable(it),
+            fontFamily = FontFamily.Monospace,
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
     // What is to be typed is not shown: otherwise one would copy it from an attacker's
     // screen instead of from the web app. The beginning only shows which line.
     Text(stringResource(R.string.cert_starts_with), style = MaterialTheme.typography.labelMedium)
-    Text(fingerprintStart(question.fingerprint), fontFamily = FontFamily.Monospace,
+    Text(
+        fingerprintStart(question.fingerprint),
+        fontFamily = FontFamily.Monospace,
         style = MaterialTheme.typography.bodySmall,
-        color = if (changed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+        color = if (changed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+    )
 }
 
 /**
@@ -250,8 +294,12 @@ private fun CodeDeviationDialog(question: CertificateUnresolved, onClose: () -> 
                     Text(fingerprintReadable(it), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
                 }
                 Text(stringResource(R.string.cert_from_server), style = MaterialTheme.typography.labelMedium)
-                Text(fingerprintReadable(question.fingerprint), fontFamily = FontFamily.Monospace,
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                Text(
+                    fingerprintReadable(question.fingerprint),
+                    fontFamily = FontFamily.Monospace,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
             }
         },
         confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.common_ok)) } },

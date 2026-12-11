@@ -110,14 +110,24 @@ public class FinanceViewModel @Inject constructor(
                 loads.value = valuationLoad to (failed?.let(::loadError) ?: Load.Data(Unit))
             }
         }
-        val values = if (accounts != null) fetched else combine(finances.observeValuation(), finances.observePartsValuation(),
-            finances.observeFiguresValuation()) { v, p, f -> Valuations(v.single, p.single, f.single) }
+        val values = if (accounts != null) {
+            fetched
+        } else {
+            combine(
+                finances.observeValuation(),
+                finances.observePartsValuation(),
+            finances.observeFiguresValuation()
+            ) { v, p, f -> Valuations(v.single, p.single, f.single) }
+        }
         combine(values, loads) { v, (vl, el) -> v.copy(valuationLoad = vl, extrasLoad = el) }.collect { send(it) }
     }
 
     private suspend fun fetchValuation(accounts: AccountSelection?, fetched: MutableStateFlow<Valuations>): Outcome<*> =
-        if (accounts == null) finances.refreshValuation()
-        else finances.getValuation(accounts).also { r -> if (r is Outcome.Success) fetched.update { it.copy(valuation = r.data) } }
+        if (accounts == null) {
+            finances.refreshValuation()
+        } else {
+            finances.getValuation(accounts).also { r -> if (r is Outcome.Success) fetched.update { it.copy(valuation = r.data) } }
+        }
 
     /** A failure stays a failure, also offline with a stored valuation: the screen shows both. */
     private fun loadOf(v: Outcome<*>): Load<Unit> = when (v) {
@@ -126,11 +136,14 @@ public class FinanceViewModel @Inject constructor(
     }
 
     private suspend fun fetchExtras(accounts: AccountSelection?, fetched: MutableStateFlow<Valuations>): List<Outcome<*>> =
-        if (accounts == null) listOf(finances.refreshPartsValuation(), finances.refreshFiguresValuation())
-        else listOf(
+        if (accounts == null) {
+            listOf(finances.refreshPartsValuation(), finances.refreshFiguresValuation())
+        } else {
+            listOf(
             finances.getPartsValuation(accounts).also { r -> if (r is Outcome.Success) fetched.update { it.copy(parts = r.data) } },
             finances.getMinifigsValuation(accounts).also { r -> if (r is Outcome.Success) fetched.update { it.copy(figures = r.data) } },
         )
+        }
 
     private suspend fun currentValuation(accounts: AccountSelection?, fetched: Valuations): ValuationView? =
         if (accounts == null) finances.observeValuation().first().single else fetched.valuation
@@ -141,8 +154,11 @@ public class FinanceViewModel @Inject constructor(
         launch {
             overviewDue.collectLatest {
                 load.update { Load.Loads to it.second }
-                val r = if (accounts == null) finances.refreshOverview(period)
-                else finances.getOverview(period, accounts).also { if (it is Outcome.Success) fetched.value = it.data }
+                val r = if (accounts == null) {
+                    finances.refreshOverview(period)
+                } else {
+                    finances.getOverview(period, accounts).also { if (it is Outcome.Success) fetched.value = it.data }
+                }
                 load.value = when (r) {
                     is Outcome.Success -> Load.Data(Unit) to true
                     is Outcome.Failure -> loadError(r) to false
@@ -156,10 +172,19 @@ public class FinanceViewModel @Inject constructor(
     public val financeState: StateFlow<FinanceUiState> = combine(
         account.flatMapLatest { valuations(it) }.onStart { emit(Valuations()) },
         combine(account, period) { a, p -> a to p }.flatMapLatest { (a, p) -> overview(a, p) }.onStart { emit(Overview()) },
-        period, categories,
+        period,
+        categories,
     ) { v, o, p, c -> shown(v, o, p, c) }
-        .stateIn(viewModelScope, WHILE_SHOWN, shown(Valuations(valuationLoad = Load.Data(Unit)), Overview(load = Load.Data(Unit)),
-            period.value, categories.value))
+        .stateIn(
+            viewModelScope,
+            WHILE_SHOWN,
+            shown(
+            Valuations(valuationLoad = Load.Data(Unit)),
+            Overview(load = Load.Data(Unit)),
+            period.value,
+            categories.value
+        )
+        )
 
     private fun shown(v: Valuations, o: Overview, period: String, categories: List<String>) = FinanceUiState(
         valuation = v.valuation, partsValuation = v.parts, figsValuation = v.figures,
@@ -199,6 +224,7 @@ public class FinanceViewModel @Inject constructor(
     private companion object {
         const val CATEGORIES = "finanz_kategorien"
         const val PERIOD = "finanz_zeitraum"
+
         /** As on the web: a month shows movement without the single point a week often has. */
         const val DEFAULT_PERIOD = "month"
         val PERIODS = setOf("week", "month", "year", "max")

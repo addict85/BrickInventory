@@ -78,14 +78,20 @@ import java.time.Instant
  * would repeat them with a percentage from the overall comparison above the per-condition rows.
  */
 internal fun LazyListScope.setDetailPriceSection(
-    detailState: SetDetailUiState, price: SetPriceView?, history: PriceHistoryView?, currency: CurrencyCode, onAgain: () -> Unit,
+    detailState: SetDetailUiState,
+    price: SetPriceView?,
+    history: PriceHistoryView?,
+    currency: CurrencyCode,
+    onAgain: () -> Unit,
 ) {
     if (price != null && !price.noPrice || detailState.priceFetch !is Load.Data) {
         item {
             // "Price history" as soon as a history exists: right above the card already sits
             // the "Market price" tile, the same title twice read like a duplicate.
             val priceHistory = history?.chart?.values?.isNotEmpty() == true || detailState.historyFetch.loading
-            SectionCard(title = stringResource(if (priceHistory) R.string.detail_section_price_history else R.string.detail_section_market)) {
+            SectionCard(
+                title = stringResource(if (priceHistory) R.string.detail_section_price_history else R.string.detail_section_market)
+            ) {
                 PriceCardContent(detailState, price, history, currency, onAgain)
             }
         }
@@ -94,7 +100,11 @@ internal fun LazyListScope.setDetailPriceSection(
 
 @Composable
 private fun PriceCardContent(
-    detailState: SetDetailUiState, price: SetPriceView?, history: PriceHistoryView?, currency: CurrencyCode, onAgain: () -> Unit,
+    detailState: SetDetailUiState,
+    price: SetPriceView?,
+    history: PriceHistoryView?,
+    currency: CurrencyCode,
+    onAgain: () -> Unit,
 ) {
     val priceError = detailState.priceFetch as? Load.Failure
     if (detailState.priceFetch.loading && price == null) {
@@ -172,13 +182,17 @@ private fun SetStorageRow(set: SetView, setNumber: String, storageUiState: Stora
     // At large font size, the field sits below the label at full width:
     // 180 dp next to "Storage location" wasn't even enough for the placeholder at 200%.
     val storageLabel: @Composable () -> Unit = {
-        Text(stringResource(R.string.detail_storage),
+        Text(
+            stringResource(R.string.detail_storage),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium)
+            style = MaterialTheme.typography.bodyMedium
+        )
     }
     if (largeFont()) {
-        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.hairline),
-               verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
+        Column(
+            Modifier.fillMaxWidth().padding(vertical = Spacing.hairline),
+               verticalArrangement = Arrangement.spacedBy(Spacing.tiny)
+        ) {
             storageLabel()
             LocationField(
                 value = set.storage ?: "",
@@ -187,10 +201,13 @@ private fun SetStorageRow(set: SetView, setNumber: String, storageUiState: Stora
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-    } else Row(Modifier.fillMaxWidth()
+    } else {
+        Row(
+        Modifier.fillMaxWidth()
             .padding(vertical = Spacing.hairline),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically) {
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         storageLabel()
         LocationField(
             value = set.storage ?: "",
@@ -200,6 +217,7 @@ private fun SetStorageRow(set: SetView, setNumber: String, storageUiState: Stora
             // cut off, and on the tablet the field stood half as wide as the card.
             modifier = Modifier.padding(start = Spacing.large).weight(1f),
         )
+    }
     }
 }
 
@@ -213,9 +231,21 @@ private fun SetQuantityRow(set: SetView, actions: SetDetailActions) {
     // A quiet tick per step: the number changes without needing to look.
     val haptics = LocalHapticFeedback.current
     val tick = { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick) }
-    QuantityStepper(qty,
-        onFewer = { if (qty > 1) { qty--; tick(); actions.changeQuantityBy(set.setNumber, -1) } },
-        onMore = { qty++; tick(); actions.changeQuantityBy(set.setNumber, 1) })
+    QuantityStepper(
+        qty,
+        onFewer = {
+            if (qty > 1) {
+            qty--
+        tick()
+        actions.changeQuantityBy(set.setNumber, -1)
+        }
+        },
+        onMore = {
+            qty++
+        tick()
+        actions.changeQuantityBy(set.setNumber, 1)
+        }
+    )
 }
 
 /** Value tiles above the details — in every design (ValueTiles, core-ui). */
@@ -233,11 +263,13 @@ internal fun LazyListScope.setDetailValueTiles(set: SetView, price: SetPriceView
             pnl = pnlPct,
             pnlAmount = difference?.let { (if (it.positive) "+" else "") + fmtPrice(it) },
             // The server prices the set in its stock condition; without one the plain word.
-            marketLabel = stringResource(when (set.condition) {
+            marketLabel = stringResource(
+                when (set.condition) {
                 Condition.NEW -> R.string.detail_market_new
                 Condition.USED -> R.string.detail_market_used
                 null -> R.string.detail_section_market
-            }),
+            }
+            ),
             modifier = Modifier.padding(horizontal = Spacing.large).padding(bottom = Spacing.medium),
         )
     }
@@ -257,8 +289,10 @@ internal fun LazyListScope.setDetailStatChips(set: SetView) {
             set.minifigs?.let { add(labelMinifigs to "$it")  }
             set.theme?.let    { add(labelTheme    to it)     }
         }
-        if (chips.isNotEmpty()) MetricsSeries(Modifier.padding(horizontal = Spacing.large).padding(bottom = Spacing.medium)) {
+        if (chips.isNotEmpty()) {
+            MetricsSeries(Modifier.padding(horizontal = Spacing.large).padding(bottom = Spacing.medium)) {
             chips.forEach { (label, value) -> StatChipV2(label = label, value = value) }
+        }
         }
     }
 }
@@ -310,7 +344,11 @@ internal fun LazyListScope.setDetailHeroImage(
                         .fillMaxWidth()
                         .height(200.dp)
                         .clip(Shapes.chip)
-                        .clickable(enabled = imageUrl != null, onClickLabel = stringResource(R.string.cd_image_enlarge), role = Role.Button) { onZoom() },
+                        .clickable(
+                            enabled = imageUrl != null,
+                            onClickLabel = stringResource(R.string.cd_image_enlarge),
+                            role = Role.Button
+                        ) { onZoom() },
                     contentScale = ContentScale.Fit,
                     fallbackSize = 64.dp,
                     // White background across the whole card width: the image otherwise stood narrower
@@ -353,7 +391,10 @@ internal fun LazyListScope.setDetailAlarmSection(
             // new condition. That `alarm` hangs on the condition above
             // takes care of this on its own via loading: the list carries both.
             SegmentChoice(
-                options = listOf(Condition.NEW to stringResource(R.string.condition_new), Condition.USED to stringResource(R.string.condition_used)),
+                options = listOf(
+                    Condition.NEW to stringResource(R.string.condition_new),
+                    Condition.USED to stringResource(R.string.condition_used)
+                ),
                 chosen = condition,
                 onChoice = { condition = it },
             )
@@ -372,8 +413,11 @@ internal fun LazyListScope.setDetailAlarmSection(
             // without expanding. The direction only goes along if a threshold is given — otherwise
             // the call would amount to a delete.
             AlarmDirectionChoice(
-                chosen = direction, onChoice = { newValue -> direction = newValue
-                    if (threshold.isNotBlank()) onSet(setNumber, newValue, threshold, condition) },
+                chosen = direction,
+                onChoice = { newValue ->
+                    direction = newValue
+                    if (threshold.isNotBlank()) onSet(setNumber, newValue, threshold, condition)
+                },
             )
             // Below the chips at full width: next to them there was no room left at large font size.
             // Saved after the quiet period in the ViewModel (one call, not per keystroke); the
@@ -382,20 +426,26 @@ internal fun LazyListScope.setDetailAlarmSection(
                 value = threshold,
                 onValueChange = { raw ->
                     val g = NumericInput.price(raw)
-                    threshold = g; onSet(setNumber, direction, g, condition)
+                    threshold = g
+                    onSet(setNumber, direction, g, condition)
                 },
                 singleLine = true,
                 label = { Text(stringResource(R.string.detail_alert_threshold, currency)) },
                 supportingText = {
                     Text(
-                        if (alarm == null) stringResource(R.string.detail_alert_hint)
-                        // The marker says whether it's already been reported — otherwise you'd wonder why no more mail arrives.
-                        else stringResource(
+                        if (alarm == null) {
+                            stringResource(R.string.detail_alert_hint)
+                        } // The marker says whether it's already been reported — otherwise you'd wonder why no more mail arrives.
+                        else {
+                            stringResource(
                             R.string.detail_alert_saved,
-                            stringResource(if (alarm.direction == AlarmDirection.OVER) R.string.detail_alert_above else R.string.detail_alert_below),
+                            stringResource(
+                                if (alarm.direction == AlarmDirection.OVER) R.string.detail_alert_above else R.string.detail_alert_below
+                            ),
                             fmtMoney(alarm.threshold, currency),
                             stringResource(if (alarm.triggered) R.string.detail_alert_fired else R.string.detail_alert_armed),
                         )
+                        }
                     )
                 },
                 keyboardOptions = NumericInput.priceKeyboard(),

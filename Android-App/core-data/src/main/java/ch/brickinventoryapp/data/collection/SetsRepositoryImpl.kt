@@ -49,19 +49,34 @@ internal class SetsRepositoryImpl @Inject constructor(
     private val retry: RetryPolicy,
 ) : SetsRepository, SetsRepository.Trash {
 
-    override suspend fun addSet(setNumber: String, quantity: Int, purchasePrice: Money?,
-                       condition: Condition?, ownerUserId: Int?,
-                       storage: String?): Outcome<SetRecorded> =
-        addSet(EntryRequest(setNumber = setNumber, quantity = quantity, purchasePrice = purchasePrice, condition = condition,
-            owner = ownerUserId, storageLocation = storage))
+    override suspend fun addSet(
+        setNumber: String,
+        quantity: Int,
+        purchasePrice: Money?,
+                       condition: Condition?,
+        ownerUserId: Int?,
+                       storage: String?
+    ): Outcome<SetRecorded> =
+        addSet(
+            EntryRequest(
+                setNumber = setNumber,
+                quantity = quantity,
+                purchasePrice = purchasePrice,
+                condition = condition,
+            owner = ownerUserId,
+                storageLocation = storage
+            )
+        )
 
     override suspend fun addSet(wish: EntryRequest): Outcome<SetRecorded> {
         val setNumber = wish.setNumber
         val request = wish.asRequest()
         val before = store.area()
         var row: SetView? = null
-        val r = store.write(Editing.RecordSet(wish),
-            { AddSetResponse(success = true, action = "gepuffert", setNumber = setNumber) }) { key ->
+        val r = store.write(
+            Editing.RecordSet(wish),
+            { AddSetResponse(success = true, action = "gepuffert", setNumber = setNumber) }
+        ) { key ->
             safeCall { api.addSet(request, key) }.also { a ->
                 if (a is Outcome.Success && a.data.success) row = api.galleryRow(a.data.setNumber)
             }
@@ -73,7 +88,17 @@ internal class SetsRepositoryImpl @Inject constructor(
     override suspend fun setQuantity(setNumber: String, quantity: Int, purchasePrice: Money?, condition: Condition?): Outcome<Int?> =
         // The server may cap (foreign copies stay): its number applies.
         store.caughtUp({ r -> FollowUp.SetQuantitySet(setNumber, r.quantity ?: quantity).takeIf { r.success } }) {
-            safeCall { api.updateSetQuantity(setNumber, UpdateQuantityRequest(quantity = quantity, quantityDelta = null, purchasePrice = purchasePrice?.asDouble(), condition = condition)) }
+            safeCall {
+                api.updateSetQuantity(
+                    setNumber,
+                    UpdateQuantityRequest(
+                        quantity = quantity,
+                        quantityDelta = null,
+                        purchasePrice = purchasePrice?.asDouble(),
+                        condition = condition
+                    )
+                )
+            }
         }.promised({ it.success }) { it.quantity }
 
     /** Change the quantity by [step]; the server computes under the stock lock. */
@@ -92,18 +117,33 @@ internal class SetsRepositoryImpl @Inject constructor(
     }
 
     override fun observeSets(search: String?, theme: String?, storageLocation: String?, sort: SetSort?): Flow<Local<SetView>> =
-        store.observe(Slots.SETS, FilterColumns(searchText = search?.ifBlank { null }, theme = theme?.ifBlank { null },
-            storageLocation = storageLocation?.ifBlank { null })).map { l -> l.copy(list = l.list.sorted(setOrder(sort))) }
+        store.observe(
+            Slots.SETS,
+            FilterColumns(
+                searchText = search?.ifBlank { null },
+                theme = theme?.ifBlank { null },
+            storageLocation = storageLocation?.ifBlank { null }
+            )
+        ).map { l -> l.copy(list = l.list.sorted(setOrder(sort))) }
 
     override suspend fun refreshSets(): Outcome<Unit> =
         store.refreshPaged(Slots.SETS, { r -> r.sets.map { it.asView() } }, { it.total }, retry) { page ->
             safeCall { api.getSets(null, null, null, null, page, GALLERY_PAGE_SIZE) }
         }
 
-    override suspend fun moveSet(setNumber: String, fromUserId: Int?, toUserId: Int,
-                        acquisitionIds: List<Int>?): Outcome<Unit> =
+    override suspend fun moveSet(
+        setNumber: String,
+        fromUserId: Int?,
+        toUserId: Int,
+                        acquisitionIds: List<Int>?
+    ): Outcome<Unit> =
         store.caughtUp({ r -> FollowUp.SetMoved(setNumber, fromUserId, toUserId, acquisitionIds == null).takeIf { r.success } }) {
-            safeCall { api.moveSet(setNumber, MoveSetRequest(fromUserId = fromUserId, toUserId = toUserId, acquisitionIds = acquisitionIds)) }
+            safeCall {
+                api.moveSet(
+                setNumber,
+                MoveSetRequest(fromUserId = fromUserId, toUserId = toUserId, acquisitionIds = acquisitionIds)
+            )
+            }
         }.promised({ it.success }) { }
 
     override suspend fun setSetStorage(setNumber: String, location: String): Outcome<Unit> =

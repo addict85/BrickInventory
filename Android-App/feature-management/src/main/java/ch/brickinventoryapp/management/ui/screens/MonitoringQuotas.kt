@@ -90,7 +90,13 @@ private fun QuotaCard(
                 WithTooltip(stringResource(R.string.cd_edit_limits)) {
                     FilledTonalIconButton(
                         onClick = toggleOnEdit,
-                    ) { Icon(if (edit) Icons.Default.Close else Icons.Default.Edit, stringResource(R.string.cd_edit_limits), Modifier.size(withFont(14.dp))) }
+                    ) {
+                        Icon(
+                        if (edit) Icons.Default.Close else Icons.Default.Edit,
+                        stringResource(R.string.cd_edit_limits),
+                        Modifier.size(withFont(14.dp))
+                    )
+                    }
                 }
             }
 
@@ -151,14 +157,24 @@ private fun RateLimitRow(
                 )
                 }
             } else {
-                Row(verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
-                    if (tight) Icon(Icons.Default.Warning, stringResource(R.string.monitoring_quota_tight),
-                        Modifier.size(14.dp), tint = color)
-                    Text("${rl.count} / ${rl.limit}",
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.tiny)
+                ) {
+                    if (tight) {
+                        Icon(
+                            Icons.Default.Warning,
+                            stringResource(R.string.monitoring_quota_tight),
+                        Modifier.size(14.dp),
+                            tint = color
+                        )
+                    }
+                    Text(
+                        "${rl.count} / ${rl.limit}",
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = color)
+                        color = color
+                    )
                 }
             }
         }

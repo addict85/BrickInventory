@@ -50,6 +50,7 @@ class PreviewWarmerTest {
     private var situation = NetworkState.Kind.WIFI
     private val allowed = mutableMapOf(PrewarmNetwork.WIFI to true, PrewarmNetwork.MOBILE to false, PrewarmNetwork.ROAMING to false)
     private val posed: MutableList<Request> = Collections.synchronizedList(mutableListOf())
+
     /** Runs after every request; this way a test changes the state in the middle of the run. */
     private var afterRequest: () -> Unit = {}
 
@@ -84,8 +85,14 @@ class PreviewWarmerTest {
     @Test
     fun `it fetches only missing thumbnails, each once, reading and marked`() = runTest {
         memory.write(preview(2), "liegt schon".toByteArray())
-        prewarmer.prewarm(listOf(preview(3), preview(3), preview(2),
-            "https://brick.example/api/v2/images/set/4-1"))
+        prewarmer.prewarm(
+            listOf(
+                preview(3),
+                preview(3),
+                preview(2),
+            "https://brick.example/api/v2/images/set/4-1"
+            )
+        )
         assertEquals(listOf(preview(3)), posed.map { it.url.toString() })
         val request = posed.single()
         assertEquals("GET", request.method)
@@ -109,14 +116,29 @@ class PreviewWarmerTest {
 
     @Test
     fun `it starts only on an allowed network and with space`() = runTest {
-        val responses = NetworkState.Kind.entries.associateWith { situation = it; prewarmer.mayStart() }
-        assertEquals("Default here: Wi-Fi only", mapOf(NetworkState.Kind.NO_NETWORK to false, NetworkState.Kind.WIFI to true,
-            NetworkState.Kind.MOBILE to false, NetworkState.Kind.ROAMING to false), responses)
+        val responses = NetworkState.Kind.entries.associateWith {
+            situation = it
+        prewarmer.mayStart()
+        }
+        assertEquals(
+            "Default here: Wi-Fi only",
+            mapOf(
+                NetworkState.Kind.NO_NETWORK to false,
+                NetworkState.Kind.WIFI to true,
+            NetworkState.Kind.MOBILE to false,
+                NetworkState.Kind.ROAMING to false
+            ),
+                responses
+        )
         allowed[PrewarmNetwork.MOBILE] = true
         situation = NetworkState.Kind.MOBILE
         assertTrue("With permission also on mobile data", prewarmer.mayStart())
-        assertEquals("Prewarming goes up to four fifths of the store", 0.8,
-            PreviewMemory.LIMIT_WARM_UP.toDouble() / PreviewMemory.MAX_BYTES, 1e-9)
+        assertEquals(
+            "Prewarming goes up to four fifths of the store",
+            0.8,
+            PreviewMemory.LIMIT_WARM_UP.toDouble() / PreviewMemory.MAX_BYTES,
+            1e-9
+        )
         fillUntilToLimit()
         assertFalse("With a full store nothing starts", prewarmer.mayStart())
     }
@@ -128,12 +150,18 @@ class PreviewWarmerTest {
      */
     @Test
     fun `every network state follows its own permission`() = runTest {
-        val assignment = mapOf(PrewarmNetwork.WIFI to NetworkState.Kind.WIFI, PrewarmNetwork.MOBILE to NetworkState.Kind.MOBILE,
-            PrewarmNetwork.ROAMING to NetworkState.Kind.ROAMING)
+        val assignment = mapOf(
+            PrewarmNetwork.WIFI to NetworkState.Kind.WIFI,
+            PrewarmNetwork.MOBILE to NetworkState.Kind.MOBILE,
+            PrewarmNetwork.ROAMING to NetworkState.Kind.ROAMING
+        )
         assertEquals("every permission has its situation", PrewarmNetwork.entries.toSet(), assignment.keys)
         for (network in PrewarmNetwork.entries) {
             PrewarmNetwork.entries.forEach { allowed[it] = it == network }
-            val started = NetworkState.Kind.entries.filter { situation = it; prewarmer.mayStart() }
+            val started = NetworkState.Kind.entries.filter {
+                situation = it
+            prewarmer.mayStart()
+            }
             assertEquals("only $network allowed", listOf(assignment.getValue(network)), started)
         }
     }

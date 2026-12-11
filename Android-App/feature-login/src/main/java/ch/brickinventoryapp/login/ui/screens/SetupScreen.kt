@@ -85,7 +85,8 @@ public fun SetupScreen(
     fun save() {
         touched = true
         if (url.isBlank() || addresses.addressError(url, development) != null || check == SetupCheck.Running) return
-        keyboard?.hide(); onSave(addresses.normalize(url))
+        keyboard?.hide()
+        onSave(addresses.normalize(url))
     }
 
     if (showScanner) {
@@ -133,13 +134,25 @@ public fun SetupScreen(
     ) {
         Spacer(Modifier.height(Spacing.huge))
         ScanChoice(main = url.isBlank() || error != null, scanInvalid = scanInvalid) {
-            scanInvalid = false; showScanner = true
+            scanInvalid = false
+            showScanner = true
         }
         Spacer(Modifier.height(Spacing.large))
         val focus = remember { FocusRequester() }
-        AddressCard(AddressInput(url, error, touched, check, focus), onUrl = { url = it; if (check != SetupCheck.Running) onEdit() },
-            onLeft = { if (url.isNotBlank()) touched = true }, save = ::save) {
-            CheckResult(check, onChange = { onEdit(); focus.requestFocus() }, onAnyway = { onSaveAnyway(addresses.normalize(url)) }) }
+        AddressCard(
+            AddressInput(url, error, touched, check, focus),
+            onUrl = {
+                url = it
+            if (check != SetupCheck.Running) onEdit()
+            },
+            onLeft = { if (url.isNotBlank()) touched = true },
+            save = ::save
+        ) {
+            CheckResult(check, onChange = {
+                onEdit()
+            focus.requestFocus()
+            }, onAnyway = { onSaveAnyway(addresses.normalize(url)) })
+        }
         SetupFooter()
     }
 }
@@ -153,30 +166,44 @@ public fun SetupScreen(
 private fun LegacyStockCard(currentUrl: String) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(Modifier.padding(Spacing.large), horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-            Icon(Icons.Default.Lock, null, Modifier.size(withFont(24.dp)),
-                tint = MaterialTheme.colorScheme.primary)
+            Icon(
+                Icons.Default.Lock,
+                null,
+                Modifier.size(withFont(24.dp)),
+                tint = MaterialTheme.colorScheme.primary
+            )
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 Text(stringResource(R.string.setup_legacy_stock_title), fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.setup_legacy_stock_text, currentUrl),
-                    style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(R.string.setup_legacy_stock_text, currentUrl),
+                    style = MaterialTheme.typography.bodyMedium
+                )
                 listOf(R.string.setup_legacy_stock_step_qr, R.string.setup_legacy_stock_step_address)
                     .forEachIndexed { i, step ->
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
                             // A fixed digit column with tabular figures: "1." is narrower than
                             // "2.", and the steps started at different distances from the left.
-                            Text("${i + 1}.", Modifier.width(withFont(20.dp)),
+                            Text(
+                                "${i + 1}.",
+                                Modifier.width(withFont(20.dp)),
                                 style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                                fontWeight = FontWeight.SemiBold)
+                                fontWeight = FontWeight.SemiBold
+                            )
                             Text(stringResource(step), style = MaterialTheme.typography.bodyMedium)
                         }
                     }
-                Text(stringResource(R.string.setup_legacy_stock_after), style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.setup_legacy_stock_after),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
@@ -208,9 +235,12 @@ private fun ScanChoice(main: Boolean, scanInvalid: Boolean, onScan: () -> Unit) 
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         HorizontalDivider(Modifier.weight(1f))
         // The spacing comes from the padding, not from spaces in the text; otherwise the lines would touch.
-        Text(stringResource(R.string.setup_or_manual), style = MaterialTheme.typography.labelSmall,
+        Text(
+            stringResource(R.string.setup_or_manual),
+            style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = Spacing.medium))
+            modifier = Modifier.padding(horizontal = Spacing.medium)
+        )
         HorizontalDivider(Modifier.weight(1f))
     }
 }
@@ -229,8 +259,13 @@ private class AddressInput(
  * elevation like every card in the app, inner spacing from the scale.
  */
 @Composable
-private fun AddressCard(input: AddressInput, onUrl: (String) -> Unit, onLeft: () -> Unit, save: () -> Unit,
-                        result: @Composable () -> Unit) {
+private fun AddressCard(
+    input: AddressInput,
+    onUrl: (String) -> Unit,
+    onLeft: () -> Unit,
+    save: () -> Unit,
+                        result: @Composable () -> Unit
+) {
     val shown = input.error.takeIf { input.touched }
     val running = input.check == SetupCheck.Running
     var focused by remember { mutableStateOf(false) }
@@ -262,14 +297,17 @@ private fun AddressCard(input: AddressInput, onUrl: (String) -> Unit, onLeft: ()
             // Filled: tonal, it sat almost invisible on the card (1.02:1) and looked active
             // when it was actually disabled. Disabled, it stays pale until the address is valid.
             Button(
-                onClick = save, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                onClick = save,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 enabled = input.url.isNotBlank() && input.error == null && !running,
             ) {
                 if (running) {
                     CircularProgressIndicator(Modifier.size(withFont(18.dp)), strokeWidth = 2.dp)
                     Spacer(Modifier.width(Spacing.small))
                     Text(stringResource(R.string.setup_checking), fontWeight = FontWeight.Bold)
-                } else Text(stringResource(R.string.setup_continue), fontWeight = FontWeight.Bold)
+                } else {
+                    Text(stringResource(R.string.setup_continue), fontWeight = FontWeight.Bold)
+                }
             }
             result()
         }
@@ -292,8 +330,10 @@ private fun CheckResult(check: SetupCheck, onChange: () -> Unit, onAnyway: () ->
     ErrorMessage(text, style = MaterialTheme.typography.bodyMedium)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.small, Alignment.End)) {
         TextButton(onClick = onChange) { Text(stringResource(R.string.setup_change_address)) }
-        if (check != SetupCheck.NotBrickInventory) OutlinedButton(onClick = onAnyway) {
+        if (check != SetupCheck.NotBrickInventory) {
+            OutlinedButton(onClick = onAnyway) {
             Text(stringResource(R.string.setup_save_anyway))
+        }
         }
     }
 }
@@ -308,8 +348,11 @@ private fun AddressHint(error: AddressError?) {
         AddressError.EXTRA -> R.string.setup_url_extra
         null -> R.string.setup_url_supporting
     }
-    if (error != null) Text(stringResource(text), color = MaterialTheme.colorScheme.error)
-    else Text(stringResource(text))
+    if (error != null) {
+        Text(stringResource(text), color = MaterialTheme.colorScheme.error)
+    } else {
+        Text(stringResource(text))
+    }
 }
 
 /** App lock and build number below the address card. */
@@ -322,8 +365,11 @@ private fun ColumnScope.SetupFooter() {
         AppCard {
             Column(Modifier.padding(Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 AppLockChoice(lock)
-                Text(stringResource(R.string.app_lock_set_up), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.app_lock_set_up),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
@@ -344,6 +390,9 @@ private fun ColumnScope.SetupFooter() {
 /** Filled as the main action, otherwise tonal: there is always only ONE filled action. */
 @Composable
 private fun MainButton(main: Boolean, onClick: () -> Unit, modifier: Modifier, content: @Composable RowScope.() -> Unit) {
-    if (main) Button(onClick = onClick, modifier = modifier, content = content)
-    else FilledTonalButton(onClick = onClick, modifier = modifier, content = content)
+    if (main) {
+        Button(onClick = onClick, modifier = modifier, content = content)
+    } else {
+        FilledTonalButton(onClick = onClick, modifier = modifier, content = content)
+    }
 }

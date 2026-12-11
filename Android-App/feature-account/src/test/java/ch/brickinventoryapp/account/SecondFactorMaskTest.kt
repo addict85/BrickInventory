@@ -126,8 +126,11 @@ class SecondFactorMaskTest {
         (compose.activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE) != 0
 
     private val key = "JBSWY3DPEHPK3PXP"
-    private val setup = SecondFactorUiState(active = false, secret = key,
-        otpauth = "otpauth://totp/Brick:brickfan?secret=$key")
+    private val setup = SecondFactorUiState(
+        active = false,
+        secret = key,
+        otpauth = "otpauth://totp/Brick:brickfan?secret=$key"
+    )
     private val codes = SecondFactorUiState(active = true, codes = listOf("aaaa-bbbb", "cccc-dddd"))
 
     @Test
@@ -177,14 +180,20 @@ class SecondFactorMaskTest {
     fun `the emergency codes can be shared without filling the clipboard`() {
         uiState.value = codes
         show()
-        assertEquals("nothing is shared before the tap", null,
-            Shadows.shadowOf(compose.activity).peekNextStartedActivity())
+        assertEquals(
+            "nothing is shared before the tap",
+            null,
+            Shadows.shadowOf(compose.activity).peekNextStartedActivity()
+        )
         button(R.string.zf_share).performScrollTo().performClick()
         compose.waitForIdle()
         val selection = Shadows.shadowOf(compose.activity).nextStartedActivity
         assertEquals(Intent.ACTION_CHOOSER, selection?.action)
-        val send = IntentCompat.getParcelableExtra(selection!!, Intent.EXTRA_INTENT,
-            Intent::class.java)
+        val send = IntentCompat.getParcelableExtra(
+            selection!!,
+            Intent.EXTRA_INTENT,
+            Intent::class.java
+        )
         assertEquals(Intent.ACTION_SEND, send?.action)
         assertEquals("aaaa-bbbb\ncccc-dddd", send?.getStringExtra(Intent.EXTRA_TEXT))
         val store = compose.activity.getSystemService(ClipboardManager::class.java)
@@ -239,8 +248,11 @@ class SecondFactorMaskTest {
         uiState.value = setup
         level.value = 32
         show()
-        assertEquals("below API 33 no button to copy", 0,
-            compose.onAllNodes(hasText(text(R.string.zf_copy_key))).fetchSemanticsNodes().size)
+        assertEquals(
+            "below API 33 no button to copy",
+            0,
+            compose.onAllNodes(hasText(text(R.string.zf_copy_key))).fetchSemanticsNodes().size
+        )
         level.value = 33
         compose.waitForIdle()
         button(R.string.zf_copy_key).performScrollTo().performClick()
@@ -252,8 +264,11 @@ class SecondFactorMaskTest {
 
     @Test
     fun `the step indicator names step and name`() {
-        val je = listOf(SecondFactorUiState(active = false) to (1 to R.string.zf_step_password),
-            setup to (2 to R.string.zf_step_app_title), codes to (3 to R.string.zf_step_codes))
+        val je = listOf(
+            SecondFactorUiState(active = false) to (1 to R.string.zf_step_password),
+            setup to (2 to R.string.zf_step_app_title),
+            codes to (3 to R.string.zf_step_codes)
+        )
         show()
         for ((step, expected) in je) {
             uiState.value = step
@@ -280,8 +295,10 @@ class SecondFactorMaskTest {
         show()
         button(R.string.zf_open_app).performScrollTo().performClick()
         compose.waitForIdle()
-        compose.onNode(hasText(text(R.string.zf_no_app)) and SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion),
-            useUnmergedTree = true).assertExists()
+        compose.onNode(
+            hasText(text(R.string.zf_no_app)) and SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion),
+            useUnmergedTree = true
+        ).assertExists()
     }
 
     @Test
@@ -300,12 +317,18 @@ class SecondFactorMaskTest {
     @Test
     fun `at 200 percent font no text wraps in the middle of a word`() {
         val je = listOf(
-            SecondFactorUiState(active = false) to listOf(R.string.zf_required_title, R.string.zf_required_short,
-                R.string.common_learn_more, R.string.zf_required_password, R.string.setup_continue, R.string.settings_logout),
-            setup to listOf(R.string.zf_required_title, R.string.zf_step_type, R.string.zf_open_app, R.string.zf_open_app_hint,
-                R.string.zf_copy_key, R.string.zf_confirm),
-            codes to listOf(R.string.zf_required_codes_title, R.string.zf_codes_hint,
-                R.string.zf_share, R.string.zf_codes_saved, R.string.zf_required_next),
+            SecondFactorUiState(active = false) to listOf(
+                R.string.zf_required_title, R.string.zf_required_short,
+                R.string.common_learn_more, R.string.zf_required_password, R.string.setup_continue, R.string.settings_logout
+            ),
+            setup to listOf(
+                R.string.zf_required_title, R.string.zf_step_type, R.string.zf_open_app, R.string.zf_open_app_hint,
+                R.string.zf_copy_key, R.string.zf_confirm
+            ),
+            codes to listOf(
+                R.string.zf_required_codes_title, R.string.zf_codes_hint,
+                R.string.zf_share, R.string.zf_codes_saved, R.string.zf_required_next
+            ),
         )
         show(font = 2f)
         val broken = mutableListOf<String>()
@@ -320,8 +343,10 @@ class SecondFactorMaskTest {
     /** The layout of the text node with exactly [text] (not a field that carries it). */
     private fun layout(text: String): TextLayoutResult {
         val node = compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes()
-            .first { n -> n.config.getOrNull(SemanticsProperties.EditableText) == null &&
-                n.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null }
+            .first { n ->
+                n.config.getOrNull(SemanticsProperties.EditableText) == null &&
+                n.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null
+            }
         val outcome = mutableListOf<TextLayoutResult>()
         node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(outcome)
         return outcome.single()

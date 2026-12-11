@@ -36,8 +36,15 @@ class ServerStartLoginTest {
     val compose = createComposeRule()
 
     private val ctx: Context = ApplicationProvider.getApplicationContext()
-    private var start by mutableStateOf<StartStateView?>(StartStateView(ready = false,
-        step = listOf(TextPartView("csv_parts"), TextPartView("csv_rows", mapOf("k" to "250"))), undercut = null, progress = 2.0, total = 5))
+    private var start by mutableStateOf<StartStateView?>(
+        StartStateView(
+        ready = false,
+        step = listOf(TextPartView("csv_parts"), TextPartView("csv_rows", mapOf("k" to "250"))),
+        undercut = null,
+        progress = 2.0,
+        total = 5
+    )
+    )
     private var loggedIn by mutableStateOf(false)
     private var jumps = 0
 

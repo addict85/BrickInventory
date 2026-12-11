@@ -57,8 +57,11 @@ class VoucherPrivacyScreenDisplayTest {
             texts = NumbersTexts,
             reader = object : FileReader { override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null },
             messages = MessageChannel(),
-            account = testAccountRepository(paths.onTick()), SavedStateHandle(),
-            session = testSession(), passkeyOrigin = testPasskeyOrigin())
+            account = testAccountRepository(paths.onTick()),
+            SavedStateHandle(),
+            session = testSession(),
+            passkeyOrigin = testPasskeyOrigin()
+        )
         val visible = mutableStateOf(true)
         compose.setContent {
             BrickInventoryManagerTheme {

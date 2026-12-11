@@ -49,7 +49,10 @@ class RekeyAfterScreenLockTest {
     private fun start(saved: String): String {
         if (!vault.stale(saved)) return saved
         val clear = (vault.open(saved) as VaultFinding.Readable).plaintext
-        return vault.encrypt(clear).also { check(!vault.stale(it)); vault.forgetLegacyStock() }
+        return vault.encrypt(clear).also {
+            check(!vault.stale(it))
+        vault.forgetLegacyStock()
+        }
     }
 
     @Test

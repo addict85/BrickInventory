@@ -69,19 +69,36 @@ public fun PasswordSwitchFields(
     // Too short and different show up while typing already, empty only after submitting.
     val newWrong = PasswordFieldError.NEW in error || (newValue.isNotEmpty() && passwordToShort(newValue))
     val different = PasswordFieldError.RETRY in error || (retried.isNotEmpty() && retried != newValue)
-    if (current != null) PasswordField(current, onCurrent, stringResource(R.string.account_password_current),
+    if (current != null) {
+        PasswordField(
+        current,
+            onCurrent,
+            stringResource(R.string.account_password_current),
         Modifier.fillMaxWidth().focusRequester(check.focus.getValue(PasswordFieldError.CURRENT)),
         hint = if (currentMissing) stringResource(R.string.login_password_missing) else null,
-        faulty = currentMissing, imeAction = ImeAction.Next, keyboardActions = next)
-    PasswordField(newValue, onNew, stringResource(R.string.account_password_new),
+        faulty = currentMissing,
+            imeAction = ImeAction.Next,
+            keyboardActions = next
+    )
+    }
+    PasswordField(
+        newValue, onNew, stringResource(R.string.account_password_new),
         Modifier.fillMaxWidth().focusRequester(check.focus.getValue(PasswordFieldError.NEW)),
         kind = PasswordKind.NEW,
-        hint = if (newWrong) stringResource(R.string.register_password_short)
-                  else pluralStringResource(R.plurals.password_at_least, PASSWORD_MIN_CHARS, PASSWORD_MIN_CHARS),
-        faulty = newWrong, imeAction = ImeAction.Next, keyboardActions = next)
-    PasswordField(retried, onRepeated, stringResource(R.string.register_password_repeat),
+        hint = if (newWrong) {
+            stringResource(R.string.register_password_short)
+        } else {
+            pluralStringResource(R.plurals.password_at_least, PASSWORD_MIN_CHARS, PASSWORD_MIN_CHARS)
+        },
+        faulty = newWrong, imeAction = ImeAction.Next, keyboardActions = next
+    )
+    PasswordField(
+        retried,
+        onRepeated,
+        stringResource(R.string.register_password_repeat),
         Modifier.fillMaxWidth().focusRequester(check.focus.getValue(PasswordFieldError.RETRY)),
         kind = PasswordKind.RETRY,
         hint = if (different) stringResource(R.string.start_password_different) else null,
-        faulty = different)
+        faulty = different
+    )
 }

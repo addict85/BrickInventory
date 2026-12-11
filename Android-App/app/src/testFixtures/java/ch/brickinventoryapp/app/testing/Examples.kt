@@ -56,38 +56,129 @@ object Examples {
 
     /** One server per test; [close] tears it down again. */
     class World(texts: Texts = NumbersTexts) : SampleWorld(texts) {
-        fun gallery(handle: SavedStateHandle = SavedStateHandle()) = t.track(GalleryViewModel(t.area(), t.scrollMemory, t.sets(),
-            t.accountView, GalleryFigures(testFinancesRepository(t.api), t.changes), handle)).shown { it.galleryState }.shown { it.prices }
-        fun parts(handle: SavedStateHandle = SavedStateHandle()) = t.track(PartsViewModel(t.area(), t.changes, t.scrollMemory, testPartsRepository(t.api), t.accountView, handle)).shown { it.partsState }
-        fun figures(handle: SavedStateHandle = SavedStateHandle()) = t.track(MinifigsViewModel(t.area(), t.changes, testMinifigsRepository(t.api), t.accountView, handle)).shown { it.minifigsState }
+        fun gallery(handle: SavedStateHandle = SavedStateHandle()) = t.track(
+            GalleryViewModel(
+            t.area(),
+            t.scrollMemory,
+            t.sets(),
+            t.accountView,
+            GalleryFigures(testFinancesRepository(t.api), t.changes),
+            handle
+        )
+        ).shown { it.galleryState }.shown { it.prices }
+        fun parts(
+            handle: SavedStateHandle = SavedStateHandle()
+        ) = t.track(
+            PartsViewModel(t.area(), t.changes, t.scrollMemory, testPartsRepository(t.api), t.accountView, handle)
+        ).shown { it.partsState }
+        fun figures(
+            handle: SavedStateHandle = SavedStateHandle()
+        ) = t.track(MinifigsViewModel(t.area(), t.changes, testMinifigsRepository(t.api), t.accountView, handle)).shown { it.minifigsState }
         fun finances(handle: SavedStateHandle = SavedStateHandle()) =
-            t.track(FinanceViewModel(t.area(), t.changes, testFinancesRepository(t.api), handle, InMemoryChartPeriod())).shown { it.financeState }
-        fun wantedList(handle: SavedStateHandle = SavedStateHandle()) = t.track(WantedListViewModel(t.area(), t.wantedList(), t.alerts(), t.accountView, WantedItemDetail(testCatalogRepository(t.api), t.wantedList(), testFinancesRepository(t.api)), ScanLookup(t.setCatalog(), testCatalogRepository(t.api)), handle)).shown { it.wantedState }
-        fun setDetail(handle: SavedStateHandle = SavedStateHandle(mapOf("setNumber" to SET))) = t.track(SetDetailViewModel(t.area(), t.sets(), SetDetailSources(t.setCatalog(), testFinancesRepository(t.api), testHouseholdRepository(t.api), t.alerts()), t.setFiles(),
-            noFiles, handle)).shown { it.setDetailState }
+            t.track(
+                FinanceViewModel(t.area(), t.changes, testFinancesRepository(t.api), handle, InMemoryChartPeriod())
+            ).shown { it.financeState }
+        fun wantedList(
+            handle: SavedStateHandle = SavedStateHandle()
+        ) = t.track(
+            WantedListViewModel(
+                t.area(),
+                t.wantedList(),
+                t.alerts(),
+                t.accountView,
+                WantedItemDetail(testCatalogRepository(t.api), t.wantedList(), testFinancesRepository(t.api)),
+                ScanLookup(t.setCatalog(), testCatalogRepository(t.api)),
+                handle
+            )
+        ).shown { it.wantedState }
+        fun setDetail(
+            handle: SavedStateHandle = SavedStateHandle(mapOf("setNumber" to SET))
+        ) = t.track(
+            SetDetailViewModel(
+            t.area(),
+            t.sets(),
+            SetDetailSources(t.setCatalog(), testFinancesRepository(t.api), testHouseholdRepository(t.api), t.alerts()),
+            t.setFiles(),
+            noFiles,
+            handle
+        )
+        ).shown { it.setDetailState }
 
         /** The build list without network: [resolve] delivers name and parts per set number. */
-        fun buildList(handle: SavedStateHandle = SavedStateHandle(), resolve: (String) -> Pair<String, List<PlPart>> = { error("nothing to resolve") }) =
-            t.track(PartListViewModel(t.session, t.hints, object : PartListsSource {
+        fun buildList(
+            handle: SavedStateHandle = SavedStateHandle(),
+            resolve: (String) -> Pair<String, List<PlPart>> = { error("nothing to resolve") }
+        ) =
+            t.track(
+                PartListViewModel(
+                    t.session,
+                    t.hints,
+                    object : PartListsSource {
                 override suspend fun resolveSetOn(setNumber: String, serverUrl: String) = Outcome.Success(resolve(setNumber))
                 override suspend fun withInventory(parts: List<PlPart>, onlyLose: Boolean, withSubAccounts: Boolean) = parts
                 override fun sorted(parts: Collection<PlPart>) = parts.toList()
-            }, object : PartListsExport {
+            },
+                object : PartListsExport {
                 override val progress = flowOf<PdfProgress?>(null)
                 override suspend fun generate(job: PartListJob): ExportResult =
                     ExportResult.Failure(PdfFailure.Fetch(Outcome.Failure.Network()))
                 override fun open(chooserTitle: String) = Unit
-            }, handle))
+            },
+                handle
+                )
+            )
 
-        fun entry(handle: SavedStateHandle = SavedStateHandle()) = t.track(EntryViewModel(t.area(), testSetsRepository(t.api), ScanLookup(t.setCatalog(), testCatalogRepository(t.api)), t.wantedList(), object : SetCreator {
-                override fun create(setNumber: String, quantity: Int, purchasePrice: Money?, condition: Condition?,
-                                    ownerUserId: Int?, storage: String?): Flow<SetCreateStep> = emptyFlow()
-            }, handle))
-        fun settings() = t.track(SettingsViewModel(t.area(), t.sync, testAccountRepository(t.api, t.io),
-            t.alerts(), testPartsRepository(t.api))).shown { it.storageState }.shown { it.alarmOverview }
-        fun purchases() = t.track(PurchasesViewModel(t.area(), t.changes, testHouseholdRepository(t.api),
-            testFinancesRepository(t.api), testPartsRepository(t.api), testMinifigsRepository(t.api)))
-        fun vouchers(handle: SavedStateHandle = SavedStateHandle()) = t.track(VoucherViewModel(testVouchersRepository(t.api), texts,
-            noFiles, t.messages, testAccountRepository(t.api, t.io), handle, t.session, testPasskeyOrigin())).shown { it.state }
+        fun entry(handle: SavedStateHandle = SavedStateHandle()) = t.track(
+            EntryViewModel(
+                t.area(),
+                testSetsRepository(
+            t.api
+        ),
+            ScanLookup(t.setCatalog(), testCatalogRepository(t.api)),
+                t.wantedList(),
+                object : SetCreator {
+                override fun create(
+                    setNumber: String,
+                    quantity: Int,
+                    purchasePrice: Money?,
+                    condition: Condition?,
+                                    ownerUserId: Int?,
+                    storage: String?
+                ): Flow<SetCreateStep> = emptyFlow()
+            },
+                handle
+            )
+        )
+        fun settings() = t.track(
+            SettingsViewModel(
+            t.area(),
+            t.sync,
+            testAccountRepository(t.api, t.io),
+            t.alerts(),
+            testPartsRepository(t.api)
+        )
+        ).shown { it.storageState }.shown { it.alarmOverview }
+        fun purchases() = t.track(
+            PurchasesViewModel(
+            t.area(),
+            t.changes,
+            testHouseholdRepository(t.api),
+            testFinancesRepository(t.api),
+            testPartsRepository(t.api),
+            testMinifigsRepository(t.api)
+        )
+        )
+        fun vouchers(handle: SavedStateHandle = SavedStateHandle()) = t.track(
+            VoucherViewModel(
+            testVouchersRepository(t.api),
+            texts,
+            noFiles,
+            t.messages,
+            testAccountRepository(t.api, t.io),
+            handle,
+            t.session,
+            testPasskeyOrigin()
+        )
+        ).shown { it.state }
     }
 }

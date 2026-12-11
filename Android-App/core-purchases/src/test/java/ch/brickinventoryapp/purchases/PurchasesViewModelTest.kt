@@ -65,8 +65,16 @@ class PurchasesViewModelTest {
     private lateinit var paths: PathServer
     private lateinit var t: TestServices
 
-    private fun vm() = t.track(PurchasesViewModel(t.area(), t.changes, t.household(),
-        testFinancesRepository(t.api), testPartsRepository(t.api), testMinifigsRepository(t.api)))
+    private fun vm() = t.track(
+        PurchasesViewModel(
+        t.area(),
+        t.changes,
+        t.household(),
+        testFinancesRepository(t.api),
+        testPartsRepository(t.api),
+        testMinifigsRepository(t.api)
+    )
+    )
 
     @Before
     fun setUp() {
@@ -181,7 +189,10 @@ class PurchasesViewModelTest {
         // 3002 has no history on the test server: it stays empty, instead of
         // keeping on showing 3001's.
         vm.loadManualAcquisitions(ItemKind.PART, "3002", 5)
-        assertTrue("list of 3002", vm.manDetailState.value.itemId == "3002" && !vm.manDetailState.value.purchasesFetch.loading && !vm.manDetailState.value.historyFetch.loading)
+        assertTrue(
+            "list of 3002",
+            vm.manDetailState.value.itemId == "3002" && !vm.manDetailState.value.purchasesFetch.loading && !vm.manDetailState.value.historyFetch.loading
+        )
         assertNull(vm.manDetailState.value.priceHistory)
     }
 

@@ -88,8 +88,15 @@ class PriceAlertsDisplayTest {
         {"set_number":"10179-1","condition":"N","direction":"below","threshold":900.0,"currency_code":"CHF",
          "name":"Ultimate Falcon","owns":false,"triggered":true}]}"""
 
-    private fun settings() = world.t.track(SettingsViewModel(world.t.area(), world.t.sync, testAccountRepository(world.t.api, world.t.io),
-        world.t.alerts(), testPartsRepository(world.t.api)))
+    private fun settings() = world.t.track(
+        SettingsViewModel(
+        world.t.area(),
+        world.t.sync,
+        testAccountRepository(world.t.api, world.t.io),
+        world.t.alerts(),
+        testPartsRepository(world.t.api)
+    )
+    )
 
     /** Shows the overview and waits until it has fetched its alerts; [opened] collects clicks on sets. */
     private fun show(
@@ -103,9 +110,15 @@ class PriceAlertsDisplayTest {
         compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
                 Surface(color = MaterialTheme.colorScheme.background) {
-                    PriceAlarmsRoute(vm = vm, imageLoader = images, serverUrl = server,
-                        snackbarHostState = remember { SnackbarHostState() }, onSetClick = { opened += it },
-                        onBack = {}, reportToggle = {})
+                    PriceAlarmsRoute(
+                        vm = vm,
+                        imageLoader = images,
+                        serverUrl = server,
+                        snackbarHostState = remember { SnackbarHostState() },
+                        onSetClick = { opened += it },
+                        onBack = {},
+                        reportToggle = {}
+                    )
                 }
             }
         }
@@ -156,7 +169,9 @@ class PriceAlertsDisplayTest {
     @Test
     fun `the two states say in both languages without color and symbol what applies`() {
         for (language in listOf("de", "en")) {
-            val c = ctx.createConfigurationContext(Configuration(ctx.resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) })
+            val c = ctx.createConfigurationContext(
+                Configuration(ctx.resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) }
+            )
             val active = c.getString(R.string.alerts_armed)
             val triggered = c.getString(R.string.alerts_fired)
             assertNotEquals("both states are called the same in $language", active.lowercase(), triggered.lowercase())
@@ -173,7 +188,12 @@ class PriceAlertsDisplayTest {
     fun `a row shows the set's preview from the server like the finances`() {
         val asked = mutableListOf<String>()
         val images = ImageLoader.Builder(ctx).components {
-            add(Interceptor { chain -> asked += chain.request.data.toString(); ErrorResult(null, chain.request, IOException("test")) })
+            add(
+                Interceptor { chain ->
+                asked += chain.request.data.toString()
+            ErrorResult(null, chain.request, IOException("test"))
+            }
+            )
         }.coroutineContext(Dispatchers.Main.immediate).interceptorCoroutineContext(Dispatchers.Main.immediate).build()
         show(images = images, server = "http://nas:3000")
         wait("image") { asked.isNotEmpty() }

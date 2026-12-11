@@ -26,7 +26,9 @@ import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.uiinventory.ui.ConditionToggle
 
 /** What the cache section triggers; MonitoringRoute wires up the ViewModels. */
-@Suppress("LongParameterList") // The parameter object that keeps the screen's signature short; splitting it would bring the loose values back.
+@Suppress(
+    "LongParameterList"
+) // The parameter object that keeps the screen's signature short; splitting it would bring the loose values back.
 public class CacheEvents(
     public val defaultState: (Condition) -> Unit,
     public val clearStore: () -> Unit,
@@ -125,8 +127,14 @@ private fun CacheCard(
             // With a confirmation prompt: every rebuild costs requests from the shared
             // daily quota; a mistake takes quota away from everyone else.
             CacheClearButtons(
-                onPrices = { clearEverything = false; showClearQuestion = true },
-                onEverything = { clearEverything = true; showClearQuestion = true },
+                onPrices = {
+                    clearEverything = false
+                showClearQuestion = true
+                },
+                onEverything = {
+                    clearEverything = true
+                showClearQuestion = true
+                },
             )
         }
     }
@@ -182,9 +190,11 @@ private fun DefaultStateRow(defaultCondition: Condition, onSelect: (Condition) -
     // Label above the choice: next to it, the choice had so little width left that
     // „Gebraucht“ wrapped mid-word.
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        Text(stringResource(R.string.monitoring_default_condition),
+        Text(
+            stringResource(R.string.monitoring_default_condition),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         ConditionToggle(selected = defaultCondition, onSelect = onSelect)
     }
 }
@@ -198,13 +208,17 @@ private fun PreviewStoreRow(storeBytes: Long, clearOn: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(Spacing.small),
     ) {
         Text(
-            stringResource(R.string.monitoring_preview_store,
-                storeBytes / (1024 * 1024)),
+            stringResource(
+                R.string.monitoring_preview_store,
+                storeBytes / (1024 * 1024)
+            ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = clearOn) { Text(stringResource(R.string.monitoring_preview_clear), style = MaterialTheme.typography.labelMedium) }
+        TextButton(
+            onClick = clearOn
+        ) { Text(stringResource(R.string.monitoring_preview_clear), style = MaterialTheme.typography.labelMedium) }
     }
 }
 
@@ -215,9 +229,11 @@ private fun PreviewStoreRow(storeBytes: Long, clearOn: () -> Unit) {
  */
 @Composable
 private fun PrewarmNetworkChoice(networks: Map<PrewarmNetwork, Boolean>, onNetwork: (PrewarmNetwork, Boolean) -> Unit) {
-    Text(stringResource(R.string.monitoring_prewarm_network),
+    Text(
+        stringResource(R.string.monitoring_prewarm_network),
         style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant)
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
     for ((network, text) in listOf(
         PrewarmNetwork.WIFI to R.string.monitoring_prewarm_wifi,
         PrewarmNetwork.MOBILE to R.string.monitoring_prewarm_mobile,
@@ -236,7 +252,9 @@ private fun PrewarmNetworkChoice(networks: Map<PrewarmNetwork, Boolean>, onNetwo
     // A measured Wi-Fi — another phone's hotspot —
     // counts as mobile data. This is stated here because otherwise it
     // looks like a broken switch: "But I'm on Wi-Fi."
-    Text(stringResource(R.string.monitoring_prewarm_hint),
+    Text(
+        stringResource(R.string.monitoring_prewarm_hint),
         style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant)
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }

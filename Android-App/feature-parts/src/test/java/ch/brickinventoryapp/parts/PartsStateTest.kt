@@ -49,16 +49,22 @@ class PartsStateTest {
 
     @Test
     fun `a failed side fetch leaves the list and offers the retry`() = runTest {
-        val st = partsState(flowOf(PartsFilter()), flowOf(Revalidated(lists, Load.Data(Unit))),
-            flowOf(PartsExtras(Fetched<PartsMetricsView?>(null, failure), ok(emptyList()), ok(emptyList()), ok(emptyList())))).first()
+        val st = partsState(
+            flowOf(PartsFilter()),
+            flowOf(Revalidated(lists, Load.Data(Unit))),
+            flowOf(PartsExtras(Fetched<PartsMetricsView?>(null, failure), ok(emptyList()), ok(emptyList()), ok(emptyList())))
+        ).first()
         assertEquals(listOf("3001"), st.parts.map { it.partNumber })
         assertEquals(failure, st.extrasFetch)
     }
 
     @Test
     fun `a never loaded source shows nothing and empties nothing`() = runTest {
-        val st = partsState(flowOf(PartsFilter()), flowOf(Revalidated(lists.copy(state = null), Load.Loads)),
-            flowOf(PartsExtras(ok(null), ok(emptyList()), ok(emptyList()), ok(emptyList())))).first()
+        val st = partsState(
+            flowOf(PartsFilter()),
+            flowOf(Revalidated(lists.copy(state = null), Load.Loads)),
+            flowOf(PartsExtras(ok(null), ok(emptyList()), ok(emptyList()), ok(emptyList())))
+        ).first()
         assertTrue(st.parts.isEmpty())
         assertNull("manual parts not known yet", st.manualParts)
     }
@@ -66,8 +72,12 @@ class PartsStateTest {
     @Test
     fun `the figure list does not wait for the key figures and a failure leaves it`() = runTest {
         val figures = Local(listOf(TwoLists(listOf(FigureView(figNumber = "sw0001")), emptyList<ManualMinifigView>())), 2L)
-        val st = figuresState(flowOf("han"), flowOf(ListView.TABLE), flowOf(Revalidated(figures, Load.Data(Unit, 2L))),
-            flowOf(Fetched<MinifigsMetricsView>(null, failure))).first()
+        val st = figuresState(
+            flowOf("han"),
+            flowOf(ListView.TABLE),
+            flowOf(Revalidated(figures, Load.Data(Unit, 2L))),
+            flowOf(Fetched<MinifigsMetricsView>(null, failure))
+        ).first()
         assertEquals(listOf("sw0001"), st.minifigs.map { it.figNumber })
         assertEquals(failure, st.metricsFetch)
         assertEquals("offline with its time", 2L, st.minifigsOfflineStatus)

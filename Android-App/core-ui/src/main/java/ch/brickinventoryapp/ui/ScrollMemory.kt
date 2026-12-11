@@ -114,7 +114,10 @@ public fun ScrollPositionKeeper(
 
     LaunchedEffect(scrollState.maxValue) {
         if (restored) return@LaunchedEffect
-        if (target <= 0) { restored = true; return@LaunchedEffect }
+        if (target <= 0) {
+            restored = true
+        return@LaunchedEffect
+        }
         if (scrollState.maxValue < target) return@LaunchedEffect
         scrollState.scrollTo(target)
         restored = true

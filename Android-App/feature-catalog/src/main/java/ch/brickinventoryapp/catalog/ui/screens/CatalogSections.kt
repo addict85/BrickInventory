@@ -44,7 +44,12 @@ import ch.brickinventoryapp.ui.theme.Spacing
  * a long, searchable list, and the chip already shows the chosen value itself.
  */
 @Composable
-internal fun CatalogFilterRow(state: CatalogUiState, selectedThemeName: String?, showThemeSheet: MutableState<Boolean>, showYearSheet: MutableState<Boolean>) {
+internal fun CatalogFilterRow(
+    state: CatalogUiState,
+    selectedThemeName: String?,
+    showThemeSheet: MutableState<Boolean>,
+    showYearSheet: MutableState<Boolean>
+) {
     LazyRow(
         contentPadding = PaddingValues(horizontal = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -55,8 +60,12 @@ internal fun CatalogFilterRow(state: CatalogUiState, selectedThemeName: String?,
                 selected = state.themeId != null,
                 onClick = { showThemeSheet.value = true },
                 label = {
-                    Text(selectedThemeName ?: stringResource(R.string.catalog_filter_theme),
-                        style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        selectedThemeName ?: stringResource(R.string.catalog_filter_theme),
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 },
                 trailingIcon = { Icon(Icons.Default.ArrowDropDown, null, Modifier.size(withFont(16.dp))) },
                 modifier = Modifier.widthIn(max = 180.dp),
@@ -66,7 +75,12 @@ internal fun CatalogFilterRow(state: CatalogUiState, selectedThemeName: String?,
             SelectionChip(
                 selected = state.year != null,
                 onClick = { showYearSheet.value = true },
-                label = { Text(state.year?.toString() ?: stringResource(R.string.catalog_filter_year), style = MaterialTheme.typography.labelMedium) },
+                label = {
+                    Text(
+                    state.year?.toString() ?: stringResource(R.string.catalog_filter_year),
+                    style = MaterialTheme.typography.labelMedium
+                )
+                },
                 trailingIcon = { Icon(Icons.Default.ArrowDropDown, null, Modifier.size(withFont(16.dp))) },
             )
         }
@@ -102,23 +116,30 @@ internal fun CatalogYearSheet(state: CatalogUiState, showYearSheet: MutableState
     if (showYearSheet.value) {
         ModalBottomSheet(onDismissRequest = { showYearSheet.value = false }) {
             Column(Modifier.padding(horizontal = Spacing.large).padding(bottom = Spacing.veryLarge)) {
-                Text(stringResource(R.string.catalog_filter_year), Modifier.semantics { heading() },
-                    fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.catalog_filter_year),
+                    Modifier.semantics { heading() },
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium
+                )
                 Spacer(Modifier.height(Spacing.small))
                 val years = remember(state.yearMin, state.yearMax) {
-                    val max = state.yearMax ?: 0; val min = state.yearMin ?: 0
+                    val max = state.yearMax ?: 0
+                    val min = state.yearMin ?: 0
                     if (max >= min && max > 0) (max downTo min).toList() else emptyList()
                 }
                 LazyColumn(Modifier.heightIn(max = 420.dp).selectableGroup()) {
                     item {
                         ThemeRow(stringResource(R.string.catalog_all_years), state.year == null) {
-                            showYearSheet.value = false; onYearChange(null)
+                            showYearSheet.value = false
+                            onYearChange(null)
                         }
                     }
                     items(years.size, key = { years[it] }) { i ->
                         val y = years[i]
                         ThemeRow(y.toString(), state.year == y) {
-                            showYearSheet.value = false; onYearChange(y)
+                            showYearSheet.value = false
+                            onYearChange(y)
                         }
                     }
                 }
@@ -135,8 +156,12 @@ internal fun CatalogThemeSheet(state: CatalogUiState, showThemeSheet: MutableSta
         ModalBottomSheet(onDismissRequest = { showThemeSheet.value = false }) {
             var themeFilter by rememberSaveable { mutableStateOf("") }
             Column(Modifier.padding(horizontal = Spacing.large).padding(bottom = Spacing.veryLarge)) {
-                Text(stringResource(R.string.catalog_filter_theme), Modifier.semantics { heading() },
-                    fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.catalog_filter_theme),
+                    Modifier.semantics { heading() },
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium
+                )
                 // The shared building block, so this field too has a clear button like every
                 // other search field.
                 SearchField(
@@ -145,19 +170,24 @@ internal fun CatalogThemeSheet(state: CatalogUiState, showThemeSheet: MutableSta
                     placeholder = stringResource(R.string.catalog_theme_search),
                 )
                 val filteredThemes = remember(state.themes, themeFilter) {
-                    if (themeFilter.isBlank()) state.themes
-                    else state.themes.filter { it.name.contains(themeFilter, ignoreCase = true) }
+                    if (themeFilter.isBlank()) {
+                        state.themes
+                    } else {
+                        state.themes.filter { it.name.contains(themeFilter, ignoreCase = true) }
+                    }
                 }
                 LazyColumn(Modifier.heightIn(max = 420.dp).selectableGroup()) {
                     item {
                         ThemeRow(stringResource(R.string.catalog_all_themes), state.themeId == null) {
-                            showThemeSheet.value = false; onThemeChange(null)
+                            showThemeSheet.value = false
+                            onThemeChange(null)
                         }
                     }
                     items(filteredThemes.size, key = { filteredThemes[it].id }) { i ->
                         val th = filteredThemes[i]
                         ThemeRow("${th.name} (${th.setCount})", state.themeId == th.id) {
-                            showThemeSheet.value = false; onThemeChange(th.id)
+                            showThemeSheet.value = false
+                            onThemeChange(th.id)
                         }
                     }
                 }

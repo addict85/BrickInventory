@@ -58,7 +58,9 @@ internal fun CatalogAddDialog(
     AddDialog(
         title = stringResource(R.string.catalog_add_to_gallery),
         confirm = stringResource(R.string.catalog_add_confirm),
-        onConfirm = { onAdd(EntryRequest(
+        onConfirm = {
+            onAdd(
+                EntryRequest(
             setNumber = "",
             quantity = quantity.toIntOrNull() ?: 1,
             purchasePrice = NumericInput.readMoney(purchasePrice),
@@ -67,7 +69,9 @@ internal fun CatalogAddDialog(
             // on one's own account (same rule as in the gallery dialog).
             owner = if (householdMembers.size > 1) owner else null,
             storageLocation = storageLocation.trim().takeIf { it.isNotEmpty() },
-        )) },
+        )
+            )
+        },
         onCancel = onDismiss,
         confirmEnabled = !entryInvalid(quantity, purchasePrice),
         changed = quantity != "1" || purchasePrice.isNotEmpty() || condition != defaultCondition ||
@@ -83,7 +87,9 @@ internal fun CatalogAddDialog(
             onValueChange = { quantity = NumericInput.quantity(it) },
             label = { Text(stringResource(R.string.common_quantity)) },
             isError = NumericInput.quantityInvalid(quantity),
-            supportingText = { if (NumericInput.quantityInvalid(quantity)) Text(stringResource(R.string.record_quantity_invalid), Modifier.announce()) },
+            supportingText = {
+                if (NumericInput.quantityInvalid(quantity)) Text(stringResource(R.string.record_quantity_invalid), Modifier.announce())
+            },
             singleLine = true, modifier = Modifier.fillMaxWidth(),
             keyboardOptions = NumericInput.integerKeyboard()
         )
@@ -93,7 +99,14 @@ internal fun CatalogAddDialog(
             onValueChange = { purchasePrice = NumericInput.price(it) },
             label = { Text(stringResource(R.string.gallery_purchase_price)) },
             isError = NumericInput.priceInvalid(purchasePrice),
-            supportingText = { if (NumericInput.priceInvalid(purchasePrice)) Text(stringResource(R.string.record_price_invalid, *NumericInput.amountExamples()), Modifier.announce()) },
+            supportingText = {
+                if (NumericInput.priceInvalid(
+                        purchasePrice
+                    )
+                ) {
+                    Text(stringResource(R.string.record_price_invalid, *NumericInput.amountExamples()), Modifier.announce())
+                }
+            },
             singleLine = true, modifier = Modifier.fillMaxWidth(),
             keyboardOptions = NumericInput.priceKeyboard()
         )
@@ -128,10 +141,16 @@ internal fun WantedItemDialog(
     AddDialog(
         title = stringResource(R.string.wanted_add_submit),
         confirm = stringResource(R.string.wanted_add_submit),
-        onConfirm = { onWish(condition, direction, threshold,
+        onConfirm = {
+            onWish(
+                condition,
+                direction,
+                threshold,
             // Without a household, send nothing at all — then the server stays
             // on one's own account (same rule as in the entry dialog).
-            if (householdMembers.size > 1) account else null) },
+            if (householdMembers.size > 1) account else null
+            )
+        },
         onCancel = onDismiss,
         changed = threshold.isNotEmpty() || condition != defaultCondition || direction != AlarmDirection.BELOW,
     ) {
@@ -141,10 +160,13 @@ internal fun WantedItemDialog(
         OwnerPicker(householdMembers, account, { account = it })
         ConditionRow(condition = condition, onConditionChange = { condition = it })
         HorizontalDivider()
-        Text(stringResource(R.string.detail_alert),
-             style = MaterialTheme.typography.labelLarge)
+        Text(
+            stringResource(R.string.detail_alert),
+             style = MaterialTheme.typography.labelLarge
+        )
         AlarmDirectionChoice(
-            chosen = direction, onChoice = { direction = it },
+            chosen = direction,
+            onChoice = { direction = it },
         )
         // A threshold is a price — the same input rule and
         // the same keyboard as everywhere (util/NumericInput.kt).

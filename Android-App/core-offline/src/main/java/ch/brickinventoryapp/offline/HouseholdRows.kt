@@ -32,13 +32,25 @@ internal data class FormerLinkRow(val id: Int, val username: String, val via: St
 
 internal object HouseholdRows {
 
-    fun household(h: HouseholdStatusView) = HouseholdRow(h.isMain, h.isSub, h.currency,
-        h.parentAccounts.map { AccountRow(it.id, it.username) }, h.subAccounts.map(::member), h.openInvites,
-        h.formerLinks.map { FormerLinkRow(it.id, it.username, it.via) })
+    fun household(h: HouseholdStatusView) = HouseholdRow(
+        h.isMain,
+        h.isSub,
+        h.currency,
+        h.parentAccounts.map { AccountRow(it.id, it.username) },
+        h.subAccounts.map(::member),
+        h.openInvites,
+        h.formerLinks.map { FormerLinkRow(it.id, it.username, it.via) }
+    )
 
-    fun household(r: HouseholdRow) = HouseholdStatusView(r.isMain, r.isSub, r.currency,
-        r.parentAccounts.map { AccountView(it.id, it.username) }, r.subAccounts.map(::member), r.openInvites,
-        r.formerLinks.map { SeparateAccountView(it.id, it.username, it.via) })
+    fun household(r: HouseholdRow) = HouseholdStatusView(
+        r.isMain,
+        r.isSub,
+        r.currency,
+        r.parentAccounts.map { AccountView(it.id, it.username) },
+        r.subAccounts.map(::member),
+        r.openInvites,
+        r.formerLinks.map { SeparateAccountView(it.id, it.username, it.via) }
+    )
 
     fun member(m: MemberView) = MemberRow(m.id, m.username, m.isSelf)
 

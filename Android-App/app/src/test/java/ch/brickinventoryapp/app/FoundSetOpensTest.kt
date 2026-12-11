@@ -42,7 +42,10 @@ class FoundSetOpensTest {
 
     @After fun tearDown() = app.close()
 
-    private fun idle() { driveUntil("idle", { app.world.paths.requests.size }) { true }; compose.waitForIdle() }
+    private fun idle() {
+        driveUntil("idle", { app.world.paths.requests.size }) { true }
+    compose.waitForIdle()
+    }
     private fun onDetail() = compose.onAllNodesWithText(ctx.getString(R.string.detail_section_details)).fetchSemanticsNodes().isNotEmpty()
 
     private fun scan(entry: EntryViewModel) {

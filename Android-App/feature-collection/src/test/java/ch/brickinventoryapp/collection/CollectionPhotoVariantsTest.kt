@@ -93,7 +93,8 @@ class CollectionPhotoVariantsTest {
     private fun detailDone(vm: SetDetailViewModel) = {
         vm.setDetailState.value.let { s ->
             s.setDetail != null && s.setPrice != null && s.priceHistory != null && s.acquisitions.isNotEmpty() &&
-                !s.detailFetch.loading && !s.priceFetch.loading && !s.historyFetch.loading && !s.purchasesFetch.loading }
+                !s.detailFetch.loading && !s.priceFetch.loading && !s.historyFetch.loading && !s.purchasesFetch.loading
+        }
     }
 
     @Composable
@@ -102,33 +103,65 @@ class CollectionPhotoVariantsTest {
 
     @Composable
     private fun Detail(vm: SetDetailViewModel) =
-        SetDetailRoute(setNumber = SampleWorld.SET, vm = vm, serverUrl = "", imageLoader = images, onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
+        SetDetailRoute(setNumber = SampleWorld.SET, vm = vm, serverUrl = "", imageLoader = images, onBack = {
+            }, onDelete = {}, addresses = NetworkAddressRules)
 
-    private fun galleryPhoto(name: String, design: String = "classic", dark: Boolean = false,
-                             language: String? = PhotoStudio.GERMAN, font: Float = 1f) {
+    private fun galleryPhoto(
+        name: String,
+        design: String = "classic",
+        dark: Boolean = false,
+                             language: String? = PhotoStudio.GERMAN,
+        font: Float = 1f
+    ) {
         val vm = world.gallery().also { it.loadSets() }
-        studio.show(name, design, dark, language = language, font = font, ready = galleryDone(vm),
-            condition = { vm.galleryState.value }) { Gallery(vm) }
+        studio.show(
+            name,
+            design,
+            dark,
+            language = language,
+            font = font,
+            ready = galleryDone(vm),
+            condition = { vm.galleryState.value }
+        ) { Gallery(vm) }
         studio.photo(name, design, dark)
     }
 
-    private fun detailPhoto(name: String, design: String = "classic", dark: Boolean = false,
-                            language: String? = PhotoStudio.GERMAN, font: Float = 1f) {
+    private fun detailPhoto(
+        name: String,
+        design: String = "classic",
+        dark: Boolean = false,
+                            language: String? = PhotoStudio.GERMAN,
+        font: Float = 1f
+    ) {
         val vm = world.setDetail()
-        studio.show(name, design, dark, language = language, font = font, ready = detailDone(vm),
-            condition = { vm.setDetailState.value }) { Detail(vm) }
+        studio.show(
+            name,
+            design,
+            dark,
+            language = language,
+            font = font,
+            ready = detailDone(vm),
+            condition = { vm.setDetailState.value }
+        ) { Detail(vm) }
         studio.photo(name, design, dark)
     }
 
     // One test each, because a Compose rule may draw only once per test.
 
     @Test fun galleryColorSlotsLight() = galleryPhoto("gallery", "color-fan")
+
     @Test fun galleryColorSlotsDark() = galleryPhoto("gallery", "color-fan", dark = true)
+
     @Test fun galleryGlossyLight() = galleryPhoto("gallery", "glossy")
+
     @Test fun galleryGlossyDark() = galleryPhoto("gallery", "glossy", dark = true)
+
     @Test fun galleryWorkbench() = galleryPhoto("gallery", "workbench")
+
     @Test fun detailColorSlots() = detailPhoto("set-detail", "color-fan")
+
     @Test fun detailGlossyDark() = detailPhoto("set-detail", "glossy", dark = true)
+
     @Test fun detailWorkbench() = detailPhoto("set-detail", "workbench")
 
     // All numbers of a set fit together: market price 1'249.90, purchase price 1'049.00, i.e. +19.2 %.
@@ -152,21 +185,30 @@ class CollectionPhotoVariantsTest {
     }
 
     @Test fun detailFourDigitNarrow() = detailExpensivePhoto("set-detail-four-digit", 1f)
+
     @Test fun detailFourDigitNarrowFont200() = detailExpensivePhoto("set-detail-four-digit-font200", 2f)
 
     @Test fun galleryEnglish() = galleryPhoto("gallery-en", language = ENGLISH)
+
     @Test fun detailEnglish() = detailPhoto("set-detail-en", language = ENGLISH)
 
     @Test fun galleryFont130() = galleryPhoto("gallery-font130", font = 1.3f)
+
     @Test fun galleryFont200() = galleryPhoto("gallery-font200", font = 2.0f)
+
     @Test fun detailFont130() = detailPhoto("set-detail-font130", font = 1.3f)
+
     @Test fun detailFont200() = detailPhoto("set-detail-font200", font = 2.0f)
 
     @Test
     fun wantedFont200() {
         val vm = world.wantedList().also { it.loadWanted() }
-        studio.show("wanted-list-font200", font = 2.0f, ready = { vm.wantedState.value.wantedItem.isNotEmpty() },
-            condition = { vm.wantedState.value }) {
+        studio.show(
+            "wanted-list-font200",
+            font = 2.0f,
+            ready = { vm.wantedState.value.wantedItem.isNotEmpty() },
+            condition = { vm.wantedState.value }
+        ) {
             WantedRoute(vm = vm, imageLoader = images, onScan = {}, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules)
         }
         studio.photo("wanted-list-font200")
@@ -183,12 +225,19 @@ class CollectionPhotoVariantsTest {
     }
 
     @Test fun deleteDialogSet() = dialogSetDeletePhoto("dialog-set-delete", 1f)
+
     @Test fun dialogSetDeleteFont200() = dialogSetDeletePhoto("dialog-set-delete-font200", 2f)
 
     private fun dialogWantedItemPhoto(name: String, dark: Boolean, font: Float, device: String = "phone") {
         val vm = world.wantedList().also { it.loadWanted() }
-        studio.show(name, dark = dark, font = font, device = device, ready = { vm.wantedState.value.wantedItem.isNotEmpty() },
-            condition = { vm.wantedState.value }) {
+        studio.show(
+            name,
+            dark = dark,
+            font = font,
+            device = device,
+            ready = { vm.wantedState.value.wantedItem.isNotEmpty() },
+            condition = { vm.wantedState.value }
+        ) {
             WantedRoute(vm = vm, imageLoader = images, onScan = {}, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules)
         }
         // The dialog focuses its first field; the blinking cursor never lets Compose come to rest.
@@ -199,7 +248,9 @@ class CollectionPhotoVariantsTest {
     }
 
     @Test fun createDialogWantedItem() = dialogWantedItemPhoto("dialog-wanted-item", true, 1f)
+
     @Test fun dialogWantedItemTablet() = dialogWantedItemPhoto("dialog-wanted-item", false, 1f, "tablet")
+
     @Test fun dialogWantedItemFont200() = dialogWantedItemPhoto("dialog-wanted-item-font200", false, 2f)
 
     // ── List and detail side by side (tablet) ──
@@ -216,15 +267,29 @@ class CollectionPhotoVariantsTest {
             "chart":{"values":[{"name":"N","values":[{"x":"2026-08-01","y":431.0},{"x":"2026-09-01","y":440.0},{"x":"2026-10-01","y":449.95}],"firstRealIndex":0}],
                      "x":["2026-08-01","2026-09-01","2026-10-01"]}}"""
         val vm = world.wantedList().also { it.loadWanted() }
-        studio.show("wanted-list-detail", device = "tablet", ready = { vm.wantedState.value.wantedItem.isNotEmpty() },
-            condition = { vm.wantedState.value }) {
-            WantedRoute(vm = vm, imageLoader = images, sideBySide = true, onScan = {}, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules)
+        studio.show(
+            "wanted-list-detail",
+            device = "tablet",
+            ready = { vm.wantedState.value.wantedItem.isNotEmpty() },
+            condition = { vm.wantedState.value }
+        ) {
+            WantedRoute(
+                vm = vm,
+                imageLoader = images,
+                sideBySide = true,
+                onScan = {},
+                onOpenSingle = { _, _ -> },
+                addresses = NetworkAddressRules
+            )
         }
         compose.onNode(hasText("Titanic", substring = true) and hasClickAction()).performClick()
         // Compose first: the detail starts its own loading (LaunchedEffect).
         compose.waitForIdle()
-        world.settle("merkliste-detail (offen)", { vm.wantedItemDetailState.value.let { !it.fetch.loading && it.prices != null } },
-            { vm.wantedItemDetailState.value })
+        world.settle(
+            "merkliste-detail (offen)",
+            { vm.wantedItemDetailState.value.let { !it.fetch.loading && it.prices != null } },
+            { vm.wantedItemDetailState.value }
+        )
         compose.waitForIdle()
         studio.pause()
         studio.photo("wanted-list-detail", device = "tablet")
@@ -234,8 +299,12 @@ class CollectionPhotoVariantsTest {
     fun galleryWithDetailTablet() {
         val gallery = world.gallery().also { it.loadSets() }
         val detail = world.setDetail()
-        studio.show("gallery-with-detail", device = "tablet", ready = { galleryDone(gallery)() && detailDone(detail)() },
-            condition = { gallery.galleryState.value }) {
+        studio.show(
+            "gallery-with-detail",
+            device = "tablet",
+            ready = { galleryDone(gallery)() && detailDone(detail)() },
+            condition = { gallery.galleryState.value }
+        ) {
             GalleryAndDetail(gallery, world.entry(), images, open = SampleWorld.SET, onSetClick = {}, onScanBarcode = {}) {
                 Detail(detail)
             }
@@ -255,8 +324,15 @@ class CollectionPhotoVariantsTest {
 
     private fun dialogSetAddPhoto(name: String, font: Float, device: String = "phone") {
         studio.showDialog(name, device = device, font = font) {
-            AddSetDialog(onDismiss = {}, onAdd = {}, storageLocations = listOf("Keller", "Estrich"), immediatelyFocus = false,
-                currency = CurrencyCode.CHF, onScan = {}, suggest = { emptyList() })
+            AddSetDialog(
+                onDismiss = {},
+                onAdd = {},
+                storageLocations = listOf("Keller", "Estrich"),
+                immediatelyFocus = false,
+                currency = CurrencyCode.CHF,
+                onScan = {},
+                suggest = { emptyList() }
+            )
         }
         studio.dialogPhoto(name, "classic", false, device, font)
         if (font == 1f && device == "phone") {
@@ -266,12 +342,20 @@ class CollectionPhotoVariantsTest {
                 val searched = ctx.getString(label)
                 fun search(n: SemanticsNode): SemanticsNode? =
                     if (SemanticsActions.SetText in n.config &&
-                        n.config.getOrNull(SemanticsProperties.Text)?.any { it.text == searched } == true) n
-                    else n.children.firstNotNullOfOrNull { search(it) }
+                        n.config.getOrNull(SemanticsProperties.Text)?.any { it.text == searched } == true
+                    ) {
+                        n
+                    } else {
+                        n.children.firstNotNullOfOrNull { search(it) }
+                    }
                 return checkNotNull(search(root.semanticsOwner.rootSemanticsNode)) { "no field “$searched”" }.boundsInRoot.width
             }
-            Assert.assertEquals("storage location as wide as the set number",
-                width(R.string.gallery_set_by_number_or_name), width(R.string.detail_storage), 1f)
+            Assert.assertEquals(
+                "storage location as wide as the set number",
+                width(R.string.gallery_set_by_number_or_name),
+                width(R.string.detail_storage),
+                1f
+            )
         }
     }
 
@@ -293,8 +377,11 @@ class CollectionPhotoVariantsTest {
         studio.germanBeforeLoading()
         world.paths.codes["/api/v2/sets"] = 500
         val gallery = world.gallery().also { it.loadSets() }
-        studio.show("gallery-error", ready = { gallery.galleryState.value.let { !it.fetch.loading && it.fetch is Load.Failure } },
-            condition = { gallery.galleryState.value }) { Gallery(gallery) }
+        studio.show(
+            "gallery-error",
+            ready = { gallery.galleryState.value.let { !it.fetch.loading && it.fetch is Load.Failure } },
+            condition = { gallery.galleryState.value }
+        ) { Gallery(gallery) }
         studio.pause()
         studio.photo("gallery-error")
     }
@@ -303,15 +390,21 @@ class CollectionPhotoVariantsTest {
     fun wantedEmpty() {
         world.paths.responses["/api/v2/wanted"] = """{"success":true,"item":[]}"""
         val vm = world.wantedList().also { it.loadWanted() }
-        studio.show("wanted-list-empty", dark = true, ready = { vm.wantedState.value.let { !it.fetch.loading && it.fetch !is Load.Failure } },
-            condition = { vm.wantedState.value }) {
+        studio.show(
+            "wanted-list-empty",
+            dark = true,
+            ready = { vm.wantedState.value.let { !it.fetch.loading && it.fetch !is Load.Failure } },
+            condition = { vm.wantedState.value }
+        ) {
             WantedRoute(vm = vm, imageLoader = images, onScan = {}, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules)
         }
         studio.photo("wanted-list-empty", dark = true)
     }
 
     @Test fun comparison() = comparisonPhoto("comparison", 1f)
+
     @Test fun comparisonDark() = comparisonPhoto("comparison", 1f, dark = true)
+
     @Test fun comparisonFont200() = comparisonPhoto("comparison-font200", 2f)
 
     private fun comparisonPhoto(name: String, font: Float, dark: Boolean = false) {
@@ -328,8 +421,10 @@ class CollectionPhotoVariantsTest {
         world.paths.responses["/api/v2/storage"] = """{"success":true,"locations":[
             {"location":"Keller","sets":2,"parts":40},{"location":"Regal Wohnzimmer","sets":1,"parts":0}]}"""
         val vm = world.gallery().also { it.refresh() }
-        studio.show("filter-gallery", ready = { galleryDone(vm)() && vm.storageState.value.locations.isNotEmpty() &&
-            vm.galleryState.value.galleryThemes.isNotEmpty() }, condition = { vm.galleryState.value }) { Gallery(vm) }
+        studio.show("filter-gallery", ready = {
+            galleryDone(vm)() && vm.storageState.value.locations.isNotEmpty() &&
+            vm.galleryState.value.galleryThemes.isNotEmpty()
+        }, condition = { vm.galleryState.value }) { Gallery(vm) }
         compose.onNodeWithContentDescription(ctx.getString(R.string.filter_button)).performClick()
         compose.waitForIdle()
         studio.sheetRaise()
@@ -341,8 +436,11 @@ class CollectionPhotoVariantsTest {
         studio.germanBeforeLoading()
         world.paths.codes["/api/v2/wanted"] = 500
         val vm = world.wantedList().also { it.loadWanted() }
-        studio.show("wanted-list-error", ready = { vm.wantedState.value.let { !it.fetch.loading && it.fetch is Load.Failure } },
-            condition = { vm.wantedState.value }) {
+        studio.show(
+            "wanted-list-error",
+            ready = { vm.wantedState.value.let { !it.fetch.loading && it.fetch is Load.Failure } },
+            condition = { vm.wantedState.value }
+        ) {
             WantedRoute(vm = vm, imageLoader = images, onScan = {}, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules)
         }
         studio.pause()
@@ -352,8 +450,13 @@ class CollectionPhotoVariantsTest {
     @Test
     fun galleryTabletFont200() {
         val vm = world.gallery().also { it.loadSets() }
-        studio.show("gallery-font200", device = "tablet", font = 2f, ready = galleryDone(vm),
-            condition = { vm.galleryState.value }) { Gallery(vm) }
+        studio.show(
+            "gallery-font200",
+            device = "tablet",
+            font = 2f,
+            ready = galleryDone(vm),
+            condition = { vm.galleryState.value }
+        ) { Gallery(vm) }
         studio.photo("gallery-font200", device = "tablet")
     }
 
@@ -376,14 +479,19 @@ class CollectionPhotoVariantsTest {
     }
 
     @Test fun scannerPhone() = scannerPhoto("phone")
+
     @Test fun scannerTablet() = scannerPhoto("tablet")
 
     @Test
     fun scannerPermission() {
         studio.show("scanner-permission", wait = false) {
             Box(Modifier.fillMaxSize().background(Color.Black)) {
-                CameraPermissionHint(stringResource(R.string.scanner_camera_purpose_barcode),
-                    stringResource(R.string.scanner_number_type_in), typeInOn = {}, onAllow = {})
+                CameraPermissionHint(
+                    stringResource(R.string.scanner_camera_purpose_barcode),
+                    stringResource(R.string.scanner_number_type_in),
+                    typeInOn = {},
+                    onAllow = {}
+                )
             }
         }
         studio.pause()
@@ -392,13 +500,20 @@ class CollectionPhotoVariantsTest {
 
     private fun barcodePhoto(dark: Boolean) {
         // The account's currency as on every other card (CHF), not the state's default.
-        val condition = BarcodeDialogState(AppUiState(currency = CurrencyCode.CHF), ScopeUiState(),
-            BarcodeUiState(result = "75192-1", setName = "Millennium Falcon", ownershipQuantity = 1), StorageUiState())
-        studio.showDialog("dialog-barcode-result", dark = dark) { BarcodeResultDialog(condition, world.entry(), images, addresses = NetworkAddressRules) }
+        val condition = BarcodeDialogState(
+            AppUiState(currency = CurrencyCode.CHF),
+            ScopeUiState(),
+            BarcodeUiState(result = "75192-1", setName = "Millennium Falcon", ownershipQuantity = 1),
+            StorageUiState()
+        )
+        studio.showDialog("dialog-barcode-result", dark = dark) {
+            BarcodeResultDialog(condition, world.entry(), images, addresses = NetworkAddressRules)
+        }
         studio.dialogPhoto("dialog-barcode-result", "classic", dark, "phone", 1f)
     }
 
     @Test fun dialogBarcodeResult() = barcodePhoto(false)
+
     @Test fun dialogBarcodeResultDark() = barcodePhoto(true)
 
     private fun purchasePricesPhoto(dark: Boolean, device: String) {
@@ -411,6 +526,7 @@ class CollectionPhotoVariantsTest {
     }
 
     @Test fun purchasePricesPhone() = purchasePricesPhoto(false, "phone")
+
     @Test fun purchasePricesTabletDark() = purchasePricesPhoto(true, "tablet")
 }
 

@@ -62,16 +62,24 @@ class PartsPhotoVariantsTest {
     @Test
     fun partsEnglish() {
         val vm = world.parts().also { it.loadParts() }
-        studio.show("parts-en", language = ENGLISH, ready = { vm.partsState.value.parts.isNotEmpty() },
-            condition = { vm.partsState.value }) { PartsRoute(vm = vm, imageLoader = images) }
+        studio.show(
+            "parts-en",
+            language = ENGLISH,
+            ready = { vm.partsState.value.parts.isNotEmpty() },
+            condition = { vm.partsState.value }
+        ) { PartsRoute(vm = vm, imageLoader = images) }
         studio.photo("parts-en")
     }
 
     @Test
     fun partsFont200() {
         val vm = world.parts().also { it.loadParts() }
-        studio.show("parts-font200", font = 2.0f, ready = { vm.partsState.value.parts.isNotEmpty() },
-            condition = { vm.partsState.value }) { PartsRoute(vm = vm, imageLoader = images) }
+        studio.show(
+            "parts-font200",
+            font = 2.0f,
+            ready = { vm.partsState.value.parts.isNotEmpty() },
+            condition = { vm.partsState.value }
+        ) { PartsRoute(vm = vm, imageLoader = images) }
         studio.photo("parts-font200")
     }
 
@@ -79,25 +87,49 @@ class PartsPhotoVariantsTest {
     @Test
     fun minifigsFont200() {
         val vm = world.figures().also { it.loadMinifigs() }
-        studio.show("minifigs-font200", font = 2.0f, ready = { vm.minifigsState.value.minifigs.isNotEmpty() },
-            condition = { vm.minifigsState.value }) { MinifigsRoute(vm = vm, imageLoader = images) }
+        studio.show(
+            "minifigs-font200",
+            font = 2.0f,
+            ready = { vm.minifigsState.value.minifigs.isNotEmpty() },
+            condition = { vm.minifigsState.value }
+        ) { MinifigsRoute(vm = vm, imageLoader = images) }
         studio.photo("minifigs-font200")
     }
 
     @Test fun buildList() = buildListPhoto("build-list", PartListUiState(), 1f)
+
     @Test fun buildListWithContent() = buildListPhoto("build-list-content", buildListFilled, 1f)
+
     @Test fun buildListWithContentFont200() = buildListPhoto("build-list-content-font200", buildListFilled, 2f)
 
     /** Two sets, generated, with stock: colour groups, quantities and „vorhanden“ stand in the image. */
     private val buildListFilled = PartListUiState(
         sets = listOf(PlSet("75192-1", "Millennium Falcon"), PlSet("21318-1", "Baumhaus")),
         parts = listOf(
-            PlPart(partNumber = "3001", partName = "Brick 2 x 4", colorName = "Red", colorHex = "C91A09",
-                colorId = 4, quantity = 12, imageUrl = null, imageLocal = "/beispiel/teil1.png", present = 8),
-            PlPart(partNumber = "3020", partName = "Plate 2 x 4", colorName = "Light Bluish Gray", colorHex = "A0A5A9",
-                colorId = 71, quantity = 30, imageUrl = null, present = 30),
-            PlPart(partNumber = "sw0001", partName = "Luke Skywalker", colorName = "", colorHex = null,
-                quantity = 1, imageUrl = null, isFig = true, present = 0),
+            PlPart(
+                partNumber = "3001", partName = "Brick 2 x 4", colorName = "Red", colorHex = "C91A09",
+                colorId = 4, quantity = 12, imageUrl = null, imageLocal = "/beispiel/teil1.png", present = 8
+            ),
+            PlPart(
+                partNumber = "3020",
+                partName = "Plate 2 x 4",
+                colorName = "Light Bluish Gray",
+                colorHex = "A0A5A9",
+                colorId = 71,
+                quantity = 30,
+                imageUrl = null,
+                present = 30
+            ),
+            PlPart(
+                partNumber = "sw0001",
+                partName = "Luke Skywalker",
+                colorName = "",
+                colorHex = null,
+                quantity = 1,
+                imageUrl = null,
+                isFig = true,
+                present = 0
+            ),
         ),
         generated = true,
     )
@@ -111,17 +143,23 @@ class PartsPhotoVariantsTest {
     }
 
     @Test fun addDialogPart() = addPhoto("dialog-part-add", figure = false, font = 1f)
+
     @Test fun dialogPartAddFont200() = addPhoto("dialog-part-add-font200", figure = false, font = 2f)
+
     @Test fun addDialogMinifig() = addPhoto("dialog-minifig-add", figure = true, font = 1f)
+
     @Test fun dialogMinifigAddFont200() = addPhoto("dialog-minifig-add-font200", figure = true, font = 2f)
 
     /** Opened as by hand via the add button; then the clock stops, a dialog with a text field never rests. */
     private fun addPhoto(name: String, figure: Boolean, font: Float) {
         val parts = if (figure) null else world.parts().also { it.loadParts() }
         val figures = if (figure) world.figures().also { it.loadMinifigs() } else null
-        studio.show(name, font = font,
+        studio.show(
+            name,
+            font = font,
             ready = { figures?.minifigsState?.value?.minifigs?.isNotEmpty() ?: parts!!.partsState.value.parts.isNotEmpty() },
-            condition = { figures?.minifigsState?.value ?: parts!!.partsState.value }) {
+            condition = { figures?.minifigsState?.value ?: parts!!.partsState.value }
+        ) {
             if (figures != null) MinifigsRoute(vm = figures, imageLoader = images) else PartsRoute(vm = parts!!, imageLoader = images)
         }
         val button = ctx.getString(if (figure) R.string.minifigs_add else R.string.parts_add)
@@ -138,8 +176,13 @@ class PartsPhotoVariantsTest {
             "sets":[{"set_number":"75192-1","set_name":"Millennium Falcon","quantity":8,"image_local":"/beispiel/set1.png","owner_user_id":1},
                     {"set_number":"21318-1","set_name":"Baumhaus","quantity":4,"image_local":"/beispiel/set3.png","owner_user_id":1}]}"""
         val vm = world.parts().also { it.loadParts() }
-        studio.show("part-detail", dark = dark, device = device, ready = { vm.partsState.value.parts.isNotEmpty() },
-            condition = { vm.partsState.value }) {
+        studio.show(
+            "part-detail",
+            dark = dark,
+            device = device,
+            ready = { vm.partsState.value.parts.isNotEmpty() },
+            condition = { vm.partsState.value }
+        ) {
             PartsListAndDetailRoute(vm, images, "", { _, _, _, _ -> }, {}, { _, _, _, _ -> }) { _ ->
                 PartsRoute(vm = vm, imageLoader = images)
             }
@@ -147,20 +190,28 @@ class PartsPhotoVariantsTest {
         compose.onNode(hasText("Brick 2 x 4", substring = true) and hasClickAction()).performClick()
         world.settle("teil-detail (offen)", { !vm.setItemState.value.fetch.loading }, { vm.setItemState.value })
         studio.pause()
-        if (device == "phone") studio.sheetPhoto(ctx.getString(R.string.setitem_used_in), "part-detail", "classic", dark, device)
-        else studio.photo("part-detail", dark = dark, device = device)
+        if (device == "phone") {
+            studio.sheetPhoto(ctx.getString(R.string.setitem_used_in), "part-detail", "classic", dark, device)
+        } else {
+            studio.photo("part-detail", dark = dark, device = device)
+        }
     }
 
     @Test fun partDetailPhone() = partDetailPhoto("phone", false)
+
     @Test fun partDetailPhoneDark() = partDetailPhoto("phone", true)
+
     @Test fun partDetailTablet() = partDetailPhoto("tablet", false)
 
     @Test
     fun partsEmpty() {
         world.paths.responses["/api/v2/parts"] = """{"success":true,"total":0,"parts":[]}"""
         val vm = world.parts().also { it.loadParts() }
-        studio.show("parts-empty", ready = { vm.partsState.value.let { it.partsFetch is Load.Data } },
-            condition = { vm.partsState.value }) { PartsRoute(vm = vm, imageLoader = images) }
+        studio.show(
+            "parts-empty",
+            ready = { vm.partsState.value.let { it.partsFetch is Load.Data } },
+            condition = { vm.partsState.value }
+        ) { PartsRoute(vm = vm, imageLoader = images) }
         studio.pause()
         studio.photo("parts-empty")
     }
@@ -170,8 +221,12 @@ class PartsPhotoVariantsTest {
         studio.germanBeforeLoading()
         world.paths.codes["/api/v2/parts"] = 500
         val vm = world.parts().also { it.loadParts() }
-        studio.show("parts-error", dark = true, ready = { vm.partsState.value.let { it.partsFetch is Load.Failure } },
-            condition = { vm.partsState.value }) { PartsRoute(vm = vm, imageLoader = images) }
+        studio.show(
+            "parts-error",
+            dark = true,
+            ready = { vm.partsState.value.let { it.partsFetch is Load.Failure } },
+            condition = { vm.partsState.value }
+        ) { PartsRoute(vm = vm, imageLoader = images) }
         studio.pause()
         studio.photo("parts-error", dark = true)
     }
@@ -188,14 +243,22 @@ class PartsPhotoVariantsTest {
         val vm = world.purchases()
         val parts = world.parts()
         studio.show("single-part-detail", dark = dark, device = device) {
-            ManualItemDetailRoute(vm, parts, world.figures(), item = PartsTarget.ManualItemDetail(ItemKind.PART, "3001", 5, "Brick 2 x 4"),
-                imageLoader = images, onBack = {}, onNavigateToAcqMgmt = { _, _, _, _ -> })
+            ManualItemDetailRoute(
+                vm,
+                parts,
+                world.figures(),
+                item = PartsTarget.ManualItemDetail(ItemKind.PART, "3001", 5, "Brick 2 x 4"),
+                imageLoader = images,
+                onBack = {},
+                onNavigateToAcqMgmt = { _, _, _, _ -> }
+            )
         }
         studio.pause()
         studio.photo("single-part-detail", dark = dark, device = device)
     }
 
     @Test fun singlePartDetailPhone() = singlePartPhoto(false, "phone")
+
     @Test fun singlePartDetailTabletDark() = singlePartPhoto(true, "tablet")
 
     private fun minifigsPhoto(name: String, dark: Boolean, font: Float, error: Boolean) {
@@ -207,16 +270,26 @@ class PartsPhotoVariantsTest {
             world.paths.responses["/api/v2/minifigs"] = """{"success":true,"figs":[]}"""
         }
         val vm = world.figures().also { it.loadMinifigs() }
-        studio.show(full, dark = dark, font = font, ready = { !vm.minifigsState.value.minifigsFetch.loading },
-            condition = { vm.minifigsState.value }) { MinifigsRoute(vm = vm, imageLoader = images) }
+        studio.show(
+            full,
+            dark = dark,
+            font = font,
+            ready = { !vm.minifigsState.value.minifigsFetch.loading },
+            condition = { vm.minifigsState.value }
+        ) { MinifigsRoute(vm = vm, imageLoader = images) }
         studio.pause()
         studio.photo(full, dark = dark)
     }
 
     @Test fun minifigsEmptyLight() = minifigsPhoto("minifigs-empty", false, 1f, error = false)
+
     @Test fun minifigsEmptyDark() = minifigsPhoto("minifigs-empty", true, 1f, error = false)
+
     @Test fun minifigsEmptyFont200() = minifigsPhoto("minifigs-empty", false, 2f, error = false)
+
     @Test fun minifigsErrorLight() = minifigsPhoto("minifigs-error", false, 1f, error = true)
+
     @Test fun minifigsErrorDark() = minifigsPhoto("minifigs-error", true, 1f, error = true)
+
     @Test fun minifigsErrorFont200() = minifigsPhoto("minifigs-error", false, 2f, error = true)
 }

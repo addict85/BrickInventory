@@ -84,15 +84,24 @@ internal abstract class InventoryDao {
     abstract suspend fun read(area: String, kind: String): List<InventoryRow>
 
     /** The filters as at the server; a null parameter does not restrict. [search] is a LIKE pattern. */
-    @Query("""SELECT * FROM stock WHERE area = :area AND kind = :kind
+    @Query(
+        """SELECT * FROM stock WHERE area = :area AND kind = :kind
         AND (:search IS NULL OR searchText LIKE :search ESCAPE '\')
         AND (:theme IS NULL OR theme = :theme) AND (:storageLocation IS NULL OR storageLocation = :storageLocation)
         AND (:color IS NULL OR color = :color) AND (:category IS NULL OR category = :category)
         AND (:sparePart IS NULL OR sparePart = :sparePart) AND (:condition IS NULL OR condition = :condition)
-        ORDER BY position""")
+        ORDER BY position"""
+    )
     abstract suspend fun filter(
-        area: String, kind: String, search: String?, theme: String?, storageLocation: String?,
-        color: String?, category: String?, sparePart: Boolean?, condition: String?,
+        area: String,
+        kind: String,
+        search: String?,
+        theme: String?,
+        storageLocation: String?,
+        color: String?,
+        category: String?,
+        sparePart: Boolean?,
+        condition: String?,
     ): List<InventoryRow>
 
     @Query("SELECT state FROM stock_state WHERE area = :area AND kind = :kind")
@@ -257,11 +266,24 @@ internal val MIGRATION_2_3 = object : Migration(2, 3) {
         for ((area, kind, key, content) in rows) {
             val limit = arrayOf<Any?>(area, kind, key)
             val m = ColumnsVersion2.from(kind, content)
-            if (m == null) db.execSQL("DELETE FROM `bestand` WHERE bereich = ? AND art = ? AND schluessel = ?", limit)
-            else db.execSQL("UPDATE `bestand` SET suchtext = ?, thema = ?, lagerort = ?, farbe = ?, kategorie = ?, " +
+            if (m == null) {
+                db.execSQL("DELETE FROM `bestand` WHERE bereich = ? AND art = ? AND schluessel = ?", limit)
+            } else {
+                db.execSQL(
+                    "UPDATE `bestand` SET suchtext = ?, thema = ?, lagerort = ?, farbe = ?, kategorie = ?, " +
                 "ersatzteil = ?, zustand = ? WHERE bereich = ? AND art = ? AND schluessel = ?",
-                arrayOf<Any?>(m.searchText.orEmpty(), m.theme, m.storageLocation, m.color, m.category, m.sparePart?.let { if (it) 1 else 0 },
-                    m.condition, *limit))
+                arrayOf<Any?>(
+                    m.searchText.orEmpty(),
+                    m.theme,
+                    m.storageLocation,
+                    m.color,
+                    m.category,
+                    m.sparePart?.let { if (it) 1 else 0 },
+                    m.condition,
+                    *limit
+                )
+                )
+            }
         }
     }
 }
@@ -291,9 +313,11 @@ internal val MIGRATION_3_4 = object : Migration(3, 4) {
  */
 internal val MIGRATION_4_5 = object : Migration(4, 5) {
     override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL("CREATE TABLE IF NOT EXISTS `outbox_held` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `outbox_held` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
             "`area` TEXT NOT NULL, `editing` TEXT NOT NULL, `created` INTEGER NOT NULL, `conflict` INTEGER NOT NULL, " +
-            "`message` TEXT NOT NULL DEFAULT '', `httpCode` INTEGER, `server` TEXT)")
+            "`message` TEXT NOT NULL DEFAULT '', `httpCode` INTEGER, `server` TEXT)"
+        )
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_outbox_held_area` ON `outbox_held` (`area`)")
     }
 }

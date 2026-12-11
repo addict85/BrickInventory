@@ -76,7 +76,9 @@ internal data class GalleryState(
 )
 
 /** What the gallery triggers; the route wires it to GalleryViewModel and EntryViewModel. */
-@Suppress("LongParameterList") // The parameter object that keeps the screen's signature short; splitting it would bring the loose values back.
+@Suppress(
+    "LongParameterList"
+) // The parameter object that keeps the screen's signature short; splitting it would bring the loose values back.
 internal class GalleryEvents(
     val search: (String) -> Unit,
     val theme: (String) -> Unit,
@@ -94,8 +96,13 @@ internal class GalleryEvents(
 @Composable
 internal fun GalleryUndoRoute(vm: GalleryViewModel, snackbarHostState: SnackbarHostState) {
     val marked by vm.marked.collectAsStateWithLifecycle()
-    UndoMessage(marked, stringResource(R.string.vm_set_deleted, marked?.name.orEmpty()), snackbarHostState,
-        vm::undo, vm::executeDelete)
+    UndoMessage(
+        marked,
+        stringResource(R.string.vm_set_deleted, marked?.name.orEmpty()),
+        snackbarHostState,
+        vm::undo,
+        vm::executeDelete
+    )
 }
 
 /** The gallery at the navigation destination: gathers the flows and passes state and events on. */
@@ -202,17 +209,31 @@ internal fun GalleryScreen(
             // sorting live in the sheet; the figures scroll with the grid. The FAB below asks
             // manual or scan, so only ONE button floats at the bottom. Not in the error state:
             // without a collection there's nothing to search.
-            if (display != GalleryDisplay.ERROR && display != GalleryDisplay.EMPTY) GallerySearch(
-                uiState, events, searchInput, { searchInput = it }, onSearchBarcode,
-                onFilter = { showFilter = true }, record = addText to { showAddDialog = true },
+            if (display != GalleryDisplay.ERROR && display != GalleryDisplay.EMPTY) {
+                GallerySearch(
+                uiState,
+                    events,
+                    searchInput,
+                    { searchInput = it },
+                    onSearchBarcode,
+                onFilter = { showFilter = true },
+                    record = addText to { showAddDialog = true },
             )
+            }
 
             OfflineHint(gallery.offlineStatus, outbox = outbox, onAgain = events.refresh)
             // The drag spinner only over a list: on the first load the
             // skeleton already shows that something is coming, two loading indicators stacked felt restless.
-            PullToRefreshBox(isRefreshing = gallery.fetch.loading && display == GalleryDisplay.LIST,
-                             onRefresh = events.refresh, modifier = Modifier.fillMaxSize()) {
-                GalleryContent(display, uiState, searchInput, onRefresh = events.refresh,
+            PullToRefreshBox(
+                isRefreshing = gallery.fetch.loading && display == GalleryDisplay.LIST,
+                             onRefresh = events.refresh,
+                modifier = Modifier.fillMaxSize()
+            ) {
+                GalleryContent(
+                    display,
+                    uiState,
+                    searchInput,
+                    onRefresh = events.refresh,
                     empty = { GalleryEmpty(admin, addOn = { showAddDialog = true }, onScanBarcode) },
                 ) { GalleryRaster(uiState, imageLoader, gridState, onSetClick) }
             }
@@ -221,7 +242,8 @@ internal fun GalleryScreen(
         // Add only once the collection is there: in the error state, attention belongs to the
         // reason and "Try again", not a button that would go nowhere.
         // Not empty either: the empty message itself offers Add and Scan.
-        if (!large && display != GalleryDisplay.ERROR && display != GalleryDisplay.EMPTY) Box(
+        if (!large && display != GalleryDisplay.ERROR && display != GalleryDisplay.EMPTY) {
+            Box(
             Modifier.align(Alignment.BottomEnd).padding(Spacing.large),
         ) {
             AddFab(addText, { showAddMenu = true })
@@ -231,20 +253,37 @@ internal fun GalleryScreen(
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.gallery_add_manually)) },
                     leadingIcon = { Icon(Icons.Default.Add, null) },
-                    onClick = { showAddMenu = false; showAddDialog = true },
+                    onClick = {
+                        showAddMenu = false
+                    showAddDialog = true
+                    },
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.gallery_scan_barcode)) },
                     leadingIcon = { Icon(BarcodeSymbol, null) },
-                    onClick = { showAddMenu = false; onScanBarcode() },
+                    onClick = {
+                        showAddMenu = false
+                    onScanBarcode()
+                    },
                 )
             }
+        }
         }
     }
 
     if (showFilter) GalleryFilter(uiState, events, onClose = { showFilter = false })
-    if (showAddDialog) GalleryRecord(uiState, events, imageLoader, onClose = { showAddDialog = false },
-        onScan = { showAddDialog = false; onScanBarcode() })
+    if (showAddDialog) {
+        GalleryRecord(
+            uiState,
+            events,
+            imageLoader,
+            onClose = { showAddDialog = false },
+        onScan = {
+            showAddDialog = false
+        onScanBarcode()
+        }
+        )
+    }
 }
 
 /** Search, filter button, scan and sort above the grid. */
@@ -261,10 +300,18 @@ private fun GallerySearch(
     val gallery = uiState.gallery
     SearchWithFilter(
         value = searchText,
-        onValue = { onSearchText(it); events.search(it) },
+        onValue = {
+            onSearchText(it)
+        events.search(it)
+        },
         placeholder = stringResource(R.string.gallery_search_placeholder),
-        activeFilter = FilterCount.gallery(uiState.glance.householdMembers, uiState.accountChoice(), uiState.storage.locations,
-            uiState.storageChoice(), gallery.galleryTheme),
+        activeFilter = FilterCount.gallery(
+            uiState.glance.householdMembers,
+            uiState.accountChoice(),
+            uiState.storage.locations,
+            uiState.storageChoice(),
+            gallery.galleryTheme
+        ),
         onFilter = onFilter,
         // Scanning here searches the collection; the FAB's scan adds (or opens) a set instead.
         scanOn = onSearchBarcode,
@@ -277,7 +324,8 @@ private fun GallerySearch(
         sorting = {
             SortMenu(
                 options = SetSort.entries.map { it to it.label() },
-                chosen = gallery.gallerySort, onChoice = events.sorting,
+                chosen = gallery.gallerySort,
+                onChoice = events.sorting,
                 default = SetSort.DEFAULT,
             )
         },
@@ -297,13 +345,20 @@ private fun GalleryContent(
     val gallery = uiState.gallery
     val stats = gallery.stats
     when (display) {
-        GalleryDisplay.LOADS -> SkeletonRaster(ReadableColumns(160.dp), tileHeight = 252.dp,
-            headerRow = true, imageRatio = IMAGE_ASPECT_RATIO)
+        GalleryDisplay.LOADS -> SkeletonRaster(
+            ReadableColumns(160.dp),
+            tileHeight = 252.dp,
+            headerRow = true,
+            imageRatio = IMAGE_ASPECT_RATIO
+        )
         // Error and empty collection look different and offer
         // different things: here the reason and a retry.
         GalleryDisplay.ERROR -> GalleryHint {
-            ErrorHint(gallery.fetch.errorMessage?.sentence(), onRefresh,
-                gallery.fetch.errorKind)
+            ErrorHint(
+                gallery.fetch.errorMessage?.sentence(),
+                onRefresh,
+                gallery.fetch.errorKind
+            )
         }
         GalleryDisplay.EMPTY -> empty()
         GalleryDisplay.NO_HITS -> GalleryHint {
@@ -325,10 +380,12 @@ private fun GalleryEmpty(admin: Boolean, addOn: () -> Unit, onScanBarcode: () ->
     GalleryHint {
         Image(painterResource(R.drawable.ic_logo), null, Modifier.size(64.dp))
         Text(stringResource(R.string.gallery_no_sets), fontWeight = FontWeight.SemiBold)
-        Text(stringResource(if (admin) R.string.gallery_empty_hint_admin else R.string.gallery_empty_hint),
+        Text(
+            stringResource(if (admin) R.string.gallery_empty_hint_admin else R.string.gallery_empty_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center)
+            textAlign = TextAlign.Center
+        )
         // The same dialog as the plus button — no second entry path.
         ButtonStack {
             Button(onClick = addOn, modifier = Modifier.fillMaxWidth()) {
@@ -336,7 +393,12 @@ private fun GalleryEmpty(admin: Boolean, addOn: () -> Unit, onScanBarcode: () ->
                 Spacer(Modifier.width(Spacing.small))
                 Text(stringResource(R.string.gallery_add_first))
             }
-            OutlinedButton(onClick = onScanBarcode, modifier = Modifier.fillMaxWidth(), colors = secondaryButtonColors(), border = secondaryButtonRand()) {
+            OutlinedButton(
+                onClick = onScanBarcode,
+                modifier = Modifier.fillMaxWidth(),
+                colors = secondaryButtonColors(),
+                border = secondaryButtonRand()
+            ) {
                 Icon(BarcodeSymbol, null, Modifier.size(withFont(18.dp)))
                 Spacer(Modifier.width(Spacing.small))
                 Text(stringResource(R.string.gallery_scan_barcode))
@@ -367,8 +429,12 @@ private fun GalleryRaster(
     LazyVerticalGrid(
         columns = columns,
         state = gridState,
-        contentPadding = PaddingValues(start = Spacing.medium, top = Spacing.medium, end = Spacing.medium,
-            bottom = FabSpace),
+        contentPadding = PaddingValues(
+            start = Spacing.medium,
+            top = Spacing.medium,
+            end = Spacing.medium,
+            bottom = FabSpace
+        ),
         horizontalArrangement = Arrangement.spacedBy(Spacing.small),
         verticalArrangement = Arrangement.spacedBy(Spacing.small)
     ) {
@@ -379,9 +445,11 @@ private fun GalleryRaster(
         }
         itemsIndexed(gallery.sets, key = { _, s -> s.setNumber }) { index, set ->
             Moved {
-                SetCard(set, uiState.app.serverUrl, imageLoader, onSetClick, index,
+                SetCard(
+                    set, uiState.app.serverUrl, imageLoader, onSetClick, index,
                     price = uiState.prices[set.setNumber], currency = uiState.app.currency,
-                    picked = set.setNumber == chosen, row = row, waiting = set.setNumber in gallery.waiting)
+                    picked = set.setNumber == chosen, row = row, waiting = set.setNumber in gallery.waiting
+                )
             }
         }
     }

@@ -96,29 +96,39 @@ class TileImageFallbackTest {
     @Test
     fun `the catalog tile falls back to the full resolution once`() {
         val set = CatalogSetView(setNumber = "10305-1", name = "Lion Knights' Castle", imageLocal = "/images/sets/10305-1_thumb.jpg")
-        assertEquals(expected("/images/sets/10305-1_thumb.jpg"),
-            requests { CatalogSetCard(set, imageLoader = it, serverUrl = server, onClick = {}) })
+        assertEquals(
+            expected("/images/sets/10305-1_thumb.jpg"),
+            requests { CatalogSetCard(set, imageLoader = it, serverUrl = server, onClick = {}) }
+        )
     }
 
     @Test
     fun `a part tile falls back to the full resolution once`() {
         val part = PartView(partNumber = "3001", partName = "Brick 2 x 4", imageLocal = "/images/parts/3001_thumb.png")
-        assertEquals("part", expected("/images/parts/3001_thumb.png"),
-            requests { PartCard(part, serverUrl = server, imageLoader = it, onClick = {}) })
+        assertEquals(
+            "part",
+            expected("/images/parts/3001_thumb.png"),
+            requests { PartCard(part, serverUrl = server, imageLoader = it, onClick = {}) }
+        )
     }
 
     @Test
     fun `a figure tile falls back to the full resolution once`() {
         val figure = FigureView(figNumber = "sw0001a", figName = "Battle Droid", imageLocal = "/images/minifigs/sw0001a_thumb.png")
-        assertEquals("figure", expected("/images/minifigs/sw0001a_thumb.png"),
-            requests { MinifigCard(figure, serverUrl = server, imageLoader = it, onClick = {}) })
+        assertEquals(
+            "figure",
+            expected("/images/minifigs/sw0001a_thumb.png"),
+            requests { MinifigCard(figure, serverUrl = server, imageLoader = it, onClick = {}) }
+        )
     }
 
     @Test
     fun `the gallery tile retries each address once, then asks no more`() {
         val set = SetView(setNumber = "75192-1", name = "Millennium Falcon", imageLocal = "/images/sets/75192-1_thumb.jpg")
         val full = "$server/images/sets/75192-1.jpg"
-        assertEquals(withRetry("/images/sets/75192-1_thumb.jpg") + full,
-            requests(failAll = true, count = 4) { SetCard(set, server, it, onClick = {}) })
+        assertEquals(
+            withRetry("/images/sets/75192-1_thumb.jpg") + full,
+            requests(failAll = true, count = 4) { SetCard(set, server, it, onClick = {}) }
+        )
     }
 }

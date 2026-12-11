@@ -58,8 +58,11 @@ internal fun StockSection(
             // Only the icon turns into a spinner, the label stays: otherwise
             // the button would shrink and the row would jump. Spinner and icon are
             // both 16 dp wide.
-            if (stockRunning) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-            else Icon(Icons.Default.Inventory2, null, Modifier.size(withFont(16.dp)))
+            if (stockRunning) {
+                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+            } else {
+                Icon(Icons.Default.Inventory2, null, Modifier.size(withFont(16.dp)))
+            }
             Spacer(Modifier.width(Spacing.tiny))
             Text(stringResource(R.string.partslist_fill_owned))
         }
@@ -79,16 +82,24 @@ internal fun StockSection(
 @Composable
 internal fun PartsListStatus(status: String, pdfStatus: String?) {
     if (status.isNotBlank()) {
-        Text(status, Modifier.announce(), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            status,
+            Modifier.announce(),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 
     // Live countdown while the PDF is being created (only while an export is running).
     pdfStatus?.let { txt ->
         // Visible every second, announced every ten.
         ThrottledAnnouncement(txt)
-        Text(txt, Modifier.clearAndSetSemantics { contentDescription = txt }, style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.primary)
+        Text(
+            txt,
+            Modifier.clearAndSetSemantics { contentDescription = txt },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary
+        )
     }
 }
 
@@ -98,7 +109,11 @@ internal fun BuildList(parts: List<PlPart>, listState: LazyListState, serverUrl:
     // Grouping and sorting memoized: `parts` rarely changes on a recomposition.
     val colorGroups = remember(parts) { buildListsGroups(parts) }
     val withInventory = parts.any { it.present != null }
-    LazyColumn(state = listState, contentPadding = PaddingValues(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.large)) {
+    LazyColumn(
+        state = listState,
+        contentPadding = PaddingValues(Spacing.medium),
+        verticalArrangement = Arrangement.spacedBy(Spacing.large)
+    ) {
         if (withInventory) item(key = "legende") { BuildListsLegend() }
         colorGroups.forEachIndexed { groupIdx, (colorName, colorParts) ->
             // Content types: a color header every few rows would otherwise take over a row's slot and its

@@ -31,7 +31,10 @@ class JobStoreTest {
     private val store = JobStore(cipher::encryptDetail, cipher::openDetail)
 
     private val job = RedemptionJob(
-        "https://brick.example.org:8443/inventar", "e1:R0VIRUlNVEVYVA==", "sha256/AAAABBBBCCCC=", "https://brick.example.org:8443",
+        "https://brick.example.org:8443/inventar",
+        "e1:R0VIRUlNVEVYVA==",
+        "sha256/AAAABBBBCCCC=",
+        "https://brick.example.org:8443",
     )
 
     @Test
@@ -53,9 +56,15 @@ class JobStoreTest {
         assertNull("Locked, nothing is put into the queue", store.put(job))
         locked = false
         assertEquals(JobState.Unreadable, store.read("kein-base64-%%%"))
-        assertEquals("Under another name it does not count", JobState.Unreadable,
-            store.read(cipher.encryptDetail("1\nhttps://x\nt\n\n", "server_url")!!))
-        assertEquals("An unknown form does not count", JobState.Unreadable,
-            store.read(cipher.encryptDetail("2\nhttps://x\nt\n\n", "entwertungsauftrag")!!))
+        assertEquals(
+            "Under another name it does not count",
+            JobState.Unreadable,
+            store.read(cipher.encryptDetail("1\nhttps://x\nt\n\n", "server_url")!!)
+        )
+        assertEquals(
+            "An unknown form does not count",
+            JobState.Unreadable,
+            store.read(cipher.encryptDetail("2\nhttps://x\nt\n\n", "entwertungsauftrag")!!)
+        )
     }
 }

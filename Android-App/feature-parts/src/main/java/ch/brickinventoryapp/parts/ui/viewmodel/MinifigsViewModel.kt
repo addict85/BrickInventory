@@ -98,13 +98,18 @@ public class MinifigsViewModel @Inject constructor(
     // Only fetch an empty store on showing: it keeps itself current afterward. Over selected
     // accounts only the server splits the list, each query is its own fetch.
     private val listing = queries.revalidated(
-        source = { (q, a) -> twoLists(query(q, a)?.let { accountView.figureList.observe(it) } ?: figures.observeMinifigs(q),
-            query(q, a)?.let { accountView.manualMinifigs.observe(it) } ?: figures.observeManualMinifigs(q)) },
+        source = { (q, a) ->
+            twoLists(
+                query(q, a)?.let { accountView.figureList.observe(it) } ?: figures.observeMinifigs(q),
+            query(q, a)?.let { accountView.manualMinifigs.observe(it) } ?: figures.observeManualMinifigs(q)
+            )
+        },
         refresh = { (q, a) ->
             val accounts = query(q, a)
             when {
                 accounts != null -> accountView.figureList.refresh(accounts).let { r ->
-                    if (r is Outcome.Failure) r else accountView.manualMinifigs.refresh(accounts) }
+                    if (r is Outcome.Failure) r else accountView.manualMinifigs.refresh(accounts)
+                }
                 pulled.getAndSet(false) || figures.observeMinifigs().first().state == null -> figures.refreshMinifigs()
                 else -> Outcome.Success(Unit)
             }
@@ -134,19 +139,35 @@ public class MinifigsViewModel @Inject constructor(
     /** The list in the chosen order, without the figure pending deletion. */
     private fun shown(st: MinifigsUiState, o: FigureOrder, v: ReservedMinifig?): MinifigsUiState {
         val sorted = st.copy(minifigs = o.sort(st.minifigs), order = o)
-        return if (v == null) sorted else sorted.copy(manualFigs = sorted.manualFigs?.filterNot {
-            it.figNumber == v.figNumber && (v.owner == null || it.userId == v.owner) })
+        return if (v == null) {
+            sorted
+        } else {
+            sorted.copy(
+                manualFigs = sorted.manualFigs?.filterNot {
+            it.figNumber == v.figNumber && (v.owner == null || it.userId == v.owner)
+                }
+            )
+        }
     }
 
     public val minifigsState: StateFlow<MinifigsUiState> = combine(
-        figuresState(search, view, listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loads)) },
-            metrics.onStart { emit(Fetched(null, Load.Data(Unit))) }),
-        order, delete.value, ::shown,
+        figuresState(
+            search,
+            view,
+            listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loads)) },
+            metrics.onStart { emit(Fetched(null, Load.Data(Unit))) }
+        ),
+        order,
+        delete.value,
+        ::shown,
     ).stateIn(viewModelScope, WHILE_SHOWN, MinifigsUiState(minifigsQuery = search.value, minifigsView = view.value, order = order.value))
 
-    private val inSets = SetItemFlow(viewModelScope, ItemKind.FIG,
+    private val inSets = SetItemFlow(
+        viewModelScope,
+        ItemKind.FIG,
         query = { number, _ -> figures.getSetsWithMinifig(number, accountNow) },
-        afterHeader = filter::loadLocationStock)
+        afterHeader = filter::loadLocationStock
+    )
     override val setItemState: StateFlow<SetItemUiState> = inSets.uiState
 
     override fun loadMinifigs(debounce: Boolean) {
@@ -161,17 +182,31 @@ public class MinifigsViewModel @Inject constructor(
     override fun addMinifig(entry: FigureEntry) {
         val e = entry
         viewModelScope.launch {
-            when (val r = figures.addMinifig(e.number.trim(), e.blNumber, e.quantity, e.unitPrice,
-                                          e.condition, e.owner,
-                                          e.storageLocation?.trim()?.takeIf { it.isNotEmpty() })) {
+            when (
+                val r = figures.addMinifig(
+                    e.number.trim(),
+                    e.blNumber,
+                    e.quantity,
+                    e.unitPrice,
+                                          e.condition,
+                    e.owner,
+                                          e.storageLocation?.trim()?.takeIf { it.isNotEmpty() }
+                )
+            ) {
                 is Outcome.Success -> messages.show(entryMessage(messages, r.data.created, r.data.number, r.data.priceFromState))
                 is Outcome.Failure -> messages.show(messages.messageForSnackbar(r))
             }
         }
     }
 
-    override fun updateMinifig(figNumber: String, quantity: Int, unitPrice: Money?, blFigNumber: String?,
-                      condition: Condition?, owner: Int?): Unit =
+    override fun updateMinifig(
+        figNumber: String,
+        quantity: Int,
+        unitPrice: Money?,
+        blFigNumber: String?,
+                      condition: Condition?,
+        owner: Int?
+    ): Unit =
         applyChangeTo(messages, messages.text(R.string.vm_saved)) {
             figures.updateMinifig(figNumber, quantity, unitPrice, blFigNumber, condition, owner)
         }

@@ -39,8 +39,10 @@ private fun LoginErrorPreview() = PreviewFrame(dark = true) {
 @Preview(name = "register", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
 private fun RegisterPreview() = PreviewFrame {
-    LoginScreen(LoginScreenState(serverUrl = SERVER, form = LoginForm.REGISTER, registrationOpen = true),
-        previewActions<LoginActions>())
+    LoginScreen(
+        LoginScreenState(serverUrl = SERVER, form = LoginForm.REGISTER, registrationOpen = true),
+        previewActions<LoginActions>()
+    )
 }
 
 @Preview(name = "setup", widthDp = 411, heightDp = 891, locale = "de-rCH")

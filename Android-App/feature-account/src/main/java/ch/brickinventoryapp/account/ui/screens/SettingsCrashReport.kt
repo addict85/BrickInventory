@@ -44,8 +44,11 @@ internal fun CrashReportCard(report: String?, onDelete: () -> Unit) {
     val ctx = LocalContext.current
     val title = stringResource(R.string.crash_report_title)
     SettingsCard(title = title, icon = Icons.Default.BugReport) {
-        Text(stringResource(R.string.crash_report_hint), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            stringResource(R.string.crash_report_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Text(text.lineSequence().firstOrNull { it.startsWith("Time:") }.orEmpty(), style = MaterialTheme.typography.bodyMedium)
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
             TextButton(onClick = { shown = true }) { Text(stringResource(R.string.crash_report_show)) }
@@ -59,8 +62,14 @@ internal fun CrashReportCard(report: String?, onDelete: () -> Unit) {
             onDismissRequest = { shown = false },
             modifier = Modifier.windowEdge(),
             title = { Text(title) },
-            text = { Text(text, Modifier.verticalScroll(rememberScrollState()), fontFamily = FontFamily.Monospace,
-                style = MaterialTheme.typography.bodySmall) },
+            text = {
+                Text(
+                text,
+                Modifier.verticalScroll(rememberScrollState()),
+                fontFamily = FontFamily.Monospace,
+                style = MaterialTheme.typography.bodySmall
+            )
+            },
             confirmButton = { TextButton(onClick = { shown = false }) { Text(stringResource(R.string.detail_close)) } },
         )
     }
@@ -69,7 +78,10 @@ internal fun CrashReportCard(report: String?, onDelete: () -> Unit) {
             title = stringResource(R.string.crash_report_delete_title),
             text = stringResource(R.string.crash_report_delete_text),
             confirm = stringResource(R.string.crash_report_delete),
-            onConfirm = { deleteAsk = false; onDelete() },
+            onConfirm = {
+                deleteAsk = false
+            onDelete()
+            },
             onCancel = { deleteAsk = false },
             symbol = Icons.Default.Delete,
         )

@@ -39,8 +39,15 @@ class SecondFactorCardPrivacyTest {
     private fun show() {
         compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
-                SecondFactorCard(uiState.value, onSetUp = {}, onConfirm = {}, onNewCodes = {},
-                    onTurnOff = {}, onBack = {}, guard = { _, then -> then() })
+                SecondFactorCard(
+                    uiState.value,
+                    onSetUp = {},
+                    onConfirm = {},
+                    onNewCodes = {},
+                    onTurnOff = {},
+                    onBack = {},
+                    guard = { _, then -> then() }
+                )
             }
         }
         compose.waitForIdle()
@@ -61,8 +68,10 @@ class SecondFactorCardPrivacyTest {
 
     @Test
     fun `the key guards the window`() {
-        uiState.value = SecondFactorUiState(active = false, secret = "JBSWY3DPEHPK3PXP",
-            otpauth = "otpauth://totp/Brick:brickfan?secret=JBSWY3DPEHPK3PXP")
+        uiState.value = SecondFactorUiState(
+            active = false, secret = "JBSWY3DPEHPK3PXP",
+            otpauth = "otpauth://totp/Brick:brickfan?secret=JBSWY3DPEHPK3PXP"
+        )
         show()
         assertTrue("key in plain text without FLAG_SECURE", guarded())
     }

@@ -49,27 +49,44 @@ class CatalogPhotoTest {
     private val catalogDetail = CatalogDetailView(
         setNumber = "10305-1", name = "Lion Knights' Castle", year = 2022, themeId = 721, themeName = "Icons",
         numParts = 4514, imageLocal = "/beispiel/set1.png", minifigs = 22,
-        bricklink = BrickLinkView(number = "10305-1",
-            url = "https://www.bricklink.com/v2/catalog/catalogitem.page?S=10305-1"))
+        bricklink = BrickLinkView(
+            number = "10305-1",
+            url = "https://www.bricklink.com/v2/catalog/catalogitem.page?S=10305-1"
+        )
+    )
 
     private fun catalogDetailPhoto(dark: Boolean, device: String, font: Float = 1f, name: String = "catalog-detail") {
         studio.show(name, dark = dark, device = device, font = font) {
-            CatalogDetailScreen(setNumber = "10305-1", loaded = Load.Data(catalogDetail), imageLoader = images, serverUrl = "",
-                actions = object : CatalogDetailActions {}, addresses = NetworkAddressRules)
+            CatalogDetailScreen(
+                setNumber = "10305-1",
+                loaded = Load.Data(catalogDetail),
+                imageLoader = images,
+                serverUrl = "",
+                actions = object : CatalogDetailActions {},
+                addresses = NetworkAddressRules
+            )
         }
         studio.pause()
         studio.photo(name, dark = dark, device = device)
     }
 
     @Test fun catalogDetailPhone() = catalogDetailPhoto(false, "phone")
+
     /** Both actions below each other and fully readable, also at 200 %. */
     @Test fun catalogDetailFont200() = catalogDetailPhoto(false, "phone", 2f, "catalog-detail-font200")
+
     @Test fun catalogDetailTabletDark() = catalogDetailPhoto(true, "tablet")
 
     private val catalogSets = (1..6).map { i ->
-        CatalogSetView(setNumber = "1030$i-1", name = "Beispielset $i",
-            year = 2020 + i, numParts = 500 * i, imageLocal = "/beispiel/set${(i - 1) % 3 + 1}.png",
-            owned = i == 2, ownedQuantity = if (i == 2) 2 else 0)
+        CatalogSetView(
+            setNumber = "1030$i-1",
+            name = "Beispielset $i",
+            year = 2020 + i,
+            numParts = 500 * i,
+            imageLocal = "/beispiel/set${(i - 1) % 3 + 1}.png",
+            owned = i == 2,
+            ownedQuantity = if (i == 2) 2 else 0
+        )
     }
 
     private object NoCatalogActions : CatalogActions {
@@ -85,7 +102,10 @@ class CatalogPhotoTest {
     }
 
     private fun catalogPhoto(
-        dark: Boolean, device: String, name: String = "catalog", font: Float = 1f,
+        dark: Boolean,
+        device: String,
+        name: String = "catalog",
+        font: Float = 1f,
         uiState: CatalogUiState = CatalogUiState(loadedPages = mapOf(1 to catalogSets), total = catalogSets.size),
     ) {
         studio.show(name, dark = dark, device = device, font = font) {
@@ -96,9 +116,17 @@ class CatalogPhotoTest {
     }
 
     @Test fun catalogPhone() = catalogPhoto(false, "phone")
+
     @Test fun catalogTabletDark() = catalogPhoto(true, "tablet")
+
     @Test fun catalogFont200() = catalogPhoto(false, "phone", "catalog-font200", 2f)
+
     @Test fun catalogEmpty() = catalogPhoto(false, "phone", "catalog-empty", uiState = CatalogUiState())
-    @Test fun catalogError() = catalogPhoto(true, "phone", "catalog-error",
-        uiState = CatalogUiState(fetch = Load.Failure(ErrorClass.UNKNOWN, Message.Text("Serverfehler (500)"))))
+
+    @Test fun catalogError() = catalogPhoto(
+        true,
+        "phone",
+        "catalog-error",
+        uiState = CatalogUiState(fetch = Load.Failure(ErrorClass.UNKNOWN, Message.Text("Serverfehler (500)")))
+    )
 }

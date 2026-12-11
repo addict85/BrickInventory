@@ -23,7 +23,10 @@ import org.junit.Test
  */
 class StateTest {
 
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+    encodeDefaults = true
+    }
 
     @Test
     fun `N and U go out`() {
@@ -37,8 +40,10 @@ class StateTest {
 
     @Test
     fun `the type comes in`() {
-        val set = decodeCompleted(SetItem.serializer(),
-            """{"set_number":"75192-1","condition":"U","conditions":["N","U"]}""")
+        val set = decodeCompleted(
+            SetItem.serializer(),
+            """{"set_number":"75192-1","condition":"U","conditions":["N","U"]}"""
+        )
         assertEquals(Condition.USED, set.condition)
         assertEquals(listOf(Condition.NEW, Condition.USED), set.conditions)
         assertNull(decodeCompleted(SetItem.serializer(), """{"set_number":"1-1","condition":null}""").condition)
@@ -47,8 +52,10 @@ class StateTest {
     @Test
     fun `an unknown condition does not discard the response`() {
         // Like the server (`=== 'U' ? 'U' : 'N'`): unknown counts as new.
-        val set = decodeCompleted(SetItem.serializer(),
-            """{"set_number":"75192-1","condition":"X","conditions":["U","?"]}""")
+        val set = decodeCompleted(
+            SetItem.serializer(),
+            """{"set_number":"75192-1","condition":"X","conditions":["U","?"]}"""
+        )
         assertEquals(Condition.NEW, set.condition)
         assertEquals(listOf(Condition.USED, Condition.NEW), set.conditions)
     }

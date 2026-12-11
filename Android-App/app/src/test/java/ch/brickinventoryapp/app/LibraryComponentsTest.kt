@@ -60,7 +60,9 @@ class LibraryComponentsTest {
     fun `the check sees the manifest at all`() {
         // Otherwise both tests above would be green because the PackageManager knows nothing at all.
         val info = ctx.packageManager.getReceiverInfo(
-            ComponentName(ctx.packageName, "ch.brickinventoryapp.app.widget.CollectionWidgetReceiver"), 0)
+            ComponentName(ctx.packageName, "ch.brickinventoryapp.app.widget.CollectionWidgetReceiver"),
+            0
+        )
         assertTrue(info.exported)
     }
 
@@ -86,8 +88,10 @@ class LibraryComponentsTest {
     @Test
     fun `the PDF renderer runs isolated and is not reachable from outside`() {
         val info = ctx.packageManager.getServiceInfo(ComponentName(ctx, PDF_SERVICE), 0)
-        assertTrue("without isolatedProcess pdfium renders in the process with token and keys",
-            info.flags and ServiceInfo.FLAG_ISOLATED_PROCESS != 0)
+        assertTrue(
+            "without isolatedProcess pdfium renders in the process with token and keys",
+            info.flags and ServiceInfo.FLAG_ISOLATED_PROCESS != 0
+        )
         assertFalse(info.exported)
     }
 

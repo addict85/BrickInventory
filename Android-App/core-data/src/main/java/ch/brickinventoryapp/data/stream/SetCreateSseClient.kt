@@ -47,10 +47,22 @@ internal class SetCreateSseClient @Inject constructor(
      * no cancel button. The last step is always Done, Failure or NoConnection.
      */
     override fun create(
-        setNumber: String, quantity: Int, purchasePrice: Money?,
-        condition: Condition?, ownerUserId: Int?, storage: String?,
-    ): Flow<SetCreateStep> = create(EntryRequest(setNumber = setNumber, quantity = quantity,
-        purchasePrice = purchasePrice, condition = condition, owner = ownerUserId, storageLocation = storage))
+        setNumber: String,
+        quantity: Int,
+        purchasePrice: Money?,
+        condition: Condition?,
+        ownerUserId: Int?,
+        storage: String?,
+    ): Flow<SetCreateStep> = create(
+        EntryRequest(
+        setNumber = setNumber,
+        quantity = quantity,
+        purchasePrice = purchasePrice,
+        condition = condition,
+        owner = ownerUserId,
+        storageLocation = storage
+    )
+    )
 
     override fun create(wish: EntryRequest): Flow<SetCreateStep> {
         // Address and token are set by the client's guard, as for every fetch.

@@ -97,7 +97,19 @@ class ErrorStateTest {
 
     @Test
     fun `the wishlist reports the error and forgets it on reload`() {
-        val vm = t.track(WantedListViewModel(t.area(), t.wantedList(), t.alerts(), t.accountView, WantedItemDetail(testCatalogRepository(t.api), t.wantedList(), testFinancesRepository(t.api)), ScanLookup(t.setCatalog(), testCatalogRepository(t.api)), SavedStateHandle())).shown { it.wantedState }
+        val vm = t.track(
+            WantedListViewModel(
+                t.area(),
+                t.wantedList(),
+                t.alerts(),
+                t.accountView,
+                WantedItemDetail(testCatalogRepository(t.api), t.wantedList(), testFinancesRepository(t.api)),
+                ScanLookup(t.setCatalog(), testCatalogRepository(t.api)),
+                SavedStateHandle()
+            )
+        ).shown {
+            it.wantedState
+        }
         assertTrue("Error", vm.wantedState.value.fetch.errorMessage != null)
         // No finished sentence in the state: the resource for the kind plus HTTP status.
         assertEquals(Message.Resource(R.string.err_server, listOf(404)), vm.wantedState.value.fetch.errorMessage)
@@ -140,8 +152,16 @@ class ErrorStateTest {
     @Test
     fun `the set detail reports the error instead of loading forever`() {
         val reader = object : FileReader { override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null }
-        val vm = t.track(SetDetailViewModel(t.area(), t.sets(), SetDetailSources(t.setCatalog(), testFinancesRepository(t.api), testHouseholdRepository(t.api), t.alerts()), t.setFiles(), reader,
-            SavedStateHandle(mapOf("setNumber" to "75192-1")))).shown { it.setDetailState }
+        val vm = t.track(
+            SetDetailViewModel(
+                t.area(),
+                t.sets(),
+                SetDetailSources(t.setCatalog(), testFinancesRepository(t.api), testHouseholdRepository(t.api), t.alerts()),
+                t.setFiles(),
+                reader,
+            SavedStateHandle(mapOf("setNumber" to "75192-1"))
+            )
+        ).shown { it.setDetailState }
         assertTrue("Error", vm.setDetailState.value.detailFetch is Load.Failure)
         assertEquals(false, vm.setDetailState.value.detailFetch.loading)
         assertEquals(ErrorClass.SERVER, vm.setDetailState.value.detailFetch.errorKind)
@@ -154,8 +174,11 @@ class ErrorStateTest {
             texts = NumbersTexts,
             reader = object : FileReader { override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null },
             messages = t.messages,
-            account = testAccountRepository(t.api), SavedStateHandle(),
-            session = t.session, passkeyOrigin = testPasskeyOrigin()).shown { it.state }
+            account = testAccountRepository(t.api),
+            SavedStateHandle(),
+            session = t.session,
+            passkeyOrigin = testPasskeyOrigin()
+        ).shown { it.state }
         assertTrue("Error", vm.state.value.fetch is Load.Failure)
         assertEquals(ErrorClass.SERVER, vm.state.value.fetch.errorKind)
     }

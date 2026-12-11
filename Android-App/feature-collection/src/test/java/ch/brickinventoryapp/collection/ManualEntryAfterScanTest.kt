@@ -39,10 +39,24 @@ class ManualEntryAfterScanTest {
     @Test
     fun `after an unsuccessful scan the gallery opens its add dialog and acknowledges`() {
         var acknowledged = 0
-        val events = GalleryEvents(search = {}, theme = {}, sorting = {}, account = {}, storageLocation = {},
-            refresh = {}, setRecord = {}, manualEntryAcknowledged = { acknowledged++ })
-        val state = GalleryState(AppUiState(), ScopeUiState(), GalleryUiState(), emptyMap(),
-            BarcodeUiState(requestManualEntry = true), StorageUiState())
+        val events = GalleryEvents(
+            search = {},
+            theme = {},
+            sorting = {},
+            account = {},
+            storageLocation = {},
+            refresh = {},
+            setRecord = {},
+            manualEntryAcknowledged = { acknowledged++ }
+        )
+        val state = GalleryState(
+            AppUiState(),
+            ScopeUiState(),
+            GalleryUiState(),
+            emptyMap(),
+            BarcodeUiState(requestManualEntry = true),
+            StorageUiState()
+        )
         val images = coil3.ImageLoader.Builder(ctx).build()
         compose.setContent {
             BrickInventoryManagerTheme { GalleryScreen(state, events, images, onScanBarcode = {}, onSetClick = {}) }

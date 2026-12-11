@@ -30,7 +30,10 @@ class KeystoreLegacyStockTest {
         val created = mutableListOf<String>()
         override fun fetch(alias: String) = key[alias]
         override fun generate(alias: String, onlyUnlocked: Boolean): SecretKey =
-            KeyGenerator.getInstance("AES").apply { init(256) }.generateKey().also { key[alias] = it; created += alias }
+            KeyGenerator.getInstance("AES").apply { init(256) }.generateKey().also {
+                key[alias] = it
+            created += alias
+            }
         override fun delete(alias: String) { key.remove(alias) }
     }
 
@@ -97,8 +100,10 @@ class KeystoreLegacyStockTest {
     fun `a ciphertext without AAD under the unlock key is rekeyed as well`() {
         val hex = "cd".repeat(32)
         file.writeText(UNLOCKED_PREFIX + oldCiphertext("e", hex))
-        val vault = UnlockVault(KeystoreTokenVault("e", onlyUnlocked = true, bund = bund),
-            KeystoreTokenVault("a", readOnly = true, bund = bund))
+        val vault = UnlockVault(
+            KeystoreTokenVault("e", onlyUnlocked = true, bund = bund),
+            KeystoreTokenVault("a", readOnly = true, bund = bund)
+        )
         assertTrue(vault.stale(stored()))
         assertArrayEquals(ByteArray(32) { 0xcd.toByte() }, StoreKey(file, vault).fetch())
         assertFalse("now with AAD, nothing left to rekey: ${stored()}", vault.stale(stored()))

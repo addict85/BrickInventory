@@ -67,6 +67,7 @@ public class SettingsViewModel @Inject constructor(
     /** The storage-locations page reads it; whoever opens it gets their own locations fresh. */
     private fun withoutGone(st: StorageUiState, gone: LocationEntryView?): StorageUiState =
         if (gone == null) st else st.copy(own = st.own.filterNot { it.id == gone.id })
+
     /** Own scope only, as on the web: the page manages one's own locations, not the household's. */
     private val occupancy = MutableStateFlow<Map<String, LocationView>?>(null)
 
@@ -77,7 +78,10 @@ public class SettingsViewModel @Inject constructor(
 
     override val storageState: StateFlow<StorageUiState> =
         combine(filter.storageState, locationRoute.value, occupancy) { st, gone, occ -> withoutGone(st, gone).copy(occupancy = occ) }
-            .refreshingOn(flowOf(Unit)) { loadOwnLocations(); viewModelScope.launch { loadOccupancy() } }
+            .refreshingOn(flowOf(Unit)) {
+                loadOwnLocations()
+            viewModelScope.launch { loadOccupancy() }
+            }
             .stateIn(viewModelScope, WHILE_SHOWN, withoutGone(filter.storageState.value, locationRoute.value.value))
 
     init {
@@ -126,14 +130,18 @@ public class SettingsViewModel @Inject constructor(
             val r = alerts.refreshAlerts()
             if (r is Outcome.Failure) messages.show(messages.messageForSnackbar(r))
             val local = alerts.observeAlerts().first()
-            if (r is Outcome.Success || local.state != null)
+            if (r is Outcome.Success || local.state != null) {
                 _alarmOverview.value = AlarmOverviewUiState(alerts = local.list, loaded = true)
+            }
         }
     }
 
     override fun changeAlarmThreshold(setNumber: String, condition: Condition, direction: AlarmDirection, threshold: Money) {
         waitingThresholds.remove(setNumber to condition)?.cancel()
-        if (!threshold.positive) { messages.show(messages.text(R.string.alerts_bad_value)); return }
+        if (!threshold.positive) {
+            messages.show(messages.text(R.string.alerts_bad_value))
+        return
+        }
         alarmLock { alerts.setPriceAlarm(setNumber, direction, threshold, condition) }
     }
 
@@ -163,7 +171,12 @@ public class SettingsViewModel @Inject constructor(
     override fun createAlarm(setNumber: String, condition: Condition, direction: AlarmDirection, raw: String) {
         val number = setNumber.trim().let { if (it.isBlank() || it.contains('-')) it else "$it-1" }
         val threshold = AlarmInput.number(raw)
-        if (number.isBlank() || threshold == null || !threshold.positive) { messages.show(messages.text(R.string.alerts_bad_value)); return }
+        if (number.isBlank() || threshold == null || !threshold.positive) {
+            messages.show(
+                messages.text(R.string.alerts_bad_value)
+            )
+            return
+        }
         alarmLock { alerts.setPriceAlarm(number, direction, threshold, condition) }
     }
 
@@ -202,7 +215,10 @@ public class SettingsViewModel @Inject constructor(
     private fun locationLock(perform: suspend () -> Pair<Boolean, String?>) {
         viewModelScope.launch {
             val (succeeded, error) = perform()
-            if (!succeeded) { messages.show(error); return@launch }
+            if (!succeeded) {
+                messages.show(error)
+            return@launch
+            }
             filter.ownLocationsNew()
             // A rename moves the occupancy to the new name.
             loadOccupancy()

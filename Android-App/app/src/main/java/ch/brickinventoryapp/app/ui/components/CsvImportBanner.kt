@@ -76,7 +76,17 @@ fun CsvImportBanner(
                 }
                 .semantics {
                     stateDescription = expandState
-                    if (expanded) collapse { expanded = false; true } else expand { expanded = true; true }
+                    if (expanded) {
+                        collapse {
+                        expanded = false
+                    true
+                    }
+                    } else {
+                        expand {
+                        expanded = true
+                    true
+                    }
+                    }
                 }
         ) {
             Column(Modifier.padding(horizontal = Spacing.large, vertical = Spacing.small)) {
@@ -100,30 +110,49 @@ fun CsvImportBanner(
 /** Header row of the bar: progress, cancel and the expander's arrow. */
 @Composable
 private fun CsvHeaderRow(
-    done: Int, total: Int, ok: Int, running: Boolean, expanded: Boolean, progress: String, onCancel: () -> Unit,
+    done: Int,
+    total: Int,
+    ok: Int,
+    running: Boolean,
+    expanded: Boolean,
+    progress: String,
+    onCancel: () -> Unit,
 ) {
     val pct = if (total > 0) done.toFloat() / total else 0f
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.small)
     ) {
-        Icon(Icons.Default.UploadFile, null, Modifier.size(withFont(16.dp)),
-            tint = if (running) MaterialTheme.colorScheme.onPrimary
-                   else MaterialTheme.colorScheme.onSecondaryContainer)
+        Icon(
+            Icons.Default.UploadFile,
+            null,
+            Modifier.size(withFont(16.dp)),
+            tint = if (running) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onSecondaryContainer
+            }
+        )
         LinearProgressIndicator(
             progress = { pct },
             modifier = Modifier.weight(1f).height(6.dp).clip(MaterialTheme.shapes.small)
                 .semantics { progressBarRangeInfo = ProgressBarRangeInfo(done.toFloat(), 0f..total.toFloat().coerceAtLeast(1f)) },
-            color = if (running) MaterialTheme.colorScheme.onPrimary
-                    else MaterialTheme.colorScheme.primary,
+            color = if (running) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.primary
+            },
             trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.25f)
         )
         Text(
             if (running) "$done/$total" else stringResource(R.string.csv_ok_count, ok),
             modifier = if (running) Modifier.readAloudAs(progress) else Modifier,
             style = MaterialTheme.typography.bodySmall,
-            color = if (running) MaterialTheme.colorScheme.onPrimary
-                    else MaterialTheme.colorScheme.onSecondaryContainer,
+            color = if (running) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onSecondaryContainer
+            },
             fontWeight = FontWeight.Bold
         )
         // In the HEADER row, not in the expanded part: whoever
@@ -135,17 +164,23 @@ private fun CsvHeaderRow(
             // one hits Cancel even on the move.
             WithTooltip(stringResource(R.string.csv_cancel)) {
                 IconButton(onClick = onCancel) {
-                    Icon(Icons.Default.Close, stringResource(R.string.csv_cancel),
+                    Icon(
+                        Icons.Default.Close,
+                        stringResource(R.string.csv_cancel),
                         Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onPrimary)
+                        tint = MaterialTheme.colorScheme.onPrimary
+                    )
                 }
             }
         }
         Text(
             if (expanded) "▴" else "▾",
             modifier = Modifier.clearAndSetSemantics {},
-            color = if (running) MaterialTheme.colorScheme.onPrimary
-                    else MaterialTheme.colorScheme.onSecondaryContainer
+            color = if (running) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onSecondaryContainer
+            }
         )
     }
 }
@@ -168,13 +203,18 @@ private fun CsvImportNumbers(ok: Int, warn: Int, err: Int, running: Boolean) {
                 Triple(err, Icons.Default.Error to colors.error, stringResource(R.string.csv_stat_errors))
             ).forEach { (v, symbol, l) ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Row(verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.tiny)
+                    ) {
                         Icon(symbol.first, null, Modifier.size(withFont(16.dp)), tint = symbol.second)
                         Text("$v", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                     }
-                    Text(l, style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        l,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
             if (!running) {

@@ -77,12 +77,31 @@ class FollowUpTest {
 
     @Before
     fun setUp() = runBlocking {
-        store.adopt(Slots.SETS, listOf(testSetItem(setNumber = "10001-1", quantity = 1, storage = "Kiste 1",
-            owners = listOf(AccountName(id = 1, username = "anna"), AccountName(id = 2, username = "ben")))).map { it.asView() })
-        store.adopt(Slots.WANTED_LIST, listOf(testWantedItem(setNumber = "20001-1", condition = Condition.NEW, userId = 1),
-            testWantedItem(setNumber = "20002-1", condition = Condition.NEW, userId = 1)).map { it.asView() })
-        store.adopt(Slots.MANUAL_PARTS, listOf(testPartValuationItem(partNumber = "3001", colorId = 5, quantity = 2, storage = "Kiste 1"),
-            testPartValuationItem(partNumber = "3001", colorId = 7, quantity = 4)).map { it.asView() })
+        store.adopt(
+            Slots.SETS,
+            listOf(
+                testSetItem(
+            setNumber = "10001-1",
+            quantity = 1,
+            storage = "Kiste 1",
+            owners = listOf(AccountName(id = 1, username = "anna"), AccountName(id = 2, username = "ben"))
+        )
+            ).map { it.asView() }
+        )
+        store.adopt(
+            Slots.WANTED_LIST,
+            listOf(
+            testWantedItem(setNumber = "20001-1", condition = Condition.NEW, userId = 1),
+            testWantedItem(setNumber = "20002-1", condition = Condition.NEW, userId = 1)
+        ).map { it.asView() }
+        )
+        store.adopt(
+            Slots.MANUAL_PARTS,
+            listOf(
+            testPartValuationItem(partNumber = "3001", colorId = 5, quantity = 2, storage = "Kiste 1"),
+            testPartValuationItem(partNumber = "3001", colorId = 7, quantity = 4)
+        ).map { it.asView() }
+        )
         store.adopt(Slots.MANUAL_FIGURES, listOf(testFigValuationItem(figNumber = "sw0001", storage = "Kiste 1")).map { it.asView() })
     }
 
@@ -108,8 +127,11 @@ class FollowUpTest {
         wantedList.moveWantedItem("20001-1", Condition.NEW, ofId = 1, toId = 2)
         wantedList.adoptWantedItem("20002-1", Condition.NEW, quantity = 2, ownerUserId = 1)
         assertEquals(listOf("20001-1|2"), store.read(Slots.WANTED_LIST)!!.list.map { "${it.setNumber}|${it.userId}" })
-        assertEquals("taken over into the gallery", listOf("20002-1" to 2, "10001-1" to 1),
-            store.read(Slots.SETS)!!.list.map { it.setNumber to it.quantity })
+        assertEquals(
+            "taken over into the gallery",
+            listOf("20002-1" to 2, "10001-1" to 1),
+            store.read(Slots.SETS)!!.list.map { it.setNumber to it.quantity }
+        )
     }
 
     @Test

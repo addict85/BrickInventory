@@ -47,9 +47,11 @@ class TokenStoredValueTest {
     private val area = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val file = File(ctx.filesDir, "token-${System.nanoTime()}.preferences_pb")
     private val real = PreferenceDataStoreFactory.create(scope = area) { file }
-    private val device = DevicesStore(ctx,
+    private val device = DevicesStore(
+        ctx,
         PreferenceDataStoreFactory.create { File(ctx.filesDir, "geraet-${System.nanoTime()}.preferences_pb") },
-        testTrustCipher())
+        testTrustCipher()
+    )
 
     /** Robolectric has no AndroidKeyStore; wrapping here is only for show. */
     private object PlainVault : TokenEncryption {
@@ -63,7 +65,10 @@ class TokenStoredValueTest {
         val waiting = AtomicInteger()
         override val data: Flow<Preferences> = real.data
         override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
-            gate?.let { waiting.incrementAndGet(); it.await() }
+            gate?.let {
+                waiting.incrementAndGet()
+            it.await()
+            }
             return real.updateData(transform)
         }
     }
@@ -90,10 +95,16 @@ class TokenStoredValueTest {
         val store = Hesitant(real)
         val tokenStore = TokenStore(store, PlainVault, device, area).also { it.waitOnStart() }
         val address = "https://brick.example"
-        assertEquals("The address only follows the disk", address,
-            duringTheSpelling(store, { tokenStore.saveServerUrl(address) }) { tokenStore.serverUrlState.value })
-        assertEquals("The token only follows the disk", "token-brickfan",
-            duringTheSpelling(store, { tokenStore.saveAuthToken("token-brickfan") }) { tokenStore.authTokenState.value })
+        assertEquals(
+            "The address only follows the disk",
+            address,
+            duringTheSpelling(store, { tokenStore.saveServerUrl(address) }) { tokenStore.serverUrlState.value }
+        )
+        assertEquals(
+            "The token only follows the disk",
+            "token-brickfan",
+            duringTheSpelling(store, { tokenStore.saveAuthToken("token-brickfan") }) { tokenStore.authTokenState.value }
+        )
     }
 
     @Test

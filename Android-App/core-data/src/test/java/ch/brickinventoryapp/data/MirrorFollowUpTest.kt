@@ -31,8 +31,14 @@ class MirrorFollowUpTest {
         var memory: String? = null
         var onRead = 0
         val mirror = launch {
-            limit.mirror(stream.receiveAsFlow(), { plate }, { it }, { r: String, report: suspend (String) -> Unit -> report(r) },
-                set = { memory = it }, onRead = { onRead++ })
+            limit.mirror(
+                stream.receiveAsFlow(),
+                { plate },
+                { it },
+                { r: String, report: suspend (String) -> Unit -> report(r) },
+                set = { memory = it },
+                onRead = { onRead++ }
+            )
         }
         stream.send("token-alt")
         testScheduler.runCurrent()
@@ -40,7 +46,10 @@ class MirrorFollowUpTest {
         assertEquals(1, onRead)
 
         // Discard: memory first, then the disk; the disk's notification comes too late.
-        limit.write { memory = ""; plate = "" }
+        limit.write {
+            memory = ""
+        plate = ""
+        }
         stream.send("token-zwischen")
         testScheduler.runCurrent()
         assertEquals("an outdated disk value does not turn the memory back", "", memory)

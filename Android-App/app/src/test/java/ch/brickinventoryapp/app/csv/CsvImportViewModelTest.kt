@@ -183,8 +183,13 @@ class CsvImportViewModelTest {
         val stream = Stream(listOf(status("running", 1)))
         stream.clock = { testScheduler.currentTime }
         val observer = CsvImportObserver(stream, testSetFilesRepository(fake.api))
-        val vm = CsvImportViewModel(CsvImportCoordinator(observer, Service(), t.sync), observer,
-            NumbersTexts, t.messages, t.session)
+        val vm = CsvImportViewModel(
+            CsvImportCoordinator(observer, Service(), t.sync),
+            observer,
+            NumbersTexts,
+            t.messages,
+            t.session
+        )
         try {
             advanceTimeBy(60_000)
             assertEquals("signed out, the ViewModel opens no stream", 0, stream.connections.size)

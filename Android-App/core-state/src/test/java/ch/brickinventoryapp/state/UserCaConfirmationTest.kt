@@ -28,7 +28,10 @@ class UserCaConfirmationTest {
         saved = start
         return UserCaToggle(
             read = { saved },
-            write = { saved = it; written += it },
+            write = {
+                saved = it
+            written += it
+            },
             afterChange = { discarded++ },
         )
     }

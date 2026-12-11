@@ -41,12 +41,22 @@ class QuotaWarningTest {
             rebrickable = QuotaView(count = 95, limit = 100),
         )
         val mon = MonitoringUiState(cacheStats = CacheMetricsView(rateLimits = quotas))
-        val cache = CacheEvents(defaultState = {}, clearStore = {}, network = { _, _ -> }, design = {},
-            cacheDuration = {}, cacheClear = {}, limits = { _, _, _ -> })
+        val cache = CacheEvents(
+            defaultState = {},
+            clearStore = {},
+            network = { _, _ -> },
+            design = {},
+            cacheDuration = {},
+            cacheClear = {},
+            limits = { _, _, _ -> }
+        )
         compose.setContent { BrickInventoryManagerTheme { QuotaSection(mon, cache) } }
         compose.waitForIdle()
         val tight = compose.activity.getString(R.string.monitoring_quota_tight)
-        assertEquals("80 and 95 percent are tight, 50 is not", 2,
-            compose.onAllNodesWithContentDescription(tight).fetchSemanticsNodes().size)
+        assertEquals(
+            "80 and 95 percent are tight, 50 is not",
+            2,
+            compose.onAllNodesWithContentDescription(tight).fetchSemanticsNodes().size
+        )
     }
 }

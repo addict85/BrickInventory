@@ -91,8 +91,11 @@ class AccountViewTest {
     @Test
     fun `the account view fetches all pages and no row twice`() = runBlocking {
         paths.priority = { _, path ->
-            if ("page=2" in path) 200 to """{"success":true,"total":3,"sets":[{"set_number":"11-1"},{"set_number":"12-1"}]}"""
-            else 200 to """{"success":true,"total":3,"sets":[{"set_number":"10-1"},{"set_number":"11-1"}]}"""
+            if ("page=2" in path) {
+                200 to """{"success":true,"total":3,"sets":[{"set_number":"11-1"},{"set_number":"12-1"}]}"""
+            } else {
+                200 to """{"success":true,"total":3,"sets":[{"set_number":"10-1"},{"set_number":"11-1"}]}"""
+            }
         }
         view.gallery.refresh(query())
         assertEquals(listOf("10-1", "11-1", "12-1"), view.gallery.observe(query()).first().list.map { it.setNumber })
@@ -135,7 +138,10 @@ class AccountViewTest {
         val stored = sets.observeSets(theme = null).first()
         assertTrue("with state", stored.state != null)
         assertEquals("an error does not empty the store", listOf("10-1", "11-1"), stored.list.map { it.setNumber })
-        assertEquals("the store answers the search itself", listOf("11-1"),
-            sets.observeSets(search = "burg").first().list.map { it.setNumber })
+        assertEquals(
+            "the store answers the search itself",
+            listOf("11-1"),
+            sets.observeSets(search = "burg").first().list.map { it.setNumber }
+        )
     }
 }

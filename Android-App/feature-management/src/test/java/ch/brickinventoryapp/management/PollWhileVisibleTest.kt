@@ -40,7 +40,8 @@ class PollWhileVisibleTest {
         compose.setContent {
             CompositionLocalProvider(LocalLifecycleOwner provides owner) {
                 PollWhileVisible {
-                    starts++; running++
+                    starts++
+                    running++
                     try { awaitCancellation() } finally { running-- }
                 }
             }

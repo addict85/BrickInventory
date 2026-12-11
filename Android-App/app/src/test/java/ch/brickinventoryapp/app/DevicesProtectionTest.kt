@@ -74,10 +74,20 @@ class DevicesProtectionTest {
     }
 
     private fun event(action: Int, x: Float, y: Float, flags: Int, begin: Long): MotionEvent {
-        val p = MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_FINGER }
-        val c = MotionEvent.PointerCoords().apply { this.x = x; this.y = y; pressure = 1f; size = 1f }
-        return MotionEvent.obtain(begin, SystemClock.uptimeMillis(), action, 1, arrayOf(p), arrayOf(c),
-            0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, flags)
+        val p = MotionEvent.PointerProperties().apply {
+            id = 0
+        toolType = MotionEvent.TOOL_TYPE_FINGER
+        }
+        val c = MotionEvent.PointerCoords().apply {
+            this.x = x
+        this.y = y
+        pressure = 1f
+        size = 1f
+        }
+        return MotionEvent.obtain(
+            begin, SystemClock.uptimeMillis(), action, 1, arrayOf(p), arrayOf(c),
+            0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, flags
+        )
     }
 
     /** A tap as the system delivers it: via the window's callbacks. */

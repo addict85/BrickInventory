@@ -23,7 +23,9 @@ internal class CredentialManagerQuery(context: Context) : PasskeyQuery {
 
     override suspend fun fetch(optionsJson: String): PasskeyResult = try {
         val response = CredentialManager.create(activity).getCredential(
-            activity, GetCredentialRequest(listOf(GetPublicKeyCredentialOption(optionsJson))))
+            activity,
+            GetCredentialRequest(listOf(GetPublicKeyCredentialOption(optionsJson)))
+        )
         when (val c = response.credential) {
             is PublicKeyCredential -> PasskeyResult.Response(c.authenticationResponseJson)
             else -> PasskeyResult.Failure(c.type)

@@ -41,9 +41,14 @@ private class DevicesAccess(private val prefs: TokenMirror) : AccessState {
     // Always wait, not only without a mirror value: only afterwards is the old
     // state of the user CAs reset too. After the cold start it returns immediately.
     private fun ready() = prefs.waitOnStart()
+
     // A QR pairing already talks to the new server; the token stays bound to its
     // origin and does not go there (ServerGuard.setHeaders).
-    override fun serverUrl(): String { ready(); return prefs.pairingTargetState.value ?: prefs.serverUrlState.value.orEmpty() }
+    override fun serverUrl(): String {
+        ready()
+    return prefs.pairingTargetState.value ?: prefs.serverUrlState.value.orEmpty()
+    }
+
     // Locked the mirror holds a placeholder: the request fails like a network error and is
     // retried later, instead of going out without a token and reading as „signed out“.
     override fun token(): String {
@@ -55,8 +60,14 @@ private class DevicesAccess(private val prefs: TokenMirror) : AccessState {
         }
         return token
     }
-    override fun tokenOrigin(): String? { ready(); return prefs.tokenOriginState.value }
-    override fun generation(): Long { ready(); return prefs.tokenGeneration() }
+    override fun tokenOrigin(): String? {
+        ready()
+    return prefs.tokenOriginState.value
+    }
+    override fun generation(): Long {
+        ready()
+    return prefs.tokenGeneration()
+    }
 }
 
 private fun trust(ks: java.security.KeyStore?): javax.net.ssl.X509ExtendedTrustManager {
@@ -140,10 +151,17 @@ internal fun buildInterceptorClient(
     factorRequired: SecondFactorRequired? = null,
 ): OkHttpClient {
     val versionsMessage: ((VersionsHint) -> Unit)? = messages?.let { channel ->
-        { hint: VersionsHint ->
-            channel.show(Message.Resource(
-                if (hint == VersionsHint.APP_TOO_OLD) R.string.api_app_too_old
-                else R.string.api_server_too_old))
+        {
+            hint: VersionsHint ->
+            channel.show(
+                Message.Resource(
+                if (hint == VersionsHint.APP_TOO_OLD) {
+                    R.string.api_app_too_old
+                } else {
+                    R.string.api_server_too_old
+                }
+            )
+            )
         }
     }
     val client = OkHttpClient.Builder()
@@ -158,15 +176,23 @@ internal fun buildInterceptorClient(
         // follows only within the same origin (ServerGuard's send).
         .followRedirects(false)
         .followSslRedirects(false)
-        .addInterceptor(ServerGuard(DevicesAccess(prefs.token), isApiClient, NetworkPolicy.development,
+        .addInterceptor(
+            ServerGuard(
+                DevicesAccess(prefs.token), isApiClient, NetworkPolicy.development,
             sessionExpired = { sessionExpired.notifyExpired() }, versionsMessage = versionsMessage,
             // The language from the resources: the server answers in the one the UI shows.
             ownHeaders = { original, target ->
-                if (original.header("Accept-Language") == null) target.header("Accept-Language",
+                if (original.header("Accept-Language") == null) {
+                    target.header(
+                        "Accept-Language",
                     appLanguage.localizedContext(ctx)
-                        .getString(R.string.lang_code))
+                        .getString(R.string.lang_code)
+                    )
+                }
             }, rotation = rotation, rightsRevoked = { rights?.report() },
-            passwordSwitchNeeded = { required?.report() }, secondFactorRequired = { factorRequired?.report() }))
+            passwordSwitchNeeded = { required?.report() }, secondFactorRequired = { factorRequired?.report() }
+            )
+        )
         .apply {
             val tm = trustServer(prefs, question)
             sslSocketFactory(serverTls(prefs.trust, tm), tm)

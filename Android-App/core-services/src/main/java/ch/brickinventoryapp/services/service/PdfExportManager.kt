@@ -70,7 +70,10 @@ internal class PdfExportManager @Inject constructor(
         catchUnlessCancelled {
             val jobId = when (val r = files.startPdfJob(request)) {
                 is Outcome.Success -> r.data
-                is Outcome.Failure -> { fail(PdfFailure.Fetch(r)); return }
+                is Outcome.Failure -> {
+                    fail(PdfFailure.Fetch(r))
+                return
+                }
             }
             synchronized(this) {
                 current = jobId
@@ -86,7 +89,8 @@ internal class PdfExportManager @Inject constructor(
         var pause = 2000L
         repeat(4) {
             if (outcome is Outcome.Success) return outcome
-            delay(pause); pause = minOf(pause * 2, 30_000L)
+            delay(pause)
+            pause = minOf(pause * 2, 30_000L)
             outcome = files.downloadPdf(jobId)
         }
         return outcome
@@ -118,7 +122,10 @@ internal class PdfExportManager @Inject constructor(
                 }
                 try { waitOnJob(jobId, jobRun) } finally { ticker.cancel() }
             }
-            if (reason != null) { publish(jobId, PdfExportState.Error(reason)); return outcomeOf(jobId) }
+            if (reason != null) {
+                publish(jobId, PdfExportState.Error(reason))
+            return outcomeOf(jobId)
+            }
 
             publish(jobId, PdfExportState.Running(PdfProgress(PdfStep.DOWNLOAD)))
             when (val r = loadPdf(jobId)) {
@@ -148,9 +155,15 @@ internal class PdfExportManager @Inject constructor(
         var outbox: Outbox? = null
         stream.observe(jobId).takeWhile { e ->
             when (e) {
-                is PdfJobStream.Event.State -> { outbox = applyChange(e.state, jobRun); outbox == null }
+                is PdfJobStream.Event.State -> {
+                    outbox = applyChange(e.state, jobRun)
+                outbox == null
+                }
                 PdfJobStream.Event.Gone -> false
-                is PdfJobStream.Event.Rejected -> { outbox = Outbox(PdfFailure.Fetch(e.error)); false }
+                is PdfJobStream.Event.Rejected -> {
+                    outbox = Outbox(PdfFailure.Fetch(e.error))
+                false
+                }
             }
         }.collect { }
         return (outbox ?: questionAbUntilDone(jobId, jobRun)).reason
@@ -165,8 +178,14 @@ internal class PdfExportManager @Inject constructor(
                 publish(jobRun.jobId, PdfExportState.Running(PdfProgress(PdfStep.COMPLETION)))
                 Outbox(null)
             }
-            RunStatus.ERROR -> { jobRun.created = false; Outbox(PdfFailure.Job(state.error)) }
-            RunStatus.RUNNING -> { jobRun.created = true; null }
+            RunStatus.ERROR -> {
+                jobRun.created = false
+            Outbox(PdfFailure.Job(state.error))
+            }
+            RunStatus.RUNNING -> {
+                jobRun.created = true
+            null
+            }
             RunStatus.IDLE, RunStatus.WAITING, RunStatus.CANCELLED, RunStatus.UNKNOWN -> null
         }
     }
@@ -179,8 +198,14 @@ internal class PdfExportManager @Inject constructor(
         while (System.currentTimeMillis() < until) {
             delay(3000)
             when (val r = files.getPdfJobStatus(jobId)) {
-                is Outcome.Success -> { error = 0; applyChange(r.data, jobRun)?.let { return it } }
-                is Outcome.Failure -> { last = r; if (++error >= 10) return Outbox(PdfFailure.Fetch(r)) }
+                is Outcome.Success -> {
+                    error = 0
+                applyChange(r.data, jobRun)?.let { return it }
+                }
+                is Outcome.Failure -> {
+                    last = r
+                if (++error >= 10) return Outbox(PdfFailure.Fetch(r))
+                }
             }
         }
         return Outbox(PdfFailure.Fetch(last))

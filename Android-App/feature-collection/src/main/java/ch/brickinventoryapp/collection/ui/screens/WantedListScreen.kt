@@ -106,8 +106,13 @@ public fun WantedRoute(
 @Composable
 public fun WantedItemUndoRoute(vm: WantedListViewModel, snackbarHostState: SnackbarHostState) {
     val marked by vm.marked.collectAsStateWithLifecycle()
-    UndoMessage(marked, stringResource(R.string.wanted_deleted, marked?.name.orEmpty()), snackbarHostState,
-        vm::wantedItemUndo, vm::executeWantedItemDelete)
+    UndoMessage(
+        marked,
+        stringResource(R.string.wanted_deleted, marked?.name.orEmpty()),
+        snackbarHostState,
+        vm::wantedItemUndo,
+        vm::executeWantedItemDelete
+    )
 }
 
 /** The watchlist-item detail as its own page (phone). */
@@ -187,21 +192,36 @@ internal fun WantedListScreen(
             // Without watchlist items, neither search nor filter: the empty message offers watchlisting and
             // scanning, a second scan button above would be the same path twice.
             val withHeader = display != LoadingIndicator.ERROR && display != LoadingIndicator.EMPTY
-            if (withHeader) WantedSearchRow(searchInput, { searchInput = it; actions.setWantedSearch(it) },
-                condition.sorting, actions, onScan)
+            if (withHeader) {
+                WantedSearchRow(
+                    searchInput,
+                    {
+                        searchInput = it
+                    actions.setWantedSearch(it)
+                    },
+                condition.sorting,
+                    actions,
+                    onScan
+                )
+            }
 
             // The condition narrows the list: a filter, hence chips as in gallery and
             // finances; segments are only for views (sets | parts | minifigures).
-            if (withHeader) StateFilterChips(
+            if (withHeader) {
+                StateFilterChips(
                 chosen = condition.stateFilter,
                 onChoice = { actions.setWantedState(it) },
                 modifier = Modifier.padding(horizontal = Spacing.edge).padding(bottom = Spacing.small),
             )
+            }
 
             // Cached rows stay readable offline; the drag spinner only over a list, as in the gallery.
             OfflineHint(condition.offlineStatus, outbox = outbox, onAgain = actions::loadWanted)
-            PullToRefreshBox(isRefreshing = condition.fetch.loading && display == LoadingIndicator.LIST,
-                onRefresh = actions::loadWanted, modifier = Modifier.fillMaxSize().padding(horizontal = Spacing.edge)) {
+            PullToRefreshBox(
+                isRefreshing = condition.fetch.loading && display == LoadingIndicator.LIST,
+                onRefresh = actions::loadWanted,
+                modifier = Modifier.fillMaxSize().padding(horizontal = Spacing.edge)
+            ) {
                 LoadState(
                     display = display,
                     error = error,
@@ -219,10 +239,13 @@ internal fun WantedListScreen(
 
         // A button as in the gallery; scan sits next to search. Not in the error state,
         // and not empty either: there "Watchlist set" already sits in the middle of the image.
-        if (display != LoadingIndicator.ERROR && display != LoadingIndicator.EMPTY) AddFab(
-            stringResource(R.string.wanted_add_title), { openMask = true },
+        if (display != LoadingIndicator.ERROR && display != LoadingIndicator.EMPTY) {
+            AddFab(
+            stringResource(R.string.wanted_add_title),
+                { openMask = true },
             Modifier.align(Alignment.BottomEnd).padding(Spacing.large),
         )
+        }
     }
 
     if (openMask) {
@@ -259,9 +282,15 @@ internal fun WantedAndDetail(
     var open by rememberSaveable { mutableStateOf<List<String>?>(null) }
     val selection = open?.let { it[0] to (Condition.from(it[1]) ?: Condition.NEW) }
     val list: @Composable () -> Unit = {
-        WantedListScreen(view = view, actions = actions, imageLoader = imageLoader, onScan = onScan,
+        WantedListScreen(
+            view = view,
+            actions = actions,
+            imageLoader = imageLoader,
+            onScan = onScan,
             onOpen = { sn, z -> if (sideBySide) open = listOf(sn, z.identifier) else onOpenSingle(sn, z) },
-            chosen = selection.takeIf { sideBySide }, outbox = outbox)
+            chosen = selection.takeIf { sideBySide },
+            outbox = outbox
+        )
     }
     if (sideBySide && selection != null) {
         ListAndDetail(
@@ -271,21 +300,33 @@ internal fun WantedAndDetail(
                 // key: a different watchlist item is a different detail (dialogs, zoom close).
                 androidx.compose.runtime.key(selection) {
                     val detail by remember { actions.wantedItemDetailOf(selection.first) }.collectAsStateWithLifecycle()
-                    WantedItemDetailScreen(view = view.copy(detail = detail), actions = actions, setNumber = selection.first, condition = selection.second,
-                        imageLoader = imageLoader, onBack = { open = null }, onOpenPriceAlerts = onOpenPriceAlerts,
-                        addresses = addresses)
+                    WantedItemDetailScreen(
+                        view = view.copy(detail = detail),
+                        actions = actions,
+                        setNumber = selection.first,
+                        condition = selection.second,
+                        imageLoader = imageLoader,
+                        onBack = { open = null },
+                        onOpenPriceAlerts = onOpenPriceAlerts,
+                        addresses = addresses
+                    )
                 }
             },
         )
-    } else list()
+    } else {
+        list()
+    }
 }
 
 /** All | New | Used as filter chips; at large font size they wrap instead of being cut off. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StateFilterChips(chosen: Condition?, onChoice: (Condition?) -> Unit, modifier: Modifier = Modifier) {
-    val options = listOf(null to R.string.filter_condition_all, Condition.NEW to R.string.condition_new,
-        Condition.USED to R.string.condition_used)
+    val options = listOf(
+        null to R.string.filter_condition_all,
+        Condition.NEW to R.string.condition_new,
+        Condition.USED to R.string.condition_used
+    )
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
         options.forEach { (value, text) ->
             SelectionChip(selected = value == chosen, onClick = { onChoice(value) }, label = { Text(stringResource(text)) })
@@ -330,15 +371,23 @@ private fun WantedSearchRow(
  */
 @Composable
 private fun WantedEmpty(onAdd: () -> Unit, onScan: () -> Unit) {
-    HintText(Icons.Default.BookmarkBorder, stringResource(R.string.wanted_empty),
-        stringResource(R.string.wanted_empty_hint))
+    HintText(
+        Icons.Default.BookmarkBorder,
+        stringResource(R.string.wanted_empty),
+        stringResource(R.string.wanted_empty_hint)
+    )
     ButtonStack {
         Button(onClick = onAdd, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Default.Add, null, Modifier.size(withFont(18.dp)))
             Spacer(Modifier.width(Spacing.small))
             Text(stringResource(R.string.wanted_add_first))
         }
-        OutlinedButton(onClick = { onScan() }, modifier = Modifier.fillMaxWidth(), colors = secondaryButtonColors(), border = secondaryButtonRand()) {
+        OutlinedButton(
+            onClick = { onScan() },
+            modifier = Modifier.fillMaxWidth(),
+            colors = secondaryButtonColors(),
+            border = secondaryButtonRand()
+        ) {
             Icon(BarcodeSymbol, null, Modifier.size(withFont(18.dp)))
             Spacer(Modifier.width(Spacing.small))
             Text(stringResource(R.string.gallery_scan_barcode))
@@ -367,9 +416,14 @@ private fun WantedGrid(
         ) {
             items(wanted, key = ::wantedItemKey) { w ->
                 Moved {
-                    WantedItemRow(w, serverUrl, imageLoader,
+                    WantedItemRow(
+                        w,
+                        serverUrl,
+                        imageLoader,
                         chosen = chosen == w.setNumber to w.condition,
-                        onOpen = { onOpen(w.setNumber, w.condition) }, multiColumn = multiColumn)
+                        onOpen = { onOpen(w.setNumber, w.condition) },
+                        multiColumn = multiColumn
+                    )
                 }
             }
         }

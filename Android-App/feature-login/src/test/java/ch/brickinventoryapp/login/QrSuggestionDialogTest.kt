@@ -46,7 +46,8 @@ class QrSuggestionDialogTest {
                     previousPin = { _, _ -> null },
                     mustTypeIn = { _, _ -> false },
                     onCancel = {},
-                    onAdopt = { adopted++ }, addresses = NetworkAddressRules
+                    onAdopt = { adopted++ },
+                    addresses = NetworkAddressRules
                 )
             }
         }

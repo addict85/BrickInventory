@@ -23,12 +23,17 @@ import java.io.IOException
 class CsvStreamAbortTest {
 
     private suspend fun aborts(block: suspend () -> Unit): Boolean =
-        try { block(); false } catch (_: CancellationException) { true }
+        try {
+            block()
+        false
+        } catch (_: CancellationException) { true }
 
     @Test
     fun `followStream passes the cancellation on, a network error means fallback level`() = runTest {
-        assertTrue("folgeStrom swallowed the cancellation",
-            aborts { followStream(flow { throw CancellationException("weg") }) { true } })
+        assertTrue(
+            "folgeStrom swallowed the cancellation",
+            aborts { followStream(flow { throw CancellationException("weg") }) { true } }
+        )
         assertFalse(followStream(flow { throw IOException("weg") }) { true })
         assertFalse(followStream(flowOf(CsvImportSseClient.Event.Failed("zu"))) { true })
         val done = CsvImportStatusView(status = RunStatus.DONE)

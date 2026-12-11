@@ -135,7 +135,10 @@ internal class PartList @Inject constructor(
 
     override fun sorted(parts: Collection<PlPart>): List<PlPart> = parts.sortedWith { a, b ->
         val cmp = plColorCollator.compare(a.colorName, b.colorName)
-        if (cmp != 0) cmp
-        else comparePartNumbers(a.blPartNumber ?: a.partNumber, b.blPartNumber ?: b.partNumber)
+        if (cmp != 0) {
+            cmp
+        } else {
+            comparePartNumbers(a.blPartNumber ?: a.partNumber, b.blPartNumber ?: b.partNumber)
+        }
     }
 }

@@ -34,8 +34,13 @@ public interface AccountRepository : SignInRepository, DeviceAccessRepository, A
     public suspend fun updateProfile(change: ProfileChange, proof: StepUpProof = StepUpProof()): Outcome<ProfileSaved>
 
     /** [revokePasskeys]: the server also removes all passkeys, so one a stranger set up stops working. */
-    public suspend fun changePassword(current: String, newValue: String, code: String? = null, passkey: String? = null,
-                               revokePasskeys: Boolean = false): Outcome<Unit>
+    public suspend fun changePassword(
+        current: String,
+        newValue: String,
+        code: String? = null,
+        passkey: String? = null,
+                               revokePasskeys: Boolean = false
+    ): Outcome<Unit>
 
     /** Deletes the own account for good; [proof] is the step-up the server requires. */
     public suspend fun deleteAccount(proof: StepUpProof = StepUpProof()): Outcome<Unit>

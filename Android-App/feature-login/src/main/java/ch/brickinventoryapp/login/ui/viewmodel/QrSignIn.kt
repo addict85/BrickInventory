@@ -37,8 +37,12 @@ internal class QrSignIn(private val page: LoginPage, private val pins: QrPinRule
      * remembered after a successful sign-in.
      */
     fun loginWithQrToken(
-        serverUrl: String, token: String, fingerprint: String? = null, leaf: String? = null,
-        pinSwitchInput: String? = null, device: String = "Android App",
+        serverUrl: String,
+        token: String,
+        fingerprint: String? = null,
+        leaf: String? = null,
+        pinSwitchInput: String? = null,
+        device: String = "Android App",
     ) {
         val newValue = addresses.normalize(serverUrl)
         pins.qrRejected(serverUrl, newValue, fingerprint, pinSwitchInput)?.let { sentence ->
@@ -61,7 +65,8 @@ internal class QrSignIn(private val page: LoginPage, private val pins: QrPinRule
                     is Outcome.Success -> pairQr(r.data, QrTarget(newValue, key, fingerprint, switch))
                     // A rejection without a sentence means here: the code is not valid.
                     is Outcome.Failure -> qrFailed(
-                        if (r is Outcome.Failure.Refusal) Message.Resource(R.string.err_qr_login_failed) else errorMessage(r))
+                        if (r is Outcome.Failure.Refusal) Message.Resource(R.string.err_qr_login_failed) else errorMessage(r)
+                    )
                 }
             } finally {
                 pairingWithSwitch = false
@@ -142,8 +147,13 @@ internal class QrSignIn(private val page: LoginPage, private val pins: QrPinRule
         val end = System.currentTimeMillis() + seconds * 1000L
         while (System.currentTimeMillis() < end) {
             when (val r = account.pickUpQr(pickup, preview = true)) {
-                is Outcome.Success -> if (r.data.preview || r.data.token != null) return r.data
-                    else if (!r.data.waiting) return qrFailed(r.data.error?.let(Message::Text) ?: Message.Resource(R.string.err_qr_login_failed))
+                is Outcome.Success -> if (r.data.preview || r.data.token != null) {
+                    return r.data
+                } else if (!r.data.waiting) {
+                    return qrFailed(
+                            r.data.error?.let(Message::Text) ?: Message.Resource(R.string.err_qr_login_failed)
+                        )
+                }
                 is Outcome.Failure -> return qrFailed(errorMessage(r))
             }
             delay(QR_QUERY_MS)
@@ -154,8 +164,13 @@ internal class QrSignIn(private val page: LoginPage, private val pins: QrPinRule
     /** A second QR attempt after a successful sign-in is not an error (see qrError). */
     private fun qrFailed(sentence: Message): QrPickupState? {
         val alreadyLoggedIn = steps.isLoggedIn && !pairingWithSwitch
-        state.update { it.copy(qrConfirmation = null, qrAccount = null,
-            login = ended(qrError(alreadyLoggedIn, sentence))) }
+        state.update {
+            it.copy(
+            qrConfirmation = null,
+            qrAccount = null,
+            login = ended(qrError(alreadyLoggedIn, sentence))
+        )
+        }
         return null
     }
 }

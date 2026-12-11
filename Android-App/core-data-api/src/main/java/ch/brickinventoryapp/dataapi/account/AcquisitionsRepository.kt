@@ -14,9 +14,15 @@ import ch.brickinventoryapp.model.outcome.Outcome
 public interface AcquisitionsRepository {
     public suspend fun getAcquisitions(setNumber: String): Outcome<PurchasesView>
 
-    public suspend fun updateAcquisition(setNumber: String, acqId: Int, purchasePrice: Money? = null,
-                                  condition: Condition? = null, quantity: Int? = null, date: String? = null,
-                                  ownerUserId: Int? = null): Outcome<PurchaseChange>
+    public suspend fun updateAcquisition(
+        setNumber: String,
+        acqId: Int,
+        purchasePrice: Money? = null,
+                                  condition: Condition? = null,
+        quantity: Int? = null,
+        date: String? = null,
+                                  ownerUserId: Int? = null
+    ): Outcome<PurchaseChange>
 
     public suspend fun deleteAcquisition(setNumber: String, acqId: Int): Outcome<PurchaseChange>
 

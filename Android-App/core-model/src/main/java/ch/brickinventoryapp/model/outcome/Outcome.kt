@@ -15,6 +15,7 @@ public sealed class Outcome<out T> {
     public data class Success<T>(val data: T, val state: Long? = null, val buffered: Boolean = false) : Outcome<T>() {
         public val stale: Boolean get() = state != null
     }
+
     /**
      * What went wrong, as a closed hierarchy instead of free fields: whoever branches by kind writes an
      * exhaustive `when`, and a new case breaks the build there. The display (AppTexts.message()) forms the

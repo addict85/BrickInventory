@@ -111,8 +111,11 @@ internal fun WantedItemDetailScreen(
         // Determine the address ONCE: the preview image and zoom would otherwise possibly
         // show two different images — and `resolveFullUrl` already
         // delivers the full resolution anyway (no thumb).
-        val imageUrl = resolveFullUrl(appState.serverUrl,
-            detail.catalog?.imageLocal ?: wantedItem.imageLocal, wantedItem.imageUrl)
+        val imageUrl = resolveFullUrl(
+            appState.serverUrl,
+            detail.catalog?.imageLocal ?: wantedItem.imageLocal,
+            wantedItem.imageUrl
+        )
 
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
@@ -128,8 +131,14 @@ internal fun WantedItemDetailScreen(
             //
             // The same section as in the set detail: the same entry in price_alerts under the same
             // key, and /sets/:sn/alert requires no ownership.
-            setDetailAlarmSection(wantedItem.setNumber, detail.priceAlarms, appState.currency, actions::setPriceAlert,
-                outerGap = false, onAllAlerts = onOpenPriceAlerts)
+            setDetailAlarmSection(
+                wantedItem.setNumber,
+                detail.priceAlarms,
+                appState.currency,
+                actions::setPriceAlert,
+                outerGap = false,
+                onAllAlerts = onOpenPriceAlerts
+            )
 
             item { WantedItemMarket(wantedItem, detail, appState.currency, actions) }
 
@@ -147,14 +156,20 @@ internal fun WantedItemDetailScreen(
     // `let`, because `wantedItem` is nullable again here: whoever deletes the
     // last entry elsewhere while the dialog is open shouldn't get a crash,
     // just nothing.
-    if (openZoom) wantedItem?.let { w ->
+    if (openZoom) {
+        wantedItem?.let { w ->
         // The same address as the image above, recalculated here because `wantedItem`
         // is nullable again outside the scaffold body. Drawn by
         // ui/components/ZoomableImageDialog.kt as in the set and catalog detail.
         resolveFullUrl(appState.serverUrl, detail.catalog?.imageLocal ?: w.imageLocal, w.imageUrl)?.let { zoomUrl ->
-            ZoomableImageDialog(imageUrl = zoomUrl, contentDescription = w.name, imageLoader = imageLoader,
-                onDismiss = { openZoom = false })
+            ZoomableImageDialog(
+                imageUrl = zoomUrl,
+                contentDescription = w.name,
+                imageLoader = imageLoader,
+                onDismiss = { openZoom = false }
+            )
         }
+    }
     }
 
     if (openTakeover) wantedItem?.let { w -> WantedTakeover(w, storageUiState, actions) { openTakeover = false } }
@@ -163,7 +178,9 @@ internal fun WantedItemDetailScreen(
 /** The same header as the set, catalog and parts detail (DetailTopAppBar), with the delete button. */
 @Composable
 private fun WantedItemTopBar(title: String, wantedItem: WantedItemView?, actions: WantedListActions, onBack: () -> Unit) {
-    DetailTopAppBar(title = title, onBack = onBack,
+    DetailTopAppBar(
+        title = title,
+        onBack = onBack,
         // Without a confirmation as in the web app: a watchlist item isn't owned and is quickly
         // re-added. `let`, because the watchlist item up here is still nullable.
         actions = {
@@ -190,7 +207,11 @@ private fun WantedItemImage(imageUrl: String?, name: String?, imageLoader: coil3
         // As wide as the cards below it: on the tablet their edges did not line up.
         modifier = Modifier.centeredUntil(ReadingWidth.form).height(Spacing.huge * 5)
             .clip(MaterialTheme.shapes.medium)
-            .clickable(enabled = imageUrl != null, onClickLabel = stringResource(R.string.cd_image_enlarge), role = Role.Button) { onZoom() },
+            .clickable(
+                enabled = imageUrl != null,
+                onClickLabel = stringResource(R.string.cd_image_enlarge),
+                role = Role.Button
+            ) { onZoom() },
         fallbackSize = Spacing.huge * 2,
         imageBackground = true,
         innerGap = Spacing.medium,
@@ -206,8 +227,15 @@ private fun WantedTakeover(w: WantedItemView, storageUiState: StorageUiState, ac
         locationDefault = storageUiState.default?.name ?: "",
         onDismiss = onClose,
         onAdopt = { count, priceRaw, stateChoice, location ->
-            actions.adoptWantedItem(w.setNumber, w.condition, w.userId,
-                               count, priceRaw, stateChoice, location)
+            actions.adoptWantedItem(
+                w.setNumber,
+                w.condition,
+                w.userId,
+                               count,
+                priceRaw,
+                stateChoice,
+                location
+            )
             onClose()
         },
     )
@@ -251,15 +279,20 @@ private fun WantedItemLinks(
                         onClick = { onOpenUrl(url) },
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(
-                            horizontal = Spacing.small, vertical = Spacing.small),
+                            horizontal = Spacing.small,
+                            vertical = Spacing.small
+                        ),
                         colors = secondaryButtonColors(),
                         border = secondaryButtonRand(),
                     ) {
                         // One step smaller, for the same reason as in the
                         // catalog detail: two buttons share the width of one.
-                        Text(stringResource(label), maxLines = 1,
+                        Text(
+                            stringResource(label),
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.labelMedium)
+                            style = MaterialTheme.typography.labelMedium
+                        )
                     }
                 }
             }
@@ -279,7 +312,12 @@ private fun WantedItemLinks(
 
 /** Number, year, theme, parts, figures, condition and date of the item, and its owner. */
 @Composable
-private fun WantedItemFacts(wantedItem: WantedItemView, detail: WantedItemDetailUiState, members: List<MemberView>, actions: WantedListActions) {
+private fun WantedItemFacts(
+    wantedItem: WantedItemView,
+    detail: WantedItemDetailUiState,
+    members: List<MemberView>,
+    actions: WantedListActions
+) {
     AppCard(Modifier.centeredUntil(ReadingWidth.form)) {
         // With spacing between the rows as in the catalog detail: stacked tightly,
         // the card read as one block.
@@ -295,11 +333,20 @@ private fun WantedItemFacts(wantedItem: WantedItemView, detail: WantedItemDetail
             detail.catalog?.minifigs?.let {
                 CatalogDetailRow(stringResource(R.string.detail_minifigs), fmtInt(it))
             }
-            CatalogDetailRow(stringResource(R.string.common_condition),
-                stringResource(if (wantedItem.condition == Condition.USED) R.string.condition_used
-                               else R.string.condition_new))
-            CatalogDetailRow(stringResource(R.string.wanted_since),
-                fmtTag(wantedItem.createdAt) ?: "—")
+            CatalogDetailRow(
+                stringResource(R.string.common_condition),
+                stringResource(
+                    if (wantedItem.condition == Condition.USED) {
+                        R.string.condition_used
+                    } else {
+                        R.string.condition_new
+                    }
+                )
+            )
+            CatalogDetailRow(
+                stringResource(R.string.wanted_since),
+                fmtTag(wantedItem.createdAt) ?: "—"
+            )
 
             // ── The owner, changeable ──
             //
@@ -310,8 +357,14 @@ private fun WantedItemFacts(wantedItem: WantedItemView, detail: WantedItemDetail
                 OwnerPicker(
                     members = members,
                     selected = wantedItem.userId,
-                    onSelect = { actions.moveWantedItem(
-                        wantedItem.setNumber, wantedItem.condition, wantedItem.userId, it) },
+                    onSelect = {
+                        actions.moveWantedItem(
+                        wantedItem.setNumber,
+                            wantedItem.condition,
+                            wantedItem.userId,
+                            it
+                        )
+                    },
                 )
             }
         }
@@ -320,7 +373,12 @@ private fun WantedItemFacts(wantedItem: WantedItemView, detail: WantedItemDetail
 
 /** Market prices from the price response and the history chart. */
 @Composable
-private fun WantedItemMarket(wantedItem: WantedItemView, detail: WantedItemDetailUiState, currency: CurrencyCode, actions: WantedListActions) {
+private fun WantedItemMarket(
+    wantedItem: WantedItemView,
+    detail: WantedItemDetailUiState,
+    currency: CurrencyCode,
+    actions: WantedListActions
+) {
     val noPrice = stringResource(R.string.detail_price_none_yet)
     fun price(v: Money?) = if (v == null) noPrice else fmtMoney(v, currency)
     AppCard(Modifier.centeredUntil(ReadingWidth.form)) {
@@ -329,10 +387,14 @@ private fun WantedItemMarket(wantedItem: WantedItemView, detail: WantedItemDetai
             Spacer(Modifier.height(Spacing.small))
             // From the PRICE response, not from the history: that
             // fetches fresh, the history only reads the cache.
-            CatalogDetailRow(stringResource(R.string.condition_new),
-                price(detail.prices?.current?.new?.avgPrice))
-            CatalogDetailRow(stringResource(R.string.condition_used),
-                price(detail.prices?.current?.used?.avgPrice))
+            CatalogDetailRow(
+                stringResource(R.string.condition_new),
+                price(detail.prices?.current?.new?.avgPrice)
+            )
+            CatalogDetailRow(
+                stringResource(R.string.condition_used),
+                price(detail.prices?.current?.used?.avgPrice)
+            )
 
             val chart = detail.history?.chart
             if (chart != null && chart.values.isNotEmpty()) {

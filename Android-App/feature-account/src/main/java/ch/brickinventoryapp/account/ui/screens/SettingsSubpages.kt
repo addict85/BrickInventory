@@ -59,8 +59,12 @@ public fun PriceAlarmsRoute(
     reportToggle: @Composable () -> Unit = { PriceAlertToggleRoute() },
 ) {
     val overview by vm.alarmOverview.collectAsStateWithLifecycle()
-    Subpage(stringResource(R.string.alerts_group), snackbarHostState, onBack,
-        width = ReadingWidth.form) {
+    Subpage(
+        stringResource(R.string.alerts_group),
+        snackbarHostState,
+        onBack,
+        width = ReadingWidth.form
+    ) {
         reportToggle()
         PriceAlarmsCard(overview, vm, imageLoader, serverUrl, onSetClick)
     }
@@ -75,8 +79,13 @@ public fun LocationsRoute(
 ) {
     val storage by vm.storageState.collectAsStateWithLifecycle()
     val gone = vm.locationRoute.value.collectAsStateWithLifecycle().value
-    UndoMessage(gone, stringResource(R.string.vm_set_deleted, gone?.name.orEmpty()), snackbarHostState,
-        vm.locationRoute::undo, vm.locationRoute::execute)
+    UndoMessage(
+        gone,
+        stringResource(R.string.vm_set_deleted, gone?.name.orEmpty()),
+        snackbarHostState,
+        vm.locationRoute::undo,
+        vm.locationRoute::execute
+    )
     Subpage(stringResource(R.string.storage_manage), snackbarHostState, onBack) {
         LocationsCard(storage, vm)
     }
@@ -132,8 +141,12 @@ public fun AccountRoute(
     // the design moved to the settings, next to the other choices that follow the account.
     // Password, second factor, devices: a slipped-in tap turned off protection here.
     OverlayGuard()
-    Subpage(stringResource(R.string.account_title), snackbarHostState, onBack,
-        width = ReadingWidth.form) {
+    Subpage(
+        stringResource(R.string.account_title),
+        snackbarHostState,
+        onBack,
+        width = ReadingWidth.form
+    ) {
         AccountCard(
             accountUiState = accountUiState,
             onSave = { b, e, v, n -> profile.saveProfile(b, e, v, n) },

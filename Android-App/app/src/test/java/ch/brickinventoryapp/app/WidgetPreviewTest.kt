@@ -59,8 +59,11 @@ class WidgetPreviewTest {
         val info = provider()
         val description = info.getAttributeResourceValue(android, "description", 0)
         val preview = info.getAttributeResourceValue(android, "previewLayout", 0)
-        assertEquals("description", ctx.getString(Texts.string.widget_description),
-            if (description == 0) null else ctx.getString(description))
+        assertEquals(
+            "description",
+            ctx.getString(Texts.string.widget_description),
+            if (description == 0) null else ctx.getString(description)
+        )
         assertNotEquals("no preview", 0, preview)
 
         val view = RemoteViews(ctx.packageName, preview).apply(ctx, FrameLayout(ctx))
@@ -80,8 +83,10 @@ class WidgetPreviewTest {
         assertEquals(ctx.getString(Texts.string.widget_as_of, "14:05"), fresh.stamp)
         assertEquals("Stand 14:05", fresh.stamp)
         assertTrue("fresh numbers are dimmed", !fresh.stale)
-        assertEquals(listOf(ctx.getString(Texts.string.widget_today), ctx.getString(Texts.string.widget_total)),
-            fresh.rows.map { it.first })
+        assertEquals(
+            listOf(ctx.getString(Texts.string.widget_today), ctx.getString(Texts.string.widget_total)),
+            fresh.rows.map { it.first }
+        )
         val old = widgetContent(ctx, numbers, show = true, now = fetched + 25 * 3_600_000L, zone = zone)
         assertTrue("a day later the numbers are not dimmed", old.stale)
         assertTrue("a day later the time alone is named: ${old.stamp}", old.stamp!!.contains("28.11."))

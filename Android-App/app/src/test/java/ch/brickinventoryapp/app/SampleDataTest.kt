@@ -86,8 +86,11 @@ class SampleDataTest {
     fun `parts and figures carry real names`() {
         val parts = world.parts().also { it.loadParts() }
         val figures = world.figures().also { it.loadMinifigs() }
-        whenReady("parts and figures") { parts.partsState.value.parts.isNotEmpty() && figures.minifigsState.value.let {
-            it.minifigs.isNotEmpty() && it.minifigStats.types > 0 } }
+        whenReady("parts and figures") {
+            parts.partsState.value.parts.isNotEmpty() && figures.minifigsState.value.let {
+            it.minifigs.isNotEmpty() && it.minifigStats.types > 0
+            }
+        }
         val z = parts.partsState.value
         val f = figures.minifigsState.value
         assertTrue(z.parts.toString(), z.parts.all { !it.partName.isNullOrBlank() })
@@ -101,7 +104,10 @@ class SampleDataTest {
      */
     @Test
     fun `the samples are consistent`() {
-        val finances = world.finances().also { it.loadValuation(); it.loadOverview("week") }
+        val finances = world.finances().also {
+            it.loadValuation()
+        it.loadOverview("week")
+        }
         val detail = world.setDetail()
         whenReady("finances") { finances.financeState.value.let { it.valuation != null && it.overview != null } }
         whenReady("detail") { detail.setDetailState.value.let { it.setPrice != null && it.acquisitions.isNotEmpty() } }
@@ -112,8 +118,11 @@ class SampleDataTest {
         // The chart ends at the cards' market value, and the rows' values add up to it.
         val o = finances.financeState.value.overview!!
         assertEquals(o.cards.marketValue, o.chart.points.last().value)
-        assertEquals(o.cards.marketValue.asBigDecimal(), falcon.valueTotal!!.asBigDecimal() +
-            finances.financeState.value.valuation!!.sets.first { it.setNumber == "10294-1" }.valueTotal!!.asBigDecimal())
+        assertEquals(
+            o.cards.marketValue.asBigDecimal(),
+            falcon.valueTotal!!.asBigDecimal() +
+            finances.financeState.value.valuation!!.sets.first { it.setNumber == "10294-1" }.valueTotal!!.asBigDecimal()
+        )
     }
 
     /**
@@ -122,7 +131,10 @@ class SampleDataTest {
      */
     @Test
     fun `the finance axis is formatted only when drawing`() {
-        val finances = world.finances().also { it.loadValuation(); it.loadOverview("week") }
+        val finances = world.finances().also {
+            it.loadValuation()
+        it.loadOverview("week")
+        }
         whenReady("overview") { finances.financeState.value.overview != null }
         val c = finances.financeState.value.overview!!.chart
         assertEquals(listOf("2026-10-27", "2026-10-28", "2026-10-29"), c.xTicks.map { it.date.calendarDay().toString() })

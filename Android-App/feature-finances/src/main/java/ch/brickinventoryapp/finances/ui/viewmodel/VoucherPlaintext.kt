@@ -17,8 +17,11 @@ internal class VoucherPlaintext(
 ) {
     /** Hiding happens right away; revealing needs the plain text from the server. */
     fun switchPin(id: Int) {
-        if (id in state.value.pinVisible) state.update { it.copy(pinVisible = it.pinVisible - id) }
-        else request(VoucherStep.PIN_SHOW, id)
+        if (id in state.value.pinVisible) {
+            state.update { it.copy(pinVisible = it.pinVisible - id) }
+        } else {
+            request(VoucherStep.PIN_SHOW, id)
+        }
     }
 
     /** Number or PIN onto the clipboard; the UI copies and acknowledges. */

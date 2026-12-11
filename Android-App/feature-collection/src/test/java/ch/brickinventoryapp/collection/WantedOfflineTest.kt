@@ -45,10 +45,18 @@ class WantedOfflineTest {
     @Test
     fun `without network the cached watchlist shows with the offline hint and can be pulled`() {
         val vm = world.wantedList().also { it.loadWanted() }
-        PhotoStudio(compose, world::settle).show("wanted-offline", ready = { vm.wantedState.value.wantedItem.isNotEmpty() },
-            condition = { vm.wantedState.value }) {
-            WantedRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build(), onScan = {}, onOpenSingle = { _, _ -> },
-                addresses = NetworkAddressRules)
+        PhotoStudio(compose, world::settle).show(
+            "wanted-offline",
+            ready = { vm.wantedState.value.wantedItem.isNotEmpty() },
+            condition = { vm.wantedState.value }
+        ) {
+            WantedRoute(
+                vm = vm,
+                imageLoader = coil3.ImageLoader.Builder(ctx).build(),
+                onScan = {},
+                onOpenSingle = { _, _ -> },
+                addresses = NetworkAddressRules
+            )
         }
         world.paths.priority = { method, path ->
             if (method == "GET" && path.startsWith("/api/v2/wanted")) throw ConnectException("kein Netz") else null
@@ -59,8 +67,10 @@ class WantedOfflineTest {
 
         assertTrue("the cached items stay", vm.wantedState.value.wantedItem.isNotEmpty())
         val hint = ctx.getString(R.string.offline_state, "").trim()
-        assertTrue("the offline hint is missing",
-            compose.onAllNodes(hasText(hint, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(
+            "the offline hint is missing",
+            compose.onAllNodes(hasText(hint, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        )
 
         val before = wantedFetches()
         compose.onNodeWithText(vm.wantedState.value.wantedItem.first().name!!, substring = true, useUnmergedTree = true)

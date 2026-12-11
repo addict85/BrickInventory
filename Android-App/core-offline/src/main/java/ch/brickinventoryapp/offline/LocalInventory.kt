@@ -37,12 +37,16 @@ public data class LocalRow(val key: String, val content: String, val columns: Fi
 public interface LocalInventory {
     public fun observe(area: String, kind: StockKind): Flow<Local<LocalRow>>
     public suspend fun read(area: String, kind: StockKind): Local<LocalRow>
+
     /** Only the rows that [filter] matches, in the order of the list. */
     public suspend fun filter(area: String, kind: StockKind, filter: FilterColumns): Local<LocalRow>
+
     /** Replaces the list; [state] null means „changed locally, server state stays“. */
     public suspend fun replace(area: String, kind: StockKind, rows: List<LocalRow>, state: Long?)
+
     /** Like [replace] without state, but writes only new, changed and deleted rows. */
     public suspend fun syncRows(area: String, kind: StockKind, rows: List<LocalRow>)
+
     /** Delete everything that does not belong to [area] — on the device only one account is ever signed in. */
     public suspend fun cleanOther(area: String)
     public suspend fun empty()

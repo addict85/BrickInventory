@@ -11,8 +11,11 @@ import ch.brickinventoryapp.security.isFingerprint
 public data class QrLoginPayload(val url: String, val token: String, val fingerprint: String? = null, val leaf: String? = null)
 
 /** http is rejected only by the dialog, with an explanation; these errors make the code invalid. */
-private val QR_REJECTED = setOf(AddressError.UNREADABLE, AddressError.USER_INPUT,
-    AddressError.EXTRA)
+private val QR_REJECTED = setOf(
+    AddressError.UNREADABLE,
+    AddressError.USER_INPUT,
+    AddressError.EXTRA
+)
 
 /**
  * Checked before trimming: a code has no reason for whitespace, but with a

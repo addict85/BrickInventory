@@ -62,8 +62,11 @@ public class PdfJobStream @Inject internal constructor(
         val code = e.code
         if (code == null || code == 0 || code == HTTP_NOT_FOUND) return null
         val body = ErrorBody.read(e.body)
-        return if (code == HTTP_REJECTED) Outcome.Failure.Rejected(body.text.orEmpty(), body.errorCode)
-        else Outcome.Failure.Server(code, body.text.orEmpty(), body.errorCode)
+        return if (code == HTTP_REJECTED) {
+            Outcome.Failure.Rejected(body.text.orEmpty(), body.errorCode)
+        } else {
+            Outcome.Failure.Server(code, body.text.orEmpty(), body.errorCode)
+        }
     }
 
     private companion object {

@@ -72,14 +72,24 @@ class CollectionWarmUpTest {
             val viewport = ScopeService(StorageStore(), testHouseholdRepository(api), parts)
             val addresses = runBlocking {
                 for (v in listOf(ScopeFilter.View.GALLERY, ScopeFilter.View.PARTS, ScopeFilter.View.MINIFIGS)) viewport.setAccount(v, "own")
-                imageAddressesTheCollection(testSetsRepository(api), parts, testMinifigsRepository(api), testAccountView(api), viewport,
-                    "https://brick.example")
+                imageAddressesTheCollection(
+                    testSetsRepository(api),
+                    parts,
+                    testMinifigsRepository(api),
+                    testAccountView(api),
+                    viewport,
+                    "https://brick.example"
+                )
             }
-            assertEquals(listOf("set", "teil", "figur", "mteil", "mfigur").map { "https://brick.example/b/${it}_thumb.jpg" },
-                addresses)
+            assertEquals(
+                listOf("set", "teil", "figur", "mteil", "mfigur").map { "https://brick.example/b/${it}_thumb.jpg" },
+                addresses
+            )
             val asked = paths.requests.toList()
-            assertEquals(setOf("/api/v2/sets", "/api/v2/parts", "/api/v2/minifigs", "/api/v2/parts/manual", "/api/v2/minifigs/manual"),
-                asked.map { it.substringAfter(' ').substringBefore('?') }.toSet())
+            assertEquals(
+                setOf("/api/v2/sets", "/api/v2/parts", "/api/v2/minifigs", "/api/v2/parts/manual", "/api/v2/minifigs/manual"),
+                asked.map { it.substringAfter(' ').substringBefore('?') }.toSet()
+            )
             assertTrue("without account filter: $asked", asked.all { "accounts=own" in it })
             assertTrue("read-only: $asked", asked.all { it.startsWith("GET ") })
         } finally {
@@ -109,8 +119,16 @@ class CollectionWarmUpTest {
             override suspend fun serverUrlNow() = "https://brick.example"
             override suspend fun tokenNow() = "token"
         }
-        return CollectionWarmUp(prewarmer, testSetsRepository(api), parts, testMinifigsRepository(api), testAccountView(api),
-            ScopeService(StorageStore(), testHouseholdRepository(api), parts), credentials, backgroundScope)
+        return CollectionWarmUp(
+            prewarmer,
+            testSetsRepository(api),
+            parts,
+            testMinifigsRepository(api),
+            testAccountView(api),
+            ScopeService(StorageStore(), testHouseholdRepository(api), parts),
+            credentials,
+            backgroundScope
+        )
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

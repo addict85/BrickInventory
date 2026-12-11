@@ -73,7 +73,12 @@ internal class SparsePager<F, T>(
         val reuse = kept?.takeIf { !forced && it.first == f && it.second.pages.isNotEmpty() }?.second
         kept = null
         val st = MutableStateFlow(reuse?.copy(loading = emptySet()) ?: Paged())
-        launch { st.collect { kept = f to it; send(it) } }
+        launch {
+            st.collect {
+            kept = f to it
+        send(it)
+        }
+        }
         launch { edits.collect { change -> st.update { s -> s.copy(pages = s.pages.mapValues { (_, l) -> l.map(change) }) } } }
         // The server runs two catalog pages per account at a time: a page flung past must not hold up the visible one.
         val running = ConcurrentHashMap<Int, Job>()
@@ -122,7 +127,10 @@ internal class SparsePager<F, T>(
 
 /** A page other than the first has answered; a failure only frees its slot. */
 private fun <T> Paged<T>.arrived(page: Int, r: Outcome<Page<T>>): Paged<T> = when (r) {
-    is Outcome.Success -> copy(loading = loading - page, pages = pages + (page to r.data.items),
-        total = if (r.data.total > 0) r.data.total else total)
+    is Outcome.Success -> copy(
+        loading = loading - page,
+        pages = pages + (page to r.data.items),
+        total = if (r.data.total > 0) r.data.total else total
+    )
     is Outcome.Failure -> copy(loading = loading - page)
 }

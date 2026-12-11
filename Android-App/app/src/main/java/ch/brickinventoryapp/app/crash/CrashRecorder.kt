@@ -47,12 +47,29 @@ internal class CrashRecorder(
         for (info in fresh) {
             val kind = KINDS.getValue(info.reason)
             // A native tombstone is binary protobuf; only an ANR's trace is text worth reading.
-            val trace = if (info.reason == ApplicationExitInfo.REASON_ANR) runCatching { info.traceInputStream?.let(::head) }.getOrNull() else null
+            val trace = if (info.reason == ApplicationExitInfo.REASON_ANR) {
+                runCatching {
+                info.traceInputStream?.let(
+                    ::head
+                )
+            }.getOrNull()
+            } else {
+                null
+            }
             // A crash's description is „Class: message“; the message stays out as in the handler.
-            val description = if (info.reason == ApplicationExitInfo.REASON_CRASH) info.description?.substringBefore(':') else info.description
+            val description = if (info.reason == ApplicationExitInfo.REASON_CRASH) {
+                info.description?.substringBefore(
+                    ':'
+                )
+            } else {
+                info.description
+            }
             record(kind, null, listOfNotNull(description, trace).joinToString("\n\n"), info.timestamp)
         }
-        fresh.lastOrNull()?.let { dir.mkdirs(); seenFile.writeText(it.timestamp.toString()) }
+        fresh.lastOrNull()?.let {
+            dir.mkdirs()
+        seenFile.writeText(it.timestamp.toString())
+        }
     }
 
     fun record(kind: String, thread: String?, body: String, at: Long = clock()) {

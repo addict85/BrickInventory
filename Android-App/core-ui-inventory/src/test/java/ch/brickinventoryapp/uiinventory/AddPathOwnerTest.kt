@@ -23,10 +23,14 @@ class AddPathOwnerTest {
     fun `without a household no owner goes along`() {
         val alone = listOf(MemberView(id = 1, username = "ich", isSelf = true))
         val household = alone + MemberView(id = 7, username = "lea")
-        assertEquals("without a household the app would overwrite a server default with an ID nobody chose",
+        assertEquals(
+            "without a household the app would overwrite a server default with an ID nobody chose",
             EntryValues(count = 1, price = Money.from(2.5), condition = Condition.USED, owner = null),
-            entryValues(count = "", price = "2,50", condition = Condition.USED, owner = 7, household = alone))
-        assertEquals(EntryValues(count = 3, price = null, condition = Condition.NEW, owner = 7),
-            entryValues(count = "3", price = "", condition = Condition.NEW, owner = 7, household = household))
+            entryValues(count = "", price = "2,50", condition = Condition.USED, owner = 7, household = alone)
+        )
+        assertEquals(
+            EntryValues(count = 3, price = null, condition = Condition.NEW, owner = 7),
+            entryValues(count = "3", price = "", condition = Condition.NEW, owner = 7, household = household)
+        )
     }
 }

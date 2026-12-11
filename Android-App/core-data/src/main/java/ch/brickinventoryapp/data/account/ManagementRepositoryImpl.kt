@@ -44,7 +44,9 @@ internal class ManagementRepositoryImpl @Inject constructor(
      * Android types; the file name goes along for the server log.
      */
     override suspend fun importCsv(
-        kind: CsvImportKind, fileName: String, content: ByteArray,
+        kind: CsvImportKind,
+        fileName: String,
+        content: ByteArray,
     ): Outcome<CsvResultView> {
         val bodyBytes = content.toRequestBody("text/csv".toMediaType())
         val part = MultipartBody.Part.createFormData("file", fileName, bodyBytes)
@@ -70,11 +72,13 @@ internal class ManagementRepositoryImpl @Inject constructor(
      */
     override suspend fun setJobSchedule(name: String, time: String?, minutes: Int?): Outcome<Unit> =
         safeCall {
-            api.setJobSchedule(buildJsonObject {
+            api.setJobSchedule(
+                buildJsonObject {
                 put("name", JsonPrimitive(name))
                 time?.let { put("time", JsonPrimitive(it)) }
                 minutes?.let { put("minutes", JsonPrimitive(it)) }
-            })
+            }
+            )
         }.managed { }
 
     /** Queue missing catalog images — see ManagementApi.queueCatalogImages. */
@@ -106,7 +110,11 @@ internal class ManagementRepositoryImpl @Inject constructor(
 
     override suspend fun getApiLimits(): Outcome<ApiLimitsView> = safeCall { api.getApiLimits() }.mapData { it.limits.asView() }
 
-    override suspend fun setApiLimits(rb: Int, bl: Int, bs: Int): Outcome<Unit> = safeCall { api.setApiLimits(mapOf("rebrickable" to rb, "bricklink" to bl, "brickset" to bs)) }.managed { }
+    override suspend fun setApiLimits(rb: Int, bl: Int, bs: Int): Outcome<Unit> = safeCall {
+        api.setApiLimits(
+        mapOf("rebrickable" to rb, "bricklink" to bl, "brickset" to bs)
+    )
+    }.managed { }
 
     override suspend fun getBricksetQueue(): Outcome<List<BricksetEntryView>> =
         safeCall { api.getBricksetQueue() }.mapData { r -> r.entries.map { it.asView() } }
@@ -135,7 +143,9 @@ internal class ManagementRepositoryImpl @Inject constructor(
     override suspend fun triggerPriceJob(): Outcome<Unit> = safeCall { api.triggerPriceJob() }.managed { }
 
     // Admin-level: saves global default (Monitoring)
-    override suspend fun setDefaultCondition(condition: Condition): Outcome<Unit> = safeCall { api.setDefaultCondition(mapOf("condition" to condition.identifier)) }.managed { }
+    override suspend fun setDefaultCondition(
+        condition: Condition
+    ): Outcome<Unit> = safeCall { api.setDefaultCondition(mapOf("condition" to condition.identifier)) }.managed { }
 }
 
 /** An admin response carries `success`: a refusal is an error, not a success. */

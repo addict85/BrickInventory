@@ -78,9 +78,14 @@ class UiModelFigureTest {
 
     @Test
     fun `the overview's chart says by month and by day as a flag`() {
-        val c = testOverviewChart(resolution = "month", enoughHistory = true,
-            xTicks = listOf(testOverviewXTick(date = "2026-10-01", xFrac = 0.3, labelKind = "month"),
-                testOverviewXTick(date = "2026-10-08", xFrac = 0.6, labelKind = "day"))).asView()
+        val c = testOverviewChart(
+            resolution = "month",
+            enoughHistory = true,
+            xTicks = listOf(
+                testOverviewXTick(date = "2026-10-01", xFrac = 0.3, labelKind = "month"),
+                testOverviewXTick(date = "2026-10-08", xFrac = 0.6, labelKind = "day")
+            )
+        ).asView()
         assertTrue(c.monthly)
         assertEquals(listOf(true, false), c.xTicks.map { it.monthly })
         assertFalse(testOverviewChart(resolution = "day").asView().monthly)
@@ -88,11 +93,15 @@ class UiModelFigureTest {
 
     @Test
     fun `the chart's days are points in time, an unreadable day drops its point`() {
-        val c = testOverviewChart(enoughHistory = true,
-            points = listOf(testOverviewChartPoint(date = "2026-10-01", value = 10.0, xFrac = 0.0),
+        val c = testOverviewChart(
+            enoughHistory = true,
+            points = listOf(
+                testOverviewChartPoint(date = "2026-10-01", value = 10.0, xFrac = 0.0),
                 testOverviewChartPoint(date = "Oktober", value = 11.0, xFrac = 0.5),
-                testOverviewChartPoint(date = "2026-10-08", value = 12.0, xFrac = 1.0)),
-            change = testOverviewChange(percent = 20.0, since = "2026-10-01", from = 10.0, to = 12.0)).asView()
+                testOverviewChartPoint(date = "2026-10-08", value = 12.0, xFrac = 1.0)
+            ),
+            change = testOverviewChange(percent = 20.0, since = "2026-10-01", from = 10.0, to = 12.0)
+        ).asView()
         assertEquals(listOf(Instant.parse("2026-10-01T00:00:00Z"), Instant.parse("2026-10-08T00:00:00Z")), c.points.map { it.date })
         assertEquals(Instant.parse("2026-10-01T00:00:00Z"), c.change!!.since)
     }
@@ -103,8 +112,11 @@ class UiModelFigureTest {
         assertEquals(Money(1_203_333), purchase.purchasePrice)
         assertEquals(Instant.parse("2026-09-03T15:00:32.194Z"), purchase.createdAt)
         assertNull("no price stays no price, not 0", testAcquisition(id = 1, quantity = 1).asView().purchasePrice)
-        assertEquals("a bare day is its start in UTC", Instant.parse("2026-09-03T00:00:00Z"),
-            testAcquisition(id = 1, quantity = 1, createdAt = "2026-09-03").asView().createdAt)
+        assertEquals(
+            "a bare day is its start in UTC",
+            Instant.parse("2026-09-03T00:00:00Z"),
+            testAcquisition(id = 1, quantity = 1, createdAt = "2026-09-03").asView().createdAt
+        )
         assertNull("unreadable means no point in time", testAcquisition(id = 1, quantity = 1, createdAt = "gestern").asView().createdAt)
         assertEquals(Origin.MANUAL, testMinifig(figNumber = "sw0001", source = "manual").asView().source)
         assertEquals(Origin.SET, testMinifig(figNumber = "sw0001", source = "irgendwas").asView().source)
@@ -141,7 +153,10 @@ class UiModelFigureTest {
 
     @Test
     fun `the usage of a part carries the item as header`() {
-        val v = testUsingSetsResponse(item = testComponentHeader(number = "3001"), sets = listOf(testUsingSet(setNumber = "10294-1"))).asView()
+        val v = testUsingSetsResponse(
+            item = testComponentHeader(number = "3001"),
+            sets = listOf(testUsingSet(setNumber = "10294-1"))
+        ).asView()
         assertEquals("3001", v.header?.number)
         assertEquals(listOf("10294-1"), v.sets.map { it.setNumber })
     }
@@ -185,6 +200,7 @@ class UiModelFigureTest {
         /** Mappings with their own rule (status as enumeration, checked in BackgroundWorkTest; a text part's
          *  values as text, checked in “a tile's codes arrive …”). */
         val OWN_RULES = setOf("Job", "JobQueueResponse", "TextPart")
+
         /** Deliberately renamed or derived; checked in the individual tests above. */
         val WITHOUT_COUNTERPART = sortedSetOf(
             // Parts total and breakdown, checked in PartsTotalCountTest.

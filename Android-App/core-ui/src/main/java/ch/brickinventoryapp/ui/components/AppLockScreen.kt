@@ -51,8 +51,11 @@ public fun AppLockChoice(lock: AppLock) {
     val context = LocalContext.current
     val possible = remember(context) { context.getSystemService<KeyguardManager>()?.isDeviceSecure == true }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        Text(stringResource(if (possible) R.string.app_lock_hint else R.string.app_lock_without_screen_lock),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            stringResource(if (possible) R.string.app_lock_hint else R.string.app_lock_without_screen_lock),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         val from = stringResource(R.string.app_lock_from)
         val withNumber = AppLock.CHOICE.associateWith { stringResource(R.string.app_lock_minutes, it) }
         SelectionField(

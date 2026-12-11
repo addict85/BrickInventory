@@ -108,8 +108,11 @@ class WidgetWorker @AssistedInject constructor(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): androidx.work.ListenableWorker.Result =
-        if (catchUnlessCancelled { refresh(applicationContext) }.getOrDefault(false)) androidx.work.ListenableWorker.Result.success()
-        else androidx.work.ListenableWorker.Result.retry()
+        if (catchUnlessCancelled { refresh(applicationContext) }.getOrDefault(false)) {
+            androidx.work.ListenableWorker.Result.success()
+        } else {
+            androidx.work.ListenableWorker.Result.retry()
+        }
 
     /** false: once more later. */
     private suspend fun refresh(ctx: Context): Boolean {
@@ -190,8 +193,12 @@ class CollectionWidget : GlanceAppWidget() {
                 .cornerRadius(16.dp).padding(Spacing.medium).clickable(actionStartActivity<MainActivity>()),
         ) {
             Row(GlanceModifier.fillMaxWidth()) {
-                Text(c.title, GlanceModifier.defaultWeight(), maxLines = 1,
-                    style = TextStyle(fontWeight = FontWeight.Bold, fontSize = Type.titleSmall.fontSize, color = colors.onSurface))
+                Text(
+                    c.title,
+                    GlanceModifier.defaultWeight(),
+                    maxLines = 1,
+                    style = TextStyle(fontWeight = FontWeight.Bold, fontSize = Type.titleSmall.fontSize, color = colors.onSurface)
+                )
                 if (wide) c.stamp?.let { stamp(it) }
             }
             Spacer(GlanceModifier.height(Spacing.tiny))
@@ -201,16 +208,31 @@ class CollectionWidget : GlanceAppWidget() {
                 return@Column
             }
             if (tall) Text(value.first, style = TextStyle(fontSize = Type.labelMedium.fontSize, color = colors.onSurfaceVariant))
-            Text(value.second, maxLines = 1,
-                style = TextStyle(fontSize = (if (tall) Type.headlineSmall else Type.titleMedium).fontSize,
-                    fontWeight = FontWeight.Medium, color = main))
-            if (rows) for ((name, amount) in c.rows) {
+            Text(
+                value.second,
+                maxLines = 1,
+                style = TextStyle(
+                    fontSize = (if (tall) Type.headlineSmall else Type.titleMedium).fontSize,
+                    fontWeight = FontWeight.Medium,
+                    color = main
+                )
+            )
+            if (rows) {
+                for ((name, amount) in c.rows) {
                 Row(GlanceModifier.fillMaxWidth()) {
-                    Text(name, GlanceModifier.defaultWeight(), maxLines = 1,
-                        style = TextStyle(fontSize = Type.bodySmall.fontSize, color = colors.onSurfaceVariant))
-                    Text(amount, maxLines = 1,
-                        style = TextStyle(fontSize = Type.bodySmall.fontSize, fontWeight = FontWeight.Medium, color = main))
+                    Text(
+                        name,
+                        GlanceModifier.defaultWeight(),
+                        maxLines = 1,
+                        style = TextStyle(fontSize = Type.bodySmall.fontSize, color = colors.onSurfaceVariant)
+                    )
+                    Text(
+                        amount,
+                        maxLines = 1,
+                        style = TextStyle(fontSize = Type.bodySmall.fontSize, fontWeight = FontWeight.Medium, color = main)
+                    )
                 }
+            }
             }
             if (!wide) c.stamp?.let { stamp(it) }
         }
@@ -232,9 +254,14 @@ internal fun widgetContent(ctx: Context, numbers: WidgetNumbers?, show: Boolean,
     if (numbers == null) return WidgetContent(title, ctx.getString(R.string.widget_empty), null, emptyList(), null, false)
     val (value, today, total) = widgetValues(numbers, show)
     val age = widgetAge(numbers.state, now, zone, ctx.resources.configuration.locales[0])
-    return WidgetContent(title, "", ctx.getString(R.string.widget_value) to value,
+    return WidgetContent(
+        title,
+        "",
+        ctx.getString(R.string.widget_value) to value,
         listOf(ctx.getString(R.string.widget_today) to today, ctx.getString(R.string.widget_total) to total),
-        age.stamp?.let { ctx.getString(R.string.widget_as_of, it) }, age.stale)
+        age.stamp?.let { ctx.getString(R.string.widget_as_of, it) },
+        age.stale
+    )
 }
 
 /** Registers the widget with Android; updating begins with the first widget. */

@@ -114,7 +114,10 @@ class RoutesRoundTripTest {
     @Test
     fun `without a color no color arrives, not black`() {
         build()
-        assertEquals(NO_COLOR, (there(PartsTarget.ManualItemDetail(ItemKind.FIG, "sw0001", title = "Luke")) as PartsTarget.ManualItemDetail).colorId)
+        assertEquals(
+            NO_COLOR,
+            (there(PartsTarget.ManualItemDetail(ItemKind.FIG, "sw0001", title = "Luke")) as PartsTarget.ManualItemDetail).colorId
+        )
     }
 
     @Test
@@ -131,7 +134,10 @@ class RoutesRoundTripTest {
         for (sn in listOf("75192-1", "col23-1", "a b/c%", "10 % +1")) {
             assertEquals(CollectionTarget.SetDetail(sn), there(CollectionTarget.SetDetail(sn)))
             assertEquals(CatalogTarget.CatalogDetail(sn), there(CatalogTarget.CatalogDetail(sn)))
-            assertEquals(CollectionTarget.WantedItemDetail(sn, Condition.USED), there(CollectionTarget.WantedItemDetail(sn, Condition.USED)))
+            assertEquals(
+                CollectionTarget.WantedItemDetail(sn, Condition.USED),
+                there(CollectionTarget.WantedItemDetail(sn, Condition.USED))
+            )
         }
     }
 }

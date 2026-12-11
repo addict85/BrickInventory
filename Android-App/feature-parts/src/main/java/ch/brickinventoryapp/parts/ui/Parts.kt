@@ -48,10 +48,12 @@ internal fun partsState(
     val lists = l.local.single.takeIf { l.local.state != null }
     val parts = sorted(lists?.fromSets.orEmpty(), f.order)
     val failed = listOf(x.stats.load, x.filterColors.load, x.categories.load, x.colors.load).firstOrNull { it is Load.Failure }
-    PartsUiState(parts = parts, manualParts = lists?.manual, partsTotal = parts.size, partsPage = 1, filter = f,
+    PartsUiState(
+        parts = parts, manualParts = lists?.manual, partsTotal = parts.size, partsPage = 1, filter = f,
         partsFilterColors = x.filterColors.value.orEmpty(), partsCategories = x.categories.value.orEmpty(),
         partsFetch = if (l.fetch is Load.Data) Load.Data(Unit) else l.fetch, partsOfflineStatus = l.offlineState,
-        partsStats = x.stats.value, partsColors = x.colors.value.orEmpty(), extrasFetch = failed ?: Load.Data(Unit))
+        partsStats = x.stats.value, partsColors = x.colors.value.orEmpty(), extrasFetch = failed ?: Load.Data(Unit)
+    )
 }
 
 /** The figures tab's state, built the same way; the key figures are its one side fetch. */
@@ -62,8 +64,14 @@ internal fun figuresState(
     metrics: Flow<Fetched<MinifigsMetricsView>>,
 ): Flow<MinifigsUiState> = combine(search, view, listing, metrics) { q, v, l, m ->
     val lists = l.local.single.takeIf { l.local.state != null }
-    MinifigsUiState(minifigs = lists?.fromSets.orEmpty(), manualFigs = lists?.manual,
-        minifigStats = m.value ?: MinifigsMetricsView(), minifigsFetch = if (l.fetch is Load.Data) Load.Data(Unit) else l.fetch,
-        metricsFetch = if (m.load is Load.Failure) m.load else Load.Data(Unit), minifigsOfflineStatus = l.offlineState,
-        minifigsQuery = q, minifigsView = v)
+    MinifigsUiState(
+        minifigs = lists?.fromSets.orEmpty(),
+        manualFigs = lists?.manual,
+        minifigStats = m.value ?: MinifigsMetricsView(),
+        minifigsFetch = if (l.fetch is Load.Data) Load.Data(Unit) else l.fetch,
+        metricsFetch = if (m.load is Load.Failure) m.load else Load.Data(Unit),
+        minifigsOfflineStatus = l.offlineState,
+        minifigsQuery = q,
+        minifigsView = v
+    )
 }

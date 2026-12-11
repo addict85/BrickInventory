@@ -67,9 +67,15 @@ class PdfDownloadTest {
         this.state = state
         compose.setContent {
             BrickInventoryManagerTheme {
-                PdfViewerScreen(this.state, "Falcon", savable = savable, onBack = {},
+                PdfViewerScreen(
+                    this.state,
+                    "Falcon",
+                    savable = savable,
+                    onBack = {},
                     renderPage = { _, _, w -> Bitmap.createBitmap(w, w, Bitmap.Config.ARGB_8888) },
-                    write = { _, _ -> }, onAgain = {})
+                    write = { _, _ -> },
+                    onAgain = {}
+                )
             }
         }
         compose.waitForIdle()

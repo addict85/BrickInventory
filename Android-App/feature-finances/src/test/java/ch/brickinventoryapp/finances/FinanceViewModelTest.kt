@@ -151,7 +151,10 @@ class FinanceViewModelTest {
         val vm = vm().shown()
         paths.requests.clear()
         vm.setScope(ScopeFilter.View.FINANCE, "own")
-        assertTrue("both fetches", paths.requestsTo("/finance/valuation").isNotEmpty() && paths.requestsTo("/finance/overview").isNotEmpty())
+        assertTrue(
+            "both fetches",
+            paths.requestsTo("/finance/valuation").isNotEmpty() && paths.requestsTo("/finance/overview").isNotEmpty()
+        )
         assertTrue(paths.requestsTo("/finance/valuation").single().contains("accounts=own"))
         assertTrue(paths.requestsTo("/finance/overview").single().contains("accounts=own"))
 

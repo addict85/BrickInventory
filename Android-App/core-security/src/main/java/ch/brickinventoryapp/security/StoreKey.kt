@@ -184,8 +184,11 @@ public class StoreCipher(
         val k = spec()
         return runCatching {
             val c = Cipher.getInstance(PROCEDURE)
-            c.init(Cipher.DECRYPT_MODE, k,
-                GCMParameterSpec(TAG_BITS, data, identifier.size, IV_LENGTH))
+            c.init(
+                Cipher.DECRYPT_MODE,
+                k,
+                GCMParameterSpec(TAG_BITS, data, identifier.size, IV_LENGTH)
+            )
             if (binding != null) c.updateAAD(binding.toByteArray(Charsets.UTF_8))
             c.doFinal(data, identifier.size + IV_LENGTH, data.size - identifier.size - IV_LENGTH)
         }.getOrNull()

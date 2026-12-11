@@ -40,7 +40,9 @@ internal object CatalogYearMath {
      * is the truth; only for areas not loaded yet ([loaded] gives null) the distribution estimates it.
      */
     fun yearFor(
-        share: Float, total: Int, distribution: List<YearCountView>,
+        share: Float,
+        total: Int,
+        distribution: List<YearCountView>,
         loaded: (Int) -> Int?
     ): Int? = loaded(numberFrom(share, total)) ?: yearAtPosition(share, total, distribution)
 

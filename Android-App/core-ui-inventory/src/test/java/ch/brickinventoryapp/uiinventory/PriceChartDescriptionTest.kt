@@ -50,8 +50,18 @@ class PriceChartDescriptionTest {
 
     @Test
     fun `the price chart describes its line in words`() {
-        val history = PriceChartView(values = listOf(PriceSeriesView("N",
-            listOf(PricePointView("2026-01-01", Money.from(710.0)!!), PricePointView("2026-02-01", Money.from(690.0)!!), PricePointView("2026-03-01", Money.from(730.0)!!)))))
+        val history = PriceChartView(
+            values = listOf(
+                PriceSeriesView(
+                    "N",
+            listOf(
+                PricePointView("2026-01-01", Money.from(710.0)!!),
+                PricePointView("2026-02-01", Money.from(690.0)!!),
+                PricePointView("2026-03-01", Money.from(730.0)!!)
+            )
+                )
+            )
+        )
         compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
                 Surface(color = MaterialTheme.colorScheme.background) { PriceChart(history, CurrencyCode("CHF")) }
@@ -59,7 +69,9 @@ class PriceChartDescriptionTest {
         }
         compose.waitForIdle()
         val newValue = ctx.getString(R.string.condition_new)
-        compose.onNode(hasContentDescription(newValue, substring = true) and hasContentDescription(fmtAmount(690.0), substring = true)
-            and hasContentDescription(fmtAmount(730.0), substring = true)).fetchSemanticsNode()
+        compose.onNode(
+            hasContentDescription(newValue, substring = true) and hasContentDescription(fmtAmount(690.0), substring = true)
+            and hasContentDescription(fmtAmount(730.0), substring = true)
+        ).fetchSemanticsNode()
     }
 }

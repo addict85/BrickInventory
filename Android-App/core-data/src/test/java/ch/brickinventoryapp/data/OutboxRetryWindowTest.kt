@@ -38,8 +38,10 @@ class OutboxRetryWindowTest {
         val expiryHours = Json.parseToJsonElement(text).jsonObject.getValue("keyExpiryHours").jsonPrimitive.int
         val span = longestRetrySpanMillis()
         val spanHours = TimeUnit.MILLISECONDS.toHours(span)
-        assertTrue("the outbox retries for $spanHours h, the server keeps keys $expiryHours h",
-            span < TimeUnit.HOURS.toMillis(expiryHours.toLong()))
+        assertTrue(
+            "the outbox retries for $spanHours h, the server keeps keys $expiryHours h",
+            span < TimeUnit.HOURS.toMillis(expiryHours.toLong())
+        )
         assertTrue("the bound counts at least a day of retries ($spanHours h)", spanHours >= 24)
     }
 }

@@ -60,12 +60,17 @@ class CatalogDetailServerTest {
     }
 
     private val recorder = Recorder()
-    private val app = TestApp(images = ImageLoader.Builder(ctx).components { add(recorder) }
-        .coroutineContext(Dispatchers.Main.immediate).interceptorCoroutineContext(Dispatchers.Main.immediate).build())
+    private val app = TestApp(
+        images = ImageLoader.Builder(ctx).components { add(recorder) }
+        .coroutineContext(Dispatchers.Main.immediate).interceptorCoroutineContext(Dispatchers.Main.immediate).build()
+    )
 
     @After fun tearDown() = app.close()
 
-    private fun idle() { driveUntil("idle", { app.world.paths.requests.size }) { true }; compose.waitForIdle() }
+    private fun idle() {
+        driveUntil("idle", { app.world.paths.requests.size }) { true }
+    compose.waitForIdle()
+    }
 
     /** The catalog's ViewModel is module-internal; its constructor is reached the way Hilt reaches it. */
     @Suppress("UNCHECKED_CAST")
@@ -74,13 +79,22 @@ class CatalogDetailServerTest {
         val type = Class.forName("ch.brickinventoryapp.catalog.ui.viewmodel.CatalogViewModel") as Class<ViewModel>
         val tracking = Class.forName("ch.brickinventoryapp.catalog.ui.viewmodel.WantedTracking")
         app.viewModels.put(type) { handle ->
-            type.constructors.single().newInstance(testCatalogRepository(t.api), t.messages, NumbersTexts,
-                tracking.constructors.single().newInstance(t.wantedList(), t.alerts()), t.scrollMemory, handle) as ViewModel
+            type.constructors.single().newInstance(
+                testCatalogRepository(t.api),
+                t.messages,
+                NumbersTexts,
+                tracking.constructors.single().newInstance(t.wantedList(), t.alerts()),
+                t.scrollMemory,
+                handle
+            ) as ViewModel
         }
         val detail = Class.forName("ch.brickinventoryapp.catalog.ui.viewmodel.CatalogDetailViewModel") as Class<ViewModel>
         app.viewModels.put(detail) { handle ->
-            detail.constructors.single().newInstance(testCatalogRepository(t.api),
-                tracking.constructors.single().newInstance(t.wantedList(), t.alerts()), handle) as ViewModel
+            detail.constructors.single().newInstance(
+                testCatalogRepository(t.api),
+                tracking.constructors.single().newInstance(t.wantedList(), t.alerts()),
+                handle
+            ) as ViewModel
         }
     }
 

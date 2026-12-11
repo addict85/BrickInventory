@@ -71,7 +71,12 @@ public class HouseholdViewModel @Inject constructor(
             val stored = household.observeHousehold().first()
             _householdState.update {
                 when {
-                    r is Outcome.Success -> it.copy(fetch = Load.Data(Unit), status = stored.single, inviteCode = null, offlineStatus = null)
+                    r is Outcome.Success -> it.copy(
+                        fetch = Load.Data(Unit),
+                        status = stored.single,
+                        inviteCode = null,
+                        offlineStatus = null
+                    )
                     r is Outcome.Failure && r.transient && stored.state != null ->
                         it.copy(fetch = Load.Data(Unit), status = stored.single, offlineStatus = stored.state)
                     r is Outcome.Failure -> it.copy(fetch = loadError(r))
@@ -85,8 +90,13 @@ public class HouseholdViewModel @Inject constructor(
         viewModelScope.launch {
             _householdState.update { it.copy(fetch = Load.Loads) }
             when (val r = household.createHouseholdInvite()) {
-                is Outcome.Success -> _householdState.update { it.copy(fetch = Load.Data(Unit), inviteCode = r.data.code,
-                    inviteValidUntil = r.data.validSeconds?.let { s -> now() + s * 1000L }) }
+                is Outcome.Success -> _householdState.update {
+                    it.copy(
+                    fetch = Load.Data(Unit),
+                    inviteCode = r.data.code,
+                    inviteValidUntil = r.data.validSeconds?.let { s -> now() + s * 1000L }
+                )
+                }
                 is Outcome.Failure -> _householdState.update { it.copy(fetch = loadError(r)) }
             }
         }
@@ -147,7 +157,9 @@ public class HouseholdViewModel @Inject constructor(
      */
     private fun redeemError(r: Outcome.Failure): Load.Failure = when {
         r.code == ErrorCode.TOO_MANY_FAILED_ATTEMPTS || (r as? Outcome.Failure.Server)?.status == 429 ->
-            loadError(r).copy(message = if (r.message.isBlank()) Message.Resource(R.string.household_redeem_locked) else Message.Text(r.message))
+            loadError(
+                r
+            ).copy(message = if (r.message.isBlank()) Message.Resource(R.string.household_redeem_locked) else Message.Text(r.message))
         else -> loadError(r)
     }
 

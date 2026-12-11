@@ -45,8 +45,14 @@ internal fun AdoptionDialog(
     AddDialog(
         title = stringResource(R.string.wanted_take),
         confirm = stringResource(R.string.wanted_take),
-        onConfirm = { onAdopt(count.toIntOrNull() ?: 1, price, condition,
-                                        storageLocation.trim().takeIf { it.isNotEmpty() }) },
+        onConfirm = {
+            onAdopt(
+                count.toIntOrNull() ?: 1,
+                price,
+                condition,
+                                        storageLocation.trim().takeIf { it.isNotEmpty() }
+            )
+        },
         onCancel = onDismiss,
         changed = count != "1" || price.isNotEmpty() || condition != wantedItem.condition || storageLocation != locationDefault,
     ) {
@@ -116,14 +122,20 @@ internal fun WantedItemAddDialog(
         // server writes to one's own account. A bare name is no set number:
         // it waits for a picked suggestion, as in AddSetDialog.
         onConfirm = {
-            if (numberError(number, checked = true, byName = true) != null) numberMissing = true
-            else createOn(number, condition, if (householdMembers.size > 1) owner else null)
+            if (numberError(number, checked = true, byName = true) != null) {
+                numberMissing = true
+            } else {
+                createOn(number, condition, if (householdMembers.size > 1) owner else null)
+            }
         },
         onCancel = onDismiss,
         changed = number.isNotBlank() || condition != defaultCondition,
     ) {
         SetNumberField(number, { number = it }, numberMissing, byName = true, onScan = null, focus = numberFocus)
-        SetSuggestions(number, suggest) { picked -> number = picked; numberMissing = false }
+        SetSuggestions(number, suggest) { picked ->
+            number = picked
+        numberMissing = false
+        }
         // Labeled "Condition": two chips with no heading didn't say what they ask about.
         ConditionRow(condition, { condition = it })
         // The same picker as when entering a set. On a

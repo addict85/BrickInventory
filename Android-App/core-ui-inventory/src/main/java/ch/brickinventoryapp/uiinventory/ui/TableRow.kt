@@ -62,8 +62,11 @@ public fun TableRow(
     Surface(
         modifier = modifier.fillMaxWidth()
             .let {
-                if (onClick != null) it.focusFrame(Shapes.tag).clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick)
-                else it
+                if (onClick != null) {
+                    it.focusFrame(Shapes.tag).clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick)
+                } else {
+                    it
+                }
             },
         color = MaterialTheme.colorScheme.surface,
     ) {
@@ -103,12 +106,16 @@ public fun TableRow(
 @Composable
 private fun TablesText(number: String, name: String?, color: Color?, secondRow: String?, modifier: Modifier) {
     Column(modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
             if (color != null) {
-                Surface(color = color,
+                Surface(
+                    color = color,
                     shape = CircleShape,
-                    modifier = Modifier.size(10.dp)) {}
+                    modifier = Modifier.size(10.dp)
+                ) {}
             }
             Text(
                 number,

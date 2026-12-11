@@ -68,8 +68,11 @@ import coil3.request.crossfade
 internal class TileLook(val isBrick: Boolean, val isStud: Boolean, val isGloss: Boolean, val tone: Color?, val row: Boolean)
 
 /** P&L and quantity badges; on the image, or before the condition in the list row. */
-internal class TileBadges(val pnl: (@Composable () -> Unit)?, val quantity: (@Composable () -> Unit)?,
-                          val waiting: (@Composable () -> Unit)? = null)
+internal class TileBadges(
+    val pnl: (@Composable () -> Unit)?,
+    val quantity: (@Composable () -> Unit)?,
+                          val waiting: (@Composable () -> Unit)? = null
+)
 
 /** Where the tile's image comes from; [retryNonce] makes Coil fetch it once more after an error. */
 internal class TileImageSource(val imageUrl: String?, val imageLoader: ImageLoader, val retryNonce: Int)
@@ -85,17 +88,31 @@ internal class TileMoney(val amount: Money?, val currency: CurrencyCode)
 @Composable
 internal fun PnlBadge(pct: Double) {
     val color = if (pct >= 0) LocalStatusColors.current.success else MaterialTheme.colorScheme.error
-    val announcement = stringResource(if (pct >= 0) R.string.gallery_pnl_profit else R.string.gallery_pnl_loss,
-        fmtPercent(pct))
+    val announcement = stringResource(
+        if (pct >= 0) R.string.gallery_pnl_profit else R.string.gallery_pnl_loss,
+        fmtPercent(pct)
+    )
     Surface(color = MaterialTheme.colorScheme.surface, shape = Shapes.tag) {
-        Row(Modifier.padding(horizontal = Spacing.tiny + Spacing.hairline, vertical = Spacing.hairline),
+        Row(
+            Modifier.padding(horizontal = Spacing.tiny + Spacing.hairline, vertical = Spacing.hairline),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.hairline)) {
-            Icon(if (pct >= 0) Icons.AutoMirrored.Filled.TrendingUp else Icons.AutoMirrored.Filled.TrendingDown,
-                null, Modifier.size(withFont(12.dp)), tint = color)
-            Text(fmtPercent(pct), Modifier.semantics { contentDescription = announcement },
-                style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
-                color = color, maxLines = 1, softWrap = false)
+            horizontalArrangement = Arrangement.spacedBy(Spacing.hairline)
+        ) {
+            Icon(
+                if (pct >= 0) Icons.AutoMirrored.Filled.TrendingUp else Icons.AutoMirrored.Filled.TrendingDown,
+                null,
+                Modifier.size(withFont(12.dp)),
+                tint = color
+            )
+            Text(
+                fmtPercent(pct),
+                Modifier.semantics { contentDescription = announcement },
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = color,
+                maxLines = 1,
+                softWrap = false
+            )
         }
     }
 }
@@ -106,14 +123,24 @@ internal fun PnlBadge(pct: Double) {
  */
 @Composable
 internal fun WaitingBadge() {
-    Surface(color = MaterialTheme.colorScheme.surface, shape = Shapes.tag,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
-        Row(Modifier.padding(horizontal = Spacing.tiny + Spacing.hairline, vertical = Spacing.hairline),
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = Shapes.tag,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Row(
+            Modifier.padding(horizontal = Spacing.tiny + Spacing.hairline, vertical = Spacing.hairline),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.hairline)) {
+            horizontalArrangement = Arrangement.spacedBy(Spacing.hairline)
+        ) {
             Icon(Icons.Default.CloudUpload, null, Modifier.size(withFont(12.dp)), tint = MaterialTheme.colorScheme.primary)
-            Text(stringResource(R.string.gallery_waiting), style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+            Text(
+                stringResource(R.string.gallery_waiting),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false
+            )
         }
     }
 }
@@ -122,10 +149,14 @@ internal fun WaitingBadge() {
 @Composable
 internal fun QuantityBadge(set: SetView) {
     Surface(color = MaterialTheme.colorScheme.primary, shape = Shapes.tag) {
-        Text(stringResource(R.string.gallery_quantity_badge, set.quantity), Modifier.padding(horizontal = 6.dp, vertical = Spacing.hairline)
+        Text(
+            stringResource(R.string.gallery_quantity_badge, set.quantity),
+            Modifier.padding(horizontal = 6.dp, vertical = Spacing.hairline)
             .readAloudAs(pluralStringResource(R.plurals.gallery_stat_units, set.quantity, fmtInt(set.quantity))),
             color = MaterialTheme.colorScheme.onPrimary,
-            style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold
+        )
     }
 }
 
@@ -148,9 +179,11 @@ internal fun TileImage(
     Box(modifier) {
         SharedImage(set.setNumber) { image ->
             ProductImage(
-                model = source.imageUrl?.let { ImageRequest.Builder(ctx).data(it)
+                model = source.imageUrl?.let {
+                    ImageRequest.Builder(ctx).data(it)
                     .memoryCacheKeyExtra("retry", source.retryNonce.toString())
-                    .crossfade(soft).build() },
+                    .crossfade(soft).build()
+                },
                 imageLoader = source.imageLoader,
                 // Without a description: the tile summarizes its content, and the
                 // name already stood below it as text — TalkBack would read it twice.
@@ -160,11 +193,13 @@ internal fun TileImage(
                 // space ContentScale.Fit leaves free next to the image.
                 modifier = image
                     .fillMaxSize()
-                    .then(when {
+                    .then(
+                        when {
                         look.isBrick -> Modifier
                         row -> Modifier.clip(RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp))
                         else -> Modifier.clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-                    }),
+                    }
+                    ),
                 contentScale = ContentScale.Fit,
                 fallbackSize = if (row) 32.dp else 48.dp,
                 imageBackground = true,
@@ -209,17 +244,25 @@ internal fun TileTexts(
     var namedRows by remember { mutableIntStateOf(2) }
     Box(modifier) {
         Column(Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.small), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(set.name ?: set.setNumber, fontWeight = FontWeight.SemiBold,
-                maxLines = 2, overflow = TextOverflow.Ellipsis,
+            Text(
+                set.name ?: set.setNumber,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 // A long word in a narrow tile (side bar at large font) breaks at a syllable, not anywhere.
                 style = MaterialTheme.typography.bodyMedium.copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph),
-                onTextLayout = { namedRows = it.lineCount })
-            Text(set.setNumber, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                onTextLayout = { namedRows = it.lineCount }
+            )
+            Text(
+                set.setNumber,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Column(Modifier.padding(vertical = Spacing.hairline), verticalArrangement = Arrangement.spacedBy(Spacing.hairline)) {
                 // In the row, the badges sit before the condition in one line: each
                 // on its own line cost a third of the next line at 200%.
-                if (row) FlowRow(
+                if (row) {
+                    FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.tiny),
                     verticalArrangement = Arrangement.spacedBy(Spacing.hairline),
                 ) {
@@ -227,7 +270,10 @@ internal fun TileTexts(
                     badges.quantity?.invoke()
                     badges.waiting?.invoke()
                     ConditionBadges(set.conditions, set.condition, exceptionOnly = true)
-                } else ConditionBadges(set.conditions, set.condition, exceptionOnly = true)
+                }
+                } else {
+                    ConditionBadges(set.conditions, set.condition, exceptionOnly = true)
+                }
                 // Who owns this copy? Without that information, you'd
                 // move the wrong one in the household.
                 OwnerBadges(set.owners)
@@ -237,9 +283,13 @@ internal fun TileTexts(
             // bar reads as a theme, not just a color.
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
                 if (tone != null && !set.theme.isNullOrBlank()) Box(Modifier.size(8.dp).background(tone, CircleShape))
-                Text(themeAndParts(set.theme, set.pieces?.let { fmtInt(it) + stringResource(R.string.gallery_pieces_suffix) }),
+                Text(
+                    themeAndParts(set.theme, set.pieces?.let { fmtInt(it) + stringResource(R.string.gallery_pieces_suffix) }),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
             TileAmountRows(set, row, money.amount, money.currency)
             if (!row) TileBalance(2 - namedRows)
@@ -257,27 +307,61 @@ private fun TileAmountRows(set: SetView, row: Boolean, amount: Money?, currency:
     // Every tile names the same value. Falling back to the purchase price made
     // neighboring tiles look comparable when they were not.
     val label = stringResource(R.string.gallery_card_market)
-    if (!row) Text(if (amount != null) label else "", style = MaterialTheme.typography.bodySmall,
+    if (!row) {
+        Text(
+            if (amount != null) label else "",
+            style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1, overflow = TextOverflow.Ellipsis)
+        maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
     // FlowRow with one line each: if the width doesn't suffice, "each" moves under
     // the amount instead of wrapping character by character.
-    if (amount != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        if (row) Text(label, style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false,
-            modifier = Modifier.align(Alignment.CenterVertically))
-        Text(fmtMoney(amount, currency), style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.align(Alignment.CenterVertically))
+    if (amount != null) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        if (row) {
+            Text(
+                label,
+                style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false,
+            modifier = Modifier.align(Alignment.CenterVertically)
+            )
+        }
+        Text(
+            fmtMoney(amount, currency),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.CenterVertically)
+        )
         // The amount applies per piece; the finances show the same set with the value
         // of all pieces, and without the hint the numbers wouldn't match up.
-        if (set.quantity > 1) Text(stringResource(R.string.gallery_price_each),
+        if (set.quantity > 1) {
+            Text(
+                stringResource(R.string.gallery_price_each),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1, softWrap = false, modifier = Modifier.align(Alignment.CenterVertically))
-    } else Text(stringResource(R.string.gallery_card_no_market), style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.align(Alignment.CenterVertically)
+            )
+        }
+    }
+    } else {
+        Text(
+        stringResource(R.string.gallery_card_no_market),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
+    }
 }
 
 /**
@@ -313,9 +397,14 @@ internal fun TileFrame(
                 // next to it, because the Card would clip them.
                 // A slimmer edge on the narrow phone tile: 22 dp there visibly took room from the
                 // image; from tablet width the full height as in the web.
-                if (isBrick) BoxWithConstraints {
-                    BrickStudCap(mass = StudsMass.Brick, history = BrickEdgesHistory,
-                        height = if (maxWidth < 240.dp) 12.dp else null)
+                if (isBrick) {
+                    BoxWithConstraints {
+                    BrickStudCap(
+                        mass = StudsMass.Brick,
+                        history = BrickEdgesHistory,
+                        height = if (maxWidth < 240.dp) 12.dp else null
+                    )
+                }
                 }
                 // The `noppe` design's brick cap — position modulo six,
                 // exactly like `.sc:nth-child(6n+…)` in `themes/noppe.css`. The same
@@ -325,20 +414,24 @@ internal fun TileFrame(
                 if (tone != null) Box(Modifier.fillMaxWidth().height(5.dp).background(tone))
                 // 4:3 like the set images themselves: a fixed height left a gap between the image
                 // and text with ContentScale.Fit.
-                if (row) Row(verticalAlignment = Alignment.Top) {
+                if (row) {
+                    Row(verticalAlignment = Alignment.Top) {
                     canvas(Modifier.width(ROW_IMAGE_WIDTH).aspectRatio(IMAGE_ASPECT_RATIO))
                     texts(Modifier.weight(1f))
+                }
                 } else {
                     canvas(Modifier.fillMaxWidth().aspectRatio(IMAGE_ASPECT_RATIO))
                     texts(Modifier)
                 }
             }
         }
-        if (isBrick) StudsSeries(
+        if (isBrick) {
+            StudsSeries(
             mass = StudsMass.Brick,
             modifier = Modifier.align(Alignment.TopStart),
             color = LocalBrickDecor.current.studs,
         )
+        }
     }
 }
 

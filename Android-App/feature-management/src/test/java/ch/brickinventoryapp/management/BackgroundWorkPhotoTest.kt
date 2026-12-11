@@ -71,13 +71,24 @@ class BackgroundWorkPhotoTest {
         val background = vm.background.value
         studio.show("background-work", dark = dark, device = device, wait = false) {
             // Wi-Fi allowed, the others not: both switch positions in the image.
-            MonitoringScreen(MonitoringState(MonitoringUiState(), background, ManagementUiState(),
-                mapOf(PrewarmNetwork.WIFI to true), Design.CLASSIC, 0L), vm, events)
+            MonitoringScreen(
+                MonitoringState(
+                    MonitoringUiState(),
+                    background,
+                    ManagementUiState(),
+                mapOf(PrewarmNetwork.WIFI to true),
+                    Design.CLASSIC,
+                    0L
+                ),
+                    vm,
+                events
+            )
         }
         studio.pause()
         studio.photo("background-work", dark = dark, device = device)
     }
 
     @Test fun backgroundWorkPhone() = backgroundPhoto(false, "phone")
+
     @Test fun backgroundWorkTabletDark() = backgroundPhoto(true, "tablet")
 }

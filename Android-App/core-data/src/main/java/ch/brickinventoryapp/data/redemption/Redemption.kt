@@ -47,8 +47,11 @@ public class LogoutState @Inject constructor(
         return when (account.redeemAtServer()) {
             RedemptionOutcome.REDEEMED -> LogoutPath.IMMEDIATE
             RedemptionOutcome.GIVE_UP -> LogoutPath.WITHOUT_JOB
-            RedemptionOutcome.LATER -> if (job == null) LogoutPath.WITHOUT_JOB
-                else LogoutPath.CAUGHT_UP.also { planner.scheduleWork(job) }
+            RedemptionOutcome.LATER -> if (job == null) {
+                LogoutPath.WITHOUT_JOB
+            } else {
+                LogoutPath.CAUGHT_UP.also { planner.scheduleWork(job) }
+            }
         }
     }
 }
@@ -80,8 +83,12 @@ internal class Redeemer(
 ) {
 
     /** [origin]: where the token belongs; a job for a different server sends nothing. */
-    fun redeem(serverUrl: String, token: String, pin: String? = null,
-                 origin: String? = NetworkPolicy.origin(serverUrl)): RedemptionOutcome {
+    fun redeem(
+        serverUrl: String,
+        token: String,
+        pin: String? = null,
+                 origin: String? = NetworkPolicy.origin(serverUrl)
+    ): RedemptionOutcome {
         val target = ownAddress(serverUrl, ApiAddresses.LOGOUT)
         if (token.isBlank() || target == null) return RedemptionOutcome.GIVE_UP
         if (origin == null || origin != NetworkPolicy.origin(serverUrl)) return RedemptionOutcome.GIVE_UP
@@ -113,8 +120,11 @@ internal class Redeemer(
             // nobody can ask in the background.
             // Remembered instead of searched in the cause chain: Conscrypt does not always pass on
             // the trust's exception as cause.
-            if (declined.get() || generateSequence<Throwable>(e) { it.cause }.take(8).any { it is CertificateUnresolved }) RedemptionOutcome.GIVE_UP
-            else RedemptionOutcome.LATER
+            if (declined.get() || generateSequence<Throwable>(e) { it.cause }.take(8).any { it is CertificateUnresolved }) {
+                RedemptionOutcome.GIVE_UP
+            } else {
+                RedemptionOutcome.LATER
+            }
         }
     }
 }
@@ -137,8 +147,11 @@ internal fun redemptionStep(
     when (finding) {
         VaultFinding.Gone -> RedemptionStep.GIVEN_UP
         VaultFinding.LockedState ->
-            if (!deviceLocked && attempt + 1 >= REDEMPTION_MAX_ATTEMPTS) RedemptionStep.GIVEN_UP
-            else RedemptionStep.AGAIN
+            if (!deviceLocked && attempt + 1 >= REDEMPTION_MAX_ATTEMPTS) {
+                RedemptionStep.GIVEN_UP
+            } else {
+                RedemptionStep.AGAIN
+            }
         is VaultFinding.Readable -> when (redeem(finding.plaintext)) {
             RedemptionOutcome.REDEEMED -> RedemptionStep.DONE
             RedemptionOutcome.GIVE_UP -> RedemptionStep.GIVEN_UP
@@ -155,7 +168,10 @@ private class RemembersRejection(
     private val declined: java.util.concurrent.atomic.AtomicBoolean,
 ) : X509ExtendedTrustManager() {
     private inline fun <T> track(block: () -> T): T =
-        try { block() } catch (e: CertificateUnresolved) { declined.set(true); throw e }
+        try { block() } catch (e: CertificateUnresolved) {
+            declined.set(true)
+        throw e
+        }
 
     override fun checkServerTrusted(chain: Array<java.security.cert.X509Certificate>, authType: String) =
         track { inner.checkServerTrusted(chain, authType) }

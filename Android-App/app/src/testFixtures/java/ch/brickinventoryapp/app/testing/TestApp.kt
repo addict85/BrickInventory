@@ -83,8 +83,12 @@ class TestApp(
         if (signedIn) signIn()
         activity = ActivityState(
             app = t.track(AppViewModel(NoSession, t.session, t.viewport, t.scrollMemory, ScaffoldNotices(t.messages, NoOutbox), MandatorySteps(PasswordRequired(), SecondFactorRequired(), NoSession))),
-            csvImport = t.track(CsvImportViewModel(CsvImportCoordinator(NoCsvImport, NoCsvImport, t.sync), NoCsvImport, texts,
-                t.messages, t.session)),
+            csvImport = t.track(
+                CsvImportViewModel(
+                    CsvImportCoordinator(NoCsvImport, NoCsvImport, t.sync), NoCsvImport, texts,
+                t.messages, t.session
+                )
+            ),
             appearance = t.track(AppearanceViewModel(InMemoryAppearance, t.session, TestAppLanguage) {}),
             trust = t.track(TrustViewModel(testTrustRepository(InMemoryTrust()), {})),
             appLanguage = TestAppLanguage,
@@ -103,10 +107,18 @@ class TestApp(
             put { world.finances(it) }
             put<VoucherViewModel> { world.vouchers(it) }
             put<SettingsViewModel> { world.settings() }
-            put<ProfileViewModel> { t.track(ProfileViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, NoSession, testPasskeyOrigin())) }
+            put<ProfileViewModel> {
+                t.track(ProfileViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, NoSession, testPasskeyOrigin()))
+            }
             put<DevicesViewModel> { t.track(DevicesViewModel(testAccountRepository(t.api, t.io), t.messages)) }
-            put<SecondFactorViewModel> { t.track(SecondFactorViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin())) }
-            put<PasskeysViewModel> { t.track(PasskeysViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin())) }
+            put<SecondFactorViewModel> {
+                t.track(SecondFactorViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin()))
+            }
+            put<PasskeysViewModel> {
+                t.track(
+                PasskeysViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin())
+            )
+            }
             put<AccountDesignViewModel> { t.track(AccountDesignViewModel(testAccountRepository(t.api, t.io), t.session)) }
             put<CrashReportViewModel> { t.track(CrashReportViewModel(CrashReports.None, t.io)) }
             put<PurchasesViewModel> { world.purchases() }

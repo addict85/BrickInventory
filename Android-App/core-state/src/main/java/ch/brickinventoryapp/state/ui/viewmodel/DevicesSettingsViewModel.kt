@@ -49,8 +49,12 @@ public class DevicesSettingsViewModel @Inject constructor(
         viewModelScope.launch {
             settings.setAlarmMessages(on)
             val error = planner.schedule(on) ?: return@launch
-            messages.show(Message.Resource(R.string.alert_schedule_failed,
-                listOf("${error::class.java.simpleName}: ${error.message ?: "—"}")))
+            messages.show(
+                Message.Resource(
+                R.string.alert_schedule_failed,
+                listOf("${error::class.java.simpleName}: ${error.message ?: "—"}")
+            )
+            )
         }
     }
 

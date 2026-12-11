@@ -88,9 +88,13 @@ internal fun LocationFilterChip(
         AssistChip(
             onClick = { open = true },
             label = {
-                Text(if (value.isBlank()) all else value,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
+                Text(
+                    if (value.isBlank()) all else value,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Medium
+                )
             },
             trailingIcon = {
                 Icon(Icons.Default.ArrowDropDown, all, Modifier.size(withFont(18.dp)))
@@ -100,15 +104,23 @@ internal fun LocationFilterChip(
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
                 text = { Text(all, fontWeight = if (value.isBlank()) FontWeight.Bold else FontWeight.Normal) },
-                onClick = { open = false; if (value.isNotBlank()) onSelect("") }
+                onClick = {
+                    open = false
+                if (value.isNotBlank()) onSelect("")
+                }
             )
             locations.forEach { o ->
                 DropdownMenuItem(
                     text = {
-                        Text("${o.location}  (${o.sets + o.parts})",
-                            fontWeight = if (o.location == value) FontWeight.Bold else FontWeight.Normal)
+                        Text(
+                            "${o.location}  (${o.sets + o.parts})",
+                            fontWeight = if (o.location == value) FontWeight.Bold else FontWeight.Normal
+                        )
                     },
-                    onClick = { open = false; if (o.location != value) onSelect(o.location) }
+                    onClick = {
+                        open = false
+                    if (o.location != value) onSelect(o.location)
+                    }
                 )
             }
         }
@@ -145,12 +157,20 @@ public fun ScopeFilterChip(
         AssistChip(
             onClick = { open = true },
             label = {
-                Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
+                Text(
+                    label,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Medium
+                )
             },
             trailingIcon = {
-                Icon(Icons.Default.ArrowDropDown,
-                    stringResource(R.string.household_scope_label), Modifier.size(18.dp))
+                Icon(
+                    Icons.Default.ArrowDropDown,
+                    stringResource(R.string.household_scope_label),
+                    Modifier.size(18.dp)
+                )
             },
             shape = Shapes.tile,
         )
@@ -158,7 +178,10 @@ public fun ScopeFilterChip(
             options.forEach { (v, text) ->
                 DropdownMenuItem(
                     text = { Text(text, fontWeight = if (v == value) FontWeight.Bold else FontWeight.Normal) },
-                    onClick = { open = false; if (v != value) onSelect(v) }
+                    onClick = {
+                        open = false
+                    if (v != value) onSelect(v)
+                    }
                 )
             }
         }
@@ -190,8 +213,10 @@ public fun OwnerBadges(owners: List<AccountView>, modifier: Modifier = Modifier)
                 Text(
                     o.username,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = 6.dp, vertical = Spacing.hairline)
                 )
             }
@@ -218,23 +243,39 @@ public fun OwnerPicker(
 
     Box(modifier) {
         OutlinedButton(onClick = { open = true }, colors = secondaryButtonColors(), border = secondaryButtonRand()) {
-            Text(stringResource(R.string.household_for_account) + ": " + current.username,
-                style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                stringResource(R.string.household_for_account) + ": " + current.username,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
             Icon(Icons.Default.ArrowDropDown, null, Modifier.size(withFont(18.dp)))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             members.forEach { m ->
                 DropdownMenuItem(
                     text = {
-                        Row(verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(m.username,
-                                fontWeight = if (m.id == current.id) FontWeight.Bold else FontWeight.Normal)
-                            if (m.isSelf) Text(stringResource(R.string.household_self),
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                m.username,
+                                fontWeight = if (m.id == current.id) FontWeight.Bold else FontWeight.Normal
+                            )
+                            if (m.isSelf) {
+                                Text(
+                                    stringResource(R.string.household_self),
+                                style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     },
-                    onClick = { open = false; onSelect(m.id) }
+                    onClick = {
+                        open = false
+                    onSelect(m.id)
+                    }
                 )
             }
         }

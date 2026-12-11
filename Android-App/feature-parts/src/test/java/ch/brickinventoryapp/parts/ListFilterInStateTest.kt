@@ -63,11 +63,20 @@ class ListFilterInStateTest {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         val paths = PathServer(
             "/api/v2/parts" to """{"success":true,"total":900,"parts":[{"part_number":"3001"}]}""",
-            "/api/v2/parts/manual" to """{"success":true,"parts":[{"part_number":"3002"}]}""")
+            "/api/v2/parts/manual" to """{"success":true,"parts":[{"part_number":"3002"}]}"""
+        )
         val t = TestServices(paths.onTick(), io = Dispatchers.Main)
         try {
-            val vm = t.track(PartsViewModel(t.area(), t.changes, t.scrollMemory, testPartsRepository(t.api), t.accountView,
-                SavedStateHandle(mapOf("teile_filter" to PartsFilter(search = "Stein"))))).shown { it.partsState }
+            val vm = t.track(
+                PartsViewModel(
+                t.area(),
+                t.changes,
+                t.scrollMemory,
+                testPartsRepository(t.api),
+                t.accountView,
+                SavedStateHandle(mapOf("teile_filter" to PartsFilter(search = "Stein")))
+            )
+            ).shown { it.partsState }
             vm.setScope(ScopeFilter.View.PARTS, "own")
             // Page 1 fetches the manual parts along; only load more after that, otherwise
             // loading more cancels this fetch.

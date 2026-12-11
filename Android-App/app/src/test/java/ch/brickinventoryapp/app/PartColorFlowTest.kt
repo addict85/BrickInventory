@@ -48,7 +48,10 @@ class PartColorFlowTest {
 
     @After fun tearDown() = app.close()
 
-    private fun idle() { driveUntil("idle", { app.world.paths.requests.size }) { true }; compose.waitForIdle() }
+    private fun idle() {
+        driveUntil("idle", { app.world.paths.requests.size }) { true }
+    compose.waitForIdle()
+    }
     private fun tap(label: String) {
         val nodes = compose.onAllNodes(hasText(label) and hasClickAction())
         assertTrue("nothing to tap named $label", nodes.fetchSemanticsNodes().isNotEmpty())

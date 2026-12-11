@@ -65,8 +65,16 @@ public class PinTrust(
     private fun checkCodeLeaf(leaf: X509Certificate, key: String) {
         val wanted = pins.codeLeaf(key) ?: return
         val shown = spkiFingerprint(leaf)
-        if (shown != wanted) throw reported(CertificateUnresolved(key, shown, CertificateUnresolved.Kind.CODE_MISMATCH,
-            expected = wanted))
+        if (shown != wanted) {
+            throw reported(
+                CertificateUnresolved(
+                key,
+                shown,
+                CertificateUnresolved.Kind.CODE_MISMATCH,
+            expected = wanted
+            )
+            )
+        }
     }
 
     /** How the chain is valid and what it is anchored to. Public means: only via the system CAs, never via a user CA. */
@@ -86,8 +94,11 @@ public class PinTrust(
      * Intermediates and roots of a family switch silently; another operator counts as a changed key. A code demands its root.
      */
     private fun carriesPin(situation: ChainState, pin: String, publicPin: Boolean, fromCode: Boolean): Boolean =
-        if (publicPin) situation.public && (situation.fingerprint == pin || !fromCode && sameOperator(pin, situation.fingerprint))
-        else situation.viaUserCa && situation.root != null && situation.fingerprint == pin
+        if (publicPin) {
+            situation.public && (situation.fingerprint == pin || !fromCode && sameOperator(pin, situation.fingerprint))
+        } else {
+            situation.viaUserCa && situation.root != null && situation.fingerprint == pin
+        }
 
     /**
      * Under a public root, any chain from that CA suffices; the leaf's key
@@ -99,8 +110,14 @@ public class PinTrust(
         val wanted = pins.pin(sheetPinKey(key))
         if (wanted == newValue) return
         if (wanted == null || fromCode) return pins.rememberPin(sheetPinKey(key), newValue)
-        throw reported(CertificateUnresolved(key, newValue, CertificateUnresolved.Kind.KEY_NEW,
-            expected = wanted))
+        throw reported(
+            CertificateUnresolved(
+            key,
+            newValue,
+            CertificateUnresolved.Kind.KEY_NEW,
+            expected = wanted
+        )
+        )
     }
 
     /** Both are system roots of the same known family; the O= in the subject is chosen by each CA itself. */

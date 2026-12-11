@@ -55,10 +55,21 @@ internal fun VouchersRoute(
     }
     val stepUp by gvm.stepUp.collectAsStateWithLifecycle()
     stepUp?.let { StepUpDialog(it, onConfirm = gvm::stepUpConfirm, onCancel = gvm::stepUpCancel, onPasskey = gvm::stepUpPasskey) }
-    UndoMessage(voucherState.deleted, stringResource(R.string.vouchers_deleted), snackbarHostState,
-        onUndo = gvm::restoreVoucher, executeOn = { gvm.deletedAcknowledge() })
-    VouchersPage(voucherState, snackbarHostState, onBack,
-        onBalanceAll = { gvm.balances.queryAll() }, exportOn = { gvm.steps.openExport() }, guard = guard) { newValue, onNew ->
+    UndoMessage(
+        voucherState.deleted,
+        stringResource(R.string.vouchers_deleted),
+        snackbarHostState,
+        onUndo = gvm::restoreVoucher,
+        executeOn = { gvm.deletedAcknowledge() }
+    )
+    VouchersPage(
+        voucherState,
+        snackbarHostState,
+        onBack,
+        onBalanceAll = { gvm.balances.queryAll() },
+        exportOn = { gvm.steps.openExport() },
+        guard = guard
+    ) { newValue, onNew ->
         VouchersCard(
             uiState = voucherState,
             actions = object : VoucherCardActions {
@@ -101,7 +112,9 @@ public fun VouchersPage(
 ) {
     var newValue by rememberSaveable { mutableStateOf(false) }
     Subpage(
-        stringResource(R.string.vouchers_title), snackbarHostState, onBack,
+        stringResource(R.string.vouchers_title),
+        snackbarHostState,
+        onBack,
         actions = { VoucherMenu(uiState, onBalanceAll, exportOn, guard) },
         primaryAction = { VoucherAdd { newValue = true } },
     ) { card(newValue) { newValue = it } }

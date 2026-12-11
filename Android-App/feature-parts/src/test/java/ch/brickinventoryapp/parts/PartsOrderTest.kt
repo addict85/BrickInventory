@@ -46,12 +46,21 @@ class PartsOrderTest {
     @Test
     fun `every order sorts like the server`() {
         val all = listOf(white, plate, withoutName, tan)
-        assertEquals("Color, then name", listOf(withoutName, plate, tan, white),
-            sorted(all, PartsFilter.Order.COLOR))
-        assertEquals("Name, then color; without a name last", listOf(tan, white, plate, withoutName),
-            sorted(all, PartsFilter.Order.NAME))
-        assertEquals("Quantity descending", listOf(plate, white, tan, withoutName),
-            sorted(all, PartsFilter.Order.QUANTITY))
+        assertEquals(
+            "Color, then name",
+            listOf(withoutName, plate, tan, white),
+            sorted(all, PartsFilter.Order.COLOR)
+        )
+        assertEquals(
+            "Name, then color; without a name last",
+            listOf(tan, white, plate, withoutName),
+            sorted(all, PartsFilter.Order.NAME)
+        )
+        assertEquals(
+            "Quantity descending",
+            listOf(plate, white, tan, withoutName),
+            sorted(all, PartsFilter.Order.QUANTITY)
+        )
     }
 
     // ── At the ViewModel: reordering, without reloading, and remembered ──

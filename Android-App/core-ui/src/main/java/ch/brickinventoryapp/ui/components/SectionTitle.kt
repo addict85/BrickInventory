@@ -31,7 +31,10 @@ public fun SectionTitle(text: String, modifier: Modifier = Modifier, symbol: Ima
     val announced = AnnotatedString(text)
     Row(
         // The text is read out as written, not spelled out letter by letter in caps.
-        modifier.clearAndSetSemantics { heading(); this.text = announced },
+        modifier.clearAndSetSemantics {
+            heading()
+        this.text = announced
+        },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.small),
     ) {
@@ -54,6 +57,13 @@ public fun SectionTitle(text: String, modifier: Modifier = Modifier, symbol: Ima
 @Composable
 public fun GroupTitle(text: String, modifier: Modifier = Modifier, separator: Boolean = true) {
     if (separator) HorizontalDivider(Modifier.padding(top = Spacing.small))
-    SectionTitle(text, modifier.padding(start = Spacing.large, end = Spacing.large, top = Spacing.large,
-        bottom = Spacing.tiny))
+    SectionTitle(
+        text,
+        modifier.padding(
+        start = Spacing.large,
+        end = Spacing.large,
+        top = Spacing.large,
+        bottom = Spacing.tiny
+    )
+    )
 }

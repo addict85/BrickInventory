@@ -52,7 +52,12 @@ public fun Modifier.autofill(field: PersonField): Modifier = semantics { content
  * Keyboard for [field]: on the last field of a form „Done“ sends it ([onSend]); before that „Next“
  * moves on ([onNext]), so nobody has to close the keyboard to reach the button.
  */
-public fun formKeyboard(field: PersonField?, onSend: (() -> Unit)? = null, onNext: () -> Unit = {}): Pair<KeyboardOptions, KeyboardActions> {
+public fun formKeyboard(
+    field: PersonField?,
+    onSend: (() -> Unit)? = null,
+    onNext: () -> Unit = {
+    }
+): Pair<KeyboardOptions, KeyboardActions> {
     val options = KeyboardOptions(
         capitalization = field?.capitalization ?: KeyboardCapitalization.None,
         keyboardType = field?.keyboard ?: KeyboardType.Text,
@@ -81,8 +86,10 @@ public fun LockReason(text: String) {
 public enum class PasswordKind {
     /** The existing password: the manager fills it in. */
     CURRENT,
+
     /** A new password: the manager suggests a strong one and remembers it. */
     NEW,
+
     /** The repeat of the new one. */
     RETRY,
 }

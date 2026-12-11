@@ -110,7 +110,10 @@ class LogoutCleansEverythingTest {
         runCatching { server.shutdown() }
     }
 
-    private fun file(basis: File, path: String) = File(basis, path).apply { parentFile?.mkdirs(); writeText("inhalt") }
+    private fun file(basis: File, path: String) = File(basis, path).apply {
+        parentFile?.mkdirs()
+    writeText("inhalt")
+    }
 
     /** Parts list, instruction and a price alert notification. */
     private fun createFilesAndMessage(): Pair<File, File> {
@@ -118,8 +121,11 @@ class LogoutCleansEverythingTest {
         shadowOf(ctx).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel("preisalarm", "Preisalarm", NotificationManager.IMPORTANCE_DEFAULT))
-        nm.notify(1, NotificationCompat.Builder(ctx, "preisalarm").setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("10294-1 unter 500 CHF").build())
+        nm.notify(
+            1,
+            NotificationCompat.Builder(ctx, "preisalarm").setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("10294-1 unter 500 CHF").build()
+        )
         return files
     }
 
@@ -138,16 +144,24 @@ class LogoutCleansEverythingTest {
         val secret = StoreCipher { storeKey.forTarget("x") }.encrypt("Sammlung von brickfan".toByteArray(), "x/1")
         val offline = TestStore()
         offline.adopt(Slots.SETS, listOf(testSetItem(setNumber = "10294-1")).map { it.asView() })
-        offline.adopt(Slots.METRICS, listOf(MetricsView(totalSets = 1, totalQuantity = 1, totalInstructions = 0, totalParts = 0, totalMinifigs = 0)))
+        offline.adopt(
+            Slots.METRICS,
+            listOf(MetricsView(totalSets = 1, totalQuantity = 1, totalInstructions = 0, totalParts = 0, totalMinifigs = 0))
+        )
         offline.queue.buffer(Editing.DeleteWantedItem("10294-1", Condition.NEW, 1))
-        val preview = PreviewMemory({ File(ctx.filesDir, "vorschau") }, StoreCipher { storeKey.forTarget("vorschau") }) { storeKey.forTarget("namen") }
+        val preview = PreviewMemory({
+            File(ctx.filesDir, "vorschau")
+        }, StoreCipher { storeKey.forTarget("vorschau") }) { storeKey.forTarget("namen") }
         preview.write("$address/images/sets/10294-1_thumb.jpg", "vorschaubild".toByteArray())
         val imageClient = OkHttpClient.Builder().cache(Cache(File(ctx.cacheDir, "bild-http"), 1_000_000)).build()
         imageClient.newCall(Request.Builder().url("$address/bild.png").build()).execute().close()
         val loader = ImageLoader.Builder(ctx)
             .diskCache { DiskCache.Builder().directory(File(ctx.cacheDir, "coil").toOkioPath()).build() }.build()
         val coil = checkNotNull(loader.diskCache)
-        coil.openEditor("bild")!!.apply { coil.fileSystem.write(data) { writeUtf8("bild") }; coil.fileSystem.write(metadata) { writeUtf8("m") } }.commit()
+        coil.openEditor("bild")!!.apply {
+            coil.fileSystem.write(data) { writeUtf8("bild") }
+            coil.fileSystem.write(metadata) { writeUtf8("m") }
+        }.commit()
         val (partList, instruction) = createFilesAndMessage()
         val voucher = file(ctx.cacheDir, "$PDF_CONFIDENTIAL_FOLDER/pdfview_alt.pdf")
         val messages = shadowOf(ctx.getSystemService(NotificationManager::class.java))
@@ -157,14 +171,19 @@ class LogoutCleansEverythingTest {
         val oldKey = storeKey.fetch().copyOf()
         val crashes = KeptCrash()
 
-        val cleanup = DevicesCleanup(ctx, prefs, AccountDataDeletion(offline), PasswordRequired(),
-            SecondFactorRequired(), imageClient, preview, loader, crashes, Dispatchers.IO, storeKey, tokenVault) { false }
+        val cleanup = DevicesCleanup(
+            ctx, prefs, AccountDataDeletion(offline), PasswordRequired(),
+            SecondFactorRequired(), imageClient, preview, loader, crashes, Dispatchers.IO, storeKey, tokenVault
+        ) { false }
         cleanup.cleanUp()
 
         val plate = store.data.first()
         assertEquals("Token", "", prefs.tokenNow())
-        assertFalse("Username", listOf(TokenStore.USERNAME, TokenStore.USERNAME_ENC, TokenStore.USERNAME_SECRET)
-            .any { it in plate.asMap() })
+        assertFalse(
+            "Username",
+            listOf(TokenStore.USERNAME, TokenStore.USERNAME_ENC, TokenStore.USERNAME_SECRET)
+            .any { it in plate.asMap() }
+        )
         assertFalse("Price alert brand", DevicesStore.ALARM_BRAND in plate.asMap())
         assertNull("Metrics", offline.read(Slots.METRICS)?.list?.takeIf { it.isNotEmpty() })
         assertNull("Stock", offline.read(Slots.SETS)?.list?.takeIf { it.isNotEmpty() })
@@ -179,8 +198,10 @@ class LogoutCleansEverythingTest {
         assertEquals("Price alert notification", 0, messages.allNotifications.size)
         assertNull("Crash reports", crashes.latest())
         assertNotEquals("The store key is still the old one", oldKey.toList(), storeKey.fetch().toList())
-        assertNull("Remains encrypted with the old key are readable",
-            StoreCipher { storeKey.forTarget("x") }.decrypt(secret, "x/1"))
+        assertNull(
+            "Remains encrypted with the old key are readable",
+            StoreCipher { storeKey.forTarget("x") }.decrypt(secret, "x/1")
+        )
         assertEquals("the token key is deleted", 1, tokenVault.forgotten)
     }
 
@@ -190,10 +211,14 @@ class LogoutCleansEverythingTest {
         val device = DevicesStore(ctx, store, testTrustCipher())
         val prefs = TokenStore(store, tokenVault, device, area).also { it.waitOnStart() }
         val storeKey = StoreKey(File(ctx.noBackupFilesDir, "warten.key"), PlainVault())
-        DevicesCleanup(ctx, prefs, AccountDataDeletion(TestStore()), PasswordRequired(), SecondFactorRequired(),
-            OkHttpClient(), PreviewMemory({ File(ctx.filesDir, "vorschau2") }, StoreCipher { storeKey.forTarget("v") }) {
+        DevicesCleanup(
+            ctx, prefs, AccountDataDeletion(TestStore()), PasswordRequired(), SecondFactorRequired(),
+            OkHttpClient(),
+                PreviewMemory({ File(ctx.filesDir, "vorschau2") }, StoreCipher { storeKey.forTarget("v") }) {
                 storeKey.forTarget("n")
-            }, ImageLoader.Builder(ctx).build(), CrashReports.None, Dispatchers.IO, storeKey, tokenVault) { true }.cleanUp()
+            },
+                ImageLoader.Builder(ctx).build(), CrashReports.None, Dispatchers.IO, storeKey, tokenVault
+        ) { true }.cleanUp()
         assertEquals("the job still needs the token key", 0, tokenVault.forgotten)
     }
 }

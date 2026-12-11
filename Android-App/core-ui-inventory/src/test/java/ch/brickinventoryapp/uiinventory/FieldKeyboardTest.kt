@@ -51,8 +51,11 @@ class FieldKeyboardTest {
         assertEquals("the keyboard offers search", ImeAction.Search, ime)
         field.performImeAction()
         compose.waitForIdle()
-        assertEquals("after searching the field lets go", false,
-            field.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Focused))
+        assertEquals(
+            "after searching the field lets go",
+            false,
+            field.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Focused)
+        )
     }
 
     @Test
@@ -61,7 +64,10 @@ class FieldKeyboardTest {
         compose.setContent {
             BrickInventoryManagerTheme {
                 var text by mutableStateOf("")
-                LocationField(value = text, stock = emptyList(), onValue = { text = it; stored = it })
+                LocationField(value = text, stock = emptyList(), onValue = {
+                    text = it
+                stored = it
+                })
             }
         }
         compose.onNode(hasSetTextAction()).performTextInput("x".repeat(STORAGE_LOCATION_MAX + 5))
@@ -69,7 +75,9 @@ class FieldKeyboardTest {
         assertTrue("the input stops at the limit: ${stored.length}", stored.length <= STORAGE_LOCATION_MAX)
         val count = compose.onAllNodes(hasText("/$STORAGE_LOCATION_MAX", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
         assertTrue("the full field names its limit", count.isNotEmpty())
-        assertNotNull("and shows itself as an error",
-            compose.onNode(hasSetTextAction()).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Error))
+        assertNotNull(
+            "and shows itself as an error",
+            compose.onNode(hasSetTextAction()).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Error)
+        )
     }
 }

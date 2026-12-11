@@ -25,11 +25,28 @@ import ch.brickinventoryapp.ui.testing.driveUntil
 
 /** The sample world with the finance ViewModels, as the app's photos had them. */
 internal class FinancesWorld(texts: Texts) : SampleWorld(texts) {
-    fun finances() = t.track(FinanceViewModel(t.area(), t.changes, testFinancesRepository(t.api),
-        SavedStateHandle(), InMemoryChartPeriod())).shown { it.financeState }
+    fun finances() = t.track(
+        FinanceViewModel(
+            t.area(),
+            t.changes,
+            testFinancesRepository(t.api),
+        SavedStateHandle(),
+            InMemoryChartPeriod()
+        )
+    ).shown { it.financeState }
 
-    fun vouchers() = t.track(VoucherViewModel(testVouchersRepository(t.api), texts, noFiles, t.messages,
-        testAccountRepository(t.api), SavedStateHandle(), t.session, testPasskeyOrigin()))
+    fun vouchers() = t.track(
+        VoucherViewModel(
+            testVouchersRepository(t.api),
+            texts,
+            noFiles,
+            t.messages,
+        testAccountRepository(t.api),
+            SavedStateHandle(),
+            t.session,
+            testPasskeyOrigin()
+        )
+    )
 
     /** Drives the main looper until the world rests: it answers in ticks, the images load there too. */
     fun settle(name: String, ready: () -> Boolean, condition: () -> Any?) =
@@ -42,9 +59,12 @@ internal class FinancesWorld(texts: Texts) : SampleWorld(texts) {
  */
 @Composable
 internal fun Vouchers() {
-    val vouchers = VoucherUiState(vouchers = listOf(
+    val vouchers = VoucherUiState(
+        vouchers = listOf(
         testVoucher(id = 1, number = "6061 2345 6789", pin = "4711", amount = 50.0, currency = CurrencyCode("CHF")).asView(),
-        testVoucher(id = 2, number = "6061 9876 5432", amount = 20.0, currency = CurrencyCode("CHF")).asView()))
+        testVoucher(id = 2, number = "6061 9876 5432", amount = 20.0, currency = CurrencyCode("CHF")).asView()
+        )
+    )
     VouchersPage(vouchers, remember { SnackbarHostState() }, onBack = {}, onBalanceAll = {}, exportOn = {}) { newValue, onNew ->
         VouchersCard(uiState = vouchers, actions = object : VoucherCardActions {}, newValue = newValue, onNew = onNew)
     }

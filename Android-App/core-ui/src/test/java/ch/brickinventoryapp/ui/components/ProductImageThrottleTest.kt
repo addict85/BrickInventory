@@ -49,7 +49,8 @@ class ProductImageThrottleTest {
     /** Answers the first [refusals] requests with [code], every later one with an image. */
     private fun loader(code: Int, refusals: Int, retryAfter: String? = null): ImageLoader =
         ImageLoader.Builder(ctx).components {
-            add(Interceptor { chain ->
+            add(
+                Interceptor { chain ->
                 asked += chain.request.data.toString()
                 if (asked.size <= refusals) {
                     val headers = NetworkHeaders.Builder().apply { if (retryAfter != null) set("Retry-After", retryAfter) }.build()
@@ -57,15 +58,21 @@ class ProductImageThrottleTest {
                 } else {
                     SuccessResult(createBitmap(4, 4).asImage(), chain.request, DataSource.NETWORK)
                 }
-            })
+            }
+            )
         }.coroutineContext(Dispatchers.Main.immediate).interceptorCoroutineContext(Dispatchers.Main.immediate).build()
 
     private fun show(images: ImageLoader) {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             BrickInventoryManagerTheme {
-                ProductImage("https://server/api/v2/img-proxy?thumb=1", images, null, Modifier.size(120.dp),
-                    onState = { states += it })
+                ProductImage(
+                    "https://server/api/v2/img-proxy?thumb=1",
+                    images,
+                    null,
+                    Modifier.size(120.dp),
+                    onState = { states += it }
+                )
             }
         }
         compose.mainClock.advanceTimeByFrame()

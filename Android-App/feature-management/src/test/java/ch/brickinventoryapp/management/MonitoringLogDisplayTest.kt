@@ -63,10 +63,23 @@ class MonitoringLogDisplayTest {
 
     /** Renders monitoring with two log rows and expands the log. */
     private fun openShow() {
-        val condition = MonitoringState(MonitoringUiState(), BackgroundUiState(), ManagementUiState(log = listOf(info, error)),
-            mapOf(PrewarmNetwork.WIFI to true, PrewarmNetwork.MOBILE to false, PrewarmNetwork.ROAMING to false), Design.CLASSIC, 0L)
-        val cache = CacheEvents(defaultState = {}, clearStore = {}, network = { _, _ -> }, design = {},
-            cacheDuration = {}, cacheClear = {}, limits = { _, _, _ -> })
+        val condition = MonitoringState(
+            MonitoringUiState(),
+            BackgroundUiState(),
+            ManagementUiState(log = listOf(info, error)),
+            mapOf(PrewarmNetwork.WIFI to true, PrewarmNetwork.MOBILE to false, PrewarmNetwork.ROAMING to false),
+            Design.CLASSIC,
+            0L
+        )
+        val cache = CacheEvents(
+            defaultState = {},
+            clearStore = {},
+            network = { _, _ -> },
+            design = {},
+            cacheDuration = {},
+            cacheClear = {},
+            limits = { _, _, _ -> }
+        )
         compose.setContent { BrickInventoryManagerTheme { MonitoringScreen(condition, actions, cache) } }
         compose.waitForIdle()
         roleTo(hasText(text(R.string.admin_log_title)))
@@ -79,9 +92,12 @@ class MonitoringLogDisplayTest {
     /** Scrolls the list containing [target]; smaller rows next to it scroll along. */
     private fun roleTo(target: SemanticsMatcher) {
         val lists = compose.onAllNodes(hasScrollAction()).fetchSemanticsNodes().size
-        assertTrue("nothing found that scrolls to ${target.description}", (0 until lists).any { i ->
+        assertTrue(
+            "nothing found that scrolls to ${target.description}",
+            (0 until lists).any { i ->
             runCatching { compose.onAllNodes(hasScrollAction())[i].performScrollToNode(target) }.isSuccess
-        })
+        }
+        )
         compose.waitForIdle()
     }
 

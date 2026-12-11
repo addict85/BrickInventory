@@ -15,9 +15,11 @@ internal fun sorted(parts: List<PartView>, order: PartsFilter.Order): List<PartV
     val color = compareBy<PartView, String?>(text) { it.colorName }
     val name = compareBy<PartView, String?>(text) { it.partName }
     val number = compareBy<PartView> { it.partNumber }.thenBy { it.colorId }
-    return parts.sortedWith(when (order) {
+    return parts.sortedWith(
+        when (order) {
         PartsFilter.Order.COLOR -> color.then(name).then(number)
         PartsFilter.Order.NAME -> name.then(color).then(number)
         PartsFilter.Order.QUANTITY -> compareByDescending<PartView> { it.totalQuantity }.then(name).then(number)
-    })
+    }
+    )
 }

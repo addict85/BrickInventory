@@ -65,17 +65,35 @@ internal fun BackgroundSection(
             if (view != null && !view.jobProcessRunning) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
                     Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                    Text(stringResource(R.string.background_no_process), color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        stringResource(R.string.background_no_process),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                 }
             }
             if (view == null) return@Column
             for (p in view.pauses) {
-                Text(stringResource(R.string.background_pause, jobKindText(p.kind)?.let { stringResource(it) } ?: p.kind,
-                    fmtTag(p.until) ?: "—", p.reason), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    stringResource(
+                    R.string.background_pause,
+                    jobKindText(p.kind)?.let { stringResource(it) } ?: p.kind,
+                    fmtTag(p.until) ?: "—",
+                    p.reason
+                ),
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
-            if (view.imageDemand > 0) Text(pluralStringResource(R.plurals.background_image_demand,
-                view.imageDemand, view.imageDemand), style = MaterialTheme.typography.bodySmall)
+            if (view.imageDemand > 0) {
+                Text(
+                    pluralStringResource(
+                    R.plurals.background_image_demand,
+                view.imageDemand,
+                    view.imageDemand
+                ),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
             if (view.jobs.isEmpty()) {
                 Text(stringResource(R.string.background_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -108,7 +126,10 @@ private fun JobGroup(
             title = stringResource(R.string.background_clear_title),
             text = stringResource(R.string.background_clear_text, name),
             confirm = stringResource(R.string.background_clear),
-            onConfirm = { clearAsk = false; clearOn(kind) },
+            onConfirm = {
+                clearAsk = false
+            clearOn(kind)
+            },
             onCancel = { clearAsk = false },
         )
     }
@@ -123,9 +144,12 @@ private fun JobGroup(
             Text(stringResource(R.string.background_clear))
         }
     }
-    for (a in group) JobRow(a, name,
+    for (a in group) JobRow(
+        a,
+        name,
         onCancel = { onCancel(a.id) },
-        retryOn = { retryOn(a.id) })
+        retryOn = { retryOn(a.id) }
+    )
 }
 
 /** A job; its buttons are called „Auftrag abbrechen“, not „Abbrechen“ as in every other dialog. */
@@ -142,9 +166,14 @@ private fun JobRow(a: JobView, kindName: String, onCancel: () -> Unit, retryOn: 
             ).joinToString(" · ")
             Text(header, style = MaterialTheme.typography.bodyMedium)
             a.dueFrom?.let { time ->
-                Text(stringResource(if (a.scheduled) R.string.background_scheduled else R.string.background_due,
-                    fmtTag(time) ?: time), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(
+                        if (a.scheduled) R.string.background_scheduled else R.string.background_due,
+                    fmtTag(time) ?: time
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             a.error?.let { ErrorMessage(it, style = MaterialTheme.typography.bodySmall, announce = false) }
         }

@@ -66,8 +66,14 @@ internal class HouseholdRepositoryImpl @Inject constructor(
     /** The factor's code travels as `factor_code`: `code` is the invitation. */
     override suspend fun redeemHouseholdInvite(code: String, proof: StepUpProof): Outcome<Unit> =
         safeCall {
-            api.redeemHouseholdInvite(HouseholdRedeemRequest(code = code, password = proof.password,
-                factorCode = proof.code, passkey = passkeyJson(proof.passkey)))
+            api.redeemHouseholdInvite(
+                HouseholdRedeemRequest(
+                    code = code,
+                    password = proof.password,
+                factorCode = proof.code,
+                    passkey = passkeyJson(proof.passkey)
+                )
+            )
         }.done()
 
     /**
@@ -76,10 +82,12 @@ internal class HouseholdRepositoryImpl @Inject constructor(
      */
     override suspend fun unlinkHousehold(subUserId: Int?, mainUserId: Int?): Outcome<Unit> =
         safeCall {
-            api.unlinkHousehold(buildMap {
+            api.unlinkHousehold(
+                buildMap {
                 subUserId?.let { put("sub_user_id", it) }
                 mainUserId?.let { put("main_user_id", it) }
-            })
+            }
+            )
         }.done()
 
     override suspend fun discardSeparateAccount(subUserId: Int): Outcome<Unit> =
@@ -88,12 +96,23 @@ internal class HouseholdRepositoryImpl @Inject constructor(
     override suspend fun getAcquisitions(setNumber: String): Outcome<PurchasesView> =
         safeCall { api.getAcquisitions(setNumber) }.mapData { it.asPurchases() }
 
-    override suspend fun updateAcquisition(setNumber: String, acqId: Int, purchasePrice: Money?,
-                                  condition: Condition?, quantity: Int?, date: String?,
-                                  ownerUserId: Int?): Outcome<PurchaseChange> =
-        withSummary { api.updateAcquisition(setNumber, acqId,
+    override suspend fun updateAcquisition(
+        setNumber: String,
+        acqId: Int,
+        purchasePrice: Money?,
+                                  condition: Condition?,
+        quantity: Int?,
+        date: String?,
+                                  ownerUserId: Int?
+    ): Outcome<PurchaseChange> =
+        withSummary {
+            api.updateAcquisition(
+                setNumber,
+                acqId,
             // changeForSet(): sets carry the price as `purchase_price`.
-            changeForSet(purchasePrice?.asDouble(), condition, quantity, date, ownerUserId)) }
+            changeForSet(purchasePrice?.asDouble(), condition, quantity, date, ownerUserId)
+            )
+        }
 
     override suspend fun deleteAcquisition(setNumber: String, acqId: Int): Outcome<PurchaseChange> =
         withSummary { api.deleteAcquisition(setNumber, acqId) }
@@ -137,5 +156,10 @@ internal class HouseholdRepositoryImpl @Inject constructor(
 private fun AcquisitionsResponse.asPurchases() = PurchasesView(acquisitions.map { it.asView() }, totals.asView())
 
 private fun PurchaseCorrection.forPiece() =
-    changeForPiece(price = price?.asDouble(), condition = condition, quantity = quantity, date = datum?.toString(),
-        ownerUserId = owner)
+    changeForPiece(
+        price = price?.asDouble(),
+        condition = condition,
+        quantity = quantity,
+        date = datum?.toString(),
+        ownerUserId = owner
+    )

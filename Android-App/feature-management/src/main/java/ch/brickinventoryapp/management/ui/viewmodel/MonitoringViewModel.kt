@@ -95,7 +95,10 @@ public class MonitoringViewModel @Inject constructor(
     internal val current: StateFlow<MonitoringUiState> = _state.asStateFlow()
 
     /** Whoever opens monitoring gets cache, limits and the design default fresh. */
-    public val state: StateFlow<MonitoringUiState> = _state.refreshingOn(flowOf(Unit)) { settings.load(); defaults.loadDesignDefault() }
+    public val state: StateFlow<MonitoringUiState> = _state.refreshingOn(flowOf(Unit)) {
+        settings.load()
+    defaults.loadDesignDefault()
+    }
         .stateIn(viewModelScope, WHILE_SHOWN, _state.value)
 
     /** The server log — its own flow, it only loads on request. */
@@ -146,7 +149,10 @@ public class MonitoringViewModel @Inject constructor(
 
     /** All settings of the page again, after one of them failed. */
     public fun reloadSettings() {
-        viewModelScope.launch { settings.load(); defaults.loadDesignDefault() }
+        viewModelScope.launch {
+            settings.load()
+        defaults.loadDesignDefault()
+        }
     }
 
     override fun refresh() {
@@ -157,9 +163,11 @@ public class MonitoringViewModel @Inject constructor(
         _state.update { it.copy(updated = true) }
         val r = admin.getJobs()
         _state.update {
-            if (r is Outcome.Success)
+            if (r is Outcome.Success) {
                 it.copy(jobs = r.data.jobs, jobSchedules = r.data.schedules, updated = false)
-            else it.copy(updated = false, accessRevoked = it.accessRevoked || revoked(r))
+            } else {
+                it.copy(updated = false, accessRevoked = it.accessRevoked || revoked(r))
+            }
         }
     }
 

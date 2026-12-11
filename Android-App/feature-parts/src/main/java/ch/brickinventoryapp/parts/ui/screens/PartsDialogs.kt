@@ -60,15 +60,18 @@ internal fun AddPartDialog(
     var numberMissing by rememberSaveable { mutableStateOf(false) }
 
     fun submit() {
-        if (partNumber.isBlank()) numberMissing = true
-        else if (!entryInvalid(quantity, unitPrice)) {
+        if (partNumber.isBlank()) {
+            numberMissing = true
+        } else if (!entryInvalid(quantity, unitPrice)) {
             val w = entryValues(quantity, unitPrice, condition, owner, householdMembers)
-            onAdd(PartEntry(
+            onAdd(
+                PartEntry(
                 number = partNumber,
                 colorId = selectedColor?.id ?: WITHOUT_COLOR, colorName = selectedColor?.name, colorHex = selectedColor?.hex,
                 quantity = w.count, unitPrice = w.price, condition = w.condition, owner = w.owner,
                 storageLocation = storageLocation.trim().takeIf { it.isNotEmpty() },
-            ))
+            )
+            )
         }
     }
 
@@ -83,8 +86,14 @@ internal fun AddPartDialog(
             condition != defaultCondition || storageLocation != locationDefault || owner != own,
     ) {
         OwnerPicker(householdMembers, owner, { owner = it })
-        NumberField(partNumber, { partNumber = it }, numberMissing, R.string.parts_part_number,
-            R.string.parts_part_number_placeholder, R.string.parts_number_missing)
+        NumberField(
+            partNumber,
+            { partNumber = it },
+            numberMissing,
+            R.string.parts_part_number,
+            R.string.parts_part_number_placeholder,
+            R.string.parts_number_missing
+        )
         ColorChoice(colors, selectedColor) { colorId = it?.id }
         EntryFields(
             count = quantity, onCount = { quantity = it },
@@ -112,13 +121,15 @@ internal fun NumberField(
 ) {
     val error = missingMarked && value.isBlank()
     OutlinedTextField(
-        value = value, onValueChange = onValue,
+        value = value,
+        onValueChange = onValue,
         label = { Text(stringResource(label)) },
         isError = error,
         supportingText = {
             if (error) Text(stringResource(missing), Modifier.announce()) else Text(stringResource(sample))
         },
-        modifier = Modifier.fillMaxWidth(), singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
         shape = Shapes.field,
     )
 }
@@ -135,7 +146,9 @@ private fun ColorChoice(colors: List<ColorView>, chosen: ColorView?, onChoice: (
             label = { Text(stringResource(R.string.parts_color_label)) },
             // Without a color, no icon slot: an empty slot indented "Keine Farbe" for no reason.
             leadingIcon = colorFromHex(chosen?.hex)?.let { swatch ->
-                { Box(Modifier.padding(start = Spacing.medium).size(14.dp).clip(CircleShape).background(swatch)) }
+                {
+                    Box(Modifier.padding(start = Spacing.medium).size(14.dp).clip(CircleShape).background(swatch))
+                }
             },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) },
             modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true),
@@ -145,7 +158,10 @@ private fun ColorChoice(colors: List<ColorView>, chosen: ColorView?, onChoice: (
         ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.parts_no_color)) },
-                onClick = { onChoice(null); open = false }
+                onClick = {
+                    onChoice(null)
+                open = false
+                }
             )
             withoutNoColor(colors).forEach { c ->
                 DropdownMenuItem(
@@ -154,7 +170,10 @@ private fun ColorChoice(colors: List<ColorView>, chosen: ColorView?, onChoice: (
                         val swatch = colorFromHex(c.hex)
                         if (swatch != null) Box(Modifier.size(14.dp).clip(CircleShape).background(swatch))
                     },
-                    onClick = { onChoice(c); open = false }
+                    onClick = {
+                        onChoice(c)
+                    open = false
+                    }
                 )
             }
         }

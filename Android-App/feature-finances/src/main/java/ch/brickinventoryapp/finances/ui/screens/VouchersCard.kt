@@ -128,13 +128,20 @@ public fun VouchersCard(
         val sum = voucherSum(uiState.vouchers)
         if (sum != null) {
             HorizontalDivider(Modifier.padding(vertical = Spacing.small))
-            LabelAndValue(stringResource(R.string.vouchers_total), fmtMoney(sum.first.toDouble(), sum.second),
-                valueWeight = FontWeight.Bold)
+            LabelAndValue(
+                stringResource(R.string.vouchers_total),
+                fmtMoney(sum.first.toDouble(), sum.second),
+                valueWeight = FontWeight.Bold
+            )
         }
         // Like the web app: under the list, only where there are cards to query.
         if (uiState.vouchers.isNotEmpty()) {
-            BoxRow(stringResource(R.string.vouchers_remove_empty), uiState.removeEmpty, actions::setRemoveEmpty,
-                hint = stringResource(R.string.vouchers_remove_empty_hint))
+            BoxRow(
+                stringResource(R.string.vouchers_remove_empty),
+                uiState.removeEmpty,
+                actions::setRemoveEmpty,
+                hint = stringResource(R.string.vouchers_remove_empty_hint)
+            )
         }
         }
       }
@@ -146,8 +153,16 @@ public fun VouchersCard(
             pdfSelected = pdfUri != null,
             onField = actions::setField,
             onPdfChoose = { selection.launch(arrayOf("application/pdf")) },
-            onSave = { sent = true; actions.save(pdfUri); pdfUri = null },
-            onClose = { onNew(false); pdfUri = null; if (uiState.edited != null) actions.cancelEdit() },
+            onSave = {
+                sent = true
+            actions.save(pdfUri)
+            pdfUri = null
+            },
+            onClose = {
+                onNew(false)
+            pdfUri = null
+            if (uiState.edited != null) actions.cancelEdit()
+            },
         )
     }
 }
@@ -219,8 +234,12 @@ private fun BalanceRunRow(jobRun: BalanceRun, onCancel: () -> Unit) {
             if (jobRun.waitSec > 0) {
                 stringResource(R.string.vouchers_balance_wait, jobRun.waitSec.toString(), jobRun.number)
             } else {
-                stringResource(R.string.vouchers_balance_progress,
-                    (jobRun.done + 1).toString(), jobRun.total.toString(), jobRun.number)
+                stringResource(
+                    R.string.vouchers_balance_progress,
+                    (jobRun.done + 1).toString(),
+                    jobRun.total.toString(),
+                    jobRun.number
+                )
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -238,14 +257,22 @@ private fun BalanceRunRow(jobRun: BalanceRun, onCancel: () -> Unit) {
 private fun EmptyOrError(uiState: VoucherUiState, onAgain: () -> Unit, onAdd: () -> Unit) {
     if (uiState.vouchers.isNotEmpty() || uiState.fetch.loading) return
     val error = uiState.fetch as? Load.Failure
-    if (error != null) ErrorHint(error.message.sentence(), onAgain, error.kind)
-    else Column(Modifier.fillMaxWidth().padding(vertical = Spacing.medium),
+    if (error != null) {
+        ErrorHint(error.message.sentence(), onAgain, error.kind)
+    } else {
+        Column(
+            Modifier.fillMaxWidth().padding(vertical = Spacing.medium),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        HintText(Icons.Default.Redeem, stringResource(R.string.vouchers_empty),
-            stringResource(R.string.vouchers_empty_hint))
+        verticalArrangement = Arrangement.spacedBy(Spacing.small)
+        ) {
+        HintText(
+            Icons.Default.Redeem,
+            stringResource(R.string.vouchers_empty),
+            stringResource(R.string.vouchers_empty_hint)
+        )
         // One primary step, worded as on the web page and in the other empty lists.
         Button(onClick = onAdd) { Text(stringResource(R.string.vouchers_add)) }
+    }
     }
 }
 
@@ -282,7 +309,10 @@ internal fun VoucherMenu(uiState: VoucherUiState, onBalanceAll: () -> Unit, expo
                 leadingIcon = { Icon(Icons.Default.Sync, null) },
                 // A balance can only be queried with a PIN; if a query is already running, it waits.
                 enabled = uiState.balanceRun == null && uiState.vouchers.any { !it.pin.isNullOrBlank() },
-                onClick = { open = false; onBalanceAll() },
+                onClick = {
+                    open = false
+                onBalanceAll()
+                },
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.vouchers_export)) },
@@ -290,7 +320,10 @@ internal fun VoucherMenu(uiState: VoucherUiState, onBalanceAll: () -> Unit, expo
                 // Without vouchers out: the server answered with 404, a viewer with
                 // an error message would be the most roundabout way to say „du hast noch keine“.
                 enabled = uiState.vouchers.isNotEmpty(),
-                onClick = { open = false; guarded(exportOn) },
+                onClick = {
+                    open = false
+                guarded(exportOn)
+                },
             )
         }
     }

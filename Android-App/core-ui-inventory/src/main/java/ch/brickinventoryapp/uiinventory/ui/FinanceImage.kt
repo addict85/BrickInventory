@@ -26,7 +26,8 @@ public fun FinanceImage(imageUrl: String?, imageLoader: ImageLoader, description
         modifier = Modifier.size(52.dp)
     ) {
         ProductImage(
-            model = imageUrl, imageLoader = imageLoader,
+            model = imageUrl,
+            imageLoader = imageLoader,
             contentDescription = description,
             modifier = Modifier.fillMaxSize().clip(Shapes.tile),
             contentScale = ContentScale.Fit,

@@ -28,15 +28,31 @@ public fun FinanceOverviewResponse.asView(): FinanceOverviewView = FinanceOvervi
     currency = currency,
     pricesOldestAt = parseInstant(pricesOldestAt),
     cards = cards.let {
-        OverviewCardsView(it.costBasis.asMoney(), it.marketValue.asMoneyRequired(), it.pnlAmount.asMoney(), it.pnlPercent,
-            it.totalPaid.asMoneyRequired(), it.totalMarketValue.asMoneyRequired(), it.costPartial, it.valuePartial)
+        OverviewCardsView(
+            it.costBasis.asMoney(),
+            it.marketValue.asMoneyRequired(),
+            it.pnlAmount.asMoney(),
+            it.pnlPercent,
+            it.totalPaid.asMoneyRequired(),
+            it.totalMarketValue.asMoneyRequired(),
+            it.costPartial,
+            it.valuePartial
+        )
     },
     positions = positions.let {
-        OverviewPositionsView(it.total, it.valued, it.withoutMarketPrice, it.withoutPurchasePrice,
-            it.estimatedPurchasePrices, it.foreignCurrencyPurchases)
+        OverviewPositionsView(
+            it.total,
+            it.valued,
+            it.withoutMarketPrice,
+            it.withoutPurchasePrice,
+            it.estimatedPurchasePrices,
+            it.foreignCurrencyPurchases
+        )
     },
-    excluded = OverviewExcludedView(excluded.withoutMarketPriceCost.asMoneyRequired(),
-        excluded.withoutPurchasePriceValue.asMoneyRequired()),
+    excluded = OverviewExcludedView(
+        excluded.withoutMarketPriceCost.asMoneyRequired(),
+        excluded.withoutPurchasePriceValue.asMoneyRequired()
+    ),
     sections = OverviewSectionsView(sections.sets.asView(), sections.parts.asView(), sections.figs.asView()),
     priceRange = priceRange?.let { PriceRangeView(it.min.asMoneyRequired(), it.avg.asMoneyRequired(), it.max.asMoneyRequired()) },
     chart = chart.asView(),

@@ -47,8 +47,15 @@ class GalleryAndDetailBackTest {
             BrickInventoryManagerTheme {
                 // What lies below: the navigation that would leave the gallery.
                 BackHandler { left++ }
-                GalleryAndDetail(gallery, entry, SampleImages.loader(compose.activity), open = open,
-                    onSetClick = { open = it }, onScanBarcode = {}, onCloseDetail = { open = null }) {
+                GalleryAndDetail(
+                    gallery,
+                    entry,
+                    SampleImages.loader(compose.activity),
+                    open = open,
+                    onSetClick = { open = it },
+                    onScanBarcode = {},
+                    onCloseDetail = { open = null }
+                ) {
                     Text("Detail")
                 }
             }

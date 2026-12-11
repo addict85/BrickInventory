@@ -39,13 +39,19 @@ class PdfFollowUpTest {
 
     private val state = MutableStateFlow<PdfExportState>(PdfExportState.Running(PdfProgress(PdfStep.IMAGES_LOAD)))
 
-    private fun ending(end: PdfExportState): suspend (String) -> PdfExportState = { delay(1_000); end }
+    private fun ending(end: PdfExportState): suspend (String) -> PdfExportState = {
+        delay(1_000)
+    end
+    }
 
     @Test
     fun `a finished export posts the tap notification once and removes the bar`() = runTest {
         val n = Recorder()
         var asked: String? = null
-        val result = PdfFollowUp({ id -> asked = id; ending(PdfExportState.Done(File("parts.pdf")))(id) }, state, n)
+        val result = PdfFollowUp({ id ->
+            asked = id
+        ending(PdfExportState.Done(File("parts.pdf")))(id)
+        }, state, n)
             .run("job-7")
         assertEquals("job-7", asked)
         assertEquals(listOf("progress IMAGES_LOAD", "ready", "clear"), n.seen)

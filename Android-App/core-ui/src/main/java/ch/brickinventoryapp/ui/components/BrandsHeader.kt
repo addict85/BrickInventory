@@ -41,34 +41,65 @@ public fun BrandsHeader(modifier: Modifier = Modifier, subtitle: String? = null)
     // With large text, small on one line: tile and two-line name took up
     // a quarter of the page at 200%, and the first field sat below the fold.
     if (largeFont()) {
-        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
-            Row(verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        Column(
+            modifier,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.tiny)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.small)
+            ) {
                 Image(painterResource(R.drawable.ic_logo), contentDescription = null, modifier = Modifier.size(32.dp))
-                Text(stringResource(R.string.app_name), fontWeight = FontWeight.ExtraBold,
-                    style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                Text(
+                    stringResource(R.string.app_name),
+                    fontWeight = FontWeight.ExtraBold,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() }
+                )
             }
-            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            if (subtitle != null) {
+                Text(
+                subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+            )
+            }
         }
         return
     }
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
-        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface,
+    Column(
+        modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.tiny)
+    ) {
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.size(80.dp)) {
+            modifier = Modifier.size(80.dp)
+        ) {
             Box(contentAlignment = Alignment.Center) {
                 Image(painterResource(R.drawable.ic_logo), contentDescription = null, modifier = Modifier.size(64.dp))
             }
         }
         Spacer(Modifier.height(Spacing.medium))
-        Text(stringResource(R.string.app_name), fontWeight = FontWeight.ExtraBold,
-            style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center,
-            modifier = Modifier.semantics { heading() })
-        if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(
+            stringResource(R.string.app_name),
+            fontWeight = FontWeight.ExtraBold,
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() }
+        )
+        if (subtitle != null) {
+            Text(
+            subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+        )
+        }
     }
 }
 
@@ -85,14 +116,21 @@ public fun LoginCard(modifier: Modifier = Modifier, content: @Composable ColumnS
         elevation = CardDefaults.cardElevation(defaultElevation = Shapes.cardElevationHigh),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(Spacing.medium), content = content)
+        Column(
+            Modifier.padding(horizontal = 20.dp, vertical = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(Spacing.medium),
+            content = content
+        )
     }
 }
 
 /** The heading in a [LoginCard] — the same for each of the four screens. */
 @Composable
 public fun LoginTitle(text: String) {
-    Text(text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.semantics { heading() })
+    Text(
+        text,
+        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.semantics { heading() }
+    )
 }

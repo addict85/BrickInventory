@@ -91,7 +91,10 @@ class PdfViewerViewModelTest {
 
     /** The renderer as a stub: rendering happens in the isolated process, here only counted. */
     private val rendered = mutableListOf<Int>()
-    private val pageSource = PdfPagesSource { _, index, _ -> rendered += index; null }
+    private val pageSource = PdfPagesSource { _, index, _ ->
+        rendered += index
+    null
+    }
 
     private fun vm(loader: Loader) = PdfViewerViewModel(loader, pageSource, tick, NetworkAddressRules)
 

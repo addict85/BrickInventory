@@ -176,20 +176,35 @@ class AccessibilityTest {
     private fun checkToggle(text: String, expected: Role, on: Boolean) {
         val node = compose.onNode(hasText(text) and isToggleable()).fetchSemanticsNode("„$text“ is not a named switch")
         assertEquals("$text: role", expected, role(node))
-        assertEquals("$text: state", if (on) ToggleableState.On else ToggleableState.Off,
-            node.config.getOrNull(SemanticsProperties.ToggleableState))
+        assertEquals(
+            "$text: state",
+            if (on) ToggleableState.On else ToggleableState.Off,
+            node.config.getOrNull(SemanticsProperties.ToggleableState)
+        )
     }
 
     @Test
     fun `checkboxes of the build list carry names and toggle via the row`() {
         var loose: Boolean? = null
         var below: Boolean? = null
-        val part = PlPart(partNumber = "3001", partName = "Brick 2 x 4", colorName = "Red", colorHex = "C91A09",
-            quantity = 4, imageUrl = null)
+        val part = PlPart(
+            partNumber = "3001",
+            partName = "Brick 2 x 4",
+            colorName = "Red",
+            colorHex = "C91A09",
+            quantity = 4,
+            imageUrl = null
+        )
         show {
-            PartsListScreen(PartListUiState(parts = listOf(part), generated = true), serverUrl = "",
-                imageLoader = images, onScanBarcode = {}, onOnlyLose = { loose = it }, onWithSubAccounts = { below = it },
-                hasSubAccounts = true)
+            PartsListScreen(
+                PartListUiState(parts = listOf(part), generated = true),
+                serverUrl = "",
+                imageLoader = images,
+                onScanBarcode = {},
+                onOnlyLose = { loose = it },
+                onWithSubAccounts = { below = it },
+                hasSubAccounts = true
+            )
         }
         val onlyLose = ctx.getString(R.string.partslist_only_loose)
         val withBelow = ctx.getString(R.string.partslist_include_subs)
@@ -214,14 +229,30 @@ class AccessibilityTest {
         }
         val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
-            val vm = world.t.track(SettingsViewModel(world.t.area(), world.t.sync, testAccountRepository(world.t.api),
-                world.t.alerts(), testPartsRepository(world.t.api)))
+            val vm = world.t.track(
+                SettingsViewModel(
+                    world.t.area(),
+                    world.t.sync,
+                    testAccountRepository(world.t.api),
+                world.t.alerts(),
+                    testPartsRepository(world.t.api)
+                )
+            )
             show {
                 Column {
                     SettingsScreen(
-                        uiState = SettingsState(AppUiState(serverUrl = "https://brick.example.org"),
-                            "system", Design.CLASSIC, false, false, false, false),
-                        actions = vm, appearance = appearance, exits = object : SettingsExits {
+                        uiState = SettingsState(
+                            AppUiState(serverUrl = "https://brick.example.org"),
+                            "system",
+                            Design.CLASSIC,
+                            false,
+                            false,
+                            false,
+                            false
+                        ),
+                        actions = vm,
+                        appearance = appearance,
+                            exits = object : SettingsExits {
                             override fun switchServer() = Unit
                             override fun setUserCa(on: Boolean) { ca = on }
                             override fun openAccount() = Unit
@@ -300,7 +331,10 @@ class AccessibilityTest {
         compose.mainClock.autoAdvance = false
         // On the UI thread and reported immediately: otherwise the change only arrived with the clock,
         // and even an unthrottled announcement still showed the old wording after 5 s.
-        compose.runOnUiThread { progress = "Noch 29 s"; Snapshot.sendApplyNotifications() }
+        compose.runOnUiThread {
+            progress = "Noch 29 s"
+        Snapshot.sendApplyNotifications()
+        }
         compose.mainClock.advanceTimeBy(5_000)
         compose.onNode(hasContentDescription("Noch 30 s") and live).fetchSemanticsNode("announced again already after 5 s")
         compose.mainClock.advanceTimeBy(6_000)
@@ -365,7 +399,11 @@ class AccessibilityTest {
     @Test
     fun `CSV bar names state, expanding and progress`() {
         show {
-            CsvImportBanner(CsvProgress(done = 3, total = 10, current = "10294-1", ok = 2, warn = 1, err = 0), running = true, onCancel = {})
+            CsvImportBanner(
+                CsvProgress(done = 3, total = 10, current = "10294-1", ok = 2, warn = 1, err = 0),
+                running = true,
+                onCancel = {}
+            )
         }
         val bar = compose.onNode(hasClickAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription))
             .fetchSemanticsNode("the expander names no state")
@@ -373,16 +411,32 @@ class AccessibilityTest {
         assertTrue("without an expand action", bar.config.getOrNull(SemanticsActions.Expand) != null)
         assertEquals(ctx.getString(R.string.csv_details_show), bar.config.getOrNull(SemanticsActions.OnClick)?.label)
         assertTrue("progress with symbols instead of words: ${announced(bar)}", announced(bar).none { '/' in it })
-        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo,
-            ProgressBarRangeInfo(3f, 0f..10f)), useUnmergedTree = true).fetchSemanticsNode("progress not as 3 of 10")
+        compose.onNode(
+            SemanticsMatcher.expectValue(
+                SemanticsProperties.ProgressBarRangeInfo,
+            ProgressBarRangeInfo(3f, 0f..10f)
+            ),
+                useUnmergedTree = true
+        ).fetchSemanticsNode("progress not as 3 of 10")
     }
 
     @Test
     fun `set and catalog tile read the name first and are buttons with a target`() {
-        val set = SetView(setNumber = "75192-1", name = "Millennium Falcon", theme = "Star Wars", quantity = 2,
-            conditions = listOf(Condition.NEW))
-        val catalog = CatalogSetView(setNumber = "10305-1", name = "Lion Knights' Castle", year = 2022,
-            numParts = 4514, owned = true, ownedQuantity = 2)
+        val set = SetView(
+            setNumber = "75192-1",
+            name = "Millennium Falcon",
+            theme = "Star Wars",
+            quantity = 2,
+            conditions = listOf(Condition.NEW)
+        )
+        val catalog = CatalogSetView(
+            setNumber = "10305-1",
+            name = "Lion Knights' Castle",
+            year = 2022,
+            numParts = 4514,
+            owned = true,
+            ownedQuantity = 2
+        )
         show {
             Column {
                 SetCard(set, "", images, onClick = {})

@@ -9,6 +9,7 @@ public sealed interface CatalogTarget {
     @Serializable public data object Catalog : CatalogTarget, TabTarget {
         override val rollKey: String get() = "catalog"
     }
+
     /** [add]: opened from a card's plus, the add dialog is open from the start. */
     @Serializable public data class CatalogDetail(val setNumber: String, val add: Boolean = false) : CatalogTarget
 

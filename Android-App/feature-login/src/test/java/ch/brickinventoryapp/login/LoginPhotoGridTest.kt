@@ -58,15 +58,21 @@ class LoginPhotoGridTest(private val design: String, private val dark: Boolean, 
     }
 
     @Test
-    fun setUp() = photo("setup") { SetupScreen(currentUrl = "https://brick.fritz.box", onSave = {}, addresses = NetworkAddressRules, development = false) }
+    fun setUp() = photo(
+        "setup"
+    ) { SetupScreen(currentUrl = "https://brick.fritz.box", onSave = {}, addresses = NetworkAddressRules, development = false) }
 
     /** A saved http address from an older version: at the top the instructions for https. */
     @Test
-    fun setUpLegacyStock() = photo("setup-legacy") { SetupScreen(currentUrl = "http://nas:3000", onSave = {}, addresses = NetworkAddressRules, development = false) }
+    fun setUpLegacyStock() = photo(
+        "setup-legacy"
+    ) { SetupScreen(currentUrl = "http://nas:3000", onSave = {}, addresses = NetworkAddressRules, development = false) }
 
     @Test
     fun register() = photo("register") {
-        LoginScreen(LoginScreenState(serverUrl = "https://brick.example.org", form = LoginForm.REGISTER, registrationOpen = true),
-            object : LoginActions {})
+        LoginScreen(
+            LoginScreenState(serverUrl = "https://brick.example.org", form = LoginForm.REGISTER, registrationOpen = true),
+            object : LoginActions {}
+        )
     }
 }

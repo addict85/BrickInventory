@@ -14,8 +14,10 @@ import ch.brickinventoryapp.ui.components.SegmentChoice
 @Composable
 public fun AlarmDirectionChoice(chosen: AlarmDirection, onChoice: (AlarmDirection) -> Unit, modifier: Modifier = Modifier) {
     SegmentChoice(
-        options = listOf(AlarmDirection.BELOW to stringResource(R.string.detail_alert_chip_below),
-            AlarmDirection.OVER to stringResource(R.string.detail_alert_chip_above)),
+        options = listOf(
+            AlarmDirection.BELOW to stringResource(R.string.detail_alert_chip_below),
+            AlarmDirection.OVER to stringResource(R.string.detail_alert_chip_above)
+        ),
         chosen = chosen,
         onChoice = onChoice,
         modifier = modifier,

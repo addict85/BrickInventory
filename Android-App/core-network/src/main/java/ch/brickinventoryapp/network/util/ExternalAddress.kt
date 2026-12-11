@@ -18,8 +18,10 @@ internal fun externalAddress(url: String?): String? =
 public fun ownAddress(serverUrl: String, path: String): String? {
     val basis = (serverUrl.trim().trimEnd('/') + "/").toHttpUrlOrNull() ?: return null
     val target = basis.resolve(path.trim().removePrefix("/")) ?: return null
-    return target.takeIf { it.scheme == basis.scheme && it.host == basis.host && it.port == basis.port &&
-        NetworkPolicy.inBasePath(it, serverUrl) }?.toString()
+    return target.takeIf {
+        it.scheme == basis.scheme && it.host == basis.host && it.port == basis.port &&
+        NetworkPolicy.inBasePath(it, serverUrl)
+    }?.toString()
 }
 
 /**

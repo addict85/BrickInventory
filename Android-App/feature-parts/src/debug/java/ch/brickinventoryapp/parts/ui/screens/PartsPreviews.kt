@@ -26,8 +26,15 @@ import ch.brickinventoryapp.uistate.Load
 private val parts = listOf(
     PartView("3001", partName = "Brick 2 x 4", colorId = 5, colorName = "Red", colorHex = "C91A09", totalQuantity = 48),
     PartView("3020", partName = "Plate 2 x 4", colorId = 1, colorName = "Blue", colorHex = "0055BF", totalQuantity = 12),
-    PartView("3062b", partName = "Brick Round 1 x 1", colorId = 14, colorName = "Yellow", colorHex = "F2CD37",
-        totalQuantity = 3, isSpare = true),
+    PartView(
+        "3062b",
+        partName = "Brick Round 1 x 1",
+        colorId = 14,
+        colorName = "Yellow",
+        colorHex = "F2CD37",
+        totalQuantity = 3,
+        isSpare = true
+    ),
 )
 
 private val figures = listOf(
@@ -38,7 +45,8 @@ private val figures = listOf(
 @Composable
 private fun Parts(state: PartsUiState) = PartsScreen(
     PartsState(PartsSessionUiState(), ScopeUiState(), state, StorageUiState()),
-    previewActions<PartsActions>(), previewImageLoader(),
+    previewActions<PartsActions>(),
+    previewImageLoader(),
 )
 
 @Preview(name = "parts", widthDp = 411, heightDp = 891, locale = "de-rCH")
@@ -62,7 +70,8 @@ private fun PartsErrorPreview() = PreviewFrame(dark = true) {
 @Composable
 private fun Figures(state: MinifigsUiState) = MinifigsScreen(
     FiguresState(PartsSessionUiState(), ScopeUiState(), state, StorageUiState()),
-    previewActions<FiguresActions>(), previewImageLoader(),
+    previewActions<FiguresActions>(),
+    previewImageLoader(),
 )
 
 @Preview(name = "minifigs", widthDp = 411, heightDp = 891, locale = "de-rCH")
@@ -82,8 +91,12 @@ private fun MinifigsErrorPreview() = PreviewFrame {
 @Preview(name = "build-list", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
 private fun BuildListPreview() = PreviewFrame {
-    PartsListScreen(PartListUiState(sets = listOf(PlSet("10305-1", "Lion Knights' Castle"), PlSet("21318-1", "Tree House"))),
-        serverUrl = "", imageLoader = previewImageLoader(), onScanBarcode = {})
+    PartsListScreen(
+        PartListUiState(sets = listOf(PlSet("10305-1", "Lion Knights' Castle"), PlSet("21318-1", "Tree House"))),
+        serverUrl = "",
+        imageLoader = previewImageLoader(),
+        onScanBarcode = {}
+    )
 }
 
 @Preview(name = "build-list-empty", widthDp = 411, heightDp = 891, locale = "de-rCH")

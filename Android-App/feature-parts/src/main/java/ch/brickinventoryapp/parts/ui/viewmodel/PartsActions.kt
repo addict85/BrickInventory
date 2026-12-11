@@ -36,6 +36,7 @@ internal interface WithSetItem : SetItemActions, FilterChoice {
 internal interface PartsActions : SetItemActions, PartsFilterActions, PartEditActions {
     fun loadParts(page: Int = 1, debounce: Boolean = false)
     fun loadPartsColors()
+
     /** Key figures, filter lists and colors again, after one of them failed. */
     fun retryExtras()
     fun loadLocationStock(owner: List<Int>)
@@ -56,15 +57,28 @@ internal interface PartsFilterActions {
 /** Adding, changing and deleting one part. */
 internal interface PartEditActions {
     fun addPart(entry: PartEntry)
-    fun updatePart(partNumber: String, colorId: Int, quantity: Int, unitPrice: Money?,
-                   condition: Condition? = null, owner: Int? = null)
+    fun updatePart(
+        partNumber: String,
+        colorId: Int,
+        quantity: Int,
+        unitPrice: Money?,
+                   condition: Condition? = null,
+        owner: Int? = null
+    )
     fun deletePart(partNumber: String, colorId: Int, owner: Int? = null)
+
     /** Delete with "Rückgängig"; without a list behind it to offer that, delete right away. */
     fun partDeleteReserve(partNumber: String, colorId: Int, owner: Int?, name: String) =
         deletePart(partNumber, colorId, owner)
-    fun setPartColor(partNumber: String, colorId: Int, newColor: Int,
-                       colorName: String? = null, colorHex: String? = null,
-                       owner: Int? = null, onDone: (Int) -> Unit = {})
+    fun setPartColor(
+        partNumber: String,
+        colorId: Int,
+        newColor: Int,
+                       colorName: String? = null,
+        colorHex: String? = null,
+                       owner: Int? = null,
+        onDone: (Int) -> Unit = {}
+    )
 }
 
 internal interface FiguresActions : SetItemActions {
@@ -75,9 +89,16 @@ internal interface FiguresActions : SetItemActions {
     fun setScope(view: ScopeFilter.View, value: String)
 
     fun addMinifig(entry: FigureEntry)
-    fun updateMinifig(figNumber: String, quantity: Int, unitPrice: Money?, blFigNumber: String? = null,
-                      condition: Condition? = null, owner: Int? = null)
+    fun updateMinifig(
+        figNumber: String,
+        quantity: Int,
+        unitPrice: Money?,
+        blFigNumber: String? = null,
+                      condition: Condition? = null,
+        owner: Int? = null
+    )
     fun deleteMinifig(figNumber: String, owner: Int? = null)
+
     /** Delete with "Rückgängig"; without a list behind it to offer that, delete right away. */
     fun minifigDeleteReserve(figNumber: String, owner: Int?, name: String) = deleteMinifig(figNumber, owner)
     fun setMinifigsOrder(value: FigureOrder) = Unit

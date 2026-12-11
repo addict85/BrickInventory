@@ -106,27 +106,35 @@ public class EntryViewModel @Inject constructor(
                         }
                         if (_barcodeState.value.source == ScannerOrigin.GALLERY_SEARCH && showExisting(setNum)) return@launch
                         messages.acknowledge()
-                        _barcodeState.update { it.copy(
+                        _barcodeState.update {
+                            it.copy(
                             result = setNum, setName = r.data.name ?: setNum,
                             imageUrl = r.data.imageUrl, imageLocal = r.data.imageLocal,
                             year = r.data.year, pieces = r.data.pieces, theme = r.data.theme,
                             minifigs = r.data.minifigs, unsafe = r.data.unsafe, add = Operation.Done,
                             ownershipQuantity = 0,
-                        ) }
+                        )
+                        }
                         // "Already in your collection (×N)": the catalog knows one's own
                         // inventory; its own job, so the checking display doesn't wait on it.
                         viewModelScope.launch {
                             val response = lookup.catalogDetail(setNum)
                             val ownership = if (response is Outcome.Success) response.data else null
-                            if (ownership?.owned == true && _barcodeState.value.result == setNum)
+                            if (ownership?.owned == true && _barcodeState.value.result == setNum) {
                                 _barcodeState.update { it.copy(ownershipQuantity = ownership.ownedQuantity.coerceAtLeast(1)) }
+                            }
                         }
                     }
                     is Outcome.Failure -> {
                         // "Not found" only if the server says so; a network error
                         // tells you nothing about the barcode.
-                        messages.show(if (r.code == ErrorCode.BARCODE_NO_SET) messages.text(R.string.vm_barcode_not_found, value)
-                                          else messages.messageForSnackbar(r))
+                        messages.show(
+                            if (r.code == ErrorCode.BARCODE_NO_SET) {
+                            messages.text(R.string.vm_barcode_not_found, value)
+                        } else {
+                            messages.messageForSnackbar(r)
+                        }
+                        )
                         _barcodeState.update { it.copy(result = null, requestManualEntry = true) }
                     }
                 }
@@ -159,13 +167,15 @@ public class EntryViewModel @Inject constructor(
                             return@launch
                         }
                         messages.acknowledge()
-                        _barcodeState.update { it.copy(
+                        _barcodeState.update {
+                            it.copy(
                             result = d.setNumber, setName = d.name ?: d.setNumber,
                             imageUrl = d.imageUrl, imageLocal = d.imageLocal,
                             year = d.year, pieces = d.numParts, theme = d.themeName,
                             minifigs = d.minifigs, unsafe = true, add = Operation.Done,
                             ownershipQuantity = if (d.owned) d.ownedQuantity.coerceAtLeast(1) else 0,
-                        ) }
+                        )
+                        }
                     }
                     is Outcome.Failure -> {
                         messages.show(messages.messageForSnackbar(r))
@@ -218,8 +228,15 @@ public class EntryViewModel @Inject constructor(
         when (state.source) {
             ScannerOrigin.WANTED_LIST -> {
                 viewModelScope.launch {
-                    messages.show(createWantedItem(wantedList, messages, setNum,
-                                                        wish.condition ?: Condition.NEW, wish.owner))
+                    messages.show(
+                        createWantedItem(
+                        wantedList,
+                        messages,
+                        setNum,
+                                                        wish.condition ?: Condition.NEW,
+                        wish.owner
+                    )
+                    )
                 }
                 cancelBarcode()
                 return
@@ -232,13 +249,25 @@ public class EntryViewModel @Inject constructor(
         }
         _barcodeState.update { withoutResult(it).copy(add = Operation.Running) }
         viewModelScope.launch {
-            when (val r = sets.addSet(wish.copy(setNumber = setNum, quantity = wish.quantity.coerceAtLeast(1),
-                                      storageLocation = wish.storageLocation?.trim()?.takeIf { it.isNotEmpty() }))) {
+            when (
+                val r = sets.addSet(
+                    wish.copy(
+                setNumber = setNum,
+                quantity = wish.quantity.coerceAtLeast(1),
+                                      storageLocation = wish.storageLocation?.trim()?.takeIf { it.isNotEmpty() }
+            )
+                )
+            ) {
                 is Outcome.Success -> {
                     // Saved offline: the outbox reporter gives the notice, with a count.
-                    if (!r.buffered) messages.show(messages.text(
+                    if (!r.buffered) {
+                        messages.show(
+                            messages.text(
                         if (r.data.catalogOpen) R.string.vm_set_added_no_catalog else R.string.vm_set_added,
-                        if (r.data.catalogOpen) setNum else r.data.name ?: setNum))
+                        if (r.data.catalogOpen) setNum else r.data.name ?: setNum
+                        )
+                        )
+                    }
                     if (!r.buffered) supplementStore(r.data)
                 }
                 is Outcome.Failure -> reportFailedEntry(setNum, messages.message(r))
@@ -253,7 +282,8 @@ public class EntryViewModel @Inject constructor(
 
     private fun withoutResult(b: BarcodeUiState) = b.copy(
         result = null, setName = null, imageUrl = null, imageLocal = null, year = null,
-        pieces = null, theme = null, minifigs = null, add = Operation.Done, unsafe = false, ownershipQuantity = 0)
+        pieces = null, theme = null, minifigs = null, add = Operation.Done, unsafe = false, ownershipQuantity = 0
+    )
 
     /** Open manual entry, without a scan having happened first (camera not permitted). */
     override fun manualRecord(origin: ScannerOrigin) {
@@ -293,9 +323,13 @@ public class EntryViewModel @Inject constructor(
                             SetCreateStep.FastDone -> entryVm.show(sn, CheckPhase.CREATE_COMPLETION)
                             is SetCreateStep.Done -> last = Outcome.Success(step.outcome)
                             SetCreateStep.NoConnection -> last = Outcome.Failure.Network()
-                            is SetCreateStep.Failure -> last =
-                                if (step.message.isBlank()) Outcome.Failure.Cancelled
-                                else Outcome.Failure.Refusal(step.message)
+                            is SetCreateStep.Failure ->
+                                last =
+                                if (step.message.isBlank()) {
+                                    Outcome.Failure.Cancelled
+                                } else {
+                                    Outcome.Failure.Refusal(step.message)
+                                }
                         }
                     }
                 last
@@ -304,19 +338,26 @@ public class EntryViewModel @Inject constructor(
             }
             // Without a connection there is no event stream: then the ordinary call, which
             // goes into the outbox, instead of letting the add fail.
-            val r = if (streamed is Outcome.Failure && streamed.transient)
+            val r = if (streamed is Outcome.Failure && streamed.transient) {
                 sets.addSet(sent)
-            else streamed
+            } else {
+                streamed
+            }
             when (r) {
                 is Outcome.Success -> when {
                     r.buffered -> Unit
                     r.data.present -> _barcodeState.update { it.copy(foundSet = r.data.number ?: sn) }
                     else -> {
-                        messages.show(messages.text(when {
+                        messages.show(
+                            messages.text(
+                            when {
                             r.data.catalogOpen -> R.string.vm_set_added_no_catalog
                             r.data.created -> R.string.vm_added
                             else -> R.string.vm_updated
-                        }, if (r.data.catalogOpen) r.data.number else r.data.name ?: r.data.number))
+                        },
+                            if (r.data.catalogOpen) r.data.number else r.data.name ?: r.data.number
+                        )
+                        )
                         supplementStore(r.data)
                     }
                 }
@@ -366,8 +407,10 @@ private const val SCAN = "entry.scan"
 /** The confirmation dialog's values as a bundle-safe list; null without a pending result. */
 private fun SavedStateHandle.storePendingScan(b: BarcodeUiState) {
     this[SCAN] = b.result?.let {
-        arrayListOf(it, b.source.name, b.setName, b.imageUrl, b.imageLocal, b.year, b.pieces, b.theme, b.minifigs,
-            b.ownershipQuantity, b.unsafe)
+        arrayListOf(
+            it, b.source.name, b.setName, b.imageUrl, b.imageLocal, b.year, b.pieces, b.theme, b.minifigs,
+            b.ownershipQuantity, b.unsafe
+        )
     }
 }
 

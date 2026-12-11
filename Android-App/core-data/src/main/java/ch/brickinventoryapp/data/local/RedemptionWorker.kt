@@ -107,6 +107,7 @@ internal class RedemptionWorker @AssistedInject constructor(
     companion object {
         /** The whole job as a ciphertext (JobStore). */
         const val JOB = "auftrag_geheim"
+
         /** Fields of older versions: only read any more. */
         const val SERVER = "server"
         const val TOKEN = "token_geheim"
@@ -118,11 +119,20 @@ internal class RedemptionWorker @AssistedInject constructor(
         fun showMessage(context: Context, server: String, appLanguage: LocalizedLanguage) {
             // From Android 13 a runtime permission; without it the hint stays for the next start (AppViewModel).
             if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
-                    context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+                    context, Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                        return
+                    }
             val texts = appLanguage.localizedContext(context)
             val mgr = context.getSystemService(NotificationManager::class.java) ?: return
-            mgr.createNotificationChannel(NotificationChannel(CHANNEL,
-                texts.getString(R.string.logout_channel), NotificationManager.IMPORTANCE_DEFAULT))
+            mgr.createNotificationChannel(
+                NotificationChannel(
+                CHANNEL,
+                texts.getString(R.string.logout_channel),
+                NotificationManager.IMPORTANCE_DEFAULT
+            )
+            )
             val address = NetworkPolicy.view(server)?.address ?: server
             NotificationManagerCompat.from(context).notify(CHANNEL, address.hashCode(), message(texts, address))
         }

@@ -63,6 +63,7 @@ public class AppLock(private val clock: () -> Long, private val store: Store, pr
 
     public companion object {
         public const val MINUTE_MS: Long = 60_000L
+
         /** The choice in settings; 0 is off. */
         public val CHOICE: List<Int> = listOf(0, 1, 5, 15, 30)
 

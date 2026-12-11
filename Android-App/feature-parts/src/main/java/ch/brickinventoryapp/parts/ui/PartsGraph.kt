@@ -82,28 +82,45 @@ private fun NavGraphBuilder.partsTarget(navigation: PartsNavigation) {
         val state by partsVm.state.collectAsStateWithLifecycle()
         val partsState by partsVm.partsState.collectAsStateWithLifecycle()
         val partRoute = partsVm.delete.value.collectAsStateWithLifecycle().value
-        UndoMessage(partRoute, stringResource(R.string.vm_set_deleted, partRoute?.name.orEmpty()), navigation.snackbar,
-            partsVm.delete::undo, partsVm.delete::execute)
+        UndoMessage(
+            partRoute,
+            stringResource(R.string.vm_set_deleted, partRoute?.name.orEmpty()),
+            navigation.snackbar,
+            partsVm.delete::undo,
+            partsVm.delete::execute
+        )
         navigation.Tab(stringResource(R.string.nav_parts)) { outbox ->
             ScrollPositionKeeper(
-                PartsTarget.Parts.rollKey, partsGridState,
+                PartsTarget.Parts.rollKey,
+                partsGridState,
                 // `manualParts != null` means "the answer is back", even for manually
                 // entered parts that are null; with `isNotEmpty()` an existing position would then never come back.
                 ready = partsState.parts.isNotEmpty() && partsState.manualParts != null,
                 memory = navigation.scrollMemory,
-                topTrailing = partsState.manualParts?.size ?: 0)
+                topTrailing = partsState.manualParts?.size ?: 0
+            )
             // The detail sits next to the list on the tablet, as a sheet or its
             // own page on the phone; here, because only the graph knows the NavController.
-            PartsListAndDetailRoute(partsVm, navigation.images, state.serverUrl,
-                navigation::openSinglePiece, navigation::openSet, navigation::openPurchases) { openManual ->
+            PartsListAndDetailRoute(
+                partsVm,
+                navigation.images,
+                state.serverUrl,
+                navigation::openSinglePiece,
+                navigation::openSet,
+                navigation::openPurchases
+            ) { openManual ->
                 PartsRoute(
                     vm = partsVm,
                     imageLoader = navigation.images,
                     onOpenDetail = { partNumber, colorId ->
-                        openManual(ItemKind.PART, partNumber, colorId,
+                        openManual(
+                            ItemKind.PART,
+                            partNumber,
+                            colorId,
                             partsState.manualParts
                                 ?.find { it.partNumber == partNumber && it.colorId == colorId }
-                                ?.partName ?: partNumber)
+                                ?.partName ?: partNumber
+                        )
                     },
                     gridState = partsGridState,
                     outbox = outbox,
@@ -121,24 +138,41 @@ private fun NavGraphBuilder.minifigsTarget(navigation: PartsNavigation) {
         val state by minifigsVm.sessionValues.collectAsStateWithLifecycle()
         val figures by minifigsVm.minifigsState.collectAsStateWithLifecycle()
         val minifigRoute = minifigsVm.delete.value.collectAsStateWithLifecycle().value
-        UndoMessage(minifigRoute, stringResource(R.string.vm_set_deleted, minifigRoute?.name.orEmpty()), navigation.snackbar,
-            minifigsVm.delete::undo, minifigsVm.delete::execute)
+        UndoMessage(
+            minifigRoute,
+            stringResource(R.string.vm_set_deleted, minifigRoute?.name.orEmpty()),
+            navigation.snackbar,
+            minifigsVm.delete::undo,
+            minifigsVm.delete::execute
+        )
         navigation.Tab(stringResource(R.string.nav_minifigs)) { outbox ->
             ScrollPositionKeeper(
-                PartsTarget.Minifigs.rollKey, minifigsGridState,
+                PartsTarget.Minifigs.rollKey,
+                minifigsGridState,
                 // Checked for completion, not content, as with the parts.
                 ready = figures.minifigs.isNotEmpty() && figures.manualFigs != null,
                 memory = navigation.scrollMemory,
-                topTrailing = figures.manualFigs?.size ?: 0)
-            ListAndDetailRoute(minifigsVm, navigation.images, state.serverUrl,
-                navigation::openSinglePiece, navigation::openSet, navigation::openPurchases) { openManual ->
+                topTrailing = figures.manualFigs?.size ?: 0
+            )
+            ListAndDetailRoute(
+                minifigsVm,
+                navigation.images,
+                state.serverUrl,
+                navigation::openSinglePiece,
+                navigation::openSet,
+                navigation::openPurchases
+            ) { openManual ->
                 MinifigsRoute(
                     vm = minifigsVm,
                     imageLoader = navigation.images,
                     onOpenDetail = { figNumber ->
-                        openManual(ItemKind.FIG, figNumber, 0,
+                        openManual(
+                            ItemKind.FIG,
+                            figNumber,
+                            0,
                             figures.manualFigs?.find { it.figNumber == figNumber }
-                                ?.figName ?: figNumber)
+                                ?.figName ?: figNumber
+                        )
                     },
                     gridState = minifigsGridState,
                     outbox = outbox,
@@ -160,8 +194,11 @@ private fun NavGraphBuilder.singlePieceTarget(navigation: PartsNavigation) {
         // this one's own would end with navigating back and take the pending item with it.
         val tab = remember(backStackEntry) {
             runCatching {
-                if (target.kind == ItemKind.FIG) navController.getBackStackEntry<PartsTarget.Minifigs>()
-                else navController.getBackStackEntry<PartsTarget.Parts>()
+                if (target.kind == ItemKind.FIG) {
+                    navController.getBackStackEntry<PartsTarget.Minifigs>()
+                } else {
+                    navController.getBackStackEntry<PartsTarget.Parts>()
+                }
             }.getOrNull()
         }
         ManualItemDetailRoute(
@@ -251,14 +288,19 @@ internal fun ListAndDetailRoute(
             if (sideBySide) {
                 detailVm.closeSetItem()
                 manual = listOf(type.identifier, id, color.toString(), title)
-            } else openSinglePiece(type, id, color, title)
+            } else {
+                openSinglePiece(type, id, color, title)
+            }
         }
         val open = manual
         if (sideBySide && (setItem.open || open != null)) {
             // The open part's tile is marked as in the wishlist and gallery.
             val openPart = setItem.kind?.let { kind ->
-                detailKey(kind.identifier, setItem.number,
-                    setItem.colorId.takeIf { kind == ItemKind.PART })
+                detailKey(
+                    kind.identifier,
+                    setItem.number,
+                    setItem.colorId.takeIf { kind == ItemKind.PART }
+                )
             }
             ListAndDetail(
                 onCloseDetail = { if (setItem.open) detailVm.closeSetItem() else manual = null },
@@ -270,7 +312,8 @@ internal fun ListAndDetailRoute(
                 detail = {
                     if (setItem.open) {
                         SetItemDetailArea(setItem, storage, detailVm, imageLoader, serverUrl, openSet)
-                    } else if (open != null) key(open) {
+                    } else if (open != null) {
+                        key(open) {
                         ManualItemDetailRoute(
                             vm = hiltViewModel<PurchasesViewModel>(),
                             parts = detailVm as? PartsViewModel ?: hiltViewModel<PartsViewModel>(),
@@ -283,9 +326,12 @@ internal fun ListAndDetailRoute(
                             undo = (detailVm is MinifigsViewModel) == (open[0] == ItemKind.FIG.identifier),
                         )
                     }
+                    }
                 },
             )
-        } else list(openManual)
+        } else {
+            list(openManual)
+        }
         if (!sideBySide) SetItemDetailDialog(setItem, storage, detailVm, imageLoader, serverUrl, openSet)
     }
 }

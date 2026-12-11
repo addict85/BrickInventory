@@ -31,8 +31,12 @@ public class SessionSignals @Inject constructor(
     /** RedemptionWorker's notification can be missing, so the failure is reported here once more. */
     public fun reportFailedRedemption() {
         prefs.failedRedemptions().firstOrNull()?.let { server ->
-            messages.show(Message.Resource(R.string.logout_failed_text,
-                listOf(addresses.view(server)?.address ?: server)))
+            messages.show(
+                Message.Resource(
+                R.string.logout_failed_text,
+                listOf(addresses.view(server)?.address ?: server)
+            )
+            )
             prefs.acknowledgeFailedRedemptions()
         }
     }

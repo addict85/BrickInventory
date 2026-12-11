@@ -70,7 +70,10 @@ class SessionServiceStepsTest {
     }
 
     private val stock = object : StockReconciliation {
-        override suspend fun sets(): Outcome<Unit> { steps += "sets"; return Outcome.Success(Unit) }
+        override suspend fun sets(): Outcome<Unit> {
+            steps += "sets"
+        return Outcome.Success(Unit)
+        }
         override suspend fun wantedList(): Outcome<Unit> = Outcome.Success(Unit)
         override suspend fun parts(): Outcome<Unit> = Outcome.Success(Unit)
         override suspend fun figures(): Outcome<Unit> = Outcome.Success(Unit)
@@ -143,8 +146,11 @@ class SessionServiceStepsTest {
         advanceUntilIdle()
         assertEquals("signing out runs the sign-out once", 1, steps.count { it == "logout" })
         assertTrue("signed out, the server's default design is asked", fake.callsOf("getAppTheme") > designs)
-        assertEquals("a revocation the server caught up later is said",
-            Message.Resource(R.string.vm_logout_caught_up), messages.message.value)
+        assertEquals(
+            "a revocation the server caught up later is said",
+            Message.Resource(R.string.vm_logout_caught_up),
+            messages.message.value
+        )
         assertFalse("without a token no step of the account runs again", steps.count { it == "filter" } > 1)
     }
 }

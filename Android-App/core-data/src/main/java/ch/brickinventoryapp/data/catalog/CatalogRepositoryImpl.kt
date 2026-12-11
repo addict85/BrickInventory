@@ -42,9 +42,26 @@ internal class CatalogRepositoryImpl @Inject constructor(
         }
 
     override suspend fun getCatalogSets(
-        q: String?, themeId: Int?, yearFrom: Int?, yearTo: Int?,
-        sort: CatalogSort, page: Int, limit: Int
-    ): Outcome<CatalogPageView> = tight.retry { safeCall { api.getCatalogSets(q, themeId, yearFrom, yearTo, sort.identifier, page, limit) } }
+        q: String?,
+        themeId: Int?,
+        yearFrom: Int?,
+        yearTo: Int?,
+        sort: CatalogSort,
+        page: Int,
+        limit: Int
+    ): Outcome<CatalogPageView> = tight.retry {
+        safeCall {
+            api.getCatalogSets(
+        q,
+        themeId,
+        yearFrom,
+        yearTo,
+        sort.identifier,
+        page,
+        limit
+    )
+        }
+    }
         .promised({ it.success }) { r -> CatalogPageView(r.sets.map { it.asView() }, r.total) }
 
     override suspend fun getCatalogSetDetail(setNumber: String): Outcome<CatalogDetailView?> =
@@ -56,7 +73,9 @@ internal class CatalogRepositoryImpl @Inject constructor(
      * bar computes its label. Once per list build, not while scrolling.
      */
     override suspend fun getCatalogYearDistribution(
-        q: String?, themeId: Int?, sort: CatalogSort
+        q: String?,
+        themeId: Int?,
+        sort: CatalogSort
     ): Outcome<List<YearCountView>> =
         safeCall { api.getCatalogYearDistribution(q, themeId, sort.identifier) }
             .promised({ it.success }, { null }) { r -> r.years.map { it.asView() } }

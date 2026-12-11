@@ -14,7 +14,11 @@ internal data class PagesSituation(val index: Int, val top: Int, val height: Int
  * @return first page and offset for scrollToItem; null without a visible page
  */
 internal fun zoomTargetY(
-    pages: List<PagesSituation>, anchorY: Float, f: Float, edgeTop: Int, spacing: Int,
+    pages: List<PagesSituation>,
+    anchorY: Float,
+    f: Float,
+    edgeTop: Int,
+    spacing: Int,
 ): Pair<Int, Int>? {
     val below = pages.lastOrNull { it.top <= anchorY } ?: pages.firstOrNull() ?: return null
     val d = anchorY - below.top

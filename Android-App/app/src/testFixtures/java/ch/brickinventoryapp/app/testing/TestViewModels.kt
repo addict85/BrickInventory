@@ -69,9 +69,11 @@ class HiltTestActivity : ComponentActivity(), GeneratedComponentManager<Any> {
 class RegisterHiltTestActivity : ExternalResource() {
     override fun before() {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
-        shadowOf(ctx.packageManager).addOrUpdateActivity(ActivityInfo().apply {
+        shadowOf(ctx.packageManager).addOrUpdateActivity(
+            ActivityInfo().apply {
             name = HiltTestActivity::class.java.name
             packageName = ctx.packageName
-        })
+        }
+        )
     }
 }

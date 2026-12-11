@@ -86,7 +86,10 @@ class TrustEncryptedTest {
 
     @Test
     fun `a changed value does not count, not even with a foreign key`() {
-        start().apply { rememberPin(host, fp); setUserCa(true) }
+        start().apply {
+            rememberPin(host, fp)
+        setUserCa(true)
+        }
         assertNull("Foreign key: no pin", start(testTrustCipher(8)).pin(host))
         assertFalse("Foreign key: switch off", start(testTrustCipher(8)).userCaAllowed())
         val entry = start().trust.pinEntry(host)!!
@@ -155,15 +158,21 @@ class TrustEncryptedTest {
         assertFalse("An „on“ that cannot be encrypted is not stored", g.userCaAllowed())
         g.rememberPin(host, fp)
         assertEquals("Confirmed, the pin applies until the process ends", fp, g.pin(host))
-        assertEquals("without a key nothing stays on disk in plaintext",
-            listOf("${DevicesStore.USER_CA}=true"), plaintextOnDisk())
+        assertEquals(
+            "without a key nothing stays on disk in plaintext",
+            listOf("${DevicesStore.USER_CA}=true"),
+            plaintextOnDisk()
+        )
         assertTrue("With a key the leftover plaintext is taken over", start().userCaAllowed())
         assertNull("The unsecured pin does not survive the restart", start().pin(host))
     }
 
     @Test
     fun `no entry names the server`() {
-        start().apply { rememberPin(host, fp); rememberPin("$host#blatt", fp) }
+        start().apply {
+            rememberPin(host, fp)
+        rememberPin("$host#blatt", fp)
+        }
         val names = mirror.all.keys
         assertTrue("Pins are stored: $names", names.count { it.startsWith(DevicesStore.PIN_NAME_PREFIX) } == 2)
         assertFalse("A name reveals the server: $names", names.any { "example" in it || "443" in it })
@@ -176,7 +185,10 @@ class TrustEncryptedTest {
         val entry = g0.trust.pinEntry(host)!!
         val secret = mirror.getString(entry, null)!!
         // This is how it lay in earlier versions: the same ciphertext, host and port in the name.
-        mirror.edit(commit = true) { remove(entry); putString(DevicesStore.PIN_SECRET_PREFIX + host, secret) }
+        mirror.edit(commit = true) {
+            remove(entry)
+        putString(DevicesStore.PIN_SECRET_PREFIX + host, secret)
+        }
         val g = start()
         assertEquals(fp, g.pin(host))
         assertFalse("The old name is gone", mirror.contains(DevicesStore.PIN_SECRET_PREFIX + host))

@@ -56,7 +56,10 @@ class DevicesSettingsViewModelTest {
     private class Planner : AlarmPlanner {
         val jobs = mutableListOf<Boolean>()
         var error: Throwable? = null
-        override suspend fun schedule(on: Boolean): Throwable? { jobs += on; return error }
+        override suspend fun schedule(on: Boolean): Throwable? {
+            jobs += on
+        return error
+        }
     }
 
     private val store = Store()
@@ -100,8 +103,10 @@ class DevicesSettingsViewModelTest {
         planner.error = IllegalStateException("WorkManager is missing")
         vm.alarmMessages(true)
         assertEquals("the wish counts anyway", true, vm.alarmMessagesEnabled.value)
-        assertEquals(Message.Resource(R.string.alert_schedule_failed, listOf("IllegalStateException: WorkManager is missing")),
-            channel.message.value)
+        assertEquals(
+            Message.Resource(R.string.alert_schedule_failed, listOf("IllegalStateException: WorkManager is missing")),
+            channel.message.value
+        )
     }
 
     @Test
@@ -109,8 +114,10 @@ class DevicesSettingsViewModelTest {
         assertEquals(DevicesSettingsViewModel.WARM_UP_DEFAULT, vm.prewarm.value)
         vm.prewarm(PrewarmNetwork.ROAMING, true)
         vm.prewarm(PrewarmNetwork.WIFI, false)
-        assertEquals(mapOf(PrewarmNetwork.WIFI to false, PrewarmNetwork.MOBILE to false, PrewarmNetwork.ROAMING to true),
-            vm.prewarm.value)
+        assertEquals(
+            mapOf(PrewarmNetwork.WIFI to false, PrewarmNetwork.MOBILE to false, PrewarmNetwork.ROAMING to true),
+            vm.prewarm.value
+        )
     }
 
     @Test

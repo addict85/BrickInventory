@@ -59,8 +59,16 @@ public fun AcquisitionManagementRoute(
     val gone = vm.purchaseRoute.value.collectAsStateWithLifecycle().value
     val message = remember { SnackbarHostState() }
     UndoMessage(gone, stringResource(R.string.acq_deleted), message, vm.purchaseRoute::undo, vm.purchaseRoute::execute)
-    AcquisitionManagementScreen(PurchasesState(state, glance, manDetailState, gone?.purchaseId), vm, type, id, colorId, title, onBack,
-        message)
+    AcquisitionManagementScreen(
+        PurchasesState(state, glance, manDetailState, gone?.purchaseId),
+        vm,
+        type,
+        id,
+        colorId,
+        title,
+        onBack,
+        message
+    )
 }
 
 /** What purchase management shows: one state for sets, parts and figures. */
@@ -100,8 +108,11 @@ internal fun AcquisitionManagementScreen(
     ) { innerPadding ->
         if (acquisitions.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(innerPadding), Alignment.Center) {
-                if (manDetailState.purchasesFetch.loading) CircularProgressIndicator()
-                else Text("—", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (manDetailState.purchasesFetch.loading) {
+                    CircularProgressIndicator()
+                } else {
+                    Text("—", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
             return@Scaffold
         }
@@ -119,9 +130,12 @@ internal fun AcquisitionManagementScreen(
             // label.
             moveMessage?.let { msg ->
                 item {
-                    Text(msg, style = MaterialTheme.typography.bodySmall,
+                    Text(
+                        msg,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = Spacing.tiny))
+                        modifier = Modifier.padding(vertical = Spacing.tiny)
+                    )
                 }
             }
 
@@ -146,8 +160,11 @@ internal fun AcquisitionManagementScreen(
 /** The set, part or figure whose purchases are managed; the server addresses sets apart from the rest. */
 private class PurchaseItem(val type: ItemKind, val id: String, val colorId: Int) {
     fun reload(actions: PurchasesActions) {
-        if (type == ItemKind.SET) actions.loadAcquisitions(id)
-        else actions.loadManualAcquisitions(type, id, colorId)
+        if (type == ItemKind.SET) {
+            actions.loadAcquisitions(id)
+        } else {
+            actions.loadManualAcquisitions(type, id, colorId)
+        }
     }
 
     fun save(actions: PurchasesActions, acqId: Int, price: Money?, cond: Condition?, qty: Int?, date: String?) {
@@ -174,10 +191,13 @@ private fun rememberMoveMessage(show: (String) -> Unit): (err: String?, parts: I
         // parts" even when hundreds move. Two numbers, two
         // matches: a <plurals> only matches one,
         // hence two fragments in one frame.
-        show(err ?: res.getString(
+        show(
+            err ?: res.getString(
             R.string.household_move_ok,
             res.getQuantityString(R.plurals.household_move_parts, parts, parts),
-            res.getQuantityString(R.plurals.household_move_minifigs, figures, figures)))
+            res.getQuantityString(R.plurals.household_move_minifigs, figures, figures)
+            )
+        )
     }
 }
 
@@ -201,13 +221,19 @@ private fun AcquisitionOwner(
         onSelect = { target ->
             // acq.ownerUserId only for comparison — the
             // server determines the sender from the row.
-            if (target != acq.ownerUserId) actions.changeAcquisitionOwner(
-                item.type, item.id, item.colorId, acq.id, target
+            if (target != acq.ownerUserId) {
+                actions.changeAcquisitionOwner(
+                item.type,
+                    item.id,
+                    item.colorId,
+                    acq.id,
+                    target
             ) { err, parts, figures ->
                 // After the switch the list no longer matches:
                 // the row now belongs to the other account.
                 item.reload(actions)
                 onMoved(err, parts, figures)
+            }
             }
         },
         modifier = Modifier.padding(top = Spacing.tiny)
@@ -222,18 +248,23 @@ private fun AcquisitionTotals(totals: PurchaseSumsView, currency: CurrencyCode) 
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(stringResource(R.string.acq_total_quantity, totals.quantity),
+        Text(
+            stringResource(R.string.acq_total_quantity, totals.quantity),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         // null means "no purchase price recorded" — the server makes
         // that distinction, not this view.
         totals.amount?.let {
-            Text(fmtMoney(it, currency),
+            Text(
+                fmtMoney(it, currency),
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface)
+                color = MaterialTheme.colorScheme.onSurface
+            )
         }
     }
 }
+
 /**
  * The purchase date with a visible label, as a button at full tap size: a bare
  * date in small type was hard to hit and gave away neither what it was nor
@@ -251,9 +282,16 @@ internal fun PurchaseDate(createdAt: Instant?, empty: String = "—", changeOn: 
         horizontalArrangement = Arrangement.spacedBy(Spacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(stringResource(R.string.acq_bought_at), style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(fmtTag(createdAt) ?: empty, style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+        Text(
+            stringResource(R.string.acq_bought_at),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            fmtTag(createdAt) ?: empty,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.SemiBold
+        )
     }
 }

@@ -21,7 +21,10 @@ import org.junit.Test
  */
 class ResponseCacheContractTest {
 
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+    encodeDefaults = true
+    }
 
     @Test
     fun `SetsResponse survives the round trip`() {
@@ -30,8 +33,10 @@ class ResponseCacheContractTest {
              "instructions":[{"url":"https://x/y.pdf","description":"Heft 1"}]},
             {"set_number":"10290-1","name":"Pickup","quantity":1}]}"""
         val decoded = decodeCompleted(SetsResponse.serializer(), raw)
-        val round = decodeCompleted(SetsResponse.serializer(),
-            json.encodeToString(SetsResponse.serializer(), decoded))
+        val round = decodeCompleted(
+            SetsResponse.serializer(),
+            json.encodeToString(SetsResponse.serializer(), decoded)
+        )
         assertEquals(decoded.sets.size, round.sets.size)
         assertEquals("75192-1", round.sets[0].setNumber)
         assertEquals("Falcon", round.sets[0].name)
@@ -46,8 +51,10 @@ class ResponseCacheContractTest {
         val raw = """{"success":true,"total":1,"figs":[
             {"fig_number":"sw0001","fig_name":"Luke","quantity":3,"source":"set"}]}"""
         val decoded = decodeCompleted(MinifigsResponse.serializer(), raw)
-        val round = decodeCompleted(MinifigsResponse.serializer(),
-            json.encodeToString(MinifigsResponse.serializer(), decoded))
+        val round = decodeCompleted(
+            MinifigsResponse.serializer(),
+            json.encodeToString(MinifigsResponse.serializer(), decoded)
+        )
         assertEquals(1, round.figs.size)
         assertEquals("sw0001", round.figs[0].figNumber)
         assertEquals(3, round.figs[0].quantity)
@@ -57,8 +64,10 @@ class ResponseCacheContractTest {
     fun `StatsResponse survives the round trip`() {
         val raw = """{"success":true,"stats":{"total_sets":380,"total_quantity":400,"total_pieces":243700,"total_instructions":12,"total_parts":0,"total_minifigs":9}}"""
         val decoded = decodeCompleted(StatsResponse.serializer(), raw)
-        val round = decodeCompleted(StatsResponse.serializer(),
-            json.encodeToString(StatsResponse.serializer(), decoded))
+        val round = decodeCompleted(
+            StatsResponse.serializer(),
+            json.encodeToString(StatsResponse.serializer(), decoded)
+        )
         assertNotNull(round.stats)
     }
 

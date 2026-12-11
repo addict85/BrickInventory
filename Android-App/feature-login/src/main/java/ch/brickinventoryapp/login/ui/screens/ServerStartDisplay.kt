@@ -47,9 +47,12 @@ internal fun ServerStartDisplay(status: StartStateView, modifier: Modifier = Mod
             )
             // The step arrives as codes and is worded like the web app's, in the app's language.
             partsText(status.step)?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium,
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center)
+                    textAlign = TextAlign.Center
+                )
             }
             val share = status.share
             if (share != null) {
@@ -57,9 +60,11 @@ internal fun ServerStartDisplay(status: StartStateView, modifier: Modifier = Mod
                     progress = { share },
                     modifier = Modifier.fillMaxWidth().height(6.dp).clip(MaterialTheme.shapes.small),
                 )
-                Text(fmtShare(share.toDouble()),
+                Text(
+                    fmtShare(share.toDouble()),
                     style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold)
+                    fontWeight = FontWeight.SemiBold
+                )
             } else {
                 // The server has not counted yet: indeterminate, but visible.
                 LinearProgressIndicator(
@@ -67,8 +72,11 @@ internal fun ServerStartDisplay(status: StartStateView, modifier: Modifier = Mod
                 )
             }
             status.undercut?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             Spacer(Modifier.height(Spacing.tiny))
             // The sentence that explains the patience. Without it, a bar that

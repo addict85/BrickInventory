@@ -54,9 +54,16 @@ class PhotoStudio(
      * a dialog has its own window and LocalDensity does not reach into it.
      */
     fun show(
-        name: String, design: String = "classic", dark: Boolean = false, device: String = "phone",
-        language: String? = GERMAN, font: Float = 1f, ready: () -> Boolean = { true }, condition: () -> Any? = { null },
-        wait: Boolean = true, content: @Composable () -> Unit,
+        name: String,
+        design: String = "classic",
+        dark: Boolean = false,
+        device: String = "phone",
+        language: String? = GERMAN,
+        font: Float = 1f,
+        ready: () -> Boolean = { true },
+        condition: () -> Any? = { null },
+        wait: Boolean = true,
+        content: @Composable () -> Unit,
     ) {
         val mask = DEVICES.getValue(device)
         RuntimeEnvironment.setQualifiers(if (language != null) "$language-$mask" else mask)
@@ -78,8 +85,15 @@ class PhotoStudio(
     }
 
     /** The grid of the main screens: German, the system font size, no density of its own. */
-    fun showInGrid(name: String, design: String, dark: Boolean, device: String,
-                   ready: () -> Boolean, condition: () -> Any?, content: @Composable () -> Unit) {
+    fun showInGrid(
+        name: String,
+        design: String,
+        dark: Boolean,
+        device: String,
+                   ready: () -> Boolean,
+        condition: () -> Any?,
+        content: @Composable () -> Unit
+    ) {
         RuntimeEnvironment.setQualifiers("$GERMAN-" + DEVICES.getValue(device))
         Locale.setDefault(Locale.forLanguageTag("de-CH"))
         settle(name, ready, condition)
@@ -121,7 +135,10 @@ class PhotoStudio(
             return
         }
         val looper = shadowOf(Looper.getMainLooper())
-        repeat(10) { compose.mainClock.advanceTimeBy(50); looper.idle() }
+        repeat(10) {
+            compose.mainClock.advanceTimeBy(50)
+        looper.idle()
+        }
         val window = ShadowDialog.getLatestDialog().window!!.decorView
         val root = composeRoot(window) ?: error("$name: no Compose in the dialog window")
         val scales = mutableListOf<Float>()
@@ -144,8 +161,13 @@ class PhotoStudio(
      * the surface, then open it on the UI thread with the clock stopped; its window arises via
      * the main looper.
      */
-    fun showDialog(name: String, dark: Boolean = false, device: String = "phone", font: Float = 1f,
-                   dialog: @Composable () -> Unit) {
+    fun showDialog(
+        name: String,
+        dark: Boolean = false,
+        device: String = "phone",
+        font: Float = 1f,
+                   dialog: @Composable () -> Unit
+    ) {
         val open = mutableStateOf(false)
         show(name, dark = dark, device = device, font = font, wait = false) { if (open.value) dialog() }
         compose.mainClock.autoAdvance = false

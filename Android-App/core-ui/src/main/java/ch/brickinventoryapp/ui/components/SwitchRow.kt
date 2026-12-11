@@ -28,18 +28,34 @@ import ch.brickinventoryapp.ui.theme.Spacing
  */
 @Composable
 public fun ToggleRow(
-    text: String, on: Boolean, toggleOn: (Boolean) -> Unit, modifier: Modifier = Modifier,
-    hint: String? = null, hintColor: Color = Color.Unspecified, enabled: Boolean = true,
-): Unit = SwitchRow(text, on, toggleOn, modifier, hint,
-    SwitchLook(Role.Switch, front = false, MaterialTheme.typography.bodyMedium, hintColor, enabled)) {
+    text: String,
+    on: Boolean,
+    toggleOn: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    hint: String? = null,
+    hintColor: Color = Color.Unspecified,
+    enabled: Boolean = true,
+): Unit = SwitchRow(
+    text,
+    on,
+    toggleOn,
+    modifier,
+    hint,
+    SwitchLook(Role.Switch, front = false, MaterialTheme.typography.bodyMedium, hintColor, enabled)
+) {
     Switch(checked = on, onCheckedChange = null, enabled = enabled)
 }
 
 /** Like [ToggleRow], with the checkbox before the text. */
 @Composable
 public fun BoxRow(
-    text: String, on: Boolean, toggleOn: (Boolean) -> Unit, modifier: Modifier = Modifier,
-    hint: String? = null, textStyle: TextStyle = MaterialTheme.typography.bodyMedium, enabled: Boolean = true,
+    text: String,
+    on: Boolean,
+    toggleOn: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    hint: String? = null,
+    textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
+    enabled: Boolean = true,
 ): Unit = SwitchRow(text, on, toggleOn, modifier, hint, SwitchLook(Role.Checkbox, front = true, textStyle, Color.Unspecified, enabled)) {
     Checkbox(checked = on, onCheckedChange = null, enabled = enabled)
 }
@@ -49,7 +65,12 @@ private class SwitchLook(val role: Role, val front: Boolean, val textStyle: Text
 
 @Composable
 private fun SwitchRow(
-    text: String, on: Boolean, toggleOn: (Boolean) -> Unit, modifier: Modifier, hint: String?, look: SwitchLook,
+    text: String,
+    on: Boolean,
+    toggleOn: (Boolean) -> Unit,
+    modifier: Modifier,
+    hint: String?,
+    look: SwitchLook,
     control: @Composable RowScope.() -> Unit,
 ) {
     val front = look.front
@@ -64,8 +85,13 @@ private fun SwitchRow(
         if (front) control()
         Column(Modifier.weight(1f)) {
             Text(text, style = look.textStyle)
-            if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall,
-                color = if (hintColor.isSpecified) hintColor else MaterialTheme.colorScheme.onSurfaceVariant)
+            if (hint != null) {
+                Text(
+                    hint,
+                    style = MaterialTheme.typography.bodySmall,
+                color = if (hintColor.isSpecified) hintColor else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
         if (!front) control()
     }

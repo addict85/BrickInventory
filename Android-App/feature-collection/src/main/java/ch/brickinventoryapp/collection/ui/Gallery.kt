@@ -27,14 +27,19 @@ internal fun galleryState(
     stats: Flow<MetricsView?>,
 ): Flow<GalleryUiState> = combine(filters, listing, stats) { f, l, s ->
     val sets = if (l.local.state != null) l.local.list else emptyList()
-    GalleryUiState(sets = sets, galleryQuery = f.search, galleryTheme = f.theme, gallerySort = f.sort,
+    GalleryUiState(
+        sets = sets, galleryQuery = f.search, galleryTheme = f.theme, gallerySort = f.sort,
         galleryThemes = if (f.search.isBlank() && f.theme.isBlank() && l.local.state != null) themesFrom(sets) else emptyList(),
         galleryTotal = sets.size, fetch = if (l.fetch is Load.Data) Load.Data(Unit) else l.fetch,
-        offlineStatus = l.offlineState, stats = s)
+        offlineStatus = l.offlineState, stats = s
+    )
 }.scan(GalleryUiState()) { before, now ->
     // The server sends the themes only with the unfiltered list; a filter keeps the last ones.
-    if (now.galleryThemes.isEmpty() && (now.galleryQuery.isNotBlank() || now.galleryTheme.isNotBlank()))
-        now.copy(galleryThemes = before.galleryThemes) else now
+    if (now.galleryThemes.isEmpty() && (now.galleryQuery.isNotBlank() || now.galleryTheme.isNotBlank())) {
+        now.copy(galleryThemes = before.galleryThemes)
+    } else {
+        now
+    }
 }.drop(1)
 
 /** The themes of the cached sets for the filter; the server otherwise only sends them with page 1. */

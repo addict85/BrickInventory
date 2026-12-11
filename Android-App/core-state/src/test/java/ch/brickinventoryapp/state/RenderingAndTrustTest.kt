@@ -230,8 +230,11 @@ class RenderingAndTrustTest {
         assertEquals("the root is not the server's key", CodeCheck.FITS_NOT, vm.trustByCode(code(root)))
         assertEquals("a shortened key", CodeCheck.FITS_NOT, vm.trustByCode(code(leaf.take(20))))
         assertEquals(CodeCheck.WITHOUT_LEAF, vm.trustByCode(code(null)))
-        assertEquals("without a sign-in token it is no code of the web app", CodeCheck.NOT_A_CODE,
-            vm.trustByCode("""{"leaf":"$leaf"}"""))
+        assertEquals(
+            "without a sign-in token it is no code of the web app",
+            CodeCheck.NOT_A_CODE,
+            vm.trustByCode("""{"leaf":"$leaf"}""")
+        )
         assertTrue("no wrong code remembers anything", store.pins.isEmpty())
         assertEquals(0, drops)
 

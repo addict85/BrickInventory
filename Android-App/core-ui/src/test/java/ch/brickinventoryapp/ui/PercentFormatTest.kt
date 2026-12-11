@@ -31,7 +31,10 @@ class PercentFormatTest {
 
     /** What the platform makes of a ratio for the app language. */
     private fun platform(share: Double) = NumberFormat.getPercentInstance(appNumberLocale())
-        .apply { minimumFractionDigits = 1; maximumFractionDigits = 1 }.format(share)
+        .apply {
+            minimumFractionDigits = 1
+        maximumFractionDigits = 1
+        }.format(share)
 
     @Test
     fun `a profit carries a plus and one decimal place`() {

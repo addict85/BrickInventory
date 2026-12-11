@@ -7,8 +7,12 @@ public enum class JobStatus {
 
     public companion object {
         public fun from(s: String): JobStatus = when (s) {
-            "pending" -> OPEN; "running" -> RUNNING; "error" -> ERROR
-            "cancelled" -> CANCELLED; "done" -> DONE; else -> UNKNOWN
+            "pending" -> OPEN
+            "running" -> RUNNING
+            "error" -> ERROR
+            "cancelled" -> CANCELLED
+            "done" -> DONE
+            else -> UNKNOWN
         }
     }
 }

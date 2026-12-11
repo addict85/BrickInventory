@@ -70,9 +70,21 @@ internal class PartsRepositoryImpl @Inject constructor(
 ) : PartsRepository {
 
     /** The local lists by the display's filters; they also change through things edited offline. */
-    override fun observeParts(search: String?, color: ColorPicker, category: CategoryChoice, spareParts: SparePartChoice): Flow<Local<PartView>> =
-        store.observe(Slots.PARTS, FilterColumns(searchText = search?.ifBlank { null }, color = color.value,
-            category = category.value, sparePart = spareParts.asFeature()))
+    override fun observeParts(
+        search: String?,
+        color: ColorPicker,
+        category: CategoryChoice,
+        spareParts: SparePartChoice
+    ): Flow<Local<PartView>> =
+        store.observe(
+            Slots.PARTS,
+            FilterColumns(
+            searchText = search?.ifBlank { null },
+            color = color.value,
+            category = category.value,
+            sparePart = spareParts.asFeature()
+        )
+        )
 
     override fun observeManualParts(search: String?): Flow<Local<ManualPartView>> =
         store.observe(Slots.MANUAL_PARTS, FilterColumns(searchText = search?.ifBlank { null }))
@@ -110,8 +122,10 @@ internal class PartsRepositoryImpl @Inject constructor(
      * the response depends on a freely assembled list; one entry per list would be a store nobody invalidates
      * when a part is added.
      */
-    override suspend fun getOwnedParts(parts: List<PartialKey>,
-                              accounts: AccountSelection?): Outcome<Map<PartialKey, PartInventory>> =
+    override suspend fun getOwnedParts(
+        parts: List<PartialKey>,
+                              accounts: AccountSelection?
+    ): Outcome<Map<PartialKey, PartInventory>> =
         safeCall { api.getOwnedParts(HoldingRequest(parts = parts.map { HoldingPart(it.number, it.color) }), accounts?.request) }
             .promised({ it.success }) { r ->
                 parts.mapNotNull { t -> r.holding["${t.number}|${t.color}"]?.let { t to PartInventory(it.total, it.loose) } }.toMap()
@@ -142,8 +156,12 @@ internal class PartsRepositoryImpl @Inject constructor(
 
     /** The default comes next to the list; in the store the location itself carries it. */
     override suspend fun refreshLocationStock(): Outcome<Unit> =
-        store.refreshPaged(Slots.STORAGE_LOCATIONS, { r -> r.locations.map { StockLocationView(location = it.asView(), default = it.id == r.preset?.id) } },
-            { it.locations.size }, retry) { _ -> safeCall { api.getLocationStock(null) } }
+        store.refreshPaged(
+            Slots.STORAGE_LOCATIONS,
+            { r -> r.locations.map { StockLocationView(location = it.asView(), default = it.id == r.preset?.id) } },
+            { it.locations.size },
+            retry
+        ) { _ -> safeCall { api.getLocationStock(null) } }
 
     override suspend fun getLocationStock(owner: List<Int>): Outcome<List<LocationEntryView>> =
         safeCall { api.getLocationStock(owner.takeIf { it.isNotEmpty() }?.joinToString(",")) }
@@ -174,25 +192,39 @@ internal class PartsRepositoryImpl @Inject constructor(
     // For the detail dialog. Without cache: the response depends on exactly one
     // part and is fetched at the push of a button — one entry per part-color pair would never
     // become invalid when a set is added or disappears.
-    override suspend fun getSetsWithPart(partNumber: String, colorId: Int,
-                               accounts: AccountSelection?): Outcome<UsageView> =
+    override suspend fun getSetsWithPart(
+        partNumber: String,
+        colorId: Int,
+                               accounts: AccountSelection?
+    ): Outcome<UsageView> =
         safeCall { api.getSetsWithPart(partNumber, colorId, accounts?.request) }.promised({ it.success }) { it.asView() }
 
     override suspend fun getBrickColors(): Outcome<List<ColorView>> =
         safeCall { api.getBrickColors() }.promised({ it.success }, { null }) { r -> r.colors.map { it.asView() } }
 
     /** Without a color NO_COLOR, never 0 (black); name and code then do not belong to it. */
-    override suspend fun addPart(partNumber: String, colorId: Int, colorName: String?, colorHex: String?,
-                         quantity: Int, unitPrice: Money?,
-                         condition: Condition?, ownerUserId: Int?,
-                         storage: String?): Outcome<Recorded> {
+    override suspend fun addPart(
+        partNumber: String,
+        colorId: Int,
+        colorName: String?,
+        colorHex: String?,
+                         quantity: Int,
+        unitPrice: Money?,
+                         condition: Condition?,
+        ownerUserId: Int?,
+                         storage: String?
+    ): Outcome<Recorded> {
         val without = colorId == NO_COLOR
-        val entry = PartEntry(number = partNumber, colorId = colorId, colorName = colorName.takeUnless { without },
+        val entry = PartEntry(
+            number = partNumber, colorId = colorId, colorName = colorName.takeUnless { without },
             colorHex = colorHex.takeUnless { without }, quantity = quantity, unitPrice = unitPrice, condition = condition, owner = ownerUserId,
-            storageLocation = storage)
+            storageLocation = storage
+        )
         val request = entry.asRequest()
-        return store.write(Editing.RecordPart(entry),
-            { AddPartResponse(success = true, action = "gepuffert", partNumber = partNumber) }) { key ->
+        return store.write(
+            Editing.RecordPart(entry),
+            { AddPartResponse(success = true, action = "gepuffert", partNumber = partNumber) }
+        ) { key ->
             safeCall { api.addPart(request, key) }
         }.promised({ it.success }) { Recorded(it.action == "added", it.partNumber, it.priceFromCondition) }
     }
@@ -201,10 +233,21 @@ internal class PartsRepositoryImpl @Inject constructor(
      * The quantity also travels as a step from what the local list shows (quantityDelta).
      * @param owner owner of the card; null = own account.
      */
-    override suspend fun updatePart(partNumber: String, colorId: Int, quantity: Int, unitPrice: Money?, condition: Condition?, owner: Int?): Outcome<Unit> {
+    override suspend fun updatePart(
+        partNumber: String,
+        colorId: Int,
+        quantity: Int,
+        unitPrice: Money?,
+        condition: Condition?,
+        owner: Int?
+    ): Outcome<Unit> {
         val row = manualRow(partNumber, colorId, owner)
-        val change = QuantityChange(quantity = quantity, step = row?.quantity?.let { quantity - it }, unitPrice = unitPrice,
-            condition = condition)
+        val change = QuantityChange(
+            quantity = quantity,
+            step = row?.quantity?.let { quantity - it },
+            unitPrice = unitPrice,
+            condition = condition
+        )
         val editing = Editing.EditPart(partNumber, colorId, change, owner, row?.version)
         val r = store.write(editing, { GenericResponse(success = true) }) { key ->
             store.directWithPrecondition(editing, Json::partConflict, ::refreshManualParts) {
@@ -239,13 +282,25 @@ internal class PartsRepositoryImpl @Inject constructor(
     /**
      * Change a manual part's colour; [colorId] is the old colour that names the row, [owner] null is the own account.
      */
-    override suspend fun setPartColor(partNumber: String, colorId: Int, newColor: Int,
-                             colorName: String?, colorHex: String?,
-                             owner: Int?): Outcome<Unit> {
+    override suspend fun setPartColor(
+        partNumber: String,
+        colorId: Int,
+        newColor: Int,
+                             colorName: String?,
+        colorHex: String?,
+                             owner: Int?
+    ): Outcome<Unit> {
         val name = colorName.takeUnless { newColor == NO_COLOR }
         val hex = colorHex.takeUnless { newColor == NO_COLOR }
         return store.caughtUp({ r -> FollowUp.PartColor(partNumber, colorId, newColor, name, hex, owner).takeIf { r.success } }) {
-            safeCall { api.setPartColor(partNumber, colorId, PartColorRequest(colorId = newColor, colorName = name, colorHex = hex), owner) }
+            safeCall {
+                api.setPartColor(
+                partNumber,
+                colorId,
+                PartColorRequest(colorId = newColor, colorName = name, colorHex = hex),
+                owner
+            )
+            }
         }.promised({ it.success }) { }
     }
 }

@@ -112,7 +112,13 @@ class PreviewTapTest {
     @Test
     fun `a preview from the HTTP cache is not encrypted and written again, only stamped as used`() {
         var encryptions = 0
-        val counted = PreviewMemory({ root }, StoreCipher { encryptions++; ByteArray(32) { 4 } }) { ByteArray(32) { 14 } }
+        val counted = PreviewMemory(
+            { root },
+            StoreCipher {
+            encryptions++
+        ByteArray(32) { 4 }
+        }
+        ) { ByteArray(32) { 14 } }
         val cached = OkHttpClient.Builder().addInterceptor(previewTap(counted))
             .cache(okhttp3.Cache(http, 1024L * 1024)).build()
         server.enqueue(MockResponse().setBody(Buffer().write(image)).setHeader("Cache-Control", "max-age=3600"))

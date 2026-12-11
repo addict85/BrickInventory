@@ -43,13 +43,25 @@ internal object InitialForm {
 private fun asForm(b: Editing): ItemF1 = when (b) {
     is Editing.SetQuantity -> ItemF1.SetQuantity(b.setNumber, b.step)
     is Editing.RecordSet -> with(b.wish) {
-        ItemF1.RecordSet(SetRequestF1(setNumber, quantity, purchasePrice?.asDouble(), condition, owner, storageLocation,
-            currency?.code, purchaseDate?.toString()))
+        ItemF1.RecordSet(
+            SetRequestF1(
+            setNumber,
+            quantity,
+            purchasePrice?.asDouble(),
+            condition,
+            owner,
+            storageLocation,
+            currency?.code,
+            purchaseDate?.toString()
+        )
+        )
     }
     is Editing.CreateWantedItem -> with(b.wish) { ItemF1.CreateWantedItem(RememberRequestF1(setNumber, condition, owner)) }
     is Editing.DeleteWantedItem -> ItemF1.DeleteWantedItem(b.setNumber, b.condition, b.owner)
     is Editing.RecordPart -> with(b.entry) {
-        ItemF1.RecordPart(PartRequestF1(number, colorId, colorName, colorHex, quantity, unitPrice?.asDouble(), condition, owner, storageLocation))
+        ItemF1.RecordPart(
+            PartRequestF1(number, colorId, colorName, colorHex, quantity, unitPrice?.asDouble(), condition, owner, storageLocation)
+        )
     }
     is Editing.EditPart -> ItemF1.EditPart(b.partNumber, b.colorId, form(b.change), b.owner, b.base)
     is Editing.DeletePart -> ItemF1.DeletePart(b.partNumber, b.colorId, b.owner, b.base)
@@ -63,21 +75,43 @@ private fun asForm(b: Editing): ItemF1 = when (b) {
 private fun asEditing(p: ItemF1): Editing = when (p) {
     is ItemF1.SetQuantity -> Editing.SetQuantity(p.setNumber, p.step)
     is ItemF1.RecordSet -> with(p.request) {
-        Editing.RecordSet(EntryRequest(setNumber = setNumber, quantity = quantity, purchasePrice = purchasePrice.asMoney(),
-            condition = condition, owner = ownerUserId, storageLocation = storage,
-            currency = currency?.let(::CurrencyCode), purchaseDate = date?.let(::dayOrNull)))
+        Editing.RecordSet(
+            EntryRequest(
+            setNumber = setNumber,
+            quantity = quantity,
+            purchasePrice = purchasePrice.asMoney(),
+            condition = condition,
+            owner = ownerUserId,
+            storageLocation = storage,
+            currency = currency?.let(::CurrencyCode),
+            purchaseDate = date?.let(::dayOrNull)
+        )
+        )
     }
     is ItemF1.CreateWantedItem -> with(p.request) { Editing.CreateWantedItem(WantedRequest(setNumber, condition, ownerUserId)) }
     is ItemF1.DeleteWantedItem -> Editing.DeleteWantedItem(p.setNumber, p.condition, p.owner)
     is ItemF1.RecordPart -> with(p.request) {
-        Editing.RecordPart(PartEntry(number = partNumber, colorId = colorId, colorName = colorName, colorHex = colorHex,
-            quantity = quantity, unitPrice = unitPrice.asMoney(), condition = condition, owner = ownerUserId, storageLocation = storage))
+        Editing.RecordPart(
+            PartEntry(
+                number = partNumber, colorId = colorId, colorName = colorName, colorHex = colorHex,
+            quantity = quantity, unitPrice = unitPrice.asMoney(), condition = condition, owner = ownerUserId, storageLocation = storage
+            )
+        )
     }
     is ItemF1.EditPart -> Editing.EditPart(p.partNumber, p.colorId, change(p.request), p.owner, p.base)
     is ItemF1.DeletePart -> Editing.DeletePart(p.partNumber, p.colorId, p.owner, p.base)
     is ItemF1.RecordFigure -> with(p.request) {
-        Editing.RecordFigure(FigureEntry(number = figNumber, blNumber = blFigNumber, quantity = quantity,
-            unitPrice = unitPrice.asMoney(), condition = condition, owner = ownerUserId, storageLocation = storage))
+        Editing.RecordFigure(
+            FigureEntry(
+            number = figNumber,
+            blNumber = blFigNumber,
+            quantity = quantity,
+            unitPrice = unitPrice.asMoney(),
+            condition = condition,
+            owner = ownerUserId,
+            storageLocation = storage
+        )
+        )
     }
     is ItemF1.EditFigure -> Editing.EditFigure(p.figNumber, change(p.request), p.owner, p.base)
     is ItemF1.DeleteFigure -> Editing.DeleteFigure(p.figNumber, p.owner, p.base)
@@ -85,8 +119,13 @@ private fun asEditing(p: ItemF1): Editing = when (p) {
 
 private fun form(a: QuantityChange) = ChangeF1(a.quantity, a.unitPrice?.asDouble(), a.blNumber, a.condition, a.step)
 
-private fun change(a: ChangeF1) = QuantityChange(quantity = a.quantity, step = a.quantityDelta, unitPrice = a.unitPrice.asMoney(),
-    condition = a.condition, blNumber = a.blFigNumber)
+private fun change(a: ChangeF1) = QuantityChange(
+    quantity = a.quantity,
+    step = a.quantityDelta,
+    unitPrice = a.unitPrice.asMoney(),
+    condition = a.condition,
+    blNumber = a.blFigNumber
+)
 
 // The field names are those under which version 1 lies on devices; defaults cover
 // items of older apps that lack a field added later. `base` (the server version, If-Match) is
@@ -95,39 +134,75 @@ private fun change(a: ChangeF1) = QuantityChange(quantity = a.quantity, step = a
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 internal sealed class ItemF1 {
-    @Serializable @SerialName("set_menge")
+    @Serializable
+    @SerialName("set_menge")
     data class SetQuantity(val setNumber: String, @SerialName("schritt") val step: Int) : ItemF1()
 
-    @Serializable @SerialName("set_erfassen")
+    @Serializable
+    @SerialName("set_erfassen")
     data class RecordSet(@SerialName("anfrage") val request: SetRequestF1) : ItemF1()
 
-    @Serializable @SerialName("merkposten_anlegen")
+    @Serializable
+    @SerialName("merkposten_anlegen")
     data class CreateWantedItem(@SerialName("anfrage") val request: RememberRequestF1) : ItemF1()
 
-    @Serializable @SerialName("merkposten_loeschen")
-    data class DeleteWantedItem(val setNumber: String, @SerialName("zustand") val condition: Condition, @SerialName("besitzer") val owner: Int? = null) : ItemF1()
+    @Serializable
+    @SerialName("merkposten_loeschen")
+    data class DeleteWantedItem(
+        val setNumber: String,
+        @SerialName(
+        "zustand"
+    ) val condition: Condition,
+        @SerialName("besitzer") val owner: Int? = null
+    ) : ItemF1()
 
-    @Serializable @SerialName("teil_erfassen")
+    @Serializable
+    @SerialName("teil_erfassen")
     data class RecordPart(@SerialName("anfrage") val request: PartRequestF1) : ItemF1()
 
-    @Serializable @SerialName("teil_aendern")
-    data class EditPart(val partNumber: String, val colorId: Int, @SerialName("anfrage") val request: ChangeF1, @SerialName("besitzer") val owner: Int? = null,
-                        @EncodeDefault(EncodeDefault.Mode.NEVER) val base: String? = null) : ItemF1()
+    @Serializable
+    @SerialName("teil_aendern")
+    data class EditPart(
+        val partNumber: String,
+        val colorId: Int,
+        @SerialName(
+        "anfrage"
+    ) val request: ChangeF1,
+        @SerialName("besitzer") val owner: Int? = null,
+                        @EncodeDefault(EncodeDefault.Mode.NEVER) val base: String? = null
+    ) : ItemF1()
 
-    @Serializable @SerialName("teil_loeschen")
-    data class DeletePart(val partNumber: String, val colorId: Int, @SerialName("besitzer") val owner: Int? = null,
-                          @EncodeDefault(EncodeDefault.Mode.NEVER) val base: String? = null) : ItemF1()
+    @Serializable
+    @SerialName("teil_loeschen")
+    data class DeletePart(
+        val partNumber: String,
+        val colorId: Int,
+        @SerialName("besitzer") val owner: Int? = null,
+                          @EncodeDefault(EncodeDefault.Mode.NEVER) val base: String? = null
+    ) : ItemF1()
 
-    @Serializable @SerialName("figur_erfassen")
+    @Serializable
+    @SerialName("figur_erfassen")
     data class RecordFigure(@SerialName("anfrage") val request: MinifigRequestF1) : ItemF1()
 
-    @Serializable @SerialName("figur_aendern")
-    data class EditFigure(val figNumber: String, @SerialName("anfrage") val request: ChangeF1, @SerialName("besitzer") val owner: Int? = null,
-                          @EncodeDefault(EncodeDefault.Mode.NEVER) val base: String? = null) : ItemF1()
+    @Serializable
+    @SerialName("figur_aendern")
+    data class EditFigure(
+        val figNumber: String,
+        @SerialName(
+        "anfrage"
+    ) val request: ChangeF1,
+        @SerialName("besitzer") val owner: Int? = null,
+                          @EncodeDefault(EncodeDefault.Mode.NEVER) val base: String? = null
+    ) : ItemF1()
 
-    @Serializable @SerialName("figur_loeschen")
-    data class DeleteFigure(val figNumber: String, @SerialName("besitzer") val owner: Int? = null,
-                            @EncodeDefault(EncodeDefault.Mode.NEVER) val base: String? = null) : ItemF1()
+    @Serializable
+    @SerialName("figur_loeschen")
+    data class DeleteFigure(
+        val figNumber: String,
+        @SerialName("besitzer") val owner: Int? = null,
+                            @EncodeDefault(EncodeDefault.Mode.NEVER) val base: String? = null
+    ) : ItemF1()
 }
 
 @OptIn(ExperimentalSerializationApi::class)

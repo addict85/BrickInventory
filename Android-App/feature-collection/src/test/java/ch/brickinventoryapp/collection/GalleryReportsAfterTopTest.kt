@@ -67,15 +67,21 @@ class GalleryReportsAfterTopTest {
     private val themes = mutableListOf<String>()
 
     private val events = GalleryEvents(
-        search = { searched += it }, theme = { themes += it }, sorting = { sorted += it.identifier },
-        account = {}, storageLocation = {}, refresh = {},
-        setRecord = {}, manualEntryAcknowledged = {},
+        search = { searched += it },
+        theme = { themes += it },
+        sorting = { sorted += it.identifier },
+        account = {},
+        storageLocation = {},
+        refresh = {},
+        setRecord = {},
+        manualEntryAcknowledged = {},
     )
 
     private fun show() {
         val gallery = GalleryUiState(
             sets = listOf(SetView(setNumber = "75192-1", name = "Millennium Falcon"), SetView(setNumber = "10294-1", name = "Titanic")),
-            galleryThemes = listOf("Star Wars", "Icons"), galleryTotal = 2,
+            galleryThemes = listOf("Star Wars", "Icons"),
+            galleryTotal = 2,
             stats = MetricsView(totalSets = 2, totalQuantity = 3, totalInstructions = 7, totalParts = 16631, totalMinifigs = 4),
         )
         val condition = GalleryState(AppUiState(isLoggedIn = true), ScopeUiState(), gallery, emptyMap(), BarcodeUiState(), StorageUiState())
@@ -104,10 +110,16 @@ class GalleryReportsAfterTopTest {
     fun `the sorting reports the server's keys`() {
         show()
         val menu = ctx.getString(R.string.sort_menu_cd, ctx.getString(R.string.gallery_sort_added_desc))
-        val names = mapOf(R.string.gallery_sort_added_asc to "added_asc", R.string.gallery_sort_name to "name_asc",
-            R.string.gallery_sort_number to "num_asc", R.string.gallery_sort_year_desc to "year_desc",
-            R.string.gallery_sort_price_desc to "price_desc", R.string.gallery_sort_price_asc to "price_asc",
-            R.string.gallery_sort_qty_desc to "qty_desc", R.string.gallery_sort_qty_asc to "qty_asc")
+        val names = mapOf(
+            R.string.gallery_sort_added_asc to "added_asc",
+            R.string.gallery_sort_name to "name_asc",
+            R.string.gallery_sort_number to "num_asc",
+            R.string.gallery_sort_year_desc to "year_desc",
+            R.string.gallery_sort_price_desc to "price_desc",
+            R.string.gallery_sort_price_asc to "price_asc",
+            R.string.gallery_sort_qty_desc to "qty_desc",
+            R.string.gallery_sort_qty_asc to "qty_asc"
+        )
         for (text in names.keys) {
             compose.onNodeWithContentDescription(menu).performClick()
             compose.waitForIdle()
@@ -130,7 +142,9 @@ class GalleryReportsAfterTopTest {
     @Test
     fun `the header names the number of instructions`() {
         show()
-        compose.onNodeWithText(ctx.resources.getQuantityString(R.plurals.gallery_stat_instructions, 7, "7"),
-            useUnmergedTree = true).fetchSemanticsNode()
+        compose.onNodeWithText(
+            ctx.resources.getQuantityString(R.plurals.gallery_stat_instructions, 7, "7"),
+            useUnmergedTree = true
+        ).fetchSemanticsNode()
     }
 }

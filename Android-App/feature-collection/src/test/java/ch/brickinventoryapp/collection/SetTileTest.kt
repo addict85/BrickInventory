@@ -102,9 +102,14 @@ class SetTileTest {
         val images = coil3.ImageLoader.Builder(ctx).build()
         show(font = 2f) {
             Box(Modifier.width(188.dp)) {
-                SetCard(SetView(setNumber = "75192-1", name = "Millennium Falcon", theme = "Star Wars"),
-                    serverUrl = "", imageLoader = images, onClick = {},
-                    price = TilePrice(Money.from(812.5), 16.1), currency = CurrencyCode.CHF)
+                SetCard(
+                    SetView(setNumber = "75192-1", name = "Millennium Falcon", theme = "Star Wars"),
+                    serverUrl = "",
+                    imageLoader = images,
+                    onClick = {},
+                    price = TilePrice(Money.from(812.5), 16.1),
+                    currency = CurrencyCode.CHF
+                )
             }
         }
         assertEquals("percent", 1, rows(compose.onNodeWithText(fmtPercent(16.1), useUnmergedTree = true)))
@@ -114,8 +119,13 @@ class SetTileTest {
     @Test
     fun `tiles of a row are equally high`() {
         val images = coil3.ImageLoader.Builder(ctx).build()
-        val full = SetView(setNumber = "10294-1", name = "Titanic mit sehr langem Namen über zwei Zeilen",
-            theme = "Icons", pieces = 9090, condition = Condition.NEW)
+        val full = SetView(
+            setNumber = "10294-1",
+            name = "Titanic mit sehr langem Namen über zwei Zeilen",
+            theme = "Icons",
+            pieces = 9090,
+            condition = Condition.NEW
+        )
         val sparse = SetView(setNumber = "1-1", name = "Box")
         show {
             Row(Modifier.width(380.dp)) {
@@ -152,27 +162,50 @@ class SetTileTest {
         show {
             Row(Modifier.width(380.dp)) {
                 Box(Modifier.weight(1f)) {
-                    SetCard(SetView(setNumber = "75192-1", name = "Millennium Falcon", theme = "Star Wars",
-                        condition = Condition.NEW), "", images, {}, price = TilePrice(Money.from(812.5), 16.1),
-                        currency = CurrencyCode.CHF)
+                    SetCard(
+                        SetView(
+                            setNumber = "75192-1",
+                            name = "Millennium Falcon",
+                            theme = "Star Wars",
+                        condition = Condition.NEW
+                        ),
+                            "",
+                        images,
+                        {},
+                        price = TilePrice(Money.from(812.5), 16.1),
+                        currency = CurrencyCode.CHF
+                    )
                 }
                 Box(Modifier.weight(1f)) {
-                    SetCard(SetView(setNumber = "10497-1", name = "Galaxy Explorer", condition = Condition.USED),
-                        "", images, {}, currency = CurrencyCode.CHF)
+                    SetCard(
+                        SetView(setNumber = "10497-1", name = "Galaxy Explorer", condition = Condition.USED),
+                        "",
+                        images,
+                        {},
+                        currency = CurrencyCode.CHF
+                    )
                 }
             }
         }
         val tile = compose.onNode(hasText("Millennium Falcon") and hasClickAction()).fetchSemanticsNode()
-        val said = (tile.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
-            tile.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()).joinToString(", ")
+        val said = (
+            tile.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
+            tile.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+        ).joinToString(", ")
         val new = ctx.getString(R.string.condition_new)
         for (part in listOf("Millennium Falcon", "75192-1", new, fmtMoney(812.5, CurrencyCode.CHF)))
             assertTrue("$part missing in the tile's one announcement: $said", said.contains(part))
-        assertEquals("new is visible on the tile", 0,
-            compose.onAllNodesWithText(new, useUnmergedTree = true).fetchSemanticsNodes().size)
+        assertEquals(
+            "new is visible on the tile",
+            0,
+            compose.onAllNodesWithText(new, useUnmergedTree = true).fetchSemanticsNodes().size
+        )
         val used = ctx.getString(R.string.condition_used)
-        assertEquals("used is the exception and stays visible", 1,
-            compose.onAllNodesWithText(used, useUnmergedTree = true).fetchSemanticsNodes().size)
+        assertEquals(
+            "used is the exception and stays visible",
+            1,
+            compose.onAllNodesWithText(used, useUnmergedTree = true).fetchSemanticsNodes().size
+        )
     }
 
     /** Added offline, the set says on the tile and to TalkBack that the server does not know it yet. */
@@ -182,17 +215,37 @@ class SetTileTest {
         show {
             Column(Modifier.width(380.dp)) {
                 Box(Modifier.width(200.dp)) {
-                    SetCard(SetView(setNumber = "10276-1", quantity = 1), "", images, {}, currency = CurrencyCode.CHF,
-                        row = false, waiting = true)
+                    SetCard(
+                        SetView(setNumber = "10276-1", quantity = 1),
+                        "",
+                        images,
+                        {},
+                        currency = CurrencyCode.CHF,
+                        row = false,
+                        waiting = true
+                    )
                 }
-                SetCard(SetView(setNumber = "10277-1", quantity = 1), "", images, {}, currency = CurrencyCode.CHF,
-                    row = true, waiting = true)
+                SetCard(
+                    SetView(setNumber = "10277-1", quantity = 1),
+                    "",
+                    images,
+                    {},
+                    currency = CurrencyCode.CHF,
+                    row = true,
+                    waiting = true
+                )
             }
         }
-        assertEquals("tile and row show it", 2,
-            compose.onAllNodesWithText(ctx.getString(R.string.gallery_waiting), useUnmergedTree = true).fetchSemanticsNodes().size)
+        assertEquals(
+            "tile and row show it",
+            2,
+            compose.onAllNodesWithText(ctx.getString(R.string.gallery_waiting), useUnmergedTree = true).fetchSemanticsNodes().size
+        )
         val tile = compose.onNode(hasText("10276-1") and hasClickAction()).fetchSemanticsNode()
-        assertTrue("the tile reads it out", tile.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
-            .any { ctx.getString(R.string.gallery_waiting_cd) in it })
+        assertTrue(
+            "the tile reads it out",
+            tile.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+            .any { ctx.getString(R.string.gallery_waiting_cd) in it }
+        )
     }
 }

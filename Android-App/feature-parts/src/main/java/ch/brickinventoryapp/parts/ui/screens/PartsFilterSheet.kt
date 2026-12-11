@@ -83,8 +83,11 @@ internal fun PartsMetrics(stats: PartsMetricsView) {
     MetricsSeries {
         GalleryStatChip(stats.uniqueParts, R.plurals.parts_stat_types)
         GalleryStatChip(stats.uniqueColors, R.plurals.parts_stat_colors)
-        GalleryStatChip(stats.partsTotal, R.plurals.parts_stat_total,
-            partsBreakdown(stats.partsFromSets, stats.partsSingle))
+        GalleryStatChip(
+            stats.partsTotal,
+            R.plurals.parts_stat_total,
+            partsBreakdown(stats.partsFromSets, stats.partsSingle)
+        )
     }
 }
 
@@ -93,7 +96,8 @@ internal fun PartsMetrics(stats: PartsMetricsView) {
 internal fun PartsSorting(chosen: PartsFilter.Order, onChoice: (PartsFilter.Order) -> Unit) {
     SortMenu(
         options = PartsFilter.Order.entries.map { it to stringResource(it.label()) },
-        chosen = chosen, onChoice = onChoice,
+        chosen = chosen,
+        onChoice = onChoice,
         default = PartsFilter.Order.COLOR,
     )
 }
@@ -118,9 +122,15 @@ internal fun partsFilterChips(filter: PartsFilterContext): List<ActiveFilter> {
         accountFilter(filter.members, filter.account) { filter.onAccount(ScopeFilter.ALL) },
         storageFilter(filter.locations, filter.storage) { filter.onStorage("") },
         spare,
-        f.color.value?.let { w -> ActiveFilter(filter.colors.firstOrNull { it.value == w }?.text ?: w) {
-            actions.setPartsColorFilter(ColorPicker.All) } },
-        f.category.value?.let { w -> ActiveFilter(filter.categories.firstOrNull { it.value == w }?.text ?: w) {
-            actions.setPartsCategoryFilter(CategoryChoice.All) } },
+        f.color.value?.let { w ->
+            ActiveFilter(filter.colors.firstOrNull { it.value == w }?.text ?: w) {
+            actions.setPartsColorFilter(ColorPicker.All)
+            }
+        },
+        f.category.value?.let { w ->
+            ActiveFilter(filter.categories.firstOrNull { it.value == w }?.text ?: w) {
+            actions.setPartsCategoryFilter(CategoryChoice.All)
+            }
+        },
     )
 }

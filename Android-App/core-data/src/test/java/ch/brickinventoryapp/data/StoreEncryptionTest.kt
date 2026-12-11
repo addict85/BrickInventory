@@ -81,8 +81,10 @@ class StoreEncryptionTest {
         assertNotEquals(old.toList(), k.fetch().toList())
         assertTrue("The new key is reported as new", k.newCreated)
         assertNull(StoreCipher { k.forTarget("antworten") }.decrypt(secret, "a"))
-        assertNull("The disk also has only the new one",
-            StoreCipher { StoreKey(file, vault).forTarget("antworten") }.decrypt(secret, "a"))
+        assertNull(
+            "The disk also has only the new one",
+            StoreCipher { StoreKey(file, vault).forTarget("antworten") }.decrypt(secret, "a")
+        )
     }
 
     @Test

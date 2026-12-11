@@ -60,8 +60,14 @@ class OutboxDiscardTest {
         store.queue.buffer(Editing.SetQuantity("10001-1", -1))
         store.queue.buffer(Editing.DeletePart("3001", 11, null))
         val l = sync.waiting().first()
-        assertEquals(listOf(WaitingChange.Kind.SET_ADDED to "10276-1", WaitingChange.Kind.SET_QUANTITY to "10001-1",
-            WaitingChange.Kind.PART_DELETED to "3001"), l.map { it.what to it.target })
+        assertEquals(
+            listOf(
+                WaitingChange.Kind.SET_ADDED to "10276-1",
+                WaitingChange.Kind.SET_QUANTITY to "10001-1",
+            WaitingChange.Kind.PART_DELETED to "3001"
+            ),
+                l.map { it.what to it.target }
+        )
         assertEquals(listOf(2, -1, null), l.map { it.amount })
     }
 

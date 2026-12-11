@@ -68,8 +68,13 @@ class MainActivity : OnlyLauncherStart() {
 
     /** Fetched here once so that no destination searches the activity's ViewModelStore itself. */
     private fun activityState() = ActivityState(
-        app = vm, csvImport = csvImport, appearance = appearance, trust = trust, appLanguage = appLanguage,
-        stepGuard = stepGuard, addressRules = addressRules,
+        app = vm,
+        csvImport = csvImport,
+        appearance = appearance,
+        trust = trust,
+        appLanguage = appLanguage,
+        stepGuard = stepGuard,
+        addressRules = addressRules,
     )
 
     // Only for the mandatory forms (start password, second factor) that lie above everything.
@@ -188,7 +193,8 @@ class MainActivity : OnlyLauncherStart() {
                 CompositionLocalProvider(
                     LocalAppVersion provides AppVersion(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
                     LocalAppLock provides appLock,
-                ) { KeyboardWithoutLearn {
+                ) {
+                    KeyboardWithoutLearn {
                     // App-wide: voucher number and PIN, passwords, codes and
                     // invitations; the keyboard therefore does not learn set names either.
                     val locked by appLock.locked.collectAsStateWithLifecycle()
@@ -199,12 +205,21 @@ class MainActivity : OnlyLauncherStart() {
                         MandatoryForms()
                         TrustDialogs()
                     }
-                    if (locked) AppLockScreen {
+                    if (locked) {
+                        AppLockScreen {
                         val texts = appLanguage.localizedContext(this@MainActivity)
-                        unlockWithDevicesLock(this@MainActivity, texts.getString(R.string.app_lock_locked),
-                            texts.getString(R.string.step_subtitle)) { appLock.unlocked(); drawWidgetNew() }
+                        unlockWithDevicesLock(
+                            this@MainActivity,
+                            texts.getString(R.string.app_lock_locked),
+                            texts.getString(R.string.step_subtitle)
+                        ) {
+                            appLock.unlocked()
+                        drawWidgetNew()
+                        }
                     }
-                } }
+                    }
+                }
+                }
             }
         }
     }
@@ -232,8 +247,14 @@ class MainActivity : OnlyLauncherStart() {
                 uiState = factorState,
                 onSetUp = startSecondFactor::setUpSecondFactorOne,
                 onConfirm = startSecondFactor::confirmSecondFactor,
-                onNext = { startSecondFactor.secondFactorBack(); vm.secondFactorConfigured() },
-                onLogout = { startSecondFactor.secondFactorBack(); vm.logout() },
+                onNext = {
+                    startSecondFactor.secondFactorBack()
+                vm.secondFactorConfigured()
+                },
+                onLogout = {
+                    startSecondFactor.secondFactorBack()
+                vm.logout()
+                },
                 guard = stepGuard,
             )
         }
@@ -249,7 +270,10 @@ class MainActivity : OnlyLauncherStart() {
                 question = question,
                 userCaEnabled = userCa,
                 trustOn = { input -> trust.trustCertificate(input) },
-                onUserCa = { trust.userCa.requests(); trust.discardCertificate() },
+                onUserCa = {
+                    trust.userCa.requests()
+                trust.discardCertificate()
+                },
                 onCancel = trust::discardCertificate,
                 codeScan = CodeScan(trust::trustByCode) { onResult, onDismiss -> CertificateQrScanner(onResult, onDismiss) },
             )

@@ -68,19 +68,24 @@ public fun AcquisitionSummarySection(
     val purchases: @Composable () -> Unit = {
         Column(horizontalAlignment = alignment) {
             if (acquisitions.isEmpty()) {
-                Text(stringResource(R.string.detail_purchase_none), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.detail_purchase_none),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             } else {
                 acquisitions.forEach { acq -> PurchaseRow(acq, currency) }
             }
             Spacer(Modifier.height(Spacing.tiny))
             // Visibly small below the purchases, tapped in 48 dp.
-            SmallerButton(onClick = onEditPrices,
+            SmallerButton(
+                onClick = onEditPrices,
                 form = ButtonDefaults.outlinedShape,
                 surface = Modifier.heightIn(min = 28.dp),
                 contentColor = secondaryButtonColors().contentColor,
                 edge = secondaryButtonRand(),
-                inner = PaddingValues(horizontal = 10.dp, vertical = Spacing.hairline)) {
+                inner = PaddingValues(horizontal = 10.dp, vertical = Spacing.hairline)
+            ) {
                 Icon(Icons.Default.Edit, null, Modifier.size(withFont(14.dp)))
                 Spacer(Modifier.width(Spacing.tiny))
                 Text(stringResource(R.string.detail_edit_prices), style = MaterialTheme.typography.labelMedium)
@@ -99,13 +104,15 @@ public fun AcquisitionSummarySection(
         if (stacked) {
             name()
             purchases()
-        } else Row(
+        } else {
+            Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Top
         ) {
             name()
             purchases()
+        }
         }
         HorizontalDivider()
     }
@@ -120,18 +127,31 @@ public fun AcquisitionSummarySection(
 private fun PurchaseRow(acq: PurchaseView, currency: CurrencyCode) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         val middle = Modifier.align(Alignment.CenterVertically)
-        Text(quantityManual(acq.quantity), middle.readAloudAs(quantity(acq.quantity)),
+        Text(
+            quantityManual(acq.quantity),
+            middle.readAloudAs(quantity(acq.quantity)),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Box(middle) { ConditionBadge(acq.condition) }
         // Without an amount, the row says none is captured; otherwise „×2 Neu“ stood there alone.
         val price = acq.effectivePrice
         if (price != null) {
-            Text(fmtMoney(price, currency), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1, softWrap = false, modifier = middle)
+            Text(
+                fmtMoney(price, currency),
+                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                softWrap = false,
+                modifier = middle
+            )
         } else {
-            Text(stringResource(R.string.detail_purchase_none), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = middle)
+            Text(
+                stringResource(R.string.detail_purchase_none),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = middle
+            )
         }
     }
 }
@@ -200,8 +220,11 @@ internal fun CountField(value: String, onValue: (String) -> Unit, hint: String) 
         label = { Text(stringResource(R.string.common_quantity)) },
         isError = NumericInput.quantityInvalid(value),
         supportingText = {
-            if (NumericInput.quantityInvalid(value)) Text(stringResource(R.string.record_quantity_invalid), Modifier.announce())
-            else Text(hint)
+            if (NumericInput.quantityInvalid(value)) {
+                Text(stringResource(R.string.record_quantity_invalid), Modifier.announce())
+            } else {
+                Text(hint)
+            }
         },
         modifier = Modifier.fillMaxWidth(), singleLine = true,
         shape = Shapes.field,
@@ -229,15 +252,20 @@ public fun PurchasePriceField(
         label = { Text(label) },
         trailingIcon = when {
             onCurrency != null -> ({ CurrencyPicker(currency, onCurrency) })
-            currency.known -> ({
+            currency.known -> (
+                {
                 Text(currency.code, Modifier.padding(end = Spacing.medium), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            })
+            }
+            )
             else -> null
         },
         isError = NumericInput.priceInvalid(value),
         supportingText = {
-            if (NumericInput.priceInvalid(value)) Text(stringResource(R.string.record_price_invalid, *NumericInput.amountExamples()), Modifier.announce())
-            else Text(stringResource(R.string.common_unit_price_placeholder))
+            if (NumericInput.priceInvalid(value)) {
+                Text(stringResource(R.string.record_price_invalid, *NumericInput.amountExamples()), Modifier.announce())
+            } else {
+                Text(stringResource(R.string.common_unit_price_placeholder))
+            }
         },
         modifier = Modifier.fillMaxWidth(), singleLine = true,
         shape = Shapes.field,
@@ -260,7 +288,10 @@ private fun CurrencyPicker(currency: CurrencyCode, onCurrency: (CurrencyCode) ->
             CurrencyCode.SELECTABLE.forEach { c ->
                 DropdownMenuItem(
                     text = { Text(c.code) },
-                    onClick = { open = false; if (c != currency) onCurrency(c) },
+                    onClick = {
+                        open = false
+                    if (c != currency) onCurrency(c)
+                    },
                     modifier = Modifier.semantics { selected = c == currency },
                 )
             }
@@ -301,19 +332,29 @@ private fun ManualTileImage(
             // „N×" on a tile from a set. That's not a whim,
             // but the web app's rule — there, `man-tile` carries a
             // `qbadge` with ×N, `part-card` a `part-qty` with N×.
-            Text(quantityManual(quantity), Modifier.padding(horizontal = Spacing.tiny, vertical = 1.dp).readAloudAs(quantity(quantity)),
+            Text(
+                quantityManual(quantity),
+                Modifier.padding(horizontal = Spacing.tiny, vertical = 1.dp).readAloudAs(quantity(quantity)),
                 color = MaterialTheme.colorScheme.onPrimary,
-                style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold
+            )
         }
         if (color != null) {
-            Box(Modifier.size(12.dp).align(Alignment.BottomStart).padding(3.dp)
-                .clip(CircleShape).background(color))
+            Box(
+                Modifier.size(12.dp).align(Alignment.BottomStart).padding(3.dp)
+                .clip(CircleShape).background(color)
+            )
         }
         Row(Modifier.align(Alignment.TopStart).padding(Spacing.hairline)) {
             WithTooltip(stringResource(R.string.common_edit)) {
                 IconButton(onClick = onEdit) {
-                    Icon(Icons.Default.Edit, stringResource(R.string.common_edit),
-                        Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
+                    Icon(
+                        Icons.Default.Edit,
+                        stringResource(R.string.common_edit),
+                        Modifier.size(14.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
                 }
             }
         }
@@ -359,12 +400,21 @@ public fun ManualTile(
         Column {
             ManualTileImage(imageUrl, onImageError, imageLoader, quantity, color, onEdit)
             Column(Modifier.padding(horizontal = 6.dp, vertical = Spacing.tiny)) {
-                Text(item.name, style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    item.name,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
                 if (colorName != null) {
-                    Text(colorName, style = MaterialTheme.typography.bodySmall,
+                    Text(
+                        colorName,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
                 Box(Modifier.padding(top = 3.dp)) { ConditionBadges(item.states, item.condition) }
                 // Who owns the entry? The server only attaches owners when

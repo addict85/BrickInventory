@@ -32,10 +32,14 @@ class ScopeFilterTest {
     @Test
     fun `one entry per sub-account, by name`() {
         val opts = accountOptions(
-            listOf(m(1, "eltern", true), m(2, "lea"), m(3, "nino")), "Alle", "Eigene")
+            listOf(m(1, "eltern", true), m(2, "lea"), m(3, "nino")),
+            "Alle",
+            "Eigene"
+        )
         assertEquals(
             listOf("all" to "Alle", "own" to "Eigene", "2" to "lea", "3" to "nino"),
-            opts)
+            opts
+        )
     }
 
     @Test
@@ -44,7 +48,10 @@ class ScopeFilterTest {
         // precisely. Even with several children it must not show up
         // again.
         val opts = accountOptions(
-            listOf(m(1, "eltern", true), m(2, "lea"), m(3, "nino")), "Alle", "Eigene")
+            listOf(m(1, "eltern", true), m(2, "lea"), m(3, "nino")),
+            "Alle",
+            "Eigene"
+        )
         assertTrue(opts.none { it.first == "subs" })
         assertEquals(4, opts.size)
     }
@@ -58,13 +65,18 @@ class ScopeFilterTest {
         // depth = 2 — indented, that would look like a hierarchy that
         // no longer exists.
         val opts = accountOptions(
-            listOf(m(1, "eltern", self = true),
+            listOf(
+                m(1, "eltern", self = true),
                    m(2, "kind"),
-                   m(3, "enkel")),
-            "Alle", "Eigene")
+                   m(3, "enkel")
+            ),
+            "Alle",
+            "Eigene"
+        )
         assertEquals(
             listOf("all" to "Alle", "own" to "Eigene", "2" to "kind", "3" to "enkel"),
-            opts)
+            opts
+        )
     }
 
     @Test
@@ -72,7 +84,9 @@ class ScopeFilterTest {
         // Even an unexpected value (0 for a sub-account) changes nothing about the name.
         val opts = accountOptions(
             listOf(m(1, "ich", self = true), m(2, "lea")),
-            "Alle", "Eigene")
+            "Alle",
+            "Eigene"
+        )
         assertEquals("lea", opts.last().second)
     }
 

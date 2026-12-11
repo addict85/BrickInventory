@@ -107,7 +107,9 @@ fun BrickInventoryRoute(
     TransitionFrame {
     // Subtle transitions: fade in briefly and move up a bit, back in the
     // opposite direction. The default (700 ms pure crossfade) felt sluggish.
-    NavHost(navController, startDestination = root,
+    NavHost(
+        navController,
+        startDestination = root,
         enterTransition = { fadeIn(tween(TRANSITION_MS)) + slideInHorizontally(tween(TRANSITION_MS)) { it / 16 } },
         exitTransition = { fadeOut(tween(TRANSITION_MS / 2)) },
         popEnterTransition = { fadeIn(tween(TRANSITION_MS)) },
@@ -115,8 +117,15 @@ fun BrickInventoryRoute(
     ) {
         // No state passed in: the NavHost builder runs only once, a passed-in
         // value would stay the snapshot of the first frame. The destinations read themselves.
-        allTargets(TargetEnvironment(navController, imageLoader, bottomNavItems,
-            snackbarHostState) { activity }, loginStart)
+        allTargets(
+            TargetEnvironment(
+                navController,
+                imageLoader,
+                bottomNavItems,
+            snackbarHostState
+            ) { activity },
+                loginStart
+        )
     }
     }
 }
@@ -176,8 +185,18 @@ internal fun Message.asSet(ctx: Context, appLanguage: LocalizedLanguage): String
     return when (this) {
         is Message.Text -> text
         is Message.Resource ->
-            if (values.isEmpty()) c.getString(id) else c.getString(id, *values.map { w -> if (w is Message) w.asSet(ctx, appLanguage) else w }.toTypedArray())
-        is Message.Quantity -> c.resources.getQuantityString(id, count, *values.map { w -> if (w is Message) w.asSet(ctx, appLanguage) else w }.toTypedArray())
+            if (values.isEmpty()) {
+                c.getString(
+                    id
+                )
+            } else {
+                c.getString(id, *values.map { w -> if (w is Message) w.asSet(ctx, appLanguage) else w }.toTypedArray())
+            }
+        is Message.Quantity -> c.resources.getQuantityString(
+            id,
+            count,
+            *values.map { w -> if (w is Message) w.asSet(ctx, appLanguage) else w }.toTypedArray()
+        )
     }
 }
 

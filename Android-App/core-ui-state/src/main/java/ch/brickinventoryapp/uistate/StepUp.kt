@@ -22,6 +22,7 @@ public sealed interface PasskeyAnswer {
     public data class Response(val json: String) : PasskeyAnswer
     public data object Cancelled : PasskeyAnswer
     public data object NoPasskey : PasskeyAnswer
+
     /** [reason]: Android's, from [passkeyReason]; the message shows it. */
     public data class Failure(val reason: String?) : PasskeyAnswer
 }

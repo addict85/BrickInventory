@@ -37,6 +37,7 @@ public class CsvImportSseClient @Inject constructor(
     public sealed class Event {
         /** Status change from the server (incl. idle state when no import runs). */
         public data class Status(val status: CsvImportStatusView) : Event()
+
         /**
          * Connection error. [technical] is exclusively for the log: the caller (CsvImportWorker via
          * followStream) falls back to polling, the user is shown nothing — hence no translatable text but the
@@ -62,13 +63,15 @@ public class CsvImportSseClient @Inject constructor(
         // Every other end (also an unreadable event) means Failed: the caller
         // reconnects or polls instead of waiting for a status that never comes.
         val events = sseStream(client, request) { json.decodeFromString(CsvImportStatus.serializer(), it) }
-        emitAll(events.map { e ->
+        emitAll(
+            events.map { e ->
             when (e) {
                 is SseEvent.Data      -> Event.Status(e.value.asView())
                 is SseEvent.Unreadable   -> Event.Failed("unreadable event: ${e.technical}")
                 is SseEvent.Ended    -> Event.Failed("stream closed by server")
                 is SseEvent.StreamFailed -> Event.Failed(e.code?.let { "HTTP $it" } ?: e.technical)
             }
-        })
+        }
+        )
     }
 }

@@ -36,9 +36,15 @@ internal class QrPinRules @Inject constructor(
             else -> return R.string.setup_invalid_qr
         }
         if (fingerprint == null || pinKey(newValue) == null || !mustTypeIn(newValue, fingerprint) ||
-            Transcript.confirmed(input, fingerprint)) return null
-        return if (previousPin(newValue, fingerprint) != null) R.string.setup_qr_pin_switch_declined
-            else R.string.setup_qr_pin_type_declined
+            Transcript.confirmed(input, fingerprint)
+        ) {
+                return null
+            }
+        return if (previousPin(newValue, fingerprint) != null) {
+            R.string.setup_qr_pin_switch_declined
+        } else {
+            R.string.setup_qr_pin_type_declined
+        }
     }
 
     /**
@@ -69,7 +75,10 @@ internal class QrPinRules @Inject constructor(
      * showing "no connection" and making the user scan again.
      */
     suspend fun <T> afterCertificateQuestion(
-        address: String, leaf: String? = null, onDeclined: () -> Unit = {}, fetch: suspend () -> Outcome<T>,
+        address: String,
+        leaf: String? = null,
+        onDeclined: () -> Unit = {},
+        fetch: suspend () -> Outcome<T>,
     ): Outcome<T> {
         val r = fetch()
         val key = pinKey(address) ?: return r

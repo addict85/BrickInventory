@@ -26,10 +26,19 @@ import java.time.Instant
 
 @Composable
 private fun Settings() = SettingsScreen(
-    uiState = SettingsState(AppUiState(serverUrl = "https://brick.example.org", isLoggedIn = true),
-        "system", Design.CLASSIC, systemColors = false, hidePreview = false, widgetValues = false, userCa = false),
-    actions = previewActions<SettingsActions>(), appearance = previewActions<AppearanceActions>(),
-    exits = previewActions<SettingsExits>(), scrollState = rememberScrollState(),
+    uiState = SettingsState(
+        AppUiState(serverUrl = "https://brick.example.org", isLoggedIn = true),
+        "system",
+        Design.CLASSIC,
+        systemColors = false,
+        hidePreview = false,
+        widgetValues = false,
+        userCa = false
+    ),
+    actions = previewActions<SettingsActions>(),
+    appearance = previewActions<AppearanceActions>(),
+    exits = previewActions<SettingsExits>(),
+    scrollState = rememberScrollState(),
 )
 
 @Preview(name = "settings", widthDp = 411, heightDp = 891, locale = "de-rCH")
@@ -47,8 +56,11 @@ private fun StartPasswordPreview() = PreviewFrame { StartPasswordMask(AccountUiS
 @Preview(name = "start-password-error", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
 private fun StartPasswordErrorPreview() = PreviewFrame {
-    StartPasswordMask(AccountUiState(save = Operation.Failed(Message.Text("Das aktuelle Passwort stimmt nicht"))),
-        { _, _, _ -> }, {})
+    StartPasswordMask(
+        AccountUiState(save = Operation.Failed(Message.Text("Das aktuelle Passwort stimmt nicht"))),
+        { _, _, _ -> },
+        {}
+    )
 }
 
 @Preview(name = "second-factor", widthDp = 411, heightDp = 891, locale = "de-rCH")

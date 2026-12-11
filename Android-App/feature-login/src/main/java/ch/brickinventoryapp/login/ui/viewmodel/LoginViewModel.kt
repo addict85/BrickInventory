@@ -49,9 +49,12 @@ internal class LoginViewModel @Inject constructor(
         logoutSequence(steps.session) { reset() }
     }
 
-    private val _loginState = MutableStateFlow(LoginUiState(
+    private val _loginState = MutableStateFlow(
+        LoginUiState(
         form = LoginForm.entries.firstOrNull { it.name == saved[FORM] } ?: LoginForm.LOGIN,
-        fullAccess = saved[FULL_ACCESS] ?: false))
+        fullAccess = saved[FULL_ACCESS] ?: false
+    )
+    )
     internal val loginState: StateFlow<LoginUiState> = _loginState.asStateFlow()
 
     private val page = LoginPage(_loginState, viewModelScope, steps, account)

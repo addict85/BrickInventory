@@ -48,14 +48,25 @@ class CacheClearAsksTest {
     private val emptied = mutableListOf<Boolean>()
 
     private fun show() {
-        val events = CacheEvents(defaultState = {}, clearStore = {}, network = { _, _ -> }, design = {},
-            cacheDuration = {}, cacheClear = { emptied += it }, limits = { _, _, _ -> })
+        val events = CacheEvents(
+            defaultState = {},
+            clearStore = {},
+            network = { _, _ -> },
+            design = {},
+            cacheDuration = {},
+            cacheClear = { emptied += it },
+            limits = { _, _, _ -> }
+        )
         compose.setContent {
             BrickInventoryManagerTheme {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    CacheAndLimitsSection(MonitoringUiState(),
+                    CacheAndLimitsSection(
+                        MonitoringUiState(),
                         mapOf(PrewarmNetwork.WIFI to true, PrewarmNetwork.MOBILE to false, PrewarmNetwork.ROAMING to false),
-                        Design.CLASSIC, 0L, events)
+                        Design.CLASSIC,
+                        0L,
+                        events
+                    )
                 }
             }
         }

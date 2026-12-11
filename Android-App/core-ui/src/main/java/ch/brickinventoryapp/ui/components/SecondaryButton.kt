@@ -33,8 +33,14 @@ public fun secondaryButtonColors(): ButtonColors = ButtonDefaults.outlinedButton
  */
 @Composable
 public fun secondaryButtonRand(active: Boolean = true): BorderStroke =
-    BorderStroke(1.dp, if (active) MaterialTheme.colorScheme.outline
-                       else lockedColors(MaterialTheme.colorScheme).edge)
+    BorderStroke(
+        1.dp,
+        if (active) {
+        MaterialTheme.colorScheme.outline
+    } else {
+        lockedColors(MaterialTheme.colorScheme).edge
+    }
+    )
 
 /**
  * Stacked buttons equally wide, as wide as the widest one: "Remember set" stood
@@ -43,6 +49,10 @@ public fun secondaryButtonRand(active: Boolean = true): BorderStroke =
  */
 @Composable
 public fun ButtonStack(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.width(IntrinsicSize.Max), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.small), content = content)
+    Column(
+        Modifier.width(IntrinsicSize.Max),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.small),
+        content = content
+    )
 }

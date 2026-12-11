@@ -58,8 +58,10 @@ public fun OfflineHint(
     val open = outbox.pending
     NoticeBanner(
         symbol = Icons.Default.CloudOff,
-        title = stringResource(R.string.offline_state,
-            fmtStatus(state, appNumberLocale(), twentyFour = twentyFourHours())),
+        title = stringResource(
+            R.string.offline_state,
+            fmtStatus(state, appNumberLocale(), twentyFour = twentyFourHours())
+        ),
         text = if (open > 0) pluralStringResource(R.plurals.offline_wait, open, open) else null,
         modifier = modifier,
         action = onAgain?.let { stringResource(R.string.common_retry) to it },
@@ -118,8 +120,13 @@ private fun NoticeBanner(
     val show = stringResource(R.string.outbox_show)
     Surface(
         modifier.fillMaxWidth().padding(horizontal = Spacing.medium, vertical = Spacing.tiny).announce()
-            .then(if (onShow != null) Modifier.clip(Shapes.bar).clickable(onClickLabel = show, role = Role.Button) { onShow() }
-                  else Modifier),
+            .then(
+                if (onShow != null) {
+                    Modifier.clip(Shapes.bar).clickable(onClickLabel = show, role = Role.Button) { onShow() }
+                } else {
+                    Modifier
+                }
+            ),
         shape = Shapes.bar,
         color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -130,16 +137,30 @@ private fun NoticeBanner(
             horizontalArrangement = Arrangement.spacedBy(Spacing.small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(symbol, contentDescription = null, modifier = Modifier.size(withFont(18.dp)),
-                tint = MaterialTheme.colorScheme.primary)
+            Icon(
+                symbol,
+                contentDescription = null,
+                modifier = Modifier.size(withFont(18.dp)),
+                tint = MaterialTheme.colorScheme.primary
+            )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.hairline)) {
                 Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                if (text != null) Text(text, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (text != null) {
+                    Text(
+                        text,
+                        style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
             if (action != null) TextButton(onClick = action.second) { Text(action.first) }
-            if (onShow != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (onShow != null) {
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }

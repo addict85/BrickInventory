@@ -89,7 +89,10 @@ public fun SearchField(
             .semantics { contentDescription = placeholder },
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); focus.clearFocus() }),
+        keyboardActions = KeyboardActions(onSearch = {
+            keyboard?.hide()
+        focus.clearFocus()
+        }),
         shape = Shapes.card,
     )
 }

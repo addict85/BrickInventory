@@ -66,8 +66,10 @@ class MetricsPluralTest {
             }
     }
 
-    private val plural = Regex("\\b1 (Sets|Exemplare|Teile|Minifiguren|Anleitungen|Minifigurensorten|Teilesorten|Farben" +
-        "|sets|copies|parts|minifigures|manuals|minifigure types|part types|colors)\\b")
+    private val plural = Regex(
+        "\\b1 (Sets|Exemplare|Teile|Minifiguren|Anleitungen|Minifigurensorten|Teilesorten|Farben" +
+        "|sets|copies|parts|minifigures|manuals|minifigure types|part types|colors)\\b"
+    )
 
     @Test
     fun `at 1 German shows the singular`() {

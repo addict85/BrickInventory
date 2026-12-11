@@ -93,9 +93,15 @@ public fun PartsListRoute(
     }
     // A removed set can come back: the chip had vanished on a single tap, without a trace.
     val removed = uiState.removed
-    if (snackbar != null) UndoMessage(removed,
-        stringResource(R.string.partslist_set_removed, removed?.set?.setNumber.orEmpty()), snackbar,
-        vm::undoRemove, vm::removalSeen)
+    if (snackbar != null) {
+        UndoMessage(
+            removed,
+        stringResource(R.string.partslist_set_removed, removed?.set?.setNumber.orEmpty()),
+            snackbar,
+        vm::undoRemove,
+            vm::removalSeen
+        )
+    }
     // Offer the finished PDF for sharing once; the export opens it, the screen only names the chooser.
     LaunchedEffect(uiState.pdfFile) {
         if (uiState.pdfFile != null) vm.openPdf(openWith)
@@ -191,7 +197,10 @@ public fun PartsListScreen(
             title = stringResource(R.string.partslist_reset_title),
             text = stringResource(R.string.partslist_reset_text),
             confirm = stringResource(R.string.partslist_reset),
-            onConfirm = { clearAsk = false; onEmpty() },
+            onConfirm = {
+                clearAsk = false
+            onEmpty()
+            },
             onCancel = { clearAsk = false },
         )
     }
@@ -202,8 +211,17 @@ public fun PartsListScreen(
         // Input row
         Surface(tonalElevation = 2.dp) {
             Column(Modifier.padding(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                SetInputRow(setInput, { setInput = it; setMissing = false }, setMissing,
-                    setFieldFocus, ::addSet, onScanBarcode)
+                SetInputRow(
+                    setInput,
+                    {
+                        setInput = it
+                    setMissing = false
+                    },
+                    setMissing,
+                    setFieldFocus,
+                    ::addSet,
+                    onScanBarcode
+                )
 
                 // The collected sets with their reset: it clears this list and so stands
                 // next to it, not floating free below the buttons. Without content it is missing entirely.
@@ -224,9 +242,14 @@ public fun PartsListScreen(
 
         if (!generated || parts.isEmpty()) {
             // The same empty state as every list (StateHint): centered, with a border.
-            if (!isLoading) StateHint {
-                HintText(Icons.AutoMirrored.Filled.ListAlt,
-                    stringResource(R.string.partslist_empty_title), stringResource(R.string.partslist_empty_hint))
+            if (!isLoading) {
+                StateHint {
+                HintText(
+                    Icons.AutoMirrored.Filled.ListAlt,
+                    stringResource(R.string.partslist_empty_title),
+                    stringResource(R.string.partslist_empty_hint)
+                )
+            }
             }
             return@Column
         }
@@ -276,15 +299,19 @@ private fun SetInputRow(
             isError = setMissing,
             supportingText = if (setMissing) {
                 { Text(stringResource(R.string.partslist_set_missing), Modifier.announce()) }
-            } else null,
+            } else {
+                null
+            },
             modifier = Modifier.weight(1f).focusRequester(focus),
             singleLine = true,
             shape = MaterialTheme.shapes.large,
             trailingIcon = {
-                if (setInput.isNotBlank()) WithTooltip(stringResource(R.string.partslist_add_set)) {
+                if (setInput.isNotBlank()) {
+                    WithTooltip(stringResource(R.string.partslist_add_set)) {
                     IconButton(onClick = { onAdd(setInput) }) {
                         Icon(Icons.Default.Add, stringResource(R.string.partslist_add_set))
                     }
+                }
                 }
             }
         )
@@ -303,10 +330,12 @@ private fun SetInputRow(
 private fun CollectedSets(sets: List<PlSet>, onClearAsk: () -> Unit, onRemove: (Int) -> Unit) {
     val quantities = LocalResources.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(quantities.getQuantityString(R.plurals.partslist_sets_in_list, sets.size, sets.size),
+        Text(
+            quantities.getQuantityString(R.plurals.partslist_sets_in_list, sets.size, sets.size),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f))
+            modifier = Modifier.weight(1f)
+        )
         // With a confirmation prompt: resetting discards the sets and the created list.
         TextButton(
             onClick = onClearAsk,
@@ -338,9 +367,15 @@ private fun CreateButton(count: Int, isLoading: Boolean, onCreate: () -> Unit) {
         // Only the icon turns into a spinner, the label stays: otherwise
         // the button would shrink and the row would jump. Spinner and icon are
         // both 16 dp wide.
-        if (isLoading) CircularProgressIndicator(Modifier.size(16.dp),
-            color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
-        else Icon(Icons.AutoMirrored.Filled.ListAlt, null, Modifier.size(withFont(16.dp)))
+        if (isLoading) {
+            CircularProgressIndicator(
+                Modifier.size(16.dp),
+            color = MaterialTheme.colorScheme.onPrimary,
+                strokeWidth = 2.dp
+            )
+        } else {
+            Icon(Icons.AutoMirrored.Filled.ListAlt, null, Modifier.size(withFont(16.dp)))
+        }
         Spacer(Modifier.width(Spacing.tiny))
         Text(stringResource(R.string.partslist_generate))
         // The number as a badge: "(2 Sets)" wrapped into a second line at 200 %.

@@ -102,7 +102,10 @@ public class PreviewMemory(
         val f = file(address)
         if (!f.isFile || f.length() == 0L) return null
         val raw = runCatching { f.readBytes() }.getOrNull() ?: return null
-        return cipher.decrypt(raw, binding(f)) ?: run { f.delete(); null }
+        return cipher.decrypt(raw, binding(f)) ?: run {
+            f.delete()
+        null
+        }
     }
 
     /**
@@ -115,8 +118,9 @@ public class PreviewMemory(
             val target = file(address)
             val temp = File(folder, "${target.name}.tmp")
             temp.writeBytes(cipher.encrypt(bytes, binding(target)))
-            if (!temp.renameTo(target)) temp.delete()
-            // Prewarmed entries age at once; the reason is at SPECULATIVE_TIME.
+            if (!temp.renameTo(target)) {
+                temp.delete()
+            } // Prewarmed entries age at once; the reason is at SPECULATIVE_TIME.
             else if (speculative) target.setLastModified(SPECULATIVE_TIME)
         }
         cleanupIfNeeded()

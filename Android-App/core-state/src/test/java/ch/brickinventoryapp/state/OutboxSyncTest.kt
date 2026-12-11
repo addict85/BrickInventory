@@ -97,8 +97,11 @@ class OutboxSyncTest {
         network = true
         assertEquals(ReconcileOutcome.DONE, w.sync(s).send())
         assertEquals("the same item is repeated, then the others", listOf(1, 1, 2, 3), numbers(s))
-        assertEquals("the repetition carries the same key, the others one of their own each",
-            listOf(true, false, false), s.key.zipWithNext { x, y -> x == y })
+        assertEquals(
+            "the repetition carries the same key, the others one of their own each",
+            listOf(true, false, false),
+            s.key.zipWithNext { x, y -> x == y }
+        )
     }
 
     @Test
@@ -106,7 +109,17 @@ class OutboxSyncTest {
         val w = World()
         val a = w.store
         for (n in 1..3) a.queue.buffer(quantity(n))
-        val s = Sender { b -> if ((b as Editing.SetQuantity).setNumber == "1002-1") SendOutcome.Rejected("gibt es nicht", 404) else SendOutcome.Accepted }
+        val s =
+            Sender { b ->
+                if ((b as Editing.SetQuantity).setNumber == "1002-1") {
+                    SendOutcome.Rejected(
+                    "gibt es nicht",
+                    404
+                )
+                } else {
+                    SendOutcome.Accepted
+                }
+            }
         val sync = w.sync(s)
         val events = mutableListOf<ReconcileEvent>()
         val collector = launch { sync.events.collect { events += it } }
@@ -119,8 +132,10 @@ class OutboxSyncTest {
         val discarded = sync.discarded().first().single()
         assertEquals("1002-1", discarded.target)
         assertEquals("gibt es nicht", discarded.message)
-        assertTrue("the list is reloaded so the local assumption disappears: $events",
-            events.any { it is ReconcileEvent.Sent })
+        assertTrue(
+            "the list is reloaded so the local assumption disappears: $events",
+            events.any { it is ReconcileEvent.Sent }
+        )
         assertEquals(0, w.outbox.all("konto-a").size)
     }
 
@@ -136,7 +151,8 @@ class OutboxSyncTest {
         // Both runs have started, the first is hanging in sending the first item.
         repeat(5) { yield() }
         s.brake!!.complete(Unit)
-        first.await(); second.await()
+        first.await()
+        second.await()
         assertEquals("every item exactly once", listOf(1, 2), numbers(s))
     }
 
@@ -147,8 +163,11 @@ class OutboxSyncTest {
         assertEquals(SendOutcome.Later, classify(Outcome.Failure.Server(503)))
         assertEquals(SendOutcome.Later, classify(Outcome.Failure.Network()))
         assertEquals(SendOutcome.Rejected("nein", 400), classify(Outcome.Failure.Server(400, "nein")))
-        assertEquals("2xx without a body has arrived",
-            SendOutcome.Accepted, classify(Outcome.Failure.EmptyResponse()))
+        assertEquals(
+            "2xx without a body has arrived",
+            SendOutcome.Accepted,
+            classify(Outcome.Failure.EmptyResponse())
+        )
     }
 
     @Test
@@ -156,8 +175,11 @@ class OutboxSyncTest {
         assertEquals(SendOutcome.Accepted, deleteClassify(Outcome.Failure.Server(404, "weg")))
         assertEquals(SendOutcome.Rejected("nein", 403), deleteClassify(Outcome.Failure.Server(403, "nein")))
         assertEquals(SendOutcome.Later, deleteClassify(Outcome.Failure.Network()))
-        assertEquals("outside deleting 404 stays a rejection",
-            SendOutcome.Rejected("weg", 404), classify(Outcome.Failure.Server(404, "weg")))
+        assertEquals(
+            "outside deleting 404 stays a rejection",
+            SendOutcome.Rejected("weg", 404),
+            classify(Outcome.Failure.Server(404, "weg"))
+        )
     }
 
     @Test
@@ -176,7 +198,12 @@ class OutboxSyncTest {
         var account = "konto-a"
         var switchAfterQuery = false
         val w = World {
-            account.also { if (switchAfterQuery) { account = "konto-b"; switchAfterQuery = false } }
+            account.also {
+                if (switchAfterQuery) {
+                account = "konto-b"
+            switchAfterQuery = false
+            }
+            }
         }
         val a = w.store
         for (n in 1..2) a.queue.buffer(quantity(n))
@@ -184,8 +211,11 @@ class OutboxSyncTest {
         switchAfterQuery = true
         val s = Sender()
         assertEquals(ReconcileOutcome.NOT_SIGNED_IN, w.sync(s).send())
-        assertEquals("no item of konto-a goes out with the token of konto-b",
-            emptyList<Editing>(), s.sent.toList())
+        assertEquals(
+            "no item of konto-a goes out with the token of konto-b",
+            emptyList<Editing>(),
+            s.sent.toList()
+        )
         assertEquals(2, w.outbox.all("konto-a").size)
     }
 

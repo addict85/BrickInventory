@@ -107,7 +107,10 @@ public fun AddDialog(
             title = stringResource(R.string.record_discard_title),
             text = stringResource(R.string.record_discard_text),
             confirm = stringResource(R.string.record_discard),
-            onConfirm = { discardAsk = false; onCancel() },
+            onConfirm = {
+                discardAsk = false
+            onCancel()
+            },
             onCancel = { discardAsk = false },
         )
     }
@@ -124,8 +127,10 @@ public fun AddDialog(
         // Scrollable: with large text, the fields are taller than the window; the
         // buttons stay put, only the fields scroll.
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(Spacing.medium)) { content() }
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Spacing.medium)
+            ) { content() }
         },
         confirmButton = {
             Button(onClick = onConfirm, enabled = confirmEnabled, colors = mainButtonColors()) { Text(confirm) }
@@ -204,15 +209,20 @@ private fun FullscreenAdd(
     Dialog(onDismissRequest = onClose, properties = addClosable(changed)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.fillMaxSize().imePadding()) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.tiny, vertical = Spacing.small),
-                    verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = Spacing.tiny, vertical = Spacing.small),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     WithTooltip(stringResource(R.string.common_cancel)) {
                         IconButton(onClick = onClose) {
                             Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_cancel))
                         }
                     }
-                    Text(title, style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.weight(1f).semantics { heading() })
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.weight(1f).semantics { heading() }
+                    )
                 }
                 Column(
                     Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
@@ -220,8 +230,12 @@ private fun FullscreenAdd(
                     verticalArrangement = Arrangement.spacedBy(Spacing.medium),
                 ) { content() }
                 HorizontalDivider()
-                Button(onClick = main.onConfirm, enabled = main.enabled, colors = mainButtonColors(),
-                    modifier = Modifier.fillMaxWidth().padding(Spacing.large)) { Text(main.label) }
+                Button(
+                    onClick = main.onConfirm,
+                    enabled = main.enabled,
+                    colors = mainButtonColors(),
+                    modifier = Modifier.fillMaxWidth().padding(Spacing.large)
+                ) { Text(main.label) }
             }
         }
     }
@@ -248,9 +262,20 @@ public fun Section(
             verticalArrangement = Arrangement.spacedBy(Spacing.small),
         ) {
             // The same heading as every card (section title).
-            if (title != null) SectionTitle(title,
-                if (innerGap) Modifier else Modifier.padding(start = Spacing.large,
-                    end = Spacing.large, top = Spacing.large))
+            if (title != null) {
+                SectionTitle(
+                    title,
+                if (innerGap) {
+                    Modifier
+                } else {
+                    Modifier.padding(
+                    start = Spacing.large,
+                    end = Spacing.large,
+                    top = Spacing.large
+                )
+                }
+                )
+            }
             content()
         }
     }
@@ -260,12 +285,15 @@ public fun Section(
 @Composable
 public fun SecondFactorCodeField(code: String, onCode: (String) -> Unit) {
     OutlinedTextField(
-        value = code, onValueChange = { onCode(it.take(24)) },
+        value = code,
+        onValueChange = { onCode(it.take(24)) },
         label = { Text(stringResource(R.string.login_code)) },
         supportingText = { Text(stringResource(R.string.login_code_hint)) },
         // No SmsOtpCode: the code comes from an authenticator app, not by SMS, and
         // Compose has no autofill type for TOTP. Otherwise the system offered SMS codes.
         modifier = Modifier.fillMaxWidth(),
-        singleLine = true, shape = Shapes.field,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii))
+        singleLine = true,
+        shape = Shapes.field,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)
+    )
 }

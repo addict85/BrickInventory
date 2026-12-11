@@ -63,7 +63,10 @@ class LoginDateTest {
     }
 
     private fun signedIn(token: String = "tok-a"): TokenStore = start().also {
-        runBlocking { it.saveServerUrl("https://brick.example"); it.saveAuthToken(token) }
+        runBlocking {
+            it.saveServerUrl("https://brick.example")
+        it.saveAuthToken(token)
+        }
     }
 
     private fun disk() = runBlocking { store.data.first() }
@@ -116,15 +119,25 @@ class LoginDateTest {
         val now = System.currentTimeMillis()
         val p = signedIn()
         runBlocking {
-            store.edit { it.remove(TokenStore.SIGNED_IN_SECRET); it[TokenStore.SIGNED_IN_AT] = now + 365 * day }
+            store.edit {
+                it.remove(TokenStore.SIGNED_IN_SECRET)
+            it[TokenStore.SIGNED_IN_AT] = now + 365 * day
+            }
         }
         val legacyNow = minOf(now, TokenStore.LEGACY_DATE_UNTIL - day)
         assertFalse(runBlocking { p.loginExpired(legacyNow) })
         assertTrue("A date in the future extends nothing", runBlocking { p.loginExpired(legacyNow + 91 * day) })
         assertNull(disk()[TokenStore.SIGNED_IN_AT])
-        runBlocking { store.edit { it.remove(TokenStore.SIGNED_IN_SECRET); it[TokenStore.SIGNED_IN_AT] = now } }
-        assertTrue("After the transition period only the seal counts",
-            runBlocking { p.loginExpired(TokenStore.LEGACY_DATE_UNTIL + 1) })
+        runBlocking {
+            store.edit {
+            it.remove(TokenStore.SIGNED_IN_SECRET)
+        it[TokenStore.SIGNED_IN_AT] = now
+        }
+        }
+        assertTrue(
+            "After the transition period only the seal counts",
+            runBlocking { p.loginExpired(TokenStore.LEGACY_DATE_UNTIL + 1) }
+        )
     }
 
     @Test

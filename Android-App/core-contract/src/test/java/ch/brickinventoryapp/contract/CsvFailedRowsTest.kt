@@ -18,7 +18,8 @@ class CsvFailedRowsTest {
     @Test
     fun `every row not saved counts as failed, with the sentence or else the code`() {
         val result = CsvImportResult(
-            success = true, total = 4,
+            success = true,
+            total = 4,
             results = listOf(
                 CsvImportRow(setNumber = "75192-1", row = 2, success = true),
                 CsvImportRow(setNumber = "10294-1", row = 3, isWarning = true, error = "Timeout"),
@@ -27,8 +28,11 @@ class CsvFailedRowsTest {
             ),
         )
         assertEquals(
-            listOf(CsvFailedRowView(3, "10294-1", "Timeout"), CsvFailedRowView(4, "99999-1", "Set unbekannt"),
-                CsvFailedRowView(5, "x", "INVALID_NUMBER")),
+            listOf(
+                CsvFailedRowView(3, "10294-1", "Timeout"),
+                CsvFailedRowView(4, "99999-1", "Set unbekannt"),
+                CsvFailedRowView(5, "x", "INVALID_NUMBER")
+            ),
             result.asView().failed,
         )
     }

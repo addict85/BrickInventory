@@ -17,8 +17,11 @@ internal object LocalApplication {
 
     fun sets(list: List<SetView>, b: Effect): List<SetView> = when (b) {
         is Editing.SetQuantity -> list.mapNotNull {
-            if (it.setNumber != b.setNumber) it
-            else (it.quantity + b.step).takeIf { m -> m > 0 }?.let { m -> it.copy(quantity = m) }
+            if (it.setNumber != b.setNumber) {
+                it
+            } else {
+                (it.quantity + b.step).takeIf { m -> m > 0 }?.let { m -> it.copy(quantity = m) }
+            }
         }
         is Editing.RecordSet -> recorded(list, b)
         is FollowUp.WantedItemAdopted -> sets(list, Editing.RecordSet(b.wish))
@@ -29,7 +32,15 @@ internal object LocalApplication {
         is FollowUp.SetRemoved -> list.filterNot { it.setNumber == b.setNumber }
         is FollowUp.SetMoved -> list.map { if (it.setNumber == b.setNumber) moved(it, b) else it }
         is FollowUp.SetSummary -> list.map { if (it.setNumber == b.agg.setNumber) summarized(it, b) else it }
-        is FollowUp.LocationRenamed -> list.map { if (b.old.isNotBlank() && it.storage == b.old) it.copy(storage = b.newValue.name) else it }
+        is FollowUp.LocationRenamed -> list.map {
+            if (b.old.isNotBlank() && it.storage == b.old) {
+            it.copy(
+                storage = b.newValue.name
+            )
+        } else {
+            it
+        }
+        }
         is Editing.CreateWantedItem, is Editing.DeleteWantedItem, is Editing.RecordPart,
         is Editing.EditPart, is Editing.DeletePart, is Editing.RecordFigure, is Editing.EditFigure,
         is Editing.DeleteFigure, is FollowUp.WantedItemMoved, is FollowUp.PartLocation, is FollowUp.PartColor,
@@ -39,8 +50,9 @@ internal object LocalApplication {
 
     private fun recorded(list: List<SetView>, b: Editing.RecordSet): List<SetView> {
         val a = b.wish
-        if (list.none { it.setNumber == a.setNumber })
+        if (list.none { it.setNumber == a.setNumber }) {
             return listOf(SetView(setNumber = a.setNumber, quantity = a.quantity, condition = a.condition, storage = a.storageLocation)) + list
+        }
         return list.map { if (it.setNumber == a.setNumber) it.copy(quantity = it.quantity + a.quantity) else it }
     }
 
@@ -48,8 +60,13 @@ internal object LocalApplication {
      * otherwise the stored one would still apply after deleting the last purchase. */
     private fun summarized(s: SetView, b: FollowUp.SetSummary): SetView {
         val agg = b.agg
-        return s.copy(condition = agg.condition, conditions = agg.states, usedCount = agg.used,
-            maxPurchasePrice = agg.highestPurchasePrice, avgPurchasePrice = agg.purchasePriceCut)
+        return s.copy(
+            condition = agg.condition,
+            conditions = agg.states,
+            usedCount = agg.used,
+            maxPurchasePrice = agg.highestPurchasePrice,
+            avgPurchasePrice = agg.purchasePriceCut
+        )
     }
 
     /** The name of the new owner is known only to the next sync; until then the number without a name. */
@@ -62,9 +79,11 @@ internal object LocalApplication {
     fun manualParts(list: List<ManualPartView>, b: Effect): List<ManualPartView> = when (b) {
         is Editing.RecordPart -> partRecorded(list, b)
         is Editing.EditPart -> list.map {
-            if (it.partNumber == b.partNumber && it.colorId == b.colorId && (b.owner == null || it.userId == b.owner))
+            if (it.partNumber == b.partNumber && it.colorId == b.colorId && (b.owner == null || it.userId == b.owner)) {
                 it.copy(quantity = newQuantity(it.quantity, b.change), unitPrice = b.change.unitPrice ?: it.unitPrice)
-            else it
+            } else {
+                it
+            }
         }
         is Editing.DeletePart -> list.filterNot {
             it.partNumber == b.partNumber && it.colorId == b.colorId && (b.owner == null || it.userId == b.owner)
@@ -73,7 +92,15 @@ internal object LocalApplication {
             if (it.partNumber == b.partNumber && it.colorId == b.colorId) it.copy(storage = b.location?.ifBlank { null }) else it
         }
         is FollowUp.PartColor -> recolored(list, b)
-        is FollowUp.LocationRenamed -> list.map { if (b.old.isNotBlank() && it.storage == b.old) it.copy(storage = b.newValue.name) else it }
+        is FollowUp.LocationRenamed -> list.map {
+            if (b.old.isNotBlank() && it.storage == b.old) {
+            it.copy(
+                storage = b.newValue.name
+            )
+        } else {
+            it
+        }
+        }
         is Editing.SetQuantity, is Editing.RecordSet, is Editing.CreateWantedItem,
         is Editing.DeleteWantedItem, is Editing.RecordFigure, is Editing.EditFigure,
         is Editing.DeleteFigure, is FollowUp.SetQuantitySet, is FollowUp.SetLocation, is FollowUp.SetRemoved,
@@ -85,10 +112,15 @@ internal object LocalApplication {
     private fun partRecorded(list: List<ManualPartView>, b: Editing.RecordPart): List<ManualPartView> {
         val a = b.entry
         fun equal(p: ManualPartView) = p.partNumber == a.number && p.colorId == a.colorId
-        if (list.none(::equal))
-            return listOf(ManualPartView(partNumber = a.number, colorId = a.colorId, colorName = a.colorName,
+        if (list.none(::equal)) {
+            return listOf(
+                ManualPartView(
+                    partNumber = a.number, colorId = a.colorId, colorName = a.colorName,
                 colorHex = a.colorHex, quantity = a.quantity, unitPrice = a.unitPrice, condition = a.condition,
-                userId = a.owner, storage = a.storageLocation)) + list
+                userId = a.owner, storage = a.storageLocation
+                )
+            ) + list
+        }
         return list.map { if (equal(it)) it.copy(quantity = it.quantity + a.quantity) else it }
     }
 
@@ -97,28 +129,54 @@ internal object LocalApplication {
             p.partNumber == b.partNumber && p.colorId == color && (b.owner == null || p.userId == b.owner)
         val old = list.firstOrNull { meant(it, b.colorId) } ?: return list
         val target = list.firstOrNull { meant(it, b.newColor) }
-        if (target != null) return list.filterNot { it === old }.map { if (it === target) it.copy(quantity = it.quantity + old.quantity) else it }
+        if (target != null) {
+            return list.filterNot { it === old }.map {
+                if (it === target) {
+                it.copy(
+                quantity = it.quantity + old.quantity
+            )
+            } else {
+                it
+            }
+            }
+        }
         return list.map { if (it === old) it.copy(colorId = b.newColor, colorName = b.colorName, colorHex = b.colorHex) else it }
     }
 
     fun manualMinifigs(list: List<ManualMinifigView>, b: Effect): List<ManualMinifigView> = when (b) {
         is Editing.RecordFigure -> {
             val a = b.entry
-            if (list.any { it.figNumber == a.number })
+            if (list.any { it.figNumber == a.number }) {
                 list.map { if (it.figNumber == a.number) it.copy(quantity = it.quantity + a.quantity) else it }
-            else listOf(ManualMinifigView(figNumber = a.number, blFigNumber = a.blNumber, quantity = a.quantity,
-                unitPrice = a.unitPrice, condition = a.condition, userId = a.owner, storage = a.storageLocation)) + list
+            } else {
+                listOf(
+                    ManualMinifigView(
+                        figNumber = a.number, blFigNumber = a.blNumber, quantity = a.quantity,
+                unitPrice = a.unitPrice, condition = a.condition, userId = a.owner, storage = a.storageLocation
+                    )
+                ) + list
+            }
         }
         is Editing.EditFigure -> list.map {
-            if (it.figNumber == b.figNumber && (b.owner == null || it.userId == b.owner))
+            if (it.figNumber == b.figNumber && (b.owner == null || it.userId == b.owner)) {
                 it.copy(quantity = newQuantity(it.quantity, b.change), unitPrice = b.change.unitPrice ?: it.unitPrice)
-            else it
+            } else {
+                it
+            }
         }
         is Editing.DeleteFigure -> list.filterNot {
             it.figNumber == b.figNumber && (b.owner == null || it.userId == b.owner)
         }
         is FollowUp.MinifigLocation -> list.map { if (it.figNumber == b.figNumber) it.copy(storage = b.location?.ifBlank { null }) else it }
-        is FollowUp.LocationRenamed -> list.map { if (b.old.isNotBlank() && it.storage == b.old) it.copy(storage = b.newValue.name) else it }
+        is FollowUp.LocationRenamed -> list.map {
+            if (b.old.isNotBlank() && it.storage == b.old) {
+            it.copy(
+                storage = b.newValue.name
+            )
+        } else {
+            it
+        }
+        }
         is Editing.SetQuantity, is Editing.RecordSet, is Editing.CreateWantedItem,
         is Editing.DeleteWantedItem, is Editing.RecordPart, is Editing.EditPart,
         is Editing.DeletePart, is FollowUp.SetQuantitySet, is FollowUp.SetLocation, is FollowUp.SetRemoved,

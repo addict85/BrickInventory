@@ -60,15 +60,32 @@ class MonitoringJobsDisplayTest {
         val mon = MonitoringUiState(
             jobs = mapOf(
                 "priceJob" to JobStateView(parts = listOf(TextPartView("pending", mapOf("n" to "4")))),
-                "imgDl" to JobStateView(parts = listOf(TextPartView("imgs_cached", mapOf("n" to "2"), holding = true),
-                    TextPartView("text", mapOf("text" to "CDN 503")))),
+                "imgDl" to JobStateView(
+                    parts = listOf(
+                        TextPartView("imgs_cached", mapOf("n" to "2"), holding = true),
+                    TextPartView("text", mapOf("text" to "CDN 503"))
+                    )
+                ),
             ),
             jobSchedules = mapOf("priceJob" to ScheduleView(type = "daily", time = "07:05")),
         )
-        val uiState = MonitoringState(mon, BackgroundUiState(), ManagementUiState(),
-            mapOf(PrewarmNetwork.WIFI to true, PrewarmNetwork.MOBILE to false, PrewarmNetwork.ROAMING to false), Design.CLASSIC, 0L)
-        val cache = CacheEvents(defaultState = {}, clearStore = {}, network = { _, _ -> }, design = {},
-            cacheDuration = {}, cacheClear = {}, limits = { _, _, _ -> })
+        val uiState = MonitoringState(
+            mon,
+            BackgroundUiState(),
+            ManagementUiState(),
+            mapOf(PrewarmNetwork.WIFI to true, PrewarmNetwork.MOBILE to false, PrewarmNetwork.ROAMING to false),
+            Design.CLASSIC,
+            0L
+        )
+        val cache = CacheEvents(
+            defaultState = {},
+            clearStore = {},
+            network = { _, _ -> },
+            design = {},
+            cacheDuration = {},
+            cacheClear = {},
+            limits = { _, _, _ -> }
+        )
         compose.setContent { BrickInventoryManagerTheme { MonitoringScreen(uiState, actions, cache) } }
         compose.waitForIdle()
     }
@@ -76,9 +93,12 @@ class MonitoringJobsDisplayTest {
     /** Scrolls the list containing [target]; smaller rows next to it scroll along. */
     private fun roleTo(target: SemanticsMatcher) {
         val lists = compose.onAllNodes(hasScrollAction()).fetchSemanticsNodes().size
-        assertTrue("nothing found that scrolls to ${target.description}", (0 until lists).any { i ->
+        assertTrue(
+            "nothing found that scrolls to ${target.description}",
+            (0 until lists).any { i ->
             runCatching { compose.onAllNodes(hasScrollAction())[i].performScrollToNode(target) }.isSuccess
-        })
+        }
+        )
         compose.waitForIdle()
     }
 

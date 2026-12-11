@@ -78,11 +78,20 @@ class SettingsGroupsTest {
         compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
                 SettingsScreen(
-                    uiState = SettingsState(AppUiState(serverUrl = "https://brick.example.org"),
-                        "system", Design.CLASSIC, false, false, false, false,
-                        accountDesign = DesignChoice(Design.CLASSIC, Design.CLASSIC, null)),
-                    actions = none<SettingsActions>(), appearance = none<AppearanceActions>(),
-                    exits = exits, scrollState = rememberScrollState(),
+                    uiState = SettingsState(
+                        AppUiState(serverUrl = "https://brick.example.org"),
+                        "system",
+                        Design.CLASSIC,
+                        false,
+                        false,
+                        false,
+                        false,
+                        accountDesign = DesignChoice(Design.CLASSIC, Design.CLASSIC, null)
+                    ),
+                    actions = none<SettingsActions>(),
+                    appearance = none<AppearanceActions>(),
+                    exits = exits,
+                    scrollState = rememberScrollState(),
                 )
             }
         }

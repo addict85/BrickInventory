@@ -67,25 +67,38 @@ public fun SkeletonRaster(
     // surface loading. The tone comes from skeletonTone (Theme.kt), so the tiles
     // stand out from the background in every theme.
     val gone by rememberInfiniteTransition(label = "skeleton").animateFloat(
-        initialValue = -600f, targetValue = 1800f,
+        initialValue = -600f,
+        targetValue = 1800f,
         animationSpec = infiniteRepeatable(tween(1400, easing = LinearEasing), RepeatMode.Restart),
         label = "skeleton-shimmer",
     )
     val reason = skeletonTone(MaterialTheme.colorScheme)
     val light = skeletonTone(MaterialTheme.colorScheme, 0.04f)
     // Without motion, a calm surface instead of the traveling light.
-    val shimmer = if (movementReduced()) SolidColor(reason) else Brush.linearGradient(listOf(reason, light, reason),
-        start = Offset(gone, 0f), end = Offset(gone + 600f, 600f))
+    val shimmer = if (movementReduced()) {
+        SolidColor(reason)
+    } else {
+        Brush.linearGradient(
+        listOf(reason, light, reason),
+        start = Offset(gone, 0f),
+        end = Offset(gone + 600f, 600f)
+    )
+    }
     LazyVerticalGrid(
         columns = columns,
-        modifier = modifier.fillMaxSize().semantics { contentDescription = loading; liveRegion = LiveRegionMode.Polite },
+        modifier = modifier.fillMaxSize().semantics {
+            contentDescription = loading
+        liveRegion = LiveRegionMode.Polite
+        },
         contentPadding = padding,
         horizontalArrangement = Arrangement.spacedBy(spacing),
         verticalArrangement = Arrangement.spacedBy(spacing),
         userScrollEnabled = false,
     ) {
-        if (headerRow) item(key = "skelett-kopf", span = { GridItemSpan(maxLineSpan) }) {
+        if (headerRow) {
+            item(key = "skelett-kopf", span = { GridItemSpan(maxLineSpan) }) {
             Box(Modifier.fillMaxWidth().height(SKELETON_HEADER).clip(Shapes.card).background(shimmer))
+        }
         }
         items(count, key = { "skelett-$it" }) {
             // Like a card: a surface, with an image and two lines of text as bars inside.

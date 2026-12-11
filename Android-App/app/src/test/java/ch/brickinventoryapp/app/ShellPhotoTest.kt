@@ -104,9 +104,13 @@ class ShellPhotoTest {
         val tab = tabTheBar()
         // The title follows the destination as in the app (ToolsGraph sets nav_more).
         val target by nav.currentBackStackEntryAsState()
-        val title = stringResource(if (target?.destination?.hasRoute<AppTarget.More>() == true) R.string.nav_more else R.string.nav_collection)
+        val title = stringResource(
+            if (target?.destination?.hasRoute<AppTarget.More>() == true) R.string.nav_more else R.string.nav_collection
+        )
         MainScaffold(
-            title = title, navController = nav, bottomNavItems = tab,
+            title = title,
+            navController = nav,
+            bottomNavItems = tab,
             snackbarHostState = snackbar,
             onTabTapped = {},
             pendingChanges = pendingChanges,
@@ -129,29 +133,51 @@ class ShellPhotoTest {
 
     private fun scaffoldPhoto(device: String) {
         val gallery = world.gallery().also { it.loadSets() }
-        studio.show("scaffold", device = device, ready = galleryDone(gallery), condition = { gallery.galleryState.value }) { Scaffold(gallery) }
+        studio.show(
+            "scaffold",
+            device = device,
+            ready = galleryDone(gallery),
+            condition = { gallery.galleryState.value }
+        ) { Scaffold(gallery) }
         studio.photo("scaffold", device = device)
     }
 
     @Test fun scaffoldPhone() = scaffoldPhoto("phone")
+
     @Test fun scaffoldTablet() = scaffoldPhoto("tablet")
 
     /** The switcher Sets | Parts | Minifigures at 200 %: segments, scrollable sideways, no word broken. */
     @Test
     fun scaffoldFont200() {
         val gallery = world.gallery().also { it.loadSets() }
-        studio.show("scaffold-font200", font = 2.0f, ready = galleryDone(gallery),
-            condition = { gallery.galleryState.value }) { Scaffold(gallery) }
+        studio.show(
+            "scaffold-font200",
+            font = 2.0f,
+            ready = galleryDone(gallery),
+            condition = { gallery.galleryState.value }
+        ) { Scaffold(gallery) }
         studio.pause()
         studio.photo("scaffold-font200")
     }
 
     /** The page “More”: all other destinations grouped, with the dot for a new version. */
-    private fun morePhoto(device: String, dark: Boolean, name: String = "more", font: Float = 1f,
-                          language: String? = PhotoStudio.GERMAN) {
+    private fun morePhoto(
+        device: String,
+        dark: Boolean,
+        name: String = "more",
+        font: Float = 1f,
+                          language: String? = PhotoStudio.GERMAN
+    ) {
         val gallery = world.gallery().also { it.loadSets() }
-        studio.show(name, dark = dark, device = device, language = language, font = font, ready = galleryDone(gallery),
-            condition = { gallery.galleryState.value }) { Scaffold(gallery) }
+        studio.show(
+            name,
+            dark = dark,
+            device = device,
+            language = language,
+            font = font,
+            ready = galleryDone(gallery),
+            condition = { gallery.galleryState.value }
+        ) { Scaffold(gallery) }
         // At large font only the selected destination is labelled; the others carry their name as description.
         val more = ctx.getString(R.string.nav_more)
         compose.onNode((hasText(more) or hasContentDescription(more)) and hasClickAction()).performClick()
@@ -160,8 +186,11 @@ class ShellPhotoTest {
     }
 
     @Test fun morePhone() = morePhoto("phone", dark = true)
+
     @Test fun moreTablet() = morePhoto("tablet", dark = false)
+
     @Test fun moreFont200() = morePhoto("phone", dark = false, name = "more-font200", font = 2f)
+
     @Test fun moreEnglish() = morePhoto("phone", dark = false, name = "more-en", language = ENGLISH)
 
     /** The confirmation before sign-out — the same design as when deleting a set. */
@@ -175,7 +204,9 @@ class ShellPhotoTest {
     }
 
     @Test fun logoutDialog() = dialogLogoutPhoto("dialog-logout", true, "phone", 1f)
+
     @Test fun dialogLogoutFont200() = dialogLogoutPhoto("dialog-logout-font200", false, "phone", 2f)
+
     @Test fun dialogLogoutTablet() = dialogLogoutPhoto("dialog-logout", false, "tablet", 1f)
 
     /** The message after deleting with „Rückgängig“ — above the bottom bar, the set already out of the grid. */
@@ -184,8 +215,13 @@ class ShellPhotoTest {
         world.settle("snackbar (geladen)", galleryDone(gallery)) { gallery.galleryState.value }
         gallery.markForDeletion(Examples.SET, "Millennium Falcon")
         val message = SnackbarHostState()
-        studio.show("snackbar", dark = dark, device = device, ready = galleryDone(gallery),
-            condition = { gallery.galleryState.value }) {
+        studio.show(
+            "snackbar",
+            dark = dark,
+            device = device,
+            ready = galleryDone(gallery),
+            condition = { gallery.galleryState.value }
+        ) {
             Scaffold(gallery, snackbar = message)
             LaunchedEffect(Unit) {
                 message.showSnackbar("„Millennium Falcon“ gelöscht", actionLabel = "Rückgängig", duration = SnackbarDuration.Indefinite)
@@ -196,10 +232,12 @@ class ShellPhotoTest {
     }
 
     @Test fun snackbarPhone() = snackbarPhoto("phone", false)
+
     @Test fun snackbarTabletDark() = snackbarPhoto("tablet", true)
 
     /** Without network: hint with state above the list, three changes wait in the outbox. */
     @Test fun offline() = offlinePhoto("offline", 1f)
+
     @Test fun offlineFont200() = offlinePhoto("offline-font200", 2f)
 
     private fun offlinePhoto(name: String, font: Float) {
@@ -214,8 +252,18 @@ class ShellPhotoTest {
     private fun csvRunningPhoto(dark: Boolean, device: String) {
         studio.show("csv-import-running", dark = dark, device = device, wait = false) {
             Column {
-                CsvImportBanner(CsvProgress(done = 37, total = 120, current = "75192-1 Millennium Falcon",
-                    ok = 35, warn = 1, err = 1), running = true, onCancel = {})
+                CsvImportBanner(
+                    CsvProgress(
+                    done = 37,
+                    total = 120,
+                    current = "75192-1 Millennium Falcon",
+                    ok = 35,
+                    warn = 1,
+                    err = 1
+                ),
+                    running = true,
+                    onCancel = {}
+                )
             }
         }
         studio.pause()
@@ -223,30 +271,44 @@ class ShellPhotoTest {
     }
 
     @Test fun csvImportRunningPhone() = csvRunningPhoto(false, "phone")
+
     @Test fun csvImportRunningTabletDark() = csvRunningPhoto(true, "tablet")
 
     /** First contact: the QR code from the web app as the main path, typing folded behind „Ohne QR-Code“. */
     private fun certificatePhoto(dark: Boolean, font: Float) {
         val name = level("dialog-certificate", font)
-        val question = CertificateUnresolved("brick.example.org:443",
+        val question = CertificateUnresolved(
+            "brick.example.org:443",
             "3F:A1:09:7C:22:5D:E8:41:9B:0C:66:D2:7A:13:F4:88:51:2E:C9:07:B6:4D:30:9A:E1:75:2C:68:0F:D3:4B:91",
-            CertificateUnresolved.Kind.FIRST_CONTACT)
+            CertificateUnresolved.Kind.FIRST_CONTACT
+        )
         studio.showDialog(name, dark = dark, font = font) {
-            CertificateDialog(question, userCaEnabled = false, trustOn = { true }, onUserCa = {}, onCancel = {},
-                codeScan = CodeScan(trust = { CodeCheck.FITS_NOT }) { _, _ -> })
+            CertificateDialog(
+                question,
+                userCaEnabled = false,
+                trustOn = { true },
+                onUserCa = {},
+                onCancel = {},
+                codeScan = CodeScan(trust = { CodeCheck.FITS_NOT }) { _, _ -> }
+            )
         }
         studio.dialogPhoto(name, "classic", dark, "phone", font)
     }
 
     @Test fun dialogCertificateLight() = certificatePhoto(false, 1f)
+
     @Test fun dialogCertificateDark() = certificatePhoto(true, 1f)
+
     @Test fun dialogCertificateFont200() = certificatePhoto(false, 2f)
 
     /** The way without a QR code, as it opens behind „Ohne QR-Code“: the field and its instructions. */
     @Test fun dialogCertificateManualLight() {
         val name = "dialog-certificate-manual"
-        val question = CertificateUnresolved("brick.example.org:443",
-            "P6EJfCJd6EGbDGbSehP0iFEuyQe2TTCa4XUsaA/TS5E=", CertificateUnresolved.Kind.FIRST_CONTACT)
+        val question = CertificateUnresolved(
+            "brick.example.org:443",
+            "P6EJfCJd6EGbDGbSehP0iFEuyQe2TTCa4XUsaA/TS5E=",
+            CertificateUnresolved.Kind.FIRST_CONTACT
+        )
         studio.showDialog(name, dark = false, font = 1f) {
             CertificateDialog(question, userCaEnabled = false, trustOn = { true }, onUserCa = {}, onCancel = {})
         }
@@ -256,11 +318,20 @@ class ShellPhotoTest {
     /** Without a known CA: scanning the web app's code first, the manual comparison below it. */
     @Test fun dialogCertificateScanLight() {
         val name = "dialog-certificate-scan"
-        val question = CertificateUnresolved("brick.example.org:443",
-            "P6EJfCJd6EGbDGbSehP0iFEuyQe2TTCa4XUsaA/TS5E=", CertificateUnresolved.Kind.UNKNOWN_CA)
+        val question = CertificateUnresolved(
+            "brick.example.org:443",
+            "P6EJfCJd6EGbDGbSehP0iFEuyQe2TTCa4XUsaA/TS5E=",
+            CertificateUnresolved.Kind.UNKNOWN_CA
+        )
         studio.showDialog(name, dark = false, font = 1f) {
-            CertificateDialog(question, userCaEnabled = true, trustOn = { true }, onUserCa = {}, onCancel = {},
-                codeScan = CodeScan(trust = { CodeCheck.FITS_NOT }) { _, _ -> })
+            CertificateDialog(
+                question,
+                userCaEnabled = true,
+                trustOn = { true },
+                onUserCa = {},
+                onCancel = {},
+                codeScan = CodeScan(trust = { CodeCheck.FITS_NOT }) { _, _ -> }
+            )
         }
         studio.dialogPhoto(name, "classic", false, "phone", 1f)
     }
@@ -269,8 +340,11 @@ class ShellPhotoTest {
     private fun addOfflinePhoto(dark: Boolean, font: Float) {
         val name = level("add-offline", font)
         kotlinx.coroutines.runBlocking {
-            world.t.store.queue.buffer(ch.brickinventoryapp.offline.Editing.RecordSet(
-                ch.brickinventoryapp.model.domain.EntryRequest(setNumber = "10276-1")))
+            world.t.store.queue.buffer(
+                ch.brickinventoryapp.offline.Editing.RecordSet(
+                ch.brickinventoryapp.model.domain.EntryRequest(setNumber = "10276-1")
+            )
+            )
         }
         val gallery = world.gallery().also { it.loadSets() }
         val message = SnackbarHostState()
@@ -285,7 +359,9 @@ class ShellPhotoTest {
     }
 
     @Test fun addOfflineLight() = addOfflinePhoto(false, 1f)
+
     @Test fun addOfflineDark() = addOfflinePhoto(true, 1f)
+
     @Test fun addOfflineFont200() = addOfflinePhoto(false, 2f)
 
     /** The frame around the destination with keyboard focus, here the wishlist on the page “More”. */
@@ -304,7 +380,9 @@ class ShellPhotoTest {
     }
 
     @Test fun focusFrameLight() = focusPhoto(false, 1f)
+
     @Test fun focusFrameDark() = focusPhoto(true, 1f)
+
     @Test fun focusFrameFont200() = focusPhoto(false, 2f)
 
     private fun Examples.World.settle(name: String, ready: () -> Boolean, condition: () -> Any?) =

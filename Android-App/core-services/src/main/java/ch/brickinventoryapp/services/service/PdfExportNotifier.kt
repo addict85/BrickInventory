@@ -32,11 +32,14 @@ internal class AndroidPdfNotifier(context: Context, appLanguage: LocalizedLangua
     }
 
     override fun progress(progress: PdfProgress) {
-        manager.notify(NOTIFICATION_ID, builder(progressText(progress, sentence))
+        manager.notify(
+            NOTIFICATION_ID,
+            builder(progressText(progress, sentence))
             .setOngoing(true)
             .setSilent(true)
             .setProgress(0, 0, true)
-            .build())
+            .build()
+        )
     }
 
     override fun ready() = showFinal(loc.getString(R.string.notif_pdf_done_tap), openPdfIntent())
@@ -53,10 +56,13 @@ internal class AndroidPdfNotifier(context: Context, appLanguage: LocalizedLangua
 
     // A separate ID, so removing the bar leaves it; PartListsCleaner removes it with the file.
     private fun showFinal(text: String, tapIntent: PendingIntent?) {
-        manager.notify(DONE_ID, builder(text)
+        manager.notify(
+            DONE_ID,
+            builder(text)
             .setAutoCancel(true)
             .apply { tapIntent?.let { setContentIntent(it) } }
-            .build())
+            .build()
+        )
     }
 
     private fun builder(text: String) = NotificationCompat.Builder(loc, CHANNEL_ID)

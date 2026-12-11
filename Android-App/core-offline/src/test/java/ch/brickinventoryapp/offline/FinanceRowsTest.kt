@@ -51,47 +51,103 @@ class FinanceRowsTest {
     private fun <T : Any> round(domain: Domain<T>, value: T): T = domain.form.decode(BrickJson, domain.form.encode(BrickJson, value))
 
     private fun m(v: Long) = Money(v)
-    private val purchase = ValuationPurchaseView(id = 4, condition = Condition.USED, quantity = 2, purchasePrice = m(15_000),
+    private val purchase = ValuationPurchaseView(
+        id = 4, condition = Condition.USED, quantity = 2, purchasePrice = m(15_000),
         avgPrice = m(25_000), totalAvg = "5,00", valueTotal = m(50_000), pnlPercent = 3.0,
-        createdAt = Instant.parse("2026-01-01T08:00:00Z"))
+        createdAt = Instant.parse("2026-01-01T08:00:00Z")
+    )
 
-    private val valuation = ValuationView(currency = CurrencyCode.CHF, condition = Condition.USED, cacheTtlHours = 12,
-        purchasePricesForeignCurrency = 2, totals = SumsView("1.00", "2.00", "3.00"), sets = listOf(ValuationSetView(
+    private val valuation = ValuationView(
+        currency = CurrencyCode.CHF,
+        condition = Condition.USED,
+        cacheTtlHours = 12,
+        purchasePricesForeignCurrency = 2,
+        totals = SumsView("1.00", "2.00", "3.00"),
+            sets = listOf(
+                ValuationSetView(
             setNumber = "75192-1", addedAt = Instant.parse("2025-12-24T18:00:00Z"), name = "Falke", year = 2017, quantity = 2,
             imageLocal = "l", imageUrl = "u", avgPrice = m(8_000_123), qtyAvgPrice = m(16_000_246), totalQtyAvg = "1600.02",
             totalAvg = "800.01", valueTotal = m(16_000_000), pnlPercent = 12.5, purchasePrice = m(7_000_000), noPrice = true,
-            acquisitions = listOf(purchase), mixed = true, error = "kein Preis")))
+            acquisitions = listOf(purchase), mixed = true, error = "kein Preis"
+                )
+            )
+    )
 
-    private val profit = ProfitView(currency = CurrencyCode.EUR,
-        totals = GainSumsView(purchase = "700.00", current = "800.00", pnlPercent = 14.3,
+    private val profit = ProfitView(
+        currency = CurrencyCode.EUR,
+        totals = GainSumsView(
+            purchase = "700.00", current = "800.00", pnlPercent = 14.3,
             purchasePricesForeignCurrency = 1, grandTotal = "900.00", positions = 3, positionsValued = 2,
             positionsWithoutMarketPrice = 1, positionsWithoutPurchasePrice = 4, basisCostBasis = "a", basisMarketValue = "b",
-            basisPnlAmount = "c", withoutMarketPriceCostBasis = "d", withoutPurchasePriceMarketValue = "e"),
-        sets = listOf(GainRowView(setNumber = "75192-1", quantity = 2, currentPrice = m(8_000_000), baselinePrice = m(7_000_000),
+            basisPnlAmount = "c", withoutMarketPriceCostBasis = "d", withoutPurchasePriceMarketValue = "e"
+        ),
+        sets = listOf(
+            GainRowView(
+                setNumber = "75192-1", quantity = 2, currentPrice = m(8_000_000), baselinePrice = m(7_000_000),
             pnlAmount = m(1_000_000), pnlPercent = 14.3, baselinePnlPercent = 10.0,
-            tilePrice = m(8_125_000), tilePnlPct = 16.1, tileSource = "bricklink")))
+            tilePrice = m(8_125_000), tilePnlPct = 16.1, tileSource = "bricklink"
+            )
+        )
+    )
 
-    private val parts = PartsValuationView(currency = CurrencyCode.CHF, valueTotal = m(15_000), purchasePricesForeignCurrency = 3,
-        parts = listOf(ManualPartView(id = 5, partNumber = "3001", colorId = 5, quantity = 3, valueTotal = m(15_000),
-            acquisitions = listOf(purchase), storage = "Regal")))
+    private val parts = PartsValuationView(
+        currency = CurrencyCode.CHF,
+        valueTotal = m(15_000),
+        purchasePricesForeignCurrency = 3,
+        parts = listOf(
+            ManualPartView(
+                id = 5,
+                partNumber = "3001",
+                colorId = 5,
+                quantity = 3,
+                valueTotal = m(15_000),
+            acquisitions = listOf(purchase),
+                storage = "Regal"
+            )
+        )
+    )
 
-    private val figures = FiguresValuationView(currency = CurrencyCode.EUR, valueTotal = m(50_000), purchasePricesForeignCurrency = 1,
-        figs = listOf(ManualMinifigView(id = 6, figNumber = "sw0002", figName = "Leia", quantity = 1, avgPrice = m(50_000))))
+    private val figures = FiguresValuationView(
+        currency = CurrencyCode.EUR,
+        valueTotal = m(50_000),
+        purchasePricesForeignCurrency = 1,
+        figs = listOf(ManualMinifigView(id = 6, figNumber = "sw0002", figName = "Leia", quantity = 1, avgPrice = m(50_000)))
+    )
 
     /** Every field with a value of its own, so a swapped or lost field shows. */
-    private fun overview(period: String, value: Long) = PeriodOverview(period, FinanceOverviewView(
+    private fun overview(period: String, value: Long) = PeriodOverview(
+        period,
+        FinanceOverviewView(
         asOf = Instant.parse("2026-11-28T10:00:00Z"), currency = CurrencyCode.CHF, pricesOldestAt = Instant.parse("2026-11-26T06:00:00Z"),
-        cards = OverviewCardsView(m(1_000_001), m(value), m(3_000_003), 21.8, m(4_000_004), m(5_000_005), costPartial = true, valuePartial = false),
+        cards = OverviewCardsView(
+            m(1_000_001),
+            m(value),
+            m(3_000_003),
+            21.8,
+            m(4_000_004),
+            m(5_000_005),
+            costPartial = true,
+            valuePartial = false
+        ),
         positions = OverviewPositionsView(11, 4, 6, 1, 2, 3),
         excluded = OverviewExcludedView(m(6_000_006), m(7_000_007)),
         sections = OverviewSectionsView(SectionSumView(m(1), m(2)), SectionSumView(m(3), m(4)), SectionSumView(m(5), m(6))),
         priceRange = PriceRangeView(m(8), m(9), m(10)),
-        chart = OverviewChartView("max", monthly = true, enoughHistory = true,
-            points = listOf(ChartPointView(Instant.parse("2026-09-04T00:00:00Z"), m(11), 0.0, 0.4), ChartPointView(Instant.parse("2026-11-28T00:00:00Z"), m(12), 1.0, 0.7)),
+        chart = OverviewChartView(
+            "max",
+            monthly = true,
+            enoughHistory = true,
+            points = listOf(
+                ChartPointView(Instant.parse("2026-09-04T00:00:00Z"), m(11), 0.0, 0.4),
+                ChartPointView(Instant.parse("2026-11-28T00:00:00Z"), m(12), 1.0, 0.7)
+            ),
             xTicks = listOf(TimeTickView(Instant.parse("2026-10-01T00:00:00Z"), 0.32, monthly = true)),
             yTicks = listOf(ValueTickView(m(13), 0.0), ValueTickView(m(14), 1.0)),
             referenceLine = ValueTickView(m(15), 0.06),
-            change = ChartChangeView(9.64, Instant.parse("2026-09-04T00:00:00Z"), m(16), m(17)))))
+            change = ChartChangeView(9.64, Instant.parse("2026-09-04T00:00:00Z"), m(16), m(17))
+        )
+        )
+    )
 
     @Test
     fun `every field of the finance compartments survives the store`() {

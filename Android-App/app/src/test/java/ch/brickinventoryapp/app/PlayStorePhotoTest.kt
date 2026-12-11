@@ -72,8 +72,13 @@ class PlayStorePhotoTest {
     @Composable
     private fun Framed(start: Any, title: Int, content: @Composable () -> Unit) {
         val nav = rememberNavController()
-        MainScaffold(title = stringResource(title), navController = nav, bottomNavItems = tabTheBar(),
-            snackbarHostState = remember { SnackbarHostState() }, onTabTapped = {}) {
+        MainScaffold(
+            title = stringResource(title),
+            navController = nav,
+            bottomNavItems = tabTheBar(),
+            snackbarHostState = remember { SnackbarHostState() },
+            onTabTapped = {}
+        ) {
             NavHost(nav, startDestination = start) {
                 composable<CollectionTarget.Gallery> { Box { content() } }
                 composable<FinanceTarget.Finance> { Box { content() } }
@@ -83,20 +88,33 @@ class PlayStorePhotoTest {
         }
     }
 
-    private fun take(file: String, device: String, dark: Boolean = false, ready: () -> Boolean, condition: () -> Any?,
-                     content: @Composable () -> Unit) {
+    private fun take(
+        file: String,
+        device: String,
+        dark: Boolean = false,
+        ready: () -> Boolean,
+        condition: () -> Any?,
+                     content: @Composable () -> Unit
+    ) {
         assumeTrue("only with -Pplaystore=true", System.getProperty("playstore") == "true")
         studio.show(file, dark = dark, device = device, ready = ready, condition = condition, content = content)
         studio.pause()
-        compose.onRoot().captureRoboImage("../playstore/${device.removePrefix("store-")}/$file.png",
-            roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record))
+        compose.onRoot().captureRoboImage(
+            "../playstore/${device.removePrefix("store-")}/$file.png",
+            roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record)
+        )
     }
 
     private fun collection(device: String, file: String, dark: Boolean = false) {
         val vm = world.gallery().also { it.loadSets() }
         val entry = world.entry()
-        take(file, device, dark, ready = { vm.galleryState.value.let { it.sets.isNotEmpty() && it.stats != null && !it.fetch.loading } },
-            condition = { vm.galleryState.value }) {
+        take(
+            file,
+            device,
+            dark,
+            ready = { vm.galleryState.value.let { it.sets.isNotEmpty() && it.stats != null && !it.fetch.loading } },
+            condition = { vm.galleryState.value }
+        ) {
             Framed(CollectionTarget.Gallery, R.string.nav_collection) {
                 GalleryRoute(vm = vm, entryVm = entry, imageLoader = images, onScanBarcode = {}, onSetClick = {})
             }
@@ -105,8 +123,13 @@ class PlayStorePhotoTest {
 
     private fun finances(device: String, file: String, dark: Boolean = false) {
         val vm = world.finances()
-        take(file, device, dark, ready = { vm.financeState.value.let { it.valuation != null && it.figsValuation != null } },
-            condition = { vm.financeState.value }) {
+        take(
+            file,
+            device,
+            dark,
+            ready = { vm.financeState.value.let { it.valuation != null && it.figsValuation != null } },
+            condition = { vm.financeState.value }
+        ) {
             Framed(FinanceTarget.Finance, R.string.nav_finance) { FinanceRoute(vm = vm, imageLoader = images) }
         }
     }
@@ -115,7 +138,14 @@ class PlayStorePhotoTest {
         val vm = world.wantedList()
         take(file, device, ready = { vm.wantedState.value.wantedItem.isNotEmpty() }, condition = { vm.wantedState.value }) {
             Framed(CollectionTarget.Wanted, R.string.nav_wanted) {
-                WantedRoute(vm = vm, imageLoader = images, sideBySide = device != PHONE, onScan = {}, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules)
+                WantedRoute(
+                    vm = vm,
+                    imageLoader = images,
+                    sideBySide = device != PHONE,
+                    onScan = {},
+                    onOpenSingle = { _, _ -> },
+                    addresses = NetworkAddressRules
+                )
             }
         }
     }
@@ -126,18 +156,27 @@ class PlayStorePhotoTest {
         }
 
     @Test fun phoneCollection() = collection(PHONE, "1-collection")
+
     @Test fun phoneFinances() = finances(PHONE, "2-finances")
+
     @Test fun phoneWanted() = wanted(PHONE, "3-wanted")
+
     @Test fun phoneCollectionDark() = collection(PHONE, "4-collection-dark", dark = true)
+
     @Test fun phoneFinancesDark() = finances(PHONE, "5-finances-dark", dark = true)
+
     @Test fun phoneMoreDark() = more(PHONE, "6-more-dark")
 
     @Test fun tablet7Collection() = collection(TABLET_7, "1-collection")
+
     @Test fun tablet7Finances() = finances(TABLET_7, "2-finances")
+
     @Test fun tablet7Wanted() = wanted(TABLET_7, "3-wanted")
 
     @Test fun tablet10Collection() = collection(TABLET_10, "1-collection")
+
     @Test fun tablet10Finances() = finances(TABLET_10, "2-finances")
+
     @Test fun tablet10CollectionDark() = collection(TABLET_10, "3-collection-dark", dark = true)
 
     private companion object {

@@ -77,8 +77,12 @@ class PriceComparisonActionTest {
     }
 
     private fun scan(source: ScannerOrigin) {
-        val state = BarcodeDialogState(AppUiState(), ScopeUiState(),
-            BarcodeUiState(result = "75192-1", setName = "Millennium Falcon", source = source), StorageUiState())
+        val state = BarcodeDialogState(
+            AppUiState(),
+            ScopeUiState(),
+            BarcodeUiState(result = "75192-1", setName = "Millennium Falcon", source = source),
+            StorageUiState()
+        )
         val images = ImageLoader.Builder(ctx).build()
         compose.setContent { BrickInventoryManagerTheme { BarcodeResultDialog(state, NoEntry, images, addresses = NetworkAddressRules) } }
         compose.waitForIdle()
@@ -109,14 +113,25 @@ class PriceComparisonActionTest {
 
     @Test
     fun `the set detail opens the comparison the server named`() {
-        val falcon = SetView("75192-1", name = "Millennium Falcon",
-            priceComparisonUrl = "https://www.toppreise.ch/produktsuche?q=LEGO+75192+Millennium+Falcon")
+        val falcon = SetView(
+            "75192-1",
+            name = "Millennium Falcon",
+            priceComparisonUrl = "https://www.toppreise.ch/produktsuche?q=LEGO+75192+Millennium+Falcon"
+        )
         val uiState = SetDetailState(AppUiState(), SetDetailUiState(setDetail = falcon), StorageUiState())
         val images = ImageLoader.Builder(ctx).build()
         compose.setContent {
             BrickInventoryManagerTheme {
-                SetDetailScreen(setNumber = "75192-1", uiState = uiState, actions = NoDetail,
-                    serverUrl = "", imageLoader = images, onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
+                SetDetailScreen(
+                    setNumber = "75192-1",
+                    uiState = uiState,
+                    actions = NoDetail,
+                    serverUrl = "",
+                    imageLoader = images,
+                    onBack = {},
+                    onDelete = {},
+                    addresses = NetworkAddressRules
+                )
             }
         }
         compose.waitForIdle()

@@ -58,8 +58,12 @@ class TrashConfirmationTest {
         compose.setContent {
             BrickInventoryManagerTheme {
                 Column {
-                    TrashCard(TrashUiState(fetch = Load.Data(Unit), entries = entries), onRestore = {},
-                        onDelete = { deleted += it }, onEmpty = { emptied++ })
+                    TrashCard(
+                        TrashUiState(fetch = Load.Data(Unit), entries = entries),
+                        onRestore = {},
+                        onDelete = { deleted += it },
+                        onEmpty = { emptied++ }
+                    )
                 }
             }
         }

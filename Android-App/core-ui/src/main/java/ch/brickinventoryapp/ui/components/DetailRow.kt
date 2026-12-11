@@ -40,8 +40,15 @@ public fun LabelAndValue(
     } else {
         Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(name, color = labelColor, style = style, modifier = Modifier.weight(1f))
-            Text(value, fontWeight = valueWeight, style = valueStyle, color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1, softWrap = false, modifier = Modifier.padding(start = Spacing.large))
+            Text(
+                value,
+                fontWeight = valueWeight,
+                style = valueStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.padding(start = Spacing.large)
+            )
         }
     }
 }

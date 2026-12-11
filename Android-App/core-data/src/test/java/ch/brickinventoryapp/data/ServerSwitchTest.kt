@@ -59,8 +59,11 @@ class ServerSwitchTest {
     @Volatile private var lateResponse: () -> MockResponse = { MockResponse().setResponseCode(401).setBody("{}") }
 
     private val limit = TokenLimit()
+
     @Volatile private var url = ""
+
     @Volatile private var token = ""
+
     @Volatile private var origin: String? = null
 
     private val situation = object : AccessState {
@@ -88,24 +91,41 @@ class ServerSwitchTest {
         b.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest) = MockResponse().setBody("""{"success":true}""")
         }
-        a.start(); b.start()
+        a.start()
+        b.start()
         url = address(a)
     }
 
     @After
     fun tearDown() {
-        a.shutdown(); b.shutdown()
+        a.shutdown()
+        b.shutdown()
     }
 
     /** Like saveServerUrl() with a different origin and then saveAuthToken(). */
     private fun switchAndLogIn(target: MockWebServer, newToken: String) = runBlocking {
-        limit.write { url = address(target); token = ""; origin = null }
-        limit.write { origin = NetworkPolicy.origin(address(target)); token = newToken }
+        limit.write {
+            url = address(target)
+        token = ""
+        origin = null
+        }
+        limit.write {
+            origin = NetworkPolicy.origin(address(target))
+        token = newToken
+        }
     }
 
     private fun client(rotation: RotationReason? = null) = OkHttpClient.Builder()
-        .addInterceptor(ServerGuard(situation, true, development = true, sessionExpired = { expired.incrementAndGet() },
-            rotation = rotation, rightsRevoked = { revoked.incrementAndGet() }))
+        .addInterceptor(
+            ServerGuard(
+                situation,
+                true,
+                development = true,
+                sessionExpired = { expired.incrementAndGet() },
+            rotation = rotation,
+                rightsRevoked = { revoked.incrementAndGet() }
+            )
+        )
         .readTimeout(10, TimeUnit.SECONDS).build()
 
     /** Sends [request] to A, switches meanwhile and returns the status. */
@@ -134,7 +154,8 @@ class ServerSwitchTest {
 
     @Test
     fun `a swap after the switch does not send the new server's token to the old one`() {
-        token = "TOKEN-VON-A"; origin = NetworkPolicy.origin(address(a))
+        token = "TOKEN-VON-A"
+        origin = NetworkPolicy.origin(address(a))
         lateResponse = { MockResponse().setResponseCode(401).setBody("""{"code":"token_rotation_required"}""") }
         val swapping = TokenSwap(
             state = { TokenStatus(token, origin, limit.generation) },
@@ -144,8 +165,11 @@ class ServerSwitchTest {
             // The test waits for needed(); due() would not need an own scope.
             background = CoroutineScope(Job()),
         )
-        val status = duringOfSwitch(client(swapping), Request.Builder().url(a.url("/api/v2/sets"))
-            .post("geheim".toRequestBody()).build()) {
+        val status = duringOfSwitch(
+            client(swapping),
+            Request.Builder().url(a.url("/api/v2/sets"))
+            .post("geheim".toRequestBody()).build()
+        ) {
             switchAndLogIn(b, "TOKEN-VON-B")
         }
         assertEquals(401, status)
@@ -154,7 +178,8 @@ class ServerSwitchTest {
 
     @Test
     fun `a 401 or 403 of the old server does not end the new session`() {
-        token = "TOKEN-VON-A"; origin = NetworkPolicy.origin(address(a))
+        token = "TOKEN-VON-A"
+        origin = NetworkPolicy.origin(address(a))
         lateResponse = { MockResponse().setResponseCode(401).setBody("""{"code":"token_invalid"}""") }
         duringOfSwitch(client(), Request.Builder().url(a.url("/api/v2/sets")).build()) {
             switchAndLogIn(b, "TOKEN-VON-B")
@@ -164,9 +189,11 @@ class ServerSwitchTest {
         // Counterpart without switch: the same 401 signs out, a 403 only_admins pulls rights along.
         token = "TOKEN-VON-B"
         b.dispatcher = object : Dispatcher() {
-            override fun dispatch(request: RecordedRequest) = if (request.path.orEmpty().startsWith("/api/v2/admin"))
+            override fun dispatch(request: RecordedRequest) = if (request.path.orEmpty().startsWith("/api/v2/admin")) {
                 MockResponse().setResponseCode(403).setBody("""{"code":"admins_only"}""")
-            else MockResponse().setResponseCode(401).setBody("""{"code":"token_invalid"}""")
+            } else {
+                MockResponse().setResponseCode(401).setBody("""{"code":"token_invalid"}""")
+            }
         }
         client().newCall(Request.Builder().url(b.url("/api/v2/sets")).build()).execute().close()
         client().newCall(Request.Builder().url(b.url("/api/v2/admin/x")).build()).execute().close()
@@ -176,7 +203,8 @@ class ServerSwitchTest {
 
     @Test
     fun `a 403 only_admins of the old server takes no rights from the new session`() {
-        token = "TOKEN-VON-A"; origin = NetworkPolicy.origin(address(a))
+        token = "TOKEN-VON-A"
+        origin = NetworkPolicy.origin(address(a))
         lateResponse = { MockResponse().setResponseCode(403).setBody("""{"code":"admins_only"}""") }
         duringOfSwitch(client(), Request.Builder().url(a.url("/api/v2/admin/x")).build()) {
             switchAndLogIn(b, "TOKEN-VON-B")
@@ -188,7 +216,12 @@ class ServerSwitchTest {
     fun `after signing in to the same server a request without a token still reaches for it`() {
         // The race the reaching-for exists for: the same origin, new generation.
         val status = duringOfSwitch(client(), Request.Builder().url(a.url("/api/v2/settings/theme")).build()) {
-            runBlocking { limit.write { origin = NetworkPolicy.origin(address(a)); token = "TOKEN-VON-A" } }
+            runBlocking {
+                limit.write {
+                origin = NetworkPolicy.origin(address(a))
+            token = "TOKEN-VON-A"
+            }
+            }
         }
         assertEquals(listOf(null, "Bearer TOKEN-VON-A"), sentAuthorization.toList())
         assertEquals(401, status)

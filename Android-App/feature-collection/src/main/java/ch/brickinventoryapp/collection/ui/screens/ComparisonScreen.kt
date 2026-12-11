@@ -67,8 +67,11 @@ internal fun ComparisonScreen(state: ComparisonUiState, actions: ComparisonActio
             ComparisonToolbar(state, actions)
             // The same hint as every empty state in the app (icon on a round surface).
             StateHint {
-                HintText(Icons.Default.Search,
-                    stringResource(R.string.comparison_title), stringResource(R.string.comparison_hint))
+                HintText(
+                    Icons.Default.Search,
+                    stringResource(R.string.comparison_title),
+                    stringResource(R.string.comparison_hint)
+                )
             }
         }
         SnackbarHost(messages, Modifier.align(Alignment.BottomCenter))
@@ -78,7 +81,10 @@ internal fun ComparisonScreen(state: ComparisonUiState, actions: ComparisonActio
 @Composable
 private fun ComparisonToolbar(state: ComparisonUiState, actions: ComparisonActions) {
     val keyboard = LocalSoftwareKeyboardController.current
-    val search = { keyboard?.hide(); actions.search() }
+    val search = {
+        keyboard?.hide()
+    actions.search()
+    }
     Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 2.dp) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
@@ -113,8 +119,10 @@ private fun ComparisonSearchField(text: String, actions: ComparisonActions, sear
         trailingIcon = {
             // `cd_search_clear`, not `comparison_clear`: TalkBack read the latter as "destroy". Not a
             // `SearchField`, because it needs the keyboard's search key.
-            if (text.isNotEmpty()) WithTooltip(stringResource(R.string.cd_search_clear)) {
+            if (text.isNotEmpty()) {
+                WithTooltip(stringResource(R.string.cd_search_clear)) {
                 IconButton(onClick = actions::clearSearch) { Icon(Icons.Default.Clear, stringResource(R.string.cd_search_clear)) }
+            }
             }
         },
         modifier = modifier,

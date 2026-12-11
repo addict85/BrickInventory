@@ -162,8 +162,11 @@ class ForeignEntryTest {
         assertEquals("content", target.data?.scheme)
         assertTrue("without read permission no app opens the file", (target.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0)
         val provider = ctx.packageManager.resolveContentProvider(target.data!!.authority!!, 0)
-        assertEquals("the Uri points to the manifest's parts list provider",
-            PartListsProvider::class.java.name, provider?.name)
+        assertEquals(
+            "the Uri points to the manifest's parts list provider",
+            PartListsProvider::class.java.name,
+            provider?.name
+        )
         assertFalse("the parts list provider is exported", provider!!.exported)
     }
 }

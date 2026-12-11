@@ -55,9 +55,17 @@ class BarcodeDialogOriginTest {
 
     private fun show(source: ScannerOrigin): Recorder {
         val actions = Recorder()
-        val state = BarcodeDialogState(AppUiState(), ScopeUiState(),
-            BarcodeUiState(result = "75192-1", setName = "Millennium Falcon", imageUrl = "https://example.org/75192-1.png",
-                source = source), StorageUiState())
+        val state = BarcodeDialogState(
+            AppUiState(),
+            ScopeUiState(),
+            BarcodeUiState(
+                result = "75192-1",
+                setName = "Millennium Falcon",
+                imageUrl = "https://example.org/75192-1.png",
+                source = source
+            ),
+                    StorageUiState()
+        )
         val images = coil3.ImageLoader.Builder(ctx).build()
         compose.setContent { BrickInventoryManagerTheme { BarcodeResultDialog(state, actions, images, addresses = NetworkAddressRules) } }
         compose.waitForIdle()

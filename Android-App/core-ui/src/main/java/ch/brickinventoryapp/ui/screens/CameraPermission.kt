@@ -116,14 +116,23 @@ public fun CameraPermissionHint(
 ) {
     Box(Modifier.fillMaxSize(), Alignment.Center) {
         Column(Modifier.padding(Spacing.large), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(stringResource(R.string.scanner_camera_needed),
-                color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Text(
+                stringResource(R.string.scanner_camera_needed),
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
             Spacer(Modifier.height(Spacing.small))
             Text(purpose, color = Color.White, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
             if (denied) {
                 Spacer(Modifier.height(Spacing.small))
-                Text(stringResource(R.string.scanner_camera_locked), Modifier.announce(),
-                    color = Color.White, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                Text(
+                    stringResource(R.string.scanner_camera_locked),
+                    Modifier.announce(),
+                    color = Color.White,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center
+                )
             }
             Spacer(Modifier.height(Spacing.medium))
             Button(onClick = onAllow) {
@@ -159,7 +168,8 @@ public fun CameraOverlay(
             Text(
                 hint,
                 Modifier.padding(horizontal = 18.dp, vertical = 10.dp).announce(),
-                color = Color.White, style = MaterialTheme.typography.bodyMedium,
+                color = Color.White,
+                style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
             )
         }

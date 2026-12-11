@@ -35,7 +35,11 @@ public fun changeForSet(
     date: String? = null,
     ownerUserId: Int? = null,
 ): UpdateAcquisitionRequest = UpdateAcquisitionRequest(
-    purchasePrice = price, condition = condition, quantity = quantity, date = date, ownerUserId = ownerUserId,
+    purchasePrice = price,
+    condition = condition,
+    quantity = quantity,
+    date = date,
+    ownerUserId = ownerUserId,
 )
 
 /** For parts and minifigures: the price goes as `unit_price`. See [changeForSet]. */
@@ -46,7 +50,11 @@ public fun changeForPiece(
     date: String? = null,
     ownerUserId: Int? = null,
 ): UpdateAcquisitionRequest = UpdateAcquisitionRequest(
-    unitPrice = price, condition = condition, quantity = quantity, date = date, ownerUserId = ownerUserId,
+    unitPrice = price,
+    condition = condition,
+    quantity = quantity,
+    date = date,
+    ownerUserId = ownerUserId,
 )
 
 /** A location in the supply as the store keeps it: [default] is the star the server sends next to the list. */

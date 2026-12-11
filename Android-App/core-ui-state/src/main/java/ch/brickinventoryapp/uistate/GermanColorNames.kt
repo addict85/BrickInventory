@@ -22,7 +22,11 @@ public object GermanColorNames {
                 if (!append) sb.append(' ')
                 continue
             }
-            if (t == "-") { sb.append('-'); append = false; continue }
+            if (t == "-") {
+                sb.append('-')
+            append = false
+            continue
+            }
             sb.append(if (append) t.replaceFirstChar { it.lowercaseChar() } else t)
             append = t in ColorWords.prefixes
         }

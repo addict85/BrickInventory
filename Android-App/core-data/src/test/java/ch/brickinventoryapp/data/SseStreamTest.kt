@@ -70,8 +70,11 @@ class SseStreamTest {
     @Test
     fun `an unreadable event ends the stream visibly`() {
         // The second event is no JSON; the third must no longer arrive.
-        server.enqueue(response(
-            "data: {\"status\":\"running\"}\n\ndata: das ist kein json\n\ndata: {\"status\":\"done\"}\n\n"))
+        server.enqueue(
+            response(
+            "data: {\"status\":\"running\"}\n\ndata: das ist kein json\n\ndata: {\"status\":\"done\"}\n\n"
+        )
+        )
 
         val events = collect(sseStream(client, request()) { status(it) })
 
@@ -94,8 +97,10 @@ class SseStreamTest {
     @Test
     fun `a stream that breaks off after opening ends as StreamFailed without a crash`() {
         // Content-Length promises more than arrives: the read fails after onOpen, with the stripped response.
-        server.enqueue(response("data: {\"status\":\"running\"}\n\n" + ": padding\n".repeat(200))
-            .setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY))
+        server.enqueue(
+            response("data: {\"status\":\"running\"}\n\n" + ": padding\n".repeat(200))
+            .setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY)
+        )
         val uncaught = mutableListOf<Throwable>()
         val before = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { _, e -> synchronized(uncaught) { uncaught += e } }
@@ -113,8 +118,11 @@ class SseStreamTest {
 
     @Test
     fun `the CSV client reports an unreadable event as Failed`() {
-        server.enqueue(response(
-            "data: {\"success\":true,\"status\":\"running\",\"total\":3,\"done\":1,\"error\":null}\n\ndata: [kaputt\n\n"))
+        server.enqueue(
+            response(
+            "data: {\"success\":true,\"status\":\"running\",\"total\":3,\"done\":1,\"error\":null}\n\ndata: [kaputt\n\n"
+        )
+        )
         val events = collect(CsvImportSseClient(TestApi.redirected(server), json).stream())
 
         assertEquals(1, (events[0] as CsvImportSseClient.Event.Status).status.done)

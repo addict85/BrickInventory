@@ -25,8 +25,10 @@ import java.util.concurrent.atomic.AtomicBoolean
 public interface AccessState {
     public fun serverUrl(): String
     public fun token(): String
+
     /** The origin the token is bound to; null means: send to no server. */
     public fun tokenOrigin(): String?
+
     /**
      * Counts sign-in, sign-out and server changes (data/TokenLimit). Read
      * before the token and compared afterwards: what a response triggers only
@@ -45,6 +47,7 @@ public const val PLACEHOLDER_BASE: String = "http://localhost:3000/"
  */
 public interface RotationReason {
     public fun due(oldToken: String)
+
     /** Only a token with [origin] and from [generation]; a newer one belongs to another session. */
     public fun needed(oldToken: String, origin: String?, generation: Long): String?
 }
@@ -56,8 +59,13 @@ private const val ROTATIONS_PATH = "/${ApiAddresses.ROTATE_TOKEN}"
  * A 401 with these codes means "confirmation wrong or missing", not "token
  * invalid": the dialog asks for the password again instead of signing out.
  */
-private val CONFIRMATION_NEEDED = setOf(ErrorCode.CURRENT_PASSWORD_WRONG, ErrorCode.CURRENT_PASSWORD_REQUIRED,
-    ErrorCode.SECOND_FACTOR_WRONG, ErrorCode.SECOND_FACTOR_NEEDED, ErrorCode.PASSKEY_INVALID)
+private val CONFIRMATION_NEEDED = setOf(
+    ErrorCode.CURRENT_PASSWORD_WRONG,
+    ErrorCode.CURRENT_PASSWORD_REQUIRED,
+    ErrorCode.SECOND_FACTOR_WRONG,
+    ErrorCode.SECOND_FACTOR_NEEDED,
+    ErrorCode.PASSKEY_INVALID
+)
 
 /**
  * Token, language and the plain-text ban for every request of the server clients. A request without TLS stops
@@ -179,8 +187,13 @@ public class ServerGuard(
      * with the new token; "faellig" only triggers the rotation. Both only for the session the
      * request went out in. Returns the response the caller gets.
      */
-    private fun exchanged(chain: Interceptor.Chain, jobRun: JobRun, basis: String, swapping: RotationReason,
-                          sameSession: () -> Boolean): Response {
+    private fun exchanged(
+        chain: Interceptor.Chain,
+        jobRun: JobRun,
+        basis: String,
+        swapping: RotationReason,
+                          sameSession: () -> Boolean
+    ): Response {
         val old = jobRun.sent.header("Authorization")?.removePrefix("Bearer ")?.trim()
         if (jobRun.response.code == 401) {
             if (errorCode(jobRun.response) != ErrorCode.TOKEN_ROTATION_NEEDED) return jobRun.response
@@ -263,7 +276,10 @@ internal fun nextRedirect(request: Request, response: Response, basePath: String
     if (response.code !in setOf(301, 302, 303, 307, 308)) return null
     val target = response.header("Location")?.let(request.url::resolve) ?: return null
     if (target.scheme != request.url.scheme || !target.host.equals(request.url.host, ignoreCase = true) ||
-        target.port != request.url.port) return null
+        target.port != request.url.port
+    ) {
+        return null
+    }
     if (basePath.isNotEmpty() && target.encodedPath != basePath && !target.encodedPath.startsWith("$basePath/")) return null
     val newValue = request.newBuilder().url(target)
     val keep = response.code == 307 || response.code == 308 || request.method == "GET" || request.method == "HEAD"

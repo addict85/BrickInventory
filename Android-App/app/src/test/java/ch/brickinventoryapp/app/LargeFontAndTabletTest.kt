@@ -126,19 +126,28 @@ class LargeFontAndTabletTest {
     /** The text node with exactly [text] (not a field that carries it as a placeholder). */
     private fun textNode(text: String): SemanticsNode =
         compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes()
-            .first { n -> n.config.getOrNull(SemanticsProperties.EditableText) == null &&
-                n.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null }
+            .first { n ->
+                n.config.getOrNull(SemanticsProperties.EditableText) == null &&
+                n.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null
+            }
 
     private fun wholeOneRow(text: String, where: String) {
         val t = layout(textNode(text))
-        assertTrue("$where: “$text” stands in ${t.lineCount} lines, visible up to " +
+        assertTrue(
+            "$where: “$text” stands in ${t.lineCount} lines, visible up to " +
             "${t.getLineEnd(t.lineCount - 1, visibleEnd = true)}/${text.length}",
-            t.lineCount == 1 && !t.isLineEllipsized(0) && t.getLineEnd(0, visibleEnd = true) == text.length)
+            t.lineCount == 1 && !t.isLineEllipsized(0) && t.getLineEnd(0, visibleEnd = true) == text.length
+        )
     }
 
     private val fiveTargets by lazy {
-        listOf(CollectionTarget.Gallery to R.string.nav_collection, FinanceTarget.Finance to R.string.nav_finance,
-            CollectionTarget.Wanted to R.string.nav_wanted, CatalogTarget.Catalog to R.string.nav_catalog, AppTarget.More to R.string.nav_more)
+        listOf(
+            CollectionTarget.Gallery to R.string.nav_collection,
+            FinanceTarget.Finance to R.string.nav_finance,
+            CollectionTarget.Wanted to R.string.nav_wanted,
+            CatalogTarget.Catalog to R.string.nav_catalog,
+            AppTarget.More to R.string.nav_more
+        )
             .map { (target, text) -> target to ctx.getString(text) }
     }
 
@@ -146,8 +155,10 @@ class LargeFontAndTabletTest {
     private fun visibleLabels(targets: List<Pair<Any, String>>): List<String> = targets.map { it.second }.filter { text ->
         val visible = compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes()
             .any { it.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null }
-        if (!visible) compose.onNode(androidx.compose.ui.test.hasContentDescription(text) and androidx.compose.ui.test.hasClickAction())
+        if (!visible) {
+            compose.onNode(androidx.compose.ui.test.hasContentDescription(text) and androidx.compose.ui.test.hasClickAction())
             .fetchSemanticsNode("„$text“ has neither label nor name")
+        }
         visible
     }
 
@@ -167,7 +178,9 @@ class LargeFontAndTabletTest {
                 targets.map { (target, text) -> Tab(target, { Icon(Icons.Default.ViewInAr, null) }, text) }
             }
             MainScaffold(
-                title = "Titel", navController = nav, bottomNavItems = tab,
+                title = "Titel",
+                navController = nav,
+                bottomNavItems = tab,
                 snackbarHostState = remember { SnackbarHostState() },
                 onTabTapped = {},
             ) {
@@ -193,14 +206,20 @@ class LargeFontAndTabletTest {
     private fun everyLabelled(language: String) {
         RuntimeEnvironment.setQualifiers("$language-w411dp-h891dp-port-xxhdpi")
         val r = ApplicationProvider.getApplicationContext<Context>()
-        val targets = listOf(CollectionTarget.Gallery to R.string.nav_collection, FinanceTarget.Finance to R.string.nav_finance,
-            CatalogTarget.Catalog to R.string.nav_catalog, CollectionTarget.Wanted to R.string.nav_wanted,
-            AppTarget.More to R.string.nav_more).map { (target, text) -> target to r.getString(text) }
+        val targets = listOf(
+            CollectionTarget.Gallery to R.string.nav_collection,
+            FinanceTarget.Finance to R.string.nav_finance,
+            CatalogTarget.Catalog to R.string.nav_catalog,
+            CollectionTarget.Wanted to R.string.nav_wanted,
+            AppTarget.More to R.string.nav_more
+        ).map { (target, text) -> target to r.getString(text) }
         show {
             val nav = rememberNavController()
             val tab = remember { targets.map { (target, text) -> Tab(target, { Icon(Icons.Default.ViewInAr, null) }, text) } }
             MainScaffold(
-                title = "Titel", navController = nav, bottomNavItems = tab,
+                title = "Titel",
+                navController = nav,
+                bottomNavItems = tab,
                 snackbarHostState = remember { SnackbarHostState() },
                 onTabTapped = {},
             ) {
@@ -225,7 +244,9 @@ class LargeFontAndTabletTest {
                 targets.map { (target, text) -> Tab(target, { Icon(Icons.Default.ViewInAr, null) }, text) }
             }
             MainScaffold(
-                title = "Titel", navController = nav, bottomNavItems = tab,
+                title = "Titel",
+                navController = nav,
+                bottomNavItems = tab,
                 snackbarHostState = remember { SnackbarHostState() },
                 onTabTapped = {},
             ) {
@@ -256,8 +277,13 @@ class LargeFontAndTabletTest {
      */
     @Test
     fun `tab bar never shrinks below the normal font size`() {
-        val targets = listOf(CollectionTarget.Gallery to R.string.nav_collection, FinanceTarget.Finance to R.string.nav_settings,
-            CollectionTarget.Wanted to R.string.nav_wanted, CatalogTarget.Catalog to R.string.nav_catalog, AppTarget.More to R.string.nav_more)
+        val targets = listOf(
+            CollectionTarget.Gallery to R.string.nav_collection,
+            FinanceTarget.Finance to R.string.nav_settings,
+            CollectionTarget.Wanted to R.string.nav_wanted,
+            CatalogTarget.Catalog to R.string.nav_catalog,
+            AppTarget.More to R.string.nav_more
+        )
             .map { (target, text) -> target to ctx.getString(text) }
         val font = 1.3f
         var normal = 0f
@@ -268,7 +294,9 @@ class LargeFontAndTabletTest {
                 targets.map { (target, text) -> Tab(target, { Icon(Icons.Default.ViewInAr, null) }, text) }
             }
             MainScaffold(
-                title = "Titel", navController = nav, bottomNavItems = tab,
+                title = "Titel",
+                navController = nav,
+                bottomNavItems = tab,
                 snackbarHostState = remember { SnackbarHostState() },
                 onTabTapped = {},
             ) {
@@ -301,28 +329,54 @@ class LargeFontAndTabletTest {
         val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             val vm = world.gallery().also { it.loadSets() }
-            val entryVm = world.t.track(EntryViewModel(world.t.area(), testSetsRepository(world.t.api), ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)), world.t.wantedList(),
+            val entryVm = world.t.track(
+                EntryViewModel(
+                    world.t.area(),
+                    testSetsRepository(world.t.api),
+                    ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)),
+                    world.t.wantedList(),
                 object : SetCreator {
-                    override fun create(setNumber: String, quantity: Int, purchasePrice: Money?, condition: Condition?,
-                                         ownerUserId: Int?, storage: String?) =
+                    override fun create(
+                        setNumber: String,
+                        quantity: Int,
+                        purchasePrice: Money?,
+                        condition: Condition?,
+                                         ownerUserId: Int?,
+                        storage: String?
+                    ) =
                         kotlinx.coroutines.flow.emptyFlow<SetCreateStep>()
-                }, SavedStateHandle()))
+                },
+                    SavedStateHandle()
+                )
+            )
             show(font) {
-                GalleryRoute(vm = vm, entryVm = entryVm,
-                    imageLoader = coil3.ImageLoader.Builder(ctx).build(), onScanBarcode = {}, onSetClick = {})
+                GalleryRoute(
+                    vm = vm,
+                    entryVm = entryVm,
+                    imageLoader = coil3.ImageLoader.Builder(ctx).build(),
+                    onScanBarcode = {},
+                    onSetClick = {}
+                )
             }
             driveUntil("gallery", ready = { !(vm.galleryState.value.let { it.sets.isEmpty() || it.fetch.loading }) })
             compose.waitForIdle()
-            wholeOneRow(ctx.getString(R.string.gallery_search_placeholder),
-                if (font == 1f) "Such-Platzhalter" else "Such-Platzhalter 200 %")
+            wholeOneRow(
+                ctx.getString(R.string.gallery_search_placeholder),
+                if (font == 1f) "Such-Platzhalter" else "Such-Platzhalter 200 %"
+            )
         } finally {
             world.close()
         }
     }
 
     private fun history(points: Int) = PriceChartView(
-        values = listOf(PriceSeriesView("N",
-            (1..points).map { PricePointView("2026-0$it-01", Money.from(700.0 + 10 * it)!!) })))
+        values = listOf(
+            PriceSeriesView(
+                "N",
+            (1..points).map { PricePointView("2026-0$it-01", Money.from(700.0 + 10 * it)!!) }
+            )
+        )
+    )
 
     /** Two points without an axis read like a trend; only from three does a line appear. */
     @Test
@@ -334,16 +388,25 @@ class LargeFontAndTabletTest {
             }
         }
         val toLittle = ctx.getString(R.string.price_chart_too_few)
-        assertTrue("price history with two points says why there is no chart",
-            compose.onAllNodes(hasText(toLittle)).fetchSemanticsNodes().size == 1)
-        val deepHigh = ctx.getString(R.string.price_chart_low_high,
-            fmtMoney(710.0, CurrencyCode("CHF")), fmtMoney(720.0, CurrencyCode("CHF")))
-        assertTrue("price history names low and high",
-            compose.onAllNodes(hasText(deepHigh)).fetchSemanticsNodes().size == 1)
+        assertTrue(
+            "price history with two points says why there is no chart",
+            compose.onAllNodes(hasText(toLittle)).fetchSemanticsNodes().size == 1
+        )
+        val deepHigh = ctx.getString(
+            R.string.price_chart_low_high,
+            fmtMoney(710.0, CurrencyCode("CHF")),
+            fmtMoney(720.0, CurrencyCode("CHF"))
+        )
+        assertTrue(
+            "price history names low and high",
+            compose.onAllNodes(hasText(deepHigh)).fetchSemanticsNodes().size == 1
+        )
         points.intValue = 3
         compose.waitForIdle()
-        assertTrue("price history with three points shows the line",
-            compose.onAllNodes(hasText(toLittle)).fetchSemanticsNodes().isEmpty())
+        assertTrue(
+            "price history with three points shows the line",
+            compose.onAllNodes(hasText(toLittle)).fetchSemanticsNodes().isEmpty()
+        )
     }
 
     /** The world responds in ticks; drive the main looper until [done] holds. */
@@ -377,14 +440,21 @@ class LargeFontAndTabletTest {
                 .fetchSemanticsNode().boundsInRoot
             val list = compose.onNode(tile).fetchSemanticsNode().boundsInRoot
             assertTrue("tablet shows the part right of the list ($list / $too)", too.left >= list.right)
-            assertTrue("tablet shows the part without a dialog",
-                compose.onAllNodes(androidx.compose.ui.test.isDialog()).fetchSemanticsNodes().isEmpty())
+            assertTrue(
+                "tablet shows the part without a dialog",
+                compose.onAllNodes(androidx.compose.ui.test.isDialog()).fetchSemanticsNodes().isEmpty()
+            )
             // One pattern for all detail headers: close to the left of the title, the tile marked.
-            val title = compose.onNode(androidx.compose.ui.test.hasText("Brick 2 x 4") and
-                androidx.compose.ui.test.isHeading()).fetchSemanticsNode().boundsInRoot
+            val title = compose.onNode(
+                androidx.compose.ui.test.hasText("Brick 2 x 4") and
+                androidx.compose.ui.test.isHeading()
+            ).fetchSemanticsNode().boundsInRoot
             assertTrue("tablet shows the part with close left of the title ($too / $title)", too.right <= title.left)
-            compose.onNode(tile and SemanticsMatcher.expectValue(
-                SemanticsProperties.Selected, true)).fetchSemanticsNode("tile not marked")
+            compose.onNode(
+                tile and SemanticsMatcher.expectValue(
+                SemanticsProperties.Selected, true
+                )
+            ).fetchSemanticsNode("tile not marked")
         } finally {
             world.close()
         }

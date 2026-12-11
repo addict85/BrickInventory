@@ -61,12 +61,16 @@ internal data class LoginUiState(
 public sealed interface SetupCheck {
     public data object Idle : SetupCheck
     public data object Running : SetupCheck
+
     /** Saved; the route moves on to sign-in once and then reports it seen. */
     public data object Saved : SetupCheck
+
     /** Nothing answered: a typo or no network. */
     public data object NotFound : SetupCheck
+
     /** Something answers, but not the BrickInventory Manager (404, no JSON). */
     public data object NotBrickInventory : SetupCheck
+
     /** It answered with another error; the address may still be right. */
     public data class Failed(val message: Message) : SetupCheck
 }

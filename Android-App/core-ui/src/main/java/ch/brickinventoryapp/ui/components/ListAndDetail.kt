@@ -169,10 +169,22 @@ public fun DetailTopAppBar(
         title = {
             Column {
                 // With large text, three lines: a part name with 30 characters needed them at 200%.
-                Text(title, fontWeight = FontWeight.SemiBold, maxLines = if (largeFont()) 3 else 2, overflow = TextOverflow.Ellipsis,
-                    onTextLayout = { rows = it.lineCount }, modifier = Modifier.semantics { heading() })
-                if (subtitle != null) Text(subtitle, style = typo.bodySmall, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis)
+                Text(
+                    title,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = if (largeFont()) 3 else 2,
+                    overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { rows = it.lineCount },
+                    modifier = Modifier.semantics { heading() }
+                )
+                if (subtitle != null) {
+                    Text(
+                    subtitle,
+                        style = typo.bodySmall,
+                        maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                }
             }
         },
         expandedHeight = maxOf(TopAppBarDefaults.TopAppBarExpandedHeight, height),

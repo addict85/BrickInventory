@@ -92,8 +92,13 @@ public class PurchasesViewModel @Inject constructor(
             _manDetailState.update {
                 // Another entry's history must not stay on screen.
                 val equal = it.itemId == id && it.colorId == colorId && it.itemType == type
-                it.copy(purchasesFetch = Load.Loads, itemType = type, itemId = id, colorId = colorId,
-                        priceHistory = if (equal) it.priceHistory else null)
+                it.copy(
+                    purchasesFetch = Load.Loads,
+                    itemType = type,
+                    itemId = id,
+                    colorId = colorId,
+                        priceHistory = if (equal) it.priceHistory else null
+                )
             }
             val r = when (type) {
                 ItemKind.SET -> household.getAcquisitions(id)
@@ -129,8 +134,14 @@ public class PurchasesViewModel @Inject constructor(
 
     // ── Changing ───────────────────────────────────────────────────────────────
 
-    override fun updateAcquisition(setNumber: String, acqId: Int, purchasePrice: Money?, condition: Condition?,
-                          quantity: Int?, date: String?) {
+    override fun updateAcquisition(
+        setNumber: String,
+        acqId: Int,
+        purchasePrice: Money?,
+        condition: Condition?,
+                          quantity: Int?,
+        date: String?
+    ) {
         viewModelScope.launch {
             when (val r = household.updateAcquisition(setNumber, acqId, purchasePrice, condition, quantity, date)) {
                 is Outcome.Success -> setChanged(r.data.summary)
@@ -166,7 +177,10 @@ public class PurchasesViewModel @Inject constructor(
 
     /** If the store has already taken over the set's new total, the tile follows; otherwise the state is fetched. */
     private suspend fun setChanged(adopted: Boolean) {
-        if (!adopted) { loadNew(); changes.sets() }
+        if (!adopted) {
+            loadNew()
+        changes.sets()
+        }
     }
 
     /** For manual entries the server sends no summary; the store fetches the state. */
@@ -175,14 +189,23 @@ public class PurchasesViewModel @Inject constructor(
     }
 
     override fun updateManualAcquisition(
-        type: ItemKind, id: String, colorId: Int, acqId: Int,
-        unitPrice: Money?, condition: Condition?, quantity: Int?, date: String?,
+        type: ItemKind,
+        id: String,
+        colorId: Int,
+        acqId: Int,
+        unitPrice: Money?,
+        condition: Condition?,
+        quantity: Int?,
+        date: String?,
     ) {
         viewModelScope.launch {
             val tag = date?.let { catchUnlessCancelled { LocalDate.parse(it.take(10)) }.getOrNull() }
             val req = PurchaseCorrection(price = unitPrice, condition = condition, quantity = quantity, datum = tag)
-            val r = if (type == ItemKind.FIG) household.updateFigAcquisition(id, acqId, req)
-                    else household.updatePartAcquisition(id, colorId, acqId, req)
+            val r = if (type == ItemKind.FIG) {
+                household.updateFigAcquisition(id, acqId, req)
+            } else {
+                household.updatePartAcquisition(id, colorId, acqId, req)
+            }
             if (r is Outcome.Success) {
                 manualNew(type)
             } else if (r is Outcome.Failure) {
@@ -197,8 +220,11 @@ public class PurchasesViewModel @Inject constructor(
     }
 
     private suspend fun deleteManualPurchase(type: ItemKind, id: String, colorId: Int, acqId: Int) {
-        val r = if (type == ItemKind.FIG) household.deleteFigAcquisition(id, acqId)
-                else household.deletePartAcquisition(id, colorId, acqId)
+        val r = if (type == ItemKind.FIG) {
+            household.deleteFigAcquisition(id, acqId)
+        } else {
+            household.deletePartAcquisition(id, colorId, acqId)
+        }
         when (r) {
             is Outcome.Success -> manualNew(type)
             is Outcome.Failure -> messages.show(messages.messageForSnackbar(r))
@@ -211,8 +237,12 @@ public class PurchasesViewModel @Inject constructor(
      * the parts and figures reported by the server as moved along.
      */
     override fun changeAcquisitionOwner(
-        type: ItemKind, id: String, colorId: Int, acqId: Int,
-        toUserId: Int, onDone: (String?, Int, Int) -> Unit,
+        type: ItemKind,
+        id: String,
+        colorId: Int,
+        acqId: Int,
+        toUserId: Int,
+        onDone: (String?, Int, Int) -> Unit,
     ) {
         viewModelScope.launch {
             val req = PurchaseCorrection(owner = toUserId)
@@ -225,7 +255,9 @@ public class PurchasesViewModel @Inject constructor(
                 is Outcome.Success -> {
                     onDone(null, r.data.parts, r.data.figures)
                     // Parts and figures moved along: only the server knows the state of all three lists.
-                    changes.sets(); changes.parts(); changes.figures()
+                    changes.sets()
+                    changes.parts()
+                    changes.figures()
                 }
                 is Outcome.Failure -> onDone(messages.message(r), 0, 0)
             }

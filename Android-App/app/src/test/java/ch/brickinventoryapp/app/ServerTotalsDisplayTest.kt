@@ -77,7 +77,11 @@ class ServerTotalsDisplayTest {
         world.paths.responses["/api/v2/minifigs/stats"] = """{"success":true,"stats":{"types":11,"total_quantity":40,"manual":5}}"""
         val vm = world.figures().also { it.loadMinifigs() }
         show { MinifigsRoute(vm = vm, imageLoader = TestApp.noImages(ctx)) }
-        for ((id, n) in listOf(R.plurals.minifigs_stat_types to 11, R.plurals.minifigs_stat_total to 40, R.plurals.minifigs_stat_manual to 5)) {
+        for ((id, n) in listOf(
+            R.plurals.minifigs_stat_types to 11,
+            R.plurals.minifigs_stat_total to 40,
+            R.plurals.minifigs_stat_manual to 5
+        )) {
             val text = ctx.resources.getQuantityString(id, n, "$n")
             assertTrue("“$text” missing", shown(text))
         }

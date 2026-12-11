@@ -102,8 +102,12 @@ class MonitoringViewModelBehaviorTest {
 
     @Test
     fun `a deleted entry disappears immediately and stays gone if the server agrees`() = runTest {
-        server.enqueue(response("""{"success":true,"count":2,"entries":[
-            {"set_number":"75192","attempts":1},{"set_number":"10294","attempts":3}]}"""))
+        server.enqueue(
+            response(
+                """{"success":true,"count":2,"entries":[
+            {"set_number":"75192","attempts":1},{"set_number":"10294","attempts":3}]}"""
+            )
+        )
         vm.queue.load()
         assert(vm.current.value.queue.dataOrNull()?.size == 2) { "precondition: two entries expected" }
 
@@ -125,15 +129,23 @@ class MonitoringViewModelBehaviorTest {
 
     @Test
     fun `if deleting fails, the list is RESTORED`() = runTest {
-        server.enqueue(response("""{"success":true,"count":2,"entries":[
-            {"set_number":"75192","attempts":1},{"set_number":"10294","attempts":3}]}"""))
+        server.enqueue(
+            response(
+                """{"success":true,"count":2,"entries":[
+            {"set_number":"75192","attempts":1},{"set_number":"10294","attempts":3}]}"""
+            )
+        )
         vm.queue.load()
 
         // The delete attempt fails. After that the ViewModel asks again — and
         // gets both entries back, because nothing was deleted.
         server.enqueue(response("""{"error":"kaputt"}""", 500))
-        server.enqueue(response("""{"success":true,"count":2,"entries":[
-            {"set_number":"75192","attempts":1},{"set_number":"10294","attempts":3}]}"""))
+        server.enqueue(
+            response(
+                """{"success":true,"count":2,"entries":[
+            {"set_number":"75192","attempts":1},{"set_number":"10294","attempts":3}]}"""
+            )
+        )
         val ok = vm.queue.removeEntry("75192") is Outcome.Success
 
         assert(!ok) { "a 500 must not come back as success" }
@@ -152,8 +164,12 @@ class MonitoringViewModelBehaviorTest {
         // Failure — and in the meantime a DIFFERENT entry has been
         // added on the server. A written-back copy would not show it.
         server.enqueue(response("""{"error":"kaputt"}""", 500))
-        server.enqueue(response("""{"success":true,"count":2,"entries":[
-            {"set_number":"75192","attempts":1},{"set_number":"42100","attempts":1}]}"""))
+        server.enqueue(
+            response(
+                """{"success":true,"count":2,"entries":[
+            {"set_number":"75192","attempts":1},{"set_number":"42100","attempts":1}]}"""
+            )
+        )
         vm.queue.removeEntry("75192")
 
         assert(vm.current.value.queue.dataOrNull()?.map { it.setNumber } == listOf("75192", "42100")) {
@@ -260,7 +276,9 @@ class MonitoringViewModelBehaviorTest {
 
     @Test
     fun `the log comes with the chosen period`() = runTest {
-        server.enqueue(response("""{"success":true,"logs":[{"id":1,"level":"warn","message":"Probe","logged_at":"2026-10-27T10:00:00Z"}]}"""))
+        server.enqueue(
+            response("""{"success":true,"logs":[{"id":1,"level":"warn","message":"Probe","logged_at":"2026-10-27T10:00:00Z"}]}""")
+        )
         vm.loadLog(30)
         val v = vm.managementState.value
         assert(v.log.size == 1 && v.log[0].message == "Probe") { "log: ${v.log}" }

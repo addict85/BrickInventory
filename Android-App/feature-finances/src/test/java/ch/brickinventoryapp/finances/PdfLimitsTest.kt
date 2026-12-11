@@ -46,8 +46,10 @@ class PdfLimitsTest {
         for (width in listOf(1, 400, 1080, 4000, 20_000, Int.MAX_VALUE))
             for ((w, h) in listOf(1 to PDF_PAGE_MAX_PT, PDF_PAGE_MAX_PT to 1, 595 to 842, PDF_PAGE_MAX_PT to PDF_PAGE_MAX_PT)) {
                 val m = pagesDimensions(width, w, h)!!
-                assertTrue("$width px, $w x $h pt: ${m.width} x ${m.height}",
-                    m.width in 1..PDF_EDGE_MAX_PX && m.height in 1..PDF_EDGE_MAX_PX && m.width.toLong() * m.height <= PDF_BITMAP_MAX_PX)
+                assertTrue(
+                    "$width px, $w x $h pt: ${m.width} x ${m.height}",
+                    m.width in 1..PDF_EDGE_MAX_PX && m.height in 1..PDF_EDGE_MAX_PX && m.width.toLong() * m.height <= PDF_BITMAP_MAX_PX
+                )
             }
     }
 }

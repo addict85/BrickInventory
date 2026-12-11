@@ -49,6 +49,16 @@ class PartsTotalCountTest {
         assertEquals(144, tab.partsTotal)
         assertNull(tab.partsSingle)
         assertNull(collection.partsFromSets)
-        assertEquals(394, testDashboardStats(totalSets = 3, totalQuantity = 4, totalPieces = 394, totalInstructions = 0, totalParts = 394, totalMinifigs = 0).asView().totalParts)
+        assertEquals(
+            394,
+            testDashboardStats(
+                totalSets = 3,
+                totalQuantity = 4,
+                totalPieces = 394,
+                totalInstructions = 0,
+                totalParts = 394,
+                totalMinifigs = 0
+            ).asView().totalParts
+        )
     }
 }

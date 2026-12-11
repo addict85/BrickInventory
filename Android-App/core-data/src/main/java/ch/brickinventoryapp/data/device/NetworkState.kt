@@ -65,8 +65,11 @@ public class NetworkState internal constructor(private val measure: () -> Kind) 
             public val ONCE: NetworkState.RetryPolicy = RetryPolicy({ Kind.WIFI }, 1, 0L, {})
 
             /** For tests: fixed situation, pauses are only recorded. */
-            public fun forTest(attempts: Int = ATTEMPTS, network: () -> Kind = { Kind.WIFI },
-                         wait: suspend (Long) -> Unit = {}): NetworkState.RetryPolicy = RetryPolicy(network, attempts, FIRST_PAUSE_MS, wait)
+            public fun forTest(
+                attempts: Int = ATTEMPTS,
+                network: () -> Kind = { Kind.WIFI },
+                         wait: suspend (Long) -> Unit = {}
+            ): NetworkState.RetryPolicy = RetryPolicy(network, attempts, FIRST_PAUSE_MS, wait)
         }
     }
 

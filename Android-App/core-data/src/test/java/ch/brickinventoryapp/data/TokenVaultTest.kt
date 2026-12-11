@@ -68,8 +68,11 @@ class TokenVaultTest {
         override fun forgetNow() { forget++ }
         override fun encrypt(plaintext: String) = "ENC(" + plaintext.reversed() + ")"
         override fun decrypt(saved: String): String? =
-            if (broken || !saved.startsWith("ENC(") || !saved.endsWith(")")) null
-            else saved.removePrefix("ENC(").removeSuffix(")").reversed()
+            if (broken || !saved.startsWith("ENC(") || !saved.endsWith(")")) {
+                null
+            } else {
+                saved.removePrefix("ENC(").removeSuffix(")").reversed()
+            }
     }
 
     private val ctx = ApplicationProvider.getApplicationContext<Context>()
@@ -118,12 +121,17 @@ class TokenVaultTest {
         assertNull("The address is still in plaintext after the start", p[TokenStore.SERVER_URL])
         assertNull("The name is still in plaintext after the start", p[TokenStore.USERNAME])
         for (secret in listOf(p[TokenStore.SERVER_URL_SECRET], p[TokenStore.USERNAME_SECRET]))
-            assertTrue("Ciphertext missing or reveals the value: $secret",
-                secret != null && "brick" !in secret && "brickfan" !in secret)
+            assertTrue(
+                "Ciphertext missing or reveals the value: $secret",
+                secret != null && "brick" !in secret && "brickfan" !in secret
+            )
         assertEquals("https://brick.example", runBlocking { prefs.serverUrlNow() })
         assertEquals("brickfan", runBlocking { prefs.username.first() })
 
-        runBlocking { prefs.saveServerUrl("https://brick.example/neu"); prefs.saveUsername("anna") }
+        runBlocking {
+            prefs.saveServerUrl("https://brick.example/neu")
+        prefs.saveUsername("anna")
+        }
         val after = plate()
         assertFalse(TokenStore.SERVER_URL in after.asMap() || TokenStore.USERNAME in after.asMap())
         val newValue = start()
@@ -151,10 +159,15 @@ class TokenVaultTest {
         assertEquals("brickfan", runBlocking { prefs.username.first() })
         val p = plate()
         assertFalse("The earlier form is gone", TokenStore.SERVER_URL_ENC in p.asMap() || TokenStore.USERNAME_ENC in p.asMap())
-        assertEquals(VaultFinding.Readable("https://brick.example"),
-            twoKey.openDetail(p[TokenStore.SERVER_URL_SECRET]!!, TokenStore.SERVER_URL_SECRET.name))
-        assertEquals("Not under the key of the pins", null,
-            testTrustCipher().decrypt(p[TokenStore.SERVER_URL_SECRET]!!, "angabe:server_url_geheim"))
+        assertEquals(
+            VaultFinding.Readable("https://brick.example"),
+            twoKey.openDetail(p[TokenStore.SERVER_URL_SECRET]!!, TokenStore.SERVER_URL_SECRET.name)
+        )
+        assertEquals(
+            "Not under the key of the pins",
+            null,
+            testTrustCipher().decrypt(p[TokenStore.SERVER_URL_SECRET]!!, "angabe:server_url_geheim")
+        )
     }
 
     @Test

@@ -52,6 +52,7 @@ public data class BarcodeUiState(
 internal enum class CheckPhase {
     /** EAN → set number. The long part: up to eight Rebrickable calls. */
     BARCODE,
+
     /** Is the set already in view? */
     STOCK,
     // ── The steps of creating ──
@@ -60,8 +61,10 @@ internal enum class CheckPhase {
     // so you can see what's happening for a large set.
     /** Fetch master data — name, part count, year. */
     CREATE_MASTER_DATA,
+
     /** Bild herunterladen. */
     CREATE_IMAGE,
+
     /** Core data and image are done, cleanup is missing. */
     CREATE_COMPLETION,
 }

@@ -84,9 +84,13 @@ internal fun PartsFilterRow(
                 selected = colorSelected.isNotBlank(),
                 onClick = { openColor = true },
                 label = {
-                    Text(colors.firstOrNull { it.value == colorSelected }?.text
+                    Text(
+                        colors.firstOrNull { it.value == colorSelected }?.text
                         ?: stringResource(R.string.parts_filter_color),
-                        style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 },
                 trailingIcon = { Icon(Icons.Default.ArrowDropDown, null, Modifier.size(withFont(18.dp))) },
             )
@@ -96,9 +100,13 @@ internal fun PartsFilterRow(
                 selected = categorySelected.isNotBlank(),
                 onClick = { openCategory = true },
                 label = {
-                    Text(categories.firstOrNull { it.value == categorySelected }?.text
+                    Text(
+                        categories.firstOrNull { it.value == categorySelected }?.text
                         ?: stringResource(R.string.parts_filter_category),
-                        style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 },
                 trailingIcon = { Icon(Icons.Default.ArrowDropDown, null, Modifier.size(withFont(18.dp))) },
             )
@@ -108,16 +116,26 @@ internal fun PartsFilterRow(
     if (openColor) {
         FilterSheet(
             title = stringResource(R.string.parts_filter_color),
-            items = colors, chosen = colorSelected, allText = all,
-            onChoice = { openColor = false; onColor(it) },
+            items = colors,
+            chosen = colorSelected,
+            allText = all,
+            onChoice = {
+                openColor = false
+            onColor(it)
+            },
             onClose = { openColor = false },
         )
     }
     if (openCategory) {
         FilterSheet(
             title = stringResource(R.string.parts_filter_category),
-            items = categories, chosen = categorySelected, allText = all,
-            onChoice = { openCategory = false; onCategory(it) },
+            items = categories,
+            chosen = categorySelected,
+            allText = all,
+            onChoice = {
+                openCategory = false
+            onCategory(it)
+            },
             onClose = { openCategory = false },
         )
     }
@@ -165,8 +183,11 @@ private fun FilterRow(
 ) {
     Surface(
         onClick = onClick,
-        color = if (chosen) MaterialTheme.colorScheme.primaryContainer
-                else MaterialTheme.colorScheme.surface,
+        color = if (chosen) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surface
+        },
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -177,12 +198,19 @@ private fun FilterRow(
                 Box(Modifier.size(14.dp).clip(CircleShape).background(color))
                 Spacer(Modifier.width(Spacing.small))
             }
-            Text(text, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal)
+            Text(
+                text,
+                Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal
+            )
             if (count != null) {
-                Text(fmtInt(count),
+                Text(
+                    fmtInt(count),
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }

@@ -66,8 +66,15 @@ class WithoutNetworkFilterTest {
     )
 
     private val setsApi = object : SetsApi by fake<SetsApi>() {
-        override suspend fun getSets(accounts: String?, search: String?, theme: String?, sort: String?, page: Int?,
-                                     pageSize: Int?, storage: String?): Response<SetsResponse> {
+        override suspend fun getSets(
+            accounts: String?,
+            search: String?,
+            theme: String?,
+            sort: String?,
+            page: Int?,
+                                     pageSize: Int?,
+            storage: String?
+        ): Response<SetsResponse> {
             if (offline) throw ConnectException("aus")
             val n = pageSize ?: sets.size
             val page = sets.drop(((page ?: 1) - 1) * n).take(n)
@@ -80,14 +87,30 @@ class WithoutNetworkFilterTest {
         testPart(partNumber = "3001", partName = "Brick 2 x 4", colorId = 4, colorName = "Red", categoryName = "11"),
         testPart(partNumber = "3001", partName = "Brick 2 x 4", colorId = 1, colorName = "Blue", categoryName = "11"),
         testPart(partNumber = "3023", partName = "Plate 1 x 2", colorId = 4, colorName = "Red", categoryName = "14", isSpare = true),
-        testPart(partNumber = "3069b", blPartNumber = "87079", partName = "Tile 1 x 2", colorId = 1, colorName = "Blue",
-            categoryName = "19"),
+        testPart(
+            partNumber = "3069b",
+            blPartNumber = "87079",
+            partName = "Tile 1 x 2",
+            colorId = 1,
+            colorName = "Blue",
+            categoryName = "19"
+        ),
     )
 
     private val partsApi = object : PartsApi by fake<PartsApi>() {
-        override suspend fun getParts(search: String?, color: String?, category: String?, page: Int, pageSize: Int,
-                                      setNumber: String?, excludeManual: String?, accounts: String?, spare: String?,
-                                      withSets: String?, storage: String?): Response<PartsResponse> {
+        override suspend fun getParts(
+            search: String?,
+            color: String?,
+            category: String?,
+            page: Int,
+            pageSize: Int,
+                                      setNumber: String?,
+            excludeManual: String?,
+            accounts: String?,
+            spare: String?,
+                                      withSets: String?,
+            storage: String?
+        ): Response<PartsResponse> {
             if (offline) throw ConnectException("aus")
             // Two per page: that way the local list is only complete after page 2.
             val page = parts.drop((page - 1) * 2).take(2)
@@ -105,8 +128,12 @@ class WithoutNetworkFilterTest {
             .also { assertEquals("carries the state", STATUS, it.state) }
             .list.map { it.setNumber }
 
-    private fun partsOffline(search: String? = null, color: String? = null, category: String? = null,
-                             spare: SparePartChoice = SparePartChoice.ALL) =
+    private fun partsOffline(
+        search: String? = null,
+        color: String? = null,
+        category: String? = null,
+                             spare: SparePartChoice = SparePartChoice.ALL
+    ) =
         runBlocking { partsRepo.observeParts(search, ColorPicker.from(color), CategoryChoice.from(category), spare).first() }
             .list.map { "${it.partNumber}/${it.colorName}" }
 
@@ -121,8 +148,11 @@ class WithoutNetworkFilterTest {
         assertEquals("Theme", listOf("10002-1", "21000-1"), setsOffline(theme = "City"))
         assertEquals("Storage location", listOf("10001-1", "10003-1"), setsOffline(storage = "Kiste 1"))
         assertEquals("Theme and storage location together", listOf("10001-1"), setsOffline(theme = "Castle", storage = "Kiste 1"))
-        assertEquals("Sorting by name", listOf("21000-1", "10001-1", "10002-1", "30000-1", "10003-1"),
-            setsOffline(sort = SetSort.NAME))
+        assertEquals(
+            "Sorting by name",
+            listOf("21000-1", "10001-1", "10002-1", "30000-1", "10003-1"),
+            setsOffline(sort = SetSort.NAME)
+        )
     }
 
     @Test
@@ -162,7 +192,10 @@ class WithoutNetworkFilterTest {
         assertTrue(partsRepo.refreshParts() is Outcome.Success)
         assertEquals("all pages of the parts in the store", parts.size, partsRepo.observeParts().first().list.size)
         assertEquals("the manual parts likewise", listOf("m1"), partsRepo.observeManualParts().first().list.map { it.partNumber })
-        val red = partsRepo.observeParts(color = ColorPicker.Color("Red"), spareParts = SparePartChoice.WITHOUT).first().list.map { it.partNumber }
+        val red = partsRepo.observeParts(
+            color = ColorPicker.Color("Red"),
+            spareParts = SparePartChoice.WITHOUT
+        ).first().list.map { it.partNumber }
         assertEquals("Color and spare parts filter in Room", listOf("3001"), red)
     }
 

@@ -51,12 +51,17 @@ internal fun BricksetQueueRow(
                 Column(Modifier.weight(1f)) {
                     Text(entry.setNumber, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                     entry.name?.let {
-                        Text(it, style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
-                    Text(stringResource(R.string.monitoring_retry_attempt, entry.attempts, entry.retryAfter ?: "—"),
+                    Text(
+                        stringResource(R.string.monitoring_retry_attempt, entry.attempts, entry.retryAfter ?: "—"),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 BricksetActions(entry, onRetry, onDelete)
             }
@@ -70,9 +75,11 @@ internal fun BricksetQueueRow(
                     contentPadding = PaddingValues(0.dp),
                     modifier = Modifier.heightIn(min = 24.dp)
                 ) {
-                    Text(if (showError) stringResource(R.string.monitoring_hide_error) else stringResource(R.string.monitoring_show_error),
+                    Text(
+                        if (showError) stringResource(R.string.monitoring_hide_error) else stringResource(R.string.monitoring_show_error),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error)
+                        color = MaterialTheme.colorScheme.error
+                    )
                 }
                 AnimatedVisibility(showError) {
                     Surface(
@@ -110,7 +117,10 @@ private fun BricksetActions(
             text = stringResource(R.string.monitoring_queue_delete_text, entry.setNumber),
             // Off the list, not destroyed: the set stays, Brickset is just no longer asked.
             confirm = stringResource(R.string.monitoring_queue_remove),
-            onConfirm = { deleteAsk = false; onDelete(entry.setNumber) },
+            onConfirm = {
+                deleteAsk = false
+            onDelete(entry.setNumber)
+            },
             onCancel = { deleteAsk = false },
             symbol = Icons.Default.Delete,
         )
@@ -130,8 +140,12 @@ private fun BricksetActions(
                     containerColor = MaterialTheme.colorScheme.errorContainer
                 )
             ) {
-                Icon(Icons.Default.Delete, contentDescription = delete, Modifier.size(withFont(14.dp)),
-                    tint = MaterialTheme.colorScheme.onErrorContainer)
+                Icon(
+                    Icons.Default.Delete,
+                    contentDescription = delete,
+                    Modifier.size(withFont(14.dp)),
+                    tint = MaterialTheme.colorScheme.onErrorContainer
+                )
             }
         }
     }
@@ -159,26 +173,44 @@ internal fun ScheduleRow(
         Alignment.CenterVertically,
     ) {
         Text(
-            stringResource(if (daily) R.string.monitoring_schedule_daily
-                           else R.string.monitoring_schedule_every),
+            stringResource(
+                if (daily) {
+                    R.string.monitoring_schedule_daily
+                } else {
+                    R.string.monitoring_schedule_every
+                }
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (edit) {
-            ScheduleInput(daily, input, onInput = { input = it },
+            ScheduleInput(
+                daily,
+                input,
+                onInput = { input = it },
                 onSave = {
-                    if (daily) actions.setSchedule(jobKey, time = input.trim())
-                    else actions.setSchedule(jobKey, minutes = input.toIntOrNull() ?: 60)
+                    if (daily) {
+                        actions.setSchedule(jobKey, time = input.trim())
+                    } else {
+                        actions.setSchedule(jobKey, minutes = input.toIntOrNull() ?: 60)
+                    }
                     edit = false
                 },
-                onCancel = { edit = false })
+                onCancel = { edit = false }
+            )
         } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-                verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
-                    if (daily) plan.time.orEmpty()
-                    else stringResource(R.string.monitoring_schedule_minutes, plan.minutes ?: 60),
-                    fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium,
+                    if (daily) {
+                        plan.time.orEmpty()
+                    } else {
+                        stringResource(R.string.monitoring_schedule_minutes, plan.minutes ?: 60)
+                    },
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.bodyMedium,
                 )
                 WithTooltip(stringResource(R.string.cd_edit_schedule)) {
                     FilledTonalIconButton(
@@ -199,15 +231,22 @@ private fun ScheduleInput(
     onSave: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         OutlinedTextField(
             value = input,
             onValueChange = {
                 // For minutes only digits; for the time of day also the
                 // colon — otherwise "03:00" could not be typed.
-                onInput(if (daily) it.filter { z -> z.isDigit() || z == ':' }.take(5)
-                          else NumericInput.quantity(it))
+                onInput(
+                    if (daily) {
+                        it.filter { z -> z.isDigit() || z == ':' }.take(5)
+                    } else {
+                        NumericInput.quantity(it)
+                    }
+                )
             },
             // From the language files: "min" is also in the image and gets read out.
             suffix = { if (!daily) Text(stringResource(R.string.monitoring_schedule_unit)) },

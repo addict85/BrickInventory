@@ -70,10 +70,14 @@ class QrAddressTest {
             assertTrue("accepted: $url", qrAddressInvalid(url, NetworkAddressRules))
             assertTrue("accepted by hand: $url", NetworkPolicy.addressError(url, development = false) != null)
         }
-        assertEquals(AddressError.USER_INPUT,
-            NetworkPolicy.addressError("https://brick.meinserver.ch@evil.example", development = false))
-        assertEquals(AddressError.EXTRA,
-            NetworkPolicy.addressError("https://evil.example/x\n\nbrick.meinserver.ch", development = false))
+        assertEquals(
+            AddressError.USER_INPUT,
+            NetworkPolicy.addressError("https://brick.meinserver.ch@evil.example", development = false)
+        )
+        assertEquals(
+            AddressError.EXTRA,
+            NetworkPolicy.addressError("https://evil.example/x\n\nbrick.meinserver.ch", development = false)
+        )
         // What a real server needs stays allowed: port, subpath, capitalization.
         for (good in listOf("https://brick.meinserver.ch", "https://nas:8443/brick", "HTTPS://Brick.Example.org/")) {
             assertFalse(good, qrAddressInvalid(good, NetworkAddressRules))
@@ -102,8 +106,14 @@ class QrAddressTest {
 
     @Test
     fun `a code for a different host names the previous one, the same server does not`() {
-        assertEquals("brick.meinserver.ch", qrSwitchesServer("https://brick.meinserver.ch", "https://xn--brck-m9d.meinserver.ch", NetworkAddressRules))
-        assertEquals("brick.meinserver.ch", qrSwitchesServer("https://brick.meinserver.ch", "https://brick.meinserver.ch:8443", NetworkAddressRules))
+        assertEquals(
+            "brick.meinserver.ch",
+            qrSwitchesServer("https://brick.meinserver.ch", "https://xn--brck-m9d.meinserver.ch", NetworkAddressRules)
+        )
+        assertEquals(
+            "brick.meinserver.ch",
+            qrSwitchesServer("https://brick.meinserver.ch", "https://brick.meinserver.ch:8443", NetworkAddressRules)
+        )
         assertNull(qrSwitchesServer("https://brick.meinserver.ch", "https://BRICK.meinserver.ch/", NetworkAddressRules))
         assertNull("no switch without a previous server", qrSwitchesServer("", "https://brick.meinserver.ch", NetworkAddressRules))
     }
@@ -145,12 +155,21 @@ class QrAddressTest {
     fun `the ViewModel does not accept an address with user info`() {
         val store = Store()
         val logout = SessionFake()
-        val viewport = ScopeService(StorageStore(),
+        val viewport = ScopeService(
+            StorageStore(),
             testHouseholdRepository(t.api),
-            testPartsRepository(t.api))
-        val vm = t.track(LoginViewModel(LoginSession(t.session, viewport, store, logout, NetworkAddressRules),
-            QrPinRules(store, { false }, NetworkAddressRules, CertificateQuestion()), testAccountRepository(t.api), t.hints,
-            SavedStateHandle(), testManagementRepository(t.api)))
+            testPartsRepository(t.api)
+        )
+        val vm = t.track(
+            LoginViewModel(
+            LoginSession(t.session, viewport, store, logout, NetworkAddressRules),
+            QrPinRules(store, { false }, NetworkAddressRules, CertificateQuestion()),
+            testAccountRepository(t.api),
+            t.hints,
+            SavedStateHandle(),
+            testManagementRepository(t.api)
+        )
+        )
         vm.qr.loginWithQrToken("https://brick.meinserver.ch@evil.example", "bim:x")
         assertFalse(vm.saveServerUrl("https://brick.meinserver.ch@evil.example"))
         assertEquals(emptyList<String>(), store.log.toList())

@@ -128,8 +128,11 @@ internal fun SetDetailScreen(
 
     val acquisitions = detailState.acquisitions
 
-    fun fmtPrice(v: Money?) = if (v == null) "—"
-        else fmtMoney(v, currency)
+    fun fmtPrice(v: Money?) = if (v == null) {
+        "—"
+    } else {
+        fmtMoney(v, currency)
+    }
 
     // The shared helper (fmtTag): the same conversion once stood in
     // MinifigsScreen in a second, diverging version.
@@ -178,24 +181,46 @@ internal fun SetDetailScreen(
             setDetailPriceSection(detailState, price, history, currency, actions::refresh)
             setDetailComparison(set, addresses) { coroutineScope.launch { messages.showSnackbar(noAppText) } }
         }) {
-            setDetailDetailsSection(set, setNumber, uiState.storageUiState, actions,
-                PurchaseSummary(acquisitions, currency, ::fmtDate), onNavigateToAcqMgmt)
+            setDetailDetailsSection(
+                set,
+                setNumber,
+                uiState.storageUiState,
+                actions,
+                PurchaseSummary(acquisitions, currency, ::fmtDate),
+                onNavigateToAcqMgmt
+            )
             setDetailAlarmSection(setNumber, detailState.priceAlarms, currency, actions::setPriceAlert)
             setDetailInstructionsSection(
-                set, detailState, serverUrl, addresses, onOpenPdf,
+                set,
+                detailState,
+                serverUrl,
+                addresses,
+                onOpenPdf,
                 onInstructionChoose = { instructionSelection.launch(INSTRUCTION_TYPES) },
                 onInstructionDelete = { actions.deleteInstruction(setNumber, it) },
                 onNoApp = { coroutineScope.launch { messages.showSnackbar(noAppText) } },
             )
         }
 
-        if (showSetDeleteConfirm) SetDeleteConfirm(set, { showSetDeleteConfirm = false; onDelete(setNumber) }) { showSetDeleteConfirm = false }
+        if (showSetDeleteConfirm) {
+            SetDeleteConfirm(
+                set,
+                {
+                    showSetDeleteConfirm = false
+                onDelete(setNumber)
+                }
+            ) { showSetDeleteConfirm = false }
+        }
 
         // Shared implementation with the catalog detail
         // (ui/components/ZoomableImageDialog.kt), so the gesture and state logic only exists once.
         if (showImageZoom && imageUrl != null) {
-            ZoomableImageDialog(imageUrl = imageUrl, contentDescription = set.name, imageLoader = imageLoader,
-                onDismiss = { showImageZoom = false })
+            ZoomableImageDialog(
+                imageUrl = imageUrl,
+                contentDescription = set.name,
+                imageLoader = imageLoader,
+                onDismiss = { showImageZoom = false }
+            )
         }
     }
 }
@@ -204,8 +229,12 @@ internal fun SetDetailScreen(
 private fun LazyListScope.setDetailComparison(set: SetView, addresses: AddressRules, onNoApp: () -> Unit) {
     val url = set.priceComparisonUrl?.takeIf { it.isNotBlank() } ?: setComparisonUrl(set.setNumber, set.name) ?: return
     item(key = "preisvergleich") {
-        PriceComparisonButton(url, addresses, onNoApp,
-            Modifier.padding(horizontal = Spacing.large, vertical = Spacing.tiny).fillMaxWidth())
+        PriceComparisonButton(
+            url,
+            addresses,
+            onNoApp,
+            Modifier.padding(horizontal = Spacing.large, vertical = Spacing.tiny).fillMaxWidth()
+        )
     }
 }
 
@@ -217,7 +246,9 @@ private fun SetDetailMissing(fetch: Load<*>, modifier: Modifier, onRetry: () -> 
         StateHint(modifier) {
             ErrorHint(error.message.sentence(), onRetry, error.kind)
         }
-    } else LoadCircle(modifier)
+    } else {
+        LoadCircle(modifier)
+    }
 }
 
 /** The question before deleting; with several copies, the sentence says all of them are meant. */
@@ -226,8 +257,11 @@ private fun SetDeleteConfirm(set: SetView, onConfirm: () -> Unit, onCancel: () -
     val name = set.name ?: set.setNumber
     Prompt(
         title = stringResource(R.string.gallery_delete_title),
-        text = if (set.quantity > 1) pluralStringResource(R.plurals.gallery_delete_text_copies, set.quantity, set.quantity, name)
-               else stringResource(R.string.gallery_delete_text, name),
+        text = if (set.quantity > 1) {
+            pluralStringResource(R.plurals.gallery_delete_text_copies, set.quantity, set.quantity, name)
+        } else {
+            stringResource(R.string.gallery_delete_text, name)
+        },
         confirm = stringResource(R.string.common_delete),
         onConfirm = onConfirm,
         onCancel = onCancel,
@@ -286,9 +320,12 @@ private fun SetDetailColumns(modifier: Modifier, left: LazyListScope.() -> Unit,
             // the price history (SectionCard, reading width) sat narrower than the tiles above it.
             val lateral = ((maxWidth - DETAIL_COLUMN) / 2).coerceAtLeast(0.dp)
             CompositionLocalProvider(LocalColumnMap provides true) {
-                LazyColumn(Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = lateral, end = lateral, bottom = Spacing.veryLarge)) {
-                    left(); right()
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = lateral, end = lateral, bottom = Spacing.veryLarge)
+                ) {
+                    left()
+                    right()
                 }
             }
         }

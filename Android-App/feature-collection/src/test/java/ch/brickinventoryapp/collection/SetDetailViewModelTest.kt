@@ -79,8 +79,16 @@ class SetDetailViewModelTest {
 
     private val noReader = object : FileReader { override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null }
 
-    private fun vm(setNumber: String = "75192-1") = t.track(SetDetailViewModel(t.area(), t.sets(), SetDetailSources(t.setCatalog(), testFinancesRepository(t.api), testHouseholdRepository(t.api), t.alerts()), t.setFiles(), noReader,
-        SavedStateHandle(mapOf("setNumber" to setNumber)))).shown { it.setDetailState }
+    private fun vm(setNumber: String = "75192-1") = t.track(
+        SetDetailViewModel(
+            t.area(),
+            t.sets(),
+            SetDetailSources(t.setCatalog(), testFinancesRepository(t.api), testHouseholdRepository(t.api), t.alerts()),
+            t.setFiles(),
+            noReader,
+        SavedStateHandle(mapOf("setNumber" to setNumber))
+        )
+    ).shown { it.setDetailState }
 
     @Before
     fun setUp() {
@@ -112,7 +120,10 @@ class SetDetailViewModelTest {
             """{"success":true,"quantity":3,"set":{"set_number":"75192-1","name":"Falke","quantity":3}}"""
     }
 
-    private fun loaded(vm: SetDetailViewModel) = assertTrue("detail loaded", vm.setDetailState.value.setDetail != null && vm.setDetailState.value.acquisitions.isNotEmpty())
+    private fun loaded(vm: SetDetailViewModel) = assertTrue(
+        "detail loaded",
+        vm.setDetailState.value.setDetail != null && vm.setDetailState.value.acquisitions.isNotEmpty()
+    )
 
     @Test
     fun `the set comes from the SavedStateHandle and everything is loaded on creation`() {
@@ -120,7 +131,18 @@ class SetDetailViewModelTest {
         assertEquals("75192-1", vm.setNumber)
         loaded(vm)
         // The alerts arrive in the store via the account overview, not per set.
-        assertTrue("all five fetches", listOf("/75192-1/price-history", "/75192-1/price?", "GET /api/v2/alerts").all { p -> paths.requests.any { p.removeSuffix("?") in it } })
+        assertTrue(
+            "all five fetches",
+            listOf(
+            "/75192-1/price-history",
+            "/75192-1/price?",
+            "GET /api/v2/alerts"
+        ).all { p ->
+            paths.requests.any {
+            p.removeSuffix("?") in it
+        }
+        }
+        )
         assertEquals("Falke", vm.setDetailState.value.setDetail?.name)
     }
 
@@ -155,18 +177,44 @@ class SetDetailViewModelTest {
 
     @Test
     fun `a changed purchase of another set loads nothing here, one of this set does`() {
-        runBlocking { t.store.adopt(Slots.SETS, listOf(testSetItem(setNumber = "75192-1"), testSetItem(setNumber = "10294-1")).map { it.asView() }) }
+        runBlocking {
+            t.store.adopt(Slots.SETS, listOf(testSetItem(setNumber = "75192-1"), testSetItem(setNumber = "10294-1")).map { it.asView() })
+        }
         val vm = vm()
         loaded(vm)
         val before = paths.requestsTo("GET /api/v2/sets/75192-1/acquisitions").size
 
         // This is how HouseholdRepository writes the server's summary into the store.
-        runBlocking { t.store.applyChange(FollowUp.SetSummary(SetTotals(setNumber = "10294-1", condition = Condition.USED, states = listOf(Condition.USED), used = 1,
-            highestPurchasePrice = null, purchasePriceCut = null))) }
+        runBlocking {
+            t.store.applyChange(
+                FollowUp.SetSummary(
+                    SetTotals(
+                        setNumber = "10294-1",
+                        condition = Condition.USED,
+                        states = listOf(Condition.USED),
+                        used = 1,
+            highestPurchasePrice = null,
+                        purchasePriceCut = null
+                    )
+                )
+            )
+        }
         assertEquals(before, paths.requestsTo("GET /api/v2/sets/75192-1/acquisitions").size)
 
-        runBlocking { t.store.applyChange(FollowUp.SetSummary(SetTotals(setNumber = "75192-1", condition = Condition.USED, states = listOf(Condition.USED), used = 1,
-            highestPurchasePrice = null, purchasePriceCut = null))) }
+        runBlocking {
+            t.store.applyChange(
+                FollowUp.SetSummary(
+                    SetTotals(
+                        setNumber = "75192-1",
+                        condition = Condition.USED,
+                        states = listOf(Condition.USED),
+                        used = 1,
+            highestPurchasePrice = null,
+                        purchasePriceCut = null
+                    )
+                )
+            )
+        }
         assertTrue("reloaded", paths.requestsTo("GET /api/v2/sets/75192-1/acquisitions").size > before)
     }
 

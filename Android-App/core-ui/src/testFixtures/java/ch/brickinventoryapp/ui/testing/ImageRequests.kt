@@ -19,13 +19,18 @@ class ImageRequests(context: Context) {
     val addresses = mutableListOf<String>()
 
     val loader: ImageLoader = ImageLoader.Builder(context).components {
-        add(Interceptor { chain ->
+        add(
+            Interceptor { chain ->
             addresses += chain.request.data.toString()
             answer(chain)
-        })
+        }
+        )
     }.coroutineContext(Dispatchers.Main.immediate).interceptorCoroutineContext(Dispatchers.Main.immediate).build()
 
     private fun answer(chain: Interceptor.Chain): ImageResult =
-        SuccessResult(image = createBitmap(4, 4).asImage(), request = chain.request,
-            dataSource = DataSource.MEMORY_CACHE)
+        SuccessResult(
+            image = createBitmap(4, 4).asImage(),
+            request = chain.request,
+            dataSource = DataSource.MEMORY_CACHE
+        )
 }

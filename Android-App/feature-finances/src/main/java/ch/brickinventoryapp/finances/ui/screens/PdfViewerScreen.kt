@@ -62,8 +62,11 @@ private fun KeepScreenOnWhile(isLoading: Boolean) {
     val ctx = LocalContext.current
     DisposableEffect(isLoading) {
         val window = ctx.findActivity()?.window
-        if (isLoading) window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        else window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (isLoading) {
+            window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
         onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
 }
@@ -124,7 +127,10 @@ internal fun PdfViewerScreen(
     var zoom by remember { mutableFloatStateOf(PDF_ZOOM_MIN) }
     val anchor = remember { ZoomAnchor() }
     // Gesture and double tap zoom around their point, the buttons (null) around the center.
-    val setZoom = { newValue: Float, point: Offset? -> anchor.point = point; zoom = newValue.coerceIn(PDF_ZOOM_MIN, PDF_ZOOM_MAX) }
+    val setZoom = { newValue: Float, point: Offset? ->
+        anchor.point = point
+    zoom = newValue.coerceIn(PDF_ZOOM_MIN, PDF_ZOOM_MAX)
+    }
 
     KeepScreenOnWhile(state is PdfLoadState.Downloading || state is PdfLoadState.Rendering)
 
@@ -133,7 +139,9 @@ internal fun PdfViewerScreen(
         topBar = {
             // The set name as the heading, two lines at large font.
             DetailTopAppBar(
-                title = title.ifBlank { "PDF" }, onBack = onBack, close = false,
+                title = title.ifBlank { "PDF" },
+                onBack = onBack,
+                close = false,
                 actions = {
                     // Only in state Ready: both buttons work on the loaded
                     // file, a download of its own would not know the bearer token. Both only
@@ -231,8 +239,10 @@ private fun CenteredLoading(text: String) {
 private fun PdfErrorDisplay(s: PdfLoadState.Error, onAgain: () -> Unit) {
     if (s.reason == PdfError.FOREIGN_HOST) {
         StateHint { Text(errorText(s.reason), textAlign = TextAlign.Center) }
-    } else StateHint {
+    } else {
+        StateHint {
         ErrorHint(s.message?.let { stringResource(R.string.pdfview_cause, it) } ?: errorText(s.reason), onAgain, s.kind)
+    }
     }
 }
 

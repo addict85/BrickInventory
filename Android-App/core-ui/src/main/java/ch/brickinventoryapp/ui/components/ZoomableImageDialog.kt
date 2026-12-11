@@ -93,8 +93,10 @@ public fun ZoomableImageDialog(
                     .align(Alignment.Center)
                     .padding(Spacing.veryLarge)
                     .graphicsLayer(
-                        scaleX = zoomScale, scaleY = zoomScale,
-                        translationX = zoomOffset.x, translationY = zoomOffset.y
+                        scaleX = zoomScale,
+                        scaleY = zoomScale,
+                        translationX = zoomOffset.x,
+                        translationY = zoomOffset.y
                     ),
                 contentScale = ContentScale.Fit
             )
@@ -108,13 +110,20 @@ public fun ZoomableImageDialog(
 @Composable
 private fun ImageZoomBar(zoom: Float, setZoom: (Float) -> Unit, modifier: Modifier) {
     Row(
-        modifier.background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), shape = Shapes.chip).padding(horizontal = Spacing.tiny),
+        modifier.background(
+            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+            shape = Shapes.chip
+        ).padding(horizontal = Spacing.tiny),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         WithTooltip(stringResource(R.string.pdfview_zoom_out)) {
             val enabled = zoom > ZOOM_MIN + 0.01f
             IconButton(onClick = { setZoom(zoom / ZOOM_STEP) }, enabled = enabled) {
-                Icon(Icons.Default.ZoomOut, stringResource(R.string.pdfview_zoom_out), tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f))
+                Icon(
+                    Icons.Default.ZoomOut,
+                    stringResource(R.string.pdfview_zoom_out),
+                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f)
+                )
             }
         }
         Box(
@@ -127,7 +136,11 @@ private fun ImageZoomBar(zoom: Float, setZoom: (Float) -> Unit, modifier: Modifi
         WithTooltip(stringResource(R.string.pdfview_zoom_in)) {
             val enabled = zoom < ZOOM_MAX - 0.01f
             IconButton(onClick = { setZoom(zoom * ZOOM_STEP) }, enabled = enabled) {
-                Icon(Icons.Default.ZoomIn, stringResource(R.string.pdfview_zoom_in), tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f))
+                Icon(
+                    Icons.Default.ZoomIn,
+                    stringResource(R.string.pdfview_zoom_in),
+                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f)
+                )
             }
         }
     }

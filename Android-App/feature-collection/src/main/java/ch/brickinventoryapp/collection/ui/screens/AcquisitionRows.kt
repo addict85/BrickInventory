@@ -87,7 +87,10 @@ internal fun AcquisitionManagementRow(
         // segmented button left the price barely any room on the phone.
         ConditionToggle(
             selected = condition,
-            onSelect = { newCond -> condition = newCond; onSave(null, newCond, null, null) },
+            onSelect = { newCond ->
+                condition = newCond
+            onSave(null, newCond, null, null)
+            },
             modifier = Modifier.padding(bottom = Spacing.small),
         )
     }
@@ -126,7 +129,10 @@ private fun QuantityPriceRow(
             singleLine = true,
             keyboardOptions = NumericInput.integerKeyboard(ImeAction.Done),
             keyboardActions = KeyboardActions(
-                onDone = { focusManager.clearFocus(); flush() }
+                onDone = {
+                    focusManager.clearFocus()
+                flush()
+                }
             ),
             shape = Shapes.tag
         )
@@ -147,13 +153,24 @@ private fun QuantityPriceRow(
             // A market price the server has filled in is not a paid
             // amount; the "≈" says so, until someone enters the real price.
             prefix = if (acquisition.priceEstimated && priceText.isNotEmpty()) {
-                { Text("≈", modifier = Modifier.semantics {
-                    contentDescription = estimatedText }) }
-            } else null,
+                {
+                    Text(
+                        "≈",
+                        modifier = Modifier.semantics {
+                    contentDescription = estimatedText
+                        }
+                    )
+                }
+            } else {
+                null
+            },
             suffix = acquisition.currency?.let { w -> { Text(w.code, style = MaterialTheme.typography.bodySmall) } },
             keyboardOptions = NumericInput.priceKeyboard(),
             keyboardActions = KeyboardActions(
-                onDone = { focusManager.clearFocus(); flush() }
+                onDone = {
+                    focusManager.clearFocus()
+                flush()
+                }
             ),
             shape = Shapes.tag
         )
@@ -161,8 +178,12 @@ private fun QuantityPriceRow(
         // Delete
         WithTooltip(stringResource(R.string.acq_delete_title)) {
             IconButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, stringResource(R.string.acq_delete_title),
-                    tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                Icon(
+                    Icons.Default.Delete,
+                    stringResource(R.string.acq_delete_title),
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
     }

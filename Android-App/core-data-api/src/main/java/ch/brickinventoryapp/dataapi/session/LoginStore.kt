@@ -7,14 +7,18 @@ package ch.brickinventoryapp.dataapi.session
  */
 public interface LoginStore {
     public suspend fun serverUrlNow(): String
+
     /** An address with a different origin discards the token (it belongs to the old server). */
     public suspend fun saveServerUrl(url: String)
     public suspend fun saveAuthToken(token: String)
     public suspend fun saveUsername(name: String)
+
     /** Permanently (util/ServerTrust.kt); replaces a held one. */
     public fun rememberPin(key: String, fingerprint: String)
+
     /** The permanently remembered pin, without a currently held one. */
     public fun rememberedPin(key: String): String?
+
     /**
      * Pin from a QR code only for the current connection setup: only a
      * successful sign-in shows that code and server belong together.

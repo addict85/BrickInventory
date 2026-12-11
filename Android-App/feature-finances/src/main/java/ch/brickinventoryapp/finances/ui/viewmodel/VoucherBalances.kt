@@ -76,9 +76,15 @@ internal class VoucherBalances(
                 for (g in onIt) {
                     when (queryOne(g, done + error, onIt.size)) {
                         BalanceQuery.DONE -> done++
-                        BalanceQuery.REMOVED -> { done++; removed++ }
+                        BalanceQuery.REMOVED -> {
+                            done++
+                        removed++
+                        }
                         BalanceQuery.ERROR -> error++
-                        BalanceQuery.ABORT -> { error++; return@launch }
+                        BalanceQuery.ABORT -> {
+                            error++
+                        return@launch
+                        }
                     }
                 }
             } finally {

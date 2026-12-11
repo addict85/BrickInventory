@@ -17,12 +17,16 @@ public sealed interface CollectionTarget {
     @Serializable public data object Gallery : CollectionTarget, TabTarget {
         override val rollKey: String get() = "gallery"
     }
+
     @Serializable public data object Wanted : CollectionTarget
 
     /** The same set can be on the watchlist new and used; only the condition makes it unambiguous. */
     @Serializable public data class WantedItemDetail(val setNumber: String, val condition: Condition) : CollectionTarget
+
     @Serializable public data class SetDetail(val setNumber: String) : CollectionTarget
+
     @Serializable public data class BarcodeScanner(val origin: ScannerOrigin) : CollectionTarget
+
     @Serializable public data object Comparison : CollectionTarget
 
     /** Purchases of a set, a part or a figure. */

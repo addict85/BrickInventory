@@ -146,8 +146,17 @@ class PartsViewModelTest {
 
         paths.newProcess(io = tick) { paths, t ->
             val newValue = vm(wanted, t)
-            assertEquals(PartsFilter("stein", SparePartChoice.ONLY, ListView.TABLE, PartsFilter.Order.QUANTITY, ColorPicker.Color("5"), CategoryChoice.Category("11")),
-                newValue.partsState.value.filter)
+            assertEquals(
+                PartsFilter(
+                    "stein",
+                    SparePartChoice.ONLY,
+                    ListView.TABLE,
+                    PartsFilter.Order.QUANTITY,
+                    ColorPicker.Color("5"),
+                    CategoryChoice.Category("11")
+                ),
+                newValue.partsState.value.filter
+            )
             assertNull("the account filter only lives in memory", newValue.accountFor(ScopeFilter.View.PARTS))
             newValue.loadParts()
             assertTrue("List loaded", newValue.partsState.value.parts.isNotEmpty())
@@ -184,7 +193,12 @@ class PartsViewModelTest {
         t.session.loginChanged(paths.server.url("/").toString(), loggedIn = true)
         assertTrue("no fetch without an observer", paths.requestsTo("GET /api/v2/parts").isEmpty())
         val page = CoroutineScope(tick).launch { vm.partsState.collect {} }
-        for (path in listOf("GET /api/v2/parts?", "GET /api/v2/parts/brick-colors", "GET /api/v2/parts/colors", "GET /api/v2/parts/categories"))
+        for (path in listOf(
+            "GET /api/v2/parts?",
+            "GET /api/v2/parts/brick-colors",
+            "GET /api/v2/parts/colors",
+            "GET /api/v2/parts/categories"
+        ))
             assertTrue(path, paths.requestsTo(path).isNotEmpty())
         page.cancel()
 

@@ -109,7 +109,10 @@ class PartListViewModelTest {
     ) : PartListsExport {
         val jobs = mutableListOf<PartListJob>()
         val opened = mutableListOf<String>()
-        override suspend fun generate(job: PartListJob): ExportResult { jobs += job; return outcome }
+        override suspend fun generate(job: PartListJob): ExportResult {
+            jobs += job
+        return outcome
+        }
         override fun open(chooserTitle: String) { opened += chooserTitle }
     }
 
@@ -142,10 +145,12 @@ class PartListViewModelTest {
 
     @Test
     fun `equal parts of several sets are added up`() = runTest(tick) {
-        val source = Source(mapOf(
+        val source = Source(
+            mapOf(
             "10294-1" to listOf(part("3001", 2), part("3002", 1)),
             "21318-1" to listOf(part("3001", 3), part("3001", 1, color = "Blau")),
-        ))
+        )
+        )
         val vm = vm(source)
         vm.addAdd("10294")
         vm.createNow("21318-1")

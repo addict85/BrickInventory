@@ -20,9 +20,16 @@ class OtpauthAddressTest {
         val real = "otpauth://totp/BrickInventory%3Abrickfan?secret=JBSWY3DPEHPK3PXP&issuer=BrickInventory"
         assertEquals(real, otpauthAddress(" $real "))
         assertEquals("OTPAUTH://hotp/x?secret=A", otpauthAddress("OTPAUTH://hotp/x?secret=A"))
-        for (foreign in listOf("https://foreign.example/?secret=JBSWY3DP", "intent://totp/#Intent;scheme=otpauth;end",
-                             "otpauth:totp/x?secret=A", "otpauth://evil/x?secret=A", "otpauth://totp/x y?secret=A",
-                             "content://ch.brickinventoryapp.provider/x", "", null)) {
+        for (foreign in listOf(
+            "https://foreign.example/?secret=JBSWY3DP",
+            "intent://totp/#Intent;scheme=otpauth;end",
+                             "otpauth:totp/x?secret=A",
+            "otpauth://evil/x?secret=A",
+            "otpauth://totp/x y?secret=A",
+                             "content://ch.brickinventoryapp.provider/x",
+            "",
+            null
+        )) {
             assertNull("$foreign", otpauthAddress(foreign))
         }
     }

@@ -57,6 +57,7 @@ public class VoucherViewModel @Inject constructor(
 
     /** Form, dialogs and runs; the list itself is the store's ([listing]). */
     private val _state = MutableStateFlow(saved.restoredForm(VoucherUiState()))
+
     /** Revealing asks for a proof once per window (server: revealRelease.ts); a passkey works next to the password. */
     internal val gate = StepUpGate(viewModelScope, passkeyWithPassword = true) { account.stepUpKind() }
     internal val stepUp: StateFlow<StepUpPrompt?> = gate.prompt
@@ -71,12 +72,24 @@ public class VoucherViewModel @Inject constructor(
     private val again = Requests()
 
     // The switch is read on entering the page, before the list: it does not change with every reload.
-    private val listing = flowOf(Unit).revalidated({ repo.observeVouchers() }, { repo.refreshVouchers() },
-        again.onStart { loadRemoveEmpty(); emit(Unit) }, report = { messages.show(texts.messageForSnackbar(it)) })
+    private val listing = flowOf(Unit).revalidated(
+        { repo.observeVouchers() },
+        { repo.refreshVouchers() },
+        again.onStart {
+            loadRemoveEmpty()
+        emit(Unit)
+        },
+        report = { messages.show(texts.messageForSnackbar(it)) }
+    )
         .onEach { l -> form.prefillEdited(l.local.list) }
 
     /** The stored list shows at once; without network it stays as it is, without an offline mark (as before). */
-    public val state: StateFlow<VoucherUiState> = combine(_state, listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loads)) }) { st, l ->
+    public val state: StateFlow<VoucherUiState> = combine(
+        _state,
+        listing.onStart {
+        emit(Revalidated(Local(emptyList(), null), Load.Loads))
+    }
+    ) { st, l ->
         st.copy(vouchers = l.local.list, fetch = if (l.fetch is Load.Data) Load.Data(Unit) else l.fetch)
     }.stateIn(viewModelScope, WHILE_SHOWN, _state.value)
 

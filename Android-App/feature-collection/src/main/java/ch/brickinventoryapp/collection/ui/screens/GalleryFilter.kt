@@ -74,8 +74,11 @@ internal fun GalleryMetrics(stats: MetricsView) {
     MetricsSeries {
         GalleryStatChip(stats.totalSets, R.plurals.gallery_stat_sets)
         GalleryStatChip(stats.totalQuantity, R.plurals.gallery_stat_units)
-        GalleryStatChip(stats.totalParts, R.plurals.gallery_stat_parts,
-            partsBreakdown(stats.partsFromSets, stats.partsSingle))
+        GalleryStatChip(
+            stats.totalParts,
+            R.plurals.gallery_stat_parts,
+            partsBreakdown(stats.partsFromSets, stats.partsSingle)
+        )
         // Always all figures, even at 0: a row whose chips come and go depending on the
         // inventory doesn't read consistently; 0 figures is information too.
         GalleryStatChip(stats.totalMinifigs, R.plurals.gallery_stat_minifigs)
@@ -100,7 +103,8 @@ internal fun GalleryHint(content: @Composable ColumnScope.() -> Unit) {
 
 /** Label of a sort order; spelled out so a new value here stands out. */
 @Composable
-internal fun SetSort.label(): String = stringResource(when (this) {
+internal fun SetSort.label(): String = stringResource(
+    when (this) {
     SetSort.NEWEST -> R.string.gallery_sort_added_desc
     SetSort.OLDEST -> R.string.gallery_sort_added_asc
     SetSort.NAME -> R.string.gallery_sort_name
@@ -110,11 +114,13 @@ internal fun SetSort.label(): String = stringResource(when (this) {
     SetSort.PRICE_ASCENDING -> R.string.gallery_sort_price_asc
     SetSort.QUANTITY_DESCENDING -> R.string.gallery_sort_qty_desc
     SetSort.QUANTITY_ASCENDING -> R.string.gallery_sort_qty_asc
-})
+}
+)
 
 /** The same labels for the watchlist; without a quantity there. */
 @Composable
-internal fun WantedSort.label(): String = stringResource(when (this) {
+internal fun WantedSort.label(): String = stringResource(
+    when (this) {
     WantedSort.NEWEST -> R.string.gallery_sort_added_desc
     WantedSort.OLDEST -> R.string.gallery_sort_added_asc
     WantedSort.NAME -> R.string.gallery_sort_name
@@ -122,4 +128,5 @@ internal fun WantedSort.label(): String = stringResource(when (this) {
     WantedSort.YEAR -> R.string.gallery_sort_year_desc
     WantedSort.PRICE_DESCENDING -> R.string.gallery_sort_price_desc
     WantedSort.PRICE_ASCENDING -> R.string.gallery_sort_price_asc
-})
+}
+)

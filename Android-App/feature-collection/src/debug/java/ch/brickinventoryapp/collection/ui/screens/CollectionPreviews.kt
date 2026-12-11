@@ -32,10 +32,25 @@ import ch.brickinventoryapp.uistate.Load
 private val app = AppUiState(isLoggedIn = true, currency = CurrencyCode("CHF"))
 
 private val sets = listOf(
-    SetView("10305-1", name = "Lion Knights' Castle", year = 2022, theme = "Icons", pieces = 4514, minifigs = 22,
-        condition = Condition.NEW, avgPurchasePrice = Money.fromText("349.90")),
-    SetView("42115-1", name = "Lamborghini Sián FKP 37", year = 2020, theme = "Technic", pieces = 3696,
-        condition = Condition.USED, quantity = 2),
+    SetView(
+        "10305-1",
+        name = "Lion Knights' Castle",
+        year = 2022,
+        theme = "Icons",
+        pieces = 4514,
+        minifigs = 22,
+        condition = Condition.NEW,
+        avgPurchasePrice = Money.fromText("349.90")
+    ),
+    SetView(
+        "42115-1",
+        name = "Lamborghini Sián FKP 37",
+        year = 2020,
+        theme = "Technic",
+        pieces = 3696,
+        condition = Condition.USED,
+        quantity = 2
+    ),
     SetView("21318-1", name = "Tree House", year = 2019, theme = "Ideas", pieces = 3036, minifigs = 4),
 )
 
@@ -44,14 +59,22 @@ private val events = GalleryEvents({}, {}, {}, {}, {}, {}, {}, {})
 @Composable
 private fun Gallery(gallery: GalleryUiState) = GalleryScreen(
     GalleryState(app, ScopeUiState(), gallery, emptyMap(), BarcodeUiState(), StorageUiState()),
-    events, previewImageLoader(), onScanBarcode = {}, onSetClick = {},
+    events,
+    previewImageLoader(),
+    onScanBarcode = {},
+    onSetClick = {},
 )
 
 @Preview(name = "gallery", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
 private fun GalleryPreview() = PreviewFrame {
-    Gallery(GalleryUiState(sets = sets, galleryTotal = sets.size,
-        stats = MetricsView(totalSets = 3, totalQuantity = 4, totalInstructions = 0, totalParts = 11246, totalMinifigs = 26)))
+    Gallery(
+        GalleryUiState(
+        sets = sets,
+        galleryTotal = sets.size,
+        stats = MetricsView(totalSets = 3, totalQuantity = 4, totalInstructions = 0, totalParts = 11246, totalMinifigs = 26)
+    )
+    )
 }
 
 @Preview(name = "gallery-empty", widthDp = 411, heightDp = 891, locale = "de-rCH")
@@ -69,16 +92,32 @@ private fun GalleryErrorPreview() = PreviewFrame(dark = true) {
 }
 
 private val wanted = listOf(
-    WantedItemView("75313-1", name = "AT-AT", year = 2021, numParts = 6785, marketPrice = Money.fromText("799.00"),
-        currency = CurrencyCode("CHF")),
-    WantedItemView("10497-1", condition = Condition.USED, name = "Galaxy Explorer", year = 2022, numParts = 1254,
-        currency = CurrencyCode("CHF"), owned = true),
+    WantedItemView(
+        "75313-1",
+        name = "AT-AT",
+        year = 2021,
+        numParts = 6785,
+        marketPrice = Money.fromText("799.00"),
+        currency = CurrencyCode("CHF")
+    ),
+    WantedItemView(
+        "10497-1",
+        condition = Condition.USED,
+        name = "Galaxy Explorer",
+        year = 2022,
+        numParts = 1254,
+        currency = CurrencyCode("CHF"),
+        owned = true
+    ),
 )
 
 @Composable
 private fun Wanted(list: WantedUiState) = WantedListScreen(
     WantedListState(app, ScopeUiState(), list, WantedItemDetailUiState(), StorageUiState()),
-    previewActions<WantedListActions>(), previewImageLoader(), onScan = {}, onOpen = { _, _ -> },
+    previewActions<WantedListActions>(),
+    previewImageLoader(),
+    onScan = {},
+    onOpen = { _, _ -> },
 )
 
 @Preview(name = "wanted-list", widthDp = 411, heightDp = 891, locale = "de-rCH")
@@ -101,4 +140,10 @@ private fun WantedErrorPreview() = PreviewFrame {
 
 @Preview(name = "comparison", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
-private fun ComparisonPreview() = PreviewFrame { ComparisonScreen(ComparisonUiState(), previewActions<ComparisonActions>(), PreviewAddressRules) }
+private fun ComparisonPreview() = PreviewFrame {
+    ComparisonScreen(
+    ComparisonUiState(),
+    previewActions<ComparisonActions>(),
+    PreviewAddressRules
+)
+}

@@ -39,7 +39,8 @@ internal fun FinanceHero(o: FinanceOverviewView, fmtValue: (Money?) -> String) {
     val c = o.cards
     val missing = o.positions.withoutMarketPrice
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        StatCard(Modifier.weight(1f).fillMaxHeight(),
+        StatCard(
+            Modifier.weight(1f).fillMaxHeight(),
             stringResource(if (c.valuePartial) R.string.finance_stat_value_basis else R.string.finance_stat_value),
             when {
                 c.marketValue.tenThousandths > 0 -> fmtValue(c.marketValue)
@@ -51,7 +52,8 @@ internal fun FinanceHero(o: FinanceOverviewView, fmtValue: (Money?) -> String) {
                 c.valuePartial -> stringResource(R.string.finance_stat_value_of, fmtValue(c.totalMarketValue))
                 else -> stringResource(R.string.finance_stat_value_hint)
             },
-            highlighted = true)
+            highlighted = true
+        )
         PnlCard(Modifier.weight(1f).fillMaxHeight(), o, fmtValue)
     }
 }
@@ -67,23 +69,45 @@ internal fun FinanceDetails(o: FinanceOverviewView, fmtValue: (Money?) -> String
                 .toggleable(value = open, role = Role.Switch, onValueChange = { open = it }),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.finance_details), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold)
-            Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(R.string.finance_details),
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            Icon(
+                if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         if (!open) return@Column
-        Text(stringResource(R.string.finance_details_hint), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            stringResource(R.string.finance_details_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-            StatCard(Modifier.weight(1f).fillMaxHeight(),
+            StatCard(
+                Modifier.weight(1f).fillMaxHeight(),
                 stringResource(if (c.costPartial) R.string.finance_stat_purchase_basis else R.string.finance_stat_purchase),
-                c.costBasis?.let(fmtValue) ?: DASH, stringResource(R.string.finance_stat_purchase_hint))
-            StatCard(Modifier.weight(1f).fillMaxHeight(), stringResource(R.string.finance_stat_paid),
+                c.costBasis?.let(fmtValue) ?: DASH,
+                stringResource(R.string.finance_stat_purchase_hint)
+            )
+            StatCard(
+                Modifier.weight(1f).fillMaxHeight(),
+                stringResource(R.string.finance_stat_paid),
                 if (c.totalPaid.tenThousandths > 0) fmtValue(c.totalPaid) else DASH,
-                if (o.positions.foreignCurrencyPurchases > 0) pluralStringResource(R.plurals.finance_foreign_currency,
-                    o.positions.foreignCurrencyPurchases, o.positions.foreignCurrencyPurchases)
-                else stringResource(R.string.finance_stat_paid_hint))
+                if (o.positions.foreignCurrencyPurchases > 0) {
+                    pluralStringResource(
+                        R.plurals.finance_foreign_currency,
+                    o.positions.foreignCurrencyPurchases,
+                        o.positions.foreignCurrencyPurchases
+                    )
+                } else {
+                    stringResource(R.string.finance_stat_paid_hint)
+                }
+            )
         }
         FinanceBasisNote(o, fmtValue)
         o.priceRange?.takeIf { it.avg.tenThousandths > 0 }?.let { range ->
@@ -100,13 +124,19 @@ private fun PnlCard(modifier: Modifier, o: FinanceOverviewView, fmtValue: (Money
     StatFrame(modifier, stringResource(R.string.finance_stat_pnl), highlighted = false) {
         if (pct == null || amount == null) {
             Text(DASH, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(R.string.finance_stat_pnl_needs), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(R.string.finance_stat_pnl_needs),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         } else {
             PnlBadge(pct)
             val signed = (if (amount.tenThousandths >= 0) "+" else "−") + fmtValue(Money(kotlin.math.abs(amount.tenThousandths)))
-            Text(stringResource(R.string.finance_pnl_vs_purchase, signed), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(R.string.finance_pnl_vs_purchase, signed),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -114,11 +144,18 @@ private fun PnlCard(modifier: Modifier, o: FinanceOverviewView, fmtValue: (Money
 @Composable
 private fun StatCard(modifier: Modifier, label: String, value: String, sub: String?, highlighted: Boolean = false) {
     StatFrame(modifier, label, highlighted) {
-        Text(value, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleLarge,
-            color = if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
+        Text(
+            value,
+            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.titleLarge,
+            color = if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+        )
         sub?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall,
-                color = if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -127,11 +164,19 @@ private fun StatCard(modifier: Modifier, label: String, value: String, sub: Stri
 @Composable
 private fun StatFrame(modifier: Modifier, label: String, highlighted: Boolean, content: @Composable ColumnScope.() -> Unit) {
     val surface = if (highlighted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
-    Card(modifier, shape = Shapes.bar, colors = CardDefaults.cardColors(containerColor = surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = Shapes.cardElevation)) {
+    Card(
+        modifier,
+        shape = Shapes.bar,
+        colors = CardDefaults.cardColors(containerColor = surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = Shapes.cardElevation)
+    ) {
         Column(Modifier.padding(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.hairline)) {
-            Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
-                color = if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+            )
             content()
         }
     }
@@ -142,20 +187,49 @@ private fun StatFrame(modifier: Modifier, label: String, highlighted: Boolean, c
 private fun FinanceBasisNote(o: FinanceOverviewView, fmtValue: (Money?) -> String) {
     val p = o.positions
     val parts = listOfNotNull(
-        if (p.withoutMarketPrice > 0) pluralStringResource(R.plurals.finance_basis_without_market, p.withoutMarketPrice,
-            p.withoutMarketPrice, fmtValue(o.excluded.withoutMarketPriceCost)) else null,
-        if (p.withoutPurchasePrice > 0) pluralStringResource(R.plurals.finance_basis_without_purchase, p.withoutPurchasePrice,
-            p.withoutPurchasePrice, fmtValue(o.excluded.withoutPurchasePriceValue)) else null,
-        if (p.estimatedPurchasePrices > 0) pluralStringResource(R.plurals.finance_basis_estimated, p.estimatedPurchasePrices,
-            p.estimatedPurchasePrices) else null,
+        if (p.withoutMarketPrice > 0) {
+            pluralStringResource(
+                R.plurals.finance_basis_without_market,
+                p.withoutMarketPrice,
+            p.withoutMarketPrice,
+                fmtValue(o.excluded.withoutMarketPriceCost)
+            )
+        } else {
+            null
+        },
+        if (p.withoutPurchasePrice > 0) {
+            pluralStringResource(
+                R.plurals.finance_basis_without_purchase,
+                p.withoutPurchasePrice,
+            p.withoutPurchasePrice,
+                fmtValue(o.excluded.withoutPurchasePriceValue)
+            )
+        } else {
+            null
+        },
+        if (p.estimatedPurchasePrices > 0) {
+            pluralStringResource(
+                R.plurals.finance_basis_estimated,
+                p.estimatedPurchasePrices,
+            p.estimatedPurchasePrices
+            )
+        } else {
+            null
+        },
     )
     if (p.valued <= 0 || parts.isEmpty()) return
     InfoLine(Icons.Outlined.Info) {
-        Text(pluralStringResource(R.plurals.finance_basis_calculated, p.total, p.valued, p.total),
-            style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface)
-        Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            pluralStringResource(R.plurals.finance_basis_calculated, p.total, p.valued, p.total),
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            parts.joinToString(" · "),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -163,8 +237,11 @@ private fun FinanceBasisNote(o: FinanceOverviewView, fmtValue: (Money?) -> Strin
 @Composable
 internal fun StoredOverviewNote(asOf: String) {
     InfoLine(Icons.Outlined.Schedule) {
-        Text(stringResource(R.string.finance_as_of, asOf), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            stringResource(R.string.finance_as_of, asOf),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -179,22 +256,37 @@ private fun InfoLine(icon: ImageVector, content: @Composable ColumnScope.() -> U
 /** Lowest, average and highest market value of the cards' positions; the average is the market value. */
 @Composable
 private fun PriceRangeCard(min: Money, avg: Money, max: Money, oldest: String?, fmtValue: (Money?) -> String) {
-    Card(Modifier.fillMaxWidth(), shape = Shapes.bar, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = Shapes.cardElevation)) {
+    Card(
+        Modifier.fillMaxWidth(),
+        shape = Shapes.bar,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = Shapes.cardElevation)
+    ) {
         Column(Modifier.padding(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-            Text(stringResource(R.string.finance_range_label), style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(R.string.finance_range_label),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             @OptIn(ExperimentalLayoutApi::class)
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround,
-                verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceAround,
+                verticalArrangement = Arrangement.spacedBy(Spacing.small)
+            ) {
                 val color = MaterialTheme.colorScheme.onSurface
                 PriceColumn(stringResource(R.string.finance_min_label), fmtValue(min), color)
                 PriceColumn(stringResource(R.string.finance_avg_label), fmtValue(avg), color)
                 PriceColumn(stringResource(R.string.finance_max_label), fmtValue(max), color)
             }
             oldest?.let {
-                Text(stringResource(R.string.finance_prices_oldest, it), Modifier.align(Alignment.CenterHorizontally),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.finance_prices_oldest, it),
+                    Modifier.align(Alignment.CenterHorizontally),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }

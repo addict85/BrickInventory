@@ -87,8 +87,14 @@ private fun NavGraphBuilder.setupTarget(navigation: LoginNavigation) {
             // jumps to the gallery on success.
             onQrScanned = { qr, pinInput ->
                 // The device name appears in the browser at the question „Gerät koppeln?“.
-                loginVm.qr.loginWithQrToken(qr.url, qr.token, fingerprint = qr.fingerprint, leaf = qr.leaf,
-                    pinSwitchInput = pinInput, device = Build.MODEL.orEmpty().ifBlank { "Android App" })
+                loginVm.qr.loginWithQrToken(
+                    qr.url,
+                    qr.token,
+                    fingerprint = qr.fingerprint,
+                    leaf = qr.leaf,
+                    pinSwitchInput = pinInput,
+                    device = Build.MODEL.orEmpty().ifBlank { "Android App" }
+                )
                 navController.navigate(LoginTarget.Login) {
                     popUpTo<LoginTarget.Setup> { inclusive = true }
                 }
@@ -111,7 +117,8 @@ private fun NavGraphBuilder.loginTarget(navigation: LoginNavigation) {
         val activity = LocalContext.current
         val passkeys = remember(activity) { CredentialManagerQuery(activity) }
         val registrationOpen by loginVm.registrationOpen.collectAsStateWithLifecycle()
-        LoginOrServerStart(state.startupStatus, state.isLoggedIn, navigation::loggedIn) { LoginScreen(
+        LoginOrServerStart(state.startupStatus, state.isLoggedIn, navigation::loggedIn) {
+            LoginScreen(
             state = LoginScreenState(
                 serverUrl = state.serverUrl,
                 login = loginUiState.login,
@@ -127,7 +134,8 @@ private fun NavGraphBuilder.loginTarget(navigation: LoginNavigation) {
             ),
             actions = remember(loginVm, passkeys) { GraphLoginActions(loginVm, passkeys, navController) },
             guard = navigation.stepGuard,
-        ) }
+        )
+        }
         loginUiState.qrAccount?.let { QrAccountQuestion(it, loginVm.qr::decideQrAccount) }
     }
 }

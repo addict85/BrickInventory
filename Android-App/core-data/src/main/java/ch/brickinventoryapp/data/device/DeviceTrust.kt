@@ -69,7 +69,11 @@ internal class DeviceTrust(
      */
     private fun adoptOldCaStatus() {
         if (designMirror.getBoolean(USER_CA_FROM_APPLIED, false)) return
-        designMirror.edit { remove(USER_CA); remove(USER_CA_SECRET); putBoolean(USER_CA_FROM_APPLIED, true) }
+        designMirror.edit {
+            remove(USER_CA)
+        remove(USER_CA_SECRET)
+        putBoolean(USER_CA_FROM_APPLIED, true)
+        }
     }
 
     @Volatile private var trustChecked = false
@@ -83,8 +87,11 @@ internal class DeviceTrust(
     private fun trustAdoptPlaintext() {
         if (trustChecked) return
         val old = designMirror.all.filterKeys { it == USER_CA || it.startsWith(PIN_PREFIX) }
-        val newValue: Map<String, String> = if (designMirror.getBoolean(TRUST_ADOPTED, false)) emptyMap()
-            else encryptedLegacyStock(old) ?: return
+        val newValue: Map<String, String> = if (designMirror.getBoolean(TRUST_ADOPTED, false)) {
+            emptyMap()
+        } else {
+            encryptedLegacyStock(old) ?: return
+        }
         designMirror.edit {
             newValue.forEach { (k, v) -> putString(k, v) }
             old.keys.forEach { remove(it) }
@@ -145,13 +152,17 @@ internal class DeviceTrust(
         val entry = pinEntry(key)
         val secret = trustCipher.encrypt(fingerprint, PIN_PREFIX + key)
         if (entry != null && secret != null) {
-            designMirror.edit { putString(entry, secret); remove(PIN_SECRET_PREFIX + key) }
+            designMirror.edit {
+                putString(entry, secret)
+            remove(PIN_SECRET_PREFIX + key)
+            }
             unsecured.remove(key)
         } else {
             unsecured[key] = fingerprint
         }
         retained.remove(key)
     }
+
     // New TLS context, empty connection pool: a reused or
     // resumed connection never checked the pin from the code.
     fun holdBefore(key: String, fingerprint: String) {
@@ -166,5 +177,8 @@ internal class DeviceTrust(
         userCaListener.forEach { it() }
     }
     override fun codeLeaf(key: String): String? = retainedLeaf[key]
-    fun forgetRetained(key: String) { retained.remove(key); retainedLeaf.remove(key) }
+    fun forgetRetained(key: String) {
+        retained.remove(key)
+    retainedLeaf.remove(key)
+    }
 }

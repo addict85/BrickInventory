@@ -55,16 +55,24 @@ class CrashRecorderTest {
         assertEquals("the previous handler still ends the process", listOf<Throwable>(crash), handed)
         val report = recorder.latest()
         assertNotNull("a report is kept", report)
-        assertTrue("the report holds the trace with its cause", report!!.contains("java.lang.IllegalStateException") &&
-            report.contains("Caused by: java.io.IOException") && report.contains("\tat ch.brickinventoryapp.app.CrashRecorderTest"))
-        assertTrue("no exception message reaches the report: $report",
-            "Unreadable ResponseBody" !in report && "stream reset" !in report)
+        assertTrue(
+            "the report holds the trace with its cause",
+            report!!.contains("java.lang.IllegalStateException") &&
+            report.contains("Caused by: java.io.IOException") && report.contains("\tat ch.brickinventoryapp.app.CrashRecorderTest")
+        )
+        assertTrue(
+            "no exception message reaches the report: $report",
+            "Unreadable ResponseBody" !in report && "stream reset" !in report
+        )
         assertTrue("version and thread", report.contains("App: 9.9 (99)") && report.contains("Thread: OkHttp Dispatcher"))
     }
 
     @Test
     fun `only the last three stay, delete removes them`() {
-        repeat(5) { i -> clock += 1_000; recorder.record(CrashRecorder.JAVA, "main", "crash $i") }
+        repeat(5) { i ->
+            clock += 1_000
+        recorder.record(CrashRecorder.JAVA, "main", "crash $i")
+        }
         assertEquals(3, dir.listFiles { f -> f.name.startsWith("crash-") }!!.size)
         assertTrue("the newest first", recorder.latest()!!.endsWith("crash 4"))
         recorder.delete()
@@ -74,14 +82,19 @@ class CrashRecorderTest {
     @Test
     fun `an ANR from the system's exit records is taken once`() {
         val am = ctx.getSystemService(ActivityManager::class.java)
-        shadowOf(am).addApplicationExitInfo(ApplicationExitInfoBuilder.newBuilder()
+        shadowOf(am).addApplicationExitInfo(
+            ApplicationExitInfoBuilder.newBuilder()
             .setProcessName(ctx.packageName).setReason(ApplicationExitInfo.REASON_ANR).setTimestamp(clock - 5_000)
             .setDescription("Input dispatching timed out").setTraceInputStream("\"main\" prio=5 tid=1 Blocked".byteInputStream())
-            .build())
+            .build()
+        )
         recorder.takeExitReasons(am, ctx.packageName)
         val report = recorder.latest()!!
-        assertTrue(report, report.contains("Kind: app not responding") && report.contains("Input dispatching timed out") &&
-            report.contains("tid=1 Blocked"))
+        assertTrue(
+            report,
+            report.contains("Kind: app not responding") && report.contains("Input dispatching timed out") &&
+            report.contains("tid=1 Blocked")
+        )
         recorder.delete()
         recorder.takeExitReasons(am, ctx.packageName)
         assertNull("an exit record is taken once", recorder.latest())

@@ -45,8 +45,11 @@ public fun NavGraphBuilder.financesGraph(navigation: FinancesNavigation) {
         val financeState by finances.financeState.collectAsStateWithLifecycle()
         navigation.Tab(stringResource(R.string.nav_finance)) {
             ScrollPositionKeeper(
-                FinanceTarget.Finance.rollKey, financeListState,
-                financeState.valuation != null, navigation.scrollMemory)
+                FinanceTarget.Finance.rollKey,
+                financeListState,
+                financeState.valuation != null,
+                navigation.scrollMemory
+            )
             FinanceRoute(
                 vm = finances,
                 imageLoader = navigation.images,
@@ -73,8 +76,11 @@ public fun NavGraphBuilder.financesGraph(navigation: FinancesNavigation) {
         val exportTitle = stringResource(R.string.vouchers_export)
         LaunchedEffect(vouchers.pdfTarget) {
             val target = vouchers.pdfTarget ?: return@LaunchedEffect
-            val title = if (target.id == null) exportTitle
-                else vouchers.vouchers.find { it.id == target.id }?.number.orEmpty()
+            val title = if (target.id == null) {
+                exportTitle
+            } else {
+                vouchers.vouchers.find { it.id == target.id }?.number.orEmpty()
+            }
             navigation.showPdf(voucherPdfAddress(state.serverUrl, target), title)
             voucherVm.steps.pdfAcknowledge()
         }

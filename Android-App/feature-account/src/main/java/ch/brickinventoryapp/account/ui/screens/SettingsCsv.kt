@@ -61,14 +61,22 @@ internal fun CsvImportCard(
     // give a .csv the type `application/vnd.ms-excel`, others none at all.
     // Filtered too tightly, the file would be grayed out in the picker with
     // no way to tell why.
-    val types = arrayOf("text/csv", "text/comma-separated-values", "text/plain",
-                        "application/vnd.ms-excel", "application/octet-stream")
+    val types = arrayOf(
+        "text/csv",
+        "text/comma-separated-values",
+        "text/plain",
+                        "application/vnd.ms-excel",
+        "application/octet-stream"
+    )
 
     Text(
-        stringResource(R.string.csv_upload_hint,
-            (CSV_MAX_BYTES / 1024 / 1024).toInt()),
+        stringResource(
+            R.string.csv_upload_hint,
+            (CSV_MAX_BYTES / 1024 / 1024).toInt()
+        ),
         style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant)
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 
     Section(title = null, innerGap = false) {
         listOf(
@@ -86,10 +94,13 @@ internal fun CsvImportCard(
                 // The spinner sits on the row whose import is running — the others stay still.
                 trailingContent = if (csvState.upload.running && csvState.kind == kind) {
                     { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) }
-                } else null,
+                } else {
+                    null
+                },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 modifier = Modifier.clickable(enabled = !csvState.upload.running, role = Role.Button) {
-                    selectedKind = kind; selection.launch(types)
+                    selectedKind = kind
+                    selection.launch(types)
                 }.alpha(if (csvState.upload.running && csvState.kind != kind) 0.6f else 1f),
             ) { Text(stringResource(title)) }
         }
@@ -114,19 +125,32 @@ private fun TechnicalColumns() {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(stringResource(R.string.csv_columns_show), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-        Icon(if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(
+            if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+            null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
     if (!open) return
-    Text(stringResource(R.string.csv_columns_hint), style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant)
-    for ((title, columns) in listOf(R.string.csv_upload_sets to R.string.csv_format_sets,
-        R.string.csv_upload_parts to R.string.csv_format_parts, R.string.csv_upload_figs to R.string.csv_format_figs,
-        R.string.csv_upload_wanted to R.string.csv_format_wanted, R.string.csv_upload_alerts to R.string.csv_format_alerts)) {
+    Text(
+        stringResource(R.string.csv_columns_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    for ((title, columns) in listOf(
+        R.string.csv_upload_sets to R.string.csv_format_sets,
+        R.string.csv_upload_parts to R.string.csv_format_parts,
+        R.string.csv_upload_figs to R.string.csv_format_figs,
+        R.string.csv_upload_wanted to R.string.csv_format_wanted,
+        R.string.csv_upload_alerts to R.string.csv_format_alerts
+    )) {
         Text(stringResource(title).trimEnd('…'), style = MaterialTheme.typography.labelLarge)
-        Text(stringResource(columns), style = MaterialTheme.typography.bodySmall,
+        Text(
+            stringResource(columns),
+            style = MaterialTheme.typography.bodySmall,
             fontFamily = FontFamily.Monospace,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -140,13 +164,16 @@ private fun CsvFeedback(csvState: CsvUploadUiState, onClose: () -> Unit) {
             // "error/errors"). A <plurals> only matches one, hence four
             // fragments in one frame — also "new" and "updated", so the frame
             // carries no %d that Lint would flag.
-            stringResource(R.string.csv_upload_result,
+            stringResource(
+                R.string.csv_upload_result,
                 pluralStringResource(R.plurals.csv_upload_rows, outcome.total, outcome.total),
                 pluralStringResource(R.plurals.csv_upload_new, outcome.newCreated, outcome.newCreated),
                 pluralStringResource(R.plurals.csv_upload_updated, outcome.updated, outcome.updated),
-                pluralStringResource(R.plurals.csv_upload_errors, outcome.errors, outcome.errors)),
+                pluralStringResource(R.plurals.csv_upload_errors, outcome.errors, outcome.errors)
+            ),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.primary)
+            color = MaterialTheme.colorScheme.primary
+        )
         if (outcome.failed.isNotEmpty()) FailedRows(outcome.failed)
         TextButton(onClick = onClose) { Text(stringResource(R.string.csv_upload_close)) }
     }
@@ -178,15 +205,26 @@ private fun FailedRows(rows: List<CsvFailedRowView>) {
         }.isSuccess
         if (written) Toast.makeText(ctx, saved, Toast.LENGTH_SHORT).show()
     }
-    Text(stringResource(R.string.csv_failed_rows_title), style = MaterialTheme.typography.titleSmall,
-        modifier = Modifier.semantics { heading() })
+    Text(
+        stringResource(R.string.csv_failed_rows_title),
+        style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.semantics { heading() }
+    )
     rows.take(FAILED_ROWS_SHOWN).forEach {
-        Text(stringResource(R.string.csv_failed_row, it.row, it.item.ifBlank { "—" }, it.reason),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        Text(
+            stringResource(R.string.csv_failed_row, it.row, it.item.ifBlank { "—" }, it.reason),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error
+        )
     }
-    if (rows.size > FAILED_ROWS_SHOWN)
+    if (rows.size > FAILED_ROWS_SHOWN) {
         Text(stringResource(R.string.csv_failed_rows_more, rows.size - FAILED_ROWS_SHOWN), style = MaterialTheme.typography.bodySmall)
-    OutlinedButton(onClick = { save.launch("failed-rows.csv") }, colors = secondaryButtonColors(), border = secondaryButtonRand()) { Text(stringResource(R.string.csv_failed_rows_save)) }
+    }
+    OutlinedButton(
+        onClick = { save.launch("failed-rows.csv") },
+        colors = secondaryButtonColors(),
+        border = secondaryButtonRand()
+    ) { Text(stringResource(R.string.csv_failed_rows_save)) }
 }
 
 /** The same columns as the web's download: row, what it named, why it failed. */

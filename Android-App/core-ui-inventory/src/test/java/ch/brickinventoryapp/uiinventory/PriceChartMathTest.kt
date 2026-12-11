@@ -97,11 +97,16 @@ class PriceChartMathTest {
 
         assertEquals(0f, b.xFraction(newLine.points.first().day), 0.0001f)
         assertEquals(1f, b.xFraction(newLine.points.last().day), 0.0001f)
-        assertEquals("shared last day → same position",
+        assertEquals(
+            "shared last day → same position",
             b.xFraction(newLine.points.last().day),
-            b.xFraction(usedLine.points.first().day), 0.0001f)
-        assertTrue("the shorter series must not be stretched",
-            b.xFraction(usedLine.points.first().day) > 0.5f)
+            b.xFraction(usedLine.points.first().day),
+            0.0001f
+        )
+        assertTrue(
+            "the shorter series must not be stretched",
+            b.xFraction(usedLine.points.first().day) > 0.5f
+        )
     }
 
     @Test
@@ -149,7 +154,8 @@ class PriceChartMathTest {
         assertEquals("31 Jan 2026", PriceChartMath.formatDay("2026-01-31", Locale.forLanguageTag("en-GB")))
         assertEquals("kaputt", PriceChartMath.formatDay("kaputt", de))
         val range = PriceChartMath.axisRange(
-            PriceChartView(x = listOf("2026-01-01", "2026-02-01", "2026-03-01")))
+            PriceChartView(x = listOf("2026-01-01", "2026-02-01", "2026-03-01"))
+        )
         assertEquals("2026-01-01" to "2026-03-01", range)
     }
 

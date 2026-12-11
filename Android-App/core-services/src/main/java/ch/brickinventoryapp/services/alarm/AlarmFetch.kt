@@ -74,9 +74,10 @@ internal object AlarmFetch {
         }
         val price = a.lastlyPrice
         val threshold = webGrouping(format.format(a.threshold.asBigDecimal()))
-        return if (price == null)
+        return if (price == null) {
             "${a.setNumber}: $direction $threshold"
-        else
+        } else {
             "${a.setNumber}: ${webGrouping(format.format(price.asBigDecimal()))} ($direction $threshold)"
+        }
     }
 }

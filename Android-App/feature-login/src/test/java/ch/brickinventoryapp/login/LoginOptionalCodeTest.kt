@@ -54,18 +54,25 @@ class LoginOptionalCodeTest {
     private var state by mutableStateOf(refused())
 
     private fun refused(passkey: Boolean = false) = LoginScreenState(
-        serverUrl = "https://brick.example.org", codeNeeded = true, registrationOpen = false,
-        login = Operation.Failed(Message.Resource(R.string.login_refused)), passkeyInsteadOfCode = passkey)
+        serverUrl = "https://brick.example.org",
+        codeNeeded = true,
+        registrationOpen = false,
+        login = Operation.Failed(Message.Resource(R.string.login_refused)),
+        passkeyInsteadOfCode = passkey
+    )
 
     private fun show(offersPasskey: Boolean = false) = compose.setContent {
         BrickInventoryManagerTheme {
-            LoginScreen(state, object : LoginActions {
+            LoginScreen(
+                state,
+                object : LoginActions {
                 override fun login(username: String, password: String, code: String?) {
                     calls += Triple(username, password, code)
                 }
                 override fun forgetCode() { forgotten++ }
                 override val offersPasskey get() = offersPasskey
-            })
+            }
+            )
         }
     }
 

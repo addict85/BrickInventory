@@ -27,24 +27,34 @@ class ImageAddressesTest {
 
     @Test
     fun `the stored path is taken as given for the preview`() {
-        assertEquals("http://nas:3000/images/sets/10283-1.jpg",
-            resolveThumbUrl(SERVER, "/images/sets/10283-1.jpg", "https://cdn.rebrickable.com/x.jpg"))
-        assertEquals("http://nas:3000/images/sets/10283-1_thumb.jpg",
-            resolveThumbUrl(SERVER, "/images/sets/10283-1_thumb.jpg", null))
+        assertEquals(
+            "http://nas:3000/images/sets/10283-1.jpg",
+            resolveThumbUrl(SERVER, "/images/sets/10283-1.jpg", "https://cdn.rebrickable.com/x.jpg")
+        )
+        assertEquals(
+            "http://nas:3000/images/sets/10283-1_thumb.jpg",
+            resolveThumbUrl(SERVER, "/images/sets/10283-1_thumb.jpg", null)
+        )
     }
 
     @Test
     fun `the preview goes through the proxy with thumb=1`() {
-        assertEquals("http://nas:3000$IMG_PROXY?url=https%3A%2F%2Fcdn.rebrickable.com%2Fx.jpg&thumb=1",
-            resolveThumbUrl(SERVER, null, "https://cdn.rebrickable.com/x.jpg"))
+        assertEquals(
+            "http://nas:3000$IMG_PROXY?url=https%3A%2F%2Fcdn.rebrickable.com%2Fx.jpg&thumb=1",
+            resolveThumbUrl(SERVER, null, "https://cdn.rebrickable.com/x.jpg")
+        )
     }
 
     @Test
     fun `the full resolution goes through the proxy too, a server path needs none`() {
-        assertEquals("http://nas:3000$IMG_PROXY?url=https%3A%2F%2Fcdn.rebrickable.com%2Fsets%2F1+2.jpg",
-            resolveFullUrl(SERVER, null, "https://cdn.rebrickable.com/sets/1 2.jpg"))
-        assertEquals("http://nas:3000$IMG_PROXY?url=https%3A%2F%2Fcdn.rebrickable.com%2Fp.png",
-            resolveFullUrlViaProxy(SERVER, null, "https://cdn.rebrickable.com/p.png"))
+        assertEquals(
+            "http://nas:3000$IMG_PROXY?url=https%3A%2F%2Fcdn.rebrickable.com%2Fsets%2F1+2.jpg",
+            resolveFullUrl(SERVER, null, "https://cdn.rebrickable.com/sets/1 2.jpg")
+        )
+        assertEquals(
+            "http://nas:3000$IMG_PROXY?url=https%3A%2F%2Fcdn.rebrickable.com%2Fp.png",
+            resolveFullUrlViaProxy(SERVER, null, "https://cdn.rebrickable.com/p.png")
+        )
         assertEquals("http://nas:3000/media/a.jpg", resolveFullUrl(SERVER, null, "/media/a.jpg"))
         assertNull(resolveFullUrl(SERVER, null, null))
     }
@@ -52,12 +62,20 @@ class ImageAddressesTest {
     @Test
     fun `the full resolution drops an existing _thumb suffix`() {
         assertEquals("http://nas:3000/images/sets/10283-1.jpg", resolveFullUrl(SERVER, "/images/sets/10283-1_thumb.jpg", null))
-        assertEquals("the query stays", "http://nas:3000/images/p/3001.png?v=2",
-            resolveFullUrl(SERVER, "/images/p/3001_thumb.png?v=2", null))
-        assertEquals("only the suffix before the extension", "http://nas:3000/images/x_thumbnail.jpg",
-            resolveFullUrl(SERVER, "/images/x_thumbnail.jpg", null))
-        assertEquals("http://nas:3000/images/minifigs/sw0001.jpg",
-            resolveFullUrlViaProxy(SERVER, "/images/minifigs/sw0001_thumb.jpg", null))
+        assertEquals(
+            "the query stays",
+            "http://nas:3000/images/p/3001.png?v=2",
+            resolveFullUrl(SERVER, "/images/p/3001_thumb.png?v=2", null)
+        )
+        assertEquals(
+            "only the suffix before the extension",
+            "http://nas:3000/images/x_thumbnail.jpg",
+            resolveFullUrl(SERVER, "/images/x_thumbnail.jpg", null)
+        )
+        assertEquals(
+            "http://nas:3000/images/minifigs/sw0001.jpg",
+            resolveFullUrlViaProxy(SERVER, "/images/minifigs/sw0001_thumb.jpg", null)
+        )
     }
 
     @Test

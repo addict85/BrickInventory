@@ -38,10 +38,13 @@ import javax.inject.Singleton
 /** What the server said about an edit. */
 public sealed class SendOutcome {
     public data object Accepted : SendOutcome()
+
     /** The server refuses (4xx): retrying changes nothing, the edit is discarded. */
     public data class Rejected(val message: String, val httpCode: Int?) : SendOutcome()
+
     /** Unreachable, timeout, 5xx, session expired: once more later. */
     public data object Later : SendOutcome()
+
     /** 409 edit_conflict: the entry changed elsewhere since [Editing.base]; [server] its state now. */
     public data class Conflict(val server: EntryValues?) : SendOutcome()
 }
@@ -75,8 +78,11 @@ public fun deleteClassify(r: Outcome<*>): SendOutcome =
 private fun classifyError(r: Outcome.Failure): SendOutcome = when (r) {
     is Outcome.Failure.EmptyResponse -> SendOutcome.Accepted
     is Outcome.Failure.Server ->
-        if (r.status in 400..499 && r.status !in setOf(401, 408, 429)) SendOutcome.Rejected(r.message, r.status)
-        else SendOutcome.Later
+        if (r.status in 400..499 && r.status !in setOf(401, 408, 429)) {
+            SendOutcome.Rejected(r.message, r.status)
+        } else {
+            SendOutcome.Later
+        }
     is Outcome.Failure.Refusal -> SendOutcome.Rejected(r.message, null)
     is Outcome.Failure.Rejected, is Outcome.Failure.Network, Outcome.Failure.Timeout,
     Outcome.Failure.Cancelled, Outcome.Failure.Plaintext, is Outcome.Failure.Unknown -> SendOutcome.Later
@@ -278,17 +284,21 @@ public class ServerSender @Inject constructor(
     }
 
     override suspend fun send(b: Editing, key: String): SendOutcome = when (b) {
-        is Editing.SetQuantity -> classify(safeCall {
+        is Editing.SetQuantity -> classify(
+            safeCall {
             sets.updateSetQuantity(b.setNumber, UpdateQuantityRequest(quantityDelta = b.step), key)
-        })
+        }
+        )
         is Editing.RecordSet -> safeCall { sets.addSet(b.wish.asRequest(), key) }.let { r ->
             if (r is Outcome.Success && r.data.success && r.data.setNumber.isNotBlank()) created[key] = r.data.setNumber
             classify(r)
         }
         is Editing.CreateWantedItem -> classify(safeCall { sets.createWantedItem(b.wish.asRequest(), key) })
-        is Editing.DeleteWantedItem -> deleteClassify(safeCall {
+        is Editing.DeleteWantedItem -> deleteClassify(
+            safeCall {
             sets.deleteWantedItem(b.setNumber, b.condition.identifier, b.owner, key)
-        })
+        }
+        )
         is Editing.RecordPart -> classify(safeCall { parts.addPart(b.entry.asRequest(), key) })
         is Editing.EditPart -> json.withPrecondition(Json::partConflict, ::classify) {
             parts.updatePart(b.partNumber, b.colorId, b.change.asRequest(), b.owner, key, ifMatch(b.base))

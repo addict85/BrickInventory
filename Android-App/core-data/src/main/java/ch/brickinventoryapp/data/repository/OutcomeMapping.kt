@@ -15,8 +15,11 @@ internal inline fun <T, R> Outcome<T>.mapData(f: (T) -> R): Outcome<R> = when (t
  */
 internal inline fun <T, R> Outcome<T>.promised(success: (T) -> Boolean, sentence: (T) -> String?, f: (T) -> R): Outcome<R> =
     when (this) {
-        is Outcome.Success -> if (success(data)) Outcome.Success(f(data), state, buffered)
-            else Outcome.Failure.Refusal(sentence(data).orEmpty())
+        is Outcome.Success -> if (success(data)) {
+            Outcome.Success(f(data), state, buffered)
+        } else {
+            Outcome.Failure.Refusal(sentence(data).orEmpty())
+        }
         is Outcome.Failure -> this
     }
 

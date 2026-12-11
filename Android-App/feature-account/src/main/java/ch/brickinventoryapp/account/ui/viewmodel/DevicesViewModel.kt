@@ -62,7 +62,10 @@ public class DevicesViewModel @Inject constructor(
                 _devicesState.update { it.copy(fetch = Load.Failure(ErrorClass.UNKNOWN, Message.Resource(R.string.tokens_self_unknown))) }
                 return
             }
-            if (list.none { !it.current }) { messages.show(Message.Resource(R.string.tokens_no_others)); return }
+            if (list.none { !it.current }) {
+                messages.show(Message.Resource(R.string.tokens_no_others))
+            return
+            }
         }
         _devicesState.update { it.copy(prompt = DevicesPrompt(tokenId), fetch = Load.Data(Unit)) }
     }

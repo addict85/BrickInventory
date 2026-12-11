@@ -27,7 +27,8 @@ class FakeApi {
     val arguments: MutableList<Pair<String, List<Any?>>> = Collections.synchronizedList(mutableListOf())
 
     val api: BrickApiService = Proxy.newProxyInstance(
-        BrickApiService::class.java.classLoader, arrayOf(BrickApiService::class.java),
+        BrickApiService::class.java.classLoader,
+        arrayOf(BrickApiService::class.java),
     ) { proxy, method, args ->
         when (method.name) {
             "toString" -> "FakeApi"
@@ -46,8 +47,11 @@ class FakeApi {
         calls += method
         val body = responses[method]
         val code = codes[method] ?: if (body != null) 200 else 404
-        return if (code in 200..299 && body != null) Response.success(code, body)
-        else Response.error(code, """{"success":false}""".toResponseBody("application/json".toMediaType()))
+        return if (code in 200..299 && body != null) {
+            Response.success(code, body)
+        } else {
+            Response.error(code, """{"success":false}""".toResponseBody("application/json".toMediaType()))
+        }
     }
 }
 

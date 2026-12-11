@@ -59,6 +59,7 @@ class RestoreAfterLockTest {
     private class LockableVault : TokenEncryption {
         @Volatile var locked = false
         val lockedAnswers = ConcurrentHashMap<String, AtomicInteger>()
+
         /** Disk reads counted at the moment of the n-th LockedState answer for a ciphertext. */
         val readsAtLocked = ConcurrentHashMap<Pair<String, Int>, Int>()
         var reads: () -> Int = { 0 }
@@ -76,7 +77,10 @@ class RestoreAfterLockTest {
     /** Counts collections of `data`: the mirror reads the disk under its lock right before it sets. */
     private class CountingStore(private val inner: DataStore<Preferences>) : DataStore<Preferences> {
         val reads = AtomicInteger()
-        override val data = flow { reads.incrementAndGet(); emitAll(inner.data) }
+        override val data = flow {
+            reads.incrementAndGet()
+        emitAll(inner.data)
+        }
         override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences) = inner.updateData(transform)
     }
 
@@ -92,17 +96,29 @@ class RestoreAfterLockTest {
 
     private fun tokenStore(lockWipe: LockWipe): TokenStore {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { areas += it }
-        return TokenStore(store, vault, DevicesStore(ctx, disk, testTrustCipher()), scope, lockWipe,
-            lock = DeviceLock { vault.locked })
+        return TokenStore(
+            store,
+            vault,
+            DevicesStore(ctx, disk, testTrustCipher()),
+            scope,
+            lockWipe,
+            lock = DeviceLock { vault.locked }
+        )
     }
 
     /** Signs in with one store, then starts the store under test on that disk: its mirrors have read it. */
     private fun signedIn(): TokenStore {
         val writer = tokenStore(LockWipe())
         writer.waitOnStart()
-        runBlocking { writer.saveServerUrl("https://brick.example"); writer.saveAuthToken("tok-a") }
+        runBlocking {
+            writer.saveServerUrl("https://brick.example")
+        writer.saveAuthToken("tok-a")
+        }
         areas.removeAt(0).cancel()
-        return tokenStore(wipe).also { it.waitOnStart(); waitFor(it, "tok-a") }
+        return tokenStore(wipe).also {
+            it.waitOnStart()
+        waitFor(it, "tok-a")
+        }
     }
 
     private fun waitFor(p: TokenStore, value: String) =
@@ -135,8 +151,11 @@ class RestoreAfterLockTest {
                 while (vault.lockedCount("ENC(tok-a)") < 6 && p.authTokenState.value != "") delay(10)
             }
         }
-        assertEquals("locked, the mirror keeps the placeholder instead of reading as signed out",
-            TokenStore.TOKEN_WIPED, p.authTokenState.value)
+        assertEquals(
+            "locked, the mirror keeps the placeholder instead of reading as signed out",
+            TokenStore.TOKEN_WIPED,
+            p.authTokenState.value
+        )
 
         unlockBrings(p, "tok-a")
     }
@@ -160,8 +179,11 @@ class RestoreAfterLockTest {
                 p.replaceSwappedToken(TokenStatus("", null, -1), "unused", null)
             }
         }
-        assertEquals("a locked read keeps the placeholder instead of reading as signed out",
-            TokenStore.TOKEN_WIPED, p.authTokenState.value)
+        assertEquals(
+            "a locked read keeps the placeholder instead of reading as signed out",
+            TokenStore.TOKEN_WIPED,
+            p.authTokenState.value
+        )
 
         unlockBrings(p, "tok-b")
     }

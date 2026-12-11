@@ -33,7 +33,10 @@ class SecondFactorTakeoverTest {
     private val account = testAccountRepository(t.api)
 
     @After
-    fun tearDown() { t.cleanUp(); paths.server.shutdown() }
+    fun tearDown() {
+        t.cleanUp()
+    paths.server.shutdown()
+    }
 
     @Test
     fun `auth me with obligation shows the setup and keeps the admin right`() = runBlocking {
@@ -62,17 +65,24 @@ class SecondFactorTakeoverTest {
 
     @Test
     fun `sign-in and auth me read the field secondFactorRequired`() = runBlocking {
-        val login = decodeCompleted(LoginResponse.serializer(),
-            """{"success":true,"token":"t","user":{"id":1,"username":"brickfan","is_admin":true,"secondFactorRequired":true}}""")
+        val login = decodeCompleted(
+            LoginResponse.serializer(),
+            """{"success":true,"token":"t","user":{"id":1,"username":"brickfan","is_admin":true,"secondFactorRequired":true}}"""
+        )
         assertTrue("from the sign-in", login.user?.secondFactorRequired == true)
-        val without = decodeCompleted(LoginResponse.serializer(),
-            """{"success":true,"token":"t","user":{"id":1,"username":"brickfan"}}""")
+        val without = decodeCompleted(
+            LoginResponse.serializer(),
+            """{"success":true,"token":"t","user":{"id":1,"username":"brickfan"}}"""
+        )
         assertFalse("an older server does not name it", without.user?.secondFactorRequired == true)
 
         paths.responses["/api/v2/auth/me"] =
             """{"success":true,"user":{"id":1,"username":"brickfan","is_admin":true,"secondFactorRequired":true}}"""
         val me = account.getMe()
-        assertTrue("from /auth/me", me is Outcome.Success &&
-            me.data?.secondFactorRequired == true)
+        assertTrue(
+            "from /auth/me",
+            me is Outcome.Success &&
+            me.data?.secondFactorRequired == true
+        )
     }
 }

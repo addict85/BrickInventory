@@ -69,8 +69,9 @@ internal fun LoginFields(
     val logIn = {
         tried = true
         // The code stays optional: whoever opened the field without having a factor signs in with it empty.
-        if (input.username.isNotBlank() && input.password.isNotBlank())
+        if (input.username.isNotBlank() && input.password.isNotBlank()) {
             actions.login(input.username, input.password, input.code.takeIf { input.codeOpen && it.isNotBlank() })
+        }
     }
 
     // The server asks unknown names for a code too: a corrected name starts over.
@@ -127,7 +128,8 @@ private fun CredentialFields(
     )
 
     PasswordField(
-        value = input.password, onValue = { v -> onInput { it.copy(password = v) } },
+        value = input.password,
+        onValue = { v -> onInput { it.copy(password = v) } },
         label = stringResource(R.string.login_password),
         modifier = Modifier.fillMaxWidth(),
         hint = if (passwordMissing) stringResource(R.string.login_password_missing) else null,
@@ -138,11 +140,14 @@ private fun CredentialFields(
             onDone = {
                 focusMgr.clearFocus()
                 logIn()
-            }),
+            }
+        ),
     )
 
-    if (offerCode) TextButton(onClick = { onInput { it.copy(codeOpen = true) } }) {
+    if (offerCode) {
+        TextButton(onClick = { onInput { it.copy(codeOpen = true) } }) {
         Text(stringResource(R.string.login_have_code))
+    }
     }
     // Text instead of number: a recovery code (letters) fits in it too.
     if (input.codeOpen) {
@@ -160,7 +165,10 @@ private fun CredentialFields(
             modifier = Modifier.fillMaxWidth().focusRequester(codeFocus), singleLine = true,
             shape = Shapes.field,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, keyboardType = KeyboardType.Ascii),
-            keyboardActions = KeyboardActions(onDone = { focusMgr.clearFocus(); logIn() })
+            keyboardActions = KeyboardActions(onDone = {
+                focusMgr.clearFocus()
+            logIn()
+            })
         )
     }
 }
@@ -176,24 +184,47 @@ private fun FullAccessSection(fullAccess: Boolean, onFullAccess: (Boolean) -> Un
     var extended by rememberSaveable { mutableStateOf(fullAccess) }
     // The state for TalkBack: whether the section is open was otherwise only visible.
     val expandState = stringResource(if (extended) R.string.state_expanded else R.string.state_collapsed)
-    TextButton(onClick = { extended = !extended }, modifier = Modifier.semantics {
+    TextButton(
+        onClick = { extended = !extended },
+        modifier = Modifier.semantics {
         stateDescription = expandState
-        if (extended) collapse { extended = false; true } else expand { extended = true; true }
-    }) {
+        if (extended) {
+            collapse {
+            extended = false
+        true
+        }
+        } else {
+            expand {
+            extended = true
+        true
+        }
+        }
+    }
+    ) {
         Text(stringResource(R.string.login_access_scope))
         Icon(if (extended) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null)
     }
     // Flush at the top: the checkbox belongs to the first line, not the middle of the block
     // (three lines at large font).
-    if (extended) Row(verticalAlignment = Alignment.Top,
-        modifier = Modifier.fillMaxWidth().toggleable(value = fullAccess, role = Role.Checkbox,
-            onValueChange = { on -> if (on) protection.confirm(fullReason) { onFullAccess(true) } else onFullAccess(false) })) {
+    if (extended) {
+        Row(
+        verticalAlignment = Alignment.Top,
+        modifier = Modifier.fillMaxWidth().toggleable(
+            value = fullAccess,
+            role = Role.Checkbox,
+            onValueChange = { on -> if (on) protection.confirm(fullReason) { onFullAccess(true) } else onFullAccess(false) }
+        )
+    ) {
         Checkbox(checked = fullAccess, onCheckedChange = null)
         Column(Modifier.padding(start = Spacing.small, top = Spacing.hairline)) {
             Text(stringResource(R.string.login_full_access), style = MaterialTheme.typography.bodyMedium)
-            Text(stringResource(R.string.login_full_access_hint), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(R.string.login_full_access_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
+    }
     }
 }
 
@@ -205,20 +236,25 @@ private fun PasskeyButton(state: LoginScreenState, actions: LoginActions, input:
     // As on the web: with the code field open the passkey stands in for the code, otherwise it signs in alone.
     if (input.codeOpen && state.passkeyInsteadOfCode) {
         val ready = !isLoading && input.username.isNotBlank() && input.password.isNotBlank()
-        OutlinedButton(onClick = { actions.passkeyInsteadOfCode(input.username, input.password) },
+        OutlinedButton(
+            onClick = { actions.passkeyInsteadOfCode(input.username, input.password) },
             enabled = ready,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             colors = secondaryButtonColors(),
-            border = secondaryButtonRand(ready)) {
+            border = secondaryButtonRand(ready)
+        ) {
             Icon(Icons.Default.Fingerprint, null, Modifier.size(withFont(18.dp)))
             Spacer(Modifier.width(Spacing.small))
             Text(stringResource(R.string.login_passkey_instead_of_code))
         }
     } else if (!input.codeOpen) {
-        OutlinedButton(onClick = actions::loginPasskey, enabled = !isLoading,
+        OutlinedButton(
+            onClick = actions::loginPasskey,
+            enabled = !isLoading,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             colors = secondaryButtonColors(),
-            border = secondaryButtonRand(!isLoading)) {
+            border = secondaryButtonRand(!isLoading)
+        ) {
             Icon(Icons.Default.Fingerprint, null, Modifier.size(withFont(18.dp)))
             Spacer(Modifier.width(Spacing.small))
             Text(stringResource(R.string.login_passkey))
@@ -244,7 +280,9 @@ private fun FormLinks(registrationOpen: Boolean, onForm: (LoginForm) -> Unit) {
 
 @Composable
 internal fun ForgotPasswordFields(
-    running: Boolean, message: String?, error: String?,
+    running: Boolean,
+    message: String?,
+    error: String?,
     sendOn: (String) -> Unit,
     onForm: (LoginForm) -> Unit,
 ) {
@@ -261,10 +299,12 @@ internal fun ForgotPasswordFields(
         // opens the server's web UI — the app cannot intercept
         // it, because everyone sets the server address themselves and it therefore
         // cannot appear in any intent filter.
-        Text(stringResource(R.string.forgot_hint),
+        Text(
+            stringResource(R.string.forgot_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Start)
+            textAlign = TextAlign.Start
+        )
         val send = {
             ownError = if (email.isBlank()) needsEmail else null
             if (ownError == null) sendOn(email)
@@ -276,7 +316,8 @@ internal fun ForgotPasswordFields(
             label = { Text(stringResource(R.string.register_email)) },
             leadingIcon = { Icon(Icons.Default.Email, null) },
             modifier = Modifier.fillMaxWidth().autofill(PersonField.EMAIL), singleLine = true, shape = Shapes.field,
-            keyboardOptions = keys, keyboardActions = actions)
+            keyboardOptions = keys, keyboardActions = actions
+        )
 
         val showTo = ownError ?: error
         if (showTo != null) FormMessage(showTo, error = true)
@@ -284,8 +325,10 @@ internal fun ForgotPasswordFields(
         LoadButton(stringResource(R.string.forgot_button), running = running, active = true, onClick = send)
     }
 
-    TextButton(onClick = { onForm(LoginForm.LOGIN) },
-        modifier = Modifier.fillMaxWidth()) {
+    TextButton(
+        onClick = { onForm(LoginForm.LOGIN) },
+        modifier = Modifier.fillMaxWidth()
+    ) {
         Text(stringResource(R.string.login_back))
     }
 }

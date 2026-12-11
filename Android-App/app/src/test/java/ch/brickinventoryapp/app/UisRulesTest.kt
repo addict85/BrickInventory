@@ -189,10 +189,13 @@ class UisRulesTest {
             val nav = rememberNavController()
             val tab = remember {
                 listOf(
-                    Tab(CollectionTarget.Gallery, { Icon(Icons.Default.ViewInAr, null) }, "Sammlung"))
+                    Tab(CollectionTarget.Gallery, { Icon(Icons.Default.ViewInAr, null) }, "Sammlung")
+                )
             }
             MainScaffold(
-                title = "Sammlung", navController = nav, bottomNavItems = tab,
+                title = "Sammlung",
+                navController = nav,
+                bottomNavItems = tab,
                 snackbarHostState = remember { SnackbarHostState() },
                 onTabTapped = {},
             ) {
@@ -204,8 +207,10 @@ class UisRulesTest {
         val bar = compose.onAllNodesWithText("Sammlung")
         // The tab in the side bar is the left one of the two (the other one is the title).
         val tabRight = (0 until 2).map { bar[it].fetchSemanticsNode().boundsInRoot }.minBy { it.left }.right
-        assertTrue("the switcher starts right of the side bar",
-            compose.onNodeWithText(parts).fetchSemanticsNode().boundsInRoot.left >= tabRight)
+        assertTrue(
+            "the switcher starts right of the side bar",
+            compose.onNodeWithText(parts).fetchSemanticsNode().boundsInRoot.left >= tabRight
+        )
     }
 
     /**
@@ -219,7 +224,9 @@ class UisRulesTest {
             val nav = rememberNavController()
             val tab = remember { listOf(Tab(CollectionTarget.Gallery, { Icon(Icons.Default.ViewInAr, null) }, "Sammlung")) }
             MainScaffold(
-                title = "Sammlung", navController = nav, bottomNavItems = tab,
+                title = "Sammlung",
+                navController = nav,
+                bottomNavItems = tab,
                 snackbarHostState = remember { SnackbarHostState() },
                 onTabTapped = {},
             ) {
@@ -238,8 +245,10 @@ class UisRulesTest {
         }
         val width = ctx.resources.displayMetrics.widthPixels
         segments.forEach { s ->
-            assertTrue("segment outside the image (${s.left / density} – ${s.right / density} dp)",
-                s.left >= 0f && s.right <= width + 1f)
+            assertTrue(
+                "segment outside the image (${s.left / density} – ${s.right / density} dp)",
+                s.left >= 0f && s.right <= width + 1f
+            )
         }
         segments.zipWithNext().forEach { (a, b) ->
             val sideBySide = kotlin.math.abs(b.left - a.right) <= 2 * density && kotlin.math.abs(a.top - b.top) < 1f
@@ -254,10 +263,13 @@ class UisRulesTest {
             val nav = rememberNavController()
             val tab = remember {
                 listOf(
-                    Tab(FinanceTarget.Finance, { Icon(Icons.Default.ViewInAr, null) }, "Finanzen"))
+                    Tab(FinanceTarget.Finance, { Icon(Icons.Default.ViewInAr, null) }, "Finanzen")
+                )
             }
             MainScaffold(
-                title = "Finanzen", navController = nav, bottomNavItems = tab,
+                title = "Finanzen",
+                navController = nav,
+                bottomNavItems = tab,
                 snackbarHostState = remember { SnackbarHostState() },
                 onTabTapped = {},
             ) {
@@ -275,8 +287,10 @@ class UisRulesTest {
         compose.onNodeWithTag("liste").performTouchInput { swipeUp() }
         compose.waitForIdle()
         val density = ctx.resources.displayMetrics.density
-        assertTrue("the list moves up when the bar gives way (${before / density} → ${top() / density} dp)",
-            top() < before - 40 * density)
+        assertTrue(
+            "the list moves up when the bar gives way (${before / density} → ${top() / density} dp)",
+            top() < before - 40 * density
+        )
         compose.onNodeWithTag("liste").performTouchInput { swipeDown() }
         compose.waitForIdle()
         assertEquals("scrolled back, the bar is there again", before, top(), density)
@@ -289,10 +303,13 @@ class UisRulesTest {
             val tab = remember {
                 listOf(
                     Tab(CollectionTarget.Gallery, { Icon(Icons.Default.ViewInAr, null) }, "Sammlung"),
-                    Tab(AppTarget.More, { Icon(Icons.Default.ViewInAr, null) }, ctx.getString(R.string.nav_more)))
+                    Tab(AppTarget.More, { Icon(Icons.Default.ViewInAr, null) }, ctx.getString(R.string.nav_more))
+                )
             }
             MainScaffold(
-                title = "Sammlung", navController = nav, bottomNavItems = tab,
+                title = "Sammlung",
+                navController = nav,
+                bottomNavItems = tab,
                 snackbarHostState = remember { SnackbarHostState() },
                 onTabTapped = {},
             ) {
@@ -336,8 +353,10 @@ class UisRulesTest {
         val generic = ctx.getString(R.string.err_server, 500)
         show { ErrorHint(generic, {}, ErrorClass.SERVER) }
         compose.onNodeWithText(ctx.getString(R.string.error_server_text)).fetchSemanticsNode()
-        assertTrue("the generic sentence repeats the heading",
-            compose.onAllNodesWithText(generic).fetchSemanticsNodes().isEmpty())
+        assertTrue(
+            "the generic sentence repeats the heading",
+            compose.onAllNodesWithText(generic).fetchSemanticsNodes().isEmpty()
+        )
         compose.onNodeWithText(ctx.getString(R.string.error_code_detail, "500")).fetchSemanticsNode()
     }
 
@@ -353,8 +372,15 @@ class UisRulesTest {
         try {
             val vm = world.setDetail()
             show {
-                SetDetailRoute(setNumber = Examples.SET, vm = vm, serverUrl = "",
-                    imageLoader = coil3.ImageLoader.Builder(ctx).build(), onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
+                SetDetailRoute(
+                    setNumber = Examples.SET,
+                    vm = vm,
+                    serverUrl = "",
+                    imageLoader = coil3.ImageLoader.Builder(ctx).build(),
+                    onBack = {},
+                    onDelete = {},
+                    addresses = NetworkAddressRules
+                )
             }
             wait("set detail") { vm.setDetailState.value.let { it.setPrice != null && it.priceHistory != null && !it.priceFetch.loading } }
             compose.onNodeWithText(ctx.getString(R.string.detail_pnl_tile), useUnmergedTree = true).assertIsDisplayed()
@@ -379,10 +405,19 @@ class UisRulesTest {
         try {
             val vm = world.setDetail()
             show {
-                SetDetailRoute(setNumber = Examples.SET, vm = vm, serverUrl = "",
-                    imageLoader = coil3.ImageLoader.Builder(ctx).build(), onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
+                SetDetailRoute(
+                    setNumber = Examples.SET,
+                    vm = vm,
+                    serverUrl = "",
+                    imageLoader = coil3.ImageLoader.Builder(ctx).build(),
+                    onBack = {},
+                    onDelete = {},
+                    addresses = NetworkAddressRules
+                )
             }
-            wait("set detail") { vm.setDetailState.value.let { it.priceHistory != null && !it.historyFetch.loading && !it.priceFetch.loading } }
+            wait(
+                "set detail"
+            ) { vm.setDetailState.value.let { it.priceHistory != null && !it.historyFetch.loading && !it.priceFetch.loading } }
             val density = ctx.resources.displayMetrics.density
             val title = ctx.getString(R.string.detail_section_price_history)
             // Inside, the tile lies 12 dp (medium), the title 16 dp (large) from the edge of its surface.
@@ -392,8 +427,12 @@ class UisRulesTest {
             // The heading, not its text in capitals below: the section title carries both.
             val card = compose.onNode(hasText(title) and androidx.compose.ui.test.isHeading(), useUnmergedTree = true)
                 .fetchSemanticsNode().boundsInRoot.left - 16 * density
-            assertEquals("price history starts like the tiles (${card / density} / ${tile / density} dp)",
-                tile / density, card / density, 1f)
+            assertEquals(
+                "price history starts like the tiles (${card / density} / ${tile / density} dp)",
+                tile / density,
+                card / density,
+                1f
+            )
         } finally {
             world.close()
         }
@@ -402,15 +441,34 @@ class UisRulesTest {
     /** A gallery with [images]; waits until the sets are there. */
     private fun galleryWith(world: Examples.World, images: coil3.ImageLoader, font: Float = 1f) {
         val vm = world.gallery().also { it.loadSets() }
-        val entryVm = world.t.track(EntryViewModel(world.t.area(), testSetsRepository(world.t.api), ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)), world.t.wantedList(),
+        val entryVm = world.t.track(
+            EntryViewModel(
+            world.t.area(),
+            testSetsRepository(world.t.api),
+            ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)),
+            world.t.wantedList(),
             object : SetCreator {
-                override fun create(setNumber: String, quantity: Int, purchasePrice: Money?, condition: Condition?,
-                                     ownerUserId: Int?, storage: String?) =
+                override fun create(
+                    setNumber: String,
+                    quantity: Int,
+                    purchasePrice: Money?,
+                    condition: Condition?,
+                                     ownerUserId: Int?,
+                    storage: String?
+                ) =
                     kotlinx.coroutines.flow.emptyFlow<SetCreateStep>()
-            }, SavedStateHandle()))
+            },
+            SavedStateHandle()
+        )
+        )
         show(font) {
-            GalleryRoute(vm = vm, entryVm = entryVm,
-                imageLoader = images, onScanBarcode = {}, onSetClick = {})
+            GalleryRoute(
+                vm = vm,
+                entryVm = entryVm,
+                imageLoader = images,
+                onScanBarcode = {},
+                onSetClick = {}
+            )
         }
         wait("gallery") { vm.galleryState.value.sets.isNotEmpty() && !vm.galleryState.value.fetch.loading }
     }
@@ -497,10 +555,13 @@ class UisRulesTest {
                 listOf(
                     Tab(CollectionTarget.Gallery, { Icon(Icons.Default.ViewInAr, null) }, "Sammlung"),
                     Tab(CollectionTarget.Wanted, { Icon(Icons.Default.ViewInAr, null) }, wanted),
-                    Tab(AppTarget.More, { Icon(Icons.Default.ViewInAr, null) }, more))
+                    Tab(AppTarget.More, { Icon(Icons.Default.ViewInAr, null) }, more)
+                )
             }
             MainScaffold(
-                title = "Seite", navController = nav, bottomNavItems = tab,
+                title = "Seite",
+                navController = nav,
+                bottomNavItems = tab,
                 snackbarHostState = remember { SnackbarHostState() },
                 onTabTapped = {},
             ) {
@@ -555,10 +616,13 @@ class UisRulesTest {
             val tab = remember {
                 listOf(
                     Tab(CollectionTarget.Gallery, { Icon(Icons.Default.ViewInAr, null) }, "Sammlung"),
-                    Tab(AppTarget.More, { Icon(Icons.Default.ViewInAr, null) }, more))
+                    Tab(AppTarget.More, { Icon(Icons.Default.ViewInAr, null) }, more)
+                )
             }
             MainScaffold(
-                title = "Seite", navController = n, bottomNavItems = tab,
+                title = "Seite",
+                navController = n,
+                bottomNavItems = tab,
                 snackbarHostState = remember { SnackbarHostState() },
                 onTabTapped = {},
             ) {
@@ -579,7 +643,9 @@ class UisRulesTest {
     }
 
     private fun fallbackImages() = compose.onAllNodes(
-        androidx.compose.ui.test.hasTestTag(IMAGE_FALLBACK), useUnmergedTree = true)
+        androidx.compose.ui.test.hasTestTag(IMAGE_FALLBACK),
+        useUnmergedTree = true
+    )
         .fetchSemanticsNodes().size
 
     @Test
@@ -629,18 +695,37 @@ class UisRulesTest {
         val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             val vm = world.gallery().also { it.loadSets() }
-            val entryVm = world.t.track(EntryViewModel(world.t.area(), testSetsRepository(world.t.api), ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)), world.t.wantedList(),
+            val entryVm = world.t.track(
+                EntryViewModel(
+                world.t.area(),
+                testSetsRepository(world.t.api),
+                ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)),
+                world.t.wantedList(),
                 object : SetCreator {
-                    override fun create(setNumber: String, quantity: Int, purchasePrice: Money?, condition: Condition?,
-                                         ownerUserId: Int?, storage: String?) =
+                    override fun create(
+                        setNumber: String,
+                        quantity: Int,
+                        purchasePrice: Money?,
+                        condition: Condition?,
+                                         ownerUserId: Int?,
+                        storage: String?
+                    ) =
                         kotlinx.coroutines.flow.emptyFlow<SetCreateStep>()
-                }, SavedStateHandle()))
+                },
+                SavedStateHandle()
+            )
+            )
             var scanned = 0
             var searched = 0
             show {
-                GalleryRoute(vm = vm, entryVm = entryVm,
-                    imageLoader = coil3.ImageLoader.Builder(ctx).build(), onScanBarcode = { scanned++ }, onSetClick = {},
-                    onSearchBarcode = { searched++ })
+                GalleryRoute(
+                    vm = vm,
+                    entryVm = entryVm,
+                    imageLoader = coil3.ImageLoader.Builder(ctx).build(),
+                    onScanBarcode = { scanned++ },
+                    onSetClick = {},
+                    onSearchBarcode = { searched++ }
+                )
             }
             wait("gallery") { vm.galleryState.value.sets.isNotEmpty() && !vm.galleryState.value.fetch.loading }
             val scanIcons = compose.onAllNodesWithContentDescription(ctx.getString(R.string.gallery_scan_barcode))
@@ -684,9 +769,11 @@ class UisRulesTest {
                     .config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(outcome)
                 val text = outcome.single()
                 val last = text.lineCount - 1
-                assertTrue("$name is cut off (${text.lineCount} lines, visible up to " +
+                assertTrue(
+                    "$name is cut off (${text.lineCount} lines, visible up to " +
                     "${text.getLineEnd(last, visibleEnd = true)}/${name.length})",
-                    !text.isLineEllipsized(last) && text.getLineEnd(last, visibleEnd = true) == name.length)
+                    !text.isLineEllipsized(last) && text.getLineEnd(last, visibleEnd = true) == name.length
+                )
             }
         } finally {
             world.close()
@@ -710,8 +797,10 @@ class UisRulesTest {
             compose.onAllNodesWithText("Trans-Clear", useUnmergedTree = true).assertCountEquals(0)
             val name = compose.onNodeWithText("Brick 2 x 4", useUnmergedTree = true).fetchSemanticsNode()
                 .config[SemanticsProperties.Text].single()
-            assertTrue("part name marked as English: ${name.spanStyles}",
-                name.spanStyles.any { it.item.localeList == LocaleList("en") })
+            assertTrue(
+                "part name marked as English: ${name.spanStyles}",
+                name.spanStyles.any { it.item.localeList == LocaleList("en") }
+            )
         } finally {
             world.close()
         }
@@ -722,14 +811,19 @@ class UisRulesTest {
         RuntimeEnvironment.setQualifiers("de-rCH-w1280dp-h800dp-land-xhdpi")
         val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
-            val vm = world.finances().also { it.loadValuation(); it.loadOverview("week") }
+            val vm = world.finances().also {
+                it.loadValuation()
+            it.loadOverview("week")
+            }
             show { FinanceRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build()) }
             wait("finances") { vm.financeState.value.let { it.valuation != null && it.overview != null && !it.overviewLoad.loading } }
             val history = compose.onNodeWithText(ctx.getString(R.string.chart_portfolio_value), useUnmergedTree = true)
                 .fetchSemanticsNode().boundsInRoot
             val falcon = compose.onNodeWithText("Millennium Falcon", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-            assertTrue("the rows stand right of the history ($history / $falcon)",
-                falcon.left > history.right)
+            assertTrue(
+                "the rows stand right of the history ($history / $falcon)",
+                falcon.left > history.right
+            )
         } finally {
             world.close()
         }
@@ -775,12 +869,24 @@ class UisRulesTest {
         val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
             val vm = world.wantedList().also { it.loadWanted() }
-            show { WantedRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build(), onScan = {}, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules) }
+            show {
+                WantedRoute(
+                vm = vm,
+                imageLoader = coil3.ImageLoader.Builder(ctx).build(),
+                onScan = {},
+                onOpenSingle = { _, _ -> },
+                addresses = NetworkAddressRules
+            )
+            }
             wait("watchlist") { vm.wantedState.value.wantedItem.isNotEmpty() }
             val chips = listOf(R.string.filter_condition_all, R.string.condition_new, R.string.condition_used).map {
-                compose.onNode(hasText(ctx.getString(it)) and
-                    SemanticsMatcher.expectValue(SemanticsProperties.Role,
-                        Role.Checkbox)).fetchSemanticsNode("${ctx.getString(it)} is not a filter chip").boundsInRoot
+                compose.onNode(
+                    hasText(ctx.getString(it)) and
+                    SemanticsMatcher.expectValue(
+                        SemanticsProperties.Role,
+                        Role.Checkbox
+                    )
+                ).fetchSemanticsNode("${ctx.getString(it)} is not a filter chip").boundsInRoot
             }
             val density = ctx.resources.displayMetrics.density
             chips.zipWithNext().forEach { (a, b) ->
@@ -809,9 +915,14 @@ class UisRulesTest {
         try {
             val vm = world.wantedList().also { it.loadWanted() }
             show {
-                WantedRoute(vm = vm,
-                    imageLoader = coil3.ImageLoader.Builder(ctx).build(), sideBySide = true,
-                    onScan = {}, onOpenSingle = { _, _ -> error("no page of its own on the tablet") }, addresses = NetworkAddressRules)
+                WantedRoute(
+                    vm = vm,
+                    imageLoader = coil3.ImageLoader.Builder(ctx).build(),
+                    sideBySide = true,
+                    onScan = {},
+                    onOpenSingle = { _, _ -> error("no page of its own on the tablet") },
+                    addresses = NetworkAddressRules
+                )
             }
             wait("watchlist") { vm.wantedState.value.wantedItem.isNotEmpty() }
             val card = compose.onNode(hasText("Titanic", substring = true) and hasClickAction())
@@ -819,10 +930,14 @@ class UisRulesTest {
             compose.waitForIdle()
             compose.onAllNodesWithContentDescription(ctx.getString(R.string.common_back)).assertCountEquals(0)
             val back = compose.onNodeWithContentDescription(ctx.getString(R.string.detail_close)).fetchSemanticsNode().boundsInRoot
-            val list = compose.onNode(hasText("Lion Knights' Castle", substring = true) and hasClickAction()).fetchSemanticsNode().boundsInRoot
+            val list = compose.onNode(
+                hasText("Lion Knights' Castle", substring = true) and hasClickAction()
+            ).fetchSemanticsNode().boundsInRoot
             assertTrue("the detail stands right of the list ($list / $back)", back.left >= list.right)
-            compose.onNode(hasText("Titanic", substring = true) and hasClickAction() and
-                SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
+            compose.onNode(
+                hasText("Titanic", substring = true) and hasClickAction() and
+                SemanticsMatcher.expectValue(SemanticsProperties.Selected, true)
+            )
                 .fetchSemanticsNode()
             // The image as wide as the cards below it (reading width), centred like them.
             wait("detail image") { compose.onAllNodes(zoom).fetchSemanticsNodes().isNotEmpty() }
@@ -845,8 +960,19 @@ class UisRulesTest {
         try {
             world.paths.responses["/api/v2/wanted"] = """{"success":true,"item":[]}"""
             val vm = world.wantedList().also { it.loadWanted() }
-            show { WantedRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build(), onScan = {}, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules) }
-            driveUntil("watchlist", ready = { !(world.paths.requests.none { "/api/v2/wanted" in it } || vm.wantedState.value.fetch.loading) })
+            show {
+                WantedRoute(
+                vm = vm,
+                imageLoader = coil3.ImageLoader.Builder(ctx).build(),
+                onScan = {},
+                onOpenSingle = { _, _ -> },
+                addresses = NetworkAddressRules
+            )
+            }
+            driveUntil(
+                "watchlist",
+                ready = { !(world.paths.requests.none { "/api/v2/wanted" in it } || vm.wantedState.value.fetch.loading) }
+            )
             compose.waitForIdle()
             compose.onNodeWithText(ctx.getString(R.string.wanted_add_first)).fetchSemanticsNode()
             compose.onNodeWithText(ctx.getString(R.string.gallery_scan_barcode)).fetchSemanticsNode()
@@ -864,8 +990,10 @@ class UisRulesTest {
         compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
             .config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(outcome)
         val t = outcome.single()
-        assertTrue("“$text” stands in ${t.lineCount} lines, visible up to ${t.getLineEnd(t.lineCount - 1, visibleEnd = true)}",
-            t.lineCount == 1 && !t.isLineEllipsized(0) && t.getLineEnd(0, visibleEnd = true) == text.length)
+        assertTrue(
+            "“$text” stands in ${t.lineCount} lines, visible up to ${t.getLineEnd(t.lineCount - 1, visibleEnd = true)}",
+            t.lineCount == 1 && !t.isLineEllipsized(0) && t.getLineEnd(0, visibleEnd = true) == text.length
+        )
     }
 
     /**
@@ -876,8 +1004,12 @@ class UisRulesTest {
     fun `single choice breaks no word at 200 percent`() {
         val states = listOf(R.string.filter_condition_all, R.string.condition_new, R.string.condition_used)
             .map { ctx.getString(it) }
-        val period = listOf(R.string.chart_period_week, R.string.chart_period_month, R.string.chart_period_year,
-            R.string.chart_period_max).map { ctx.getString(it) }
+        val period = listOf(
+            R.string.chart_period_week,
+            R.string.chart_period_month,
+            R.string.chart_period_year,
+            R.string.chart_period_max
+        ).map { ctx.getString(it) }
         show(font = 2f) {
             Column(Modifier.width(360.dp).padding(horizontal = 16.dp)) {
                 SegmentChoice(states.map { it to it }, states[0], {})
@@ -907,12 +1039,16 @@ class UisRulesTest {
             node.boundsInRoot
         }
         segments.forEach { s ->
-            assertTrue("segment over the full width (${s.width / density} of ${frame.width / density} dp)",
-                kotlin.math.abs(s.width - frame.width) <= density)
+            assertTrue(
+                "segment over the full width (${s.width / density} of ${frame.width / density} dp)",
+                kotlin.math.abs(s.width - frame.width) <= density
+            )
         }
         val (top, bottom) = segments
-        assertTrue("segments stand one below the other and touch ($top / $bottom)",
-            kotlin.math.abs(bottom.top - top.bottom) <= 2 * density)
+        assertTrue(
+            "segments stand one below the other and touch ($top / $bottom)",
+            kotlin.math.abs(bottom.top - top.bottom) <= 2 * density
+        )
     }
 
     /** Titanic ×2: market value and purchase both for two pieces, the price of one in brackets (as on the web). */
@@ -927,8 +1063,11 @@ class UisRulesTest {
                 .first { it.quantity > 1 && it.purchasePrice != null && it.value != null }
             // Computed ourselves, not from purchaseTotal: otherwise the test would check the calculation with itself.
             val total = Money(row.purchasePrice!!.tenThousandths * row.quantity)
-            val purchase = ctx.getString(R.string.finance_purchase_total, fmtMoney(total, CurrencyCode("CHF")),
-                fmtMoney(row.purchasePrice!!, CurrencyCode("CHF")))
+            val purchase = ctx.getString(
+                R.string.finance_purchase_total,
+                fmtMoney(total, CurrencyCode("CHF")),
+                fmtMoney(row.purchasePrice!!, CurrencyCode("CHF"))
+            )
             compose.onNode(hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
                 .performScrollToNode(hasText(purchase))
             compose.onNodeWithText(purchase, useUnmergedTree = true).fetchSemanticsNode()
@@ -984,13 +1123,25 @@ class UisRulesTest {
         show {
             Row(Modifier.width(380.dp)) {
                 Box(Modifier.weight(1f)) {
-                    SetCard(SetView(setNumber = "21318-1", name = "Baumhaus", avgPurchasePrice = Money.from(170.0)), "", images, {},
-                        price = TilePrice(Money.from(180.0), null, "purchase"), currency = CurrencyCode("CHF"))
+                    SetCard(
+                        SetView(setNumber = "21318-1", name = "Baumhaus", avgPurchasePrice = Money.from(170.0)),
+                        "",
+                        images,
+                        {},
+                        price = TilePrice(Money.from(180.0), null, "purchase"),
+                        currency = CurrencyCode("CHF")
+                    )
                 }
                 // Older servers without kachel_quelle delivered only market prices.
                 Box(Modifier.weight(1f)) {
-                    SetCard(SetView(setNumber = "75192-1", name = "Millennium Falcon"), "", images, {},
-                        price = TilePrice(Money.from(812.5), 16.1), currency = CurrencyCode("CHF"))
+                    SetCard(
+                        SetView(setNumber = "75192-1", name = "Millennium Falcon"),
+                        "",
+                        images,
+                        {},
+                        price = TilePrice(Money.from(812.5), 16.1),
+                        currency = CurrencyCode("CHF")
+                    )
                 }
             }
         }

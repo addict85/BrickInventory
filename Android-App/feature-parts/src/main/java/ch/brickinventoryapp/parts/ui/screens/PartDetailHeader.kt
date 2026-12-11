@@ -54,8 +54,12 @@ internal fun PartDetailHeader(
                     .fillMaxWidth()
                     .height(PART_IMAGE_HEIGHT)
                     .clip(Shapes.chip)
-                    .clickable(enabled = image != null, onClickLabel = stringResource(R.string.cd_image_enlarge),
-                        role = Role.Button, onClick = onZoom)
+                    .clickable(
+                        enabled = image != null,
+                        onClickLabel = stringResource(R.string.cd_image_enlarge),
+                        role = Role.Button,
+                        onClick = onZoom
+                    )
                     .padding(Spacing.medium),
                 contentScale = ContentScale.Fit,
                 fallbackSize = 64.dp,
@@ -63,8 +67,10 @@ internal fun PartDetailHeader(
         }
         // The name above (bar or sheet title) comes from the catalog and stays English.
         if (title != null) CatalogNameHint()
-        if (metrics.isNotEmpty()) MetricsSeries {
+        if (metrics.isNotEmpty()) {
+            MetricsSeries {
             metrics.forEach { (label, value) -> StatChipV2(label = label, value = value) }
+        }
         }
     }
 }

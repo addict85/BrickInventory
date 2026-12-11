@@ -21,8 +21,10 @@ class PurchasePriceDisplayTest {
     // patch setitem-reads-purchase-price (the field back in SetItem) → red, the same test.
     @Test
     fun `the display rule is in the model and prefers the average`() {
-        val set = decodeCompleted(SetItem.serializer(),
-            """{"set_number":"75192-1","avg_purchase_price":712.5,"max_purchase_price":800,"purchase_price":99}""")
+        val set = decodeCompleted(
+            SetItem.serializer(),
+            """{"set_number":"75192-1","avg_purchase_price":712.5,"max_purchase_price":800,"purchase_price":99}"""
+        )
         assertEquals("The quantity-weighted value, never the old mirrored one", 712.5, set.displayPurchasePrice!!, 1e-9)
         // What SetItem reads from the response: purchase_price has always come empty since migration 0032
         // and must not show up as a field again; in the REQUESTS it is right.

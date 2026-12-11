@@ -33,5 +33,6 @@ class MessageEntryPoint : ComponentActivity() {
 internal fun forwardMessage(ctx: Context, arrival: Intent?, inbox: MessageInbox): Intent {
     inbox.put(arrival?.getStringExtra(PriceAlarmWorker.EXTRA_SET))
     return Intent(ctx, MainActivity::class.java).addFlags(
-        Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+    )
 }

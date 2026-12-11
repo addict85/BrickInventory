@@ -89,7 +89,10 @@ class SessionServiceTest {
 
     /** The store, as the service sees it; counts whether it writes the currency back. */
     private val prefs = object : SessionStore by store {
-        override suspend fun saveCurrency(cur: CurrencyCode) { currencyWritten++; store.saveCurrency(cur) }
+        override suspend fun saveCurrency(cur: CurrencyCode) {
+            currencyWritten++
+        store.saveCurrency(cur)
+        }
     }
 
     /** Currency and theme from the same store, like StoreAccountValues on the device. */
@@ -130,10 +133,22 @@ class SessionServiceTest {
         }
         val service = SessionService(
             prefs = prefs,
-            signals = SessionSignals(prefs = prefs, sessionExpired = expiredSignal, rights = rights,
-                messages = t.messages, session = session, account = account, addresses = NetworkAddressRules),
-            accountSync = AccountSync(account = account, admin = testManagementRepository(fake.api), prefs = prefs,
-                session = session, secondFactorRequired = SecondFactorRequired()),
+            signals = SessionSignals(
+                prefs = prefs,
+                sessionExpired = expiredSignal,
+                rights = rights,
+                messages = t.messages,
+                session = session,
+                account = account,
+                addresses = NetworkAddressRules
+            ),
+            accountSync = AccountSync(
+                account = account,
+                admin = testManagementRepository(fake.api),
+                prefs = prefs,
+                session = session,
+                secondFactorRequired = SecondFactorRequired()
+            ),
             followUp = LoginFollowUp(viewport = t.viewport, sync = t.sync, prewarm = WarmUp { prewarmed++ }),
             logoutProcess = LogoutProcess {
                 logouts++
@@ -202,8 +217,10 @@ class SessionServiceTest {
     fun `a server end within a week asks for a new sign-in, a later one does not`() = withVm {
         val tag = 24L * 60 * 60 * 1000
         val soon = Instant.ofEpochMilli(System.currentTimeMillis() + 3 * tag).toString()
-        fake.responses["getMe"] = testMeResponse(success = true, user = User(id = 1, username = "anna"),
-            tokenInfo = TokenInfo(scope = "app", hardExpiresAt = soon, neverExpires = false))
+        fake.responses["getMe"] = testMeResponse(
+            success = true, user = User(id = 1, username = "anna"),
+            tokenInfo = TokenInfo(scope = "app", hardExpiresAt = soon, neverExpires = false)
+        )
         loggedIn()
         advanceUntilIdle()
         assertEquals(0, logouts)

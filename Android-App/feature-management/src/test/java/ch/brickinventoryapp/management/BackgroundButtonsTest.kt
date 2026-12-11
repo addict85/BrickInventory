@@ -50,7 +50,8 @@ class BackgroundButtonsTest {
 
     private fun job(id: String, kind: String, status: JobStatus, set: String?) = JobView(
         id = id, kind = kind, status = status, attempt = 1, maxAttempts = 3, scheduled = false,
-        dueFrom = null, progressCount = null, error = null, setNumber = set)
+        dueFrom = null, progressCount = null, error = null, setNumber = set
+    )
 
     private val emptied = mutableListOf<String>()
     private val cancelled = mutableListOf<String>()
@@ -58,14 +59,24 @@ class BackgroundButtonsTest {
 
     private fun show() {
         val view = BackgroundView(
-            jobs = listOf(job("17", "images", JobStatus.RUNNING, "75192-1"),
-                               job("18", "prices", JobStatus.ERROR, null)),
-            pauses = emptyList(), imageDemand = 0, jobProcessRunning = true)
+            jobs = listOf(
+                job("17", "images", JobStatus.RUNNING, "75192-1"),
+                               job("18", "prices", JobStatus.ERROR, null)
+            ),
+            pauses = emptyList(),
+            imageDemand = 0,
+            jobProcessRunning = true
+        )
         compose.setContent {
             BrickInventoryManagerTheme {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    BackgroundSection(BackgroundUiState(view), startOn = { _, _ -> }, clearOn = { emptied += it },
-                        onCancel = { cancelled += it }, retryOn = { retried += it })
+                    BackgroundSection(
+                        BackgroundUiState(view),
+                        startOn = { _, _ -> },
+                        clearOn = { emptied += it },
+                        onCancel = { cancelled += it },
+                        retryOn = { retried += it }
+                    )
                 }
             }
         }
@@ -116,8 +127,11 @@ class BackgroundButtonsTest {
         val deleted = mutableListOf<String>()
         compose.setContent {
             BrickInventoryManagerTheme {
-                BricksetQueueRow(BricksetEntryView("75192-1", name = "Millennium Falcon", attempts = 2),
-                    onRetry = {}, onDelete = { deleted += it })
+                BricksetQueueRow(
+                    BricksetEntryView("75192-1", name = "Millennium Falcon", attempts = 2),
+                    onRetry = {},
+                    onDelete = { deleted += it }
+                )
             }
         }
         compose.waitForIdle()

@@ -67,7 +67,9 @@ public fun LocationField(
             // Cut at the limit rather than dropping the whole input (a pasted name vanished); the count shows it.
             onValueChange = {
                 val kept = it.take(STORAGE_LOCATION_MAX)
-                text = kept; open = true; onValue(kept)
+                text = kept
+                open = true
+                onValue(kept)
             },
             singleLine = true,
             label = label?.let { { Text(it) } },
@@ -75,7 +77,9 @@ public fun LocationField(
                 // Field text like any input field: smaller than the label next to it,
                 // „Kein Lagerort“ looked like a footnote.
                 { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            } else null,
+            } else {
+                null
+            },
             // The count only near the limit: in the detail the field stands in a tight row.
             supportingText = when {
                 text.length >= STORAGE_LOCATION_MAX - COUNT_FROM_REST -> { { LengthCount(text.length, STORAGE_LOCATION_MAX) } }
@@ -89,7 +93,9 @@ public fun LocationField(
             // As wide as the caller dictates: without a width the field stuck at Materials'
             // 280 dp — narrower than the others in the dialog, half as wide in the detail.
             modifier = Modifier.menuAnchor(
-                ExposedDropdownMenuAnchorType.PrimaryEditable, true)
+                ExposedDropdownMenuAnchorType.PrimaryEditable,
+                true
+            )
                 .fillMaxWidth(),
         )
         ExposedDropdownMenu(
@@ -99,7 +105,11 @@ public fun LocationField(
             for (location in matching) {
                 DropdownMenuItem(
                     text = { Text(location, style = MaterialTheme.typography.labelLarge) },
-                    onClick = { text = location; open = false; onValue(location) },
+                    onClick = {
+                        text = location
+                    open = false
+                    onValue(location)
+                    },
                 )
             }
         }
@@ -120,9 +130,14 @@ public fun StorageLocationEntry(
 ) {
     // A hint for every capture, with and without stock: two different strings for the same field
     // would make the dialogs look different.
-    LocationField(value = value, stock = stock, onValue = onValue,
-                 modifier = modifier.fillMaxWidth(), placeholder = stringResource(R.string.detail_storage_ph),
-                 label = stringResource(R.string.detail_storage))
+    LocationField(
+        value = value,
+        stock = stock,
+        onValue = onValue,
+                 modifier = modifier.fillMaxWidth(),
+        placeholder = stringResource(R.string.detail_storage_ph),
+                 label = stringResource(R.string.detail_storage)
+    )
 }
 
 /** The server's limit for a storage location's name (as in the web app). */

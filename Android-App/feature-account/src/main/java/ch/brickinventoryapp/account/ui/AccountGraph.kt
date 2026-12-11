@@ -60,7 +60,10 @@ private fun NavGraphBuilder.settingsTarget(navigation: AccountNavigation) {
         // household, vouchers, profile and devices are each fetched by their own subpage when opened.
         navigation.Tab(stringResource(R.string.nav_settings)) {
             ScrollPositionKeeper(
-                AccountTarget.Settings.rollKey, settingsScrollState, navigation.scrollMemory)
+                AccountTarget.Settings.rollKey,
+                settingsScrollState,
+                navigation.scrollMemory
+            )
             SettingsRoute(
                 vm = hiltViewModel<SettingsViewModel>(),
                 account = hiltViewModel<AccountDesignViewModel>(),

@@ -32,9 +32,11 @@ class ColumnsVersion2Test {
 
     @Test
     fun `set - number, name, theme, year in the search text, theme and storage location as columns`() {
-        assertEquals("set: number, name, theme, year",
+        assertEquals(
+            "set: number, name, theme, year",
             FilterColumns("10294-1\ntitanic\nicons\n2021", theme = "Icons", storageLocation = "Regal 3"),
-            ColumnsVersion2.from("SETS", set))
+            ColumnsVersion2.from("SETS", set)
+        )
     }
 
     @Test
@@ -51,8 +53,10 @@ class ColumnsVersion2Test {
 
     @Test
     fun `part - color, category and spare part as columns`() {
-        assertEquals(FilterColumns("3001\nbrick 2 x 4\n3001b", color = "Red", category = "Bricks", sparePart = true),
-            ColumnsVersion2.from("TEILE", part))
+        assertEquals(
+            FilterColumns("3001\nbrick 2 x 4\n3001b", color = "Red", category = "Bricks", sparePart = true),
+            ColumnsVersion2.from("TEILE", part)
+        )
         assertEquals(FilterColumns("3002", sparePart = false), ColumnsVersion2.from("TEILE", """{"part_number":"3002"}"""))
     }
 

@@ -27,6 +27,7 @@ public class KeyBinding(
 ) {
     public sealed interface Verdict {
         public data object Bound : Verdict
+
         /** The device cannot generate a key with attestation. */
         public data object WithoutAttestation : Verdict
         public data class Rejected(val message: String?) : Verdict

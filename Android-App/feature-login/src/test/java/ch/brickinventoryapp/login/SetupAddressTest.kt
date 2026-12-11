@@ -45,8 +45,15 @@ class SetupAddressTest {
 
     private fun showSetup() = compose.setContent {
         BrickInventoryManagerTheme {
-            SetupScreen(currentUrl = "", onSave = { asked += it }, addresses = NetworkAddressRules, development = false,
-                check = check, onSaveAnyway = { anyway += it }, onEdit = { check = SetupCheck.Idle })
+            SetupScreen(
+                currentUrl = "",
+                onSave = { asked += it },
+                addresses = NetworkAddressRules,
+                development = false,
+                check = check,
+                onSaveAnyway = { anyway += it },
+                onEdit = { check = SetupCheck.Idle }
+            )
         }
     }
 

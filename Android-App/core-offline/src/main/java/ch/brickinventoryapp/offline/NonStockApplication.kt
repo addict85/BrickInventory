@@ -28,8 +28,9 @@ internal object NonStockApplication {
             // If the target already had the item, the server merges: one remains.
             val present = list.any { rememberKey(it) == target }
             list.mapNotNull {
-                if (it.setNumber != b.setNumber || it.condition != b.condition || it.userId != b.of) it
-                else if (present) null else it.copy(userId = b.too)
+                if (it.setNumber != b.setNumber || it.condition != b.condition || it.userId != b.of) {
+                    it
+                } else if (present) null else it.copy(userId = b.too)
             }
         }
         is Editing.SetQuantity, is Editing.RecordSet, is Editing.RecordPart, is Editing.EditPart,
@@ -45,9 +46,16 @@ internal object NonStockApplication {
         is FollowUp.AlarmSet -> {
             val old = list.firstOrNull { it.setNumber == b.alarm.setNumber && it.condition == b.alarm.condition }
             // The single route sends neither name nor image; those of the overview stay.
-            val newValue = if (old == null) b.alarm else b.alarm.copy(name = b.alarm.name ?: old.name,
-                imageLocal = b.alarm.imageLocal ?: old.imageLocal, imageUrl = b.alarm.imageUrl ?: old.imageUrl,
-                setImgUrl = b.alarm.setImgUrl ?: old.setImgUrl)
+            val newValue = if (old == null) {
+                b.alarm
+            } else {
+                b.alarm.copy(
+                name = b.alarm.name ?: old.name,
+                imageLocal = b.alarm.imageLocal ?: old.imageLocal,
+                imageUrl = b.alarm.imageUrl ?: old.imageUrl,
+                setImgUrl = b.alarm.setImgUrl ?: old.setImgUrl
+            )
+            }
             if (old == null) listOf(newValue) + list else list.map { if (it === old) newValue else it }
         }
         is FollowUp.AlarmRemoved -> list.filterNot { it.setNumber == b.setNumber && it.condition == b.condition }

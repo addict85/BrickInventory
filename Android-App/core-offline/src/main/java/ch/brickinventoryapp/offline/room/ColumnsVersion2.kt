@@ -19,18 +19,29 @@ internal object ColumnsVersion2 {
         return when (kind) {
             "SETS" -> o.required("set_number")?.let { nr ->
                 val theme = o.text("theme")
-                FilterColumns(searchText(nr, o.text("name"), theme.orEmpty(), (o.number("year") ?: 0).toString()),
-                    theme = theme, storageLocation = o.text("storage"))
+                FilterColumns(
+                    searchText(nr, o.text("name"), theme.orEmpty(), (o.number("year") ?: 0).toString()),
+                    theme = theme,
+                    storageLocation = o.text("storage")
+                )
             }
-            "MERKLISTE" -> FilterColumns(searchText(o.text("set_number") ?: "", o.text("name")),
-                condition = o.text("condition") ?: "N")
+            "MERKLISTE" -> FilterColumns(
+                searchText(o.text("set_number") ?: "", o.text("name")),
+                condition = o.text("condition") ?: "N"
+            )
             "TEILE" -> o.required("part_number")?.let { nr ->
-                FilterColumns(searchText(nr, o.text("part_name"), o.text("bl_part_number")), color = o.text("color_name"),
-                    category = o.text("category_name"), sparePart = (o["is_spare"] as? JsonPrimitive)?.booleanOrNull ?: false)
+                FilterColumns(
+                    searchText(nr, o.text("part_name"), o.text("bl_part_number")),
+                    color = o.text("color_name"),
+                    category = o.text("category_name"),
+                    sparePart = (o["is_spare"] as? JsonPrimitive)?.booleanOrNull ?: false
+                )
             }
             "FIGUREN" -> o.required("fig_number")?.let { nr -> FilterColumns(searchText(nr, o.text("fig_name"))) }
-            "MANUELLE_TEILE" -> FilterColumns(searchText(o.text("part_number") ?: "", o.text("part_name"), o.text("bl_part_number")),
-                storageLocation = o.text("storage"))
+            "MANUELLE_TEILE" -> FilterColumns(
+                searchText(o.text("part_number") ?: "", o.text("part_name"), o.text("bl_part_number")),
+                storageLocation = o.text("storage")
+            )
             "MANUELLE_FIGUREN" -> FilterColumns(searchText(o.text("fig_number") ?: "", o.text("fig_name")))
             "GUTSCHEINE" -> FilterColumns()
             else -> null

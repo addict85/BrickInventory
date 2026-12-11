@@ -119,6 +119,7 @@ internal class CsvImportWatch(
     enum class End { FINISHED, UNREACHABLE, OUT_OF_TIME }
 
     private val startedAtMs = clock()
+
     @Volatile private var sawRunning = false
 
     /** Never leaves an ongoing notification behind: only a finished import posts one that stays. */

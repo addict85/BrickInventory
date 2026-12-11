@@ -84,7 +84,10 @@ public fun SecondFactorRequiredMask(
     var factorCode by remember { mutableStateOf("") }
     val secret = uiState.secret
     // Clear after every successful step, otherwise the password would still be there at the next.
-    LaunchedEffect(secret, uiState.codes) { pwCurrent = ""; factorCode = "" }
+    LaunchedEffect(secret, uiState.codes) {
+        pwCurrent = ""
+    factorCode = ""
+    }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         // A slipped-in tap would otherwise set up a foreign key here.
         OverlayGuard()
@@ -136,11 +139,18 @@ private fun MaskCodes(codes: List<String>, onNext: () -> Unit) {
     PrivacyShield()
     LoginTitle(stringResource(R.string.zf_required_codes_title))
     Text(stringResource(R.string.zf_codes_hint), style = MaterialTheme.typography.bodyMedium)
-    Text(codes.joinToString("\n"), fontFamily = FontFamily.Monospace,
-        modifier = Modifier.readAloudAs(codes.joinToString(", ") { charByChar(it) }))
+    Text(
+        codes.joinToString("\n"),
+        fontFamily = FontFamily.Monospace,
+        modifier = Modifier.readAloudAs(codes.joinToString(", ") { charByChar(it) })
+    )
     val secure = rememberCodesSecure(codes) { secured = true }
-    OutlinedButton(onClick = secure, modifier = Modifier.fillMaxWidth(),
-        colors = secondaryButtonColors(), border = secondaryButtonRand()) {
+    OutlinedButton(
+        onClick = secure,
+        modifier = Modifier.fillMaxWidth(),
+        colors = secondaryButtonColors(),
+        border = secondaryButtonRand()
+    ) {
         Text(stringResource(R.string.zf_codes_save))
     }
     OutlinedButton(
@@ -168,11 +178,14 @@ private fun MaskKey(
     // The same way into the app as in the settings: typing first, the link as a convenience.
     KeyForTheApp(secret, uiState.otpauth)
     OutlinedTextField(
-        value = factorCode, onValueChange = { onFactorCode(NumericInput.quantity(it).take(8)) },
+        value = factorCode,
+        onValueChange = { onFactorCode(NumericInput.quantity(it).take(8)) },
         label = { Text(stringResource(R.string.zf_confirm_code)) },
-        singleLine = true, shape = Shapes.field,
+        singleLine = true,
+        shape = Shapes.field,
         keyboardOptions = NumericInput.integerKeyboard(),
-        modifier = Modifier.fillMaxWidth())
+        modifier = Modifier.fillMaxWidth()
+    )
     Button(
         onClick = { onConfirm(factorCode) },
         enabled = factorCode.isNotEmpty() && !uiState.fetch.loading,
@@ -182,19 +195,31 @@ private fun MaskKey(
 
 /** Step 1: why it is required, and the password that starts the setup. */
 @Composable
-private fun MaskStart(pwCurrent: String, onPassword: (String) -> Unit, loading: Boolean, guard: StepGuard,
-                      onSetUp: (password: String) -> Unit) {
+private fun MaskStart(
+    pwCurrent: String,
+    onPassword: (String) -> Unit,
+    loading: Boolean,
+    guard: StepGuard,
+                      onSetUp: (password: String) -> Unit
+) {
     val protection = guard.forTarget(StepAction.SECOND_FACTOR)
     val codesReason = stringResource(R.string.step_codes)
     LoginTitle(stringResource(R.string.zf_required_title))
     // The reason short, the details on request: at 200% font
     // size three paragraphs filled the screen before the password field.
-    ExplainText(stringResource(R.string.zf_required_short),
-        stringResource(R.string.zf_required_text), color = MaterialTheme.colorScheme.onSurface,
-        theme = stringResource(R.string.zf_title))
+    ExplainText(
+        stringResource(R.string.zf_required_short),
+        stringResource(R.string.zf_required_text),
+        color = MaterialTheme.colorScheme.onSurface,
+        theme = stringResource(R.string.zf_title)
+    )
     Text(stringResource(R.string.zf_required_password), style = MaterialTheme.typography.bodyMedium)
-    PasswordField(pwCurrent, onPassword, stringResource(R.string.account_password_current),
-        Modifier.fillMaxWidth())
+    PasswordField(
+        pwCurrent,
+        onPassword,
+        stringResource(R.string.account_password_current),
+        Modifier.fillMaxWidth()
+    )
     // Right after that, the key stands there in plain text: the device lock comes first.
     Button(
         onClick = { protection.confirm(codesReason) { onSetUp(pwCurrent) } },
@@ -203,6 +228,7 @@ private fun MaskStart(pwCurrent: String, onPassword: (String) -> Unit, loading: 
     // "Next" as in step 1 of 3: nothing is set up yet after this.
     ) { Text(stringResource(R.string.setup_continue)) }
 }
+
 /**
  * A checkbox before "Next": the codes appear only this one time, and without the
  * checkbox they could be tapped away before they were saved anywhere.
@@ -235,8 +261,11 @@ private fun StepIndicator(current: Int) {
                 Box(Modifier.weight(1f).height(Spacing.tiny).background(color, Shapes.stroke))
             }
         }
-        Text(pluralStringResource(R.plurals.zf_step, names.size, current, names.size, stringResource(names[current - 1])),
-            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.primary)
+        Text(
+            pluralStringResource(R.plurals.zf_step, names.size, current, names.size, stringResource(names[current - 1])),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary
+        )
     }
 }

@@ -87,8 +87,14 @@ internal class CatalogViewModel @Inject constructor(
 
     // Retrying happens in the repository, briefly: the error state has its own button.
     private val pager = SparsePager<CatalogFilters, CatalogSetView>(VIEWPORT_REST_MS) { f, page ->
-        catalog.getCatalogSets(q = f.query.ifBlank { null }, themeId = f.themeId, yearFrom = f.year, yearTo = f.year,
-            sort = f.sort, page = page).mapPage()
+        catalog.getCatalogSets(
+            q = f.query.ifBlank { null },
+            themeId = f.themeId,
+            yearFrom = f.year,
+            yearTo = f.year,
+            sort = f.sort,
+            page = page
+        ).mapPage()
     }
 
     // A new list starts at the top: the remembered position pointed into the old one.

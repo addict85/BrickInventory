@@ -29,8 +29,10 @@ class MessageInboxTest {
     @Test
     fun `what is not a set number opens nothing`() {
         // Path, query and control characters would become part of the navigation route.
-        for (raw in listOf(null, "", " ", "75192-1/../settings", "75192-1?x=1", "a b", "75192-1\n",
-                "x".repeat(21), "%2e%2e", "set_detail/1", "ä-1"))
+        for (raw in listOf(
+            null, "", " ", "75192-1/../settings", "75192-1?x=1", "a b", "75192-1\n",
+                "x".repeat(21), "%2e%2e", "set_detail/1", "ä-1"
+        ))
             assertNull("“$raw” counts as a set number", setNumberFromMessage(raw))
         val e = MessageInbox()
         assertFalse(e.put("../admin"))

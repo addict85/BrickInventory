@@ -57,8 +57,15 @@ class CatalogEntryDialogsTest {
     fun `adding from the catalog starts at the default location and asks for the owner`() {
         var wish: EntryRequest? = null
         show {
-            CatalogAddDialog("Millennium Falcon", Condition.NEW, household, listOf("Regal A"), locationDefault = "Regal A",
-                onDismiss = {}, onAdd = { wish = it })
+            CatalogAddDialog(
+                "Millennium Falcon",
+                Condition.NEW,
+                household,
+                listOf("Regal A"),
+                locationDefault = "Regal A",
+                onDismiss = {},
+                onAdd = { wish = it }
+            )
         }
         assertTrue("owner row not shown", shown(ownerRow))
         assertTrue("location: “Regal A” not shown", shown("Regal A"))
@@ -71,8 +78,13 @@ class CatalogEntryDialogsTest {
     fun `the watchlist dialog asks for the account`() {
         var account: Int? = null
         show {
-            WantedItemDialog("Millennium Falcon", Condition.NEW, household, onDismiss = {},
-                onWish = { _, _, _, chosen -> account = chosen })
+            WantedItemDialog(
+                "Millennium Falcon",
+                Condition.NEW,
+                household,
+                onDismiss = {},
+                onWish = { _, _, _, chosen -> account = chosen }
+            )
         }
         assertTrue("account row not shown", shown(ownerRow))
         confirm(R.string.wanted_add_submit)

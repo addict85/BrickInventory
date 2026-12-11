@@ -57,8 +57,14 @@ class NetworkPolicyTest {
         for (url in listOf("https://brick.example.com/x", "https://192.168.1.50/x", "https://localhost:8443/x"))
             for (development in listOf(false, true))
                 assertTrue(url, NetworkPolicy.connectionAllowed(url.toHttpUrl(), development))
-        for (url in listOf("http://localhost:3000/x", "http://127.0.0.1/x", "http://10.0.2.2:3000/x",
-                           "http://192.168.1.50:3000/x", "http://nas:3000/x", "http://brick.example.com/x"))
+        for (url in listOf(
+            "http://localhost:3000/x",
+            "http://127.0.0.1/x",
+            "http://10.0.2.2:3000/x",
+                           "http://192.168.1.50:3000/x",
+            "http://nas:3000/x",
+            "http://brick.example.com/x"
+        ))
             assertFalse(url, NetworkPolicy.connectionAllowed(url.toHttpUrl(), development = false))
     }
 
@@ -66,8 +72,13 @@ class NetworkPolicyTest {
     fun `the debug build may use http only to the device and the emulator host`() {
         for (url in listOf("http://localhost:3000/x", "http://LOCALHOST/x", "http://127.0.0.1:3000/x", "http://10.0.2.2:3000/x"))
             assertTrue(url, NetworkPolicy.connectionAllowed(url.toHttpUrl(), development = true))
-        for (url in listOf("http://192.168.1.50:3000/x", "http://nas:3000/x", "http://10.0.2.3/x",
-                           "http://localhost.angreifer.tld/x", "http://brick.fritz.box/x"))
+        for (url in listOf(
+            "http://192.168.1.50:3000/x",
+            "http://nas:3000/x",
+            "http://10.0.2.3/x",
+                           "http://localhost.angreifer.tld/x",
+            "http://brick.fritz.box/x"
+        ))
             assertFalse(url, NetworkPolicy.connectionAllowed(url.toHttpUrl(), development = true))
     }
 

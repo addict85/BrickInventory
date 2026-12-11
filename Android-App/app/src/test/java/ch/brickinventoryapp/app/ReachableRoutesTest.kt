@@ -58,9 +58,16 @@ class ReachableRoutesTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
 
     /** The routes of every area and of the app; a new area belongs in this list. */
-    private val routes = listOf(LoginTarget.serializer(), CollectionTarget.serializer(), CatalogTarget.serializer(),
-        PartsTarget.serializer(), FinanceTarget.serializer(), AccountTarget.serializer(), ManagementTarget.serializer(),
-        AppTarget.serializer())
+    private val routes = listOf(
+        LoginTarget.serializer(),
+        CollectionTarget.serializer(),
+        CatalogTarget.serializer(),
+        PartsTarget.serializer(),
+        FinanceTarget.serializer(),
+        AccountTarget.serializer(),
+        ManagementTarget.serializer(),
+        AppTarget.serializer()
+    )
 
     /** Serial name per destination; for destinations without values also the name of their route. */
     private val targets = routes.flatMap { r ->
@@ -106,8 +113,10 @@ class ReachableRoutesTest {
         compose.waitForIdle()
         // Material provides at most five tabs: the inventory destinations, the wishlist and
         // “More”. The price comparison only opens the browser and stands on “More”.
-        assertEquals(listOf(CollectionTarget.Gallery, FinanceTarget.Finance, CatalogTarget.Catalog, CollectionTarget.Wanted, AppTarget.More),
-            bar.map { it.target })
+        assertEquals(
+            listOf(CollectionTarget.Gallery, FinanceTarget.Finance, CatalogTarget.Catalog, CollectionTarget.Wanted, AppTarget.More),
+            bar.map { it.target }
+        )
         assertTrue("the price comparison is on “More”", CollectionTarget.Comparison in ofMore)
         assertEquals("every entry on “More” names exactly one destination", count, ofMore.size)
         assertTrue("the settings are on “More”", AccountTarget.Settings in ofMore)
@@ -115,8 +124,10 @@ class ReachableRoutesTest {
 
         // The account page opens from the settings; MorePageTest walks that way in the real app.
         val ofSettings = listOf(AccountTarget.Account)
-        val reached = (ofMore + ofSettings + bar.map { it.target } + COLLECTION_TARGETS +
-            StartTarget.entries.map(::startRoute)).map(::name).toSet()
+        val reached = (
+            ofMore + ofSettings + bar.map { it.target } + COLLECTION_TARGETS +
+            StartTarget.entries.map(::startRoute)
+        ).map(::name).toSet()
         // Destinations with values are only opened by whoever has the values (a tile, a row).
         val withoutValues = targets.filterValues { it == StructureKind.OBJECT }.keys
         assertTrue("Only ${withoutValues.size} destinations without values found", withoutValues.size >= 15)

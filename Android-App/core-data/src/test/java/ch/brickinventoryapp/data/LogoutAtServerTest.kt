@@ -43,9 +43,11 @@ class LogoutAtServerTest {
     private val client = OkHttpClient.Builder()
         .addInterceptor(ServerGuard(situation, true, development = true, sessionExpired = {}))
         .readTimeout(2, TimeUnit.SECONDS).build()
-    private val account = testAccountRepository(Retrofit.Builder().baseUrl(server.url("/")).client(client)
+    private val account = testAccountRepository(
+        Retrofit.Builder().baseUrl(server.url("/")).client(client)
         .addConverterFactory(completingConverter())
-        .build().create(AccountApi::class.java))
+        .build().create(AccountApi::class.java)
+    )
 
     @After
     fun tearDown() {

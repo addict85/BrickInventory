@@ -32,8 +32,12 @@ import javax.inject.Singleton
  * account filter known; the catalog stays out, it would crowd out the own collection.
  */
 internal suspend fun imageAddressesTheCollection(
-    sets: SetsRepository, parts: PartsRepository, figures: MinifigsRepository, accountView: AccountView,
-    viewport: Scope, basis: String,
+    sets: SetsRepository,
+    parts: PartsRepository,
+    figures: MinifigsRepository,
+    accountView: AccountView,
+    viewport: Scope,
+    basis: String,
 ): List<String> {
     val raw = mutableListOf<String?>()
     val gallery = viewport.accountFor(ScopeFilter.View.GALLERY)?.let { AccountView.SetsQuery(it, null, null, null, null) }
@@ -41,7 +45,17 @@ internal suspend fun imageAddressesTheCollection(
         .mapTo(raw) { resolveThumbUrl(basis, it.imageLocal, it.imageUrl) }
 
     val partsAccount = viewport.accountFor(ScopeFilter.View.PARTS)
-    val partsQuery = partsAccount?.let { AccountView.PartsQuery(it, null, ColorPicker.All, CategoryChoice.All, SparePartChoice.ALL, false, null) }
+    val partsQuery = partsAccount?.let {
+        AccountView.PartsQuery(
+        it,
+        null,
+        ColorPicker.All,
+        CategoryChoice.All,
+        SparePartChoice.ALL,
+        false,
+        null
+    )
+    }
     list(partsQuery, accountView.partList, parts::refreshParts, parts.observeParts())
         .mapTo(raw) { resolveThumbUrl(basis, it.imageLocal, it.imageUrl) }
 
@@ -49,16 +63,24 @@ internal suspend fun imageAddressesTheCollection(
     list(minifigsQuery, accountView.figureList, figures::refreshMinifigs, figures.observeMinifigs())
         .mapTo(raw) { resolveThumbUrl(basis, it.imageLocal, it.imageUrl) }
     // refreshParts resp. refreshMinifigs has already fetched the manual lists along.
-    list(partsAccount?.let { AccountView.ManualQuery(it, null, null) }, accountView.manualParts,
-        { Outcome.Success(Unit) }, parts.observeManualParts())
+    list(
+        partsAccount?.let { AccountView.ManualQuery(it, null, null) },
+        accountView.manualParts,
+        { Outcome.Success(Unit) },
+        parts.observeManualParts()
+    )
         .mapTo(raw) { resolveThumbUrl(basis, it.imageLocal, it.imageUrl) }
     list(minifigsQuery, accountView.manualMinifigs, { Outcome.Success(Unit) }, figures.observeManualMinifigs())
         .mapTo(raw) { resolveThumbUrl(basis, it.imageLocal, it.imageUrl) }
     return raw.filterNotNull()
 }
 
-private suspend fun <A, T> list(query: A?, view: ServerView<A, T>, refresh: suspend () -> Outcome<Unit>,
-                                 store: Flow<Local<T>>): List<T> {
+private suspend fun <A, T> list(
+    query: A?,
+    view: ServerView<A, T>,
+    refresh: suspend () -> Outcome<Unit>,
+                                 store: Flow<Local<T>>
+): List<T> {
     if (query == null) {
         refresh()
         return store.first().list

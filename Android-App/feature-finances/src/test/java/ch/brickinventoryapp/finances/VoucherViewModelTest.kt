@@ -67,8 +67,11 @@ class VoucherViewModelTest {
         texts = NumbersTexts,
         reader = object : FileReader { override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null },
         messages = channel,
-        account = testAccountRepository(server.api), saved = handle,
-        session = testSession(), passkeyOrigin = testPasskeyOrigin())
+        account = testAccountRepository(server.api),
+        saved = handle,
+        session = testSession(),
+        passkeyOrigin = testPasskeyOrigin()
+    )
 
     private fun response(body: String, code: Int = 200) = TestApi.response(body, code)
 
@@ -132,8 +135,13 @@ class VoucherViewModelTest {
     @Test
     fun `what was read from the PDF lands in the form`() {
         vm.shown(server)
-        server.enqueue(response("""{"success":false,"error":"Betrag fehlt",
-            "parsed":{"number":"6000999988887777","pin":"4321","currency":"EUR"}}""", 422))
+        server.enqueue(
+            response(
+                """{"success":false,"error":"Betrag fehlt",
+            "parsed":{"number":"6000999988887777","pin":"4321","currency":"EUR"}}""",
+                422
+            )
+        )
         vm.form.persist { "application/pdf" to byteArrayOf(37, 80, 68, 70) }
         until("form") { !vm.state.value.save.running && server.requestCount == 3 && channel.text != null }
 
@@ -180,7 +188,12 @@ class VoucherViewModelTest {
         vm.shown(server, twoCards)
         until("list") { vm.state.value.vouchers.size == 2 }
 
-        server.enqueue(response("""{"success":false,"code":"too_many_requests","error":"Zu viele Abfragen","reason":"konto","waitSeconds":1800}""", 429))
+        server.enqueue(
+            response(
+                """{"success":false,"code":"too_many_requests","error":"Zu viele Abfragen","reason":"konto","waitSeconds":1800}""",
+                429
+            )
+        )
         server.enqueue(response(twoCards))
         vm.balances.queryAll()
         // List, one query, then the reload in the finally — no second card.

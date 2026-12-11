@@ -28,6 +28,8 @@ public value class CurrencyCode(public val code: String) {
          * settings, purchases and vouchers: a code offered in one place but refused in another
          * only shows up as an error after saving.
          */
-        public val SELECTABLE: List<CurrencyCode> = listOf("CHF", "EUR", "USD", "GBP", "SEK", "NOK", "AUD", "CAD", "DKK").map(::CurrencyCode)
+        public val SELECTABLE: List<CurrencyCode> = listOf("CHF", "EUR", "USD", "GBP", "SEK", "NOK", "AUD", "CAD", "DKK").map(
+            ::CurrencyCode
+        )
     }
 }

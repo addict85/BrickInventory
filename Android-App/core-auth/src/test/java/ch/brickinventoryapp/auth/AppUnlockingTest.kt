@@ -32,7 +32,10 @@ class AppUnlockingTest {
         var missing = false
         override fun signature() = if (missing) error("no keystore") else signature(pair.private)
         override fun public() = pair.public
-        override fun discard() { discarded++; pair = pair() }
+        override fun discard() {
+            discarded++
+        pair = pair()
+        }
     }
 
     private val key = Key()

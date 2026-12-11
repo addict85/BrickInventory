@@ -9,5 +9,8 @@ import ch.brickinventoryapp.model.domain.isVoucherMask
 internal fun inGroupsOfFour(number: String): String =
     // The server's mask („…1234“) stays as it is: filtered it would read „1234“
     // and look like a whole, short number.
-    if (isVoucherMask(number)) number
-    else number.filter { it.isLetterOrDigit() }.chunked(4).joinToString(" ")
+    if (isVoucherMask(number)) {
+        number
+    } else {
+        number.filter { it.isLetterOrDigit() }.chunked(4).joinToString(" ")
+    }

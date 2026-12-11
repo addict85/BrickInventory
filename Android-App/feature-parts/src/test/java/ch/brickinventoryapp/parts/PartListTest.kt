@@ -89,8 +89,10 @@ class PartListTest {
     fun `an image from the CDN runs via the server and a local image goes first`() = runBlocking {
         val rows = list.resolveSetOn("75192-1", "http://srv/").data().second
         assertEquals("http://srv/images/parts/3001.jpg", rows.single { it.partNumber == "3001" }.imageUrl)
-        assertEquals("http://srv/api/v2/img-proxy?url=" + URLEncoder.encode(cdn, "UTF-8"),
-            rows.single { it.partNumber == "970c00" }.imageUrl)
+        assertEquals(
+            "http://srv/api/v2/img-proxy?url=" + URLEncoder.encode(cdn, "UTF-8"),
+            rows.single { it.partNumber == "970c00" }.imageUrl
+        )
         assertEquals("http://srv/images/parts/970c11.jpg", rows.single { it.partNumber == "970c11" }.imageUrl)
     }
 

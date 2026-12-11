@@ -33,7 +33,10 @@ class LogoutOrderTest {
     private val scope = ScopeService(StorageStore(), testHouseholdRepository(fake.api), testPartsRepository(fake.api))
 
     private fun logout(hook: LogoutHook) = Logout(
-        SessionCleanup { steps += "cleanup" }, hook, session, scope,
+        SessionCleanup { steps += "cleanup" },
+        hook,
+        session,
+        scope,
         LogoutState(testAccountRepository(fake.api), { null }) { },
     )
 

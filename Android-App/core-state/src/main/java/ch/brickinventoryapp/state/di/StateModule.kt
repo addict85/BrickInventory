@@ -46,11 +46,17 @@ public object StateModule {
 
     // The ViewModels only see interfaces, so tests can swap them out without Hilt; the implementations are singletons.
     @Provides public fun provideScope(b: ScopeService): Scope = b
+
     // The session (core-session) loads after sign-in via these steps of the scope.
     @Provides public fun provideFilterSource(b: ScopeService): FilterSource = b
+
     @Provides public fun provideOutboxNotifier(a: InitialObserver): OutboxNotifier = a
+
     // One holder for all tabs: a second one wouldn't have the first one's positions.
-    @Provides @Singleton public fun provideScrollMemory(): ScrollMemory = ScrollStorage()
+    @Provides @Singleton
+    public fun provideScrollMemory(): ScrollMemory = ScrollStorage()
+
     @Provides public fun provideMessages(m: AppMessages): Messages = m
+
     @Provides public fun provideFilterChoice(f: AreaFilter): FilterChoice = f
 }

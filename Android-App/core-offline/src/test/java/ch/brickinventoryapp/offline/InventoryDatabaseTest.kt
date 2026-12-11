@@ -65,8 +65,10 @@ class InventoryDatabaseTest {
         sql.execSQL("CREATE TABLE protokoll (was TEXT NOT NULL)")
         for (kind in listOf("INSERT", "UPDATE", "DELETE")) {
             val row = if (kind == "DELETE") "old" else "new"
-            sql.execSQL("CREATE TRIGGER protokoll_$kind AFTER $kind ON stock BEGIN " +
-                "INSERT INTO protokoll VALUES ('$kind ' || $row.`key`); END")
+            sql.execSQL(
+                "CREATE TRIGGER protokoll_$kind AFTER $kind ON stock BEGIN " +
+                "INSERT INTO protokoll VALUES ('$kind ' || $row.`key`); END"
+            )
         }
         return {
             sql.query("SELECT was FROM protokoll ORDER BY rowid").use { c ->
@@ -78,7 +80,16 @@ class InventoryDatabaseTest {
     @Test
     fun `a local edit writes only the affected row`() = runBlocking {
         val store = OfflineStore(stock, outbox, { "a" })
-        store.adopt(Slots.SETS, listOf(testSetItem(setNumber = "1-1", quantity = 1), testSetItem(setNumber = "2-1", quantity = 1), testSetItem(setNumber = "3-1", quantity = 1)).map { it.asView() })
+        store.adopt(
+            Slots.SETS,
+            listOf(
+            testSetItem(setNumber = "1-1", quantity = 1),
+            testSetItem(setNumber = "2-1", quantity = 1),
+            testSetItem(setNumber = "3-1", quantity = 1)
+        ).map {
+            it.asView()
+        }
+        )
         val written = writeLog()
         store.queue.buffer(Editing.SetQuantity("2-1", 1))
         assertEquals(listOf("UPDATE 2-1"), written())

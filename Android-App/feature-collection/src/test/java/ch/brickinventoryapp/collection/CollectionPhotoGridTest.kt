@@ -61,8 +61,11 @@ class CollectionPhotoGridTest(private val design: String, private val dark: Bool
     @Test
     fun gallery() {
         val vm = world.gallery().also { it.loadSets() }
-        photo("gallery", { vm.galleryState.value.let { it.sets.isNotEmpty() && it.stats != null && !it.fetch.loading } },
-            { vm.galleryState.value }) {
+        photo(
+            "gallery",
+            { vm.galleryState.value.let { it.sets.isNotEmpty() && it.stats != null && !it.fetch.loading } },
+            { vm.galleryState.value }
+        ) {
             GalleryRoute(vm = vm, entryVm = world.entry(), imageLoader = images, onScanBarcode = {}, onSetClick = {})
         }
     }
@@ -71,11 +74,15 @@ class CollectionPhotoGridTest(private val design: String, private val dark: Bool
     fun setDetail() {
         val vm = world.setDetail()
         // All sections, not only the set: a photo in the middle of loading deviates from the reference.
-        val done = { vm.setDetailState.value.let { s ->
+        val done = {
+            vm.setDetailState.value.let { s ->
             s.setDetail != null && s.setPrice != null && s.priceHistory != null && s.acquisitions.isNotEmpty() &&
-                !s.detailFetch.loading && !s.priceFetch.loading && !s.historyFetch.loading && !s.purchasesFetch.loading } }
+                !s.detailFetch.loading && !s.priceFetch.loading && !s.historyFetch.loading && !s.purchasesFetch.loading
+            }
+        }
         photo("set-detail", done, { vm.setDetailState.value }) {
-            SetDetailRoute(setNumber = SampleWorld.SET, vm = vm, serverUrl = "", imageLoader = images, onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
+            SetDetailRoute(setNumber = SampleWorld.SET, vm = vm, serverUrl = "", imageLoader = images, onBack = {
+                }, onDelete = {}, addresses = NetworkAddressRules)
         }
     }
 

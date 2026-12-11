@@ -50,16 +50,21 @@ class CertificateCodeTest {
         val other = "brickinventory-cert:v1:spki-sha256:" + front.joinToString("") { "%02x".format(it) }
         assertEquals(CodeCheck.FITS_NOT, CertificateCode.check(other, fp))
         val back = bytes.copyOf().also { it[31] = (it[31] + 1).toByte() }
-        assertEquals(CodeCheck.FITS_NOT,
-            CertificateCode.check("brickinventory-cert:v1:spki-sha256:" + back.joinToString("") { "%02x".format(it) }, fp))
+        assertEquals(
+            CodeCheck.FITS_NOT,
+            CertificateCode.check("brickinventory-cert:v1:spki-sha256:" + back.joinToString("") { "%02x".format(it) }, fp)
+        )
     }
 
     @Test
     fun `a different prefix is not a code`() {
         assertEquals(CodeCheck.NOT_A_CODE, CertificateCode.check("brickinventory:v1:spki-sha256:$hex", fp))
         assertEquals(CodeCheck.NOT_A_CODE, CertificateCode.check(hex, fp))
-        assertEquals("the sign-in code is not a certificate code", CodeCheck.NOT_A_CODE,
-            CertificateCode.check("""{"url":"https://nas:8443","token":"bim:abc","fp":"$fp"}""", fp))
+        assertEquals(
+            "the sign-in code is not a certificate code",
+            CodeCheck.NOT_A_CODE,
+            CertificateCode.check("""{"url":"https://nas:8443","token":"bim:abc","fp":"$fp"}""", fp)
+        )
         assertEquals(CodeCheck.NOT_A_CODE, CertificateCode.check(null, fp))
     }
 
@@ -91,8 +96,11 @@ class CertificateCodeTest {
         assertEquals(CodeCheck.FITS_NOT, CertificateCode.check(signIn(root), first))
         val back = bytes.copyOf().also { it[31] = (it[31] + 1).toByte() }
         assertEquals(CodeCheck.FITS_NOT, CertificateCode.check(signIn(Base64.getEncoder().encodeToString(back)), first))
-        assertEquals("16 bytes are not a key", CodeCheck.FITS_NOT,
-            CertificateCode.check(signIn(Base64.getEncoder().encodeToString(bytes.copyOf(16))), first))
+        assertEquals(
+            "16 bytes are not a key",
+            CodeCheck.FITS_NOT,
+            CertificateCode.check(signIn(Base64.getEncoder().encodeToString(bytes.copyOf(16))), first)
+        )
         assertEquals(CodeCheck.FITS_NOT, CertificateCode.check(signIn("not base64!"), first))
         // A new key: the asked fingerprint is the server's key itself.
         val keyNew = CertificateUnresolved("nas:8443", fp, CertificateUnresolved.Kind.KEY_NEW, expected = root)
@@ -109,8 +117,14 @@ class CertificateCodeTest {
         assertEquals(CodeCheck.NOT_A_CODE, CertificateCode.check("""{"url":"u","token":"x","leaf":"$fp"}""", first))
         assertEquals(CodeCheck.NOT_A_CODE, CertificateCode.check("""{"leaf":"$fp"}""", first))
         assertEquals(CodeCheck.NOT_A_CODE, CertificateCode.check("{not json", first))
-        assertEquals("the certificate code still compares with the question's fingerprint",
-            CodeCheck.MATCHES, CertificateCode.check("brickinventory-cert:v1:spki-sha256:" +
-                Base64.getDecoder().decode(root).joinToString("") { "%02x".format(it) }, first))
+        assertEquals(
+            "the certificate code still compares with the question's fingerprint",
+            CodeCheck.MATCHES,
+            CertificateCode.check(
+                "brickinventory-cert:v1:spki-sha256:" +
+                Base64.getDecoder().decode(root).joinToString("") { "%02x".format(it) },
+                first
+            )
+        )
     }
 }

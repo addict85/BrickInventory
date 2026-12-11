@@ -58,12 +58,18 @@ internal fun SetSuggestions(
     }
     if (items.isEmpty() || items.any { it.setNumber.equals(query, ignoreCase = true) }) return
     Column(Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.gallery_suggestions), style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            stringResource(R.string.gallery_suggestions),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         items.forEach { s ->
             Text(
                 listOfNotNull(s.setNumber, s.name, s.year?.toString()).joinToString(" · "),
-                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onFound(s); onPick(s.setNumber) }
+                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) {
+                    onFound(s)
+                onPick(s.setNumber)
+                }
                     .padding(vertical = Spacing.small),
                 style = MaterialTheme.typography.bodyMedium,
             )

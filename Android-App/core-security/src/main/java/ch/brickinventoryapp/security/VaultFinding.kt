@@ -60,14 +60,20 @@ public class UnlockVault(
     override fun encryptBytes(plaintext: ByteArray): String = UNLOCKED_PREFIX + onlyUnlocked.encryptBytes(plaintext)
 
     override fun openBytes(saved: String): ByteArray? =
-        if (saved.startsWith(UNLOCKED_PREFIX)) onlyUnlocked.openBytes(saved.removePrefix(UNLOCKED_PREFIX))
-        else legacyStock.openBytes(saved)
+        if (saved.startsWith(UNLOCKED_PREFIX)) {
+            onlyUnlocked.openBytes(saved.removePrefix(UNLOCKED_PREFIX))
+        } else {
+            legacyStock.openBytes(saved)
+        }
 
     override fun decrypt(saved: String): String? = (open(saved) as? VaultFinding.Readable)?.plaintext
 
     override fun open(saved: String): VaultFinding =
-        if (saved.startsWith(UNLOCKED_PREFIX)) onlyUnlocked.open(saved.removePrefix(UNLOCKED_PREFIX))
-        else legacyStock.open(saved)
+        if (saved.startsWith(UNLOCKED_PREFIX)) {
+            onlyUnlocked.open(saved.removePrefix(UNLOCKED_PREFIX))
+        } else {
+            legacyStock.open(saved)
+        }
 
     override fun stale(saved: String): Boolean =
         !saved.startsWith(UNLOCKED_PREFIX) || onlyUnlocked.stale(saved.removePrefix(UNLOCKED_PREFIX))

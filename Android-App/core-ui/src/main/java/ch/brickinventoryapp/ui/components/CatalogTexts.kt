@@ -47,6 +47,10 @@ public fun catalogName(name: String): AnnotatedString =
 @Composable
 public fun CatalogNameHint(modifier: Modifier = Modifier) {
     if (!german()) return
-    Text(stringResource(R.string.catalog_name_english), modifier,
-        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(
+        stringResource(R.string.catalog_name_english),
+        modifier,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }

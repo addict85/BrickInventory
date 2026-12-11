@@ -64,6 +64,7 @@ class ServerGuardTest {
     private val revoked = AtomicInteger()
     private val switch = AtomicInteger()
     private val factor = AtomicInteger()
+
     /** Body per path for responses with an error code. */
     private val bodies = Collections.synchronizedMap(mutableMapOf<String, String>())
 
@@ -99,9 +100,18 @@ class ServerGuardTest {
     private fun basis() = server.url("/").toString().trimEnd('/')
 
     private fun client(situation: AccessState, api: Boolean = true, development: Boolean = true) = OkHttpClient.Builder()
-        .addInterceptor(ServerGuard(situation, api, development, sessionExpired = { expired.incrementAndGet() },
-            ownHeaders = { _, target -> target.header("Accept-Language", "de") }, rightsRevoked = { revoked.incrementAndGet() },
-            passwordSwitchNeeded = { switch.incrementAndGet() }, secondFactorRequired = { factor.incrementAndGet() }))
+        .addInterceptor(
+            ServerGuard(
+                situation,
+                api,
+                development,
+                sessionExpired = { expired.incrementAndGet() },
+            ownHeaders = { _, target -> target.header("Accept-Language", "de") },
+                rightsRevoked = { revoked.incrementAndGet() },
+            passwordSwitchNeeded = { switch.incrementAndGet() },
+                secondFactorRequired = { factor.incrementAndGet() }
+            )
+        )
         .readTimeout(2, TimeUnit.SECONDS).build()
 
     private fun fetch(c: OkHttpClient, url: String): Int =
@@ -116,8 +126,11 @@ class ServerGuardTest {
         assertEquals(401, fetch(c, "http://localhost:3000/api/v2/sets"))
         c.newCall(Request.Builder().url(basis() + "/api/v2/pdf").header("Authorization", "Bearer $TOKEN").build())
             .execute().close()
-        assertEquals("an unbound token went out", listOf<String?>(null, null),
-            synchronized(requests) { requests.map { it.second } })
+        assertEquals(
+            "an unbound token went out",
+            listOf<String?>(null, null),
+            synchronized(requests) { requests.map { it.second } }
+        )
         assertEquals("without a token a 401 does not sign out", 0, expired.get())
     }
 
@@ -163,8 +176,10 @@ class ServerGuardTest {
     @Test
     fun `a self-set header with the token is dropped for a foreign origin`() {
         val situation = State(basis(), origin = "http://anderer.example:3000")
-        client(situation).newCall(Request.Builder().url(basis() + "/api/v2/csv")
-            .header("Authorization", "Bearer $TOKEN").build()).execute().close()
+        client(situation).newCall(
+            Request.Builder().url(basis() + "/api/v2/csv")
+            .header("Authorization", "Bearer $TOKEN").build()
+        ).execute().close()
         assertNull(requestsTo("/api/v2/csv").single().second)
     }
 
@@ -172,20 +187,26 @@ class ServerGuardTest {
     @Test
     fun `a self-set header with an older token is dropped for a foreign origin`() {
         val situation = State(basis(), origin = "http://anderer.example:3000")
-        client(situation).newCall(Request.Builder().url("http://localhost:3000/api/v2/auth/rotate-token")
-            .header("Authorization", "Bearer vom-alten-server").build()).execute().close()
+        client(situation).newCall(
+            Request.Builder().url("http://localhost:3000/api/v2/auth/rotate-token")
+            .header("Authorization", "Bearer vom-alten-server").build()
+        ).execute().close()
         assertNull(requestsTo("/rotate-token").single().second)
     }
 
     @Test
     fun `after sign-out no self-set header goes out, one bound to the own origin does`() {
-        client(State(basis(), tokens = ArrayDeque(listOf("")))).newCall(Request.Builder().url(basis() + "/api/v2/csv")
-            .header("Authorization", "Bearer alt").build()).execute().close()
+        client(State(basis(), tokens = ArrayDeque(listOf("")))).newCall(
+            Request.Builder().url(basis() + "/api/v2/csv")
+            .header("Authorization", "Bearer alt").build()
+        ).execute().close()
         assertNull("signed out: no token", requestsTo("/api/v2/csv").single().second)
 
         val own = NetworkPolicy.origin(basis())
-        client(State(basis(), origin = own)).newCall(Request.Builder().url(basis() + "/api/v2/pdf")
-            .header("Authorization", "Bearer alt").build()).execute().close()
+        client(State(basis(), origin = own)).newCall(
+            Request.Builder().url(basis() + "/api/v2/pdf")
+            .header("Authorization", "Bearer alt").build()
+        ).execute().close()
         assertEquals("Bearer alt", requestsTo("/api/v2/pdf").single().second)
     }
 
@@ -208,8 +229,15 @@ class ServerGuardTest {
         }
         val hints = Collections.synchronizedList(mutableListOf<VersionsHint>())
         val c = OkHttpClient.Builder()
-            .addInterceptor(ServerGuard(State(basis(), tokens = ArrayDeque(listOf(""))), true, true,
-                sessionExpired = { expired.incrementAndGet() }, versionsMessage = { hints += it }))
+            .addInterceptor(
+                ServerGuard(
+                    State(basis(), tokens = ArrayDeque(listOf(""))),
+                    true,
+                    true,
+                sessionExpired = { expired.incrementAndGet() },
+                    versionsMessage = { hints += it }
+                )
+            )
             .readTimeout(2, TimeUnit.SECONDS).build()
         assertEquals(426, fetch(c, basis() + "/api/v2/auth/profile"))
         assertEquals(426, fetch(c, basis() + "/api/v2/sets"))

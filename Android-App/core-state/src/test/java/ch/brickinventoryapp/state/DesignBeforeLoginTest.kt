@@ -42,7 +42,10 @@ class CacheClearTest {
             admin.clearCache(everything = true)
         }
         assertEquals(listOf("POST /api/v2/admin/cache-clear", "POST /api/v2/admin/cache-clear"), paths.requests.toList())
-        assertEquals("the scope (prices only / everything) is not distinguished",
-            listOf("{}", """{"all":true}"""), paths.bodyBytes.toList())
+        assertEquals(
+            "the scope (prices only / everything) is not distinguished",
+            listOf("{}", """{"all":true}"""),
+            paths.bodyBytes.toList()
+        )
     }
 }

@@ -86,9 +86,14 @@ public fun CatalogSetCard(
         ) {
             Column {
                 // The brick edge and brick cap as in the gallery (SetCard).
-                if (isBrick) BoxWithConstraints {
-                    BrickStudCap(mass = StudsMass.Brick, history = BrickEdgesHistory,
-                        height = if (maxWidth < 240.dp) 12.dp else null)
+                if (isBrick) {
+                    BoxWithConstraints {
+                    BrickStudCap(
+                        mass = StudsMass.Brick,
+                        history = BrickEdgesHistory,
+                        height = if (maxWidth < 240.dp) 12.dp else null
+                    )
+                }
                 }
                 if (isStud) BrickStudCap(color = brickTone(position), gloss = isGloss)
                 if (tone != null) {
@@ -103,17 +108,25 @@ public fun CatalogSetCard(
                 CatalogCardText(set, ownershipAnnouncement)
             }
         }
-        if (isBrick) StudsSeries(
+        if (isBrick) {
+            StudsSeries(
             mass = StudsMass.Brick,
             modifier = Modifier.align(Alignment.TopStart),
             color = LocalBrickDecor.current.studs,
         )
+        }
     }
 }
 
 /** The set's image with the glass reflection and, if owned, the ownership pill. */
 @Composable
-private fun BoxScope.CatalogCardImage(set: CatalogSetView, imageLoader: ImageLoader, serverUrl: String, isBrick: Boolean, isGloss: Boolean) {
+private fun BoxScope.CatalogCardImage(
+    set: CatalogSetView,
+    imageLoader: ImageLoader,
+    serverUrl: String,
+    isBrick: Boolean,
+    isGloss: Boolean
+) {
     val ctx = LocalContext.current
     // Resolved via the server instead of a raw CDN address; if the preview fails,
     // fall back to the full resolution before the placeholder.
@@ -144,7 +157,8 @@ private fun BoxScope.CatalogCardImage(set: CatalogSetView, imageLoader: ImageLoa
                 // In words, as on the web: a bare „✓ ×2“ left open what the 2 counts.
                 "✓ " + pluralStringResource(R.plurals.catalog_owned_badge, ownership(set), ownership(set)),
                 color = MaterialTheme.colorScheme.onPrimary,
-                style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 6.dp, vertical = Spacing.hairline),
             )
         }
@@ -170,17 +184,35 @@ private fun CatalogCardText(set: CatalogSetView, ownershipAnnouncement: String?)
     // A short name leaves no gap; the line is missing at the bottom (TileBalance).
     var namedRows by remember { mutableIntStateOf(2) }
     Box {
-        Column(Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.small),
-            verticalArrangement = Arrangement.spacedBy(Spacing.hairline)) {
-            Text(set.name ?: "—", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
-                maxLines = 2, overflow = TextOverflow.Ellipsis, onTextLayout = { namedRows = it.lineCount })
-            Text(set.setNumber, Modifier.readAloudAs(stringResource(R.string.cd_set_number, set.setNumber)),
+        Column(
+            Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.small),
+            verticalArrangement = Arrangement.spacedBy(Spacing.hairline)
+        ) {
+            Text(
+                set.name ?: "—",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = { namedRows = it.lineCount }
+            )
+            Text(
+                set.setNumber,
+                Modifier.readAloudAs(stringResource(R.string.cd_set_number, set.setNumber)),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.Bold
+            )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 val year = set.year
-                if (year != null) Text("$year", Modifier.readAloudAs(stringResource(R.string.cd_year, "$year")),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (year != null) {
+                    Text(
+                        "$year",
+                        Modifier.readAloudAs(stringResource(R.string.cd_year, "$year")),
+                    style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 if ((set.numParts ?: 0) > 0) {
                     // The same parts icon as in the "Parts" tab and in the web app.
                     Icon(
@@ -191,8 +223,11 @@ private fun CatalogCardText(set: CatalogSetView, ownershipAnnouncement: String?)
                     )
                     // The number with a word: "500" alone next to the brick icon read like a price.
                     val parts = set.numParts ?: 0
-                    Text(pluralStringResource(R.plurals.gallery_stat_parts, parts, fmtInt(parts)),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        pluralStringResource(R.plurals.gallery_stat_parts, parts, fmtInt(parts)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
             TileBalance(2 - namedRows)

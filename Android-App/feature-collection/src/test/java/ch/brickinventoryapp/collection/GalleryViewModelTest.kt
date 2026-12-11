@@ -84,8 +84,16 @@ class GalleryViewModelTest {
 
     /** [shown]: observed as by the screen, list and tile prices; the states only run while observed. */
     private fun vm(wanted: SavedStateHandle = SavedStateHandle(), t: TestServices = this.t, shown: Boolean = true) =
-        t.track(GalleryViewModel(t.area(), t.scrollMemory, t.sets(),
-            t.accountView, GalleryFigures(testFinancesRepository(t.api), t.changes), wanted)).let { if (shown) it.shown { v -> v.galleryState }.shown { v -> v.prices } else it }
+        t.track(
+            GalleryViewModel(
+                t.area(),
+                t.scrollMemory,
+                t.sets(),
+            t.accountView,
+                GalleryFigures(testFinancesRepository(t.api), t.changes),
+                wanted
+            )
+        ).let { if (shown) it.shown { v -> v.galleryState }.shown { v -> v.prices } else it }
 
     private fun fetches(paths: PathServer = this.paths) =
         paths.requestsTo("GET /api/v2/sets?") + paths.requestsTo("GET /api/v2/sets ")
@@ -272,8 +280,20 @@ class GalleryViewModelTest {
         val numbersBefore = paths.requestsTo("GET /api/v2/stats").size
 
         // This is how HouseholdRepository writes the server's answer into the store.
-        runBlocking { t.store.applyChange(FollowUp.SetSummary(SetTotals(setNumber = "75192-1", condition = Condition.USED, states = listOf(Condition.USED), used = 1,
-            highestPurchasePrice = null, purchasePriceCut = null))) }
+        runBlocking {
+            t.store.applyChange(
+                FollowUp.SetSummary(
+                    SetTotals(
+                        setNumber = "75192-1",
+                        condition = Condition.USED,
+                        states = listOf(Condition.USED),
+                        used = 1,
+            highestPurchasePrice = null,
+                        purchasePriceCut = null
+                    )
+                )
+            )
+        }
         assertTrue("figures anew", paths.requestsTo("GET /api/v2/stats").size > numbersBefore)
         assertTrue("tile changed", vm.galleryState.value.sets.first { it.setNumber == "75192-1" }.usedCount == 1)
         assertEquals("the list must not be fetched again", before, fetches().size)
@@ -300,8 +320,11 @@ class GalleryViewModelTest {
         // The remembered position otherwise pointed at sets that stand
         // elsewhere or not at all in the new list.
         val vm = vm()
-        for ((change, apply) in listOf<Pair<String, () -> Unit>>("theme" to { vm.setGalleryTheme("Technic") },
-            "search" to { vm.setGalleryQuery("Falcon") }, "sort" to { vm.setGallerySort(SetSort.NAME) })) {
+        for ((change, apply) in listOf<Pair<String, () -> Unit>>(
+            "theme" to { vm.setGalleryTheme("Technic") },
+            "search" to { vm.setGalleryQuery("Falcon") },
+            "sort" to { vm.setGallerySort(SetSort.NAME) }
+        )) {
             t.scrollMemory.track("gallery", 40, 3)
             t.scrollMemory.track("parts", 7, 0)
             apply()

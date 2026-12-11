@@ -58,9 +58,11 @@ internal fun CacheDurationRow(
         Arrangement.SpaceBetween,
         Alignment.CenterVertically
     ) {
-        Text(stringResource(R.string.monitoring_cache_duration),
+        Text(
+            stringResource(R.string.monitoring_cache_duration),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         if (edit) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -90,7 +92,11 @@ internal fun CacheDurationRow(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.small),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(stringResource(R.string.monitoring_cache_ttl_hours, duration), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(R.string.monitoring_cache_ttl_hours, duration),
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.bodyMedium
+                )
                 WithTooltip(stringResource(R.string.cd_edit_cache_ttl)) {
                     FilledTonalIconButton(
                         onClick = { editOn(true) },
@@ -119,7 +125,10 @@ internal fun CacheClearQuestion(everything: Boolean, onClose: () -> Unit, clearO
 internal fun CacheStatCell(label: String, value: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-        Text(label, style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

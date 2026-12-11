@@ -98,13 +98,16 @@ public class ProfileViewModel @Inject constructor(
                     // A new address only takes effect after the link: "saved" alone would
                     // suggest it already applies, and without the mail it waits for nothing.
                     val withoutMail = r.data.newAddress && !r.data.mailSent
-                    _accountState.update { it.copy(
+                    _accountState.update {
+                        it.copy(
                         message = when {
                             withoutMail -> null
                             r.data.newAddress -> Message.Resource(R.string.account_email_link_sent, listOf(change.email))
                             else -> Message.Resource(R.string.account_saved)
                         },
-                        save = ended(if (withoutMail) Message.Resource(R.string.account_email_not_sent) else null)) }
+                        save = ended(if (withoutMail) Message.Resource(R.string.account_email_not_sent) else null)
+                        )
+                    }
                     // Fetch again: the server normalizes, the card shows its state.
                     fetchProfile()
                     null
@@ -143,8 +146,11 @@ public class ProfileViewModel @Inject constructor(
                 // active factor, the code field, which the next request carries along.
                 val needsCode = r.code == ErrorCode.SECOND_FACTOR_NEEDED || r.code == ErrorCode.SECOND_FACTOR_WRONG
                 _accountState.update {
-                    if (gate.open && stepUpRefusal(r)) it.copy(save = Operation.Done)
-                    else it.copy(save = failed(r), codeNeeded = it.codeNeeded || needsCode)
+                    if (gate.open && stepUpRefusal(r)) {
+                        it.copy(save = Operation.Done)
+                    } else {
+                        it.copy(save = failed(r), codeNeeded = it.codeNeeded || needsCode)
+                    }
                 }
                 r
             }

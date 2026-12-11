@@ -46,7 +46,10 @@ internal class SignInExpiry(
         tokenLimit.write<Unit>(newSession = { false }) {
             if (tokenNow() != token) return@write
             val sealed = catchUnlessCancelled { seal(ms, token) }.getOrNull() ?: return@write
-            dataStore.edit { it[TokenStore.SIGNED_IN_SECRET] = sealed; it.remove(TokenStore.SIGNED_IN_AT) }
+            dataStore.edit {
+                it[TokenStore.SIGNED_IN_SECRET] = sealed
+            it.remove(TokenStore.SIGNED_IN_AT)
+            }
         }
 
     /** The date with a tag of the token; AES-GCM under the details' key, which only works unlocked. */

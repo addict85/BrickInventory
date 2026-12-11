@@ -116,9 +116,13 @@ fun testAccountView(api: BrickApiService, store: OfflineStore = TestStore()): Ac
 
 /** Sets, parts and figures on one shared [store]. */
 fun testStockReconciliation(api: BrickApiService, store: OfflineStore): StockReconciliation =
-    StoreStockReconciliation(SetsRepositoryImpl(api, store, RetryPolicy.ONCE), WantedRepositoryImpl(api, store, RetryPolicy.ONCE),
+    StoreStockReconciliation(
+        SetsRepositoryImpl(api, store, RetryPolicy.ONCE),
+        WantedRepositoryImpl(api, store, RetryPolicy.ONCE),
         PartsRepositoryImpl(api, store, RetryPolicy.ONCE),
-        MinifigsRepositoryImpl(api, store, RetryPolicy.ONCE), store)
+        MinifigsRepositoryImpl(api, store, RetryPolicy.ONCE),
+        store
+    )
 
 /** The device store's trust cipher with a fixed key: Robolectric has no Keystore. */
 fun testTrustCipher(key: Byte = 7): TrustCipher = TrustCipher { ByteArray(32) { key } }

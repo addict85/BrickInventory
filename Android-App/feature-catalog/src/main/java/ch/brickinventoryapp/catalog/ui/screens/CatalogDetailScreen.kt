@@ -131,7 +131,12 @@ public fun CatalogDetailScreen(
             }
             detail == null -> LoadCircle(Modifier.padding(padding))
             else -> CatalogDetailContent(
-                detail, serverUrl, imageLoader, wanted, roles, Modifier.padding(padding),
+                detail,
+                serverUrl,
+                imageLoader,
+                wanted,
+                roles,
+                Modifier.padding(padding),
                 DetailEvents(
                     onZoom = { open = CatalogDialog.ZOOM },
                     rememberOn = {
@@ -151,9 +156,12 @@ public fun CatalogDetailScreen(
     }
 
     CatalogDetailDialogs(
-        detail = detail, open = open,
+        detail = detail,
+        open = open,
         choices = EntryChoices(defaultCondition, householdMembers, storageLocations, locationDefault),
-        serverUrl = serverUrl, imageLoader = imageLoader, actions = actions,
+        serverUrl = serverUrl,
+        imageLoader = imageLoader,
+        actions = actions,
         onClose = { open = null },
     )
 }
@@ -204,7 +212,11 @@ private fun CatalogDetailContent(
                 imageLoader = imageLoader,
                 contentDescription = detail.name,
                 modifier = m.clip(Shapes.card)
-                    .clickable(enabled = fullUrl != null, onClickLabel = stringResource(R.string.cd_image_enlarge), role = Role.Button) { events.onZoom() },
+                    .clickable(
+                        enabled = fullUrl != null,
+                        onClickLabel = stringResource(R.string.cd_image_enlarge),
+                        role = Role.Button
+                    ) { events.onZoom() },
                 contentScale = androidx.compose.ui.layout.ContentScale.Fit,
                 fallbackSize = 64.dp,
                 imageBackground = true,
@@ -225,10 +237,14 @@ private fun CatalogDetailContent(
         // actions right. Single-column, the table and buttons ran across the whole
         // tablet width, "Year" stood an arm's length from "2022".
         if (twoColumn(maxWidth.value)) {
-            Row(Modifier.fillMaxSize().padding(horizontal = Spacing.large),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.veryLarge)) {
-                Box(Modifier.weight(1f).fillMaxHeight().padding(vertical = Spacing.large),
-                    contentAlignment = Alignment.TopCenter) {
+            Row(
+                Modifier.fillMaxSize().padding(horizontal = Spacing.large),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.veryLarge)
+            ) {
+                Box(
+                    Modifier.weight(1f).fillMaxHeight().padding(vertical = Spacing.large),
+                    contentAlignment = Alignment.TopCenter
+                ) {
                     image(Modifier.widthIn(max = IMAGE_AT_MOST).fillMaxWidth().aspectRatio(IMAGE_RATIO))
                 }
                 Column(
@@ -236,12 +252,14 @@ private fun CatalogDetailContent(
                     verticalArrangement = Arrangement.spacedBy(Spacing.medium),
                 ) { info() }
             }
-        } else Column(
+        } else {
+            Column(
             Modifier.fillMaxSize().verticalScroll(roles).padding(Spacing.large),
             verticalArrangement = Arrangement.spacedBy(Spacing.medium),
         ) {
             image(Modifier.fillMaxWidth().height(220.dp))
             info()
+        }
         }
     }
 }
@@ -310,7 +328,10 @@ private val IMAGE_AT_MOST = 480.dp
 /** The set's details as a table, with ownership and the watchlist item, when they exist. */
 @Composable
 private fun CatalogTable(detail: CatalogDetailView, wanted: WantedItemView?) {
-    Card(shape = Shapes.card, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))) {
+    Card(
+        shape = Shapes.card,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+    ) {
         Column(Modifier.padding(Spacing.edge), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
             CatalogDetailRow(stringResource(R.string.catalog_detail_year),   detail.year?.toString() ?: "—")
             CatalogDetailRow(stringResource(R.string.catalog_detail_theme),  detail.themeName ?: "—")
@@ -340,8 +361,12 @@ private fun ColumnScope.CatalogDetails(
     onBrickLink: (String) -> Unit,
 ) {
     // Not tappable, hence not in the color of links and buttons.
-    Text(detail.setNumber, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+    Text(
+        detail.setNumber,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        fontWeight = FontWeight.SemiBold,
+        style = MaterialTheme.typography.bodyMedium
+    )
 
     CatalogTable(detail, wanted)
 
@@ -353,18 +378,24 @@ private fun ColumnScope.CatalogDetails(
     Button(onClick = captureOn, modifier = button) {
         Icon(Icons.Default.Add, null, Modifier.size(withFont(18.dp)))
         Spacer(Modifier.width(Spacing.small))
-        Text(stringResource(if (detail.owned) R.string.catalog_add_again else R.string.catalog_add_to_gallery),
-            textAlign = TextAlign.Center)
+        Text(
+            stringResource(if (detail.owned) R.string.catalog_add_again else R.string.catalog_add_to_gallery),
+            textAlign = TextAlign.Center
+        )
     }
     // Watchlisted: go to the watchlist item instead of watchlisting a second time.
     OutlinedButton(onClick = rememberOn, modifier = button, colors = secondaryButtonColors(), border = secondaryButtonRand()) {
         Icon(if (wanted != null) Icons.Default.Bookmark else Icons.Default.BookmarkAdd, null, Modifier.size(withFont(18.dp)))
         Spacer(Modifier.width(Spacing.small))
-        Text(stringResource(if (wanted != null) R.string.catalog_wanted_item_open else R.string.wanted_add_submit),
-            textAlign = TextAlign.Center)
+        Text(
+            stringResource(if (wanted != null) R.string.catalog_wanted_item_open else R.string.wanted_add_submit),
+            textAlign = TextAlign.Center
+        )
     }
     if (detail.owned) {
-        OutlinedButton(onClick = { onOpenInGallery(detail.setNumber) }, modifier = button, colors = secondaryButtonColors(), border = secondaryButtonRand()) {
+        OutlinedButton(onClick = {
+            onOpenInGallery(detail.setNumber)
+        }, modifier = button, colors = secondaryButtonColors(), border = secondaryButtonRand()) {
             Icon(Icons.Default.Check, null, Modifier.size(withFont(18.dp)))
             Spacer(Modifier.width(Spacing.small))
             Text(stringResource(R.string.catalog_open_in_gallery))
@@ -393,8 +424,10 @@ private fun ColumnScope.CatalogDetails(
 private fun wantedItemText(m: WantedItemView): String {
     val condition = stringResource(if (m.condition == Condition.USED) R.string.condition_used else R.string.condition_new)
     val alarm = m.alarm?.let { a ->
-        stringResource(if (a.direction == AlarmDirection.OVER) R.string.wanted_alert_above else R.string.wanted_alert_below,
-            fmtMoney(a.threshold, m.currency))
+        stringResource(
+            if (a.direction == AlarmDirection.OVER) R.string.wanted_alert_above else R.string.wanted_alert_below,
+            fmtMoney(a.threshold, m.currency)
+        )
     }
     return listOfNotNull(condition, alarm).joinToString(", ")
 }

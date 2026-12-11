@@ -43,8 +43,15 @@ class FormKeyboardTest {
     private fun showRegister() = compose.setContent {
         BrickInventoryManagerTheme {
             Column {
-                RegisterFields(running = false, message = null, error = null, focusMgr = LocalFocusManager.current,
-                    namesSideBySide = false, onRegister = { user, _, _, _, _ -> registered += user }, onForm = {})
+                RegisterFields(
+                    running = false,
+                    message = null,
+                    error = null,
+                    focusMgr = LocalFocusManager.current,
+                    namesSideBySide = false,
+                    onRegister = { user, _, _, _, _ -> registered += user },
+                    onForm = {}
+                )
             }
         }
     }

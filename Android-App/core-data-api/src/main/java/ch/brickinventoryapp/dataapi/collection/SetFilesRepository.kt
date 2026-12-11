@@ -22,7 +22,11 @@ public interface SetFilesRepository {
 
     /** [type] is the media type from the file picker: PDF, JPG or PNG. */
     public suspend fun uploadInstruction(
-        setNumber: String, fileName: String, type: String, content: ByteArray, description: String,
+        setNumber: String,
+        fileName: String,
+        type: String,
+        content: ByteArray,
+        description: String,
     ): Outcome<Unit>
 
     public suspend fun deleteInstructionNow(setNumber: String, instrId: Int): Outcome<Unit>

@@ -43,8 +43,12 @@ class ScanStatusTest {
     private fun InLanguage(tag: String, content: @Composable () -> Unit) {
         val config = Configuration(LocalConfiguration.current).apply { setLocale(Locale.forLanguageTag(tag)) }
         val context = LocalContext.current.createConfigurationContext(config)
-        CompositionLocalProvider(LocalContext provides context, LocalConfiguration provides config,
-            LocalResources provides context.resources, content = content)
+        CompositionLocalProvider(
+            LocalContext provides context,
+            LocalConfiguration provides config,
+            LocalResources provides context.resources,
+            content = content
+        )
     }
 
     private fun sentence(tag: String, id: Int, vararg args: Any): String {

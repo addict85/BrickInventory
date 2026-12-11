@@ -86,21 +86,33 @@ internal class AccountRepositoryImpl @Inject constructor(
      * here into an ordinary response with success=false (like the voucher balance), otherwise flag and
      * sentence would be lost in safeCall. [passkey] replaces the code.
      */
-    override suspend fun login(serverUrl: String, username: String, password: String, code: String?,
-                      scope: String, passkey: JsonObject?): Outcome<LoginReply> {
+    override suspend fun login(
+        serverUrl: String,
+        username: String,
+        password: String,
+        code: String?,
+                      scope: String,
+        passkey: JsonObject?
+    ): Outcome<LoginReply> {
         var routes = SecondFactorRefusal()
         val r = safeCall {
             // never_expires means „persistent up to the server's maximum lifetime“ (TOKEN_MAX_DAYS,
             // default 90), not „without an end“: the server caps it, the app signs out itself.
             val https = NetworkPolicy.isHttps(serverUrl)
-            val response = if (passkey != null)
-                api.loginWithPasskey(LoginRequest(username = username, password = password, passkey = passkey, scope = scope, neverExpires = https))
-            else api.login(LoginRequest(username = username, password = password, code = code, scope = scope, neverExpires = https))
+            val response = if (passkey != null) {
+                api.loginWithPasskey(
+                    LoginRequest(username = username, password = password, passkey = passkey, scope = scope, neverExpires = https)
+                )
+            } else {
+                api.login(LoginRequest(username = username, password = password, code = code, scope = scope, neverExpires = https))
+            }
             if (response.code() == 401) {
                 val body = response.errorBody()?.string()
                 body?.let { decodeOrNull<SecondFactorRefusal>(json, it) }?.let { routes = it }
                 if (routes.secondFactor) retrofit2.Response.success(routes.asLoginResponse()) else response
-            } else response
+            } else {
+                response
+            }
         }
         return when (r) {
             is Outcome.Success -> Outcome.Success(LoginReply(r.data.asLogin(), routes.passkey), state = r.state, buffered = r.buffered)
@@ -114,8 +126,15 @@ internal class AccountRepositoryImpl @Inject constructor(
 
     /** Without a password; the same token as with [login], with the same rules for expiry. */
     override suspend fun loginPasskey(serverUrl: String, response: JsonObject, scope: String): Outcome<Login> =
-        safeCall { api.loginPasskey(PasskeyLoginRequest(response = response, scope = scope,
-            neverExpires = NetworkPolicy.isHttps(serverUrl))) }.mapData { it.asLogin() }
+        safeCall {
+            api.loginPasskey(
+                PasskeyLoginRequest(
+            response = response,
+            scope = scope,
+            neverExpires = NetworkPolicy.isHttps(serverUrl)
+        )
+            )
+        }.mapData { it.asLogin() }
 
     override suspend fun qrLogin(token: String, label: String): Outcome<QrPairing> =
         safeCall { api.qrLogin(QrLoginRequest(token = token, label = label)) }
@@ -125,8 +144,13 @@ internal class AccountRepositoryImpl @Inject constructor(
 
     override suspend fun pickUpQr(pickup: String, preview: Boolean): Outcome<QrPickupState> =
         safeCall { api.pickUpQr(QrCollectRequest(pickup = pickup, preview = preview)) }.mapData {
-            QrPickupState(token = it.token, user = it.username ?: it.user?.username, waiting = it.waiting,
-                preview = it.preview, error = it.error)
+            QrPickupState(
+                token = it.token,
+                user = it.username ?: it.user?.username,
+                waiting = it.waiting,
+                preview = it.preview,
+                error = it.error
+            )
         }
 
     override suspend fun discardQr(pickup: String): Outcome<Unit> =
@@ -144,8 +168,16 @@ internal class AccountRepositoryImpl @Inject constructor(
 
     override suspend fun register(creation: AccountCreation): Outcome<Registration> =
         safeCall {
-            api.register(RegisterRequest(username = creation.user, email = creation.email, firstName = creation.firstName,
-                lastName = creation.lastName, password = creation.password, language = creation.language))
+            api.register(
+                RegisterRequest(
+                username = creation.user,
+                email = creation.email,
+                firstName = creation.firstName,
+                lastName = creation.lastName,
+                password = creation.password,
+                language = creation.language
+            )
+            )
         }.promised({ it.success }, { it.error }) { Registration(it.emailSent, it.consoleMode) }
 
     override suspend fun forgotPassword(email: String): Outcome<String?> =
@@ -173,15 +205,36 @@ internal class AccountRepositoryImpl @Inject constructor(
 
     override suspend fun updateProfile(change: ProfileChange, proof: StepUpProof): Outcome<ProfileSaved> =
         safeCall {
-            api.updateProfile(ProfileRequest(username = change.user, email = change.email, firstName = change.firstName,
-                lastName = change.lastName, passwordCurrent = proof.password, code = proof.code, passkey = passkeyJson(proof.passkey)))
+            api.updateProfile(
+                ProfileRequest(
+                username = change.user,
+                email = change.email,
+                firstName = change.firstName,
+                lastName = change.lastName,
+                passwordCurrent = proof.password,
+                code = proof.code,
+                passkey = passkeyJson(proof.passkey)
+            )
+            )
         }.promised({ it.success }) { ProfileSaved(newAddress = it.emailChanged == true, mailSent = it.emailSent == true) }
 
-    override suspend fun changePassword(current: String, newValue: String, code: String?, passkey: String?,
-                                        revokePasskeys: Boolean): Outcome<Unit> =
+    override suspend fun changePassword(
+        current: String,
+        newValue: String,
+        code: String?,
+        passkey: String?,
+                                        revokePasskeys: Boolean
+    ): Outcome<Unit> =
         safeCall {
-            api.changePassword(PasswordChange(current = current, newPassword = newValue, code = code,
-                passkey = passkeyJson(passkey), passkeysRevoked = revokePasskeys))
+            api.changePassword(
+                PasswordChange(
+                current = current,
+                newPassword = newValue,
+                code = code,
+                passkey = passkeyJson(passkey),
+                passkeysRevoked = revokePasskeys
+            )
+            )
         }.done()
 
     override suspend fun deleteAccount(proof: StepUpProof): Outcome<Unit> =
@@ -244,8 +297,13 @@ internal class AccountRepositoryImpl @Inject constructor(
     override suspend fun getSettings(): Outcome<AccountSettings> =
         safeCall { api.getSettings() }.mapData {
             val e = it.settings
-            AccountSettings(e.currency, e.priceCondition, e.defaultPriceCondition, e.effectiveCondition,
-                e.removeEmptyVouchers)
+            AccountSettings(
+                e.currency,
+                e.priceCondition,
+                e.defaultPriceCondition,
+                e.effectiveCondition,
+                e.removeEmptyVouchers
+            )
         }
 
     /** The effective design: with a token the account's, otherwise the default. See AccountApi.getAppTheme. */
@@ -272,8 +330,14 @@ internal class AccountRepositoryImpl @Inject constructor(
 }
 
 private fun LoginResponse.asLogin() =
-    Login(success = success, token = token, user = user?.username, admin = admin,
-        secondFactor = secondFactor, error = error)
+    Login(
+        success = success,
+        token = token,
+        user = user?.username,
+        admin = admin,
+        secondFactor = secondFactor,
+        error = error
+    )
 
 /**
  * The 401 response to a missing second factor: an error body with extra fields, not a LoginResponse

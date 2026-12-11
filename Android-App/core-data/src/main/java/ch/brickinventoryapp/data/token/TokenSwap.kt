@@ -34,6 +34,7 @@ public data class TokenStatus(val token: String, val origin: String?, val genera
  */
 internal class TokenLimit {
     private val lock = Mutex()
+
     @Volatile var generation: Long = 0
         private set
 
@@ -45,8 +46,12 @@ internal class TokenLimit {
         }
 
     /** Writes only if [now] is still [before] and the token came from its origin. */
-    suspend fun replaceIf(before: TokenStatus, requestOrigin: String?, now: suspend () -> TokenStatus,
-                             persist: suspend () -> Unit): Boolean = lock.withLock {
+    suspend fun replaceIf(
+        before: TokenStatus,
+        requestOrigin: String?,
+        now: suspend () -> TokenStatus,
+                             persist: suspend () -> Unit
+    ): Boolean = lock.withLock {
         if (requestOrigin == null || requestOrigin != before.origin || now() != before) return@withLock false
         persist()
         true
@@ -71,7 +76,10 @@ internal class TokenLimit {
             .transformLatest { r -> read(r) { emit(r to it) } }
             .collect { (r, value) ->
                 lock.withLock { if (raw(now()) == r) set(value) }
-                if (first) { first = false; onRead() }
+                if (first) {
+                    first = false
+                onRead()
+                }
             }
     }
 }

@@ -134,16 +134,26 @@ fun MainScaffold(
         // On wide windows the side bar stands at full height on the left, app bar
         // and content to the right of it — the same destinations as below, “More” included.
         Row(Modifier.fillMaxSize()) {
-        if (kind == NavigationMode.SIDEBAR) TabSidebar(bottomNavItems, ::isSelected, ::tabChoose,
-            iconsOnly = narrow, widthCap = railCap)
+        if (kind == NavigationMode.SIDEBAR) {
+            TabSidebar(
+                bottomNavItems,
+                ::isSelected,
+                ::tabChoose,
+            iconsOnly = narrow,
+                widthCap = railCap
+            )
+        }
         Scaffold(
             modifier = Modifier.weight(1f).nestedScroll(collapse.nestedScrollConnection),
             topBar = {
               Column {
                 MainTopBar(title, navController, currentDest, collapse)
                 if (kind == NavigationMode.BAR_BOTTOM && currentDest?.isOneOf(COLLECTION) == true) {
-                    CollectionToggle(collectionTarget(currentDest), onChoice = toggle,
-                        modifier = Modifier.withBarCollapse { collapse.state.collapsedFraction })
+                    CollectionToggle(
+                        collectionTarget(currentDest),
+                        onChoice = toggle,
+                        modifier = Modifier.withBarCollapse { collapse.state.collapsedFraction }
+                    )
                 }
               }
             },
@@ -160,8 +170,14 @@ fun MainScaffold(
                     if (kind == NavigationMode.SIDEBAR && currentDest?.isOneOf(COLLECTION + CollectionTarget.SetDetail::class) == true) {
                         CollectionToggle(collectionTarget(currentDest), onChoice = toggle)
                     }
-                    MainContent(csvImport, pendingChanges, waiting.heldCount(),
-                        with(LocalDensity.current) { snackbarHeight.toDp() }, waiting?.let { { showWaiting = true } }, content)
+                    MainContent(
+                        csvImport,
+                        pendingChanges,
+                        waiting.heldCount(),
+                        with(LocalDensity.current) { snackbarHeight.toDp() },
+                        waiting?.let { { showWaiting = true } },
+                        content
+                    )
                 }
             }
         }
@@ -190,10 +206,12 @@ private fun MainTopBar(title: String, navController: NavController, currentDest:
     TopAppBar(
         title = { Text(title, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() }) },
         navigationIcon = {
-            if (moreSubpage) WithTooltip(stringResource(R.string.common_back)) {
+            if (moreSubpage) {
+                WithTooltip(stringResource(R.string.common_back)) {
                 IconButton(onClick = { backFromMore() }) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back))
                 }
+            }
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
@@ -230,8 +248,14 @@ private fun MainContent(
         val state by csvImport.state.collectAsStateWithLifecycle()
         if (state.jobRun.running) {
             CsvImportBanner(
-                CsvProgress(done = state.done, total = state.total, current = state.current,
-                    ok = state.ok, warn = state.warn, err = state.err),
+                CsvProgress(
+                    done = state.done,
+                    total = state.total,
+                    current = state.current,
+                    ok = state.ok,
+                    warn = state.warn,
+                    err = state.err
+                ),
                 running = state.jobRun.running,
                 onCancel = csvImport.onCancel,
             )
@@ -245,6 +269,7 @@ private fun MainContent(
         CompositionLocalProvider(LocalSnackbarSpace provides snackbarSpace) { content(outbox) }
     }
 }
+
 /**
  * The scaffold for a tab destination with everything that is the same in every destination (discarding the
  * scroll position, pending changes). A new destination thus cannot forget anything, because there is nothing
@@ -280,8 +305,13 @@ fun TabScaffold(
 /** A navigation destination: icon with indicator, below it the label or (without [size]) only its name. */
 @Composable
 internal fun TabTarget(
-    chosen: Boolean, name: String, size: TextUnit?, colors: TabColors,
-    onClick: () -> Unit, modifier: Modifier = Modifier, symbol: @Composable () -> Unit,
+    chosen: Boolean,
+    name: String,
+    size: TextUnit?,
+    colors: TabColors,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    symbol: @Composable () -> Unit,
 ) {
     Column(
         modifier.focusFrame(Shapes.tile).selectable(selected = chosen, onClick = onClick, role = Role.Tab)
@@ -297,13 +327,17 @@ internal fun TabTarget(
         ) {
             CompositionLocalProvider(LocalContentColor provides if (chosen) colors.onDisplay else colors.unselected) { symbol() }
         }
-        if (size != null) Text(
-            name, style = MaterialTheme.typography.labelMedium.copy(fontSize = size),
+        if (size != null) {
+            Text(
+            name,
+                style = MaterialTheme.typography.labelMedium.copy(fontSize = size),
             // Bold and in the primary color: the selected destination also differs in shape.
             fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium,
             color = if (chosen) colors.chosen else colors.unselected,
-            maxLines = 1, overflow = TextOverflow.Clip,
+            maxLines = 1,
+                overflow = TextOverflow.Clip,
         )
+        }
     }
 }
 
@@ -321,8 +355,13 @@ internal val COLLECTION_TARGETS: List<Any> = listOf(CollectionTarget.Gallery, Pa
 private val COLLECTION: Set<KClass<out Any>> = COLLECTION_TARGETS.map { it::class }.toSet()
 
 /** Pages with a bottom bar that are reached via “More” — there “More” stays selected. */
-private val MORE: Set<KClass<out Any>> = setOf(AppTarget.More::class, PartsTarget.PartsList::class,
-    CollectionTarget.Comparison::class, AccountTarget.Settings::class, ManagementTarget.Monitoring::class)
+private val MORE: Set<KClass<out Any>> = setOf(
+    AppTarget.More::class,
+    PartsTarget.PartsList::class,
+    CollectionTarget.Comparison::class,
+    AccountTarget.Settings::class,
+    ManagementTarget.Monitoring::class
+)
 
 /** The destinations at which a bar destination counts as selected. */
 private fun targetsOf(screen: Any): Set<KClass<out Any>> = when (screen) {

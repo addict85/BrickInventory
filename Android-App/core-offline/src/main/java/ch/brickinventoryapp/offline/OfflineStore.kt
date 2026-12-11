@@ -54,47 +54,92 @@ public class Domain<T : Any> internal constructor(
 )
 
 public object Slots {
-    public val SETS: Domain<SetView> = Domain(StockKind.SETS, StoreShape(SetRow.serializer(), StoreRows::set, StoreRows::set),
-        { it.setNumber }, LocalApplication::sets) {
+    public val SETS: Domain<SetView> = Domain(
+        StockKind.SETS,
+        StoreShape(SetRow.serializer(), StoreRows::set, StoreRows::set),
+        { it.setNumber },
+        LocalApplication::sets
+    ) {
         // Like the server: number, name, theme and year (without year „0“).
-        FilterColumns(searchText(it.setNumber, it.name, it.theme.orEmpty(), (it.year ?: 0).toString()),
-            theme = it.theme, storageLocation = it.storage)
+        FilterColumns(
+            searchText(it.setNumber, it.name, it.theme.orEmpty(), (it.year ?: 0).toString()),
+            theme = it.theme,
+            storageLocation = it.storage
+        )
     }
-    public val WANTED_LIST: Domain<WantedItemView> = Domain(StockKind.WANTED_LIST, StoreShape(RememberRow.serializer(), StoreRows::remember, StoreRows::remember),
-        { NonStockApplication.rememberKey(it) }, NonStockApplication::wantedList) {
+    public val WANTED_LIST: Domain<WantedItemView> =
+        Domain(
+            StockKind.WANTED_LIST,
+            StoreShape(RememberRow.serializer(), StoreRows::remember, StoreRows::remember),
+        { NonStockApplication.rememberKey(it) },
+            NonStockApplication::wantedList
+        ) {
         FilterColumns(searchText(it.setNumber, it.name), condition = it.condition.identifier)
     }
-    public val PARTS: Domain<PartView> = Domain(StockKind.PARTS, StoreShape(PartRow.serializer(), StoreRows::part, StoreRows::part),
-        { "${it.partNumber}|${it.colorId}|${it.isSpare}" }, columns = {
-        FilterColumns(searchText(it.partNumber, it.partName, it.blPartNumber), color = it.colorName,
-            category = it.categoryName, sparePart = it.isSpare)
-    })
-    public val FIGURES: Domain<FigureView> = Domain(StockKind.FIGURES, StoreShape(MinifigRow.serializer(), StoreRows::figure, StoreRows::figure),
-        { it.figNumber }, columns = {
+    public val PARTS: Domain<PartView> = Domain(
+        StockKind.PARTS,
+        StoreShape(PartRow.serializer(), StoreRows::part, StoreRows::part),
+        { "${it.partNumber}|${it.colorId}|${it.isSpare}" },
+        columns = {
+        FilterColumns(
+            searchText(it.partNumber, it.partName, it.blPartNumber),
+            color = it.colorName,
+            category = it.categoryName,
+            sparePart = it.isSpare
+        )
+    }
+    )
+    public val FIGURES: Domain<FigureView> =
+        Domain(
+            StockKind.FIGURES,
+            StoreShape(MinifigRow.serializer(), StoreRows::figure, StoreRows::figure),
+        { it.figNumber },
+            columns = {
         FilterColumns(searchText(it.figNumber, it.figName))
-    })
-    public val MANUAL_PARTS: Domain<ManualPartView> = Domain(StockKind.MANUAL_PARTS,
+    }
+        )
+    public val MANUAL_PARTS: Domain<ManualPartView> = Domain(
+        StockKind.MANUAL_PARTS,
         StoreShape(ManualPartRow.serializer(), ManualRows::manualPart, ManualRows::manualPart),
-        { "${it.partNumber}|${it.colorId}|${it.userId}" }, LocalApplication::manualParts) {
+        { "${it.partNumber}|${it.colorId}|${it.userId}" },
+        LocalApplication::manualParts
+    ) {
         FilterColumns(searchText(it.partNumber, it.partName, it.blPartNumber), storageLocation = it.storage)
     }
-    public val MANUAL_FIGURES: Domain<ManualMinifigView> = Domain(StockKind.MANUAL_FIGURES,
+    public val MANUAL_FIGURES: Domain<ManualMinifigView> = Domain(
+        StockKind.MANUAL_FIGURES,
         StoreShape(ManualMinifigRow.serializer(), ManualRows::manualMinifig, ManualRows::manualMinifig),
-        { "${it.figNumber}|${it.userId}" }, LocalApplication::manualMinifigs) {
+        { "${it.figNumber}|${it.userId}" },
+        LocalApplication::manualMinifigs
+    ) {
         FilterColumns(searchText(it.figNumber, it.figName))
     }
-    public val VOUCHERS: Domain<VoucherView> = Domain(StockKind.VOUCHERS, StoreShape(VoucherRow.serializer(), NonStockRows::voucher, NonStockRows::voucher),
-        { it.id.toString() })
+    public val VOUCHERS: Domain<VoucherView> =
+        Domain(
+            StockKind.VOUCHERS,
+            StoreShape(VoucherRow.serializer(), NonStockRows::voucher, NonStockRows::voucher),
+        { it.id.toString() }
+        )
 
     /** At most one alert per set and condition, as at the server. */
-    public val PRICE_ALARMS: Domain<PriceAlertView> = Domain(StockKind.PRICE_ALARMS, StoreShape(AlarmRow.serializer(), NonStockRows::alarm, NonStockRows::alarm),
-        { "${it.setNumber}|${it.condition.identifier}" }, NonStockApplication::priceAlarms) {
+    public val PRICE_ALARMS: Domain<PriceAlertView> =
+        Domain(
+            StockKind.PRICE_ALARMS,
+            StoreShape(AlarmRow.serializer(), NonStockRows::alarm, NonStockRows::alarm),
+        { "${it.setNumber}|${it.condition.identifier}" },
+            NonStockApplication::priceAlarms
+        ) {
         FilterColumns(searchText(it.setNumber, it.name), condition = it.condition.identifier)
     }
 
     /** The own supply of storage locations including the default. */
-    public val STORAGE_LOCATIONS: Domain<StockLocationView> = Domain(StockKind.STORAGE_LOCATIONS, StoreShape(StockRow.serializer(), NonStockRows::stock, NonStockRows::stock),
-        { it.location.id.toString() }, NonStockApplication::storageLocations) {
+    public val STORAGE_LOCATIONS: Domain<StockLocationView> =
+        Domain(
+            StockKind.STORAGE_LOCATIONS,
+            StoreShape(StockRow.serializer(), NonStockRows::stock, NonStockRows::stock),
+        { it.location.id.toString() },
+            NonStockApplication::storageLocations
+        ) {
         FilterColumns(searchText(it.location.name))
     }
 
@@ -102,34 +147,59 @@ public object Slots {
      * Single responses without a list: one row per area. Like the lists they lie in
      * Room, so that sign-out, area and encryption are the same for everything.
      */
-    public val METRICS: Domain<MetricsView> = Domain(StockKind.METRICS,
-        StoreShape(MetricsRow.serializer(), NonStockRows::metrics, NonStockRows::metrics), { SINGLE })
-    public val CATALOG_META: Domain<CatalogMetaView> = Domain(StockKind.CATALOG_META,
-        StoreShape(CatalogMetaRow.serializer(), NonStockRows::catalogMeta, NonStockRows::catalogMeta), { SINGLE })
+    public val METRICS: Domain<MetricsView> = Domain(
+        StockKind.METRICS,
+        StoreShape(MetricsRow.serializer(), NonStockRows::metrics, NonStockRows::metrics),
+        { SINGLE }
+    )
+    public val CATALOG_META: Domain<CatalogMetaView> = Domain(
+        StockKind.CATALOG_META,
+        StoreShape(CatalogMetaRow.serializer(), NonStockRows::catalogMeta, NonStockRows::catalogMeta),
+        { SINGLE }
+    )
 
     /**
      * The finance tab's read models, one row per area each: the screen shows what was last
      * fetched at once and the refresh replaces it. Only for one's own scope; selected
      * accounts are asked of the server alone.
      */
-    public val VALUATION: Domain<ValuationView> = Domain(StockKind.VALUATION,
-        StoreShape(ValuationRow.serializer(), FinanceRows::valuation, FinanceRows::valuation), { SINGLE })
-    public val PARTS_VALUATION: Domain<PartsValuationView> = Domain(StockKind.PARTS_VALUATION,
-        StoreShape(PartsValuationRow.serializer(), FinanceRows::partsValuation, FinanceRows::partsValuation), { SINGLE })
-    public val FIGURES_VALUATION: Domain<FiguresValuationView> = Domain(StockKind.FIGURES_VALUATION,
-        StoreShape(FiguresValuationRow.serializer(), FinanceRows::figuresValuation, FinanceRows::figuresValuation), { SINGLE })
-    public val PROFIT: Domain<ProfitView> = Domain(StockKind.PROFIT, StoreShape(ProfitRow.serializer(), FinanceRows::profit, FinanceRows::profit), { SINGLE })
+    public val VALUATION: Domain<ValuationView> = Domain(
+        StockKind.VALUATION,
+        StoreShape(ValuationRow.serializer(), FinanceRows::valuation, FinanceRows::valuation),
+        { SINGLE }
+    )
+    public val PARTS_VALUATION: Domain<PartsValuationView> = Domain(
+        StockKind.PARTS_VALUATION,
+        StoreShape(PartsValuationRow.serializer(), FinanceRows::partsValuation, FinanceRows::partsValuation),
+        { SINGLE }
+    )
+    public val FIGURES_VALUATION: Domain<FiguresValuationView> = Domain(
+        StockKind.FIGURES_VALUATION,
+        StoreShape(FiguresValuationRow.serializer(), FinanceRows::figuresValuation, FinanceRows::figuresValuation),
+        { SINGLE }
+    )
+    public val PROFIT: Domain<ProfitView> =
+        Domain(StockKind.PROFIT, StoreShape(ProfitRow.serializer(), FinanceRows::profit, FinanceRows::profit), { SINGLE })
 
     /** One row per period: switching back to „week“ shows the stored week at once. Version 2: the
      * whole overview instead of the chart alone (OverviewRows.kt). */
-    public val OVERVIEW: Domain<PeriodOverview> = Domain(StockKind.VALUE_HISTORY,
-        StoreShape(OverviewRow.serializer(), OverviewRows::overview, OverviewRows::overview, version = 2), { it.period })
+    public val OVERVIEW: Domain<PeriodOverview> = Domain(
+        StockKind.VALUE_HISTORY,
+        StoreShape(OverviewRow.serializer(), OverviewRows::overview, OverviewRows::overview, version = 2),
+        { it.period }
+    )
 
     /** The household status (one row per area) and its members for the account filter, both only read offline. */
-    public val HOUSEHOLD: Domain<HouseholdStatusView> = Domain(StockKind.HOUSEHOLD,
-        StoreShape(HouseholdRow.serializer(), HouseholdRows::household, HouseholdRows::household), { SINGLE })
-    public val HOUSEHOLD_MEMBERS: Domain<MemberView> = Domain(StockKind.HOUSEHOLD_MEMBERS,
-        StoreShape(MemberRow.serializer(), HouseholdRows::member, HouseholdRows::member), { it.id.toString() })
+    public val HOUSEHOLD: Domain<HouseholdStatusView> = Domain(
+        StockKind.HOUSEHOLD,
+        StoreShape(HouseholdRow.serializer(), HouseholdRows::household, HouseholdRows::household),
+        { SINGLE }
+    )
+    public val HOUSEHOLD_MEMBERS: Domain<MemberView> = Domain(
+        StockKind.HOUSEHOLD_MEMBERS,
+        StoreShape(MemberRow.serializer(), HouseholdRows::member, HouseholdRows::member),
+        { it.id.toString() }
+    )
 
     private const val SINGLE = "einzeln"
 
@@ -206,8 +276,12 @@ public class OfflineStore(
         }
 
         /** The wishlist item goes into the collection: out of the wishlist, into the gallery. */
-        public data class WantedItemAdopted(val setNumber: String, val condition: Condition, val owner: Int?,
-                                         val wish: EntryRequest) : FollowUp {
+        public data class WantedItemAdopted(
+            val setNumber: String,
+            val condition: Condition,
+            val owner: Int?,
+                                         val wish: EntryRequest
+        ) : FollowUp {
             override val kinds: Set<StockKind> get() = setOf(StockKind.WANTED_LIST, StockKind.SETS)
         }
 
@@ -216,8 +290,14 @@ public class OfflineStore(
         }
 
         /** The color is part of the key: if it hits an existing row, the server merges both. */
-        public data class PartColor(val partNumber: String, val colorId: Int, val newColor: Int, val colorName: String?,
-                             val colorHex: String?, val owner: Int?) : FollowUp {
+        public data class PartColor(
+            val partNumber: String,
+            val colorId: Int,
+            val newColor: Int,
+            val colorName: String?,
+                             val colorHex: String?,
+            val owner: Int?
+        ) : FollowUp {
             override val kinds: Set<StockKind> get() = setOf(StockKind.MANUAL_PARTS)
         }
 
@@ -227,8 +307,12 @@ public class OfflineStore(
 
         /** A renamed place has the new name everywhere it stood, also in the supply. */
         public data class LocationRenamed(val old: String, val newValue: LocationEntryView) : FollowUp {
-            override val kinds: Set<StockKind> get() = setOf(StockKind.SETS, StockKind.MANUAL_PARTS, StockKind.MANUAL_FIGURES,
-                StockKind.STORAGE_LOCATIONS)
+            override val kinds: Set<StockKind> get() = setOf(
+                StockKind.SETS,
+                StockKind.MANUAL_PARTS,
+                StockKind.MANUAL_FIGURES,
+                StockKind.STORAGE_LOCATIONS
+            )
         }
 
         public data class LocationCreated(val location: LocationEntryView) : FollowUp {
@@ -269,8 +353,11 @@ public class OfflineStore(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     public fun <T : Any> observe(domain: Domain<T>): Flow<Local<T>> = current.flatMapLatest { areaId ->
-        if (areaId == null) flowOf(Local(emptyList(), null))
-        else stock.observe(areaId, domain.kind).map { lists.decode(domain, it) }
+        if (areaId == null) {
+            flowOf(Local(emptyList(), null))
+        } else {
+            stock.observe(areaId, domain.kind).map { lists.decode(domain, it) }
+        }
     }
 
     /**
@@ -287,8 +374,11 @@ public class OfflineStore(
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     public fun <T : Any> observe(domain: Domain<T>, filter: FilterColumns): Flow<Local<T>> =
-        if (filter == FilterColumns()) observe(domain)
-        else observe(domain).mapLatest { all -> if (all.state == null) all else filter(domain, filter) ?: all }
+        if (filter == FilterColumns()) {
+            observe(domain)
+        } else {
+            observe(domain).mapLatest { all -> if (all.state == null) all else filter(domain, filter) ?: all }
+        }
 
     public suspend fun <T : Any> read(domain: Domain<T>): Local<T>? {
         val areaId = area() ?: return null

@@ -20,7 +20,10 @@ internal suspend fun followStream(
         stream.takeWhile { ev ->
             when (ev) {
                 is CsvImportSseClient.Event.Status -> next(ev.status)
-                is CsvImportSseClient.Event.Failed -> { failed = true; false }
+                is CsvImportSseClient.Event.Failed -> {
+                    failed = true
+                false
+                }
             }
         }.collect { }
     }.onFailure { failed = true }

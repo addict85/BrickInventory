@@ -58,8 +58,12 @@ class ImageCacheTest {
 
     private fun client() = OkHttpClient.Builder().cache(Cache(fs, folder.toOkioPath(), 4L * 1024 * 1024)).build()
 
-    private val jittered = EncryptedFileSystem(FileSystem.SYSTEM, cipher, "bilder",
-        EncryptedFileSystem.Jitter(folder.toOkioPath()) { ByteArray(32) { 8 } })
+    private val jittered = EncryptedFileSystem(
+        FileSystem.SYSTEM,
+        cipher,
+        "bilder",
+        EncryptedFileSystem.Jitter(folder.toOkioPath()) { ByteArray(32) { 8 } }
+    )
 
     @Test
     fun `the names in the cache do not reveal the addresses`() {
@@ -119,15 +123,22 @@ class ImageCacheTest {
         val cacheDir = File(folder, "cache")
         val http = File(cacheDir, "image_http_cache")
         val coil = File(cacheDir, "image_cache").apply { mkdirs() }
-        File(http, "journal").apply { parentFile!!.mkdirs(); writeText("libcore.io.DiskLruCache\n1\n201105\n2\n") }
+        File(http, "journal").apply {
+            parentFile!!.mkdirs()
+        writeText("libcore.io.DiskLruCache\n1\n201105\n2\n")
+        }
         File(http, "abc.1").writeText("SAMMLUNG-75192")
         File(coil, "x.1").writeText("SAMMLUNG-75192")
         cleanPlaintextImageCachesOn(cacheDir)
         assertFalse("OkHttp's plaintext cache stays behind", http.exists())
         assertFalse("Coil's plaintext cache stays behind", coil.exists())
 
-        val newValue = EncryptedFileSystem(FileSystem.SYSTEM, cipher, "bilder",
-            EncryptedFileSystem.Jitter(http.apply { mkdirs() }.toOkioPath()) { ByteArray(32) { 8 } })
+        val newValue = EncryptedFileSystem(
+            FileSystem.SYSTEM,
+            cipher,
+            "bilder",
+            EncryptedFileSystem.Jitter(http.apply { mkdirs() }.toOkioPath()) { ByteArray(32) { 8 } }
+        )
         newValue.sink(File(http, "journal").toOkioPath()).buffer().use { it.writeUtf8("libcore.io.DiskLruCache\n") }
         // An encrypted entry of older versions under the MD5 name of the address.
         fs.sink(File(http, "0f343b0931126a20f133d67c2b018a3b.1").toOkioPath()).buffer().use { it.writeUtf8("x") }

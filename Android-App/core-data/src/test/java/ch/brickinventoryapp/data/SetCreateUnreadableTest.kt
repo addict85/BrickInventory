@@ -31,8 +31,10 @@ class SetCreateUnreadableTest {
 
     @Test
     fun `an unreadable event ends as an error`() {
-        server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream")
-            .setBody("data: {\"step\":\"meta\",\"set\":\"Falke\"}\n\ndata: {kaputt\n\n"))
+        server.enqueue(
+            MockResponse().setHeader("Content-Type", "text/event-stream")
+            .setBody("data: {\"step\":\"meta\",\"set\":\"Falke\"}\n\ndata: {kaputt\n\n")
+        )
         val steps = runBlocking {
             withTimeout(5_000) {
                 SetCreateSseClient(TestApi.redirected(server), Dispatchers.IO).create("10305", 1, null, null, null, null).toList()

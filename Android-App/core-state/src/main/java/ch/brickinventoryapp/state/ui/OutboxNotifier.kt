@@ -95,8 +95,11 @@ public class InitialObserver @Inject constructor(
 
     /** Only acknowledges once the hint has had its turn and been cleared away; until then the store holds it. */
     private suspend fun reportDiscarded(v: DiscardedChange) {
-        val reason = if (v.unreadable) Message.Resource(R.string.offline_discarded_unreadable)
-            else v.message.ifBlank { null } ?: Message.Resource(R.string.offline_discarded_without_reason)
+        val reason = if (v.unreadable) {
+            Message.Resource(R.string.offline_discarded_unreadable)
+        } else {
+            v.message.ifBlank { null } ?: Message.Resource(R.string.offline_discarded_without_reason)
+        }
         val hint = Message.Resource(R.string.offline_discarded, listOf(v.target, reason))
         messages.show(hint)
         messages.message.first { it == hint }

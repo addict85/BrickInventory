@@ -92,14 +92,23 @@ internal fun YearScrubber(
                 .semantics {
                     contentDescription = jumpName
                     role = Role.Button
-                    onClick { jumpMenu = true; true }
+                    onClick {
+                        jumpMenu = true
+                    true
+                    }
                 }
                 .focusable()
                 .onKeyEvent { e -> e.opensMenu().also { if (it) jumpMenu = true } }
                 .pointerInput(total) {
                     detectVerticalDragGestures(
-                        onDragStart = { offset -> dragging = true; roles(offset.y) },
-                        onVerticalDrag = { change, _ -> change.consume(); roles(change.position.y) },
+                        onDragStart = { offset ->
+                            dragging = true
+                        roles(offset.y)
+                        },
+                        onVerticalDrag = { change, _ ->
+                            change.consume()
+                        roles(change.position.y)
+                        },
                         onDragEnd = { dragging = false },
                         onDragCancel = { dragging = false }
                     )
@@ -133,7 +142,8 @@ private fun YearLabel(tag: Int, thumbOffsetY: Int) {
     ) {
         Text(
             "$tag",
-            fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
         )
     }
@@ -173,7 +183,8 @@ private fun BoxScope.ScrubberHandle(thumbOffsetY: Int, dragging: Boolean) {
                 ) {}
             } else {
                 Icon(
-                    Icons.Default.UnfoldMore, null,
+                    Icons.Default.UnfoldMore,
+                    null,
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(16.dp)
                 )
@@ -197,9 +208,11 @@ private fun YearJumpMenu(
             DropdownMenuItem(
                 text = { Text("$year") },
                 trailingIcon = {
-                    Text(pluralStringResource(R.plurals.gallery_stat_sets, entry.n, fmtInt(entry.n)),
+                    Text(
+                        pluralStringResource(R.plurals.gallery_stat_sets, entry.n, fmtInt(entry.n)),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 },
                 onClick = { onJump(number) },
             )
