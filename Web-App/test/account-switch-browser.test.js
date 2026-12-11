@@ -6,7 +6,7 @@
  *
  * Counter-checks (measured 01.12.2026):
  *   A  in session.js btn-logout without `location.replace('/')` and enterAfterLogin() without the
- *      previousAccount reload → red: “online” (marker survives, set 10294 still in the page)
+ *      previousAccount reload → red: “online” (timeout „fresh page after logout“)
  *   B  in btn-logout without `sessionState.previousAccount = …` → red: “offline” (the logout waits
  *      for `online`, the login of A keeps B's page)
  */
@@ -70,6 +70,8 @@ test('an account switch in one tab leaves nothing of the previous account', { ti
     await app.settle();
     await mark();
     await app.b.evaluate(`document.getElementById('btn-logout').click(); true`);
+    // The old page shows the mask before the reload replaces it: a login typed there is lost.
+    await app.until('window.previousAccountMarker === undefined', 'fresh page after logout');
     await loginAs(app, second, PASS.second);
     await assertNothingOf(app, first);
     assert.ok(

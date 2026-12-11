@@ -3,7 +3,8 @@
 # Renovate, weil es ohne eine zusätzlich installierte App läuft; die renovate.json lag
 # seit dem 2. November ohne einen einzigen PR da (UPGRADE.md bis 83d65e5d, Abschnitt 63).
 # Neue Fassungen erst nach drei Tagen (cooldown): Ein gekapertes Paket fällt meist in
-# dieser Zeit auf. Kleine Sprünge gesammelt, grosse einzeln; montags früh.
+# dieser Zeit auf. Kleine Sprünge gesammelt, grosse einzeln; montags früh. Basis-Images täglich:
+# Sicherheitskorrekturen kommen als neuer Digest, Image-Updates übernimmt sie (image-updates.yml).
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -21,8 +22,7 @@ updates:
   - package-ecosystem: docker
     directory: /Web-App
     schedule:
-      interval: weekly
-      day: monday
+      interval: daily
       time: '05:00'
       timezone: Europe/Zurich
     open-pull-requests-limit: 3
@@ -38,8 +38,7 @@ updates:
   - package-ecosystem: docker-compose
     directory: /Web-App
     schedule:
-      interval: weekly
-      day: monday
+      interval: daily
       time: '05:00'
       timezone: Europe/Zurich
     open-pull-requests-limit: 3

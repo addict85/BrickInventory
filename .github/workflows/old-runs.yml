@@ -15,6 +15,7 @@ on:
       - Android-Release
       - Android-Signieren
       - CI
+      - Image-Updates
       - Sicherheit
       - Web-App
     types: [requested]
