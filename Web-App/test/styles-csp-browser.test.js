@@ -9,8 +9,8 @@
  * Counter-checks (measured on 08.12.2026):
  *   A  in index.html a `style="display:none"` again instead of hidden → red:
  *      „no CSP violations“ (style-src-attr)
- *   B  the wrapper around innerHTML removed in js/styles.js → red: „every
- *      runtime value is applied“
+ *   B  (11.12.2026) applyStyles() removed from setHtml() in js/dom.js (the former prototype wrapper in
+ *      js/styles.js is gone) → red: “every runtime value is applied”
  * Counter-check (measured on 29.10.2026):
  *   D  form-action, base-uri and object-src removed from the CSP in server.ts
  *      → red: “form-action, base-uri and object-src take effect”

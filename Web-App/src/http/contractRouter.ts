@@ -243,7 +243,7 @@ type FitsContract<K extends Key, T> = [Surplus<K, T>] extends [never]
 /** An event of a stream in the same envelope as the query's response (contract: `event`). */
 export const inShell = <T extends object>(data: T) => ({ success: true as const, ...data });
 
-export type Handler<K extends Key, R extends Request, T extends ReturnValue<K> = ReturnValue<K>> = (
+type Handler<K extends Key, R extends Request, T extends ReturnValue<K> = ReturnValue<K>> = (
   req: Request0<K, R>,
   res: Reply<K>,
 ) => FitsContract<K, T> | Promise<FitsContract<K, T>>;

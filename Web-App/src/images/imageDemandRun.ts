@@ -123,7 +123,7 @@ export function message(e: StackResult): string {
 }
 
 /** For the job list: codes, the words are in the client's language. */
-export function messageParts(e: StackResult) {
+function messageParts(e: StackResult) {
   return [
     textPart('image_pass', { total: e.total, fetched: e.fetched, preview: e.preview, skipped: e.skipped }),
     ...EXTRAS.filter(([field]) => e[field]).map(([field, code]) => textPart(code, { n: e[field] ?? 0 })),

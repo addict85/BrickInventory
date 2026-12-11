@@ -82,7 +82,7 @@ function overlaps(/** @type {string} */ quote, /** @type {string} */ piece, min 
 }
 
 /** Does the quote stand in the name? A `${…}` matches anything, so a fixed piece must meet the quote.
- * Long templates are code, not messages. @param {string} quote @param {string} name */
+ * Long templates are code, not messages. @param {string} quote @param {string} name @returns {boolean} */
 function matches(quote, name) {
   // An ellipsis inside the quote leaves out words of the name.
   if (quote.includes('…')) return quote.split('…').every(p => matches(norm(p), name));

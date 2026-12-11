@@ -1,6 +1,7 @@
 import { tRaw } from '../i18n.js';
 import { asHtml, esc, html, rawHtml } from './escaping.js';
 import { viewState } from './view-state.js';
+import { applyStyles } from './styles.js';
 
 // Small DOM helpers every view needs: get elements, icons, empty state, busy buttons. Without
 // dependencies beyond escaping and language, so that every module can load them.
@@ -206,7 +207,10 @@ export const TRASH_ICON_SVG = html`<svg class="icon-block" viewBox="0 0 24 24" x
  */
 export function setHtml(el, content) {
   if (typeof content === 'string' && content !== '') throw new TypeError('setHtml: only html`` or rawHtml()');
-  if (el) el.innerHTML = asHtml(content);
+  if (!el) return;
+  el.innerHTML = asHtml(content);
+  // In the same step as the markup: code that measures right afterwards already sees the width.
+  applyStyles(/** @type {HTMLElement} */ (el));
 }
 
 /**
@@ -217,5 +221,8 @@ export function setHtml(el, content) {
  */
 export function insertHtml(el, where, content) {
   if (typeof content === 'string' && content !== '') throw new TypeError('insertHtml: only html`` or rawHtml()');
-  el?.insertAdjacentHTML(where, asHtml(content));
+  if (!el) return;
+  el.insertAdjacentHTML(where, asHtml(content));
+  const outside = /^(beforebegin|afterend)$/i.test(where);
+  applyStyles(/** @type {HTMLElement} */ (outside ? el.parentElement : el));
 }
