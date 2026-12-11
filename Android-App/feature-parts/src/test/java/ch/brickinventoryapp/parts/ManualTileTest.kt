@@ -10,7 +10,7 @@ import org.junit.Test
  * What a manually entered tile and its detail need: the quantity-weighted
  * purchase price from the server and the price history for parts and figures. What the tile
  * renders is checked by ManualTileDisplayTest and the detail by ManualItemDetailDisplayTest (app); that the history
- * is loaded for both kinds, by PurchasesViewModelTest (core-state) on the ViewModel.
+ * is loaded for both kinds, by PurchasesViewModelTest (core-purchases) on the ViewModel.
  *
  * Counter-check (seen red): PartValuationItem.avgPurchasePrice under another @SerialName → red
  *   „the quantity-weighted purchase price comes from the server“ (5.0 expected, 0.0 read).

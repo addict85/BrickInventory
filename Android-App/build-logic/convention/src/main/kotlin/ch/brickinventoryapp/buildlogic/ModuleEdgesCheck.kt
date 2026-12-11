@@ -25,10 +25,14 @@ abstract class ModuleEdgesCheck : DefaultTask() {
     /** The package roots of every source set, as `<set>/<name>` (see [ModuleEdges.packageViolations]). */
     @get:Input abstract val packageRoots: ListProperty<String>
 
+    /** The ViewModel classes declared in the main sources (checked for core-state only). */
+    @get:Input abstract val viewModels: ListProperty<String>
+
     @TaskAction
     fun check() {
         val all = edges.get().map { val (configuration, after) = it.split(" "); ModuleEdge(module.get(), configuration, after) }
-        val violations = ModuleEdges.violations(all) + ModuleEdges.packageViolations(module.get(), packageRoots.get())
+        val violations = ModuleEdges.violations(all) + ModuleEdges.packageViolations(module.get(), packageRoots.get()) +
+            if (module.get() == "core-state") ModuleEdges.stateViewModelViolations(viewModels.get()) else emptyList()
         if (violations.isNotEmpty()) throw GradleException("module edges violated:\n  " + violations.joinToString("\n  "))
     }
 }
@@ -55,5 +59,14 @@ internal fun Project.moduleEdgesCheck() {
             }.sorted()
         })
     }
+    // Without this the allow-list in ModuleEdges.stateViewModels was only ever checked against itself.
+    task.configure { t ->
+        t.viewModels.set(provider {
+            file("src/main").walkTopDown().filter { it.isFile && it.extension == "kt" }
+                .flatMap { VIEW_MODEL.findAll(it.readText()).map { m -> m.groupValues[1] } }.toList().sorted()
+        })
+    }
     tasks.matching { it.name == "check" }.configureEach { it.dependsOn(task) }
 }
+
+private val VIEW_MODEL = Regex("""\bclass\s+(\w+ViewModel)\b""")

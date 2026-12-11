@@ -7,9 +7,9 @@ import ch.brickinventoryapp.data.testing.testMinifigsRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
 import ch.brickinventoryapp.parts.ui.viewmodel.MinifigsViewModel
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsViewModel
+import ch.brickinventoryapp.purchases.PurchasesViewModel
 import ch.brickinventoryapp.state.testing.SampleWorld
 import ch.brickinventoryapp.state.testing.shown
-import ch.brickinventoryapp.state.ui.viewmodel.PurchasesViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
 import ch.brickinventoryapp.ui.testing.driveUntil
 

@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.state
+package ch.brickinventoryapp.purchases
 
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.testSetItem
@@ -11,7 +11,6 @@ import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.offline.Slots
 import ch.brickinventoryapp.state.testing.TestServices
-import ch.brickinventoryapp.state.ui.viewmodel.PurchasesViewModel
 import ch.brickinventoryapp.uistate.loading
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

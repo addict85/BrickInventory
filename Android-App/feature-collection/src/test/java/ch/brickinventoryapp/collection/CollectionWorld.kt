@@ -19,9 +19,9 @@ import ch.brickinventoryapp.dataapi.collection.SetCreateStep
 import ch.brickinventoryapp.dataapi.collection.SetCreator
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.Money
+import ch.brickinventoryapp.purchases.PurchasesViewModel
 import ch.brickinventoryapp.state.testing.SampleWorld
 import ch.brickinventoryapp.state.testing.shown
-import ch.brickinventoryapp.state.ui.viewmodel.PurchasesViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.Texts
 import ch.brickinventoryapp.ui.testing.driveUntil
 import kotlinx.coroutines.flow.Flow

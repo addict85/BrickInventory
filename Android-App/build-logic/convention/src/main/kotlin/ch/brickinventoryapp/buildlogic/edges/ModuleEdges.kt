@@ -41,6 +41,8 @@ object ModuleEdges {
         // The state lies below the UI: screens read it, it knows no Compose component.
         // Trust decisions come through core-data-api (TrustRepository), not from core-security.
         "core-state" to setOf("core-model", "core-ui-state", "core-resources", "core-data-api", "core-session"),
+        // Purchases of an entry: two areas show them, so they lie above the state, as a module of their own.
+        "core-purchases" to setOf("core-model", "core-ui-state", "core-resources", "core-data-api", "core-session", "core-state"),
         // The environment of the areas (NavController, images, snackbar) above the state.
         "core-navigation" to setOf("core-model", "core-ui-state", "core-session", "core-state"),
     )
@@ -63,7 +65,7 @@ object ModuleEdges {
      */
     val withoutUi: Set<String> = setOf(
         "core-model", "core-ui-state", "core-contract", "core-network", "core-security", "core-auth", "core-offline", "core-data-api", "core-data", "core-services",
-        "core-session", "core-state",
+        "core-session", "core-state", "core-purchases",
     )
 
     /**
@@ -93,8 +95,6 @@ object ModuleEdges {
      */
     val stateViewModels: Map<String, String> = mapOf(
         "AppViewModel" to "session, snackbar and mandatory masks of the activity; areas see it only via the area environment",
-        "PurchasesViewModel" to "purchases of an entry: sets (feature-collection) and own parts/figures (feature-parts) " +
-            "show them; an area of their own would need the screens of both",
         "AppearanceViewModel" to "design and language: the activity applies them, settings (feature-account) changes them, " +
             "setup (feature-login) offers the language before sign-in",
         "TrustViewModel" to "certificate question above every destination (activity) and in the settings (feature-account)",

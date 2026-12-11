@@ -43,7 +43,7 @@ include(":app")
 // Dependencies only in this direction: app → feature-* → core-*; no area
 // knows another, and an area sees the data layer only through core-data-api. Among the core
 // modules: core-services → core-data → core-data-api, core-offline → core-security → core-network →
-// core-model; core-navigation → core-state → core-session → core-data-api; core-ui → core-auth, core-ui-state → core-model.
+// core-model; core-navigation → core-state → core-session → core-data-api; core-purchases → core-state; core-ui → core-auth, core-ui-state → core-model.
 // The rule: build-logic/…/edges/ModuleEdges.kt (task moduleEdgesCheck).
 include(":core-model")
 include(":core-ui-state")
@@ -60,6 +60,7 @@ include(":core-ui")
 include(":core-ui-inventory")
 include(":core-session")
 include(":core-state")
+include(":core-purchases")
 include(":core-navigation")
 include(":feature-login")
 include(":feature-catalog")

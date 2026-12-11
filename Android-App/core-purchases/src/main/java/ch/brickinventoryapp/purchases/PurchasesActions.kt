@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.state.ui.viewmodel
+package ch.brickinventoryapp.purchases
 
 import ch.brickinventoryapp.model.domain.Condition
 import ch.brickinventoryapp.model.domain.ItemKind

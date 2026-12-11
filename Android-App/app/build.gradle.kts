@@ -138,6 +138,7 @@ dependencies {
     implementation(project(":core-auth"))
     implementation(project(":core-ui-inventory"))
     implementation(project(":core-state"))
+    implementation(project(":core-purchases"))
     implementation(project(":core-navigation"))
     implementation(project(":core-session"))
     implementation(project(":feature-login"))
@@ -159,7 +160,7 @@ dependencies {
         testFixturesCompileOnly(lib)
     }
     for (m in listOf(":core-model", ":core-ui-state", ":core-resources", ":core-data-api", ":core-data", ":core-network", ":core-security", ":core-services", ":core-ui", ":core-auth",
-        ":core-state", ":core-session", ":feature-collection", ":feature-parts", ":feature-finances", ":feature-account")) {
+        ":core-state", ":core-purchases", ":core-session", ":feature-collection", ":feature-parts", ":feature-finances", ":feature-account")) {
         testFixturesCompileOnly(project(m))
     }
     // The same lower bounds as for the module's other classpaths (build-logic, androidxAtLeast).
