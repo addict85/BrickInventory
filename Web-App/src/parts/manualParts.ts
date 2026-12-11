@@ -58,7 +58,7 @@ async function addManualPartInternal(k: PartsContext, uid: number, rawBody: Reco
   // Every field validated: they get rendered later, and unvalidated they were the
   // server half of a stored-XSS chain. image_url must be https.
   const V = V0;
-  const part_number = V.numberRequired(rawBody?.part_number, 'part_number');
+  const part_number = await k.manualParts.partNumberFromBl(uid, V.numberRequired(rawBody?.part_number, 'part_number'));
   const color_id = V.colorId(rawBody?.color_id);
   const color_name = V.optionalText(rawBody?.color_name, 100);
   const color_hex = V.optionalHex(rawBody?.color_hex);
@@ -365,7 +365,7 @@ export async function importPartsCsv(k: PartsContext, uid: number, text: string)
     if (!partNumber) continue;
     const colorId = V0.colorId(row.color_id ?? row['Farb-ID']);
     try {
-      results.push(await importPartRow(k, uid, row, partNumber, colorId));
+      results.push(await importPartRow(k, uid, row, await k.manualParts.partNumberFromBl(uid, partNumber), colorId));
     } catch (e) {
       results.push({ part_number: partNumber, action: 'error', error: publicError(e, 'parts-csv:row').error });
     }

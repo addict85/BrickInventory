@@ -40,6 +40,11 @@ export function lockedPartVersion(db: DbInterface, uid: number, partNumber: stri
   );
 }
 
+/** The Rebrickable number for a typed BrickLink number, else the typed one (migration 0152). */
+export async function partNumberFromBl(db: DbInterface, uid: number, typed: string): Promise<string> {
+  return (await db.get<{ n: string }>('SELECT part_number_from_bl($1, $2) AS n', [uid, typed]))?.n || typed;
+}
+
 export async function rbColorHex(db: DbInterface, colorId: number): Promise<string | null> {
   return (await db.get<{ rgb: string | null }>('SELECT rgb FROM rb_colors WHERE id=$1', [colorId]))?.rgb || null;
 }
