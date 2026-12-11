@@ -37,8 +37,9 @@ export function galleryEmpty(filtered, q) {
     title: tRaw('gallery.empty'),
     text: tRaw('gallery.empty_hint'),
     button: { text: tRaw('gallery.empty_first'), click: 'openCapture', arg: 'set' },
-    // Its own button: the import menu at the top is a ••• on the phone and easily overlooked.
-    second: { text: tRaw('gallery.empty_import'), click: 'importInto', arg: 'gallery', ico: 'import' },
+    // On the phone the import menu at the top is only a •••: there the empty state names it once, with the
+    // menu's own icon and word; on wider screens the menu itself is labelled, so a second one would repeat it.
+    second: { textKey: 'import.menu', click: 'importInto', arg: 'gallery', ico: 'file', kind: 'bs only-phone' },
   });
 }
 
