@@ -32,6 +32,7 @@ import ch.brickinventoryapp.ui.components.StateHint
 import ch.brickinventoryapp.ui.components.ThrottledAnnouncement
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.ui.util.fmtShare
 import kotlinx.coroutines.launch
 import kotlin.math.ceil
 
@@ -191,9 +192,9 @@ private fun DownloadProgress(s: PdfLoadState.Downloading) {
         ) {
             if (s.total > 0) {
                 CircularProgressIndicator(progress = { s.pct / 100f })
-                Text(stringResource(R.string.pdfview_loading_pct, s.pct), Modifier.clearAndSetSemantics {})
+                Text(stringResource(R.string.pdfview_loading_pct, fmtShare(s.pct / 100.0)), Modifier.clearAndSetSemantics {})
                 // The percentage ticks; it is announced every ten seconds.
-                ThrottledAnnouncement(stringResource(R.string.pdfview_loading_pct, s.pct))
+                ThrottledAnnouncement(stringResource(R.string.pdfview_loading_pct, fmtShare(s.pct / 100.0)))
                 Text(
                     "${formatMb(s.bytes)} / ${formatMb(s.total)}",
                     style = MaterialTheme.typography.bodySmall,

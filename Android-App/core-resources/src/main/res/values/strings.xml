@@ -721,7 +721,7 @@
     <string name="pdfview_zoom_out">Zoom out</string>
     <string name="pdfview_zoom_reset">Reset zoom</string>
     <string name="pdfview_download">Download</string>
-    <string name="pdfview_loading_pct">Loading PDF… %1$d%%</string>
+    <string name="pdfview_loading_pct">Loading PDF… %1$s</string>
     <string name="pdfview_loading_bytes">Loading PDF… %1$s</string>
     <string name="pdfview_rendering">Loading PDF…</string>
     <string name="pdfview_cause">Cause: %1$s</string>

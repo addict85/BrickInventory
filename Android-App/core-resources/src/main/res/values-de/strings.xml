@@ -708,7 +708,7 @@
     <string name="pdfview_zoom_out">Verkleinern</string>
     <string name="pdfview_zoom_reset">Zoom zurücksetzen</string>
     <string name="pdfview_download">Herunterladen</string>
-    <string name="pdfview_loading_pct">PDF wird geladen… %1$d%%</string>
+    <string name="pdfview_loading_pct">PDF wird geladen… %1$s</string>
     <string name="pdfview_loading_bytes">PDF wird geladen… %1$s</string>
     <string name="pdfview_rendering">PDF wird geladen…</string>
     <string name="pdfview_cause">Ursache: %1$s</string>

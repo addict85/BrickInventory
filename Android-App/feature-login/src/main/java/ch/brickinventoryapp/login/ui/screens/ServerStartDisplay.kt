@@ -24,6 +24,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.outsideTheSystemBars
 import ch.brickinventoryapp.ui.partsText
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.ui.util.fmtShare
 
 /**
  * „Der Server startet gerade“ — with progress instead of an error message, like the web app via /v2/startup-status. A
@@ -56,7 +57,7 @@ internal fun ServerStartDisplay(status: StartStateView, modifier: Modifier = Mod
                     progress = { share },
                     modifier = Modifier.fillMaxWidth().height(6.dp).clip(MaterialTheme.shapes.small),
                 )
-                Text("${(share * 100).toInt()} %",
+                Text(fmtShare(share.toDouble()),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold)
             } else {

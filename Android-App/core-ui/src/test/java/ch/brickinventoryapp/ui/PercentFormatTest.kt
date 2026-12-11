@@ -2,6 +2,7 @@ package ch.brickinventoryapp.ui
 
 import ch.brickinventoryapp.ui.util.appNumberLocale
 import ch.brickinventoryapp.ui.util.fmtPercent
+import ch.brickinventoryapp.ui.util.fmtShare
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -19,6 +20,7 @@ import java.util.Locale
  *   B  the plus left out → red „ein Gewinn trägt ein Plus …“
  *   C  getNumberInstance instead of getPercentInstance (number without symbol) → red
  *      „ein Gewinn …“ and „ein Verlust …“
+ *   D  fmtShare() without RoundingMode.DOWN → red „a share reads as whole percent …“ (99.9 % as 100 %; seen red)
  */
 class PercentFormatTest {
 
@@ -62,5 +64,15 @@ class PercentFormatTest {
         Locale.setDefault(Locale.ENGLISH)
         val en = fmtPercent(1234.5)
         assertTrue("de-CH and en-GB separate thousands differently: $de / $en", de != en)
+    }
+
+    @Test
+    fun `a share reads as whole percent of the app language and never 100 before the end`() {
+        for (language in listOf(Locale.GERMAN, Locale.ENGLISH)) {
+            Locale.setDefault(language)
+            val whole = NumberFormat.getPercentInstance(appNumberLocale())
+            assertEquals(whole.format(0.5), fmtShare(0.5))
+            assertEquals(whole.format(0.99), fmtShare(0.999))
+        }
     }
 }

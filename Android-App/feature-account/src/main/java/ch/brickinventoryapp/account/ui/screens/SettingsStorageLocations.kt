@@ -18,11 +18,14 @@ import ch.brickinventoryapp.model.domain.LocationView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.components.AddDialog
+import ch.brickinventoryapp.ui.components.LengthCount
 import ch.brickinventoryapp.ui.components.Section
 import ch.brickinventoryapp.ui.components.WithTooltip
+import ch.brickinventoryapp.ui.components.lengthFull
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.uiinventory.ui.STORAGE_LOCATION_MAX
 
 /**
  * Manage one's own storage locations, per user.
@@ -179,8 +182,10 @@ private fun LocationNameDialog(
         OutlinedTextField(
             shape = Shapes.field,
             value = name,
-            onValueChange = { if (it.length <= 60) name = it },
+            onValueChange = { name = it.take(STORAGE_LOCATION_MAX) },
             label = { Text(stringResource(R.string.storage_name)) },
+            supportingText = { LengthCount(name.length, STORAGE_LOCATION_MAX) },
+            isError = lengthFull(name.length, STORAGE_LOCATION_MAX),
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )

@@ -38,7 +38,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
-import kotlin.math.roundToInt
+import ch.brickinventoryapp.ui.util.fmtShare
 
 /**
  * Minus, factor, plus at the bottom centre: the header is full and the thumb is there. Always visible,
@@ -82,7 +82,7 @@ internal fun ZoomBar(zoom: Float, setZoom: (Float) -> Unit, modifier: Modifier =
             contentAlignment = Alignment.Center
         ) {
             Text(
-                "${(zoom * 100).roundToInt()} %",
+                fmtShare(zoom.toDouble()),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelMedium
             )

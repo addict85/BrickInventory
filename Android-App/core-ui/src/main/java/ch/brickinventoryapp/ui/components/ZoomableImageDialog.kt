@@ -40,8 +40,8 @@ import androidx.compose.ui.window.DialogProperties
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.ui.util.fmtShare
 import coil3.ImageLoader
-import kotlin.math.roundToInt
 
 /**
  * Full-screen image with zoom and pan, one component for set detail and catalog. Zoom also works without two
@@ -122,7 +122,7 @@ private fun ImageZoomBar(zoom: Float, setZoom: (Float) -> Unit, modifier: Modifi
                 .defaultMinSize(minWidth = 56.dp, minHeight = 48.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text("${(zoom * 100).roundToInt()} %", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelMedium)
+            Text(fmtShare(zoom.toDouble()), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelMedium)
         }
         WithTooltip(stringResource(R.string.pdfview_zoom_in)) {
             val enabled = zoom < ZOOM_MAX - 0.01f
