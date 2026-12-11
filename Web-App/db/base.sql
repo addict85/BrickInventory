@@ -300,6 +300,22 @@ BEGIN
   RETURN NULL;
 END $$;
 
+CREATE FUNCTION public.part_number_from_bl(p_user integer, p_number text) RETURNS text
+    LANGUAGE sql STABLE
+    AS $$
+  SELECT CASE
+    WHEN EXISTS (SELECT 1 FROM rb_parts WHERE part_num = p_number)
+      OR EXISTS (SELECT 1 FROM part_catalog WHERE part_number = p_number AND part_name IS NOT NULL)
+    THEN p_number
+    ELSE COALESCE(
+      (SELECT min(rb_id) FROM bl_mapping_custom
+        WHERE user_id = p_user AND type = 'part' AND bl_id = p_number HAVING count(DISTINCT rb_id) = 1),
+      (SELECT min(rb_id) FROM bl_mapping
+        WHERE type = 'part' AND bl_id = p_number HAVING count(DISTINCT rb_id) = 1),
+      p_number)
+  END
+$$;
+
 CREATE FUNCTION public.prove_account(secret text) RETURNS integer
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'pg_temp'
@@ -2943,5 +2959,6 @@ INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0148-
 INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0149-barcode-sets.sql', '2026-12-08 07:21:48.697035+00', 'd36705baa8d97babf33fc3174c298de8a07cce7924ad27ebc79d6297ba3e5304');
 INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0150-account-proof.sql', '2026-12-08 18:46:04.078863+00', '19bd2468d9b4c5d12eb8b6e6541e4ba9caf58049b6b78273dd79392e7802b0ec');
 INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0151-sign-in-notices.sql', '2026-12-08 20:54:45.5729+00', 'a711ecfdb0b3984897c3a2873c343b50686825f0040608a7b719d23b7a02791b');
+INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0152-part-number-from-bricklink.sql', '2026-12-11 06:43:12.23587+00', 'd431a41aa6e6e2fb235eeec851a5bd99bb4c722a61cb2939396d939e8ee01ddd');
 
 INSERT INTO public.voucher_balance_throttle (id, last_checked_at, locked_until) VALUES (1, NULL, NULL);

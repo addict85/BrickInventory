@@ -37,6 +37,7 @@ export const access = (db: Db) => ({
     manualPartWithCondition: bound(db)(manualParts.manualPartWithCondition),
     lockedPartVersion: bound(db)(manualParts.lockedPartVersion),
     rbColorHex: bound(db)(manualParts.rbColorHex),
+    partNumberFromBl: bound(db)(manualParts.partNumberFromBl),
     partAcquisitions: bound(db)(manualParts.partAcquisitions),
   },
   partsList: {

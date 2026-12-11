@@ -1603,6 +1603,24 @@ BEGIN
   RETURN NULL;
 END $function$;
 
+CREATE OR REPLACE FUNCTION part_number_from_bl(p_user integer, p_number text)
+ RETURNS text
+ LANGUAGE sql
+ STABLE
+AS $function$
+  SELECT CASE
+    WHEN EXISTS (SELECT 1 FROM rb_parts WHERE part_num = p_number)
+      OR EXISTS (SELECT 1 FROM part_catalog WHERE part_number = p_number AND part_name IS NOT NULL)
+    THEN p_number
+    ELSE COALESCE(
+      (SELECT min(rb_id) FROM bl_mapping_custom
+        WHERE user_id = p_user AND type = 'part' AND bl_id = p_number HAVING count(DISTINCT rb_id) = 1),
+      (SELECT min(rb_id) FROM bl_mapping
+        WHERE type = 'part' AND bl_id = p_number HAVING count(DISTINCT rb_id) = 1),
+      p_number)
+  END
+$function$;
+
 CREATE OR REPLACE FUNCTION prove_account(secret text)
  RETURNS integer
  LANGUAGE plpgsql

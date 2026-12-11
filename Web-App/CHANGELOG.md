@@ -15,6 +15,9 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## Jüngste Fassung
 
+- Ein Teil, das von Hand oder per CSV mit seiner BrickLink-Nummer erfasst wird, landet unter der
+  Rebrickable-Nummer und bekommt Namen und Bild aus dem Katalog. Bestehende manuelle Teile stellt die
+  Migration 0152 einmalig um, wenn die Zuordnung eindeutig ist.
 - Der Balken „Keine Verbindung …“ steht ganz oben im Fenster; Kopfzeile und Leiste rücken darunter.
   Vorher blieb er beim Scrollen mitten auf der Seite stehen, sobald die Kopfzeile wegfuhr (grosser Zoom).
 - Der Start (`daten-rechte`) berichtigt fremde Eigentümer jetzt auch unter `vouchers/` und `uploads/`,
