@@ -78,6 +78,42 @@ private val overview = FinanceOverviewView(
 @Composable
 private fun FinancesPreview() = PreviewFrame { Finances(FinanceUiState(valuation = ValuationView(currency = chf), overview = overview)) }
 
+/** The purchase price on the lowest tick, the curve just above it: the label must stand clear of both. */
+private val purchaseAtBottom = overview.copy(
+    chart = overview.chart.copy(
+        points = listOf(
+            ChartPointView(Instant.parse("2026-09-04T00:00:00Z"), m(1510.0), 0.0, 0.04),
+            ChartPointView(Instant.parse("2026-10-31T00:00:00Z"), m(1540.0), 0.67, 0.16),
+            ChartPointView(Instant.parse("2026-11-28T00:00:00Z"), m(1560.0), 1.0, 0.24)
+        ),
+        referenceLine = ValueTickView(m(1500.0), 0.0),
+    ),
+)
+
+/** The purchase price on the highest tick and the curve ending right under it: the label goes below. */
+private val purchaseAtTop = overview.copy(
+    chart = overview.chart.copy(
+        points = listOf(
+            ChartPointView(Instant.parse("2026-09-04T00:00:00Z"), m(1800.0), 0.0, 0.6),
+            ChartPointView(Instant.parse("2026-10-31T00:00:00Z"), m(1900.0), 0.67, 0.8),
+            ChartPointView(Instant.parse("2026-11-28T00:00:00Z"), m(1980.0), 1.0, 0.96)
+        ),
+        referenceLine = ValueTickView(m(2000.0), 1.0),
+    ),
+)
+
+@Preview(name = "finances-purchase-bottom", widthDp = 411, heightDp = 891, locale = "de-rCH")
+@Composable
+private fun FinancesPurchaseBottomPreview() = PreviewFrame {
+    Finances(FinanceUiState(valuation = ValuationView(currency = chf), overview = purchaseAtBottom))
+}
+
+@Preview(name = "finances-purchase-top", widthDp = 411, heightDp = 891, locale = "de-rCH")
+@Composable
+private fun FinancesPurchaseTopPreview() = PreviewFrame {
+    Finances(FinanceUiState(valuation = ValuationView(currency = chf), overview = purchaseAtTop))
+}
+
 @Preview(name = "finances-stored", widthDp = 411, heightDp = 891, locale = "de-rCH")
 @Composable
 private fun FinancesStoredPreview() = PreviewFrame {

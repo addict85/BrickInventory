@@ -6,7 +6,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -55,7 +57,8 @@ internal fun PortfolioChart(
         color = MaterialTheme.colorScheme.onSurface,
         fontWeight = FontWeight.SemiBold
     )
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+    val labelGround = MaterialTheme.colorScheme.surface
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = labelGround)) {
         Column(Modifier.padding(Spacing.large)) {
             ChartHeader(texts?.marketValue)
             Spacer(Modifier.height(Spacing.medium))
@@ -66,7 +69,7 @@ internal fun PortfolioChart(
                 chart == null || texts == null || !chart.enoughHistory -> TooFewPoints()
                 else -> {
                     Canvas(Modifier.fillMaxWidth().height(chartHeight()).semantics { contentDescription = texts.summary }) {
-                        drawOverview(chart, texts, measurer, axesStyle, referenceStyle, colors.line, colors.raster)
+                        drawOverview(chart, texts, measurer, ChartStyles(axesStyle, referenceStyle, colors.line, colors.raster, labelGround))
                     }
                 }
             }
@@ -162,24 +165,34 @@ private class Area(val left: Float, val top: Float, val width: Float, val height
     fun y(frac: Double) = top + height - frac.toFloat() * height
 }
 
+/** Colours and text styles of the drawing; [labelGround] is the card's surface behind the purchase price label. */
+private class ChartStyles(
+    val axes: TextStyle,
+    val reference: TextStyle,
+    val line: Color,
+    val raster: Color,
+    val labelGround: Color,
+)
+
 private fun DrawScope.drawOverview(
     chart: OverviewChartView,
     texts: ChartTexts,
     measurer: TextMeasurer,
-    axesStyle: TextStyle,
-    referenceStyle: TextStyle,
-    line: Color,
-    raster: Color,
+    styles: ChartStyles,
 ) {
+    val axesStyle = styles.axes
+    val raster = styles.raster
+    val line = styles.line
     val yLabels = texts.yTicks.map { measurer.measure(it, axesStyle) }
-    val padL = (yLabels.maxOfOrNull { it.size.width } ?: 0) + 8f
+    val gap = AXIS_GAP.toPx()
+    val padL = (yLabels.maxOfOrNull { it.size.width } ?: 0) + gap + 2f
     val padB = measurer.measure("0", axesStyle).size.height + 10f
     val a = Area(padL, 14f, size.width - padL - 16f, size.height - 14f - padB)
     chart.yTicks.forEachIndexed { i, t ->
         val y = a.y(t.frac)
         drawLine(raster, Offset(a.left, y), Offset(a.right, y), 1f)
         val m = yLabels[i]
-        drawText(m, topLeft = Offset(a.left - m.size.width - 6f, (y - m.size.height / 2f).coerceIn(0f, a.bottom - m.size.height)))
+        drawText(m, topLeft = Offset(a.left - m.size.width - gap, (y - m.size.height / 2f).coerceIn(0f, a.bottom - m.size.height)))
     }
     drawLine(raster, Offset(a.left, a.top), Offset(a.left, a.bottom), 1f)
     drawTimeTicks(chart, texts, measurer, axesStyle, a, size.height - padB + 5f)
@@ -193,27 +206,70 @@ private fun DrawScope.drawOverview(
     drawPath(area, Brush.verticalGradient(listOf(line.copy(alpha = 0.15f), Color.Transparent), startY = a.top, endY = a.bottom))
     val curve = Path().apply { pts.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) } }
     drawPath(curve, line, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-    chart.referenceLine?.let { ref ->
-        val y = a.y(ref.frac)
-        drawLine(
-            referenceStyle.color,
-            Offset(a.left, y),
-            Offset(a.right, y),
-            1.5.dp.toPx(),
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
-        )
-        texts.reference?.let { label ->
-            val m = measurer.measure(label, referenceStyle)
-            // Above the line, below when the curve ends right there or there is no room above.
-            val above = y - m.size.height - 4f
-            val end = pts.last().y
-            val below = above < a.top || (end < y && y - end < m.size.height + 8f)
-            drawText(m, topLeft = Offset(a.right - m.size.width - 4f, if (below) y + 4f else above))
-        }
-    }
+    chart.referenceLine?.let { ref -> drawReference(a.y(ref.frac), texts.reference, measurer, styles, a, pts) }
     drawCircle(Color.White, 5.5.dp.toPx() / 1.4f, pts.last())
     drawCircle(line, 4.dp.toPx() / 1.4f, pts.last())
 }
+
+/**
+ * The dashed purchase price line and its label. The label stands on the card's surface beside the line, so
+ * the dashes never strike it through: above on the right, else below, else the same on the left; the first
+ * place inside the plot that the curve does not cross, else above on the right over the curve.
+ */
+@Suppress("LongParameterList") // The drawing's parts, each read once.
+private fun DrawScope.drawReference(y: Float, label: String?, measurer: TextMeasurer, styles: ChartStyles, a: Area, curve: List<Offset>) {
+    val dash = 1.5.dp.toPx()
+    drawLine(
+        styles.reference.color,
+        Offset(a.left, y),
+        Offset(a.right, y),
+        dash,
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
+    )
+    label ?: return
+    val m = measurer.measure(label, styles.reference)
+    val pad = Offset(LABEL_PAD_X.toPx(), LABEL_PAD_Y.toPx())
+    val box = Size(m.size.width + 2 * pad.x, m.size.height + 2 * pad.y)
+    val clear = LABEL_GAP.toPx() + dash
+    // Below never reaches into the date row: a label there hid the ticks.
+    val tops = listOf(y - clear - box.height, y + clear).filter { it >= 0f && it + box.height <= a.bottom }
+    val lefts = listOf(a.right - box.width, a.left + clear)
+    val places = lefts.flatMap { l -> tops.map { t -> Offset(l, t) } }
+    val free = places.firstOrNull { !crosses(curve, it, box) }
+    val at = free ?: places.firstOrNull() ?: Offset(a.right - box.width, (y - clear - box.height).coerceAtLeast(0f))
+    // Over the curve the ground lets it show through: the label stays at its line, the curve stays visible.
+    val ground = if (free == null) styles.labelGround.copy(alpha = OVER_CURVE_ALPHA) else styles.labelGround
+    drawRoundRect(ground, at, box, CornerRadius(LABEL_CORNER.toPx()))
+    drawText(m, topLeft = at + pad)
+}
+
+/** Whether the polyline passes through the box: a sample inside it, or two neighbours on opposite sides. */
+private fun crosses(curve: List<Offset>, at: Offset, box: Size): Boolean {
+    val xs = (listOf(at.x, at.x + box.width) + curve.map { it.x }.filter { it > at.x && it < at.x + box.width }).sorted()
+    val sides = xs.mapNotNull { x -> curveY(curve, x) }.map { y -> if (y < at.y) -1 else if (y > at.y + box.height) 1 else 0 }
+    return 0 in sides || sides.zipWithNext().any { (p, q) -> p != q }
+}
+
+/** The polyline's y at [x], null outside its span. */
+private fun curveY(curve: List<Offset>, x: Float): Float? {
+    val i = curve.indexOfFirst { it.x >= x }
+    return when {
+        i < 0 -> null
+        i == 0 -> curve[0].y.takeIf { curve[0].x == x }
+        else -> {
+            val p = curve[i - 1]
+            val q = curve[i]
+            p.y + (q.y - p.y) * (x - p.x) / (q.x - p.x)
+        }
+    }
+}
+
+private val AXIS_GAP = 6.dp
+private val LABEL_GAP = 3.dp
+private val LABEL_PAD_X = 4.dp
+private val LABEL_PAD_Y = 1.dp
+private val LABEL_CORNER = 4.dp
+private const val OVER_CURVE_ALPHA = 0.8f
 
 /** The server's ticks under the area; one that would touch its neighbour is left out. */
 private fun DrawScope.drawTimeTicks(
