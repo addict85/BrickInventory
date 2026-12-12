@@ -3,7 +3,32 @@
 Wo was hingehört. Die Regeln selbst prüfen Werkzeuge: Importe und Schichten
 `.dependency-cruiser.cjs` mit der Rangfolge aus `scripts/layers.js` (`npm run deps`),
 Verbote im Code Biome (`biome.json`, `biome/*.grit`), Typen `tsc` (streng), Freigabe-
-und Workflow-Eigenschaften `.github/scripts/release-guard.js`.
+und Workflow-Eigenschaften `.github/scripts/release-guard.js`. `npm run lint` prüft
+dazu, dass die Gegenproben der Tests (`scripts/check-counter-checks.js`) und die in
+Kommentaren genannten Namen (`scripts/check-comment-symbols.js`) noch existieren.
+
+## Sprachen und Typprüfung
+
+| Teil | Sprache | Geprüft durch | Gebaut durch |
+|---|---|---|---|
+| Server (`server.ts`, `src/`, `routes/`, `jobs/`, `db/`, `clients/`, `startup/`) | TypeScript | `npm run typecheck` (`tsconfig.json`, streng) | `scripts/build-ts.js` (esbuild) nach `dist/` |
+| Oberfläche (`public/js/`, `public/i18n.js`) | JavaScript mit JSDoc-Typen, ES-Module | `npm run typecheck:frontend` (`tsconfig.frontend.json`, `checkJs`, streng; die zwei klassischen Skripte über `tsconfig.frontend-scripts.json`) | `scripts/build-frontend.js` (esbuild) zum Bündel |
+| Tests (`test/`) | JavaScript, CommonJS | `npm run typecheck:tests` (`tsconfig.test.json`, `checkJs`, streng ohne `noImplicitAny` und `strictNullChecks`) | laufen gegen `dist/` (`buildAndRequire`) |
+| Werkzeuge (`scripts/`) | JavaScript, CommonJS | Biome; die von der Oberfläche geladenen über `tsconfig.frontend-scripts.json` | — |
+
+Die Typen des API-Vertrags kommen für alle drei aus einer Quelle: `src/contract`
+(zod) für den Server, das daraus erzeugte `frontend-types/contract.d.ts` für
+Oberfläche und Tests. Eigene Typen der Oberfläche stehen in `frontend-types/ui.d.ts`
+und `api.d.ts`, Ergänzungen fremder Pakete in `types/augmentations.d.ts`.
+
+**Warum die Oberfläche JavaScript bleibt:** Der Browser lädt genau den Code, den
+jsdom und Chrome in den Tests ausführen; esbuild bündelt nur. JSDoc mit `checkJs`
+gibt dieselbe Strenge wie TypeScript (unbenutzte Parameter und fehlende Rückgaben
+sind Fehler), ohne einen zweiten Übersetzungsschritt zwischen Quelle und dem, was
+die Tests prüfen. Eine Umstellung auf TypeScript bringt erst dann
+etwas, wenn Typen vorkommen, die JSDoc nicht ausdrückt; bisher ist das nicht so.
+Die Tests bleiben aus demselben Grund JavaScript: Sie laden die gebauten Module
+wie der Betrieb.
 
 ## Prozesse
 
@@ -88,6 +113,13 @@ ist die Warteschlange selbst; ihr `jobs.ts` ist das Verzeichnis aller Nutzlasten
 nicht eine Auftragsart. `src/infra`, `src/http`, `src/contract` und `src/i18n` sind
 keine Bereiche, sondern die Stufen darunter.
 
+Ein grosser Bereich darf Teilbereiche mit eigener `index.ts` bilden, wenn ein Teil eine
+eigene Aufgabe hat, aber Kontext und Repositories mit dem Rest teilt: im Konto
+`account/session/` (Browser-Sitzungen) und `account/deviceAuth/` (App-Zugang, Token,
+QR-Kopplung). Der Rest des Bereichs erreicht sie nur über ihre `index.ts`
+(`account-session-only-via-index`, `account-deviceAuth-only-via-index`);
+Repositories und HTTP-Seite bleiben in `account/repository/` und `account/http/`.
+
 ## Aufrufrahmen
 
 „Wer fragt“ steht an einer Stelle, im Aufrufrahmen (`src/infra/accountContext.ts`,
@@ -141,7 +173,9 @@ Systemrahmen läuft, prüft die Berechtigung selbst. Mehr in [`docs/SICHERHEIT.m
 Die Wahrheit sind die Migrationen in `db/migrations/`. Daraus erzeugt (nie von
 Hand geändert, jeweils von einem Test gegen die Datenbank geprüft):
 `db/base.sql` (Abbild für den Erststart), `db/schema-snapshot.sql` (Lesefassung
-für Reviews), `db/rows.ts` (Zeilentypen für die Repositories).
+für Reviews), `db/rows.ts` (Zeilentypen für die Repositories). Welcher Test welches
+Abbild prüft und die Lücke beim `pg_dump`-Versionsvergleich: `docs/ops/MIGRATIONS.md`,
+„Zwei Schema-Abbilder“.
 
 ## Tabellen und Besitzer
 
