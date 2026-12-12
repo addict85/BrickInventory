@@ -17,6 +17,7 @@ den Commits, nicht hier.
 | Gemeinsamer Bildcache, geteilte Anleitungen | `data/images/`, `data/instructions/` |
 | Datenschlüssel | `keys/data-key` (Ordner `DATA_KEY_DIR`, 0400, für app und jobs nur lesend), Docker-Secret `data_key` oder `DATA_KEY` |
 | Kontingent bei Rebrickable, Brickset, BrickLink | Server-Schlüssel |
+| Freigaben: Token, Codes, Gastsitzungen (nur SHA-256), eingeladene Adressen, Zugriffsprotokoll | PostgreSQL |
 
 ## Angreifer
 
@@ -28,6 +29,8 @@ den Commits, nicht hier.
    gemeinsame Daten (Bildcache, Katalog, Anleitungen) zu verändern.
 4. **Böswilliger Upload** — PDF/Bild mit falschem Typ, Entpackbombe,
    Pfadteile im Namen.
+5. **Gast einer Freigabe** — ohne Konto, mit Link und Code; versucht mehr zu sehen als
+   freigegeben oder etwas zu ändern. Ebenso, wer einen weitergeleiteten Link findet.
 
 **Was der Zeilenschutz leistet und was nicht.** Die Zeilenregeln folgen dem
 Konto, das die Datenbank selbst nachgewiesen hat (Migration 0150). Eine Anfrage
@@ -723,6 +726,43 @@ betreibt, setzt beides ebenso.
   `npm ci` die Registry-Signaturen (`npm audit signatures`) — nur der Schritt selbst, ohne eigene
   Prüfung (der frühere Quelltext-Test `workflow-location` ist abgebaut).
 
+### Freigaben zum Ansehen (5)
+
+Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.sql`.
+
+- **Zwei Faktoren für den ersten Zugriff je Gerät**: Link (32 Zufallsbytes, nur im Fragment, also
+  nicht in Server- und Proxy-Protokollen) und ein Code an die eingeladene Adresse (8 Ziffern,
+  15 Minuten, fünf Versuche). Ein weitergeleiteter Link allein öffnet nichts. Gespeichert sind nur
+  SHA-256 von Token, Code (mit der Freigabe-ID) und Gastsitzung; der Code-Vergleich läuft in
+  konstanter Zeit, Token und Sitzung werden über ihren Hash gesucht.
+- **GET verbraucht nichts**: Die Landeseite (`GET /share`) und jeder Mail-Scanner lösen weder
+  Code noch Sitzung aus; das tut nur `POST /api/v2/share/open`. Die Antwort sagt für einen
+  unbekannten Token dasselbe wie für einen gültigen.
+- **Drosseln**: Code anfordern 20/h je Adresse und 5/h je Freigabe (kein Fluten des Postfachs über
+  einen weitergeleiteten Link), Bestätigen 30/h je Adresse (`src/throttle`, `rate_limit_attempts`).
+- **Nur lesen, in der Datenbank**: Die Gastrouten setzen keinen Kontorahmen; jede Transaktion legt
+  die Gastsitzung vor (`prove_share()`), die Funktion prüft Sitzung, Widerruf, Ablauf, Leerlauf
+  (30 Tage) und aktives Besitzerkonto. `row_security_account()` bleibt dabei leer, also greift
+  keine Schreibregel; nur die Regeln `share_read` (`FOR SELECT`) öffnen die Zeilen des Besitzers,
+  je Bereich (`row_security_share_owner()`), dazu von `user_settings` nur Währung und
+  Preisführer. Gutscheine, Lagerorte, Preisalarme, Anleitungen, Zugangsdaten, Haushalt und
+  `users` haben keine solche Regel. `prove_account()` löscht einen Freigabe-Nachweis und
+  umgekehrt; die Prüfung vor dem COMMIT verlangt genau die nachgewiesene Freigabe.
+- **Eigene Projektionen**: Jeder Bereich hat eigene Felder (`src/shares/views.ts`): keine Lagerorte,
+  Notizen, Bezugsquellen, Konten- oder Haushaltsdaten; Kaufpreise, Einstand und Gewinn nur mit
+  „Kaufpreise zeigen“. Eine Freigabe zeigt nur das eigene Konto, keine Unterkonten.
+- **Sofortiges Ende**: Widerruf löscht Gastsitzungen und Code; Ablauf und Widerruf antworten bei
+  der nächsten Anfrage mit 410, eine unbekannte Sitzung mit 401.
+- **Browser**: Cookie `__Host-bim.share` (httpOnly, SameSite=Strict, Secure, endet mit der
+  Freigabe); er zählt für die Herkunftsprüfung wie die Sitzung. Die Gastseite ist eine eigene
+  Seite ohne Bedienelemente der App, ohne Inline-Skript (CSP und Trusted Types wie die App),
+  mit `Referrer-Policy: no-referrer`; der Token verlässt die Adresszeile beim Laden.
+- **App**: `Authorization: Share <guest_token>`; die Übergabe aus dem Browser nennt das Paket der
+  App fest (`intent://…;package=ch.brickinventoryapp`), damit keine andere App den Link bekommt.
+- **Ohne Mailserver keine Freigabe**: Der Code hätte keinen zweiten Weg zum Gast.
+- Tests: `shares-db` (Ablauf, Drosseln, Ansichten, Isolation in der Datenbank, nur lesen),
+  `shares-browser` (Gastseite, Übergabe an die App, Besitzerseite).
+
 ## Betrieb
 
 - App und Jobs verbinden sich als Laufzeitrolle `brickinventory_app` ohne
@@ -923,6 +963,18 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 „Daten auf dem Gerät“. Eine Änderung dieser Entscheidung gehört hierher.
 
 ## Bekannte Restrisiken
+
+- **Freigabe: Link und Postfach**: Wer den Link hat und das Postfach der eingeladenen Person
+  mitliest (weitergeleitete Mail samt Code, geteiltes Postfach, übernommenes Konto), sieht die
+  freigegebenen Bereiche bis zum Widerruf oder Ablauf. Das Zugriffsprotokoll und „Geräte“ in der
+  Liste zeigen dem Besitzer neue Geräte; die Freigabe wirkt nur lesend.
+- **Freigabe: Server im Internet**: Damit Gäste von aussen öffnen können, muss der Server unter
+  `APP_BASE_URL` aus dem Internet erreichbar sein. Damit sind auch Anmeldung und API von dort
+  erreichbar; die Drosseln, der zweite Faktor und `TRUST_PROXY` (Betrieb) gelten dann ohne LAN als
+  Schutz davor.
+- **Freigabe: Code offline**: Wer die Datenbank liest, kann einen achtstelligen Code aus seinem
+  Hash in Sekunden erraten; er gilt aber nur 15 Minuten und braucht den Token, den die Datenbank
+  ebenfalls nur gehasht kennt.
 
 - **Erste Kopplung des Wurzelzertifikats**: Wer `/ca.crt` bei der ersten
   Installation auf einem Gerät abfängt, kann eine eigene Wurzel unterschieben.

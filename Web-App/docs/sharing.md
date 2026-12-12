@@ -1,0 +1,98 @@
+# Freigaben zum Ansehen
+
+Ein Konto lädt eine Person ohne Konto per E-Mail ein. Sie sieht ausgewählte Bereiche der eigenen
+Sammlung und kann nichts ändern. Code: `src/shares/`, Migration `0156-shares.sql`, Vertrag
+`src/contract/shares.ts`, Gastseite `public/share.html` mit `public/js/share-main.js`, Besitzerseite
+`public/js/shares.js` (Menü → Freigaben). Bedrohungsmodell: `docs/SICHERHEIT.md` (Abschnitt
+„Freigaben zum Ansehen“).
+
+## Ablauf
+
+1. Das Konto legt eine Freigabe an: E-Mail, Name der Person, angezeigter eigener Name, Bereiche
+   (`sets`, `parts`, `minifigs`, `wanted`, `finances`), „Kaufpreise zeigen“ (Vorgabe an),
+   Gültigkeit (Vorgabe 90 Tage, höchstens 365). Gutscheine gibt es nicht als Bereich.
+   Ohne Mailserver und `APP_BASE_URL` (`mailReady`) ist das Anlegen gesperrt (503
+   `share_mail_not_ready`): Der Code erreicht den Gast nur per Mail.
+2. Der Server mailt den Link. Er speichert nur den SHA-256 des Tokens; „Erneut senden“ erzeugt
+   deshalb einen neuen Token, der alte Link gilt dann nicht mehr. Schon bestätigte Geräte bleiben.
+3. Der Gast öffnet den Link. Die Seite liest den Token aus dem Fragment, nimmt ihn aus der
+   Adresszeile und schickt ihn per POST. `GET /share` verbraucht nichts (Mail-Scanner).
+4. `POST /api/v2/share/open` mailt einen achtstelligen Code (15 Minuten, fünf Versuche) an die
+   eingeladene Adresse. Die Antwort ist immer `{ sent: true }`; nur ein bekannter Token einer
+   widerrufenen oder abgelaufenen Freigabe bekommt 410.
+5. `POST /api/v2/share/confirm` mit Token und Code öffnet eine Gastsitzung: im Browser ein Cookie
+   `__Host-bim.share` (httpOnly, SameSite=Strict, Secure; ohne TLS `bim.share`), in der App ein
+   `guest_token`.
+6. Die Lese-Routen unter `/api/v2/share/…` laufen unter dem Freigabe-Nachweis der Datenbank
+   (`prove_share()`): nur `SELECT`, nur die Zeilen der freigegebenen Bereiche, nie Gutscheine.
+
+Widerruf löscht Gastsitzungen und offenen Code; ein abgelaufener oder widerrufener Link und jede
+Gastsitzung antworten sofort mit 401/410. Verlängern gilt ab heute und weckt bestätigte Geräte
+wieder auf. Eine Gastsitzung endet nach 30 Tagen ohne Nutzung.
+
+## API
+
+Besitzer (angemeldet, Sitzung oder Token):
+
+| Route | Wirkung |
+|---|---|
+| `GET /api/v2/shares` | `{ mail_ready, shares: Share[] }`; je Freigabe Status (`active`/`expired`/`revoked`), zuletzt geöffnet, Geräte, letzte Zugriffe (`code_sent`/`confirmed`/`opened`, `web`/`app`) |
+| `POST /api/v2/shares` | `{ email, invitee_name, owner_name?, views[], show_purchase_prices?, valid_days?, language? }` → `{ share }`, mailt den Link |
+| `POST /api/v2/shares/:id/extend` | `{ valid_days? }` (Vorgabe 90) → `{ share }` |
+| `POST /api/v2/shares/:id/revoke` | → `{ share }` |
+| `POST /api/v2/shares/:id/resend` | neuer Token, neue Mail → `{ share }` |
+
+Gast (ohne Konto; offen am Eingang, `PUBLIC_ROUTES`):
+
+| Route | Wirkung |
+|---|---|
+| `POST /api/v2/share/open` | `{ token, client? }` → `{ sent: true }`; gedrosselt je Adresse (20/h) und je Freigabe (5/h) |
+| `POST /api/v2/share/confirm` | `{ token, code, client? }` → `{ share, guest_token? }`; `guest_token` nur bei `client: "app"`, sonst Cookie; gedrosselt je Adresse (30/h) |
+| `POST /api/v2/share/logout` | beendet die Gastsitzung dieses Geräts |
+| `GET /api/v2/share/info` | `{ share: { owner_name, views, show_purchase_prices, expires_at } }`, zählt als „geöffnet“ |
+| `GET /api/v2/share/sets` · `parts` · `minifigs` · `wanted` | eigene Projektionen, `search`, `page`, `page_size`; ein nicht freigegebener Bereich ist 403 `share_view_not_allowed` |
+| `GET /api/v2/share/finances` | Marktwert, Verlauf, Sets mit Marktpreis; Kaufpreise, Einstand und Gewinn nur bei „Kaufpreise zeigen“, sonst `null` |
+
+Die App schickt die Gastsitzung als `Authorization: Share <guest_token>`. Bilder (`/images/…`,
+`/api/v2/img-proxy`) nehmen Cookie und Kopfzeile ebenso. Fehlercodes: `share_revoked`,
+`share_expired` (410), `share_session_invalid` (401), `share_code_invalid` (400),
+`share_view_not_allowed` (403), `too_many_requests` (429).
+
+## Link und Übergabe an die App
+
+Link in der Einladung:
+
+```
+https://<APP_BASE_URL-Host>/share#t=<token>[&fp=<fingerabdruck>]
+```
+
+- `t`: 32 Zufallsbytes, base64url (43 Zeichen).
+- `fp`: nur bei einer internen CA (`CA_CERTIFICATE`) und `https`-Basis, wie `fp` im QR-Code der
+  Kopplung: Base64 des SHA-256 über den öffentlichen Schlüssel (SPKI) der Wurzel,
+  prozentkodiert (`encodeURIComponent`). Mit öffentlichem Zertifikat fehlt `fp`, die App vertraut
+  dann dem System. Für die App gelten die Regeln der QR-Kopplung (AS-2): kein Pin ohne Bestätigung;
+  ist die Kette öffentlich gültig, muss `fp` zu ihr passen.
+
+Auf Android bietet die Gastseite vor dem Code-Schritt „In der App öffnen“ an, mit genau diesem
+Verweis (Paket der Release-App `ch.brickinventoryapp`):
+
+```
+intent://<host[:port]>/share#t=<token>[&fp=<fp>]#Intent;scheme=https;package=ch.brickinventoryapp;S.browser_fallback_url=<encodeURIComponent(https://<host[:port]>/share#t=<token>[&fp=<fp>]&web=1)>;end
+```
+
+- Android baut daraus ein `ACTION_VIEW` mit den Daten
+  `https://<host[:port]>/share#t=<token>[&fp=<fp>]` und dem festen Paket; nur die echte App kann es
+  empfangen. Das Ende des Datenteils erkennt `Intent.parseUri` am letzten `#`, deshalb ist die
+  Rückfall-Adresse vollständig prozentkodiert (kein `#` nach `#Intent;`).
+- Ist die App nicht installiert, öffnet Chrome `S.browser_fallback_url`; `web=1` sagt der Seite,
+  die App nicht erneut anzubieten. Der Gast bleibt in der Web-Ansicht.
+- Die App braucht dafür einen Intent-Filter `ACTION_VIEW`, Kategorien `DEFAULT` und `BROWSABLE`,
+  `scheme="https"`, `host="*"`, `pathPrefix="/share"`, ohne `autoVerify` (der Host ist bei jeder
+  Installation ein anderer; ab Android 12 öffnen unverifizierte Web-Links ohnehin im Browser,
+  nur der Verweis mit Paket erreicht die App).
+- In der App: Token und `fp` aus dem Fragment lesen, Server = Schema, Host und Port der Daten-URL.
+  Dann `POST /api/v2/share/open` mit `client: "app"`, Code-Eingabe, `POST /api/v2/share/confirm`
+  mit `client: "app"`; den `guest_token` verschlüsselt ablegen (wie den Anmelde-Token), Daten nur im
+  Speicher halten. 401/410 entfernen die Freigabe in der App mit Hinweis.
+
+Eine Debug-App (`ch.brickinventoryapp.debug`) bekommt die Übergabe nicht; sie öffnet Links von Hand.

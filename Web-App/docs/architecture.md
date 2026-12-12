@@ -125,7 +125,10 @@ mit Kontodaten sieht die Laufzeitrolle nur Zeilen des Kontos, das die Datenbank 
 dieser Transaktion selbst nachgewiesen hat (Migration 0150), und dessen direkten
 Unterkonten; Zugangsdaten (Passkeys, zweiter Faktor, Tokens, Geräteschlüssel) nur
 das Konto selbst. Eingeschleustes SQL wählt kein anderes Konto: Es bräuchte den
-Klartext einer gültigen Sitzung oder eines Tokens. Ohne Zeilenschutz sind `users`, `admin_log`, `rate_limit_attempts`,
+Klartext einer gültigen Sitzung oder eines Tokens. Der Gast einer Freigabe weist
+statt eines Kontos seine Gastsitzung nach (`prove_share`, Migration 0156): Dann
+bleibt `row_security_account()` leer, und nur die Regeln `share_read` (nur
+`SELECT`, je Bereich) öffnen die Zeilen des Besitzers ([`sharing.md`](sharing.md)). Ohne Zeilenschutz sind `users`, `admin_log`, `rate_limit_attempts`,
 `global_settings`, Kataloge und Zwischenspeicher; dort schützen der Filter im
 Repository und die Rechte der Rolle (`postgres/app-role.sh`: kein `password_hash`,
 keine `user_sessions`). Die Systemrolle (`BYPASSRLS`) sieht alles; was im
@@ -184,6 +187,7 @@ Transaktionen, Zeilentypen, SQL-Helfer ohne Tabelle). dependency-cruiser hält d
 | `src/parts` | `parts_catalog_pending`, `parts_summary`, `parts_summary_state`, `parts_version_user` |
 | `src/wanted` | `wanted` |
 | `src/vouchers` | `voucher_balance_throttle`, `vouchers`, `pdf_tickets` |
+| `src/shares` | `shares`, `share_codes`, `share_sessions`, `share_access_log` |
 
 ## API-Vertrag
 
@@ -239,7 +243,8 @@ bräche dort etwas:
 
 ## Oberfläche
 
-`public/` ist eine Seite (`index.html`) mit einem Bündel: `scripts/build-frontend.js`
+`public/` ist eine Seite (`index.html`) mit einem Bündel (dazu die Gastseite einer Freigabe,
+`share.html`, mit eigenem kleinem Bündel `js/share.bundle.js` aus `js/share-main.js`): `scripts/build-frontend.js`
 (esbuild) baut aus `public/js/main.js` `public/js/app.bundle.js` (ein Erzeugnis, nicht
 in git). Ausserhalb des Bündels laufen nur `theme-boot.js`, die Wörterbücher in
 `public/locales/`, `pdfjs-boot.js` und `logviewer.js`.
