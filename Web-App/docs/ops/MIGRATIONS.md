@@ -51,6 +51,28 @@ spielen nur die jüngeren ein; bestehende brauchen nur die Dateien ab ihrem Stan
 `test/schema-base-db.test.js` hält die Regel: Fehlen dürfen nur Dateien vor dem
 Stichtag, und das Abbild muss ihn enthalten.
 
+## Zwei Schema-Abbilder
+
+Beide Dateien entstehen mit einem Befehl aus einer frisch aufgebauten Datenbank
+(`npm run build && npm run schema:snapshot`, `scripts/schema-snapshot.js`) und
+werden nie von Hand bearbeitet:
+
+| Datei | Wozu | Woraus | Geprüft durch |
+|---|---|---|---|
+| `db/base.sql` | wird geladen: eine leere Datenbank bekommt daraus ihr Schema bis zum Stichtag, danach laufen nur jüngere Migrationen | `pg_dump` (Schema und Startzeilen, ohne Rechte) | `schema-base-db` (Text gleich der Ausgabe, lückenlose Folge, Stichtag enthalten), `base-grants-db` (gleiche Rechte, Policies und Startzeilen wie eine Datenbank, die die Migrationen einzeln durchlief) |
+| `db/schema-snapshot.sql` | wird nur gelesen: das ganze Schema nach allen Migrationen an einer Stelle, für Durchsicht und Diff | Katalogabfragen (`schemaText`), unabhängig von der `pg_dump`-Version | `schema-fresh-db` („shows the schema that results“) |
+
+Eine neue Migration ändert also `schema-snapshot.sql` (sonst ist `schema-fresh-db`
+rot), aber nicht `base.sql`: das rückt nur beim jährlichen Abschneiden nach.
+
+Der Textvergleich von `base.sql` läuft nur mit dem `pg_dump` derselben
+Hauptversion, die im Kopf der Datei steht, weil `pg_dump` je Hauptversion anders
+schreibt; sonst überspringt `schema-base-db` ihn mit Grund. Die CI hat `pg_dump`
+18 (`.github/scripts/pg-client.sh`), `base.sql` stammt noch aus `pg_dump` 16:
+In der CI prüft deshalb `base-grants-db` den Inhalt, den Text vergleicht nur ein
+lokaler Lauf mit Version 16. Beim nächsten Erzeugen gehört `base.sql` mit
+`pg_dump` 18 geschrieben; dann vergleicht auch die CI den Text.
+
 ## Sicherung vor jeder Migration (automatisch)
 
 Bevor offene Migrationen laufen, kopiert `db/migrate.ts` (`secureUserData`) alle
