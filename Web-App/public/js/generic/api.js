@@ -167,7 +167,9 @@ export function stream(path, o) {
 export function errorMessage(e) {
   const text = String(/** @type {{ message?: unknown } | null} */ (e)?.message ?? e ?? '');
   if (
-    /failed to fetch|networkerror|load failed|network request failed/i.test(text) ||
+    // Whole messages of the browsers (Chrome, Firefox, Safari, React Native), not parts: an own message such as
+    // "Download failed" would otherwise read as "no connection".
+    /^(?:failed to fetch|networkerror\b|load failed$|network request failed$)/i.test(text) ||
     (typeof navigator !== 'undefined' && navigator.onLine === false)
   )
     return tRaw('api.unreachable');
