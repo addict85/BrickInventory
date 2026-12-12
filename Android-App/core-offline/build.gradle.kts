@@ -50,6 +50,8 @@ dependencies {
 
     testFixturesImplementation(libs.androidx.room.runtime)
     testFixturesImplementation(libs.kotlinx.coroutines.android)
+    // EncryptedRoom opens the stock under the store key, as the app does.
+    testFixturesImplementation(project(":core-security"))
     // The tests build server responses as core-data maps them; the store itself does not know them.
     testImplementation(project(":core-contract"))
     testImplementation(testFixtures(project(":core-contract")))

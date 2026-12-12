@@ -21,6 +21,14 @@ android {
 
     // The Robolectric tests read the resources.
     testOptions.unitTests.isIncludeAndroidResources = true
+    // The outbox on the encrypted stock with a real socket (android.yml, job device-tests): Robolectric
+    // runs Room on the host's plain SQLite (OutboxOnTheDeviceTest).
+    defaultConfig.testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    testOptions.managedDevices.allDevices.create("pixel6Api34", com.android.build.api.dsl.ManagedVirtualDevice::class.java) {
+        device = "Pixel 6"
+        apiLevel = 34
+        systemImageSource = "aosp-atd"
+    }
 }
 
 dependencies {
@@ -66,6 +74,11 @@ dependencies {
     testFixturesImplementation(testFixtures(project(":core-contract")))
     testFixturesImplementation(project(":core-security"))
     testFixturesImplementation(libs.kotlinx.coroutines.android)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    // The encrypted stock as the app opens it, and server answers in wire format.
+    androidTestImplementation(testFixtures(project(":core-offline")))
+    androidTestImplementation(testFixtures(project(":core-contract")))
     testFixturesApi(libs.bundles.unit.tests)
     testFixturesApi(libs.retrofit)
     testFixturesApi(libs.retrofit.kotlinx.serialization)
