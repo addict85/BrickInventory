@@ -165,12 +165,14 @@ const BUILD_INPUTS = [
   'public/locales',
   'public/i18n.js',
   'public/index.html',
+  'public/share.html',
   'scripts/build-ts.js',
   'scripts/build-frontend.js',
   'package-lock.json',
 ];
 const BUILD_STAMP = path.join(ROOT, 'dist', '.test-build-hash');
 const BUNDLE = path.join(ROOT, 'public', 'js', 'app.bundle.js');
+const SHARE_BUNDLE = path.join(ROOT, 'public', 'js', 'share.bundle.js');
 const CHUNKS = path.join(ROOT, 'public', 'js', 'chunks');
 
 /**
@@ -198,7 +200,7 @@ function buildHash() {
     if (entries === undefined || abs === CHUNKS) return;
     if (entries) {
       for (const e of entries.sort()) if (!e.startsWith('.') && e !== 'node_modules') add(path.join(rel, e));
-    } else if (abs !== BUNDLE && !abs.startsWith(`${BUNDLE}.`)) {
+    } else if (abs !== BUNDLE && abs !== SHARE_BUNDLE && !abs.startsWith(`${BUNDLE}.`)) {
       hash.update(`${rel}\0`).update(fs.readFileSync(abs)).update('\0');
     }
   };
@@ -215,7 +217,7 @@ function buildUnlessUnchanged() {
   } catch {
     // no stamp yet: build
   }
-  if (have === want && fs.existsSync(BUNDLE)) {
+  if (have === want && fs.existsSync(BUNDLE) && fs.existsSync(SHARE_BUNDLE)) {
     console.log('[test-run] sources unchanged since the last build, dist/ and bundle reused');
     return;
   }

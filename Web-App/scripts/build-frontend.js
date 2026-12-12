@@ -28,6 +28,9 @@ const OUT_REL = 'js/app.bundle.js';
 const CHUNKS_REL = 'js/chunks';
 /** Entries of those parts: what they import belongs to the module graph as much as main.js's imports. */
 const PART_ENTRIES = ['admin-entry.js', 'setup-entry.js'];
+/** The guest page of a share (public/share.html): its own small bundle, none of the app's views. */
+const SHARE_ENTRY = 'js/share-main.js';
+const SHARE_OUT_REL = 'js/share.bundle.js';
 /** The single-file bundle for jsdom, which runs no ES modules; import() is inlined there. */
 const TEST_BUNDLE = path.join(ROOT, 'dist', 'ui-test', 'app.bundle.js');
 
@@ -43,6 +46,8 @@ const STANDALONE = new Set([
   'main.js', // the entry point itself
   ...PART_ENTRIES,
   path.basename(OUT_REL),
+  path.basename(SHARE_ENTRY),
+  path.basename(SHARE_OUT_REL),
 ]);
 
 /**
@@ -144,7 +149,15 @@ const COMPONENTS = [
 ];
 
 /** Outside the app modules: entry point, bundle and the standalone scripts without relation to the bundle. */
-const NO_APP_MODULE = new Set(['main.js', ...PART_ENTRIES, path.basename(OUT_REL), 'logviewer.js', 'pdfjs-boot.js']);
+const NO_APP_MODULE = new Set([
+  'main.js',
+  ...PART_ENTRIES,
+  path.basename(OUT_REL),
+  path.basename(SHARE_ENTRY),
+  path.basename(SHARE_OUT_REL),
+  'logviewer.js',
+  'pdfjs-boot.js',
+]);
 
 /** Whether a file name under public/js is a module of the UI (core, generic, components, views). */
 const isAppModule = (/** @type {string} */ f) => f.endsWith('.js') && !NO_APP_MODULE.has(f);
@@ -167,7 +180,7 @@ function checkComplete() {
   }
   // Transitively from main.js: a part's modules hang off its entry, which main.js loads with import().
   const imported = new Set();
-  const pending = [path.basename(ENTRY)];
+  const pending = [path.basename(ENTRY), path.basename(SHARE_ENTRY)];
   while (pending.length) {
     const f = /** @type {string} */ (pending.pop());
     if (imported.has(f) || !fs.existsSync(path.join(PUBLIC, 'js', f))) continue;
@@ -212,7 +225,7 @@ function checkActions() {
   const own = new Set(['loadLogs', 'renderLogs', 'toggleAuto', 'toggleLevel']);
   const named = new Set();
   const registered = new Set();
-  for (const f of ['index.html', ...appModule().map(m => `js/${m}`)]) {
+  for (const f of ['index.html', 'share.html', ...appModule().map(m => `js/${m}`), SHARE_ENTRY]) {
     const s = fs
       .readFileSync(path.join(PUBLIC, f), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -242,11 +255,11 @@ function checkNoInlineStyle() {
 }
 
 /** @param {string[]} args */
-function esbuild(args) {
+function esbuild(args, entry = ENTRY) {
   // Local esbuild instead of npx — see the reasoning in scripts/build-ts.js.
   const local = path.join(ROOT, 'node_modules', '.bin', process.platform === 'win32' ? 'esbuild.cmd' : 'esbuild');
   const [cmd, prefix] = fs.existsSync(local) ? [local, []] : ['npx', ['--yes', `esbuild@${ESBUILD_VERSION}`]];
-  execFileSync(cmd, [...prefix, path.join(PUBLIC, ENTRY), '--bundle', '--charset=utf8', ...args], {
+  execFileSync(cmd, [...prefix, path.join(PUBLIC, entry), '--bundle', '--charset=utf8', ...args], {
     stdio: ['ignore', 'ignore', 'inherit'],
   });
 }
@@ -288,6 +301,8 @@ function buildDelivery(jsDir = path.join(PUBLIC, 'js')) {
     for (const f of fresh) fs.renameSync(path.join(temp, path.basename(CHUNKS_REL), f), path.join(chunksDir, f));
     fs.renameSync(path.join(temp, path.basename(OUT_REL)), path.join(jsDir, path.basename(OUT_REL)));
     for (const f of fs.readdirSync(chunksDir)) if (!fresh.includes(f)) fs.rmSync(path.join(chunksDir, f));
+    esbuild(['--format=esm', '--minify', `--outfile=${path.join(temp, path.basename(SHARE_OUT_REL))}`], SHARE_ENTRY);
+    fs.renameSync(path.join(temp, path.basename(SHARE_OUT_REL)), path.join(jsDir, path.basename(SHARE_OUT_REL)));
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });
   }
@@ -319,11 +334,12 @@ function newestSource() {
   const files = [
     ...fs
       .readdirSync(path.join(PUBLIC, 'js'))
-      .filter(f => f.endsWith('.js') && f !== path.basename(OUT_REL))
+      .filter(f => f.endsWith('.js') && f !== path.basename(OUT_REL) && f !== path.basename(SHARE_OUT_REL))
       .map(f => path.join(PUBLIC, 'js', f)),
     ...fs.readdirSync(path.join(PUBLIC, 'locales')).map(f => path.join(PUBLIC, 'locales', f)),
     path.join(PUBLIC, 'i18n.js'),
     path.join(PUBLIC, 'index.html'),
+    path.join(PUBLIC, 'share.html'),
     __filename,
   ];
   return Math.max(...files.map(f => fs.statSync(f).mtimeMs));
@@ -350,7 +366,8 @@ function placeBundleSafe(outAbs = TEST_BUNDLE) {
 /** The delivered bundle, rebuilt only when a source is newer; true if a build happened. */
 function placeDeliverySafe() {
   const entry = path.join(PUBLIC, OUT_REL);
-  if (fs.existsSync(entry) && fs.statSync(entry).mtimeMs >= newestSource()) return false;
+  const fresh = (/** @type {string} */ f) => fs.existsSync(f) && fs.statSync(f).mtimeMs >= newestSource();
+  if (fresh(entry) && fresh(path.join(PUBLIC, SHARE_OUT_REL))) return false;
   buildDelivery();
   return true;
 }
