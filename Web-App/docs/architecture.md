@@ -258,22 +258,25 @@ Der Papierkorb speichert die Art eines Eintrags als `set`, `teil` oder `figur`
 (android-v2026.11.30) vergleicht diese Werte (`TrashMappings.kt`). Englisch werden
 sie in drei Schritten; gespeicherte Zeilen bleiben in jedem Schritt gültig.
 
-1. **Jetzt (API-Version 2):** Der Vertrag kennt beide Schreibweisen
+1. **Server (umgesetzt, API-Version 2):** Der Vertrag kennt beide Schreibweisen
    (`TrashKind` in `src/contract/inventory.ts`). Der Server antwortet mit `part`
    und `minifig`, wenn der Client `X-App-Api` ab `ENGLISH_TRASH_KINDS_FROM` (3)
    sendet, sonst mit den gespeicherten Werten (`kindForClient()` in
    `src/inventory/trash.ts`, `GET /api/v2/trash` und das Wiederherstellen).
    Die Oberfläche versteht beide (`ICON` in `public/js/components/trash.js`).
    Geprüft: `test/trash-kinds-db.test.js`.
-2. **Nächste App-Fassung:** Die App liest beide Schreibweisen und sendet
-   `X-App-Api: 3` (`APP_API_VERSION` in `ApiVersion.kt`, `TRASH_KINDS` in
-   `TrashMappings.kt`). Ab da bekommt sie Englisch.
-3. **Wenn `API_MIN_APP` auf 3 steigt** (die Fassung aus Schritt 2 ist die älteste,
-   die noch arbeiten darf): `kindForClient()` antwortet immer englisch, auch dem
-   Browser; `teil` und `figur` fallen aus dem Vertrag. Eine Migration schreibt
-   dann `trash.type` um und ersetzt den CHECK; bis dahin übersetzt der Server
-   nur auf der Leitung. Weil Einträge nach 30 Tagen verfallen, betrifft sie nur
-   die Zeilen des letzten Monats.
+2. **App (umgesetzt, nächste App-Fassung):** Die App liest beide Schreibweisen
+   (`TRASH_KINDS` in `TrashMappings.kt`, geprüft in `TrashLabelTest`) und sendet
+   `X-App-Api: 3` (`APP_API_VERSION` in `ApiVersion.kt`); ab da bekommt sie Englisch.
+   Mit einem Server, der noch API-Version 2 meldet, arbeitet sie weiter: Den Hinweis
+   „Server zu alt“ misst sie an `SERVER_API_MIN` (2), nicht an der eigenen Version
+   (`ApiVersionTest`).
+3. **Offen: wenn `API_MIN_APP` auf 3 steigt** (die Fassung aus Schritt 2 ist
+   veröffentlicht und die älteste, die noch arbeiten darf): `kindForClient()`
+   antwortet immer englisch, auch dem Browser; `teil` und `figur` fallen aus dem
+   Vertrag. Eine Migration schreibt dann `trash.type` um und ersetzt den CHECK;
+   bis dahin übersetzt der Server nur auf der Leitung. Weil Einträge nach 30 Tagen
+   verfallen, betrifft sie nur die Zeilen des letzten Monats.
 
 ## Deutsche Namen, die bleiben
 
