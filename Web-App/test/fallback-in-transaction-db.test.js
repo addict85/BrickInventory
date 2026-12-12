@@ -10,7 +10,7 @@
  *   (25P02 instead of 22003, the cleanup ran into the dead transaction).
  *   Only the old catch, guard active → green: the guard alone carries.
  * - error.ts: in checkFallbackInTransaction the first line replaced by `return;`
- *   → red: “a database error goes on” and “outside the
+ *   → red: “a database error propagates” and “outside the
  *   database it throws in tests”.
  * - db/transaction.ts: `fromSavepointCaught.add(e)` removed → red:
  *   “behind a savepoint the substitute applies”.

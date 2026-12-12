@@ -53,6 +53,16 @@ wählbaren `O=` des Subjekts. Andere Hosts prüft nur die System-CA-Liste.
 Nutzerinstallierte CAs zählen nur, wenn der Nutzer das in den Einstellungen
 ausdrücklich einschaltet.
 
+**Gerätegebundenes Token.** Nach jeder Anmeldung erzeugt die App einen eigenen Anfrageschlüssel im Keystore
+(EC P-256, TEE, nicht exportierbar, ohne Nutzerauthentisierung) und hinterlegt ihn mit Key Attestation am Server
+(`RequestBindingImpl`). Ab dann signiert der Wächter jede Anfrage mit Token in der Kopfzeile `X-Request-Proof`:
+Methode, Pfad mit Abfrage, Zeit, Nonce, SHA-256 des gesendeten Rumpfs (auch Multipart) und des Tokens
+(`network/util/RequestProof.kt`). Ein Token aus einer Sicherung oder einem Proxy-Protokoll nützt ohne den Schlüssel
+nichts, auch nicht zum Tauschen. TEE statt StrongBox, weil jede Anfrage signiert wird; ohne Entsperr-Bedingung,
+weil Ausgang, Widget und Preisalarm auch bei gesperrtem Gerät senden. Abmelden löscht den Schlüssel. Zugänge aus
+älteren App-Fassungen bleiben ungebunden, bis zur nächsten Anmeldung (`docs/SICHERHEIT.md`, „Gerätegebundene
+App-Tokens“).
+
 **Logcat.** Die App schreibt nur über `network/util/AppLog.kt`, und das nur im
 Debug-Build; dort zeigt der Netzmitschnitt Anfrage- und Statuszeile, nie Rümpfe,
 und schwärzt `Authorization`, `Cookie` und `Set-Cookie`. R8 entfernt im Release
@@ -99,7 +109,7 @@ Herunterladen gibt es nur für Anleitungen, nicht für Gutscheine (der
 Druckdialog kann „Als PDF speichern“).
 
 **Abmelden:** Token, Bestand samt Kennzahlen und Ausgang, Vorschauen, beide
-Bildcaches, PDFs, Widget-Zahlen und alle Meldungen der App sind danach
+Bildcaches, PDFs, Widget-Zahlen, Absturzberichte und alle Meldungen der App sind danach
 weg, die Marke des Preisalarms ebenfalls. Zuletzt erneuert `StoreKey` den
 Schlüssel (Datei und Keystore-Alias neu): Was mit dem alten verschlüsselt war, auch
 gelöschte Reste auf dem Flash, ist nicht mehr lesbar. `LogoutCleansEverythingTest`
@@ -109,7 +119,15 @@ prüft das ausgeführt.
 Widget und Ausgang arbeiten im Hintergrund nur in einem Prozess, der seit dem letzten
 Entsperren läuft; ein bei gesperrtem Gerät neu gestarteter wartet bis zum Entsperren
 (`readToken`, Rückzug von WorkManager). Abgefedert ist der Rest durch die Rotation mit
-Wiederverwendungserkennung am Server und die harte Höchstdauer von 180 Tagen.
+Wiederverwendungserkennung am Server und die harte Höchstdauer von 90 Tagen.
+
+**Ausnahme ohne Displaysperre:** Android 12–14 verweigert `setUnlockedDeviceRequired`
+auf einem Gerät ohne Displaysperre („System error“). Dort erzeugt `KeystoreTokenVault`
+den Schlüssel ohne diese Bedingung; sonst könnte sich niemand ohne Sperre anmelden. Ein
+solches Gerät ist nie gesperrt, die Bedingung schützte dort also nichts, doch der Token
+liegt damit unter einem schwächeren Schlüssel. Die Einstellungen (App-Sperre) sagen das
+auf einem Gerät ohne Sperre. Wird später eine Sperre eingerichtet, schreibt die App unter
+dem strengen Alias (Endung `_sperre`) neu. Mit Displaysperre bleibt ein Fehler ein Fehler.
 
 **Pins und Nutzer-CA-Schalter verschlüsselt:** Sie liegen in `design_spiegel.xml`
 als `TrustCipher` (AES-GCM, an den Namen des Eintrags gebunden) unter einem
@@ -119,6 +137,14 @@ gilt als „kein Pin“ bzw. „Schalter aus“; der Nutzer bestätigt dann neu.
 älterer Fassungen wird einmal übernommen und gelöscht, später auftauchender nur
 gelöscht (`TrustEncryptedTest`). Wer Code mit der UID der App ausführt,
 kann den Keystore weiterhin benutzen wie die App.
+
+**Absturzberichte im Klartext, ohne Meldungstexte:** `CrashRecorder` schreibt die letzten drei
+Abstürze nach `noBackupFilesDir/crashes`, damit jemand ohne adb einen Bericht lesen und selbst
+teilen kann. Der Handler läuft vor Hilt und vor dem Keystore; ein Absturz genau dort soll
+noch aufgezeichnet werden, deshalb keine Verschlüsselung mit `StoreCipher`. Dafür enthält
+der Bericht nur Klassen und Aufrufstellen, keine Texte der Ausnahmen (sie können Serverantworten,
+Namen oder Setnummern tragen), und das Abmelden löscht ihn (`CrashRecorderTest`,
+`LogoutCleansEverythingTest`).
 
 **Kein Selbst-Update:** Die App kommt über Google Play und aktualisiert sich dort.
 Sie lädt und installiert selbst keine APK und verlangt `REQUEST_INSTALL_PACKAGES`

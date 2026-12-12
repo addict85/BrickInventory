@@ -96,7 +96,7 @@ export function buildMinifigsRouter(
     csvReceive.single('file'),
     async req => {
       if (!req.file) failDomain('invalid', 'no_file');
-      return await d.collection.runImport<CsvImportReport>(req.apiUser.user_id, 'figuren_csv', {
+      return await d.collection.runImport<CsvImportReport>(req.apiUser.user_id, 'minifigs_csv', {
         text: req.file.buffer.toString('utf-8'),
       });
     },

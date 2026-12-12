@@ -24,7 +24,8 @@ class AxesRoundTest {
 
     private fun history(vararg values: Double) = PriceChartView(
         values = listOf(PriceSeriesView("N", values.mapIndexed { i, w -> PricePointView("2026-0${i + 1}-01", Money.from(w)!!) })),
-        x = values.indices.map { "2026-0${it + 1}-01" })
+        x = values.indices.map { "2026-0${it + 1}-01" }
+    )
 
     @Test
     fun `value axis of the price history is on round values`() {
@@ -46,8 +47,10 @@ class AxesRoundTest {
     fun `large font labels the value axis briefly`() {
         val de = Locale.forLanguageTag("de-CH")
         val chf = CurrencyCode("CHF")
-        assertEquals(listOf("1.7k", "850", "12k"),
-            listOf(1712.4, 850.0, 12_400.0).map { axisAmount(Money.from(it)!!, chf, de, compact = true) })
+        assertEquals(
+            listOf("1.7k", "850", "12k"),
+            listOf(1712.4, 850.0, 12_400.0).map { axisAmount(Money.from(it)!!, chf, de, compact = true) }
+        )
         // Without compact, the amount stays written out in full.
         assertTrue(axisAmount(Money.from(1712.4)!!, chf, de).contains("CHF"))
     }

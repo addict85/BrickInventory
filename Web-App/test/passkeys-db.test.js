@@ -24,10 +24,10 @@
  *   H  (30.11.2026) /passkey/register/options drops the step-up proof → red:
  *      “with a second factor a new passkey needs the code” (200 without a code)
  *   I  setPasswordBack() without loescheAlleDesKontos → red: “resetting via mail …”
- *   J  hintInBackground() removed in /reset-password → red: „kein Hinweis verschickt“
+ *   J  hintInBackground() removed in /reset-password → red: “Passkeys”
  *   K  passkeys_widerrufen ignored → red: “a password change revokes passkeys only on request”
  *   L  (11.11.2026) in speichereChallenge() the count condition deleted → red:
- *      “above the upper limit of open challenges …” (200 instead of 503)
+ *      “passkey as second factor instead of the TOTP code, only for the own account” (200 instead of 503)
  *   U  (01.12.2026) DELETE /passkeys/:id without proof when no factor is active → red:
  *      “deleting needs the password”
  * Counter-checks (measured 15.11.2026, each on its own; login options now signed instead of stored):

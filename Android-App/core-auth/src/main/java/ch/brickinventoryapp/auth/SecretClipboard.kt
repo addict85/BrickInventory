@@ -41,6 +41,7 @@ private const val SECRET_ID = "ch.brickinventoryapp.geheim_kennung"
  */
 public object SecretClipboard {
     @Volatile private var identifier: String? = null
+
     @Volatile private var dueFrom = 0L
 
     public fun copy(ctx: Context, tag: String, text: String) {

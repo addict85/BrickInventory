@@ -58,7 +58,7 @@ test('third-party responses against their schema', { concurrency: 1 }, async t =
   await t.test('Rebrickable: a matching response arrives typed', async () => {
     const set = await withBody(
       { set_num: '10294-1', name: 'Titanic', year: 2021, theme_id: 721, num_parts: 9090 },
-      () => rb.holeSet('10294-1'),
+      () => rb.fetchSet('10294-1'),
     );
     assert.equal(set.name, 'Titanic');
     assert.equal(set.num_parts, 9090);
@@ -66,7 +66,7 @@ test('third-party responses against their schema', { concurrency: 1 }, async t =
 
   await t.test('Rebrickable: a response without set_num is an error', async () => {
     await assert.rejects(
-      withBody({ name: 'kaputt' }, () => rb.holeSet('10294-1')),
+      withBody({ name: 'kaputt' }, () => rb.fetchSet('10294-1')),
       /Rebrickable: unexpected response \(set_num/,
     );
   });

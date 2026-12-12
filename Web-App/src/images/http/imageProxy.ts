@@ -206,7 +206,7 @@ function unpacked(raw: Readable, enc: string, res: Response, url: string, expect
     dec.on('data', (c: Buffer) => {
       unpackedBytes += c.length;
       if (unpackedBytes > PROXY_CACHE_MAX_BYTES)
-        dec.destroy(new Error(`entpackt grösser als ${PROXY_CACHE_MAX_BYTES / 1024 / 1024} MB`));
+        dec.destroy(new Error(`unpacked larger than ${PROXY_CACHE_MAX_BYTES / 1024 / 1024} MB`));
     });
     // pipe() passes no error on: a cut-off or oversized compressed body would leave the response hanging.
     raw.on('error', e => dec.destroy(e));

@@ -5,7 +5,7 @@
  * and always delivered „no account“.
  *
  * Counter-check (measured 05.11.2026, bundle rebuilt): in importWantedCsv
- * again `selectedOwner()` without an identifier → red: „Zielkonto im Upload“
+ * again `selectedOwner()` without an identifier → red: “wishlist: CSV import into the selected account”
  * (owner_user_id was missing in the form).
  *
  * The same page at 1280 px: the account names fit into „Konto“, and the trash button of a wanted

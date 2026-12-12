@@ -105,7 +105,10 @@ class PdfZoomAnchorTest {
         val x = 900f                        // right in view
         val share = { (scroll + x - edge) / (width * z) }
         val start = share()
-        repeat(20) { scroll = zoomTargetX(scroll, x, edge.toFloat(), 1.08f); z *= 1.08f }
+        repeat(20) {
+            scroll = zoomTargetX(scroll, x, edge.toFloat(), 1.08f)
+        z *= 1.08f
+        }
         assert(abs(share() - start) * width * z <= 12f) {
             "under the finger lay ${"%.3f".format(start)} of the page width, afterwards ${"%.3f".format(share())}"
         }

@@ -90,8 +90,8 @@ export function partsPricesLatest(db: DbInterface, numbers: string[], colors: nu
   return db.all<CachedPriceRow & { part_number: string; color_id: number }>(
     `SELECT c.part_number, c.color_id, c.condition, c.avg_price, c.qty_avg_price, c.fetched_at
        FROM part_price_cache c
-       JOIN unnest($1::text[], $2::int[]) AS k(nr, farbe)
-         ON c.part_number = k.nr AND c.color_id = k.farbe
+       JOIN unnest($1::text[], $2::int[]) AS k(nr, color)
+         ON c.part_number = k.nr AND c.color_id = k.color
       WHERE c.currency_code = $3`,
     [numbers, colors, currency],
   );

@@ -44,8 +44,13 @@ import ch.brickinventoryapp.uiinventory.ui.quantityFromSet
 import coil3.ImageLoader
 
 @Composable
-internal fun ManualFigTile(fig: ManualMinifigView, serverUrl: String, imageLoader: ImageLoader,
-                  currency: CurrencyCode, onEdit: () -> Unit) {
+internal fun ManualFigTile(
+    fig: ManualMinifigView,
+    serverUrl: String,
+    imageLoader: ImageLoader,
+                  currency: CurrencyCode,
+    onEdit: () -> Unit
+) {
     // Thumbnail with a fallback to full resolution — see
     // util/ImageFallback.kt, rememberTileImageWithFallback().
     val (image, onImageError) =
@@ -71,8 +76,13 @@ internal fun ManualFigTile(fig: ManualMinifigView, serverUrl: String, imageLoade
 }
 
 @Composable
-public fun MinifigCard(fig: FigureView, serverUrl: String, imageLoader: ImageLoader,
-                onClick: (() -> Unit)? = null, picked: Boolean = false) {
+public fun MinifigCard(
+    fig: FigureView,
+    serverUrl: String,
+    imageLoader: ImageLoader,
+                onClick: (() -> Unit)? = null,
+    picked: Boolean = false
+) {
     val qty = fig.totalQuantity ?: fig.quantity
 
     Card(
@@ -98,10 +108,18 @@ public fun MinifigCard(fig: FigureView, serverUrl: String, imageLoader: ImageLoa
  * both would be constant.
  */
 @Composable
-internal fun MinifigTableRow(fig: FigureView, serverUrl: String, imageLoader: ImageLoader,
-                    onClick: (() -> Unit)? = null) {
+internal fun MinifigTableRow(
+    fig: FigureView,
+    serverUrl: String,
+    imageLoader: ImageLoader,
+                    onClick: (() -> Unit)? = null
+) {
     val (imageUrl, onError) = rememberTileImageWithFallback(
-        serverUrl, fig.imageLocal, fig.imageUrl, fullViaProxy = true)
+        serverUrl,
+        fig.imageLocal,
+        fig.imageUrl,
+        fullViaProxy = true
+    )
     TableRow(
         imageUrl = imageUrl,
         number = fig.figNumber,
@@ -146,10 +164,14 @@ private fun MinifigCardImage(fig: FigureView, serverUrl: String, imageLoader: Im
                 // The quantity badge: "×N" on a manually entered tile, "N×" on
                 // a tile from a set — the web app's rule (`man-tile` with
                 // `qbadge` ×N, `part-card` with `part-qty` N×).
-                Text(quantityFromSet(qty), Modifier.padding(horizontal = 5.dp, vertical = Spacing.hairline)
+                Text(
+                    quantityFromSet(qty),
+                    Modifier.padding(horizontal = 5.dp, vertical = Spacing.hairline)
                     .readAloudAs(quantity(qty)),
                     color = MaterialTheme.colorScheme.onPrimary,
-                    style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
         // Condition only for manually entered minifigures (ones taken over from sets have none
@@ -157,8 +179,10 @@ private fun MinifigCardImage(fig: FigureView, serverUrl: String, imageLoader: Im
         // the same for a figure from a child's set, and this list only loads
         // `source=set`. Without a household, `owners` is empty and OwnerBadges returns
         // right away. Column instead of Box: two badges stacked, not at the same point.
-        Column(Modifier.align(Alignment.BottomStart).padding(Spacing.tiny),
-            verticalArrangement = Arrangement.spacedBy(Spacing.hairline)) {
+        Column(
+            Modifier.align(Alignment.BottomStart).padding(Spacing.tiny),
+            verticalArrangement = Arrangement.spacedBy(Spacing.hairline)
+        ) {
             if (fig.source == Origin.MANUAL) ConditionBadges(fig.conditions, fig.condition)
             OwnerBadges(fig.owners)
         }
@@ -168,9 +192,13 @@ private fun MinifigCardImage(fig: FigureView, serverUrl: String, imageLoader: Im
                 shape = Shapes.brand,
                 modifier = Modifier.align(Alignment.TopStart).padding(Spacing.tiny)
             ) {
-                Text(stringResource(R.string.minifigs_manual_badge), Modifier.padding(horizontal = 5.dp, vertical = Spacing.hairline),
+                Text(
+                    stringResource(R.string.minifigs_manual_badge),
+                    Modifier.padding(horizontal = 5.dp, vertical = Spacing.hairline),
                     color = MaterialTheme.colorScheme.onTertiaryContainer,
-                    style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }
@@ -180,28 +208,42 @@ private fun MinifigCardImage(fig: FigureView, serverUrl: String, imageLoader: Im
 @Composable
 private fun MinifigCardTexts(fig: FigureView) {
     Column(Modifier.padding(Spacing.small), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-        Text(fig.figNumber, Modifier.readAloudAs(stringResource(R.string.cd_figure_number, fig.figNumber)),
+        Text(
+            fig.figNumber,
+            Modifier.readAloudAs(stringResource(R.string.cd_figure_number, fig.figNumber)),
             style = MaterialTheme.typography.bodySmall,
             // A number, not a link: primary blue is for what can be tapped.
-            color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.SemiBold
+        )
         // The number already stands above it; without a name, the same number again looked like a name.
         val figName = fig.figName
         if (figName != null) {
-            Text(catalogName(figName),
+            Text(
+                catalogName(figName),
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.Medium,
-                maxLines = if (largeFont()) 3 else 2, overflow = TextOverflow.Ellipsis)
+                maxLines = if (largeFont()) 3 else 2,
+                overflow = TextOverflow.Ellipsis
+            )
         } else {
-            Text(stringResource(R.string.name_unknown), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(R.string.name_unknown),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         // A shared helper (util/DateFormat.kt): it also handles timestamps without
         // milliseconds.
         val dateLabel = remember(fig.setAddedAt) {
             fmtTag(fig.setAddedAt, DateYear.SHORT)
         }
-        if (dateLabel != null)
-            Text(dateLabel, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (dateLabel != null) {
+            Text(
+                dateLabel,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }

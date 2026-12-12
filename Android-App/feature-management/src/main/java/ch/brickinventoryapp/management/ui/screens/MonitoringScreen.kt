@@ -89,7 +89,10 @@ internal fun MonitoringRoute(
     val settingsNew by mon.defaults.settingsNew.collectAsStateWithLifecycle()
     PollWhileVisible { mon.holdCurrent() }
     LaunchedEffect(settingsNew) {
-        if (settingsNew) { onSettingsNew(); mon.defaults.settingsLoaded() }
+        if (settingsNew) {
+            onSettingsNew()
+        mon.defaults.settingsLoaded()
+        }
     }
     val cacheEvents = remember(mon, device) {
         CacheEvents(
@@ -105,7 +108,8 @@ internal fun MonitoringRoute(
     }
     MonitoringScreen(
         MonitoringState(monState, background, admin, networks, appTheme, storeBytes),
-        mon, cacheEvents,
+        mon,
+        cacheEvents,
     )
 }
 
@@ -126,23 +130,36 @@ public fun MonitoringScreen(uiState: MonitoringState, actions: MonitoringActions
             // No title of its own: the bar above already names the page (VerwaltungGraph).
             item {
                 Row(Modifier.fillMaxWidth(), Arrangement.End, Alignment.CenterVertically) {
-                    if (monState.updated) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    else WithTooltip(stringResource(R.string.monitoring_refresh)) {
+                    if (monState.updated) {
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    } else {
+                        WithTooltip(stringResource(R.string.monitoring_refresh)) {
                         IconButton(onClick = actions::refresh) {
                             Icon(Icons.Default.Refresh, stringResource(R.string.monitoring_refresh))
                         }
+                    }
                     }
                 }
             }
 
             item {
-                BackgroundSection(uiState.background, actions::jobKindStart, actions::clearJobKind,
-                    actions::cancelJob, actions::retryJob)
+                BackgroundSection(
+                    uiState.background,
+                    actions::jobKindStart,
+                    actions::clearJobKind,
+                    actions::cancelJob,
+                    actions::retryJob
+                )
             }
 
             item {
-                CacheAndLimitsSection(monState, uiState.networks, uiState.appTheme,
-                    uiState.storeBytes, cacheEvents)
+                CacheAndLimitsSection(
+                    monState,
+                    uiState.networks,
+                    uiState.appTheme,
+                    uiState.storeBytes,
+                    cacheEvents
+                )
             }
 
             // No rights check of its own: the server is authoritative (otherwise 403); a
@@ -202,10 +219,22 @@ private fun JobCard(
                     contentPadding = PaddingValues(horizontal = Spacing.medium, vertical = 6.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(if (queueOpen) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                        null, Modifier.size(16.dp))
+                    Icon(
+                        if (queueOpen) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        null,
+                        Modifier.size(16.dp)
+                    )
                     Spacer(Modifier.width(6.dp))
-                    Text(if (queueOpen) stringResource(R.string.monitoring_queue_collapse) else stringResource(R.string.monitoring_queue_show, job.total), style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        if (queueOpen) {
+                            stringResource(
+                                R.string.monitoring_queue_collapse
+                            )
+                        } else {
+                            stringResource(R.string.monitoring_queue_show, job.total)
+                        },
+                        style = MaterialTheme.typography.labelMedium
+                    )
                 }
 
                 AnimatedVisibility(queueOpen) { Queue(monState.queue, actions) }
@@ -232,13 +261,23 @@ private fun JobHeader(jobKey: String, job: JobStateView) {
     val pct = if (job.total > 0) (job.progress.toFloat() / job.total).coerceIn(0f, 1f) else 0f
 
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        Text(tileName(jobKey)?.let { stringResource(it) } ?: jobKey, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.weight(1f))
-        Row(verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
+        Text(
+            tileName(jobKey)?.let { stringResource(it) } ?: jobKey,
+            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f)
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.tiny)
+        ) {
             Icon(statusIcon, null, Modifier.size(withFont(14.dp)), tint = statusColor)
-            Text(job.status.identifier, color = statusColor,
-                style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+            Text(
+                job.status.identifier,
+                color = statusColor,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 
@@ -249,13 +288,19 @@ private fun JobHeader(jobKey: String, job: JobStateView) {
             color = statusColor,
             trackColor = MaterialTheme.colorScheme.surfaceVariant
         )
-        Text("${job.progress} / ${job.total}", style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            "${job.progress} / ${job.total}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 
     partsText(job.parts)?.let {
-        Text(it, style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            it,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

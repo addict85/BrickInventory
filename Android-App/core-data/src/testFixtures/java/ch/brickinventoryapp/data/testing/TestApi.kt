@@ -50,8 +50,10 @@ val Message?.text: String?
 object TestApi {
 
     /** The same JSON configuration as in di/AppModule. */
-    fun forTarget(server: MockWebServer): BrickApiService = forTarget(server.url("/").toString(),
-        OkHttpClient.Builder().readTimeout(2, TimeUnit.SECONDS).connectTimeout(2, TimeUnit.SECONDS).build())
+    fun forTarget(server: MockWebServer): BrickApiService = forTarget(
+        server.url("/").toString(),
+        OkHttpClient.Builder().readTimeout(2, TimeUnit.SECONDS).connectTimeout(2, TimeUnit.SECONDS).build()
+    )
 
     fun forTarget(basis: String, call: Call.Factory): BrickApiService {
         val json = BrickJson
@@ -97,17 +99,23 @@ class PathServer(vararg rules: Pair<String, String>) {
     val server = MockWebServer()
     val responses: MutableMap<String, String> = Collections.synchronizedMap(linkedMapOf(*rules))
     val requests: MutableList<String> = Collections.synchronizedList(mutableListOf())
+
     /** The bodies in the same order as [requests]. */
     val bodyBytes: MutableList<String> = Collections.synchronizedList(mutableListOf())
+
     /** A deviating status code per path, e.g. 401 for „session expired“. */
     val codes: MutableMap<String, Int> = Collections.synchronizedMap(mutableMapOf())
+
     /** Answers only after this many milliseconds — for „what happens while the server is computing“. */
     val delayed: MutableMap<String, Long> = Collections.synchronizedMap(mutableMapOf())
+
     /** Held back: paths whose response is withheld until [release] sends it. */
     val missing: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
     private val held: MutableList<() -> Unit> = Collections.synchronizedList(mutableListOf())
+
     /** Answers ahead of the rules, e.g. from a sequence ([RowsServer]); null means: by path. */
     var priority: ((method: String, path: String) -> Pair<Int, String>?)? = null
+
     /** Held back: responses that didn't fit the DTO; [checkReadIn] fails on them. */
     val readError: MutableList<String> = Collections.synchronizedList(mutableListOf())
 
@@ -118,8 +126,11 @@ class PathServer(vararg rules: Pair<String, String>) {
         priority?.invoke(method, path)?.let { return it }
         val withoutQuery = path.substringBefore('?')
         val response = responses[withoutQuery]
-        return if (response == null) (codes[withoutQuery] ?: 404) to """{"success":false}"""
-               else (codes[withoutQuery] ?: 200) to response
+        return if (response == null) {
+            (codes[withoutQuery] ?: 404) to """{"success":false}"""
+        } else {
+            (codes[withoutQuery] ?: 200) to response
+        }
     }
 
     init {
@@ -154,9 +165,12 @@ class PathServer(vararg rules: Pair<String, String>) {
         val staysFrom = { request: Request, send: () -> Unit ->
             (pathWithQuery(request).substringBefore('?') in missing).also { if (it) held += send }
         }
-        val api = TestApi.forTarget("http://im-takt.test/", object : Call.Factory {
+        val api = TestApi.forTarget(
+            "http://im-takt.test/",
+            object : Call.Factory {
             override fun newCall(request: Request): Call = ImmediatelyCall(client.newCall(request), staysFrom)
-        })
+        }
+        )
         synchronized(origin) { origin[api] = this }
         return api
     }
@@ -195,8 +209,10 @@ class PathServer(vararg rules: Pair<String, String>) {
     fun checkReadIn() {
         val error = synchronized(readError) { readError.toList() }
         if (error.isNotEmpty()) {
-            throw AssertionError("Test responses do not match the DTO; complete the response:\n  " +
-                error.joinToString("\n  "))
+            throw AssertionError(
+                "Test responses do not match the DTO; complete the response:\n  " +
+                error.joinToString("\n  ")
+            )
         }
     }
 
@@ -220,8 +236,12 @@ private class CompletingFactory(private val real: Converter.Factory) : Converter
         return Converter<ResponseBody, Any?> { body -> decodeCompleted(serializer, body.string()) }
     }
 
-    override fun requestBodyConverter(type: Type, parameterAnnotations: Array<out Annotation>, methodAnnotations: Array<out Annotation>,
-                                      retrofit: Retrofit): Converter<*, RequestBody>? =
+    override fun requestBodyConverter(
+        type: Type,
+        parameterAnnotations: Array<out Annotation>,
+        methodAnnotations: Array<out Annotation>,
+                                      retrofit: Retrofit
+    ): Converter<*, RequestBody>? =
         real.requestBodyConverter(type, parameterAnnotations, methodAnnotations, retrofit)
 
     override fun stringConverter(type: Type, annotations: Array<out Annotation>, retrofit: Retrofit): Converter<*, String>? =
@@ -245,7 +265,10 @@ private class ImmediatelyCall(private val real: Call, private val staysFrom: (Re
 
     private fun send(responseCallback: Callback) {
         if (real.isCanceled()) return
-        val response = try { real.execute() } catch (e: IOException) { responseCallback.onFailure(this, e); return }
+        val response = try { real.execute() } catch (e: IOException) {
+            responseCallback.onFailure(this, e)
+        return
+        }
         responseCallback.onResponse(this, response)
     }
 

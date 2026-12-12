@@ -14,6 +14,6 @@ export function appVersion(assigned: string | null): string {
   } catch (_) {
     /* without a build (tsx) the file does not exist */
   }
-  G.v ||= 'unbekannt';
+  G.v ||= 'unknown';
   return G.v;
 }

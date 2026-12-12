@@ -61,9 +61,14 @@ internal fun PdfButton(exportRunning: Boolean, pdfError: String?, onExport: () -
         border = secondaryButtonRand(!exportRunning),
     ) {
         // Only the icon turns into a spinner, the label stays (as above).
-        if (exportRunning) CircularProgressIndicator(Modifier.size(16.dp),
-            strokeWidth = 2.dp)
-        else Icon(Icons.Default.PictureAsPdf, null, Modifier.size(withFont(16.dp)))
+        if (exportRunning) {
+            CircularProgressIndicator(
+                Modifier.size(16.dp),
+            strokeWidth = 2.dp
+            )
+        } else {
+            Icon(Icons.Default.PictureAsPdf, null, Modifier.size(withFont(16.dp)))
+        }
         Spacer(Modifier.width(Spacing.tiny))
         Text(stringResource(R.string.common_pdf))
     }
@@ -77,8 +82,10 @@ internal fun ColorGroupsHeader(colorName: String?, colorParts: List<PlPart>) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         val hex = colorParts.first().colorHex
         if (hex != null && !colorParts.first().isFig) {
-            Box(Modifier.size(14.dp).clip(CircleShape)
-                .background(colorFromHex(hex) ?: Color.Gray))
+            Box(
+                Modifier.size(14.dp).clip(CircleShape)
+                .background(colorFromHex(hex) ?: Color.Gray)
+            )
             Spacer(Modifier.width(6.dp))
         }
         val displayName = when {
@@ -86,16 +93,25 @@ internal fun ColorGroupsHeader(colorName: String?, colorParts: List<PlPart>) {
             colorName.isEmpty() -> stringResource(R.string.partslist_no_color)
             else -> color(colorName)
         }
-        Text(displayName, fontWeight = FontWeight.Bold,
+        Text(
+            displayName,
+            fontWeight = FontWeight.Bold,
             style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary)
+            color = MaterialTheme.colorScheme.primary
+        )
         Spacer(Modifier.width(Spacing.small))
         // Agreement with %2$d (the types) — %1$d carries
         // only an "×" and no word.
-        Text(quantities.getQuantityString(R.plurals.partslist_group_summary,
-                colorParts.size, colorParts.sumOf { it.quantity }, colorParts.size),
+        Text(
+            quantities.getQuantityString(
+                R.plurals.partslist_group_summary,
+                colorParts.size,
+                colorParts.sumOf { it.quantity },
+                colorParts.size
+            ),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
     HorizontalDivider(Modifier.padding(top = Spacing.tiny), color = MaterialTheme.colorScheme.primaryContainer)
 }
@@ -134,14 +150,25 @@ internal fun PartListRow(
             // BL-ID (primary) and RB-ID (secondary)
             val displayId = part.blPartNumber ?: part.partNumber
             // Not tappable on its own, hence not in the color of links (as on the set tile).
-            Text(displayId, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
+            Text(
+                displayId,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.SemiBold
+            )
             if (part.blPartNumber != null && part.blPartNumber != part.partNumber) {
-                Text(stringResource(R.string.partslist_rb_prefix, part.partNumber), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.partslist_rb_prefix, part.partNumber),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
-            Text(catalogName(part.partName), style = MaterialTheme.typography.bodySmall,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                catalogName(part.partName),
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
             QuantitiesPills(part)
         }
     }
@@ -155,17 +182,24 @@ internal fun PartListRow(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun QuantitiesPills(part: PlPart) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.tiny),
-        verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
-        Pill(stringResource(R.string.partslist_needed, fmtInt(part.quantity)),
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.tiny),
+        verticalArrangement = Arrangement.spacedBy(Spacing.tiny)
+    ) {
+        Pill(
+            stringResource(R.string.partslist_needed, fmtInt(part.quantity)),
             if (part.isFig) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.primaryContainer,
-            if (part.isFig) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onPrimaryContainer)
+            if (part.isFig) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onPrimaryContainer
+        )
         // Green if it is enough, otherwise red with the shortfall: "can I build this?" at a glance.
         part.present?.let { have ->
             val suffices = have >= part.quantity
             Pill(
-                if (suffices) stringResource(R.string.partslist_present, fmtInt(have))
-                else stringResource(R.string.partslist_present_of, fmtInt(have), fmtInt(part.quantity)),
+                if (suffices) {
+                    stringResource(R.string.partslist_present, fmtInt(have))
+                } else {
+                    stringResource(R.string.partslist_present_of, fmtInt(have), fmtInt(part.quantity))
+                },
                 if (suffices) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer,
                 if (suffices) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer,
             )
@@ -176,16 +210,24 @@ private fun QuantitiesPills(part: PlPart) {
 @Composable
 private fun Pill(text: String, surface: Color, font: Color) {
     Surface(color = surface, shape = MaterialTheme.shapes.small) {
-        Text(text, Modifier.padding(horizontal = Spacing.small, vertical = Spacing.hairline),
-            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = font)
+        Text(
+            text,
+            Modifier.padding(horizontal = Spacing.small, vertical = Spacing.hairline),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = font
+        )
     }
 }
 
 /** The legend above the list, once the stock has been entered. */
 @Composable
 internal fun BuildListsLegend() {
-    Text(stringResource(R.string.partslist_legend), style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(
+        stringResource(R.string.partslist_legend),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 /**

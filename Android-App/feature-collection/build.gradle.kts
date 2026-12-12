@@ -15,6 +15,7 @@ dependencies {
     implementation(project(":core-ui"))
     implementation(project(":core-ui-inventory"))
     implementation(project(":core-state"))
+    implementation(project(":core-purchases"))
     implementation(project(":core-navigation"))
     implementation(project(":core-session"))
     implementation(project(":core-resources"))

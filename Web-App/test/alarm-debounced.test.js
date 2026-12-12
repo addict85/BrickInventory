@@ -1,7 +1,7 @@
 /**
  * The price alert is saved while TYPING — but only once.
  *
- * Counter-check (seen red): data-input="alertTyped" removed from alertBlock() in price-alert-field.js →
+ * Counter-check (seen red): data-input=“typing saves — and the quiet period turns it into ONE request” removed from alertBlock() in price-alert-field.js →
  * red “Typing triggered nothing at all”. The slow typing below is the second, built-in counter-check:
  * without the quiet period both speeds would send the same number of requests.
  */

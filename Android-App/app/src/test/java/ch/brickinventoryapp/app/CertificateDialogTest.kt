@@ -90,8 +90,14 @@ class CertificateDialogTest {
         val question = CertificateUnresolved("nas:8443", fp, kind, expected)
         compose.setContent {
             BrickInventoryManagerTheme {
-                CertificateDialog(question, userCaEnabled = false, trustOn = trustOn, onUserCa = {}, onCancel = {},
-                    codeScan = codeScan)
+                CertificateDialog(
+                    question,
+                    userCaEnabled = false,
+                    trustOn = trustOn,
+                    onUserCa = {},
+                    onCancel = {},
+                    codeScan = codeScan
+                )
             }
         }
         compose.waitForIdle()
@@ -125,8 +131,11 @@ class CertificateDialogTest {
         val button = compose.onNodeWithText(ctx.getString(R.string.cert_trust))
         field().performTextInput(withoutPoints.takeLast(16))
         button.performClick()
-        assertEquals("16 characters are too short, not wrong", 1,
-            shown(ctx.getString(R.string.cert_input_too_short, 16, 32)))
+        assertEquals(
+            "16 characters are too short, not wrong",
+            1,
+            shown(ctx.getString(R.string.cert_input_too_short, 16, 32))
+        )
         assertEquals(0, shown(ctx.getString(R.string.cert_input_wrong)))
 
         field().performTextClearance()
@@ -174,8 +183,11 @@ class CertificateDialogTest {
         assertEquals("the server's value is shown in full", 1, shown(hex))
         assertEquals("the code's value is shown in full", 1, shown(fingerprintReadable(aloud)))
         assertEquals("no button to trust", 0, shown(ctx.getString(R.string.cert_trust)))
-        assertEquals("no field to type it in", 0,
-            compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size)
+        assertEquals(
+            "no field to type it in",
+            0,
+            compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size
+        )
     }
 
     @Test
@@ -199,7 +211,10 @@ class CertificateDialogTest {
     @Test
     fun `a new server key is typed, only the beginning is shown`() {
         var accepted: String? = null
-        show(CertificateUnresolved.Kind.KEY_NEW, expected = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=") { accepted = it; true }
+        show(CertificateUnresolved.Kind.KEY_NEW, expected = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=") {
+            accepted = it
+        true
+        }
         assertEquals("what is to be typed in is not shown", 0, shown(hex.takeLast(47)))
         compose.onNodeWithText(ctx.getString(R.string.cert_key_new_input)).assertExists()
         compose.onNodeWithText(ctx.getString(R.string.cert_trust_new)).assertIsNotEnabled()
@@ -210,15 +225,21 @@ class CertificateDialogTest {
 
     /** Instead of the camera a button that delivers [payload]; [answer] stands for the comparison. */
     private fun fakeScan(payload: String, answer: CodeCheck, seen: MutableList<String>) =
-        CodeScan(trust = { seen += it; answer }) { onResult, _ ->
+        CodeScan(trust = {
+            seen += it
+        answer
+        }) { onResult, _ ->
             TextButton(onClick = { onResult(payload) }) { Text("fake scan") }
         }
 
     @Test
     fun `a scanned code that does not fit says so and leaves the comparison by hand`() {
         val seen = mutableListOf<String>()
-        show(CertificateUnresolved.Kind.CHANGED, expected = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-            codeScan = fakeScan("brickinventory-cert:v1:spki-sha256:00", CodeCheck.FITS_NOT, seen))
+        show(
+            CertificateUnresolved.Kind.CHANGED,
+            expected = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+            codeScan = fakeScan("brickinventory-cert:v1:spki-sha256:00", CodeCheck.FITS_NOT, seen)
+        )
         assertEquals("the button replaces the old hint", 0, shown(ctx.getString(R.string.cert_changed_qr)))
         compose.onNodeWithText(ctx.getString(R.string.cert_scan_qr)).performClick()
         compose.onNodeWithText("fake scan").performClick()
@@ -232,8 +253,10 @@ class CertificateDialogTest {
     /** One main action instead of a screen of text: the scan on top, typing folded below it. */
     @Test
     fun `with a QR route the scan comes first, comparing by hand waits folded below it`() {
-        show(CertificateUnresolved.Kind.UNKNOWN_CA,
-            codeScan = fakeScan("brickinventory-cert:v1:spki-sha256:00", CodeCheck.MATCHES, mutableListOf()))
+        show(
+            CertificateUnresolved.Kind.UNKNOWN_CA,
+            codeScan = fakeScan("brickinventory-cert:v1:spki-sha256:00", CodeCheck.MATCHES, mutableListOf())
+        )
         val scan = compose.onNodeWithText(ctx.getString(R.string.cert_scan_qr)).fetchSemanticsNode().boundsInRoot
         val manual = compose.onNodeWithText(ctx.getString(R.string.cert_manual_compare))
         assertTrue("the scan does not stand above the manual comparison", scan.bottom <= manual.fetchSemanticsNode().boundsInRoot.top)
@@ -249,8 +272,13 @@ class CertificateDialogTest {
     /** Where to find the fingerprint is said once, below the field; the explanation stays short. */
     @Test
     fun `every explanation has at most two sentences in both languages`() {
-        val texts = listOf(R.string.cert_text_first_contact_type, R.string.cert_text_unknown, R.string.cert_text_user_ca,
-            R.string.cert_text_changed, R.string.cert_text_key_new)
+        val texts = listOf(
+            R.string.cert_text_first_contact_type,
+            R.string.cert_text_unknown,
+            R.string.cert_text_user_ca,
+            R.string.cert_text_changed,
+            R.string.cert_text_key_new
+        )
         for (language in listOf("de-rCH", "en-rGB")) {
             RuntimeEnvironment.setQualifiers(language)
             val r = ApplicationProvider.getApplicationContext<Context>()
@@ -283,7 +311,10 @@ class CertificateDialogTest {
     @Test
     fun `on first contact it is typed, a tap is not enough`() {
         var accepted: String? = null
-        show(CertificateUnresolved.Kind.FIRST_CONTACT) { accepted = it; true }
+        show(CertificateUnresolved.Kind.FIRST_CONTACT) {
+            accepted = it
+        true
+        }
         compose.onNodeWithText(ctx.getString(R.string.cert_text_first_contact_type, "nas")).assertExists()
         assertEquals("what is to be typed in is not shown", 0, shown(hex.takeLast(47)))
         compose.onNodeWithText(ctx.getString(R.string.cert_first_contact_input)).assertExists()

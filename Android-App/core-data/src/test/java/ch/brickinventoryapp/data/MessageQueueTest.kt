@@ -79,7 +79,13 @@ class MessageQueueTest {
         val pool = Executors.newFixedThreadPool(4)
         val go = CountDownLatch(1)
         val done = CountDownLatch(4)
-        repeat(4) { i -> pool.execute { go.await(); channel.show("t$i"); done.countDown() } }
+        repeat(4) { i ->
+            pool.execute {
+            go.await()
+        channel.show("t$i")
+        done.countDown()
+        }
+        }
         go.countDown()
         done.await()
         pool.shutdown()

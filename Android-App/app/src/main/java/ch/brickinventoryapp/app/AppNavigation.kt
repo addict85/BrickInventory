@@ -28,7 +28,7 @@ import ch.brickinventoryapp.catalog.ui.CatalogTarget
 import ch.brickinventoryapp.catalog.ui.catalogGraph
 import ch.brickinventoryapp.collection.ui.CollectionTarget
 import ch.brickinventoryapp.collection.ui.collectionGraph
-import ch.brickinventoryapp.dataapi.language.AppLanguage
+import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.finances.ui.FinanceTarget
 import ch.brickinventoryapp.finances.ui.financesGraph
 import ch.brickinventoryapp.login.ui.LoginTarget
@@ -107,7 +107,9 @@ fun BrickInventoryRoute(
     TransitionFrame {
     // Subtle transitions: fade in briefly and move up a bit, back in the
     // opposite direction. The default (700 ms pure crossfade) felt sluggish.
-    NavHost(navController, startDestination = root,
+    NavHost(
+        navController,
+        startDestination = root,
         enterTransition = { fadeIn(tween(TRANSITION_MS)) + slideInHorizontally(tween(TRANSITION_MS)) { it / 16 } },
         exitTransition = { fadeOut(tween(TRANSITION_MS / 2)) },
         popEnterTransition = { fadeIn(tween(TRANSITION_MS)) },
@@ -115,8 +117,15 @@ fun BrickInventoryRoute(
     ) {
         // No state passed in: the NavHost builder runs only once, a passed-in
         // value would stay the snapshot of the first frame. The destinations read themselves.
-        allTargets(TargetEnvironment(navController, imageLoader, bottomNavItems,
-            snackbarHostState) { activity }, loginStart)
+        allTargets(
+            TargetEnvironment(
+                navController,
+                imageLoader,
+                bottomNavItems,
+            snackbarHostState
+            ) { activity },
+                loginStart
+        )
     }
     }
 }
@@ -167,17 +176,27 @@ internal fun tabTheBar(): List<Tab> {
 }
 
 /**
- * The UI forms the snackbar sentence, in the app's language ([AppLanguage]);
+ * The UI forms the snackbar sentence, in the app's language ([LocalizedLanguage]);
  * outside the composition, hence not via [ch.brickinventoryapp.ui.sentence]. A value
  * that is itself a message is formed first.
  */
-internal fun Message.asSet(ctx: Context, appLanguage: AppLanguage): String {
+internal fun Message.asSet(ctx: Context, appLanguage: LocalizedLanguage): String {
     val c = appLanguage.localizedContext(ctx)
     return when (this) {
         is Message.Text -> text
         is Message.Resource ->
-            if (values.isEmpty()) c.getString(id) else c.getString(id, *values.map { w -> if (w is Message) w.asSet(ctx, appLanguage) else w }.toTypedArray())
-        is Message.Quantity -> c.resources.getQuantityString(id, count, *values.map { w -> if (w is Message) w.asSet(ctx, appLanguage) else w }.toTypedArray())
+            if (values.isEmpty()) {
+                c.getString(
+                    id
+                )
+            } else {
+                c.getString(id, *values.map { w -> if (w is Message) w.asSet(ctx, appLanguage) else w }.toTypedArray())
+            }
+        is Message.Quantity -> c.resources.getQuantityString(
+            id,
+            count,
+            *values.map { w -> if (w is Message) w.asSet(ctx, appLanguage) else w }.toTypedArray()
+        )
     }
 }
 

@@ -42,7 +42,9 @@ public val LocalIsGloss: ProvidableCompositionLocal<Boolean> = staticComposition
 /** Colors of the brick decoration (studs, slate tile) — light or dark, see darkBrickDecor(). */
 public data class BrickDecor(val studs: Color, val slate: Color, val onSlate: Color)
 
-public val LocalBrickDecor: ProvidableCompositionLocal<BrickDecor> = staticCompositionLocalOf { BrickDecor(SlateBlueStud, SlateBlue, Color.White) }
+public val LocalBrickDecor: ProvidableCompositionLocal<BrickDecor> = staticCompositionLocalOf {
+    BrickDecor(SlateBlueStud, SlateBlue, Color.White)
+}
 
 /**
  * The dark version of a design from the tokens (DarkTokens.kt). Same
@@ -68,16 +70,26 @@ private fun darkSchema(theme: Design): ColorScheme = darkRoles(theme).let { r ->
  * `when` instead of nested conditions: another design costs one line.
  */
 internal fun colorScheme(theme: Design, dark: Boolean = false): ColorScheme =
-    if (dark && hasDarkVersion(theme)) supplementRoles(darkSchema(theme).let {
+    if (dark && hasDarkVersion(theme)) {
+        supplementRoles(
+        darkSchema(theme).let {
         // Like light: `noppe` red is barely distinguishable from the error color in the dark.
         // Main color becomes the blue of the chart line, the containers take the blue steps
         // from classic, and the accent stays the amber of the base.
-        if (theme == Design.STUD || theme == Design.GLOSSY) it.copy(primary = Color(0xFF6AA8FF),
+        if (theme == Design.STUD || theme == Design.GLOSSY) {
+            it.copy(
+            primary = Color(0xFF6AA8FF),
             primaryContainer = Color(argb(darkToken(Design.CLASSIC, "b50") ?: "#13233d")),
-            onPrimaryContainer = Color(argb(darkToken(Design.CLASSIC, "b700") ?: "#a9caff")))
-        else it
-    }, dark = true)
-    else when (theme) {
+            onPrimaryContainer = Color(argb(darkToken(Design.CLASSIC, "b700") ?: "#a9caff"))
+        )
+        } else {
+            it
+        }
+    },
+        dark = true
+    )
+    } else {
+        when (theme) {
         Design.BRICK -> BrickBlueColors
         Design.WORKBENCH -> WorkbenchColors
         Design.COLOR_FAN -> ColorSlotsColors
@@ -85,6 +97,7 @@ internal fun colorScheme(theme: Design, dark: Boolean = false): ColorScheme =
         Design.STUD, Design.GLOSSY -> StudColors
         Design.CLASSIC -> LightColors
     }.let { supplementRoles(it, dark = theme == Design.WORKBENCH) }
+    }
 
 /**
  * Surfaces with their own color that don't follow from a single material role: app bar, detail page bar, and
@@ -92,10 +105,14 @@ internal fun colorScheme(theme: Design, dark: Boolean = false): ColorScheme =
  * brand tones as a surface would glow on black, and the purchase price tile outshone the market value.
  */
 public data class AccentSurfaces(
-    val bar: Color, val onBar: Color,
-    val detailBar: Color, val onDetailBar: Color,
-    val market: Color, val onMarket: Color,
-    val purchase: Color, val onPurchase: Color,
+    val bar: Color,
+    val onBar: Color,
+    val detailBar: Color,
+    val onDetailBar: Color,
+    val market: Color,
+    val onMarket: Color,
+    val purchase: Color,
+    val onPurchase: Color,
 )
 
 /**
@@ -114,16 +131,22 @@ internal fun accentSurfaces(theme: Design, dark: Boolean, s: ColorScheme): Accen
         else -> s.primary
     }
     return AccentSurfaces(
-        bar = if (brick) s.primary else s.surface, onBar = if (brick) s.onPrimary else s.onSurface,
-        detailBar = if (brick) s.secondary else s.surface, onDetailBar = if (brick) s.onSecondary else s.onSurface,
-        market = market, onMarket = if (brick) Color.White else if (night) s.onSurface else s.onPrimary,
+        bar = if (brick) s.primary else s.surface,
+        onBar = if (brick) s.onPrimary else s.onSurface,
+        detailBar = if (brick) s.secondary else s.surface,
+        onDetailBar = if (brick) s.onSecondary else s.onSurface,
+        market = market,
+        onMarket = if (brick) Color.White else if (night) s.onSurface else s.onPrimary,
         // Purchase price like P&L on surface with border: two steps (market value highlighted,
         // the rest calm) instead of three card styles side by side.
-        purchase = s.surface, onPurchase = s.onSurface,
+        purchase = s.surface,
+        onPurchase = s.onSurface,
     )
 }
 
-public val LocalAccentSurfaces: ProvidableCompositionLocal<AccentSurfaces> = staticCompositionLocalOf { accentSurfaces(Design.CLASSIC, false, LightColors) }
+public val LocalAccentSurfaces: ProvidableCompositionLocal<AccentSurfaces> = staticCompositionLocalOf {
+    accentSurfaces(Design.CLASSIC, false, LightColors)
+}
 
 /**
  * Status colors per design. `success` (success) also colors profit figures and
@@ -132,11 +155,13 @@ public val LocalAccentSurfaces: ProvidableCompositionLocal<AccentSurfaces> = sta
  */
 internal fun statusColorsFor(theme: Design, dark: Boolean = false): StatusColors = if (dark && hasDarkVersion(theme)) {
     darkRoles(theme).let { StatusColors(success = Color(it.success), warning = Color(it.warning), error = Color(it.error)) }
-} else when (theme) {
+} else {
+    when (theme) {
     // Warning draws bars and icons: 3:1 on every light surface (WCAG 1.4.11).
     Design.BRICK -> StatusColors(success = Color(0xFF4E7058), warning = Color(0xFF8C6A28), error = Color(0xFFA34B3C))
     Design.WORKBENCH -> StatusColors(success = Color(0xFF6FBF7F), warning = Color(0xFFD9A84E), error = Color(0xFFE07A72))
     else -> StatusColors(success = Color(0xFF166534), warning = Color(0xFF9A6B00), error = Color(0xFFB91C1C))
+}
 }
 
 /**
@@ -183,23 +208,46 @@ internal const val GRAPHIC_CONTRAST = 3f
  */
 internal fun chartColors(theme: Design, dark: Boolean, s: ColorScheme): ChartColors {
     val muted = s.onSurfaceVariant
-    return if (dark && hasDarkVersion(theme)) darkRoles(theme).let {
-        ChartColors(Color(it.chartNew), Color(it.chartUsed), line = Color(it.chartNew),
-            raster = Color(it.chartRaster), muted = muted)
-    } else when (theme) {
-        Design.BRICK -> ChartColors(ChartNewBrick, ChartUsedBrick,
-            line = ChartNewBrick, raster = Color(0xFFE0DACE), muted = muted)
+    return if (dark && hasDarkVersion(theme)) {
+        darkRoles(theme).let {
+        ChartColors(
+            Color(it.chartNew),
+            Color(it.chartUsed),
+            line = Color(it.chartNew),
+            raster = Color(it.chartRaster),
+            muted = muted
+        )
+    }
+    } else {
+        when (theme) {
+        Design.BRICK -> ChartColors(
+            ChartNewBrick,
+            ChartUsedBrick,
+            line = ChartNewBrick,
+            raster = Color(0xFFE0DACE),
+            muted = muted
+        )
         // On a dark background the grid must be LIGHTER than the background, not
         // darker — otherwise it disappears.
-        Design.WORKBENCH -> ChartColors(ChartNewWorkbench, ChartUsedWorkbench,
-            line = ChartNewWorkbench, raster = Color(0xFF2C261E), muted = muted)
+        Design.WORKBENCH -> ChartColors(
+            ChartNewWorkbench,
+            ChartUsedWorkbench,
+            line = ChartNewWorkbench,
+            raster = Color(0xFF2C261E),
+            muted = muted
+        )
         // Farbfaecher and `noppe` color themes or tiles, NOT states: new stays
         // blue, used amber/orange, so the color systems don't get confused.
         Design.COLOR_FAN -> ChartColors(ChartNewColorFan, ChartUsedColorFan, muted = muted)
         // The web's orange (ChartUsedStud) reaches only 2.6:1 on white; as a line it needs 3:1.
-        Design.STUD, Design.GLOSSY -> ChartColors(ChartNewStud, ChartUsedStud.let { withContrast(it, s.surface, GRAPHIC_CONTRAST) },
-            raster = Color(0xFFE4E8EF), muted = muted)
+        Design.STUD, Design.GLOSSY -> ChartColors(
+            ChartNewStud,
+            ChartUsedStud.let { withContrast(it, s.surface, GRAPHIC_CONTRAST) },
+            raster = Color(0xFFE4E8EF),
+            muted = muted
+        )
         Design.CLASSIC -> ChartColors(ChartNewClassic, ChartUsedClassic, muted = muted)
+    }
     }
 }
 
@@ -210,7 +258,9 @@ internal fun chartColors(theme: Design, dark: Boolean, s: ColorScheme): ChartCol
  */
 @Composable
 public fun BrickInventoryManagerTheme(
-    theme: Design = Design.DEFAULT, dark: Boolean = false, systemColors: Boolean = false,
+    theme: Design = Design.DEFAULT,
+    dark: Boolean = false,
+    systemColors: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val isBrick = theme == Design.BRICK
@@ -219,15 +269,29 @@ public fun BrickInventoryManagerTheme(
     val colors = remember(theme, dark, dynamic) {
         if (dynamic) systemSchema(context, dark) else colorScheme(theme, dark)
     }
-    val chartColors = if (dynamic) ChartColors(colors.primary, colors.tertiary, line = colors.primary,
-        raster = colors.outlineVariant, muted = colors.onSurfaceVariant)
-    else chartColors(theme, dark, colors)
+    val chartColors = if (dynamic) {
+        ChartColors(
+        colors.primary,
+            colors.tertiary,
+            line = colors.primary,
+        raster = colors.outlineVariant,
+            muted = colors.onSurfaceVariant
+    )
+    } else {
+        chartColors(theme, dark, colors)
+    }
     // Dark system colors under a design with no dark version: the dark
     // status colors from classic, otherwise dark green would stand on a dark background.
-    val statusColors = if (dynamic && dark && !hasDarkVersion(theme)) statusColorsFor(Design.CLASSIC, true)
-                       else statusColorsFor(theme, dark)
-    val brickDecor = if (dark && isBrick) darkBrickDecor().let { BrickDecor(Color(it.studs), Color(it.slate), Color(it.onSlate)) }
-                     else BrickDecor(SlateBlueStud, SlateBlue, Color.White)
+    val statusColors = if (dynamic && dark && !hasDarkVersion(theme)) {
+        statusColorsFor(Design.CLASSIC, true)
+    } else {
+        statusColorsFor(theme, dark)
+    }
+    val brickDecor = if (dark && isBrick) {
+        darkBrickDecor().let { BrickDecor(Color(it.studs), Color(it.slate), Color(it.onSlate)) }
+    } else {
+        BrickDecor(SlateBlueStud, SlateBlue, Color.White)
+    }
     CompositionLocalProvider(
         LocalIsBrickTheme provides isBrick,
         LocalIsColorSlotsTheme provides (theme == Design.COLOR_FAN),

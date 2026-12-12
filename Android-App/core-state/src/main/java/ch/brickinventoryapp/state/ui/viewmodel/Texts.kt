@@ -10,8 +10,10 @@ import ch.brickinventoryapp.model.outcome.Outcome
 public interface Texts {
     public fun text(id: Int, vararg args: Any?): String
     public fun quantity(id: Int, count: Int, vararg args: Any?): String
+
     /** For error fields in forms — there, „nothing to say“ is not an answer. */
     public fun message(error: Outcome.Failure): String
+
     /**
      * Null means: someone else reports it. The session layer a 401; an edit conflict the data layer holds,
      * and the outbox notifier names it once, with the choice behind the bar.
@@ -21,6 +23,7 @@ public interface Texts {
         error.code == ErrorCode.EDIT_CONFLICT -> null
         else -> message(error)
     }
+
     /** Is there a token? The same source the interceptor reads. */
     public fun loggedIn(): Boolean
 }

@@ -47,7 +47,10 @@ public object NumericInput {
         for (c in raw) {
             when {
                 c.isDigit() -> sb.append(c)
-                !separatorSet -> { sb.append(c); separatorSet = true }
+                !separatorSet -> {
+                    sb.append(c)
+                separatorSet = true
+                }
             }
         }
         return sb.toString()
@@ -113,8 +116,10 @@ public object NumericInput {
     /** Set number: letters occur, so the text keyboard, without capitalization and correction. */
     public fun setNumberKeyboard(imeAction: ImeAction = ImeAction.Next): KeyboardOptions =
         KeyboardOptions(
-            capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false,
-            keyboardType = KeyboardType.Ascii, imeAction = imeAction,
+            capitalization = KeyboardCapitalization.None,
+            autoCorrectEnabled = false,
+            keyboardType = KeyboardType.Ascii,
+            imeAction = imeAction,
         )
 
     /** Whole numbers (quantity). */

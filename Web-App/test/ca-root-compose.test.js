@@ -8,7 +8,7 @@
  *   A  app again with `./caddy/data/caddy/pki/authorities/local:/caddy-ca:ro`
  *      → red: “no service except Caddy …"
  *   B  in the loop additionally `cp /data/caddy/pki/authorities/local/*
- *      /ca-wurzel/` → red: “the loop copies only root.crt …" (root.key in the volume)
+ *      /ca-wurzel/` → red: “the loop only copies root.crt, even if Caddy creates the CA only later” (root.key in the volume)
  *   C  `sleep 5` replaced by `exit 0` (only one pass) → red: “… even if
  *      Caddy creates the CA only later"
  */

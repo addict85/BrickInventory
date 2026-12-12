@@ -6,7 +6,7 @@
  * Counter-checks (measured 16.11.2026, each on its own, bundle rebuilt):
  *   A  the focus part deleted in showPanel() → red: “focus when switching” (BODY instead of forgot-email)
  *   B  #forgot-form again <div> instead of <form> → red: „Enter sendet ab“ (no POST forgot-password)
- *   C  reset.title again „Neues Passwort“ → red: „Titel“
+ *   C  reset.title again „Neues Passwort“ → red: “forgot password: title, explanation and Enter submits”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

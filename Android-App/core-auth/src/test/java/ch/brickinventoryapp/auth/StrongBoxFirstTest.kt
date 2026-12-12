@@ -19,7 +19,13 @@ class StrongBoxFirstTest {
     @Test
     fun `first StrongBox, without the chip the TEE`() {
         val attempts = mutableListOf<Boolean>()
-        assertEquals("chip", strongBoxFirst { s -> attempts += s; if (s) "chip" else "tee" })
+        assertEquals(
+            "chip",
+            strongBoxFirst { s ->
+            attempts += s
+        if (s) "chip" else "tee"
+        }
+        )
         assertEquals(listOf(true), attempts)
 
         attempts.clear()
@@ -35,7 +41,10 @@ class StrongBoxFirstTest {
     fun `another error of the keystore does not fall back to the TEE`() {
         val attempts = mutableListOf<Boolean>()
         assertThrows(IllegalStateException::class.java) {
-            strongBoxFirst<String> { s -> attempts += s; error("Keystore") }
+            strongBoxFirst<String> { s ->
+                attempts += s
+            error("Keystore")
+            }
         }
         assertEquals(listOf(true), attempts)
     }

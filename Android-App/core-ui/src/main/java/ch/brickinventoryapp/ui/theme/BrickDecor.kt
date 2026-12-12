@@ -71,12 +71,27 @@ public data class StudsMass(
 
     public companion object {
         /** `themes/brick.css`: one row across the whole edge, beat 17. */
-        public val Brick: StudsMass = StudsMass(edgeHeight = 22.dp, tick = 17.dp, width = 10.dp,
-                               height = 6.dp, edge = 10.dp, top = (-6).dp, filling = true)
+        public val Brick: StudsMass = StudsMass(
+            edgeHeight = 22.dp,
+            tick = 17.dp,
+            width = 10.dp,
+                               height = 6.dp,
+            edge = 10.dp,
+            top = (-6).dp,
+            filling = true
+        )
 
         /** `themes/noppe.css`: four studs on the lid, beat 22. */
-        public val Lid: StudsMass = StudsMass(edgeHeight = 16.dp, tick = 22.dp, width = 14.dp,
-                                height = 7.dp, edge = 12.dp, top = 6.dp, filling = false, count = 4)
+        public val Lid: StudsMass = StudsMass(
+            edgeHeight = 16.dp,
+            tick = 22.dp,
+            width = 14.dp,
+                                height = 7.dp,
+            edge = 12.dp,
+            top = 6.dp,
+            filling = false,
+            count = 4
+        )
     }
 }
 
@@ -136,8 +151,11 @@ public fun StudsSeries(
         // `mask-repeat:repeat-x` computes this on its own; here it needs the width,
         // and that only exists once measured. BoxWithConstraints exists for exactly this.
         val count =
-            if (mass.filling) (((maxWidth - mass.edge * 2) / mass.tick).toInt()).coerceAtLeast(1)
-            else mass.count
+            if (mass.filling) {
+                (((maxWidth - mass.edge * 2) / mass.tick).toInt()).coerceAtLeast(1)
+            } else {
+                mass.count
+            }
         Row(
             Modifier.align(Alignment.TopStart).padding(start = mass.edge),
             horizontalArrangement = Arrangement.spacedBy(mass.tick - mass.width)
@@ -151,15 +169,19 @@ public fun StudsSeries(
                         // bright disc. The same radial gradient as
                         // `radial-gradient(ellipse at 50% 20%, …)` on the web.
                         .then(
-                            if (gloss) Modifier.background(
+                            if (gloss) {
+                                Modifier.background(
                                 Brush.radialGradient(
                                     0.00f to Color.White.copy(alpha = 0.95f),
                                     0.45f to Color.White.copy(alpha = 0.55f),
                                     1.00f to Color.White.copy(alpha = 0.18f),
                                 )
-                            ) else Modifier.background(
+                            )
+                            } else {
+                                Modifier.background(
                                 color ?: Color.White.copy(alpha = 0.55f)
                             )
+                            }
                         )
                 )
             }

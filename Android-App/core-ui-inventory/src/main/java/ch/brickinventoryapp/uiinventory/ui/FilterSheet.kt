@@ -100,26 +100,42 @@ private fun SearchAndButtons(value: String, onValue: (String) -> Unit, placehold
             val follows = scanOn != null || sorting != null || addHere != null
             FilterButton(header.activeFilter, header.onFilter, Modifier.padding(end = if (follows) Spacing.tiny else 14.dp))
             if (sorting != null) Box(Modifier.padding(end = if (scanOn != null || addHere != null) Spacing.tiny else 14.dp)) { sorting() }
-            if (scanOn != null) ScanButton(scanOn,
-                Modifier.padding(end = if (addHere != null) Spacing.tiny else 14.dp))
-            if (addHere != null) WithTooltip(addHere.first, Modifier.padding(end = 14.dp)) {
+            if (scanOn != null) {
+                ScanButton(
+                    scanOn,
+                Modifier.padding(end = if (addHere != null) Spacing.tiny else 14.dp)
+                )
+            }
+            if (addHere != null) {
+                WithTooltip(addHere.first, Modifier.padding(end = 14.dp)) {
                 FilledIconButton(onClick = addHere.second) { Icon(Icons.Default.Add, contentDescription = addHere.first) }
+            }
             }
         }
         // With large text, the buttons go below the field: next to it, only „Suche…"
         // was left of the placeholder. A filter button alone stays next to it; on its own row
         // it stood lost above the grid (parts, figures).
         val stacked = large && (scanOn != null || sorting != null || addHere != null)
-        if (stacked) Column {
+        if (stacked) {
+            Column {
             SearchField(value = value, onValue = onValue, placeholder = placeholder, modifier = Modifier.fillMaxWidth())
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically) { buttons() }
-        } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start,
-            verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) { buttons() }
+        }
+        } else {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Start,
+            verticalAlignment = Alignment.CenterVertically
+            ) {
             // Flush with the grid's left edge, the buttons right after the field: centered, the bar
             // floated over the tiles on the tablet and lined up with nothing.
             SearchField(value = value, onValue = onValue, placeholder = placeholder, modifier = Modifier.searchFieldWidth(this))
             buttons()
+        }
         }
     }
 }

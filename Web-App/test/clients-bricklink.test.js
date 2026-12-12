@@ -5,7 +5,7 @@
  *
  * Counter-checks (measured 22.11.2026, each alone):
  *   A  in buildAuthHeader() the query parameters left out of the signature base → red:
- *      “a signed GET … the signature checks out”
+ *      “a signed GET returns `data`; the signature checks out”
  *   B  the quota check removed → red: “an exhausted daily quota asks nothing”
  *   C  the 3xx branch removed → red: “a redirect means maintenance” (non-JSON instead)
  *   D  in readJson() excerpt(body) replaced by the raw body → red: “HTML instead of JSON …”
@@ -60,7 +60,7 @@ test('an exhausted daily quota asks nothing', async t => {
   const stub = await httpsStub(t, (_c, res) => reply(res, 200, fixture('bricklink-price.json')));
   await assert.rejects(
     createBricklink(clientsAccess({ allowed: false })).bricklinkRequest('GET', PRICE),
-    /Tageslimit erreicht \(100 Aufrufe\/Tag\)/,
+    /daily limit reached \(100 calls\/day\)/,
   );
   assert.equal(stub.calls.length, 0);
 });
@@ -72,7 +72,7 @@ test('a redirect means maintenance and is not followed', async t => {
     .catch(x => x);
   assert.ok(e instanceof BricklinkNotReachable, String(e));
   assert.match(e.message, /redirect 302 to www\.bricklink\.com/);
-  assert.equal(e.code, 'bricklink_nicht_erreichbar');
+  assert.equal(e.code, 'bricklink_unreachable');
   assert.equal(stub.calls.length, 1);
 });
 

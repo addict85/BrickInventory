@@ -87,8 +87,10 @@ class BackgroundWorkTest {
         assertEquals("3/12", running.progressCount)
         assertEquals(listOf(TextPartView("loaded", mapOf("n" to "3", "total" to "12"))), running.progressParts)
         assertEquals(R.string.kind_images, jobKindText(running.kind))
-        assertTrue(running.cancellable); assertFalse(running.retryable)
-        assertFalse(error.cancellable); assertTrue(error.retryable)
+        assertTrue(running.cancellable)
+        assertFalse(running.retryable)
+        assertFalse(error.cancellable)
+        assertTrue(error.retryable)
         assertEquals(7, a.imageDemand)
         assertEquals("Kontingent", a.pauses.single().reason)
     }
@@ -132,8 +134,11 @@ class BackgroundWorkTest {
         paths.codes["/api/v2/admin/job-queue/17/retry"] = 409
         val sentence = vm.jobs.repeatJob("17")
         assertEquals(Message.Text("Der Auftrag lässt sich nicht mehr ändern."), sentence)
-        assertEquals("even after the failure the server's status counts", 1,
-            paths.requestsTo("GET /api/v2/admin/job-queue").size)
+        assertEquals(
+            "even after the failure the server's status counts",
+            1,
+            paths.requestsTo("GET /api/v2/admin/job-queue").size
+        )
     }
 
     @Test

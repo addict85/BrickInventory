@@ -4,7 +4,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import androidx.core.app.NotificationCompat
-import ch.brickinventoryapp.dataapi.language.AppLanguage
+import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.model.domain.CsvImportStatusView
 import ch.brickinventoryapp.resources.R
 
@@ -13,7 +13,7 @@ import ch.brickinventoryapp.resources.R
  * setApplicationLocales() only localizes activities, so below Android 13 a worker would
  * otherwise speak the system language.
  */
-internal class AndroidCsvNotifier(context: Context, appLanguage: AppLanguage) : CsvNotifier {
+internal class AndroidCsvNotifier(context: Context, appLanguage: LocalizedLanguage) : CsvNotifier {
 
     private val loc: Context = appLanguage.localizedContext(context)
     private val manager = loc.getSystemService(NotificationManager::class.java)
@@ -31,17 +31,23 @@ internal class AndroidCsvNotifier(context: Context, appLanguage: AppLanguage) : 
 
     override fun progress(status: CsvImportStatusView) {
         val current = status.current.orEmpty()
-        val text = if (status.total > 0) "${status.done} / ${status.total}${if (current.isNotBlank()) " – $current" else ""}"
-            else loc.getString(R.string.notif_csv_importing)
+        val text = if (status.total > 0) {
+            "${status.done} / ${status.total}${if (current.isNotBlank()) " – $current" else ""}"
+        } else {
+            loc.getString(R.string.notif_csv_importing)
+        }
         showProgress(text, status.done, status.total)
     }
 
     private fun showProgress(text: String, done: Int, total: Int) {
-        manager.notify(NOTIFICATION_ID, builder(text)
+        manager.notify(
+            NOTIFICATION_ID,
+            builder(text)
             .setOngoing(true)
             .setSilent(true)
             .apply { if (total > 0) setProgress(total, done, false) else setProgress(0, 0, true) }
-            .build())
+            .build()
+        )
     }
 
     // Same ID as the progress: the final notice replaces the bar and can be swiped away.
@@ -57,8 +63,10 @@ internal class AndroidCsvNotifier(context: Context, appLanguage: AppLanguage) : 
         .setSmallIcon(R.drawable.ic_stat_brick)
         // Only the title while locked, like the notifications in core-data (LockScreenNotification.kt).
         .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-        .setPublicVersion(NotificationCompat.Builder(loc, CHANNEL_ID).setSmallIcon(R.drawable.ic_stat_brick)
-            .setContentTitle(loc.getString(R.string.notif_csv_title)).build())
+        .setPublicVersion(
+            NotificationCompat.Builder(loc, CHANNEL_ID).setSmallIcon(R.drawable.ic_stat_brick)
+            .setContentTitle(loc.getString(R.string.notif_csv_title)).build()
+        )
 
     private companion object {
         // Unchanged since the foreground service, so the user's channel settings stay.

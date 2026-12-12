@@ -1,6 +1,6 @@
 /** The balance query at LEGO: exactly one host, even after a redirect;
  * time and size limited, because the request carries card number and PIN. */
-import { holeHttps } from '../src/infra/fetch';
+import { fetchHttps } from '../src/infra/fetch';
 
 export const ALLOWED_BALANCE_HOSTS = ['www.lego.com'] as const;
 
@@ -18,7 +18,7 @@ export type LegoFetch = (
 
 export const legoFetch: LegoFetch = async (url, init = {}) => {
   const method = init.method === 'POST' ? 'POST' : 'GET';
-  const r = await holeHttps(url, {
+  const r = await fetchHttps(url, {
     hosts: ALLOWED_BALANCE_HOSTS,
     method,
     timeoutMs: 20_000,

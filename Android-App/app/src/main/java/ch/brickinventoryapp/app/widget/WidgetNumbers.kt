@@ -37,8 +37,15 @@ data class WidgetNumbers(
 fun widgetNumbers(overview: FinanceOverviewView?, now: Long): WidgetNumbers? {
     overview ?: return null
     val c = overview.cards
-    return WidgetNumbers(overview.currency, c.marketValue.asDouble().takeIf { it > 0 }, c.pnlAmount?.asDouble(), c.pnlPercent,
-        overview.dayChange?.amount?.asDouble(), overview.dayChange?.percent, now)
+    return WidgetNumbers(
+        overview.currency,
+        c.marketValue.asDouble().takeIf { it > 0 },
+        c.pnlAmount?.asDouble(),
+        c.pnlPercent,
+        overview.dayChange?.amount?.asDouble(),
+        overview.dayChange?.percent,
+        now
+    )
 }
 
 /**
@@ -67,12 +74,15 @@ const val WIDGET_HIDDEN = "••••"
  * lies on the home screen, readable for anyone who sees the phone.
  */
 fun widgetValues(z: WidgetNumbers, show: Boolean): Triple<String, String, String> =
-    if (!show) Triple(WIDGET_HIDDEN, WIDGET_HIDDEN, WIDGET_HIDDEN)
-    else Triple(
+    if (!show) {
+        Triple(WIDGET_HIDDEN, WIDGET_HIDDEN, WIDGET_HIDDEN)
+    } else {
+        Triple(
         z.value?.let { fmtMoney(it, z.currency) } ?: "—",
         gvText(z.today, z.todayPercent, z.currency),
         gvText(z.total, z.totalPercent, z.currency),
     )
+    }
 
 /** An amount with sign and, if known, the percentage next to it. */
 fun gvText(amount: Double?, percent: Double?, currency: CurrencyCode): String {
@@ -100,7 +110,10 @@ fun widgetAge(state: Long, now: Long, zone: ZoneId, locale: Locale): WidgetAge {
     val fetched = Instant.ofEpochMilli(state).atZone(zone)
     val today = fetched.toLocalDate() == Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
     // The date in the app's one form with the full year; the short style wrote „27.11.26“.
-    val stamp = if (today) DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(fetched)
-        else fmtDatum(fetched.toLocalDate().toString(), locale)
+    val stamp = if (today) {
+        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(fetched)
+    } else {
+        fmtDatum(fetched.toLocalDate().toString(), locale)
+    }
     return WidgetAge(stamp, stale = now - state > WIDGET_STALE_AFTER_MS)
 }

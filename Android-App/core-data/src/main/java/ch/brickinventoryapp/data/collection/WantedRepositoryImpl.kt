@@ -57,26 +57,41 @@ internal class WantedRepositoryImpl @Inject constructor(
             safeCall { api.getWantedList(null, null, null, null) }
         }
 
-    override suspend fun createWantedItem(setNumber: String, condition: Condition,
-                                          ownerUserId: Int?): Outcome<Boolean> {
+    override suspend fun createWantedItem(
+        setNumber: String,
+        condition: Condition,
+                                          ownerUserId: Int?
+    ): Outcome<Boolean> {
         val wish = WantedRequest(setNumber, condition, ownerUserId)
         val request = wish.asRequest()
         return store.write(Editing.CreateWantedItem(wish), {
-            WantedItemReply(success = true, wasNew = true,
-                item = WantedItem(themeId = null, setNumber = setNumber, condition = condition, createdAt = "",
+            WantedItemReply(
+                success = true,
+                wasNew = true,
+                item = WantedItem(
+                    themeId = null, setNumber = setNumber, condition = condition, createdAt = "",
                     userId = ownerUserId ?: 0, name = null, year = null, numParts = null, imageUrl = null, imageLocal = null,
-                    marketPrice = null, currency = CurrencyCode.NONE, owned = false, alarm = null, priceComparisonUrl = null))
+                    marketPrice = null, currency = CurrencyCode.NONE, owned = false, alarm = null, priceComparisonUrl = null
+                )
+            )
         }) { key -> safeCall { api.createWantedItem(request, key) } }.mapData { it.wasNew }
     }
 
-    override suspend fun moveWantedItem(setNumber: String, condition: Condition,
-                                              ofId: Int, toId: Int): Outcome<Boolean> =
+    override suspend fun moveWantedItem(
+        setNumber: String,
+        condition: Condition,
+                                              ofId: Int,
+        toId: Int
+    ): Outcome<Boolean> =
         store.caughtUp({ r -> FollowUp.WantedItemMoved(setNumber, condition, ofId, toId).takeIf { r.success } }) {
             safeCall { api.moveWantedItem(setNumber, condition.identifier, WantedItemOwnerRequest(ownerUserId = ofId, newOwner = toId)) }
         }.promised({ it.success }) { it.merged }
 
-    override suspend fun deleteWantedItem(setNumber: String, condition: Condition,
-                                           ownerUserId: Int?): Outcome<Unit> =
+    override suspend fun deleteWantedItem(
+        setNumber: String,
+        condition: Condition,
+                                           ownerUserId: Int?
+    ): Outcome<Unit> =
         store.write(Editing.DeleteWantedItem(setNumber, condition, ownerUserId), { GenericResponse(success = true) }) { key ->
             safeCall { api.deleteWantedItem(setNumber, condition.identifier, ownerUserId, key) }
         }.withoutContent()
@@ -84,15 +99,37 @@ internal class WantedRepositoryImpl @Inject constructor(
     override suspend fun getWantedItemPrices(setNumber: String): Outcome<WantedItemPricesView> =
         safeCall { api.getWantedItemPrices(setNumber) }.promised({ it.success }, { null }) { it.asView() }
 
-    override suspend fun adoptWantedItem(setNumber: String, condition: Condition, quantity: Int,
-                                             purchasePrice: Money?, recordedAs: Condition?,
+    override suspend fun adoptWantedItem(
+        setNumber: String,
+        condition: Condition,
+        quantity: Int,
+                                             purchasePrice: Money?,
+        recordedAs: Condition?,
                                              ownerUserId: Int?,
-                                             storage: String?): Outcome<Boolean> {
-        val wish = EntryRequest(setNumber = setNumber, quantity = quantity, purchasePrice = purchasePrice, condition = recordedAs ?: condition,
-            owner = ownerUserId, storageLocation = storage)
+                                             storage: String?
+    ): Outcome<Boolean> {
+        val wish = EntryRequest(
+            setNumber = setNumber,
+            quantity = quantity,
+            purchasePrice = purchasePrice,
+            condition = recordedAs ?: condition,
+            owner = ownerUserId,
+            storageLocation = storage
+        )
         return store.caughtUp({ r -> FollowUp.WantedItemAdopted(setNumber, condition, ownerUserId, wish).takeIf { r.success } }) {
-            safeCall { api.adoptWantedItem(setNumber, condition.identifier,
-                WantedItemTakeoverRequest(quantity = quantity, purchasePrice = purchasePrice?.asDouble(), condition = recordedAs, ownerUserId = ownerUserId, storage = storage)) }
+            safeCall {
+                api.adoptWantedItem(
+                    setNumber,
+                    condition.identifier,
+                WantedItemTakeoverRequest(
+                    quantity = quantity,
+                    purchasePrice = purchasePrice?.asDouble(),
+                    condition = recordedAs,
+                    ownerUserId = ownerUserId,
+                    storage = storage
+                )
+                )
+            }
         }.mapData { it.action == "exists" }
     }
 }

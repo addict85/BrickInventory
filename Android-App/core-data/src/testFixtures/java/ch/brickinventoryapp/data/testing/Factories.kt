@@ -31,6 +31,7 @@ import ch.brickinventoryapp.data.finances.VouchersRepositoryImpl
 import ch.brickinventoryapp.data.local.StoreStockReconciliation
 import ch.brickinventoryapp.data.parts.MinifigsRepositoryImpl
 import ch.brickinventoryapp.data.parts.PartsRepositoryImpl
+import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.account.AccountView
 import ch.brickinventoryapp.dataapi.account.HouseholdRepository
@@ -45,7 +46,6 @@ import ch.brickinventoryapp.dataapi.device.PasskeyOrigin
 import ch.brickinventoryapp.dataapi.device.TrustRepository
 import ch.brickinventoryapp.dataapi.finances.FinancesRepository
 import ch.brickinventoryapp.dataapi.finances.VouchersRepository
-import ch.brickinventoryapp.dataapi.language.AppLanguage
 import ch.brickinventoryapp.dataapi.parts.MinifigsRepository
 import ch.brickinventoryapp.dataapi.parts.PartsRepository
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
@@ -116,9 +116,13 @@ fun testAccountView(api: BrickApiService, store: OfflineStore = TestStore()): Ac
 
 /** Sets, parts and figures on one shared [store]. */
 fun testStockReconciliation(api: BrickApiService, store: OfflineStore): StockReconciliation =
-    StoreStockReconciliation(SetsRepositoryImpl(api, store, RetryPolicy.ONCE), WantedRepositoryImpl(api, store, RetryPolicy.ONCE),
+    StoreStockReconciliation(
+        SetsRepositoryImpl(api, store, RetryPolicy.ONCE),
+        WantedRepositoryImpl(api, store, RetryPolicy.ONCE),
         PartsRepositoryImpl(api, store, RetryPolicy.ONCE),
-        MinifigsRepositoryImpl(api, store, RetryPolicy.ONCE), store)
+        MinifigsRepositoryImpl(api, store, RetryPolicy.ONCE),
+        store
+    )
 
 /** The device store's trust cipher with a fixed key: Robolectric has no Keystore. */
 fun testTrustCipher(key: Byte = 7): TrustCipher = TrustCipher { ByteArray(32) { key } }
@@ -134,7 +138,7 @@ fun testTrustRepository(store: TrustStore, question: CertificateQuestion = Certi
 fun testPasskeyOrigin(): PasskeyOrigin = SecurityPasskeyOrigin()
 
 /** The app language as tests see it: no AppCompat locale switch, texts from the context as given. */
-object TestAppLanguage : AppLanguage {
+object TestAppLanguage : LocalizedLanguage {
     override fun applyLanguage(languageCode: String) = Unit
     override fun localizedContext(base: Context): Context = base
 }

@@ -54,8 +54,10 @@ class BasePathTest {
         server.shutdown()
     }
 
-    private fun fetch(url: String, withHeader: Boolean = false): Int = client.newCall(Request.Builder().url(url)
-        .apply { if (withHeader) header("Authorization", "Bearer selbst-gesetzt") }.build()).execute().use { it.code }
+    private fun fetch(url: String, withHeader: Boolean = false): Int = client.newCall(
+        Request.Builder().url(url)
+        .apply { if (withHeader) header("Authorization", "Bearer selbst-gesetzt") }.build()
+    ).execute().use { it.code }
 
     @Test
     fun `an API request goes under the path and with a token`() {

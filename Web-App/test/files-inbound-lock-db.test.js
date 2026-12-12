@@ -5,11 +5,11 @@
  * Counter-checks (measured on 08.11.2026):
  *   A  inboundLock deleted from the two file routes in routes/dataFiles.ts
  *      → red: uploads and instructions in “password change” and
- *      “administrator without second factor” (200 instead of 403)
+ *      “an admin without a second factor is locked” (200 instead of 403)
  *   B  inboundLock deleted from registerImgProxy → red: the same
  *      subtests for the image proxy (no longer 403)
  *   C  check secondFactorRequired deleted in inboundLock → red:
- *      “administrator without second factor”, “password change” stays green
+ *      “an admin without a second factor is locked”, “password change” stays green
  *   D  (09.11.2026) in routes/pages.ts the image route again without
  *      requireLoginOrToken, inboundLock → red: both lock subtests for
  *      /images/parts/probe.png (200 instead of 403)

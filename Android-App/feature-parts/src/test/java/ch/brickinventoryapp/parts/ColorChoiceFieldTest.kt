@@ -55,7 +55,9 @@ class ColorChoiceFieldTest {
         compose.waitForIdle()
     }
 
-    private fun field() = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.EditableText)).fetchSemanticsNode("no colour swatch")
+    private fun field() = compose.onNode(
+        SemanticsMatcher.keyIsDefined(SemanticsProperties.EditableText)
+    ).fetchSemanticsNode("no colour swatch")
 
     private fun fieldText() = field().config[SemanticsProperties.EditableText].text
 

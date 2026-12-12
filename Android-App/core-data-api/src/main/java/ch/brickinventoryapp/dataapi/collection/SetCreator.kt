@@ -13,8 +13,12 @@ import kotlinx.coroutines.flow.Flow
  */
 public interface SetCreator {
     public fun create(
-        setNumber: String, quantity: Int, purchasePrice: Money?,
-        condition: Condition?, ownerUserId: Int?, storage: String? = null,
+        setNumber: String,
+        quantity: Int,
+        purchasePrice: Money?,
+        condition: Condition?,
+        ownerUserId: Int?,
+        storage: String? = null,
     ): Flow<SetCreateStep>
 
     /** With purchase currency and date; a creator that does not know them sends without. */
@@ -28,8 +32,10 @@ public sealed class SetCreateStep {
     public object Image : SetCreateStep()
     public object FastDone : SetCreateStep()
     public data class Done(val outcome: SetRecorded) : SetCreateStep()
+
     /** The server's sentence; empty: the stream broke off, whether the set was created is open. */
     public data class Failure(val message: String) : SetCreateStep()
+
     /** No connection established — the request never reached the server. */
     public object NoConnection : SetCreateStep()
 }

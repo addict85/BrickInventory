@@ -13,11 +13,10 @@
  * (`gh` is a stand-in here that names the number of green runs; `git` likewise,
  * so that the test needs no Git working tree).
  * Counter-checks (measured 03.11.2026, each individually):
- *   C  the query of the green CI deleted → red: „ohne grüne CI kein Image"
+ *   C  the query of the green CI deleted → red: “without green CI no image”
  *   D  the check for refs/heads/main deleted → red: „Handstart auf einem
  *      Nebenzweig"
- *   E  (04.11.2026) a different short form in the git stand-in → red: „der Commit
- *      kommt aus git rev-parse“. Green in a copy without .git; the version
+ *   E  (04.11.2026) a different short form in the git stand-in → red: “valid tags go on as output”. Green in a copy without .git; the version
  *      before the stand-in was red there (“valid tags go on as output”).
  */
 const test = require('node:test');

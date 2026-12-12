@@ -7,7 +7,7 @@
  *
  * Counter-checks (measured 04.11.2026 with Caddy from `go install`, each alone):
  *   A  `transport http { max_conns_per_host 4 }` reinserted → red:
- *      “Caddy lets the logins through to the app unthrottled” (4 at once); with
+ *      “Caddy passes the login paths on unthrottled, but only with a complete body” (4 at once); with
  *      `max_conns_per_host 8` likewise (8 at once)
  *   B  `import anmeldung` deleted → red: “a body over 16 KB …” (200 instead of 413)
  *   C  `request_body { max_size 16KB }` deleted → red: “a body over 16 KB …”

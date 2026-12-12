@@ -60,7 +60,7 @@ export async function delSet(sn) {
   const d = await deleteRestorable({
     request: () => api('DELETE', `/v2/sets/${sn}${account ? `?accounts=${account}` : ''}`),
     message: `${tRaw('users.deleted', { name })}${owner ? ` · ${accountDisplay(owner)}` : ''}`,
-    focus: `.sc[data-arg="${nr}"], tr[data-arg="${nr}"] .row-open`,
+    focus: `.sc[data-arg="${nr}"] .tile-open, tr[data-arg="${nr}"] .row-open`,
   });
   if (!d) return false;
   emit('collectionLoad');

@@ -93,10 +93,14 @@ public class WantedListViewModel @Inject constructor(
 
     /** Whoever shows the list gets it fresh; the source after that follows the store itself. */
     private val listing = queries.revalidated(
-        source = { q -> q.accounts?.let { accountView.wantedList.observe(AccountView.RememberQuery(it, q.search, q.condition, q.sort)) }
-            ?: wantedList.observeWanted(q.search, q.condition, q.sort) },
-        refresh = { q -> q.accounts?.let { accountView.wantedList.refresh(AccountView.RememberQuery(it, q.search, q.condition, q.sort)) }
-            ?: wantedList.refreshWanted() },
+        source = { q ->
+            q.accounts?.let { accountView.wantedList.observe(AccountView.RememberQuery(it, q.search, q.condition, q.sort)) }
+            ?: wantedList.observeWanted(q.search, q.condition, q.sort)
+        },
+        refresh = { q ->
+            q.accounts?.let { accountView.wantedList.refresh(AccountView.RememberQuery(it, q.search, q.condition, q.sort)) }
+            ?: wantedList.refreshWanted()
+        },
         on = again.onStart { emit(Unit) },
         report = { messages.show(messages.messageForSnackbar(it)?.let { m -> messages.text(R.string.vm_error, m) }) },
         refreshOf = { q -> q.takeIf { it.accounts != null } },
@@ -114,21 +118,35 @@ public class WantedListViewModel @Inject constructor(
      */
     public val wantedState: StateFlow<WantedUiState> =
         combine(typed, listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loads)) }, _reserved, ::shown)
-            .stateIn(viewModelScope, WHILE_SHOWN, WantedUiState(query = search.value, stateFilter = Condition.from(condition.value),
-                sorting = WantedSort.from(sorting.value)))
+            .stateIn(
+                viewModelScope,
+                WHILE_SHOWN,
+                WantedUiState(
+                    query = search.value,
+                    stateFilter = Condition.from(condition.value),
+                sorting = WantedSort.from(sorting.value)
+                )
+            )
 
     private fun shown(st: WantedUiState, l: Revalidated<WantedItemView>, v: ReservedWantedItem?): WantedUiState {
-        val listed = st.copy(wantedItem = if (l.local.state != null) l.local.list else emptyList(),
-            fetch = l.fetch.let { f -> if (f is Load.Data) Load.Data(Unit, l.offlineState) else f })
-        return if (v == null) listed
-        else listed.copy(wantedItem = listed.wantedItem.filterNot { it.setNumber == v.setNumber && it.condition == v.condition })
+        val listed = st.copy(
+            wantedItem = if (l.local.state != null) l.local.list else emptyList(),
+            fetch = l.fetch.let { f -> if (f is Load.Data) Load.Data(Unit, l.offlineState) else f },
+            offlineStatus = l.offlineState
+        )
+        return if (v == null) {
+            listed
+        } else {
+            listed.copy(wantedItem = listed.wantedItem.filterNot { it.setNumber == v.setNumber && it.condition == v.condition })
+        }
     }
 
     private val _wantedItemDetailState = MutableStateFlow(WantedItemDetailUiState())
     public val wantedItemDetailState: StateFlow<WantedItemDetailUiState> = _wantedItemDetailState.asStateFlow()
 
     private val alarmInput = PriceAlarmInput(
-        scope = viewModelScope, alerts = alerts,
+        scope = viewModelScope,
+        alerts = alerts,
         report = { messages.show(it) },
         describe = { messages.messageForSnackbar(it) },
         saved = { sn -> if (_wantedItemDetailState.value.setNumber == sn) loadPriceAlarms(sn) },
@@ -152,7 +170,10 @@ public class WantedListViewModel @Inject constructor(
 
     override fun createWantedItem(setNumber: String, condition: Condition, owner: Int?) {
         val number = setNumber.trim()
-        if (number.isBlank()) { messages.show(messages.text(R.string.wanted_need_number)); return }
+        if (number.isBlank()) {
+            messages.show(messages.text(R.string.wanted_need_number))
+        return
+        }
         viewModelScope.launch {
             messages.show(createWantedItem(wantedList, messages, number, condition, owner))
         }
@@ -165,8 +186,11 @@ public class WantedListViewModel @Inject constructor(
         viewModelScope.launch {
             when (val r = wantedList.moveWantedItem(setNumber, condition, ofId, toId)) {
                 is Outcome.Success -> {
-                    messages.show(messages.text(
-                        if (r.data) R.string.wanted_already else R.string.vm_saved))
+                    messages.show(
+                        messages.text(
+                        if (r.data) R.string.wanted_already else R.string.vm_saved
+                        )
+                    )
                 }
                 is Outcome.Failure -> messages.show(messages.messageForSnackbar(r)?.let { messages.text(R.string.vm_error, it) })
             }
@@ -208,19 +232,37 @@ public class WantedListViewModel @Inject constructor(
 
     /** The wishlist item becomes a possession; the server decides what happens to the entry and the alert. */
     override fun adoptWantedItem(
-        setNumber: String, condition: Condition, owner: Int?,
-        count: Int, purchasePriceRaw: String, recordedAs: Condition?,
+        setNumber: String,
+        condition: Condition,
+        owner: Int?,
+        count: Int,
+        purchasePriceRaw: String,
+        recordedAs: Condition?,
         storageLocation: String?,
     ) {
         viewModelScope.launch {
             val price = AlarmInput.number(purchasePriceRaw)
-            when (val r = wantedList.adoptWantedItem(setNumber, condition, count, price,
-                                                   recordedAs, owner,
-                                                   storageLocation?.trim()?.takeIf { it.isNotEmpty() })) {
+            when (
+                val r = wantedList.adoptWantedItem(
+                    setNumber,
+                    condition,
+                    count,
+                    price,
+                                                   recordedAs,
+                    owner,
+                                                   storageLocation?.trim()?.takeIf { it.isNotEmpty() }
+                )
+            ) {
                 is Outcome.Success -> {
-                    messages.show(messages.text(
-                        if (r.data) R.string.wanted_taken_existing
-                        else R.string.wanted_taken))
+                    messages.show(
+                        messages.text(
+                        if (r.data) {
+                            R.string.wanted_taken_existing
+                        } else {
+                            R.string.wanted_taken
+                        }
+                        )
+                    )
                 }
                 is Outcome.Failure -> messages.show(messages.messageForSnackbar(r)?.let { messages.text(R.string.vm_error, it) })
             }
@@ -273,7 +315,11 @@ public class WantedListViewModel @Inject constructor(
  * capture: a scan out of the wishlist also creates one.
  */
 internal suspend fun createWantedItem(
-    wantedList: WantedRepository, texts: Texts, setNumber: String, condition: Condition, owner: Int?,
+    wantedList: WantedRepository,
+    texts: Texts,
+    setNumber: String,
+    condition: Condition,
+    owner: Int?,
 ): String? = when (val r = wantedList.createWantedItem(setNumber, condition, owner)) {
     is Outcome.Success -> texts.text(if (r.data) R.string.wanted_added else R.string.wanted_already)
     is Outcome.Failure -> texts.messageForSnackbar(r)?.let { texts.text(R.string.vm_error, it) }

@@ -323,8 +323,8 @@ function plPartRow(p) {
   // Build image source: prefer local cached file, then stored URL, then Rebrickable CDN
   const imgSrc = p.image_url || '';
   const img = imgSrc
-    ? imageTag({ src: imgUrl(thumbUrl(imgSrc) || imgSrc, true), alt: '', class: 'image-44', ph: 'teil' })
-    : html`<span class="image-ph image-44" aria-hidden="true">${placeholderContent('teil')}</span>`;
+    ? imageTag({ src: imgUrl(thumbUrl(imgSrc) || imgSrc, true), alt: '', class: 'image-44', ph: 'part' })
+    : html`<span class="image-ph image-44" aria-hidden="true">${placeholderContent('part')}</span>`;
   const pkey = `${p.part_number}__${p.color_id || 0}`;
   // No fallback to the Rebrickable color number: that would yield a valid file with the wrong color.
   // Empty means unknown; plExportBricklink leaves such items out and names them.

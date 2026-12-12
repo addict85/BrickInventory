@@ -23,6 +23,7 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 /** com.android.library with the SDK levels, Java/Kotlin 17, detekt and explicit API mode. */
 class AndroidLibraryConvention : Plugin<Project> {
     override fun apply(target: Project) {
+        ModuleEdges.androidViolation(target.name)?.let { throw GradleException(it) }
         target.pluginFromCatalog("android.library")
         target.pluginManager.apply(DetektConvention::class.java)
         target.explicitApi()

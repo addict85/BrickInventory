@@ -30,8 +30,12 @@ class StorageInventory : LocalInventory {
 
     override suspend fun replace(area: String, kind: StockKind, rows: List<LocalRow>, state: Long?) =
         data.update { old ->
-            old + ((area to kind) to Local(rows.associateBy { it.key }.values.toList(),
-                state ?: old[area to kind]?.state))
+            old + (
+                (area to kind) to Local(
+                    rows.associateBy { it.key }.values.toList(),
+                state ?: old[area to kind]?.state
+                )
+            )
         }
 
     override suspend fun syncRows(area: String, kind: StockKind, rows: List<LocalRow>) =

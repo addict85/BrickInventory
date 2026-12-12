@@ -1,12 +1,14 @@
 // Outbound requests go through src/infra/fetch.ts: it checks every redirect target against the
 // host list and caps the size. Another path to the network would bypass both (SSRF, unbounded reads).
+// An own agent would bring its own name resolution and reach private addresses past publicLookup.
 language js
 
 or {
   `fetch($...)`,
   `globalThis.fetch`,
   `$m.request($...)` where { $m <: or { `http`, `https` } },
-  `$m.get($...)` where { $m <: or { `http`, `https` } }
+  `$m.get($...)` where { $m <: or { `http`, `https` } },
+  `new $m.Agent($...)` where { $m <: or { `http`, `https` } }
 } as $hit where {
   register_diagnostic(span=$hit, message="Outbound requests only via src/infra/fetch.ts.", severity="error")
 }

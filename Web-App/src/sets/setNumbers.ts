@@ -45,7 +45,7 @@ async function rebrickableKnows(sk: SetsContext, sn: string): Promise<Knows> {
   if (await repo.rebrickableListed(sk.db, sn)) return { state: 'known', rb: null };
   const sources = sk.externalSources.sources;
   if (!(await sources.getRbKey())) return { state: 'disrupted' };
-  const r = await attempts(`sets:rebrickable-number ${sn}`, sources.holeSet(sn));
+  const r = await attempts(`sets:rebrickable-number ${sn}`, sources.fetchSet(sn));
   if (!r.ok) return { state: 'disrupted' };
   return r.value ? { state: 'known', rb: r.value } : { state: 'unknown' };
 }

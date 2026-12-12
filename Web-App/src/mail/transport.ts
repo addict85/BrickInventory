@@ -34,8 +34,8 @@ async function getTransporter(k: MailContext) {
   const checkPeer = (name: string, cert: PeerCertificate) => {
     if (!fp) return tls.checkServerIdentity(name, cert);
     if (normalizeFingerprint(cert.fingerprint256) === fp) return undefined;
-    return Object.assign(new Error(`Fingerabdruck ${cert.fingerprint256} ist nicht der eingetragene`), {
-      code: 'SMTP_FINGERABDRUCK',
+    return Object.assign(new Error(`fingerprint ${cert.fingerprint256} is not the configured one`), {
+      code: 'SMTP_FINGERPRINT',
     });
   };
   // requireTLS: without STARTTLS in the EHLO reply nodemailer would otherwise fall back
@@ -60,7 +60,7 @@ async function getTransporter(k: MailContext) {
 }
 
 const CERTIFICATE_ERRORS = new Set([
-  'SMTP_FINGERABDRUCK',
+  'SMTP_FINGERPRINT',
   'DEPTH_ZERO_SELF_SIGNED_CERT',
   'SELF_SIGNED_CERT_IN_CHAIN',
   'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
@@ -69,20 +69,29 @@ const CERTIFICATE_ERRORS = new Set([
   'ERR_TLS_CERT_ALTNAME_INVALID',
 ]);
 
-/** A certificate error tells the administrator what to enter, instead of just the code. */
-function smtpErrorText(e: unknown): { text: string; certificate: boolean } {
+type SmtpFailure = 'smtp_certificate' | 'smtp_no_starttls' | 'smtp_error';
+export type SendResult =
+  | { success: true; mode: 'smtp' | 'console'; messageId?: string }
+  | { success: false; mode: 'smtp'; code: 'recipient_invalid' }
+  | { success: false; mode: 'smtp'; code: SmtpFailure; vars: { reason: string } };
+
+/** A code instead of a sentence: the route translates it into the requester's language; a certificate
+ * error tells the administrator what to enter. `text` is for the log. */
+function smtpFailure(e: unknown): {
+  code: SmtpFailure;
+  vars: { reason: string };
+  text: string;
+} {
   const code = String((e as { code?: unknown; cause?: { code?: unknown } })?.code ?? '');
   const cause = String((e as { cause?: { code?: unknown } })?.cause?.code ?? '');
+  const reason = errorMessage(e);
   const certificate =
-    CERTIFICATE_ERRORS.has(code) || CERTIFICATE_ERRORS.has(cause) || /certificate|Fingerabdruck/i.test(errorMessage(e));
-  const noStarttls = code === 'ETLS' && /upgrading connection with STARTTLS/.test(errorMessage(e));
+    CERTIFICATE_ERRORS.has(code) || CERTIFICATE_ERRORS.has(cause) || /certificate|fingerprint/i.test(reason);
+  const noStarttls = code === 'ETLS' && /upgrading connection with STARTTLS/.test(reason);
   return {
-    certificate,
-    text: certificate
-      ? `Zertifikat des Mailservers nicht bestätigt (${errorMessage(e)}). Unter Menü → Einstellungen → E-Mail das Zertifikat (PEM) oder seinen SHA-256-Fingerabdruck eintragen.`
-      : noStarttls
-        ? 'Der Mailserver bietet kein STARTTLS an; unverschlüsselt wird nichts gesendet. Port 465 mit „SSL/TLS" wählen oder STARTTLS am Mailserver einschalten.'
-        : errorMessage(e),
+    code: certificate ? 'smtp_certificate' : noStarttls ? 'smtp_no_starttls' : 'smtp_error',
+    vars: { reason },
+    text: reason,
   };
 }
 
@@ -141,18 +150,19 @@ export async function sendMail(
     text?: string;
     link?: string;
   },
-) {
+): Promise<SendResult> {
   if (!isSingleRecipient(to)) {
     log.warn(`📧 recipient rejected (${maskAddress(to, k.config.mailConsoleWithToken)}): not a single plain address`);
-    return { success: false, error: 'recipient_invalid', mode: 'smtp' };
+    return { success: false, code: 'recipient_invalid', mode: 'smtp' };
   }
   let transporter: Awaited<ReturnType<typeof getTransporter>>;
   try {
     transporter = await getTransporter(k);
   } catch (e) {
     // Exception: the response carries the failure (success: false); smtpErrorText gives the text without credentials.
-    log.error(`📧 SMTP error (${maskAddress(to, k.config.mailConsoleWithToken)}):`, smtpErrorText(e).text);
-    return { success: false, error: smtpErrorText(e).text, mode: 'smtp' };
+    const f = smtpFailure(e);
+    log.error(`📧 SMTP error (${maskAddress(to, k.config.mailConsoleWithToken)}):`, f.text);
+    return { success: false, code: f.code, vars: f.vars, mode: 'smtp' };
   }
   const from = await getFrom(k);
   if (!transporter) {
@@ -178,9 +188,9 @@ export async function sendMail(
     log.info(`📧 Email sent to ${maskAddress(to, k.config.mailConsoleWithToken)}: ${info.messageId}`);
     return { success: true, mode: 'smtp', messageId: info.messageId };
   } catch (e) {
-    const { text } = smtpErrorText(e);
-    log.error(`📧 SMTP error (${maskAddress(to, k.config.mailConsoleWithToken)}):`, text);
-    return { success: false, error: text, mode: 'smtp' };
+    const f = smtpFailure(e);
+    log.error(`📧 SMTP error (${maskAddress(to, k.config.mailConsoleWithToken)}):`, f.text);
+    return { success: false, code: f.code, vars: f.vars, mode: 'smtp' };
   }
 }
 
@@ -190,11 +200,9 @@ export async function testSmtp(k: MailContext) {
     // A code instead of a sentence: testSmtp() does not know who is asking.
     if (!transporter) return { success: false as const, code: 'smtp_not_configured' as const };
     await transporter.verify();
-    return { success: true as const, message: 'SMTP-Verbindung erfolgreich' };
+    return { success: true as const };
   } catch (e) {
-    const { text, certificate } = smtpErrorText(e);
-    return certificate
-      ? { success: false as const, code: 'smtp_certificate' as const, vars: { reason: errorMessage(e) } }
-      : { success: false as const, code: 'smtp_error' as const, vars: { reason: text } };
+    const { code, vars } = smtpFailure(e);
+    return { success: false as const, code, vars };
   }
 }

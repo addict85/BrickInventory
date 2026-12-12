@@ -99,11 +99,13 @@ internal class InstructionDownload(
         val maxAttempts = if (once) 1 else 8
         var lastError: Throwable? = null
         for (attempt in 1..maxAttempts) {
-            when (val step = pdfStep(
+            when (
+                val step = pdfStep(
                 finishedSize = if (dest.exists()) dest.length() else 0L,
                 // Plaintext bytes, not file size: the server's Range refers to that.
                 partSize    = instructions.plaintextLength(part),
-            )) {
+            )
+            ) {
                 is PdfStep.Done -> {
                     // Already complete: no network. The progress is reported anyway
                     // so that the display does not stay at 0 %.
@@ -172,7 +174,8 @@ internal class InstructionDownload(
                     val now = System.currentTimeMillis()
                     val pct = if (total > 0) (downloaded * 100 / total).toInt() else -1
                     if (pct != lastPct || now - lastEmit > 300) {
-                        lastPct = pct; lastEmit = now
+                        lastPct = pct
+                        lastEmit = now
                         onProgress(downloaded, total)
                     }
                     read = input.read(buf)

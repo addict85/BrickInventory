@@ -43,7 +43,10 @@ class ServerTrustTest {
     private var allowed = false
     private val trust = ChoiceTrust(
         system = Checker("system", accepts = false, log),
-        withUser = lazy { read = true; Checker("nutzer", accepts = true, log) },
+        withUser = lazy {
+            read = true
+        Checker("nutzer", accepts = true, log)
+        },
         userAllowed = { allowed },
     )
 

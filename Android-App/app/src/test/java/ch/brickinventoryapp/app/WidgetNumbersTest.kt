@@ -50,12 +50,15 @@ class WidgetNumbersTest {
 
     /** The weekly overview: cards on the basis, one chart point per day, the last one today. */
     private fun overview(dayChange: String = """{"amount":12.25,"percent":0.99,"since":"2026-11-27"}""") =
-        decodeCompleted(FinanceOverviewResponse.serializer(), """{"success":true,
+        decodeCompleted(
+            FinanceOverviewResponse.serializer(),
+            """{"success":true,
         "currency":"CHF","cards":{"cost_basis":1000.0,"market_value":1250.5,"pnl_amount":250.5,"pnl_percent":25.05,
         "total_paid":1180.0,"total_market_value":1290.0,"cost_partial":true,"value_partial":true},
         "day_change":$dayChange,
         "chart":{"period":"week","resolution":"day","enough_history":true,"points":[{"date":"2026-11-26","value":1200.0},
-        {"date":"2026-11-27","value":1240.0},{"date":"2026-11-28","value":1250.5}]}}""").asView()
+        {"date":"2026-11-27","value":1240.0},{"date":"2026-11-28","value":1250.5}]}}"""
+        ).asView()
     private val week = overview()
 
     @Test

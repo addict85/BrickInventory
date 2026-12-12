@@ -128,7 +128,7 @@ async function postSettingsSessionsEndOthers(d: Deps, req: Request0<'POST /api/v
     accesses: !!req.input.accesses,
   });
   // Only a real session remembers the version; otherwise the app would get one.
-  if (perSession(req)) req.session.sitzungsVersion = version;
+  if (perSession(req)) req.session.sessionVersion = version;
   if (sessions || accesses) d.account.hintInBackground(uid, 'accesses_ended');
   return { deleted: sessions, accesses };
 }
@@ -201,7 +201,7 @@ async function postSettingsHouseholdRedeemCheck(
   d: Deps,
   req: Request0<'POST /api/v2/settings/household/redeem/check'>,
 ) {
-  const tooOften = await d.account.accountThrottled('haushalt-pruefen', req.apiUser.user_id, 30, 60 * 60 * 1000);
+  const tooOften = await d.account.accountThrottled('household-check', req.apiUser.user_id, 30, 60 * 60 * 1000);
   if (tooOften) failDomain('too_many', 'too_many_requests', { minutes: tooOften.waitMin });
   return await d.household.checkInvitation(req.apiUser.user_id, req.input.code);
 }
@@ -256,7 +256,7 @@ function browserSessionRoutes(
   router.endpoint('DELETE /api/v2/settings/sessions/:sessionId', requireToken, async req => {
     const own = perSession(req) ? req.sessionID : null;
     const r = await account.sessions.endBrowserSession(req.apiUser.user_id, req.pathArgs.sessionId, own);
-    if (r.version !== null && perSession(req)) req.session.sitzungsVersion = r.version;
+    if (r.version !== null && perSession(req)) req.session.sessionVersion = r.version;
     return { deleted: r.deleted };
   });
 }

@@ -52,7 +52,8 @@ internal class LegacyTokenTakeover(
         dataStore.edit { p ->
             if (p[TokenStore.AUTH_TOKEN_ENC] == null || details.raw(p, origin).any { it != null }) return@edit
             NetworkPolicy.origin(lowercaseScheme(details.value(p, address) ?: ""))?.let {
-                p.set(origin, details.encrypt(origin, it)); adopted(it)
+                p.set(origin, details.encrypt(origin, it))
+                adopted(it)
             }
         }
     }

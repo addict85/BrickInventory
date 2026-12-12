@@ -2,7 +2,7 @@
 import { loadGuard } from './load-guard.js';
 import { subscribe } from './events.js';
 import { genuine, registerActions } from './registry.js';
-import { listLoadError, condBadges, ownerBadges, rowsButton, skeletonTiles, tileName } from './components.js';
+import { listLoadError, condBadges, ownerBadges, rowsButton, skeletonTiles, tileName, tileOpen } from './components.js';
 import { t, tRaw } from '../i18n.js';
 import { html, rawHtml } from './escaping.js';
 import { api } from './api.js';
@@ -220,7 +220,7 @@ export function renderFigs(list, target) {
         const captured = dateVal ? fmtDate(dateVal) : '—';
         // Clickable like the tile: the same detail dialog in both views.
         return html`<tr class="cursor-pointer" data-click="${f.source === 'manual' ? 'openManDetail' : 'openSetItemDetail'}" data-arg="fig" data-arg2="${f.fig_number}" data-arg3="0">
-          <td>${imgSrc ? imageTag({ src: imgSrc, alt: '', class: 'image-small', ph: 'figur' }) : html`<span class="image-ph image-small" aria-hidden="true">${placeholderContent('figur')}</span>`}</td>
+          <td>${imgSrc ? imageTag({ src: imgSrc, alt: '', class: 'image-small', ph: 'minifig' }) : html`<span class="image-ph image-small" aria-hidden="true">${placeholderContent('minifig')}</span>`}</td>
           <td>${rowsButton(
             {
               click: f.source === 'manual' ? 'openManDetail' : 'openSetItemDetail',
@@ -335,8 +335,8 @@ export function renderManualFigsTable() {
     ${manualMinifigs().map(f => {
       const imgSrc = imgUrl(thumbUrl(f.image_local || f.image_url) || f.image_local || f.image_url || '', true);
       const img = imgSrc
-        ? imageTag({ src: imgSrc, alt: '', class: 'man-tile-img', ph: 'figur' })
-        : html`<span class="image-ph man-tile-img" aria-hidden="true">${placeholderContent('figur')}</span>`;
+        ? imageTag({ src: imgSrc, alt: '', class: 'man-tile-img', ph: 'minifig' })
+        : html`<span class="image-ph man-tile-img" aria-hidden="true">${placeholderContent('minifig')}</span>`;
       // Quantity-weighted purchase price over the acquisitions (the server computes it). unit_price is the most recently
       // written single value of the master row — with two acquisitions at different prices it was
       // wrong.
@@ -344,17 +344,25 @@ export function renderManualFigsTable() {
       const priceStr = figPrice != null ? tRaw('finance.per', { price: fmtN(figPrice, accountCurrency) }) : '—';
       const condBadge = condBadges(f);
       const k = tileName();
-      return html`<div class="man-tile cursor-pointer" tabindex="0" role="button"${k.attr} aria-keyshortcuts="Delete" data-click="openManDetail" data-arg="fig" data-arg2="${f.fig_number}" data-arg3="0">
-        <div class="ca"><span class="delbtn" data-click="deleteManualFigStop"${genuine()} aria-hidden="true" data-arg="${f.fig_number}" data-arg2="${f.user_id || ''}" data-key-hint="${tRaw('tile.delete_key')}" title="${t('figs.delete')}">${TRASH_ICON_SVG}</span></div>
+      const open = tileOpen({
+        click: 'openManDetail',
+        args: ['fig', f.fig_number, 0],
+        k,
+        label: f.fig_name || '—',
+        prefix: f.fig_number,
+        shortcut: 'Delete',
+      });
+      return html`<div class="man-tile cursor-pointer" data-click="openManDetail" data-arg="fig" data-arg2="${f.fig_number}" data-arg3="0">
         ${img}
-        <div class="man-tile-num">${f.fig_number}</div>
-        <div class="man-tile-name">${f.fig_name || '—'}</div>
+        <div class="man-tile-num" aria-hidden="true">${f.fig_number}</div>
+        <div class="man-tile-name">${open}</div>
         <div class="tile-more"${k.teil(0)}>
         <div class="tag-row">
           <span class="qbadge">×${f.quantity}</span>${condBadge}${ownerBadges(f)}
         </div>
         <div class="price man-price">${priceStr}</div>
         </div>
+        <div class="ca"><button type="button" class="delbtn" tabindex="-1" data-click="deleteManualFigStop"${genuine()} data-arg="${f.fig_number}" data-arg2="${f.user_id || ''}" data-key-hint="${tRaw('tile.delete_key')}" title="${t('figs.delete')}" aria-label="${tRaw('tile.delete_named', { name: f.fig_number })}">${TRASH_ICON_SVG}</button></div>
       </div>`;
     })}
   </div>`,

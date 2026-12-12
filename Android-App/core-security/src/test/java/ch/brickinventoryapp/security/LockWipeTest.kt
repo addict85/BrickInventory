@@ -39,8 +39,11 @@ class LockWipeTest {
         }
         override fun decrypt(saved: String): String? = (open(saved) as? VaultFinding.Readable)?.plaintext
         override fun open(saved: String): VaultFinding =
-            if (locked) VaultFinding.LockedState
-            else VaultFinding.Readable(String(Base64.getDecoder().decode(saved.removePrefix("t:"))))
+            if (locked) {
+                VaultFinding.LockedState
+            } else {
+                VaultFinding.Readable(String(Base64.getDecoder().decode(saved.removePrefix("t:"))))
+            }
     }
 
     private val vault = LockedVault()
@@ -74,7 +77,10 @@ class LockWipeTest {
     fun `one failing holder does not keep the others in memory`() {
         val wipe = LockWipe()
         val calls = mutableListOf<String>()
-        wipe.register({ calls += "a"; error("broken") }, { calls += "ra" })
+        wipe.register({
+            calls += "a"
+        error("broken")
+        }, { calls += "ra" })
         wipe.register({ calls += "b" }, { calls += "rb" })
         wipe.wipe()
         wipe.restore()

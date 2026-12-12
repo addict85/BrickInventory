@@ -2,7 +2,15 @@
 // CSV import — both lists share filter and empty state.
 import { stored } from './storage.js';
 import { subscribe } from './events.js';
-import { loadDisplay, skeletonTiles, listLoadError, condBadges, ownerBadges, tileName } from './components.js';
+import {
+  loadDisplay,
+  skeletonTiles,
+  listLoadError,
+  condBadges,
+  ownerBadges,
+  tileName,
+  tileOpen,
+} from './components.js';
 import { registerActions, genuine } from './registry.js';
 import { colorName, t, tRaw } from '../i18n.js';
 import { escHex, html } from './escaping.js';
@@ -106,7 +114,7 @@ async function loadPartsData() {
   partsEmpty.sets = null;
 
   const main = G('parts-main');
-  setHtml(main, skeletonTiles(12, tRaw('parts.loading'), 'teil'));
+  setHtml(main, skeletonTiles(12, tRaw('parts.loading'), 'part'));
   await loadPartsPage(true);
 }
 
@@ -305,6 +313,7 @@ G('parts-spare').addEventListener('change', loadPartsData);
 const PARTS_ORDER_KEY = 'bim_parts_order';
 const storedOrder = stored.get(PARTS_ORDER_KEY);
 // Values remembered before API v2 named the order in German.
+// biome-ignore lint/plugin/german-names: sort order stored by earlier versions
 const rememberedOrder = storedOrder === 'farbe' ? 'color' : storedOrder === 'menge' ? 'quantity' : storedOrder;
 if (rememberedOrder && [...G('parts-order').querySelectorAll('option')].some(o => o.value === rememberedOrder))
   G('parts-order').value = rememberedOrder;
@@ -367,8 +376,8 @@ export function renderManualParts() {
       // Preview via the server proxy as everywhere: never the CDN image in full resolution in the tile.
       const imgSrc = imgUrl(thumbUrl(p.image_local || p.image_url) || p.image_local || p.image_url || '', true);
       const img = imgSrc
-        ? imageTag({ src: imgSrc, alt: '', class: 'man-tile-img', ph: 'teil' })
-        : html`<span class="image-ph man-tile-img" aria-hidden="true">${placeholderContent('teil')}</span>`;
+        ? imageTag({ src: imgSrc, alt: '', class: 'man-tile-img', ph: 'part' })
+        : html`<span class="image-ph man-tile-img" aria-hidden="true">${placeholderContent('part')}</span>`;
       const colorRow = p.color_name
         ? html`<div class="man-tile-color">${p.color_hex ? html`<span class="man-tile-swatch" data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></span>` : ''}${colorName(p.color_name)}</div>`
         : '';
@@ -378,11 +387,18 @@ export function renderManualParts() {
       const priceStr = partPrice != null ? tRaw('finance.per', { price: fmtN(partPrice, accountCurrency) }) : '—';
       const condBadge = condBadges(p);
       const k = tileName();
-      return html`<div class="man-tile cursor-pointer" tabindex="0" role="button"${k.attr} aria-keyshortcuts="Delete" data-click="openManDetail" data-arg="part" data-arg2="${p.part_number}" data-arg3="${p.color_id || 0}">
-        <div class="ca"><span class="delbtn" data-click="deleteManualPartStop"${genuine()} aria-hidden="true" data-arg="${p.part_number}" data-arg2="${p.color_id || 0}" data-arg3="${p.user_id || ''}" data-key-hint="${tRaw('tile.delete_key')}" title="${t('parts.delete.title')}">${TRASH_ICON_SVG}</span></div>
+      const open = tileOpen({
+        click: 'openManDetail',
+        args: ['part', p.part_number, p.color_id || 0],
+        k,
+        label: p.part_name || '—',
+        prefix: p.bl_part_number || p.part_number,
+        shortcut: 'Delete',
+      });
+      return html`<div class="man-tile cursor-pointer" data-click="openManDetail" data-arg="part" data-arg2="${p.part_number}" data-arg3="${p.color_id || 0}">
         ${img}
-        <div class="man-tile-num" title="${p.part_number}">${p.bl_part_number || p.part_number}</div>
-        <div class="man-tile-name">${p.part_name || '—'}</div>
+        <div class="man-tile-num" title="${p.part_number}" aria-hidden="true">${p.bl_part_number || p.part_number}</div>
+        <div class="man-tile-name">${open}</div>
         ${colorRow}
         <div class="tile-more"${k.teil(0)}>
         <div class="tag-row">
@@ -390,6 +406,7 @@ export function renderManualParts() {
         </div>
         <div class="price man-price">${priceStr}</div>
         </div>
+        <div class="ca"><button type="button" class="delbtn" tabindex="-1" data-click="deleteManualPartStop"${genuine()} data-arg="${p.part_number}" data-arg2="${p.color_id || 0}" data-arg3="${p.user_id || ''}" data-key-hint="${tRaw('tile.delete_key')}" title="${t('parts.delete.title')}" aria-label="${tRaw('tile.delete_named', { name: p.bl_part_number || p.part_number })}">${TRASH_ICON_SVG}</button></div>
       </div>`;
     })}
   </div>`,

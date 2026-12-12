@@ -110,8 +110,14 @@ class ServerTrustApi36Test {
     }
 
     private val client: OkHttpClient by lazy {
-        buildInterceptorClient(network, isApiClient = true, sessionExpired = SessionExpiredSignal(), ctx = ctx, appLanguage = AppCompatLanguage(),
-            question = question)
+        buildInterceptorClient(
+            network,
+            isApiClient = true,
+            sessionExpired = SessionExpiredSignal(),
+            ctx = ctx,
+            appLanguage = AppCompatLanguage(),
+            question = question
+        )
     }
 
     /** Serves [leaf] with its intermediate and points the app at it. */

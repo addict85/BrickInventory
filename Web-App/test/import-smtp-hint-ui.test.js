@@ -3,8 +3,7 @@
  * the server sends the list in smtp_uebergangen, a message shows it.
  *
  * Counter-check (measured on 29.10.2026): in importConfig() the message about
- * smtp_uebergangen removed → red: “the skipped SMTP fields stand in
- * a message”.
+ * smtp_uebergangen removed → red: “the skipped SMTP fields stand in one message”.
  *
  * The server names the scope as a code (`scope`), the UI words it.
  * Counter-check (08.12.2026): in config-transfer.js the scope text left out of the

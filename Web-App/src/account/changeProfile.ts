@@ -127,13 +127,13 @@ async function addressMails(
       sent = valueOr(
         await attempts(
           'login:attempt-mail',
-          k.mail.mailRegistrationAttempt(holder.email, await language(holder.id), 'adresse'),
+          k.mail.mailRegistrationAttempt(holder.email, await language(holder.id), 'address'),
         ),
         { success: false },
       ).success;
   } else if (basis) {
     sent = valueOr(
-      await attempts('login:confirmation-mail', k.mail.mailVerification(email, token, basis, lang, 'adresse')),
+      await attempts('login:confirmation-mail', k.mail.mailVerification(email, token, basis, lang, 'address')),
       { success: false },
     ).success;
   }

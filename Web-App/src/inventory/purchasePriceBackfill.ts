@@ -28,7 +28,7 @@ async function perRow<Z>(kind: string, rows: Z[], f: (z: Z) => Promise<boolean>)
 }
 
 async function backfillAcquisitions(k: InventoryContext) {
-  await perRow('Erfassungen', await k.backfill.setEntriesWithoutPrice(), async row => {
+  await perRow('set entries', await k.backfill.setEntriesWithoutPrice(), async row => {
     const price = await k.finances.currentMarketPrice(row.set_number, row.user_id, row.condition || null);
     return !!price && (await setEstimatedPrice(k, 'set', row.id, price));
   });
@@ -36,7 +36,7 @@ async function backfillAcquisitions(k: InventoryContext) {
 
 // The same gap as for the sets, for part and figure acquisitions.
 async function backfillPartsEntries(k: InventoryContext) {
-  await perRow('Teile-Erfassungen', await k.backfill.partEntriesWithoutPrice(), async row => {
+  await perRow('part entries', await k.backfill.partEntriesWithoutPrice(), async row => {
     const price = await k.finances.currentPartMarketPrice(
       row.part_number,
       row.color_id,
@@ -48,7 +48,7 @@ async function backfillPartsEntries(k: InventoryContext) {
 }
 
 async function backfillMinifigsEntries(k: InventoryContext) {
-  await perRow('Figuren-Erfassungen', await k.backfill.minifigEntriesWithoutPrice(), async row => {
+  await perRow('minifig entries', await k.backfill.minifigEntriesWithoutPrice(), async row => {
     // The account's own BrickLink number before the shared one.
     const price = await k.finances.currentMinifigMarketPrice(
       row.fig_number,

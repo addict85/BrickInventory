@@ -74,9 +74,17 @@ class MorePageTest {
             compose.onAllNodes(hasText(ctx.getString(label)) and hasClickAction()).onFirst().performClick()
             compose.waitForIdle()
         }
-        val sections = listOf(R.string.vouchers_title, R.string.alerts_group, R.string.storage_manage, R.string.household_title,
-            R.string.csv_upload_title).map(ctx::getString)
-        assertTrue("not on the settings", compose.onAllNodesWithText(ctx.getString(R.string.settings_currency)).fetchSemanticsNodes().isNotEmpty())
+        val sections = listOf(
+            R.string.vouchers_title,
+            R.string.alerts_group,
+            R.string.storage_manage,
+            R.string.household_title,
+            R.string.csv_upload_title
+        ).map(ctx::getString)
+        assertTrue(
+            "not on the settings",
+            compose.onAllNodesWithText(ctx.getString(R.string.settings_currency)).fetchSemanticsNodes().isNotEmpty()
+        )
         val twice = sections.filter { compose.onAllNodes(hasText(it) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
         assertEquals("sections reachable a second time from the settings", emptyList<String>(), twice)
     }
@@ -88,16 +96,20 @@ class MorePageTest {
         compose.onAllNodes(hasText(ctx.getString(R.string.nav_more)) and hasClickAction()).onFirst().performClick()
         compose.waitForIdle()
         val account = ctx.getString(R.string.account_title)
-        assertTrue("More still lists the account page",
-            compose.onAllNodes(hasText(account) and hasClickAction()).fetchSemanticsNodes().isEmpty())
+        assertTrue(
+            "More still lists the account page",
+            compose.onAllNodes(hasText(account) and hasClickAction()).fetchSemanticsNodes().isEmpty()
+        )
         compose.onAllNodes(hasText(ctx.getString(R.string.nav_settings)) and hasClickAction()).onFirst().performClick()
         compose.waitForIdle()
         compose.onNode(hasText(ctx.getString(R.string.settings_account_open)) and hasClickAction())
             .performScrollTo().performClick()
         compose.waitForIdle()
-        assertTrue("the account page is not shown",
+        assertTrue(
+            "the account page is not shown",
             compose.onAllNodesWithText(ctx.getString(R.string.account_profile_title), ignoreCase = true)
-                .fetchSemanticsNodes().isNotEmpty())
+                .fetchSemanticsNodes().isNotEmpty()
+        )
     }
 
     @Test
@@ -105,8 +117,18 @@ class MorePageTest {
         val spec = JSONObject(checkNotNull(javaClass.getResourceAsStream("/more-menu.json")).bufferedReader().readText())
             .getJSONArray("groups")
         val groups = (0 until spec.length()).map { spec.getJSONObject(it) }
-        val forApp = { item: JSONObject -> item.optJSONArray("platforms")?.let { p -> (0 until p.length()).any { p.getString(it) == "android" } } ?: true }
-        val expected = groups.flatMap { g -> g.getJSONArray("items").let { a -> (0 until a.length()).map(a::getJSONObject) }.filter(forApp) }
+        val forApp = { item: JSONObject ->
+            item.optJSONArray("platforms")?.let { p ->
+                (0 until p.length()).any {
+            p.getString(it) == "android"
+        }
+            } ?: true
+        }
+        val expected = groups.flatMap { g ->
+            g.getJSONArray(
+            "items"
+        ).let { a -> (0 until a.length()).map(a::getJSONObject) }.filter(forApp)
+        }
         compose.setContent { MoreScreen(onTarget = {}, isAdmin = true, onLogout = {}) }
         compose.waitForIdle()
         // What is drawn, in the order a screen reader walks it.

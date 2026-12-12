@@ -1,0 +1,214 @@
+package ch.brickinventoryapp.network
+
+import ch.brickinventoryapp.network.di.AccessState
+import ch.brickinventoryapp.network.di.ServerGuard
+import ch.brickinventoryapp.network.util.NetworkPolicy
+import ch.brickinventoryapp.network.util.RequestSigner
+import ch.brickinventoryapp.network.util.ServerClock
+import okhttp3.MediaType
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import okio.BufferedSink
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.security.KeyPairGenerator
+import java.security.MessageDigest
+import java.security.Signature
+import java.security.spec.ECGenParameterSpec
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Base64
+import java.util.Date
+import java.util.concurrent.TimeUnit
+import kotlin.math.abs
+
+/**
+ * The request proof of a device-bound token (server: src/devices/requestProof.ts), checked the way the server
+ * checks it: the signature over method, path, time, nonce, the digest of the bytes that really arrived and the
+ * token, verified with the public key.
+ *
+ * Counter-checks (each measured red once):
+ *   A  send() signs once before the redirect loop and sends each hop with that proof → red "after a redirect
+ *      the proof names the new path" (the signature names the first path)
+ *   B  target() keeps the base path → red "below a base path the proxy strips"
+ *   C  the body digest over empty bytes instead of the body → red "the digest is over the bytes sent" (JSON and
+ *      multipart)
+ *   D  send() without RequestProof.buffered() → red "a one-shot body is written once" (the body is written twice)
+ *   E  clock.observe() removed → red "a refused proof is retried once with the server's clock"
+ *   F  the retry in proceedSigned() removed → red in the same test (401 reaches the caller, session ends)
+ *   G  in signed() the token check removed (signing without Authorization) → red "no token, no proof"
+ */
+class RequestSigningTest {
+
+    private val server = MockWebServer().apply { start() }
+    private val keys = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
+    private var keyPresent = true
+    private val signer = RequestSigner { message ->
+        if (keyPresent) {
+            Signature.getInstance("SHA256withECDSA").run {
+                initSign(keys.private)
+                update(message)
+                sign()
+            }
+        } else {
+            null
+        }
+    }
+    private var expired = 0
+    private var basePath = ""
+
+    private val situation = object : AccessState {
+        override fun serverUrl() = server.url(basePath.ifEmpty { "/" }).toString().trimEnd('/')
+        override fun token() = "geheimes-token"
+        override fun tokenOrigin(): String? = NetworkPolicy.origin(serverUrl())
+        override fun generation() = 0L
+    }
+
+    private fun client(clock: ServerClock = ServerClock()) = OkHttpClient.Builder()
+        .addInterceptor(
+            ServerGuard(situation, true, development = true, sessionExpired = { expired++ }, signer = signer, clock = clock)
+        )
+        .followRedirects(false).followSslRedirects(false)
+        .readTimeout(2, TimeUnit.SECONDS).build()
+
+    @After
+    fun tearDown() = server.shutdown()
+
+    private fun execute(request: Request, c: OkHttpClient = client()): Int = c.newCall(request).execute().use { it.code }
+
+    private fun sha256(b: ByteArray) = MessageDigest.getInstance("SHA-256").digest(b)
+
+    private class Proof(val ts: Long, val nonce: String, val body: String, val sig: String)
+
+    private fun proofOf(r: RecordedRequest): Proof? = r.getHeader("X-Request-Proof")?.let { raw ->
+        val f = raw.split(';').associate { it.substringBefore('=') to it.substringAfter('=') }
+        Proof(f.getValue("ts").toLong(), f.getValue("nonce"), f.getValue("body"), f.getValue("sig"))
+    }
+
+    /** As the server: the signature must fit the request it received, byte for byte. */
+    private fun assertValid(r: RecordedRequest, target: String = r.path!!): Proof {
+        val p = proofOf(r) ?: throw AssertionError("no proof on ${r.path}")
+        val received = r.body.readByteArray()
+        assertEquals("body digest", Base64.getUrlEncoder().withoutPadding().encodeToString(sha256(received)), p.body)
+        val token = r.getHeader("Authorization")!!.removePrefix("Bearer ")
+        val hex = sha256(token.toByteArray()).joinToString("") { "%02x".format(it) }
+        val message = listOf("BrickInventory-Request/1", r.method, target, p.ts, p.nonce, p.body, hex).joinToString("\n")
+        val fits = Signature.getInstance("SHA256withECDSA").run {
+            initVerify(keys.public)
+            update(message.toByteArray())
+            verify(Base64.getDecoder().decode(p.sig))
+        }
+        assertTrue("signature over $message", fits)
+        return p
+    }
+
+    @Test
+    fun `a request with the token carries a valid proof`() {
+        server.enqueue(MockResponse().setBody("{}"))
+        assertEquals(200, execute(Request.Builder().url(server.url("/api/v2/sets?q=a%20b&page=2")).build()))
+        val p = assertValid(server.takeRequest())
+        assertTrue("time near now", abs(p.ts - System.currentTimeMillis() / 1000) < 5)
+    }
+
+    @Test
+    fun `the digest is over the bytes sent`() {
+        server.enqueue(MockResponse().setBody("{}"))
+        server.enqueue(MockResponse().setBody("{}"))
+        val json = """{"name":"Signiert"}""".toRequestBody("application/json".toMediaType())
+        execute(Request.Builder().url(server.url("/api/v2/storage/locations")).post(json).build())
+        assertValid(server.takeRequest())
+        val form = MultipartBody.Builder().setType(MultipartBody.FORM)
+            .addFormDataPart("file", "a.csv", "set_number\n75192-1".toRequestBody("text/csv".toMediaType()))
+            .build()
+        execute(Request.Builder().url(server.url("/api/v2/wanted/import/csv")).post(form).build())
+        assertValid(server.takeRequest())
+    }
+
+    @Test
+    fun `a one-shot body is written once`() {
+        server.enqueue(MockResponse().setBody("{}"))
+        var writes = 0
+        val once = object : RequestBody() {
+            override fun contentType(): MediaType = "application/json".toMediaType()
+            override fun isOneShot() = true
+            override fun writeTo(sink: BufferedSink) {
+                check(++writes == 1) { "written twice" }
+                sink.writeUtf8("{}")
+            }
+        }
+        assertEquals(200, execute(Request.Builder().url(server.url("/api/v2/x")).post(once).build()))
+        assertValid(server.takeRequest())
+    }
+
+    @Test
+    fun `after a redirect the proof names the new path`() {
+        server.enqueue(MockResponse().setResponseCode(307).setHeader("Location", "/api/v2/there"))
+        server.enqueue(MockResponse().setBody("{}"))
+        assertEquals(200, execute(Request.Builder().url(server.url("/api/v2/here")).post("{}".toRequestBody()).build()))
+        val first = assertValid(server.takeRequest())
+        val there = server.takeRequest()
+        assertEquals("/api/v2/there", there.path)
+        val second = assertValid(there)
+        assertNotEquals("a fresh nonce per hop", first.nonce, second.nonce)
+    }
+
+    @Test
+    fun `below a base path the proxy strips`() {
+        basePath = "/brick"
+        server.enqueue(MockResponse().setBody("{}"))
+        execute(Request.Builder().url(server.url("/brick/api/v2/sets")).build())
+        val r = server.takeRequest()
+        assertEquals("/brick/api/v2/sets", r.path)
+        assertValid(r, target = "/api/v2/sets")
+    }
+
+    @Test
+    fun `no token, no proof`() {
+        server.enqueue(MockResponse().setBody("{}"))
+        val other = MockWebServer().apply { start() }
+        try {
+            other.enqueue(MockResponse().setBody("{}"))
+            execute(Request.Builder().url(other.url("/fremd")).build())
+            assertNull("a foreign host gets neither token nor proof", other.takeRequest().getHeader("X-Request-Proof"))
+        } finally {
+            other.shutdown()
+        }
+        keyPresent = false
+        execute(Request.Builder().url(server.url("/api/v2/sets")).build())
+        val r = server.takeRequest()
+        assertEquals("Bearer geheimes-token", r.getHeader("Authorization"))
+        assertNull("without a key the request goes unsigned", r.getHeader("X-Request-Proof"))
+    }
+
+    @Test
+    fun `a refused proof is retried once with the server's clock`() {
+        val ahead = Date(System.currentTimeMillis() + 10 * 60 * 1000)
+        val httpDate = DateTimeFormatter.RFC_1123_DATE_TIME.format(ahead.toInstant().atZone(ZoneOffset.UTC))
+        val refused = MockResponse().setResponseCode(401).setHeader("Date", httpDate)
+            .setBody("""{"success":false,"code":"request_proof_invalid","error":"x"}""")
+        server.enqueue(refused)
+        server.enqueue(MockResponse().setBody("{}"))
+        assertEquals(200, execute(Request.Builder().url(server.url("/api/v2/sets")).build()))
+        val first = assertValid(server.takeRequest())
+        val second = assertValid(server.takeRequest())
+        assertTrue("second proof on the server's time", abs(second.ts - ahead.time / 1000) < 5)
+        assertNotEquals(first.nonce, second.nonce)
+        assertEquals("the session stays", 0, expired)
+
+        server.enqueue(refused)
+        server.enqueue(refused)
+        assertEquals("only once", 401, execute(Request.Builder().url(server.url("/api/v2/sets")).build()))
+        assertEquals(1, expired)
+    }
+}

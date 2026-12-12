@@ -14,5 +14,6 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 internal abstract class FileModule {
     @Binds abstract fun fileReader(l: AppFileReader): FileReader
+
     @Binds abstract fun textSource(q: AppTextSource): TextSource
 }

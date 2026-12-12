@@ -330,8 +330,10 @@ BEGIN
       JOIN public.users u
         ON u.id = CASE WHEN s.sess->>'userId' ~ '^[0-9]{1,9}$' THEN (s.sess->>'userId')::integer END
      WHERE s.sid = digest AND s.expire > now() AND u.is_active
-       AND u.session_version = CASE WHEN s.sess->>'sitzungsVersion' ~ '^[0-9]{1,9}$'
-                                    THEN (s.sess->>'sitzungsVersion')::integer ELSE 0 END;
+       AND u.session_version = CASE
+             WHEN s.sess->>'sessionVersion' ~ '^[0-9]{1,9}$' THEN (s.sess->>'sessionVersion')::integer
+             WHEN s.sess->>'sitzungsVersion' ~ '^[0-9]{1,9}$' THEN (s.sess->>'sitzungsVersion')::integer
+             ELSE 0 END;
     IF found IS NULL THEN
       SELECT t.user_id INTO found
         FROM public.api_tokens t JOIN public.users u ON u.id = t.user_id
@@ -1388,6 +1390,20 @@ CREATE TABLE public.rb_themes (
     parent_id integer
 );
 
+CREATE TABLE public.request_keys (
+    user_id integer NOT NULL,
+    token_family timestamp with time zone NOT NULL,
+    public_key text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE public.request_proof_nonces (
+    user_id integer NOT NULL,
+    token_family timestamp with time zone NOT NULL,
+    nonce text NOT NULL,
+    expires_at timestamp with time zone NOT NULL
+);
+
 CREATE TABLE public.run_state (
     key text NOT NULL,
     value text DEFAULT ''::text NOT NULL,
@@ -1995,6 +2011,12 @@ ALTER TABLE ONLY public.rb_sets
 ALTER TABLE ONLY public.rb_themes
     ADD CONSTRAINT rb_themes_pkey PRIMARY KEY (id);
 
+ALTER TABLE ONLY public.request_keys
+    ADD CONSTRAINT request_keys_pkey PRIMARY KEY (user_id, token_family);
+
+ALTER TABLE ONLY public.request_proof_nonces
+    ADD CONSTRAINT request_proof_nonces_pkey PRIMARY KEY (user_id, token_family, nonce);
+
 ALTER TABLE ONLY public.run_state
     ADD CONSTRAINT run_state_pkey PRIMARY KEY (key);
 
@@ -2267,6 +2289,8 @@ CREATE INDEX pdf_tickets_expires_at ON public.pdf_tickets USING btree (expires_a
 
 CREATE INDEX pdf_tickets_user_id ON public.pdf_tickets USING btree (user_id);
 
+CREATE INDEX request_proof_nonces_expiry ON public.request_proof_nonces USING btree (expires_at);
+
 CREATE INDEX sign_in_notices_access ON public.sign_in_notices USING btree (access_hash);
 
 CREATE INDEX sign_in_notices_account ON public.sign_in_notices USING btree (user_id, created_at);
@@ -2533,6 +2557,12 @@ ALTER TABLE ONLY public.price_alerts
 ALTER TABLE ONLY public.qr_login_tokens
     ADD CONSTRAINT qr_login_tokens_user_fk FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
+ALTER TABLE ONLY public.request_keys
+    ADD CONSTRAINT request_keys_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.request_proof_nonces
+    ADD CONSTRAINT request_proof_nonces_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
 ALTER TABLE ONLY public.second_factor_codes
     ADD CONSTRAINT second_factor_codes_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
@@ -2641,6 +2671,10 @@ ALTER TABLE public.qr_login_tokens ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY read ON public.account_links FOR SELECT USING (((( SELECT public.row_security_account() AS zeilenschutz_konto) = main_user_id) OR (( SELECT public.row_security_account() AS zeilenschutz_konto) = sub_user_id)));
 
+ALTER TABLE public.request_keys ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.request_proof_nonces ENABLE ROW LEVEL SECURITY;
+
 CREATE POLICY row_security ON public.account_link_invites USING ((main_user_id = ( SELECT public.row_security_account() AS zeilenschutz_konto))) WITH CHECK ((main_user_id = ( SELECT public.row_security_account() AS zeilenschutz_konto)));
 
 CREATE POLICY row_security ON public.api_budget USING ((user_id = ( SELECT public.row_security_account() AS row_security_account))) WITH CHECK ((user_id = ( SELECT public.row_security_account() AS row_security_account)));
@@ -2692,6 +2726,10 @@ CREATE POLICY row_security ON public.pdf_tickets USING ((user_id = ( SELECT publ
 CREATE POLICY row_security ON public.price_alerts USING ((user_id = ANY (( SELECT public.row_security_accounts() AS zeilenschutz_konten)::integer[]))) WITH CHECK ((user_id = ANY (( SELECT public.row_security_accounts() AS zeilenschutz_konten)::integer[])));
 
 CREATE POLICY row_security ON public.qr_login_tokens USING ((user_id = ( SELECT public.row_security_account() AS zeilenschutz_konto))) WITH CHECK ((user_id = ( SELECT public.row_security_account() AS zeilenschutz_konto)));
+
+CREATE POLICY row_security ON public.request_keys USING ((user_id = ( SELECT public.row_security_account() AS row_security_account))) WITH CHECK ((user_id = ( SELECT public.row_security_account() AS row_security_account)));
+
+CREATE POLICY row_security ON public.request_proof_nonces USING ((user_id = ( SELECT public.row_security_account() AS row_security_account))) WITH CHECK ((user_id = ( SELECT public.row_security_account() AS row_security_account)));
 
 CREATE POLICY row_security ON public.second_factor USING ((user_id = ( SELECT public.row_security_account() AS zeilenschutz_konto))) WITH CHECK ((user_id = ( SELECT public.row_security_account() AS zeilenschutz_konto)));
 
@@ -2960,5 +2998,8 @@ INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0149-
 INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0150-account-proof.sql', '2026-12-08 18:46:04.078863+00', '19bd2468d9b4c5d12eb8b6e6541e4ba9caf58049b6b78273dd79392e7802b0ec');
 INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0151-sign-in-notices.sql', '2026-12-08 20:54:45.5729+00', 'a711ecfdb0b3984897c3a2873c343b50686825f0040608a7b719d23b7a02791b');
 INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0152-part-number-from-bricklink.sql', '2026-12-11 06:43:12.23587+00', 'd431a41aa6e6e2fb235eeec851a5bd99bb4c722a61cb2939396d939e8ee01ddd');
+INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0153-job-payload-english.sql', '2026-12-11 23:53:55.752765+00', '0f4f1bc453fe492637a21fb1544299b39be9e3805989eba5c334812da2f0fd14');
+INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0154-session-names-english.sql', '2026-12-11 23:53:55.756991+00', 'eaeb7c5e188a888348176d9ceaba170f6b75a53cf990e72abae6267b9cc9beb0');
+INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0155-request-keys.sql', '2026-12-12 00:39:52.75613+00', 'b6a0e11bf9c4cd83f540e3015c15c64b9967eb2191f68f9735efe48e8519f44a');
 
 INSERT INTO public.voucher_balance_throttle (id, last_checked_at, locked_until) VALUES (1, NULL, NULL);

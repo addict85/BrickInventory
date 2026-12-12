@@ -5,16 +5,13 @@
  * `caddy` in the path) in front of an echo server; without Caddy only the startup script.
  *
  * Counter-checks for the mandatory input (measured 13.11.2026, each alone):
- *   E  in the startup script `""` deleted from the error branch → red: “without input
- *      Caddy does not start” (empty)
+ *   E  in the startup script `""` deleted from the error branch → red: “without a value Caddy does not start” (empty)
  *   F  the branch `none | keiner)` deleted → red: “none (and the older keiner) yield the empty list”
  *   G  (10.12.2026) `:-` at UPSTREAM_PROXY in compose.yaml back to `:?` → red:
  *      “compose leaves the check to Caddy …” (compose refuses without the value)
- *   H  (14.11.2026) the prefix check deleted → red: “a too wide
- *      network does not start …” (0.0.0.0/0: Caddy starts)
+ *   H  (14.11.2026) the prefix check deleted → red: “a network that is too wide does not start (like TRUST_PROXY: IPv4 from /16, IPv6 from /64)” (0.0.0.0/0: Caddy starts)
  *   I  (14.11.2026) min=8 instead of 16 → red: the same (192.168.0.0/15 starts)
- *   J  (14.11.2026, round 24) eng=16 instead of 29 → red: “a network over eight addresses only
- *      with …” (172.18.0.0/16 starts without confirmation)
+ *   J  (14.11.2026, round 24) eng=16 instead of 29 → red: “a network spanning more than eight addresses only with PROXY_NETWORK_CONFIRMED=1” (172.18.0.0/16 starts without confirmation)
  *   L  (10.12.2026) BRICK_HOST in compose.yaml back to `:?` → red: “compose leaves BRICK_HOST to Caddy …”
  *      (compose refuses without the value)
  *   M  (10.12.2026) the BRICK_HOST check in the startup script deleted → red: “without BRICK_HOST Caddy
@@ -29,8 +26,7 @@
  *      prepended by the client)
  *   C  in the block `handle` `header_up X-Forwarded-For {client_ip}` deleted →
  *      red: the same (the whole chain including 127.0.0.1)
- *   D  the same line deleted in the block (anmeldung) → red: “… also on the
- *      login paths”
+ *   D  the same line deleted in the block (anmeldung) → red: “the name from before the English rename still counts”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

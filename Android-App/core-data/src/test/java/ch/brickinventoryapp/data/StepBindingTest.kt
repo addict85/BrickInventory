@@ -49,7 +49,11 @@ class StepBindingTest {
 
     @Test
     fun `the server's challenge arrives with its message`() = runBlocking {
-        server.enqueue(TestApi.response("""{"success":true,"challenge":"c1","message":"BrickInventory-Schritt/1\ngutschein\nc1","valid_until":"2026-11-09T12:00:00Z"}"""))
+        server.enqueue(
+            TestApi.response(
+                """{"success":true,"challenge":"c1","message":"BrickInventory-Schritt/1\ngutschein\nc1","valid_until":"2026-11-09T12:00:00Z"}"""
+            )
+        )
         val c = binding.challenge(StepAction.VOUCHER)
         assertEquals(StepResponse.Challenge("c1", "BrickInventory-Schritt/1\ngutschein\nc1"), c)
         val request = server.takeRequest()

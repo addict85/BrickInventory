@@ -80,7 +80,10 @@ public fun CatalogScreen(
     val onThemeChange: (Int?) -> Unit = { t -> catalog.setCatalogTheme(t) }
     val onYearChange: (Int?) -> Unit = { y -> catalog.setCatalogYear(y) }
     val onSortChange: (CatalogSort) -> Unit = { srt -> catalog.setCatalogSort(srt) }
-    val onRefresh: () -> Unit = { catalog.loadCatalogMeta(); catalog.loadCatalogSets() }
+    val onRefresh: () -> Unit = {
+        catalog.loadCatalogMeta()
+    catalog.loadCatalogSets()
+    }
 
     // As state objects instead of via `by`: CatalogFilterRow() sets them and needs
     // the same object, not a copy.
@@ -94,8 +97,12 @@ public fun CatalogScreen(
 
     // Space on the right only if the year bar sits there; otherwise the same margins on both sides.
     val withYearsBar = state.sort.afterYear && state.yearDistribution.isNotEmpty()
-    val rasterEdge = PaddingValues(start = Spacing.medium, top = Spacing.medium, bottom = Spacing.medium,
-        end = if (withYearsBar) TRACK_WIDTH else Spacing.medium)
+    val rasterEdge = PaddingValues(
+        start = Spacing.medium,
+        top = Spacing.medium,
+        bottom = Spacing.medium,
+        end = if (withYearsBar) TRACK_WIDTH else Spacing.medium
+    )
     val error = state.fetch as? Load.Failure
     // An empty catalog has nothing to filter or count; theme and year above the empty
     // state only suggested that a filter was hiding the sets.
@@ -104,7 +111,8 @@ public fun CatalogScreen(
         CatalogSearchField(state, onQueryChange, onSortChange)
         if (!emptyCatalog) CatalogFilterRow(state, selectedThemeName, showThemeSheet, showYearSheet)
         // Hit count — not on error: "0 sets in catalog" next to the error would contradict it.
-        if ((error == null || state.total > 0) && !emptyCatalog) Text(
+        if ((error == null || state.total > 0) && !emptyCatalog) {
+            Text(
             // pluralStringResource instead of stringResource: "1 set in catalog",
             // not "1 sets".
             pluralStringResource(R.plurals.catalog_result_count, state.total, state.total),
@@ -112,6 +120,7 @@ public fun CatalogScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = Spacing.large, vertical = Spacing.hairline)
         )
+        }
 
         PullToRefreshBox(
             isRefreshing = state.fetch.loading && state.total > 0,
@@ -184,7 +193,9 @@ private fun CatalogContent(
     when {
         // The same dimensions as the grid below it, so nothing jumps on arrival.
         state.fetch.loading && state.total == 0 -> SkeletonRaster(
-            ReadableColumns(160.dp), tileHeight = 200.dp, padding = rasterEdge,
+            ReadableColumns(160.dp),
+            tileHeight = 200.dp,
+            padding = rasterEdge,
         )
         // The same error state as gallery, parts and watchlist.
         error != null && state.total == 0 -> StateHint {
@@ -196,8 +207,11 @@ private fun CatalogContent(
             Button(onClick = onReset) { Text(stringResource(R.string.filter_reset_all)) }
         }
         state.total == 0 -> StateHint {
-            HintText(Icons.AutoMirrored.Filled.MenuBook, stringResource(R.string.catalog_empty_title),
-                stringResource(R.string.catalog_empty_text))
+            HintText(
+                Icons.AutoMirrored.Filled.MenuBook,
+                stringResource(R.string.catalog_empty_title),
+                stringResource(R.string.catalog_empty_text)
+            )
             Button(onClick = onRefresh) { Text(stringResource(R.string.common_retry)) }
         }
         else -> grid()
@@ -231,8 +245,11 @@ private fun CatalogGrid(
                 if (state.setAt(index) != null) CONTENT_CARD else CONTENT_PLACEHOLDER
             }) { index ->
                 val set = state.setAt(index)
-                if (set != null) card(index, set)
-                else CatalogPlaceholderCard()
+                if (set != null) {
+                    card(index, set)
+                } else {
+                    CatalogPlaceholderCard()
+                }
             }
         }
         // The year bar is fast scroll, not a filter: dragging scrolls the list,
@@ -264,6 +281,7 @@ private fun CatalogGrid(
         }
     }
 }
+
 /** The set in slot [index], or null while its page is missing. */
 private fun CatalogUiState.setAt(index: Int): CatalogSetView? =
     loadedPages[index / CATALOG_PAGE_SIZE + 1]?.getOrNull(index % CATALOG_PAGE_SIZE)
@@ -280,15 +298,24 @@ internal fun ThemeRow(label: String, selected: Boolean, onClick: () -> Unit) {
         selected = selected,
         onClick = onClick,
         shape = Shapes.tile,
-        color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                else androidx.compose.ui.graphics.Color.Transparent,
+        color = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+        } else {
+            androidx.compose.ui.graphics.Color.Transparent
+        },
         modifier = Modifier.fillMaxWidth().focusFrame(Shapes.tile).semantics { role = Role.RadioButton }
     ) {
         Row(
             Modifier.padding(horizontal = Spacing.medium, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(label, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(
+                label,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
             if (selected) Icon(Icons.Default.Check, null, Modifier.size(withFont(18.dp)), tint = MaterialTheme.colorScheme.primary)
         }
     }
@@ -296,11 +323,13 @@ internal fun ThemeRow(label: String, selected: Boolean, onClick: () -> Unit) {
 
 @Composable
 /** Label for a sort order; spelled out so a new value here stands out. */
-internal fun CatalogSort.label(): String = stringResource(when (this) {
+internal fun CatalogSort.label(): String = stringResource(
+    when (this) {
     CatalogSort.YEAR_DESCENDING -> R.string.catalog_sort_year_desc
     CatalogSort.YEAR_ASCENDING -> R.string.catalog_sort_year_asc
     CatalogSort.NAME -> R.string.catalog_sort_name
     CatalogSort.NUMBER -> R.string.catalog_sort_number
     CatalogSort.PARTS_DESCENDING -> R.string.catalog_sort_parts_desc
     CatalogSort.PARTS_ASCENDING -> R.string.catalog_sort_parts_asc
-})
+}
+)

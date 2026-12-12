@@ -50,16 +50,22 @@ class WantedAddByNameTest {
             if (method == "POST" && path.startsWith("/api/v2/wanted")) 200 to """{"success":true,"was_new":true,"item":null}""" else null
         }
         val vm = world.wantedList().also { it.loadWanted() }
-        PhotoStudio(compose, world::settle).show("wanted-by-name", ready = { vm.wantedState.value.wantedItem.isNotEmpty() },
-            condition = { vm.wantedState.value }) {
-            WantedRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build(), onScan = {}, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules)
+        PhotoStudio(compose, world::settle).show(
+            "wanted-by-name",
+            ready = { vm.wantedState.value.wantedItem.isNotEmpty() },
+            condition = { vm.wantedState.value }
+        ) {
+            WantedRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build(), onScan = {
+                }, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules)
         }
         compose.onNodeWithContentDescription(ctx.getString(R.string.wanted_add_title)).performClick()
         compose.onNodeWithText(ctx.getString(R.string.gallery_set_by_number_or_name)).performTextInput("Falcon")
         compose.mainClock.advanceTimeBy(500)
         compose.waitForIdle()
-        assertTrue("the catalog was not asked by name",
-            world.paths.requestsTo("GET /api/v2/catalog/sets?").any { "q=Falcon" in it })
+        assertTrue(
+            "the catalog was not asked by name",
+            world.paths.requestsTo("GET /api/v2/catalog/sets?").any { "q=Falcon" in it }
+        )
 
         compose.onNodeWithText(ctx.getString(R.string.wanted_add_submit)).performClick()
         compose.waitForIdle()

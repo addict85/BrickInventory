@@ -145,11 +145,19 @@ class CertificatePinTest {
     private val pins = object : PinStore {
         val map = mutableMapOf<String, String>()
         override fun pin(key: String) = map[key]
-        override fun rememberPin(key: String, fingerprint: String) { map[key] = fingerprint; fromCode.remove(key) }
+        override fun rememberPin(key: String, fingerprint: String) {
+            map[key] = fingerprint
+        fromCode.remove(key)
+        }
+
         /** Like DevicesStore.holdBefore: valid, but not yet confirmed. */
         val fromCode = mutableSetOf<String>()
-        fun holdBefore(key: String, fingerprint: String) { map[key] = fingerprint; fromCode += key }
+        fun holdBefore(key: String, fingerprint: String) {
+            map[key] = fingerprint
+        fromCode += key
+        }
         override fun fromCode(key: String) = key in fromCode
+
         /** Like DeviceTrust.holdLeafBefore: the server key the scanned code names. */
         val leaves = mutableMapOf<String, String>()
         override fun codeLeaf(key: String) = leaves[key]
@@ -393,8 +401,10 @@ class CertificatePinTest {
     fun `user CAs apply only to the own server, never to foreign hosts`() {
         launch()
         val withUserCa = ChoiceTrust(system = system(FOREIGN), withUser = lazy { system(ROOT) }, userAllowed = { true })
-        assertFalse("A foreign host accepts a user CA",
-            fetch(withUserCa, own = "brick.example.org:443", foreign = system(FOREIGN)))
+        assertFalse(
+            "A foreign host accepts a user CA",
+            fetch(withUserCa, own = "brick.example.org:443", foreign = system(FOREIGN))
+        )
         assertEquals(0, server.requestCount)
         assertNull(question.open.value)
 
@@ -596,18 +606,24 @@ class CertificatePinTest {
      */
     @Test
     fun `after renewal a new connection checks the chain again`() {
-        launch(); server.enqueue(MockResponse().setBody("ok"))
+        launch()
+        server.enqueue(MockResponse().setBody("ok"))
         val basis = system(ROOT)
         var allowed = true
         val tm = object : X509ExtendedTrustManager() {
             private fun may() { if (!allowed) throw CertificateException("entzogen") }
             override fun checkServerTrusted(c: Array<X509Certificate>, a: String, s: Socket?) {
-                may(); basis.checkServerTrusted(c, a, s)
+                may()
+                basis.checkServerTrusted(c, a, s)
             }
             override fun checkServerTrusted(c: Array<X509Certificate>, a: String, e: SSLEngine?) {
-                may(); basis.checkServerTrusted(c, a, e)
+                may()
+                basis.checkServerTrusted(c, a, e)
             }
-            override fun checkServerTrusted(c: Array<X509Certificate>, a: String) { may(); basis.checkServerTrusted(c, a) }
+            override fun checkServerTrusted(c: Array<X509Certificate>, a: String) {
+                may()
+            basis.checkServerTrusted(c, a)
+            }
             override fun checkClientTrusted(c: Array<X509Certificate>, a: String, s: Socket?) = basis.checkClientTrusted(c, a, s)
             override fun checkClientTrusted(c: Array<X509Certificate>, a: String, e: SSLEngine?) = basis.checkClientTrusted(c, a, e)
             override fun checkClientTrusted(c: Array<X509Certificate>, a: String) = basis.checkClientTrusted(c, a)
@@ -707,16 +723,21 @@ class CertificatePinTest {
         pins.leaves[own()] = spkiFingerprint(cert(LEAF))
         assertFalse(fetch(system(ROOT)))
         assertEquals(0, server.requestCount)
-        assertEquals("Without fp the transcript is still asked for",
-            CertificateUnresolved.Kind.FIRST_CONTACT, question.open.value?.kind)
+        assertEquals(
+            "Without fp the transcript is still asked for",
+            CertificateUnresolved.Kind.FIRST_CONTACT,
+            question.open.value?.kind
+        )
     }
 
     @Test
     fun `a QR code carries the server key along`() {
         val fp = spkiFingerprint(cert(ROOT))
         val leaf = spkiFingerprint(cert(LEAF))
-        val p = parseQrPayload("""{"url":"https://nas:8443","token":"bim:abc","fp":"$fp","leaf":"$leaf"}""",
-            NetworkAddressRules)!!
+        val p = parseQrPayload(
+            """{"url":"https://nas:8443","token":"bim:abc","fp":"$fp","leaf":"$leaf"}""",
+            NetworkAddressRules
+        )!!
         assertEquals(leaf, p.leaf)
         assertEquals(fp, p.fingerprint)
         assertNull(parseQrPayload("""{"url":"https://nas:8443","token":"bim:abc"}""", NetworkAddressRules)!!.leaf)
@@ -725,8 +746,10 @@ class CertificatePinTest {
     @Test
     fun `a QR code from a newer web app still reads, unknown fields are ignored`() {
         val leaf = spkiFingerprint(cert(LEAF))
-        val p = parseQrPayload("""{"url":"https://nas:8443","token":"bim:abc","leaf":"$leaf","v":2,"later":{"x":1}}""",
-            NetworkAddressRules)
+        val p = parseQrPayload(
+            """{"url":"https://nas:8443","token":"bim:abc","leaf":"$leaf","v":2,"later":{"x":1}}""",
+            NetworkAddressRules
+        )
         assertEquals(QrLoginPayload("https://nas:8443", "bim:abc", null, leaf), p)
     }
 
@@ -734,15 +757,20 @@ class CertificatePinTest {
     fun `a QR code with an unreadable server key does not apply`() {
         assertNull(parseQrPayload("""{"url":"https://nas:8443","token":"bim:abc","leaf":"kurz"}""", NetworkAddressRules))
         val leaf = spkiFingerprint(cert(LEAF))
-        assertNull("A server key over http yields nothing",
-            parseQrPayload("""{"url":"http://nas:3000","token":"bim:abc","leaf":"$leaf"}""", NetworkAddressRules))
+        assertNull(
+            "A server key over http yields nothing",
+            parseQrPayload("""{"url":"http://nas:3000","token":"bim:abc","leaf":"$leaf"}""", NetworkAddressRules)
+        )
     }
 
     @Test
     fun `a QR code with an unreadable fingerprint does not apply`() {
         assertNull(parseQrPayload("""{"url":"https://nas:8443","token":"bim:abc","fp":"kurz"}""", NetworkAddressRules))
         val fp = spkiFingerprint(cert(LEAF))
-        assertNull("A pin over http yields nothing", parseQrPayload("""{"url":"http://nas:3000","token":"bim:abc","fp":"$fp"}""", NetworkAddressRules))
+        assertNull(
+            "A pin over http yields nothing",
+            parseQrPayload("""{"url":"http://nas:3000","token":"bim:abc","fp":"$fp"}""", NetworkAddressRules)
+        )
         assertNull(parseQrPayload("""{"url":"https://nas","token":"fremd"}""", NetworkAddressRules))
     }
 
@@ -763,8 +791,11 @@ class CertificatePinTest {
         launch(PUB_SHEET_A_KEY, listOf(PUB_SHEET_A, PUB_ZW_A))
         assertFalse(fetch(system(PUB_ROOT)))
         assertTrue(question.confirm(pins, copied()))
-        assertEquals("With the yes to the root the leaf is remembered too",
-            spkiFingerprint(cert(PUB_SHEET_A)), pins.pin(sheetPinKey(own())))
+        assertEquals(
+            "With the yes to the root the leaf is remembered too",
+            spkiFingerprint(cert(PUB_SHEET_A)),
+            pins.pin(sheetPinKey(own()))
+        )
         assertTrue(fetch(system(PUB_ROOT)))
 
         newServer(PUB_SHEET_B_KEY, listOf(PUB_SHEET_B, PUB_ZW_B))
@@ -822,9 +853,14 @@ class CertificatePinTest {
         question.discard()
         assertTrue("The same roots registered as a family", fetch(both))
 
-        assertEquals(CA_FAMILIES["C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M="], CA_FAMILIES["diGVwiVYbubAI3RW4hB9xU8e/CH2GnkuvVFZE8zmgzI="])
-        assertFalse("ISRG and Google are different operators",
-            CA_FAMILIES["C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M="] == CA_FAMILIES["hxqRlPTu1bMS/0DITB1SSu0vd4u/8l8TjPgfaAp63Gc="])
+        assertEquals(
+            CA_FAMILIES["C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M="],
+            CA_FAMILIES["diGVwiVYbubAI3RW4hB9xU8e/CH2GnkuvVFZE8zmgzI="]
+        )
+        assertFalse(
+            "ISRG and Google are different operators",
+            CA_FAMILIES["C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M="] == CA_FAMILIES["hxqRlPTu1bMS/0DITB1SSu0vd4u/8l8TjPgfaAp63Gc="]
+        )
         assertTrue(CA_FAMILIES.keys.all { Base64.getDecoder().decode(it).size == 32 })
     }
 
@@ -847,6 +883,7 @@ class CertificatePinTest {
         const val ROOT_SHEET = "MIIBwjCCAWigAwIBAgIUJ5bQK16akXTtVJGiddkeeCeimhAwCgYIKoZIzj0EAwIwFzEVMBMGA1UEAwwMQ2FkZHkgV3VyemVsMCAXDTI2MTAzMDIyMjg0NFoYDzIxMjYxMDA2MjIyODQ0WjAUMRIwEAYDVQQDDAlsb2NhbGhvc3QwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQkCXdFDKqjNGrBKlNNRxL4eL+CDWRzYEeNTxLPedxdqAmZELd0QILkTpIU3gnrMSNC92sr9JqJMj6bI6rbtqwHo4GSMIGPMAwGA1UdEwEB/wQCMAAwDgYDVR0PAQH/BAQDAgeAMBMGA1UdJQQMMAoGCCsGAQUFBwMBMBoGA1UdEQQTMBGCCWxvY2FsaG9zdIcEfwAAATAdBgNVHQ4EFgQUAZczQX6xjqiWuzi8ceAiL8aMRSgwHwYDVR0jBBgwFoAULpDKa+iFWhIS/Vl4s94pdZYH43QwCgYIKoZIzj0EAwIDSAAwRQIhAIDDuQsj3wEuClpl1bZMDbJQ1fnXG3pDWbfkcK9Nbkj1AiAoe+I71U9V5jog/wz5Y5bOc2YbEAw1q+grLMsqMP1jUA=="
         const val ROOT_SHEET_KEY = "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgqZs7tPJIE6CpMc2pY0PdwG3yxUHoNpKYXMHNMTymB+KhRANCAAQkCXdFDKqjNGrBKlNNRxL4eL+CDWRzYEeNTxLPedxdqAmZELd0QILkTpIU3gnrMSNC92sr9JqJMj6bI6rbtqwH"
         const val LEAF_KEY = "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg84oF2kTvPuV0IbWxEBoJyR56Fy+0F8JahbFGp5BLWNyhRANCAATEaYV9xPRftQsawpbymL4UCwtRskTDNCleoXpgaoaieBK8U5llrApgmi8XPWotB0UVRnMEWk1GDds8FMDq7sa6"
+
         /** A root with two leaves of different keys: the renewal with Caddy. */
         const val RENEWED_ROOT = "MIIBpzCCAU2gAwIBAgIUJTOasEJOl0Pf7j0Qu01Sy8psgtYwCgYIKoZIzj0EAwIwIDEeMBwGA1UEAwwVQ2FkZHkgV3VyemVsIEVybmV1ZXJ0MCAXDTI2MTEwMTA3MjY1MVoYDzIxMjYxMDA4MDcyNjUxWjAgMR4wHAYDVQQDDBVDYWRkeSBXdXJ6ZWwgRXJuZXVlcnQwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAATiMyAJAa2zn6z/XzWP4N3gXVIwrNsjX3N7XNaRTwZl+kMBDrdiCWGvXlzeW4SlhxzXNuRKMVZspa9oLozWu4Ylo2MwYTAdBgNVHQ4EFgQUqmjAp54LnvWA/rxJuUqmA46NfbUwHwYDVR0jBBgwFoAUqmjAp54LnvWA/rxJuUqmA46NfbUwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAQYwCgYIKoZIzj0EAwIDSAAwRQIhAKkqowjQxkTgYQT0X1D1/pH9AqbLfH4GRWLX/6l6x65yAiAvBcvxLwaniZ8UBE66GQyRR7OQqpBWiCvnVItju+uT7A=="
         const val RENEWED_ROOT_HEX = "8E:04:B3:9F:BF:A3:2D:A2:18:32:DB:2F:50:22:4C:2D:DE:96:AF:3A:0E:CA:01:05:95:E8:5F:1E:00:69:84:AB"
@@ -854,6 +891,7 @@ class CertificatePinTest {
         const val RENEWED_SHEET1_KEY = "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQghRyFpO/jlqgF52U0y5wFGuYiEhYlqjn1ua2/I+YlOlKhRANCAARo3O3gBYVKoZ258LnBNzokFNZYa9re0sQVASwdqdtSNmwkXYr3Oin1u7J8CHuUKU5Wnj239xhxTcysx1s75gkA"
         const val RENEWED_SHEET2 = "MIIByTCCAW6gAwIBAgIUNED1j2vQniFdnw4NBBoyn5y9NswwCgYIKoZIzj0EAwIwIDEeMBwGA1UEAwwVQ2FkZHkgV3VyemVsIEVybmV1ZXJ0MCAXDTI2MTEwMTA3MjY1MVoYDzIxMjYxMDA4MDcyNjUxWjAUMRIwEAYDVQQDDAlsb2NhbGhvc3QwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAARW/sryEYeErhUzXKqmM/ZH8rtumVlk4/NOugkM98U5wWirXfFozbsceyOHTb6cZdwtsOb+R3MjM1T8yhe8ZBHYo4GPMIGMMAkGA1UdEwQCMAAwDgYDVR0PAQH/BAQDAgeAMBMGA1UdJQQMMAoGCCsGAQUFBwMBMBoGA1UdEQQTMBGCCWxvY2FsaG9zdIcEfwAAATAdBgNVHQ4EFgQUrufLzJG5jvOE0ZNVIgUuFsKOjt8wHwYDVR0jBBgwFoAUqmjAp54LnvWA/rxJuUqmA46NfbUwCgYIKoZIzj0EAwIDSQAwRgIhALePJ9a9k9vdjKBxDuPGn9kIP5juXHCBuHjy49hb5EH1AiEA/qkkQkBKdBYF7ECQnwAnobnpIyIcGyfQ/MN1UO/z2dE="
         const val RENEWED_SHEET2_KEY = "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgSfcmm6eyJEzmbUxAk9UHevRKVQMhEqMn242fIEhY7aWhRANCAARW/sryEYeErhUzXKqmM/ZH8rtumVlk4/NOugkM98U5wWirXfFozbsceyOHTb6cZdwtsOb+R3MjM1T8yhe8ZBHY"
+
         /** A public CA in miniature: one root, two intermediates each with one leaf (openssl). */
         const val PUB_ROOT = "MIIBpDCCAUmgAwIBAgIUZIFCnfxNIQRpMPTNwW7BSSFDv80wCgYIKoZIzj0EAwIwHjEcMBoGA1UEAwwTT2VmZmVudGxpY2hlIFd1cnplbDAgFw0yNjExMDExNTU3MDdaGA8yMTI2MTAwODE1NTcwN1owHjEcMBoGA1UEAwwTT2VmZmVudGxpY2hlIFd1cnplbDBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABMYW+yzOBBNjAat0l/sP4W3ZgRVDK5kCmFCH5Dv7185TkPr5k7scjn/974EXTVvZDYU1LPsZmW3gXy0FNGysUC+jYzBhMB0GA1UdDgQWBBRCHCEEa57KCCRJiaZxWSJ9GDEjCTAfBgNVHSMEGDAWgBRCHCEEa57KCCRJiaZxWSJ9GDEjCTAPBgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIBBjAKBggqhkjOPQQDAgNJADBGAiEAp6GVM9JkGHL6UnRaaidFdJ2KXTkT5dVarFiyfXTEfDACIQDl6sX2VT243lSNJtFFpU3znF+GxV7T8KstC/lIGpQA/g=="
         const val PUB_ROOT_HEX = "F4:5D:D3:BE:46:44:4D:61:F1:CD:DE:03:92:B3:C5:8A:73:F3:33:DC:60:9D:AC:42:BD:C0:BB:CC:FE:19:E0:FB"
@@ -863,10 +901,12 @@ class CertificatePinTest {
         const val PUB_SHEET_A_KEY = "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgHVYb+/H8EyhvizzUS3y9TAt7FlkQtQTQ67/8+ih/YaihRANCAASOpGFJ/GekpbxJWldr609pG3pWXCrYKa2WsGaazUsOLCHRbmeivSOaYgB/4MrYGsqkCDN21M+zKXGZOMgamd7O"
         const val PUB_SHEET_B = "MIIBxjCCAWygAwIBAgIUMZo/EI4H/XOHp4BTSLv9bt1IR58wCgYIKoZIzj0EAwIwGzEZMBcGA1UEAwwQWndpc2NoZW5zdGVsbGUgYjAgFw0yNjExMDExNTU3MDdaGA8yMTI2MTAwODE1NTcwN1owFDESMBAGA1UEAwwJbG9jYWxob3N0MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE2E8WBySJmiIWknMzbepPni3bP68iZpP3c2WwBCqoEMZb8ppgaIFnfP4x8FfQwxmbblOfnAK9qIpIMMOKcqJLhKOBkjCBjzAMBgNVHRMBAf8EAjAAMA4GA1UdDwEB/wQEAwIHgDATBgNVHSUEDDAKBggrBgEFBQcDATAaBgNVHREEEzARgglsb2NhbGhvc3SHBH8AAAEwHQYDVR0OBBYEFG5BwbuRc8QPiyQocRkuaHnm7J03MB8GA1UdIwQYMBaAFD+g/sw4Ni1an0bLOzoy0M8GYkgwMAoGCCqGSM49BAMCA0gAMEUCIQCvJtbBc2pqUGlh8evmznKK1G/O8iW531jJlET2gYW5KwIgDINFCTJgae8SPreE2VipqiyzSncwBRglIT3Sw1EcC6M="
         const val PUB_SHEET_B_KEY = "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg7LsVCGLBPHR5qR7tBe+zQWeT/RemLJNrPJ7SFpGNHwyhRANCAATYTxYHJImaIhaSczNt6k+eLds/ryJmk/dzZbAEKqgQxlvymmBogWd8/jHwV9DDGZtuU5+cAr2oikgww4pyokuE"
+
         /** A second public root with a leaf, for the root change (openssl). */
         const val PUB2_ROOT = "MIIBqDCCAU2gAwIBAgIUeQfiSvXaOs9VQ7JOTGuYq9+9io8wCgYIKoZIzj0EAwIwIDEeMBwGA1UEAwwVT2VmZmVudGxpY2hlIFd1cnplbCAyMCAXDTI2MTEwMjA0NDcyMFoYDzIxMjYxMDA5MDQ0NzIwWjAgMR4wHAYDVQQDDBVPZWZmZW50bGljaGUgV3VyemVsIDIwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAARXPBIUHUcx0gndNtCFWOsc9VK1UCPYVdTt/elmdGtOr+QqU+2kj82x5bM5PwwxyeTMI0l/0m7+IhRHasjTD3wAo2MwYTAdBgNVHQ4EFgQUNiOkY9V+q2qKkLNO3YzYDvJSMtgwHwYDVR0jBBgwFoAUNiOkY9V+q2qKkLNO3YzYDvJSMtgwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAQYwCgYIKoZIzj0EAwIDSQAwRgIhAOtFyStygsxuZ82WUpQfgs4yEc9yd5SHXzEeM5gxXWiHAiEAxq1QdZDQEZLbpSZkktaMa/gUng+ruXUCb7bbSSw+VW4="
         const val PUB2_SHEET = "MIIByjCCAXGgAwIBAgIUBZldxIW8pDuyAwDmNEUH+CvVA/8wCgYIKoZIzj0EAwIwIDEeMBwGA1UEAwwVT2VmZmVudGxpY2hlIFd1cnplbCAyMCAXDTI2MTEwMjA0NDcyMFoYDzIxMjYxMDA5MDQ0NzIwWjAUMRIwEAYDVQQDDAlsb2NhbGhvc3QwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAR3UZCup1reCVwcdpUWXuBroLN2Ae2orBEjO/63RFn9ppwOTZcXNQbuX2J20HqKFM7F5pgpPdZWoCx5CuuTDLkco4GSMIGPMAwGA1UdEwEB/wQCMAAwDgYDVR0PAQH/BAQDAgeAMBMGA1UdJQQMMAoGCCsGAQUFBwMBMBoGA1UdEQQTMBGCCWxvY2FsaG9zdIcEfwAAATAdBgNVHQ4EFgQU0+JHa2fUKgS1c8Qpf2MPvkf10x0wHwYDVR0jBBgwFoAUNiOkY9V+q2qKkLNO3YzYDvJSMtgwCgYIKoZIzj0EAwIDRwAwRAIgaI3NXaJqaJPF9F3F5MA/uHYXmLEMDGlz2rerz62IXIACIGGccRCorHmF04MB3oFogbyx7s3cjhOWNIM2PivVGTsj"
         const val PUB2_SHEET_KEY = "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgkJUGxWpt9r1Mxq/Kodx7mWejKYEWCr0nz2zAkQCUrm2hRANCAAR3UZCup1reCVwcdpUWXuBroLN2Ae2orBEjO/63RFn9ppwOTZcXNQbuX2J20HqKFM7F5pgpPdZWoCx5CuuTDLkc"
+
         /** A root family (O=Probe CA, X1 and X2) each with an intermediate and a leaf (openssl). */
         const val FAM_X1 = "MIIB1zCCAX2gAwIBAgIUJzODbuMp49O7i9PzkV2w30gxC1IwCgYIKoZIzj0EAwIwODELMAkGA1UEBhMCQ0gxETAPBgNVBAoMCFByb2JlIENBMRYwFAYDVQQDDA1Qcm9iZSBSb290IFgxMCAXDTI2MTExMjIyNDIxNloYDzIxMjYxMDE5MjI0MjE2WjA4MQswCQYDVQQGEwJDSDERMA8GA1UECgwIUHJvYmUgQ0ExFjAUBgNVBAMMDVByb2JlIFJvb3QgWDEwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAARUuNHmd9ah+QgGgJ69U5FFqEDfJHZTcplKMoUTx9uqtnXkt0nNga3rKkFE8nUBs+mQxbxhs6H8hJONXLPoj/3do2MwYTAdBgNVHQ4EFgQU5H1nzHcaWbbCNal8WpErpY3lI58wHwYDVR0jBBgwFoAU5H1nzHcaWbbCNal8WpErpY3lI58wDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAQYwCgYIKoZIzj0EAwIDSAAwRQIgHnVYf7Uk3an/+ENuf4UmjAXTNj1LVXRhn6GnI157qXoCIQDYdqvLYvqR9Uf6AynUCULrbJPWP8cnnakq5zfbO76rOw=="
         const val FAM_X2 = "MIIB2DCCAX2gAwIBAgIUZheftwIsVO/Lw4GKHC17PDM9IW4wCgYIKoZIzj0EAwIwODELMAkGA1UEBhMCQ0gxETAPBgNVBAoMCFByb2JlIENBMRYwFAYDVQQDDA1Qcm9iZSBSb290IFgyMCAXDTI2MTExMjIyNDIxNloYDzIxMjYxMDE5MjI0MjE2WjA4MQswCQYDVQQGEwJDSDERMA8GA1UECgwIUHJvYmUgQ0ExFjAUBgNVBAMMDVByb2JlIFJvb3QgWDIwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASVMxFZrHfC3rLaN+X+89rBSb9Y5FQM/jyQsho9YVNduoktegRSTXsgo2/c0bc3n0jcvm1LjpgA3kR7UrjuqhB1o2MwYTAdBgNVHQ4EFgQUSWxTgGmf7qCPhpF4+oTEdFfbt1AwHwYDVR0jBBgwFoAUSWxTgGmf7qCPhpF4+oTEdFfbt1AwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAQYwCgYIKoZIzj0EAwIDSQAwRgIhAO4LW747aWqnQQLBec/8WFJVoyFn0ZPFQrCj9kS9iOheAiEAykAmF3X2ienlupzTv9sg0H4idHw7+TrhBzq1ttXUkAo="

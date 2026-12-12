@@ -9,7 +9,7 @@
  * in English since phase 2b round 5: `GEFAEHRLICH`→`DANGEROUS`, `NUR`→`ONLY`):
  *   A  DANGEROUS check removed in handle() → red: “injected button
  *      opens the password dialog"
- *   B  mouseenter back in DELEGATED → red: “hover triggers"
+ *   B  mouseenter back in DELEGATED → red: “injected markup triggers no dangerous action”
  *   C  ONLY check for change removed → red: “change with a foreign handler"
  *   D  fallback to window back in resolveAction() → red: “window.open"
  *   E  genuine() removed from nutzerKnopf() in settings.js → red: “real

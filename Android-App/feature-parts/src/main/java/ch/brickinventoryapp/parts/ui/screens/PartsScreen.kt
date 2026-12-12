@@ -138,16 +138,24 @@ internal fun PartsScreen(
     // From large font on, "Erfassen" stands in the button row below the search (SearchWithFilter).
     val large = largeFont()
     val addText = stringResource(R.string.parts_add)
-    val display = loadingIndicator(parts.isNotEmpty() || !partsState.manualParts.isNullOrEmpty(), isLoading, errorText,
-        searchQuery.isNotBlank() || filter.activeCount() > 0)
+    val display = loadingIndicator(
+        parts.isNotEmpty() || !partsState.manualParts.isNullOrEmpty(),
+        isLoading,
+        errorText,
+        searchQuery.isNotBlank() || filter.activeCount() > 0
+    )
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         // Search and "filter": account, storage location, spare parts, color, category
         // and the view sit in the sheet, the key figures scroll along with the grid.
         // In the error state neither search nor filter — without a list there is nothing to search.
-        if (display != LoadingIndicator.ERROR) SearchWithFilter(
+        if (display != LoadingIndicator.ERROR) {
+            SearchWithFilter(
             value = searchQuery,
-            onValue = { searchQuery = it; actions.setPartsQuery(it) },
+            onValue = {
+                searchQuery = it
+            actions.setPartsQuery(it)
+            },
             placeholder = stringResource(R.string.parts_search_placeholder),
             activeFilter = filter.activeCount(),
             onFilter = { showFilter = true },
@@ -155,11 +163,21 @@ internal fun PartsScreen(
             record = addText to { showAddDialog = true },
             active = partsFilterChips(filter),
         )
+        }
 
         OfflineHint(partsState.partsOfflineStatus, outbox = outbox, onAgain = onRefresh)
-        PartsContent(display, partsState, errorText, onRefresh,
-            onReset = { searchQuery = ""; actions.setPartsQuery(""); filter.reset() },
-            onAdd = { showAddDialog = true }) {
+        PartsContent(
+            display,
+            partsState,
+            errorText,
+            onRefresh,
+            onReset = {
+                searchQuery = ""
+            actions.setPartsQuery("")
+            filter.reset()
+            },
+            onAdd = { showAddDialog = true }
+        ) {
             PullToRefreshBox(isRefreshing = isLoading && parts.isNotEmpty(), onRefresh = onRefresh) {
                 PartsGrid(partsState, gridState, PartTiles(uiState.state, imageLoader, onOpenDetail, actions))
             }
@@ -168,10 +186,13 @@ internal fun PartsScreen(
 
         // One rule for all tabs (like gallery and wishlist): no "+" in the error state,
         // and empty, the button already stands in the middle of the image.
-        if (!large && display != LoadingIndicator.ERROR && display != LoadingIndicator.EMPTY) AddFab(
-            addText, { showAddDialog = true },
+        if (!large && display != LoadingIndicator.ERROR && display != LoadingIndicator.EMPTY) {
+            AddFab(
+            addText,
+                { showAddDialog = true },
             Modifier.align(Alignment.BottomEnd).padding(Spacing.large),
         )
+        }
     }
 
     if (showFilter) PartsFilterSheet(filter, onClose = { showFilter = false })
@@ -229,8 +250,11 @@ private fun PartsContent(
         }
         // Empty without key figures: "82 Stück" next to "Keine Teile" contradicted itself.
         LoadingIndicator.EMPTY -> StateHint {
-            HintText(ImageVector.vectorResource(R.drawable.ic_parts_bricks), stringResource(R.string.parts_none),
-                stringResource(R.string.parts_empty_text))
+            HintText(
+                ImageVector.vectorResource(R.drawable.ic_parts_bricks),
+                stringResource(R.string.parts_none),
+                stringResource(R.string.parts_empty_text)
+            )
             Button(onClick = onAdd) { Text(stringResource(R.string.parts_add)) }
         }
         else -> list()
@@ -262,8 +286,12 @@ private fun PartsGrid(partsState: PartsUiState, gridState: LazyGridState, tiles:
         state = gridState,
         columns = ReadableColumns(120.dp),
         // Space at the bottom for the entry button, otherwise it covers the last row.
-        contentPadding = PaddingValues(start = Spacing.medium, top = Spacing.medium,
-            end = Spacing.medium, bottom = FabSpace),
+        contentPadding = PaddingValues(
+            start = Spacing.medium,
+            top = Spacing.medium,
+            end = Spacing.medium,
+            bottom = FabSpace
+        ),
         horizontalArrangement = Arrangement.spacedBy(Spacing.small),
         verticalArrangement = Arrangement.spacedBy(Spacing.small)
     ) {
@@ -292,9 +320,17 @@ private fun PartsGrid(partsState: PartsUiState, gridState: LazyGridState, tiles:
             // view must not be able to do what the other cannot.
             val open = { tiles.actions.openSetItem(part.partNumber, part.colorId) }
             Moved {
-                if (view == ListView.TABLE) PartTableRow(part, serverUrl, imageLoader, open)
-                else PartCard(part, serverUrl, imageLoader, open,
-                    picked = chosen == detailKey("part", part.partNumber, part.colorId))
+                if (view == ListView.TABLE) {
+                    PartTableRow(part, serverUrl, imageLoader, open)
+                } else {
+                    PartCard(
+                    part,
+                        serverUrl,
+                        imageLoader,
+                        open,
+                    picked = chosen == detailKey("part", part.partNumber, part.colorId)
+                )
+                }
             }
         }
         if (partsState.partsFetch.loading) {
@@ -337,7 +373,9 @@ private fun LazyGridScope.manualPartsSection(manualParts: List<ManualPartView>, 
  * color and category. The color and category lists are converted to the shared shape here: the
  * two answers carry different field names, everything else is the same.
  */
-@Suppress("LongParameterList") // The parameter object that keeps the screen's signature short; splitting it would bring the loose values back.
+@Suppress(
+    "LongParameterList"
+) // The parameter object that keeps the screen's signature short; splitting it would bring the loose values back.
 internal class PartsFilterContext(
     val partsState: PartsUiState,
     val members: List<MemberView>,
@@ -351,8 +389,15 @@ internal class PartsFilterContext(
     fun onAccount(value: String) = actions.setScope(ScopeFilter.View.PARTS, value)
     fun onStorage(value: String) = actions.setStorageFilter(ScopeFilter.View.PARTS, value)
 
-    fun activeCount(): Int = FilterCount.parts(members, account, locations, storage,
-        partsState.filter.spare, partsState.filter.color, partsState.filter.category)
+    fun activeCount(): Int = FilterCount.parts(
+        members,
+        account,
+        locations,
+        storage,
+        partsState.filter.spare,
+        partsState.filter.color,
+        partsState.filter.category
+    )
 
     /** Resets only what deviates: every change reloads the list. */
     fun reset() {
@@ -377,7 +422,9 @@ private fun rememberPartsFilter(
         partsState.partsFilterColors.mapNotNull { f ->
             f.colorName?.takeIf { it.isNotBlank() }?.let { name ->
                 PartsFilterEntry(
-                    value = name, text = color(name), count = f.uniqueParts,
+                    value = name,
+                    text = color(name),
+                    count = f.uniqueParts,
                     color = colorFromHex(f.colorHex),
                 )
             }

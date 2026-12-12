@@ -67,8 +67,14 @@ class CatalogQuickAddTest {
         val images = ImageLoader.Builder(ctx).build()
         compose.setContent {
             BrickInventoryManagerTheme {
-                CatalogScreen(CatalogUiState(loadedPages = mapOf(1 to sets), total = sets.size), "", NoActions, images,
-                    onSetClick = {}, onAddClick = { added += it })
+                CatalogScreen(
+                    CatalogUiState(loadedPages = mapOf(1 to sets), total = sets.size),
+                    "",
+                    NoActions,
+                    images,
+                    onSetClick = {},
+                    onAddClick = { added += it }
+                )
             }
         }
         compose.onNodeWithContentDescription(ctx.getString(R.string.action_for, add, "Lion Knights' Castle")).performClick()
@@ -81,9 +87,15 @@ class CatalogQuickAddTest {
         val detail = CatalogDetailView(setNumber = "10305-1", name = "Lion Knights' Castle", year = 2022)
         compose.setContent {
             BrickInventoryManagerTheme {
-                CatalogDetailScreen(setNumber = "10305-1", loaded = Load.Data(detail), imageLoader = ImageLoader.Builder(ctx).build(),
-                    serverUrl = "", startAdding = true,
-                    actions = object : CatalogDetailActions { override fun addToGallery(request: EntryRequest) { sent += request } }, addresses = NetworkAddressRules)
+                CatalogDetailScreen(
+                    setNumber = "10305-1",
+                    loaded = Load.Data(detail),
+                    imageLoader = ImageLoader.Builder(ctx).build(),
+                    serverUrl = "",
+                    startAdding = true,
+                    actions = object : CatalogDetailActions { override fun addToGallery(request: EntryRequest) { sent += request } },
+                    addresses = NetworkAddressRules
+                )
             }
         }
         compose.onNodeWithText(ctx.getString(R.string.catalog_add_confirm)).performClick()

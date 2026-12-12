@@ -44,10 +44,14 @@ class CacheAreaTest {
      */
     @Test
     fun `the offline store knows exactly the classified compartments`() {
-        assertEquals(setOf("SETS", "WANTED_LIST", "PARTS", "FIGURES", "MANUAL_PARTS", "MANUAL_FIGURES", "VOUCHERS",
+        assertEquals(
+            setOf(
+                "SETS", "WANTED_LIST", "PARTS", "FIGURES", "MANUAL_PARTS", "MANUAL_FIGURES", "VOUCHERS",
             "PRICE_ALARMS", "STORAGE_LOCATIONS", "METRICS", "CATALOG_META", "VALUATION", "PARTS_VALUATION",
-            "FIGURES_VALUATION", "PROFIT", "VALUE_HISTORY", "HOUSEHOLD", "HOUSEHOLD_MEMBERS"),
-            StockKind.entries.map { it.name }.toSet())
+            "FIGURES_VALUATION", "PROFIT", "VALUE_HISTORY", "HOUSEHOLD", "HOUSEHOLD_MEMBERS"
+            ),
+            StockKind.entries.map { it.name }.toSet()
+        )
     }
 
     private lateinit var server: MockWebServer
@@ -151,7 +155,10 @@ class CacheAreaTest {
         val cache = File(root, "cache")
         val old = listOf(File(noBackup, "api-4/abc"), File(noBackup, "api-3"), File(cache, "api-1"))
         old.forEach { File(it.apply { mkdirs() }, "sets.json").writeText("{}") }
-        val foreign = File(noBackup, "bestand.db").apply { parentFile!!.mkdirs(); writeText("x") }
+        val foreign = File(noBackup, "bestand.db").apply {
+            parentFile!!.mkdirs()
+        writeText("x")
+        }
         cleanOldResponseStore(noBackup, cache)
         assertEquals("The old response store is still there", emptyList<File>(), old.filter { it.exists() })
         assertTrue("What does not belong stays", foreign.exists())

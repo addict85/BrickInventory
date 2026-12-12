@@ -66,7 +66,13 @@ public fun LoadState(
 @Composable
 public fun LoadCircle(modifier: Modifier = Modifier) {
     val text = stringResource(R.string.common_loading)
-    Box(modifier.fillMaxSize().semantics { contentDescription = text; liveRegion = LiveRegionMode.Polite }, contentAlignment = Alignment.Center) {
+    Box(
+        modifier.fillMaxSize().semantics {
+        contentDescription = text
+        liveRegion = LiveRegionMode.Polite
+    },
+        contentAlignment = Alignment.Center
+    ) {
         CircularProgressIndicator()
     }
 }
@@ -89,10 +95,20 @@ public fun StateHint(modifier: Modifier = Modifier, content: @Composable ColumnS
 @Composable
 public fun HintText(symbol: ImageVector, title: String, text: String? = null) {
     EmptySymbol(symbol)
-    Text(title, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-        modifier = Modifier.semantics { heading() })
-    if (text != null) Text(text, style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    Text(
+        title,
+        fontWeight = FontWeight.SemiBold,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.semantics { heading() }
+    )
+    if (text != null) {
+        Text(
+            text,
+            style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+    }
 }
 
 /**
@@ -120,13 +136,21 @@ public fun ErrorHint(error: String?, onAgain: () -> Unit, kind: ErrorClass?) {
     ) {
         HintText(symbol, stringResource(title), advice?.let { stringResource(it) })
         if (showSet && !error.isNullOrBlank()) {
-            Text(error, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            Text(
+                error,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
         }
         Button(onClick = onAgain) { Text(stringResource(R.string.common_retry)) }
         code?.let {
-            Text(stringResource(R.string.error_code_detail, it), style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            Text(
+                stringResource(R.string.error_code_detail, it),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }

@@ -2,7 +2,7 @@
 
 import type { z } from 'zod';
 import { BsResponse, BsInstructions, type BsSet, BsSets, checkResponse } from './responses';
-import { holeHttps, excerpt } from '../src/infra/fetch';
+import { fetchHttps, excerpt } from '../src/infra/fetch';
 import type { ClientsAccess } from './access';
 import { errorMessage, reportError } from '../src/infra/error';
 import { asFetchError } from './fetchError';
@@ -18,13 +18,13 @@ function itemNumbers(s: z.output<typeof BsSet>): string[] {
   return [...new Set(n)];
 }
 
-async function getApiKey(kl: ClientsAccess) {
-  return (await kl.key('brickset_api_key')) || '';
+async function getApiKey(client: ClientsAccess) {
+  return (await client.key('brickset_api_key')) || '';
 }
 
 /** Network and timeout errors of the helper carry isTransient; the caller then re-queues. */
 async function httpsGetOnce(url: string): Promise<{ status: number; body: string }> {
-  const r = await holeHttps(url, {
+  const r = await fetchHttps(url, {
     hosts: ['brickset.com'],
     maxBytes: 8 * 1024 * 1024,
     timeoutMs: 30_000,
@@ -96,8 +96,8 @@ function checkStatus(status: number, body: string, label: string) {
 
 /** Queue for resubmission; false if the set was already queued too often (then the
  * fallback source applies). `soon` for 5xx of the remote side: they do not depend on the daily quota. */
-async function enqueueRetry(kl: ClientsAccess, setNumber: string, errorMsg: string | null = null, soon = false) {
-  const r = await attempts('brickset:enqueue', kl.bricksetReserve(setNumber, errorMsg || 'Quota exceeded', soon));
+async function enqueueRetry(client: ClientsAccess, setNumber: string, errorMsg: string | null = null, soon = false) {
+  const r = await attempts('brickset:enqueue', client.bricksetReserve(setNumber, errorMsg || 'Quota exceeded', soon));
   if (!r.ok) return false;
   const { attempt, queued, atMost } = r.value;
   if (!queued) {
@@ -108,11 +108,11 @@ async function enqueueRetry(kl: ClientsAccess, setNumber: string, errorMsg: stri
   return true;
 }
 
-async function checkRateLimit(kl: ClientsAccess, setNumber: string) {
+async function checkRateLimit(client: ClientsAccess, setNumber: string) {
   try {
-    const rl = await kl.count('brickset');
+    const rl = await client.count('brickset');
     if (!rl.allowed) {
-      await enqueueRetry(kl, setNumber, `Tageslimit erreicht (${rl.count}/${rl.limit} Aufrufe)`);
+      await enqueueRetry(client, setNumber, `daily limit reached (${rl.count}/${rl.limit} calls)`);
       return false;
     }
     return true;
@@ -124,21 +124,21 @@ async function checkRateLimit(kl: ClientsAccess, setNumber: string) {
 }
 
 /** Remove this set from the Brickset retry list. */
-async function fromRetryQueue(kl: ClientsAccess, setNumber: string) {
-  return kl.bricksetForgotten(setNumber);
+async function fromRetryQueue(client: ClientsAccess, setNumber: string) {
+  return client.bricksetForgotten(setNumber);
 }
 
 // Remove from queue when a non-quota error occurs — no point retrying
-async function removeFromQueue(kl: ClientsAccess, setNumber: string) {
-  await attempts('brickset:resubmission', fromRetryQueue(kl, setNumber));
+async function removeFromQueue(client: ClientsAccess, setNumber: string) {
+  await attempts('brickset:resubmission', fromRetryQueue(client, setNumber));
   log.info(`[brickset] ${setNumber}: non-quota error — removed from retry queue, using fallback`);
 }
 
-async function setDetails(kl: ClientsAccess, setNumber: string) {
-  const key = await getApiKey(kl);
+async function setDetails(client: ClientsAccess, setNumber: string) {
+  const key = await getApiKey(client);
   if (!key) return null;
   const n = withVersion(setNumber);
-  if (!(await checkRateLimit(kl, n))) return null; // limit reached — enqueued for retry
+  if (!(await checkRateLimit(client, n))) return null; // limit reached — enqueued for retry
   try {
     const params = encodeURIComponent(JSON.stringify({ setNumber: n, pageSize: 1 }));
     const { status, body } = await httpsGet(
@@ -147,7 +147,7 @@ async function setDetails(kl: ClientsAccess, setNumber: string) {
     if (!checkStatus(status, body, n)) return null;
     const s = parseResponse(body, BsSets).sets?.[0];
     if (!s) return null;
-    await attempts('brickset:resubmission', fromRetryQueue(kl, n));
+    await attempts('brickset:resubmission', fromRetryQueue(client, n));
     return {
       name: s.name || null,
       year: s.year || null,
@@ -163,27 +163,27 @@ async function setDetails(kl: ClientsAccess, setNumber: string) {
       const errMsg = f.detail
         ? `HTTP ${f.detail.meta?.code ?? '429'}: ${excerpt(JSON.stringify(f.detail), 300)}`
         : errorMessage(e);
-      await enqueueRetry(kl, n, errMsg);
+      await enqueueRetry(client, n, errMsg);
       return null;
     }
     if (f.isTransient) {
       // Timeout / network error is transient (Brickset currently slow/not
       // reachable) → KEEP it in the retry queue instead of giving up for good.
-      await enqueueRetry(kl, n, errorMessage(e), true);
+      await enqueueRetry(client, n, errorMessage(e), true);
       log.info(`  Brickset setAngaben transient error for ${n}: ${errorMessage(e)} — queued for a retry today`);
       return null;
     }
-    await removeFromQueue(kl, n);
+    await removeFromQueue(client, n);
     log.info(`  Brickset setAngaben failed for ${n}: ${errorMessage(e)}`);
     return null;
   }
 }
 
-async function getInstructions(kl: ClientsAccess, setNumber: string) {
-  const key = await getApiKey(kl);
+async function getInstructions(client: ClientsAccess, setNumber: string) {
+  const key = await getApiKey(client);
   if (!key) return { instructions: [], usesFallback: true };
   const n = withVersion(setNumber);
-  if (!(await checkRateLimit(kl, n))) return { instructions: [], usesFallback: false }; // limit reached — enqueued, wait for retry
+  if (!(await checkRateLimit(client, n))) return { instructions: [], usesFallback: false }; // limit reached — enqueued, wait for retry
   try {
     const { status, body } = await httpsGet(
       `${BASE}/getInstructions2?apiKey=${encodeURIComponent(key)}&setNumber=${encodeURIComponent(n)}`,
@@ -194,10 +194,10 @@ async function getInstructions(kl: ClientsAccess, setNumber: string) {
       const errMsg = `HTTP ${status}: ${excerpt(body, 300)}`;
       log.info(`  Brickset getInstructions HTTP ${status} for ${n}: ${excerpt(body)}`);
       if (status >= 500) {
-        await enqueueRetry(kl, n, errMsg, true);
+        await enqueueRetry(client, n, errMsg, true);
         return { instructions: [], usesFallback: false };
       }
-      await removeFromQueue(kl, n);
+      await removeFromQueue(client, n);
       return { instructions: [], usesFallback: true };
     }
     const data = parseResponse(body, BsInstructions);
@@ -213,18 +213,18 @@ async function getInstructions(kl: ClientsAccess, setNumber: string) {
       const errMsg = f.detail
         ? `HTTP ${f.detail.meta?.code ?? '429'}: ${excerpt(JSON.stringify(f.detail), 300)}`
         : `Quota exceeded: ${errorMessage(e)}`;
-      const requeued = await enqueueRetry(kl, n, errMsg);
+      const requeued = await enqueueRetry(client, n, errMsg);
       return { instructions: [], usesFallback: !requeued };
     }
     if (f.isTransient) {
       // Timeout / network error is transient → keep it in the retry queue and
       // do NOT switch to the fallback sources right away (usesFallback=false)
       // while a retry is pending.
-      const requeued = await enqueueRetry(kl, n, errorMessage(e));
+      const requeued = await enqueueRetry(client, n, errorMessage(e));
       log.info(`  Brickset getInstructions transient error for ${n}: ${errorMessage(e)} — queued for a retry`);
       return { instructions: [], usesFallback: !requeued };
     }
-    await removeFromQueue(kl, n);
+    await removeFromQueue(client, n);
     const detail = f.detail ? ` | response: ${excerpt(JSON.stringify(f.detail), 300)}` : '';
     log.info(`  Brickset getInstructions failed for ${n}: ${errorMessage(e)}${detail}`);
     return { instructions: [], usesFallback: true };
@@ -234,8 +234,8 @@ async function getInstructions(kl: ClientsAccess, setNumber: string) {
 /**
  * Find a set through a free search query — EAN, barcode or order number.
  */
-async function findSetByQuery(kl: ClientsAccess, query: string, origin: string) {
-  const key = await getApiKey(kl);
+async function findSetByQuery(client: ClientsAccess, query: string, origin: string) {
+  const key = await getApiKey(client);
   if (!key) return null;
   try {
     const params = encodeURIComponent(JSON.stringify({ query, pageSize: 1 }));
@@ -266,8 +266,8 @@ async function findSetByQuery(kl: ClientsAccess, query: string, origin: string) 
 }
 
 /** Check the stored key with Brickset (checkKey does not count against the quota). */
-async function checkBricksetAccess(kl: ClientsAccess): Promise<void> {
-  const key = await getApiKey(kl);
+async function checkBricksetAccess(client: ClientsAccess): Promise<void> {
+  const key = await getApiKey(client);
   if (!key) throw new Error('Brickset API key not configured.');
   const { status, body } = await httpsGet(`${BASE}/checkKey?apiKey=${encodeURIComponent(key)}`);
   if (status !== 200) throw new Error(`Brickset HTTP ${status}`);
@@ -275,14 +275,14 @@ async function checkBricksetAccess(kl: ClientsAccess): Promise<void> {
 }
 
 /** One client per access: key, quota and resubmission come from there. */
-export function createBrickset(kl: ClientsAccess) {
+export function createBrickset(client: ClientsAccess) {
   return {
-    checkBricksetAccess: () => checkBricksetAccess(kl),
-    setDetails: (setNumber: string) => setDetails(kl, setNumber),
-    getInstructions: (setNumber: string) => getInstructions(kl, setNumber),
-    getSetByEan: (ean: string) => findSetByQuery(kl, ean, 'EAN'),
-    getSetByBarcode: (barcode: string) => findSetByQuery(kl, barcode, 'barcode'),
-    fromRetryQueue: (setNumber: string) => fromRetryQueue(kl, setNumber),
+    checkBricksetAccess: () => checkBricksetAccess(client),
+    setDetails: (setNumber: string) => setDetails(client, setNumber),
+    getInstructions: (setNumber: string) => getInstructions(client, setNumber),
+    getSetByEan: (ean: string) => findSetByQuery(client, ean, 'EAN'),
+    getSetByBarcode: (barcode: string) => findSetByQuery(client, barcode, 'barcode'),
+    fromRetryQueue: (setNumber: string) => fromRetryQueue(client, setNumber),
   };
 }
 

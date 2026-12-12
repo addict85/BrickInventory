@@ -103,15 +103,19 @@ class ValueTilesTest {
                 .config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(outcome)
             val t = outcome.single()
             assertEquals("$amount in one line", 1, t.lineCount)
-            assertTrue("$amount is cut off (right ${t.getLineRight(0)} of ${t.size.width})",
+            assertTrue(
+                "$amount is cut off (right ${t.getLineRight(0)} of ${t.size.width})",
                 !t.isLineEllipsized(0) && t.getLineEnd(0, visibleEnd = true) == amount.length &&
-                    t.getLineRight(0) <= t.size.width + 0.5f)
+                    t.getLineRight(0) <= t.size.width + 0.5f
+            )
         }
         val tiles = listOf(R.string.detail_section_market, R.string.detail_purchase_price, R.string.detail_pnl_tile)
             .map { compose.onNodeWithText(ctx.getString(it), substring = true).fetchSemanticsNode().boundsInRoot }
         tiles.groupBy { it.top }.values.filter { it.size > 1 }.forEach { series ->
-            assertTrue("tiles of a row equally high: ${series.map { it.height }}",
-                series.all { kotlin.math.abs(it.height - series[0].height) < 1f })
+            assertTrue(
+                "tiles of a row equally high: ${series.map { it.height }}",
+                series.all { kotlin.math.abs(it.height - series[0].height) < 1f }
+            )
         }
     }
 
@@ -125,7 +129,10 @@ class ValueTilesTest {
     fun `purchase price at 200 percent stands below the label in one line`() {
         show(font = 2f) {
             Box(Modifier.width(360.dp)) {
-                AcquisitionSummarySection(listOf(PurchaseView(id = 1, quantity = 1, purchasePrice = Money.from(700.0))), CurrencyCode.CHF) {}
+                AcquisitionSummarySection(
+                    listOf(PurchaseView(id = 1, quantity = 1, purchasePrice = Money.from(700.0))),
+                    CurrencyCode.CHF
+                ) {}
             }
         }
         val amount = compose.onNodeWithText(fmtMoney(700.0, CurrencyCode.CHF), useUnmergedTree = true)

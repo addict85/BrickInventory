@@ -49,7 +49,10 @@ class AppViewModelTest {
     private class SessionSteps : SessionRepository {
         val called = mutableListOf<String>()
         override fun launch() { called += "starte" }
-        override fun logout(): Job { called += "abmelden"; return Job().apply { complete() } }
+        override fun logout(): Job {
+            called += "abmelden"
+        return Job().apply { complete() }
+        }
         override fun secondFactorConfigured() { called += "faktor" }
         override fun loadSettings() { called += "einstellungen" }
         override fun loadMembers() { called += "mitglieder" }
@@ -65,7 +68,14 @@ class AppViewModelTest {
         override val pending: StateFlow<Int> = MutableStateFlow(3)
         override fun launch(scope: CoroutineScope) = Unit
     }
-    private val vm = AppViewModel(steps, session, t.viewport, ScrollMemory(), ScaffoldNotices(channel, outbox), MandatorySteps(password, factor, steps))
+    private val vm = AppViewModel(
+        steps,
+        session,
+        t.viewport,
+        ScrollMemory(),
+        ScaffoldNotices(channel, outbox),
+        MandatorySteps(password, factor, steps)
+    )
 
     @After fun tearDown() { t.cleanUp() }
 

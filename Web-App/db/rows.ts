@@ -507,6 +507,18 @@ export interface Tables {
     name: string | null;
     parent_id: number | null;
   };
+  request_keys: {
+    user_id: number;
+    token_family: Date;
+    public_key: string;
+    created_at: Date;
+  };
+  request_proof_nonces: {
+    user_id: number;
+    token_family: Date;
+    nonce: string;
+    expires_at: Date;
+  };
   run_state: {
     key: string;
     value: string;

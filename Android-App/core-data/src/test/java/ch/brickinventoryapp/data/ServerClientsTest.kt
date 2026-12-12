@@ -99,17 +99,42 @@ class ServerClientsTest {
         }
     }
 
-    private fun apiClient() = buildInterceptorClient(network, isApiClient = true, sessionExpired = SessionExpiredSignal(),
-        ctx = ctx, appLanguage = AppCompatLanguage(), question = CertificateQuestion())
+    private fun apiClient() = buildInterceptorClient(
+        network,
+        isApiClient = true,
+        sessionExpired = SessionExpiredSignal(),
+        ctx = ctx,
+        appLanguage = AppCompatLanguage(),
+        question = CertificateQuestion()
+    )
 
-    private val previews = PreviewMemory({ File(ctx.filesDir, "vorschau-clients") }, StoreCipher { ByteArray(32) { 2 } }, { ByteArray(32) { 12 } })
+    private val previews = PreviewMemory({
+        File(ctx.filesDir, "vorschau-clients")
+    }, StoreCipher { ByteArray(32) { 2 } }, { ByteArray(32) { 12 } })
 
-    private fun imageClient() = NetworkModule.provideImageOkHttpClient(ctx, network, AppCompatLanguage(), SessionExpiredSignal(), previews,
-        CertificateQuestion(), StoreKey(File(ctx.noBackupFilesDir, "clients.schluessel"), PlainVault))
+    private fun imageClient() = NetworkModule.provideImageOkHttpClient(
+        ctx,
+        network,
+        AppCompatLanguage(),
+        SessionExpiredSignal(),
+        previews,
+        CertificateQuestion(),
+        StoreKey(File(ctx.noBackupFilesDir, "clients.schluessel"), PlainVault)
+    )
 
-    private fun sseClient() = NetworkModule.provideSseOkHttpClient(ctx, network, AppCompatLanguage(), SessionExpiredSignal(), CertificateQuestion(),
-        TokenSwap(state = { error("not used") }, replace = { _, _, _ -> false }, rotate = { error("not used") },
-            background = CoroutineScope(Job())))
+    private fun sseClient() = NetworkModule.provideSseOkHttpClient(
+        ctx,
+        network,
+        AppCompatLanguage(),
+        SessionExpiredSignal(),
+        CertificateQuestion(),
+        TokenSwap(
+            state = { error("not used") },
+            replace = { _, _, _ -> false },
+            rotate = { error("not used") },
+            background = CoroutineScope(Job())
+        )
+    )
 
     /**
      * MODERN_TLS would still offer CBC and non-forward-secret suites on TLS 1.2; the derived
@@ -117,12 +142,20 @@ class ServerClientsTest {
      */
     @Test
     fun `every server client offers only restricted TLS, plaintext only in the debug build`() {
-        val clients = listOf("api" to apiClient(), "image" to imageClient(), "sse" to sseClient(),
-            "sign-out" to buildRedemptionBase(network, CertificateQuestion()))
+        val clients = listOf(
+            "api" to apiClient(),
+            "image" to imageClient(),
+            "sse" to sseClient(),
+            "sign-out" to buildRedemptionBase(network, CertificateQuestion())
+        )
         for ((name, c) in clients) {
             assertEquals("$name: TLS specs", listOf(ConnectionSpec.RESTRICTED_TLS), c.connectionSpecs.filter { it.isTls })
-            assertTrue("$name: no cipher suite without forward secrecy",
-                c.connectionSpecs.flatMap { it.cipherSuites.orEmpty() }.all { "_ECDHE_" in it.javaName || it.javaName.startsWith("TLS_AES") || it.javaName.startsWith("TLS_CHACHA20") })
+            assertTrue(
+                "$name: no cipher suite without forward secrecy",
+                c.connectionSpecs.flatMap {
+                    it.cipherSuites.orEmpty()
+                }.all { "_ECDHE_" in it.javaName || it.javaName.startsWith("TLS_AES") || it.javaName.startsWith("TLS_CHACHA20") }
+            )
         }
         assertEquals("release: no plaintext spec at all", listOf(ConnectionSpec.RESTRICTED_TLS), serverConnectionSpecs(development = false))
     }
@@ -161,11 +194,15 @@ class ServerClientsTest {
         assertTrue("The image client loads without host guard", image.interceptors.any { it is ImageHostGuard })
         val perHost = image.dispatcher.maxRequestsPerHost
         assertTrue("maxRequestsPerHost=$perHost is too narrow for a tile wall", perHost >= 6)
-        assertTrue("maxRequests=${image.dispatcher.maxRequests} is no deliberate throttling",
-            image.dispatcher.maxRequests in perHost..32)
+        assertTrue(
+            "maxRequests=${image.dispatcher.maxRequests} is no deliberate throttling",
+            image.dispatcher.maxRequests in perHost..32
+        )
         assertNotNull("The image client has no cache", image.cache)
-        assertNull("The API client has a cache: a change could be answered from it",
-            apiClient().cache)
+        assertNull(
+            "The API client has a cache: a change could be answered from it",
+            apiClient().cache
+        )
     }
 
     @Test

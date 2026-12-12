@@ -82,6 +82,9 @@ internal fun formatMb(bytes: Long): String {
     // default one anyway — Lint flags that this is not written out, and it is
     // right to. Here getDefault() is also the correct choice: the number is being
     // DISPLAYED, and a German-speaking user expects „1,5 MB" with a comma.
-    return if (mb >= 1024) String.format(java.util.Locale.getDefault(), "%.2f GB", mb / 1024)
-           else String.format(java.util.Locale.getDefault(), "%.1f MB", mb)
+    return if (mb >= 1024) {
+        String.format(java.util.Locale.getDefault(), "%.2f GB", mb / 1024)
+    } else {
+        String.format(java.util.Locale.getDefault(), "%.1f MB", mb)
+    }
 }

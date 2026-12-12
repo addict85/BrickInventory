@@ -83,7 +83,10 @@ public class DevicesStepProtection(
             return
         }
         if (activity.getSystemService<KeyguardManager>()?.isDeviceSecure != true) {
-            withoutLock.question(reason) { deadline.confirmed(); next() }
+            withoutLock.question(reason) {
+                deadline.confirmed()
+            next()
+            }
             return
         }
         // Without a bound key, no proceeding except where the server needs none (StepFlow.confirmWithoutKey):
@@ -96,7 +99,10 @@ public class DevicesStepProtection(
                 flow.confirm(action) { unlock(reason, signature) }
             }
             when (a) {
-                StepFlow.Verdict.Next -> { deadline.confirmed(); next() }
+                StepFlow.Verdict.Next -> {
+                    deadline.confirmed()
+                next()
+                }
                 StepFlow.Verdict.Cancelled -> Unit
                 StepFlow.Verdict.NoKey -> noKey()
                 is StepFlow.Verdict.Rejected -> declined(a.message)

@@ -46,8 +46,15 @@ class SecondFactorLargeFontTest {
                 CompositionLocalProvider(
                     LocalDensity provides Density(density.density, fontScale = 2f),
                 ) {
-                    SecondFactorCard(SecondFactorUiState(active = true, codesRemaining = 8), onSetUp = {},
-                        onConfirm = {}, onNewCodes = {}, onTurnOff = {}, onBack = {}, guard = { _, then -> then() })
+                    SecondFactorCard(
+                        SecondFactorUiState(active = true, codesRemaining = 8),
+                        onSetUp = {},
+                        onConfirm = {},
+                        onNewCodes = {},
+                        onTurnOff = {},
+                        onBack = {},
+                        guard = { _, then -> then() }
+                    )
                 }
             }
         }

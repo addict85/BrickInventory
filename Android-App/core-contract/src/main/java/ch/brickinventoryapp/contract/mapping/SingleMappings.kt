@@ -24,13 +24,28 @@ public fun CsvImportKind.asData(): CsvKind = when (this) {
 
 public fun CsvKind.asView(): CsvImportKind = CsvImportKind.valueOf(name)
 
-public fun StartupStatus.asView(): StartStateView = StartStateView(ready = ready, step = stepParts.map { it.asView() }, undercut = sub,
-    progress = progress, total = total)
+public fun StartupStatus.asView(): StartStateView = StartStateView(
+    ready = ready,
+    step = stepParts.map { it.asView() },
+    undercut = sub,
+    progress = progress,
+    total = total
+)
 
 public fun BrickColor.asView(): ColorView = ColorView(id, name, hex)
 
-public fun Voucher.asView(): VoucherView = VoucherView(id, number, pin, amount.asMoneyRequired(), currency, hasPdf,
-    parseInstant(createdAt), parseInstant(balanceCheckedAt))
+public fun Voucher.asView(): VoucherView = VoucherView(
+    id,
+    number,
+    pin,
+    amount.asMoneyRequired(),
+    currency,
+    hasPdf,
+    parseInstant(createdAt),
+    parseInstant(balanceCheckedAt)
+)
 
-public fun PriceAlert.asView(): PriceAlertView = PriceAlertView(setNumber, condition, direction, threshold.asMoneyRequired(), currencyCode,
-    triggered, parseInstant(lastTriggeredAt), lastPrice.asMoney(), name, imageLocal, imageUrl, setImgUrl, owns)
+public fun PriceAlert.asView(): PriceAlertView = PriceAlertView(
+    setNumber, condition, direction, threshold.asMoneyRequired(), currencyCode,
+    triggered, parseInstant(lastTriggeredAt), lastPrice.asMoney(), name, imageLocal, imageUrl, setImgUrl, owns
+)

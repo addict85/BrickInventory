@@ -14,6 +14,7 @@ import kotlinx.serialization.Serializable
 public data class DeviceKeyRequest(
     @SerialName("public_key") @EncodeDefault(EncodeDefault.Mode.NEVER) val publicKey: String? = null,
     @SerialName("chain") val chain: List<String>,
+    @SerialName("purpose") @EncodeDefault(EncodeDefault.Mode.NEVER) val purpose: String? = null,
 )
 
 @Serializable

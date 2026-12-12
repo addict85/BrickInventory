@@ -105,8 +105,12 @@ private fun SegmentLabel(text: String) {
         (SegmentedButtonDefaults.IconSize + CHECKMARK_GAP - (edge - CHECKMARK_AIR) * 2).roundToPx().coerceAtLeast(0)
     }
     Layout({
-        Text(text, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text(
+            text,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
     }) { parts, c ->
         val width = if (c.hasBoundedWidth) (c.maxWidth - deduction).coerceAtLeast(0) else c.maxWidth
         val rows = parts.single().measure(c.copy(minWidth = 0, maxWidth = width))
@@ -172,7 +176,8 @@ private fun <T> SegmentColumn(
         options.forEachIndexed { i, (value, text) ->
             val selected = value == chosen
             val form = RoundedCornerShape(
-                topStart = if (i == 0) COLUMN_ROUNDING else 0.dp, topEnd = if (i == 0) COLUMN_ROUNDING else 0.dp,
+                topStart = if (i == 0) COLUMN_ROUNDING else 0.dp,
+                topEnd = if (i == 0) COLUMN_ROUNDING else 0.dp,
                 bottomStart = if (i == options.lastIndex) COLUMN_ROUNDING else 0.dp,
                 bottomEnd = if (i == options.lastIndex) COLUMN_ROUNDING else 0.dp,
             )
@@ -191,8 +196,11 @@ private fun <T> SegmentColumn(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).offset(y = -(i.dp))
                     .focusFrame(form).semantics { role = Role.RadioButton },
             ) {
-                Row(Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.small),
-                    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.small),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     if (selected) {
                         Icon(Icons.Default.Check, null, Modifier.size(withFont(18.dp)))
                         Spacer(Modifier.width(Spacing.small))
@@ -211,8 +219,10 @@ private fun <T> SegmentColumn(
 private fun segmentColors(): SegmentedButtonColors {
     val g = lockedColors(MaterialTheme.colorScheme)
     return SegmentedButtonDefaults.colors(
-        disabledActiveContainerColor = g.surface, disabledActiveContentColor = g.onSurface,
-        disabledActiveBorderColor = g.edge, disabledInactiveContentColor = g.font,
+        disabledActiveContainerColor = g.surface,
+        disabledActiveContentColor = g.onSurface,
+        disabledActiveBorderColor = g.edge,
+        disabledInactiveContentColor = g.font,
         disabledInactiveBorderColor = g.edge,
     )
 }
@@ -240,17 +250,22 @@ public fun ChoiceChip(text: String, selected: Boolean, onClick: () -> Unit, modi
             selected -> MaterialTheme.colorScheme.onSecondaryContainer
             else -> MaterialTheme.colorScheme.onSurfaceVariant
         },
-        border = BorderStroke(if (selected) 2.dp else 1.dp, when {
+        border = BorderStroke(
+            if (selected) 2.dp else 1.dp,
+            when {
             !enabled -> locked.edge
             selected -> MaterialTheme.colorScheme.primary
             else -> MaterialTheme.colorScheme.outline
-        }),
+        }
+        ),
         modifier = modifier.heightIn(min = 48.dp).focusFrame(Shapes.chip)
             .semantics { role = Role.RadioButton },
     ) {
-        Row(Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.small),
+        Row(
+            Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.small),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
             if (selected) Icon(Icons.Default.Check, null, Modifier.size(withFont(18.dp)))
             Text(text, style = MaterialTheme.typography.labelLarge)
         }
@@ -286,16 +301,25 @@ public fun <T> SortMenu(
         }
         DropdownMenu(open, { open = false }) {
             // A heading says what the entries are about.
-            Text(stringResource(R.string.filter_section_sort), style = MaterialTheme.typography.labelMedium,
+            Text(
+                stringResource(R.string.filter_section_sort),
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.small).semantics { heading() })
+                modifier = Modifier.padding(horizontal = Spacing.medium, vertical = Spacing.small).semantics { heading() }
+            )
             options.forEach { (value, text) ->
                 DropdownMenuItem(
                     text = { Text(text) },
-                    onClick = { open = false; if (value != chosen) onChoice(value) },
+                    onClick = {
+                        open = false
+                    if (value != chosen) onChoice(value)
+                    },
                     leadingIcon = {
-                        if (value == chosen) Icon(Icons.Default.Check, null, Modifier.size(withFont(18.dp)))
-                        else Spacer(Modifier.size(18.dp))
+                        if (value == chosen) {
+                            Icon(Icons.Default.Check, null, Modifier.size(withFont(18.dp)))
+                        } else {
+                            Spacer(Modifier.size(18.dp))
+                        }
                     },
                     modifier = Modifier.semantics { selected = value == chosen },
                 )

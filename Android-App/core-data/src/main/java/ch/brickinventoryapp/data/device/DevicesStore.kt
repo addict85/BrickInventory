@@ -34,7 +34,13 @@ public class DevicesStore @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val dataStore: DataStore<Preferences>,
     private val trustCipher: TrustCipher,
-) : DevicesSettings, AppearanceStore, NetworkTrust, AlarmStore, RedemptionLog, LanguageStore, WidgetStatusStore,
+) : DevicesSettings,
+AppearanceStore,
+NetworkTrust,
+AlarmStore,
+RedemptionLog,
+LanguageStore,
+WidgetStatusStore,
     ChartPeriodStore {
     public companion object {
         /**
@@ -48,22 +54,29 @@ public class DevicesStore @Inject constructor(
         public const val APP_THEME_MIRROR: String = "app_theme"
         public const val LANGUAGE_MIRROR: String = "sprache"
         private const val CHART_PERIOD = "chart_period"
+
         /** Plaintext of older versions; read only for the one-time takeover. */
         public const val USER_CA: String = "nutzer_ca"
         public const val USER_CA_SECRET: String = "nutzer_ca_geheim"
+
         /** Set as soon as the default „user CAs off“ has been applied once. */
         public const val USER_CA_FROM_APPLIED: String = "nutzer_ca_aus_angewandt"
+
         /** Plaintext of older versions, like [USER_CA]; at the same time the binding of the ciphertext. */
         public const val PIN_PREFIX: String = "pin:"
+
         /** Older versions: host and port in the name. Read only until the takeover ([PIN_NAME_PREFIX]). */
         public const val PIN_SECRET_PREFIX: String = "pin_geheim:"
+
         /** The name from TrustCipher.name(): whoever reads the file does not learn the server. */
         public const val PIN_NAME_PREFIX: String = "pin_n:"
+
         /** Set after the takeover: plaintext that appears afterwards is only deleted. */
         public const val TRUST_ADOPTED: String = "vertrauen_uebernommen"
         private const val INFO = "angabe:"
         public const val SYSTEM_COLORS: String = "systemfarben"
         public const val PREVIEW_HIDE: String = "vorschau_verbergen"
+
         /** Plaintext of older versions; read and taken over on the next write. */
         public const val REDEMPTION_FAILED: String = "entwertung_gescheitert"
         public const val REDEMPTION_FAILED_SECRET: String = "entwertung_gescheitert_geheim"
@@ -80,8 +93,10 @@ public class DevicesStore @Inject constructor(
         public val WARM_UP_ROAMING: Preferences.Key<Boolean> = booleanPreferencesKey("vorwaermen_roaming")
 
         public val CURRENCY: Preferences.Key<String>     = stringPreferencesKey("currency")
+
         // "system" (follows the OS language), "en" or "de"
         public val LANGUAGE: Preferences.Key<String>     = stringPreferencesKey("language")
+
         /**
          * The most recently known design of the server. Remembered because /settings only comes after sign-in
          * and the sign-in and setup screens would otherwise appear in the default design and switch — stage
@@ -117,6 +132,7 @@ public class DevicesStore @Inject constructor(
 
     // Default off; the reason stands at the key above.
     override val alarmMessagesEnabled: Flow<Boolean> = dataStore.data.map { it[ALARM_MESSAGES] ?: false }
+
     /**
      * null = never fetched: on the very first pass AlarmFetch only marks
      * and reports nothing. An empty text would bring everything old at once.
@@ -149,6 +165,7 @@ public class DevicesStore @Inject constructor(
     public suspend fun saveCurrency(cur: CurrencyCode) {
         dataStore.edit { it[CURRENCY] = cur.code }
     }
+
     /**
      * Set one of the three network permissions — one function with the key as
      * argument instead of three almost identical ones that could drift apart.
@@ -228,10 +245,12 @@ public class DevicesStore @Inject constructor(
      */
     override fun brightness(): String = brightnessApplies(
         designMirror.getString(BRIGHTNESS, null),
-        if (designMirror.contains(DARK_AFTER_SYSTEM)) designMirror.getBoolean(DARK_AFTER_SYSTEM, true) else null)
+        if (designMirror.contains(DARK_AFTER_SYSTEM)) designMirror.getBoolean(DARK_AFTER_SYSTEM, true) else null
+    )
     override fun applyBrightness(choice: String) {
         designMirror.edit { putString(BRIGHTNESS, choice) }
     }
+
     /**
      * Address, name and origin of the TokenStore and sign-out jobs: under the key that
      * only works unlocked and survives sign-out. null or LockedState means „not
@@ -291,7 +310,10 @@ public class DevicesStore @Inject constructor(
         val all = (failedRedemptions() + server).joinToString("\n")
         val secret = encryptDetail(all, REDEMPTION_FAILED_SECRET)
             ?: return AppLog.warning("Logout", "Failed revocation not recorded while the device is locked")
-        designMirror.edit { putString(REDEMPTION_FAILED_SECRET, secret); remove(REDEMPTION_FAILED) }
+        designMirror.edit {
+            putString(REDEMPTION_FAILED_SECRET, secret)
+        remove(REDEMPTION_FAILED)
+        }
     }
     public fun failedRedemptions(): Set<String> {
         val old = designMirror.getStringSet(REDEMPTION_FAILED, null).orEmpty()
@@ -301,6 +323,9 @@ public class DevicesStore @Inject constructor(
         return old + newValue
     }
     public fun acknowledgeFailedRedemptions() {
-        designMirror.edit { remove(REDEMPTION_FAILED); remove(REDEMPTION_FAILED_SECRET) }
+        designMirror.edit {
+            remove(REDEMPTION_FAILED)
+        remove(REDEMPTION_FAILED_SECRET)
+        }
     }
 }

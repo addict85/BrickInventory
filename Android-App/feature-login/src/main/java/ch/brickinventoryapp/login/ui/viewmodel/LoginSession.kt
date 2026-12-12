@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.login.ui.viewmodel
 
 import ch.brickinventoryapp.dataapi.session.LoginStore
+import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.session.Session
 import ch.brickinventoryapp.session.SessionRepository
@@ -18,6 +19,7 @@ internal class LoginSession @Inject constructor(
     val store: LoginStore,
     private val sessionService: SessionRepository,
     val addresses: AddressRules,
+    private val requestBinding: RequestBinding = RequestBinding.NONE,
 ) {
     val isLoggedIn: Boolean get() = session.state.value.isLoggedIn
 
@@ -46,6 +48,8 @@ internal class LoginSession @Inject constructor(
     suspend fun loggedIn(token: String, user: String, admin: Boolean) {
         scopeService.loginBegins()
         store.saveAuthToken(token)
+        // Right after the token: the server takes the request key only in the first minutes of the access.
+        requestBinding.afterSignIn()
         store.saveUsername(user)
         session.loggedIn(admin)
     }

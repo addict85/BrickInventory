@@ -34,7 +34,9 @@ public suspend fun passkeyStepUp(
     when (origin.check(o, serverUrl)) {
         RpIdFinding.MATCHES -> Unit
         RpIdFinding.MISSING -> return missing(R.string.login_passkey_rpid_missing)
-        RpIdFinding.FOREIGN -> return PasskeyProof.Missing(Message.Resource(R.string.login_passkey_rpid_foreign, listOf(origin.host(serverUrl))))
+        RpIdFinding.FOREIGN -> return PasskeyProof.Missing(
+            Message.Resource(R.string.login_passkey_rpid_foreign, listOf(origin.host(serverUrl)))
+        )
     }
     return when (val a = ask.ask(o.toString())) {
         is PasskeyAnswer.Response -> PasskeyProof.Ready(a.json)
@@ -52,7 +54,10 @@ public suspend fun passkeyStepUp(
 public fun passkeyFailureMessage(reason: String?): Message {
     val r = reason?.trim().orEmpty()
     return when {
-        r.contains("SECURITY_ERROR", ignoreCase = true) -> Message.Resource(R.string.login_passkey_error_domain, listOf(r.take(REASON_LENGTH)))
+        r.contains(
+            "SECURITY_ERROR",
+            ignoreCase = true
+        ) -> Message.Resource(R.string.login_passkey_error_domain, listOf(r.take(REASON_LENGTH)))
         r.isEmpty() -> Message.Resource(R.string.login_passkey_error)
         else -> Message.Resource(R.string.login_passkey_error_reason, listOf(r.take(REASON_LENGTH)))
     }

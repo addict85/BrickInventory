@@ -74,17 +74,29 @@ class OfflineStoreTest {
 
     @Test
     fun `wishlist items and manual parts are created and changed locally`() = runBlocking {
-        store.adopt(Slots.WANTED_LIST, listOf(testWantedItem(setNumber = "20001-1", condition = Condition.NEW, userId = 7)).map { it.asView() })
+        store.adopt(
+            Slots.WANTED_LIST,
+            listOf(testWantedItem(setNumber = "20001-1", condition = Condition.NEW, userId = 7)).map { it.asView() }
+        )
         store.queue.buffer(Editing.CreateWantedItem(WantedRequest("20002-1", Condition.USED, 7)))
         store.queue.buffer(Editing.DeleteWantedItem("20001-1", Condition.NEW, 7))
-        assertEquals(listOf("20002-1|U|7"),
-            store.read(Slots.WANTED_LIST)!!.list.map { "${it.setNumber}|${it.condition.identifier}|${it.userId}" })
+        assertEquals(
+            listOf("20002-1|U|7"),
+            store.read(Slots.WANTED_LIST)!!.list.map { "${it.setNumber}|${it.condition.identifier}|${it.userId}" }
+        )
 
-        store.adopt(Slots.MANUAL_PARTS, listOf(testPartValuationItem(partNumber = "3001", colorId = 5, quantity = 4, userId = 7)).map { it.asView() })
+        store.adopt(
+            Slots.MANUAL_PARTS,
+            listOf(testPartValuationItem(partNumber = "3001", colorId = 5, quantity = 4, userId = 7)).map {
+            it.asView()
+        }
+        )
         store.queue.buffer(Editing.EditPart("3001", 5, QuantityChange(quantity = 9), 7))
         store.queue.buffer(Editing.RecordPart(PartEntry(number = "3002", colorId = 1, quantity = 2)))
-        assertEquals(listOf("3002" to 2, "3001" to 9),
-            store.read(Slots.MANUAL_PARTS)!!.list.map { it.partNumber to it.quantity })
+        assertEquals(
+            listOf("3002" to 2, "3001" to 9),
+            store.read(Slots.MANUAL_PARTS)!!.list.map { it.partNumber to it.quantity }
+        )
     }
 
     @Test

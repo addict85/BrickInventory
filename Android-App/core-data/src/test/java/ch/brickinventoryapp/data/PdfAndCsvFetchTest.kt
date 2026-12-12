@@ -49,7 +49,12 @@ class PdfAndCsvFetchTest {
     @Test
     fun `a network error is temporary, for every fetch of job and status`() = runBlocking {
         repeat(4) { server.enqueue(teardown()) }
-        val all = listOf(sets.startPdfJob(PartListJob(emptyList(), emptyList())), sets.getPdfJobStatus("j1"), sets.downloadPdf("j1"), sets.getCsvImportStatus())
+        val all = listOf(
+            sets.startPdfJob(PartListJob(emptyList(), emptyList())),
+            sets.getPdfJobStatus("j1"),
+            sets.downloadPdf("j1"),
+            sets.getCsvImportStatus()
+        )
         for (r in all) {
             val f = error(r)
             assertTrue("$f is not transient", f.transient)
@@ -59,7 +64,12 @@ class PdfAndCsvFetchTest {
     @Test
     fun `a 401 is a rejection with the server's sentence`() = runBlocking {
         repeat(4) { server.enqueue(rejected()) }
-        val all = listOf(sets.startPdfJob(PartListJob(emptyList(), emptyList())), sets.getPdfJobStatus("j1"), sets.downloadPdf("j1"), sets.getCsvImportStatus())
+        val all = listOf(
+            sets.startPdfJob(PartListJob(emptyList(), emptyList())),
+            sets.getPdfJobStatus("j1"),
+            sets.downloadPdf("j1"),
+            sets.getCsvImportStatus()
+        )
         for (r in all) {
             val f = error(r)
             assertTrue("$f is no rejection", f is Outcome.Failure.Rejected)

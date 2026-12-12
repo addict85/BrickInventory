@@ -55,8 +55,10 @@ const SMALL = `(() => {
   const visible = e => { const q = e.getBoundingClientRect(); return q.width > 0 && q.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
   const small = [...document.querySelectorAll('button, a[href], input:not([type=hidden]), select, [role=button], label.btn')]
     // A hidden file field is tapped through its button label; the label is measured.
-    .filter(visible).filter(e => !e.closest('.vh') && !e.matches('.file-hidden'))
-    .map(e => { const q = e.getBoundingClientRect(); return [e, Math.round(q.width), Math.round(q.height)]; })
+    .filter(visible).filter(e => !e.closest('.vh') && !e.matches('.file-hidden, .skip-list:not(:focus)'))
+    // A tile's title button stretches over the tile (::after); the tile is what the finger hits.
+    .map(e => { const q = (e.matches('.tile-open') ? e.closest('.sc, .part-card, .man-tile') : e).getBoundingClientRect();
+      return [e, Math.round(q.width), Math.round(q.height)]; })
     .filter(([, w, h]) => w < 44 || h < 44)
     .map(([e, w, h]) => e.tagName.toLowerCase() + (e.className ? '.' + String(e.className).trim().replace(/\\s+/g, '.') : '') + ' ' + w + '×' + h);
   const font = [...document.querySelectorAll('body *')]

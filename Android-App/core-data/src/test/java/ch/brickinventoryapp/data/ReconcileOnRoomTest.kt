@@ -63,7 +63,12 @@ class ReconcileOnRoomTest {
         val key = mutableSetOf<String>()
         val sync = Reconcile(store, outbox) { b, k ->
             key += k
-            if (!network) SendOutcome.Later else { sent += (b as Editing.SetQuantity).step; SendOutcome.Accepted }
+            if (!network) {
+                SendOutcome.Later
+            } else {
+                sent += (b as Editing.SetQuantity).step
+            SendOutcome.Accepted
+            }
         }
         assertEquals(ReconcileOutcome.LATER, sync.send())
         assertEquals(1, outbox.first("a")!!.attempts)

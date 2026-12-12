@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 public sealed interface LoginTarget {
     @Serializable public data object Setup : LoginTarget
+
     @Serializable public data object Login : LoginTarget
 
     /**

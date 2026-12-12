@@ -36,7 +36,10 @@ class StockReconciliationTest {
 
     private val refreshed = mutableListOf<String>()
 
-    private inline fun <reified T> repository(): T = Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { proxy, m, args ->
+    private inline fun <reified T> repository(): T = Proxy.newProxyInstance(
+        T::class.java.classLoader,
+        arrayOf(T::class.java)
+    ) { proxy, m, args ->
         when (m.name) {
             "toString" -> "fake ${T::class.java.simpleName}"
             "hashCode" -> System.identityHashCode(proxy)
@@ -49,8 +52,13 @@ class StockReconciliationTest {
     } as T
 
     private val bench = OutboxBench()
-    private val reconciliation = StoreStockReconciliation(repository<SetsRepository>(), repository<WantedRepository>(),
-        repository<PartsRepository>(), repository<MinifigsRepository>(), bench.store)
+    private val reconciliation = StoreStockReconciliation(
+        repository<SetsRepository>(),
+        repository<WantedRepository>(),
+        repository<PartsRepository>(),
+        repository<MinifigsRepository>(),
+        bench.store
+    )
 
     @Test
     fun `the stock reloads sets, parts and figures`() = runBlocking {
@@ -70,17 +78,25 @@ class StockReconciliationTest {
     @Test
     fun `each signal follows its own lists`() = runBlocking {
         val signals = mapOf(
-            "sets" to reconciliation.setsChanged(), "parts" to reconciliation.partsChanged(),
-            "figures" to reconciliation.minifigsChanged(), "inventory" to reconciliation.inventoryChanged(),
+            "sets" to reconciliation.setsChanged(),
+            "parts" to reconciliation.partsChanged(),
+            "figures" to reconciliation.minifigsChanged(),
+            "inventory" to reconciliation.inventoryChanged(),
         )
         // The first write loads the store's serializers; the watchlist is in no signal.
         bench.store.queue.buffer(Editing.CreateWantedItem(WantedRequest("21330-1")))
         assertEquals(setOf("sets", "inventory"), fired(signals) { bench.store.queue.buffer(Editing.RecordSet(EntryRequest("10305-1"))) })
         assertEquals(setOf("parts", "inventory"), fired(signals) { bench.store.queue.buffer(Editing.RecordPart(PartEntry("3001"))) })
-        assertEquals(setOf("figures", "inventory"), fired(signals) { bench.store.queue.buffer(Editing.RecordFigure(FigureEntry("sw0001"))) })
-        assertEquals(emptySet<String>(), fired(signals) {
+        assertEquals(
+            setOf("figures", "inventory"),
+            fired(signals) { bench.store.queue.buffer(Editing.RecordFigure(FigureEntry("sw0001"))) }
+        )
+        assertEquals(
+            emptySet<String>(),
+            fired(signals) {
             bench.store.queue.buffer(Editing.DeleteWantedItem("21330-1", Condition.NEW, null))
-        })
+        }
+        )
     }
 
     /** Which signals fire while [change] writes into the store. */

@@ -41,7 +41,7 @@ test('set and theme; the theme is remembered per client', async t => {
     }),
   );
   const k = rb.createRebrickable(clientsAccess());
-  const set = await k.holeSet('10294-1');
+  const set = await k.fetchSet('10294-1');
   assert.deepEqual([set.name, set.num_parts], ['Titanic', 9090]);
   assert.equal(await k.getThemeName(set.theme_id), 'Icons');
   assert.equal(await k.getThemeName(721), 'Icons');
@@ -54,20 +54,20 @@ test('set and theme; the theme is remembered per client', async t => {
 test('unknown set: null; another status is an error with the start of the body', async t => {
   await httpsStub(t, byPath({ [`${API}/sets/1-1/`]: [500, 'Internal Server Error'] }));
   const k = rb.createRebrickable(clientsAccess());
-  assert.equal(await k.holeSet('404-1'), null);
-  await assert.rejects(k.holeSet('1-1'), /Rebrickable 500: Internal Server Error/);
+  assert.equal(await k.fetchSet('404-1'), null);
+  await assert.rejects(k.fetchSet('1-1'), /Rebrickable 500: Internal Server Error/);
 });
 
 test('without key or quota a set lookup is locked; the access check uses the same path', async t => {
   const stub = await httpsStub(t, byPath({ [`${API}/themes/`]: [200, { count: 1, next: null, results: [] }] }));
   await assert.rejects(
-    rb.createRebrickable(clientsAccess({ keys: { rebrickable_api_key: '' } })).holeSet('10294-1'),
+    rb.createRebrickable(clientsAccess({ keys: { rebrickable_api_key: '' } })).fetchSet('10294-1'),
     (/** @type {any} */ err) => err instanceof rb.RebrickableLocked && err.reason === 'no_key',
   );
   await assert.rejects(
-    rb.createRebrickable(clientsAccess({ allowed: false })).holeSet('10294-1'),
+    rb.createRebrickable(clientsAccess({ allowed: false })).fetchSet('10294-1'),
     (/** @type {any} */ err) =>
-      err instanceof rb.RebrickableLocked && err.reason === 'quota' && /100\/Tag/.test(err.message),
+      err instanceof rb.RebrickableLocked && err.reason === 'quota' && /100\/day/.test(err.message),
   );
   assert.equal(stub.calls.length, 0);
   await rb.createRebrickable(clientsAccess()).checkRebrickableAccess();
@@ -109,7 +109,7 @@ test('429: waits as told, throttles the foreground and tries again', async t => 
   );
   const z = clientsAccess();
   const k = rb.createRebrickable(z);
-  assert.equal((await k.holeSet('10294-1')).name, 'Titanic');
+  assert.equal((await k.fetchSet('10294-1')).name, 'Titanic');
   assert.deepEqual(z.seen.throttled, [500]);
   // Three times 429 (fallback wait 5 s, set clock instead of waiting): the status stays.
   mock.timers.enable({ apis: ['setTimeout'] });

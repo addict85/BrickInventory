@@ -23,6 +23,7 @@ internal class VoucherSteps(
 ) {
     private val repo = page.repo
     private val state = page.state
+
     /** Runs at once; the snackbar offers „undo“ afterwards. */
     fun delete(id: Int) = request(VoucherStep.DELETE, id)
 
@@ -71,7 +72,14 @@ internal class VoucherSteps(
         }
         VoucherStep.DELETE -> when (val r = repo.deleteVoucher(b.id ?: return null)) {
             is Outcome.Success -> {
-                state.update { it.copy(confirmation = null, plaintext = it.plaintext - b.id, pinVisible = it.pinVisible - b.id, deleted = b.id) }
+                state.update {
+                    it.copy(
+                    confirmation = null,
+                    plaintext = it.plaintext - b.id,
+                    pinVisible = it.pinVisible - b.id,
+                    deleted = b.id
+                )
+                }
                 null
             }
             is Outcome.Failure -> r

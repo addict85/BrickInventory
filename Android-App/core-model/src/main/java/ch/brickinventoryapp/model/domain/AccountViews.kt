@@ -35,7 +35,10 @@ public data class LogRowView(val id: Int?, val level: String?, val message: Stri
 
 /** What a CSV upload resulted in; [newCreated] applies to both response forms of the server. */
 public data class CsvResultView(
-    val total: Int, val newCreated: Int, val updated: Int, val errors: Int,
+    val total: Int,
+    val newCreated: Int,
+    val updated: Int,
+    val errors: Int,
     /** The rows the server did not take over, so the user can fix exactly those. */
     val failed: List<CsvFailedRowView> = emptyList(),
 )

@@ -58,7 +58,8 @@ class VoucherUndoTest {
             reader = object : FileReader { override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null },
             messages = channel,
             account = testAccountRepository(paths.onTick()), SavedStateHandle(),
-            session = testSession(), passkeyOrigin = testPasskeyOrigin())
+            session = testSession(), passkeyOrigin = testPasskeyOrigin()
+        )
         // As the screen: observing loads the list.
         vm.viewModelScope.launch { vm.state.collect {} }
     }

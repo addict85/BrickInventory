@@ -1,12 +1,15 @@
 /**
  * Empty states and finance labels, real bundle in jsdom:
- *   - an empty collection offers its own import button (CSV and BrickLink XML) that opens the import menu;
+ *   - an empty collection offers an import button for the phone (where the menu is only •••), with the menu's
+ *     own word and icon, that opens the import menu;
  *   - finances without data hide the fold-out «Kaufpreise und Preisspanne»;
  *   - the status column only shows rows that deviate (no check mark for a normal price);
  *   - profit/loss against the purchase price and the market value's change carry distinct labels.
  *
  * Counter-checks (measured 08.12.2026, each alone, bundle rebuilt):
  *   A  `second:` removed from galleryEmpty (set-cards.js) → red: “empty collection: own import button”
+ *   E  (11.12.2026) the button again with its own text and the import icon → red: the same test (two
+ *      different „Importieren“)
  *   B  in finances.js `G('fin-more').hidden = empty;` removed → red: “finances without data: no fold-out”
  *   C  priceStatusBadge again returns the check mark for a normal price → red: “status column only for deviations, …”
  *   D  in value-curve.js the badge again before the period label → red:
@@ -23,8 +26,17 @@ test('empty collection: own import button', async () => {
     assert.ok(await waitFor(() => o.d.querySelector('#gallery .empty')), 'no empty state');
     const btn = o.d.querySelector('#gallery .empty [data-click="importInto"]');
     assert.ok(btn, 'no import button in the empty state');
-    assert.match(btn.textContent, /CSV/);
-    assert.match(btn.textContent, /BrickLink-XML/);
+    const menu = o.d.querySelector('#tab-gallery .import-menu > summary');
+    assert.equal(
+      btn.textContent.trim(),
+      menu.querySelector('.import-text').textContent.trim(),
+      'another word than the menu',
+    );
+    assert.equal(
+      btn.querySelector('use').getAttribute('href'),
+      menu.querySelector('.import-file use').getAttribute('href'),
+    );
+    assert.ok(btn.classList.contains('only-phone'), 'shown next to the labelled menu on wide screens');
     assert.match(o.d.querySelector('#gallery .empty p').textContent, /CSV-Datei.*BrickLink-XML/);
     btn.click();
     assert.ok(await waitFor(() => o.d.querySelector('#tab-gallery details.import-menu').open), 'menu stays shut');

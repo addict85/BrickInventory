@@ -4,8 +4,7 @@
  *
  * Counter-checks (measured on 27.10.):
  *   A  again `await client.query('ROLLBACK')` without an own try and
- *      `client.release()` without an error → red: “the error from fn arrives,
- *      not the one from the ROLLBACK”
+ *      `client.release()` without an error → red: “the error from fn arrives, not the one from ROLLBACK”
  *   B  `client.on('error', teardown)` removed → red: the 'error' event of the
  *      client stays without a listener and aborts the run („danach arbeitet
  *      der Pool weiter" is aborted)

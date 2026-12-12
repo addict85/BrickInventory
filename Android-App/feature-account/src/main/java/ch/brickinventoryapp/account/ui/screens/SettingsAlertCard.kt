@@ -69,11 +69,18 @@ internal fun PriceAlertCard(on: Boolean, toggleOn: (Boolean) -> Unit) {
 private fun NotificationsBlockedHint(onOpenSettings: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = Spacing.small)) {
         Row(verticalAlignment = Alignment.Top) {
-            Icon(Icons.Default.NotificationsOff, null, Modifier.size(withFont(18.dp)),
-                tint = MaterialTheme.colorScheme.error)
+            Icon(
+                Icons.Default.NotificationsOff,
+                null,
+                Modifier.size(withFont(18.dp)),
+                tint = MaterialTheme.colorScheme.error
+            )
             Spacer(Modifier.width(Spacing.small))
-            Text(stringResource(R.string.alert_notify_blocked), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(R.string.alert_notify_blocked),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         TextButton(onClick = onOpenSettings) { Text(stringResource(R.string.alert_open_system_settings)) }
     }

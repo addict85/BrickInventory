@@ -11,7 +11,7 @@
  *   D  in i18n.js `document.documentElement.lang = lang;` deleted → red:
  *      “the language is on the <html> element”
  *   E  in priceStatusBadge() (finances.js) aria-label of the error badge
- *      removed → red: “meaningful signs …”
+ *      removed → red: “meaningful symbols in the finance table are explained”
  *   F  #btn-sav-pw without text and data-i18n, with aria-label="btn-sav-pw" →
  *      red: “no aria-label that is only the identifier”
  *   G  #btn-sav-pw without text and data-i18n → red: “every visible control …”

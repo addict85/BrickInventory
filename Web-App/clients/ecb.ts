@@ -6,7 +6,7 @@
  */
 import { inflateRawSync } from 'node:zlib';
 import { hostAllowed } from '../src/infra/foreignAddresses';
-import { holeHttps } from '../src/infra/fetch';
+import { fetchHttps } from '../src/infra/fetch';
 
 export const ECB_HISTORY = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip';
 export const ECB_DAILY_RATES = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml';
@@ -26,7 +26,7 @@ export type Fetch = (url: string, signal?: AbortSignal) => Promise<Buffer>;
 export const ecbFetch: Fetch = async (url, signal) => {
   if (!url.startsWith('https://') || !hostAllowed(url, ALLOWED_RATE_HOSTS))
     throw new Error(`rates only from https://${ALLOWED_RATE_HOSTS.join(', ')}: ${url.slice(0, 120)}`);
-  const r = await holeHttps(url, {
+  const r = await fetchHttps(url, {
     hosts: ALLOWED_RATE_HOSTS,
     maxBytes: 16 * 1024 * 1024,
     timeoutMs: 60_000,
@@ -90,5 +90,5 @@ export function firstZipFile(zip: Buffer): Buffer {
   const raw = zip.subarray(data, data + packed);
   if (method === 0) return Buffer.from(raw);
   if (method === 8) return inflateRawSync(raw);
-  throw new Error(`ZIP: Kompression ${method} unbekannt`);
+  throw new Error(`ZIP: compression ${method} unknown`);
 }

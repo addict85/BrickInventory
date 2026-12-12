@@ -95,7 +95,8 @@ class VoucherPlaintextTest {
             reader = object : FileReader { override suspend fun read(file: FileRef): Pair<String?, ByteArray>? = null },
             messages = channel,
             account = testAccountRepository(TestApi.forTarget(server)), SavedStateHandle(),
-            session = testSession(), passkeyOrigin = testPasskeyOrigin())
+            session = testSession(), passkeyOrigin = testPasskeyOrigin()
+        )
         // Observing reads the switch, then the list.
         server.enqueue(response("""{"success":true,"settings":{"currency":"CHF","remove_empty_vouchers":false}}"""))
         server.enqueue(response(masked))
@@ -209,8 +210,10 @@ class VoucherPlaintextTest {
         val grant = server.takeRequest()
         assertEquals("POST /api/v2/vouchers/1/pdf-grant", "${grant.method} ${grant.path}")
         assertNoSecrets(grant.body.readUtf8())
-        assertEquals("https://brick.example/api/v2/vouchers/1/pdf?ticket=t%2F1%2B",
-            voucherPdfAddress("https://brick.example/", vm.state.value.pdfTarget!!))
+        assertEquals(
+            "https://brick.example/api/v2/vouchers/1/pdf?ticket=t%2F1%2B",
+            voucherPdfAddress("https://brick.example/", vm.state.value.pdfTarget!!)
+        )
         assertTrue(pdfWithOnceTicket(voucherPdfAddress("https://brick.example/", vm.state.value.pdfTarget!!)))
         assertFalse(pdfWithOnceTicket("https://brick.example/api/v2/instructions/4/file"))
         vm.steps.pdfAcknowledge()
@@ -219,8 +222,10 @@ class VoucherPlaintextTest {
         vm.steps.openExport()
         pollUntil("ticket") { vm.state.value.pdfTarget != null }
         assertEquals("POST /api/v2/vouchers/export/pdf-grant", server.takeRequest().let { "${it.method} ${it.path}" })
-        assertEquals("https://brick.example/api/v2/vouchers/export/pdf?ticket=x",
-            voucherPdfAddress("https://brick.example", vm.state.value.pdfTarget!!))
+        assertEquals(
+            "https://brick.example/api/v2/vouchers/export/pdf?ticket=x",
+            voucherPdfAddress("https://brick.example", vm.state.value.pdfTarget!!)
+        )
     }
 
     @Test
@@ -229,7 +234,9 @@ class VoucherPlaintextTest {
         assertEquals("…3333", vm.state.value.number)
         assertEquals("•••", vm.state.value.pin)
         vm.form.setField(amount = "60")
-        server.enqueue(response("""{"success":true,"voucher":{"id":1,"number":"…3333","pin":"•••","amount":60,"currency":"CHF","has_pdf":true}}"""))
+        server.enqueue(
+            response("""{"success":true,"voucher":{"id":1,"number":"…3333","pin":"•••","amount":60,"currency":"CHF","has_pdf":true}}""")
+        )
         server.enqueue(response(masked))
         vm.form.persist(null)
         pollUntil("gespeichert") { server.requestCount >= 4 && !vm.state.value.save.running }

@@ -75,14 +75,23 @@ class EffectiveDesignTest {
     // removed → red (Android 11); `dynamic ||` removed → red (Workbench dark).
     @Test
     fun `system colors apply only from Android 12 and always have a dark version`() {
-        assertEquals(Appearance(Design.CLASSIC, false, systemColors = false),
-            appearance(Design.CLASSIC, brightness = Brightness.SYSTEM, systemDark = false, systemColors = true, sdk = 30))
-        assertEquals(Appearance(Design.CLASSIC, false, systemColors = true),
-            appearance(Design.CLASSIC, brightness = Brightness.SYSTEM, systemDark = false, systemColors = true, sdk = 31))
-        assertEquals(Appearance(Design.WORKBENCH, true, systemColors = true),
-            appearance(Design.WORKBENCH, brightness = Brightness.SYSTEM, systemDark = true, systemColors = true, sdk = 34))
-        assertEquals("without a choice no dark, even with system colors", Appearance(Design.BRICK, false, systemColors = true),
-            appearance(Design.BRICK, brightness = Brightness.LIGHT, systemDark = true, systemColors = true, sdk = 34))
+        assertEquals(
+            Appearance(Design.CLASSIC, false, systemColors = false),
+            appearance(Design.CLASSIC, brightness = Brightness.SYSTEM, systemDark = false, systemColors = true, sdk = 30)
+        )
+        assertEquals(
+            Appearance(Design.CLASSIC, false, systemColors = true),
+            appearance(Design.CLASSIC, brightness = Brightness.SYSTEM, systemDark = false, systemColors = true, sdk = 31)
+        )
+        assertEquals(
+            Appearance(Design.WORKBENCH, true, systemColors = true),
+            appearance(Design.WORKBENCH, brightness = Brightness.SYSTEM, systemDark = true, systemColors = true, sdk = 34)
+        )
+        assertEquals(
+            "without a choice no dark, even with system colors",
+            Appearance(Design.BRICK, false, systemColors = true),
+            appearance(Design.BRICK, brightness = Brightness.LIGHT, systemDark = true, systemColors = true, sdk = 34)
+        )
     }
 
     @Test

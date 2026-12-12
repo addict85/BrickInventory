@@ -53,6 +53,7 @@ const STANDALONE = new Set([
 const CORE = [
   'on-demand.js',
   'styles.js',
+  'roving-grid.js',
   'escaping.js',
   'events.js',
   'view-hooks.js',

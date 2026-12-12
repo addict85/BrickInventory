@@ -124,13 +124,21 @@ class SubpagesTest {
     /** The account page as its destination builds it, one ViewModel per card; returns the profile's. */
     private fun showAccount(): ProfileViewModel {
         val t = world.t
-        val profile = t.track(ProfileViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, SessionFake(), testPasskeyOrigin()))
+        val profile = t.track(
+            ProfileViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, SessionFake(), testPasskeyOrigin())
+        )
         val devices = t.track(DevicesViewModel(testAccountRepository(t.api, t.io), t.messages))
         val secondFactor = t.track(SecondFactorViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin()))
         val passkeys = t.track(PasskeysViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin()))
         show {
-            AccountRoute(snackbarHostState = remember { SnackbarHostState() }, profile = profile, devices = devices,
-                secondFactor = secondFactor, passkeys = passkeys, onBack = {})
+            AccountRoute(
+                snackbarHostState = remember { SnackbarHostState() },
+                profile = profile,
+                devices = devices,
+                secondFactor = secondFactor,
+                passkeys = passkeys,
+                onBack = {}
+            )
         }
         return profile
     }
@@ -153,15 +161,24 @@ class SubpagesTest {
     /** The build list as the graph shows it: route with ViewModel, without network. */
     @Composable
     private fun PartsList(vm: PartListViewModel) =
-        PartsListRoute(serverUrl = "", imageLoader = coil3.ImageLoader.Builder(ctx).build(),
+        PartsListRoute(
+            serverUrl = "", imageLoader = coil3.ImageLoader.Builder(ctx).build(),
             onScanBarcode = {}, hasSubAccounts = false, barcodeSetNumber = null, onBarcodeConsumed = {},
             listState = androidx.compose.foundation.lazy.rememberLazyListState(), requestManualEntry = false,
-            onManualEntryAcknowledged = {}, vm = vm)
+            onManualEntryAcknowledged = {}, vm = vm
+        )
 
     private fun inDialog(text: String) = compose.onNode(hasText(text) and hasClickAction() and hasAnyAncestor(isDialog()))
 
-    private fun settings() = world.t.track(SettingsViewModel(world.t.area(), world.t.sync, testAccountRepository(world.t.api, world.t.io),
-        world.t.alerts(), testPartsRepository(world.t.api)))
+    private fun settings() = world.t.track(
+        SettingsViewModel(
+            world.t.area(),
+            world.t.sync,
+            testAccountRepository(world.t.api, world.t.io),
+        world.t.alerts(),
+            testPartsRepository(world.t.api)
+        )
+    )
 
     @Test
     fun `sign-out asks first`() {
@@ -228,8 +245,14 @@ class SubpagesTest {
     fun `household structures inviting and accepting and removes only after confirmation`() {
         world.paths.responses["/api/v2/settings/household"] = """{"success":true,"is_main":true,"currency":"CHF",
             "sub_accounts":[{"id":2,"username":"lena"},{"id":3,"username":"tim"}],"open_invites":1}"""
-        val vm = world.t.track(HouseholdViewModel(world.t.session, world.t.filter(), world.t.sync,
-            testHouseholdRepository(world.t.api))).also { it.loadHousehold() }
+        val vm = world.t.track(
+            HouseholdViewModel(
+                world.t.session,
+                world.t.filter(),
+                world.t.sync,
+            testHouseholdRepository(world.t.api)
+            )
+        ).also { it.loadHousehold() }
         show { HouseholdRoute(vm, remember { SnackbarHostState() }, onBack = {}) }
         wait("household") { vm.householdState.value.status != null }
 
@@ -259,8 +282,14 @@ class SubpagesTest {
         world.paths.responses["/api/v2/settings/household/redeem/check"] =
             """{"success":true,"inviter":{"id":1,"username":"brickfan"}}"""
         world.paths.responses["/api/v2/settings/household/redeem"] = """{"success":true}"""
-        val vm = world.t.track(HouseholdViewModel(world.t.session, world.t.filter(), world.t.sync,
-            testHouseholdRepository(world.t.api))).also { it.loadHousehold() }
+        val vm = world.t.track(
+            HouseholdViewModel(
+                world.t.session,
+                world.t.filter(),
+                world.t.sync,
+            testHouseholdRepository(world.t.api)
+            )
+        ).also { it.loadHousehold() }
         show { HouseholdRoute(vm, remember { SnackbarHostState() }, onBack = {}) }
         wait("household") { vm.householdState.value.status != null }
 
@@ -279,8 +308,14 @@ class SubpagesTest {
     fun `after an unsuccessful scan the build list puts the cursor into the set field and acknowledges`() {
         var acknowledged = 0
         show {
-            PartsListScreen(PartListUiState(), serverUrl = "", imageLoader = coil3.ImageLoader.Builder(ctx).build(),
-                onScanBarcode = {}, requestManualEntry = true, onManualEntryAcknowledged = { acknowledged++ })
+            PartsListScreen(
+                PartListUiState(),
+                serverUrl = "",
+                imageLoader = coil3.ImageLoader.Builder(ctx).build(),
+                onScanBarcode = {},
+                requestManualEntry = true,
+                onManualEntryAcknowledged = { acknowledged++ }
+            )
         }
         compose.mainClock.advanceTimeBy(500)
         compose.waitForIdle()
@@ -291,8 +326,12 @@ class SubpagesTest {
     @Test
     fun `empty build list stands centered and offers no reset`() {
         show {
-            PartsListScreen(PartListUiState(),
-                serverUrl = "", imageLoader = coil3.ImageLoader.Builder(ctx).build(), onScanBarcode = {})
+            PartsListScreen(
+                PartListUiState(),
+                serverUrl = "",
+                imageLoader = coil3.ImageLoader.Builder(ctx).build(),
+                onScanBarcode = {}
+            )
         }
         compose.onAllNodes(hasText(ctx.getString(R.string.partslist_reset)) and hasClickAction()).assertCountEquals(0)
         val density = ctx.resources.displayMetrics.density
@@ -300,8 +339,10 @@ class SubpagesTest {
         for (text in listOf(R.string.partslist_empty_title, R.string.partslist_empty_hint)) {
             val b = compose.onNodeWithText(ctx.getString(text)).fetchSemanticsNode().boundsInRoot
             assertTrue("${ctx.getString(text)} sticks to the edge (${b.left / density} dp)", b.left >= 16 * density)
-            assertTrue("${ctx.getString(text)} is not centered ($b in $width)",
-                kotlin.math.abs((b.left + b.right) / 2 - width / 2) < 2 * density)
+            assertTrue(
+                "${ctx.getString(text)} is not centered ($b in $width)",
+                kotlin.math.abs((b.left + b.right) / 2 - width / 2) < 2 * density
+            )
         }
     }
 
@@ -319,8 +360,14 @@ class SubpagesTest {
     fun `removing names the account in the household`() {
         world.paths.responses["/api/v2/settings/household"] = """{"success":true,"is_main":true,"currency":"CHF",
             "sub_accounts":[{"id":2,"username":"lena"},{"id":3,"username":"tim"}],"open_invites":1}"""
-        val vm = world.t.track(HouseholdViewModel(world.t.session, world.t.filter(), world.t.sync,
-            testHouseholdRepository(world.t.api))).also { it.loadHousehold() }
+        val vm = world.t.track(
+            HouseholdViewModel(
+                world.t.session,
+                world.t.filter(),
+                world.t.sync,
+            testHouseholdRepository(world.t.api)
+            )
+        ).also { it.loadHousehold() }
         show { HouseholdRoute(vm, remember { SnackbarHostState() }, onBack = {}) }
         wait("household") { vm.householdState.value.status != null }
         val remove = ctx.getString(R.string.household_remove)
@@ -336,9 +383,15 @@ class SubpagesTest {
             {"set_number":"75192-1","condition":"N","direction":"below","threshold":750.0,"currency_code":"CHF","name":"Millennium Falcon"}]}"""
         val vm = settings()
         show {
-            PriceAlarmsRoute(vm = vm,
-                imageLoader = coil3.ImageLoader.Builder(ctx).build(), serverUrl = "",
-                snackbarHostState = remember { SnackbarHostState() }, onSetClick = {}, onBack = {}, reportToggle = {})
+            PriceAlarmsRoute(
+                vm = vm,
+                imageLoader = coil3.ImageLoader.Builder(ctx).build(),
+                serverUrl = "",
+                snackbarHostState = remember { SnackbarHostState() },
+                onSetClick = {},
+                onBack = {},
+                reportToggle = {}
+            )
         }
         wait("alerts") { vm.alarmOverview.value.loaded }
         val name = compose.onNodeWithText("Millennium Falcon", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
@@ -390,7 +443,9 @@ class SubpagesTest {
             "new_email":"neu@example.org"}}"""
         val account = showAccount()
         wait("profile") { account.accountState.value.profile != null }
-        compose.onNode(hasSetTextAction() and hasText("brickfan@example.org")).fetchSemanticsNode("the field does not show the current address")
+        compose.onNode(
+            hasSetTextAction() and hasText("brickfan@example.org")
+        ).fetchSemanticsNode("the field does not show the current address")
         compose.onNodeWithText(ctx.getString(R.string.account_email_pending, "neu@example.org"), useUnmergedTree = true)
             .fetchSemanticsNode("the requested address is missing below the field")
     }
@@ -429,8 +484,10 @@ class SubpagesTest {
         compose.onNode(hasText(ctx.getString(R.string.partslist_reset)) and hasClickAction()).performClick()
         compose.waitForIdle()
         compose.onNode(chip).fetchSemanticsNode("reset without confirmation")
-        compose.onNode(hasText(ctx.getString(R.string.partslist_reset)) and hasClickAction() and
-            hasAnyAncestor(isDialog())).performClick()
+        compose.onNode(
+            hasText(ctx.getString(R.string.partslist_reset)) and hasClickAction() and
+            hasAnyAncestor(isDialog())
+        ).performClick()
         compose.waitForIdle()
         compose.onAllNodes(chip).assertCountEquals(0)
         compose.onAllNodes(hasText(ctx.getString(R.string.partslist_reset)) and hasClickAction()).assertCountEquals(0)
@@ -439,7 +496,10 @@ class SubpagesTest {
     @Test
     fun `build list is created in one step from the typed number`() {
         val resolved = mutableListOf<String>()
-        val vm = world.buildList { nr -> resolved += nr; "Baumhaus" to emptyList() }
+        val vm = world.buildList { nr ->
+            resolved += nr
+        "Baumhaus" to emptyList()
+        }
         show { PartsList(vm) }
         compose.onNode(hasSetTextAction() and hasText(ctx.getString(R.string.gallery_set_number))).performTextInput("21318")
         compose.onNode(hasText(ctx.getString(R.string.partslist_generate)) and hasClickAction()).assertIsEnabled().performClick()

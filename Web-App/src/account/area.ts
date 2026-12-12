@@ -57,6 +57,8 @@ function loginAndDevices(k: AccountContext) {
     // The step guard (http/stepGuard.ts) asks the account whether the request may proceed; the rule lives in devices.
     checkApproval: (...a: Parameters<DevicesServices['checkApproval']>) => k.devices.checkApproval(...a),
     openProvenRelease: (...a: Parameters<DevicesServices['openProvenRelease']>) => k.devices.openProvenRelease(...a),
+    // Every bearer request of a bound family (http/requestProof.ts); the rule lives in devices.
+    checkRequestProof: (...a: Parameters<DevicesServices['checkRequestProof']>) => k.devices.checkRequestProof(...a),
     checkToken: bound(k)(deviceToken.checkToken),
     rotateToken: bound(k)(deviceToken.rotateToken),
     deleteToken: bound(k)(deviceToken.deleteToken),

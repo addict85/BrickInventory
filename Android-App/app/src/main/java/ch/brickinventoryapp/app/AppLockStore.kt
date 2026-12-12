@@ -45,7 +45,10 @@ internal class AppLockStore(context: Context, private val seal: LockSeal = Keyst
     }
 
     private fun state(): String = listOf(
-        prefs.getInt(MINUTES, -1), prefs.getLong(SINCE, -1L), prefs.getInt(START, -1), prefs.getBoolean(LOCKED, false),
+        prefs.getInt(MINUTES, -1),
+        prefs.getLong(SINCE, -1L),
+        prefs.getInt(START, -1),
+        prefs.getBoolean(LOCKED, false),
     ).joinToString("|", prefix = "v1|")
 
     private fun sealOf(): String? = seal.mac(state().toByteArray(Charsets.UTF_8))?.let { Base64.getEncoder().encodeToString(it) }
@@ -77,11 +80,21 @@ internal class AppLockStore(context: Context, private val seal: LockSeal = Keyst
     private fun secured(): Boolean = app.getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
 
     override fun setMinutes(minutes: Int) = write { putInt(MINUTES, minutes) }
-    override fun backgroundSince(): Long? { checkSeal(); return prefs.getLong(SINCE, -1L).takeIf { it >= 0 } }
+    override fun backgroundSince(): Long? {
+        checkSeal()
+    return prefs.getLong(SINCE, -1L).takeIf { it >= 0 }
+    }
     override fun rememberBackground(since: Long?) = write { if (since == null) remove(SINCE) else putLong(SINCE, since) }
-    override fun backgroundStart(): Int? { checkSeal(); return prefs.getInt(START, -1).takeIf { it >= 0 } }
+    override fun backgroundStart(): Int? {
+        checkSeal()
+    return prefs.getInt(START, -1).takeIf { it >= 0 }
+    }
     override fun rememberBackgroundStart(start: Int?) = write { if (start == null) remove(START) else putInt(START, start) }
-    override fun locked(): Boolean { checkSeal(); return prefs.getBoolean(LOCKED, false) }
+    override fun locked(): Boolean {
+        checkSeal()
+    return prefs.getBoolean(LOCKED, false)
+    }
+
     // commit instead of apply: a process end right afterwards must not lose the lock.
     override fun setLocked(on: Boolean) = write { putBoolean(LOCKED, on) }
 
@@ -118,7 +131,10 @@ internal object KeystoreLockSeal : LockSeal {
 
     override fun mac(data: ByteArray): ByteArray? = runCatching {
         val key = keystore().getKey(ALIAS, null) as? SecretKey ?: create()
-        Mac.getInstance("HmacSHA256").run { init(key); doFinal(data) }
+        Mac.getInstance("HmacSHA256").run {
+            init(key)
+        doFinal(data)
+        }
     }.getOrNull()
 
     private fun create(): SecretKey = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_HMAC_SHA256, KEYSTORE).run {

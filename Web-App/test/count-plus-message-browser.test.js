@@ -5,7 +5,7 @@
  *
  * Counter-checks (measured on 03.11.2026):
  *   A  in autosaveSet the call meldeNeueExemplare(...) removed and again
- *      always toast('Gespeichert') → red: timeout “toast after +”
+ *      always toast('Gespeichert') → red: timeout “toast names the estimated price”
  *      (only “Gespeichert” comes)
  *   B  legendEstimated() returns '' → red: “the purchase price list explains ≈”
  *   C  the action omitted in the toast → red: “change opens the purchase prices”

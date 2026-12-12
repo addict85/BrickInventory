@@ -52,14 +52,18 @@ public fun setRows(sets: List<ValuationSetView>): List<Pair<ValuationSetView, Fi
 
 internal fun partRows(parts: List<ManualPartView>): List<Pair<ManualPartView, FinanceRow>> =
     perPurchasePrice(parts) { it.acquisitions }.map { (p, acq) ->
-        p to FinanceRow("part_${p.id}#${acq?.id ?: 0}", acq?.quantity ?: p.quantity,
+        p to FinanceRow(
+            "part_${p.id}#${acq?.id ?: 0}", acq?.quantity ?: p.quantity,
             acq?.valueTotal ?: p.valueTotal, acq?.purchasePrice ?: p.purchasePrice,
-            acq?.condition, acq?.pnlPercent ?: p.pnlPercent, acq?.purchaseTotal ?: p.purchaseTotal)
+            acq?.condition, acq?.pnlPercent ?: p.pnlPercent, acq?.purchaseTotal ?: p.purchaseTotal
+        )
     }
 
 internal fun minifigRows(figs: List<ManualMinifigView>): List<Pair<ManualMinifigView, FinanceRow>> =
     perPurchasePrice(figs) { it.acquisitions }.map { (f, acq) ->
-        f to FinanceRow("fig_${f.id}#${acq?.id ?: 0}", acq?.quantity ?: f.quantity,
+        f to FinanceRow(
+            "fig_${f.id}#${acq?.id ?: 0}", acq?.quantity ?: f.quantity,
             acq?.valueTotal ?: f.valueTotal, acq?.purchasePrice ?: f.purchasePrice,
-            acq?.condition, acq?.pnlPercent ?: f.pnlPercent, acq?.purchaseTotal ?: f.purchaseTotal)
+            acq?.condition, acq?.pnlPercent ?: f.pnlPercent, acq?.purchaseTotal ?: f.purchaseTotal
+        )
     }

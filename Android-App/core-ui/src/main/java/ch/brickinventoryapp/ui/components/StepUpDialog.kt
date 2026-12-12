@@ -61,32 +61,45 @@ public fun StepUpDialog(
         onCancel = onCancel,
         confirmEnabled = value.isNotBlank() && !prompt.running,
     ) {
-        Text(stringResource(when {
+        Text(
+            stringResource(
+            when {
             password && passkey != null -> R.string.stepup_text_password_or_passkey
             password -> R.string.stepup_text_password
             passkey != null -> R.string.stepup_text_code_or_passkey
             else -> R.string.stepup_text_code
-        }))
+        }
+        )
+        )
         if (password) {
-            PasswordField(value, { value = it }, stringResource(R.string.account_password_current),
-                Modifier.fillMaxWidth().testTag(STEP_UP_FIELD))
+            PasswordField(
+                value,
+                { value = it },
+                stringResource(R.string.account_password_current),
+                Modifier.fillMaxWidth().testTag(STEP_UP_FIELD)
+            )
         } else {
             OutlinedTextField(
-                value = value, onValueChange = { value = it.take(24) },
+                value = value,
+                onValueChange = { value = it.take(24) },
                 label = { Text(stringResource(R.string.stepup_code)) },
                 modifier = Modifier.fillMaxWidth().testTag(STEP_UP_FIELD),
-                singleLine = true, shape = Shapes.field,
+                singleLine = true,
+                shape = Shapes.field,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
             )
         }
-        if (passkey != null) OutlinedButton(
+        if (passkey != null) {
+            OutlinedButton(
             onClick = { passkey(CredentialManagerAsk(ctx)) },
             enabled = !prompt.running,
-            colors = secondaryButtonColors(), border = secondaryButtonRand(!prompt.running),
+            colors = secondaryButtonColors(),
+                border = secondaryButtonRand(!prompt.running),
             modifier = Modifier.fillMaxWidth().testTag(STEP_UP_PASSKEY),
         ) {
             Icon(Icons.Default.Fingerprint, null)
             Text(stringResource(R.string.stepup_passkey))
+        }
         }
         prompt.error?.let { ErrorMessage(it) }
         if (prompt.running) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -104,7 +117,9 @@ private class CredentialManagerAsk(context: Context) : PasskeyAsk {
 
     override suspend fun ask(optionsJson: String): PasskeyAnswer = try {
         val response = CredentialManager.create(activity).getCredential(
-            activity, GetCredentialRequest(listOf(GetPublicKeyCredentialOption(optionsJson))))
+            activity,
+            GetCredentialRequest(listOf(GetPublicKeyCredentialOption(optionsJson)))
+        )
         (response.credential as? PublicKeyCredential)?.let { PasskeyAnswer.Response(it.authenticationResponseJson) }
             ?: PasskeyAnswer.Failure(response.credential.type)
     } catch (_: GetCredentialCancellationException) {

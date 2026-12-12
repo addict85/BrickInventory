@@ -52,8 +52,10 @@ class VouchersContractTest {
 
     /** Vouchers against a test server, on a store whose rows the test reads. */
     private fun <T> withServer(block: (PathServer, VouchersRepository, StorageInventory) -> T): T {
-        val paths = PathServer("/api/v2/vouchers" to """{"success":true,"vouchers":[
-            {"id":5,"number":"1234-5678","pin":"9876","amount":50.0,"currency":"CHF"}]}""")
+        val paths = PathServer(
+            "/api/v2/vouchers" to """{"success":true,"vouchers":[
+            {"id":5,"number":"1234-5678","pin":"9876","amount":50.0,"currency":"CHF"}]}"""
+        )
         val inventory = StorageInventory()
         val store = OfflineStore(inventory, OutboxStorage(), { "test" }, OutboxPlanner {})
         try {
@@ -87,9 +89,14 @@ class VouchersContractTest {
         }
         // A saved change fetches the list again (GET): the store is what the screen shows. Only the
         // create succeeds here; the test server knows no other address of a card.
-        assertEquals(listOf("GET /api/v2/vouchers", "POST /api/v2/vouchers", "GET /api/v2/vouchers", "PUT /api/v2/vouchers/5",
+        assertEquals(
+            listOf(
+                "GET /api/v2/vouchers", "POST /api/v2/vouchers", "GET /api/v2/vouchers", "PUT /api/v2/vouchers/5",
             "DELETE /api/v2/vouchers/5", "POST /api/v2/vouchers/pdf", "POST /api/v2/vouchers/5/plaintext",
-            "POST /api/v2/vouchers/5/pdf-grant", "POST /api/v2/vouchers/export/pdf-grant"), paths.requests.toList())
+            "POST /api/v2/vouchers/5/pdf-grant", "POST /api/v2/vouchers/export/pdf-grant"
+            ),
+                paths.requests.toList()
+        )
     }
 
     /** The server still parses a JSON body; the login is enough, so it holds no secret. */

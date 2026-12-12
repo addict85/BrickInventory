@@ -68,8 +68,19 @@ class OutboxConflictTest {
         room.close()
     }
 
-    private suspend fun aPartOnVersion7() = store.adopt(Slots.MANUAL_PARTS, listOf(ManualPartView(partNumber = "3001", colorId = 5,
-        quantity = 3, unitPrice = Money.from(1.5), condition = Condition.NEW, version = "7")))
+    private suspend fun aPartOnVersion7() = store.adopt(
+        Slots.MANUAL_PARTS,
+        listOf(
+            ManualPartView(
+                partNumber = "3001",
+                colorId = 5,
+        quantity = 3,
+                unitPrice = Money.from(1.5),
+                condition = Condition.NEW,
+                version = "7"
+            )
+        )
+    )
 
     /** Something already waits, so the repository queues instead of trying directly — as without network. */
     private suspend fun offline() = store.queue.buffer(Editing.SetQuantity("1-1", 1))
@@ -98,12 +109,38 @@ class OutboxConflictTest {
     @Test
     fun `a conflict is held with the server's state, and applying anyway queues it on the server's version`() = runBlocking {
         aPartOnVersion7()
-        store.queue.buffer(Editing.EditPart("3001", 5, QuantityChange(quantity = 3, step = 0, unitPrice = Money.from(2.0),
-            condition = Condition.NEW), null, base = "7"), key = "k-old")
-        val now = testPartValuationItem(partNumber = "3001", colorId = 5, quantity = 3, unitPrice = 5.0,
-            condition = Condition.NEW, version = "12")
-        server.enqueue(TestApi.response(BrickJson.encodeToString(PartEditConflict.serializer(),
-            PartEditConflict(success = false, error = "anderswo geändert", code = "edit_conflict", current = now)), 409))
+        store.queue.buffer(
+            Editing.EditPart(
+                "3001",
+                5,
+                QuantityChange(
+                    quantity = 3,
+                    step = 0,
+                    unitPrice = Money.from(2.0),
+            condition = Condition.NEW
+                ),
+                null,
+                base = "7"
+            ),
+                key = "k-old"
+        )
+        val now = testPartValuationItem(
+            partNumber = "3001",
+            colorId = 5,
+            quantity = 3,
+            unitPrice = 5.0,
+            condition = Condition.NEW,
+            version = "12"
+        )
+        server.enqueue(
+            TestApi.response(
+                BrickJson.encodeToString(
+                    PartEditConflict.serializer(),
+            PartEditConflict(success = false, error = "anderswo geändert", code = "edit_conflict", current = now)
+                ),
+                409
+            )
+        )
 
         assertEquals(ReconcileOutcome.DONE, sync.send())
 
@@ -162,12 +199,31 @@ class OutboxConflictTest {
     @Test
     fun `a direct edit that meets a conflict is held like one from the outbox, and the list shows the server`() = runBlocking {
         aPartOnVersion7()
-        val now = testPartValuationItem(partNumber = "3001", colorId = 5, quantity = 3, unitPrice = 5.0,
-            condition = Condition.NEW, version = "12")
-        server.enqueue(TestApi.response(BrickJson.encodeToString(PartEditConflict.serializer(),
-            PartEditConflict(success = false, error = "anderswo geändert", code = "edit_conflict", current = now)), 409))
-        server.enqueue(TestApi.response(BrickJson.encodeToString(ManualPartsResponse.serializer(),
-            ManualPartsResponse(success = true, total = 1, page = 1, pageSize = 0, parts = listOf(now)))))
+        val now = testPartValuationItem(
+            partNumber = "3001",
+            colorId = 5,
+            quantity = 3,
+            unitPrice = 5.0,
+            condition = Condition.NEW,
+            version = "12"
+        )
+        server.enqueue(
+            TestApi.response(
+                BrickJson.encodeToString(
+                    PartEditConflict.serializer(),
+            PartEditConflict(success = false, error = "anderswo geändert", code = "edit_conflict", current = now)
+                ),
+                409
+            )
+        )
+        server.enqueue(
+            TestApi.response(
+                BrickJson.encodeToString(
+                    ManualPartsResponse.serializer(),
+            ManualPartsResponse(success = true, total = 1, page = 1, pageSize = 0, parts = listOf(now))
+                )
+            )
+        )
 
         val r = testPartsRepository(api, store).updatePart("3001", 5, 3, Money.from(2.0), Condition.NEW, null)
 

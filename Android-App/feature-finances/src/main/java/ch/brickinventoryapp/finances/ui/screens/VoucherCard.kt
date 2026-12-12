@@ -63,42 +63,75 @@ internal fun VoucherCard(
     val number = inGroupsOfFour(if (pinVisible && plaintext != null) plaintext.number else g.number)
 
     OutlinedCard(modifier) {
-      Column(Modifier.padding(start = Spacing.medium, top = Spacing.tiny, bottom = Spacing.small),
-             verticalArrangement = Arrangement.spacedBy(Spacing.hairline)) {
+      Column(
+          Modifier.padding(start = Spacing.medium, top = Spacing.tiny, bottom = Spacing.small),
+             verticalArrangement = Arrangement.spacedBy(Spacing.hairline)
+      ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             // What gets copied is the plain text without groups of four: a payment field does not accept them.
-            CopyRow(stringResource(R.string.vouchers_cd_copy_number, number), { events.copy(true) },
-                Modifier.weight(1f)) {
+            CopyRow(
+                stringResource(R.string.vouchers_cd_copy_number, number),
+                { events.copy(true) },
+                Modifier.weight(1f)
+            ) {
                 Text(number, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             }
             Box {
                 WithTooltip(stringResource(R.string.vouchers_cd_menu, number)) {
                     IconButton(onClick = { menu = true }) {
-                        if (balanceRunning) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                        else Icon(Icons.Default.MoreVert, stringResource(R.string.vouchers_cd_menu, number))
+                        if (balanceRunning) {
+                            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(Icons.Default.MoreVert, stringResource(R.string.vouchers_cd_menu, number))
+                        }
                     }
                 }
                 DropdownMenu(menu, { menu = false }) {
                     // Balance ONLY with a PIN: LEGO asks for number AND PIN; without a PIN
                     // the entry would be a trap producing the same rejection every time.
-                    if (g.pin != null) MenuEntry(stringResource(R.string.vouchers_menu_balance),
-                        stringResource(R.string.vouchers_cd_balance, number), Icons.Default.Sync,
-                        enabled = !balanceRunning) { menu = false; events.queryBalance() }
-                    // Without an original the server draws the card into LEGO's layout.
-                    MenuEntry(stringResource(R.string.vouchers_menu_pdf),
-                        stringResource(R.string.vouchers_cd_pdf, number), Icons.Default.PictureAsPdf) {
-                        menu = false; events.openPdf()
+                    if (g.pin != null) {
+                        MenuEntry(
+                        stringResource(R.string.vouchers_menu_balance),
+                        stringResource(R.string.vouchers_cd_balance, number),
+                            Icons.Default.Sync,
+                        enabled = !balanceRunning
+                    ) {
+                        menu = false
+                    events.queryBalance()
                     }
-                    MenuEntry(stringResource(R.string.common_edit),
-                        stringResource(R.string.vouchers_cd_edit, number), Icons.Default.Edit) { menu = false; events.edit() }
-                    MenuEntry(stringResource(R.string.common_delete),
-                        stringResource(R.string.vouchers_cd_delete, number), Icons.Default.Delete) { menu = false; events.delete() }
+                    }
+                    // Without an original the server draws the card into LEGO's layout.
+                    MenuEntry(
+                        stringResource(R.string.vouchers_menu_pdf),
+                        stringResource(R.string.vouchers_cd_pdf, number),
+                        Icons.Default.PictureAsPdf
+                    ) {
+                        menu = false
+                        events.openPdf()
+                    }
+                    MenuEntry(
+                        stringResource(R.string.common_edit),
+                        stringResource(R.string.vouchers_cd_edit, number),
+                        Icons.Default.Edit
+                    ) {
+                        menu = false
+                    events.edit()
+                    }
+                    MenuEntry(
+                        stringResource(R.string.common_delete),
+                        stringResource(R.string.vouchers_cd_delete, number),
+                        Icons.Default.Delete
+                    ) {
+                        menu = false
+                    events.delete()
+                    }
                 }
             }
         }
         VoucherAmount(g)
         val pin = g.pin
-        if (pin != null) Row(verticalAlignment = Alignment.CenterVertically) {
+        if (pin != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
             // The PIN is also tappable while HIDDEN: copying does not mean viewing.
             val pinText = stringResource(R.string.vouchers_pin) + ": " + if (pinVisible) plaintext?.pin ?: pin else "••••"
             CopyRow(stringResource(R.string.vouchers_cd_copy_pin, number), { events.copy(false) }) {
@@ -115,6 +148,7 @@ internal fun VoucherCard(
                     )
                 }
             }
+        }
         }
       }
     }
@@ -166,16 +200,22 @@ private fun CopyRow(
 /** Amount and status of the last balance query. */
 @Composable
 private fun VoucherAmount(g: VoucherView) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-        modifier = Modifier.padding(end = Spacing.medium)) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+        modifier = Modifier.padding(end = Spacing.medium)
+    ) {
         Text(fmtMoney(g.amount, g.currency), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         // The status of the query as a label and in words, not only as a color.
         val state = fmtTag(g.balanceCheckedAt)
         val (ground, ink) = voucherTagColors(MaterialTheme.colorScheme)
         Surface(shape = Shapes.tag, color = ground) {
             Text(
-                if (state != null) stringResource(R.string.vouchers_balance_as_of, state)
-                else stringResource(R.string.vouchers_balance_never),
+                if (state != null) {
+                    stringResource(R.string.vouchers_balance_as_of, state)
+                } else {
+                    stringResource(R.string.vouchers_balance_never)
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = ink,
                 modifier = Modifier.padding(horizontal = Spacing.small, vertical = Spacing.hairline),

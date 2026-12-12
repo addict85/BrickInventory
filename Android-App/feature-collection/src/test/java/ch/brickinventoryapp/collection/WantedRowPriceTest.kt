@@ -39,8 +39,13 @@ class WantedRowPriceTest {
         compose.setContent {
             BrickInventoryManagerTheme {
                 Box(Modifier.width(380.dp)) {
-                    WantedItemRow(WantedItemView(setNumber = "75192-1", name = "Millennium Falcon", year = 2017),
-                        serverUrl = "", imageLoader = images, chosen = false, onOpen = {})
+                    WantedItemRow(
+                        WantedItemView(setNumber = "75192-1", name = "Millennium Falcon", year = 2017),
+                        serverUrl = "",
+                        imageLoader = images,
+                        chosen = false,
+                        onOpen = {}
+                    )
                 }
             }
         }
@@ -48,7 +53,9 @@ class WantedRowPriceTest {
             .fetchSemanticsNode().boundsInRoot
         val number = compose.onNodeWithText("75192-1", substring = true, useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
-        assertTrue("price slot ($none) right of and below the metadata ($number)",
-            none.left > number.left && none.top >= number.bottom)
+        assertTrue(
+            "price slot ($none) right of and below the metadata ($number)",
+            none.left > number.left && none.top >= number.bottom
+        )
     }
 }

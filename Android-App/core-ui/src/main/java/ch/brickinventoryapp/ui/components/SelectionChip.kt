@@ -39,11 +39,13 @@ public fun SelectionChip(
             ?: if (selected) { { Icon(Icons.Default.Check, null, Modifier.size(FilterChipDefaults.IconSize)) } } else null,
         trailingIcon = trailingIcon,
         border = FilterChipDefaults.filterChipBorder(
-            enabled = enabled, selected = selected,
+            enabled = enabled,
+            selected = selected,
             // outline instead of outlineVariant: the border of an unselected chip is its only
             // boundary and needs 3:1 against the surface; outlineVariant sat at 1.1–1.2:1.
             borderColor = MaterialTheme.colorScheme.outline,
-            selectedBorderColor = MaterialTheme.colorScheme.primary, selectedBorderWidth = 1.dp,
+            selectedBorderColor = MaterialTheme.colorScheme.primary,
+            selectedBorderWidth = 1.dp,
         ),
     )
 }

@@ -2,16 +2,14 @@
  * The start of the job process registers every background job as a job.
  *
  * Counter-checks (measured on 30.10.2026):
- *   A  in startJobs() `pullPlanBefore('csv_sync', …)` removed → red: “every
- *      scheduled kind has a date” (the catalog was only due at 03:00).
+ *   A  in startJobs() `pullPlanBefore('csv_sync', …)` removed → red: “every scheduled kind has an appointment” (the catalog was only due at 03:00).
  *      Removing `planeAll()` alone stays green: today the start pulls forward
  *      every scheduled kind and creates it in the process; planeAll() covers a
  *      future kind that is not pulled forward.
- *   B  in startJobs() the loop over FOLLOWUP_RUNS removed → red: “every
- *      follow-up run is enqueued once”
+ *   B  in startJobs() the loop over FOLLOWUP_RUNS removed → red: “every follow-up run is queued once”
  *   C  startJobWorker() removed from startJobs() → red: “the worker starts”
  *   D  (05.11.2026) the heartbeat written without looking at the worker →
- *      red: “the heartbeat follows the worker” (it came even without a worker)
+ *      red: “the sign of life follows the worker” (it came even without a worker)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */

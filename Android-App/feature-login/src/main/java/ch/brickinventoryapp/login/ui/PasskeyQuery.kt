@@ -13,6 +13,7 @@ internal fun interface PasskeyQuery {
 internal sealed interface PasskeyResult {
     /** The authenticator's answer as WebAuthn JSON, for the server. */
     data class Response(val json: String) : PasskeyResult
+
     /** Dialog closed: that is a decision, not an error. */
     data object Cancelled : PasskeyResult
     data object NoPasskey : PasskeyResult

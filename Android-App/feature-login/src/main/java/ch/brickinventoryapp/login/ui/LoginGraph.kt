@@ -67,24 +67,34 @@ private fun NavGraphBuilder.setupTarget(navigation: LoginNavigation) {
     composable<LoginTarget.Setup> { entry ->
         val loginVm = loginViewModel(navController, entry)
         val state by loginVm.state.collectAsStateWithLifecycle()
+        val login by loginVm.loginState.collectAsStateWithLifecycle()
+        // Saved only once the address answered (or the user chose so): a different server signs
+        // out via the app's full path before the new address takes effect (LoginViewModel.saveServerUrl).
+        LaunchedEffect(login.setup) {
+            if (login.setup == SetupCheck.Saved) {
+                loginVm.setupSeen()
+                navController.navigate(LoginTarget.Login) { popUpTo<LoginTarget.Setup> { inclusive = true } }
+            }
+        }
         SetupScreen(
             currentUrl = state.serverUrl,
             addresses = navigation.addressRules,
-            // A different server signs out via the app's full path, before the
-            // new address takes effect (LoginViewModel.saveServerUrl).
-            onSave = { url ->
-                if (loginVm.saveServerUrl(url)) {
-                    navController.navigate(LoginTarget.Login) {
-                        popUpTo<LoginTarget.Setup> { inclusive = true }
-                    }
-                }
-            },
+            onSave = { url -> loginVm.checkServerUrl(url) },
+            check = login.setup,
+            onSaveAnyway = { url -> loginVm.saveServerUrl(url) },
+            onEdit = loginVm::setupSeen,
             // Only after the confirmation in the setup screen; sign-in
             // jumps to the gallery on success.
             onQrScanned = { qr, pinInput ->
                 // The device name appears in the browser at the question „Gerät koppeln?“.
-                loginVm.qr.loginWithQrToken(qr.url, qr.token, fingerprint = qr.fingerprint, leaf = qr.leaf,
-                    pinSwitchInput = pinInput, device = Build.MODEL.orEmpty().ifBlank { "Android App" })
+                loginVm.qr.loginWithQrToken(
+                    qr.url,
+                    qr.token,
+                    fingerprint = qr.fingerprint,
+                    leaf = qr.leaf,
+                    pinSwitchInput = pinInput,
+                    device = Build.MODEL.orEmpty().ifBlank { "Android App" }
+                )
                 navController.navigate(LoginTarget.Login) {
                     popUpTo<LoginTarget.Setup> { inclusive = true }
                 }
@@ -107,7 +117,8 @@ private fun NavGraphBuilder.loginTarget(navigation: LoginNavigation) {
         val activity = LocalContext.current
         val passkeys = remember(activity) { CredentialManagerQuery(activity) }
         val registrationOpen by loginVm.registrationOpen.collectAsStateWithLifecycle()
-        LoginOrServerStart(state.startupStatus, state.isLoggedIn, navigation::loggedIn) { LoginScreen(
+        LoginOrServerStart(state.startupStatus, state.isLoggedIn, navigation::loggedIn) {
+            LoginScreen(
             state = LoginScreenState(
                 serverUrl = state.serverUrl,
                 login = loginUiState.login,
@@ -123,7 +134,8 @@ private fun NavGraphBuilder.loginTarget(navigation: LoginNavigation) {
             ),
             actions = remember(loginVm, passkeys) { GraphLoginActions(loginVm, passkeys, navController) },
             guard = navigation.stepGuard,
-        ) }
+        )
+        }
         loginUiState.qrAccount?.let { QrAccountQuestion(it, loginVm.qr::decideQrAccount) }
     }
 }

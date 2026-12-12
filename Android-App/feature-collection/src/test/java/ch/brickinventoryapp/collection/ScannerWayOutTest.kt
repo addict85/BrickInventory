@@ -59,6 +59,9 @@ class ScannerWayOutTest {
 
     @Test
     fun `a camera error beats every other hint`() {
-        assertEquals(ScannerHint.CAMERA_ERROR, scannerHint(frozen = false, cameraFailed = true, slow = true, status = ScanStatus.Confirming))
+        assertEquals(
+            ScannerHint.CAMERA_ERROR,
+            scannerHint(frozen = false, cameraFailed = true, slow = true, status = ScanStatus.Confirming)
+        )
     }
 }

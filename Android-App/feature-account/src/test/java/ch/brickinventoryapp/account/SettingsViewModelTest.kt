@@ -71,8 +71,15 @@ class SettingsViewModelTest {
     private lateinit var paths: PathServer
     private lateinit var t: TestServices
 
-    private fun vm() = t.track(SettingsViewModel(t.area(), t.sync, testAccountRepository(t.api),
-        t.alerts(), t.parts())).shown { it.alarmOverview }.shown { it.storageState }
+    private fun vm() = t.track(
+        SettingsViewModel(
+        t.area(),
+        t.sync,
+        testAccountRepository(t.api),
+        t.alerts(),
+        t.parts()
+    )
+    ).shown { it.alarmOverview }.shown { it.storageState }
 
     @Before
     fun setUp() {
@@ -206,7 +213,11 @@ class SettingsViewModelTest {
     private fun householdVm() =
         t.track(HouseholdViewModel(t.session, t.filter(), t.sync, testHouseholdRepository(t.api))).shown { it.householdState }
 
-    private fun redeemBodies() = paths.requests.indices.filter { paths.requests[it].endsWith("household/redeem") }.map { paths.bodyBytes[it] }
+    private fun redeemBodies() = paths.requests.indices.filter {
+        paths.requests[it].endsWith(
+        "household/redeem"
+    )
+    }.map { paths.bodyBytes[it] }
 
     private fun refuseRedeem(code: String, stepUp: String) {
         paths.responses[REDEEM] = """{"success":false,"error":"Bitte bestätigen","code":"$code","step_up":"$stepUp"}"""

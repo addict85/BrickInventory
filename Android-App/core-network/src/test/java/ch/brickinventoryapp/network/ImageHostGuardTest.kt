@@ -47,8 +47,9 @@ class ImageHostGuardTest {
     /** Instead of the network: what would go to the CDN is recorded here and answered with 200. */
     private val cdnFake = Interceptor { chain ->
         val r = chain.request()
-        if (r.url.host == server.hostName && r.url.port == server.port) chain.proceed(r)
-        else {
+        if (r.url.host == server.hostName && r.url.port == server.port) {
+            chain.proceed(r)
+        } else {
             seen += r
             Response.Builder().request(r).protocol(Protocol.HTTP_1_1).code(200).message("ok")
                 .body("bild".toResponseBody(null)).build()
@@ -83,8 +84,11 @@ class ImageHostGuardTest {
 
     @Test
     fun `an image CDN is not requested directly either`() {
-        for (cdn in listOf("https://cdn.rebrickable.com/sets/1.jpg", "https://images.brickset.com/a.png",
-                           "https://img.bricklink.com/a.png")) {
+        for (cdn in listOf(
+            "https://cdn.rebrickable.com/sets/1.jpg",
+            "https://images.brickset.com/a.png",
+                           "https://img.bricklink.com/a.png"
+        )) {
             assertEquals(cdn, 403, fetch(cdn))
         }
         assertTrue("a CDN was asked directly: $seen", seen.isEmpty())
@@ -107,10 +111,12 @@ class ImageHostGuardTest {
 
     /** The server lies behind a proxy under [basis]; the same host carries other applications. */
     private fun withBase(basis: String) = OkHttpClient.Builder()
-        .addInterceptor(ImageHostGuard(
+        .addInterceptor(
+            ImageHostGuard(
             ownServer = { it.host == server.hostName && it.port == server.port },
             basePath = { basis },
-        ))
+        )
+        )
         .addInterceptor(cdnFake)
         .followRedirects(false)
         .build()

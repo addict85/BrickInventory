@@ -8,6 +8,10 @@ export const DE = {
   token_invalid: 'Ungültiger oder abgelaufener Token',
   token_id_missing: 'Token-ID fehlt',
   token_rotation_required: 'Dieser Zugang muss zuerst getauscht werden (POST /api/v2/auth/rotate-token).',
+  request_proof_required:
+    'Dieser Zugang ist an ein Gerät gebunden; jede Anfrage braucht dessen Signatur. Bitte neu anmelden.',
+  request_proof_invalid:
+    'Die Signatur des Geräts passt nicht zu dieser Anfrage. Bitte die Uhrzeit des Geräts prüfen oder neu anmelden.',
   passkey_invalid: 'Der Passkey wurde nicht angenommen.',
   cancel_link_invalid: 'Der Link ist ungültig, schon benutzt, oder die Änderung ist schon wirksam.',
   approval_link_invalid: 'Der Freigabelink ist ungültig, abgelaufen oder schon benutzt.',
@@ -199,6 +203,8 @@ export const DE = {
   balance_bot_protection: 'LEGO hat die Abfrage abgewiesen (Bot-Schutz). Die Abfrage ruht noch {min} Minuten.',
   balance_failed: 'Das Guthaben liess sich nicht abfragen: {reason}',
   balance_country_invalid: 'Das eingestellte Ausgabeland ist unbekannt. Bitte unter Menü → Gutscheine wählen.',
+  wanted_number_unknown: 'Zu dieser BrickLink-Nummer ist keine Rebrickable-Nummer bekannt',
+  wanted_color_unknown: 'BrickLink-Farbe {blColor} ist im Katalog keiner Rebrickable-Farbe zugeordnet',
   corrections_invalid: 'Die Korrekturen sind nicht lesbar (kein gültiges JSON-Array).',
   no_wanted_list: 'Das ist keine BrickLink-Wanted-Liste (kein <INVENTORY> in der Datei).',
   id_invalid: 'Ungültige ID',
@@ -232,6 +238,8 @@ export const DE = {
   smtp_not_configured: 'SMTP nicht konfiguriert (Host oder Benutzername fehlt)',
   smtp_certificate:
     'Zertifikat des Mailservers nicht bestätigt ({reason}). Unter Menü → Einstellungen → E-Mail das Zertifikat (PEM) oder seinen SHA-256-Fingerabdruck eintragen.',
+  smtp_no_starttls:
+    'Der Mailserver bietet kein STARTTLS an; unverschlüsselt wird nichts gesendet. Port 465 mit „SSL/TLS“ wählen oder STARTTLS am Mailserver einschalten.',
   smtp_error: 'SMTP-Verbindung fehlgeschlagen: {reason}',
   no_target_email: 'Keine Ziel-E-Mail-Adresse angegeben. Bitte eine E-Mail-Adresse eingeben.',
   url_invalid: 'Ungültige URL',

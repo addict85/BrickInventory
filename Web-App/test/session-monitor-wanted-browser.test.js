@@ -5,25 +5,25 @@
  * reference line in the chart (N7), job roles (N9), locked period buttons without a connection (N11).
  *
  * Counter-checks (measured 13.11.2026 in three runs, at most one change per check, bundle rebuilt):
- *   A  checkAuth() without the check for `loggedIn` → red: „Sitzung ungeklärt“ (login form visible)
- *   B  monitor.js schedules the next round without ifVisible() → red: „Hintergrundarbeiten“ (query in the
+ *   A  checkAuth() without the check for `loggedIn` → red: “session, monitor, error catching, wishlist” (login form visible)
+ *   B  monitor.js schedules the next round without ifVisible() → red: “session, monitor, error catching, wishlist” (query in the
  *      hidden tab)
  *   C  error-capture.js again reports every event without an error object → red: „200 % Schrift“ (red toast)
- *   D  finances.js always with 'finance.basis.computed' → red: „Rechenbasis“
+ *   D  finances.js always with 'finance.basis.computed' → red: “session, monitor, error catching, wishlist”
  *   T  value-curve.js redraws itself again in the ResizeObserver → red: „200 % Schrift“ (loop)
- *   E  settings.js again with `z?.prices || 0` without a substitute text → red: „Leeren ohne Zahl“ („Löscht 0 …“)
- *   F  wanted.js again with the selector `.mk-row, .empty-state` → red: „Neuladen nach Fehler“ (wishlist)
+ *   E  settings.js again with `z?.prices || 0` without a substitute text → red: “session, monitor, error catching, wishlist” („Löscht 0 …“)
+ *   F  wanted.js again with the selector `.mk-row, .empty-state` → red: “session, monitor, error catching, wishlist” (wishlist)
  *   G  loadMinifigs() without the skeleton → red: same place (figures)
- *   H  #mon-app-theme without data-change → red: „Design sofort“
- *   I  btn-cu aborts again after the first field error → red: „Benutzer anlegen“ (only one message)
+ *   H  #mon-app-theme without data-change → red: “session, monitor, error catching, wishlist”
+ *   I  btn-cu aborts again after the first field error → red: “session, monitor, error catching, wishlist” (only one message)
  *   K  styles.css without `.user-new{align-items:flex-start}` → red: same place (input fields offset)
  *   L  mobile.css without the full width for .user-new > .fg → red: same place (390 px)
- *   M  #mk-m-del again free in the footer instead of under „Weitere Aktionen“ → red: „Merkposten-Detail“
+ *   M  #mk-m-del again free in the footer instead of under „Weitere Aktionen“ → red: “session, monitor, error catching, wishlist”
  *   N  mk-m-sub again with the number without a name → red: same place
- *   O  portfolioChartSVG() without a legend (belowTheImage = false) → red: „Bezugslinie bei 320 px“
- *   R  monitor.js without a role on the job name → red: „Hintergrundarbeiten“
- *   S  styles.css without `.period-btn:disabled` → red: „Finanzen ohne Verbindung“
- *   U  (13.11.2026) sessionUnresolved() without its own branch for 429 → red: „Sitzung ungeklärt“ (title
+ *   O  portfolioChartSVG() without a legend (belowTheImage = false) → red: “session, monitor, error catching, wishlist”
+ *   R  monitor.js without a role on the job name → red: “session, monitor, error catching, wishlist”
+ *   S  styles.css without `.period-btn:disabled` → red: “session, monitor, error catching, wishlist”
+ *   U  (13.11.2026) sessionUnresolved() without its own branch for 429 → red: “session, monitor, error catching, wishlist” (title
  *      „Anmeldung konnte nicht geprüft werden“, text with minutes and seconds)
  */
 const test = require('node:test');

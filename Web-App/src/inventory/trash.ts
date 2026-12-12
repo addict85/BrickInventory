@@ -13,6 +13,7 @@ const RETENTION_DAYS = 30;
 const ACQUISITIONS: Record<Kind, string> = {
   set: 'set_acquisitions',
   teil: 'part_acquisitions',
+  // biome-ignore lint/plugin/german-names: stored trash kinds, read by the released app
   figur: 'minifig_acquisitions',
 };
 

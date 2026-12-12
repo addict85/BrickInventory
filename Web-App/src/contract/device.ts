@@ -19,6 +19,25 @@ export const StepApproval = z.looseObject({
   valid_until: time,
 });
 
+/** The proof a bound app token carries on every request (src/devices/requestProof.ts). Not a zod schema: it is a
+ * header, published once under components.headers; the server reads it with exactly these field patterns. */
+export const REQUEST_PROOF = {
+  header: 'X-Request-Proof',
+  fields: {
+    ts: /^\d{1,12}$/,
+    nonce: /^[A-Za-z0-9_-]{16,64}$/,
+    body: /^[A-Za-z0-9_-]{43}$/,
+    sig: /^[A-Za-z0-9+/]{1,128}={0,2}$/,
+  },
+  description:
+    'Required on every bearer request once the token family registered a request key (POST /api/v2/device/key ' +
+    'with purpose "request"; logout excepted). Fields `ts` (Unix seconds, within 120 s of the server clock), ' +
+    '`nonce` (Base64url, once per family), `body` (SHA-256 of the exact body bytes, Base64url without padding) ' +
+    'and `sig`: SHA256withECDSA (DER, Base64) of the UTF-8 lines "BrickInventory-Request/1", method, path with ' +
+    'query as on the request line, ts, nonce, body and the hex SHA-256 of the bearer token, joined by "\\n". ' +
+    'Missing: 401 request_proof_required; wrong, stale, replayed or for another body: 401 request_proof_invalid.',
+} as const;
+
 /** Base64 of the nonce; the app uses its bytes as the attestation challenge. */
 export const KeyNonce = z.looseObject({ success: z.literal(true), nonce: z.string() });
 
@@ -27,10 +46,13 @@ export const routes = {
   'POST /api/v2/device/key': {
     response: Success,
     /** `chain`: the certificates of the keystore key (Base64 DER, leaf first). `public_key` alone
-     * is sent by older apps; without a chain the server rejects them with `device_key_attestation`. */
+     * is sent by older apps; without a chain the server rejects them with `device_key_attestation`.
+     * `purpose`: `step` (default) for the step guard, `request` for the request key that signs every request
+     * in the header `X-Request-Proof` from then on (docs/SICHERHEIT.md, "Gerätegebundene App-Tokens"). */
     input: z.strictObject({
       public_key: z.string().min(1).max(512).optional(),
       chain: z.array(z.string().min(1).max(8192)).min(1).max(8).optional(),
+      purpose: z.enum(['step', 'request']).optional(),
     }),
   },
   'POST /api/v2/device/step/challenge': {

@@ -40,25 +40,31 @@ import ch.brickinventoryapp.uistate.loading
 @Composable
 internal fun PasskeysCard(state: PasskeysUiState, actions: PasskeysActions) {
     SettingsCard(title = stringResource(R.string.passkeys_title), icon = Icons.Default.Key) {
-        Text(stringResource(R.string.passkeys_hint),
+        Text(
+            stringResource(R.string.passkeys_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = Spacing.medium))
+            modifier = Modifier.padding(bottom = Spacing.medium)
+        )
         when {
             state.fetch.loading && state.passkeys.isEmpty() -> CircularProgressIndicator(Modifier.size(22.dp))
             state.fetch is Load.Failure -> ErrorMessage(state.fetch.message, style = MaterialTheme.typography.bodySmall)
-            state.passkeys.isEmpty() -> Text(stringResource(R.string.passkeys_none),
+            state.passkeys.isEmpty() -> Text(
+                stringResource(R.string.passkeys_none),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             else -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 for (p in state.passkeys) PasskeyRow(p) { actions.removePasskeyQuestion(p.id) }
             }
         }
         // Without a domain the server takes no passkey from the web app either.
-        Text(stringResource(if (state.available == false) R.string.passkeys_without_domain else R.string.passkeys_add_in_web),
+        Text(
+            stringResource(if (state.available == false) R.string.passkeys_without_domain else R.string.passkeys_add_in_web),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = Spacing.medium))
+            modifier = Modifier.padding(top = Spacing.medium)
+        )
     }
     state.removing?.let { p ->
         Prompt(
@@ -80,10 +86,15 @@ private fun PasskeyRow(p: PasskeyView, onRemove: () -> Unit) {
             Text(name, fontWeight = FontWeight.SemiBold)
             val created = fmtTag(p.created) ?: "—"
             val lastUsed = fmtTag(p.lastUsed)
-            Text(if (lastUsed != null) stringResource(R.string.passkeys_row_hint, created, lastUsed)
-                 else stringResource(R.string.passkeys_row_hint_unused, created),
+            Text(
+                if (lastUsed != null) {
+                    stringResource(R.string.passkeys_row_hint, created, lastUsed)
+                } else {
+                    stringResource(R.string.passkeys_row_hint_unused, created)
+                },
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         val label = stringResource(R.string.passkeys_remove_for, name)
         WithTooltip(label) {

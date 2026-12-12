@@ -14,9 +14,9 @@
  *   F  rowsButton() without <span> around the content → red: same place (0 px between “4” and “(Schwarz)”)
  *   G  #add-num again inputmode="numeric" without autocapitalize → red: “set number fields”
  *   H  tile again with bare text “2 Käufe, zuletzt” → red: “tile with several purchases”
- *   I  monitor.js again fmtDate(…, 'zeit') → red: “times with day” (“10:03” instead of “morgen 10:03”)
- *   K  legende() again as one sentence without .legend-entry → red: “legend holds together”
- *   L  mobile.css again `.bstat:not(:first-child)::after` → red: “200 % font on the phone” (line starts
+ *   I  monitor.js again fmtDate(…, 'zeit') → red: “field errors, amounts, finances on the phone” (“10:03” instead of “morgen 10:03”)
+ *   K  legende() again as one sentence without .legend-entry → red: “field errors, amounts, finances on the phone”
+ *   L  mobile.css again `.bstat:not(:first-child)::after` → red: “field errors, amounts, finances on the phone” (line starts
  *      with “·”)
  *   M  (08.12.) in @container bar the rule hiding the names removed → red: “200 % Schrift am Telefon”
  *   N  finanzenFehlen() again with “Keine Verbindung” in the cards → red: “finances without connection”;

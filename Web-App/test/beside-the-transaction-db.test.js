@@ -6,7 +6,7 @@
  *
  * Counter-checks (measured 13.11.2026, each alone):
  *   A  in txStand() the line `throw new BesideTheTransaction(…)` deleted → red:
- *      “system context in an account transaction …” and “… and vice versa” (the
+ *      “system frame within an account transaction is rejected” and “… and the other way round: a request within a transaction of the system frame” (the
  *      query ran on another connection, pg_backend_pid differed)
  *   B  inTransaction back via txStand() (throws) → red: “inTransaction …”
  *   C  in redeemInvitation() (src/household/household.ts) inSystemContext again

@@ -16,6 +16,7 @@ import org.junit.Test
  *   f) core-network back in cores["core-state"] → red „core-state does not know the network“ and
  *      „the same violation is reported once“
  *   g) stateViewModelViolations without the second half → red „a listed ViewModel must exist“
+ *   h) core-data-api removed from jvmOnly → red „the shared plain-Kotlin modules refuse Android“
  */
 class ModuleEdgesTest {
 
@@ -106,6 +107,15 @@ class ModuleEdgesTest {
                 "TrustViewModel stands in ModuleEdges.stateViewModels but does not lie in core-state",
             ),
             ModuleEdges.stateViewModelViolations(listed - "TrustViewModel" + "PartsViewModel"),
+        )
+    }
+
+    @Test
+    fun `the shared plain-Kotlin modules refuse Android`() {
+        assertEquals(null, ModuleEdges.androidViolation("core-data"))
+        assertEquals(
+            "core-data-api stays plain Kotlin (ModuleEdges.jvmOnly): use brickinventory.jvm.library",
+            ModuleEdges.androidViolation("core-data-api"),
         )
     }
 

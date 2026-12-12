@@ -47,12 +47,15 @@ internal fun LogSection(admin: ManagementUiState, actions: MonitoringActions) {
 
     AppCard {
         Column(Modifier.padding(Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-            LogHeader(admin.fetch.loading, open,
+            LogHeader(
+                admin.fetch.loading,
+                open,
                 loadOnNew = { actions.chooseLog(admin.logMinutes) },
                 toggleOn = {
                     open = !open
                     if (open && admin.log.isEmpty()) actions.chooseLog(admin.logMinutes)
-                })
+                }
+            )
 
             AnimatedVisibility(open) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -74,13 +77,19 @@ internal fun LogSection(admin: ManagementUiState, actions: MonitoringActions) {
                     if (levels.size > 1) {
                         LogLevels(levels, hiddenLevels, onLevel = { level ->
                             hiddenLevels =
-                                if (level in hiddenLevels) hiddenLevels - level
-                                else hiddenLevels + level
+                                if (level in hiddenLevels) {
+                                    hiddenLevels - level
+                                } else {
+                                    hiddenLevels + level
+                                }
                         })
                     }
                     if (admin.log.isNotEmpty()) {
-                        SearchField(logSearch, { logSearch = it },
-                            stringResource(R.string.admin_log_search))
+                        SearchField(
+                            logSearch,
+                            { logSearch = it },
+                            stringResource(R.string.admin_log_search)
+                        )
                     }
 
                     val visible = remember(admin.log, hiddenLevels, logSearch) {
@@ -91,9 +100,11 @@ internal fun LogSection(admin: ManagementUiState, actions: MonitoringActions) {
                         }
                     }
                     if (admin.log.isNotEmpty() && visible.isEmpty()) {
-                        Text(stringResource(R.string.admin_log_no_match),
+                        Text(
+                            stringResource(R.string.admin_log_no_match),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     visible.forEach { row -> LogEntry(row) }
                 }
@@ -109,9 +120,11 @@ private fun LogErrorOrEmpty(admin: ManagementUiState) {
     if (error != null) {
         ErrorMessage(error, style = MaterialTheme.typography.bodySmall)
     } else if (admin.log.isEmpty() && !admin.fetch.loading) {
-        Text(stringResource(R.string.admin_log_empty),
+        Text(
+            stringResource(R.string.admin_log_empty),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -119,16 +132,22 @@ private fun LogErrorOrEmpty(admin: ManagementUiState) {
 @Composable
 private fun LogHeader(loading: Boolean, open: Boolean, loadOnNew: () -> Unit, toggleOn: () -> Unit) {
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        Text(stringResource(R.string.admin_log_title),
-            fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(R.string.admin_log_title),
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleMedium
+        )
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (loading) {
                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
             } else if (open) {
                 WithTooltip(stringResource(R.string.admin_log_reload)) {
                     IconButton(onClick = loadOnNew) {
-                        Icon(Icons.Default.Refresh, stringResource(R.string.admin_log_reload),
-                            Modifier.size(18.dp))
+                        Icon(
+                            Icons.Default.Refresh,
+                            stringResource(R.string.admin_log_reload),
+                            Modifier.size(18.dp)
+                        )
                     }
                 }
             }
@@ -139,7 +158,9 @@ private fun LogHeader(loading: Boolean, open: Boolean, loadOnNew: () -> Unit, to
                 Icon(
                     if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                     stringResource(
-                        if (open) R.string.common_collapse else R.string.common_expand))
+                        if (open) R.string.common_collapse else R.string.common_expand
+                    )
+                )
             }
             }
         }
@@ -155,8 +176,13 @@ private fun LogLevels(levels: List<String>, hiddenLevels: Set<String>, onLevel: 
             SelectionChip(
                 selected = level !in hiddenLevels,
                 onClick = { onLevel(level) },
-                label = { Text(level.uppercase(),
-                               style = MaterialTheme.typography.bodySmall) })
+                label = {
+                    Text(
+                        level.uppercase(),
+                               style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            )
         }
     }
 }
@@ -169,12 +195,15 @@ private fun LogEntry(row: LogRowView) {
         // `logged_at` has been there all along and was never
         // shown; without it a log row is barely
         // usable.
-        Text(fmtClockTime(row.loggedAt, appNumberLocale(), twentyFourHours()) ?: "",
+        Text(
+            fmtClockTime(row.loggedAt, appNumberLocale(), twentyFourHours()) ?: "",
             style = MaterialTheme.typography.bodySmall,
             fontFamily = FontFamily.Monospace,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.widthIn(min = 58.dp))
-        Text(row.level.orEmpty().uppercase(),
+            modifier = Modifier.widthIn(min = 58.dp)
+        )
+        Text(
+            row.level.orEmpty().uppercase(),
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.Bold,
             color = when (row.level?.lowercase()) {
@@ -182,8 +211,11 @@ private fun LogEntry(row: LogRowView) {
                 "warn"  -> MaterialTheme.colorScheme.tertiary
                 else    -> MaterialTheme.colorScheme.onSurfaceVariant
             },
-            modifier = Modifier.width(46.dp))
-        Text(row.message.orEmpty(),
-            style = MaterialTheme.typography.bodySmall)
+            modifier = Modifier.width(46.dp)
+        )
+        Text(
+            row.message.orEmpty(),
+            style = MaterialTheme.typography.bodySmall
+        )
     }
 }

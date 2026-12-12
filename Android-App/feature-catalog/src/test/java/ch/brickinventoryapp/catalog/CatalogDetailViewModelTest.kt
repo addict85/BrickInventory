@@ -66,7 +66,8 @@ class CatalogDetailViewModelTest {
 
     /** What the navigation puts into the handle for CatalogTarget.CatalogDetail(setNumber). */
     private fun detailVm(setNumber: String) = CatalogDetailViewModel(
-        testCatalogRepository(fake.api), WantedTracking(t.wantedList(), t.alerts()),
+        testCatalogRepository(fake.api),
+        WantedTracking(t.wantedList(), t.alerts()),
         SavedStateHandle(mapOf("setNumber" to setNumber, "add" to false)),
     )
 
@@ -109,8 +110,11 @@ class CatalogDetailViewModelTest {
         fake.codes["getCatalogSetDetail"] = 503
         shown(vm)
         settle(vm)
-        assertEquals("without a reason the spinner would stay",
-            Load.Failure(ErrorClass.SERVER, Message.Resource(R.string.err_server, listOf(503))), vm.detail.value)
+        assertEquals(
+            "without a reason the spinner would stay",
+            Load.Failure(ErrorClass.SERVER, Message.Resource(R.string.err_server, listOf(503))),
+            vm.detail.value
+        )
         assertNull("the screen shows the error itself", t.messages.message.value)
 
         fake.codes.remove("getCatalogSetDetail")
@@ -142,8 +146,10 @@ class CatalogDetailViewModelTest {
 
     @Test
     fun `the detail knows the wishlist item from the store, another set does not`() = runTest(tick) {
-        fake.responses["getWantedList"] = testWantedListResponse(success = true,
-            item = listOf(testWantedItem(setNumber = "10305-1", condition = Condition.NEW)))
+        fake.responses["getWantedList"] = testWantedListResponse(
+            success = true,
+            item = listOf(testWantedItem(setNumber = "10305-1", condition = Condition.NEW))
+        )
         fake.responses["getCatalogSetDetail"] = detailResponse("10305-1")
         val mine = detailVm("10305-1")
         val other = detailVm("75192-1")

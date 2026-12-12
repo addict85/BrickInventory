@@ -64,7 +64,12 @@ class CsvImportWatchTest {
     @Test
     fun `an import that outlasts the budget hands over to a retry without an ongoing bar`() = runTest {
         val n = Recorder()
-        val forever = flow { while (true) { emit(event(RunStatus.RUNNING, 1)); delay(1_000) } }
+        val forever = flow {
+            while (true) {
+            emit(event(RunStatus.RUNNING, 1))
+        delay(1_000)
+        }
+        }
         val end = watch({ forever }, n).run(BUDGET)
         assertEquals(CsvImportWatch.End.OUT_OF_TIME, end)
         assertEquals("the run ends at the budget, not at the system's stop", BUDGET, testScheduler.currentTime)
@@ -94,7 +99,14 @@ class CsvImportWatchTest {
     @Test
     fun `a cancelled watch removes its bar`() = runTest {
         val n = Recorder()
-        val run = launch { watch({ flow { emit(event(RunStatus.RUNNING, 1)); awaitCancellation() } }, n).run(BUDGET) }
+        val run = launch {
+            watch({
+                flow {
+            emit(event(RunStatus.RUNNING, 1))
+        awaitCancellation()
+        }
+        }, n).run(BUDGET)
+        }
         advanceTimeBy(5_000)
         runCurrent()
         run.cancel()

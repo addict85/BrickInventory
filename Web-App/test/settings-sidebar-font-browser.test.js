@@ -3,7 +3,7 @@
  * the section list on the left truncates no entry (no hard cut-off), the column grows with the font.
  *
  * Counter-check (measured 08.11.2026): in styles.css the column set back to `minmax(170px,210px)`
- *   → red at 200 %: „Benutzerverwaltung“ and „Erscheinungsbild“ stick out beyond the column.
+ *   → red at 200 %: “settings: section list with large font on the desktop” and “settings: section list with large font on the desktop” stick out beyond the column.
  *
  * Without Chrome (CHROME_BIN, google-chrome, chromium) it is skipped.
  * Prerequisite: test DB via TEST_DATABASE_URL.

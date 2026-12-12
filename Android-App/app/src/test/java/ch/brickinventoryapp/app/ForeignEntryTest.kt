@@ -16,7 +16,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.createGraph
 import ch.brickinventoryapp.app.ui.components.UserCaDialog
 import ch.brickinventoryapp.data.service.PartListsProvider
-import ch.brickinventoryapp.dataapi.parts.partListsSelection
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.services.alarm.PriceAlarmWorker
 import ch.brickinventoryapp.state.ui.MessageInbox
@@ -52,7 +51,7 @@ import org.robolectric.shadows.ShadowDialog
  *       start …”
  *   (f) removeForeignDetails() leaves the extras → red “without extras
  *       a foreign deep link …” and “a foreign start …”
- *   (g) partListsSelection() returns the view without createChooser → red
+ *   (g) PartListsProvider.selection() returns the view without createChooser → red
  *       “the parts list goes out only via the system's chooser” (patch part-list-without-selection)
  */
 @RunWith(RobolectricTestRunner::class)
@@ -156,15 +155,18 @@ class ForeignEntryTest {
 
     @Test
     fun `the parts list goes out only via the system's chooser`() {
-        val selection = partListsSelection(ctx, "Teileliste")
+        val selection = PartListsProvider.selection(ctx, "Teileliste")
         assertEquals("without a chooser the default app would get the inventory", Intent.ACTION_CHOOSER, selection.action)
         val target = IntentCompat.getParcelableExtra(selection, Intent.EXTRA_INTENT, Intent::class.java)!!
         assertEquals(Intent.ACTION_VIEW, target.action)
         assertEquals("content", target.data?.scheme)
         assertTrue("without read permission no app opens the file", (target.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0)
         val provider = ctx.packageManager.resolveContentProvider(target.data!!.authority!!, 0)
-        assertEquals("the Uri points to the manifest's parts list provider",
-            PartListsProvider::class.java.name, provider?.name)
+        assertEquals(
+            "the Uri points to the manifest's parts list provider",
+            PartListsProvider::class.java.name,
+            provider?.name
+        )
         assertFalse("the parts list provider is exported", provider!!.exported)
     }
 }

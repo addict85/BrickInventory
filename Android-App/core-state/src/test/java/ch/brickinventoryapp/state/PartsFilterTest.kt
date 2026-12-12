@@ -47,8 +47,10 @@ class PartsFilterTest {
             parts.getPartsFilterColors(accounts = AccountSelection.Own)
             parts.getPartsCategories(accounts = AccountSelection.Own)
         }
-        assertEquals(listOf("GET /api/v2/parts/colors?accounts=own", "GET /api/v2/parts/categories?accounts=own"),
-            paths.requests.toList())
+        assertEquals(
+            listOf("GET /api/v2/parts/colors?accounts=own", "GET /api/v2/parts/categories?accounts=own"),
+            paths.requests.toList()
+        )
     }
 }
 

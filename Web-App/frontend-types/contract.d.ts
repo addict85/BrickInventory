@@ -466,6 +466,8 @@ export type ErrorCode =
   | 'token_invalid'
   | 'token_id_missing'
   | 'token_rotation_required'
+  | 'request_proof_required'
+  | 'request_proof_invalid'
   | 'passkey_invalid'
   | 'cancel_link_invalid'
   | 'approval_link_invalid'
@@ -639,6 +641,8 @@ export type ErrorCode =
   | 'balance_bot_protection'
   | 'balance_failed'
   | 'balance_country_invalid'
+  | 'wanted_number_unknown'
+  | 'wanted_color_unknown'
   | 'corrections_invalid'
   | 'no_wanted_list'
   | 'id_invalid'
@@ -669,6 +673,7 @@ export type ErrorCode =
   | 'unknown_task'
   | 'smtp_not_configured'
   | 'smtp_certificate'
+  | 'smtp_no_starttls'
   | 'smtp_error'
   | 'no_target_email'
   | 'url_invalid'
@@ -1468,7 +1473,7 @@ export type ParsedVoucher = {
   [field: string]: unknown;
 };
 export type PartColorResponse = {
-  image: string | null;
+  image: 'present' | 'rebrickable' | null;
   success: boolean;
   combined: boolean;
   moved: number;
@@ -2604,14 +2609,14 @@ export type WantedXmlResult = {
     rb_color?: number | null;
     color_name?: string | null;
     color_hex?: string | null;
-    confidence?: string | null;
+    confidence?: 'mapped' | 'same_number' | 'catalog_match' | 'rebrickable' | 'corrected' | null;
     condition?: string | null;
     max_price?: number | null;
     name?: string | null;
     name_guessed?: boolean;
     image?: string | null;
     reason?: string | null;
-    reason_code?: string | null;
+    reason_code?: 'number_unknown' | 'color_unknown' | null;
     [field: string]: unknown;
   }>;
   open: Array<{

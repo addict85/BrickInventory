@@ -23,10 +23,16 @@ class ChartSummaryTest {
 
     private fun day(iso: String) = parseInstant(iso)!!
     private fun m(v: Double) = Money.from(v)!!
-    private fun chart(enough: Boolean = true, change: Double? = 12.5) = OverviewChartView("max", monthly = false, enoughHistory = enough,
+    private fun chart(enough: Boolean = true, change: Double? = 12.5) = OverviewChartView(
+        "max",
+        monthly = false,
+        enoughHistory = enough,
         points = listOf(ChartPointView(day("2026-10-01"), m(200.0), 0.0, 0.2), ChartPointView(day("2026-10-08"), m(250.0), 1.0, 0.8)),
-        xTicks = emptyList(), yTicks = emptyList(), referenceLine = null,
-        change = change?.let { ChartChangeView(it, day("2026-10-01"), m(200.0), m(250.0)) })
+        xTicks = emptyList(),
+        yTicks = emptyList(),
+        referenceLine = null,
+        change = change?.let { ChartChangeView(it, day("2026-10-01"), m(200.0), m(250.0)) }
+    )
 
     @Test
     fun `without enough history there is no summary`() {

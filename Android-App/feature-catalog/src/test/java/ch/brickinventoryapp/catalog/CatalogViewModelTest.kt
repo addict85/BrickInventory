@@ -79,7 +79,14 @@ class CatalogViewModelTest {
         testCatalogSetsResponse(success = true, total = 120, sets = numbers.map { testCatalogSetItem(setNumber = it, name = "Set $it") })
 
     private fun catalogVm(saved: SavedStateHandle = SavedStateHandle()) =
-        CatalogViewModel(testCatalogRepository(fake.api), t.messages, NumbersTexts, WantedTracking(t.wantedList(), t.alerts()), t.scrollMemory, saved)
+        CatalogViewModel(
+            testCatalogRepository(fake.api),
+            t.messages,
+            NumbersTexts,
+            WantedTracking(t.wantedList(), t.alerts()),
+            t.scrollMemory,
+            saved
+        )
 
     /** As the screen: the list only runs while someone observes the state. */
     private fun TestScope.shown(vm: CatalogViewModel) = backgroundScope.launch { vm.state.collect {} }
@@ -196,21 +203,27 @@ class CatalogViewModelTest {
     fun `the year distribution comes from the server, with the list's filters`() = withVm { vm ->
         fake.responses["getCatalogSets"] = page("10294-1")
         fake.responses["getCatalogYearDistribution"] = CatalogYearDistributionResponse(
-            success = true, years = listOf(YearCount(year = 1999, n = 4), YearCount(year = null, n = 2), YearCount(year = 2024, n = 7)))
+            success = true, years = listOf(YearCount(year = 1999, n = 4), YearCount(year = null, n = 2), YearCount(year = 2024, n = 7))
+        )
         shown(vm)
         vm.setCatalogSort(CatalogSort.YEAR_DESCENDING)
         vm.setCatalogTheme(158)
         advanceUntilIdle()
         val fetches = synchronized(fake.arguments) { fake.arguments.filter { it.first == "getCatalogYearDistribution" } }
         assertEquals(listOf<Any?>(null, 158, "year_desc"), fetches.last().second)
-        assertEquals("vintages without a year drop out, as in the web app",
-            listOf(YearCountView(1999, 4), YearCountView(2024, 7)), vm.state.value.yearDistribution)
+        assertEquals(
+            "vintages without a year drop out, as in the web app",
+            listOf(YearCountView(1999, 4), YearCountView(2024, 7)),
+            vm.state.value.yearDistribution
+        )
     }
 
     @Test
     fun `remembering creates the item, sets the alert in the chosen direction and reports`() = withVm { vm ->
-        fake.responses["createWantedItem"] = WantedItemReply(success = true, wasNew = true,
-            item = testWantedItem(setNumber = "10305-1", condition = Condition.USED))
+        fake.responses["createWantedItem"] = WantedItemReply(
+            success = true, wasNew = true,
+            item = testWantedItem(setNumber = "10305-1", condition = Condition.USED)
+        )
         fake.responses["setPriceAlarm"] = PriceAlertResponse(success = true)
         vm.track(WantedRequest("10305-1", Condition.USED, AlarmDirection.OVER, "120", account = null))
         advanceUntilIdle()

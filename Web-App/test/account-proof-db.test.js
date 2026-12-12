@@ -19,6 +19,8 @@
  *      (no secret: not signed in)
  *   G  in startup/database.ts checkAccountProof() without the branch for the web process → red:
  *      “the start refuses …” (the jobs role starts as web process)
+ *   H  (11.12.2026) in 0154 prove_account() without the `sitzungsVersion` branch → red: “a wrong, expired
+ *      or revoked secret …” (session of the old version proves nothing)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL, roles separated (npm test).
  */
@@ -64,7 +66,11 @@ test('the database proves the account itself', { concurrency: 1, timeout: 120_00
     const plain = secret();
     await db.run(
       `INSERT INTO user_sessions (sid, sess, expire) VALUES ($1, $2, now() + ($3 || ' seconds')::interval)`,
-      [sha(plain), JSON.stringify({ cookie: {}, userId: uid, sitzungsVersion: o.version ?? 0 }), o.seconds ?? 3600],
+      [
+        sha(plain),
+        JSON.stringify({ cookie: {}, userId: uid, [o.legacy ? 'sitzungsVersion' : 'sessionVersion']: o.version ?? 0 }),
+        o.seconds ?? 3600,
+      ],
     );
     return plain;
   };
@@ -125,6 +131,8 @@ test('the database proves the account itself', { concurrency: 1, timeout: 120_00
   await t.test('a wrong, expired or revoked secret proves nothing, a valid one exactly its household', async () => {
     const expired = await session(main, { seconds: -60 });
     const revoked = await session(main, { version: 7 });
+    const revokedLegacy = await session(main, { version: 7, legacy: true });
+    const legacy = await session(main, { legacy: true });
     const ofLocked = await session(locked);
     const oldToken = await deviceToken.createToken(main, 'abgelaufen', false, null, { scope: 'app' });
     const hardToken = await deviceToken.createToken(main, 'hart', false, null, { scope: 'app' });
@@ -142,6 +150,7 @@ test('the database proves the account itself', { concurrency: 1, timeout: 120_00
         none: null,
         expired,
         revoked,
+        revokedLegacy,
         'locked account': ofLocked,
         'expired token': oldToken,
         'hard expired token': hardToken,
@@ -151,6 +160,7 @@ test('the database proves the account itself', { concurrency: 1, timeout: 120_00
         assert.deepEqual(await prove(c, s), nothing, what);
       assert.deepEqual(await prove(c, mainSession), { account: main, sees: [main, sub] }, 'session');
       assert.deepEqual(await prove(c, token), { account: main, sees: [main, sub] }, 'token');
+      assert.deepEqual(await prove(c, legacy), { account: main, sees: [main, sub] }, 'session of the old version');
     });
   });
 

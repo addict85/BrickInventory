@@ -23,7 +23,9 @@ public enum class Condition(public val identifier: String) {
 
     public companion object {
         /** null for empty or unknown — the caller decides what applies then. */
-        public fun from(identifier: String?): Condition? = entries.firstOrNull { it.identifier.equals(identifier?.trim(), ignoreCase = true) }
+        public fun from(
+            identifier: String?
+        ): Condition? = entries.firstOrNull { it.identifier.equals(identifier?.trim(), ignoreCase = true) }
     }
 }
 

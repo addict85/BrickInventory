@@ -100,7 +100,8 @@ public fun BarcodeScannerScreen(
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         when {
             withoutCamera || cameraPermission.granted -> {
-                if (!withoutCamera && !cameraFailed) key(bindAttempt) {
+                if (!withoutCamera && !cameraFailed) {
+                    key(bindAttempt) {
                     CameraPreviewBarcode(
                         frozen = frozen,
                         ocrEnabled = ocrEnabled,
@@ -113,19 +114,28 @@ public fun BarcodeScannerScreen(
                         onCameraError = { cameraFailed = true },
                     )
                 }
+                }
 
                 ScannerOverlay(
                     hint = scannerHint(frozen, cameraFailed, slow, status),
-                    statusText = status.text(), borderColor = borderColor, torchOn = torchOn,
+                    statusText = status.text(),
+                    borderColor = borderColor,
+                    torchOn = torchOn,
                     onTorch = { torchOn = !torchOn },
-                    onRetry = { cameraFailed = false; bindAttempt++ },
+                    onRetry = {
+                        cameraFailed = false
+                    bindAttempt++
+                    },
                     typeInOn = typeInOn,
                 )
             }
             else -> {
-                CameraPermissionHint(stringResource(R.string.scanner_camera_purpose_barcode),
-                    stringResource(R.string.scanner_number_type_in), typeInOn,
-                    cameraPermission.permanentDenied) { cameraPermission.allow() }
+                CameraPermissionHint(
+                    stringResource(R.string.scanner_camera_purpose_barcode),
+                    stringResource(R.string.scanner_number_type_in),
+                    typeInOn,
+                    cameraPermission.permanentDenied
+                ) { cameraPermission.allow() }
             }
         }
         // Top left like every close on a full-screen page (BackButton).
@@ -193,7 +203,9 @@ private fun ScannerOverlay(
             Spacer(Modifier.height(Spacing.large))
             if (hint == ScannerHint.CAMERA_ERROR) {
                 OverlayButton(Icons.Default.Refresh, stringResource(R.string.common_retry), onRetry)
-            } else LightButton(torchOn, onTorch)
+            } else {
+                LightButton(torchOn, onTorch)
+            }
             Spacer(Modifier.height(Spacing.small))
             OverlayButton(Icons.Default.Keyboard, stringResource(R.string.scanner_number_type_in), typeInOn)
         },
@@ -252,8 +264,10 @@ private fun LightButton(on: Boolean, toggleOn: () -> Unit) {
     ) {
         Icon(if (on) Icons.Default.FlashlightOff else Icons.Default.FlashlightOn, null, Modifier.size(withFont(18.dp)))
         Spacer(Modifier.width(Spacing.small))
-        Text(stringResource(if (on) R.string.scanner_torch_off else R.string.scanner_torch_on),
-            style = MaterialTheme.typography.bodyMedium)
+        Text(
+            stringResource(if (on) R.string.scanner_torch_off else R.string.scanner_torch_on),
+            style = MaterialTheme.typography.bodyMedium
+        )
     }
 }
 
@@ -309,8 +323,15 @@ internal fun setNumberCandidates(text: String): List<String> {
         // Unknown length goes all the way to the back instead of the front: indexOf
         // would otherwise return -1 and the number would win everything.
         val quality = QUALITY.indexOf(digits.length).let { if (it < 0) QUALITY.size else it }
-        found.add(SetNumberCandidate(digits + suffix, suffix.isNotEmpty(),
-            hits.groupValues[1].isNotEmpty(), year, quality))
+        found.add(
+            SetNumberCandidate(
+                digits + suffix,
+                suffix.isNotEmpty(),
+            hits.groupValues[1].isNotEmpty(),
+                year,
+                quality
+            )
+        )
     }
     // sortedWith is stable, so ties keep their order from the text.
     return found.distinctBy { it.value }
@@ -343,7 +364,9 @@ internal fun CameraPreviewBarcode(
     // The analysis loop (barcode, text recognition, confirmation, throttling) lives in
     // BarcodeAnalyzer.kt.
     val imageAnalyzer = rememberBarcodeAnalyzer(
-        frozen, ocrEnabled, ScanCallbacks(onBarcodeFound, onSetNumberFound, onStatus),
+        frozen,
+        ocrEnabled,
+        ScanCallbacks(onBarcodeFound, onSetNumberFound, onStatus),
     )
 
     AndroidView(

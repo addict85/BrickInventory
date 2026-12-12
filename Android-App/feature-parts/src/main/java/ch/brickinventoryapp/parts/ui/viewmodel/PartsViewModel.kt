@@ -103,11 +103,24 @@ public class PartsViewModel @Inject constructor(
          * Account and storage location split the quantities, "In Sets" counts the table: only
          * the server computes that (account view). Otherwise the store applies.
          */
-        val parts: AccountView.PartsQuery? get() = if (accounts == null && storage == null && filter.view != ListView.TABLE) null
-            else AccountView.PartsQuery(accounts, filter.search.ifBlank { null }, filter.color, filter.category, filter.spare,
-                filter.view == ListView.TABLE, storage)
-        val manual: AccountView.ManualQuery? get() = if (accounts == null && storage == null) null
-            else AccountView.ManualQuery(accounts, filter.search.ifBlank { null }, storage)
+        val parts: AccountView.PartsQuery? get() = if (accounts == null && storage == null && filter.view != ListView.TABLE) {
+            null
+        } else {
+            AccountView.PartsQuery(
+                accounts,
+                filter.search.ifBlank { null },
+                filter.color,
+                filter.category,
+                filter.spare,
+                filter.view == ListView.TABLE,
+                storage
+            )
+        }
+        val manual: AccountView.ManualQuery? get() = if (accounts == null && storage == null) {
+            null
+        } else {
+            AccountView.ManualQuery(accounts, filter.search.ifBlank { null }, storage)
+        }
     }
 
     private val queries = combine(filterValue.map { it.search }.afterPause(SEARCH_PAUSE_MS), filterValue, account, storage) { q, f, a, st ->
@@ -116,8 +129,15 @@ public class PartsViewModel @Inject constructor(
 
     // Whoever shows the tab or a single item gets the list; the store keeps it current afterwards.
     private val listing = queries.revalidated(
-        source = { q -> twoLists(q.parts?.let { accountView.partList.observe(it) } ?: repo.observeParts(q.filter.search, q.filter.color,
-            q.filter.category, q.filter.spare), q.manual?.let { accountView.manualParts.observe(it) } ?: repo.observeManualParts(q.filter.search)) },
+        source = { q ->
+            twoLists(
+                q.parts?.let { accountView.partList.observe(it) } ?: repo.observeParts(
+                    q.filter.search, q.filter.color,
+            q.filter.category, q.filter.spare
+                ),
+                q.manual?.let { accountView.manualParts.observe(it) } ?: repo.observeManualParts(q.filter.search)
+            )
+        },
         refresh = ::refreshParts,
         on = merge(session.servers(), again),
         report = { messages.show(messages.messageForSnackbar(it)) },
@@ -138,9 +158,13 @@ public class PartsViewModel @Inject constructor(
         // A selected account is a new question to the server; one's own scope waits for the address.
         val due = merge(session.servers(), againExtras, if (a != null) flowOf(Unit) else emptyFlow())
         // The key figures come with every list fetch as well; the filter lists only on showing and „again“.
-        combine(fetchedOn(merge(due, again, changes.partsChanged())) { repo.getPartsStats(a) },
-            fetchedOn(due) { repo.getPartsFilterColors(a) }, fetchedOn(due) { repo.getPartsCategories(a) },
-            fetchedOn(merge(session.servers(), againExtras)) { repo.getBrickColors() }, ::PartsExtras)
+        combine(
+            fetchedOn(merge(due, again, changes.partsChanged())) { repo.getPartsStats(a) },
+            fetchedOn(due) { repo.getPartsFilterColors(a) },
+            fetchedOn(due) { repo.getPartsCategories(a) },
+            fetchedOn(merge(session.servers(), againExtras)) { repo.getBrickColors() },
+            ::PartsExtras
+        )
     }
 
     /** A manual part that is only deleted once the snackbar ends without „Rückgängig“. */
@@ -152,18 +176,32 @@ public class PartsViewModel @Inject constructor(
     }
 
     private fun withoutReserved(st: PartsUiState, v: ReservedPart?): PartsUiState =
-        if (v == null) st else st.copy(manualParts = st.manualParts?.filterNot {
-            it.partNumber == v.partNumber && it.colorId == v.colorId && (v.owner == null || it.userId == v.owner) })
+        if (v == null) {
+            st
+        } else {
+            st.copy(
+                manualParts = st.manualParts?.filterNot {
+            it.partNumber == v.partNumber && it.colorId == v.colorId && (v.owner == null || it.userId == v.owner)
+                }
+            )
+        }
 
     public val partsState: StateFlow<PartsUiState> = combine(
-        partsState(filterValue, listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loads)) },
-            extras.onStart { emit(PartsExtras(none(), none(), none(), none())) }),
-        delete.value, ::withoutReserved,
+        partsState(
+            filterValue,
+            listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loads)) },
+            extras.onStart { emit(PartsExtras(none(), none(), none(), none())) }
+        ),
+        delete.value,
+        ::withoutReserved,
     ).stateIn(viewModelScope, WHILE_SHOWN, PartsUiState(filter = wanted.get<PartsFilter>(F_FILTER) ?: PartsFilter()))
 
-    private val inSets = SetItemFlow(viewModelScope, ItemKind.PART,
+    private val inSets = SetItemFlow(
+        viewModelScope,
+        ItemKind.PART,
         query = { number, color -> repo.getSetsWithPart(number, color, partsAccount) },
-        afterHeader = filter::loadLocationStock)
+        afterHeader = filter::loadLocationStock
+    )
     override val setItemState: StateFlow<SetItemUiState> = inSets.uiState
 
     // Debounced like the price alert: whoever types "Kiste 3" should not leave five half
@@ -203,17 +241,27 @@ public class PartsViewModel @Inject constructor(
     override fun addPart(entry: PartEntry) {
         val e = entry
         viewModelScope.launch {
-            when (val r = repo.addPart(e.number.trim(), e.colorId, e.colorName, e.colorHex, e.quantity,
+            when (
+                val r = repo.addPart(
+                    e.number.trim(), e.colorId, e.colorName, e.colorHex, e.quantity,
                                        e.unitPrice, e.condition, e.owner,
-                                       e.storageLocation?.trim()?.takeIf { it.isNotEmpty() })) {
+                                       e.storageLocation?.trim()?.takeIf { it.isNotEmpty() }
+                )
+            ) {
                 is Outcome.Success -> messages.show(entryMessage(messages, r.data.created, r.data.number, r.data.priceFromState))
                 is Outcome.Failure -> messages.show(messages.messageForSnackbar(r))
             }
         }
     }
 
-    override fun updatePart(partNumber: String, colorId: Int, quantity: Int, unitPrice: Money?,
-                   condition: Condition?, owner: Int?): Unit =
+    override fun updatePart(
+        partNumber: String,
+        colorId: Int,
+        quantity: Int,
+        unitPrice: Money?,
+                   condition: Condition?,
+        owner: Int?
+    ): Unit =
         applyChangeTo(messages, messages.text(R.string.vm_saved)) {
             repo.updatePart(partNumber, colorId, quantity, unitPrice, condition, owner)
         }
@@ -230,9 +278,15 @@ public class PartsViewModel @Inject constructor(
      * Change a manual part's color. The color is part of the key
      * and the detail view's route — [onDone] opens it with the new one.
      */
-    override fun setPartColor(partNumber: String, colorId: Int, newColor: Int,
-                       colorName: String?, colorHex: String?,
-                       owner: Int?, onDone: (Int) -> Unit) {
+    override fun setPartColor(
+        partNumber: String,
+        colorId: Int,
+        newColor: Int,
+                       colorName: String?,
+        colorHex: String?,
+                       owner: Int?,
+        onDone: (Int) -> Unit
+    ) {
         if (newColor == colorId) return
         applyChangeTo(messages, messages.text(R.string.vm_saved), after = { onDone(newColor) }) {
             repo.setPartColor(partNumber, colorId, newColor, colorName, colorHex, owner)

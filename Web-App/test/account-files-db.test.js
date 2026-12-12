@@ -4,12 +4,10 @@
  * with it. Checked via the real routes and the startup run.
  *
  * Counter-checks (measured on 30.10.2026):
- *   A  in writeVoucherPdf() write the plain text again → red: “PIN
- *      and card number are in plain text on disk”
- *   B  encryptLegacyVoucherFiles() skips everything → red: “the
- *      legacy stock stays plain text”
+ *   A  in writeVoucherPdf() write the plain text again → red: “uploaded: encrypted on disk, delivered decrypted”
+ *   B  encryptLegacyVoucherFiles() skips everything → red: “the plaintext legacy data is encrypted at startup”
  *   C  in removeAccount() (src/account) the call of deleteAccountFiles() removed → red:
- *      “data/uploads/<id> stays after deletion”
+ *      “deleting an account removes instructions and vouchers”
  *   D  GET /vouchers/:id/pdf delivers the file raw again (deliverFile) →
  *      red: “the delivered PDF is not the uploaded one”
  *

@@ -132,6 +132,22 @@
       ]
     },
     {
+      "path": "./biome/german-names.grit",
+      "includes": [
+        "server.ts",
+        "src/**",
+        "jobs/**",
+        "routes/**",
+        "db/**",
+        "startup/**",
+        "clients/**",
+        "public/js/**",
+        "public/i18n.js",
+        "!public/js/app.bundle.js",
+        "!src/i18n/**"
+      ]
+    },
+    {
       "path": "./biome/ui-storage.grit",
       "includes": [
         "public/js/**",

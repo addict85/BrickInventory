@@ -59,8 +59,11 @@ internal class CsvUploadViewModel @Inject constructor(
                     return@launch
                 }
                 Read.ToLarge -> {
-                    _csvUploadState.value = CsvUploadUiState(upload = Operation.Failed(
-                        Message.Resource(R.string.csv_upload_too_big, listOf(CSV_MAX_BYTES / 1024 / 1024))))
+                    _csvUploadState.value = CsvUploadUiState(
+                        upload = Operation.Failed(
+                        Message.Resource(R.string.csv_upload_too_big, listOf(CSV_MAX_BYTES / 1024 / 1024))
+                        )
+                    )
                     return@launch
                 }
                 is Read.Content -> g.bytes

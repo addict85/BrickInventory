@@ -6,7 +6,7 @@
  *
  * Counter-checks (measured 15.11.2026, each alone, bundle rebuilt):
  *   A  (measured 10.12.2026) .account-nav back to position:sticky → red: “M2 …” all cases with account and
- *      background jobs (“bar lies over the text”); the settings bar without position:static → red: “M2 … settings”
+ *      background jobs (“bar lies over the text”); the settings bar without position:static → red: “M2 … px …: jump bar … scrolls with the page”
  *   B  background jobs without jump bar → red: “M2 …” (no bar); without tabindex on the titles → red:
  *      same place (focus)
  *   C  errorPlace() without the branch for grid cells → red: “N2 …” (message not below its field)

@@ -54,7 +54,7 @@ test('setDetails without key or without quota asks nothing', async t => {
   const z = clientsAccess({ allowed: false });
   assert.equal(await createBrickset(z).setDetails('10294-1'), null);
   assert.equal(stub.calls.length, 0);
-  assert.match(z.seen.reserved[0]?.error ?? '', /Tageslimit erreicht \(7\/100 Aufrufe\)/);
+  assert.match(z.seen.reserved[0]?.error ?? '', /daily limit reached \(7\/100 calls\)/);
 });
 
 test('the daily limit in the body and a 429 queue the set for tomorrow', async t => {

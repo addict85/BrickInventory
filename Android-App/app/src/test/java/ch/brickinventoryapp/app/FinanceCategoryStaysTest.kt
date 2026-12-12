@@ -47,11 +47,19 @@ class FinanceCategoryStaysTest {
 
     @After fun tearDown() = app.close()
 
-    private fun idle() { driveUntil("idle", { app.world.paths.requests.size }) { true }; compose.waitForIdle() }
+    private fun idle() {
+        driveUntil("idle", { app.world.paths.requests.size }) { true }
+    compose.waitForIdle()
+    }
     private fun node(label: Int) = compose.onAllNodes(hasText(ctx.getString(label)) and hasClickAction()).onFirst()
-    private fun scrollTo(label: Int) = compose.onNode(hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+    private fun scrollTo(
+        label: Int
+    ) = compose.onNode(hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
         .performScrollToNode(hasText(ctx.getString(label)))
-    private fun tap(label: Int) { node(label).performClick(); idle() }
+    private fun tap(label: Int) {
+        node(label).performClick()
+    idle()
+    }
     private fun chosen(label: Int) = node(label).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected)
 
     @Test

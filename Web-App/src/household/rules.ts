@@ -14,7 +14,7 @@ export interface Household {
   parentIds: number[];
 }
 
-export const HOUSEHOLD_CHANNEL = 'haushalt_geaendert';
+export const HOUSEHOLD_CHANNEL = 'household_changed';
 export const HOUSEHOLD_TTL_MS = 5 * 60 * 1000;
 export const HOUSEHOLD_MAX = 500;
 

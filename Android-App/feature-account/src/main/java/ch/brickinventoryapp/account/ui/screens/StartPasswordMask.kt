@@ -71,8 +71,16 @@ public fun StartPasswordMask(
             LoginCard {
                 LoginTitle(stringResource(R.string.start_password_title))
                 Text(stringResource(R.string.start_password_text), style = MaterialTheme.typography.bodyMedium)
-                PasswordSwitchFields(pwCurrent, { pwCurrent = it }, pwNew, { pwNew = it },
-                    pwRepeated, { pwRepeated = it }, check, next)
+                PasswordSwitchFields(
+                    pwCurrent,
+                    { pwCurrent = it },
+                    pwNew,
+                    { pwNew = it },
+                    pwRepeated,
+                    { pwRepeated = it },
+                    check,
+                    next
+                )
                 accountUiState.save.errorMessage?.let { ErrorMessage(it) }
                 if (accountUiState.codeNeeded) SecondFactorCodeField(factorCode) { factorCode = it }
                 Button(

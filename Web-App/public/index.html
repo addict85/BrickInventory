@@ -857,13 +857,13 @@
         <section class="more-group" aria-labelledby="more-gr-stock">
           <h2 class="more-title" id="more-gr-stock" data-i18n="more.group_stock">Bestand</h2>
           <button type="button" class="more-item" data-more-id="locations" data-click="openView" data-arg="locations"><svg class="ico" aria-hidden="true"><use href="#i-location"/></svg><span data-i18n="more.locations">Lagerorte</span></button>
-          <button type="button" class="more-item" data-more-id="household" data-click="openView" data-arg="household"><svg class="ico" aria-hidden="true"><use href="#i-household"/></svg><span data-i18n="more.household">Haushalt</span></button>
           <button type="button" class="more-item" data-more-id="data" data-click="openView" data-arg="data"><svg class="ico" aria-hidden="true"><use href="#i-import"/></svg><span data-i18n="more.data">Import und Export</span></button>
           <button type="button" class="more-item" data-more-id="trash" data-click="openView" data-arg="trash"><svg class="ico" aria-hidden="true"><use href="#i-delete"/></svg><span data-i18n="more.trash">Papierkorb</span></button>
         </section>
         <section class="more-group" aria-labelledby="more-gr-account">
           <h2 class="more-title" id="more-gr-account" data-i18n="more.group_account">Konto</h2>
           <button type="button" class="more-item" data-more-id="profile" data-click="openView" data-arg="profile"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg><span data-i18n="more.profile">Konto &amp; Einstellungen</span></button>
+          <button type="button" class="more-item" data-more-id="household" data-click="openView" data-arg="household"><svg class="ico" aria-hidden="true"><use href="#i-household"/></svg><span data-i18n="more.household">Haushalt</span></button>
           <button type="button" class="more-item" data-more-id="app" data-click="openView" data-arg="app"><svg class="ico" aria-hidden="true"><use href="#i-app"/></svg><span data-i18n="more.app">Android-App</span></button>
         </section>
         <section class="more-group admin-only" aria-labelledby="more-gr-admin" hidden>
@@ -1705,7 +1705,8 @@
               </div>
             </div>
             <div class="fg"><label for="ap-qty-inline" data-i18n="parts.add.qty">Anzahl</label><input class="height-38" inputmode="numeric" type="number" id="ap-qty-inline" value="1" min="1" /></div>
-            <div class="fg"><label for="ap-price-inline" data-i18n="parts.add.price">Kaufpreis je Stück (optional)</label><input class="height-38" inputmode="decimal" type="text" autocomplete="off" id="ap-price-inline" placeholder="Leer = Marktpreis" data-i18n="parts.add.price_placeholder" data-i18n-attr="placeholder" /></div>
+            <div class="fg"><label for="ap-price-inline" data-i18n="parts.add.price">Kaufpreis je Stück (optional)</label><input class="height-38" inputmode="decimal" type="text" autocomplete="off" id="ap-price-inline" aria-describedby="ap-price-hint" placeholder="Leer = Marktpreis" data-i18n="parts.add.price_placeholder" data-i18n-attr="placeholder" />
+              <div class="text-small space-top-3" id="ap-price-hint" data-i18n="gallery.add.price_hint">Leer lassen: Der heutige Marktpreis gilt als Kaufpreis, falls einer bekannt ist; sonst bleibt der Kaufpreis unbekannt.</div></div>
             <div class="fg"><label for="ap-condition" data-i18n="common.condition">Zustand</label><select class="selection-compact height-38" id="ap-condition"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div>
             <div class="fg"><label for="ap-date" data-i18n="capture.bought_am">Gekauft am</label><input class="height-38" type="date" id="ap-date" data-today /></div>
             <div class="fg max-150" id="ap-owner-box" hidden><label for="ap-owner" data-i18n="household.for_account">Konto</label><select class="selection-compact height-38" id="ap-owner"></select></div><div class="fg max-220" id="ap-storage-box"><span class="field-title" id="ap-storage-label" data-i18n="detail.storage">Lagerort</span><span class="row gap-6 items-center" id="ap-storage-slot"></span></div>
@@ -1728,7 +1729,8 @@
           <div class="fg"><label for="af-qty-inline" data-i18n="figs.qty_label">Anzahl</label>
             <input class="height-38" inputmode="numeric" type="number" id="af-qty-inline" value="1" min="1" /></div>
           <div class="fg"><label for="af-price-inline" data-i18n="figs.price_label">Kaufpreis je Stück (optional)</label>
-            <input class="height-38" inputmode="decimal" type="text" autocomplete="off" id="af-price-inline" placeholder="Leer = Marktpreis" data-i18n="parts.add.price_placeholder" data-i18n-attr="placeholder" /></div>
+            <input class="height-38" inputmode="decimal" type="text" autocomplete="off" id="af-price-inline" aria-describedby="af-price-hint" placeholder="Leer = Marktpreis" data-i18n="parts.add.price_placeholder" data-i18n-attr="placeholder" />
+            <div class="text-small space-top-3" id="af-price-hint" data-i18n="gallery.add.price_hint">Leer lassen: Der heutige Marktpreis gilt als Kaufpreis, falls einer bekannt ist; sonst bleibt der Kaufpreis unbekannt.</div></div>
           <div class="fg"><label for="af-condition" data-i18n="common.condition">Zustand</label><select class="selection-compact height-38" id="af-condition"><option value="N" data-i18n="common.condition_new">Neuware</option><option value="U" data-i18n="common.condition_used">Gebraucht</option></select></div>
           <div class="fg"><label for="af-date" data-i18n="capture.bought_am">Gekauft am</label><input class="height-38" type="date" id="af-date" data-today /></div>
             <div class="fg max-150" id="af-owner-box" hidden><label for="af-owner" data-i18n="household.for_account">Konto</label><select class="selection-compact height-38" id="af-owner"></select></div><div class="fg max-220" id="af-storage-box"><span class="field-title" id="af-storage-label" data-i18n="detail.storage">Lagerort</span><span class="row gap-6 items-center" id="af-storage-slot"></span></div>
@@ -2132,7 +2134,7 @@
 
 <!-- Screen readers hear every message; errors interrupt (role="alert" on the entry). -->
 <button id="to-top" class="to-top" type="button" hidden data-click="toTop" aria-label="Nach oben" data-i18n="common.to_top" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-up"/></svg><span class="to-top-tip" aria-hidden="true" data-i18n="common.to_top">Nach oben</span></button>
-<div id="toasts"></div>
+<section id="toasts" aria-label="Meldungen" data-i18n="toasts.region" data-i18n-attr="aria-label"></section>
 <div id="announcement-status" class="vh" role="status" aria-live="polite" aria-atomic="true"></div>
 <div id="announcement-error" class="vh" role="alert" aria-atomic="true"></div>
 

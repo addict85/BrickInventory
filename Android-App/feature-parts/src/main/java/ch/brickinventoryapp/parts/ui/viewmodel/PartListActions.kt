@@ -25,6 +25,6 @@ internal interface PartListActions {
  */
 internal interface PartListPdfActions {
     fun export()
-    fun pdfOpened()
+    fun openPdf(chooserTitle: String)
     fun pdfErrorSeen()
 }

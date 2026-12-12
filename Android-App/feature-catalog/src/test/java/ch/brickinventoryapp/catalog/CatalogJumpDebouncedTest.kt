@@ -103,7 +103,10 @@ class CatalogJumpDebouncedTest {
     fun `the viewport loader waits until the list stands still`() = runTest {
         val loaded = mutableListOf<Int>()
         val area = CoroutineScope(StandardTestDispatcher(testScheduler))
-        val pager = SparsePager<Unit, Int>(VIEWPORT_REST_MS) { _, page -> loaded += page; Outcome.Success(Page(listOf(page), 10_000)) }
+        val pager = SparsePager<Unit, Int>(VIEWPORT_REST_MS) { _, page ->
+            loaded += page
+        Outcome.Success(Page(listOf(page), 10_000))
+        }
         area.launch { pager.pages(flowOf(Unit), emptyFlow()).collect {} }
         advanceUntilIdle()
         assertEquals("the first page comes with the list", listOf(1), loaded)
@@ -114,8 +117,11 @@ class CatalogJumpDebouncedTest {
         }
         assertEquals("nothing is loaded during the drag", listOf(1), loaded)
         advanceUntilIdle()
-        assertEquals("only the last window, with one page of lead in both directions",
-            listOf(1, 99, 100, 101, 102), loaded)
+        assertEquals(
+            "only the last window, with one page of lead in both directions",
+            listOf(1, 99, 100, 101, 102),
+            loaded
+        )
         // Page 1 has no predecessor: no fetch for page 0.
         loaded.clear()
         pager.visible(1, 1)

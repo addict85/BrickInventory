@@ -12,28 +12,37 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 internal interface TokenPreferenceKeys {
     /** Plaintext of older versions: read until the start takes it over to [SERVER_URL_SECRET]. */
     val SERVER_URL: Preferences.Key<String>
+
     /** Earlier versions: under the pins' key, which also works locked. Like [SERVER_URL]. */
     val SERVER_URL_ENC: Preferences.Key<String>
+
     /** Under the key of the details, which only works unlocked (DevicesStore.openDetail). */
     val SERVER_URL_SECRET: Preferences.Key<String>
+
     /**
      * The plaintext token of older versions. It never counts as a token but is only
      * removed: what lay in plaintext may have been copied (backup, file access).
      */
     val AUTH_TOKEN: Preferences.Key<String>
+
     /** The encrypted successor. */
     val AUTH_TOKEN_ENC: Preferences.Key<String>
+
     /** Plaintext of older versions, like [SERVER_URL]. */
     val TOKEN_ORIGIN: Preferences.Key<String>
+
     /** The server that issued the token (NetworkPolicy's origin); it goes only there. */
     val TOKEN_ORIGIN_SECRET: Preferences.Key<String>
+
     /** Plaintext of older versions: taken over once into [SIGNED_IN_SECRET] (loggedInAt). */
     val SIGNED_IN_AT: Preferences.Key<Long>
+
     /**
      * When the sign-in happened with password, passkey or QR, bound to the token and
      * under the details' key: a later date or one copied from another sign-in fails the check.
      */
     val SIGNED_IN_SECRET: Preferences.Key<String>
+
     /** Plaintext and earlier form, like [SERVER_URL] and [SERVER_URL_ENC]. */
     val USERNAME: Preferences.Key<String>
     val USERNAME_ENC: Preferences.Key<String>
@@ -61,4 +70,6 @@ internal fun lowercaseScheme(raw: String): String =
     if (raw.contains("://")) {
         val idx = raw.indexOf("://")
         raw.substring(0, idx).lowercase() + raw.substring(idx)
-    } else raw
+    } else {
+        raw
+    }

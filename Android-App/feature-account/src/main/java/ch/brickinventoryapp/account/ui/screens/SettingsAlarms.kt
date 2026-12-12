@@ -32,7 +32,6 @@ import ch.brickinventoryapp.ui.components.Announcement
 import ch.brickinventoryapp.ui.components.ExplainText
 import ch.brickinventoryapp.ui.components.LockReason
 import ch.brickinventoryapp.ui.components.Prompt
-import ch.brickinventoryapp.ui.components.SegmentChoice
 import ch.brickinventoryapp.ui.components.SettingsCard
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.components.withFont
@@ -42,6 +41,7 @@ import ch.brickinventoryapp.ui.title
 import ch.brickinventoryapp.ui.util.NumericInput
 import ch.brickinventoryapp.ui.util.fmtInput
 import ch.brickinventoryapp.ui.util.fmtMoney
+import ch.brickinventoryapp.uiinventory.ui.AlarmDirectionChoice
 import ch.brickinventoryapp.uiinventory.ui.ConditionRow
 import ch.brickinventoryapp.uiinventory.ui.FinanceImage
 import coil3.ImageLoader
@@ -69,16 +69,21 @@ internal fun PriceAlarmsCard(
         title = stringResource(R.string.alerts_list_title),
         icon = Icons.Default.NotificationsActive,
     ) {
-        ExplainText(stringResource(R.string.alerts_intro),
-            stringResource(R.string.alerts_intro_more), style = MaterialTheme.typography.bodySmall,
-            theme = stringResource(R.string.alerts_group))
+        ExplainText(
+            stringResource(R.string.alerts_intro),
+            stringResource(R.string.alerts_intro_more),
+            style = MaterialTheme.typography.bodySmall,
+            theme = stringResource(R.string.alerts_group)
+        )
 
         // `loaded`, not just "list empty": on build it would otherwise briefly
         // say "no alerts set", even though nothing has been fetched yet.
         if (overview.loaded && overview.alerts.isEmpty()) {
-            Text(stringResource(R.string.alerts_empty),
+            Text(
+                stringResource(R.string.alerts_empty),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         for (a in overview.alerts) {
             PriceAlarmRow(a, actions, imageLoader, serverUrl, onSetClick) { deleteAsks = a }
@@ -121,14 +126,21 @@ private fun PriceAlarmRow(
     // Only clickable if the detail view even exists. `Modifier`
     // without `clickable` also means: no ripple on tap, so
     // the entry visibly shows there's nothing to go to.
-    val row = if (a.owns)
-        Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.cd_set_open), role = Role.Button) { onSetClick(a.setNumber) }
-    else Modifier.fillMaxWidth()
+    val row = if (a.owns) {
+        Modifier.fillMaxWidth().clickable(
+            onClickLabel = stringResource(R.string.cd_set_open),
+            role = Role.Button
+        ) { onSetClick(a.setNumber) }
+    } else {
+        Modifier.fillMaxWidth()
+    }
     // Spacing within an alert: it's a child of the card, whose spacings don't
     // apply here. Outside between header and threshold, inside hairline-thin between
     // number, name and badge, so the three stay a unit.
-    Column(row.padding(vertical = Spacing.tiny),
-           verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+    Column(
+        row.padding(vertical = Spacing.tiny),
+           verticalArrangement = Arrangement.spacedBy(Spacing.small)
+    ) {
         AlarmRowHeader(a, imageLoader, serverUrl, onDelete)
         // A save model like in the set and watchlist detail: typed text saves on its own
         // after the quiet period (in the ViewModel, so it survives leaving), the
@@ -136,11 +148,18 @@ private fun PriceAlarmRow(
         // "threshold" instead of naming it a second time.
         val number = AlarmInput.number(value)
         // The direction can be toggled as in the web app; saved right away.
-        SegmentChoice(
-            options = listOf(AlarmDirection.BELOW to stringResource(R.string.detail_alert_chip_below),
-                              AlarmDirection.OVER to stringResource(R.string.detail_alert_chip_above)),
+        AlarmDirectionChoice(
             chosen = a.direction,
-            onChoice = { newValue -> if (newValue != a.direction) actions.changeAlarmThreshold(a.setNumber, a.condition, newValue, number ?: a.threshold) },
+            onChoice = { newValue ->
+                if (newValue != a.direction) {
+                actions.changeAlarmThreshold(
+                    a.setNumber,
+                    a.condition,
+                    newValue,
+                    number ?: a.threshold
+                )
+            }
+            },
             modifier = Modifier.amountWidth(),
         )
         AlarmThresholdField(a, value, number, actions) { value = it }
@@ -157,32 +176,48 @@ private fun AlarmRowHeader(a: PriceAlertView, imageLoader: ImageLoader, serverUr
     // the last one is left — and that's the common case for a price alert.
     val imageUrl = resolveThumbUrl(serverUrl, a.imageLocal, a.imageUrl)
         ?: a.setImgUrl
-    Row(verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.small)
+    ) {
         FinanceImage(imageUrl, imageLoader, a.name)
-        Column(Modifier.weight(1f),
-               verticalArrangement = Arrangement.spacedBy(Spacing.hairline)) {
+        Column(
+            Modifier.weight(1f),
+               verticalArrangement = Arrangement.spacedBy(Spacing.hairline)
+        ) {
             // Name first as in the collection; number and condition quieter
             // below. Without a name, the number carries the row.
-            val condition = if (a.condition == Condition.USED)
+            val condition = if (a.condition == Condition.USED) {
                 stringResource(R.string.condition_used)
-            else stringResource(R.string.condition_new)
-            Text(a.name ?: a.setNumber,
+            } else {
+                stringResource(R.string.condition_new)
+            }
+            Text(
+                a.name ?: a.setNumber,
                 style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold)
-            Text(if (a.name != null) "${a.setNumber} · $condition" else condition,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                if (a.name != null) "${a.setNumber} · $condition" else condition,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             // FlowRow: in a Row the badge took the whole width, and "last …"
             // wrapped character by character. This way the price below moves when it gets tight.
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-                verticalArrangement = Arrangement.spacedBy(Spacing.hairline)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+                verticalArrangement = Arrangement.spacedBy(Spacing.hairline)
+            ) {
                 AlarmStateBadge(a.triggered)
                 a.lastlyPrice?.let {
-                    Text(stringResource(R.string.alerts_last,
-                            fmtMoney(it, a.currencyCode)),
+                    Text(
+                        stringResource(
+                            R.string.alerts_last,
+                            fmtMoney(it, a.currencyCode)
+                        ),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -190,8 +225,11 @@ private fun AlarmRowHeader(a: PriceAlertView, imageLoader: ImageLoader, serverUr
         // confirmation afterward carries the weight.
         WithTooltip(stringResource(R.string.alerts_delete_for, a.name ?: a.setNumber)) {
             IconButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, stringResource(R.string.alerts_delete_for, a.name ?: a.setNumber),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(
+                    Icons.Default.Delete,
+                    stringResource(R.string.alerts_delete_for, a.name ?: a.setNumber),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
@@ -220,11 +258,17 @@ private fun AlarmThresholdField(
         // Just "Saved": direction, amount and condition already sit in the field and
         // badge, repeating all of it below would double every line.
         supportingText = {
-            if (number == a.threshold) Row(verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.hairline)) {
+            if (number == a.threshold) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.hairline)
+                ) {
                 Icon(Icons.Default.Check, null, Modifier.size(withFont(14.dp)))
                 Text(stringResource(R.string.vm_saved))
-            } else Text(stringResource(R.string.detail_alert_hint))
+            }
+            } else {
+                Text(stringResource(R.string.detail_alert_hint))
+            }
         },
         keyboardOptions = NumericInput.priceKeyboard(),
         // "Done" saves right away, without waiting for the quiet period.
@@ -248,31 +292,46 @@ private fun AlarmCreate(actions: SettingsActions) {
     var direction by rememberSaveable { mutableStateOf(AlarmDirection.BELOW) }
     var threshold by rememberSaveable { mutableStateOf("") }
     HorizontalDivider()
-    Text(stringResource(R.string.alerts_create_title), style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+    Text(
+        stringResource(R.string.alerts_create_title),
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.semantics { heading() }
+    )
     OutlinedTextField(
-        value = number, onValueChange = { number = NumericInput.setNumber(it) },
-        label = { Text(stringResource(R.string.gallery_set_number)) }, singleLine = true,
-        keyboardOptions = NumericInput.setNumberKeyboard(), shape = Shapes.field,
+        value = number,
+        onValueChange = { number = NumericInput.setNumber(it) },
+        label = { Text(stringResource(R.string.gallery_set_number)) },
+        singleLine = true,
+        keyboardOptions = NumericInput.setNumberKeyboard(),
+        shape = Shapes.field,
         modifier = Modifier.amountWidth(),
     )
     ConditionRow(condition = condition, onConditionChange = { condition = it }, modifier = Modifier.amountWidth())
-    SegmentChoice(
-        options = listOf(AlarmDirection.BELOW to stringResource(R.string.detail_alert_chip_below),
-                          AlarmDirection.OVER to stringResource(R.string.detail_alert_chip_above)),
-        chosen = direction, onChoice = { direction = it }, modifier = Modifier.amountWidth(),
+    AlarmDirectionChoice(
+        chosen = direction,
+        onChoice = { direction = it },
+        modifier = Modifier.amountWidth(),
     )
     OutlinedTextField(
-        value = threshold, onValueChange = { threshold = NumericInput.price(it) },
-        label = { Text(stringResource(R.string.alerts_threshold)) }, singleLine = true,
-        keyboardOptions = NumericInput.priceKeyboard(), shape = Shapes.field,
+        value = threshold,
+        onValueChange = { threshold = NumericInput.price(it) },
+        label = { Text(stringResource(R.string.alerts_threshold)) },
+        singleLine = true,
+        keyboardOptions = NumericInput.priceKeyboard(),
+        shape = Shapes.field,
         modifier = Modifier.amountWidth(),
     )
     val ready = number.isNotBlank() && AlarmInput.number(threshold) != null
     if (!ready) LockReason(stringResource(R.string.alerts_create_lock_reason))
     Button(
-        onClick = { actions.createAlarm(number, condition, direction, threshold); number = ""; threshold = "" },
-        enabled = ready, modifier = Modifier.amountWidth(),
+        onClick = {
+            actions.createAlarm(number, condition, direction, threshold)
+        number = ""
+        threshold = ""
+        },
+        enabled = ready,
+        modifier = Modifier.amountWidth(),
     ) { Text(stringResource(R.string.alerts_create)) }
 }
 
@@ -306,10 +365,16 @@ private fun AlarmStateBadge(triggered: Boolean) {
     // you still see even when the two colors look the same.
     Surface(
         shape = Shapes.chip,
-        color = if (triggered) Color.Transparent
-                else MaterialTheme.colorScheme.secondaryContainer,
-        border = if (triggered)
-            BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else null,
+        color = if (triggered) {
+            Color.Transparent
+        } else {
+            MaterialTheme.colorScheme.secondaryContainer
+        },
+        border = if (triggered) {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        } else {
+            null
+        },
     ) {
         // One word, one line: the line below the field says what the triggered alert is waiting for.
         Text(
@@ -319,11 +384,16 @@ private fun AlarmStateBadge(triggered: Boolean) {
             // The weight carries it too: an active alert is the state
             // that matters.
             fontWeight = if (triggered) FontWeight.Normal else FontWeight.SemiBold,
-            color = if (triggered) MaterialTheme.colorScheme.onSurfaceVariant
-                    else MaterialTheme.colorScheme.onSecondaryContainer,
+            color = if (triggered) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                MaterialTheme.colorScheme.onSecondaryContainer
+            },
             // Padding like a chip: at 4 dp "Triggered" touched the edge.
             modifier = Modifier.padding(
-                horizontal = Spacing.small, vertical = Spacing.hairline),
+                horizontal = Spacing.small,
+                vertical = Spacing.hairline
+            ),
         )
     }
 }

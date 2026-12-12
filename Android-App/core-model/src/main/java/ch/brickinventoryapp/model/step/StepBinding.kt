@@ -16,8 +16,10 @@ public enum class StepAction(public val identifier: String?, public val lockWith
 public sealed interface StepResponse {
     public data class Challenge(val challenge: String, val message: String) : StepResponse
     public data object Free : StepResponse
+
     /** A step without action at the server ([StepAction.LOCAL]): the check stays on the device. */
     public data object NotBound : StepResponse
+
     /** The server has no device key for this access (`device_key_missing`); [message] as with [Rejected]. */
     public data class NoKey(val message: String?) : StepResponse
     public data class Rejected(val message: String?) : StepResponse
@@ -33,8 +35,10 @@ public sealed interface KeyNonce {
 public interface StepBinding {
     /** [StepResponse.Challenge], [StepResponse.NotBound], [StepResponse.NoKey] or [StepResponse.Rejected]. */
     public suspend fun challenge(action: StepAction): StepResponse
+
     /** [StepResponse.Free] or [StepResponse.Rejected]. */
     public suspend fun release(challenge: String, signature: ByteArray): StepResponse
+
     /**
      * Only right after sign-in. There is no path without nonce: the server accepts
      * no bare key, a fallback to it could only be forced.

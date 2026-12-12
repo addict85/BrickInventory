@@ -45,12 +45,18 @@ class OfflineStoreLockTest {
         fun hold(): CompletableDeferred<Unit> = CompletableDeferred<Unit>().also { gate = it }
 
         override suspend fun replace(area: String, kind: StockKind, rows: List<LocalRow>, state: Long?) {
-            gate?.let { t -> gate = null; t.await() }
+            gate?.let { t ->
+                gate = null
+            t.await()
+            }
             inner.replace(area, kind, rows, state)
         }
 
         override suspend fun syncRows(area: String, kind: StockKind, rows: List<LocalRow>) {
-            gate?.let { t -> gate = null; t.await() }
+            gate?.let { t ->
+                gate = null
+            t.await()
+            }
             inner.syncRows(area, kind, rows)
         }
     }

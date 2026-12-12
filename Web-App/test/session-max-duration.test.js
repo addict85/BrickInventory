@@ -6,7 +6,7 @@
  *      session-app-db.test.js “after the maximum duration nobody is logged in anymore”
  *   B  in sessionMaxDuration `s.destroy(...)` replaced by `next()` → red:
  *      “despite activity the session ends after the maximum duration”
- *   C  `angemeldetAm` not set in establishSession → red: “login
+ *   C  `signedInAt` not set in establishSession → red: “login
  *      sets the timestamp” (the period would only begin on the next call)
  *   Admins (measured 14.11.2026, each on its own):
  *   D  the idle check for admins deleted in sessionMaxDuration → red:
@@ -14,7 +14,9 @@
  *   E  the carrying along of lastlyAt deleted → red: the same check (“while it
  *      works”: logged out despite requests)
  *   F  adminMaxMs replaced by maxMs → red: “… and after its shorter maximum duration”
- *   G  the Math.min for the idle time deleted in sitzungsfristen() → red: “administrators never longer …”
+ *   G  the Math.min for the idle time deleted in sessionDeadlines() → red: “administrators never longer …”
+ *   H  (11.12.2026) adoptLegacySessionNames() without its loop body → red: “a session stored under the old
+ *      names keeps its version and its start” (version undefined, session not ended)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -25,6 +27,7 @@ const _req = require('./helpers/sources').buildAndRequire();
 const express = require(path.join(ROOT, 'node_modules', 'express'));
 const session = require(path.join(ROOT, 'node_modules', 'express-session'));
 const { sessionMaxDuration } = _req('src/account/sessionDeadline.js');
+const { legacySessionNames } = _req('src/account/sessionLegacyNames.js');
 const establishSession = (req, data) =>
   _req('src/account/http/login.js').establishSession(
     require('./helpers/sources').testServices().account,
@@ -53,7 +56,7 @@ function testApp(maxMs, adminUser = {}) {
   app.post('/anmelden', async (req, res) => {
     const admin = req.query.admin === '1';
     await establishSession(req, { userId: admin ? 8 : 7, username: 'x', isAdmin: admin });
-    res.json({ addedAt: req.session.angemeldetAm });
+    res.json({ addedAt: req.session.signedInAt });
   });
   app.get('/wer', (req, res) => res.json({ userId: req.session?.userId ?? null }));
   const srv = app.listen(0);
@@ -145,4 +148,19 @@ test('administrator sessions have shorter periods', async t => {
     assert.equal(preset.adminIdleMs, 30 * 60_000, 'default 30 minutes');
     assert.equal(preset.adminMaxMs, 12 * 3_600_000, 'default 12 hours');
   });
+});
+
+test('a session stored under the old names keeps its version and its start', () => {
+  const clock = { now: () => 10 * LANG };
+  let ended = false;
+  const destroy = f => {
+    ended = true;
+    f();
+  };
+  const legacy = { userId: 7, sitzungsVersion: 3, angemeldetAm: LANG, destroy };
+  const req = { session: legacy };
+  legacySessionNames()(req, {}, () => {});
+  assert.deepEqual([legacy.sessionVersion, 'sitzungsVersion' in legacy], [3, false]);
+  sessionMaxDuration({ maxMs: 2 * LANG, adminMaxMs: LANG, adminIdleMs: LANG }, clock)(req, {}, () => {});
+  assert.equal(ended, true, 'the maximum duration started anew at the first request after the update');
 });

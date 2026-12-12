@@ -70,9 +70,9 @@ import ch.brickinventoryapp.parts.ui.PartsTarget
 import ch.brickinventoryapp.parts.ui.screens.ManualItemDetailRoute
 import ch.brickinventoryapp.parts.ui.screens.MinifigsRoute
 import ch.brickinventoryapp.parts.ui.screens.PartsRoute
+import ch.brickinventoryapp.purchases.PurchasesViewModel
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.ContextTexts
-import ch.brickinventoryapp.state.ui.viewmodel.PurchasesViewModel
 import ch.brickinventoryapp.ui.testing.SampleImages
 import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
@@ -181,19 +181,46 @@ class UiUniformTest {
         }
     }
 
-    private fun purchases() = world.t.track(PurchasesViewModel(world.t.area(), world.t.changes,
-        testHouseholdRepository(world.t.api), testFinancesRepository(world.t.api), testPartsRepository(world.t.api),
-        testMinifigsRepository(world.t.api)))
+    private fun purchases() = world.t.track(
+        PurchasesViewModel(
+            world.t.area(),
+            world.t.changes,
+        testHouseholdRepository(world.t.api),
+            testFinancesRepository(world.t.api),
+            testPartsRepository(world.t.api),
+        testMinifigsRepository(world.t.api)
+        )
+    )
 
-    private fun settings() = world.t.track(SettingsViewModel(world.t.area(), world.t.sync, testAccountRepository(world.t.api, world.t.io),
-        world.t.alerts(), testPartsRepository(world.t.api)))
+    private fun settings() = world.t.track(
+        SettingsViewModel(
+            world.t.area(),
+            world.t.sync,
+            testAccountRepository(world.t.api, world.t.io),
+        world.t.alerts(),
+            testPartsRepository(world.t.api)
+        )
+    )
 
-    private fun entryVm() = world.t.track(EntryViewModel(world.t.area(),
-        testSetsRepository(world.t.api), ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)), world.t.wantedList(),
+    private fun entryVm() = world.t.track(
+        EntryViewModel(
+            world.t.area(),
+        testSetsRepository(world.t.api),
+            ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)),
+            world.t.wantedList(),
         object : SetCreator {
-            override fun create(setNumber: String, quantity: Int, purchasePrice: Money?, condition: Condition?,
-                                 ownerUserId: Int?, storage: String?): Flow<SetCreateStep> = emptyFlow()
-        }, SavedStateHandle()))
+            override fun create(
+                setNumber: String,
+                quantity: Int,
+                purchasePrice: Money?,
+                condition: Condition?,
+                                 ownerUserId: Int?,
+                storage: String?
+            ): Flow<SetCreateStep> = emptyFlow()
+        },
+            SavedStateHandle()
+        )
+    )
 
     // ── Tablet: reading width like the settings ──
 
@@ -224,8 +251,18 @@ class UiUniformTest {
         val events = CacheEvents({}, {}, { _, _ -> }, {}, {}, {}, { _, _, _ -> })
         val background = vm.background.value
         show {
-            MonitoringScreen(MonitoringState(MonitoringUiState(), background, ManagementUiState(),
-                emptyMap(), Design.CLASSIC, 0L), vm, events)
+            MonitoringScreen(
+                MonitoringState(
+                    MonitoringUiState(),
+                    background,
+                    ManagementUiState(),
+                emptyMap(),
+                    Design.CLASSIC,
+                    0L
+                ),
+                    vm,
+                events
+            )
         }
         linksAbFormEdge(ctx.getString(R.string.background_jobs), "Hintergrundarbeiten")
     }
@@ -241,8 +278,10 @@ class UiUniformTest {
         }
         val links = node("Millennium Falcon").boundsInRoot.left / density
         // In the row the image (96 dp) stands left of the name; as a tile it would stand at the edge.
-        assertTrue("gallery at 130 %: the name starts at $links dp, so below an image over the full width",
-            links >= 100f)
+        assertTrue(
+            "gallery at 130 %: the name starts at $links dp, so below an image over the full width",
+            links >= 100f
+        )
     }
 
     // ── Year bar: 48 dp and a jump menu for TalkBack and keyboard ──
@@ -266,9 +305,18 @@ class UiUniformTest {
     }
 
     private fun showCatalog() = show {
-        CatalogScreen(CatalogUiState(loadedPages = mapOf(1 to catalogSets), total = 6, sort = CatalogSort.YEAR_DESCENDING,
-            yearDistribution = listOf(YearCountView(2024, 2), YearCountView(2023, 3), YearCountView(2022, 1))),
-            serverUrl = "", catalog = catalog, imageLoader = images, onSetClick = {})
+        CatalogScreen(
+            CatalogUiState(
+                loadedPages = mapOf(1 to catalogSets),
+                total = 6,
+                sort = CatalogSort.YEAR_DESCENDING,
+            yearDistribution = listOf(YearCountView(2024, 2), YearCountView(2023, 3), YearCountView(2022, 1))
+            ),
+            serverUrl = "",
+            catalog = catalog,
+            imageLoader = images,
+            onSetClick = {}
+        )
     }
 
     @Test
@@ -299,10 +347,17 @@ class UiUniformTest {
             RuntimeEnvironment.setQualifiers(language)
             val r = ApplicationProvider.getApplicationContext<Context>()
             assertEquals("$language: title and button for the part", r.getString(R.string.parts_add), r.getString(R.string.parts_add_title))
-            assertEquals("$language: title and button for the figure", r.getString(R.string.minifigs_add), r.getString(R.string.minifigs_add_title))
+            assertEquals(
+                "$language: title and button for the figure",
+                r.getString(R.string.minifigs_add),
+                r.getString(R.string.minifigs_add_title)
+            )
             // The action on set detail and scan result opens the same thing as the page on “More”.
-            assertEquals("$language: one name for the price comparison",
-                r.getString(R.string.comparison_title), r.getString(R.string.detail_compare))
+            assertEquals(
+                "$language: one name for the price comparison",
+                r.getString(R.string.comparison_title),
+                r.getString(R.string.detail_compare)
+            )
         }
         RuntimeEnvironment.setQualifiers("de-rCH")
         val de = ApplicationProvider.getApplicationContext<Context>()
@@ -323,8 +378,12 @@ class UiUniformTest {
     @Test
     fun `theme and numbers are not in primary blue`() {
         show {
-            SetCard(SetView(setNumber = "75192-1", name = "Millennium Falcon", theme = "Star Wars", pieces = 7541),
-                serverUrl = "", imageLoader = images, onClick = {})
+            SetCard(
+                SetView(setNumber = "75192-1", name = "Millennium Falcon", theme = "Star Wars", pieces = 7541),
+                serverUrl = "",
+                imageLoader = images,
+                onClick = {}
+            )
         }
         assertNotEquals(Color.Unspecified, mainColor)
         withoutMainColor("Star Wars", "Thema der Kachel")
@@ -335,7 +394,10 @@ class UiUniformTest {
 
     @Test
     fun `active filter stands as a chip below the search and can be removed`() {
-        val vm = world.gallery().also { it.setGalleryTheme("Star Wars"); it.loadSets() }
+        val vm = world.gallery().also {
+            it.setGalleryTheme("Star Wars")
+        it.loadSets()
+        }
         drive("gallery") { vm.galleryState.value.sets.isNotEmpty() }
         show { GalleryRoute(vm = vm, entryVm = entryVm(), imageLoader = images, onScanBarcode = {}, onSetClick = {}) }
         compose.onNodeWithContentDescription(ctx.getString(R.string.filter_remove, "Star Wars")).performClick()
@@ -357,8 +419,11 @@ class UiUniformTest {
         compose.waitForIdle()
         compose.onNodeWithText(ctx.getString(R.string.minifigs_order_number)).performClick()
         compose.waitForIdle()
-        assertEquals("minifigures by number", listOf("sw0001", "sw0002", "sw0003"),
-            vm.minifigsState.value.minifigs.map { it.figNumber })
+        assertEquals(
+            "minifigures by number",
+            listOf("sw0001", "sw0002", "sw0003"),
+            vm.minifigsState.value.minifigs.map { it.figNumber }
+        )
         vm.setMinifigsOrder(FigureOrder.QUANTITY)
         assertEquals("minifigures by quantity", "sw0002", vm.minifigsState.value.minifigs.first().figNumber)
     }
@@ -392,8 +457,16 @@ class UiUniformTest {
         var undo by mutableStateOf(false)
         var back = 0
         show {
-            ManualItemDetailRoute(purchases(), parts, world.figures(), item = PartsTarget.ManualItemDetail(ItemKind.PART, "3001", 5, "Brick 2 x 4"),
-                imageLoader = images, onBack = { back++ }, onNavigateToAcqMgmt = { _, _, _, _ -> }, undo = undo)
+            ManualItemDetailRoute(
+                purchases(),
+                parts,
+                world.figures(),
+                item = PartsTarget.ManualItemDetail(ItemKind.PART, "3001", 5, "Brick 2 x 4"),
+                imageLoader = images,
+                onBack = { back++ },
+                onNavigateToAcqMgmt = { _, _, _, _ -> },
+                undo = undo
+            )
         }
         val trash = compose.onNode(hasContentDescription(ctx.getString(R.string.common_delete)) and hasClickAction())
         trash.performClick()
@@ -440,8 +513,10 @@ class UiUniformTest {
         compose.onNodeWithContentDescription(ctx.getString(R.string.acq_delete_title)).performClick()
         short()
         assertTrue("a question before the undo", compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty())
-        assertTrue("marked is missing in the list",
-            compose.onAllNodes(hasText(ctx.getString(R.string.common_quantity))).fetchSemanticsNodes().isEmpty())
+        assertTrue(
+            "marked is missing in the list",
+            compose.onAllNodes(hasText(ctx.getString(R.string.common_quantity))).fetchSemanticsNodes().isEmpty()
+        )
         assertTrue("nothing deleted before the end of the snackbar", requests("DELETE /api/v2/sets/75192-1/acquisitions/1").isEmpty())
         compose.onNodeWithText(ctx.getString(R.string.common_undo)).performClick()
         short()
@@ -464,11 +539,20 @@ class UiUniformTest {
         val parts = world.parts().also { it.loadParts() }
         drive("parts") { parts.partsState.value.manualParts?.isNotEmpty() == true }
         show {
-            ManualItemDetailRoute(purchases(), parts, world.figures(), item = PartsTarget.ManualItemDetail(ItemKind.PART, "3001", 5, "Brick 2 x 4"),
-                imageLoader = images, onBack = {}, onNavigateToAcqMgmt = { _, _, _, _ -> })
+            ManualItemDetailRoute(
+                purchases(),
+                parts,
+                world.figures(),
+                item = PartsTarget.ManualItemDetail(ItemKind.PART, "3001", 5, "Brick 2 x 4"),
+                imageLoader = images,
+                onBack = {},
+                onNavigateToAcqMgmt = { _, _, _, _ -> }
+            )
         }
-        assertTrue("part without market price: “no market price” instead of a dash",
-            compose.onAllNodes(hasText(ctx.getString(R.string.gallery_card_no_market))).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(
+            "part without market price: “no market price” instead of a dash",
+            compose.onAllNodes(hasText(ctx.getString(R.string.gallery_card_no_market))).fetchSemanticsNodes().isNotEmpty()
+        )
         assertEquals("header of the self-entered part", 200f, imageHeight("Brick 2 x 4"), 1f)
     }
 
@@ -491,8 +575,10 @@ class UiUniformTest {
         compose.waitForIdle()
         assertEquals("header of the part from sets", 200f, imageHeight("Brick 2 x 4"), 1f)
         // The chip shows the color in the app's language (de-CH), as for the self-added part.
-        assertTrue("figures as chips as for the self-entered part",
+        assertTrue(
+            "figures as chips as for the self-entered part",
             compose.onAllNodes(hasText(ctx.getString(R.string.setitem_color) + " Rot", substring = true), useUnmergedTree = true)
-                .fetchSemanticsNodes().isNotEmpty())
+                .fetchSemanticsNodes().isNotEmpty()
+        )
     }
 }

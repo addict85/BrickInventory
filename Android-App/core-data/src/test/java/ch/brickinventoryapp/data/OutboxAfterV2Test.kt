@@ -48,9 +48,19 @@ class OutboxAfterV2Test {
     @Test
     fun `items stored before the move to v2 are sent over v2`() = runBlocking {
         // Exactly the text the v1 app left on the disk (InitialForm, version 1).
-        room.addRawOutboxRow("a", """{"type":"set_erfassen","anfrage":{"set_number":"10001-1","quantity":2,"condition":"U","owner_user_id":3}}""", 1, "k1")
+        room.addRawOutboxRow(
+            "a",
+            """{"type":"set_erfassen","anfrage":{"set_number":"10001-1","quantity":2,"condition":"U","owner_user_id":3}}""",
+            1,
+            "k1"
+        )
         room.addRawOutboxRow("a", """{"type":"merkposten_loeschen","setNumber":"20001-1","zustand":"N","besitzer":3}""", 2, "k2")
-        room.addRawOutboxRow("a", """{"type":"teil_aendern","partNumber":"3001","colorId":5,"anfrage":{"quantity":4},"besitzer":3}""", 3, "k3")
+        room.addRawOutboxRow(
+            "a",
+            """{"type":"teil_aendern","partNumber":"3001","colorId":5,"anfrage":{"quantity":4},"besitzer":3}""",
+            3,
+            "k3"
+        )
         val api = TestApi.forTarget(server)
         val store = OfflineStore(room.stock, room.outbox, { "a" })
         val sync = Reconcile(store, room.outbox, ServerSender(api, api, api, store))
@@ -66,8 +76,11 @@ class OutboxAfterV2Test {
         assertEquals(3, body.getInt("owner_user_id"))
         assertEquals("k1", set.getHeader("Idempotency-Key"))
         val deletion = server.takeRequest()
-        assertEquals("the deletion names set, condition and owner in the v2 path",
-            "DELETE /api/v2/wanted/20001-1/N?owner_user_id=3", "${deletion.method} ${deletion.path}")
+        assertEquals(
+            "the deletion names set, condition and owner in the v2 path",
+            "DELETE /api/v2/wanted/20001-1/N?owner_user_id=3",
+            "${deletion.method} ${deletion.path}"
+        )
         val change = server.takeRequest()
         assertEquals("PUT /api/v2/parts/3001/5?owner=3", "${change.method} ${change.path}")
         assertEquals(4, JSONObject(change.body.readUtf8()).getInt("quantity"))

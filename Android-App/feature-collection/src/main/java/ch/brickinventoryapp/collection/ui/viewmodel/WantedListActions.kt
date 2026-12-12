@@ -13,9 +13,11 @@ internal interface WantedListActions : WantedItemActions {
     fun loadWanted()
     fun setScope(view: ScopeFilter.View, value: String)
     fun setWantedSearch(q: String)
+
     /** null: both states. */
     fun setWantedState(condition: Condition?)
     fun setWantedSorting(sorting: WantedSort)
+
     /** Catalog sets by number or name for the add field, as in the add-set dialog. */
     suspend fun suggestSets(text: String): List<CatalogSetView>
 }
@@ -26,8 +28,12 @@ internal interface WantedItemActions {
     fun moveWantedItem(setNumber: String, condition: Condition, ofId: Int, toId: Int)
     fun deleteWantedItem(setNumber: String, condition: Condition, owner: Int?)
     fun adoptWantedItem(
-        setNumber: String, condition: Condition, owner: Int?,
-        count: Int = 1, purchasePriceRaw: String = "", recordedAs: Condition? = null,
+        setNumber: String,
+        condition: Condition,
+        owner: Int?,
+        count: Int = 1,
+        purchasePriceRaw: String = "",
+        recordedAs: Condition? = null,
         storageLocation: String? = null,
     )
     fun loadWantedItemDetail(setNumber: String)

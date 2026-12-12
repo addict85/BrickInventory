@@ -6,7 +6,7 @@
  *
  * Counter-checks (measured on 13.11.2026, each on its own):
  *   A  in helpers/own-db.js TEST_DATABASE_URL always to the superuser → red:
- *      „die App fragt als Laufzeitrolle“
+ *      “the suite separates the roles as in production”
  *   B  the marker `@superuser` put into this file → red „the app queries as runtime role“
  */
 const test = require('node:test');

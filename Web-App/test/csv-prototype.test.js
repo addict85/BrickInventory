@@ -3,7 +3,7 @@
  * (csvReadIn in src/infra/csvExport.ts), not on a copy of its settings.
  *
  * Counter-checks (09.11.2026):
- *   A  in csvReadIn() back to `columns: true` → red: “a column __proto__ …” and “constructor too …”
+ *   A  in csvReadIn() back to `columns: true` → red: “a column __proto__ …” and “constructor and prototype are discarded too”
  *   B  the filter discards every column → red, all three; “ordinary columns stay untouched” names the reason
  */
 const test = require('node:test');

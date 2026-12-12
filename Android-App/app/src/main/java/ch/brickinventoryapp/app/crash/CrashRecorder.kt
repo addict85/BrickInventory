@@ -12,6 +12,9 @@ import kotlin.math.abs
 /**
  * Keeps the last crashes as small text files in [dir], on this device only. The person has no adb: a report they
  * can read and share themselves is the only way to learn why the app ended. [version] is „name (code)“.
+ * Plaintext on purpose: the handler runs before Hilt and the Keystore, and a crash there is the one most worth a
+ * report. It therefore holds no exception messages (they can carry server answers, names, set numbers), only
+ * classes and frames, and sign-out deletes it (DevicesCleanup).
  */
 internal class CrashRecorder(
     private val dir: File,
@@ -24,7 +27,7 @@ internal class CrashRecorder(
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             // Recording must never replace the crash with one of its own.
-            runCatching { record(JAVA, thread.name, error.stackTraceToString()) }
+            runCatching { record(JAVA, thread.name, traceWithoutMessages(error)) }
             previous?.uncaughtException(thread, error)
         }
     }
@@ -44,10 +47,29 @@ internal class CrashRecorder(
         for (info in fresh) {
             val kind = KINDS.getValue(info.reason)
             // A native tombstone is binary protobuf; only an ANR's trace is text worth reading.
-            val trace = if (info.reason == ApplicationExitInfo.REASON_ANR) runCatching { info.traceInputStream?.let(::head) }.getOrNull() else null
-            record(kind, null, listOfNotNull(info.description, trace).joinToString("\n\n"), info.timestamp)
+            val trace = if (info.reason == ApplicationExitInfo.REASON_ANR) {
+                runCatching {
+                info.traceInputStream?.let(
+                    ::head
+                )
+            }.getOrNull()
+            } else {
+                null
+            }
+            // A crash's description is „Class: message“; the message stays out as in the handler.
+            val description = if (info.reason == ApplicationExitInfo.REASON_CRASH) {
+                info.description?.substringBefore(
+                    ':'
+                )
+            } else {
+                info.description
+            }
+            record(kind, null, listOfNotNull(description, trace).joinToString("\n\n"), info.timestamp)
         }
-        fresh.lastOrNull()?.let { dir.mkdirs(); seenFile.writeText(it.timestamp.toString()) }
+        fresh.lastOrNull()?.let {
+            dir.mkdirs()
+        seenFile.writeText(it.timestamp.toString())
+        }
     }
 
     fun record(kind: String, thread: String?, body: String, at: Long = clock()) {
@@ -93,6 +115,22 @@ internal class CrashRecorder(
     }
 
     companion object {
+        /** Like stackTraceToString(), causes and suppressed included, but each throwable only by its class. */
+        fun traceWithoutMessages(error: Throwable): String = buildString {
+            val seen = HashSet<Throwable>()
+            fun add(t: Throwable, caption: String, indent: String) {
+                if (!seen.add(t)) {
+                    appendLine("$indent$caption[CIRCULAR REFERENCE: ${t.javaClass.name}]")
+                    return
+                }
+                appendLine("$indent$caption${t.javaClass.name}")
+                t.stackTrace.forEach { appendLine("$indent\tat $it") }
+                t.suppressed.forEach { add(it, "Suppressed: ", "$indent\t") }
+                t.cause?.let { add(it, "Caused by: ", indent) }
+            }
+            add(error, "", "")
+        }
+
         const val JAVA = "crash"
         private const val PREFIX = "crash-"
         private const val SEEN = "exit-seen"

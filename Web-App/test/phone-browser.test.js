@@ -7,7 +7,7 @@
  * Without Chrome (CHROME_BIN, google-chrome, chromium) it is skipped.
  *
  * Counter-check (measured on 28.10.2026): .fgrid in mobile.css again
- * `1fr 1fr` → red: „Gesamtwert ragt … px über den Rand“.
+ * `1fr 1fr` → red: “finance tiles on the phone”.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material3.*
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -42,6 +43,7 @@ import ch.brickinventoryapp.ui.components.ListAndDetail
 import ch.brickinventoryapp.ui.components.LoadState
 import ch.brickinventoryapp.ui.components.Moved
 import ch.brickinventoryapp.ui.components.NoHitsHint
+import ch.brickinventoryapp.ui.components.OfflineHint
 import ch.brickinventoryapp.ui.components.ScanButton
 import ch.brickinventoryapp.ui.components.SearchField
 import ch.brickinventoryapp.ui.components.SelectionChip
@@ -55,6 +57,7 @@ import ch.brickinventoryapp.ui.loadingIndicator
 import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.Spacing
 import ch.brickinventoryapp.uiinventory.ui.ScopeFilterRow
+import ch.brickinventoryapp.uistate.OutboxNotice
 import ch.brickinventoryapp.uistate.errorKind
 import ch.brickinventoryapp.uistate.errorMessage
 import ch.brickinventoryapp.uistate.loading
@@ -87,6 +90,8 @@ public fun WantedRoute(
     onOpenPriceAlerts: (() -> Unit)? = null,
     /** Which links may leave the app (the detail's shop links). */
     addresses: AddressRules,
+    /** The scaffold's outbox, named by the offline hint (Tab hands it over). */
+    outbox: OutboxNotice = OutboxNotice.None,
 ) {
     val appState by vm.state.collectAsStateWithLifecycle()
     val glance by vm.viewport.collectAsStateWithLifecycle()
@@ -94,15 +99,20 @@ public fun WantedRoute(
     val detail by vm.wantedItemDetailState.collectAsStateWithLifecycle()
     val storageUiState by vm.storageState.collectAsStateWithLifecycle()
     val view = WantedListState(appState, glance, list, detail, storageUiState)
-    WantedAndDetail(view, vm, imageLoader, sideBySide, onScan, onOpenSingle, addresses, onOpenPriceAlerts)
+    WantedAndDetail(view, vm, imageLoader, sideBySide, onScan, onOpenSingle, addresses, onOpenPriceAlerts, outbox)
 }
 
 /** "removed from watchlist" with "Undo"; the timing lives in [UndoMessage]. */
 @Composable
 public fun WantedItemUndoRoute(vm: WantedListViewModel, snackbarHostState: SnackbarHostState) {
     val marked by vm.marked.collectAsStateWithLifecycle()
-    UndoMessage(marked, stringResource(R.string.wanted_deleted, marked?.name.orEmpty()), snackbarHostState,
-        vm::wantedItemUndo, vm::executeWantedItemDelete)
+    UndoMessage(
+        marked,
+        stringResource(R.string.wanted_deleted, marked?.name.orEmpty()),
+        snackbarHostState,
+        vm::wantedItemUndo,
+        vm::executeWantedItemDelete
+    )
 }
 
 /** The watchlist-item detail as its own page (phone). */
@@ -139,6 +149,7 @@ internal fun WantedListScreen(
     onOpen: (String, Condition) -> Unit,
     /** Set number and condition of the watchlist item whose detail is open next to it. */
     chosen: Pair<String, Condition>? = null,
+    outbox: OutboxNotice = OutboxNotice.None,
 ) {
     val condition = view.list
     // The image addresses point to one's own server (proxy), not raw at the
@@ -155,8 +166,7 @@ internal fun WantedListScreen(
     // The same building blocks in the same order as in the gallery: account filter,
     // search field, chips. No storage-location filter — what you don't own sits nowhere; but
     // the condition, because the same set can stand new and used.
-    val scopeMode = glance.scopeModes[ScopeFilter.View.WANTED_LIST]
-        ?: ScopeFilter.ALL
+    val scopeMode = glance.scopeModes[ScopeFilter.View.WANTED_LIST] ?: ScopeFilter.ALL
     // The input field holds its own text (typing stays smooth); the
     // debouncing lives in the ViewModel. If the value changes from outside, the
     // field follows — the same line as in the gallery.
@@ -164,9 +174,7 @@ internal fun WantedListScreen(
 
     // Two empty messages: "No watchlist items yet" says something about the list,
     // "nothing found" about the filter; a load error a third.
-    val filtered = condition.query.isNotBlank() ||
-        condition.stateFilter != null ||
-        scopeMode != ScopeFilter.ALL
+    val filtered = condition.query.isNotBlank() || condition.stateFilter != null || scopeMode != ScopeFilter.ALL
     val error = condition.fetch.errorMessage?.sentence()
     val display = loadingIndicator(condition.wantedItem.isNotEmpty(), condition.fetch.loading, error, filtered)
     Box(Modifier.fillMaxSize()) {
@@ -184,18 +192,36 @@ internal fun WantedListScreen(
             // Without watchlist items, neither search nor filter: the empty message offers watchlisting and
             // scanning, a second scan button above would be the same path twice.
             val withHeader = display != LoadingIndicator.ERROR && display != LoadingIndicator.EMPTY
-            if (withHeader) WantedSearchRow(searchInput, { searchInput = it; actions.setWantedSearch(it) },
-                condition.sorting, actions, onScan)
+            if (withHeader) {
+                WantedSearchRow(
+                    searchInput,
+                    {
+                        searchInput = it
+                    actions.setWantedSearch(it)
+                    },
+                condition.sorting,
+                    actions,
+                    onScan
+                )
+            }
 
             // The condition narrows the list: a filter, hence chips as in gallery and
             // finances; segments are only for views (sets | parts | minifigures).
-            if (withHeader) StateFilterChips(
+            if (withHeader) {
+                StateFilterChips(
                 chosen = condition.stateFilter,
                 onChoice = { actions.setWantedState(it) },
                 modifier = Modifier.padding(horizontal = Spacing.edge).padding(bottom = Spacing.small),
             )
+            }
 
-            Column(Modifier.fillMaxSize().padding(horizontal = Spacing.edge)) {
+            // Cached rows stay readable offline; the drag spinner only over a list, as in the gallery.
+            OfflineHint(condition.offlineStatus, outbox = outbox, onAgain = actions::loadWanted)
+            PullToRefreshBox(
+                isRefreshing = condition.fetch.loading && display == LoadingIndicator.LIST,
+                onRefresh = actions::loadWanted,
+                modifier = Modifier.fillMaxSize().padding(horizontal = Spacing.edge)
+            ) {
                 LoadState(
                     display = display,
                     error = error,
@@ -213,10 +239,13 @@ internal fun WantedListScreen(
 
         // A button as in the gallery; scan sits next to search. Not in the error state,
         // and not empty either: there "Watchlist set" already sits in the middle of the image.
-        if (display != LoadingIndicator.ERROR && display != LoadingIndicator.EMPTY) AddFab(
-            stringResource(R.string.wanted_add_title), { openMask = true },
+        if (display != LoadingIndicator.ERROR && display != LoadingIndicator.EMPTY) {
+            AddFab(
+            stringResource(R.string.wanted_add_title),
+                { openMask = true },
             Modifier.align(Alignment.BottomEnd).padding(Spacing.large),
         )
+        }
     }
 
     if (openMask) {
@@ -248,13 +277,20 @@ internal fun WantedAndDetail(
     onOpenSingle: (String, Condition) -> Unit,
     addresses: AddressRules,
     onOpenPriceAlerts: (() -> Unit)? = null,
+    outbox: OutboxNotice = OutboxNotice.None,
 ) {
     var open by rememberSaveable { mutableStateOf<List<String>?>(null) }
     val selection = open?.let { it[0] to (Condition.from(it[1]) ?: Condition.NEW) }
     val list: @Composable () -> Unit = {
-        WantedListScreen(view = view, actions = actions, imageLoader = imageLoader, onScan = onScan,
+        WantedListScreen(
+            view = view,
+            actions = actions,
+            imageLoader = imageLoader,
+            onScan = onScan,
             onOpen = { sn, z -> if (sideBySide) open = listOf(sn, z.identifier) else onOpenSingle(sn, z) },
-            chosen = selection.takeIf { sideBySide })
+            chosen = selection.takeIf { sideBySide },
+            outbox = outbox
+        )
     }
     if (sideBySide && selection != null) {
         ListAndDetail(
@@ -264,21 +300,33 @@ internal fun WantedAndDetail(
                 // key: a different watchlist item is a different detail (dialogs, zoom close).
                 androidx.compose.runtime.key(selection) {
                     val detail by remember { actions.wantedItemDetailOf(selection.first) }.collectAsStateWithLifecycle()
-                    WantedItemDetailScreen(view = view.copy(detail = detail), actions = actions, setNumber = selection.first, condition = selection.second,
-                        imageLoader = imageLoader, onBack = { open = null }, onOpenPriceAlerts = onOpenPriceAlerts,
-                        addresses = addresses)
+                    WantedItemDetailScreen(
+                        view = view.copy(detail = detail),
+                        actions = actions,
+                        setNumber = selection.first,
+                        condition = selection.second,
+                        imageLoader = imageLoader,
+                        onBack = { open = null },
+                        onOpenPriceAlerts = onOpenPriceAlerts,
+                        addresses = addresses
+                    )
                 }
             },
         )
-    } else list()
+    } else {
+        list()
+    }
 }
 
 /** All | New | Used as filter chips; at large font size they wrap instead of being cut off. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StateFilterChips(chosen: Condition?, onChoice: (Condition?) -> Unit, modifier: Modifier = Modifier) {
-    val options = listOf(null to R.string.filter_condition_all, Condition.NEW to R.string.condition_new,
-        Condition.USED to R.string.condition_used)
+    val options = listOf(
+        null to R.string.filter_condition_all,
+        Condition.NEW to R.string.condition_new,
+        Condition.USED to R.string.condition_used
+    )
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
         options.forEach { (value, text) ->
             SelectionChip(selected = value == chosen, onClick = { onChoice(value) }, label = { Text(stringResource(text)) })
@@ -323,15 +371,23 @@ private fun WantedSearchRow(
  */
 @Composable
 private fun WantedEmpty(onAdd: () -> Unit, onScan: () -> Unit) {
-    HintText(Icons.Default.BookmarkBorder, stringResource(R.string.wanted_empty),
-        stringResource(R.string.wanted_empty_hint))
+    HintText(
+        Icons.Default.BookmarkBorder,
+        stringResource(R.string.wanted_empty),
+        stringResource(R.string.wanted_empty_hint)
+    )
     ButtonStack {
         Button(onClick = onAdd, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Default.Add, null, Modifier.size(withFont(18.dp)))
             Spacer(Modifier.width(Spacing.small))
             Text(stringResource(R.string.wanted_add_first))
         }
-        OutlinedButton(onClick = { onScan() }, modifier = Modifier.fillMaxWidth(), colors = secondaryButtonColors(), border = secondaryButtonRand()) {
+        OutlinedButton(
+            onClick = { onScan() },
+            modifier = Modifier.fillMaxWidth(),
+            colors = secondaryButtonColors(),
+            border = secondaryButtonRand()
+        ) {
             Icon(BarcodeSymbol, null, Modifier.size(withFont(18.dp)))
             Spacer(Modifier.width(Spacing.small))
             Text(stringResource(R.string.gallery_scan_barcode))
@@ -360,9 +416,14 @@ private fun WantedGrid(
         ) {
             items(wanted, key = ::wantedItemKey) { w ->
                 Moved {
-                    WantedItemRow(w, serverUrl, imageLoader,
+                    WantedItemRow(
+                        w,
+                        serverUrl,
+                        imageLoader,
                         chosen = chosen == w.setNumber to w.condition,
-                        onOpen = { onOpen(w.setNumber, w.condition) }, multiColumn = multiColumn)
+                        onOpen = { onOpen(w.setNumber, w.condition) },
+                        multiColumn = multiColumn
+                    )
                 }
             }
         }

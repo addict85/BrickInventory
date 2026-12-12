@@ -51,6 +51,7 @@ import ch.brickinventoryapp.dataapi.stock.Baseline
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
 import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
+import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.network.util.AppLog
 import ch.brickinventoryapp.offline.LocalInventory
 import ch.brickinventoryapp.offline.OfflineStore
@@ -81,40 +82,74 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 internal abstract class LocalModule {
     @Binds abstract fun planner(p: WorkManagerPlanner): OutboxPlanner
+
     @Binds abstract fun redemption(p: WorkManagerRedemption): RedemptionPlanner
 
     @Binds abstract fun pendingRedemptions(p: WorkManagerRedemption): PendingRedemptions
+
     @Binds abstract fun sender(s: ServerSender): EditingSender
+
     @Binds abstract fun baseline(a: Reconcile): Baseline
+
     @Binds abstract fun device(p: DevicesStore): DevicesSettings
+
     @Binds abstract fun sessionStore(p: AccountStore): SessionStore
+
     @Binds abstract fun appearance(p: DevicesStore): AppearanceStore
+
     @Binds abstract fun chartPeriod(p: DevicesStore): ChartPeriodStore
+
     @Binds abstract fun widgetStatusStore(p: DevicesStore): WidgetStatusStore
+
     @Binds abstract fun trustStore(p: DevicesStore): TrustStore
+
     @Binds abstract fun networkTrust(p: DevicesStore): NetworkTrust
+
     @Binds abstract fun alarmStore(p: DevicesStore): AlarmStore
+
     @Binds abstract fun redemptionLog(p: DevicesStore): RedemptionLog
+
     @Binds abstract fun languageStore(p: DevicesStore): LanguageStore
+
     @Binds abstract fun access(p: TokenStore): Credentials
+
     @Binds abstract fun loginState(p: TokenStore): LoginState
+
     @Binds abstract fun sessionEnd(p: TokenStore): SessionEnd
+
     @Binds abstract fun tokenMirror(p: TokenStore): TokenMirror
+
     @Binds abstract fun tokenAdoption(p: TokenStore): TokenAdoption
+
     @Binds abstract fun instructions(d: InstructionDownload): InstructionRepository
+
     @Binds abstract fun csvStream(c: CsvImportSseClient): CsvImportStream
+
     @Binds abstract fun csvImport(b: CsvImportObserver): CsvImportRepository
+
     @Binds abstract fun cleanup(b: DevicesCleanup): SessionCleanup
+
     @Binds abstract fun previewStore(v: PreviewMemory): PreviewStore
+
     @Binds abstract fun previewWarming(v: PreviewPrewarmer): PreviewWarming
+
     @Binds abstract fun serverLogout(v: LogoutState): ServerLogout
 
     companion object {
-        @Provides @Singleton fun messages(): MessageChannel = MessageChannel()
-        @Provides @Singleton fun passwordRequired(): PasswordRequired = PasswordRequired()
-        @Provides @Singleton fun factorRequired(): SecondFactorRequired = SecondFactorRequired()
-        @Provides @Singleton fun rightsSignal(): RightsSignal = RightsSignal()
-        @Provides @Singleton fun sessionExpired(): SessionExpiredSignal = SessionExpiredSignal()
+        @Provides @Singleton
+        fun messages(): MessageChannel = MessageChannel()
+
+        @Provides @Singleton
+        fun passwordRequired(): PasswordRequired = PasswordRequired()
+
+        @Provides @Singleton
+        fun factorRequired(): SecondFactorRequired = SecondFactorRequired()
+
+        @Provides @Singleton
+        fun rightsSignal(): RightsSignal = RightsSignal()
+
+        @Provides @Singleton
+        fun sessionExpired(): SessionExpiredSignal = SessionExpiredSignal()
 
         /**
          * The area comes from the signed-in account, hashed: asked now for writing,
@@ -123,15 +158,27 @@ internal abstract class LocalModule {
          */
         @Provides
         @Singleton
-        fun offlineStore(stock: LocalInventory, outbox: Outbox, owner: CacheOwner, planner: OutboxPlanner,
-                          @ApplicationScope area: CoroutineScope, json: Json, @ApplicationContext ctx: Context,
-                          @Dispatcher(BrickDispatchers.IO) io: CoroutineDispatcher): OfflineStore {
-            area.launch(io) { runCatching { cleanOldResponseStore(ctx.noBackupFilesDir, ctx.cacheDir) } }
-            return OfflineStore(stock, outbox, areaSource = { owner.accountArea()?.let(::areaName) },
+        fun offlineStore(
+            stock: LocalInventory,
+            outbox: Outbox,
+            owner: CacheOwner,
+            planner: OutboxPlanner,
+                          @ApplicationScope area: CoroutineScope,
+            json: Json,
+            @ApplicationContext ctx: Context,
+                          @Dispatcher(BrickDispatchers.IO) io: CoroutineDispatcher
+        ): OfflineStore {
+            area.launch(io) { catchUnlessCancelled { cleanOldResponseStore(ctx.noBackupFilesDir, ctx.cacheDir) } }
+            return OfflineStore(
+                stock,
+                outbox,
+                areaSource = { owner.accountArea()?.let(::areaName) },
                 planner = planner,
                 areaFlow = owner.accountAreaFlow().map { it?.let(::areaName) }
                     .stateIn(area, SharingStarted.Eagerly, null),
-                log = { AppLog.warning("Store", it) }, json = json)
+                log = { AppLog.warning("Store", it) },
+                json = json
+            )
         }
     }
 }

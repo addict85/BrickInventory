@@ -41,7 +41,10 @@ import ch.brickinventoryapp.uistate.loading
  */
 @Suppress("LongParameterList") // Server and address rules decide where a manual opens; the rest are the screen's callbacks.
 internal fun LazyListScope.setDetailInstructionsSection(
-    set: SetView, detailState: SetDetailUiState, serverUrl: String, addresses: AddressRules,
+    set: SetView,
+    detailState: SetDetailUiState,
+    serverUrl: String,
+    addresses: AddressRules,
     onOpenPdf: (url: String, title: String) -> Unit,
     onInstructionChoose: () -> Unit,
     onInstructionDelete: (Int) -> Unit,
@@ -53,8 +56,11 @@ internal fun LazyListScope.setDetailInstructionsSection(
         run {
             item {
                 SectionCard(
-                    title = if (instructions.isNotEmpty())
-                        stringResource(R.string.detail_instructions_with_count, instructions.size) else stringResource(R.string.detail_instructions)
+                    title = if (instructions.isNotEmpty()) {
+                        stringResource(R.string.detail_instructions_with_count, instructions.size)
+                    } else {
+                        stringResource(R.string.detail_instructions)
+                    }
                 ) {
                     if (detailState.detailFetch.loading && instructions.isEmpty()) {
                         Row(
@@ -62,16 +68,20 @@ internal fun LazyListScope.setDetailInstructionsSection(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-                            Text(stringResource(R.string.common_loading),
+                            Text(
+                                stringResource(R.string.common_loading),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     } else {
                         instructions.forEachIndexed { idx, instr ->
-                            if (idx > 0) HorizontalDivider(
+                            if (idx > 0) {
+                                HorizontalDivider(
                                 Modifier.padding(vertical = Spacing.tiny),
                                 color = MaterialTheme.colorScheme.outlineVariant
                             )
+                            }
                             InstructionRow(instr, serverUrl, addresses, onOpenPdf, onInstructionDelete, onNoApp)
                         }
                         // The path to add a first manual — below the list, because
@@ -162,7 +172,8 @@ private fun InstructionRow(
             // the rows stay as wide as before.
             Box(Modifier.size(36.dp), Alignment.Center) {
                 Icon(
-                    Icons.AutoMirrored.Filled.OpenInNew, null,
+                    Icons.AutoMirrored.Filled.OpenInNew,
+                    null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
                 )
@@ -182,7 +193,8 @@ private fun PdfTile() {
     ) {
         Box(Modifier.fillMaxSize(), Alignment.Center) {
             Icon(
-                Icons.Default.PictureAsPdf, null,
+                Icons.Default.PictureAsPdf,
+                null,
                 tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(20.dp)
             )

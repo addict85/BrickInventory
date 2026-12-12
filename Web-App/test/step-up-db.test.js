@@ -21,7 +21,7 @@
  *   H  requireStepUp() removed from POST /auth/token-create → red: “lasting access: without
  *      proof, wrong and right password” and “lasting access with a factor …” (500 undecided)
  *   I  the same in POST /auth/qr-token → red: the same two tests
- *   J  passkey register/options back to “proof only with TOTP” → red: “lasting access: without
+ *   J  passkey register/options back to “without a factor a passkey deletes only with the password” → red: “lasting access: without
  *      proof, wrong and right password”; the same for DELETE /passkeys/:id → red: “without a
  *      factor a passkey deletes only with the password”
  *   K  requireStepUp() reading `code` instead of the route's `factor_code` → red: “an app token
@@ -355,7 +355,7 @@ test('step-up for the takeover steps', { concurrency: 1 }, async t => {
     // The recovery ended every access: a fresh login.
     const { session_version } = await db.get('SELECT session_version FROM users WHERE id = $1', [lost]);
     const again = testServer(_req, {
-      session: { userId: lost, username: names[4], isAdmin: false, sitzungsVersion: session_version },
+      session: { userId: lost, username: names[4], isAdmin: false, sessionVersion: session_version },
       t,
     }).base;
     refused(await call(again, 'DELETE /api/v2/auth/account'), 'current_password_required', 'password');

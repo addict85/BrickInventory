@@ -38,8 +38,15 @@ class TableRowClickLabelTest {
         val images = ImageLoader.Builder(ApplicationProvider.getApplicationContext()).build()
         compose.setContent {
             BrickInventoryManagerTheme {
-                TableRow(imageUrl = null, number = "3001", name = "Brick 2 x 4", quantity = 12,
-                    imageLoader = images, onClick = { taps++ }, onClickLabel = "Teil öffnen")
+                TableRow(
+                    imageUrl = null,
+                    number = "3001",
+                    name = "Brick 2 x 4",
+                    quantity = 12,
+                    imageLoader = images,
+                    onClick = { taps++ },
+                    onClickLabel = "Teil öffnen"
+                )
             }
         }
         val row = compose.onNode(hasClickAction())

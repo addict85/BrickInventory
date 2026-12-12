@@ -66,7 +66,7 @@ async function fetchAndCachePrice(
   try {
     g = await k.catalog.priceGuide(setNumber, condition, guideType, currency);
   } catch (e) {
-    if (e instanceof BricklinkNotReachable) return 'nicht_erreichbar';
+    if (e instanceof BricklinkNotReachable) return 'unreachable';
     report(k, `Error ${setNumber} (${condition}): ${errorMessage(e).substring(0, 60)}`);
     return 'error';
   }
@@ -117,11 +117,7 @@ async function pricePlacesPerAccount(k: FinancesContext): Promise<Map<number, st
 }
 
 /** BrickLink at its daily limit or unreachable: said once per run, the rest follows next run. */
-function noteUnavailable(
-  k: Pick<FinancesContext, 'clock'>,
-  st: RunState,
-  r: 'rate_limited' | 'nicht_erreichbar',
-): void {
+function noteUnavailable(k: Pick<FinancesContext, 'clock'>, st: RunState, r: 'rate_limited' | 'unreachable'): void {
   const limit = r === 'rate_limited';
   if (limit ? !st.limitReached : !st.notReachable)
     report(
@@ -146,7 +142,7 @@ async function refreshSet(
   for (const c of states) {
     try {
       const r = await fetchAndCachePrice(k, sn, c, 'sold', currency, ttl);
-      if (r === 'rate_limited' || r === 'nicht_erreichbar') {
+      if (r === 'rate_limited' || r === 'unreachable') {
         noteUnavailable(k, st, r);
         return 'rate_limited';
       }
@@ -322,7 +318,7 @@ async function fetchPriceForSet(
     report(k, `Immediate price fetch: ${setNumber} (${conditions.join('+')})`);
     for (const c of conditions) {
       const r = await fetchAndCachePrice(k, setNumber, c, guideType, currency, 0);
-      if (r === 'rate_limited' || r === 'nicht_erreichbar') {
+      if (r === 'rate_limited' || r === 'unreachable') {
         report(
           k,
           `${r === 'rate_limited' ? 'BrickLink daily limit reached' : 'BrickLink not reachable (maintenance)'} — ${setNumber} follows in the next run`,

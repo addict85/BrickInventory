@@ -68,7 +68,7 @@ test('320 px, 200 % text: header, section tabs, bar; tiles', { timeout: 300_000 
     await until(`document.querySelectorAll('#gallery .sc').length >= 4`, 'Kacheln');
     await settle();
     const m = await b.evaluate(`(() => {
-      const tile = name => [...document.querySelectorAll('#gallery .sc')].find(s => s.querySelector('.sname').textContent.trim() === name);
+      const tile = name => [...document.querySelectorAll('#gallery .sc')].find(s => s.querySelector('.sname').textContent.trim().endsWith(' ' + name));
       const of = name => { const s = tile(name); const n = s.querySelector('.sname').getBoundingClientRect();
         const line = parseFloat(getComputedStyle(s.querySelector('.sname')).lineHeight);
         return { lines: Math.round(n.height / line), gap: Math.round(s.querySelector('.smeta').getBoundingClientRect().top - n.bottom) }; };

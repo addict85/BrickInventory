@@ -84,15 +84,19 @@ internal fun AccountCard(
         AccountMessages(accountUiState)
 
         if (profile != null) {
-            ProfileFields(profile,
+            ProfileFields(
+                profile,
                 error = if (profileChecked) profileError(draft.username, draft.email) else emptyList(),
                 focus = profileFocus,
-                draft = draft, onEdit = onMessageRoute)
+                draft = draft,
+                onEdit = onMessageRoute
+            )
             ProfileSaveButton(nothingChanged = profileChecked && !changed, saves = accountUiState.save.running) {
                 profileChecked = true
                 val first = profileError(draft.username, draft.email).firstOrNull()
-                if (first != null) profileFocus.getValue(first).requestFocus()
-                else if (changed) onSave(draft.username, draft.email, draft.firstName, draft.lastName)
+                if (first != null) {
+                    profileFocus.getValue(first).requestFocus()
+                } else if (changed) onSave(draft.username, draft.email, draft.firstName, draft.lastName)
             }
         }
     }
@@ -131,14 +135,19 @@ private class PasswordDraft {
 private fun profileChanged(profile: ProfileView?, username: String, email: String, firstName: String, lastName: String) =
     profile != null && (
         username != profile.username.orEmpty() || email != profile.email.orEmpty() ||
-        firstName != profile.firstName.orEmpty() || lastName != profile.lastName.orEmpty())
+        firstName != profile.firstName.orEmpty() || lastName != profile.lastName.orEmpty()
+    )
 
 /** Message and error above the profile fields, both announced. */
 @Composable
 private fun AccountMessages(accountUiState: AccountUiState) {
     accountUiState.message?.let { message ->
-        Text(message.sentence(), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.primary, modifier = Modifier.announce())
+        Text(
+            message.sentence(),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.announce()
+        )
     }
     (accountUiState.save.errorMessage ?: accountUiState.fetch.errorMessage)?.let { ErrorMessage(it) }
 }
@@ -146,9 +155,14 @@ private fun AccountMessages(accountUiState: AccountUiState) {
 /** "Save profile", tappable even without a change; then the line above says why nothing happens. */
 @Composable
 private fun ProfileSaveButton(nothingChanged: Boolean, saves: Boolean, onClick: () -> Unit) {
-    if (nothingChanged) Text(stringResource(R.string.account_nothing_changed),
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.announce())
+    if (nothingChanged) {
+        Text(
+            stringResource(R.string.account_nothing_changed),
+        style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.announce()
+        )
+    }
     Button(
         onClick = onClick,
         enabled = !saves,
@@ -184,17 +198,24 @@ private fun ProfileFields(
     val nameMissing = ProfileField.USERNAME in error
     OutlinedTextField(
         value = draft.username,
-        onValueChange = { draft.username = it; onEdit() },
+        onValueChange = {
+            draft.username = it
+        onEdit()
+        },
         label = { Text(stringResource(R.string.login_username)) },
         leadingIcon = { Icon(Icons.Default.Person, null) },
         isError = nameMissing,
         supportingText = if (nameMissing) { { Text(stringResource(R.string.login_username_missing), Modifier.announce()) } } else null,
         modifier = Modifier.fillMaxWidth().focusRequester(focus.getValue(ProfileField.USERNAME)),
-        singleLine = true, shape = Shapes.field)
+        singleLine = true, shape = Shapes.field
+    )
     val emailMissing = ProfileField.EMAIL in error
     OutlinedTextField(
         value = draft.email,
-        onValueChange = { draft.email = it; onEdit() },
+        onValueChange = {
+            draft.email = it
+        onEdit()
+        },
         label = { Text(stringResource(R.string.register_email)) },
         leadingIcon = { Icon(Icons.Default.Email, null) },
         // A new address is waiting for its confirmation link, the field shows the
@@ -208,19 +229,34 @@ private fun ProfileFields(
         isError = emailMissing || !profile.emailConfirmed,
         modifier = Modifier.fillMaxWidth().focusRequester(focus.getValue(ProfileField.EMAIL)).autofill(PersonField.EMAIL),
         singleLine = true, shape = Shapes.field,
-        keyboardOptions = formKeyboard(PersonField.EMAIL).first)
+        keyboardOptions = formKeyboard(PersonField.EMAIL).first
+    )
     OutlinedTextField(
-        value = draft.firstName, onValueChange = { draft.firstName = it; onEdit() },
+        value = draft.firstName,
+        onValueChange = {
+            draft.firstName = it
+        onEdit()
+        },
         label = { Text(stringResource(R.string.register_first_name)) },
         leadingIcon = { Icon(Icons.Default.Badge, null) },
-        modifier = Modifier.fillMaxWidth().autofill(PersonField.FIRST_NAME), singleLine = true, shape = Shapes.field,
-        keyboardOptions = formKeyboard(PersonField.FIRST_NAME).first)
+        modifier = Modifier.fillMaxWidth().autofill(PersonField.FIRST_NAME),
+        singleLine = true,
+        shape = Shapes.field,
+        keyboardOptions = formKeyboard(PersonField.FIRST_NAME).first
+    )
     OutlinedTextField(
-        value = draft.lastName, onValueChange = { draft.lastName = it; onEdit() },
+        value = draft.lastName,
+        onValueChange = {
+            draft.lastName = it
+        onEdit()
+        },
         label = { Text(stringResource(R.string.register_last_name)) },
         leadingIcon = { Icon(Icons.Default.Badge, null) },
-        modifier = Modifier.fillMaxWidth().autofill(PersonField.LAST_NAME), singleLine = true, shape = Shapes.field,
-        keyboardOptions = formKeyboard(PersonField.LAST_NAME).first)
+        modifier = Modifier.fillMaxWidth().autofill(PersonField.LAST_NAME),
+        singleLine = true,
+        shape = Shapes.field,
+        keyboardOptions = formKeyboard(PersonField.LAST_NAME).first
+    )
 }
 
 /** Change password. AccountCard holds the inputs; the card only displays them and reports changes. */
@@ -238,13 +274,22 @@ private fun PasswordCard(
     SettingsCard(title = stringResource(R.string.account_password_title), icon = Icons.Default.Lock) {
         // Sits BEFORE the fields, not below them: whoever only finds out after
         // typing that it signs them out has already typed.
-        Text(stringResource(R.string.account_password_hint),
+        Text(
+            stringResource(R.string.account_password_hint),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         val focus = LocalFocusManager.current
-        PasswordSwitchFields(null, {}, passwords.new, { passwords.new = it },
-            passwords.repeated, { passwords.repeated = it }, check,
-            KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Down) }))
+        PasswordSwitchFields(
+            null,
+            {},
+            passwords.new,
+            { passwords.new = it },
+            passwords.repeated,
+            { passwords.repeated = it },
+            check,
+            KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Down) })
+        )
         if (hasPasskeys) RevokePasskeysRow(revokePasskeys) { revokePasskeys = it }
         // Tonal instead of outlined: a disabled outlined button was barely visible.
         FilledTonalButton(
@@ -259,13 +304,18 @@ private fun PasswordCard(
 /** „Auch alle Passkeys entfernen“ with its reason; the whole row toggles, flush at the top at large font. */
 @Composable
 private fun RevokePasskeysRow(checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.Top,
-        modifier = Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange)) {
+    Row(
+        verticalAlignment = Alignment.Top,
+        modifier = Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange)
+    ) {
         Checkbox(checked = checked, onCheckedChange = null)
         Column(Modifier.padding(start = Spacing.small, top = Spacing.hairline)) {
             Text(stringResource(R.string.account_password_revoke_passkeys), style = MaterialTheme.typography.bodyMedium)
-            Text(stringResource(R.string.account_password_revoke_passkeys_hint), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(R.string.account_password_revoke_passkeys_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -278,14 +328,19 @@ private fun RevokePasskeysRow(checked: Boolean, onChange: (Boolean) -> Unit) {
 @Composable
 internal fun DeleteAccountCard(onDelete: () -> Unit) {
     var asks by rememberSaveable { mutableStateOf(false) }
-    if (asks) Prompt(
+    if (asks) {
+        Prompt(
         title = stringResource(R.string.account_delete_confirm_title),
         text = stringResource(R.string.account_delete_confirm_text),
         confirm = stringResource(R.string.account_delete_confirm),
-        onConfirm = { asks = false; onDelete() },
+        onConfirm = {
+            asks = false
+        onDelete()
+        },
         onCancel = { asks = false },
         symbol = Icons.Default.DeleteForever,
     )
+    }
     SettingsCard(title = stringResource(R.string.account_delete_title), icon = Icons.Default.DeleteForever) {
         Text(stringResource(R.string.account_delete_text), style = MaterialTheme.typography.bodyMedium)
         OutlinedButton(
@@ -304,14 +359,19 @@ internal fun DeleteAccountCard(onDelete: () -> Unit) {
 @Composable
 internal fun DeleteAllDataCard(running: Boolean, onDelete: () -> Unit) {
     var asks by rememberSaveable { mutableStateOf(false) }
-    if (asks) Prompt(
+    if (asks) {
+        Prompt(
         title = stringResource(R.string.data_delete_confirm_title),
         text = stringResource(R.string.data_delete_confirm_text),
         confirm = stringResource(R.string.data_delete_confirm),
-        onConfirm = { asks = false; onDelete() },
+        onConfirm = {
+            asks = false
+        onDelete()
+        },
         onCancel = { asks = false },
         symbol = Icons.Default.Delete,
     )
+    }
     SettingsCard(title = stringResource(R.string.data_delete_title), icon = Icons.Default.Delete) {
         Text(stringResource(R.string.data_delete_text), style = MaterialTheme.typography.bodyMedium)
         OutlinedButton(

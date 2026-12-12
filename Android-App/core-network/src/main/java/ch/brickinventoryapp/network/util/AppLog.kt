@@ -28,10 +28,14 @@ public object AppLog {
      * a log line. There, the line goes to stderr instead.
      */
     internal fun default(vm: String? = System.getProperty("java.vm.name")): (Level, String, String, Throwable?) -> Unit =
-        if (vm == "Dalvik") { level, tag, text, error ->
+        if (vm == "Dalvik") {
+            { level, tag, text, error ->
             if (level == Level.WARNING) android.util.Log.w(tag, text, error) else android.util.Log.i(tag, text)
-        } else { level, tag, text, error ->
+        }
+        } else {
+            { level, tag, text, error ->
             System.err.println("$level $tag: $text" + error?.let { " ($it)" }.orEmpty())
+        }
         }
 
     public fun note(tag: String, text: String) {

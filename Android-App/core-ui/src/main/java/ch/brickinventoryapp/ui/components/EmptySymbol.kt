@@ -19,8 +19,11 @@ import androidx.compose.ui.unit.dp
  */
 @Composable
 public fun EmptySymbol(image: ImageVector, size: Dp = 40.dp) {
-    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+    ) {
         Box(Modifier.size(size * 2), contentAlignment = Alignment.Center) {
             Icon(image, contentDescription = null, modifier = Modifier.size(size))
         }

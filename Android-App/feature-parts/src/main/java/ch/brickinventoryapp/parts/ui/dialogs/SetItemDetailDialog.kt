@@ -106,8 +106,13 @@ private fun SetItemDetail(
             }
     }
 
-    SetItemFrame(asDialog, header?.name ?: uiState.number,
-        uiState.number + (header?.colorName?.let { " · " + color(it) } ?: ""), actions::closeSetItem, content)
+    SetItemFrame(
+        asDialog,
+        header?.name ?: uiState.number,
+        uiState.number + (header?.colorName?.let { " · " + color(it) } ?: ""),
+        actions::closeSetItem,
+        content
+    )
 
     if (showZoom && image != null) {
         ZoomableImageDialog(
@@ -139,8 +144,11 @@ private fun SetItemFrame(asDialog: Boolean, title: String, subtitle: String, clo
                         ProvideTextStyle(MaterialTheme.typography.titleLarge) {
                             Column {
                                 Text(title, fontWeight = FontWeight.SemiBold)
-                                Text(subtitle, style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    subtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                     }
@@ -210,12 +218,16 @@ private fun SetItemBody(
 @Composable
 private fun SetItemStorageRow(header: ComponentHeaderView, storageUiState: StorageUiState, actions: SetItemActions) {
     val headerColor = header.colorId ?: return
-    Row(Modifier.fillMaxWidth().padding(vertical = Spacing.hairline),
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = Spacing.hairline),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.detail_storage),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            stringResource(R.string.detail_storage),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium)
+            style = MaterialTheme.typography.bodyMedium
+        )
         LocationField(
             value = header.storage ?: "",
             stock = storageUiState.stock.map { it.name },

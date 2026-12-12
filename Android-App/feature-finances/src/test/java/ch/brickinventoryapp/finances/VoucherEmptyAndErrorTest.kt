@@ -43,9 +43,12 @@ class VoucherEmptyAndErrorTest {
     private fun show(uiState: VoucherUiState, onAgain: () -> Unit = {}) {
         compose.setContent {
             BrickInventoryManagerTheme {
-                VouchersCard(uiState = uiState, actions = object : VoucherCardActions {
+                VouchersCard(
+                    uiState = uiState,
+                    actions = object : VoucherCardActions {
                     override fun reload() = onAgain()
-                })
+                }
+                )
             }
         }
         compose.waitForIdle()
@@ -66,8 +69,10 @@ class VoucherEmptyAndErrorTest {
     fun `without vouchers a heading stands and below it what the page is for`() {
         show(VoucherUiState())
         val title = compose.onNodeWithText(text(R.string.vouchers_empty)).fetchSemanticsNode("title missing")
-        assertTrue("“Noch keine Gutscheine” is not a heading",
-            title.config.getOrNull(SemanticsProperties.Heading) != null)
+        assertTrue(
+            "“Noch keine Gutscheine” is not a heading",
+            title.config.getOrNull(SemanticsProperties.Heading) != null
+        )
         compose.onNodeWithText(text(R.string.vouchers_empty_hint)).fetchSemanticsNode("explanation missing")
     }
 }

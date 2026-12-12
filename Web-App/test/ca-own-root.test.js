@@ -20,14 +20,12 @@
  *      exit 1` replaced by the fallback to Caddy's CA → red: “without own CA
  *      and without switch Caddy does not start”
  *   G  in the Caddyfile `issuer {$BRICK_TLS_ISSUER}` replaced by
- *      `issuer {$BRICK_TLS_ISSUER:internal}` → red: “without
- *      issuer the Caddyfile is invalid” (only with Caddy)
+ *      `issuer {$BRICK_TLS_ISSUER:internal}` → red: “without an issuer the Caddyfile is invalid” (only with Caddy)
  *   I  in setup-ca.sh the line “SHA-256 of the certificate …” deleted →
  *      red: “a root for a name …”
  *   J  with acme `rm -f /ca-wurzel/root.crt` deleted → red: “public
  *      name with acme …” (the old root stays for /ca.crt)
- *   H  the fingerprint line in the startup script deleted → red: “… names the
- *      root's fingerprint”
+ *   H  the fingerprint line in the startup script deleted → red: “the log names the fingerprint of the root”
  *   K  (14.11.2026, locally with Caddy 2.11.8) `reuse_private_keys` deleted in the Caddyfile
  *      → red: “Caddy keeps the key when renewing”
  */

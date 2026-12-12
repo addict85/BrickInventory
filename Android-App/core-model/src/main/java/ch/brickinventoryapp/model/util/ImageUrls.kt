@@ -35,8 +35,11 @@ private fun resolveImageUrl(serverUrl: String, imageLocal: String?, imageUrl: St
             // (resolveImageLocal() in `src/images/images.ts` checks whether the preview exists). For
             // the full resolution an existing `_thumb` is removed, otherwise detail
             // and zoom would show the same small preview as the tile — like fullUrl() in the web app.
-            val path = if (thumb) imageLocal
-                       else imageLocal.replace(Regex("""_thumb(\.[^.?]+)(\?|$)"""), "$1$2")
+            val path = if (thumb) {
+                imageLocal
+            } else {
+                imageLocal.replace(Regex("""_thumb(\.[^.?]+)(\?|$)"""), "$1$2")
+            }
             "$base$path"
         }
         imageUrl != null -> {
@@ -79,8 +82,11 @@ public fun resolveFullUrlViaProxy(serverUrl: String, imageLocal: String?, imageU
         // stored image would show exactly the same preview as the tile.
         imageLocal != null -> "$base${imageLocal.replace(Regex("""_thumb(\.[^.?]+)(\?|$)"""), "$1$2")}"
         imageUrl != null -> {
-            if (imageUrl.startsWith("/")) "$base$imageUrl"
-            else "$base$IMG_PROXY?url=${URLEncoder.encode(imageUrl, "UTF-8")}"
+            if (imageUrl.startsWith("/")) {
+                "$base$imageUrl"
+            } else {
+                "$base$IMG_PROXY?url=${URLEncoder.encode(imageUrl, "UTF-8")}"
+            }
         }
         else -> null
     }

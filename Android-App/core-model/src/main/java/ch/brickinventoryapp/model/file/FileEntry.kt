@@ -21,6 +21,7 @@ public interface FileReader {
     /** At most [limit] bytes; a larger file never comes into memory completely. null: not readable. */
     public suspend fun readAtMost(file: FileRef, limit: Long): Read? =
         read(file)?.let { (type, bytes) -> if (bytes.size > limit) Read.ToLarge else Read.Content(type, bytes) }
+
     /** The displayed file name, or null if the source does not name it. */
     public suspend fun name(file: FileRef): String? = null
 }

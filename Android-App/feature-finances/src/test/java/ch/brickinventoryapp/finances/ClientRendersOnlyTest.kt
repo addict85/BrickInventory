@@ -44,7 +44,9 @@ class ClientRendersOnlyTest {
      */
     @Test
     fun `the cards and the total show the server's numbers`() {
-        val overview = decodeCompleted(FinanceOverviewResponse.serializer(), """{"success": true, "currency": "CHF",
+        val overview = decodeCompleted(
+            FinanceOverviewResponse.serializer(),
+            """{"success": true, "currency": "CHF",
             "cards": {"cost_basis": 1500.01, "market_value": 1712.02, "pnl_amount": 212.01, "pnl_percent": 14.1,
                       "total_paid": 1680.03, "total_market_value": 1719.04, "cost_partial": true, "value_partial": true},
             "positions": {"total": 3, "valued": 2, "without_market_price": 1, "without_purchase_price": 0,
@@ -52,7 +54,8 @@ class ClientRendersOnlyTest {
             "excluded": {"without_market_price_cost": 180.05, "without_purchase_price_value": 0},
             "sections": {"sets": {"purchase": 1680.03, "value": 1719.06}, "parts": {"purchase": 0, "value": 0.07},
                          "figs": {"purchase": 0, "value": 0.08}},
-            "price_range": {"min": 1600.09, "avg": 1712.02, "max": 1840.1}}""").asView()
+            "price_range": {"min": 1600.09, "avg": 1712.02, "max": 1840.1}}"""
+        ).asView()
         compose.setContent {
             BrickInventoryManagerTheme {
                 LazyColumn {
@@ -66,12 +69,21 @@ class ClientRendersOnlyTest {
         // The purchase sums and the range stand folded; opened, they show the server's numbers too.
         compose.onNode(isToggleable()).performClick()
         compose.waitForIdle()
-        assertEquals("the grand total is the server's", 1,
-            compose.onAllNodesWithText("CHF 1719.04", useUnmergedTree = true).fetchSemanticsNodes().size)
+        assertEquals(
+            "the grand total is the server's",
+            1,
+            compose.onAllNodesWithText("CHF 1719.04", useUnmergedTree = true).fetchSemanticsNodes().size
+        )
         for (amount in listOf("1500.01", "1712.02", "1680.03", "1600.09", "1840.10", "1719.06", "0.07", "0.08"))
-            assertTrue("CHF $amount is missing", compose.onAllNodesWithText("CHF $amount", substring = true, useUnmergedTree = true)
-                .fetchSemanticsNodes().isNotEmpty())
-        assertEquals("market value in its card and as the range's average", 2,
-            compose.onAllNodesWithText("CHF 1712.02", useUnmergedTree = true).fetchSemanticsNodes().size)
+            assertTrue(
+                "CHF $amount is missing",
+                compose.onAllNodesWithText("CHF $amount", substring = true, useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
+            )
+        assertEquals(
+            "market value in its card and as the range's average",
+            2,
+            compose.onAllNodesWithText("CHF 1712.02", useUnmergedTree = true).fetchSemanticsNodes().size
+        )
     }
 }

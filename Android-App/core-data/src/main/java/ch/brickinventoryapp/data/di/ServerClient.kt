@@ -4,8 +4,8 @@ import ch.brickinventoryapp.core.data.BuildConfig
 import ch.brickinventoryapp.data.device.NetworkTrust
 import ch.brickinventoryapp.data.device.TokenMirror
 import ch.brickinventoryapp.data.token.TokenStore
+import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.data.util.networkRecording
-import ch.brickinventoryapp.dataapi.language.AppLanguage
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.dataapi.session.PasswordRequired
 import ch.brickinventoryapp.dataapi.session.RightsSignal
@@ -22,6 +22,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.ChoiceTrust
 import ch.brickinventoryapp.security.PinTrust
+import ch.brickinventoryapp.security.RequestKeyStore
 import ch.brickinventoryapp.security.SystemRoots
 import ch.brickinventoryapp.security.pinKey
 import ch.brickinventoryapp.security.spkiFingerprint
@@ -41,9 +42,14 @@ private class DevicesAccess(private val prefs: TokenMirror) : AccessState {
     // Always wait, not only without a mirror value: only afterwards is the old
     // state of the user CAs reset too. After the cold start it returns immediately.
     private fun ready() = prefs.waitOnStart()
+
     // A QR pairing already talks to the new server; the token stays bound to its
     // origin and does not go there (ServerGuard.setHeaders).
-    override fun serverUrl(): String { ready(); return prefs.pairingTargetState.value ?: prefs.serverUrlState.value.orEmpty() }
+    override fun serverUrl(): String {
+        ready()
+    return prefs.pairingTargetState.value ?: prefs.serverUrlState.value.orEmpty()
+    }
+
     // Locked the mirror holds a placeholder: the request fails like a network error and is
     // retried later, instead of going out without a token and reading as „signed out“.
     override fun token(): String {
@@ -55,8 +61,14 @@ private class DevicesAccess(private val prefs: TokenMirror) : AccessState {
         }
         return token
     }
-    override fun tokenOrigin(): String? { ready(); return prefs.tokenOriginState.value }
-    override fun generation(): Long { ready(); return prefs.tokenGeneration() }
+    override fun tokenOrigin(): String? {
+        ready()
+    return prefs.tokenOriginState.value
+    }
+    override fun generation(): Long {
+        ready()
+    return prefs.tokenGeneration()
+    }
 }
 
 private fun trust(ks: java.security.KeyStore?): javax.net.ssl.X509ExtendedTrustManager {
@@ -115,8 +127,12 @@ private fun trustServer(prefs: NetworkStores, question: CertificateQuestion): Pi
 internal fun serverConnectionSpecs(development: Boolean = NetworkPolicy.development): List<ConnectionSpec> =
     listOf(ConnectionSpec.RESTRICTED_TLS) + if (development) listOf(ConnectionSpec.CLEARTEXT) else emptyList()
 
-/** Token and trust together: the server clients need both, nothing else from the stores. */
-internal class NetworkStores @Inject constructor(val token: TokenMirror, val trust: NetworkTrust)
+/** Token, trust and the request key together: the server clients need these, nothing else from the stores. */
+internal class NetworkStores @Inject constructor(
+    val token: TokenMirror,
+    val trust: NetworkTrust,
+    val requestKey: RequestKeyStore = RequestKeyStore.NONE,
+)
 
 /** API, image and SSE client: the same guard (ServerGuard.kt), own timeouts. */
 @Suppress("LongParameterList") // One building block for three clients; the parts differ per client.
@@ -125,7 +141,7 @@ internal fun buildInterceptorClient(
     isApiClient: Boolean,
     sessionExpired: SessionExpiredSignal,
     ctx: android.content.Context,
-    appLanguage: AppLanguage,
+    appLanguage: LocalizedLanguage,
     /** Where a version hint goes; only the API client reports. */
     messages: MessageChannel? = null,
     /** Waits for the decision about an unknown certificate. */
@@ -140,10 +156,17 @@ internal fun buildInterceptorClient(
     factorRequired: SecondFactorRequired? = null,
 ): OkHttpClient {
     val versionsMessage: ((VersionsHint) -> Unit)? = messages?.let { channel ->
-        { hint: VersionsHint ->
-            channel.show(Message.Resource(
-                if (hint == VersionsHint.APP_TOO_OLD) R.string.api_app_too_old
-                else R.string.api_server_too_old))
+        {
+            hint: VersionsHint ->
+            channel.show(
+                Message.Resource(
+                if (hint == VersionsHint.APP_TOO_OLD) {
+                    R.string.api_app_too_old
+                } else {
+                    R.string.api_server_too_old
+                }
+            )
+            )
         }
     }
     val client = OkHttpClient.Builder()
@@ -158,15 +181,24 @@ internal fun buildInterceptorClient(
         // follows only within the same origin (ServerGuard's send).
         .followRedirects(false)
         .followSslRedirects(false)
-        .addInterceptor(ServerGuard(DevicesAccess(prefs.token), isApiClient, NetworkPolicy.development,
+        .addInterceptor(
+            ServerGuard(
+                DevicesAccess(prefs.token), isApiClient, NetworkPolicy.development,
             sessionExpired = { sessionExpired.notifyExpired() }, versionsMessage = versionsMessage,
             // The language from the resources: the server answers in the one the UI shows.
             ownHeaders = { original, target ->
-                if (original.header("Accept-Language") == null) target.header("Accept-Language",
+                if (original.header("Accept-Language") == null) {
+                    target.header(
+                        "Accept-Language",
                     appLanguage.localizedContext(ctx)
-                        .getString(R.string.lang_code))
+                        .getString(R.string.lang_code)
+                    )
+                }
             }, rotation = rotation, rightsRevoked = { rights?.report() },
-            passwordSwitchNeeded = { required?.report() }, secondFactorRequired = { factorRequired?.report() }))
+            passwordSwitchNeeded = { required?.report() }, secondFactorRequired = { factorRequired?.report() },
+            signer = prefs.requestKey,
+            )
+        )
         .apply {
             val tm = trustServer(prefs, question)
             sslSocketFactory(serverTls(prefs.trust, tm), tm)

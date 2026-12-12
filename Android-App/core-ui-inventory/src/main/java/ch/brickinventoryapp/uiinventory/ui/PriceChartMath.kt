@@ -19,8 +19,10 @@ public data class ChartLine(val condition: Condition, val points: List<ChartPoin
 
 /** Axis range for drawing. */
 public data class ChartBounds(
-    val minDay: Long, val maxDay: Long,
-    val minValue: Double, val maxValue: Double,
+    val minDay: Long,
+    val maxDay: Long,
+    val minValue: Double,
+    val maxValue: Double,
 ) {
     public val daySpan: Long get() = (maxDay - minDay).coerceAtLeast(1L)
     public val valueSpan: Double get() = (maxValue - minValue).takeIf { it > 0 } ?: 1.0
@@ -55,8 +57,15 @@ internal object PriceChartMath {
     ): List<LinesSummary> = lines.map { l ->
         val first = l.points.minBy { it.day }
         val last = l.points.maxBy { it.day }
-        LinesSummary(l.condition, tagText(first.day, locale), tagText(last.day, locale), first.value, last.value,
-            l.points.minOf { it.value }, l.points.maxOf { it.value })
+        LinesSummary(
+            l.condition,
+            tagText(first.day, locale),
+            tagText(last.day, locale),
+            first.value,
+            last.value,
+            l.points.minOf { it.value },
+            l.points.maxOf { it.value }
+        )
     }
 
     /** Days since 1970 → „31.01.2026“ resp. „31/01/2026“, the same notation as formatDay(). */

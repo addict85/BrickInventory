@@ -125,8 +125,11 @@ class NumberFormatTest {
         assertEquals("de-CH", numbersLocale(de, Locale.forLanguageTag("en-US")).toLanguageTag())
         assertEquals("de-CH", numbersLocale(de, de).toLanguageTag())
         assertEquals("en-GB", numbersLocale(Locale.forLanguageTag("fr-FR"), Locale.forLanguageTag("fr-FR")).toLanguageTag())
-        assertEquals("the country comes from the device, the language from the app",
-            "de-AT", numbersLocale(de, Locale.forLanguageTag("de-AT")).toLanguageTag())
+        assertEquals(
+            "the country comes from the device, the language from the app",
+            "de-AT",
+            numbersLocale(de, Locale.forLanguageTag("de-AT")).toLanguageTag()
+        )
         assertEquals("en-GB", numbersLocale(Locale.forLanguageTag("en"), Locale.forLanguageTag("de-DE")).toLanguageTag())
     }
 

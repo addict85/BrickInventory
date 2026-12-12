@@ -74,12 +74,18 @@ class InitialFormTest {
 
     @Test
     fun `an item of an older app without fields added later stays readable`() {
-        assertEquals(Editing.RecordSet(EntryRequest(setNumber = "10001-1")),
-            InitialForm.decode(json, """{"type":"set_erfassen","anfrage":{"set_number":"10001-1"}}"""))
-        assertEquals(Editing.RecordPart(PartEntry(number = "3001", quantity = 2)),
-            InitialForm.decode(json, """{"type":"teil_erfassen","anfrage":{"part_number":"3001","quantity":2}}"""))
-        assertEquals(Editing.DeletePart("3001", 5, null),
-            InitialForm.decode(json, """{"type":"teil_loeschen","partNumber":"3001","colorId":5}"""))
+        assertEquals(
+            Editing.RecordSet(EntryRequest(setNumber = "10001-1")),
+            InitialForm.decode(json, """{"type":"set_erfassen","anfrage":{"set_number":"10001-1"}}""")
+        )
+        assertEquals(
+            Editing.RecordPart(PartEntry(number = "3001", quantity = 2)),
+            InitialForm.decode(json, """{"type":"teil_erfassen","anfrage":{"part_number":"3001","quantity":2}}""")
+        )
+        assertEquals(
+            Editing.DeletePart("3001", 5, null),
+            InitialForm.decode(json, """{"type":"teil_loeschen","partNumber":"3001","colorId":5}""")
+        )
     }
 
     @Test

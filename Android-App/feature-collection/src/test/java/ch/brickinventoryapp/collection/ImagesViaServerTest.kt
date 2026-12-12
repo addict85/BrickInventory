@@ -57,8 +57,11 @@ class ImagesViaServerTest {
         compose.setContent { BrickInventoryManagerTheme { SetCard(set, SERVER, images.loader, onClick = {}) } }
         compose.waitForIdle()
         assertTrue("no image requested", images.addresses.isNotEmpty())
-        assertEquals("straight to the CDN: ${images.addresses}", emptyList<String>(),
-            images.addresses.filterNot { it.startsWith("$SERVER/api/v2/img-proxy?url=") })
+        assertEquals(
+            "straight to the CDN: ${images.addresses}",
+            emptyList<String>(),
+            images.addresses.filterNot { it.startsWith("$SERVER/api/v2/img-proxy?url=") }
+        )
     }
 
     /** Phone-sized: on Robolectric's default screen the dialog lays out at zero size. */
@@ -66,8 +69,12 @@ class ImagesViaServerTest {
     @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
     fun `the scan dialog for a set not yet added asks the server's proxy`() {
         val images = ImageRequests(ApplicationProvider.getApplicationContext())
-        val state = BarcodeDialogState(AppUiState(serverUrl = SERVER), ScopeUiState(),
-            BarcodeUiState(result = "5010881-1", setName = "Inside Santa's Workshop", imageUrl = SANTA), StorageUiState())
+        val state = BarcodeDialogState(
+            AppUiState(serverUrl = SERVER),
+            ScopeUiState(),
+            BarcodeUiState(result = "5010881-1", setName = "Inside Santa's Workshop", imageUrl = SANTA),
+            StorageUiState()
+        )
         val actions = object : EntryActions {
             override fun confirmAddBarcode(wish: EntryRequest) = Unit
             override fun cancelBarcode() = Unit
@@ -77,8 +84,10 @@ class ImagesViaServerTest {
             BrickInventoryManagerTheme { BarcodeResultDialog(state, actions, images.loader, addresses = NetworkAddressRules) }
         }
         compose.waitForIdle()
-        assertEquals(listOf("$SERVER/api/v2/img-proxy?url=https%3A%2F%2Fcdn.rebrickable.com%2Fmedia%2Fsets%2F5010881-1.jpg"),
-            images.addresses)
+        assertEquals(
+            listOf("$SERVER/api/v2/img-proxy?url=https%3A%2F%2Fcdn.rebrickable.com%2Fmedia%2Fsets%2F5010881-1.jpg"),
+            images.addresses
+        )
     }
 
     /** "Add set" without a scan shows the same image once a set is picked; never one per keystroke. */
@@ -93,15 +102,26 @@ class ImagesViaServerTest {
         compose.onNodeWithText("5010881-1 · Inside Santa's Workshop · 2019").performClick()
         compose.mainClock.advanceTimeBy(500)
         compose.waitForIdle()
-        assertEquals(listOf("$SERVER/api/v2/img-proxy?url=https%3A%2F%2Fcdn.rebrickable.com%2Fmedia%2Fsets%2F5010881-1.jpg"),
-            images.addresses.distinct())
+        assertEquals(
+            listOf("$SERVER/api/v2/img-proxy?url=https%3A%2F%2Fcdn.rebrickable.com%2Fmedia%2Fsets%2F5010881-1.jpg"),
+            images.addresses.distinct()
+        )
     }
 
     @Test
     @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
     fun `the add dialog loads the stored image for a typed set already added`() {
-        val images = addDialog(CatalogSetView("75192-1", "Millennium Falcon", 2017, imageUrl = CDN,
-            imageLocal = "/images/sets/75192-1_thumb.jpg", owned = true, ownedQuantity = 1))
+        val images = addDialog(
+            CatalogSetView(
+            "75192-1",
+            "Millennium Falcon",
+            2017,
+            imageUrl = CDN,
+            imageLocal = "/images/sets/75192-1_thumb.jpg",
+            owned = true,
+            ownedQuantity = 1
+        )
+        )
         compose.onNodeWithText(label()).performTextInput("75192")
         compose.mainClock.advanceTimeBy(500)
         compose.waitForIdle()
@@ -115,8 +135,13 @@ class ImagesViaServerTest {
         val images = ImageRequests(ApplicationProvider.getApplicationContext())
         compose.setContent {
             BrickInventoryManagerTheme {
-                AddSetDialog(onDismiss = {}, onAdd = {}, immediatelyFocus = false, suggest = { listOf(set) },
-                    preview = SetPreviewSource(SERVER, images.loader))
+                AddSetDialog(
+                    onDismiss = {},
+                    onAdd = {},
+                    immediatelyFocus = false,
+                    suggest = { listOf(set) },
+                    preview = SetPreviewSource(SERVER, images.loader)
+                )
             }
         }
         compose.waitForIdle()

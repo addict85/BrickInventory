@@ -128,7 +128,7 @@ test('throttling and a missing image are distinguished', { concurrency: 1 }, asy
         10,
         'The notes put back appear in no counter — then ' + 'the message does not show that throttling happened',
       );
-      assert.match(IQ.message(e), /zurückgelegt/, 'The message hides the throttling');
+      assert.match(IQ.message(e), /set aside/, 'The message hides the throttling');
       assert.equal(
         await open(),
         10,

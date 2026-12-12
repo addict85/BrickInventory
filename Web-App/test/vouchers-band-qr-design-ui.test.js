@@ -10,7 +10,7 @@
  *      → red: “without vouchers …”
  *   C  rule body:not(:has(…)) #rb-hint removed → red: “Rebrickable banner …”
  *   D  #qr-code:empty rule removed → red: “QR area …”
- *   E  showSettingAccess() not called → red: „Kein Zugriff …“
+ *   E  showSettingAccess() not called → red: “no access for a normal account, administrator sees none of it”
  *   F  description left out (only werkbank hint) → red: “design …”
  */
 const test = require('node:test');

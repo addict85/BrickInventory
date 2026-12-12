@@ -28,12 +28,12 @@ import ch.brickinventoryapp.parts.ui.viewmodel.FiguresActions
 import ch.brickinventoryapp.parts.ui.viewmodel.MinifigsViewModel
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsActions
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsViewModel
+import ch.brickinventoryapp.purchases.ManualItemDetailUiState
+import ch.brickinventoryapp.purchases.PurchasesActions
+import ch.brickinventoryapp.purchases.PurchasesViewModel
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
-import ch.brickinventoryapp.state.ui.ManualItemDetailUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
-import ch.brickinventoryapp.state.ui.viewmodel.PurchasesActions
-import ch.brickinventoryapp.state.ui.viewmodel.PurchasesViewModel
 import ch.brickinventoryapp.ui.components.DetailTopAppBar
 import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.components.QuantityStepper
@@ -81,9 +81,12 @@ public fun ManualItemDetailRoute(
     val storageUiState by vm.storageState.collectAsStateWithLifecycle()
     ManualItemDetailScreen(
         uiState = SingleItemState(state, partsUiState, minifigsState, manDetailState, storageUiState, undo),
-        actions = ManualItemActions(vm, parts, figures), item = item,
-        imageLoader = imageLoader, onBack = onBack,
-        onNavigateToAcqMgmt = onNavigateToAcqMgmt, onColorChanged = onColorChanged,
+        actions = ManualItemActions(vm, parts, figures),
+        item = item,
+        imageLoader = imageLoader,
+        onBack = onBack,
+        onNavigateToAcqMgmt = onNavigateToAcqMgmt,
+        onColorChanged = onColorChanged,
     )
 }
 
@@ -111,8 +114,11 @@ private class ManualEntry(val item: PartsTarget.ManualItemDetail, val fig: Manua
      * accounts; without this value the server writes into the caller's row.
      */
     fun setQuantity(actions: ManualItemActions, qty: Int) {
-        if (isFig) actions.figures.updateMinifig(item.id, qty, fig?.unitPrice, fig?.blFigNumber, owner = fig?.userId)
-        else actions.parts.updatePart(item.id, item.colorId, qty, part?.unitPrice, part?.condition, owner = part?.userId)
+        if (isFig) {
+            actions.figures.updateMinifig(item.id, qty, fig?.unitPrice, fig?.blFigNumber, owner = fig?.userId)
+        } else {
+            actions.parts.updatePart(item.id, item.colorId, qty, part?.unitPrice, part?.condition, owner = part?.userId)
+        }
     }
 
     /** Here too the card's owner — otherwise the server deletes the caller's row instead of the shown one. */
@@ -148,20 +154,28 @@ internal fun ManualItemDetailScreen(
     // /minifigs/manual); it, the color choice and the purchases are loaded by the ViewModels when
     // observed, also after a deep link or a process restart.
     val isFig = item.kind == ItemKind.FIG
-    val entry = ManualEntry(item,
+    val entry = ManualEntry(
+        item,
         fig = if (isFig) uiState.figures.manualFigs?.find { it.figNumber == item.id } else null,
-        part = if (!isFig) uiState.parts.manualParts?.find { it.partNumber == item.id && it.colorId == item.colorId } else null)
+        part = if (!isFig) uiState.parts.manualParts?.find { it.partNumber == item.id && it.colorId == item.colorId } else null
+    )
     val fig = entry.fig
     val part = entry.part
     val title = entry.title
     val imageUrl = resolveFullUrlViaProxy(
-        state.serverUrl, fig?.imageLocal ?: part?.imageLocal, fig?.imageUrl ?: part?.imageUrl)
+        state.serverUrl,
+        fig?.imageLocal ?: part?.imageLocal,
+        fig?.imageUrl ?: part?.imageUrl
+    )
 
     var showImageZoom by rememberSaveable { mutableStateOf(false) }
     var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
 
     // The entry is gone afterwards — this screen would otherwise show a dead card.
-    val delete = { entry.delete(actions, uiState.undo); onBack() }
+    val delete = {
+        entry.delete(actions, uiState.undo)
+    onBack()
+    }
     Scaffold(
         // With „Rückgängig“ in the list behind it that is the safeguard; only without it, it asks.
         topBar = { ManualItemTopBar(title, onBack) { if (uiState.undo) delete() else showDeleteConfirm = true } },
@@ -194,7 +208,10 @@ internal fun ManualItemDetailScreen(
                 isFig = isFig,
                 title = title,
                 onClose = { showDeleteConfirm = false },
-                deleteOn = { showDeleteConfirm = false; delete() },
+                deleteOn = {
+                    showDeleteConfirm = false
+                delete()
+                },
             )
         }
 
@@ -213,7 +230,8 @@ internal fun ManualItemDetailScreen(
 @Composable
 private fun ManualItemHeader(entry: ManualEntry, imageUrl: String?, imageLoader: ImageLoader, onZoom: () -> Unit) {
     val labelNumber = stringResource(
-        if (entry.isFig) R.string.detail_fig_number else R.string.detail_part_number)
+        if (entry.isFig) R.string.detail_fig_number else R.string.detail_part_number
+    )
     val labelColor  = stringResource(R.string.detail_color)
     val color = colorTranslator()
     val chips = buildList {
@@ -221,8 +239,14 @@ private fun ManualItemHeader(entry: ManualEntry, imageUrl: String?, imageLoader:
         entry.part?.colorName?.let { add(labelColor to color(it)) }
         entry.fig?.blFigNumber?.let { add("BrickLink" to it) }
     }
-    PartDetailHeader(imageUrl, imageLoader, entry.title, chips, onZoom = onZoom,
-        Modifier.padding(horizontal = Spacing.large, vertical = Spacing.medium))
+    PartDetailHeader(
+        imageUrl,
+        imageLoader,
+        entry.title,
+        chips,
+        onZoom = onZoom,
+        Modifier.padding(horizontal = Spacing.large, vertical = Spacing.medium)
+    )
 }
 
 /** The same words as in the set detail: one scaffold, one text for „kein Preis“. */
@@ -235,9 +259,11 @@ private fun ManualValueTiles(entry: ManualEntry, sums: PurchaseSumsView, currenc
             ?: stringResource(R.string.gallery_card_no_market),
         // The tile's order (ManualTileFooter), then the purchases listed below: the tile said
         // „unbekannt“ above a list of priced purchases.
-        purchase = (fig?.avgPurchasePrice ?: fig?.unitPrice ?: fig?.purchasePrice
+        purchase = (
+            fig?.avgPurchasePrice ?: fig?.unitPrice ?: fig?.purchasePrice
             ?: part?.avgPurchasePrice ?: part?.unitPrice ?: part?.purchasePrice
-            ?: sums.averagePrice)?.let { fmtMoney(it, currency) }
+            ?: sums.averagePrice
+        )?.let { fmtMoney(it, currency) }
             ?: stringResource(R.string.detail_purchase_none),
         pnl = fig?.pnlPercent ?: part?.pnlPercent,
         modifier = Modifier.padding(horizontal = Spacing.large).padding(bottom = Spacing.medium),
@@ -283,14 +309,25 @@ private fun ManualItemDetails(
         // Quantity follows the sum of the entries, as soon as there are
         // any — after deleting an entry the counter is correct this
         // way without keeping its own count.
-        val acqTotal = if (acquisitions.isNotEmpty()) acquisitions.sumOf { it.quantity }
-            else entry.fig?.quantity ?: entry.part?.quantity ?: 1
+        val acqTotal = if (acquisitions.isNotEmpty()) {
+            acquisitions.sumOf { it.quantity }
+        } else {
+            entry.fig?.quantity ?: entry.part?.quantity ?: 1
+        }
         var qty by remember(acqTotal) { mutableIntStateOf(acqTotal) }
 
         QuantityStepper(
             quantity = qty,
-            onFewer = { if (qty > 1) { qty--; entry.setQuantity(actions, qty) } },
-            onMore = { qty++; entry.setQuantity(actions, qty) },
+            onFewer = {
+                if (qty > 1) {
+                qty--
+            entry.setQuantity(actions, qty)
+            }
+            },
+            onMore = {
+                qty++
+            entry.setQuantity(actions, qty)
+            },
         )
 
         // ── Color (parts only) — editable ──
@@ -299,20 +336,26 @@ private fun ManualItemDetails(
         // even without a color name — this particular part is exactly the one that needs correcting.
         if (!entry.isFig) ManualColorRow(entry, uiState.parts.partsColors, actions.parts, onColorChanged)
 
-        HorizontalDivider(Modifier.padding(vertical = Spacing.tiny),
-            color = MaterialTheme.colorScheme.outlineVariant)
+        HorizontalDivider(
+            Modifier.padding(vertical = Spacing.tiny),
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
 
         // ── Storage location ──
         //
         // The same control and the same debounced path as in the set detail and the
         // dialog for parts from sets; only the address depends on the type, because a figure
         // has no color.
-        Row(Modifier.fillMaxWidth().padding(vertical = Spacing.hairline),
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = Spacing.hairline),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.detail_storage),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                stringResource(R.string.detail_storage),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             LocationField(
                 value = (if (entry.isFig) entry.fig?.storage else entry.part?.storage) ?: "",
                 // The SUPPLY, not the occupied locations: even an
@@ -324,8 +367,10 @@ private fun ManualItemDetails(
             )
         }
 
-        HorizontalDivider(Modifier.padding(vertical = Spacing.tiny),
-            color = MaterialTheme.colorScheme.outlineVariant)
+        HorizontalDivider(
+            Modifier.padding(vertical = Spacing.tiny),
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
 
         // The same summary as in the set detail — one row per
         // purchase price, editing leads to the purchase-price screen.
@@ -346,22 +391,35 @@ private fun ManualColorRow(
     onColorChanged: (newColor: Int) -> Unit,
 ) {
     val item = entry.item
-    HorizontalDivider(Modifier.padding(vertical = Spacing.tiny),
-        color = MaterialTheme.colorScheme.outlineVariant)
-    Row(Modifier.fillMaxWidth().padding(vertical = Spacing.hairline),
+    HorizontalDivider(
+        Modifier.padding(vertical = Spacing.tiny),
+        color = MaterialTheme.colorScheme.outlineVariant
+    )
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = Spacing.hairline),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.detail_color),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            stringResource(R.string.detail_color),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         ColorChoiceField(
             colors = colors,
             current = item.colorId,
             currentName = entry.part?.colorName,
             currentHex = entry.part?.colorHex,
             onChoice = { c ->
-                parts.setPartColor(item.id, item.colorId, c.id, c.name, c.hex,
-                    owner = entry.part?.userId, onDone = onColorChanged)
+                parts.setPartColor(
+                    item.id,
+                    item.colorId,
+                    c.id,
+                    c.name,
+                    c.hex,
+                    owner = entry.part?.userId,
+                    onDone = onColorChanged
+                )
             },
             // The rest of the row like the storage location below: 180 dp cut „Unbekannte Farbe“.
             modifier = Modifier.padding(start = Spacing.large).weight(1f),

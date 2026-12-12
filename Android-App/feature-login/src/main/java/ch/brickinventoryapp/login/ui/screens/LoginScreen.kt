@@ -69,10 +69,12 @@ public interface LoginActions {
     public fun forgotPassword(email: String): Unit = Unit
     public fun changeServer(): Unit = Unit
     public fun setFullAccess(on: Boolean): Unit = Unit
+
     /** false: no passkey button (for instance in preview and test). */
     public val offersPasskey: Boolean get() = false
     public fun loginPasskey(): Unit = Unit
     public fun passkeyInsteadOfCode(username: String, password: String): Unit = Unit
+
     /** Another name typed while the code field stands: the server asks unknown names for a code too. */
     public fun forgetCode(): Unit = Unit
 }
@@ -129,22 +131,38 @@ private fun LoginHeader(serverUrl: String, qrConfirmation: String?, onChangeServ
         // outline: the border is the chip's only boundary and needs 3:1.
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
-        Row(Modifier.heightIn(min = 32.dp).padding(horizontal = Spacing.small, vertical = Spacing.tiny),
+        Row(
+            Modifier.heightIn(min = 32.dp).padding(horizontal = Spacing.small, vertical = Spacing.tiny),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-            Icon(Icons.Default.Cloud, null, Modifier.size(withFont(16.dp)),
-                tint = MaterialTheme.colorScheme.primary)
-            Text(serverUrl, Modifier.weight(1f, fill = false),
-                style = MaterialTheme.typography.labelMedium)
-            Icon(Icons.Default.Edit, null, Modifier.size(withFont(16.dp)),
-                tint = MaterialTheme.colorScheme.primary)
+            horizontalArrangement = Arrangement.spacedBy(Spacing.small)
+        ) {
+            Icon(
+                Icons.Default.Cloud,
+                null,
+                Modifier.size(withFont(16.dp)),
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                serverUrl,
+                Modifier.weight(1f, fill = false),
+                style = MaterialTheme.typography.labelMedium
+            )
+            Icon(
+                Icons.Default.Edit,
+                null,
+                Modifier.size(withFont(16.dp)),
+                tint = MaterialTheme.colorScheme.primary
+            )
         }
     }
     if (qrConfirmation != null) {
         Spacer(Modifier.height(Spacing.medium))
         Text(stringResource(R.string.login_qr_confirm_hint), style = MaterialTheme.typography.bodyMedium)
-        Text(qrConfirmation.chunked(3).joinToString(" "), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            style = MaterialTheme.typography.headlineMedium)
+        Text(
+            qrConfirmation.chunked(3).joinToString(" "),
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.headlineMedium
+        )
     }
 }
 
@@ -163,23 +181,37 @@ private fun LoginFormCard(state: LoginScreenState, actions: LoginActions, wide: 
     LoginCard {
         when (state.form) {
             LoginForm.LOGIN -> LoginFields(
-                state = state, actions = actions,
+                state = state,
+                actions = actions,
                 input = LoginInput(username, password, code, codeOpen),
                 onInput = { change ->
                     val next = change(LoginInput(username, password, code, codeOpen))
-                    username = next.username; password = next.password; code = next.code; codeOpen = next.codeOpen
+                    username = next.username
+                    password = next.password
+                    code = next.code
+                    codeOpen = next.codeOpen
                 },
                 focusMgr = focusMgr,
-                guard = guard)
+                guard = guard
+            )
 
             LoginForm.REGISTER -> RegisterFields(
-                running = state.account.running, message = accountMessage, error = accountError,
-                focusMgr = focusMgr, namesSideBySide = wide,
-                onRegister = actions::register, onForm = actions::showForm)
+                running = state.account.running,
+                message = accountMessage,
+                error = accountError,
+                focusMgr = focusMgr,
+                namesSideBySide = wide,
+                onRegister = actions::register,
+                onForm = actions::showForm
+            )
 
             LoginForm.FORGOT_PASSWORD -> ForgotPasswordFields(
-                running = state.account.running, message = accountMessage, error = accountError,
-                sendOn = actions::forgotPassword, onForm = actions::showForm)
+                running = state.account.running,
+                message = accountMessage,
+                error = accountError,
+                sendOn = actions::forgotPassword,
+                onForm = actions::showForm
+            )
         }
     }
 }
@@ -223,8 +255,11 @@ internal fun FormMessage(
 ) {
     Surface(
         shape = Shapes.tile,
-        color = if (error) MaterialTheme.colorScheme.errorContainer
-                else MaterialTheme.colorScheme.secondaryContainer
+        color = if (error) {
+            MaterialTheme.colorScheme.errorContainer
+        } else {
+            MaterialTheme.colorScheme.secondaryContainer
+        }
     ) {
         Row(
             Modifier.fillMaxWidth().padding(10.dp),
@@ -232,17 +267,24 @@ internal fun FormMessage(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                icon, null,
+                icon,
+                null,
                 Modifier.size(16.dp),
-                tint = if (error) MaterialTheme.colorScheme.onErrorContainer
-                       else MaterialTheme.colorScheme.onSecondaryContainer
+                tint = if (error) {
+                    MaterialTheme.colorScheme.onErrorContainer
+                } else {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                }
             )
             Text(
                 text,
                 // Announced: after „Anmelden“ a blind person otherwise heard nothing.
                 modifier = Modifier.announce(),
-                color = if (error) MaterialTheme.colorScheme.onErrorContainer
-                        else MaterialTheme.colorScheme.onSecondaryContainer,
+                color = if (error) {
+                    MaterialTheme.colorScheme.onErrorContainer
+                } else {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                },
                 style = MaterialTheme.typography.bodySmall
             )
         }
@@ -253,16 +295,24 @@ internal fun FormMessage(
 @Composable
 internal fun LoadButton(text: String, running: Boolean, active: Boolean, missing: String? = null, onClick: () -> Unit) {
     // A disabled main button says what is missing: pale alone left one guessing why.
-    if (!active && !running && missing != null) Text(missing, style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (!active && !running && missing != null) {
+        Text(
+            missing,
+            style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
     Button(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         enabled = !running && active
     ) {
         if (running) {
-            CircularProgressIndicator(Modifier.size(18.dp),
-                color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
+            CircularProgressIndicator(
+                Modifier.size(18.dp),
+                color = MaterialTheme.colorScheme.onPrimary,
+                strokeWidth = 2.dp
+            )
         } else {
             Text(text, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
         }

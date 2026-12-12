@@ -16,16 +16,24 @@ import kotlinx.serialization.json.JsonObject
  * nothing of the signed-in account.
  */
 public interface SignInRepository {
-    public suspend fun login(serverUrl: String, username: String, password: String, code: String? = null,
-                      scope: String = TOKEN_SCOPE_APP, passkey: JsonObject? = null): Outcome<LoginReply>
+    public suspend fun login(
+        serverUrl: String,
+        username: String,
+        password: String,
+        code: String? = null,
+                      scope: String = TOKEN_SCOPE_APP,
+        passkey: JsonObject? = null
+    ): Outcome<LoginReply>
 
     public suspend fun passkeyOptions(purpose: String): Outcome<JsonObject>
 
     public suspend fun loginPasskey(serverUrl: String, response: JsonObject, scope: String = TOKEN_SCOPE_APP): Outcome<Login>
 
     public suspend fun qrLogin(token: String, label: String): Outcome<QrPairing>
+
     /** [preview]: after confirmation in the browser only the account, no token yet. */
     public suspend fun pickUpQr(pickup: String, preview: Boolean = false): Outcome<QrPickupState>
+
     /** The no after the preview: the pairing is refused afterwards. */
     public suspend fun discardQr(pickup: String): Outcome<Unit>
 

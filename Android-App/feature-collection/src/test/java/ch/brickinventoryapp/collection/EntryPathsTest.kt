@@ -79,9 +79,12 @@ class EntryPathsTest {
 
     private fun barcode(members: List<MemberView>): Recorder {
         val actions = Recorder()
-        val state = BarcodeDialogState(AppUiState(), ScopeUiState(householdMembers = members),
+        val state = BarcodeDialogState(
+            AppUiState(),
+            ScopeUiState(householdMembers = members),
             BarcodeUiState(result = "75192-1", setName = "Millennium Falcon"),
-            StorageUiState(own = listOf(LocationEntryView(3, 1, "Regal A")), default = LocationEntryView(3, 1, "Regal A")))
+            StorageUiState(own = listOf(LocationEntryView(3, 1, "Regal A")), default = LocationEntryView(3, 1, "Regal A"))
+        )
         show { BarcodeResultDialog(state, actions, coil3.ImageLoader.Builder(ctx).build(), addresses = NetworkAddressRules) }
         return actions
     }
@@ -89,8 +92,14 @@ class EntryPathsTest {
     @Test
     fun `adding a set starts at the default location and asks for the owner`() {
         show {
-            AddSetDialog(onDismiss = {}, onAdd = {}, householdMembers = household, storageLocations = listOf("Regal A"),
-                default = "Regal A", immediatelyFocus = false)
+            AddSetDialog(
+                onDismiss = {},
+                onAdd = {},
+                householdMembers = household,
+                storageLocations = listOf("Regal A"),
+                default = "Regal A",
+                immediatelyFocus = false
+            )
         }
         assertShown("Regal A", "location")
         assertShown(ownerRow, "owner")
@@ -151,8 +160,13 @@ class EntryPathsTest {
     @Test
     fun `taking over from the watchlist starts at the default location`() {
         show {
-            AdoptionDialog(WantedItemView(setNumber = "10305-1", name = "Lion Knights' Castle"), storageLocations = listOf("Regal A"),
-                locationDefault = "Regal A", onDismiss = {}, onAdopt = { _, _, _, _ -> })
+            AdoptionDialog(
+                WantedItemView(setNumber = "10305-1", name = "Lion Knights' Castle"),
+                storageLocations = listOf("Regal A"),
+                locationDefault = "Regal A",
+                onDismiss = {},
+                onAdopt = { _, _, _, _ -> }
+            )
         }
         assertShown("Regal A", "location")
     }

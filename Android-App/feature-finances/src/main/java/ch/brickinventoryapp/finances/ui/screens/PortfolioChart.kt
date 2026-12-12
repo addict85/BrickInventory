@@ -51,8 +51,10 @@ internal fun PortfolioChart(
     val colors = LocalChartColors.current
     val measurer = rememberTextMeasurer()
     val axesStyle = MaterialTheme.typography.labelSmall.copy(color = colors.muted)
-    val referenceStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurface,
-        fontWeight = FontWeight.SemiBold)
+    val referenceStyle = MaterialTheme.typography.labelSmall.copy(
+        color = MaterialTheme.colorScheme.onSurface,
+        fontWeight = FontWeight.SemiBold
+    )
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.padding(Spacing.large)) {
             ChartHeader(texts?.marketValue)
@@ -85,10 +87,17 @@ internal fun PortfolioChart(
             if (chart?.enoughHistory == true && change != null && texts?.since != null) {
                 Spacer(Modifier.height(Spacing.small))
                 @OptIn(ExperimentalLayoutApi::class)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.tiny)
+                ) {
                     PnlBadge(change.percent)
-                    Text(texts.since, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.align(Alignment.CenterVertically))
+                    Text(
+                        texts.since,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.CenterVertically)
+                    )
                 }
             }
         }
@@ -109,23 +118,39 @@ private val CHART_LABELS = 48.dp
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChartHeader(marketValue: String?) {
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-        verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
-        Text(stringResource(R.string.chart_portfolio_value), fontWeight = FontWeight.SemiBold,
-            style = MaterialTheme.typography.titleSmall)
-        if (marketValue != null)
-            Text(stringResource(R.string.finance_market_value_label, marketValue), style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.SemiBold)
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(Spacing.tiny)
+    ) {
+        Text(
+            stringResource(R.string.chart_portfolio_value),
+            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.titleSmall
+        )
+        if (marketValue != null) {
+            Text(
+                stringResource(R.string.finance_market_value_label, marketValue),
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
     }
 }
 
 @Composable
 private fun TooFewPoints() {
-    Column(Modifier.fillMaxWidth().heightIn(min = 80.dp), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.tiny, Alignment.CenterVertically)) {
+    Column(
+        Modifier.fillMaxWidth().heightIn(min = 80.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.tiny, Alignment.CenterVertically)
+    ) {
         Text(stringResource(R.string.chart_too_few_title), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-        Text(stringResource(R.string.chart_too_few_text), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            stringResource(R.string.chart_too_few_text),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -170,8 +195,13 @@ private fun DrawScope.drawOverview(
     drawPath(curve, line, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     chart.referenceLine?.let { ref ->
         val y = a.y(ref.frac)
-        drawLine(referenceStyle.color, Offset(a.left, y), Offset(a.right, y), 1.5.dp.toPx(),
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())))
+        drawLine(
+            referenceStyle.color,
+            Offset(a.left, y),
+            Offset(a.right, y),
+            1.5.dp.toPx(),
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
+        )
         texts.reference?.let { label ->
             val m = measurer.measure(label, referenceStyle)
             // Above the line, below when the curve ends right there or there is no room above.
@@ -186,7 +216,14 @@ private fun DrawScope.drawOverview(
 }
 
 /** The server's ticks under the area; one that would touch its neighbour is left out. */
-private fun DrawScope.drawTimeTicks(chart: OverviewChartView, texts: ChartTexts, measurer: TextMeasurer, style: TextStyle, a: Area, top: Float) {
+private fun DrawScope.drawTimeTicks(
+    chart: OverviewChartView,
+    texts: ChartTexts,
+    measurer: TextMeasurer,
+    style: TextStyle,
+    a: Area,
+    top: Float
+) {
     var free = Float.NEGATIVE_INFINITY
     chart.xTicks.forEachIndexed { i, t ->
         val m = measurer.measure(texts.xTicks.getOrElse(i) { "" }, style)

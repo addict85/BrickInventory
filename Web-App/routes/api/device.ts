@@ -25,7 +25,8 @@ export function buildDeviceRouter(d: Pick<Services, 'account' | 'devices'>) {
     const f = family(req);
     if (!f) failDomain('forbidden', 'app_token_only');
     if (!req.input.chain) failDomain('invalid', 'device_key_attestation');
-    await d.devices.depositKey(f, req.input.chain);
+    if (req.input.purpose === 'request') await d.devices.depositRequestKey(f, req.input.chain);
+    else await d.devices.depositKey(f, req.input.chain);
     return {};
   });
 

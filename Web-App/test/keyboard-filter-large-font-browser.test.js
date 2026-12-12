@@ -6,22 +6,22 @@
  *   A  set form without data-submit → red: “Enter from every field” (add-qty does not submit)
  *   B  closeCapture() without form.reset() → red: “Esc discards the draft” (price “12”) and
  *      “Enter from every field” (the hint “schon da” stays, Enter opens the set)
- *   C  loadFinance shows the error in #fin-tbl again → red: “finances on server error” (no error at the top)
+ *   C  loadFinance shows the error in #fin-tbl again → red: “keyboard in forms, filter bar, large font” (no error at the top)
  *   D  catalog again without .filter-bar → red: “filters behind the button” (catalog: search and four fields)
  *   E  without the label .delbtn[data-key-hint]::before → red: “Delete deletes”; hover:none rule again without
  *      :not(:focus-visible) → red: same place (trash invisible)
  *   F  SET_SORTS without name_desc → red: “table of the sets” (not sorted descending); action buttons
  *      again without set names → red: same place
- *   G  acquisitionPrice() without the gift branch → red: “gift and minifigure count” (“0,00 €”)
+ *   G  acquisitionPrice() without the gift branch → red: “keyboard in forms, filter bar, large font” (“0,00 €”)
  *   H  the minifigure count again from /v2/minifigs?source=set → red: same place (detail 1, table 4)
  *   I  Brick .ntab back to 6px 2px → red: “Brick at 320 px” (tabs two lines); #app back to 16 px margin →
  *      red: same place (collection choice in two rows); .hint-close back in the flow → red: same place (× own line)
  *   K  .price-with-currency without flex-wrap → red: “large font: add set” (price field 95 px)
  *   L  without @container ovl → red: “large font: set detail” (250 px content)
- *   M  rb-hint visible offline again → red: “offline banner alone”
+ *   M  rb-hint visible offline again → red: “keyboard in forms, filter bar, large font”
  *   N  --chart-value back to var(--chart-new) → red: “value line in the color of the amounts” (hochglanz blue)
  *   O  focusIfDa() without el.focus() → red: “focus after undo” (stays on the heading)
- *   P  #tab-monitor .mon-buttons .btn without hyphens:manual → red: “cancel in one line” (42 > 33 px)
+ *   P  #tab-monitor .mon-buttons .btn without hyphens:manual → red: “keyboard in forms, filter bar, large font” (42 > 33 px)
  *   Q  (08.12.) the second button of the empty collection removed (set-cards.js) → red: “empty collection
  *      on the phone” (no import button of its own)
  *
@@ -200,11 +200,11 @@ async function entfDeletes(_t, a) {
   await b.evaluate(`document.getElementById('gs').focus(); true`);
   for (let i = 0; i < 12; i++) {
     await taste(b, 'Tab', 9);
-    if (await b.evaluate(`document.activeElement.matches('#gallery .sc')`)) break;
+    if (await b.evaluate(`document.activeElement.matches('#gallery .sc .tile-open')`)) break;
   }
-  await until(`document.activeElement.matches('#gallery .sc')`, 'Card reached with Tab', 5);
+  await until(`document.activeElement.matches('#gallery .sc .tile-open')`, 'Card reached with Tab', 5);
   const m =
-    await b.evaluate(`(() => { const d = document.activeElement.querySelector('.delbtn'), r = d.getBoundingClientRect();
+    await b.evaluate(`(() => { const d = document.activeElement.closest('.sc').querySelector('.delbtn'), r = d.getBoundingClientRect();
     return { width: r.width, deckend: getComputedStyle(d.parentElement).opacity, label: getComputedStyle(d, '::before').content }; })()`);
   assert.ok(m.width > 0 && m.deckend === '1', `Trash button invisible: ${JSON.stringify(m)}`);
   assert.equal(m.label, '"Entf löscht"');
@@ -408,7 +408,7 @@ async function language(_t, a) {
 async function undoFocus(_t, a) {
   const { b, until } = a;
   await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="75192-1"]')`, 'Sammlung');
-  await b.evaluate(`(() => { const k = document.querySelector('#gallery .sc[data-arg="75192-1"]'); k.focus();
+  await b.evaluate(`(() => { const k = document.querySelector('#gallery .sc[data-arg="75192-1"]'); k.querySelector('.tile-open').focus();
     k.querySelector('.delbtn').click(); return true; })()`);
   // Restorable: no question (js/deletion.js).
   await until(`!document.querySelector('#gallery .sc[data-arg="75192-1"]')`, 'deleted');
@@ -450,7 +450,7 @@ async function emptyCollection(_t, a, kid) {
         title: getComputedStyle(document.querySelector('#tab-gallery .ph h1')).opacity }; })()`);
     assert.equal(m.title, '0', 'Test data: title invisible on the phone');
     assert.match(m.text, /CSV-Datei.*BrickLink-XML/);
-    assert.match(m.button, /CSV.*BrickLink-XML/, 'no import button of its own in the empty state');
+    assert.equal(m.button, 'Importieren', 'no import button of its own in the empty state');
     await b.evaluate(`document.querySelector('#gallery .empty [data-click="importInto"]').click(); true`);
     await a.until(
       `document.querySelector('#tab-gallery details.import-menu').open`,

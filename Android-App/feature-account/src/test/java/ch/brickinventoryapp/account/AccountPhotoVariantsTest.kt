@@ -85,7 +85,9 @@ class AccountPhotoVariantsTest {
     }
 
     @Test fun storageLocations() = locationsPhoto("storage-locations", 1f)
+
     @Test fun storageLocationsDark() = locationsPhoto("storage-locations", 1f, dark = true)
+
     @Test fun locationsFont200() = locationsPhoto("storage-locations-font200", 2f)
 
     private fun locationsPhoto(name: String, font: Float, dark: Boolean = false) {
@@ -95,7 +97,13 @@ class AccountPhotoVariantsTest {
             {"location":"Keller","sets":3,"parts":12,"minifigs":2},{"location":"Regal Wohnzimmer","sets":1,"parts":0,"minifigs":0}]}"""
         // Load before showing: show() waits for the data before setContent.
         val vm = world.settings().also { it.loadOwnLocations() }
-        studio.show(name, dark = dark, font = font, ready = { vm.storageState.value.own.size == 3 && vm.storageState.value.occupancy != null }, condition = { vm.storageState.value }) {
+        studio.show(
+            name,
+            dark = dark,
+            font = font,
+            ready = { vm.storageState.value.own.size == 3 && vm.storageState.value.occupancy != null },
+            condition = { vm.storageState.value }
+        ) {
             LocationsRoute(vm, remember { SnackbarHostState() }, onBack = {})
         }
         studio.pause()
@@ -112,7 +120,9 @@ class AccountPhotoVariantsTest {
     }
 
     @Test fun csvImport() = csvImportPhoto(false, "phone")
+
     @Test fun csvImportDark() = csvImportPhoto(true, "phone")
+
     @Test fun csvImportTablet() = csvImportPhoto(false, "tablet")
 
     /** After an import: the counts, the refused rows by number and reason, and the file to fix them. */
@@ -125,8 +135,10 @@ class AccountPhotoVariantsTest {
         )
         val state = CsvUploadUiState(kind = CsvImportKind.SETS, outcome = CsvResultView(8, 4, 1, 3, failed))
         studio.show("csv-import-result") {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(Spacing.large),
-                verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).padding(Spacing.large),
+                verticalArrangement = Arrangement.spacedBy(Spacing.medium)
+            ) {
                 CsvImportCard(state, onFile = { _, _ -> }, onClose = {})
             }
         }
@@ -149,6 +161,7 @@ class AccountPhotoVariantsTest {
 
     /** de-CH: the deadline in the Swiss date form, not the English one the preview drew. */
     @Test fun trashPhone() = trashPhoto("phone")
+
     @Test fun trashTablet() = trashPhoto("tablet")
 
     @Test
@@ -164,6 +177,7 @@ class AccountPhotoVariantsTest {
     }
 
     @Test fun householdCode() = householdCodePhoto(false)
+
     @Test fun householdCodeDark() = householdCodePhoto(true)
 
     private fun householdCodePhoto(dark: Boolean) {
@@ -171,7 +185,12 @@ class AccountPhotoVariantsTest {
             "sub_accounts":[{"id":2,"username":"lena"}],"open_invites":0}"""
         world.paths.responses["/api/v2/settings/household/invite"] = """{"success":true,"code":"K7QF-2M9X","expires_in":86400}"""
         val vm = world.household().also { it.now = { FIXED_TIME } }.shown { it.householdState }
-        studio.show("household-code", dark = dark, ready = { vm.householdState.value.status != null }, condition = { vm.householdState.value }) {
+        studio.show(
+            "household-code",
+            dark = dark,
+            ready = { vm.householdState.value.status != null },
+            condition = { vm.householdState.value }
+        ) {
             HouseholdRoute(vm, remember { SnackbarHostState() }, onBack = {})
         }
         compose.onNodeWithText(ctx.getString(R.string.household_invite_create)).performScrollTo().performClick()
@@ -189,7 +208,14 @@ class AccountPhotoVariantsTest {
         accountResponses()
         val account = world.account()
         studio.show(name, dark = dark, device = device) {
-            AccountRoute(snackbarHostState = remember { SnackbarHostState() }, profile = account.profile, devices = account.devices, secondFactor = account.secondFactor, passkeys = account.passkeys, onBack = {})
+            AccountRoute(
+                snackbarHostState = remember { SnackbarHostState() },
+                profile = account.profile,
+                devices = account.devices,
+                secondFactor = account.secondFactor,
+                passkeys = account.passkeys,
+                onBack = {}
+            )
         }
         studio.pause()
         studio.photo(name, dark = dark, device = device)
@@ -207,7 +233,9 @@ class AccountPhotoVariantsTest {
     }
 
     @Test fun accountPhone() = accountPhoto(false, "phone")
+
     @Test fun accountTabletDark() = accountPhoto(true, "tablet")
+
     /** The new address waits for its link: the field shows the current one, below it the requested one. */
     @Test fun accountEmailPending() = accountPhoto(false, "phone", "account-email-pending", "brickfan.neu@example.org")
 
@@ -221,16 +249,25 @@ class AccountPhotoVariantsTest {
              "name":"Titanic","image_local":"/beispiel/set2.png","owns":false}]}"""
         val vm = world.settings()
         studio.show(name, dark = dark, device = device, font = font) {
-            PriceAlarmsRoute(vm = vm, imageLoader = images, serverUrl = "",
-                snackbarHostState = remember { SnackbarHostState() }, onSetClick = {}, onBack = {}, reportToggle = {})
+            PriceAlarmsRoute(
+                vm = vm,
+                imageLoader = images,
+                serverUrl = "",
+                snackbarHostState = remember { SnackbarHostState() },
+                onSetClick = {},
+                onBack = {},
+                reportToggle = {}
+            )
         }
         studio.pause()
         studio.photo(name, dark = dark, device = device)
     }
 
     @Test fun priceAlertsPhone() = priceAlertsPhoto(false, "phone")
+
     /** The triggered alert at 200 %: badge and last price wrap, no single character on its own. */
     @Test fun priceAlertsFont200() = priceAlertsPhoto(false, "phone", 2f, "price-alerts-font200")
+
     @Test fun priceAlertsTabletDark() = priceAlertsPhoto(true, "tablet")
 
     @Test
@@ -251,8 +288,16 @@ class AccountPhotoVariantsTest {
     @Test
     fun secondFactorCodes() {
         studio.show("second-factor-codes", dark = true) {
-            SecondFactorRequiredMask(SecondFactorUiState(active = true,
-                codes = listOf("a1b2-c3d4", "e5f6-g7h8", "i9j0-k1l2", "m3n4-o5p6")), {}, {}, {}, {})
+            SecondFactorRequiredMask(
+                SecondFactorUiState(
+                active = true,
+                codes = listOf("a1b2-c3d4", "e5f6-g7h8", "i9j0-k1l2", "m3n4-o5p6")
+            ),
+                {},
+                {},
+                {},
+                {}
+            )
         }
         studio.photo("second-factor-codes", dark = true)
     }
@@ -272,15 +317,30 @@ class AccountPhotoVariantsTest {
         override fun chooseDesign(own: Design?) = Unit
     }
 
-    private fun settingsPhoto(name: String, dark: Boolean, device: String, font: Float = 1f,
-                              language: String? = PhotoStudio.GERMAN) {
+    private fun settingsPhoto(
+        name: String,
+        dark: Boolean,
+        device: String,
+        font: Float = 1f,
+                              language: String? = PhotoStudio.GERMAN
+    ) {
         val vm = world.settings()
         studio.show(name, dark = dark, device = device, font = font, language = language) {
             SettingsScreen(
-                uiState = SettingsState(AppUiState(serverUrl = "https://brick.example.org"),
-                    "system", Design.CLASSIC, false, false, false, false,
-                    accountDesign = DesignChoice(Design.CLASSIC, Design.CLASSIC, null)),
-                actions = vm, appearance = noRendering, exits = noExits, scrollState = rememberScrollState(),
+                uiState = SettingsState(
+                    AppUiState(serverUrl = "https://brick.example.org"),
+                    "system",
+                    Design.CLASSIC,
+                    false,
+                    false,
+                    false,
+                    false,
+                    accountDesign = DesignChoice(Design.CLASSIC, Design.CLASSIC, null)
+                ),
+                actions = vm,
+                appearance = noRendering,
+                exits = noExits,
+                scrollState = rememberScrollState(),
             )
         }
         studio.pause()
@@ -288,8 +348,11 @@ class AccountPhotoVariantsTest {
     }
 
     @Test fun settingsPhone() = settingsPhoto("settings", false, "phone")
+
     @Test fun settingsTabletDark() = settingsPhoto("settings", true, "tablet")
+
     @Test fun settingsFont200() = settingsPhoto("settings-font200", false, "phone", font = 2f)
+
     @Test fun settingsEnglish() = settingsPhoto("settings-en", false, "phone", language = ENGLISH)
 
     /**
@@ -304,8 +367,15 @@ class AccountPhotoVariantsTest {
         val account = world.account()
         val full = level(name, font)
         studio.show(full, dark = dark, font = font) {
-            AccountRoute(snackbarHostState = remember { SnackbarHostState() }, profile = account.profile, devices = account.devices, secondFactor = account.secondFactor, passkeys = account.passkeys,
-                dataDeletion = { DeleteAllDataCard(running = false) {} }, onBack = {})
+            AccountRoute(
+                snackbarHostState = remember { SnackbarHostState() },
+                profile = account.profile,
+                devices = account.devices,
+                secondFactor = account.secondFactor,
+                passkeys = account.passkeys,
+                dataDeletion = { DeleteAllDataCard(running = false) {} },
+                onBack = {}
+            )
         }
         compose.onNodeWithText(ctx.getString(section)).performScrollTo()
         // The section title is drawn in capitals.
@@ -315,16 +385,56 @@ class AccountPhotoVariantsTest {
     }
 
     @Test fun accountDevicesLight() = accountSectionPhoto("account-devices", R.string.tokens_reload, false, 1f, R.string.data_delete_title)
+
     @Test fun accountDevicesDark() = accountSectionPhoto("account-devices", R.string.tokens_reload, true, 1f, R.string.data_delete_title)
-    @Test fun accountDevicesFont200() = accountSectionPhoto("account-devices", R.string.tokens_reload, false, 2f, R.string.data_delete_title)
+
+    @Test fun accountDevicesFont200() = accountSectionPhoto(
+        "account-devices",
+        R.string.tokens_reload,
+        false,
+        2f,
+        R.string.data_delete_title
+    )
+
     @Test fun accountSecondFactorLight() = accountSectionPhoto("account-second-factor", R.string.zf_title, false, 1f)
+
     @Test fun accountSecondFactorDark() = accountSectionPhoto("account-second-factor", R.string.zf_title, true, 1f)
+
     @Test fun accountSecondFactorFont200() = accountSectionPhoto("account-second-factor", R.string.zf_title, false, 2f)
-    @Test fun accountPasskeysLight() = accountSectionPhoto("account-passkeys", R.string.passkeys_add_in_web, false, 1f, R.string.tokens_title)
+
+    @Test fun accountPasskeysLight() = accountSectionPhoto(
+        "account-passkeys",
+        R.string.passkeys_add_in_web,
+        false,
+        1f,
+        R.string.tokens_title
+    )
+
     @Test fun accountPasskeysDark() = accountSectionPhoto("account-passkeys", R.string.passkeys_add_in_web, true, 1f, R.string.tokens_title)
-    @Test fun accountPasskeysFont200() = accountSectionPhoto("account-passkeys", R.string.passkeys_add_in_web, false, 2f, R.string.tokens_title)
-    @Test fun accountDangerZoneLight() = accountSectionPhoto("account-danger-zone", R.string.data_delete_button, false, 1f, R.string.account_delete_title)
-    @Test fun accountDangerZoneFont200() = accountSectionPhoto("account-danger-zone", R.string.data_delete_button, false, 2f, R.string.account_delete_title)
+
+    @Test fun accountPasskeysFont200() = accountSectionPhoto(
+        "account-passkeys",
+        R.string.passkeys_add_in_web,
+        false,
+        2f,
+        R.string.tokens_title
+    )
+
+    @Test fun accountDangerZoneLight() = accountSectionPhoto(
+        "account-danger-zone",
+        R.string.data_delete_button,
+        false,
+        1f,
+        R.string.account_delete_title
+    )
+
+    @Test fun accountDangerZoneFont200() = accountSectionPhoto(
+        "account-danger-zone",
+        R.string.data_delete_button,
+        false,
+        2f,
+        R.string.account_delete_title
+    )
 
     private fun locationsEmptyPhoto(dark: Boolean, font: Float) {
         val name = level("storage-locations-empty", font)
@@ -336,7 +446,9 @@ class AccountPhotoVariantsTest {
     }
 
     @Test fun locationsEmptyLight() = locationsEmptyPhoto(false, 1f)
+
     @Test fun locationsEmptyDark() = locationsEmptyPhoto(true, 1f)
+
     @Test fun locationsEmptyFont200() = locationsEmptyPhoto(false, 2f)
 
     private fun priceAlertsEmptyPhoto(dark: Boolean, font: Float) {
@@ -344,15 +456,24 @@ class AccountPhotoVariantsTest {
         world.paths.responses["/api/v2/alerts"] = """{"success":true,"alerts":[]}"""
         val vm = world.settings()
         studio.show(name, dark = dark, font = font) {
-            PriceAlarmsRoute(vm = vm, imageLoader = images, serverUrl = "",
-                snackbarHostState = remember { SnackbarHostState() }, onSetClick = {}, onBack = {}, reportToggle = {})
+            PriceAlarmsRoute(
+                vm = vm,
+                imageLoader = images,
+                serverUrl = "",
+                snackbarHostState = remember { SnackbarHostState() },
+                onSetClick = {},
+                onBack = {},
+                reportToggle = {}
+            )
         }
         studio.pause()
         studio.photo(name, dark = dark)
     }
 
     @Test fun priceAlertsEmptyLight() = priceAlertsEmptyPhoto(false, 1f)
+
     @Test fun priceAlertsEmptyDark() = priceAlertsEmptyPhoto(true, 1f)
+
     @Test fun priceAlertsEmptyFont200() = priceAlertsEmptyPhoto(false, 2f)
 
     /** A main account without linked accounts and without an open invitation. */
@@ -361,8 +482,13 @@ class AccountPhotoVariantsTest {
         world.paths.responses["/api/v2/settings/household"] = """{"success":true,"is_main":true,"currency":"CHF",
             "sub_accounts":[],"open_invites":0}"""
         val vm = world.household().shown { it.householdState }
-        studio.show(name, dark = dark, font = font, ready = { vm.householdState.value.status != null },
-            condition = { vm.householdState.value }) {
+        studio.show(
+            name,
+            dark = dark,
+            font = font,
+            ready = { vm.householdState.value.status != null },
+            condition = { vm.householdState.value }
+        ) {
             HouseholdRoute(vm, remember { SnackbarHostState() }, onBack = {})
         }
         studio.pause()
@@ -370,7 +496,9 @@ class AccountPhotoVariantsTest {
     }
 
     @Test fun householdEmptyLight() = householdEmptyPhoto(false, 1f)
+
     @Test fun householdEmptyDark() = householdEmptyPhoto(true, 1f)
+
     @Test fun householdEmptyFont200() = householdEmptyPhoto(false, 2f)
 
     private fun accountErrorPhoto(dark: Boolean, font: Float) {
@@ -379,14 +507,23 @@ class AccountPhotoVariantsTest {
         world.paths.codes["/api/v2/auth/profile"] = 500
         val account = world.account()
         studio.show(name, dark = dark, font = font) {
-            AccountRoute(snackbarHostState = remember { SnackbarHostState() }, profile = account.profile, devices = account.devices, secondFactor = account.secondFactor, passkeys = account.passkeys, onBack = {})
+            AccountRoute(
+                snackbarHostState = remember { SnackbarHostState() },
+                profile = account.profile,
+                devices = account.devices,
+                secondFactor = account.secondFactor,
+                passkeys = account.passkeys,
+                onBack = {}
+            )
         }
         studio.pause()
         studio.photo(name, dark = dark)
     }
 
     @Test fun accountErrorLight() = accountErrorPhoto(false, 1f)
+
     @Test fun accountErrorDark() = accountErrorPhoto(true, 1f)
+
     @Test fun accountErrorFont200() = accountErrorPhoto(false, 2f)
 
     private companion object {

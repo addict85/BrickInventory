@@ -31,7 +31,10 @@ class FilterCountTest {
     @Test
     fun `without deviation no number is shown`() {
         assertEquals(0, FilterCount.gallery(household, ScopeFilter.ALL, locations, "", ""))
-        assertEquals(0, FilterCount.parts(household, ScopeFilter.ALL, locations, "", SparePartChoice.ALL, ColorPicker.All, CategoryChoice.All))
+        assertEquals(
+            0,
+            FilterCount.parts(household, ScopeFilter.ALL, locations, "", SparePartChoice.ALL, ColorPicker.All, CategoryChoice.All)
+        )
     }
 
     @Test
@@ -56,7 +59,29 @@ class FilterCountTest {
 
     @Test
     fun `for the parts spare parts, color and category count`() {
-        assertEquals(3, FilterCount.parts(household, ScopeFilter.ALL, locations, "", SparePartChoice.WITHOUT, ColorPicker.Color("Red"), CategoryChoice.Category("Bricks")))
-        assertEquals(5, FilterCount.parts(household, "own", locations, "Keller", SparePartChoice.ONLY, ColorPicker.Color("Red"), CategoryChoice.Category("Bricks")))
+        assertEquals(
+            3,
+            FilterCount.parts(
+                household,
+                ScopeFilter.ALL,
+                locations,
+                "",
+                SparePartChoice.WITHOUT,
+                ColorPicker.Color("Red"),
+                CategoryChoice.Category("Bricks")
+            )
+        )
+        assertEquals(
+            5,
+            FilterCount.parts(
+                household,
+                "own",
+                locations,
+                "Keller",
+                SparePartChoice.ONLY,
+                ColorPicker.Color("Red"),
+                CategoryChoice.Category("Bricks")
+            )
+        )
     }
 }

@@ -58,8 +58,11 @@ internal class JobStore(
             if (parts.size != 5 || parts[0] != VERSION || parts[1].isBlank() || parts[2].isBlank()) return null
             val pin = parts[3].ifEmpty { null }
             // Without origin as with jobs of older versions: the server's (default value).
-            return if (parts[4].isEmpty()) RedemptionJob(parts[1], parts[2], pin)
-                else RedemptionJob(parts[1], parts[2], pin, parts[4])
+            return if (parts[4].isEmpty()) {
+                RedemptionJob(parts[1], parts[2], pin)
+            } else {
+                RedemptionJob(parts[1], parts[2], pin, parts[4])
+            }
         }
     }
 }

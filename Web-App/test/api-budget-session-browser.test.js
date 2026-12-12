@@ -108,7 +108,7 @@ test('the request budget in a browsing session', { timeout: 420_000 }, async t =
   });
   for (const i of [0, 3])
     await at('set detail', async () => {
-      const card = `document.querySelectorAll('#gallery [data-click="openModal"]')[${i}]`;
+      const card = `document.querySelectorAll('#gallery .sc[data-click="openModal"]')[${i}]`;
       await ev('window.scrollTo(0, 0)');
       await until(`!!${card}`, `gallery card ${i}`);
       await ev(`${card}.click()`);

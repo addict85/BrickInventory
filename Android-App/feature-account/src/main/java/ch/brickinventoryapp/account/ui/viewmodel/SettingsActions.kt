@@ -15,6 +15,7 @@ public interface SettingsActions {
     public fun changeAlarmThreshold(setNumber: String, condition: Condition, direction: AlarmDirection, threshold: Money)
     public fun setAlarmThreshold(setNumber: String, condition: Condition, direction: AlarmDirection, raw: String)
     public fun deleteAlarm(setNumber: String, condition: Condition)
+
     /** Create an alert as in the web app: set number, condition, direction and threshold (raw). */
     public fun createAlarm(setNumber: String, condition: Condition, direction: AlarmDirection, raw: String)
     public fun loadOwnLocations()
@@ -22,6 +23,7 @@ public interface SettingsActions {
     public fun renameLocation(id: Int, name: String)
     public fun switchLocationDefault(id: Int, isDefault: Boolean)
     public fun deleteLocation(id: Int)
+
     /** Delete with "Undo"; without a page that offers it, delete right away. */
     public fun locationDeleteReserve(location: LocationEntryView): Unit = deleteLocation(location.id)
 }

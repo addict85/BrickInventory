@@ -17,6 +17,10 @@ import ch.brickinventoryapp.ui.util.LocalSdkLevel
 @Composable
 public fun SecretCopyWarning(modifier: Modifier = Modifier) {
     if (secretCopyable(LocalSdkLevel.current)) return
-    Text(stringResource(R.string.secret_copy_warning), modifier,
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(
+        stringResource(R.string.secret_copy_warning),
+        modifier,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }

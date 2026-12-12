@@ -24,10 +24,22 @@ internal class CreateWithStore @Inject constructor(
     private val api: SetsApi,
 ) : SetCreator {
     override fun create(
-        setNumber: String, quantity: Int, purchasePrice: Money?,
-        condition: Condition?, ownerUserId: Int?, storage: String?,
-    ): Flow<SetCreateStep> = create(EntryRequest(setNumber = setNumber, quantity = quantity,
-        purchasePrice = purchasePrice, condition = condition, owner = ownerUserId, storageLocation = storage))
+        setNumber: String,
+        quantity: Int,
+        purchasePrice: Money?,
+        condition: Condition?,
+        ownerUserId: Int?,
+        storage: String?,
+    ): Flow<SetCreateStep> = create(
+        EntryRequest(
+        setNumber = setNumber,
+        quantity = quantity,
+        purchasePrice = purchasePrice,
+        condition = condition,
+        owner = ownerUserId,
+        storageLocation = storage
+    )
+    )
 
     override fun create(wish: EntryRequest): Flow<SetCreateStep> = flow {
         val setNumber = wish.setNumber
@@ -39,8 +51,11 @@ internal class CreateWithStore @Inject constructor(
                 // The stream has already supplemented the set: its server row carries name and image,
                 // the bare local row only the number until the gallery reload ends.
                 val row = api.galleryRow(number)
-                if (row != null) store.adoptGalleryRow(row, before, replaces = setNumber)
-                else store.applyChange(Editing.RecordSet(wish.copy(setNumber = number)), before)
+                if (row != null) {
+                    store.adoptGalleryRow(row, before, replaces = setNumber)
+                } else {
+                    store.applyChange(Editing.RecordSet(wish.copy(setNumber = number)), before)
+                }
             }
             emit(s)
         }

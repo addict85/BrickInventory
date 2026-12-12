@@ -99,7 +99,10 @@ internal fun QrSuggestionDialog(
                 val fp = suggestion.fingerprint
                 if (fp != null) QrPin(fp, previous, type)
                 if (type && fp != null) {
-                    QrFingerprintInput(input, finding, changed = previous != null) { input = it; finding = null }
+                    QrFingerprintInput(input, finding, changed = previous != null) {
+                        input = it
+                    finding = null
+                    }
                 }
                 if (qrLocked) ErrorMessage(stringResource(R.string.setup_qr_plaintext_declined), style = LocalTextStyle.current)
             }
@@ -114,8 +117,10 @@ internal fun QrSuggestionDialog(
                     onAdopt(input.takeIf { type })
                 }
             }) {
-                Text(stringResource(if (previous != null) R.string.setup_qr_pin_adopt else R.string.setup_qr_adopt),
-                    color = if (previous != null) MaterialTheme.colorScheme.error else Color.Unspecified)
+                Text(
+                    stringResource(if (previous != null) R.string.setup_qr_pin_adopt else R.string.setup_qr_adopt),
+                    color = if (previous != null) MaterialTheme.colorScheme.error else Color.Unspecified
+                )
             }
         },
         dismissButton = {
@@ -129,18 +134,36 @@ internal fun QrSuggestionDialog(
  * or with a line break would otherwise show a name that is not the destination.
  */
 @Composable
-private fun QrTarget(suggestion: QrLoginPayload, currentUrl: String, addresses: AddressRules, confirmed: Boolean,
-                     onConfirmed: (Boolean) -> Unit) {
+private fun QrTarget(
+    suggestion: QrLoginPayload,
+    currentUrl: String,
+    addresses: AddressRules,
+    confirmed: Boolean,
+                     onConfirmed: (Boolean) -> Unit
+) {
     val view = remember(suggestion) { addresses.view(suggestion.url) }
     val sofarHost = remember(suggestion, currentUrl) { qrSwitchesServer(currentUrl, suggestion.url, addresses) }
     Text(stringResource(R.string.setup_qr_target))
     if (view != null) {
-        Text(view.host, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold,
-            style = MaterialTheme.typography.titleMedium)
-        Text(view.address, fontFamily = FontFamily.Monospace,
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (view.international) Text(stringResource(R.string.setup_qr_international),
-            color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        Text(
+            view.host,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleMedium
+        )
+        Text(
+            view.address,
+            fontFamily = FontFamily.Monospace,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (view.international) {
+            Text(
+            stringResource(R.string.setup_qr_international),
+            color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall
+        )
+        }
         Row(
             Modifier.fillMaxWidth().toggleable(confirmed, role = Role.Checkbox, onValueChange = onConfirmed),
             verticalAlignment = Alignment.CenterVertically,
@@ -150,8 +173,12 @@ private fun QrTarget(suggestion: QrLoginPayload, currentUrl: String, addresses: 
         }
     }
     Text(stringResource(R.string.setup_qr_hint))
-    if (sofarHost != null) Text(stringResource(R.string.setup_qr_other_server, sofarHost),
-        color = MaterialTheme.colorScheme.error)
+    if (sofarHost != null) {
+        Text(
+        stringResource(R.string.setup_qr_other_server, sofarHost),
+        color = MaterialTheme.colorScheme.error
+    )
+    }
 }
 
 /** The code's key: against the remembered one if it changed, otherwise its start and why it counts. */
@@ -160,21 +187,35 @@ private fun QrPin(fp: String, previous: String?, type: Boolean) {
     if (previous != null) {
         Text(stringResource(R.string.setup_qr_pin_changed), color = MaterialTheme.colorScheme.error)
         Text(stringResource(R.string.cert_previous), style = MaterialTheme.typography.labelMedium)
-        Text(fingerprintReadable(previous), fontFamily = FontFamily.Monospace,
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            fingerprintReadable(previous),
+            fontFamily = FontFamily.Monospace,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         // Like CertificateDialog: the code itself names the new value, it is typed off
         // from the web app; only its start stands here.
         Text(stringResource(R.string.cert_starts_with), style = MaterialTheme.typography.labelMedium)
-        Text(fingerprintStart(fp), fontFamily = FontFamily.Monospace,
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        Text(
+            fingerprintStart(fp),
+            fontFamily = FontFamily.Monospace,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error
+        )
     } else {
         // First setup: without typing it off, only a system root applies; a code
         // from someone else could just as well name its own key.
-        Text(stringResource(if (type) R.string.setup_qr_pin_type else R.string.setup_qr_pin),
-            color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        Text(
+            stringResource(if (type) R.string.setup_qr_pin_type else R.string.setup_qr_pin),
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall
+        )
         Text(stringResource(R.string.cert_starts_with), style = MaterialTheme.typography.labelMedium)
-        Text(fingerprintStart(fp), fontFamily = FontFamily.Monospace,
-            style = MaterialTheme.typography.bodySmall)
+        Text(
+            fingerprintStart(fp),
+            fontFamily = FontFamily.Monospace,
+            style = MaterialTheme.typography.bodySmall
+        )
     }
 }
 
@@ -248,7 +289,10 @@ private fun QrScannerScreen(
                 QrCameraPreview(
                     frozen = frozen,
                     onQrFound = { value ->
-                        if (!frozen) { frozen = true; onResult(value) }
+                        if (!frozen) {
+                            frozen = true
+                        onResult(value)
+                        }
                     }
                 )
                 // Frame and hint in the shared overlay — see
@@ -260,15 +304,21 @@ private fun QrScannerScreen(
                         Modifier
                             .fillMaxWidth(0.75f)
                             .aspectRatio(1f)
-                            .border(2.dp,
+                            .border(
+                                2.dp,
                                 if (frozen) LocalStatusColors.current.success else MaterialTheme.colorScheme.primary,
-                                Shapes.field)
+                                Shapes.field
+                            )
                     )
                 }
             }
             else -> {
-                CameraPermissionHint(purpose, typeIn, onDismiss,
-                    cameraPermission.permanentDenied) { cameraPermission.allow() }
+                CameraPermissionHint(
+                    purpose,
+                    typeIn,
+                    onDismiss,
+                    cameraPermission.permanentDenied
+                ) { cameraPermission.allow() }
             }
         }
         WithTooltip(stringResource(R.string.scanner_close), Modifier.align(Alignment.TopEnd)) {
@@ -313,9 +363,15 @@ internal fun QrCameraPreview(frozen: Boolean, onQrFound: (String) -> Unit) {
         imageAnalyse(1280, 720)
             .also { analysis ->
                 analysis.setAnalyzer(executor) { imageProxy ->
-                    if (frozen) { imageProxy.close(); return@setAnalyzer }
+                    if (frozen) {
+                        imageProxy.close()
+                    return@setAnalyzer
+                    }
                     val mediaImage = imageProxy.image
-                    if (mediaImage == null) { imageProxy.close(); return@setAnalyzer }
+                    if (mediaImage == null) {
+                        imageProxy.close()
+                    return@setAnalyzer
+                    }
                     val image = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
                     scanner.process(image)
                         .addOnSuccessListener { codes ->

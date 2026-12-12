@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import ch.brickinventoryapp.data.testing.PathServer
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testHouseholdRepository
+import ch.brickinventoryapp.data.testing.testManagementRepository
 import ch.brickinventoryapp.data.testing.testPartsRepository
 import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.dataapi.session.LoginStore
@@ -11,6 +12,7 @@ import ch.brickinventoryapp.login.ui.LoginForm
 import ch.brickinventoryapp.login.ui.PasskeyQuery
 import ch.brickinventoryapp.login.ui.PasskeyResult
 import ch.brickinventoryapp.login.ui.QrAccount
+import ch.brickinventoryapp.login.ui.SetupCheck
 import ch.brickinventoryapp.login.ui.viewmodel.LoginSession
 import ch.brickinventoryapp.login.ui.viewmodel.LoginViewModel
 import ch.brickinventoryapp.login.ui.viewmodel.QrPinRules
@@ -42,6 +44,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.net.ConnectException
 import java.util.Base64
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
@@ -123,6 +126,11 @@ import java.util.concurrent.ConcurrentHashMap
  *   AH afterCertificateQuestion() without `confirmByLeaf` → red “the server key from the QR code
  *      answers the first contact …”; confirmByLeaf adopting without the comparison → red “a QR
  *      code naming a different server key …” (run locally, seen red)
+ *   AI checkServerUrl() saving without asking (straight to saveServerUrl) → red “Next saves only an
+ *      address where a BrickInventory Manager answers …” (seen red)
+ *   AJ asSetupCheck() without the transient branch → red “an unreachable address can be saved anyway …”
+ *      (Failed instead of NotFound; seen red)
+ *   AK PasswordSignIn back to failed(r) for every failure → red “a 404 at sign-in says …” (seen red)
  *
  * Counter-checks, measured red as patches (patch since removed):
  *   qr-first-contact-without-retry  after the yes to the first contact the QR sign-in is not repeated
@@ -138,12 +146,16 @@ class LoginViewModelTest {
     private class Store(var url: String = "https://server") : LoginStore {
         val log = Collections.synchronizedList(mutableListOf<String>())
         override suspend fun serverUrlNow() = url
-        override suspend fun saveServerUrl(url: String) { this.url = url; log += "url:$url" }
+        override suspend fun saveServerUrl(url: String) {
+            this.url = url
+        log += "url:$url"
+        }
         override suspend fun saveAuthToken(token: String) { log += "token:$token" }
         override suspend fun saveUsername(name: String) { log += "name:$name" }
         val pins = ConcurrentHashMap<String, String>()
         override fun rememberPin(key: String, fingerprint: String) {
-            pins[key] = fingerprint; log += "pin:$key=$fingerprint"
+            pins[key] = fingerprint
+            log += "pin:$key=$fingerprint"
         }
         override fun rememberedPin(key: String): String? = pins[key]
         override fun holdBefore(key: String, fingerprint: String) { log += "vor:$key=$fingerprint" }
@@ -162,12 +174,22 @@ class LoginViewModelTest {
         val viewStore = object : FilterStore by StorageStore() {
             override suspend fun forgetAll() { store.log += "filter-leer" }
         }
-        val viewport = ScopeService(viewStore,
+        val viewport = ScopeService(
+            viewStore,
             testHouseholdRepository(t.api),
-            testPartsRepository(t.api))
+            testPartsRepository(t.api)
+        )
         val logout = SessionFake { store.log += "abmelden" }
-        return t.track(LoginViewModel(LoginSession(t.session, viewport, store, logout, NetworkAddressRules),
-            QrPinRules(store, { it in roots }, NetworkAddressRules, question), testAccountRepository(t.api), t.hints, saved))
+        return t.track(
+            LoginViewModel(
+                LoginSession(t.session, viewport, store, logout, NetworkAddressRules),
+            QrPinRules(store, { it in roots }, NetworkAddressRules, question),
+                testAccountRepository(t.api),
+                t.hints,
+                saved,
+            testManagementRepository(t.api)
+            )
+        )
     }
 
     @Before
@@ -314,9 +336,11 @@ class LoginViewModelTest {
         assertTrue("signed in", t.session.state.value.isLoggedIn && store.log.any { it.startsWith("vergiss:") })
         val p = store.log.toList()
         assertEquals("vor:brick.example.org:443=$fp", p.first())
-        assertTrue("Remembered after the address, before the token: $p",
+        assertTrue(
+            "Remembered after the address, before the token: $p",
             p.indexOf("url:https://brick.example.org") < p.indexOf("pin:brick.example.org:443=$fp") &&
-                p.indexOf("pin:brick.example.org:443=$fp") < p.indexOf("token:abc"))
+                p.indexOf("pin:brick.example.org:443=$fp") < p.indexOf("token:abc")
+        )
         assertEquals(fp, store.pins["brick.example.org:443"])
     }
 
@@ -330,8 +354,10 @@ class LoginViewModelTest {
         assertTrue("signed in", t.session.state.value.isLoggedIn && store.log.any { it.startsWith("vergiss:") })
         val p = store.log.toList()
         val held = p.indexOf("leaf:brick.example.org:443=$fpOld")
-        assertTrue("held before the first request goes to the address: $p",
-            held >= 0 && held < p.indexOf("url:https://brick.example.org"))
+        assertTrue(
+            "held before the first request goes to the address: $p",
+            held >= 0 && held < p.indexOf("url:https://brick.example.org")
+        )
         assertTrue("forgotten at the end: $p", p.indexOf("vergiss:brick.example.org:443") > held)
         assertTrue("the server key is no pin: $p", p.none { it.startsWith("pin:") })
     }
@@ -346,7 +372,9 @@ class LoginViewModelTest {
                 first = false
                 question.report(CertificateUnresolved("brick.example.org:443", fp, CertificateUnresolved.Kind.FIRST_CONTACT, sheet = sheet))
                 503 to """{"success":false}"""
-            } else null
+            } else {
+                null
+            }
         }
     }
 
@@ -435,22 +463,38 @@ class LoginViewModelTest {
         assertEquals(fpOld, store.pins["brick.example.org:443"])
 
         // A tap with a wrongly typed-off value is just as insufficient.
-        vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
-            pinSwitchInput = "09:09:09:09:09:09:09:09:09:09:09:09:09:09:09:09")
+        vm.qr.loginWithQrToken(
+            "https://brick.example.org/",
+            "bim:x",
+            fingerprint = fp,
+            pinSwitchInput = "09:09:09:09:09:09:09:09:09:09:09:09:09:09:09:09"
+        )
         assertEquals("t${R.string.setup_qr_pin_switch_declined}", vm.loginState.value.login.errorMessage.text)
         assertTrue("Copied wrongly: nothing", paths.requestsTo("qr-login").isEmpty())
 
         // 16 characters (64 bits) are no longer enough.
-        vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
-            pinSwitchInput = "07:07:07:07:07:07:07:07")
+        vm.qr.loginWithQrToken(
+            "https://brick.example.org/",
+            "bim:x",
+            fingerprint = fp,
+            pinSwitchInput = "07:07:07:07:07:07:07:07"
+        )
         assertEquals("t${R.string.setup_qr_pin_switch_declined}", vm.loginState.value.login.errorMessage.text)
-        vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
-            pinSwitchInput = "07:07:07:07:07:07:07:07:07:07:07:07")
+        vm.qr.loginWithQrToken(
+            "https://brick.example.org/",
+            "bim:x",
+            fingerprint = fp,
+            pinSwitchInput = "07:07:07:07:07:07:07:07:07:07:07:07"
+        )
         assertTrue("24 characters (96 bits) neither", paths.requestsTo("qr-login").isEmpty())
 
         // The last 32 hex characters of the new fingerprint, as typed off from the web app.
-        vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
-            pinSwitchInput = "07:07:07:07:07:07:07:07:07:07:07:07:07:07:07:07")
+        vm.qr.loginWithQrToken(
+            "https://brick.example.org/",
+            "bim:x",
+            fingerprint = fp,
+            pinSwitchInput = "07:07:07:07:07:07:07:07:07:07:07:07:07:07:07:07"
+        )
         vm.qr.decideQrAccount(true)
         assertTrue("signed in", t.session.state.value.isLoggedIn)
         assertEquals("After confirmation and sign-in the new one applies", fp, store.pins["brick.example.org:443"])
@@ -470,12 +514,20 @@ class LoginViewModelTest {
         assertTrue("A tap is not enough: ${store.log}", store.log.isEmpty())
         assertTrue(paths.requestsTo("qr-login").isEmpty())
 
-        vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
-            pinSwitchInput = "09:09:09:09:09:09:09:09:09:09:09:09:09:09:09:09")
+        vm.qr.loginWithQrToken(
+            "https://brick.example.org/",
+            "bim:x",
+            fingerprint = fp,
+            pinSwitchInput = "09:09:09:09:09:09:09:09:09:09:09:09:09:09:09:09"
+        )
         assertTrue("Copied wrongly: nothing", paths.requestsTo("qr-login").isEmpty())
 
-        vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", fingerprint = fp,
-            pinSwitchInput = "07:07:07:07:07:07:07:07:07:07:07:07:07:07:07:07")
+        vm.qr.loginWithQrToken(
+            "https://brick.example.org/",
+            "bim:x",
+            fingerprint = fp,
+            pinSwitchInput = "07:07:07:07:07:07:07:07:07:07:07:07:07:07:07:07"
+        )
         vm.qr.decideQrAccount(true)
         assertTrue("signed in", t.session.state.value.isLoggedIn)
         assertEquals(fp, store.pins["brick.example.org:443"])
@@ -532,8 +584,11 @@ class LoginViewModelTest {
         assertFalse(vm.saveServerUrl("http://nas:3000"))
         assertTrue(vm.saveServerUrl("brick.example.org"))
         assertTrue("stored", store.log.any { it.startsWith("url:") })
-        assertEquals("The rejected address does not sign out and lands nowhere",
-            listOf("abmelden", "url:https://brick.example.org"), store.log.toList())
+        assertEquals(
+            "The rejected address does not sign out and lands nowhere",
+            listOf("abmelden", "url:https://brick.example.org"),
+            store.log.toList()
+        )
     }
 
     @Test
@@ -546,6 +601,43 @@ class LoginViewModelTest {
         assertTrue("Nothing saved: ${store.log}", store.log.isEmpty())
         assertTrue("The code did not go out", paths.requestsTo("qr-login").isEmpty())
         assertFalse(t.session.state.value.isLoggedIn)
+    }
+
+    @Test
+    fun `Next saves only an address where a BrickInventory Manager answers, asked as pairing target`() {
+        val vm = vm()
+        vm.checkServerUrl("brick.example.org")
+        assertEquals("the test server answers 404", SetupCheck.NotBrickInventory, vm.loginState.value.setup)
+        assertEquals("asked as pairing target, nothing saved", listOf("ziel:https://brick.example.org", "ziel:null"), store.log.toList())
+
+        paths.responses["/api/v2/startup-status"] = """{"ready":true,"step_parts":[],"progress":0,"total":0,"sub":null}"""
+        vm.checkServerUrl("brick.example.org")
+        assertEquals(SetupCheck.Saved, vm.loginState.value.setup)
+        assertEquals("url:https://brick.example.org", store.log.last { it.startsWith("url:") })
+        vm.setupSeen()
+        assertEquals(SetupCheck.Idle, vm.loginState.value.setup)
+    }
+
+    @Test
+    fun `an unreachable address can be saved anyway, once the user saw it`() {
+        paths.priority = { _, path -> if (path.startsWith("/api/v2/startup-status")) throw ConnectException("kein Netz") else null }
+        val vm = vm()
+        vm.checkServerUrl("brick.example.org")
+        // Retrofit rethrows a transport error via Dispatchers.Default: the answer arrives off the test clock.
+        val until = System.currentTimeMillis() + 5_000
+        while (vm.loginState.value.setup == SetupCheck.Running && System.currentTimeMillis() < until) Thread.sleep(10)
+        assertEquals("a typo or no network: not a server problem", SetupCheck.NotFound, vm.loginState.value.setup)
+        assertFalse("nothing saved yet", store.log.any { it.startsWith("url:") })
+        assertTrue(vm.saveServerUrl("brick.example.org"))
+        assertEquals(SetupCheck.Saved, vm.loginState.value.setup)
+        assertTrue(store.log.contains("url:https://brick.example.org"))
+    }
+
+    @Test
+    fun `a 404 at sign-in says that no BrickInventory Manager runs at the address`() {
+        val vm = vm()
+        vm.password.login("brickfan", "geheim")
+        assertEquals("t${R.string.setup_not_brickinventory}", vm.loginState.value.login.errorMessage.text)
     }
 
     @Test
@@ -584,8 +676,11 @@ class LoginViewModelTest {
 
         vm.qr.decideQrAccount(true)
         val p = store.log.toList()
-        assertEquals("First end the pairing, then sign out, then the new address: $p",
-            listOf("ziel:https://neu.example", "ziel:null", "abmelden", "url:https://neu.example"), p.take(4))
+        assertEquals(
+            "First end the pairing, then sign out, then the new address: $p",
+            listOf("ziel:https://neu.example", "ziel:null", "abmelden", "url:https://neu.example"),
+            p.take(4)
+        )
         assertTrue("The address before the new token: $p", p.indexOf("url:https://neu.example") < p.indexOf("token:neu"))
     }
 
@@ -598,8 +693,11 @@ class LoginViewModelTest {
         val vm = vm()
         vm.qr.loginWithQrToken("https://neu.example", "einmalig")
         vm.qr.decideQrAccount(false)
-        assertEquals("Not signed out, no new address, no token",
-            listOf("ziel:https://neu.example", "ziel:null"), store.log.toList())
+        assertEquals(
+            "Not signed out, no new address, no token",
+            listOf("ziel:https://neu.example", "ziel:null"),
+            store.log.toList()
+        )
         assertEquals("https://server", store.url)
         assertTrue(t.session.state.value.isLoggedIn)
         assertFalse(vm.loginState.value.login.running)
@@ -652,8 +750,10 @@ class LoginViewModelTest {
         assertEquals(1, paths.requestsTo("qr-login/discard").size)
         assertEquals("""{"pickup":"h"}""", paths.bodyBytes.last())
         assertEquals("Only the preview was fetched", 1, paths.requestsTo("qr-login/collect").size)
-        assertTrue("No token, no pin, no address: ${store.log}",
-            store.log.none { it.startsWith("token:") || it.startsWith("pin:") || it.startsWith("url:") })
+        assertTrue(
+            "No token, no pin, no address: ${store.log}",
+            store.log.none { it.startsWith("token:") || it.startsWith("pin:") || it.startsWith("url:") }
+        )
         assertEquals("vergiss:brick.example.org:443", store.log.last())
         assertFalse(t.session.state.value.isLoggedIn)
         assertNull(vm.loginState.value.qrAccount)
@@ -663,7 +763,10 @@ class LoginViewModelTest {
     /** Records which options arrived, and answers with [outcome]. */
     private class FakePasskey(val outcome: PasskeyResult) : PasskeyQuery {
         val options = mutableListOf<String>()
-        override suspend fun fetch(optionsJson: String): PasskeyResult { options += optionsJson; return outcome }
+        override suspend fun fetch(optionsJson: String): PasskeyResult {
+            options += optionsJson
+        return outcome
+        }
     }
 
     private val passkeyResponse = PasskeyResult.Response("""{"id":"pk1","response":{"clientDataJSON":"cd"}}""")
@@ -798,7 +901,10 @@ class LoginViewModelTest {
     @Test
     fun `if the address changes during the passkey dialog, the response goes nowhere`() {
         foreignOptions("brick.example.org")
-        val switch = PasskeyQuery { store.url = "https://anders.example"; passkeyResponse }
+        val switch = PasskeyQuery {
+            store.url = "https://anders.example"
+        passkeyResponse
+        }
         val vm = vm()
         vm.password.loginPasskey(switch)
         assertTrue("rejected", vm.loginState.value.login.errorMessage != null)

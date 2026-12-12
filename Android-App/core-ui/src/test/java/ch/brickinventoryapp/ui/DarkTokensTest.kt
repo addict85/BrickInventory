@@ -65,8 +65,12 @@ class DarkTokensTest {
         for (d in DarkTokens.designs.keys) {
             val r = darkRoles(checkNotNull(Design.from(d)))
             // surfaceContainerHighest sits ten percent toward onSurface; s300 is lighter.
-            for ((name, surface) in mapOf("surface" to r.surface, "background" to r.background,
-                    "surfaceVariant" to r.surfaceVariant, "s300" to argb(DarkTokens.basis.getValue("s300")))) {
+            for ((name, surface) in mapOf(
+                "surface" to r.surface,
+                "background" to r.background,
+                    "surfaceVariant" to r.surfaceVariant,
+                "s300" to argb(DarkTokens.basis.getValue("s300"))
+            )) {
                 if (k(r.outline, surface) < Contrast.FRAME) error += "$d.outline/$name"
             }
             if (k(r.outlineVariant, r.surface) >= k(r.outline, r.surface)) error += "$d.outlineVariant"
@@ -91,8 +95,10 @@ class DarkTokensTest {
     fun `the stone decoration becomes dark in the dark`() {
         val d = darkBrickDecor()
         assertEquals(argb(darkToken(Design.BRICK, "b400")!!), d.studs)
-        assertTrue("the studs are darker in the dark than in light (SlateBlueStud, --b400 of brick)",
-            Contrast.luminance(d.studs.toInt()) < Contrast.luminance(SlateBlueStud.toArgb()))
+        assertTrue(
+            "the studs are darker in the dark than in light (SlateBlueStud, --b400 of brick)",
+            Contrast.luminance(d.studs.toInt()) < Contrast.luminance(SlateBlueStud.toArgb())
+        )
         val card = darkRoles(Design.BRICK).surface
         assertTrue("the studs stand out from the card", k(d.studs, card) >= Contrast.FRAME)
         assertTrue("text on the slate tile readable", k(d.onSlate, d.slate) >= 4.5)
@@ -114,8 +120,10 @@ class DarkTokensTest {
             val r = darkRoles(checkNotNull(Design.from(design)))
             val second = hsb(r.secondaryContainer)
             val spacing = kotlin.math.abs(second[0] * 360f - hsb(r.primary)[0] * 360f).let { minOf(it, 360f - it) }
-            assertTrue("$design dark: secondary surface %.0f° next to the main color".format(spacing),
-                second[1] < 0.35f || spacing < 30f)
+            assertTrue(
+                "$design dark: secondary surface %.0f° next to the main color".format(spacing),
+                second[1] < 0.35f || spacing < 30f
+            )
             assertTrue("$design readable", k(r.onSecondaryContainer, r.secondaryContainer) >= 4.5)
         }
     }

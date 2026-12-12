@@ -32,20 +32,30 @@ import org.robolectric.annotation.Config
 class AppTextsTest {
 
     private val ctx: Context = ApplicationProvider.getApplicationContext()
-    private val texts = AppTexts(object : TextSource {
+    private val texts = AppTexts(
+        object : TextSource {
         override fun text(id: Int, vararg args: Any?) = ctx.getString(id, *args)
         override fun quantity(id: Int, count: Int, vararg args: Any?) = ctx.resources.getQuantityString(id, count, *args)
-    }, object : LoginState {
+    },
+        object : LoginState {
         override val authTokenState: StateFlow<String?> = MutableStateFlow("token")
-    })
+    }
+    )
 
     @Test
     fun `the server's sentence takes precedence over any own one`() {
         val sentence = "Für dieses Datum gibt es schon einen Kaufpreis"
         assertEquals(sentence, texts.message(Outcome.Failure.Server(409, sentence)))
-        assertEquals("also on 401", "Benutzername oder Passwort falsch",
-            texts.message(Outcome.Failure.Rejected("Benutzername oder Passwort falsch")))
-        assertEquals("also with an error code", sentence, texts.message(Outcome.Failure.Server(429, sentence, ErrorCode.TOO_MANY_CONNECTIONS)))
+        assertEquals(
+            "also on 401",
+            "Benutzername oder Passwort falsch",
+            texts.message(Outcome.Failure.Rejected("Benutzername oder Passwort falsch"))
+        )
+        assertEquals(
+            "also with an error code",
+            sentence,
+            texts.message(Outcome.Failure.Server(429, sentence, ErrorCode.TOO_MANY_CONNECTIONS))
+        )
 
         val own = texts.message(Outcome.Failure.Server(500))
         assertTrue("without a sentence from the server none is shown", own.isNotBlank())

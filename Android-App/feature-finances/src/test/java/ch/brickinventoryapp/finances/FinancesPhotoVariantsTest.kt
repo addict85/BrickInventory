@@ -54,14 +54,27 @@ class FinancesPhotoVariantsTest {
     }
 
     private fun financesPhoto(name: String, language: String? = PhotoStudio.GERMAN, font: Float = 1f) {
-        val vm = world.finances().also { it.loadValuation(); it.loadOverview("week") }
-        studio.show(name, language = language, font = font, ready = { vm.financeState.value.let { it.valuation != null &&
-            it.overview != null && !it.valuationLoad.loading && !it.overviewLoad.loading } },
-            condition = { vm.financeState.value }) { FinanceRoute(vm = vm, imageLoader = images) }
+        val vm = world.finances().also {
+            it.loadValuation()
+        it.loadOverview("week")
+        }
+        studio.show(
+            name,
+            language = language,
+            font = font,
+            ready = {
+                vm.financeState.value.let {
+                    it.valuation != null &&
+            it.overview != null && !it.valuationLoad.loading && !it.overviewLoad.loading
+                }
+            },
+            condition = { vm.financeState.value }
+        ) { FinanceRoute(vm = vm, imageLoader = images) }
         studio.photo(name)
     }
 
     @Test fun financesEnglish() = financesPhoto("finances-en", language = ENGLISH)
+
     @Test fun financesFont200() = financesPhoto("finances-font200", font = 2.0f)
 
     @Test
@@ -75,13 +88,18 @@ class FinancesPhotoVariantsTest {
         studio.germanBeforeLoading()
         world.paths.codes["/api/v2/finance/valuation"] = 500
         val vm = world.finances().also { it.loadValuation() }
-        studio.show("finances-error", ready = { vm.financeState.value.let { !it.valuationLoad.loading && !it.overviewLoad.loading &&
-            it.valuationLoad is Load.Failure } }, condition = { vm.financeState.value }) { FinanceRoute(vm = vm, imageLoader = images) }
+        studio.show("finances-error", ready = {
+            vm.financeState.value.let {
+                !it.valuationLoad.loading && !it.overviewLoad.loading &&
+            it.valuationLoad is Load.Failure
+            }
+        }, condition = { vm.financeState.value }) { FinanceRoute(vm = vm, imageLoader = images) }
         studio.pause()
         studio.photo("finances-error")
     }
 
     @Test fun voucherForm() = voucherFormPhoto(false)
+
     @Test fun voucherFormDark() = voucherFormPhoto(true)
 
     private fun voucherFormPhoto(dark: Boolean) {
@@ -105,15 +123,25 @@ class FinancesPhotoVariantsTest {
             "grand_total":"0.00","sets_purchase":"0.00","positions":0,"positions_valued":0},"sets":[]}"""
         world.paths.responses["/api/v2/finance/overview"] = world.paths.responses["/api/v2/finance/overview"]!!
             .replace("\"enough_history\":true", "\"enough_history\":false")
-        val vm = world.finances().also { it.loadValuation(); it.loadOverview("week") }
-        studio.show(name, dark = dark, font = font, ready = { vm.financeState.value.let { !it.valuationLoad.loading && !it.overviewLoad.loading } },
-            condition = { vm.financeState.value }) { FinanceRoute(vm = vm, imageLoader = images) }
+        val vm = world.finances().also {
+            it.loadValuation()
+        it.loadOverview("week")
+        }
+        studio.show(
+            name,
+            dark = dark,
+            font = font,
+            ready = { vm.financeState.value.let { !it.valuationLoad.loading && !it.overviewLoad.loading } },
+            condition = { vm.financeState.value }
+        ) { FinanceRoute(vm = vm, imageLoader = images) }
         studio.pause()
         studio.photo(name, dark = dark)
     }
 
     @Test fun financesEmptyLight() = financesEmptyPhoto(false, 1f)
+
     @Test fun financesEmptyDark() = financesEmptyPhoto(true, 1f)
+
     @Test fun financesEmptyFont200() = financesEmptyPhoto(false, 2f)
 
     private fun vouchersErrorPhoto(dark: Boolean, font: Float) {
@@ -127,6 +155,8 @@ class FinancesPhotoVariantsTest {
     }
 
     @Test fun vouchersErrorLight() = vouchersErrorPhoto(false, 1f)
+
     @Test fun vouchersErrorDark() = vouchersErrorPhoto(true, 1f)
+
     @Test fun vouchersErrorFont200() = vouchersErrorPhoto(false, 2f)
 }

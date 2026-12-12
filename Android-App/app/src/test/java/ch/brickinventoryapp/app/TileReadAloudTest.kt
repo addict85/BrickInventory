@@ -83,8 +83,13 @@ class TileReadAloudTest {
     @Test
     fun `parts tile reads name once and quantity with unit`() {
         // With an image: only then does the tile carry an image description that could double the name.
-        val part = PartView(partNumber = "3001", partName = "Brick 2 x 4", colorName = "Red", totalQuantity = 12,
-            imageUrl = "https://cdn.rebrickable.com/media/parts/3001.png")
+        val part = PartView(
+            partNumber = "3001",
+            partName = "Brick 2 x 4",
+            colorName = "Red",
+            totalQuantity = 12,
+            imageUrl = "https://cdn.rebrickable.com/media/parts/3001.png"
+        )
         val read = announced { PartCard(part, serverUrl = "https://brick.example", imageLoader = images, onClick = {}) }
         check("part tile", read, "Brick 2 x 4", listOf("12 Stück", "Teil 3001"))
     }
@@ -98,11 +103,21 @@ class TileReadAloudTest {
 
     @Test
     fun `catalog tile names year, parts and ownership in words`() {
-        val set = CatalogSetView(setNumber = "10305-1", name = "Lion Knights' Castle", year = 2022,
-            numParts = 4514, owned = true, ownedQuantity = 2)
+        val set = CatalogSetView(
+            setNumber = "10305-1",
+            name = "Lion Knights' Castle",
+            year = 2022,
+            numParts = 4514,
+            owned = true,
+            ownedQuantity = 2
+        )
         val read = announced { CatalogSetCard(set, imageLoader = images, serverUrl = "", onClick = {}) }
-        check("catalog tile", read, "Lion Knights' Castle",
-            listOf("Jahr 2022", "${fmtInt(4514)} Teile", "In der Sammlung, 2 Exemplare", "Set 10305-1"))
+        check(
+            "catalog tile",
+            read,
+            "Lion Knights' Castle",
+            listOf("Jahr 2022", "${fmtInt(4514)} Teile", "In der Sammlung, 2 Exemplare", "Set 10305-1")
+        )
     }
 
     /** Visible, not only read aloud: „500“ next to the brick symbol read like a price. */
@@ -138,8 +153,15 @@ class TileReadAloudTest {
         announced {
             Column {
                 PartCard(part, serverUrl = "", imageLoader = images)
-                TableRow(imageUrl = null, number = "3002", name = "Brick 2 x 3", quantity = 2, imageLoader = images,
-                    secondRow = "Bricks", onClick = {})
+                TableRow(
+                    imageUrl = null,
+                    number = "3002",
+                    name = "Brick 2 x 3",
+                    quantity = 2,
+                    imageLoader = images,
+                    secondRow = "Bricks",
+                    onClick = {}
+                )
             }
         }
         val small = listOf("Brick 2 x 4", "Brick 2 x 3", "Bricks").associateWith { size(it) }.filterValues { it < 12f }
@@ -149,8 +171,14 @@ class TileReadAloudTest {
     @Test
     fun `table row reads name once and quantity with unit`() {
         val read = announced {
-            TableRow(imageUrl = null, number = "3001", name = "Brick 2 x 4", quantity = 1250, imageLoader = images,
-                onClick = {})
+            TableRow(
+                imageUrl = null,
+                number = "3001",
+                name = "Brick 2 x 4",
+                quantity = 1250,
+                imageLoader = images,
+                onClick = {}
+            )
         }
         check("table row", read, "Brick 2 x 4", listOf("${fmtInt(1250)} Stück"))
     }

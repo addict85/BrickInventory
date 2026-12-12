@@ -25,6 +25,9 @@ import org.junit.Test
  * delivers NUMERIC as a string, and the server passes the history rows
  * through unchanged. The app's JSON parser is therefore configured to be lenient —
  * that is exactly what is checked here too.
+ *
+ * Counter-check (seen red): PriceByCondition.present() without the used row → red
+ *   „market price and development per condition“ (expected 2 rows, was 1).
  */
 class PriceHistorySerializationTest {
 
@@ -78,8 +81,11 @@ class PriceHistorySerializationTest {
         val chart = decodeCompleted<PriceHistoryResponse>(payload).chart
         assertEquals(listOf("2026-01-01", "2026-02-01"), chart.x)
         val used = chart.values.first { it.name == "U" }
-        assertEquals("the key is camelCase, not first_real_index",
-            1, used.firstRealIndex)
+        assertEquals(
+            "the key is camelCase, not first_real_index",
+            1,
+            used.firstRealIndex
+        )
         assertEquals(0.0, used.values[0].y, 0.0001)
     }
 
@@ -96,13 +102,15 @@ class PriceHistorySerializationTest {
         // The server delivers no entry for conditions without an entry —
         // otherwise there would be a market price without a reference figure, and the
         // percentage next to it would be computed against nothing.
-        val r = decodeCompleted<PriceHistoryResponse>("""{
+        val r = decodeCompleted<PriceHistoryResponse>(
+            """{
             "success": true, "set_number": "10290-1", "currency": "CHF", "condition": "N",
             "by_condition": {"N": {"market_price": 148.72, "purchase_price": 120.0, "pnl_pct": "23.9", "pnl_percent": 23.9}},
             "history_new": [], "history_used": [],
             "current": {"N": {"condition": "N", "avg_price": "148.72"}, "U": null},
             "chart": {"x": [], "values": []}
-        }""")
+        }"""
+        )
         assertEquals(1, r.byCondition.present().size)
         assertEquals(Condition.NEW, r.byCondition.present()[0].first)
         assertNull(r.byCondition.used)
@@ -111,7 +119,8 @@ class PriceHistorySerializationTest {
 
     @Test
     fun `the valuation delivers one row per purchase price`() {
-        val v = decodeCompleted<ValuationResponse>("""{
+        val v = decodeCompleted<ValuationResponse>(
+            """{
             "success": true, "currency": "CHF", "condition": "U",
             "totals": {"min": "0.00", "avg": "390.00", "max": "0.00", "qty_avg": "390.00"},
             "sets": [{
@@ -127,7 +136,8 @@ class PriceHistorySerializationTest {
                      "created_at": "2026-03-05T12:00:00.000Z"}
                 ]
             }]
-        }""")
+        }"""
+        )
         val set = v.sets.first()
         assertEquals(2, set.acquisitions.size)
         assertTrue(set.mixed)
@@ -142,12 +152,14 @@ class PriceHistorySerializationTest {
 
     @Test
     fun `a set without acquisitions stays a single row`() {
-        val v = decodeCompleted<ValuationResponse>("""{
+        val v = decodeCompleted<ValuationResponse>(
+            """{
             "success": true, "currency": "CHF",
             "totals": {"min": "0.00", "avg": "50.00", "max": "0.00", "qty_avg": "50.00"},
             "sets": [{"set_number": "10290-1", "quantity": 1, "avg_price": 50.0,
                       "total_avg": "50.00"}]
-        }""")
+        }"""
+        )
         assertTrue(v.sets.first().acquisitions.isEmpty())
         assertNotNull(v.sets.first().totalAvg)
     }
@@ -158,12 +170,14 @@ class PriceHistorySerializationTest {
         // "Gebraucht", because `condition` is an aggregate and knows only one
         // value. `conditions` carries both — that is decided on the
         // server, the app computes nothing itself.
-        val r = decodeCompleted<SetsResponse>("""{
+        val r = decodeCompleted<SetsResponse>(
+            """{
             "success": true, "count": 1,
             "sets": [{"set_number": "75192-1", "condition": "U",
                       "conditions": ["N", "U"], "acq_count": 2, "used_count": 1,
                       "max_purchase_price": 160.0, "avg_purchase_price": 120.0}]
-        }""")
+        }"""
+        )
         val set = r.sets.first()
         assertEquals(listOf(Condition.NEW, Condition.USED), set.conditions)
         assertEquals(Condition.USED, set.condition)
@@ -173,12 +187,14 @@ class PriceHistorySerializationTest {
 
     @Test
     fun `manual minifigures also carry the condition list`() {
-        val r = decodeCompleted<MinifigsResponse>("""{
+        val r = decodeCompleted<MinifigsResponse>(
+            """{
             "success": true,
             "figs": [{"fig_number": "sw0001", "condition": "U",
                       "conditions": ["N", "U"], "source": "manual",
                       "avg_purchase_price": 12.5}]
-        }""")
+        }"""
+        )
         assertEquals(listOf(Condition.NEW, Condition.USED), r.figs.first().conditions)
         assertEquals(12.5, r.figs.first().avgPurchasePrice!!, 0.0001)
     }
@@ -187,7 +203,8 @@ class PriceHistorySerializationTest {
     fun `manual parts also deliver one row per purchase price`() {
         // The same shape as for sets — the finances tab shows the same pattern
         // for all three kinds.
-        val v = decodeCompleted<PartsValuationResponse>("""{
+        val v = decodeCompleted<PartsValuationResponse>(
+            """{
             "success": true, "currency": "CHF", "total_value": "3.20",
             "parts": [{
                 "part_number": "6251", "part_name": "Kitten", "color_id": 0,
@@ -200,7 +217,8 @@ class PriceHistorySerializationTest {
                      "avg_price": 1.2, "total_avg": "1.20", "pnl_pct": "200.0"}
                 ]
             }]
-        }""")
+        }"""
+        )
         val part = v.parts.first()
         assertEquals(2, part.acquisitions.size)
         assertEquals(listOf(Condition.NEW, Condition.USED), part.conditions)
@@ -217,7 +235,8 @@ class PriceHistorySerializationTest {
         // /api/v2/minifigs/…/price-history deliver the same envelope without the
         // set fields. Those must land on their defaults instead of throwing —
         // otherwise the dialog would stay empty, with nobody seeing why.
-        val r = decodeCompleted<PriceHistoryResponse>("""{
+        val r = decodeCompleted<PriceHistoryResponse>(
+            """{
             "success": true, "currency": "CHF",
             "by_condition": {"N": {"market_price": 0.6, "purchase_price": 0.5, "pnl_pct": "20.0", "pnl_percent": 20.0}},
             "history_new": [
@@ -229,7 +248,8 @@ class PriceHistorySerializationTest {
                 {"name": "N", "firstRealIndex": 0,
                  "values": [{"x": "2026-08-01", "y": 0.55}, {"x": "2026-08-09", "y": 0.6}]}
             ]}
-        }""")
+        }"""
+        )
         assertEquals(1, r.byCondition.present().size)
         assertEquals(2, r.historyNew.size)
         assertEquals(1, r.chart.values.size)

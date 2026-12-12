@@ -48,22 +48,33 @@ class LoginPhotoVariantsTest {
 
     private fun loginPhoto(name: String, form: LoginForm = LoginForm.LOGIN, device: String = "phone", font: Float = 1f) {
         studio.show(name, device = device, font = font) {
-            LoginScreen(LoginScreenState(serverUrl = "https://brick.example.org", form = form, registrationOpen = true),
-                object : LoginActions {})
+            LoginScreen(
+                LoginScreenState(serverUrl = "https://brick.example.org", form = form, registrationOpen = true),
+                object : LoginActions {}
+            )
         }
         studio.photo(name, device = device)
     }
 
     @Test fun loginFont130() = loginPhoto("login-font130", font = 1.3f)
+
     @Test fun loginFont200() = loginPhoto("login-font200", font = 2.0f)
+
     @Test fun loginAcross() = loginPhoto("login", device = "landscape")
+
     @Test fun registerFont200() = loginPhoto("register-font200", LoginForm.REGISTER, font = 2f)
 
     @Test
     fun setUpAcross() {
         // With the language button: the only golden that shows it, the grid stays without.
         studio.show("setup", device = "landscape") {
-            SetupScreen(currentUrl = "https://brick.fritz.box", onSave = {}, development = false, onLanguage = {}, addresses = NetworkAddressRules)
+            SetupScreen(
+                currentUrl = "https://brick.fritz.box",
+                onSave = {},
+                development = false,
+                onLanguage = {},
+                addresses = NetworkAddressRules
+            )
         }
         studio.photo("setup", device = "landscape")
     }
@@ -73,9 +84,13 @@ class LoginPhotoVariantsTest {
         val name = level(if (code) "login-code" else "login-passkey", font)
         studio.show(name, dark = dark, font = font) {
             LoginScreen(
-                LoginScreenState(serverUrl = "https://brick.example.org", codeNeeded = code, registrationOpen = true,
+                LoginScreenState(
+                    serverUrl = "https://brick.example.org",
+                    codeNeeded = code,
+                    registrationOpen = true,
                     login = if (code) Operation.Failed(Message.Resource(R.string.login_refused)) else Operation.Done,
-                    passkeyInsteadOfCode = code),
+                    passkeyInsteadOfCode = code
+                ),
                 object : LoginActions {
                     override val offersPasskey get() = true
                 },
@@ -90,10 +105,15 @@ class LoginPhotoVariantsTest {
     }
 
     @Test fun loginPasskeyLight() = loginPasskeyPhoto(false, false, 1f)
+
     @Test fun loginPasskeyDark() = loginPasskeyPhoto(false, true, 1f)
+
     @Test fun loginPasskeyFont200() = loginPasskeyPhoto(false, false, 2f)
+
     @Test fun loginCodeLight() = loginPasskeyPhoto(true, false, 1f)
+
     @Test fun loginCodeDark() = loginPasskeyPhoto(true, true, 1f)
+
     @Test fun loginCodeFont200() = loginPasskeyPhoto(true, false, 2f)
 
     /** The QR scanner during setup without a camera: Robolectric grants no permission, the hint stands there. */
@@ -109,7 +129,10 @@ class LoginPhotoVariantsTest {
     }
 
     @Test fun setUpQrLight() = setUpQrPhoto(false, 1f)
+
     @Test fun setUpQrTablet() = setUpQrPhoto(false, 1f, "tablet")
+
     @Test fun setUpQrDark() = setUpQrPhoto(true, 1f)
+
     @Test fun setUpQrFont200() = setUpQrPhoto(false, 2f)
 }

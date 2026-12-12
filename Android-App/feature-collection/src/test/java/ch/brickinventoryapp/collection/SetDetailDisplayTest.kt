@@ -75,12 +75,20 @@ class SetDetailDisplayTest {
         override fun deleteInstruction(setNumber: String, instrId: Int) = Unit
     }
 
-    private val falcon = SetView("75192-1", name = "Millennium Falcon", quantity = 5,
-        avgPurchasePrice = Money.from(712.5), maxPurchasePrice = Money.from(800.0))
+    private val falcon = SetView(
+        "75192-1",
+        name = "Millennium Falcon",
+        quantity = 5,
+        avgPurchasePrice = Money.from(712.5),
+        maxPurchasePrice = Money.from(800.0)
+    )
     private val price = SetPriceView("75192-1", CurrencyCode.CHF, avgPrice = Money.from(1249.9))
 
-    private fun detailState(set: SetView) = SetDetailState(AppUiState(currency = CurrencyCode.CHF),
-        SetDetailUiState(setDetail = set, setPrice = price), StorageUiState())
+    private fun detailState(set: SetView) = SetDetailState(
+        AppUiState(currency = CurrencyCode.CHF),
+        SetDetailUiState(setDetail = set, setPrice = price),
+        StorageUiState()
+    )
 
     private fun count(text: String) = compose.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().size
 
@@ -89,8 +97,16 @@ class SetDetailDisplayTest {
         val images = ImageLoader.Builder(ctx).build()
         compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
-                SetDetailScreen(setNumber = "75192-1", uiState = detailState(falcon), actions = Actions(),
-                    serverUrl = "", imageLoader = images, onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
+                SetDetailScreen(
+                    setNumber = "75192-1",
+                    uiState = detailState(falcon),
+                    actions = Actions(),
+                    serverUrl = "",
+                    imageLoader = images,
+                    onBack = {},
+                    onDelete = {},
+                    addresses = NetworkAddressRules
+                )
             }
         }
         compose.waitForIdle()
@@ -103,8 +119,16 @@ class SetDetailDisplayTest {
         val images = ImageLoader.Builder(ctx).build()
         compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
-                SetDetailScreen(setNumber = "75192-1", uiState = detailState(falcon), actions = Actions(),
-                    serverUrl = "", imageLoader = images, onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
+                SetDetailScreen(
+                    setNumber = "75192-1",
+                    uiState = detailState(falcon),
+                    actions = Actions(),
+                    serverUrl = "",
+                    imageLoader = images,
+                    onBack = {},
+                    onDelete = {},
+                    addresses = NetworkAddressRules
+                )
             }
         }
         compose.waitForIdle()
@@ -119,8 +143,16 @@ class SetDetailDisplayTest {
         val images = ImageLoader.Builder(ctx).build()
         compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
-                SetDetailScreen(setNumber = "75192-1", uiState = detailState(falcon.copy(condition = Condition.USED)),
-                    actions = Actions(), serverUrl = "", imageLoader = images, onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
+                SetDetailScreen(
+                    setNumber = "75192-1",
+                    uiState = detailState(falcon.copy(condition = Condition.USED)),
+                    actions = Actions(),
+                    serverUrl = "",
+                    imageLoader = images,
+                    onBack = {},
+                    onDelete = {},
+                    addresses = NetworkAddressRules
+                )
             }
         }
         compose.waitForIdle()
@@ -134,8 +166,16 @@ class SetDetailDisplayTest {
         var set by mutableStateOf(falcon)
         compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
-                SetDetailScreen(setNumber = "75192-1", uiState = detailState(set), actions = actions,
-                    serverUrl = "", imageLoader = images, onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
+                SetDetailScreen(
+                    setNumber = "75192-1",
+                    uiState = detailState(set),
+                    actions = actions,
+                    serverUrl = "",
+                    imageLoader = images,
+                    onBack = {},
+                    onDelete = {},
+                    addresses = NetworkAddressRules
+                )
             }
         }
         compose.waitForIdle()
@@ -153,13 +193,27 @@ class SetDetailDisplayTest {
     @Test
     fun `if the price history fails, the advice of its error class is shown`() {
         val images = ImageLoader.Builder(ctx).build()
-        val withoutNetwork = SetDetailState(AppUiState(currency = CurrencyCode.CHF),
-            SetDetailUiState(setDetail = falcon, setPrice = price,
-                historyFetch = Load.Failure(ErrorClass.OFFLINE, Message.Text("Zeitüberschreitung"))), StorageUiState())
+        val withoutNetwork = SetDetailState(
+            AppUiState(currency = CurrencyCode.CHF),
+            SetDetailUiState(
+                setDetail = falcon,
+                setPrice = price,
+                historyFetch = Load.Failure(ErrorClass.OFFLINE, Message.Text("Zeitüberschreitung"))
+            ),
+                    StorageUiState()
+        )
         compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
-                SetDetailScreen(setNumber = "75192-1", uiState = withoutNetwork, actions = Actions(),
-                    serverUrl = "", imageLoader = images, onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
+                SetDetailScreen(
+                    setNumber = "75192-1",
+                    uiState = withoutNetwork,
+                    actions = Actions(),
+                    serverUrl = "",
+                    imageLoader = images,
+                    onBack = {},
+                    onDelete = {},
+                    addresses = NetworkAddressRules
+                )
             }
         }
         compose.waitForIdle()
@@ -167,7 +221,10 @@ class SetDetailDisplayTest {
         // The price card sits at the bottom of the list; which scroll range it carries depends on the width.
         val areas = compose.onAllNodes(hasScrollToNodeAction())
         for (i in areas.fetchSemanticsNodes().indices) {
-            try { areas[i].performScrollToNode(hasText(advice)); break } catch (_: AssertionError) { continue }
+            try {
+                areas[i].performScrollToNode(hasText(advice))
+            break
+            } catch (_: AssertionError) { continue }
         }
         assertEquals("without a class only “Laden fehlgeschlagen” was shown", 1, count(advice))
     }

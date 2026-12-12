@@ -58,36 +58,63 @@ internal fun LazyListScope.financeGrandTotal(overview: FinanceOverviewView, fmtV
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     val small = MaterialTheme.typography.bodySmall
-                    LabelAndValue(stringResource(R.string.finance_total_sets), fmtValue(s.sets.value),
-                        style = small, valueWeight = FontWeight.Normal)
-                    LabelAndValue(stringResource(R.string.finance_total_manual_parts), fmtValue(s.parts.value),
-                        style = small, valueWeight = FontWeight.Normal)
-                    LabelAndValue(stringResource(R.string.finance_total_manual_minifigs), fmtValue(s.figs.value),
-                        style = small, valueWeight = FontWeight.Normal)
+                    LabelAndValue(
+                        stringResource(R.string.finance_total_sets),
+                        fmtValue(s.sets.value),
+                        style = small,
+                        valueWeight = FontWeight.Normal
+                    )
+                    LabelAndValue(
+                        stringResource(R.string.finance_total_manual_parts),
+                        fmtValue(s.parts.value),
+                        style = small,
+                        valueWeight = FontWeight.Normal
+                    )
+                    LabelAndValue(
+                        stringResource(R.string.finance_total_manual_minifigs),
+                        fmtValue(s.figs.value),
+                        style = small,
+                        valueWeight = FontWeight.Normal
+                    )
                     HorizontalDivider()
-                    LabelAndValue(stringResource(R.string.finance_grand_total), fmtValue(overview.cards.totalMarketValue),
+                    LabelAndValue(
+                        stringResource(R.string.finance_grand_total),
+                        fmtValue(overview.cards.totalMarketValue),
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                        labelColor = MaterialTheme.colorScheme.onSurface, valueWeight = FontWeight.Bold)
+                        labelColor = MaterialTheme.colorScheme.onSurface,
+                        valueWeight = FontWeight.Bold
+                    )
                     // As with the footnote on the web: without the note, the total read as the value of all positions.
                     val withoutMarket = overview.positions.withoutMarketPrice
-                    if (withoutMarket > 0) Text(
+                    if (withoutMarket > 0) {
+                        Text(
                         pluralStringResource(R.plurals.finance_total_without_market, withoutMarket, withoutMarket),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    }
                 }
             }
         }
 }
 
 /** Manually entered minifigures, listed one by one. */
-internal fun LazyListScope.financeFigRows(figsValuation: FiguresValuationView?, showFigs: Boolean, serverUrl: String, imageLoader: ImageLoader, fmtValue: (Money?) -> String, onManualClick: (type: ItemKind, id: String, colorId: Int, name: String?) -> Unit) {
+internal fun LazyListScope.financeFigRows(
+    figsValuation: FiguresValuationView?,
+    showFigs: Boolean,
+    serverUrl: String,
+    imageLoader: ImageLoader,
+    fmtValue: (Money?) -> String,
+    onManualClick: (type: ItemKind, id: String, colorId: Int, name: String?) -> Unit
+) {
     // ── Manually entered minifigures — list individually, like the sets ─
     val figsItems = figsValuation?.figs ?: emptyList()
     if (figsItems.isNotEmpty() && showFigs) {
         item {
-            SectionTitle(stringResource(R.string.finance_section_minifigs),
-                Modifier.padding(top = Spacing.small, bottom = Spacing.hairline, start = Spacing.tiny))
+            SectionTitle(
+                stringResource(R.string.finance_section_minifigs),
+                Modifier.padding(top = Spacing.small, bottom = Spacing.hairline, start = Spacing.tiny)
+            )
         }
         items(minifigRows(figsItems), key = { it.second.key }) { (fig, row) ->
             // Image via image_local and the server proxy, not raw via fig.imageUrl — otherwise
@@ -111,20 +138,31 @@ internal fun LazyListScope.financeFigRows(figsValuation: FiguresValuationView?, 
         }
         item {
             // Also the server's count — see the reasoning for the parts.
-            SubtotalRow(stringResource(R.string.finance_subtotal_minifigs),
-                fmtValue(figsValuation?.valueTotal))
+            SubtotalRow(
+                stringResource(R.string.finance_subtotal_minifigs),
+                fmtValue(figsValuation?.valueTotal)
+            )
         }
     }
 }
 
 /** Manually entered parts, listed one by one. */
-internal fun LazyListScope.financePartRows(partsValuation: PartsValuationView?, showParts: Boolean, serverUrl: String, imageLoader: ImageLoader, fmtValue: (Money?) -> String, onManualClick: (type: ItemKind, id: String, colorId: Int, name: String?) -> Unit) {
+internal fun LazyListScope.financePartRows(
+    partsValuation: PartsValuationView?,
+    showParts: Boolean,
+    serverUrl: String,
+    imageLoader: ImageLoader,
+    fmtValue: (Money?) -> String,
+    onManualClick: (type: ItemKind, id: String, colorId: Int, name: String?) -> Unit
+) {
     // ── Manually entered parts — list individually, like the sets ─────
     val partsItems = partsValuation?.parts ?: emptyList()
     if (partsItems.isNotEmpty() && showParts) {
         item {
-            SectionTitle(stringResource(R.string.finance_section_parts),
-                Modifier.padding(top = Spacing.small, bottom = Spacing.hairline, start = Spacing.tiny))
+            SectionTitle(
+                stringResource(R.string.finance_section_parts),
+                Modifier.padding(top = Spacing.small, bottom = Spacing.hairline, start = Spacing.tiny)
+            )
         }
         // As with the sets: one complete row per purchase price. A
         // part that was bought once new and once used
@@ -152,8 +190,10 @@ internal fun LazyListScope.financePartRows(partsValuation: PartsValuationView?, 
             // The total comes from the server (value_total), not from the rows: the server sums the
             // unrounded row values and rounds once. The app's own sum of rounded rows would drift
             // against the header tile over many positions.
-            SubtotalRow(stringResource(R.string.finance_subtotal_parts),
-                fmtValue(partsValuation?.valueTotal))
+            SubtotalRow(
+                stringResource(R.string.finance_subtotal_parts),
+                fmtValue(partsValuation?.valueTotal)
+            )
         }
     }
 }
@@ -163,15 +203,25 @@ internal fun LazyListScope.financePartRows(partsValuation: PartsValuationView?, 
 private fun RowScope.FinanceSetDetails(set: ValuationSetView, row: FinanceRow) {
     val rowQty = row.quantity
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-        Text(set.name ?: set.setNumber, fontWeight = FontWeight.SemiBold,
-            maxLines = 2, style = MaterialTheme.typography.bodyMedium)
-        Text(set.setNumber, style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (rowQty > 1)
-            Text(quantityManual(rowQty),
+        Text(
+            set.name ?: set.setNumber,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            style = MaterialTheme.typography.bodyMedium
+        )
+        Text(
+            set.setNumber,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (rowQty > 1) {
+            Text(
+                quantityManual(rowQty),
                 Modifier.readAloudAs(quantity(rowQty)),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         // State of this entry — with several cards
         // of the same set, the only distinguishing feature.
         row.condition?.let {
@@ -183,12 +233,21 @@ private fun RowScope.FinanceSetDetails(set: ValuationSetView, row: FinanceRow) {
 }
 
 /** One complete card PER PURCHASE PRICE — see the reasoning in the body. */
-internal fun LazyListScope.financeSetRows(valuation: ValuationView, showSets: Boolean, serverUrl: String, imageLoader: ImageLoader, fmtValue: (Money?) -> String, onSetClick: (String) -> Unit) {
+internal fun LazyListScope.financeSetRows(
+    valuation: ValuationView,
+    showSets: Boolean,
+    serverUrl: String,
+    imageLoader: ImageLoader,
+    fmtValue: (Money?) -> String,
+    onSetClick: (String) -> Unit
+) {
     // Section header
     if (showSets) {
     item {
-        SectionTitle(stringResource(R.string.finance_section_sets),
-            Modifier.padding(top = Spacing.tiny, bottom = Spacing.hairline, start = Spacing.tiny))
+        SectionTitle(
+            stringResource(R.string.finance_section_sets),
+            Modifier.padding(top = Spacing.tiny, bottom = Spacing.hairline, start = Spacing.tiny)
+        )
     }
 
     // A set with one purchase price for „Neu“ and one for „Gebraucht“ appears twice, each
@@ -221,19 +280,31 @@ internal fun LazyListScope.financeSetRows(valuation: ValuationView, showSets: Bo
                     // the web app.
                     when {
                         set.error != null ->
-                            Text(stringResource(R.string.finance_price_failed), color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                stringResource(R.string.finance_price_failed),
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall
+                            )
                         set.noPrice || row.value == null ->
-                            Text(stringResource(R.string.gallery_card_no_market), color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodySmall)
-                        else -> Text(priceStr, fontWeight = FontWeight.Bold,
+                            Text(
+                                stringResource(R.string.gallery_card_no_market),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        else -> Text(
+                            priceStr,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
-                            style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false)
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
                     rowPurchase?.let {
                         Text(
                             purchaseLabel(fmtValue(it), row.purchasePrice.takeIf { rowQty > 1 }?.let(fmtValue)),
-                            style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.End,
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.End,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -262,8 +333,10 @@ internal fun LazyListScope.financeCategoryFilter(
     item {
         // Labelled and directly above the rows: under the chart it was unclear whether the
         // chips also filtered the curve. They only select the positions beneath them.
-        SectionTitle(stringResource(R.string.finance_positions),
-            Modifier.padding(top = Spacing.small))
+        SectionTitle(
+            stringResource(R.string.finance_positions),
+            Modifier.padding(top = Spacing.small)
+        )
     }
     item {
         LazyRow(

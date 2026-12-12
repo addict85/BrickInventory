@@ -59,7 +59,15 @@ class AddDialogTest {
         compose.setContent {
             BrickInventoryManagerTheme {
                 var open by remember { mutableStateOf(true) }
-                if (open) AddPartDialog(onDismiss = { open = false; closed++ }, onAdd = { parts += it; open = false })
+                if (open) {
+                    AddPartDialog(onDismiss = {
+                    open = false
+                closed++
+                }, onAdd = {
+                    parts += it
+                open = false
+                })
+                }
             }
         }
         compose.waitForIdle()
@@ -69,7 +77,15 @@ class AddDialogTest {
         compose.setContent {
             BrickInventoryManagerTheme {
                 var open by remember { mutableStateOf(true) }
-                if (open) AddMinifigDialog(onDismiss = { open = false; closed++ }, onAdd = { figures += it; open = false })
+                if (open) {
+                    AddMinifigDialog(onDismiss = {
+                    open = false
+                closed++
+                }, onAdd = {
+                    figures += it
+                open = false
+                })
+                }
             }
         }
         compose.waitForIdle()

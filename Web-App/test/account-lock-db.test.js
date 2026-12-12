@@ -70,7 +70,7 @@ test('“This wasn’t me” locks the account', { concurrency: 1 }, async t => 
   };
   const signedIn = async () => {
     const v = (await db.get('SELECT session_version FROM users WHERE id = $1', [uid])).session_version;
-    return testServer(_req, { session: { userId: uid, username: NAME, sitzungsVersion: v }, t }).base;
+    return testServer(_req, { session: { userId: uid, username: NAME, sessionVersion: v }, t }).base;
   };
   const mail = async kind => {
     await until(() => notices.some(n => n.kind === kind), 2000);

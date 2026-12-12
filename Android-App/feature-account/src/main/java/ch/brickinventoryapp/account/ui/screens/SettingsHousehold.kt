@@ -68,8 +68,11 @@ internal fun HouseholdCard(
 
     // Two sentences up front, the rest on request: six lines of explanation before
     // the first button, nobody read them.
-    ExplainText(stringResource(R.string.household_intro),
-        stringResource(R.string.household_intro_more), theme = stringResource(R.string.household_title))
+    ExplainText(
+        stringResource(R.string.household_intro),
+        stringResource(R.string.household_intro_more),
+        theme = stringResource(R.string.household_title)
+    )
 
     // Read from the store without a connection: the time says how old it is, actions still need the server.
     OfflineHint(state.offlineStatus)
@@ -78,7 +81,10 @@ internal fun HouseholdCard(
     // a main account of its own sub-accounts: both lists are independent.
     val parents = st?.parentAccounts.orEmpty()
     if (st != null) {
-        LinkedSection(st, onDiscard) { id, parent -> separate = id; separateParent = parent }
+        LinkedSection(st, onDiscard) { id, parent ->
+            separate = id
+        separateParent = parent
+        }
         InviteSection(state, onCreateInvite)
         RedeemSection(state, redeem, onRedeemInvite)
     }
@@ -96,8 +102,13 @@ internal fun HouseholdCard(
     }
 
     separate?.let { id ->
-        val name = (if (separateParent) parents.firstOrNull { it.id == id }?.username
-                    else st?.subAccounts.orEmpty().firstOrNull { it.id == id }?.username) ?: "—"
+        val name = (
+            if (separateParent) {
+                parents.firstOrNull { it.id == id }?.username
+            } else {
+                st?.subAccounts.orEmpty().firstOrNull { it.id == id }?.username
+            }
+        ) ?: "—"
         Prompt(
             title = stringResource(if (separateParent) R.string.household_unlink_title else R.string.household_remove_title),
             text = stringResource(if (separateParent) R.string.household_unlink_text else R.string.household_remove_text, name),
@@ -126,23 +137,31 @@ private fun LinkedSection(st: HouseholdStatusView, onDiscard: (Int) -> Unit, onS
     val onlySubAccounts = parents.isEmpty() && st.subAccounts.isNotEmpty()
     Section(stringResource(if (onlySubAccounts) R.string.household_state_main else R.string.household_linked)) {
         if (parents.isNotEmpty()) {
-            Text(stringResource(R.string.household_state_parents),
-                style = MaterialTheme.typography.labelLarge)
+            Text(
+                stringResource(R.string.household_state_parents),
+                style = MaterialTheme.typography.labelLarge
+            )
             parents.forEach { m ->
                 AccountRow(m.username, stringResource(R.string.household_unlink)) { onSeparate(m.id, true) }
             }
         }
         if (st.subAccounts.isNotEmpty()) {
-            if (!onlySubAccounts) Text(stringResource(R.string.household_state_main),
-                style = MaterialTheme.typography.labelLarge)
+            if (!onlySubAccounts) {
+                Text(
+                stringResource(R.string.household_state_main),
+                style = MaterialTheme.typography.labelLarge
+            )
+            }
             st.subAccounts.forEach { m ->
                 AccountRow(m.username, stringResource(R.string.household_remove)) { onSeparate(m.id, false) }
             }
         }
         if (parents.isEmpty() && st.subAccounts.isEmpty()) {
-            Text(stringResource(R.string.household_state_none),
+            Text(
+                stringResource(R.string.household_state_none),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         if (st.formerLinks.isNotEmpty()) FormerLinks(st, onDiscard)
     }
@@ -151,23 +170,36 @@ private fun LinkedSection(st: HouseholdStatusView, onDiscard: (Int) -> Unit, onS
 /** Links the other side ended; each can be dismissed. */
 @Composable
 private fun FormerLinks(st: HouseholdStatusView, onDiscard: (Int) -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.secondaryContainer,
-            shape = MaterialTheme.shapes.small) {
-        Column(Modifier.padding(Spacing.medium),
-               verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-            Text(stringResource(R.string.household_former_intro),
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+            shape = MaterialTheme.shapes.small
+    ) {
+        Column(
+            Modifier.padding(Spacing.medium),
+               verticalArrangement = Arrangement.spacedBy(Spacing.small)
+        ) {
+            Text(
+                stringResource(R.string.household_former_intro),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer)
+                color = MaterialTheme.colorScheme.onSecondaryContainer
+            )
             st.formerLinks.forEach { f ->
-                Row(verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.small)
+                ) {
                     Column(Modifier.weight(1f)) {
-                        Text(f.username, fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer)
+                        Text(
+                            f.username,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
                         f.via?.let {
-                            Text(stringResource(R.string.household_former_via, it),
+                            Text(
+                                stringResource(R.string.household_former_via, it),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer)
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
                         }
                     }
                     TextButton(onClick = { onDiscard(f.id) }) {
@@ -183,22 +215,33 @@ private fun FormerLinks(st: HouseholdStatusView, onDiscard: (Int) -> Unit) {
 @Composable
 private fun InviteSection(state: HouseholdUiState, onCreateInvite: () -> Unit) {
     Section(stringResource(R.string.household_invite_section)) {
-        Text(stringResource(R.string.household_invite_hint),
+        Text(
+            stringResource(R.string.household_invite_hint),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Button(onClick = onCreateInvite, enabled = !state.fetch.loading, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.household_invite_create))
         }
         state.inviteCode?.let { c ->
             OutlinedTextField(
-                value = c, onValueChange = {}, readOnly = true, singleLine = true,
+                value = c,
+                onValueChange = {},
+                readOnly = true,
+                singleLine = true,
                 label = { Text(stringResource(R.string.household_invite_label)) },
-                modifier = Modifier.fillMaxWidth(), shape = Shapes.field,
+                modifier = Modifier.fillMaxWidth(),
+                shape = Shapes.field,
             )
             state.inviteValidUntil?.let { until ->
-                Text(stringResource(R.string.household_invite_valid_until,
-                        fmtStatus(until, appNumberLocale(), twentyFour = twentyFourHours(), year = DateYear.WITHOUT)),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(
+                        R.string.household_invite_valid_until,
+                        fmtStatus(until, appNumberLocale(), twentyFour = twentyFourHours(), year = DateYear.WITHOUT)
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             InviteHandOver(c)
         }
@@ -217,19 +260,28 @@ private fun InviteHandOver(c: String) {
     val invitationLabel = stringResource(R.string.household_invite_label)
     val shareTitle = stringResource(R.string.household_invite_section)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
-        OutlinedButton(onClick = { partsCodes(context, shareTitle, listOf(c)) }, modifier = Modifier.weight(1f),
-            colors = secondaryButtonColors(), border = secondaryButtonRand()) {
+        OutlinedButton(
+            onClick = { partsCodes(context, shareTitle, listOf(c)) },
+            modifier = Modifier.weight(1f),
+            colors = secondaryButtonColors(),
+            border = secondaryButtonRand()
+        ) {
             Icon(Icons.Default.Share, null, Modifier.size(withFont(18.dp)))
             Spacer(Modifier.width(Spacing.small))
             Text(stringResource(R.string.household_invite_share))
         }
         // Below Android 13 the keyboard would see the code; sharing stays the way there.
-        if (secretCopyable(LocalSdkLevel.current)) OutlinedButton(
+        if (secretCopyable(LocalSdkLevel.current)) {
+            OutlinedButton(
             onClick = { SecretClipboard.copy(context, invitationLabel, c) },
-            modifier = Modifier.weight(1f), colors = secondaryButtonColors(), border = secondaryButtonRand()) {
+            modifier = Modifier.weight(1f),
+                colors = secondaryButtonColors(),
+                border = secondaryButtonRand()
+        ) {
             Icon(Icons.Default.ContentCopy, null, Modifier.size(withFont(18.dp)))
             Spacer(Modifier.width(Spacing.small))
             Text(stringResource(R.string.household_invite_copy))
+        }
         }
     }
 }
@@ -242,14 +294,19 @@ private fun RedeemSection(
     onRedeemInvite: (code: String) -> Unit,
 ) {
     Section(stringResource(R.string.household_redeem_title)) {
-        Text(stringResource(R.string.household_redeem_hint),
+        Text(
+            stringResource(R.string.household_redeem_hint),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         // Labeled with what belongs in it; "Accept invitation" is the heading.
         OutlinedTextField(
-            value = draft.code, onValueChange = { draft.code = it }, singleLine = true,
+            value = draft.code,
+            onValueChange = { draft.code = it },
+            singleLine = true,
             label = { Text(stringResource(R.string.household_invite_label)) },
-            modifier = Modifier.fillMaxWidth(), shape = Shapes.field,
+            modifier = Modifier.fillMaxWidth(),
+            shape = Shapes.field,
         )
         // The server's message (currency differs, already linked) right above the button,
         // not at the page's end below every section.
@@ -259,8 +316,11 @@ private fun RedeemSection(
         val ready = draft.code.isNotBlank()
         // As at sign-in: a disabled button says what's missing.
         if (!ready) LockReason(stringResource(R.string.household_redeem_lock_reason))
-        Button(onClick = { onRedeemInvite(draft.code) },
-               enabled = ready && !state.fetch.loading, modifier = Modifier.fillMaxWidth()) {
+        Button(
+            onClick = { onRedeemInvite(draft.code) },
+               enabled = ready && !state.fetch.loading,
+            modifier = Modifier.fillMaxWidth()
+        ) {
             Text(stringResource(R.string.household_redeem_submit))
         }
     }
@@ -270,8 +330,10 @@ private fun RedeemSection(
 @Composable
 private fun AccountRow(name: String, action: String, onAction: () -> Unit) {
     val description = stringResource(R.string.action_for, action, name)
-    Row(verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.small)
+    ) {
         Icon(Icons.Default.AccountCircle, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(name, modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
         TextButton(onClick = onAction, modifier = Modifier.semantics { contentDescription = description }) {

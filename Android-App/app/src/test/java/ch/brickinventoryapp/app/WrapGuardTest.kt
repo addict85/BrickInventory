@@ -117,9 +117,14 @@ class WrapGuardTest {
     private fun drive(name: String, ready: () -> Boolean) =
         driveUntil(name, requests = { world.paths.requests.size }, ready = ready)
 
-    private fun check(name: String, font: Float, ready: () -> Boolean = { true },
-                       device: String = "w411dp-h891dp-port-xxhdpi", wholeRow: Boolean = false,
-                       content: @Composable () -> Unit) {
+    private fun check(
+        name: String,
+        font: Float,
+        ready: () -> Boolean = { true },
+                       device: String = "w411dp-h891dp-port-xxhdpi",
+        wholeRow: Boolean = false,
+                       content: @Composable () -> Unit
+    ) {
         RuntimeEnvironment.setQualifiers("de-rCH-$device")
         if (font != 1f) RuntimeEnvironment.setFontScale(font)
         Locale.setDefault(Locale.forLanguageTag("de-CH"))
@@ -187,17 +192,21 @@ class WrapGuardTest {
         val em = if (size.isSp) with(l.layoutInput.density) { size.toPx() } else 0f
         val words = text.split(Regex("""\s+""")).count { it.isNotBlank() }
         val chars = text.count { !it.isWhitespace() }
-        if (chars >= 3 && em > 0f && l.size.width < em * MIN_WIDTH_EM)
+        if (chars >= 3 && em > 0f && l.size.width < em * MIN_WIDTH_EM) {
             findings += "$where nur ${l.size.width} px breit (Schrift ${em.toInt()} px)"
-        if (l.lineCount >= 3 && l.lineCount > 2 * words)
+        }
+        if (l.lineCount >= 3 && l.lineCount > 2 * words) {
             findings += "$where in ${l.lineCount} Zeilen bei $words Wörtern"
+        }
         findings += inWordOrViaTheEdge(l, where, em, wholeRow)
         // Only the ellipsis counts: width, height and maxLines also report an overflow under
         // Robolectric for untruncated texts (font metrics).
         val truncated = (0 until l.lineCount).any { l.isLineEllipsized(it) }
-        if ((button || header) && truncated) findings += "$where gekürzt (${if (button) "Knopf" else "Überschrift"}; " +
+        if ((button || header) && truncated) {
+            findings += "$where gekürzt (${if (button) "Knopf" else "Überschrift"}; " +
             "Zeilen ${l.lineCount}, Breite ${l.size.width}/${l.multiParagraph.width.toInt()}, " +
             "Überlauf B ${l.didOverflowWidth} H ${l.didOverflowHeight}, maxLines ${l.multiParagraph.didExceedMaxLines})"
+        }
         return findings
     }
 
@@ -218,8 +227,11 @@ class WrapGuardTest {
             .firstOrNull { e -> e in 1 until text.length && text[e - 1].isLetterOrDigit() && text[e].isLetterOrDigit() }
         if (inWord != null) findings += "$where im Wort gebrochen nach „${text.take(inWord).takeLast(12)}“"
         val rows = (0 until l.lineCount).maxOf { l.getLineRight(it) - l.getLineLeft(it) }
-        val natural = if (wholeRow && !l.layoutInput.softWrap && l.layoutInput.overflow != TextOverflow.Ellipsis)
-            l.multiParagraph.intrinsics.maxIntrinsicWidth else 0f
+        val natural = if (wholeRow && !l.layoutInput.softWrap && l.layoutInput.overflow != TextOverflow.Ellipsis) {
+            l.multiParagraph.intrinsics.maxIntrinsicWidth
+        } else {
+            0f
+        }
         val overhang = maxOf(rows, natural) - l.size.width
         if (em > 0f && overhang > em * OVERHANG_EM) findings += "$where ragt ${overhang.toInt()} px über den Rand"
         return findings
@@ -227,14 +239,35 @@ class WrapGuardTest {
 
     // ── Die Bildschirme ──
 
-    private fun entryVm() = world.t.track(EntryViewModel(world.t.area(), testSetsRepository(world.t.api), ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)), world.t.wantedList(),
+    private fun entryVm() = world.t.track(
+        EntryViewModel(
+        world.t.area(),
+        testSetsRepository(world.t.api),
+        ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)),
+        world.t.wantedList(),
         object : SetCreator {
-            override fun create(setNumber: String, quantity: Int, purchasePrice: Money?, condition: Condition?,
-                                 ownerUserId: Int?, storage: String?): Flow<SetCreateStep> = emptyFlow()
-        }, SavedStateHandle()))
+            override fun create(
+                setNumber: String,
+                quantity: Int,
+                purchasePrice: Money?,
+                condition: Condition?,
+                                 ownerUserId: Int?,
+                storage: String?
+            ): Flow<SetCreateStep> = emptyFlow()
+        },
+        SavedStateHandle()
+    )
+    )
 
-    private fun settings() = world.t.track(SettingsViewModel(world.t.area(), world.t.sync, testAccountRepository(world.t.api, world.t.io),
-        world.t.alerts(), testPartsRepository(world.t.api))).shown { it.storageState }.shown { it.alarmOverview }
+    private fun settings() = world.t.track(
+        SettingsViewModel(
+        world.t.area(),
+        world.t.sync,
+        testAccountRepository(world.t.api, world.t.io),
+        world.t.alerts(),
+        testPartsRepository(world.t.api)
+    )
+    ).shown { it.storageState }.shown { it.alarmOverview }
 
     /** One alert armed, one triggered with last price — the row that wrapped character by character. */
     private fun priceAlarms(font: Float) {
@@ -244,25 +277,46 @@ class WrapGuardTest {
              "triggered":true,"last_triggered_at":"2026-10-30T09:00:00Z","last_price":449.95}]}"""
         val vm = settings().also { it.loadAlarmOverview() }
         check("price alerts $font", font, { vm.alarmOverview.value.loaded }) {
-            PriceAlarmsRoute(vm = vm, imageLoader = images, serverUrl = "",
-                snackbarHostState = remember { SnackbarHostState() }, onSetClick = {}, onBack = {}, reportToggle = {})
+            PriceAlarmsRoute(
+                vm = vm,
+                imageLoader = images,
+                serverUrl = "",
+                snackbarHostState = remember { SnackbarHostState() },
+                onSetClick = {},
+                onBack = {},
+                reportToggle = {}
+            )
         }
     }
 
     private fun gallery(font: Float) {
         val vm = world.gallery().also { it.loadSets() }
-        check("collection $font", font,
-            { vm.galleryState.value.let { it.sets.isNotEmpty() && it.stats != null && !it.fetch.loading } }) {
+        check(
+            "collection $font",
+            font,
+            { vm.galleryState.value.let { it.sets.isNotEmpty() && it.stats != null && !it.fetch.loading } }
+        ) {
             GalleryRoute(vm = vm, entryVm = entryVm(), imageLoader = images, onScanBarcode = {}, onSetClick = {})
         }
     }
 
     private fun setDetail(font: Float) {
         val vm = world.setDetail()
-        check("set detail $font", font, { vm.setDetailState.value.let { s ->
+        check("set detail $font", font, {
+            vm.setDetailState.value.let { s ->
             s.setDetail != null && s.setPrice != null && s.priceHistory != null && s.acquisitions.isNotEmpty() &&
-                !s.detailFetch.loading && !s.priceFetch.loading && !s.historyFetch.loading && !s.purchasesFetch.loading } }) {
-            SetDetailRoute(setNumber = Examples.SET, vm = vm, serverUrl = "", imageLoader = images, onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
+                !s.detailFetch.loading && !s.priceFetch.loading && !s.historyFetch.loading && !s.purchasesFetch.loading
+            }
+        }) {
+            SetDetailRoute(
+                setNumber = Examples.SET,
+                vm = vm,
+                serverUrl = "",
+                imageLoader = images,
+                onBack = {},
+                onDelete = {},
+                addresses = NetworkAddressRules
+            )
         }
     }
 
@@ -270,11 +324,20 @@ class WrapGuardTest {
         val detail = CatalogDetailView(
             setNumber = "10305-1", name = "Lion Knights' Castle", year = 2022, themeId = 721, themeName = "Icons",
             numParts = 4514, imageLocal = "/beispiel/set1.png", minifigs = 22,
-            bricklink = BrickLinkView(number = "10305-1",
-                url = "https://www.bricklink.com/v2/catalog/catalogitem.page?S=10305-1"))
+            bricklink = BrickLinkView(
+                number = "10305-1",
+                url = "https://www.bricklink.com/v2/catalog/catalogitem.page?S=10305-1"
+            )
+        )
         check("catalog detail $font", font) {
-            CatalogDetailScreen(setNumber = "10305-1", loaded = Load.Data(detail), imageLoader = images, serverUrl = "",
-                actions = object : CatalogDetailActions {}, addresses = NetworkAddressRules)
+            CatalogDetailScreen(
+                setNumber = "10305-1",
+                loaded = Load.Data(detail),
+                imageLoader = images,
+                serverUrl = "",
+                actions = object : CatalogDetailActions {},
+                addresses = NetworkAddressRules
+            )
         }
     }
 
@@ -297,11 +360,27 @@ class WrapGuardTest {
                      "x":["2026-08-01","2026-10-01"]},
             "pnl_percent":19.2,"purchase_price":1049.0}"""
         val vm = world.setDetail()
-        check("set detail narrow $font", font, { vm.setDetailState.value.let { s ->
+        check(
+            "set detail narrow $font",
+            font,
+            {
+                vm.setDetailState.value.let { s ->
             s.setDetail != null && s.setPrice != null && s.priceHistory != null && s.acquisitions.isNotEmpty() &&
-                !s.detailFetch.loading && !s.priceFetch.loading && !s.historyFetch.loading && !s.purchasesFetch.loading } },
-            device = "w360dp-h740dp-port-xxhdpi", wholeRow = true) {
-            SetDetailRoute(setNumber = Examples.SET, vm = vm, serverUrl = "", imageLoader = images, onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
+                !s.detailFetch.loading && !s.priceFetch.loading && !s.historyFetch.loading && !s.purchasesFetch.loading
+                }
+            },
+            device = "w360dp-h740dp-port-xxhdpi",
+            wholeRow = true
+        ) {
+            SetDetailRoute(
+                setNumber = Examples.SET,
+                vm = vm,
+                serverUrl = "",
+                imageLoader = images,
+                onBack = {},
+                onDelete = {},
+                addresses = NetworkAddressRules
+            )
         }
         inImage("Set-Detail schmal $font", "200.90")
     }
@@ -319,20 +398,37 @@ class WrapGuardTest {
                "progress":{"done":3,"total":12,"text":"Bilder"},"error_message":null,"user_id":4,"scheduled":false,"set_number":"75192-1"}],
             "summary":[],"pauses":[],"image_demand":7,
             "job_process":{"heartbeat":null,"age_seconds":null,"running":true}}"""
-        val vm = MonitoringViewModel(testManagementRepository(world.t.api), testAccountRepository(world.t.api, world.t.io), world.t.messages, SavedStateHandle())
+        val vm = MonitoringViewModel(
+            testManagementRepository(world.t.api),
+            testAccountRepository(world.t.api, world.t.io),
+            world.t.messages,
+            SavedStateHandle()
+        )
         runBlocking { vm.loadBackground() }
         val events = CacheEvents({}, {}, { _, _ -> }, {}, {}, {}, { _, _, _ -> })
         val background = vm.background.value
         check("background work $font", font, device = "w360dp-h891dp-port-xxhdpi") {
-            MonitoringScreen(MonitoringState(MonitoringUiState(defaultState = Condition.USED), background, ManagementUiState(),
-                emptyMap(), Design.CLASSIC, 0L), vm, events)
+            MonitoringScreen(
+                MonitoringState(
+                MonitoringUiState(defaultState = Condition.USED),
+                background,
+                ManagementUiState(),
+                emptyMap(),
+                Design.CLASSIC,
+                0L
+            ),
+                vm,
+                events
+            )
         }
         inImage("Hintergrundarbeiten $font", "Gebraucht")
     }
 
     /** The place a counter-check breaks must have been checked: a missing node reports nothing. */
-    private fun inImage(name: String, text: String) = assertTrue("$name: no text with “$text” — the spot was not in the picture",
-        compose.onAllNodes(hasText(text, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+    private fun inImage(name: String, text: String) = assertTrue(
+        "$name: no text with “$text” — the spot was not in the picture",
+        compose.onAllNodes(hasText(text, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+    )
 
     private fun login(font: Float) {
         check("sign-in $font", font) {
@@ -344,22 +440,35 @@ class WrapGuardTest {
     }
 
     @Test fun `price alerts at 100 percent without character wrapping and truncation`() = priceAlarms(1f)
+
     @Test fun `price alerts at 200 percent without character wrapping and truncation`() = priceAlarms(2f)
+
     @Test fun `collection at 100 percent without character wrapping and truncation`() = gallery(1f)
+
     @Test fun `collection at 200 percent without character wrapping and truncation`() = gallery(2f)
+
     @Test fun `set detail at 100 percent without character wrapping and truncation`() = setDetail(1f)
+
     @Test fun `set detail at 200 percent without character wrapping and truncation`() = setDetail(2f)
+
     @Test fun `catalog detail at 100 percent without character wrapping and truncation`() = catalogDetail(1f)
+
     @Test fun `catalog detail at 200 percent without character wrapping and truncation`() = catalogDetail(2f)
+
     @Test fun `sign-in at 100 percent without character wrapping and truncation`() = login(1f)
+
     @Test fun `sign-in at 200 percent without character wrapping and truncation`() = login(2f)
+
     @Test fun `narrow set detail at 100 percent without character wrapping and truncation`() = setDetailNarrow(1f)
+
     @Test fun `narrow set detail at 200 percent without character wrapping and truncation`() = setDetailNarrow(2f)
+
     @Test fun `background work at 100 percent without character wrapping and truncation`() = backgroundWork(1f)
 
     private companion object {
         /** About three narrow characters: one character per line is narrower, „Neu“ wider. */
         const val MIN_WIDTH_EM = 1.2f
+
         /** More than half a character beyond the edge; below that lies the inaccuracy of the font metrics. */
         const val OVERHANG_EM = 0.5f
     }

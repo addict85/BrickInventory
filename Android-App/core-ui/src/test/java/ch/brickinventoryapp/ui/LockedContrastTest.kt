@@ -51,8 +51,12 @@ class LockedContrastTest {
         val error = mutableListOf<String>()
         for ((name, s) in versions) {
             val surface = windowSurface(s)
-            for ((role, color) in listOf("onSurface" to s.onSurface, "onSurfaceVariant" to s.onSurfaceVariant,
-                                          "primary" to s.primary, "error" to s.error)) {
+            for ((role, color) in listOf(
+                "onSurface" to s.onSurface,
+                "onSurfaceVariant" to s.onSurfaceVariant,
+                                          "primary" to s.primary,
+                "error" to s.error
+            )) {
                 if (k(color, surface) < TEXT) error += "$name $role %.2f".format(k(color, surface))
             }
             // Behind the dialog: the page under the window's dimming. Only in the light: in the
@@ -69,6 +73,7 @@ class LockedContrastTest {
     private companion object {
         const val TEXT = 4.5
         const val GRAPHIC = 3.0
+
         /** Dimming behind a dialog window (platform's backgroundDimAmount). */
         const val DIMMING = 0.6f
     }

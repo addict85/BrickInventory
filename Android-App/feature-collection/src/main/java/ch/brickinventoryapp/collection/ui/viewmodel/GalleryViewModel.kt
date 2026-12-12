@@ -93,7 +93,15 @@ public class GalleryViewModel @Inject constructor(
     // Over selected accounts only the server computes the quantities, each query is its own fetch.
     // On showing, an empty store is filled; afterwards writes keep it current, pull-to-refresh renews it.
     private val listing = queries.revalidated(
-        source = { q -> if (q.accounts != null) accountView.gallery.observe(q) else sets.observeSets(q.search, q.theme, q.storageLocation, q.sort) },
+        source = { q ->
+            if (q.accounts != null) {
+                accountView.gallery.observe(
+                q
+            )
+            } else {
+                sets.observeSets(q.search, q.theme, q.storageLocation, q.sort)
+            }
+        },
         refresh = { q ->
             when {
                 q.accounts != null -> accountView.gallery.refresh(q)
@@ -122,10 +130,24 @@ public class GalleryViewModel @Inject constructor(
      * server deletion completes, and „Rückgängig“ brings it back this way without a reload.
      */
     public val galleryState: StateFlow<GalleryUiState> =
-        combine(galleryState(filters, listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loads)) }, stats.onStart { emit(null) }),
-            _reserved, sets.observeWaiting().onStart { emit(emptySet()) }) { st, v, w -> withWaiting(withoutReserved(st, v), w) }
-            .stateIn(viewModelScope, WHILE_SHOWN, GalleryUiState(galleryQuery = search.value, galleryTheme = theme.value,
-                gallerySort = SetSort.from(sorting.value)))
+        combine(
+            galleryState(
+                filters,
+                listing.onStart { emit(Revalidated(Local(emptyList(), null), Load.Loads)) },
+                stats.onStart { emit(null) }
+            ),
+            _reserved,
+            sets.observeWaiting().onStart { emit(emptySet()) }
+        ) { st, v, w -> withWaiting(withoutReserved(st, v), w) }
+            .stateIn(
+                viewModelScope,
+                WHILE_SHOWN,
+                GalleryUiState(
+                galleryQuery = search.value,
+                galleryTheme = theme.value,
+                gallerySort = SetSort.from(sorting.value)
+            )
+            )
 
     /** Market price and P&L per set; its own flow because it arrives after the list. */
     public val prices: StateFlow<Map<String, TilePrice>> = tilePrices.stateIn(viewModelScope, WHILE_SHOWN, emptyMap())
@@ -222,8 +244,14 @@ public class GalleryViewModel @Inject constructor(
 
 // The key figures likewise: next to two tiles there would otherwise still be „3 Sets“.
 private fun withoutReserved(st: GalleryUiState, v: GalleryViewModel.ReservedDelete?): GalleryUiState =
-    if (v == null) st else st.copy(sets = st.sets.filterNot { it.setNumber == v.setNumber },
-        stats = st.stats?.let { k -> v.set?.let { withoutSet(k, it) } ?: k })
+    if (v == null) {
+        st
+    } else {
+        st.copy(
+        sets = st.sets.filterNot { it.setNumber == v.setNumber },
+        stats = st.stats?.let { k -> v.set?.let { withoutSet(k, it) } ?: k }
+    )
+    }
 
 /**
  * The key figures come from the server and lack a set added offline; its tile would stand next to „3 Sets“.

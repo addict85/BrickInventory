@@ -12,7 +12,7 @@ export function buildPagesRouter(d: Pick<Services, 'account' | 'profile' | 'imag
 
   // Like the other file routes: whoever first has to change the password or set up
   // the second factor does not get images either.
-  router.get('/images/*pfad', requireLoginOrToken, inboundLock, (req, res) => deliverImage(d, req, res));
+  router.get('/images/*path', requireLoginOrToken, inboundLock, (req, res) => deliverImage(d, req, res));
 
   // Only a button on the page takes effect (POST), otherwise the mail provider's
   // link scanner would already confirm a foreign address.
@@ -21,6 +21,7 @@ export function buildPagesRouter(d: Pick<Services, 'account' | 'profile' | 'imag
       '/verify',
       '/reset-password',
       '/uebernahme-abbrechen',
+      // biome-ignore lint/plugin/german-names: address in mails already sent
       '/anmeldung-freigeben',
       '/email-nicht-ich',
       '/konto-sperren',

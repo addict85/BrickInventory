@@ -128,7 +128,10 @@ class AreaFlowsTest {
     /** Drive the main looper until [ready] holds — the server responds in its own thread. */
     private fun wait(was: String, ready: () -> Boolean) {
         try {
-            compose.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idle(); ready() }
+            compose.waitUntil(10_000) {
+                shadowOf(Looper.getMainLooper()).idle()
+            ready()
+            }
         } catch (e: ComposeTimeoutException) {
             throw AssertionError("$was: not there after 10 s", e)
         }
@@ -144,7 +147,14 @@ class AreaFlowsTest {
             Scaffold(snackbarHost = { SnackbarHost(message) }) { inner ->
                 WantedItemUndoRoute(vm, message)
                 Box(Modifier.padding(inner)) {
-                    WantedRoute(vm = vm, imageLoader = images, sideBySide = true, onScan = {}, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules)
+                    WantedRoute(
+                        vm = vm,
+                        imageLoader = images,
+                        sideBySide = true,
+                        onScan = {},
+                        onOpenSingle = { _, _ -> },
+                        addresses = NetworkAddressRules
+                    )
                 }
             }
         }
@@ -156,7 +166,10 @@ class AreaFlowsTest {
         wait("detail") { !vm.wantedItemDetailState.value.fetch.loading }
         // From here the clock by hand: otherwise the snackbar would expire immediately at the test clock's pace.
         compose.mainClock.autoAdvance = false
-        fun step() = repeat(5) { compose.mainClock.advanceTimeBy(100); shadowOf(Looper.getMainLooper()).idle() }
+        fun step() = repeat(5) {
+            compose.mainClock.advanceTimeBy(100)
+        shadowOf(Looper.getMainLooper()).idle()
+        }
         compose.onNodeWithContentDescription(ctx.getString(R.string.wanted_remove)).performClick()
         step()
         compose.onNodeWithText(ctx.getString(R.string.wanted_deleted, "Lion Knights' Castle")).fetchSemanticsNode("no snackbar")
@@ -185,8 +198,13 @@ class AreaFlowsTest {
     @Test
     fun `the catalog shows the same error state as the gallery, without a hit count`() {
         show {
-            CatalogScreen(CatalogUiState(fetch = Load.Failure(ErrorClass.SERVER, Message.Text("Serverfehler (500)"))),
-                serverUrl = "", catalog = NoCatalogActions, imageLoader = images, onSetClick = {})
+            CatalogScreen(
+                CatalogUiState(fetch = Load.Failure(ErrorClass.SERVER, Message.Text("Serverfehler (500)"))),
+                serverUrl = "",
+                catalog = NoCatalogActions,
+                imageLoader = images,
+                onSetClick = {}
+            )
         }
         compose.onNodeWithText(ctx.getString(R.string.error_server_title)).fetchSemanticsNode("error without a class")
         compose.onNodeWithText(ctx.getString(R.string.common_retry)).fetchSemanticsNode("no „Erneut versuchen“")
@@ -213,12 +231,19 @@ class AreaFlowsTest {
         var quantity = 0
         var price: Money? = null
         val actions = object : EntryActions {
-            override fun confirmAddBarcode(wish: EntryRequest) { quantity = wish.quantity; price = wish.purchasePrice }
+            override fun confirmAddBarcode(wish: EntryRequest) {
+                quantity = wish.quantity
+            price = wish.purchasePrice
+            }
             override fun cancelBarcode() = Unit
             override fun cancelCheck() = Unit
         }
-        val uiState = BarcodeDialogState(AppUiState(), ScopeUiState(),
-            BarcodeUiState(result = "75192-1", setName = "Millennium Falcon", ownershipQuantity = 2), StorageUiState())
+        val uiState = BarcodeDialogState(
+            AppUiState(),
+            ScopeUiState(),
+            BarcodeUiState(result = "75192-1", setName = "Millennium Falcon", ownershipQuantity = 2),
+            StorageUiState()
+        )
         val rotate = StateRestorationTester(compose)
         rotate.setContent { BrickInventoryManagerTheme { BarcodeResultDialog(uiState, actions, images, addresses = NetworkAddressRules) } }
         compose.onNodeWithText(ctx.getString(R.string.barcode_already_owned, 2)).fetchSemanticsNode("ownership not named")
@@ -234,13 +259,25 @@ class AreaFlowsTest {
     @Test
     fun `the catalog detail shows the wishlist item and opens it`() {
         var opened: Pair<String, Condition>? = null
-        val wanted = WantedItemView(setNumber = "10305-1", condition = Condition.NEW, name = "Lion Knights' Castle", currency = CurrencyCode("CHF"),
-            alarm = WantedItemAlarmView(direction = AlarmDirection.BELOW, threshold = Money.from(349.0)!!))
+        val wanted = WantedItemView(
+            setNumber = "10305-1",
+            condition = Condition.NEW,
+            name = "Lion Knights' Castle",
+            currency = CurrencyCode("CHF"),
+            alarm = WantedItemAlarmView(direction = AlarmDirection.BELOW, threshold = Money.from(349.0)!!)
+        )
         show {
-            CatalogDetailScreen(setNumber = "10305-1", loaded = Load.Data(CatalogDetailView(setNumber = "10305-1", name = "Lion Knights' Castle", year = 2022)), imageLoader = images, serverUrl = "", wanted = wanted,
+            CatalogDetailScreen(
+                setNumber = "10305-1",
+                loaded = Load.Data(CatalogDetailView(setNumber = "10305-1", name = "Lion Knights' Castle", year = 2022)),
+                imageLoader = images,
+                serverUrl = "",
+                wanted = wanted,
                 actions = object : CatalogDetailActions {
                     override fun openWantedItem(setNumber: String, condition: Condition) { opened = setNumber to condition }
-                }, addresses = NetworkAddressRules)
+                },
+                    addresses = NetworkAddressRules
+            )
         }
         compose.onNodeWithText(ctx.getString(R.string.catalog_on_wanted_list)).fetchSemanticsNode("wanted list not named")
         compose.onAllNodesWithText(ctx.getString(R.string.wanted_add_submit)).assertCountEquals(0)
@@ -252,8 +289,14 @@ class AreaFlowsTest {
     fun `the invitation can be shared and copied, with validity and lock reason`() {
         world.paths.responses["/api/v2/settings/household"] = """{"success":true,"is_main":true,"currency":"CHF","sub_accounts":[]}"""
         world.paths.responses["/api/v2/settings/household/invite"] = """{"success":true,"code":"ABCD-1234","expires_in":86400}"""
-        val vm = world.t.track(HouseholdViewModel(world.t.session, world.t.filter(), world.t.sync,
-            testHouseholdRepository(world.t.api)))
+        val vm = world.t.track(
+            HouseholdViewModel(
+                world.t.session,
+                world.t.filter(),
+                world.t.sync,
+            testHouseholdRepository(world.t.api)
+            )
+        )
         show { HouseholdRoute(vm, remember { SnackbarHostState() }, onBack = {}) }
         wait("household") { vm.householdState.value.status != null }
         compose.onNodeWithText(ctx.getString(R.string.household_redeem_lock_reason)).performScrollTo()

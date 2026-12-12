@@ -28,11 +28,17 @@ public interface Outbox : DiscardedItems, HeldItems {
      * An edit the server rejected; [target] names it for the hint („10001-1“).
      * [unreadable]: the item could no longer be read after an update and never went out.
      */
-    public data class DiscardedItem(val id: String, val target: String, val message: String, val httpCode: Int?,
-                                 val unreadable: Boolean = false)
+    public data class DiscardedItem(
+        val id: String,
+        val target: String,
+        val message: String,
+        val httpCode: Int?,
+                                 val unreadable: Boolean = false
+    )
 
     public fun count(area: String): Flow<Int>
     public suspend fun enqueue(area: String, editing: Editing, now: Long, key: String): Long
+
     /** Only readable items; reading changes nothing, unreadable ones are cleared only by [cleanUnreadable]. */
     public suspend fun all(area: String): List<OutboxItem>
     public suspend fun first(area: String): OutboxItem?

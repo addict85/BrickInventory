@@ -6,10 +6,10 @@
  * Counter-checks (14.11.2026):
  *   A  in endpunkt() `res.json({ success: true, ...r })` replaced by `res.json(r)` → red:
  *      “the envelope sets success”.
- *   B  the check of req.baseUrl against the prefix deleted → red: “a foreign prefix is 500”.
+ *   B  the check of req.baseUrl against the prefix deleted → red: “a foreign prefix is a 500, no response under a wrong path”.
  *   C  in endpunkt() the lookup in the contract (`routeFor`) skipped → red: “a key outside …”.
  *   D  (15.11.2026) in endpunkt() the check of res.locals.schritt deleted → red:
- *      “a route with a step marker …” (200 instead of 403 for `keiner` and `zweiter_faktor`).
+ *      “a route with a step brand only answers if the entrance checked exactly its step” (200 instead of 403 for `keiner` and `zweiter_faktor`).
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

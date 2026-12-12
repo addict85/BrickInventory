@@ -58,44 +58,6 @@ export function applyStyles(root) {
   }
 }
 
-// Wrap innerHTML & co. so the value lands in the same step as the markup: code that measures the
-// element right afterwards already sees its width.
-/**
- * @param {object} proto
- * @param {string} name
- * @param {(el: HTMLElement, parent: HTMLElement, arg0?: unknown) => void} after
- */
-function wrap(proto, name, after) {
-  const d = Object.getOwnPropertyDescriptor(proto, name);
-  if (!d) return;
-  if (d.set) {
-    Object.defineProperty(proto, name, {
-      ...d,
-      set(v) {
-        const p = this.parentNode;
-        d.set?.call(this, v);
-        after(this, p);
-      },
-    });
-  } else if (typeof d.value === 'function') {
-    const f = d.value;
-    Object.defineProperty(proto, name, {
-      ...d,
-      value(/** @type {unknown[]} */ ...a) {
-        const p = this.parentNode;
-        const r = f.apply(this, a);
-        after(this, p, a[0]);
-        return r;
-      },
-    });
-  }
-}
-if (typeof Element !== 'undefined') {
-  wrap(Element.prototype, 'innerHTML', (/** @type {HTMLElement} */ el) => applyStyles(el));
-  // outerHTML replaces the element itself; the new nodes hang off the parent.
-  wrap(Element.prototype, 'outerHTML', (/** @type {HTMLElement} */ _el, p) => applyStyles(p));
-  wrap(Element.prototype, 'insertAdjacentHTML', (/** @type {HTMLElement} */ el, p, where) =>
-    applyStyles(/^(beforebegin|afterend)$/i.test(String(where)) ? p : el),
-  );
-  if (typeof document !== 'undefined') applyStyles(document.documentElement);
-}
+// Markup goes in through setHtml()/insertHtml() (js/dom.js), which apply the values; the page's own
+// markup is applied once here.
+if (typeof document !== 'undefined') applyStyles(document.documentElement);

@@ -62,8 +62,11 @@ internal class PdfViewerViewModel @Inject constructor(
             _state.value = catchUnlessCancelled { loader.load(pdfUrl, open) { _state.value = it } }.fold(
                 onSuccess = { (source, pages) -> PdfLoadState.Ready(source, pages) },
                 onFailure = { e ->
-                    if (e is DownloadFailed && e.status == null) PdfLoadState.Error(null, PdfError.DOWNLOAD)
-                    else PdfLoadState.Error(e.message, kind = pdfErrorClass(e))
+                    if (e is DownloadFailed && e.status == null) {
+                        PdfLoadState.Error(null, PdfError.DOWNLOAD)
+                    } else {
+                        PdfLoadState.Error(e.message, kind = pdfErrorClass(e))
+                    }
                 },
             )
         }

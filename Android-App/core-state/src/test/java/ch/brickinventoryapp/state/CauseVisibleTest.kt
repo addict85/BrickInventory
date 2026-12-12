@@ -16,6 +16,10 @@ import org.junit.Test
  *
  *  1. For UNBEKANNT the cause is APPENDED — otherwise the message is
  *     meaningless again.
+ *  2. For every named cause the library text stays out of the sentence.
+ *
+ * Counter-check (seen red): withTechnicalCause() returning only the sentence → red
+ *   „with an unknown cause the technical message is included“.
  */
 class CauseVisibleTest {
 
@@ -26,17 +30,23 @@ class CauseVisibleTest {
             "the technical cause is missing — then the message says nothing again: $sentence",
             sentence.contains("unexpected end of stream")
         )
-        assertTrue("the understandable sentence must stay: $sentence",
-            sentence.startsWith("Etwas ist schiefgelaufen"))
+        assertTrue(
+            "the understandable sentence must stay: $sentence",
+            sentence.startsWith("Etwas ist schiefgelaufen")
+        )
     }
 
     @Test
     fun `without a cause the sentence stays unchanged`() {
         // No technical text present: no empty parenthesis must result.
-        assertEquals("Etwas ist schiefgelaufen",
-            withTechnicalCause("Etwas ist schiefgelaufen", Outcome.Failure.Unknown(null)))
-        assertEquals("Etwas ist schiefgelaufen",
-            withTechnicalCause("Etwas ist schiefgelaufen", Outcome.Failure.Unknown("   ")))
+        assertEquals(
+            "Etwas ist schiefgelaufen",
+            withTechnicalCause("Etwas ist schiefgelaufen", Outcome.Failure.Unknown(null))
+        )
+        assertEquals(
+            "Etwas ist schiefgelaufen",
+            withTechnicalCause("Etwas ist schiefgelaufen", Outcome.Failure.Unknown("   "))
+        )
     }
 
     @Test
@@ -44,10 +54,15 @@ class CauseVisibleTest {
         // The opposite direction, and it's the more important one: a test that only
         // checks point 1 would also be green if the cause were appended
         // EVERYWHERE — i.e. it would break exactly the rule this is about.
-        for (kind in listOf(Outcome.Failure.Network("Socket closed"), Outcome.Failure.Timeout,
-                           Outcome.Failure.Server(500), Outcome.Failure.Rejected(),
-                           Outcome.Failure.EmptyResponse("Socket closed"), Outcome.Failure.Cancelled,
-                           Outcome.Failure.Plaintext)) {
+        for (kind in listOf(
+            Outcome.Failure.Network("Socket closed"),
+            Outcome.Failure.Timeout,
+                           Outcome.Failure.Server(500),
+            Outcome.Failure.Rejected(),
+                           Outcome.Failure.EmptyResponse("Socket closed"),
+            Outcome.Failure.Cancelled,
+                           Outcome.Failure.Plaintext
+        )) {
             // Netz and EmptyResponse already carry a technical text themselves; the rest
             // are listed so a future cause with a text stands out here.
             assertEquals(
@@ -76,7 +91,9 @@ class QrSecondAttemptTest {
         // were ALWAYS suppressed, a real failure (wrong server,
         // expired code on the FIRST attempt) would stay invisible to the user —
         // they'd be looking at a sign-in screen that says nothing.
-        assertEquals("Ungültiges oder abgelaufenes Token",
-            qrError(false, "Ungültiges oder abgelaufenes Token"))
+        assertEquals(
+            "Ungültiges oder abgelaufenes Token",
+            qrError(false, "Ungültiges oder abgelaufenes Token")
+        )
     }
 }

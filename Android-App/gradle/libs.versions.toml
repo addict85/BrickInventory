@@ -163,6 +163,7 @@ coil-network-core                   = { group = "io.coil-kt.coil3",           na
 # ImageLoader stands in the interface of the data layer, and core-data has no Compose.
 coil-core                           = { group = "io.coil-kt.coil3",           name = "coil-core",                         version.ref = "coil" }
 kotlinx-coroutines-android          = { group = "org.jetbrains.kotlinx",      name = "kotlinx-coroutines-android",        version.ref = "coroutines" }
+kotlinx-coroutines-core             = { group = "org.jetbrains.kotlinx",      name = "kotlinx-coroutines-core",           version.ref = "coroutines" }
 androidx-ui-tooling                 = { group = "androidx.compose.ui",        name = "ui-tooling" }
 camerax-core                        = { group = "androidx.camera",            name = "camera-core",                       version.ref = "camerax" }
 camerax-camera2                     = { group = "androidx.camera",            name = "camera-camera2",                    version.ref = "camerax" }

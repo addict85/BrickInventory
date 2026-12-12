@@ -7,10 +7,9 @@
  *
  * Second test: without APP_BASE_URL no reset link goes out, not even with NODE_ENV=development.
  * Counter-checks (25.10., measured):
- *   A  resetLinkMoeglich() always returns true → red: “reset code to the host from the header"
+ *   A  resetLinkMoeglich() always returns true → red: “reset link only with APP_BASE_URL, never from the Host header — even outside production”
  *   B  check only after the user search, with 200 for unknown ones → red: “reveals the e-mail"
- *   C  (01.11., measured) lock in forgot-password again only at NODE_ENV=production → red: “reset code
- *      to the host from the header"
+ *   C  (01.11., measured) lock in forgot-password again only at NODE_ENV=production → red: “reset link only with APP_BASE_URL, never from the Host header — even outside production”
  * Third test, counter-checks (01.11., measured): pause condition removed in the UPDATE → red
  *   “second link within the pause”; minimum duration removed → red “the duration reveals the address”
  *

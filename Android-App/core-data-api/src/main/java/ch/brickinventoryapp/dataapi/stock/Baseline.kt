@@ -20,8 +20,13 @@ public interface Baseline {
      * store until its hint has been shown. [target] names it for the hint („10001-1“);
      * [unreadable]: no longer readable after an update, never sent.
      */
-    public data class DiscardedChange(val id: String, val target: String, val message: String, val httpCode: Int?,
-                                   val unreadable: Boolean = false)
+    public data class DiscardedChange(
+        val id: String,
+        val target: String,
+        val message: String,
+        val httpCode: Int?,
+                                   val unreadable: Boolean = false
+    )
 
     /**
      * A change still waiting for the server, for the list „Wartende Änderungen“: [what] it does
@@ -69,10 +74,13 @@ public interface Baseline {
      */
     public suspend fun discard(id: Long): Boolean = false
     public val events: Flow<ReconcileEvent>
+
     /** Refused items whose hint is still pending; the oldest first. */
     public fun discarded(): Flow<List<DiscardedChange>>
+
     /** The hint for [v] has been shown. */
     public suspend fun acknowledge(v: DiscardedChange)
+
     /** Schedule for sending what is still waiting from last time. */
     public suspend fun scheduleLeftover()
 }

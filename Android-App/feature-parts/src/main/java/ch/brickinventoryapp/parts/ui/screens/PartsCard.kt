@@ -51,8 +51,13 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 
 @Composable
-internal fun ManualPartTile(part: ManualPartView, serverUrl: String, imageLoader: ImageLoader,
-                   currency: CurrencyCode, onEdit: () -> Unit) {
+internal fun ManualPartTile(
+    part: ManualPartView,
+    serverUrl: String,
+    imageLoader: ImageLoader,
+                   currency: CurrencyCode,
+    onEdit: () -> Unit
+) {
     val color = remember(part.colorHex) {
         colorFromHex(part.colorHex)
     }
@@ -84,8 +89,13 @@ internal fun ManualPartTile(part: ManualPartView, serverUrl: String, imageLoader
 private const val PART_IMAGE_RATIO = 4f / 3f
 
 @Composable
-public fun PartCard(part: PartView, serverUrl: String, imageLoader: ImageLoader,
-             onClick: (() -> Unit)? = null, picked: Boolean = false) {
+public fun PartCard(
+    part: PartView,
+    serverUrl: String,
+    imageLoader: ImageLoader,
+             onClick: (() -> Unit)? = null,
+    picked: Boolean = false
+) {
     val qty = part.totalQuantity.takeIf { it > 0 } ?: 1
     val colorObj = remember(part.colorHex) {
         colorFromHex(part.colorHex)
@@ -98,10 +108,14 @@ public fun PartCard(part: PartView, serverUrl: String, imageLoader: ImageLoader,
     val row = largeFont()
     val quantity: @Composable () -> Unit = {
         Surface(color = MaterialTheme.colorScheme.primary, shape = Shapes.brand) {
-            Text(quantityFromSet(qty), Modifier.padding(horizontal = Spacing.tiny, vertical = 1.dp)
+            Text(
+                quantityFromSet(qty),
+                Modifier.padding(horizontal = Spacing.tiny, vertical = 1.dp)
                 .readAloudAs(quantity(qty)),
                 color = MaterialTheme.colorScheme.onPrimary,
-                style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 
@@ -123,12 +137,16 @@ public fun PartCard(part: PartView, serverUrl: String, imageLoader: ImageLoader,
         elevation = CardDefaults.cardElevation(defaultElevation = Shapes.cardElevation),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
-        if (row) Row(verticalAlignment = Alignment.Top) {
+        if (row) {
+            Row(verticalAlignment = Alignment.Top) {
             canvas(Modifier.width(ROW_IMAGE_WIDTH).aspectRatio(PART_IMAGE_RATIO))
             texts(Modifier.weight(1f))
-        } else Column {
+        }
+        } else {
+            Column {
             canvas(Modifier.fillMaxWidth().aspectRatio(PART_IMAGE_RATIO))
             texts(Modifier)
+        }
         }
     }
 }
@@ -139,8 +157,10 @@ private val ROW_IMAGE_WIDTH = 96.dp
 /** Section heading inside the grids (manually entered / from sets). */
 @Composable
 internal fun SectionHeader(text: String) {
-    SectionTitle(text,
-        Modifier.padding(horizontal = Spacing.hairline, vertical = Spacing.tiny))
+    SectionTitle(
+        text,
+        Modifier.padding(horizontal = Spacing.hairline, vertical = Spacing.tiny)
+    )
 }
 
 /**
@@ -149,13 +169,21 @@ internal fun SectionHeader(text: String) {
  * web app fit on no phone.
  */
 @Composable
-internal fun PartTableRow(part: PartView, serverUrl: String, imageLoader: ImageLoader,
-                 onClick: (() -> Unit)? = null) {
+internal fun PartTableRow(
+    part: PartView,
+    serverUrl: String,
+    imageLoader: ImageLoader,
+                 onClick: (() -> Unit)? = null
+) {
     val color = remember(part.colorHex) {
         colorFromHex(part.colorHex)
     }
     val (imageUrl, onError) = rememberTileImageWithFallback(
-        serverUrl, part.imageLocal, part.imageUrl, fullViaProxy = true)
+        serverUrl,
+        part.imageLocal,
+        part.imageUrl,
+        fullViaProxy = true
+    )
     // Category and sets in one line, separated by "·" — and only what is
     // there. An empty " · " looks like a missing value.
     val sparePart = stringResource(R.string.parts_spare_tag)
@@ -230,21 +258,31 @@ private fun PartCardTexts(part: PartView, row: Boolean, modifier: Modifier, quan
         if (row) quantity()
         val number = part.blPartNumber ?: part.partNumber
         // A number, not a link: primary blue is for what can be tapped.
-        Text(number, Modifier.readAloudAs(stringResource(R.string.cd_part_number, number)),
+        Text(
+            number,
+            Modifier.readAloudAs(stringResource(R.string.cd_part_number, number)),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.SemiBold)
-        Text(part.partName?.let { catalogName(it) }
+            fontWeight = FontWeight.SemiBold
+        )
+        Text(
+            part.partName?.let { catalogName(it) }
                 ?: androidx.compose.ui.text.AnnotatedString(stringResource(R.string.name_unknown)),
             style = MaterialTheme.typography.bodySmall,
             color = if (part.partName == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             // Always room for two lines in the grid: tiles of a row are equally high,
             // even when a name is short. The row does not have to resemble anyone else's.
             minLines = if (row) 1 else 2,
-            maxLines = if (row) 4 else 2, overflow = TextOverflow.Ellipsis)
+            maxLines = if (row) 4 else 2,
+            overflow = TextOverflow.Ellipsis
+        )
         part.colorName?.let {
-            Text(colorTranslator()(it), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text(
+                colorTranslator()(it),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
         }
         // Spare part — sets include a small bag of them. Only when it
         // IS one: a badge "kein Ersatzteil" on every tile

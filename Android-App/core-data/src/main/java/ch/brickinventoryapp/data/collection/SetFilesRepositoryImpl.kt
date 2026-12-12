@@ -42,9 +42,12 @@ internal class SetFilesRepositoryImpl @Inject constructor(private val api: SetsA
         val bytes = try { r.data.use { it.bytes() } } catch (e: java.io.IOException) {
             return Outcome.Failure.Network(technical = e.message)
         }
-        return if (bytes.size > PDF_MIN_SIZE) Outcome.Success(bytes)
-        // The size belongs in the log, not in the message.
-        else Outcome.Failure.EmptyResponse(technical = "PDF ${bytes.size} bytes")
+        return if (bytes.size > PDF_MIN_SIZE) {
+            Outcome.Success(bytes)
+        } // The size belongs in the log, not in the message.
+        else {
+            Outcome.Failure.EmptyResponse(technical = "PDF ${bytes.size} bytes")
+        }
     }
 
     // Via the api client like every fetch: the guard sets address and token.
@@ -60,7 +63,11 @@ internal class SetFilesRepositoryImpl @Inject constructor(private val api: SetsA
      * rejected although the file is fine.
      */
     override suspend fun uploadInstruction(
-        setNumber: String, fileName: String, type: String, content: ByteArray, description: String,
+        setNumber: String,
+        fileName: String,
+        type: String,
+        content: ByteArray,
+        description: String,
     ): Outcome<Unit> {
         val part = MultipartBody.Part.createFormData("file", fileName, content.toRequestBody(type.toMediaType()))
         val text = description.toRequestBody("text/plain".toMediaType())
@@ -74,8 +81,11 @@ internal class SetFilesRepositoryImpl @Inject constructor(private val api: SetsA
 internal fun PartListJob.asRequest() = PdfJobRequest(
     sets = sets.map { PdfJobSet(setNumber = it.number, name = it.name) },
     parts = rows.map { z ->
-        PdfJobPart(partNumber = z.number, blPartNumber = z.blNumber, partName = z.name, colorName = z.colorName,
-            colorHex = z.colorHex, colorId = z.colorId, quantity = z.quantity, isFig = z.figure, imageUrl = z.image, imageLocal = z.imageLocal)
+        PdfJobPart(
+            partNumber = z.number, blPartNumber = z.blNumber, partName = z.name, colorName = z.colorName,
+            colorHex = z.colorHex, colorId = z.colorId, quantity = z.quantity, isFig = z.figure,
+            imageUrl = z.image, imageLocal = z.imageLocal
+        )
     },
 )
 

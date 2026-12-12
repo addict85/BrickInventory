@@ -35,8 +35,11 @@ public class PriceAlarmWorker @AssistedInject constructor(
     override suspend fun doWork(): androidx.work.ListenableWorker.Result =
         // retry(): the server just isn't there right now. WorkManager tries again with
         // a growing interval, instead of waiting a full hour.
-        if (pickup.pass()) androidx.work.ListenableWorker.Result.success()
-        else androidx.work.ListenableWorker.Result.retry()
+        if (pickup.pass()) {
+            androidx.work.ListenableWorker.Result.success()
+        } else {
+            androidx.work.ListenableWorker.Result.retry()
+        }
 
     public companion object {
         /**
@@ -56,7 +59,10 @@ public class PriceAlarmWorker @AssistedInject constructor(
          */
         public fun schedule(context: Context, on: Boolean): Throwable? = runCatching {
             val wm = WorkManager.getInstance(context)
-            if (!on) { wm.cancelUniqueWork(NAME); return@runCatching }
+            if (!on) {
+                wm.cancelUniqueWork(NAME)
+            return@runCatching
+            }
             val job = PeriodicWorkRequestBuilder<PriceAlarmWorker>(1, TimeUnit.HOURS)
                 .setConstraints(
                     Constraints.Builder()

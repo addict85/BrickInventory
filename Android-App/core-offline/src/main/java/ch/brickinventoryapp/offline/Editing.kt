@@ -60,8 +60,13 @@ public sealed class Editing : OfflineStore.Effect {
     }
 
     /** The change carries the new quantity and, if the previous one was known, the step there. */
-    public data class EditPart(val partNumber: String, val colorId: Int, val change: QuantityChange,
-                           val owner: Int?, override val base: String? = null) : Editing() {
+    public data class EditPart(
+        val partNumber: String,
+        val colorId: Int,
+        val change: QuantityChange,
+                           val owner: Int?,
+        override val base: String? = null
+    ) : Editing() {
         override val kind: StockKind get() = StockKind.MANUAL_PARTS
         override val target: String get() = partNumber
         override val entryKey: String get() = partEntry(partNumber, colorId, owner)
@@ -69,8 +74,12 @@ public sealed class Editing : OfflineStore.Effect {
     }
 
     /** Deleting waits like every change; what the server no longer knows counts as deleted. */
-    public data class DeletePart(val partNumber: String, val colorId: Int, val owner: Int?,
-                                 override val base: String? = null) : Editing() {
+    public data class DeletePart(
+        val partNumber: String,
+        val colorId: Int,
+        val owner: Int?,
+                                 override val base: String? = null
+    ) : Editing() {
         override val kind: StockKind get() = StockKind.MANUAL_PARTS
         override val target: String get() = partNumber
         override val entryKey: String get() = partEntry(partNumber, colorId, owner)
@@ -82,8 +91,12 @@ public sealed class Editing : OfflineStore.Effect {
         override val target: String get() = entry.number
     }
 
-    public data class EditFigure(val figNumber: String, val change: QuantityChange,
-                            val owner: Int?, override val base: String? = null) : Editing() {
+    public data class EditFigure(
+        val figNumber: String,
+        val change: QuantityChange,
+                            val owner: Int?,
+        override val base: String? = null
+    ) : Editing() {
         override val kind: StockKind get() = StockKind.MANUAL_FIGURES
         override val target: String get() = figNumber
         override val entryKey: String get() = figureEntry(figNumber, owner)

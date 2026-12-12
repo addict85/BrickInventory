@@ -4,8 +4,7 @@
  * Checked via the real routes against the database.
  *
  * Counter-checks (measured 14.11.2026, each alone, reverted):
- *   A  ZUSTAND without `.transform(v => v.toUpperCase() …)` → red: “lower-case condition
- *      counts like upper case” (400 instead of 200: 'n' passes unchanged and breaks the response contract)
+ *   A  ZUSTAND without `.transform(v => v.toUpperCase() …)` → red: “a lower-case condition counts as upper case” (400 instead of 200: 'n' passes unchanged and breaks the response contract)
  *   B  KENNUNG without `.transform(Number)` → `npm run typecheck` red (settings.ts, parts.ts:
  *      string | number is not a number); the services read text like a number, the run would not see it.
  */

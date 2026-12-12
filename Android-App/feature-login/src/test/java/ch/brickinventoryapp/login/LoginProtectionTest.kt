@@ -87,8 +87,10 @@ class LoginProtectionTest {
         compose.onNodeWithText(ctx.getString(R.string.login_password)).performClick()
         compose.waitForIdle()
         val info = checkNotNull(seen) { "The password field started no input" }
-        assertTrue("the keyboard may learn the password",
-            (info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0)
+        assertTrue(
+            "the keyboard may learn the password",
+            (info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0
+        )
     }
 
     @Test

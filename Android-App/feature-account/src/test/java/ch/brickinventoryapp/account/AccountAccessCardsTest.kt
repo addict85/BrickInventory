@@ -83,8 +83,17 @@ class AccountAccessCardsTest {
         val trash = world.t.track(TrashViewModel(testTrashRepository(world.t.api), world.t.sync, world.t.messages))
         compose.setContent {
             BrickInventoryManagerTheme {
-                AccountRoute(snackbarHostState = remember { SnackbarHostState() }, profile = account.profile, devices = account.devices, secondFactor = account.secondFactor, passkeys = account.passkeys,
-                    dataDeletion = { DeleteAllDataRoute(trash) }, onBack = {})
+                AccountRoute(
+                    snackbarHostState = remember {
+                        SnackbarHostState()
+                    },
+                    profile = account.profile,
+                    devices = account.devices,
+                    secondFactor = account.secondFactor,
+                    passkeys = account.passkeys,
+                    dataDeletion = { DeleteAllDataRoute(trash) },
+                    onBack = {}
+                )
             }
         }
         world.settle("account page", { account.passkeys.passkeysState.value.available != null }, { account.passkeys.passkeysState.value })
@@ -136,8 +145,14 @@ class AccountAccessCardsTest {
         world.settle("devices", { account.devices.devicesState.value.devices.isNotEmpty() }, { account.devices.devicesState.value })
         compose.onNodeWithText(ctx.getString(R.string.passkeys_row_hint_unused, fmtTag("2026-09-01T10:00:00Z")))
             .performScrollTo()
-        compose.onNodeWithText(ctx.getString(R.string.tokens_row_hint, fmtTag("2026-06-12T10:00:00Z"),
-            ctx.getString(R.string.tokens_unused), ctx.getString(R.string.tokens_never))).performScrollTo()
+        compose.onNodeWithText(
+            ctx.getString(
+                R.string.tokens_row_hint,
+                fmtTag("2026-06-12T10:00:00Z"),
+            ctx.getString(R.string.tokens_unused),
+                ctx.getString(R.string.tokens_never)
+            )
+        ).performScrollTo()
     }
 
     @Test

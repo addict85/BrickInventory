@@ -90,12 +90,12 @@ import ch.brickinventoryapp.network.util.NetworkAddressRules
 import ch.brickinventoryapp.parts.ui.PartListUiState
 import ch.brickinventoryapp.parts.ui.PlSet
 import ch.brickinventoryapp.parts.ui.screens.PartsListScreen
+import ch.brickinventoryapp.purchases.PurchasesViewModel
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.session.AppUiState
 import ch.brickinventoryapp.state.testing.ContextTexts
 import ch.brickinventoryapp.state.ui.ScopeUiState
 import ch.brickinventoryapp.state.ui.StorageUiState
-import ch.brickinventoryapp.state.ui.viewmodel.PurchasesViewModel
 import ch.brickinventoryapp.ui.components.ProductImage
 import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.testing.SampleImages
@@ -223,31 +223,60 @@ class FormsAndMarginsTest {
     private fun situation(texts: List<Pair<String, Rect>>, searched: String): Rect =
         texts.firstOrNull { it.first == searched }?.second ?: error("“$searched” missing in ${texts.map { it.first }}")
 
-    private fun entryVm() = world.t.track(EntryViewModel(world.t.area(),
-        testSetsRepository(world.t.api), ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)), world.t.wantedList(),
+    private fun entryVm() = world.t.track(
+        EntryViewModel(
+        world.t.area(),
+        testSetsRepository(world.t.api),
+        ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)),
+        world.t.wantedList(),
         object : SetCreator {
-            override fun create(setNumber: String, quantity: Int, purchasePrice: Money?, condition: Condition?,
-                                 ownerUserId: Int?, storage: String?): Flow<SetCreateStep> = emptyFlow()
-        }, SavedStateHandle()))
+            override fun create(
+                setNumber: String,
+                quantity: Int,
+                purchasePrice: Money?,
+                condition: Condition?,
+                                 ownerUserId: Int?,
+                storage: String?
+            ): Flow<SetCreateStep> = emptyFlow()
+        },
+        SavedStateHandle()
+    )
+    )
 
     // ── Kaufpreise ──
 
     @Test
     fun `the purchase prices carry field labels instead of column headers`() {
-        val vm = world.t.track(PurchasesViewModel(world.t.area(), world.t.changes,
-            testHouseholdRepository(world.t.api), testFinancesRepository(world.t.api), testPartsRepository(world.t.api),
-            testMinifigsRepository(world.t.api)))
+        val vm = world.t.track(
+            PurchasesViewModel(
+            world.t.area(),
+            world.t.changes,
+            testHouseholdRepository(world.t.api),
+            testFinancesRepository(world.t.api),
+            testPartsRepository(world.t.api),
+            testMinifigsRepository(world.t.api)
+        )
+        )
         show {
             AcquisitionManagementRoute(vm, type = ItemKind.SET, id = Examples.SET, title = "Millennium Falcon", onBack = {})
         }
         wait("purchase prices") { vm.manDetailState.value.acquisitions.isNotEmpty() }
         val rows = vm.manDetailState.value.acquisitions.size
-        assertEquals("quantity as a label per row", rows,
-            compose.onAllNodes(hasSetTextAction() and hasText(text(R.string.common_quantity))).fetchSemanticsNodes().size)
-        assertEquals("purchase price as a label per row", rows,
-            compose.onAllNodes(hasSetTextAction() and hasText(text(R.string.detail_purchase_price))).fetchSemanticsNodes().size)
-        assertEquals("the column header “Zustand” is still shown", 0,
-            compose.onAllNodesWithText(text(R.string.common_condition)).fetchSemanticsNodes().size)
+        assertEquals(
+            "quantity as a label per row",
+            rows,
+            compose.onAllNodes(hasSetTextAction() and hasText(text(R.string.common_quantity))).fetchSemanticsNodes().size
+        )
+        assertEquals(
+            "purchase price as a label per row",
+            rows,
+            compose.onAllNodes(hasSetTextAction() and hasText(text(R.string.detail_purchase_price))).fetchSemanticsNodes().size
+        )
+        assertEquals(
+            "the column header “Zustand” is still shown",
+            0,
+            compose.onAllNodesWithText(text(R.string.common_condition)).fetchSemanticsNodes().size
+        )
     }
 
     // ── Erfassen-Formulare ──
@@ -257,7 +286,11 @@ class FormsAndMarginsTest {
      * is counted; sets count with the stepper ([countHint] null) and need no such line.
      */
     private fun checkHints(name: String, texts: List<String>, countHint: Int?) {
-        for (hint in listOfNotNull(countHint?.let { text(it) }, text(R.string.common_unit_price_placeholder), text(R.string.detail_storage_ph)))
+        for (hint in listOfNotNull(
+            countHint?.let { text(it) },
+            text(R.string.common_unit_price_placeholder),
+            text(R.string.detail_storage_ph)
+        ))
             assertTrue("$name: hint “$hint” missing", hint in texts)
     }
 
@@ -271,8 +304,15 @@ class FormsAndMarginsTest {
     fun `adding parts names quantity, price per piece and storage location with a help line`() {
         show {
             Column {
-                EntryFields(count = "1", onCount = {}, countHint = text(R.string.parts_quantity_hint),
-                    price = "", onPrice = {}, condition = Condition.NEW, onConditionChange = {})
+                EntryFields(
+                    count = "1",
+                    onCount = {},
+                    countHint = text(R.string.parts_quantity_hint),
+                    price = "",
+                    onPrice = {},
+                    condition = Condition.NEW,
+                    onConditionChange = {}
+                )
             }
         }
         val all = texts(compose.onRoot(useUnmergedTree = true).fetchSemanticsNode()).map { it.first }
@@ -282,16 +322,22 @@ class FormsAndMarginsTest {
 
     @Test
     fun `barcode names the number by its name and has the same help lines`() {
-        val uiState = BarcodeDialogState(AppUiState(), ScopeUiState(),
-            BarcodeUiState(result = "75192-1", setName = "Millennium Falcon", ownershipQuantity = 1), StorageUiState())
+        val uiState = BarcodeDialogState(
+            AppUiState(),
+            ScopeUiState(),
+            BarcodeUiState(result = "75192-1", setName = "Millennium Falcon", ownershipQuantity = 1),
+            StorageUiState()
+        )
         val root = openDialog { BarcodeResultDialog(uiState, entryVm(), SampleImages.loader(ctx), addresses = NetworkAddressRules) }
         val all = texts(root)
         checkHints("Barcode", all.map { it.first }, null)
         val name = situation(all, "Millennium Falcon")
         val number = situation(all, "75192-1")
         val badge = situation(all, text(R.string.barcode_already_owned, 1))
-        assertTrue("barcode: number right below the name ($name / $number / $badge)",
-            name.bottom <= number.top && number.bottom <= badge.top)
+        assertTrue(
+            "barcode: number right below the name ($name / $number / $badge)",
+            name.bottom <= number.top && number.bottom <= badge.top
+        )
     }
 
     // ── Hintergrundarbeiten ──
@@ -304,26 +350,50 @@ class FormsAndMarginsTest {
                "updated_at":null,"progress":null,"error_message":null,"user_id":4,"scheduled":false,"set_number":"75192-1"}],
             "summary":[],"pauses":[],"image_demand":0,
             "job_process":{"heartbeat":null,"age_seconds":null,"running":true}}"""
-        val vm = MonitoringViewModel(testManagementRepository(world.t.api), testAccountRepository(world.t.api, world.t.io), world.t.messages, SavedStateHandle())
+        val vm = MonitoringViewModel(
+            testManagementRepository(world.t.api),
+            testAccountRepository(world.t.api, world.t.io),
+            world.t.messages,
+            SavedStateHandle()
+        )
         runBlocking { vm.loadBackground() }
         val networks = mapOf(PrewarmNetwork.WIFI to true, PrewarmNetwork.MOBILE to false, PrewarmNetwork.ROAMING to false)
         val background = vm.background.value
         show {
-            MonitoringScreen(MonitoringState(MonitoringUiState(), background, ManagementUiState(),
-                networks, Design.CLASSIC, 0L), vm, CacheEvents({}, {}, { _, _ -> }, {}, {}, {}, { _, _, _ -> }))
+            MonitoringScreen(
+                MonitoringState(
+                MonitoringUiState(),
+                background,
+                ManagementUiState(),
+                networks,
+                Design.CLASSIC,
+                0L
+            ),
+                vm,
+                CacheEvents({}, {}, { _, _ -> }, {}, {}, {}, { _, _, _ -> })
+            )
         }
         // The one title stands in the bar (VerwaltungGraph); the content does not repeat it.
-        assertEquals("“Hintergrundarbeiten” once more below the bar", 0,
-            compose.onAllNodesWithText(text(R.string.nav_monitoring)).fetchSemanticsNodes().size)
+        assertEquals(
+            "“Hintergrundarbeiten” once more below the bar",
+            0,
+            compose.onAllNodesWithText(text(R.string.nav_monitoring)).fetchSemanticsNodes().size
+        )
         fun links(id: Int) = compose.onNode(hasText(text(id)), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left
         val jobs = links(R.string.background_jobs)
         for (id in listOf(R.string.monitoring_price_cache, R.string.monitoring_appearance_default))
             assertEquals("Einzug von „${text(id)}“", jobs, links(id), 1f)
-        for ((network, expected) in listOf(R.string.monitoring_prewarm_wifi to ToggleableState.On,
-                                  R.string.monitoring_prewarm_mobile to ToggleableState.Off)) {
+        for ((network, expected) in listOf(
+            R.string.monitoring_prewarm_wifi to ToggleableState.On,
+                                  R.string.monitoring_prewarm_mobile to ToggleableState.Off
+        )) {
             val node = compose.onNode(hasText(text(network))).fetchSemanticsNode()
             assertEquals("${text(network)} is not a switch", Role.Switch, node.config.getOrNull(SemanticsProperties.Role))
-            assertEquals("${text(network)} does not show whether it is on", expected, node.config.getOrNull(SemanticsProperties.ToggleableState))
+            assertEquals(
+                "${text(network)} does not show whether it is on",
+                expected,
+                node.config.getOrNull(SemanticsProperties.ToggleableState)
+            )
         }
     }
 
@@ -352,8 +422,15 @@ class FormsAndMarginsTest {
         val detail = world.setDetail()
         show {
             GalleryAndDetail(gallery, entryVm(), SampleImages.loader(ctx), open = open, onSetClick = {}, onScanBarcode = {}) {
-                SetDetailRoute(setNumber = Examples.SET, vm = detail, serverUrl = "", imageLoader = SampleImages.loader(ctx),
-                    onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
+                SetDetailRoute(
+                    setNumber = Examples.SET,
+                    vm = detail,
+                    serverUrl = "",
+                    imageLoader = SampleImages.loader(ctx),
+                    onBack = {},
+                    onDelete = {},
+                    addresses = NetworkAddressRules
+                )
             }
         }
         wait("gallery and detail") {
@@ -385,7 +462,9 @@ class FormsAndMarginsTest {
     @Test
     fun `creating a build list stays on one line at 200 percent and names the number of sets`() {
         val sets = listOf(PlSet("75192-1", "Millennium Falcon"), PlSet("21318-1", "Baumhaus"))
-        show(font = 2f) { PartsListScreen(PartListUiState(sets = sets), serverUrl = "", imageLoader = SampleImages.loader(ctx), onScanBarcode = {}) }
+        show(
+            font = 2f
+        ) { PartsListScreen(PartListUiState(sets = sets), serverUrl = "", imageLoader = SampleImages.loader(ctx), onScanBarcode = {}) }
         val button = compose.onNode(hasText(text(R.string.partslist_generate)) and hasClickAction()).fetchSemanticsNode()
         fun rows(n: SemanticsNode): List<Int> {
             val layouts = mutableListOf<TextLayoutResult>()
@@ -395,10 +474,14 @@ class FormsAndMarginsTest {
         val bottom = compose.onNode(hasText(text(R.string.partslist_generate)), useUnmergedTree = true).fetchSemanticsNode()
         assertTrue("“Bauliste erstellen” wraps: ${rows(bottom)}", rows(bottom).all { it == 1 })
         val count = ctx.resources.getQuantityString(R.plurals.partslist_generate_count, 2, 2)
-        assertTrue("the number of sets is missing on the button",
-            compose.onAllNodes(hasContentDescription(count), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
-        assertTrue("the number stands as a second text in the button",
-            button.config.getOrNull(SemanticsProperties.Text).orEmpty().none { it.text == count })
+        assertTrue(
+            "the number of sets is missing on the button",
+            compose.onAllNodes(hasContentDescription(count), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        )
+        assertTrue(
+            "the number stands as a second text in the button",
+            button.config.getOrNull(SemanticsProperties.Text).orEmpty().none { it.text == count }
+        )
     }
 
     // ── Preisalarme ──
@@ -407,21 +490,40 @@ class FormsAndMarginsTest {
     fun `price alerts name the direction once and end at the edge of the card`() {
         world.paths.responses["/api/v2/alerts"] = """{"success":true,"alerts":[
             {"set_number":"75192-1","condition":"N","direction":"below","threshold":750.0,"currency_code":"CHF"}]}"""
-        val vm = world.t.track(SettingsViewModel(world.t.area(), world.t.sync, testAccountRepository(world.t.api, world.t.io),
-            world.t.alerts(), testPartsRepository(world.t.api))).also { it.loadAlarmOverview() }
+        val vm = world.t.track(
+            SettingsViewModel(
+            world.t.area(),
+            world.t.sync,
+            testAccountRepository(world.t.api, world.t.io),
+            world.t.alerts(),
+            testPartsRepository(world.t.api)
+        )
+        ).also { it.loadAlarmOverview() }
         show {
-            PriceAlarmsRoute(vm = vm, imageLoader = SampleImages.loader(ctx), serverUrl = "",
-                snackbarHostState = remember { SnackbarHostState() }, onSetClick = {}, onBack = {}, reportToggle = {})
+            PriceAlarmsRoute(
+                vm = vm,
+                imageLoader = SampleImages.loader(ctx),
+                serverUrl = "",
+                snackbarHostState = remember { SnackbarHostState() },
+                onSetClick = {},
+                onBack = {},
+                reportToggle = {}
+            )
         }
         wait("price alerts") { vm.alarmOverview.value.loaded && vm.alarmOverview.value.alerts.isNotEmpty() }
         // One choice each in the alert and in the creation form, not once more as a field name.
-        assertEquals("“Fällt unter” twice", 2,
+        assertEquals(
+            "“Fällt unter” twice",
+            2,
             compose.onAllNodes(hasText(text(R.string.detail_alert_chip_below)), useUnmergedTree = true)
-                .fetchSemanticsNodes().count { it.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null })
+                .fetchSemanticsNodes().count { it.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null }
+        )
         val front = text(R.string.alerts_delete_for, "§").substringBefore("§")
-        val delete = compose.onAllNodes(SemanticsMatcher("Löschen eines Alarms") { n ->
+        val delete = compose.onAllNodes(
+            SemanticsMatcher("Löschen eines Alarms") { n ->
             n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.startsWith(front) }
-        }).fetchSemanticsNodes().first().boundsInRoot
+        }
+        ).fetchSemanticsNodes().first().boundsInRoot
         val field = compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().first().boundsInRoot
         // The edge is the end of the 48 dp tap area of the delete button; its visible area
         // (40 dp, centered within) ends 4 dp before.
@@ -436,8 +538,13 @@ class FormsAndMarginsTest {
     fun `in the dark the image lies on a dark surface`() {
         compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC, dark = true) {
-                ProductImage(model = "/beispiel/set1.png", imageLoader = SampleImages.loader(ctx), contentDescription = "Bild",
-                    modifier = Modifier.size(300.dp, 100.dp), imageBackground = true)
+                ProductImage(
+                    model = "/beispiel/set1.png",
+                    imageLoader = SampleImages.loader(ctx),
+                    contentDescription = "Bild",
+                    modifier = Modifier.size(300.dp, 100.dp),
+                    imageBackground = true
+                )
             }
         }
         compose.waitForIdle()
@@ -455,11 +562,15 @@ class FormsAndMarginsTest {
         show(font = 2f) {
             val nav = rememberNavController()
             val tab = remember {
-                listOf(Tab(CollectionTarget.Gallery, { Icon(Icons.Default.ViewInAr, null) }, "Sammlung"),
-                    Tab(AppTarget.More, { Icon(Icons.Default.MoreHoriz, null) }, "Mehr"))
+                listOf(
+                    Tab(CollectionTarget.Gallery, { Icon(Icons.Default.ViewInAr, null) }, "Sammlung"),
+                    Tab(AppTarget.More, { Icon(Icons.Default.MoreHoriz, null) }, "Mehr")
+                )
             }
             MainScaffold(
-                title = "Sammlung", navController = nav, bottomNavItems = tab,
+                title = "Sammlung",
+                navController = nav,
+                bottomNavItems = tab,
                 snackbarHostState = remember { SnackbarHostState() },
                 onTabTapped = {},
             ) {
@@ -486,22 +597,32 @@ class FormsAndMarginsTest {
 
     /** The frame of the dialog: the node with its window name. */
     private fun frame(n: SemanticsNode, title: String): Rect? =
-        if (n.config.getOrNull(SemanticsProperties.PaneTitle) == title) n.boundsInRoot
-        else n.children.firstNotNullOfOrNull { frame(it, title) }
+        if (n.config.getOrNull(SemanticsProperties.PaneTitle) == title) {
+            n.boundsInRoot
+        } else {
+            n.children.firstNotNullOfOrNull { frame(it, title) }
+        }
 
     private fun checkEdge(name: String, root: SemanticsNode, title: String) {
         val density = ctx.resources.displayMetrics.density
         val width = ctx.resources.displayMetrics.widthPixels
         val r = checkNotNull(frame(root, title)) { "$name: no window “$title”" }
-        assertTrue("$name randlos (${r.left / density} / ${(width - r.right) / density} dp)",
-            r.left >= 23 * density && width - r.right >= 23 * density)
+        assertTrue(
+            "$name randlos (${r.left / density} / ${(width - r.right) / density} dp)",
+            r.left >= 23 * density && width - r.right >= 23 * density
+        )
     }
 
     @Test
     fun `confirmation and adding keep distance to the window edge`() {
         val root = openDialog {
-            Prompt(title = "Set löschen?", text = "Millennium Falcon wird entfernt.", confirm = "Löschen",
-                onConfirm = {}, onCancel = {})
+            Prompt(
+                title = "Set löschen?",
+                text = "Millennium Falcon wird entfernt.",
+                confirm = "Löschen",
+                onConfirm = {},
+                onCancel = {}
+            )
         }
         checkEdge("Rückfrage", root, "Set löschen?")
     }
@@ -519,8 +640,11 @@ class FormsAndMarginsTest {
     fun `the languages are called in both languages what they call themselves`() {
         for (language in listOf("de-rCH", "en-rGB")) {
             RuntimeEnvironment.setQualifiers(language)
-            assertEquals("($language)", listOf("English", "Deutsch"),
-                listOf(text(R.string.settings_language_en), text(R.string.settings_language_de)))
+            assertEquals(
+                "($language)",
+                listOf("English", "Deutsch"),
+                listOf(text(R.string.settings_language_en), text(R.string.settings_language_de))
+            )
         }
     }
 

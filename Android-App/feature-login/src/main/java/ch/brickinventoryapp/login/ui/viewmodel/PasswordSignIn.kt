@@ -10,6 +10,7 @@ import ch.brickinventoryapp.model.domain.TOKEN_SCOPE_FULL
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.model.trust.RpIdFinding
+import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.security.checkRpId
 import ch.brickinventoryapp.security.hostOf
@@ -62,19 +63,28 @@ internal class PasswordSignIn(private val page: LoginPage) {
     }
 
     /** [passkey] runs before sending: a cancelled dialog should not leave behind a half sign-in. */
-    private suspend fun withPassword(username: String, password: String, code: String?,
-                                    passkey: (suspend () -> JsonObject?)? = null) {
+    private suspend fun withPassword(
+        username: String,
+        password: String,
+        code: String?,
+                                    passkey: (suspend () -> JsonObject?)? = null
+    ) {
         val url = store.serverUrlNow()
         state.update { it.copy(login = Operation.Running) }
         val response = passkey?.let { it() ?: return }
         val withCode = !code.isNullOrBlank() || response != null
         when (val r = account.login(url, username, password, code?.trim()?.takeIf { it.isNotEmpty() }, tokenScope(), response)) {
             is Outcome.Success -> {
-                if (r.data.response.secondFactor)
+                if (r.data.response.secondFactor) {
                     state.update { it.copy(passkeyInsteadOfCode = r.data.passkeyInsteadOfCode) }
+                }
                 afterResponse(r.data.response, username, withCode)
             }
-            is Outcome.Failure -> state.update { it.copy(login = failed(r)) }
+            is Outcome.Failure -> state.update {
+                it.copy(
+                    login = if (r.notBrickInventory) Operation.Failed(Message.Resource(R.string.setup_not_brickinventory)) else failed(r)
+                )
+            }
         }
     }
 
@@ -86,8 +96,12 @@ internal class PasswordSignIn(private val page: LoginPage) {
         // The same answer for a wrong password, an unknown name and a missing factor: the sentence stays neutral.
         val refused = Message.Resource(R.string.login_refused)
         when {
-            response.secondFactor -> state.update { it.copy(codeNeeded = true,
-                login = Operation.Failed(if (withCode) response.error?.let(Message::Text) ?: refused else refused)) }
+            response.secondFactor -> state.update {
+                it.copy(
+                    codeNeeded = true,
+                login = Operation.Failed(if (withCode) response.error?.let(Message::Text) ?: refused else refused)
+                )
+            }
             response.success && newToken != null -> {
                 page.steps.loggedIn(newToken, response.user ?: user, response.admin)
                 state.update { it.copy(codeNeeded = false, passkeyInsteadOfCode = false, login = Operation.Done) }
@@ -119,7 +133,7 @@ internal class PasswordSignIn(private val page: LoginPage) {
         val outcome = query.fetch(options.toString())
         if (store.serverUrlNow() != address) return passkeyFailed(Message.Resource(R.string.login_passkey_error))
         return when (val e = outcome) {
-            is PasskeyResult.Response -> runCatching { Json.parseToJsonElement(e.json).jsonObject }.getOrNull()
+            is PasskeyResult.Response -> catchUnlessCancelled { Json.parseToJsonElement(e.json).jsonObject }.getOrNull()
                 ?: passkeyFailed(Message.Resource(R.string.login_passkey_error))
             PasskeyResult.Cancelled -> passkeyFailed(null)
             PasskeyResult.NoPasskey -> passkeyFailed(Message.Resource(R.string.login_passkey_none))

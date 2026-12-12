@@ -44,7 +44,8 @@ import ch.brickinventoryapp.ui.theme.tabColors
 @Composable
 internal fun TabBar(
     targets: List<Tab>,
-    chosen: (Any) -> Boolean, onChoice: (Any) -> Unit,
+    chosen: (Any) -> Boolean,
+    onChoice: (Any) -> Unit,
 ) {
     val colors = tabColors(MaterialTheme.colorScheme)
     val style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
@@ -57,9 +58,14 @@ internal fun TabBar(
         val sentence = with(density) {
             val inner = maxWidth.toPx() - insets.getLeft(this, direction) - insets.getRight(this, direction) -
                 ITEM_GAP.toPx() * (targets.size - 1)
-            tabSet(targets.map { meter.measure(it.label, style).size.width.toFloat() },
-                targets.indexOfFirst { chosen(it.target) }, inner, LABEL_SLACK.toPx(),
-                DISPLAY_MIN.toPx(), fontScale)
+            tabSet(
+                targets.map { meter.measure(it.label, style).size.width.toFloat() },
+                targets.indexOfFirst { chosen(it.target) },
+                inner,
+                LABEL_SLACK.toPx(),
+                DISPLAY_MIN.toPx(),
+                fontScale
+            )
         }
         NavigationBar(containerColor = colors.bar, windowInsets = insets) {
             targets.forEachIndexed { i, (screen, icon, name) ->
@@ -67,8 +73,13 @@ internal fun TabBar(
                 // NavigationBarItem weighs itself 1f; the wider selected destination needs its own Row.
                 Row(Modifier.weight(if (i == sentence.chosen) sentence.weight else 1f)) {
                     val item: @Composable RowScope.() -> Unit = {
-                        TabItem(chosen(screen), name, if (labeled) style.fontSize * sentence.factor else null, colors,
-                            { onChoice(screen) }) { icon() }
+                        TabItem(
+                            chosen(screen),
+                            name,
+                            if (labeled) style.fontSize * sentence.factor else null,
+                            colors,
+                            { onChoice(screen) }
+                        ) { icon() }
                     }
                     if (labeled) item() else WithTooltip(name, Modifier.fillMaxWidth()) { Row { item() } }
                 }
@@ -83,25 +94,40 @@ internal fun TabBar(
  */
 @Composable
 private fun RowScope.TabItem(
-    chosen: Boolean, name: String, size: TextUnit?, colors: TabColors,
-    onClick: () -> Unit, symbol: @Composable () -> Unit,
+    chosen: Boolean,
+    name: String,
+    size: TextUnit?,
+    colors: TabColors,
+    onClick: () -> Unit,
+    symbol: @Composable () -> Unit,
 ) {
     NavigationBarItem(
-        selected = chosen, onClick = onClick, icon = symbol,
+        selected = chosen,
+        onClick = onClick,
+        icon = symbol,
         modifier = Modifier.focusFrame(Shapes.tile)
             .then(if (size == null) Modifier.semantics { contentDescription = name } else Modifier),
         label = size?.let { s ->
             {
                 // Only as wide as the text: the slot is wider, and an unwrapped line laid out
                 // at slot width counts as overflowing.
-                Text(name, Modifier.width(IntrinsicSize.Max), fontSize = s,
+                Text(
+                    name,
+                    Modifier.width(IntrinsicSize.Max),
+                    fontSize = s,
                     fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium,
-                    maxLines = 1, softWrap = false, overflow = TextOverflow.Clip)
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Clip
+                )
             }
         },
         colors = NavigationBarItemDefaults.colors(
-            selectedIconColor = colors.onDisplay, selectedTextColor = colors.chosen, indicatorColor = colors.display,
-            unselectedIconColor = colors.unselected, unselectedTextColor = colors.unselected,
+            selectedIconColor = colors.onDisplay,
+            selectedTextColor = colors.chosen,
+            indicatorColor = colors.display,
+            unselectedIconColor = colors.unselected,
+            unselectedTextColor = colors.unselected,
         ),
     )
 }
@@ -110,7 +136,8 @@ private fun RowScope.TabItem(
 @Composable
 internal fun TabSidebar(
     targets: List<Tab>,
-    chosen: (Any) -> Boolean, onChoice: (Any) -> Unit,
+    chosen: (Any) -> Boolean,
+    onChoice: (Any) -> Unit,
     /**
      * A phone at large font: only the selected destination keeps its label (as in the bottom bar), the
      * others carry their name for TalkBack and as a tooltip. All labelled at 200 %, the bar took a third
@@ -122,19 +149,32 @@ internal fun TabSidebar(
 ) {
     val colors = tabColors(MaterialTheme.colorScheme)
     val size = MaterialTheme.typography.labelMedium.fontSize
-    val compact = if (iconsOnly) compactRail(targets.firstOrNull { chosen(it.target) } ?: targets.maxBy { it.label.length }, widthCap) else null
+    val compact = if (iconsOnly) {
+        compactRail(
+            targets.firstOrNull { chosen(it.target) } ?: targets.maxBy { it.label.length },
+            widthCap
+        )
+    } else {
+        null
+    }
     Surface(color = MaterialTheme.colorScheme.surface) {
         Column(
             Modifier.fillMaxHeight()
-                .then(if (compact != null) Modifier.width(compact.width) else Modifier.width(IntrinsicSize.Max).widthIn(min = SIDEBAR_WIDTH))
+                .then(
+                    if (compact != null) Modifier.width(compact.width) else Modifier.width(IntrinsicSize.Max).widthIn(min = SIDEBAR_WIDTH)
+                )
                 .windowInsetsPadding(NavigationRailDefaults.windowInsets).padding(top = Spacing.medium).selectableGroup(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             targets.forEach { (screen, icon, name) ->
                 val selected = chosen(screen)
-                if (compact != null && !selected) WithTooltip(name, Modifier.fillMaxWidth()) {
+                if (compact != null && !selected) {
+                    WithTooltip(name, Modifier.fillMaxWidth()) {
                     TabTarget(false, name, null, colors, { onChoice(screen) }, Modifier.fillMaxWidth()) { icon() }
-                } else TabTarget(selected, name, compact?.size ?: size, colors, { onChoice(screen) }, Modifier.fillMaxWidth()) { icon() }
+                }
+                } else {
+                    TabTarget(selected, name, compact?.size ?: size, colors, { onChoice(screen) }, Modifier.fillMaxWidth()) { icon() }
+                }
             }
         }
     }
@@ -181,15 +221,19 @@ internal fun tabSet(widths: List<Float>, chosen: Int, total: Float, edge: Float,
 
 /** No label becomes smaller than one and a half times the normal size (WCAG 1.4.4). */
 private const val TAB_MIN_SCALE = 1.5f
+
 /** Width of an unlabelled destination: indicator and margin. */
 private val DISPLAY_MIN = 64.dp
+
 /** Material's gap between two NavigationBarItems; the labels have to fit without it. */
 private val ITEM_GAP = 8.dp
+
 /**
  * The label may use its whole item; 2 dp absorb rounding. More, and „Sammlung“ no longer
  * fitted a fifth of a phone at normal size: only the selected destination was labelled.
  */
 private val LABEL_SLACK = 2.dp
+
 /** Distance of the outermost destinations to the screen edge. */
 private val BAR_EDGE = 8.dp
 private val SIDEBAR_WIDTH = 80.dp
@@ -206,8 +250,10 @@ internal fun CollectionToggle(current: Any, onChoice: (Any) -> Unit, modifier: M
         options = targets,
         chosen = current,
         onChoice = { if (it != null) onChoice(it) },
-        modifier = modifier.padding(horizontal = Spacing.medium,
-            vertical = Spacing.tiny),
+        modifier = modifier.padding(
+            horizontal = Spacing.medium,
+            vertical = Spacing.tiny
+        ),
     )
 }
 

@@ -17,12 +17,12 @@
  * Counter-checks (measured 05.11.2026, each alone, bundle rebuilt):
  *   A  #pdf-viewer-pages without tabindex → red: “PDF viewer” (focus not
  *      in the pages, scrollTop 0)
- *   B  in noppe.css --focus-header removed → red: “focus ring” (noppe light,
+ *   B  in noppe.css --focus-header removed → red: “focus, PDF viewer, log window” (noppe light,
  *      header 1.0:1)
  *   C  in the log window aria-pressed removed from the info button → red:
  *      “log window”
  *   D  in mobile.css the rule `.header-remove .button-floating` removed → red:
- *      “dimensions” (button wider than 56 px)
+ *      “focus, PDF viewer, log window” (button wider than 56 px)
  *   E  (06.11.2026) in logviewer.js an <img> without alt appended → red:
  *      “log window” (axe in the frame); C repeated on 06.11. in the frame.
  *   F  (06.12.2026) highlight() in logviewer.js split the escaped markup again instead of the

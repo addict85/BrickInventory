@@ -58,8 +58,11 @@ public class SetDetailSources @Inject constructor(
         state.update { it.copy(purchasesFetch = Load.Loads) }
         when (val r = purchases.getAcquisitions(setNumber)) {
             is Outcome.Success -> state.update {
-                it.copy(acquisitions = r.data.purchases, acquisitionTotals = r.data.sums,
-                        purchasesFetch = Load.Data(Unit))
+                it.copy(
+                    acquisitions = r.data.purchases,
+                    acquisitionTotals = r.data.sums,
+                        purchasesFetch = Load.Data(Unit)
+                )
             }
             is Outcome.Failure -> state.update { it.copy(purchasesFetch = loadError(r)) }
         }
@@ -72,7 +75,11 @@ public class SetDetailSources @Inject constructor(
     }
 
     /** Setting an alert goes to the same alerts the section shows. */
-    internal fun alarmInput(scope: CoroutineScope, report: (String?) -> Unit, describe: (Outcome.Failure) -> String?,
-                            saved: (setNumber: String) -> Unit) =
+    internal fun alarmInput(
+        scope: CoroutineScope,
+        report: (String?) -> Unit,
+        describe: (Outcome.Failure) -> String?,
+                            saved: (setNumber: String) -> Unit
+    ) =
         PriceAlarmInput(scope = scope, alerts = alerts, report = report, describe = describe, saved = saved)
 }

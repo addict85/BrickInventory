@@ -11,19 +11,18 @@
  *      “unknown number” (chip without hint, “from 2 sets”)
  *   B  plRenderTable() back with “Keine Teile gefunden” → red: “empty
  *      result” (no reason named)
- *   C  reset back to class="btn bd" → red: “layout”
+ *   C  reset back to class="btn bd" → red: “setup: labels, reset not red”
  *   E  (05.11.2026, UI review 17 M14) color group again without colorName() →
- *      red: “color groups German, summary names kinds” (“Red”)
- *   F  (12.11.2026) plSchritt() not called in plRenderSets (dropped today) → red: “a
- *      main button …”; in plGenerate the typed number not taken over →
+ *      red: “color groups in German, summary names the kinds” (“Red”)
+ *   F  (12.11.2026) plSchritt() not called in plRenderSets (dropped today) → red: “setup: labels, reset not red”; in plGenerate the typed number not taken over →
  *      red: same place (error at the field instead of list)
  *   H  (14.11.2026, UX review 24 N11) in plRenderSets `btn-pl-gen` not
- *      hidden → red: “add computes immediately …” (visible without content);
+ *      hidden → red: “adding computes immediately, without a second step; "recompute" only with a set” (visible without content);
  *      empty state without textKey → red: same place (does not say what to do)
  *   G  (12.11.2026, UX review 19 M6) in plAddSet `await plGenerate()`
- *      removed → red: “add computes immediately …” and every check via
+ *      removed → red: “adding computes immediately, without a second step; "recompute" only with a set” and every check via
  *      erstelle() (no list without a second step); in plRemoveSet the
- *      recomputation removed → red: “remove recomputes”
+ *      recomputation removed → red: “removing recomputes”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

@@ -12,7 +12,7 @@
  *   B  in rate_per_eur() `k.tag <= t` replaced by `k.tag = t` (no
  *      fallback to the previous day) → red: “set” (purchase_price 38 instead of 65.25),
  *      “price history” (null instead of 92.5)
- *   C  ecbFetch without checking the scheme → red: “only HTTPS to the ECB host”
+ *   C  ecbFetch without checking the scheme → red: “only HTTPS to the ECB's host”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */

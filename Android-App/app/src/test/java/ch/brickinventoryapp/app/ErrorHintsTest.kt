@@ -72,10 +72,16 @@ class ErrorHintsTest {
     fun `if the catalog detail fails, the reason with Retry is shown instead of the spinner`() {
         var retried = 0
         show {
-            CatalogDetailScreen(setNumber = "10305-1", loaded = Load.Failure(ErrorClass.SERVER, Message.Text("Server antwortet mit 503")), imageLoader = SampleImages.loader(ctx), serverUrl = "",
+            CatalogDetailScreen(
+                setNumber = "10305-1",
+                loaded = Load.Failure(ErrorClass.SERVER, Message.Text("Server antwortet mit 503")),
+                imageLoader = SampleImages.loader(ctx),
+                serverUrl = "",
                 actions = object : CatalogDetailActions {
                     override fun retry() { retried++ }
-                }, addresses = NetworkAddressRules)
+                },
+                    addresses = NetworkAddressRules
+            )
         }
         compose.onNodeWithText(ctx.getString(R.string.error_server_title)).fetchSemanticsNode("no heading of the error class")
         compose.onNodeWithText("Server antwortet mit 503").fetchSemanticsNode("the reason is missing")

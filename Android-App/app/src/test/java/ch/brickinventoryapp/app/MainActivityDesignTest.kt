@@ -39,7 +39,8 @@ class MainActivityDesignTest {
         var n = 0
         for (x in 0 until pixels.width step 8) for (y in 0 until pixels.height step 8) {
             val c = pixels[x, y]
-            sum += (0.2126 * c.red + 0.7152 * c.green + 0.0722 * c.blue); n++
+            sum += (0.2126 * c.red + 0.7152 * c.green + 0.0722 * c.blue)
+            n++
         }
         return sum / n
     }

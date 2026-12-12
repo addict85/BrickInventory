@@ -5,6 +5,7 @@ import ch.brickinventoryapp.data.account.AccountDataDeletion
 import ch.brickinventoryapp.data.account.AccountRepositoryImpl
 import ch.brickinventoryapp.data.account.HouseholdRepositoryImpl
 import ch.brickinventoryapp.data.account.ManagementRepositoryImpl
+import ch.brickinventoryapp.data.account.RequestBindingImpl
 import ch.brickinventoryapp.data.account.StepBindingImpl
 import ch.brickinventoryapp.data.account.StoreAccountView
 import ch.brickinventoryapp.data.catalog.CatalogRepositoryImpl
@@ -22,6 +23,7 @@ import ch.brickinventoryapp.data.parts.MinifigsRepositoryImpl
 import ch.brickinventoryapp.data.parts.PartsRepositoryImpl
 import ch.brickinventoryapp.data.util.AppCompatLanguage
 import ch.brickinventoryapp.data.util.InstructionStore
+import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.account.AccountSettingsRepository
 import ch.brickinventoryapp.dataapi.account.AccountView
@@ -50,6 +52,7 @@ import ch.brickinventoryapp.dataapi.parts.MinifigsRepository
 import ch.brickinventoryapp.dataapi.parts.PartsLookupRepository
 import ch.brickinventoryapp.dataapi.parts.PartsRepository
 import ch.brickinventoryapp.dataapi.parts.StorageLocationsRepository
+import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.model.step.StepBinding
 import dagger.Binds
@@ -62,35 +65,70 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 internal abstract class RepositoryModule {
     @Binds abstract fun sets(r: SetsRepositoryImpl): SetsRepository
+
     @Binds abstract fun trash(r: SetsRepositoryImpl): SetsRepository.Trash
+
     @Binds abstract fun wanted(r: WantedRepositoryImpl): WantedRepository
+
     @Binds abstract fun priceAlarms(r: AlarmRepositoryImpl): AlarmRepository
+
     @Binds abstract fun setCatalog(r: SetCatalogRepositoryImpl): SetCatalogRepository
+
     @Binds abstract fun setFiles(r: SetFilesRepositoryImpl): SetFilesRepository
+
     @Binds abstract fun parts(r: PartsRepositoryImpl): PartsRepository
+
     @Binds abstract fun partsLookup(r: PartsRepositoryImpl): PartsLookupRepository
+
     @Binds abstract fun storageLocations(r: PartsRepositoryImpl): StorageLocationsRepository
+
     @Binds abstract fun finances(r: FinancesRepositoryImpl): FinancesRepository
+
     @Binds abstract fun valuation(r: FinancesRepositoryImpl): ValuationRepository
+
     @Binds abstract fun priceHistory(r: FinancesRepositoryImpl): PriceHistoryRepository
+
     @Binds abstract fun minifigs(r: MinifigsRepositoryImpl): MinifigsRepository
+
     @Binds abstract fun household(r: HouseholdRepositoryImpl): HouseholdRepository
+
     @Binds abstract fun acquisitions(r: HouseholdRepositoryImpl): AcquisitionsRepository
+
     @Binds abstract fun account(r: AccountRepositoryImpl): AccountRepository
+
     @Binds abstract fun signIn(r: AccountRepositoryImpl): SignInRepository
+
     @Binds abstract fun deviceAccess(r: AccountRepositoryImpl): DeviceAccessRepository
+
     @Binds abstract fun accountSettings(r: AccountRepositoryImpl): AccountSettingsRepository
+
     @Binds abstract fun management(r: ManagementRepositoryImpl): ManagementRepository
+
     @Binds abstract fun backgroundJobs(r: ManagementRepositoryImpl): BackgroundJobsRepository
+
     @Binds abstract fun serverCache(r: ManagementRepositoryImpl): ServerCacheRepository
+
     @Binds abstract fun catalog(r: CatalogRepositoryImpl): CatalogRepository
+
     @Binds abstract fun vouchers(r: VouchersRepositoryImpl): VouchersRepository
+
     @Binds abstract fun accountData(l: AccountDataDeletion): AccountDataDeleter
+
     @Binds abstract fun stepBinding(s: StepBindingImpl): StepBinding
+
+    @Binds abstract fun requestBinding(r: RequestBindingImpl): RequestBinding
+
     @Binds abstract fun stock(s: StoreStockReconciliation): StockReconciliation
+
     @Binds abstract fun accountView(v: StoreAccountView): AccountView
+
     @Binds abstract fun appLanguage(l: AppCompatLanguage): AppLanguage
+
+    @Binds abstract fun localizedLanguage(l: AppCompatLanguage): LocalizedLanguage
+
     @Binds abstract fun instructionFiles(s: InstructionStore): InstructionFiles
+
     @Binds abstract fun trust(t: ServerTrustRepository): TrustRepository
+
     @Binds abstract fun passkeyOrigin(o: SecurityPasskeyOrigin): PasskeyOrigin
 }

@@ -17,9 +17,12 @@ import ch.brickinventoryapp.model.domain.CurrencyCode
  */
 @Composable
 internal fun Vouchers() {
-    val vouchers = VoucherUiState(vouchers = listOf(
+    val vouchers = VoucherUiState(
+        vouchers = listOf(
         testVoucher(id = 1, number = "6061 2345 6789", pin = "4711", amount = 50.0, currency = CurrencyCode("CHF")).asView(),
-        testVoucher(id = 2, number = "6061 9876 5432", amount = 20.0, currency = CurrencyCode("CHF")).asView()))
+        testVoucher(id = 2, number = "6061 9876 5432", amount = 20.0, currency = CurrencyCode("CHF")).asView()
+    )
+    )
     VouchersPage(vouchers, remember { SnackbarHostState() }, onBack = {}, onBalanceAll = {}, exportOn = {}) { newValue, onNew ->
         VouchersCard(uiState = vouchers, actions = object : VoucherCardActions {}, newValue = newValue, onNew = onNew)
     }

@@ -12,8 +12,7 @@
  *   C  schreibt() again by the old rule (button.bp/.bd, otherwise name regex
  *      SCHREIB_VERBEN) → red: “one button per action”, “index.html and templates”
  *      and “buttons wired by id”
- *   D  'openTab' additionally in WRITING_ACTIONS → red: “exactly
- *      once classified” (twice) and “one button per action” (reading locked)
+ *   D  'openTab' additionally in WRITING_ACTIONS → red: “every registered action is classified exactly once” (twice) and “one button per action” (reading locked)
  *   E  data-writing removed on #btn-clr → red: “buttons wired by
  *      id”
  *   F  click lock again only for summary → red: “index.html and templates”

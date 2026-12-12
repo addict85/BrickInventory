@@ -43,7 +43,9 @@ class ListAndDetailBackTest {
                 val current = open
                 if (current != null) {
                     ListAndDetail(onCloseDetail = { open = null }, list = { Text("Liste") }, detail = { Text(current) })
-                } else Text("Liste")
+                } else {
+                    Text("Liste")
+                }
             }
         }
         compose.waitForIdle()

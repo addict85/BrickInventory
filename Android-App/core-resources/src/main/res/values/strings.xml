@@ -142,6 +142,11 @@
     <string name="api_app_too_old">This app is too old for the server. Please update the app in Google Play.</string>
     <string name="api_server_too_old">The server is older than this app. Some functions may be missing — please update the server.</string>
     <string name="setup_continue">Continue</string>
+    <string name="setup_checking">Checking the address …</string>
+    <string name="setup_address_not_found">Address not found. Check the spelling. If the phone has no network right now, you can save it anyway.</string>
+    <string name="setup_not_brickinventory">No BrickInventory Manager runs at this address.</string>
+    <string name="setup_change_address">Change address</string>
+    <string name="setup_save_anyway">Save anyway</string>
     <string name="setup_qr_detected">QR code detected</string>
     <string name="setup_qr_scan_hint">Scan the BrickInventory QR code</string>
 
@@ -716,7 +721,7 @@
     <string name="pdfview_zoom_out">Zoom out</string>
     <string name="pdfview_zoom_reset">Reset zoom</string>
     <string name="pdfview_download">Download</string>
-    <string name="pdfview_loading_pct">Loading PDF… %1$d%%</string>
+    <string name="pdfview_loading_pct">Loading PDF… %1$s</string>
     <string name="pdfview_loading_bytes">Loading PDF… %1$s</string>
     <string name="pdfview_rendering">Loading PDF…</string>
     <string name="pdfview_cause">Cause: %1$s</string>
@@ -956,7 +961,7 @@
     <string name="app_lock_set_up">On a new installation it is set to 5 minutes if the phone has a screen lock. It covers the app and asks for your fingerprint or device lock; you can change it at any time in Settings.</string>
     <string name="app_lock_title">Lock the app</string>
     <string name="app_lock_hint">After this many minutes in the background the app asks for your fingerprint or device lock.</string>
-    <string name="app_lock_without_screen_lock">Needs a screen lock on this device.</string>
+    <string name="app_lock_without_screen_lock">Needs a screen lock on this device. Without one, your sign-in is also kept under a key that works at any time; whoever has the phone gets into the app. Set up a lock under Settings → Security.</string>
     <string name="app_lock_from">Off</string>
     <string name="app_lock_minutes">%1$d min</string>
     <string name="app_lock_locked">BrickInventory is locked</string>
@@ -1499,6 +1504,15 @@
     </plurals>
     <string name="mgmt_part_loaded">%1$s / %2$s loaded</string>
     <string name="mgmt_part_images_all_cached">All images cached</string>
+    <string name="mgmt_part_image_pass">%1$s processed: %2$s loaded, %3$s previews made, %4$s already present</string>
+    <string name="mgmt_part_image_not_loaded">%1$s downloads failed</string>
+    <string name="mgmt_part_image_no_preview">%1$s previews failed</string>
+    <string name="mgmt_part_image_known_missing">%1$s known as missing</string>
+    <string name="mgmt_part_image_without_number">%1$s without set number</string>
+    <string name="mgmt_part_image_set_aside">%1$s set aside</string>
+    <string name="mgmt_part_image_without_entry">%1$s without catalogue entry</string>
+    <string name="mgmt_part_cloudflare_wait">Cloudflare block: waiting %1$s min (attempt %2$s)</string>
+    <string name="mgmt_part_cloudflare_tomorrow">Cloudflare block: paused until tomorrow</string>
     <plurals name="mgmt_part_all_mapped">
         <item quantity="one">%1$d mapped</item>
         <item quantity="other">All %1$d mapped</item>

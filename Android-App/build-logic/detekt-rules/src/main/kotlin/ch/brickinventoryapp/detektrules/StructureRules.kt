@@ -10,6 +10,7 @@ import io.gitlab.arturbosch.detekt.api.RuleSet
 import io.gitlab.arturbosch.detekt.api.RuleSetProvider
 import io.gitlab.arturbosch.detekt.api.Severity
 import io.gitlab.arturbosch.detekt.api.config
+import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
@@ -27,7 +28,7 @@ public class BrickInventoryRules : RuleSetProvider {
 
     override fun instance(config: Config): RuleSet =
         RuleSet(ruleSetId, listOf(StateWidth(config), MoneyAsDouble(config), RepositoryArea(config),
-            LoadInComposable(config), ServiceLocal(config)))
+            LoadInComposable(config), ServiceLocal(config), RunCatchingSuspend(config)))
 }
 
 /**
@@ -182,5 +183,47 @@ public class ServiceLocal(config: Config = Config.empty) : Rule(config) {
 
     private companion object {
         val FACTORIES = setOf("compositionLocalOf", "staticCompositionLocalOf", "compositionLocalWithComputedDefaultOf")
+    }
+}
+
+/**
+ * runCatching also catches the CancellationException of a cancelled coroutine: the call then goes on as an
+ * ordinary error and keeps a dead scope busy. In a coroutine catchUnlessCancelled is the way. Without type
+ * resolution the rule takes a suspend function or a coroutine builder's lambda around it as the sign that
+ * the block calls something that suspends.
+ */
+public class RunCatchingSuspend(config: Config = Config.empty) : Rule(config) {
+    override val issue: Issue = Issue(javaClass.simpleName, Severity.Defect,
+        "No runCatching around suspend calls; use catchUnlessCancelled.", Debt.FIVE_MINS)
+
+    override fun visitCallExpression(expression: KtCallExpression) {
+        super.visitCallExpression(expression)
+        if (expression.calleeExpression?.text != "runCatching") return
+        val block = expression.lambdaArguments.firstOrNull()?.getLambdaExpression() ?: return
+        if (block.collectDescendantsOfType<KtCallExpression>().isEmpty()) return
+        val context = suspendContext(expression) ?: return
+        report(CodeSmell(issue, Entity.from(expression),
+            "runCatching in $context also swallows the coroutine's cancellation; use catchUnlessCancelled."))
+    }
+
+    /** The suspend function or coroutine builder the call runs in, or null outside of one. */
+    private fun suspendContext(expression: KtCallExpression): String? {
+        var parent = expression.parent
+        while (parent != null) {
+            if (parent is KtNamedFunction) {
+                return if (parent.hasModifier(KtTokens.SUSPEND_KEYWORD)) "suspend fun ${parent.name}" else null
+            }
+            if (parent is KtLambdaExpression) {
+                val builder = parent.getStrictParentOfType<KtCallExpression>()?.calleeExpression?.text
+                if (builder in BUILDERS) return "$builder { }"
+            }
+            parent = parent.parent
+        }
+        return null
+    }
+
+    private companion object {
+        val BUILDERS = setOf("launch", "async", "withContext", "runBlocking", "runTest", "coroutineScope", "supervisorScope",
+            "withTimeout", "withTimeoutOrNull", "flow", "channelFlow", "callbackFlow", "LaunchedEffect", "produceState")
     }
 }

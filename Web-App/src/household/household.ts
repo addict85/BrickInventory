@@ -179,7 +179,7 @@ export async function redeemInvitation(k: HouseholdContext, uid: number, code: s
   // Two currencies would yield a sum whose error cannot be seen. Under
   // the same lock as a currency change, so that nothing slips in between. In
   // the system frame, because the main account is not (yet) in the redeemer's scope.
-  const unequal = await inSystemContext('haushalt beitreten', () =>
+  const unequal = await inSystemContext('household join', () =>
     k.transact(async t => {
       await lockHouseholdCurrency(t.db);
       const [curMain, curSub] = await Promise.all([

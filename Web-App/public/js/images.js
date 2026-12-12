@@ -10,7 +10,7 @@ import { viewState } from './view-state.js';
  * its place — the same image as for an entry without any image, instead of the browser icon for broken
  * images.
  * `nearView`: the address waits in data-src until loadNearView() sees the tile near the view.
- * @param {{ src: string, alt: string, ph?: 'set'|'teil'|'figur', class?: string,
+ * @param {{ src: string, alt: string, ph?: 'set'|'part'|'minifig', class?: string,
  *           orig?: string, fade?: boolean, extra?: string, nearView?: boolean }} o
  */
 export function imageTag(o) {
@@ -26,7 +26,7 @@ export function placeholderContent(kind) {
   // The same subtle icon as for parts and figures; the red logo filled every card the same way without images.
   // Sets take the file: it looks the same in every theme (UI check 6, M3).
   if (kind === 'set') return html`<img src="/assets/set-placeholder.svg" alt="" aria-hidden="true">`;
-  return ico(kind === 'figur' ? 'minifig' : 'part');
+  return ico(kind === 'minifig' ? 'minifig' : 'part');
 }
 
 /**

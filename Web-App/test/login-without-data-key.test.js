@@ -4,8 +4,7 @@
  * ranges).
  *
  * Counter-check (measured 14.11.2026): in namedDigest() and addressDigest() again
- * `try { searchValue(…) } catch { createHash('sha256')… }` → red: „Missing expected
- * rejection“ (the brake kept counting without a key).
+ * `try { searchValue(…) } catch { createHash('sha256')… }` → red: “without a data key the login brake refuses instead of hashing unkeyed” (the brake kept counting without a key).
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

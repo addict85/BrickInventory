@@ -77,8 +77,9 @@ internal suspend fun <T> OfflineStore.write(
     if (queue.waiting() && queue.buffer(editing, key)) return Outcome.Success(spare(), buffered = true)
     val before = area()
     val r = direct(key)
-    if (r is Outcome.Failure && r.transient && queue.buffer(editing, key))
+    if (r is Outcome.Failure && r.transient && queue.buffer(editing, key)) {
         return Outcome.Success(spare(), buffered = true)
+    }
     if (r is Outcome.Success) applyInSameArea(editing, before)
     return r
 }
@@ -150,8 +151,11 @@ internal suspend fun <T> safeCall(call: suspend () -> Response<T>): Outcome<T> {
                 .getOrElse { ErrorBody(null, null) }
             val text = body.text ?: ""
             val code = ErrorCode.from(body.code)
-            if (response.code() == 401) Outcome.Failure.Rejected(text, code)
-            else Outcome.Failure.Server(response.code(), text, code)
+            if (response.code() == 401) {
+                Outcome.Failure.Rejected(text, code)
+            } else {
+                Outcome.Failure.Server(response.code(), text, code)
+            }
         }
     } catch (e: kotlinx.coroutines.CancellationException) {
         // Cancelled coroutines (e.g. search debounce replaces request) must

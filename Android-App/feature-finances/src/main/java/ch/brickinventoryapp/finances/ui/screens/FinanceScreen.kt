@@ -102,6 +102,7 @@ internal fun FinanceScreen(
     val onRefresh: () -> Unit = { refresh(actions, financeState) }
 
     val currencyCode = overview?.currency ?: valuation?.currency ?: CurrencyCode.EUR
+
     // Shared version (util/NumberFormatUtils.kt): the position of symbol and
     // amount is decided by the language, as in the web app.
     fun fmtValue(v: Money?): String = fmtMoneyOrDash(v, currencyCode)
@@ -179,10 +180,12 @@ private fun LazyListScope.financeOverviewItems(
     val onRefresh = { refresh(actions, financeState) }
     // Account filter — appears only for a main account with sub-accounts. It applies to
     // ALL numbers of this tab: curve, cards, sets, parts and minifigures.
-    if (members.size > 1) item {
+    if (members.size > 1) {
+        item {
         FinanceScopeRow(members, uiState.glance.scopeModes[ScopeFilter.View.FINANCE] ?: ScopeFilter.ALL) {
             actions.setScope(ScopeFilter.View.FINANCE, it)
         }
+    }
     }
     // A refresh that failed is said, next to whatever is still shown.
     for (load in listOf(financeState.valuationLoad, financeState.extrasLoad, financeState.overviewLoad).distinct())
@@ -217,8 +220,11 @@ private fun chartTexts(o: FinanceOverviewView, locale: Locale, compact: Boolean,
     val amount = { v: Double -> fmtValue(Money.from(v)) }
     val summary = chartSummary(c)?.let { z ->
         val percent = z.changePercent
-        if (percent == null) stringResource(R.string.chart_summary_no_change, day(z.of), day(z.until), amount(z.begin), amount(z.end))
-        else stringResource(R.string.chart_summary, day(z.of), day(z.until), amount(z.begin), amount(z.end), fmtPercent(percent))
+        if (percent == null) {
+            stringResource(R.string.chart_summary_no_change, day(z.of), day(z.until), amount(z.begin), amount(z.end))
+        } else {
+            stringResource(R.string.chart_summary, day(z.of), day(z.until), amount(z.begin), amount(z.end), fmtPercent(percent))
+        }
     }
     return ChartTexts(
         marketValue = fmtValue(o.cards.marketValue),
@@ -249,8 +255,11 @@ private fun FinanceWithoutValuation(isLoading: Boolean, valuationError: Load.Fai
             Box(Modifier.fillMaxSize(), Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.medium)) {
                     CircularProgressIndicator()
-                    Text(stringResource(R.string.finance_loading), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        stringResource(R.string.finance_loading),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         },
@@ -285,8 +294,12 @@ private fun FinanceColumns(
             LazyColumn(Modifier.weight(1f).fillMaxHeight(), contentPadding = edge, verticalArrangement = spacing) {
                 overview()
             }
-            LazyColumn(Modifier.weight(1f).fillMaxHeight(), state = listState, contentPadding = edge,
-                verticalArrangement = spacing) {
+            LazyColumn(
+                Modifier.weight(1f).fillMaxHeight(),
+                state = listState,
+                contentPadding = edge,
+                verticalArrangement = spacing
+            ) {
                 rows()
             }
         }

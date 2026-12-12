@@ -29,17 +29,31 @@ public interface MinifigsRepository {
     /** The saved location, as with PartsRepository.setPartStorage. */
     public suspend fun setFigStorage(figNumber: String, location: String): Outcome<String?>
 
-    public suspend fun addMinifig(figNumber: String, blFigNumber: String? = null, quantity: Int = 1,
-                           unitPrice: Money? = null, condition: Condition? = null,
+    public suspend fun addMinifig(
+        figNumber: String,
+        blFigNumber: String? = null,
+        quantity: Int = 1,
+                           unitPrice: Money? = null,
+        condition: Condition? = null,
                            ownerUserId: Int? = null,
-                           storage: String? = null): Outcome<Recorded>
+                           storage: String? = null
+    ): Outcome<Recorded>
 
-    public suspend fun updateMinifig(figNumber: String, quantity: Int, unitPrice: Money?, blFigNumber: String? = null, condition: Condition? = null, owner: Int? = null): Outcome<Unit>
+    public suspend fun updateMinifig(
+        figNumber: String,
+        quantity: Int,
+        unitPrice: Money?,
+        blFigNumber: String? = null,
+        condition: Condition? = null,
+        owner: Int? = null,
+    ): Outcome<Unit>
 
     public suspend fun deleteMinifig(figNumber: String, owner: Int? = null): Outcome<Unit>
 
     public suspend fun getMinifigStats(accounts: AccountSelection? = null): Outcome<MinifigsMetricsView>
 
-    public suspend fun getSetsWithMinifig(figNumber: String,
-                                accounts: AccountSelection? = null): Outcome<UsageView>
+    public suspend fun getSetsWithMinifig(
+        figNumber: String,
+                                accounts: AccountSelection? = null
+    ): Outcome<UsageView>
 }

@@ -81,37 +81,55 @@ internal fun TrashCard(
             title = stringResource(R.string.trash_delete_final_question),
             text = stringResource(R.string.trash_delete_final_text, entryName(entry, colorTranslator())),
             confirm = stringResource(R.string.trash_delete_final),
-            onConfirm = { deleteAsks = null; onDelete(entry.id) },
+            onConfirm = {
+                deleteAsks = null
+            onDelete(entry.id)
+            },
             onCancel = { deleteAsks = null },
             symbol = Icons.Outlined.DeleteForever,
         )
     }
-    if (emptyAsks) Prompt(
+    if (emptyAsks) {
+        Prompt(
         title = stringResource(R.string.trash_clear_question),
         text = stringResource(R.string.trash_clear_confirm),
         confirm = stringResource(R.string.trash_clear),
-        onConfirm = { emptyAsks = false; onEmpty() },
+        onConfirm = {
+            emptyAsks = false
+        onEmpty()
+        },
         onCancel = { emptyAsks = false },
         symbol = Icons.Outlined.DeleteForever,
     )
-    Text(stringResource(R.string.trash_hint), style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    Text(
+        stringResource(R.string.trash_hint),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
     if (state.fetch is Load.Loads) LinearProgressIndicator(Modifier.heightIn(min = 4.dp))
     state.fetch.errorMessage?.let { ErrorMessage(it) }
     if (state.fetch !is Load.Data) return
     Section(title = null, innerGap = false) {
-        if (state.entries.isEmpty()) ListItem(colors = ListItemDefaults.colors(containerColor = Color.Transparent)) {
+        if (state.entries.isEmpty()) {
+            ListItem(colors = ListItemDefaults.colors(containerColor = Color.Transparent)) {
             Text(stringResource(R.string.trash_empty))
+        }
         }
         state.entries.forEachIndexed { i, entry ->
             if (i > 0) HorizontalDivider()
             TrashRow(entry, waiting = state.busy, onRestore = { onRestore(entry.id) }, onDelete = { deleteAsks = entry.id })
         }
     }
-    if (state.entries.isNotEmpty()) OutlinedButton(onClick = { emptyAsks = true }, enabled = !state.busy,
+    if (state.entries.isNotEmpty()) {
+        OutlinedButton(
+            onClick = { emptyAsks = true },
+            enabled = !state.busy,
         modifier = Modifier.heightIn(min = 48.dp),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+        ) {
         Text(stringResource(R.string.trash_clear))
+    }
     }
 }
 
@@ -133,16 +151,24 @@ private fun TrashRow(entry: TrashItemView, waiting: Boolean, onRestore: () -> Un
         // a column a few letters wide.
         supportingContent = {
             Column {
-                Text(listOfNotNull(quantity, fmtTag(entry.purgeAt)?.let { stringResource(R.string.trash_until, it) })
-                    .joinToString(" · "))
+                Text(
+                    listOfNotNull(quantity, fmtTag(entry.purgeAt)?.let { stringResource(R.string.trash_until, it) })
+                    .joinToString(" · ")
+                )
                 Row {
-                    TextButton(onClick = onRestore, enabled = !waiting,
-                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = restoreWhat }) {
+                    TextButton(
+                        onClick = onRestore,
+                        enabled = !waiting,
+                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = restoreWhat }
+                    ) {
                         Text(stringResource(R.string.trash_restore))
                     }
-                    TextButton(onClick = onDelete, enabled = !waiting,
+                    TextButton(
+                        onClick = onDelete,
+                        enabled = !waiting,
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = deleteWhat }) {
+                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = deleteWhat }
+                    ) {
                         Text(stringResource(R.string.trash_delete_final))
                     }
                 }

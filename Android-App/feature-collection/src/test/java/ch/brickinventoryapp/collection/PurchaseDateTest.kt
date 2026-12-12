@@ -54,7 +54,9 @@ class PurchaseDateTest {
         var opened = 0
         compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
-                Surface(color = MaterialTheme.colorScheme.background) { PurchaseDate(Instant.parse("2026-09-03T15:00:32.194Z")) { opened++ } }
+                Surface(
+                    color = MaterialTheme.colorScheme.background
+                ) { PurchaseDate(Instant.parse("2026-09-03T15:00:32.194Z")) { opened++ } }
             }
         }
         compose.waitForIdle()
@@ -63,8 +65,10 @@ class PurchaseDateTest {
         compose.onNodeWithText("3 Sep 2026", useUnmergedTree = true).fetchSemanticsNode("date not in the form of the language")
         compose.onNodeWithText(ctx.getString(R.string.acq_bought_at), useUnmergedTree = true).fetchSemanticsNode("label missing")
         button.assertHeightIsAtLeast(48.dp)
-        assertEquals(ctx.getString(R.string.acq_purchase_date_edit),
-            button.fetchSemanticsNode().config.getOrNull(SemanticsActions.OnClick)?.label)
+        assertEquals(
+            ctx.getString(R.string.acq_purchase_date_edit),
+            button.fetchSemanticsNode().config.getOrNull(SemanticsActions.OnClick)?.label
+        )
         button.performClick()
         assertEquals(1, opened)
     }

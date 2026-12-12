@@ -125,6 +125,11 @@
     <string name="api_app_too_old">Diese App ist zu alt für den Server. Bitte die App in Google Play aktualisieren.</string>
     <string name="api_server_too_old">Der Server ist älter als diese App. Manches fehlt womöglich – bitte den Server aktualisieren.</string>
     <string name="setup_continue">Weiter</string>
+    <string name="setup_checking">Adresse wird geprüft …</string>
+    <string name="setup_address_not_found">Adresse nicht gefunden. Prüfe die Schreibweise. Hat das Telefon gerade kein Netz, kannst du sie trotzdem speichern.</string>
+    <string name="setup_not_brickinventory">Unter dieser Adresse läuft kein BrickInventory Manager.</string>
+    <string name="setup_change_address">Adresse ändern</string>
+    <string name="setup_save_anyway">Trotzdem speichern</string>
     <string name="setup_qr_detected">QR-Code erkannt</string>
     <string name="setup_qr_scan_hint">BrickInventory QR-Code scannen</string>
 
@@ -703,7 +708,7 @@
     <string name="pdfview_zoom_out">Verkleinern</string>
     <string name="pdfview_zoom_reset">Zoom zurücksetzen</string>
     <string name="pdfview_download">Herunterladen</string>
-    <string name="pdfview_loading_pct">PDF wird geladen… %1$d%%</string>
+    <string name="pdfview_loading_pct">PDF wird geladen… %1$s</string>
     <string name="pdfview_loading_bytes">PDF wird geladen… %1$s</string>
     <string name="pdfview_rendering">PDF wird geladen…</string>
     <string name="pdfview_cause">Ursache: %1$s</string>
@@ -938,7 +943,7 @@
     <string name="app_lock_set_up">Neu installiert ist sie auf 5 Minuten gestellt, wenn das Telefon eine Displaysperre hat. Sie verdeckt die App und fragt nach Fingerabdruck oder Gerätesperre; ändern lässt sie sich jederzeit in den Einstellungen.</string>
     <string name="app_lock_title">App sperren</string>
     <string name="app_lock_hint">Nach so vielen Minuten im Hintergrund fragt die App nach Fingerabdruck oder Gerätesperre.</string>
-    <string name="app_lock_without_screen_lock">Braucht eine Displaysperre auf diesem Gerät.</string>
+    <string name="app_lock_without_screen_lock">Braucht eine Displaysperre auf diesem Gerät. Ohne Sperre liegt auch die Anmeldung unter einem Schlüssel, der jederzeit arbeitet; wer das Telefon hat, kommt an die App. Richte unter Einstellungen → Sicherheit eine Sperre ein.</string>
     <string name="app_lock_from">Aus</string>
     <string name="app_lock_minutes">%1$d Min.</string>
     <string name="app_lock_locked">BrickInventory ist gesperrt</string>
@@ -1481,6 +1486,15 @@
     </plurals>
     <string name="mgmt_part_loaded">%1$s / %2$s geladen</string>
     <string name="mgmt_part_images_all_cached">Alle Bilder gespeichert</string>
+    <string name="mgmt_part_image_pass">%1$s bearbeitet: %2$s geladen, %3$s Vorschau erzeugt, %4$s bereits vorhanden</string>
+    <string name="mgmt_part_image_not_loaded">%1$s Download fehlgeschlagen</string>
+    <string name="mgmt_part_image_no_preview">%1$s Vorschau fehlgeschlagen</string>
+    <string name="mgmt_part_image_known_missing">%1$s als fehlend bekannt</string>
+    <string name="mgmt_part_image_without_number">%1$s ohne Setnummer</string>
+    <string name="mgmt_part_image_set_aside">%1$s zurückgelegt</string>
+    <string name="mgmt_part_image_without_entry">%1$s ohne Katalogeintrag</string>
+    <string name="mgmt_part_cloudflare_wait">Cloudflare-Sperre: %1$s min warten (Versuch %2$s)</string>
+    <string name="mgmt_part_cloudflare_tomorrow">Cloudflare-Sperre: bis morgen pausiert</string>
     <plurals name="mgmt_part_all_mapped">
         <item quantity="one">%1$d zugeordnet</item>
         <item quantity="other">Alle %1$d zugeordnet</item>

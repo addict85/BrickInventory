@@ -31,7 +31,10 @@ class RightsFollowUpTest {
     private val account = testAccountRepository(t.api)
 
     @After
-    fun tearDown() { t.cleanUp(); paths.server.shutdown() }
+    fun tearDown() {
+        t.cleanUp()
+    paths.server.shutdown()
+    }
 
     @Test
     fun `a revoked right is followed up once, then no longer asked`() = runBlocking {

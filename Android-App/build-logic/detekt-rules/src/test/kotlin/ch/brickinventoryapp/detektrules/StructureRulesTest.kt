@@ -22,6 +22,7 @@ import org.junit.Test
  *   RepositoryArea comparing only the first parameter → "a second area"; generics ignored → "an area behind Lazy".
  *   LoadInComposable with containsMatchIn and without `$` → "a word that only starts like open"; without the @Composable
  *   check → "a dispatcher in a ViewModel". ServiceLocal ignoring `allowed` → "a named exception".
+ *   RunCatchingSuspend without the suspend modifier check → "outside a coroutine"; without the builder lambdas → "in a launch".
  */
 class StructureRulesTest {
 
@@ -87,6 +88,18 @@ class StructureRulesTest {
             "the dynamic factory too" to ("val LocalRules = compositionLocalOf<Rules> { error(\"\") }" to 1),
             "a named exception" to ("val LocalSpacing = staticCompositionLocalOf { Spacing() }" to 0),
             "no local at all" to ("val spacing = Spacing()" to 0),
+        )
+    }
+
+    @Test
+    fun `RunCatchingSuspend finds runCatching where a coroutine could be cancelled`() {
+        table(RunCatchingSuspend(config("RunCatchingSuspend" to emptyMap())),
+            "in a suspend fun" to ("suspend fun f(api: Api) { runCatching { api.load() } }" to 1),
+            "in a launch" to ("fun f(scope: S, api: Api) { scope.launch { runCatching { api.load() } } }" to 1),
+            "in a withContext of a plain fun" to ("fun f() = runBlocking { withContext(io) { file.runCatching { readText() } } }" to 1),
+            "outside a coroutine" to ("fun f(file: File) = runCatching { file.readText() }" to 0),
+            "a plain fun inside a suspend fun" to ("suspend fun f() { fun g() = runCatching { file.readText() } }" to 0),
+            "the safe helper" to ("suspend fun f(api: Api) { catchUnlessCancelled { api.load() } }" to 0),
         )
     }
 

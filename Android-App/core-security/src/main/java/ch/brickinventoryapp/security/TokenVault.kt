@@ -145,13 +145,16 @@ internal class KeystoreTokenVault(
 
     companion object {
         private const val ALIAS = "brickinventory_auth_token"
+
         /** Its own alias: an existing key does not take on the condition retroactively. */
         const val ALIAS_UNLOCKED = "brickinventory_auth_token_entsperrt"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val IV_LENGTH = 12      // GCM-Standard
         private const val GCM_TAG_BITS = 128
+
         /** Base64 doesn't know a colon. Whoever strips `a1:` fails on the AAD, instead of reading it as legacy data. */
         private const val PREFIX_AAD = "a1:"
+
         /** Like [PREFIX_AAD], under the key of [lockedAlias]. */
         private const val PREFIX_LOCKED = "l1:"
         private const val LOCKED_SUFFIX = "_sperre"

@@ -137,26 +137,33 @@ internal fun MinifigsScreen(
     Column(Modifier.fillMaxSize()) {
         // Search and "filter": account and view sit in the sheet, the key figures scroll along
         // with the grid. Not in the error state — without a list there is nothing to search.
-        if (display != LoadingIndicator.ERROR) SearchWithFilter(
+        if (display != LoadingIndicator.ERROR) {
+            SearchWithFilter(
             value = search,
-            onValue = { search = it; actions.setMinifigsQuery(it) },
+            onValue = {
+                search = it
+            actions.setMinifigsQuery(it)
+            },
             placeholder = stringResource(R.string.minifigs_search_placeholder),
             activeFilter = FilterCount.account(householdMembers, scopeMode),
             onFilter = { showFilter = true },
             sorting = {
                 SortMenu(
                     options = FigureOrder.entries.map { it to stringResource(it.label()) },
-                    chosen = partsState.order, onChoice = actions::setMinifigsOrder,
+                    chosen = partsState.order,
+                    onChoice = actions::setMinifigsOrder,
                     default = FigureOrder.DEFAULT,
                 )
             },
             record = addText to { showAddDialog = true },
             active = listOfNotNull(accountFilter(householdMembers, scopeMode) { onScopeChange(ScopeFilter.ALL) }),
         )
+        }
 
         OfflineHint(partsState.minifigsOfflineStatus, outbox = outbox, onAgain = onRefresh)
         MinifigsContent(display, error, onRefresh, onAdd = { showAddDialog = true }, onReset = {
-            search = ""; actions.setMinifigsQuery("")
+            search = ""
+            actions.setMinifigsQuery("")
             if (FilterCount.account(householdMembers, scopeMode) > 0) onScopeChange(ScopeFilter.ALL)
         }) {
             PullToRefreshBox(isRefreshing = isLoading, onRefresh = onRefresh) {
@@ -166,10 +173,13 @@ internal fun MinifigsScreen(
     }
 
         // Like the gallery, parts and wishlist: no "+" in the error state, empty it stands in the image.
-        if (!large && display != LoadingIndicator.ERROR && display != LoadingIndicator.EMPTY) AddFab(
-            addText, { showAddDialog = true },
+        if (!large && display != LoadingIndicator.ERROR && display != LoadingIndicator.EMPTY) {
+            AddFab(
+            addText,
+                { showAddDialog = true },
             Modifier.align(Alignment.BottomEnd).padding(Spacing.large),
         )
+        }
     }
 
     if (showFilter) MinifigsFilter(householdMembers, scopeMode, view, actions) { showFilter = false }
@@ -220,8 +230,12 @@ private fun MinifigsGrid(
         columns = ReadableColumns(140.dp),
         state = gridState,
         // Space at the bottom for the entry button, otherwise it covers the last row.
-        contentPadding = PaddingValues(start = Spacing.medium, top = Spacing.medium,
-            end = Spacing.medium, bottom = FabSpace),
+        contentPadding = PaddingValues(
+            start = Spacing.medium,
+            top = Spacing.medium,
+            end = Spacing.medium,
+            bottom = FabSpace
+        ),
         horizontalArrangement = Arrangement.spacedBy(Spacing.small),
         verticalArrangement = Arrangement.spacedBy(Spacing.small)
     ) {
@@ -237,8 +251,15 @@ private fun MinifigsGrid(
         }
         // Manual figures as a grid section — one continuous
         // scroll list instead of a fixed block above the grid (see PartsScreen).
-        if (manualFigs.isNotEmpty()) manualFigsSection(manualFigs, uiState.session, imageLoader, onOpenDetail,
-            setsFollow = figs.isNotEmpty())
+        if (manualFigs.isNotEmpty()) {
+            manualFigsSection(
+                manualFigs,
+                uiState.session,
+                imageLoader,
+                onOpenDetail,
+            setsFollow = figs.isNotEmpty()
+            )
+        }
         // As with the parts: in the table view every row takes the whole width,
         // the grid container stays the same. The manual figures stay tiles in both
         // views — like #manual-figs-list in the web app, which is not tied to
@@ -253,9 +274,17 @@ private fun MinifigsGrid(
             // BOTH views open the same dialog.
             val open = { actions.openSetItem(fig.figNumber) }
             Moved {
-                if (view == ListView.TABLE) MinifigTableRow(fig, serverUrl, imageLoader, open)
-                else MinifigCard(fig, serverUrl, imageLoader, open,
-                    picked = chosen == detailKey("fig", fig.figNumber))
+                if (view == ListView.TABLE) {
+                    MinifigTableRow(fig, serverUrl, imageLoader, open)
+                } else {
+                    MinifigCard(
+                    fig,
+                    serverUrl,
+                    imageLoader,
+                    open,
+                    picked = chosen == detailKey("fig", fig.figNumber)
+                )
+                }
             }
         }
 }
@@ -277,8 +306,11 @@ private fun MinifigsContent(
         LoadingIndicator.ERROR -> StateHint { ErrorHint(error?.message?.sentence(), onRefresh, error?.kind) }
         // Like the empty parts tab: sentence and action, no key figures next to "empty".
         LoadingIndicator.EMPTY -> StateHint {
-            HintText(Icons.Default.Person, stringResource(R.string.minifigs_none),
-                stringResource(R.string.minifigs_empty_text))
+            HintText(
+                Icons.Default.Person,
+                stringResource(R.string.minifigs_none),
+                stringResource(R.string.minifigs_empty_text)
+            )
             Button(onClick = onAdd) { Text(stringResource(R.string.minifigs_add)) }
         }
         LoadingIndicator.NO_HITS -> StateHint {
@@ -322,7 +354,13 @@ private fun LazyGridScope.manualFigsSection(
 
 /** Account and view of the figures in the filter sheet. */
 @Composable
-private fun MinifigsFilter(householdMembers: List<MemberView>, scopeMode: String, view: ListView, actions: FiguresActions, onClose: () -> Unit) {
+private fun MinifigsFilter(
+    householdMembers: List<MemberView>,
+    scopeMode: String,
+    view: ListView,
+    actions: FiguresActions,
+    onClose: () -> Unit
+) {
     val onScopeChange: (String) -> Unit = { actions.setScope(ScopeFilter.View.MINIFIGS, it) }
     val reset: () -> Unit = { onScopeChange(ScopeFilter.ALL) }
     FilterSheetFrame(

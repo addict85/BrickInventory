@@ -55,11 +55,15 @@ test('UX details', { timeout: 240_000 }, async t => {
     await until(`!document.getElementById('setup-modal').classList.contains('open')`, 'wizard closed');
   });
 
-  await t.test('the empty collection has its own import button', async () => {
+  await t.test('the empty collection names the import once', async () => {
     await until(`/Importieren/.test(document.getElementById('tab-gallery')?.textContent || '')`, 'empty state', 200);
     const hint = await b.evaluate(`document.querySelector('#tab-gallery .empty-state')?.textContent || ''`);
     assert.doesNotMatch(hint, /Mehr →/);
-    assert.match(hint, /Importieren \(CSV oder BrickLink-XML\)/);
+    // On the desktop the labelled menu at the top; the empty state's button is the phone's (only-phone).
+    const visible = await b.evaluate(
+      `[...document.querySelectorAll('#tab-gallery .empty-state [data-click="importInto"]')].filter(x => x.checkVisibility()).length`,
+    );
+    assert.equal(visible, 0, 'a second „Importieren“ next to the menu');
   });
 
   await t.test('sort options in pairs', async () => {

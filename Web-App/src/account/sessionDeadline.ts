@@ -31,7 +31,7 @@ export const sessionDeadlines = (
 type SessionWithDeadline = {
   userId?: number;
   isAdmin?: boolean;
-  angemeldetAm?: number;
+  signedInAt?: number;
   lastlyAt?: number;
   destroy(f: (e?: unknown) => void): void;
 };
@@ -44,10 +44,10 @@ export function sessionMaxDuration(f: SessionDeadlines, clock: Clock) {
     if (!s?.userId) return next();
     const now = clock.now();
     const admin = s.isAdmin === true;
-    if (typeof s.angemeldetAm !== 'number') s.angemeldetAm = now;
+    if (typeof s.signedInAt !== 'number') s.signedInAt = now;
     if (admin && typeof s.lastlyAt !== 'number') s.lastlyAt = now;
     const lastUsed = s.lastlyAt ?? now;
-    const tooOld = now - s.angemeldetAm > (admin ? f.adminMaxMs : f.maxMs);
+    const tooOld = now - s.signedInAt > (admin ? f.adminMaxMs : f.maxMs);
     if (tooOld || (admin && now - lastUsed > f.adminIdleMs)) return s.destroy((e?: unknown) => next(e));
     if (admin && now - lastUsed >= Math.min(60_000, f.adminIdleMs / 4)) s.lastlyAt = now;
     next();

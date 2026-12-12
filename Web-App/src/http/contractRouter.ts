@@ -8,6 +8,7 @@ import { unknownFields } from '../contract/unknownFields';
 import { FLAT_INPUT, ErrorBody, PATH, type PathOf, type Route } from '../contract/base';
 import { LARGEST_ID, idValue } from '../infra/validate';
 import { handleRouteError, sendError } from './httpResponse';
+import { bodyProofHolds } from './bodyDigest';
 import { log } from '../infra/log';
 
 /** The type of `res` in a route: tsc reports where the response deviates from the contract. */
@@ -243,7 +244,7 @@ type FitsContract<K extends Key, T> = [Surplus<K, T>] extends [never]
 /** An event of a stream in the same envelope as the query's response (contract: `event`). */
 export const inShell = <T extends object>(data: T) => ({ success: true as const, ...data });
 
-export type Handler<K extends Key, R extends Request, T extends ReturnValue<K> = ReturnValue<K>> = (
+type Handler<K extends Key, R extends Request, T extends ReturnValue<K> = ReturnValue<K>> = (
   req: Request0<K, R>,
   res: Reply<K>,
 ) => FitsContract<K, T> | Promise<FitsContract<K, T>>;
@@ -331,6 +332,8 @@ export function contractRouter<P extends string>(prefix: P, o: { largeIds?: bool
           validateInput(route, req, res, next);
         },
         async (req: Request, res: Response) => {
+          // The last line for the request proof: by now every body the route reads has been read.
+          if (bodyProofHolds(req) !== true) return sendError(req, res, 'not_signed_in', 'request_proof_invalid');
           const r = await handler(req, res);
           if (r === undefined || r === res || res.headersSent) return;
           res.json({ success: true, ...(r as object) });

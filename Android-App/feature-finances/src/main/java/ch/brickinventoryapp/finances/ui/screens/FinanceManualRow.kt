@@ -59,15 +59,25 @@ internal fun ManualFinanceRow(
             FinanceImage(imageUrl, imageLoader, title)
             Spacer(Modifier.width(Spacing.medium))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(title, fontWeight = FontWeight.SemiBold,
-                    maxLines = 2, style = MaterialTheme.typography.bodyMedium)
-                Text(blId, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (quantity > 1)
-                    Text(quantityManual(quantity),
+                Text(
+                    title,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text(
+                    blId,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (quantity > 1) {
+                    Text(
+                        quantityManual(quantity),
                         Modifier.readAloudAs(quantity(quantity)),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 // With several rows of the same item, the badge is the
                 // only distinguishing feature.
                 condition?.let {
@@ -77,16 +87,22 @@ internal fun ManualFinanceRow(
             Spacer(Modifier.width(Spacing.small))
             Column(horizontalAlignment = Alignment.End) {
                 // An amount, not an action: primary blue appears only on links and buttons.
-                Text(priceStr, fontWeight = FontWeight.Bold,
+                Text(
+                    priceStr,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false)
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    softWrap = false
+                )
                 // The same spot and the same label as in the
                 // set row (FinanceSections.kt) — both tables should
                 // look the same, and in the web app they do.
                 purchaseStr?.let {
                     Text(
                         purchaseLabel(it, purchaseEach),
-                        style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.End,
+                        style = MaterialTheme.typography.bodySmall,
+                        textAlign = TextAlign.End,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -100,18 +116,33 @@ internal fun ManualFinanceRow(
     }
 
     if (onClick != null) {
-        Card(onClick = onClick, modifier = cardModifier, shape = cardShape,
-             colors = cardColors, elevation = cardElevation, content = content)
+        Card(
+            onClick = onClick,
+            modifier = cardModifier,
+            shape = cardShape,
+             colors = cardColors,
+            elevation = cardElevation,
+            content = content
+        )
     } else {
-        Card(modifier = cardModifier, shape = cardShape,
-             colors = cardColors, elevation = cardElevation, content = content)
+        Card(
+            modifier = cardModifier,
+            shape = cardShape,
+             colors = cardColors,
+            elevation = cardElevation,
+            content = content
+        )
     }
 }
 
 @Composable
 internal fun SubtotalRow(label: String, value: String) {
-    LabelAndValue(label, value, Modifier.padding(horizontal = Spacing.tiny, vertical = Spacing.tiny),
-        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold))
+    LabelAndValue(
+        label,
+        value,
+        Modifier.padding(horizontal = Spacing.tiny, vertical = Spacing.tiny),
+        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
+    )
 }
 
 @Composable
@@ -128,5 +159,8 @@ internal fun PriceColumn(label: String, value: String, color: androidx.compose.u
  */
 @Composable
 internal fun purchaseLabel(total: String, each: String?): String =
-    if (each != null) stringResource(R.string.finance_purchase_total, total, each)
-    else stringResource(R.string.finance_purchase_short, total)
+    if (each != null) {
+        stringResource(R.string.finance_purchase_total, total, each)
+    } else {
+        stringResource(R.string.finance_purchase_short, total)
+    }

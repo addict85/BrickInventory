@@ -15,5 +15,13 @@ import ch.brickinventoryapp.data.api.VouchersApi
  * repository with it. The app injects an interface per scope (NetworkModule), so
  * no repository sees more than its own scope.
  */
-interface BrickApiService : AccountApi, ManagementApi, CatalogApi, SetsApi, PartsApi, MinifigsApi,
-    HouseholdApi, FinancesApi, VouchersApi
+interface BrickApiService :
+    AccountApi,
+    ManagementApi,
+    CatalogApi,
+    SetsApi,
+    PartsApi,
+    MinifigsApi,
+    HouseholdApi,
+    FinancesApi,
+    VouchersApi

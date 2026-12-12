@@ -18,9 +18,9 @@ import ch.brickinventoryapp.model.domain.CurrencyCode
 import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.parts.ui.PartsTarget
 import ch.brickinventoryapp.parts.ui.screens.ManualItemDetailRoute
+import ch.brickinventoryapp.purchases.PurchasesViewModel
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.ContextTexts
-import ch.brickinventoryapp.state.ui.viewmodel.PurchasesViewModel
 import ch.brickinventoryapp.ui.testing.SampleImages
 import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
@@ -59,9 +59,16 @@ class ManualItemDetailDisplayTest {
     private fun count(text: String) = compose.onAllNodes(hasText(text, substring = true), useUnmergedTree = true)
         .fetchSemanticsNodes().size
 
-    private fun purchases() = world.t.track(PurchasesViewModel(world.t.area(), world.t.changes,
-        testHouseholdRepository(world.t.api), testFinancesRepository(world.t.api), testPartsRepository(world.t.api),
-        testMinifigsRepository(world.t.api)))
+    private fun purchases() = world.t.track(
+        PurchasesViewModel(
+            world.t.area(),
+            world.t.changes,
+        testHouseholdRepository(world.t.api),
+            testFinancesRepository(world.t.api),
+            testPartsRepository(world.t.api),
+        testMinifigsRepository(world.t.api)
+        )
+    )
 
     @Test
     fun `the detail view shows value tiles, market price and price history, without a large price row`() {
@@ -77,8 +84,15 @@ class ManualItemDetailDisplayTest {
         compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
                 Surface(color = MaterialTheme.colorScheme.background) {
-                    ManualItemDetailRoute(vm, parts, world.figures(), item = PartsTarget.ManualItemDetail(ItemKind.PART, "3001", 5, "Brick 2 x 4"),
-                        imageLoader = SampleImages.loader(ctx), onBack = {}, onNavigateToAcqMgmt = { _, _, _, _ -> })
+                    ManualItemDetailRoute(
+                        vm,
+                        parts,
+                        world.figures(),
+                        item = PartsTarget.ManualItemDetail(ItemKind.PART, "3001", 5, "Brick 2 x 4"),
+                        imageLoader = SampleImages.loader(ctx),
+                        onBack = {},
+                        onNavigateToAcqMgmt = { _, _, _, _ -> }
+                    )
                 }
             }
         }

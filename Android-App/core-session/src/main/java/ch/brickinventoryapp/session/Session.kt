@@ -58,7 +58,12 @@ public interface Session {
     public fun settingsSaved(currency: CurrencyCode, priceCondition: Condition)
 
     /** The account's settings from the server; the condition is the resolved one (user → global → „N“). */
-    public fun settingsLoaded(currency: CurrencyCode, priceCondition: Condition, defaultPriceCondition: Condition, userDefaultCondition: Condition?)
+    public fun settingsLoaded(
+        currency: CurrencyCode,
+        priceCondition: Condition,
+        defaultPriceCondition: Condition,
+        userDefaultCondition: Condition?
+    )
 
     /** A server response names the account's currency (e.g. the valuation). */
     public fun currencyAdopted(currency: CurrencyCode)
@@ -128,12 +133,18 @@ public class SessionState @Inject constructor(
     }
 
     override fun settingsLoaded(
-        currency: CurrencyCode, priceCondition: Condition, defaultPriceCondition: Condition, userDefaultCondition: Condition?,
+        currency: CurrencyCode,
+        priceCondition: Condition,
+        defaultPriceCondition: Condition,
+        userDefaultCondition: Condition?,
     ) {
         values.setCurrency(currency)
         _state.update {
-            it.copy(priceCondition = priceCondition, defaultPriceCondition = defaultPriceCondition,
-                userDefaultCondition = userDefaultCondition)
+            it.copy(
+                priceCondition = priceCondition,
+                defaultPriceCondition = defaultPriceCondition,
+                userDefaultCondition = userDefaultCondition
+            )
         }
     }
 

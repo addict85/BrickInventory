@@ -18,8 +18,11 @@ public const val SYSTEM_COLORS_AB_SDK: Int = 31
  * always have a dark variant; below Android 12 they don't exist, then the theme applies.
  */
 public fun appearance(
-    design: Design, brightness: String, systemDark: Boolean,
-    systemColors: Boolean = false, sdk: Int = 0,
+    design: Design,
+    brightness: String,
+    systemDark: Boolean,
+    systemColors: Boolean = false,
+    sdk: Int = 0,
 ): Appearance {
     val dynamic = systemColors && sdk >= SYSTEM_COLORS_AB_SDK
     val desired = when (brightness) {

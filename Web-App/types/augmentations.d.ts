@@ -12,7 +12,7 @@ declare module 'express-session' {
     username?: string;
     isAdmin?: boolean;
     /** Time of login (ms), basis of the maximum duration */
-    angemeldetAm?: number;
+    signedInAt?: number;
     /** "Firefox · Windows" at login, for the device list (src/account/deviceSummary.ts). */
     device?: string;
     /** Last request of an admin session, to the minute (src/account/sessionDeadline.ts). */
@@ -20,7 +20,7 @@ declare module 'express-session' {
     /** Start password not yet replaced; undefined for sessions from before the field. */
     mustChangePassword?: boolean;
     /** users.session_version at login; if it differs, the session has ended. */
-    sitzungsVersion?: number;
+    sessionVersion?: number;
     /** One forced first-run step that needs no further proof (src/account/http/onboardingProof.ts). */
     onboardingProof?: { step: 'password_change' | 'second_factor_setup'; until: number };
     /** Revealing vouchers stays open until `until` (sliding), never past `max` (src/account/http/revealRelease.ts). */
@@ -45,7 +45,13 @@ declare global {
       /** Set by requireLoginOrToken when authenticated via bearer/query token. */
       tokenUserId?: number;
       /** Why a presented token did not apply, if there is more to say than "invalid". */
-      tokenRejection?: 'token_rotation_required' | 'too_many_requests';
+      tokenRejection?:
+        | 'token_rotation_required'
+        | 'too_many_requests'
+        | 'request_proof_required'
+        | 'request_proof_invalid';
+      /** The body digest a valid request proof named (src/http/bodyDigest.ts). */
+      expectedBodyDigest?: Buffer;
       /** Body and query after the check against the contract (src/http/contractRouter.ts);
        * their type is set by Anfrage<K> from the contract. */
       eingabe: unknown;

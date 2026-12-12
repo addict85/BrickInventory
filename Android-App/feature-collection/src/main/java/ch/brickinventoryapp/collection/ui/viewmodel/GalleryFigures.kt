@@ -32,12 +32,15 @@ public class GalleryFigures @Inject constructor(
     internal fun stats(account: Flow<AccountSelection?>, due: Flow<Any>): Flow<MetricsView?> {
         val figuresDue = merge(due, changes.inventoryChanged())
         return account.flatMapLatest { a ->
-            if (a == null) finances.observeStats().map { it.single }.refreshingOn(figuresDue) { finances.refreshStats() }
-            else figuresDue.onStart { emit(Unit) }.mapLatest {
+            if (a == null) {
+                finances.observeStats().map { it.single }.refreshingOn(figuresDue) { finances.refreshStats() }
+            } else {
+                figuresDue.onStart { emit(Unit) }.mapLatest {
                 when (val r = finances.getStats(a)) {
                     is Outcome.Success -> r.data
                     is Outcome.Failure -> null
                 }
+            }
             }
         }
     }
@@ -46,12 +49,15 @@ public class GalleryFigures @Inject constructor(
     internal fun tilePrices(account: Flow<AccountSelection?>, due: Flow<Any>): Flow<Map<String, TilePrice>> {
         val figuresDue = merge(due, changes.inventoryChanged())
         return account.flatMapLatest { a ->
-            if (a == null) finances.observeProfit().map { tilePrices(it.single?.sets.orEmpty()) }.refreshingOn(figuresDue) { finances.refreshProfit() }
-            else figuresDue.onStart { emit(Unit) }.mapNotNull {
+            if (a == null) {
+                finances.observeProfit().map { tilePrices(it.single?.sets.orEmpty()) }.refreshingOn(figuresDue) { finances.refreshProfit() }
+            } else {
+                figuresDue.onStart { emit(Unit) }.mapNotNull {
                 when (val r = finances.getPnl(a)) {
                     is Outcome.Success -> tilePrices(r.data.sets)
                     is Outcome.Failure -> null
                 }
+            }
             }
         }
     }

@@ -74,7 +74,7 @@ export async function deliverImage(d: ImageServices, req: Request, res: Response
       .status(401)
       .type('text/plain')
       .send(errorText('not_signed_in', responseLanguage(req)));
-  const segments = pathSegments(req, 'pfad');
+  const segments = pathSegments(req, 'path');
   const filePath = safeDataPath('images', segments);
   if (!filePath || !(await imageReleased(imgUserId, segments))) return fileMissing(res);
   // private: the response depends on a login. max-age=0 so that a replaced image applies immediately.

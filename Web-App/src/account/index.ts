@@ -10,6 +10,7 @@ export { QR_TTL_MS } from './qrPairing';
 export { touchMs, touchThrottle } from './sessionTouch';
 export { hashSessionIds, sessionDigest } from './sessionStore';
 export { sessionIdleMs, sessionIdleSec, sessionDeadlines, sessionMaxDuration } from './sessionDeadline';
+export { legacySessionNames } from './sessionLegacyNames';
 
 export { checkProfileChange } from './changeProfile';
 

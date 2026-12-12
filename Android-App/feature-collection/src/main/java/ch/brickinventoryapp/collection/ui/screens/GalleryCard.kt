@@ -63,30 +63,64 @@ public fun SetCard(
     val isGloss = LocalIsGloss.current
     // In the `farbfaecher` design, every tile carries its theme's tone as a stripe, as
     // in the catalog. The gallery only knows the name; the same name gives the same tone.
-    val tone = if (LocalIsColorSlotsTheme.current)
-        slotsTone(set.theme?.hashCode()) else null
+    val tone = if (LocalIsColorSlotsTheme.current) {
+        slotsTone(set.theme?.hashCode())
+    } else {
+        null
+    }
     val look = TileLook(isBrick, isStud, isGloss, tone, row)
 
     // In the list row, the badges move from the image into the text: the image is too small there.
     val pct = price?.pnlPct
     val amount = tileMarketPrice(price)
     // What the badges on the image say, TalkBack reads at the end of the tile: the name comes first.
-    val pnlAnnouncement = if (pct != null && amount != null) stringResource(
-        if (pct >= 0) R.string.gallery_pnl_profit else R.string.gallery_pnl_loss, fmtPercent(pct)) else null
-    val quantityAnnouncement = if (set.quantity > 1) pluralStringResource(R.plurals.gallery_stat_units, set.quantity, fmtInt(set.quantity)) else null
-    val pnl: (@Composable () -> Unit)? = if (pct != null && amount != null) ({
+    val pnlAnnouncement = if (pct != null && amount != null) {
+        stringResource(
+        if (pct >= 0) R.string.gallery_pnl_profit else R.string.gallery_pnl_loss,
+            fmtPercent(pct)
+    )
+    } else {
+        null
+    }
+    val quantityAnnouncement = if (set.quantity > 1) {
+        pluralStringResource(
+            R.plurals.gallery_stat_units,
+            set.quantity,
+            fmtInt(set.quantity)
+        )
+    } else {
+        null
+    }
+    val pnl: (@Composable () -> Unit)? = if (pct != null && amount != null) {
+        (
+        {
         PnlBadge(pct)
-    }) else null
-    val quantity: (@Composable () -> Unit)? = if (set.quantity > 1) ({
+    }
+    )
+    } else {
+        null
+    }
+    val quantity: (@Composable () -> Unit)? = if (set.quantity > 1) {
+        (
+        {
         QuantityBadge(set)
-    }) else null
+    }
+    )
+    } else {
+        null
+    }
     val waitingBadge: (@Composable () -> Unit)? = if (waiting) ({ WaitingBadge() }) else null
     val badges = TileBadges(pnl, quantity, waitingBadge)
     val waitingAnnouncement = if (waiting) stringResource(R.string.gallery_waiting_cd) else null
 
     // The image area; without badges in the row and rounded on the left instead of the top.
     val canvas: @Composable (Modifier) -> Unit = { surface ->
-        TileImage(surface, set, TileImageSource(imageUrl, imageLoader, retryNonce), look, badges,
+        TileImage(
+            surface,
+            set,
+            TileImageSource(imageUrl, imageLoader, retryNonce),
+            look,
+            badges,
             onState = { st ->
                 if (st is coil3.compose.AsyncImagePainter.State.Error && retryNonce == 0) {
                     // Delayed, not on the same moment: right after
@@ -102,10 +136,18 @@ public fun SetCard(
                     // _thumb file is the most common reason).
                     onImageError()
                 }
-            })
+            }
+        )
     }
     val texts: @Composable (Modifier) -> Unit = { column ->
-        TileTexts(column, set, look, badges, TileMoney(amount, currency), listOfNotNull(pnlAnnouncement, quantityAnnouncement, waitingAnnouncement))
+        TileTexts(
+            column,
+            set,
+            look,
+            badges,
+            TileMoney(amount, currency),
+            listOfNotNull(pnlAnnouncement, quantityAnnouncement, waitingAnnouncement)
+        )
     }
     TileFrame(look, position, picked, onClick = { onClick(set.setNumber) }, canvas = canvas, texts = texts)
 }

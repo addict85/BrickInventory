@@ -4,8 +4,8 @@ import ch.brickinventoryapp.data.cache.PreviewMemory
 import ch.brickinventoryapp.data.cache.WarmUp
 import ch.brickinventoryapp.data.redemption.Redeemer
 import ch.brickinventoryapp.data.token.TokenSwap
+import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.dataapi.device.ConnectionDrop
-import ch.brickinventoryapp.dataapi.language.AppLanguage
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.dataapi.session.PasswordRequired
 import ch.brickinventoryapp.dataapi.session.RightsSignal
@@ -48,7 +48,7 @@ internal object NetworkModule {
     fun provideApiOkHttpClient(
         @dagger.hilt.android.qualifiers.ApplicationContext context: android.content.Context,
         prefs: NetworkStores,
-        appLanguage: AppLanguage,
+        appLanguage: LocalizedLanguage,
         sessionExpired: SessionExpiredSignal,
         messages: MessageChannel,
         question: CertificateQuestion,
@@ -57,9 +57,11 @@ internal object NetworkModule {
         required: PasswordRequired,
         factorRequired: SecondFactorRequired,
     ): OkHttpClient =
-        buildInterceptorClient(prefs, isApiClient = true, sessionExpired = sessionExpired, ctx = context, appLanguage = appLanguage,
+        buildInterceptorClient(
+            prefs, isApiClient = true, sessionExpired = sessionExpired, ctx = context, appLanguage = appLanguage,
             messages = messages, question = question, rotation = swapping, rights = rights, required = required,
-            factorRequired = factorRequired)
+            factorRequired = factorRequired
+        )
 
     @Provides
     @Singleton
@@ -69,13 +71,20 @@ internal object NetworkModule {
         // as for provideImageLoader in this file.
         @dagger.hilt.android.qualifiers.ApplicationContext context: android.content.Context,
         prefs: NetworkStores,
-        appLanguage: AppLanguage,
+        appLanguage: LocalizedLanguage,
         sessionExpired: SessionExpiredSignal,
         preview: PreviewMemory,
         question: CertificateQuestion,
         store: StoreKey,
     ): OkHttpClient =
-        buildInterceptorClient(prefs, isApiClient = false, sessionExpired = sessionExpired, ctx = context, appLanguage = appLanguage, question = question)
+        buildInterceptorClient(
+            prefs,
+            isApiClient = false,
+            sessionExpired = sessionExpired,
+            ctx = context,
+            appLanguage = appLanguage,
+            question = question
+        )
             .newBuilder()
             // ── Persistent store of the thumbnails ──
             //
@@ -85,32 +94,42 @@ internal object NetworkModule {
             .addInterceptor(previewTap(preview))
             // Only the own server (util/ImageHosts.kt); redirects are checked by
             // the guard itself, OkHttp would otherwise follow them past it.
-            .addInterceptor(ImageHostGuard(
+            .addInterceptor(
+                ImageHostGuard(
                 ownServer = { url ->
                     isOwnImageServer(url, prefs.token.serverUrlState.value ?: "", NetworkPolicy.development)
                 },
                 basePath = { NetworkPolicy.basePath(prefs.token.serverUrlState.value.orEmpty()).orEmpty() },
-            ))
+            )
+            )
             .followRedirects(false)
             // Throttle image downloads, but not so tightly that tiles starve: this is
             // the app's one ImageLoader. With 3 connections per host tiles waited, Coil
             // cancelled them while scrolling past, and they stayed empty. 6 per host, 12 total
             // protects the API requests and leaves a wall of tiles enough slots.
-            .dispatcher(Dispatcher().apply {
+            .dispatcher(
+                Dispatcher().apply {
                 maxRequests = 12
                 maxRequestsPerHost = 6
-            })
+            }
+            )
             // HTTP cache for images: conditional requests and the offline fallback
             // need ETag and expiry date. Encrypted like stock and responses, because the
             // images show which sets someone owns.
-            .cache(context.cacheDir.resolve("image_http_cache").toOkioPath().let { folder ->
+            .cache(
+                context.cacheDir.resolve("image_http_cache").toOkioPath().let { folder ->
                 okhttp3.Cache(
-                    EncryptedFileSystem(okio.FileSystem.SYSTEM, StoreCipher { store.forTarget("bilder") }, "bilder",
-                        EncryptedFileSystem.Jitter(folder) { store.forTarget("namen") }),
+                    EncryptedFileSystem(
+                        okio.FileSystem.SYSTEM,
+                        StoreCipher { store.forTarget("bilder") },
+                        "bilder",
+                        EncryptedFileSystem.Jitter(folder) { store.forTarget("namen") }
+                    ),
                     folder,
                     50L * 1024 * 1024,
                 )
-            })
+            }
+            )
             // Offline fallback: if the server is unreachable, the images come from the
             // cache. Tied to the error, not to the connection status — on Wi-Fi the
             // home server can be silent anyway. FORCE_CACHE delivers the copy regardless of
@@ -177,13 +196,20 @@ internal object NetworkModule {
     fun provideSseOkHttpClient(
         @dagger.hilt.android.qualifiers.ApplicationContext context: android.content.Context,
         prefs: NetworkStores,
-        appLanguage: AppLanguage,
+        appLanguage: LocalizedLanguage,
         sessionExpired: SessionExpiredSignal,
         question: CertificateQuestion,
         swapping: TokenSwap,
     ): OkHttpClient =
-        buildInterceptorClient(prefs, isApiClient = true, sessionExpired = sessionExpired, ctx = context, appLanguage = appLanguage, question = question,
-            rotation = swapping)
+        buildInterceptorClient(
+            prefs,
+            isApiClient = true,
+            sessionExpired = sessionExpired,
+            ctx = context,
+            appLanguage = appLanguage,
+            question = question,
+            rotation = swapping
+        )
             .newBuilder()
             .readTimeout(0, TimeUnit.SECONDS)
             .pingInterval(20, TimeUnit.SECONDS)
@@ -196,8 +222,11 @@ internal object NetworkModule {
         prefs: NetworkStores,
         question: CertificateQuestion,
     ): Redeemer =
-        Redeemer(buildRedemptionBase(prefs, question), NetworkPolicy.development,
-            trustFor = jobTrustFactory(prefs.trust))
+        Redeemer(
+            buildRedemptionBase(prefs, question),
+            NetworkPolicy.development,
+            trustFor = jobTrustFactory(prefs.trust)
+        )
 
     /** For the QR sign-in: an `fp` on a system root applies without typing. */
     @Provides

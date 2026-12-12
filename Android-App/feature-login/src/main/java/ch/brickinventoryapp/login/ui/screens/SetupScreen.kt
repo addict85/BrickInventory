@@ -15,6 +15,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -22,6 +25,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import ch.brickinventoryapp.login.ui.QrLoginPayload
+import ch.brickinventoryapp.login.ui.SetupCheck
 import ch.brickinventoryapp.login.ui.parseQrPayload
 import ch.brickinventoryapp.model.address.AddressError
 import ch.brickinventoryapp.model.address.AddressRules
@@ -32,6 +36,7 @@ import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.LocalAppLock
 import ch.brickinventoryapp.ui.components.LocalAppVersion
 import ch.brickinventoryapp.ui.components.withFont
+import ch.brickinventoryapp.ui.sentence
 import ch.brickinventoryapp.ui.theme.AppCard
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -56,8 +61,16 @@ public fun SetupScreen(
     /** The app language ("system", "en", "de"); without [onLanguage] (preview, test) no button. */
     language: String = "system",
     onLanguage: ((String) -> Unit)? = null,
+    /** What „Weiter“ found at the address ([onSave] asks); [onSaveAnyway] skips the question. */
+    check: SetupCheck = SetupCheck.Idle,
+    onSaveAnyway: (url: String) -> Unit = {},
+    /** The address is edited again: the previous finding no longer applies. */
+    onEdit: () -> Unit = {},
 ) {
     var url          by rememberSaveable { mutableStateOf(currentUrl) }
+    // The error only after leaving the field or the first „Weiter“: „https:“ is no error while typing.
+    // A stored address is not being typed, so its error shows at once.
+    var touched      by rememberSaveable { mutableStateOf(currentUrl.isNotBlank()) }
     var showScanner  by rememberSaveable { mutableStateOf(false) }
     // Saveable: after a rotation the scan would otherwise silently be back at null.
     var scanInvalid by rememberSaveable { mutableStateOf(false) }
@@ -69,22 +82,20 @@ public fun SetupScreen(
     val keyboard     = LocalSoftwareKeyboardController.current
     val error       = if (url.isBlank()) null else addresses.addressError(url, development)
 
+    // Reads the state, not [error]: the keyboard's Done may hold a closure from before the last keystroke.
     fun save() {
-        if (url.isBlank() || error != null) return
-        keyboard?.hide(); onSave(addresses.normalize(url))
+        touched = true
+        if (url.isBlank() || addresses.addressError(url, development) != null || check == SetupCheck.Running) return
+        keyboard?.hide()
+        onSave(addresses.normalize(url))
     }
 
     if (showScanner) {
-        // Temporarily expand scanner to support QR codes too
         QrSetupScannerScreen(
             onResult = { raw ->
                 showScanner = false
                 val payload = parseQrPayload(raw, addresses)
-                if (payload != null) {
-                    qrSuggestion = payload
-                } else {
-                    scanInvalid = true
-                }
+                if (payload != null) qrSuggestion = payload else scanInvalid = true
             },
             onDismiss = { showScanner = false }
         )
@@ -124,10 +135,25 @@ public fun SetupScreen(
     ) {
         Spacer(Modifier.height(Spacing.huge))
         ScanChoice(main = url.isBlank() || error != null, scanInvalid = scanInvalid) {
-            scanInvalid = false; showScanner = true
+            scanInvalid = false
+            showScanner = true
         }
         Spacer(Modifier.height(Spacing.large))
-        AddressCard(url, { url = it }, error, ::save)
+        val focus = remember { FocusRequester() }
+        AddressCard(
+            AddressInput(url, error, touched, check, focus),
+            onUrl = {
+                url = it
+            if (check != SetupCheck.Running) onEdit()
+            },
+            onLeft = { if (url.isNotBlank()) touched = true },
+            save = ::save
+        ) {
+            CheckResult(check, onChange = {
+                onEdit()
+            focus.requestFocus()
+            }, onAnyway = { onSaveAnyway(addresses.normalize(url)) })
+        }
         SetupFooter()
     }
 }
@@ -141,30 +167,44 @@ public fun SetupScreen(
 private fun LegacyStockCard(currentUrl: String) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(Modifier.padding(Spacing.large), horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
-            Icon(Icons.Default.Lock, null, Modifier.size(withFont(24.dp)),
-                tint = MaterialTheme.colorScheme.primary)
+            Icon(
+                Icons.Default.Lock,
+                null,
+                Modifier.size(withFont(24.dp)),
+                tint = MaterialTheme.colorScheme.primary
+            )
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 Text(stringResource(R.string.setup_legacy_stock_title), fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.setup_legacy_stock_text, currentUrl),
-                    style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(R.string.setup_legacy_stock_text, currentUrl),
+                    style = MaterialTheme.typography.bodyMedium
+                )
                 listOf(R.string.setup_legacy_stock_step_qr, R.string.setup_legacy_stock_step_address)
                     .forEachIndexed { i, step ->
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
                             // A fixed digit column with tabular figures: "1." is narrower than
                             // "2.", and the steps started at different distances from the left.
-                            Text("${i + 1}.", Modifier.width(withFont(20.dp)),
+                            Text(
+                                "${i + 1}.",
+                                Modifier.width(withFont(20.dp)),
                                 style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                                fontWeight = FontWeight.SemiBold)
+                                fontWeight = FontWeight.SemiBold
+                            )
                             Text(stringResource(step), style = MaterialTheme.typography.bodyMedium)
                         }
                     }
-                Text(stringResource(R.string.setup_legacy_stock_after), style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.setup_legacy_stock_after),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
@@ -196,19 +236,40 @@ private fun ScanChoice(main: Boolean, scanInvalid: Boolean, onScan: () -> Unit) 
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         HorizontalDivider(Modifier.weight(1f))
         // The spacing comes from the padding, not from spaces in the text; otherwise the lines would touch.
-        Text(stringResource(R.string.setup_or_manual), style = MaterialTheme.typography.labelSmall,
+        Text(
+            stringResource(R.string.setup_or_manual),
+            style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = Spacing.medium))
+            modifier = Modifier.padding(horizontal = Spacing.medium)
+        )
         HorizontalDivider(Modifier.weight(1f))
     }
 }
+
+/** The address field's value, its rule finding, whether to show it, and what „Weiter“ found. */
+private class AddressInput(
+    val url: String,
+    val error: AddressError?,
+    val touched: Boolean,
+    val check: SetupCheck,
+    val focus: FocusRequester,
+)
 
 /**
  * The address by hand. The shared card (AppCard) instead of one of its own: a surface with
  * elevation like every card in the app, inner spacing from the scale.
  */
 @Composable
-private fun AddressCard(url: String, onUrl: (String) -> Unit, error: AddressError?, save: () -> Unit) {
+private fun AddressCard(
+    input: AddressInput,
+    onUrl: (String) -> Unit,
+    onLeft: () -> Unit,
+    save: () -> Unit,
+                        result: @Composable () -> Unit
+) {
+    val shown = input.error.takeIf { input.touched }
+    val running = input.check == SetupCheck.Running
+    var focused by remember { mutableStateOf(false) }
     AppCard {
         Column(Modifier.padding(Spacing.large)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -219,24 +280,61 @@ private fun AddressCard(url: String, onUrl: (String) -> Unit, error: AddressErro
             Spacer(Modifier.height(Spacing.medium))
             OutlinedTextField(
                 shape = Shapes.field,
-                value = url,
+                value = input.url,
                 onValueChange = onUrl,
                 label = { Text(stringResource(R.string.setup_url_label)) },
                 placeholder = { Text(stringResource(R.string.setup_url_placeholder)) },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().focusRequester(input.focus).onFocusChanged {
+                    if (focused && !it.isFocused) onLeft()
+                    focused = it.isFocused
+                },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { save() }),
-                supportingText = { AddressHint(error) },
-                isError = error != null,
+                supportingText = { AddressHint(shown) },
+                isError = shown != null,
             )
             Spacer(Modifier.height(Spacing.large))
             // Filled: tonal, it sat almost invisible on the card (1.02:1) and looked active
             // when it was actually disabled. Disabled, it stays pale until the address is valid.
             Button(
-                onClick = save, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                enabled = url.isNotBlank() && error == null,
-            ) { Text(stringResource(R.string.setup_continue), fontWeight = FontWeight.Bold) }
+                onClick = save,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                enabled = input.url.isNotBlank() && input.error == null && !running,
+            ) {
+                if (running) {
+                    CircularProgressIndicator(Modifier.size(withFont(18.dp)), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(Spacing.small))
+                    Text(stringResource(R.string.setup_checking), fontWeight = FontWeight.Bold)
+                } else {
+                    Text(stringResource(R.string.setup_continue), fontWeight = FontWeight.Bold)
+                }
+            }
+            result()
+        }
+    }
+}
+
+/**
+ * What the question found, with the way on: change the address, or save it anyway where the
+ * address may well be right (no network, another error of the server).
+ */
+@Composable
+private fun CheckResult(check: SetupCheck, onChange: () -> Unit, onAnyway: () -> Unit) {
+    val text = when (check) {
+        SetupCheck.NotFound -> stringResource(R.string.setup_address_not_found)
+        SetupCheck.NotBrickInventory -> stringResource(R.string.setup_not_brickinventory)
+        is SetupCheck.Failed -> check.message.sentence()
+        SetupCheck.Idle, SetupCheck.Running, SetupCheck.Saved -> return
+    }
+    Spacer(Modifier.height(Spacing.medium))
+    ErrorMessage(text, style = MaterialTheme.typography.bodyMedium)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.small, Alignment.End)) {
+        TextButton(onClick = onChange) { Text(stringResource(R.string.setup_change_address)) }
+        if (check != SetupCheck.NotBrickInventory) {
+            OutlinedButton(onClick = onAnyway) {
+            Text(stringResource(R.string.setup_save_anyway))
+        }
         }
     }
 }
@@ -251,8 +349,11 @@ private fun AddressHint(error: AddressError?) {
         AddressError.EXTRA -> R.string.setup_url_extra
         null -> R.string.setup_url_supporting
     }
-    if (error != null) Text(stringResource(text), color = MaterialTheme.colorScheme.error)
-    else Text(stringResource(text))
+    if (error != null) {
+        Text(stringResource(text), color = MaterialTheme.colorScheme.error)
+    } else {
+        Text(stringResource(text))
+    }
 }
 
 /** App lock and build number below the address card. */
@@ -265,8 +366,11 @@ private fun ColumnScope.SetupFooter() {
         AppCard {
             Column(Modifier.padding(Spacing.large), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 AppLockChoice(lock)
-                Text(stringResource(R.string.app_lock_set_up), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.app_lock_set_up),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
@@ -287,6 +391,9 @@ private fun ColumnScope.SetupFooter() {
 /** Filled as the main action, otherwise tonal: there is always only ONE filled action. */
 @Composable
 private fun MainButton(main: Boolean, onClick: () -> Unit, modifier: Modifier, content: @Composable RowScope.() -> Unit) {
-    if (main) Button(onClick = onClick, modifier = modifier, content = content)
-    else FilledTonalButton(onClick = onClick, modifier = modifier, content = content)
+    if (main) {
+        Button(onClick = onClick, modifier = modifier, content = content)
+    } else {
+        FilledTonalButton(onClick = onClick, modifier = modifier, content = content)
+    }
 }

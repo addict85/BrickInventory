@@ -630,6 +630,9 @@ services:
       ACME_EMAIL: ${ACME_EMAIL:-}
       CA_WITHOUT_NAME_CONSTRAINTS: ${CA_WITHOUT_NAME_CONSTRAINTS:-${CA_OHNE_NAMENSBESCHRAENKUNG:-no}}
       PROXY_NETWORK_CONFIRMED: ${PROXY_NETWORK_CONFIRMED:-0}
+      # The same HSTS as the app (Caddyfile, header block).
+      HSTS_MAX_AGE: ${HSTS_MAX_AGE:-31536000}
+      HSTS_INCLUDE_SUBDOMAINS: ${HSTS_INCLUDE_SUBDOMAINS:-0}
       # Required for Caddy; its start script refuses an empty value (not compose, so that
       # CADDY_ENABLED=0 needs no value).
       UPSTREAM_PROXY: ${UPSTREAM_PROXY:-${VORGELAGERTER_PROXY:-}}

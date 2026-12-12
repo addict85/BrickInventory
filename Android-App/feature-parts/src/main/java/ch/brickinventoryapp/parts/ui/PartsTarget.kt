@@ -11,9 +11,11 @@ public sealed interface PartsTarget {
     @Serializable public data object Parts : PartsTarget, TabTarget {
         override val rollKey: String get() = "parts"
     }
+
     @Serializable public data object Minifigs : PartsTarget, TabTarget {
         override val rollKey: String get() = "minifigs"
     }
+
     @Serializable public data object PartsList : PartsTarget
 
     /** Detail of a manually entered part or figure. */

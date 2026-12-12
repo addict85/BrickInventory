@@ -39,8 +39,11 @@ class CsvCancelButtonTest {
         val running = mutableStateOf(true)
         compose.setContent {
             BrickInventoryManagerTheme {
-                CsvImportBanner(CsvProgress(done = 3, total = 10, current = "75192-1", ok = 3, warn = 0, err = 0),
-                    running = running.value, onCancel = { cancelled++ })
+                CsvImportBanner(
+                    CsvProgress(done = 3, total = 10, current = "75192-1", ok = 3, warn = 0, err = 0),
+                    running = running.value,
+                    onCancel = { cancelled++ }
+                )
             }
         }
         val button = compose.activity.getString(R.string.csv_cancel)

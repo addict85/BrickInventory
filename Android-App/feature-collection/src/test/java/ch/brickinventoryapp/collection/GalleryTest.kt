@@ -70,8 +70,11 @@ class GalleryTest {
 
     @Test
     fun `without network the stored list shows, with its time`() = runTest {
-        val st = galleryState(flowOf(GalleryFilters()), flowOf(Revalidated(Local(listOf(set(7)), 5L), Load.Data(Unit, 5L))),
-            flowOf(null)).first()
+        val st = galleryState(
+            flowOf(GalleryFilters()),
+            flowOf(Revalidated(Local(listOf(set(7)), 5L), Load.Data(Unit, 5L))),
+            flowOf(null)
+        ).first()
         assertEquals(listOf("7-1"), st.sets.map { it.setNumber })
         assertNull("no error without a network", st.fetch.errorMessage)
         assertEquals(5L, st.offlineStatus)

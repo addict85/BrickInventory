@@ -18,7 +18,7 @@ export function inTenThousandths(amount: unknown): TenThousandths | null {
  * "1,5" and "1.5" are the same, "1.234,5" is ambiguous and is rejected. */
 const MONEY_TEXT = /^\s*-?\d{1,12}(?:[.,]\d{1,4})?\s*$/;
 
-/** THE one reading of a money input (contract: eingabe.geld).
+/** THE one reading of a money input (contract: input.money).
  * @returns null for "no amount" (missing, null, empty), otherwise the amount to four places */
 export function moneyInput(v: unknown, field: string, max = 1_000_000, oneCode?: ErrorCode): number | null {
   if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) return null;

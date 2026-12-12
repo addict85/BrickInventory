@@ -4,8 +4,7 @@
  * could not be reached.
  *
  * Counter-checks (measured 01.12.2026, each alone):
- *   A  in loadSetInstructions() the InstructionSourcesUnreachable throw removed → red: “an
- *      unreachable source is no ‘none found’”
+ *   A  in loadSetInstructions() the InstructionSourcesUnreachable throw removed → red: “an unreachable source is no “none found””
  *   B  `primaryFailed = true` removed in instructionSources() → red: “an unreachable source …”
  *   C  GET /sets/:setNumber/instructions/fetch answers 'none' always → red: “the set detail names the state …”
  *   D  in instructionFetchState() the error_message check dropped → red: “… a failed attempt

@@ -58,15 +58,27 @@ class ImagesViaServerTest {
     @Test
     fun `the build list loads the address it was given and puts the server only before a path`() {
         val proxied = "$SERVER/api/v2/img-proxy?url=https%3A%2F%2Fcdn.rebrickable.com%2Fparts%2F3001.png"
-        fun row(address: String) = PlPart(partNumber = "3001", partName = "Brick 2 x 4", colorName = "Red", colorHex = "C91A09",
-            quantity = 1, imageUrl = address)
+        fun row(address: String) = PlPart(
+            partNumber = "3001",
+            partName = "Brick 2 x 4",
+            colorName = "Red",
+            colorHex = "C91A09",
+            quantity = 1,
+            imageUrl = address
+        )
         assertEquals(listOf(proxied), requested { PartListRow(row(proxied), SERVER, it) })
     }
 
     @Test
     fun `the build list puts the server before a stored path`() {
-        val part = PlPart(partNumber = "3001", partName = "Brick 2 x 4", colorName = "Red", colorHex = "C91A09",
-            quantity = 1, imageUrl = "/images/parts/3001.png")
+        val part = PlPart(
+            partNumber = "3001",
+            partName = "Brick 2 x 4",
+            colorName = "Red",
+            colorHex = "C91A09",
+            quantity = 1,
+            imageUrl = "/images/parts/3001.png"
+        )
         assertEquals(listOf("$SERVER/images/parts/3001.png"), requested { PartListRow(part, SERVER, it) })
     }
 

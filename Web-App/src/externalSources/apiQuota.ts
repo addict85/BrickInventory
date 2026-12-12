@@ -44,7 +44,7 @@ export async function checkAndCountQuota(k: ForeignSourcesContext, apiName: ApiN
       if (account && !account.admin) {
         const all = await count(t.db, ALL_ACCOUNTS, limitAllAccounts(limit));
         const own = all === null ? null : await count(t.db, account.id, limitPerAccount(limit));
-        if (own === null) throw Object.assign(new Error('kontingent_je_konto'), { accountFull: true });
+        if (own === null) throw Object.assign(new Error('quota_per_account'), { accountFull: true });
       }
       return { allowed: true, count: total, limit, remaining: limit - total };
     })

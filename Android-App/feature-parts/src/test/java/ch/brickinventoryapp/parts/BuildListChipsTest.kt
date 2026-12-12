@@ -47,9 +47,14 @@ class BuildListChipsTest {
     private fun show(sets: List<PlSet>) {
         compose.setContent {
             BrickInventoryManagerTheme {
-                PartsListScreen(PartListUiState(sets = sets), serverUrl = "",
-                    imageLoader = ImageLoader.Builder(compose.activity).build(), onScanBarcode = {},
-                    onRemove = { removed += it }, onCreate = { created += it })
+                PartsListScreen(
+                    PartListUiState(sets = sets),
+                    serverUrl = "",
+                    imageLoader = ImageLoader.Builder(compose.activity).build(),
+                    onScanBarcode = {},
+                    onRemove = { removed += it },
+                    onCreate = { created += it }
+                )
             }
         }
         compose.waitForIdle()

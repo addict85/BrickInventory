@@ -5,7 +5,7 @@
  *
  * Counter-checks (22.11.2026, each alone):
  *   A  renderHousehold shows the redeem box only without parents → red “every account may invite and redeem”
- *   B  drawAccountSelection without the ap-owner entry → red “account selection … only in the household”
+ *   B  drawAccountSelection without the ap-owner entry → red “account selection and account filter only in the household”
  *   C  initScopeSelects shows the filter for a single account too → red the same test (single account)
  *   D  ownerBadges without the check for the own account → red “owner badge only for another account”
  *   E  onScopeChange also emits collectionLoad for every view → red “the account filter …” (gallery reloaded)

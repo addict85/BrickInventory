@@ -22,11 +22,17 @@ import kotlin.math.floor
 
 /** The module grid of [text] with a quiet zone of four modules; null if it does not fit a QR code. */
 internal fun qrModules(text: String): BitMatrix? = runCatching {
-    QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0, mapOf(
+    QRCodeWriter().encode(
+        text,
+        BarcodeFormat.QR_CODE,
+        0,
+        0,
+        mapOf(
         EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M,
         EncodeHintType.MARGIN to 4,
         EncodeHintType.CHARACTER_SET to "UTF-8",
-    ))
+    )
+    )
 }.getOrNull()
 
 /**

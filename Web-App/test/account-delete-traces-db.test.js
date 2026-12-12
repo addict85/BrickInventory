@@ -7,11 +7,10 @@
  *   A  removeAccountFromBackups() removed in deleteTraces() → red:
  *      “the deleted account is in no copy …” (users and sets)
  *   B  the UPDATE on target_name removed in cleanLogOn() → red:
- *      “after the cleanup run the administration log no longer names the name”
+ *      “after the cleanup run the admin log no longer names the name”
  *   C  cleanOldBackupsOn() compares with 3000 instead of `tage` days →
- *      red: “copies older than the period …”
- *   D  cleanLogOn() with 3650 instead of 365 days → red: “log lines
- *      older than a year …”
+ *      red: “copies older than the deadline disappear in the cleanup run”
+ *   D  cleanLogOn() with 3650 instead of 365 days → red: “log rows older than one year disappear in the cleanup run”
  *   Since migration 0117 the function admin_log_cleanup() cleans up (repeated
  *   14.11.2026): there `target_name = target_name` → red like B; 3650 instead of 365 days → red like D.
  *   E  (06.12.2026) without migration 0146 (delete_account_from_backups only knows vor_migration_)

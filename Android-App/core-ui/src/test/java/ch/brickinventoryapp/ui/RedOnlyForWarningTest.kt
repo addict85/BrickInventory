@@ -26,8 +26,12 @@ class RedOnlyForWarningTest {
 
     /** Hue in degrees and chroma (max − min of channels); gray has no hue. */
     private fun toneAndChroma(c: Color): Pair<Float, Float> {
-        val r = c.red; val g = c.green; val b = c.blue
-        val max = maxOf(r, g, b); val min = minOf(r, g, b); val d = max - min
+        val r = c.red
+        val g = c.green
+        val b = c.blue
+        val max = maxOf(r, g, b)
+        val min = minOf(r, g, b)
+        val d = max - min
         if (d == 0f) return 0f to 0f
         val tone = when (max) {
             r -> 60f * (((g - b) / d) % 6f)
@@ -49,9 +53,12 @@ class RedOnlyForWarningTest {
         val error = versions.flatMap { (design, dark) ->
             val s = colorScheme(design, dark)
             val name = if (dark) "${design.identifier}/dunkel" else design.identifier
-            listOf("primary" to s.primary, "primaryContainer" to s.primaryContainer,
+            listOf(
+                "primary" to s.primary,
+                "primaryContainer" to s.primaryContainer,
                 "secondaryContainer" to s.secondaryContainer,
-                "markt" to accentSurfaces(design, dark, s).market)
+                "markt" to accentSurfaces(design, dark, s).market
+            )
                 .filter { (_, c) -> red(c) }.map { (role, _) -> "$name.$role" }
         }
         assertTrue("red on a value or state surface: $error", error.isEmpty())

@@ -30,6 +30,7 @@ internal interface PdfLoader {
 @InstallIn(SingletonComponent::class)
 internal interface PdfLoaderModule {
     @Binds fun loader(l: InstructionLoader): PdfLoader
+
     @Binds fun pages(s: PdfRendererPages): PdfPagesSource
 }
 
@@ -56,7 +57,13 @@ internal class InstructionLoader @Inject constructor(
         return if (store == null) {
             loadIntoMemoryAndCount(pdfUrl, open, onConditionChange)
         } else {
-            loadAndCount(pdfUrl, store, open, display = File(ctx.cacheDir, INSTRUCTION_DISPLAY_FOLDER), onConditionChange = onConditionChange)
+            loadAndCount(
+                pdfUrl,
+                store,
+                open,
+                display = File(ctx.cacheDir, INSTRUCTION_DISPLAY_FOLDER),
+                onConditionChange = onConditionChange
+            )
         }
     }
 

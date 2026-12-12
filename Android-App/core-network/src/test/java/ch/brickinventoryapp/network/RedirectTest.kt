@@ -48,11 +48,14 @@ class RedirectTest {
 
     @After
     fun tearDown() {
-        a.shutdown(); b.shutdown()
+        a.shutdown()
+        b.shutdown()
     }
 
-    private fun logIn(): Int = client.newCall(Request.Builder().url(a.url("/api/v2/auth/login"))
-        .post("""{"password":"streng-geheim"}""".toRequestBody()).build()).execute().use { it.code }
+    private fun logIn(): Int = client.newCall(
+        Request.Builder().url(a.url("/api/v2/auth/login"))
+        .post("""{"password":"streng-geheim"}""".toRequestBody()).build()
+    ).execute().use { it.code }
 
     @Test
     fun `a redirect to a different host does not reach it`() {

@@ -81,42 +81,72 @@ internal object OverviewRows {
         val c = o.cards
         val q = o.positions
         val sec = o.sections
-        OverviewRow(p.period, o.asOf?.toString(), o.currency, o.pricesOldestAt?.toString(),
-            CardsRow(c.costBasis.row(), c.marketValue.tenThousandths, c.pnlAmount.row(), c.pnlPercent,
-                c.totalPaid.tenThousandths, c.totalMarketValue.tenThousandths, c.costPartial, c.valuePartial),
+        OverviewRow(
+            p.period, o.asOf?.toString(), o.currency, o.pricesOldestAt?.toString(),
+            CardsRow(
+                c.costBasis.row(),
+                c.marketValue.tenThousandths,
+                c.pnlAmount.row(),
+                c.pnlPercent,
+                c.totalPaid.tenThousandths,
+                c.totalMarketValue.tenThousandths,
+                c.costPartial,
+                c.valuePartial
+            ),
             listOf(q.total, q.valued, q.withoutMarketPrice, q.withoutPurchasePrice, q.estimatedPurchasePrices, q.foreignCurrencyPurchases),
             listOf(o.excluded.withoutMarketPriceCost.tenThousandths, o.excluded.withoutPurchasePriceValue.tenThousandths),
             listOf(sec.sets, sec.parts, sec.figs).flatMap { listOf(it.purchase.tenThousandths, it.value.tenThousandths) },
             o.priceRange?.let { listOf(it.min.tenThousandths, it.avg.tenThousandths, it.max.tenThousandths) },
-            chart(o.chart))
+            chart(o.chart)
+        )
     }
 
-    private fun chart(c: OverviewChartView) = ChartRow(c.period, c.monthly, c.enoughHistory,
+    private fun chart(c: OverviewChartView) = ChartRow(
+        c.period,
+        c.monthly,
+        c.enoughHistory,
         c.points.map { ChartPointRow(it.date.toString(), it.value.tenThousandths, it.xFrac, it.yFrac) },
         c.xTicks.map { TickRow(date = it.date.toString(), frac = it.xFrac, monthly = it.monthly) },
         c.yTicks.map { TickRow(value = it.value.tenThousandths, frac = it.frac) },
         c.referenceLine?.let { TickRow(value = it.value.tenThousandths, frac = it.frac) },
-        c.change?.let { ChangeRow(it.percent, it.since.toString(), it.from.tenThousandths, it.to.tenThousandths) })
+        c.change?.let { ChangeRow(it.percent, it.since.toString(), it.from.tenThousandths, it.to.tenThousandths) }
+    )
 
     fun overview(z: OverviewRow): PeriodOverview {
         val c = z.cards
         val q = z.positions
         val s = z.sections.map(::Money)
-        return PeriodOverview(z.period, FinanceOverviewView(
+        return PeriodOverview(
+            z.period,
+            FinanceOverviewView(
             parseInstant(z.asOf), z.currency, parseInstant(z.pricesOldestAt),
-            OverviewCardsView(c.costBasis.money(), Money(c.marketValue), c.pnlAmount.money(), c.pnlPercent,
-                Money(c.totalPaid), Money(c.totalMarketValue), c.costPartial, c.valuePartial),
+            OverviewCardsView(
+                c.costBasis.money(),
+                Money(c.marketValue),
+                c.pnlAmount.money(),
+                c.pnlPercent,
+                Money(c.totalPaid),
+                Money(c.totalMarketValue),
+                c.costPartial,
+                c.valuePartial
+            ),
             OverviewPositionsView(q[0], q[1], q[2], q[3], q[4], q[5]),
             OverviewExcludedView(Money(z.excluded[0]), Money(z.excluded[1])),
             OverviewSectionsView(SectionSumView(s[0], s[1]), SectionSumView(s[2], s[3]), SectionSumView(s[4], s[5])),
             z.priceRange?.let { PriceRangeView(Money(it[0]), Money(it[1]), Money(it[2])) },
-            chart(z.chart)))
+            chart(z.chart)
+            )
+        )
     }
 
-    private fun chart(c: ChartRow) = OverviewChartView(c.period, c.monthly, c.enoughHistory,
+    private fun chart(c: ChartRow) = OverviewChartView(
+        c.period,
+        c.monthly,
+        c.enoughHistory,
         c.points.mapNotNull { p -> parseInstant(p.date)?.let { ChartPointView(it, Money(p.value), p.xFrac, p.yFrac) } },
         c.xTicks.mapNotNull { t -> parseInstant(t.date)?.let { TimeTickView(it, t.frac, t.monthly) } },
         c.yTicks.map { ValueTickView(Money(it.value), it.frac) },
         c.referenceLine?.let { ValueTickView(Money(it.value), it.frac) },
-        c.change?.let { g -> parseInstant(g.since)?.let { ChartChangeView(g.percent, it, Money(g.from), Money(g.to)) } })
+        c.change?.let { g -> parseInstant(g.since)?.let { ChartChangeView(g.percent, it, Money(g.from), Money(g.to)) } }
+    )
 }

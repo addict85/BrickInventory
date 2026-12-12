@@ -3,13 +3,13 @@
  * reports “ready” — otherwise the startup screen stays.
  *
  * Counter-check (measured on 28.10.2026): the ready report removed in the catch branch of
- * run() → red: “without network the server is still ready”.
+ * run() → red: “without network the server is ready anyway”.
  * Counter-check (30.10.2026): `throw e` in the catch branch replaced by `return` →
  * red: the same test (“Missing expected rejection”) — the job would consider the
  * failed sync done and retry it only the next day.
  *
  * Counter-check (09.11.2026): in runWorker() the unlink taken out of the finally branch → red:
- *   “the temporary file does not stay after a failure” (colors.csv.tmp stayed).
+ *   “the temporary file does not stay behind after a failure” (colors.csv.tmp stayed).
  * Counter-check (07.12.2026): in publicStartState() `step_parts` always [] → red: “without network the
  *   server is ready anyway” (the signed-in client gets no codes for the step).
  * Counter-check (07.12.2026): reporter() back to sending `step: \`CSV-Import: …\`` next to the parts → red:

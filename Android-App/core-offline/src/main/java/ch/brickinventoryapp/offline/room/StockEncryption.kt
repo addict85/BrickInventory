@@ -100,6 +100,7 @@ internal class LaterOpened(
     private val inner = AtomicReference<Pair<Long, SupportSQLiteOpenHelper>?>(null)
     private val guard = Any()
     private var running = 0
+
     @Volatile private var locked = false
 
     /** Whether a helper (and with it the derived key) is held right now. */
@@ -236,8 +237,13 @@ internal class LaterOpened(
         override fun execSQL(sql: String, bindArgs: Array<out Any?>) = counted { db.execSQL(sql, bindArgs) }
         override fun insert(table: String, conflictAlgorithm: Int, values: ContentValues): Long =
             counted { db.insert(table, conflictAlgorithm, values) }
-        override fun update(table: String, conflictAlgorithm: Int, values: ContentValues, whereClause: String?,
-                            whereArgs: Array<out Any?>?): Int =
+        override fun update(
+            table: String,
+            conflictAlgorithm: Int,
+            values: ContentValues,
+            whereClause: String?,
+                            whereArgs: Array<out Any?>?
+        ): Int =
             counted { db.update(table, conflictAlgorithm, values, whereClause, whereArgs) }
         override fun delete(table: String, whereClause: String?, whereArgs: Array<out Any?>?): Int =
             counted { db.delete(table, whereClause, whereArgs) }

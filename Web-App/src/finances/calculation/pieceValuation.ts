@@ -128,7 +128,7 @@ type FigSources = {
 function figPrice(fig: repo.ManualMinifig, cond: ConditionState, q: FigSources): MinifigPrice {
   if (fig.bl_fig_number) {
     const p = priceFromStock(c => q.stock.get(`${fig.bl_fig_number}|${c}`), cond, q.ttl, q.now, q.seen);
-    if (p.pending) q.isMissing.push({ kind: 'figur', number: fig.bl_fig_number, condition: cond });
+    if (p.pending) q.isMissing.push({ kind: 'minifig', number: fig.bl_fig_number, condition: cond });
     return p;
   }
   const s = q.estimates.get(`${fig.fig_number}|${cond}`);
@@ -144,7 +144,7 @@ function figPrice(fig: repo.ManualMinifig, cond: ConditionState, q: FigSources):
       coverage: s.coverage,
     };
   }
-  q.isMissing.push({ kind: 'schaetzung', number: fig.fig_number, condition: cond });
+  q.isMissing.push({ kind: 'estimate', number: fig.fig_number, condition: cond });
   return { min_price: 0, avg_price: 0, max_price: 0, qty_avg_price: 0, from_cache: false, pending: true as const };
 }
 
@@ -204,8 +204,8 @@ export async function traceMinifigs(k: FinancesContext, viewerId: number, idsCho
       for (const b of split)
         isMissing.push(
           fig.bl_fig_number
-            ? { kind: 'figur', number: fig.bl_fig_number, condition: b.condition }
-            : { kind: 'schaetzung', number: key, condition: b.condition },
+            ? { kind: 'minifig', number: fig.bl_fig_number, condition: b.condition }
+            : { kind: 'estimate', number: key, condition: b.condition },
         );
     traces.push({
       split,
@@ -275,7 +275,7 @@ export async function traceParts(k: FinancesContext, viewerId: number, idsChoice
     const { priceMap, priceData } = pricesPerState(key, conditionsOf(acqs), cond => {
       const p = priceFromStock(c => partStock.get(`${stockKey}|${c}`), cond, ttl, k.clock.now(), tracker.seen);
       if (p.pending)
-        isMissing.push({ kind: 'teil', number: blNumber(part), farbe: part.color_id ?? NO_COLOR, condition: cond });
+        isMissing.push({ kind: 'part', number: blNumber(part), color: part.color_id ?? NO_COLOR, condition: cond });
       return p;
     });
     const { split, ...value } = valueManual(key, acqs, priceMap, part.quantity || 1);
@@ -283,9 +283,9 @@ export async function traceParts(k: FinancesContext, viewerId: number, idsChoice
     if (seen.due)
       for (const b of split)
         isMissing.push({
-          kind: 'teil',
+          kind: 'part',
           number: blNumber(part),
-          farbe: part.color_id ?? NO_COLOR,
+          color: part.color_id ?? NO_COLOR,
           condition: b.condition,
         });
     const [historyNumber = '', historyColor = '0'] = stockKey.split('|');

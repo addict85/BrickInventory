@@ -20,6 +20,9 @@ import org.junit.Test
  * extra fields (the server may extend without breaking the app) and
  * missing required fields, which are refused. The payloads name the fields each test
  * checks; decodeCompleted fills in the other required ones.
+ *
+ * Counter-check (seen red): CatalogMetaResponse.yearCounts under another @SerialName → red
+ *   „meta response is parsed“ (no year 2027 in the counts).
  */
 class CatalogSerializationTest {
 

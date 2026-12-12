@@ -71,7 +71,19 @@ class WantedViewModelTest {
 
     /** [shown]: the list observed as by the screen; it only runs while observed. */
     private fun vm(wanted: SavedStateHandle = SavedStateHandle(), t: TestServices = this.t, shown: Boolean = true) =
-        t.track(WantedListViewModel(t.area(), t.wantedList(), t.alerts(), t.accountView, WantedItemDetail(testCatalogRepository(t.api), t.wantedList(), testFinancesRepository(t.api)), ScanLookup(t.setCatalog(), testCatalogRepository(t.api)), wanted)).let { if (shown) it.shown { v -> v.wantedState } else it }
+        t.track(
+            WantedListViewModel(
+                t.area(),
+                t.wantedList(),
+                t.alerts(),
+                t.accountView,
+                WantedItemDetail(testCatalogRepository(t.api), t.wantedList(), testFinancesRepository(t.api)),
+                ScanLookup(t.setCatalog(), testCatalogRepository(t.api)),
+                wanted
+            )
+        ).let {
+            if (shown) it.shown { v -> v.wantedState } else it
+        }
 
     @Before
     fun setUp() {
@@ -218,7 +230,10 @@ class WantedViewModelTest {
         runBlocking { store.applyChange(Editing.CreateWantedItem(WantedRequest("99999-1", Condition.NEW, 1))) }
         runBlocking { store.applyChange(Editing.CreateWantedItem(WantedRequest("10294-1", Condition.USED, 1))) }
         clock.advanceTimeBy(100)
-        assertEquals("the search also filters what was created offline", listOf("10294-1|U", "10294-1|N"),
-            vm.wantedState.value.wantedItem.map { "${it.setNumber}|${it.condition.identifier}" })
+        assertEquals(
+            "the search also filters what was created offline",
+            listOf("10294-1|U", "10294-1|N"),
+            vm.wantedState.value.wantedItem.map { "${it.setNumber}|${it.condition.identifier}" }
+        )
     }
 }

@@ -2,7 +2,6 @@ package ch.brickinventoryapp.data.util
 
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
-import ch.brickinventoryapp.dataapi.language.AppLanguage
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -12,7 +11,7 @@ import javax.inject.Singleton
  * duplicate work.
  */
 @Singleton
-internal class AppCompatLanguage @Inject constructor() : AppLanguage {
+internal class AppCompatLanguage @Inject constructor() : LocalizedLanguage {
 
     /** Called at app start (Application.onCreate) from the saved value. */
     override fun applyLanguage(languageCode: String) {

@@ -82,8 +82,16 @@ class SetDetailImageTest {
         val uiState = SetDetailState(AppUiState(currency = CurrencyCode.CHF), SetDetailUiState(setDetail = set), StorageUiState())
         compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
-                SetDetailScreen(setNumber = "75192-1", uiState = uiState, actions = Silent,
-                    serverUrl = server, imageLoader = images, onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
+                SetDetailScreen(
+                    setNumber = "75192-1",
+                    uiState = uiState,
+                    actions = Silent,
+                    serverUrl = server,
+                    imageLoader = images,
+                    onBack = {},
+                    onDelete = {},
+                    addresses = NetworkAddressRules
+                )
             }
         }
         compose.waitForIdle()
@@ -92,8 +100,15 @@ class SetDetailImageTest {
 
     @Test
     fun `SetDetailScreen shows the same full resolution for preview and zoom`() {
-        val recorder = show(SetView("75192-1", name = "Millennium Falcon", quantity = 1,
-            imageLocal = "/images/sets/75192-1_thumb.jpg", imageUrl = "https://cdn.rebrickable.com/media/sets/75192-1.jpg"))
+        val recorder = show(
+            SetView(
+                "75192-1",
+                name = "Millennium Falcon",
+                quantity = 1,
+            imageLocal = "/images/sets/75192-1_thumb.jpg",
+                imageUrl = "https://cdn.rebrickable.com/media/sets/75192-1.jpg"
+            )
+        )
         val full = "$server/images/sets/75192-1.jpg"
         assertEquals(listOf(full), recorder.requests.distinct())
         val before = recorder.requests.size
@@ -106,10 +121,19 @@ class SetDetailImageTest {
     /** The CDN only through the server: the device talking to the CDN itself was what Cloudflare blocked. */
     @Test
     fun `without a stored image the set detail asks the server's proxy`() {
-        val recorder = show(SetView("75192-1", name = "Millennium Falcon", quantity = 1,
-            imageUrl = "https://cdn.rebrickable.com/media/sets/75192-1.jpg"))
+        val recorder = show(
+            SetView(
+                "75192-1",
+                name = "Millennium Falcon",
+                quantity = 1,
+            imageUrl = "https://cdn.rebrickable.com/media/sets/75192-1.jpg"
+            )
+        )
         assertTrue("no image requested", recorder.requests.isNotEmpty())
-        assertEquals("straight to the CDN", emptyList<String>(),
-            recorder.requests.filterNot { it.startsWith("$server/api/v2/img-proxy?url=") })
+        assertEquals(
+            "straight to the CDN",
+            emptyList<String>(),
+            recorder.requests.filterNot { it.startsWith("$server/api/v2/img-proxy?url=") }
+        )
     }
 }

@@ -5,11 +5,11 @@
  * of the six themes.
  *
  * Counter-checks (measured 16.11.2026, each on its own, bundle rebuilt):
- *   A  .smeta-text again nowrap with ellipsis → red: „Thema ganz“ (scrollWidth > clientWidth)
- *   B  logviewer.css without min-height:24px on the button → red: „Protokollfenster“ (button 22 px)
- *   C  monitor.js without data-dark in the window → red: „Protokollfenster“ (dark app, background 250)
- *   D  min-height:44px deleted on the brick .ntab in mobile.css → red: „untere Leiste“ (34 px)
- *   E  name row again data-style="display:flex;gap:10px" instead of .reg-names → red: „Registrierung“
+ *   A  .smeta-text again nowrap with ellipsis → red: “theme fully on the tile” (scrollWidth > clientWidth)
+ *   B  logviewer.css without min-height:24px on the button → red: “log window” (button 22 px)
+ *   C  monitor.js without data-dark in the window → red: “log window” (dark app, background 250)
+ *   D  min-height:44px deleted on the brick .ntab in mobile.css → red: “bottom bar in the brick design at 200 % zoom” (34 px)
+ *   E  name row again data-style="display:flex;gap:10px" instead of .reg-names → red: “registration at 320 px without overflow”
  *      (classic, noppe, werkbank … 332 > 320)
  */
 const test = require('node:test');

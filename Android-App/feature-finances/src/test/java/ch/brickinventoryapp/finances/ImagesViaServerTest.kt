@@ -39,28 +39,73 @@ class ImagesViaServerTest {
     @Test
     fun `every finance row without a stored image asks the server's proxy`() {
         val images = ImageRequests(ApplicationProvider.getApplicationContext())
-        val sets = ValuationView(sets = listOf(ValuationSetView(setNumber = "75192-1", name = "Millennium Falcon",
-            imageUrl = "$CDN/sets/75192-1.jpg")))
-        val parts = PartsValuationView(parts = listOf(ManualPartView(partNumber = "3001", partName = "Brick 2 x 4", colorId = 5,
-            imageUrl = "$CDN/parts/3001.png")), valueTotal = Money(0))
-        val figures = FiguresValuationView(figs = listOf(ManualMinifigView(figNumber = "sw0001a", figName = "Battle Droid",
-            imageUrl = "$CDN/minifigs/sw0001a.png")), valueTotal = Money(0))
+        val sets = ValuationView(
+            sets = listOf(
+                ValuationSetView(
+            setNumber = "75192-1",
+            name = "Millennium Falcon",
+            imageUrl = "$CDN/sets/75192-1.jpg"
+        )
+            )
+        )
+        val parts = PartsValuationView(
+            parts = listOf(
+                ManualPartView(
+            partNumber = "3001",
+            partName = "Brick 2 x 4",
+            colorId = 5,
+            imageUrl = "$CDN/parts/3001.png"
+        )
+            ),
+            valueTotal = Money(0)
+        )
+        val figures = FiguresValuationView(
+            figs = listOf(
+                ManualMinifigView(
+            figNumber = "sw0001a",
+            figName = "Battle Droid",
+            imageUrl = "$CDN/minifigs/sw0001a.png"
+        )
+            ),
+            valueTotal = Money(0)
+        )
         compose.setContent {
             BrickInventoryManagerTheme {
                 LazyColumn {
-                    financeSetRows(sets, showSets = true, serverUrl = SERVER, imageLoader = images.loader, fmtValue = { "" },
-                        onSetClick = {})
-                    financePartRows(parts, showParts = true, serverUrl = SERVER, imageLoader = images.loader,
-                        fmtValue = { "" }, onManualClick = { _, _, _, _ -> })
-                    financeFigRows(figures, showFigs = true, serverUrl = SERVER, imageLoader = images.loader,
-                        fmtValue = { "" }, onManualClick = { _, _, _, _ -> })
+                    financeSetRows(
+                        sets,
+                        showSets = true,
+                        serverUrl = SERVER,
+                        imageLoader = images.loader,
+                        fmtValue = { "" },
+                        onSetClick = {}
+                    )
+                    financePartRows(
+                        parts,
+                        showParts = true,
+                        serverUrl = SERVER,
+                        imageLoader = images.loader,
+                        fmtValue = { "" },
+                        onManualClick = { _, _, _, _ -> }
+                    )
+                    financeFigRows(
+                        figures,
+                        showFigs = true,
+                        serverUrl = SERVER,
+                        imageLoader = images.loader,
+                        fmtValue = { "" },
+                        onManualClick = { _, _, _, _ -> }
+                    )
                 }
             }
         }
         compose.waitForIdle()
         assertEquals("not every row asked for its image: ${images.addresses}", 3, images.addresses.distinct().size)
-        assertEquals("straight to the CDN", emptyList<String>(),
-            images.addresses.filterNot { it.startsWith("$SERVER/api/v2/img-proxy?url=") })
+        assertEquals(
+            "straight to the CDN",
+            emptyList<String>(),
+            images.addresses.filterNot { it.startsWith("$SERVER/api/v2/img-proxy?url=") }
+        )
     }
 
     private companion object {

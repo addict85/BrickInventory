@@ -38,8 +38,10 @@ class LockScreenMessageTest {
         assertEquals(Notification.VISIBILITY_PRIVATE, n.visibility)
         assertNotNull("Without a public version Android shows everything, depending on the setting", n.publicVersion)
         assertFalse(visible(n.publicVersion), "brick.example" in visible(n.publicVersion))
-        assertEquals(ctx.getString(R.string.logout_failed_title),
-            n.publicVersion.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals(
+            ctx.getString(R.string.logout_failed_title),
+            n.publicVersion.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
+        )
         assertTrue("Unlocked, the server stands in the notification", "brick.example" in visible(n))
     }
 

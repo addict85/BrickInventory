@@ -318,8 +318,8 @@ Wie ein signiertes Release entsteht: Schlüssel, Etikett, Zertifikat und Prüfsu
 ### Signiert oder nicht
 
 `assembleRelease` signiert, **wenn** die vier Werte gesetzt sind
-(`BRICK_KEYSTORE_PFAD`, `BRICK_KEYSTORE_PASSWORT`, `BRICK_KEY_ALIAS`,
-`BRICK_KEY_PASSWORT`) — als Umgebungsvariable oder als Gradle-Property in
+(`BRICK_KEYSTORE_PATH`, `BRICK_KEYSTORE_PASSWORD`, `BRICK_KEY_ALIAS`,
+`BRICK_KEY_PASSWORD`) — als Umgebungsvariable oder als Gradle-Property in
 `~/.gradle/gradle.properties`. Fehlen sie, entsteht wie bisher ein
 **unsigniertes** APK, das Android nicht installiert; der Bau scheitert
 deswegen aber nicht.
@@ -338,10 +338,14 @@ Umgebungsvariable zuerst, dann Gradle-Property:
 
 | Umgebungsvariable         | Gradle-Property         |
 |---------------------------|-------------------------|
-| `BRICK_KEYSTORE_PFAD`     | `brickKeystorePfad`     |
-| `BRICK_KEYSTORE_PASSWORT` | `brickKeystorePasswort` |
+| `BRICK_KEYSTORE_PATH`     | `brickKeystorePath`     |
+| `BRICK_KEYSTORE_PASSWORD` | `brickKeystorePassword` |
 | `BRICK_KEY_ALIAS`         | `brickKeyAlias`         |
-| `BRICK_KEY_PASSWORT`      | `brickKeyPasswort`      |
+| `BRICK_KEY_PASSWORD`      | `brickKeyPassword`      |
+
+Die deutschen Namen früherer Fassungen (`BRICK_KEYSTORE_PFAD`, `BRICK_KEYSTORE_PASSWORT`,
+`BRICK_KEY_PASSWORT` bzw. `brickKeystorePfad`, `brickKeystorePasswort`, `brickKeyPasswort`)
+gelten als Ausweichnamen weiter; der englische Name gewinnt, wenn beide gesetzt sind.
 
 Fehlen sie, baut `assembleRelease` UNSIGNIERT durch statt abzubrechen — ein
 lokaler Bau soll nicht daran scheitern, dass jemand die Werte nicht gesetzt hat.
@@ -365,10 +369,10 @@ In `C:\Users\<name>\.gradle\gradle.properties` (Linux/macOS:
 `~/.gradle/gradle.properties`):
 
 ```
-brickKeystorePfad=C:/schluessel/brick.jks
-brickKeystorePasswort=…
+brickKeystorePath=C:/schluessel/brick.jks
+brickKeystorePassword=…
 brickKeyAlias=brickinventory
-brickKeyPasswort=…
+brickKeyPassword=…
 ```
 
 Diese Datei liegt AUSSERHALB des Projekts und kann deshalb nicht versehentlich
@@ -384,10 +388,10 @@ Danach genügt `./gradlew assembleRelease`.
 PowerShell:
 
 ```powershell
-$env:BRICK_KEYSTORE_PFAD = "C:\schluessel\brick.jks"
-$env:BRICK_KEYSTORE_PASSWORT = "…"
+$env:BRICK_KEYSTORE_PATH = "C:\schluessel\brick.jks"
+$env:BRICK_KEYSTORE_PASSWORD = "…"
 $env:BRICK_KEY_ALIAS = "brickinventory"
-$env:BRICK_KEY_PASSWORT = "…"
+$env:BRICK_KEY_PASSWORD = "…"
 .\gradlew assembleRelease
 ```
 

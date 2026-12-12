@@ -194,17 +194,26 @@ class ScaffoldAndFormTest {
 
     /** The scaffold with one tab; [content] is the collection page. */
     @Composable
-    private fun Scaffold(message: SnackbarHostState, open: Int = 0, waiting: WaitingList? = null,
-                         content: @Composable (OutboxNotice) -> Unit) {
+    private fun Scaffold(
+        message: SnackbarHostState,
+        open: Int = 0,
+        waiting: WaitingList? = null,
+                         content: @Composable (OutboxNotice) -> Unit
+    ) {
         val nav = rememberNavController()
         val tab = remember {
             listOf(
-                Tab(CollectionTarget.Gallery, { Icon(Icons.Default.ViewInAr, null) }, "Sammlung"))
+                Tab(CollectionTarget.Gallery, { Icon(Icons.Default.ViewInAr, null) }, "Sammlung")
+            )
         }
         MainScaffold(
-            title = "Sammlung", navController = nav, bottomNavItems = tab,
+            title = "Sammlung",
+            navController = nav,
+            bottomNavItems = tab,
             snackbarHostState = message,
-            onTabTapped = {}, pendingChanges = open, waiting = waiting,
+            onTabTapped = {},
+            pendingChanges = open,
+            waiting = waiting,
         ) { outbox ->
             NavHost(nav, startDestination = CollectionTarget.Gallery) { composable<CollectionTarget.Gallery> { content(outbox) } }
         }
@@ -217,8 +226,11 @@ class ScaffoldAndFormTest {
         show {
             Scaffold(message) {
                 Box(Modifier.fillMaxSize()) {
-                    AddFab(record, {},
-                        Modifier.align(Alignment.BottomEnd).padding(Spacing.large))
+                    AddFab(
+                        record,
+                        {},
+                        Modifier.align(Alignment.BottomEnd).padding(Spacing.large)
+                    )
                 }
             }
             LaunchedEffect(Unit) {
@@ -241,12 +253,17 @@ class ScaffoldAndFormTest {
         compose.waitForIdle()
         val wait = ctx.resources.getQuantityString(R.plurals.offline_wait, 3, 3)
         compose.onAllNodesWithText(wait, useUnmergedTree = true).assertCountEquals(1)
-        val state = compose.onNodeWithText(ctx.getString(R.string.offline_state, ""), substring = true,
-            useUnmergedTree = true).fetchSemanticsNode()
+        val state = compose.onNodeWithText(
+            ctx.getString(R.string.offline_state, ""),
+            substring = true,
+            useUnmergedTree = true
+        ).fetchSemanticsNode()
         val row = compose.onNodeWithText(wait, useUnmergedTree = true).fetchSemanticsNode()
         assertEquals("status and pending changes on the same surface", state.parent?.id, row.parent?.id)
-        assertTrue("the banner is announced",
-            state.parent?.config?.contains(SemanticsProperties.LiveRegion) == true)
+        assertTrue(
+            "the banner is announced",
+            state.parent?.config?.contains(SemanticsProperties.LiveRegion) == true
+        )
     }
 
     /**
@@ -257,12 +274,21 @@ class ScaffoldAndFormTest {
     @Test
     fun `the offline banner lists what waits and discards one change after a question`() {
         val discarded = mutableListOf<Long>()
-        var changes by mutableStateOf(listOf(
+        var changes by mutableStateOf(
+            listOf(
             WaitingChange(7, WaitingChange.Kind.SET_ADDED, "10276-1", 1_793_000_000_000L, 1),
-            WaitingChange(8, WaitingChange.Kind.SET_QUANTITY, "10001-1", 1_793_000_060_000L, -1)))
+            WaitingChange(8, WaitingChange.Kind.SET_QUANTITY, "10001-1", 1_793_000_060_000L, -1)
+        )
+        )
         show {
-            Scaffold(remember { SnackbarHostState() }, open = changes.size,
-                waiting = WaitingList(changes) { id -> discarded += id; changes = changes.filterNot { it.id == id } }) { outbox ->
+            Scaffold(
+                remember { SnackbarHostState() },
+                open = changes.size,
+                waiting = WaitingList(changes) { id ->
+                    discarded += id
+                changes = changes.filterNot { it.id == id }
+                }
+            ) { outbox ->
                 Column { OfflineHint(1_793_000_000_000L, outbox = outbox) }
             }
         }
@@ -292,16 +318,45 @@ class ScaffoldAndFormTest {
     fun `a conflict shows server and own values and is applied only on request`() {
         val resent = mutableListOf<Long>()
         val dropped = mutableListOf<Long>()
-        var held by mutableStateOf(listOf(
-            HeldChange(3, WaitingChange.Kind.PART_CHANGED, "3001", 1_793_000_000_000L, conflict = true,
+        var held by mutableStateOf(
+            listOf(
+            HeldChange(
+                3,
+                WaitingChange.Kind.PART_CHANGED,
+                "3001",
+                1_793_000_000_000L,
+                conflict = true,
                 mine = EntryValues(quantity = 4, unitPrice = Money.from(2.0), condition = Condition.NEW),
-                server = EntryValues(quantity = 3, unitPrice = Money.from(5.0), condition = Condition.USED, version = "12")),
-            HeldChange(4, WaitingChange.Kind.FIGURE_DELETED, "fig-1", 1_793_000_000_000L, conflict = false,
-                mine = EntryValues(deleted = true), message = "keine Berechtigung", httpCode = 403)))
+                server = EntryValues(quantity = 3, unitPrice = Money.from(5.0), condition = Condition.USED, version = "12")
+            ),
+            HeldChange(
+                4,
+                WaitingChange.Kind.FIGURE_DELETED,
+                "fig-1",
+                1_793_000_000_000L,
+                conflict = false,
+                mine = EntryValues(deleted = true),
+                message = "keine Berechtigung",
+                httpCode = 403
+            )
+        )
+        )
         show {
-            Scaffold(remember { SnackbarHostState() }, waiting = WaitingList(emptyList(), held,
-                resend = { id -> resent += id; held = held.filterNot { it.id == id } },
-                dropHeld = { id -> dropped += id; held = held.filterNot { it.id == id } }) {}) {}
+            Scaffold(
+                remember { SnackbarHostState() },
+                waiting = WaitingList(
+                emptyList(),
+                held,
+                resend = { id ->
+                    resent += id
+                held = held.filterNot { it.id == id }
+                },
+                dropHeld = { id ->
+                    dropped += id
+                held = held.filterNot { it.id == id }
+                }
+            ) {}
+            ) {}
         }
         compose.onNodeWithText(ctx.resources.getQuantityString(R.plurals.offline_held, 2, 2), useUnmergedTree = true).fetchSemanticsNode()
         val show = ctx.getString(R.string.outbox_show)
@@ -332,12 +387,32 @@ class ScaffoldAndFormTest {
     @Test
     fun `a held change is discarded only after the question`() {
         val dropped = mutableListOf<Long>()
-        var held by mutableStateOf(listOf(
-            HeldChange(4, WaitingChange.Kind.FIGURE_DELETED, "fig-1", 1_793_000_000_000L, conflict = false,
-                mine = EntryValues(deleted = true), message = "keine Berechtigung", httpCode = 403)))
+        var held by mutableStateOf(
+            listOf(
+            HeldChange(
+                4,
+                WaitingChange.Kind.FIGURE_DELETED,
+                "fig-1",
+                1_793_000_000_000L,
+                conflict = false,
+                mine = EntryValues(deleted = true),
+                message = "keine Berechtigung",
+                httpCode = 403
+            )
+        )
+        )
         show {
-            Scaffold(remember { SnackbarHostState() }, waiting = WaitingList(emptyList(), held,
-                dropHeld = { id -> dropped += id; held = held.filterNot { it.id == id } }) {}) {}
+            Scaffold(
+                remember { SnackbarHostState() },
+                waiting = WaitingList(
+                emptyList(),
+                held,
+                dropHeld = { id ->
+                    dropped += id
+                held = held.filterNot { it.id == id }
+                }
+            ) {}
+            ) {}
         }
         val show = ctx.getString(R.string.outbox_show)
         compose.onNode(SemanticsMatcher("opens the list") { it.config.getOrNull(SemanticsActions.OnClick)?.label == show })
@@ -368,12 +443,25 @@ class ScaffoldAndFormTest {
         try {
             world.paths.responses["/api/v2/alerts"] = """{"success":true,"alerts":[
                 {"set_number":"75192-1","condition":"N","direction":"above","threshold":750.0,"currency_code":"CHF"}]}"""
-            val vm = world.t.track(SettingsViewModel(world.t.area(), world.t.sync, testAccountRepository(world.t.api, world.t.io),
-                world.t.alerts(), testPartsRepository(world.t.api)))
+            val vm = world.t.track(
+                SettingsViewModel(
+                world.t.area(),
+                world.t.sync,
+                testAccountRepository(world.t.api, world.t.io),
+                world.t.alerts(),
+                testPartsRepository(world.t.api)
+            )
+            )
             show {
-                PriceAlarmsRoute(vm = vm,
-                    imageLoader = coil3.ImageLoader.Builder(ctx).build(), serverUrl = "",
-                    snackbarHostState = remember { SnackbarHostState() }, onSetClick = {}, onBack = {}, reportToggle = {})
+                PriceAlarmsRoute(
+                    vm = vm,
+                    imageLoader = coil3.ImageLoader.Builder(ctx).build(),
+                    serverUrl = "",
+                    snackbarHostState = remember { SnackbarHostState() },
+                    onSetClick = {},
+                    onBack = {},
+                    reportToggle = {}
+                )
             }
             wait("alerts") { vm.alarmOverview.value.loaded }
             // „750.00“ like every amount (de-CH), not the raw number „750.0“; the field is called „Schwelle“,
@@ -397,14 +485,21 @@ class ScaffoldAndFormTest {
         show {
             when (fall.intValue) {
                 0 -> LoginScreen(
-                    LoginScreenState(serverUrl = "https://brick.example.org", login = Operation.Failed(Message.Text(error[0])),
-                        registrationOpen = false),
+                    LoginScreenState(
+                        serverUrl = "https://brick.example.org",
+                        login = Operation.Failed(Message.Text(error[0])),
+                        registrationOpen = false
+                    ),
                     object : LoginActions {},
                 )
                 1 -> StartPasswordMask(AccountUiState(save = Operation.Failed(Message.Text(error[1]))), { _, _, _ -> }, {})
                 else -> SecondFactorRequiredMask(
                     SecondFactorUiState(active = false, fetch = Load.Failure(ErrorClass.SERVER, Message.Text(error[2]))),
-                    {}, {}, {}, {})
+                    {},
+                    {},
+                    {},
+                    {}
+                )
             }
         }
         val announced = SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
@@ -423,11 +518,16 @@ class ScaffoldAndFormTest {
     fun `start password form fills passwords automatically and shows them on request`() {
         show { StartPasswordMask(AccountUiState(), { _, _, _ -> }, {}) }
         val fields = compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes()
-        assertEquals("current, new and repeated password",
-            listOf(ContentType.Password, ContentType.NewPassword, ContentType.NewPassword), fields.map(::autofill))
+        assertEquals(
+            "current, new and repeated password",
+            listOf(ContentType.Password, ContentType.NewPassword, ContentType.NewPassword),
+            fields.map(::autofill)
+        )
         compose.onAllNodesWithContentDescription(ctx.getString(R.string.cd_password_show)).assertCountEquals(3)
         // The minimum length stands there before typing.
-        compose.onNodeWithText(ctx.resources.getQuantityString(R.plurals.password_at_least, PASSWORD_MIN_CHARS, PASSWORD_MIN_CHARS)).fetchSemanticsNode()
+        compose.onNodeWithText(
+            ctx.resources.getQuantityString(R.plurals.password_at_least, PASSWORD_MIN_CHARS, PASSWORD_MIN_CHARS)
+        ).fetchSemanticsNode()
     }
 
     @Test
@@ -447,12 +547,25 @@ class ScaffoldAndFormTest {
         try {
             world.paths.responses["/api/v2/alerts"] = """{"success":true,"alerts":[
                 {"set_number":"75192-1","condition":"N","direction":"below","threshold":750.0,"currency_code":"CHF","name":"Millennium Falcon"}]}"""
-            val vm = world.t.track(SettingsViewModel(world.t.area(), world.t.sync, testAccountRepository(world.t.api, world.t.io),
-                world.t.alerts(), testPartsRepository(world.t.api)))
+            val vm = world.t.track(
+                SettingsViewModel(
+                world.t.area(),
+                world.t.sync,
+                testAccountRepository(world.t.api, world.t.io),
+                world.t.alerts(),
+                testPartsRepository(world.t.api)
+            )
+            )
             show {
-                PriceAlarmsRoute(vm = vm,
-                    imageLoader = coil3.ImageLoader.Builder(ctx).build(), serverUrl = "",
-                    snackbarHostState = remember { SnackbarHostState() }, onSetClick = {}, onBack = {}, reportToggle = {})
+                PriceAlarmsRoute(
+                    vm = vm,
+                    imageLoader = coil3.ImageLoader.Builder(ctx).build(),
+                    serverUrl = "",
+                    snackbarHostState = remember { SnackbarHostState() },
+                    onSetClick = {},
+                    onBack = {},
+                    reportToggle = {}
+                )
             }
             wait("alerts") { vm.alarmOverview.value.loaded }
             val density = ctx.resources.displayMetrics.density
@@ -553,8 +666,13 @@ class ScaffoldAndFormTest {
         compose.onAllNodesWithText(full, substring = true).assertCountEquals(1)
     }
 
-    private val metrics = listOf(12 to R.plurals.gallery_stat_sets, 15 to R.plurals.gallery_stat_units,
-        9090 to R.plurals.gallery_stat_parts, 22 to R.plurals.gallery_stat_minifigs, 4 to R.plurals.gallery_stat_instructions)
+    private val metrics = listOf(
+        12 to R.plurals.gallery_stat_sets,
+        15 to R.plurals.gallery_stat_units,
+        9090 to R.plurals.gallery_stat_parts,
+        22 to R.plurals.gallery_stat_minifigs,
+        4 to R.plurals.gallery_stat_instructions
+    )
 
     @Test
     fun `collection key figures wrap at 200 percent and stay fully visible`() {
@@ -598,8 +716,11 @@ class ScaffoldAndFormTest {
 
     @Test
     fun `key figures in the detail wrap at 200 percent and stay fully visible`() {
-        val values = listOf(ctx.getString(R.string.detail_year) to "2017", ctx.getString(R.string.detail_minifigs) to "7",
-            ctx.getString(R.string.detail_theme) to "Star Wars")
+        val values = listOf(
+            ctx.getString(R.string.detail_year) to "2017",
+            ctx.getString(R.string.detail_minifigs) to "7",
+            ctx.getString(R.string.detail_theme) to "Star Wars"
+        )
         show(font = 2f) {
             Box(Modifier.width(360.dp)) {
                 MetricsSeries {
@@ -626,8 +747,11 @@ class ScaffoldAndFormTest {
             }
         }
         val wait = ctx.resources.getQuantityString(R.plurals.offline_wait, 3, 3)
-        val image = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion) and
-            hasAnyDescendant(hasText(wait)), useUnmergedTree = true).captureToImage().toPixelMap()
+        val image = compose.onNode(
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion) and
+            hasAnyDescendant(hasText(wait)),
+            useUnmergedTree = true
+        ).captureToImage().toPixelMap()
         val p = image[image.width - 12, image.height / 2]
         assertTrue("banner area reddish: $p", p.red - p.blue < 0.08f)
     }
@@ -654,8 +778,11 @@ class ScaffoldAndFormTest {
     private val catalogDetail = CatalogDetailView(
         setNumber = "10305-1", name = "Lion Knights' Castle", year = 2022, themeId = 721, themeName = "Icons",
         numParts = 4514, imageLocal = "/beispiel/set1.png", minifigs = 22,
-        bricklink = BrickLinkView(number = "10305-1",
-            url = "https://www.bricklink.com/v2/catalog/catalogitem.page?S=10305-1"))
+        bricklink = BrickLinkView(
+            number = "10305-1",
+            url = "https://www.bricklink.com/v2/catalog/catalogitem.page?S=10305-1"
+        )
+    )
 
     /**
      * On the tablet label and value stand close together and the buttons in
@@ -665,8 +792,14 @@ class ScaffoldAndFormTest {
     fun `detail cards stand in reading width on the tablet`() {
         RuntimeEnvironment.setQualifiers("de-rCH-w1280dp-h800dp-land-xhdpi")
         show {
-            CatalogDetailScreen(setNumber = "10305-1", loaded = Load.Data(catalogDetail), imageLoader = coil3.ImageLoader.Builder(ctx).build(), serverUrl = "",
-                actions = object : CatalogDetailActions {}, addresses = NetworkAddressRules)
+            CatalogDetailScreen(
+                setNumber = "10305-1",
+                loaded = Load.Data(catalogDetail),
+                imageLoader = coil3.ImageLoader.Builder(ctx).build(),
+                serverUrl = "",
+                actions = object : CatalogDetailActions {},
+                addresses = NetworkAddressRules
+            )
         }
         val density = ctx.resources.displayMetrics.density
         val year = compose.onNodeWithText(ctx.getString(R.string.catalog_detail_year)).fetchSemanticsNode().boundsInRoot
@@ -675,8 +808,10 @@ class ScaffoldAndFormTest {
         assertTrue("label and value over $row dp", row <= ReadingWidth.valueRow.value + 1f)
         val take = compose.onNode(hasText(ctx.getString(R.string.catalog_add_to_gallery)) and hasClickAction())
             .fetchSemanticsNode().boundsInRoot
-        assertTrue("button ${take.width / density} dp wide",
-            take.width / density <= ReadingWidth.controls.value + 1f)
+        assertTrue(
+            "button ${take.width / density} dp wide",
+            take.width / density <= ReadingWidth.controls.value + 1f
+        )
         compose.onNodeWithText(fmtInt(4514)).fetchSemanticsNode()
     }
 
@@ -684,8 +819,14 @@ class ScaffoldAndFormTest {
     fun `catalog detail stands in two columns on the tablet, add before BrickLink`() {
         RuntimeEnvironment.setQualifiers("de-rCH-w1280dp-h800dp-land-xhdpi")
         show {
-            CatalogDetailScreen(setNumber = "10305-1", loaded = Load.Data(catalogDetail), imageLoader = coil3.ImageLoader.Builder(ctx).build(), serverUrl = "",
-                actions = object : CatalogDetailActions {}, addresses = NetworkAddressRules)
+            CatalogDetailScreen(
+                setNumber = "10305-1",
+                loaded = Load.Data(catalogDetail),
+                imageLoader = coil3.ImageLoader.Builder(ctx).build(),
+                serverUrl = "",
+                actions = object : CatalogDetailActions {},
+                addresses = NetworkAddressRules
+            )
         }
         // The name stands once, in the bar as in the set detail; the details to the right of the image.
         compose.onAllNodesWithText("Lion Knights' Castle").assertCountEquals(1)
@@ -706,7 +847,10 @@ class ScaffoldAndFormTest {
     fun `finances lead with market value and profit, the purchase sums fold below the chart, as on the web`() {
         val world = Examples.World(ContextTexts(ApplicationProvider.getApplicationContext()))
         try {
-            val vm = world.finances().also { it.loadValuation(); it.loadOverview("week") }
+            val vm = world.finances().also {
+                it.loadValuation()
+            it.loadOverview("week")
+            }
             show { FinanceRoute(vm = vm, imageLoader = coil3.ImageLoader.Builder(ctx).build()) }
             wait("finances") { vm.financeState.value.let { it.valuation != null && it.overview != null && !it.overviewLoad.loading } }
             val history = compose.onNodeWithText(ctx.getString(R.string.chart_portfolio_value), useUnmergedTree = true)
@@ -714,8 +858,13 @@ class ScaffoldAndFormTest {
             val pnl = compose.onNodeWithText(ctx.getString(R.string.finance_stat_pnl), useUnmergedTree = true)
                 .fetchSemanticsNode().boundsInRoot
             assertTrue("profit ($pnl) before the chart ($history)", pnl.bottom <= history.top)
-            assertTrue("the purchase sums stand unfolded", compose.onAllNodesWithText(ctx.getString(R.string.finance_stat_paid),
-                useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+            assertTrue(
+                "the purchase sums stand unfolded",
+                compose.onAllNodesWithText(
+                ctx.getString(R.string.finance_stat_paid),
+                useUnmergedTree = true
+            ).fetchSemanticsNodes().isEmpty()
+            )
             compose.onNodeWithText(ctx.getString(R.string.finance_details)).performScrollTo().performClick()
             compose.waitForIdle()
             val card = compose.onNodeWithText(ctx.getString(R.string.finance_stat_paid), useUnmergedTree = true)

@@ -17,9 +17,10 @@ export interface ItemResult {
   rb_color: number | null;
   confidence: Confidence | null;
   outcome: 'created' | 'topped_up' | 'open' | 'error';
+  /** Only for outcome 'error': the exception's message. */
   reason?: string;
   /** Identifier instead of a sentence, so that the UI renders it in the viewer's language. */
-  reason_code?: 'nummer_unbekannt' | 'farbe_unbekannt';
+  reason_code?: 'number_unknown' | 'color_unknown';
   /** Description from the catalog — empty if it does not know the number. */
   name?: string | null;
   image?: string | null;
@@ -50,7 +51,7 @@ export interface WriteOptions {
     kind: WantedKind,
     rbId: string,
     blId: string,
-    source: 'korrigiert' | 'rebrickable',
+    source: 'corrected' | 'rebrickable',
   ) => Promise<unknown>;
 }
 
@@ -58,14 +59,8 @@ export interface WriteOptions {
 export function reportRow(a: Resolution): ItemResult {
   // A color that cannot be mapped is not invented: color_id 0 is black at
   // Rebrickable, not "no color".
-  const reason =
-    a.rbId === null
-      ? 'Zu dieser BrickLink-Nummer ist keine Rebrickable-Nummer bekannt'
-      : a.colorPending
-        ? `BrickLink-Farbe ${a.items.blColor} ist im Katalog keiner Rebrickable-Farbe zugeordnet`
-        : undefined;
   const reasonCode: ItemResult['reason_code'] =
-    a.rbId === null ? 'nummer_unbekannt' : a.colorPending ? 'farbe_unbekannt' : undefined;
+    a.rbId === null ? 'number_unknown' : a.colorPending ? 'color_unknown' : undefined;
   return {
     bl_id: a.items.blId,
     kind: a.items.kind,
@@ -77,7 +72,6 @@ export function reportRow(a: Resolution): ItemResult {
     rb_color: a.rbColor,
     confidence: a.confidence,
     outcome: a.rbId === null ? 'open' : 'created',
-    ...(reason ? { reason } : {}),
     ...(reasonCode ? { reason_code: reasonCode } : {}),
     color_name: a.rbColorName,
     color_hex: a.rbColorHex,
@@ -119,7 +113,7 @@ export async function writeItem(
   }
   // 'rebrickable' is remembered too: blPartToRb checks every hit against the
   // searched BL number; it is a mapping, not a guess.
-  if ((a.confidence === 'korrigiert' || a.confidence === 'rebrickable') && opt.rememberNumber) {
+  if ((a.confidence === 'corrected' || a.confidence === 'rebrickable') && opt.rememberNumber) {
     // A failure does not abort the import: the item is already in the inventory.
     await opt
       .rememberNumber(a.items.kind, rbId, a.items.blId, a.confidence)

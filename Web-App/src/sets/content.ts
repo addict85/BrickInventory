@@ -206,7 +206,7 @@ export async function importPartsOfSets(
 ): Promise<{ count: number; pieces: number }> {
   const set = await findSetInScope(sk, uid, sn);
   if (!set) failDomain('not_found', 'set_not_found');
-  const tick = await sk.account.countRequest('teile-import', `konto:${uid}`, 60 * 60 * 1000);
+  const tick = await sk.account.countRequest('parts-import', `account:${uid}`, 60 * 60 * 1000);
   if (tick.count > 30) failDomain('too_many', 'too_many_requests', { minutes: tick.waitMin });
   return importParts(sk, set.set_number, set.owner_user_id);
 }

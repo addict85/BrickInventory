@@ -87,8 +87,10 @@ class ReconcileListsTest {
         val held = bench.reconcile.held().first()
         assertEquals(edits.map { it.second }, held.take(edits.size).map { it.mine })
         assertEquals(HeldChange(100, Kind.PART_CHANGED, "3001", 700L, true, edits[0].second, server), held.first())
-        assertEquals(HeldChange(107, Kind.SET_QUANTITY, "10305-1", 800L, false, EntryValues(quantity = 1), null, "gesperrt", 423),
-            held.last())
+        assertEquals(
+            HeldChange(107, Kind.SET_QUANTITY, "10305-1", 800L, false, EntryValues(quantity = 1), null, "gesperrt", 423),
+            held.last()
+        )
     }
 
     @Test

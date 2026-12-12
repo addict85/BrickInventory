@@ -69,18 +69,25 @@ class PreviewDeviceTest {
     @Test
     fun `a metered Wi-Fi counts as mobile`() {
         val internet = NetworkCapabilities.NET_CAPABILITY_INTERNET
-        assertEquals(NetworkState.Kind.WIFI,
-            situation(NetworkCapabilities.TRANSPORT_WIFI, internet, NetworkCapabilities.NET_CAPABILITY_NOT_METERED))
-        assertEquals("A phone's hotspot is Wi-Fi with a data plan",
-            NetworkState.Kind.MOBILE, situation(NetworkCapabilities.TRANSPORT_WIFI, internet))
+        assertEquals(
+            NetworkState.Kind.WIFI,
+            situation(NetworkCapabilities.TRANSPORT_WIFI, internet, NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+        )
+        assertEquals(
+            "A phone's hotspot is Wi-Fi with a data plan",
+            NetworkState.Kind.MOBILE,
+            situation(NetworkCapabilities.TRANSPORT_WIFI, internet)
+        )
         assertEquals(NetworkState.Kind.NO_NETWORK, situation(NetworkCapabilities.TRANSPORT_WIFI))
     }
 
     @Test
     fun `abroad mobile is roaming`() {
         val internet = NetworkCapabilities.NET_CAPABILITY_INTERNET
-        assertEquals(NetworkState.Kind.MOBILE,
-            situation(NetworkCapabilities.TRANSPORT_CELLULAR, internet, NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING))
+        assertEquals(
+            NetworkState.Kind.MOBILE,
+            situation(NetworkCapabilities.TRANSPORT_CELLULAR, internet, NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING)
+        )
         assertEquals(NetworkState.Kind.ROAMING, situation(NetworkCapabilities.TRANSPORT_CELLULAR, internet))
     }
 

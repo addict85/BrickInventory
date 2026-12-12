@@ -14,8 +14,7 @@
  *      → red: “a new address needs the proof …” and “other fields too” (400 instead of 200)
  *
  * Counter-checks for account enumeration (measured 03.11.2026):
- *   F  accountThrottled() removed in PUT /profile → red: “assignment checks
- *      are throttled”
+ *   F  accountThrottled() removed in PUT /profile → red: “availability checks are throttled”
  * Counter-check round 17 (measured 05.11.2026):
  *   H  the pre-check `emailVergeben → 400 email_taken` rebuilt →
  *      red: “a taken address answers like a free one”
@@ -143,7 +142,7 @@ test('change email', { concurrency: 1 }, async t => {
       // The owner of the taken address gets a hint instead of a link.
       assert.deepEqual(attempts, [
         { an: `${NAME}@frei.example`, kind: 'link' },
-        { an: occupied, kind: 'adresse' },
+        { an: occupied, kind: 'address' },
       ]);
       assert.equal(await address(), `${NAME}@alt.example`);
     } finally {

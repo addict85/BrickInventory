@@ -28,8 +28,14 @@ class PdfPagesBufferTest {
 
     @Test
     fun `the renderer's pixels come into the page unchanged`() {
-        val template = createBitmap(3, 2).apply { eraseColor(Color.WHITE); setPixel(1, 1, Color.RED) }
-        val buffer = ByteBuffer.allocate(dimensions.bytes).also { template.copyPixelsToBuffer(it); it.rewind() }
+        val template = createBitmap(3, 2).apply {
+            eraseColor(Color.WHITE)
+        setPixel(1, 1, Color.RED)
+        }
+        val buffer = ByteBuffer.allocate(dimensions.bytes).also {
+            template.copyPixelsToBuffer(it)
+        it.rewind()
+        }
         val page = bitmapFromBuffer(buffer, dimensions)!!
         assertEquals(3 to 2, page.width to page.height)
         assertEquals(Color.RED, page.getPixel(1, 1))

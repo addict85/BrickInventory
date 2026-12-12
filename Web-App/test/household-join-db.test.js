@@ -4,10 +4,9 @@
  * account reads and writes the stock.
  *
  * Counter-checks (measured on 28.10.2026):
- *   B  the hint mail not sent → red: “linked with the password, and
- *      the owner learns of it”
+ *   B  the hint mail not sent → red: “linked with the password, and the owner learns about it”
  * Counter-check (measured 01.11.2026): maskAddress() bypassed in the mailer's console path
- *   → red: “linked with the password, and the owner learns of it”
+ *   → red: “linked with the password, and the owner learns about it”
  * Counter-check (measured 04.11.2026): accountThrottled() removed from redeem/pruefen
  *   → red: “checking a code is throttled per account” (200 instead of 429)
  * Counter-checks (measured 01.12.2026): requireStepUp() removed from the redeem route → red:

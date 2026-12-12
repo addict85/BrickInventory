@@ -6,7 +6,7 @@
  *   A  the check of `next` removed in fetchSetParts AND httpsGetRobust again with
  *      ALLOWED_API_HOSTS → red: “next on api.upcitemdb.com …” (fetch with key seen)
  *   B  only the host choice in httpsGetRobust back to ALLOWED_API_HOSTS (next check stays)
- *      → red: “fetches with key …” (the next check alone does not catch this path)
+ *      → red: “requests with a key only go to rebrickable.com; without a key the EAN search stays allowed” (the next check alone does not catch this path)
  *   C  rebrickableRaw again with ALLOWED_API_HOSTS → red: “rebrickableRaw reaches no other host”
  *   D  only the next check removed (host choice stays) → STAYS GREEN: the host choice alone
  *      holds back the key; the next check is the early, readable net in front of it.

@@ -144,9 +144,11 @@
     .umenu-sub{display:block;font-size:var(--fs-1);color:var(--mut)}
     /* "More" as one list page like on Android: on wide screens the groups stand in two columns instead of one narrow
        list in an empty area. Rows at least 48 px, like a list entry on the phone. */
-    .more-page{columns:2 22rem;column-gap:2rem;max-width:56rem}
-    .more-group{break-inside:avoid;background:var(--sur);border:1px solid var(--bdr);border-radius:var(--rad,12px);
-                padding:.35rem;margin:0 0 1rem}
+    /* A grid, not CSS columns: columns filled one side first and left the other half empty; in rows the
+       groups of a row line up and the empty cells stay at the end. */
+    .more-page{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(22rem,100%),1fr));gap:1rem 2rem;max-width:56rem}
+    .more-group{background:var(--sur);border:1px solid var(--bdr);border-radius:var(--rad,12px);
+                padding:.35rem;margin:0}
     .more-title{color:var(--mut);font-size:var(--fs-1);font-weight:700;text-transform:uppercase;letter-spacing:.04em;
                 margin:0;padding:.55rem .7rem .3rem}
     .more-item{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;text-align:left;white-space:normal;
@@ -379,10 +381,10 @@
        looked like the row could not be deleted at all, so it stays visible, just quieter. */
     @media (hover:hover){.mk-row .ca{opacity:.6}.mk-row:focus-within .ca{opacity:1}}
     @media (hover:hover){.sc:hover .ca, .man-tile:hover .ca, .mk-row:hover .ca{opacity:1}}
-    :is(.sc, .man-tile, .mk-row, .part-card):focus-visible > .ca{opacity:1}
-    /* With the keyboard Delete removes; the trash icon is no button (not allowed inside the tile), so a label next to it says so. */
+    :is(.sc, .man-tile, .mk-row, .part-card):is(:focus-visible, :has(.tile-open:focus-visible, .delbtn:focus-visible)) > .ca{opacity:1}
+    /* On the focused tile a label next to the corner button names its key (Delete, +). */
     .delbtn[data-key-hint]{position:relative}
-    :is(.sc, .man-tile, .mk-row, .part-card):focus-visible > .ca > .delbtn[data-key-hint]::before{content:attr(data-key-hint);position:absolute;right:calc(100% + 6px);top:50%;transform:translateY(-50%);white-space:nowrap;padding:2px 8px;border-radius:999px;background:var(--txt);color:var(--sur);font-size:var(--fs-0);font-weight:600;line-height:1.5}
+    :is(.sc, .man-tile, .mk-row, .part-card):is(:focus-visible, :has(.tile-open:focus-visible)) > .ca > .delbtn[data-key-hint]::before{content:attr(data-key-hint);position:absolute;right:calc(100% + 6px);top:50%;transform:translateY(-50%);white-space:nowrap;padding:2px 8px;border-radius:999px;background:var(--txt);color:var(--sur);font-size:var(--fs-0);font-weight:600;line-height:1.5}
     /* Devices without a pointer have no hover — there the button is always visible, otherwise deleting by touch
        would be unreachable. */
     @media (hover: none){ .ca{opacity:1} }
@@ -397,6 +399,20 @@
     @media (hover:hover){.addbtn:hover{background:var(--p600);color:var(--sur);border-color:var(--p600)}}
     /* Trash icon instead of ✕: it inherits the colour via currentColor and follows the button's font size. */
     .delbtn svg{width:16px;height:16px}
+    /* The tile's title is its button (js/components.js tileOpen): it looks like the title, the ring goes
+       around the whole tile. The tile itself still takes the pointer's click. */
+    .tile-open{all:unset;display:inline;cursor:pointer;color:inherit;font:inherit;overflow-wrap:anywhere}
+    /* The button's area stretches over the whole tile, so a tap anywhere on it is a tap on the button;
+       the corner button lies above it. */
+    :is(.sc, .part-card, .man-tile){position:relative}
+    .tile-open::after{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit}
+    :is(.sc, .part-card, .man-tile) > .ca{z-index:2}
+    .tile-open:focus-visible{outline:none}
+    :is(.sc, .man-tile, .part-card):has(.tile-open:focus-visible){outline:3px solid var(--focus,var(--b700));outline-offset:2px}
+    .visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+    /* Before every tile grid (js/roving-grid.js); visible only while it has the focus. */
+    .skip-list{display:inline-block;margin:0 0 8px;padding:6px 12px;border:2px solid var(--b600);border-radius:8px;background:var(--sur);color:var(--txt);font-weight:700}
+    .skip-list:not(:focus){position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
     /* Purchase price tables: widths in em so the fields grow with the font. */
     .acq-table th{padding:6px 8px;font-weight:600;font-size:var(--fs-1)}
     .acq-table td{padding:6px}
@@ -1281,7 +1297,7 @@ body:not(:has(:is(#tab-gallery,#tab-parts,#tab-minifigs,#tab-partslist,#tab-cata
 
 /* Without hover (touch, also with a pen) no trash button on every tile: permanently visible it was the most
    prominent thing on each card and easy to hit while swiping. With the keyboard (Delete) it appears with its label. */
-@media (hover:none){ #tab-gallery .sc:not(:focus-visible) .ca{display:none} }
+@media (hover:none){ #tab-gallery .sc:not(:focus-visible, :focus-within) .ca{display:none} }
 /* Warning next to a result: border in each theme's amber, text in the base colour for full contrast. */
 .hint-warning{color:var(--txt);font-weight:600;border-left:3px solid var(--chart-used);padding-left:8px;margin-top:6px}
 /* The white QR surface only once a code is in it. */
@@ -1477,6 +1493,8 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 /* Empty: the main button is in the empty state; at the top it would be doubled. */
 .tab.collection-empty .capture-bar > .btn.bp{display:none}
 .import-more,.only-phone{display:none}
+/* A button with the class keeps .btn's display otherwise; mobile.css shows it on the phone. */
+.empty-actions .btn.only-phone{display:none}
 #tab-finance.finances-empty :is(#portfolio-chart-section,#fin-sum,#fin-basis,#fin-filter,.fin-search-row){display:none}
 #tab-finance.finances-error :is(.period-choice,#fin-filter,.fin-search-row){display:none}
 

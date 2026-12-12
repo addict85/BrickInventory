@@ -47,11 +47,20 @@ class SetDetailGainTest {
         world.paths.responses["/api/v2/sets/75192-1/price"] = """{"success":true,"set_number":"75192-1","currency":"CHF",
             "avg_price":812.5,"min_price":760.0,"max_price":880.0,"qty_avg_price":812.5,"pnl_amount":99.0}"""
         val vm = world.setDetail()
-        PhotoStudio(compose, world::settle).show("set-detail-gain",
+        PhotoStudio(compose, world::settle).show(
+            "set-detail-gain",
             ready = { vm.setDetailState.value.let { it.setPrice != null && it.priceHistory != null && it.setDetail != null } },
-            condition = { vm.setDetailState.value }) {
-            SetDetailRoute(setNumber = SampleWorld.SET, vm = vm, serverUrl = "",
-                imageLoader = coil3.ImageLoader.Builder(ctx).build(), onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
+            condition = { vm.setDetailState.value }
+        ) {
+            SetDetailRoute(
+                setNumber = SampleWorld.SET,
+                vm = vm,
+                serverUrl = "",
+                imageLoader = coil3.ImageLoader.Builder(ctx).build(),
+                onBack = {},
+                onDelete = {},
+                addresses = NetworkAddressRules
+            )
         }
         compose.waitForIdle()
         assertEquals("the server's amount", 1, count("+" + fmtMoney(99.0, CurrencyCode.CHF)))

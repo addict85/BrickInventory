@@ -67,8 +67,10 @@ class NewSetTileTest {
                     request.method == "PUT" -> TestApi.response("""{"success":false}""", 503)
                     path == "/api/v2/sets" -> TestApi.response(ADDED)
                     path == "/api/v2/sets/add-stream" -> MockResponse().setHeader("Content-Type", "text/event-stream")
-                        .setBody("data: {\"step\":\"meta\",\"set\":\"7820-1\"}\n\ndata: {\"step\":\"done\",$ADDED_FIELDS," +
-                            "\"supplement\":\"done\"}\n\n")
+                        .setBody(
+                            "data: {\"step\":\"meta\",\"set\":\"7820-1\"}\n\ndata: {\"step\":\"done\",$ADDED_FIELDS," +
+                            "\"supplement\":\"done\"}\n\n"
+                        )
                     path == "/api/v2/sets/7820-1" && rowKnown -> TestApi.response(ROW)
                     else -> TestApi.response("""{"success":false}""", 404)
                 }
@@ -124,8 +126,11 @@ class NewSetTileTest {
             }
         }
         SetsRepositoryImpl(api, store, RetryPolicy.ONCE).addSet("7820-1")
-        assertEquals("the new account's gallery stays", listOf("10001-1"),
-            store.read(Slots.SETS)?.list?.map { it.setNumber })
+        assertEquals(
+            "the new account's gallery stays",
+            listOf("10001-1"),
+            store.read(Slots.SETS)?.list?.map { it.setNumber }
+        )
     }
 
     @Test
@@ -145,7 +150,12 @@ class NewSetTileTest {
         const val IMAGE = "https://cdn.rebrickable.com/media/sets/7820-1.jpg"
         const val ADDED_FIELDS = """"success":true,"action":"added","set_number":"7820-1","name":"Mail Van""""
         const val ADDED = """{$ADDED_FIELDS,"supplement":"pending"}"""
-        val ROW: String = BrickJson.encodeToString(SetResponse.serializer(), SetResponse(success = true,
-            set = testSetItem(setNumber = "7820-1", name = "Mail Van", quantity = 1, imageUrl = IMAGE)))
+        val ROW: String = BrickJson.encodeToString(
+            SetResponse.serializer(),
+            SetResponse(
+                success = true,
+            set = testSetItem(setNumber = "7820-1", name = "Mail Van", quantity = 1, imageUrl = IMAGE)
+            )
+        )
     }
 }

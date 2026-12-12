@@ -36,8 +36,11 @@ class DefaultStateTermsTest {
     fun `the own default and the one for all accounts have different names`() {
         for (language in languages) {
             val c = inLanguage(language)
-            assertNotEquals("$language: zweimal derselbe Name", c.getString(R.string.settings_default_condition),
-                c.getString(R.string.monitoring_default_condition))
+            assertNotEquals(
+                "$language: zweimal derselbe Name",
+                c.getString(R.string.settings_default_condition),
+                c.getString(R.string.monitoring_default_condition)
+            )
         }
     }
 

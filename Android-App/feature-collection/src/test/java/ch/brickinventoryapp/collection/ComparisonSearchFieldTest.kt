@@ -52,7 +52,15 @@ class ComparisonSearchFieldTest {
     }
 
     private fun show() {
-        compose.setContent { BrickInventoryManagerTheme { ComparisonScreen(ComparisonUiState(), actions, addresses = NetworkAddressRules) } }
+        compose.setContent {
+            BrickInventoryManagerTheme {
+                ComparisonScreen(
+            ComparisonUiState(),
+            actions,
+            addresses = NetworkAddressRules
+        )
+            }
+        }
         compose.waitForIdle()
     }
 

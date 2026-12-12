@@ -68,29 +68,42 @@ class InstructionRowTest {
 
     private val server = "https://brick.example"
     private val title = "Bauanleitung Teil 1"
-    private val manual = InstructionView(id = 7, url = "https://cdn.example/7.pdf", description = title,
-        localPath = "/instructions/7.pdf", isManual = true)
+    private val manual = InstructionView(
+        id = 7,
+        url = "https://cdn.example/7.pdf",
+        description = title,
+        localPath = "/instructions/7.pdf",
+        isManual = true
+    )
     private val falcon = SetView("75192-1", name = "Millennium Falcon", quantity = 1, instructions = listOf(manual))
 
     private val actions = Actions()
     private val opened = mutableListOf<Pair<String, String>>()
 
     private fun show() {
-        val uiState = SetDetailState(AppUiState(currency = CurrencyCode.CHF),
-            SetDetailUiState(setDetail = falcon), StorageUiState())
+        val uiState = SetDetailState(
+            AppUiState(currency = CurrencyCode.CHF),
+            SetDetailUiState(setDetail = falcon),
+            StorageUiState()
+        )
         val images = ImageLoader.Builder(ctx).build()
         compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
-                SetDetailScreen(setNumber = "75192-1", uiState = uiState, actions = actions,
+                SetDetailScreen(
+                    setNumber = "75192-1", uiState = uiState, actions = actions,
                     serverUrl = server, imageLoader = images, onBack = {}, onDelete = {},
-                    onOpenPdf = { url, t -> opened += url to t }, addresses = NetworkAddressRules)
+                    onOpenPdf = { url, t -> opened += url to t }, addresses = NetworkAddressRules
+                )
             }
         }
         compose.waitForIdle()
         // The manuals sit below the value tiles; which list scrolls depends on the width.
         val areas = compose.onAllNodes(hasScrollToNodeAction())
         for (i in areas.fetchSemanticsNodes().indices) {
-            try { areas[i].performScrollToNode(hasText(title)); break } catch (_: AssertionError) { continue }
+            try {
+                areas[i].performScrollToNode(hasText(title))
+            break
+            } catch (_: AssertionError) { continue }
         }
     }
 

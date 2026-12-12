@@ -4,9 +4,13 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.dataapi.account.AccountRepository
+import ch.brickinventoryapp.dataapi.account.ManagementRepository
 import ch.brickinventoryapp.login.ui.LoginForm
 import ch.brickinventoryapp.login.ui.LoginUiState
+import ch.brickinventoryapp.login.ui.SetupCheck
+import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.session.AppUiState
+import ch.brickinventoryapp.state.ui.errorMessage
 import ch.brickinventoryapp.state.ui.viewmodel.Messages
 import ch.brickinventoryapp.state.ui.viewmodel.WHILE_SHOWN
 import ch.brickinventoryapp.state.ui.viewmodel.logoutSequence
@@ -35,6 +39,8 @@ internal class LoginViewModel @Inject constructor(
     account: AccountRepository,
     messages: Messages,
     private val saved: SavedStateHandle,
+    /** Only for the public start status: whether a typed address is a BrickInventory server at all. */
+    private val probe: ManagementRepository,
 ) : ViewModel() {
 
     val state: StateFlow<AppUiState> = steps.session.state
@@ -43,9 +49,12 @@ internal class LoginViewModel @Inject constructor(
         logoutSequence(steps.session) { reset() }
     }
 
-    private val _loginState = MutableStateFlow(LoginUiState(
+    private val _loginState = MutableStateFlow(
+        LoginUiState(
         form = LoginForm.entries.firstOrNull { it.name == saved[FORM] } ?: LoginForm.LOGIN,
-        fullAccess = saved[FULL_ACCESS] ?: false))
+        fullAccess = saved[FULL_ACCESS] ?: false
+    )
+    )
     internal val loginState: StateFlow<LoginUiState> = _loginState.asStateFlow()
 
     private val page = LoginPage(_loginState, viewModelScope, steps, account)
@@ -73,14 +82,47 @@ internal class LoginViewModel @Inject constructor(
      * Only an https address is saved; false means rejected, setup
      * stays put. A different server signs out completely beforehand
      * (via the SessionService, the app's usual path), because the token belongs to the old one.
+     * Directly only as „Trotzdem speichern“; „Weiter“ asks the address first ([checkServerUrl]).
      */
     fun saveServerUrl(url: String): Boolean {
         val addresses = steps.addresses
         val newValue = addresses.normalize(url)
         if (addresses.addressError(newValue, addresses.development) != null) return false
-        viewModelScope.launch { steps.setUpOne(newValue) }
+        viewModelScope.launch {
+            steps.setUpOne(newValue)
+            _loginState.update { it.copy(setup = SetupCheck.Saved) }
+        }
         return true
     }
+
+    /**
+     * „Weiter“ in setup: asks the address before saving it. As the pairing target, so the request takes
+     * the same trust path as every other (certificate question included) and no token goes there.
+     */
+    fun checkServerUrl(url: String) {
+        val addresses = steps.addresses
+        val newValue = addresses.normalize(url)
+        if (addresses.addressError(newValue, addresses.development) != null || _loginState.value.setup == SetupCheck.Running) return
+        _loginState.update { it.copy(setup = SetupCheck.Running) }
+        viewModelScope.launch {
+            val found = try {
+                steps.store.pairingTarget(newValue)
+                pins.afterCertificateQuestion(newValue, onDeclined = { _loginState.update { it.copy(setup = SetupCheck.Idle) } }) {
+                    probe.getStartupStatus()
+                }
+            } finally {
+                steps.store.pairingTarget(null)
+            }
+            when {
+                _loginState.value.setup != SetupCheck.Running -> Unit
+                found is Outcome.Failure -> _loginState.update { it.copy(setup = found.asSetupCheck()) }
+                else -> saveServerUrl(newValue)
+            }
+        }
+    }
+
+    /** The route moved on after [SetupCheck.Saved], or the user edits the address again. */
+    fun setupSeen() = _loginState.update { it.copy(setup = SetupCheck.Idle) }
 
     /** The „mit Verwalterrechten“ checkbox in the sign-in form. */
     fun setFullAccess(on: Boolean) = _loginState.update { it.copy(fullAccess = on) }
@@ -98,3 +140,18 @@ internal class LoginViewModel @Inject constructor(
 
 private const val FORM = "login.form"
 private const val FULL_ACCESS = "login.fullAccess"
+
+/**
+ * A 404 without the server's own code, or an answer that is no JSON of ours: whatever runs there, it
+ * is not the BrickInventory Manager. Said as such, not as a server problem with an error code.
+ */
+internal val Outcome.Failure.notBrickInventory: Boolean
+    get() = (this is Outcome.Failure.Server && status == HTTP_NOT_FOUND && code == null) || this is Outcome.Failure.Unknown
+
+private const val HTTP_NOT_FOUND = 404
+
+private fun Outcome.Failure.asSetupCheck(): SetupCheck = when {
+    transient -> SetupCheck.NotFound
+    notBrickInventory || this is Outcome.Failure.EmptyResponse -> SetupCheck.NotBrickInventory
+    else -> SetupCheck.Failed(errorMessage(this))
+}

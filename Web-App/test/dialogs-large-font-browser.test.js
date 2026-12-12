@@ -9,7 +9,7 @@
  *      (flap sticks out on the left, both widths)
  *   B  .button-row-center without flex-wrap and without flex basis of the buttons → red:
  *      “320 px: confirm” (390 px stays green: both buttons fit there)
- *   C  .fg input/select height:38px instead of max(38px,2.6em) → red: “add set” at 320
+ *   C  .fg input/select height:38px instead of max(38px,2.6em) → red: “… px: capture set” at 320
  *      and 390 px (field too low for its font)
  *   D  in acqSave() again parseFloat(value) → red: “149,95 is saved as
  *      149.95” (149)

@@ -51,13 +51,23 @@ public fun ExplainText(
             TextButton(onClick = { open = false }, contentPadding = PaddingValues(horizontal = 0.dp)) {
                 Text(stringResource(R.string.explain_less))
             }
-            if (openFocusAfter) LaunchedEffect(Unit) { target.requestFocus(); openFocusAfter = false }
-        } else TextButton(
-            onClick = { open = true; openFocusAfter = true },
+            if (openFocusAfter) {
+                LaunchedEffect(Unit) {
+                target.requestFocus()
+            openFocusAfter = false
+            }
+            }
+        } else {
+            TextButton(
+            onClick = {
+                open = true
+            openFocusAfter = true
+            },
             contentPadding = PaddingValues(horizontal = 0.dp),
             modifier = if (name != null) Modifier.semantics { contentDescription = name } else Modifier,
         ) {
             Text(stringResource(R.string.common_learn_more))
+        }
         }
     }
 }

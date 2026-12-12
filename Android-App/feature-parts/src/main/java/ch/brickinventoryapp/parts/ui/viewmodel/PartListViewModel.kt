@@ -77,15 +77,21 @@ public class PartListViewModel @Inject constructor(
         val number = normalized(nr)
         // The number is named by the header above the sets; the status stays for errors and the result.
         setList { z ->
-            if (z.sets.any { it.setNumber == number }) z.copy(status = Message.Resource(R.string.partslist_set_already_added))
-            else z.copy(sets = z.sets + PlSet(number, number), status = null)
+            if (z.sets.any { it.setNumber == number }) {
+                z.copy(status = Message.Resource(R.string.partslist_set_already_added))
+            } else {
+                z.copy(sets = z.sets + PlSet(number, number), status = null)
+            }
         }
     }
 
     override fun remove(index: Int): Unit = setList { z ->
         val set = z.sets.getOrNull(index) ?: return@setList z
-        z.copy(sets = z.sets.filterIndexed { i, _ -> i != index }, generated = false,
-            removed = RemovedSet(set, z.sets, z.generated))
+        z.copy(
+            sets = z.sets.filterIndexed { i, _ -> i != index },
+            generated = false,
+            removed = RemovedSet(set, z.sets, z.generated)
+        )
     }
 
     /**
@@ -107,7 +113,15 @@ public class PartListViewModel @Inject constructor(
     override fun removalSeen(r: RemovedSet): Unit = _uiState.update { if (it.removed == r) it.copy(removed = null) else it }
 
     /** "Zurücksetzen" on the list: sets and parts gone, the switches' choice stays. */
-    override fun empty(): Unit = setList { it.copy(sets = emptyList(), parts = emptyList(), status = null, generated = false, removed = null) }
+    override fun empty(): Unit = setList {
+        it.copy(
+        sets = emptyList(),
+        parts = emptyList(),
+        status = null,
+        generated = false,
+        removed = null
+    )
+    }
 
     private fun reset() {
         _uiState.value = PartListUiState()
@@ -131,7 +145,11 @@ public class PartListViewModel @Inject constructor(
             val combined = linkedMapOf<String, PlPart>()
             val sets = start.sets
             sets.forEachIndexed { i, s ->
-                _uiState.update { it.copy(status = Message.Resource(R.string.partslist_loading_set, listOf(s.setNumber, i + 1, sets.size))) }
+                _uiState.update {
+                    it.copy(
+                    status = Message.Resource(R.string.partslist_loading_set, listOf(s.setNumber, i + 1, sets.size))
+                )
+                }
                 when (val r = source.resolveSetOn(s.setNumber, server)) {
                     is Outcome.Success -> {
                         val (name, newValue) = r.data
@@ -149,9 +167,13 @@ public class PartListViewModel @Inject constructor(
             // Two numbers, two matches: one <plurals> matches only ONE
             // of them, hence two fragments and a frame.
             val piece = parts.sumOf { it.quantity }
-            val status = Message.Resource(R.string.partslist_summary, listOf(
+            val status = Message.Resource(
+                R.string.partslist_summary,
+                listOf(
                 Message.Quantity(R.plurals.partslist_summary_types, parts.size),
-                Message.Quantity(R.plurals.partslist_summary_parts, piece)))
+                Message.Quantity(R.plurals.partslist_summary_parts, piece)
+            )
+            )
             _uiState.update { it.copy(parts = parts, status = status, generating = Load.Data(Unit), generated = true) }
         }
     }
@@ -171,9 +193,15 @@ public class PartListViewModel @Inject constructor(
             val missingPiece = missing.sumOf { it.quantity - (it.present ?: 0) }
             // The singular form leaves out the parenthesis: if exactly ONE part is missing, the
             // count of distinct ones is also one.
-            val status = if (missing.isEmpty()) Message.Resource(R.string.partslist_owned_complete)
-            else Message.Quantity(R.plurals.partslist_owned_missing, missingPiece,
-                listOf(missingPiece, Message.Quantity(R.plurals.partslist_owned_missing_distinct, missing.size)))
+            val status = if (missing.isEmpty()) {
+                Message.Resource(R.string.partslist_owned_complete)
+            } else {
+                Message.Quantity(
+                    R.plurals.partslist_owned_missing,
+                    missingPiece,
+                listOf(missingPiece, Message.Quantity(R.plurals.partslist_owned_missing_distinct, missing.size))
+                )
+            }
             _uiState.update { it.copy(parts = newValue, stock = Operation.Done, status = status) }
         }
     }
@@ -210,7 +238,11 @@ public class PartListViewModel @Inject constructor(
             ?: Message.Resource(R.string.pdfexp_server_error)
     }
 
-    override fun pdfOpened(): Unit = _uiState.update { it.copy(pdfFile = null) }
+    override fun openPdf(chooserTitle: String) {
+        if (_uiState.value.pdfFile == null) return
+        export.open(chooserTitle)
+        _uiState.update { it.copy(pdfFile = null) }
+    }
     override fun pdfErrorSeen(): Unit = _uiState.update { it.copy(pdf = it.pdf.withoutError()) }
 
     private fun exportJob(sets: List<PlSet>, parts: List<PlPart>): PartListJob {
@@ -219,10 +251,12 @@ public class PartListViewModel @Inject constructor(
             sets = sets.map { PartListJob.Set(number = it.setNumber, name = it.name) },
             rows = parts.map { p ->
                 val imgUrl = p.imageUrl ?: ""
-                PartListJob.Row(number = p.partNumber, blNumber = p.blPartNumber ?: p.partNumber, name = p.partName,
+                PartListJob.Row(
+                    number = p.partNumber, blNumber = p.blPartNumber ?: p.partNumber, name = p.partName,
                     colorName = p.colorName, colorHex = p.colorHex ?: "", colorId = p.colorId, quantity = p.quantity,
                     imageLocal = p.imageLocal ?: "",
-                    image = if (imgUrl.startsWith(serverUrl)) imgUrl.removePrefix(serverUrl) else imgUrl, figure = p.isFig)
+                    image = if (imgUrl.startsWith(serverUrl)) imgUrl.removePrefix(serverUrl) else imgUrl, figure = p.isFig
+                )
             },
         )
     }

@@ -10,6 +10,9 @@ export const EN: Record<keyof typeof DE, string> = {
   token_invalid: 'Invalid or expired token',
   token_id_missing: 'Token ID missing',
   token_rotation_required: 'This access token must be rotated first (POST /api/v2/auth/rotate-token).',
+  request_proof_required: 'This access is bound to a device; every request needs its signature. Please sign in again.',
+  request_proof_invalid:
+    "The device's signature does not match this request. Please check the device clock or sign in again.",
   passkey_invalid: 'The passkey was not accepted.',
   cancel_link_invalid: 'The link is invalid, already used, or the change has already taken effect.',
   approval_link_invalid: 'The approval link is invalid, expired or already used.',
@@ -198,6 +201,8 @@ export const EN: Record<keyof typeof DE, string> = {
   balance_bot_protection: 'LEGO rejected the query (bot protection). The query is paused for another {min} minutes.',
   balance_failed: 'The balance could not be queried: {reason}',
   balance_country_invalid: 'The configured card country is unknown. Please choose one under Menu → Vouchers.',
+  wanted_number_unknown: 'No Rebrickable number is known for this BrickLink number',
+  wanted_color_unknown: 'BrickLink colour {blColor} is not mapped to any Rebrickable colour in the catalogue',
   corrections_invalid: 'The corrections could not be read (not a valid JSON array).',
   no_wanted_list: 'This is not a BrickLink wanted list (no <INVENTORY> in the file).',
   id_invalid: 'Invalid ID',
@@ -231,6 +236,8 @@ export const EN: Record<keyof typeof DE, string> = {
   smtp_not_configured: 'SMTP is not configured (host or username missing)',
   smtp_certificate:
     'Mail server certificate not confirmed ({reason}). Enter the certificate (PEM) or its SHA-256 fingerprint under Settings → Email.',
+  smtp_no_starttls:
+    'The mail server offers no STARTTLS; nothing is sent unencrypted. Choose port 465 with “SSL/TLS” or turn on STARTTLS on the mail server.',
   smtp_error: 'SMTP connection failed: {reason}',
   no_target_email: 'No target email address given. Please enter one.',
   url_invalid: 'Invalid URL',

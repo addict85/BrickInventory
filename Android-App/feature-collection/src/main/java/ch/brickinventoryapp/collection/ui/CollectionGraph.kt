@@ -28,8 +28,8 @@ import ch.brickinventoryapp.collection.ui.viewmodel.GalleryViewModel
 import ch.brickinventoryapp.collection.ui.viewmodel.SetDetailViewModel
 import ch.brickinventoryapp.collection.ui.viewmodel.WantedListViewModel
 import ch.brickinventoryapp.navigation.AreaEnvironment
+import ch.brickinventoryapp.purchases.PurchasesViewModel
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.state.ui.viewmodel.PurchasesViewModel
 import ch.brickinventoryapp.ui.ScrollPositionKeeper
 import ch.brickinventoryapp.ui.components.WithTarget
 import ch.brickinventoryapp.ui.listAndDetail
@@ -83,7 +83,11 @@ private fun NavGraphBuilder.galleryTarget(navigation: CollectionNavigation) {
         // One state per visit; only ScrollMemory holds the position.
         val galleryGridState = remember { LazyGridState() }
         ScrollPositionKeeper(
-            CollectionTarget.Gallery.rollKey, galleryGridState, gallery.sets.isNotEmpty(), navigation.scrollMemory)
+            CollectionTarget.Gallery.rollKey,
+            galleryGridState,
+            gallery.sets.isNotEmpty(),
+            navigation.scrollMemory
+        )
         // The set detail returns a deleted set as a result to this entry;
         // the gallery notes it with "Undo". No outside access to its ViewModel.
         val deleteTo by entry.savedStateHandle.getStateFlow<ArrayList<String>?>(DELETE_RESERVE, null)
@@ -104,13 +108,17 @@ private fun NavGraphBuilder.galleryTarget(navigation: CollectionNavigation) {
             // On wide windows the space for the detail is already there before the first tap.
             BoxWithConstraints {
                 if (listAndDetail(maxWidth.value)) {
-                    GalleryAndDetail(galleryVm, entryVm, navigation.images, open = null, onSetClick = open,
+                    GalleryAndDetail(
+                        galleryVm, entryVm, navigation.images, open = null, onSetClick = open,
                         onScanBarcode = scan, gridState = galleryGridState, onSearchBarcode = searchScan,
-                        admin = session.isAdmin, outbox = outbox) {}
+                        admin = session.isAdmin, outbox = outbox
+                    ) {}
                 } else {
-                    GalleryRoute(vm = galleryVm, entryVm = entryVm, imageLoader = navigation.images,
+                    GalleryRoute(
+                        vm = galleryVm, entryVm = entryVm, imageLoader = navigation.images,
                         onScanBarcode = scan, onSetClick = open, gridState = galleryGridState, onSearchBarcode = searchScan,
-                        admin = session.isAdmin, outbox = outbox)
+                        admin = session.isAdmin, outbox = outbox
+                    )
                 }
             }
             }
@@ -145,8 +153,11 @@ private fun NavGraphBuilder.setDetailTarget(navigation: CollectionNavigation) {
             // a gallery below (entry from outside) it's deleted right away.
             onDelete = { sn ->
                 val name = detailVm.setDetailState.value.setDetail?.name ?: preview?.name ?: sn
-                if (galleryEntry != null) galleryEntry.savedStateHandle[DELETE_RESERVE] = arrayListOf(sn, name)
-                else detailVm.deleteSet(sn)
+                if (galleryEntry != null) {
+                    galleryEntry.savedStateHandle[DELETE_RESERVE] = arrayListOf(sn, name)
+                } else {
+                    detailVm.deleteSet(sn)
+                }
                 navController.popBackStack()
             },
             undoPossible = galleryEntry != null,
@@ -160,9 +171,11 @@ private fun NavGraphBuilder.setDetailTarget(navigation: CollectionNavigation) {
         // different set replaces this detail instead of stacking over it. Without
         // a shared image: tile and detail are then both visible.
         BoxWithConstraints {
-            if (galleryEntry != null && listAndDetail(maxWidth.value))
+            if (galleryEntry != null && listAndDetail(maxWidth.value)) {
                 GalleryBesideDetailRoute(navigation, backStack, galleryEntry, setNumber, detail)
-            else WithTarget(this@composable) { detail() }
+            } else {
+                WithTarget(this@composable) { detail() }
+            }
         }
     }
 }
@@ -183,8 +196,12 @@ private fun GalleryBesideDetailRoute(
     val galleryUiState by gallery.galleryState.collectAsStateWithLifecycle()
     val session by navigation.session.collectAsStateWithLifecycle()
     val gridState = remember { LazyGridState() }
-    ScrollPositionKeeper(CollectionTarget.Gallery.rollKey, gridState, galleryUiState.sets.isNotEmpty(),
-        navigation.scrollMemory)
+    ScrollPositionKeeper(
+        CollectionTarget.Gallery.rollKey,
+        gridState,
+        galleryUiState.sets.isNotEmpty(),
+        navigation.scrollMemory
+    )
     // The gallery's entry flow; the scanner hands the scan back to this destination.
     val entryVm: EntryViewModel = hiltViewModel(galleryEntry)
     EntryFrame(entry, entryVm, navigation.images, navigation.addressRules, onSearch = gallery::setGalleryQuery) {
@@ -200,8 +217,10 @@ private fun GalleryBesideDetailRoute(
             onScanBarcode = { navController.navigate(CollectionTarget.BarcodeScanner(ScannerOrigin.GALLERY_SEARCH)) },
             onSearchBarcode = { navController.navigate(CollectionTarget.BarcodeScanner(ScannerOrigin.GALLERY_FILTER)) },
             onSetClick = { sn ->
-                if (sn != setNumber) navController.navigate(CollectionTarget.SetDetail(sn)) {
+                if (sn != setNumber) {
+                    navController.navigate(CollectionTarget.SetDetail(sn)) {
                     popUpTo<CollectionTarget.SetDetail> { inclusive = true }
+                }
                 }
             },
             gridState = gridState,
@@ -224,7 +243,7 @@ private fun NavGraphBuilder.wantedTargets(navigation: CollectionNavigation) {
         // List and detail side by side on wide windows (ReadingWidth.kt).
         BoxWithConstraints {
             val sideBySide = listAndDetail(maxWidth.value)
-            navigation.Tab(stringResource(R.string.nav_wanted)) {
+            navigation.Tab(stringResource(R.string.nav_wanted)) { outbox ->
                 val wantedList = hiltViewModel<WantedListViewModel>()
                 WantedItemUndoRoute(wantedList, navigation.snackbar)
                 WantedRoute(
@@ -237,6 +256,7 @@ private fun NavGraphBuilder.wantedTargets(navigation: CollectionNavigation) {
                     },
                     onOpenPriceAlerts = navigation::openPriceAlerts,
                     addresses = navigation.addressRules,
+                    outbox = outbox,
                 )
             }
         }
@@ -263,6 +283,7 @@ private fun NavGraphBuilder.scannerTarget(navigation: CollectionNavigation) {
     val navController = navigation.navController
     composable<CollectionTarget.BarcodeScanner> { entry ->
         val origin = entry.toRoute<CollectionTarget.BarcodeScanner>().origin
+
         // The hit goes to the destination below; its entry flow resolves it.
         fun back(value: String, setNumber: Boolean) {
             navController.previousBackStackEntry?.savedStateHandle?.storeScan(value, setNumber, origin)

@@ -3,15 +3,13 @@
  * from X-Forwarded-For when a trusted proxy stands in front.
  *
  * Counter-checks (measured on 25.10.):
- *   A  counter per name removed in loginAllowed → red: „mit wechselnden
- *      Adressen unbegrenzt raten" (since 28.10. per account with growing wait time)
+ *   A  counter per name removed in loginAllowed → red: “lock per username applies across all addresses” (since 28.10. per account with growing wait time)
  *   B  server.ts again with `trust proxy` 1 instead of proxyTrust() → red:
- *      „TRUST_PROXY=false wird nicht beachtet"
- *   C  proxyTrust('') delivers true → red: „öffentliche Adresse vertraut"
- *   D  (27.10.) default again with uniquelocal → red: „Heimnetz-Rechner vertraut"
- *   E  (27.10.) exception for known addresses removed → red: „der Inhaber
- *      kommt von seiner bekannten Adresse weiter herein"
- *   G  (27.10.) app.disable('x-powered-by') removed → red: „verrät X-Powered-By"
+ *      “server.ts: TRUST_PROXY=false — X-Forwarded-For is ignored”
+ *   C  proxyTrust('') delivers true → red: “proxyTrust: whom X-Forwarded-For is believed”
+ *   D  (27.10.) default again with uniquelocal → red: “proxyTrust: whom X-Forwarded-For is believed”
+ *   E  (27.10.) exception for known addresses removed → red: “the lock per name does not lock out the owner”
+ *   G  (27.10.) app.disable('x-powered-by') removed → red: “server.ts: TRUST_PROXY=false — X-Forwarded-For is ignored” (“The server reveals X-Powered-By”)
  *   J  (29.10.) default without TRUST_PROXY again the Docker network → red:
  *      „ohne TRUST_PROXY dem Docker-Netz vertraut: 172.18.0.2"
  *   K  (30.10.) proxyTrust again accepts „docker" (172.16/12 without gateway)
@@ -21,8 +19,7 @@
  *      „ohne Bestätigung angenommen: 192.168.1.0/24“
  *   M  (14.11.2026) the confirmation allows everything (`p <= max`) → red: „bestätigt
  *      angenommen: 172.16.0.0/12“
- *   H  (28.10.) accountKey() again delivers the raw name → red: „Name
- *      und E-Mail zählen gemeinsam" (and the counter per account is missing)
+ *   H  (28.10.) accountKey() again delivers the raw name → red: “lock per username applies across all addresses” (and the counter per account is missing)
  *   I  (28.10.) waitTimeSeconds() fixed at 1 s → red: “lock per
  *      username applies across all addresses” (no doubling)
  *   N  (01.12.2026) the account's brake answers silently (401 like a failed login, security review 4,

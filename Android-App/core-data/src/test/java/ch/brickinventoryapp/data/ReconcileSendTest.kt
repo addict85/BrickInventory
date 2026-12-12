@@ -111,8 +111,11 @@ class ReconcileSendTest {
         val id = bench.waiting().single().id
         assertEquals(ReconcileOutcome.DONE, run())
         assertTrue(bench.waiting().isEmpty())
-        assertEquals("without a key the hint names the item", listOf(DiscardedItem("posten-$id", "3001", "", null)),
-            bench.storage.discarded("a").first())
+        assertEquals(
+            "without a key the hint names the item",
+            listOf(DiscardedItem("posten-$id", "3001", "", null)),
+            bench.storage.discarded("a").first()
+        )
         assertEquals(listOf(HeldItem(100, part, 500L, conflict = false, "", null)), bench.outbox.heldItems())
     }
 
@@ -125,8 +128,10 @@ class ReconcileSendTest {
         assertEquals(ReconcileOutcome.DONE, run())
         assertEquals(listOf("s403", "s409", "s423", "s422", "refusal"), bench.storage.discarded("a").first().map { it.target })
         assertEquals(listOf(422), bench.storage.discarded("a").first().filter { it.target == "s422" }.map { it.httpCode })
-        assertEquals(listOf("s403" to 403, "s409" to 409, "s423" to 423, "refusal" to null),
-            bench.outbox.heldItems().map { it.editing.target to it.httpCode })
+        assertEquals(
+            listOf("s403" to 403, "s409" to 409, "s423" to 423, "refusal" to null),
+            bench.outbox.heldItems().map { it.editing.target to it.httpCode }
+        )
         assertEquals("nein 403", bench.outbox.heldItems().first().message)
         assertTrue(bench.waiting().isEmpty())
     }

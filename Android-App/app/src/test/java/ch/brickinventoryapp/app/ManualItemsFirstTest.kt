@@ -91,7 +91,10 @@ class ManualItemsFirstTest {
     /** Drive the main looper until [ready] holds. */
     private fun wait(was: String, ready: () -> Boolean) {
         try {
-            compose.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idle(); ready() }
+            compose.waitUntil(10_000) {
+                shadowOf(Looper.getMainLooper()).idle()
+            ready()
+            }
         } catch (e: ComposeTimeoutException) {
             throw AssertionError("$was: not there after 10 s", e)
         }
@@ -125,8 +128,10 @@ class ManualItemsFirstTest {
         val tile = top("Prinzessin Leia manuell")
         val fromSets = top(ctx.getString(R.string.minifigs_sets_section))
         assertTrue("order: header $header, manual figure $tile, “From sets” $fromSets", header < tile && tile < fromSets)
-        assertTrue("the first figure from sets does not stand below “From sets”",
-            top("Luke Skywalker (Pilot Suit, White Helmet)") > fromSets)
+        assertTrue(
+            "the first figure from sets does not stand below “From sets”",
+            top("Luke Skywalker (Pilot Suit, White Helmet)") > fromSets
+        )
     }
 
     private val memory = ScrollStorage()
@@ -164,8 +169,10 @@ class ManualItemsFirstTest {
         showRaster()
         assertEquals("restored", 10, raster.firstVisibleItemIndex)
         stragglersCome()
-        assertTrue("the list jumped away from the saved position: ${raster.firstVisibleItemIndex}",
-            raster.firstVisibleItemIndex >= 10)
+        assertTrue(
+            "the list jumped away from the saved position: ${raster.firstVisibleItemIndex}",
+            raster.firstVisibleItemIndex >= 10
+        )
     }
 
     @Test

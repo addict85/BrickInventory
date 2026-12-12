@@ -32,7 +32,9 @@ import ch.brickinventoryapp.ui.theme.Spacing
 
 @Composable
 internal fun RegisterFields(
-    running: Boolean, message: String?, error: String?,
+    running: Boolean,
+    message: String?,
+    error: String?,
     focusMgr: FocusManager,
     namesSideBySide: Boolean,
     onRegister: (String, String, String, String, String) -> Unit,
@@ -64,7 +66,10 @@ internal fun RegisterFields(
     } else {
         val complete = user.isNotBlank() && email.isNotBlank() && pw1.isNotBlank()
         val nextOptions = KeyboardOptions(imeAction = ImeAction.Next)
-        val moveOn = { focusMgr.moveFocus(FocusDirection.Down); Unit }
+        val moveOn = {
+            focusMgr.moveFocus(FocusDirection.Down)
+        Unit
+        }
         val next = KeyboardActions(onNext = { moveOn() })
         // The same checks as in the web form, in the same order; the length limit (PASSWORD_MIN_CHARS) is
         // the server's (`src/infra/passwordRule.ts`), anticipated here to save a round trip.
@@ -81,25 +86,39 @@ internal fun RegisterFields(
             label = { Text(stringResource(R.string.login_username)) },
             leadingIcon = { Icon(Icons.Default.Person, null) },
             modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.NewUsername }, singleLine = true, shape = Shapes.field,
-            keyboardOptions = nextOptions, keyboardActions = next)
+            keyboardOptions = nextOptions, keyboardActions = next
+        )
         val (emailKeys, emailNext) = formKeyboard(PersonField.EMAIL, onNext = moveOn)
         OutlinedTextField(
             value = email, onValueChange = { email = it },
             label = { Text(stringResource(R.string.register_email)) },
             leadingIcon = { Icon(Icons.Default.Email, null) },
             modifier = Modifier.fillMaxWidth().autofill(PersonField.EMAIL), singleLine = true, shape = Shapes.field,
-            keyboardOptions = emailKeys, keyboardActions = emailNext)
+            keyboardOptions = emailKeys, keyboardActions = emailNext
+        )
         NamedFields(firstName, { firstName = it }, lastName, { lastName = it }, namesSideBySide, moveOn)
         // The minimum length is shown from the start, not only as an error after sending.
-        PasswordField(pw1, { pw1 = it }, stringResource(R.string.login_password), Modifier.fillMaxWidth(),
-            kind = PasswordKind.NEW, hint = pluralStringResource(R.plurals.password_at_least, PASSWORD_MIN_CHARS, PASSWORD_MIN_CHARS),
-            imeAction = ImeAction.Next, keyboardActions = next)
+        PasswordField(
+            pw1,
+            { pw1 = it },
+            stringResource(R.string.login_password),
+            Modifier.fillMaxWidth(),
+            kind = PasswordKind.NEW,
+            hint = pluralStringResource(R.plurals.password_at_least, PASSWORD_MIN_CHARS, PASSWORD_MIN_CHARS),
+            imeAction = ImeAction.Next,
+            keyboardActions = next
+        )
         // The last field sends on „Done“; a mismatch marks this field, not only the message below.
         val mismatch = ownError == unequal
-        PasswordField(pw2, { pw2 = it; if (mismatch) ownError = null }, stringResource(R.string.register_password_repeat),
+        PasswordField(
+            pw2, {
+                pw2 = it
+            if (mismatch) ownError = null
+            }, stringResource(R.string.register_password_repeat),
             Modifier.fillMaxWidth(), kind = PasswordKind.RETRY, hint = if (mismatch) unequal else null, faulty = mismatch,
             imeAction = ImeAction.Done,
-            keyboardActions = KeyboardActions(onDone = { if (complete && !running) send() else if (!complete) ownError = reqFields }))
+            keyboardActions = KeyboardActions(onDone = { if (complete && !running) send() else if (!complete) ownError = reqFields })
+        )
 
         val showTo = ownError ?: error
         if (showTo != null) FormMessage(showTo, error = true)
@@ -108,8 +127,10 @@ internal fun RegisterFields(
         LoadButton(stringResource(R.string.register_button), running = running, active = complete, missing = reqFields, onClick = send)
     }
 
-    TextButton(onClick = { onForm(LoginForm.LOGIN) },
-        modifier = Modifier.fillMaxWidth()) {
+    TextButton(
+        onClick = { onForm(LoginForm.LOGIN) },
+        modifier = Modifier.fillMaxWidth()
+    ) {
         Text(stringResource(R.string.login_back))
     }
 }
@@ -120,21 +141,32 @@ internal fun RegisterFields(
  */
 @Composable
 private fun NamedFields(
-    firstName: String, onFirstName: (String) -> Unit, lastName: String, onLastName: (String) -> Unit,
-    sideBySide: Boolean, next: () -> Unit,
+    firstName: String,
+    onFirstName: (String) -> Unit,
+    lastName: String,
+    onLastName: (String) -> Unit,
+    sideBySide: Boolean,
+    next: () -> Unit,
 ) {
     val field: @Composable (String, (String) -> Unit, PersonField, Modifier) -> Unit = { value, onValue, kind, width ->
         val (keys, actions) = formKeyboard(kind, onNext = next)
         OutlinedTextField(
             value = value, onValueChange = onValue,
-            label = { Text(stringResource(if (kind == PersonField.FIRST_NAME) R.string.register_first_name else R.string.register_last_name)) },
+            label = {
+                Text(
+                stringResource(if (kind == PersonField.FIRST_NAME) R.string.register_first_name else R.string.register_last_name)
+            )
+            },
             leadingIcon = { Icon(Icons.Default.Badge, null) },
             modifier = width.autofill(kind), singleLine = true, shape = Shapes.field,
-            keyboardOptions = keys, keyboardActions = actions)
+            keyboardOptions = keys, keyboardActions = actions
+        )
     }
-    if (sideBySide) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
+    if (sideBySide) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.medium)) {
         field(firstName, onFirstName, PersonField.FIRST_NAME, Modifier.weight(1f))
         field(lastName, onLastName, PersonField.LAST_NAME, Modifier.weight(1f))
+    }
     } else {
         field(firstName, onFirstName, PersonField.FIRST_NAME, Modifier.fillMaxWidth())
         field(lastName, onLastName, PersonField.LAST_NAME, Modifier.fillMaxWidth())

@@ -82,39 +82,74 @@ class StockMigrationTest {
                 for (n in 1..2) {
                     // The way every previous version of the app wrote an item (outbox form version 1).
                     val b = """{"type":"set_menge","setNumber":"1000$n-1","schritt":$n}"""
-                    if (v >= 4) old.execSQL(
+                    if (v >= 4) {
+                        old.execSQL(
                         "INSERT INTO outbox (area, editing, created, attempts, `key`) VALUES ('a', ?, $n, 0, ?)",
-                        arrayOf(b, UUID.randomUUID().toString()))
-                    else if (v >= 2) old.execSQL(
+                        arrayOf(b, UUID.randomUUID().toString())
+                        )
+                    } else if (v >= 2) {
+                        old.execSQL(
                         "INSERT INTO ausgang (bereich, bearbeitung, erstellt, versuche, schluessel) VALUES ('a', ?, $n, 0, ?)",
-                        arrayOf(b, UUID.randomUUID().toString()))
-                    else old.execSQL("INSERT INTO ausgang (bereich, bearbeitung, erstellt, versuche) VALUES ('a', ?, $n, 0)", arrayOf(b))
+                        arrayOf(b, UUID.randomUUID().toString())
+                        )
+                    } else {
+                        old.execSQL("INSERT INTO ausgang (bereich, bearbeitung, erstellt, versuche) VALUES ('a', ?, $n, 0)", arrayOf(b))
+                    }
                 }
                 // Fixed sample of version 2 instead of SetItem: the migration must not hang on today's model.
                 val set = """{"set_number":"10002-1","name":"Polizeiwache","theme":"City","storage":"Kiste 2","conditions":[]}"""
-                if (v >= 4) old.execSQL("INSERT INTO stock (area, kind, `key`, position, content, searchText, theme, storageLocation) " +
-                    "VALUES ('a', 'SETS', '10002-1', 0, ?, '10002-1 polizeiwache', 'City', 'Kiste 2')", arrayOf(set))
-                else if (v >= 3) old.execSQL("INSERT INTO bestand (bereich, art, schluessel, position, inhalt, suchtext, thema, lagerort) " +
-                    "VALUES ('a', 'SETS', '10002-1', 0, ?, '10002-1 polizeiwache', 'City', 'Kiste 2')", arrayOf(set))
-                else old.execSQL("INSERT INTO bestand (bereich, art, schluessel, position, inhalt) VALUES ('a', 'SETS', '10002-1', 0, ?)",
-                    arrayOf(set))
+                if (v >= 4) {
+                    old.execSQL(
+                        "INSERT INTO stock (area, kind, `key`, position, content, searchText, theme, storageLocation) " +
+                    "VALUES ('a', 'SETS', '10002-1', 0, ?, '10002-1 polizeiwache', 'City', 'Kiste 2')",
+                        arrayOf(set)
+                    )
+                } else if (v >= 3) {
+                    old.execSQL(
+                        "INSERT INTO bestand (bereich, art, schluessel, position, inhalt, suchtext, thema, lagerort) " +
+                    "VALUES ('a', 'SETS', '10002-1', 0, ?, '10002-1 polizeiwache', 'City', 'Kiste 2')",
+                        arrayOf(set)
+                    )
+                } else {
+                    old.execSQL(
+                    "INSERT INTO bestand (bereich, art, schluessel, position, inhalt) VALUES ('a', 'SETS', '10002-1', 0, ?)",
+                    arrayOf(set)
+                )
+                }
                 // Only 2 → 3 drops an unreadable row; version 3 never wrote one.
-                if (v < 3) old.execSQL("INSERT INTO bestand (bereich, art, schluessel, position, inhalt) VALUES ('a', 'SETS', 'kaputt', 1, '{}')")
+                if (v < 3) {
+                    old.execSQL(
+                        "INSERT INTO bestand (bereich, art, schluessel, position, inhalt) VALUES ('a', 'SETS', 'kaputt', 1, '{}')"
+                    )
+                }
             }
             val room = Room.databaseBuilder(context, InventoryDatabase::class.java, name)
                 .addMigrations(*InventoryDatabase.MIGRATIONS).allowMainThreadQueries().build()
             try {
                 val item = runBlocking { RoomOutbox(room).all("a") }
-                assertEquals("version $v: the outbox is complete and in order",
-                    listOf(Editing.SetQuantity("10001-1", 1), Editing.SetQuantity("10002-1", 2)), item.map { it.editing })
+                assertEquals(
+                    "version $v: the outbox is complete and in order",
+                    listOf(Editing.SetQuantity("10001-1", 1), Editing.SetQuantity("10002-1", 2)),
+                    item.map { it.editing }
+                )
                 assertTrue("version $v: every item has a key", item.all { it.key.length == 36 })
                 assertEquals("version $v: every item has a key of its own", 2, item.map { it.key }.toSet().size)
                 val stock = RoomInventory(room)
-                assertEquals("version $v: the readable list stays, the unreadable row goes",
-                    listOf("10002-1"), runBlocking { stock.read("a", StockKind.SETS) }.list.map { it.key })
-                for (f in listOf(FilterColumns(theme = "City"), FilterColumns(storageLocation = "Kiste 2"), FilterColumns(searchText = "POLIZEI")))
-                    assertEquals("version $v: the filter columns are filled from the JSON ($f)", listOf("10002-1"),
-                        runBlocking { stock.filter("a", StockKind.SETS, f) }.list.map { it.key })
+                assertEquals(
+                    "version $v: the readable list stays, the unreadable row goes",
+                    listOf("10002-1"),
+                    runBlocking { stock.read("a", StockKind.SETS) }.list.map { it.key }
+                )
+                for (f in listOf(
+                    FilterColumns(theme = "City"),
+                    FilterColumns(storageLocation = "Kiste 2"),
+                    FilterColumns(searchText = "POLIZEI")
+                ))
+                    assertEquals(
+                        "version $v: the filter columns are filled from the JSON ($f)",
+                        listOf("10002-1"),
+                        runBlocking { stock.filter("a", StockKind.SETS, f) }.list.map { it.key }
+                    )
             } finally {
                 room.close()
                 context.deleteDatabase(name)
@@ -128,12 +163,16 @@ class StockMigrationTest {
         context.deleteDatabase(name)
         SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(name).apply { parentFile?.mkdirs() }, null).use { old ->
             afterSchema(old, 3)
-            old.execSQL("INSERT INTO bestand (bereich, art, schluessel, position, inhalt, suchtext, thema, lagerort, farbe, kategorie, " +
+            old.execSQL(
+                "INSERT INTO bestand (bereich, art, schluessel, position, inhalt, suchtext, thema, lagerort, farbe, kategorie, " +
                 "ersatzteil, zustand) VALUES ('a', 'TEILE', '3001/5', 7, ?, '3001 brick 2 x 4', NULL, 'Kiste 1', 'Red', 'Bricks', 1, 'U')",
-                arrayOf(PART))
+                arrayOf(PART)
+            )
             old.execSQL("INSERT INTO bestand_stand (bereich, art, stand) VALUES ('a', 'TEILE', 1700000000000)")
-            old.execSQL("INSERT INTO ausgang (id, bereich, bearbeitung, erstellt, versuche, schluessel) VALUES (5, 'a', ?, 42, 2, 'k-5')",
-                arrayOf(EDIT))
+            old.execSQL(
+                "INSERT INTO ausgang (id, bereich, bearbeitung, erstellt, versuche, schluessel) VALUES (5, 'a', ?, 42, 2, 'k-5')",
+                arrayOf(EDIT)
+            )
         }
         val room = Room.databaseBuilder(context, InventoryDatabase::class.java, name)
             .addMigrations(*InventoryDatabase.MIGRATIONS).allowMainThreadQueries().build()
@@ -143,9 +182,13 @@ class StockMigrationTest {
                 assertTrue("no row for $sql", c.moveToFirst())
                 (0 until c.columnCount).map { c.getString(it) }
             }
-            assertEquals(listOf("a", "PARTS", "3001/5", "7", PART, "3001 brick 2 x 4", null, "Kiste 1", "Red", "Bricks", "1", "U"),
-                row("SELECT area, kind, `key`, position, content, searchText, theme, storageLocation, color, category, sparePart, " +
-                    "condition FROM stock"))
+            assertEquals(
+                listOf("a", "PARTS", "3001/5", "7", PART, "3001 brick 2 x 4", null, "Kiste 1", "Red", "Bricks", "1", "U"),
+                row(
+                    "SELECT area, kind, `key`, position, content, searchText, theme, storageLocation, color, category, sparePart, " +
+                    "condition FROM stock"
+                )
+            )
             assertEquals(listOf("a", "PARTS", "1700000000000"), row("SELECT area, kind, state FROM stock_state"))
             assertEquals(listOf("5", "a", EDIT, "42", "2", "k-5"), row("SELECT id, area, editing, created, attempts, `key` FROM outbox"))
             val parts = runBlocking { RoomInventory(room).read("a", StockKind.PARTS) }
@@ -163,8 +206,10 @@ class StockMigrationTest {
         context.deleteDatabase(name)
         SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(name).apply { parentFile?.mkdirs() }, null).use { old ->
             afterSchema(old, 4)
-            old.execSQL("INSERT INTO outbox (id, area, editing, created, attempts, `key`) VALUES (5, 'a', ?, 42, 2, 'k-5')",
-                arrayOf(EDIT))
+            old.execSQL(
+                "INSERT INTO outbox (id, area, editing, created, attempts, `key`) VALUES (5, 'a', ?, 42, 2, 'k-5')",
+                arrayOf(EDIT)
+            )
         }
         val room = Room.databaseBuilder(context, InventoryDatabase::class.java, name)
             .addMigrations(*InventoryDatabase.MIGRATIONS).allowMainThreadQueries().build()
@@ -173,8 +218,13 @@ class StockMigrationTest {
             val item = runBlocking { outbox.all("a") }.single()
             assertEquals(listOf(5L, 42L, 2L), listOf(item.id, item.created, item.attempts.toLong()))
             assertEquals("k-5", item.key)
-            val held = HeldItem(0, Editing.DeletePart("3001", 5, null, "7"), 42, conflict = true,
-                server = EntryValues(quantity = 3, version = "9"))
+            val held = HeldItem(
+                0,
+                Editing.DeletePart("3001", 5, null, "7"),
+                42,
+                conflict = true,
+                server = EntryValues(quantity = 3, version = "9")
+            )
             runBlocking { outbox.hold("a", held) }
             val back = runBlocking { outbox.held("a").first() }.single()
             assertEquals(held.copy(id = back.id), back)

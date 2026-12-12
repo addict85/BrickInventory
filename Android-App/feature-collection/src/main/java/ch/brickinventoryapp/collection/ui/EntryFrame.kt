@@ -79,7 +79,12 @@ internal fun EntryFrame(
  * hangs on the asking destination, its check display sits above it.
  */
 @Composable
-public fun setEntry(entry: NavBackStackEntry, images: ImageLoader, addresses: AddressRules, onPresent: (String) -> Unit): (EntryRequest) -> Unit {
+public fun setEntry(
+    entry: NavBackStackEntry,
+    images: ImageLoader,
+    addresses: AddressRules,
+    onPresent: (String) -> Unit
+): (EntryRequest) -> Unit {
     val entryVm: EntryViewModel = hiltViewModel(entry)
     EntryFrame(entry, entryVm, images, addresses, onPresent = onPresent)
     return entryVm::addSet
@@ -101,6 +106,10 @@ public fun <T> partListsEntry(
     val entryVm: EntryViewModel = hiltViewModel(entry)
     EntryFrame(entry, entryVm, images, addresses, onPresent = onPresent)
     val scan by entryVm.barcodeState.collectAsStateWithLifecycle()
-    return asScan(scan.forPartList, scan.requestManualEntry,
-        entryVm::clearBarcodeForPartsList, entryVm::acknowledgeManualEntry)
+    return asScan(
+        scan.forPartList,
+        scan.requestManualEntry,
+        entryVm::clearBarcodeForPartsList,
+        entryVm::acknowledgeManualEntry
+    )
 }

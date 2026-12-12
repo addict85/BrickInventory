@@ -75,7 +75,10 @@ class ManualTileDisplayTest {
 
     private fun wait(was: String, ready: () -> Boolean) {
         try {
-            compose.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idle(); ready() }
+            compose.waitUntil(10_000) {
+                shadowOf(Looper.getMainLooper()).idle()
+            ready()
+            }
         } catch (e: ComposeTimeoutException) {
             throw AssertionError("$was: not there after 10 s", e)
         }
@@ -88,12 +91,16 @@ class ManualTileDisplayTest {
 
     private fun showsEverything(who: String) {
         for (text in listOf(ctx.getString(R.string.condition_new), ctx.getString(R.string.condition_used), "Anna", "Beat")) {
-            assertTrue("$who does not show “$text”",
-                compose.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+            assertTrue(
+                "$who does not show “$text”",
+                compose.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            )
         }
         val price = fmtMoney(5.0, CurrencyCode("CHF"))
-        assertTrue("$who does not show the averaged purchase price $price",
-            compose.onAllNodesWithText(price, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(
+            "$who does not show the averaged purchase price $price",
+            compose.onAllNodesWithText(price, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        )
     }
 
     @Test
@@ -129,7 +136,9 @@ class ManualTileDisplayTest {
         show { MinifigsRoute(vm = vm, imageLoader = images) }
         compose.onNodeWithText("Prinzessin Leia", useUnmergedTree = true).fetchSemanticsNode()
         val types = ctx.resources.getQuantityString(R.plurals.minifigs_stat_types, 2, "2")
-        assertTrue("the figures “$types” are missing",
-            compose.onAllNodesWithText(types, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(
+            "the figures “$types” are missing",
+            compose.onAllNodesWithText(types, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        )
     }
 }

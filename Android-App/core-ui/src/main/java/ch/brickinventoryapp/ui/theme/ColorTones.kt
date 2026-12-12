@@ -7,8 +7,11 @@ import androidx.compose.ui.graphics.luminance
 
 /** Colors of the navigation bar and side bar (MainScaffold). */
 public data class TabColors(
-    val bar: Color, val display: Color, val onDisplay: Color,
-    val chosen: Color, val unselected: Color,
+    val bar: Color,
+    val display: Color,
+    val onDisplay: Color,
+    val chosen: Color,
+    val unselected: Color,
 )
 
 /**
@@ -21,8 +24,11 @@ public fun tabColors(s: ColorScheme): TabColors {
     val onDisplay = listOf(s.onSecondaryContainer, s.onPrimary, Color.Black, Color.White)
         .firstOrNull { contrast(it, display) >= TEXT_CONTRAST } ?: Color.White
     return TabColors(
-        bar = s.surfaceContainer, display = display, onDisplay = onDisplay,
-        chosen = s.primary, unselected = s.onSurfaceVariant,
+        bar = s.surfaceContainer,
+        display = display,
+        onDisplay = onDisplay,
+        chosen = s.primary,
+        unselected = s.onSurfaceVariant,
     )
 }
 
@@ -31,7 +37,8 @@ private fun standingOut(color: Color, toward: Color, bar: Color, side: Color): C
     var share = 0f
     var c = color
     while ((contrast(c, bar) < GRAPHIC_CONTRAST || contrast(c, side) < GRAPHIC_CONTRAST) && share < 1f) {
-        share += 0.05f; c = lerp(color, toward, share)
+        share += 0.05f
+        c = lerp(color, toward, share)
     }
     return c
 }
@@ -45,7 +52,8 @@ internal fun skeletonTone(s: ColorScheme, share: Float = 0.12f): Color = lerp(s.
 
 /** Contrast ratio per WCAG 2 (1 to 21). */
 public fun contrast(a: Color, b: Color): Float {
-    val la = a.luminance(); val lb = b.luminance()
+    val la = a.luminance()
+    val lb = b.luminance()
     return (maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f)
 }
 
@@ -54,7 +62,10 @@ internal fun withContrast(color: Color, against: Color, target: Float = TEXT_CON
     val gone = if (against.luminance() > 0.5f) Color.Black else Color.White
     var share = 0f
     var c = color
-    while (contrast(c, against) < target && share < 1f) { share += 0.05f; c = lerp(color, gone, share) }
+    while (contrast(c, against) < target && share < 1f) {
+        share += 0.05f
+    c = lerp(color, gone, share)
+    }
     return c
 }
 

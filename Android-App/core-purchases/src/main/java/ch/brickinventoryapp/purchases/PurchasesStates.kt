@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.state.ui
+package ch.brickinventoryapp.purchases
 
 import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.model.domain.PriceHistoryView

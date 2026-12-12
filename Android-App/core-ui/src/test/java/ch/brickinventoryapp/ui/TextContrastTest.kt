@@ -72,12 +72,17 @@ class TextContrastTest {
     @Test
     fun `chart text and lines are readable`() {
         val error = versions.flatMap { f ->
-            val s = f.s; val d = f.chart
-            val surfaces = listOf("surface" to s.surface, "background" to s.background,
-                "surfaceContainerHighest" to s.surfaceContainerHighest)
+            val s = f.s
+            val d = f.chart
+            val surfaces = listOf(
+                "surface" to s.surface,
+                "background" to s.background,
+                "surfaceContainerHighest" to s.surfaceContainerHighest
+            )
             surfaces.mapNotNull { (n, fl) -> k(d.muted, fl).takeIf { it < 4.5 }?.let { "${f.name}.gedaempft/$n %.2f".format(it) } } +
                 listOf("linie" to d.line, "neu" to d.new, "gebraucht" to d.used).mapNotNull { (n, c) ->
-                    k(c, s.surface).takeIf { it < Contrast.FRAME }?.let { "${f.name}.$n/surface %.2f".format(it) } }
+                    k(c, s.surface).takeIf { it < Contrast.FRAME }?.let { "${f.name}.$n/surface %.2f".format(it) }
+                }
         }
         assertTrue("chart text or line too weak: $error", error.isEmpty())
     }
@@ -85,10 +90,15 @@ class TextContrastTest {
     /** Text on surface, the way Material3 pairs the roles; plus text in main, error and profit color. */
     private fun textPairs(f: Version): Map<String, Pair<Color, Color>> {
         val s = f.s
-        val surfaces = mapOf("surface" to s.surface, "background" to s.background,
-            "surfaceVariant" to s.surfaceVariant, "surfaceContainerLow" to s.surfaceContainerLow,
-            "surfaceContainer" to s.surfaceContainer, "surfaceContainerHigh" to s.surfaceContainerHigh,
-            "surfaceContainerHighest" to s.surfaceContainerHighest)
+        val surfaces = mapOf(
+            "surface" to s.surface,
+            "background" to s.background,
+            "surfaceVariant" to s.surfaceVariant,
+            "surfaceContainerLow" to s.surfaceContainerLow,
+            "surfaceContainer" to s.surfaceContainer,
+            "surfaceContainerHigh" to s.surfaceContainerHigh,
+            "surfaceContainerHighest" to s.surfaceContainerHighest
+        )
         val pairs = mutableMapOf<String, Pair<Color, Color>>()
         for ((n, fl) in surfaces) {
             pairs["onSurface/$n"] = s.onSurface to fl
@@ -126,8 +136,12 @@ class TextContrastTest {
     fun `bars and value tiles carry readable text`() {
         val error = versions.flatMap { f ->
             val a = accent(f)
-            listOf("leiste" to (a.onBar to a.bar), "detailBar" to (a.onDetailBar to a.detailBar),
-                "markt" to (a.onMarket to a.market), "kauf" to (a.onPurchase to a.purchase))
+            listOf(
+                "leiste" to (a.onBar to a.bar),
+                "detailBar" to (a.onDetailBar to a.detailBar),
+                "markt" to (a.onMarket to a.market),
+                "kauf" to (a.onPurchase to a.purchase)
+            )
                 .mapNotNull { (n, p) -> k(p.first, p.second).takeIf { it < 4.5 }?.let { "${f.name}.$n %.2f".format(it) } }
         }
         assertTrue("below 4.5:1: $error", error.isEmpty())
@@ -153,7 +167,8 @@ class TextContrastTest {
     fun `the market value tile is more prominent than the purchase price tile`() {
         val error = versions.mapNotNull { f ->
             val a = accent(f)
-            val market = k(a.market, f.s.surface); val purchase = k(a.purchase, f.s.surface)
+            val market = k(a.market, f.s.surface)
+            val purchase = k(a.purchase, f.s.surface)
             if (market < purchase * 1.2) "${f.name} %.2f gegen %.2f".format(market, purchase) else null
         }
         assertTrue("purchase price tile stronger than the market value: $error", error.isEmpty())
@@ -174,8 +189,10 @@ class TextContrastTest {
             val r = tabColors(f.s)
             listOf("leiste" to r.bar, "seitenleiste" to f.s.surface).mapNotNull { (n, fl) ->
                 k(r.display, fl).takeIf { it < Contrast.FRAME }?.let { "${f.name}.anzeige/$n %.2f".format(it) }
-            } + listOf("onDisplay" to (r.onDisplay to r.display), "gewaehlt" to (r.chosen to r.bar),
-                "ungewaehlt" to (r.unselected to r.bar)).mapNotNull { (n, p) ->
+            } + listOf(
+                "onDisplay" to (r.onDisplay to r.display), "gewaehlt" to (r.chosen to r.bar),
+                "ungewaehlt" to (r.unselected to r.bar)
+            ).mapNotNull { (n, p) ->
                 k(p.first, p.second).takeIf { it < 4.5 }?.let { "${f.name}.$n %.2f".format(it) }
             }
         }
@@ -187,7 +204,12 @@ class TextContrastTest {
     fun `warning color is visible as a graphic on every surface`() {
         val error = versions.flatMap { f ->
             listOf("surface" to f.s.surface, "background" to f.s.background, "surfaceContainer" to f.s.surfaceContainer)
-                .mapNotNull { (n, fl) -> k(f.status.warning, fl).takeIf { it < Contrast.FRAME }?.let { "${f.name}.warnung/$n %.2f".format(it) } }
+                .mapNotNull { (n, fl) ->
+                    k(
+                    f.status.warning,
+                    fl
+                ).takeIf { it < Contrast.FRAME }?.let { "${f.name}.warnung/$n %.2f".format(it) }
+                }
         }
         assertTrue("below 3:1: $error", error.isEmpty())
     }
@@ -196,8 +218,13 @@ class TextContrastTest {
     fun `borders of controls reach 3 to 1`() {
         val error = versions.flatMap { f ->
             val s = f.s
-            listOf("surface" to s.surface, "background" to s.background, "surfaceVariant" to s.surfaceVariant,
-                "surfaceContainerHighest" to s.surfaceContainerHighest, "primaryContainer" to s.primaryContainer)
+            listOf(
+                "surface" to s.surface,
+                "background" to s.background,
+                "surfaceVariant" to s.surfaceVariant,
+                "surfaceContainerHighest" to s.surfaceContainerHighest,
+                "primaryContainer" to s.primaryContainer
+            )
                 .mapNotNull { (n, fl) -> k(s.outline, fl).takeIf { it < Contrast.FRAME }?.let { "${f.name}.outline/$n %.2f".format(it) } }
         }
         assertTrue("below 3:1: $error", error.isEmpty())
@@ -211,9 +238,14 @@ class TextContrastTest {
     @Test
     fun `error color deviates clearly from the primary color`() {
         val error = versions.mapNotNull { f ->
-            val a = f.s.primary; val b = f.s.error
-            val d = kotlin.math.sqrt(((a.red - b.red) * (a.red - b.red) + (a.green - b.green) * (a.green - b.green) +
-                (a.blue - b.blue) * (a.blue - b.blue)).toDouble())
+            val a = f.s.primary
+            val b = f.s.error
+            val d = kotlin.math.sqrt(
+                (
+                    (a.red - b.red) * (a.red - b.red) + (a.green - b.green) * (a.green - b.green) +
+                (a.blue - b.blue) * (a.blue - b.blue)
+                ).toDouble()
+            )
             if (d < 0.15) "${f.name} %.2f".format(d) else null
         }
         assertTrue("main color too close to the error color: $error", error.isEmpty())

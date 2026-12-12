@@ -35,7 +35,9 @@ import ch.brickinventoryapp.uiinventory.ui.InfoBadge
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun WantedItemRow(
-    w: WantedItemView, serverUrl: String, imageLoader: coil3.ImageLoader,
+    w: WantedItemView,
+    serverUrl: String,
+    imageLoader: coil3.ImageLoader,
     chosen: Boolean,
     onOpen: () -> Unit,
     /** In the grid with neighbors: force equal height. Not on the phone — there a blank line stayed. */
@@ -60,8 +62,10 @@ internal fun WantedItemRow(
         // as a fourth attribute of the set and the slot stood empty.
         val price = w.marketPrice
         Column(Modifier.padding(Spacing.medium), verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-                verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 ProductImage(
                     model = resolveThumbUrl(serverUrl, w.imageLocal, w.imageUrl),
                     contentDescription = null,
@@ -76,14 +80,24 @@ internal fun WantedItemRow(
                     // copy of the core data (migration 0021).
                     // Always room for two lines as in the gallery: in the tablet grid, a
                     // card with a short name would otherwise sit lower than its neighbors.
-                    Text(w.name ?: w.setNumber, fontWeight = FontWeight.SemiBold, minLines = if (multiColumn) 2 else 1, maxLines = 2,
-                        overflow = TextOverflow.Ellipsis)
+                    Text(
+                        w.name ?: w.setNumber,
+                        fontWeight = FontWeight.SemiBold,
+                        minLines = if (multiColumn) 2 else 1,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
                     Text(
                         listOfNotNull(
                             w.setNumber,
                             w.year?.toString(),
-                            stringResource(if (w.condition == Condition.USED) R.string.condition_used
-                                           else R.string.condition_new),
+                            stringResource(
+                                if (w.condition == Condition.USED) {
+                                    R.string.condition_used
+                                } else {
+                                    R.string.condition_new
+                                }
+                            ),
                         ).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -92,13 +106,17 @@ internal fun WantedItemRow(
             }
             // FlowRow: at large font size, the price moves under the badges instead of squeezing them.
             // Minimum badge height, even without content: cards with and without a badge are the same height.
-            FlowRow(if (multiColumn) Modifier.heightIn(min = 32.dp) else Modifier,
+            FlowRow(
+                if (multiColumn) Modifier.heightIn(min = 32.dp) else Modifier,
                     horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
+                    verticalArrangement = Arrangement.spacedBy(Spacing.tiny)
+            ) {
                 w.alarm?.let { a ->
                     InfoBadge(
-                        stringResource(if (a.direction == AlarmDirection.OVER) R.string.wanted_alert_above else R.string.wanted_alert_below,
-                                       fmtMoney(a.threshold, w.currency)),
+                        stringResource(
+                            if (a.direction == AlarmDirection.OVER) R.string.wanted_alert_above else R.string.wanted_alert_below,
+                                       fmtMoney(a.threshold, w.currency)
+                        ),
                         icon = if (a.triggered) Icons.Default.NotificationsActive else Icons.Default.Alarm,
                     )
                 }
@@ -121,8 +139,14 @@ private fun FlowRowScope.PriceSlot(price: Money?, currency: CurrencyCode) {
     if (price != null) {
         Text(fmtMoney(price, currency), fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = centered)
     } else {
-        Text(stringResource(R.string.gallery_card_no_market), style = MaterialTheme.typography.bodySmall,
-             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false, modifier = centered)
+        Text(
+            stringResource(R.string.gallery_card_no_market),
+            style = MaterialTheme.typography.bodySmall,
+             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            softWrap = false,
+            modifier = centered
+        )
     }
 }
 

@@ -78,7 +78,8 @@ public fun ProductImage(
     }
     Box(modifier.then(reason), contentAlignment = Alignment.Center) {
         if (!loaded) ImageFallback(Modifier.matchParentSize(), fallbackSize)
-        if (model != null) key(attempt) {
+        if (model != null) {
+            key(attempt) {
             AsyncImage(
                 model = model,
                 imageLoader = imageLoader,
@@ -94,9 +95,17 @@ public fun ProductImage(
                     // the caller fell back to the full resolution, which the same budget refuses, and
                     // the tile stayed empty until it was scrolled away.
                     val wait = (st as? AsyncImagePainter.State.Error)?.let { throttledFor(it.result.throwable) }
-                    if (wait != null) scope.launch { delay(wait); attempt++ } else onState?.invoke(st)
+                    if (wait != null) {
+                        scope.launch {
+                        delay(wait)
+                    attempt++
+                    }
+                    } else {
+                        onState?.invoke(st)
+                    }
                 },
             )
+        }
         }
     }
 }
@@ -139,7 +148,9 @@ public fun ImageFallback(modifier: Modifier = Modifier, size: Dp = 40.dp) {
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            ImageVector.vectorResource(R.drawable.ic_stat_brick), null, Modifier.size(size),
+            ImageVector.vectorResource(R.drawable.ic_stat_brick),
+            null,
+            Modifier.size(size),
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
         )
     }

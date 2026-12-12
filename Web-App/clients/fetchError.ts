@@ -24,7 +24,7 @@ function asFetchError(e: unknown): FetchError {
       ? e
       : typeof raw.message === 'string' && raw.message
         ? raw.message
-        : 'Unbekannter Abruffehler',
+        : 'unknown fetch error',
   ) as FetchError;
   if (raw.isQuota) f.isQuota = true;
   if (raw.isTransient) f.isTransient = true;

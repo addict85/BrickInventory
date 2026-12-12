@@ -56,10 +56,21 @@ class BarcodeFormTest {
 
     private fun open(): Recorder {
         val actions = Recorder()
-        val state = BarcodeDialogState(AppUiState(currency = CurrencyCode.CHF), ScopeUiState(),
-            BarcodeUiState(result = "75192-1", setName = "Millennium Falcon"), StorageUiState())
+        val state = BarcodeDialogState(
+            AppUiState(currency = CurrencyCode.CHF),
+            ScopeUiState(),
+            BarcodeUiState(result = "75192-1", setName = "Millennium Falcon"),
+            StorageUiState()
+        )
         compose.setContent {
-            BrickInventoryManagerTheme { BarcodeResultDialog(state, actions, coil3.ImageLoader.Builder(ctx).build(), addresses = NetworkAddressRules) }
+            BrickInventoryManagerTheme {
+                BarcodeResultDialog(
+                state,
+                actions,
+                coil3.ImageLoader.Builder(ctx).build(),
+                addresses = NetworkAddressRules
+            )
+            }
         }
         compose.waitForIdle()
         return actions
@@ -70,7 +81,8 @@ class BarcodeFormTest {
         val actions = open()
         val more = compose.onNodeWithContentDescription(ctx.getString(R.string.cd_qty_increase))
         compose.onNodeWithContentDescription(ctx.getString(R.string.cd_qty_decrease)).performClick()
-        more.performClick(); more.performClick()
+        more.performClick()
+        more.performClick()
         compose.onNodeWithText("3", useUnmergedTree = true).assertExists()
         compose.onNodeWithText(ctx.getString(R.string.barcode_add)).performClick()
         compose.waitForIdle()
@@ -80,8 +92,10 @@ class BarcodeFormTest {
     @Test
     fun `the purchase price names the currency and what an empty field means`() {
         open()
-        assertTrue("currency at the purchase price",
-            compose.onAllNodesWithText("CHF", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(
+            "currency at the purchase price",
+            compose.onAllNodesWithText("CHF", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        )
         compose.onNodeWithText(ctx.getString(R.string.common_unit_price_placeholder), useUnmergedTree = true).assertExists()
     }
 }

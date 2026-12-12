@@ -32,6 +32,7 @@ internal class ScanDecider(private val ocrEnabled: Boolean, private val now: () 
     sealed interface Step {
         data class Found(val value: String) : Step
         data class Status(val confirming: Boolean) : Step
+
         /** No barcode: hand the frame to text recognition. */
         data object ReadText : Step
     }
@@ -59,7 +60,12 @@ internal class ScanDecider(private val ocrEnabled: Boolean, private val now: () 
         if (candidate != null) confirm(candidate) else Step.Status(confirming = false)
 
     private fun confirm(value: String): Step {
-        if (value == lastValue) confirmCount++ else { lastValue = value; confirmCount = 1 }
+        if (value == lastValue) {
+            confirmCount++
+        } else {
+            lastValue = value
+        confirmCount = 1
+        }
         return if (confirmCount >= CONFIRM_NEEDED) Step.Found(value) else Step.Status(confirming = true)
     }
 
@@ -127,9 +133,15 @@ internal fun rememberBarcodeAnalyzer(
         imageAnalyse(1920, 1080)
             .also { analysis ->
                 analysis.setAnalyzer(executor) { imageProxy ->
-                    if (frozen) { imageProxy.close(); return@setAnalyzer }
+                    if (frozen) {
+                        imageProxy.close()
+                    return@setAnalyzer
+                    }
                     val mediaImage = imageProxy.image
-                    if (mediaImage == null) { imageProxy.close(); return@setAnalyzer }
+                    if (mediaImage == null) {
+                        imageProxy.close()
+                    return@setAnalyzer
+                    }
                     val image = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
                     barcodeScanner.process(image)
                         .addOnSuccessListener { barcodes ->
@@ -146,7 +158,10 @@ internal fun rememberBarcodeAnalyzer(
                                 .addOnFailureListener { callbacks.onStatus(ScanStatus.Aim) }
                                 .addOnCompleteListener { imageProxy.close() }
                         }
-                        .addOnFailureListener { callbacks.onStatus(ScanStatus.Failed); imageProxy.close() }
+                        .addOnFailureListener {
+                            callbacks.onStatus(ScanStatus.Failed)
+                        imageProxy.close()
+                        }
                     // No addOnCompleteListener: on the barcode task it fired as soon as it
                     // reported "no barcode" and closed the frame that text recognition was
                     // only just starting on — silently, with no result. That's why every exit closes the image buffer

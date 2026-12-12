@@ -36,8 +36,11 @@ internal class PriceAlarmInput(
         job = scope.launch {
             delay(rest)
             val threshold = AlarmInput.number(raw)
-            val r = if (threshold == null) alerts.deletePriceAlert(setNumber, condition)
-                    else alerts.setPriceAlarm(setNumber, direction, threshold, condition)
+            val r = if (threshold == null) {
+                alerts.deletePriceAlert(setNumber, condition)
+            } else {
+                alerts.setPriceAlarm(setNumber, direction, threshold, condition)
+            }
             when (r) {
                 is Outcome.Success -> saved(setNumber)
                 is Outcome.Failure -> report(describe(r))

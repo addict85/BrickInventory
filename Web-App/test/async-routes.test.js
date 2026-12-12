@@ -2,7 +2,7 @@
  * An async handler that throws becomes a 500 — without its own wrapper.
  *
  * Counter-check (measured on 27.10.): a handler that never answers instead of the
- * throwing one → red with “hangs" — so the probe recognizes a hang.
+ * throwing one → red with “a throwing async handler becomes a 500” — so the probe recognizes a hang.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

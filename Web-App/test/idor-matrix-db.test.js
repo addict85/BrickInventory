@@ -270,7 +270,7 @@ test('IDOR: identifiers of another household give 403/404 on every route', {
     assert.deepEqual([...checked].sort(), ['id', 'jobId', 'tokenId']);
     assert.ok(routes.length >= 30, `only ${routes.length} routes with an ID`);
     assert.ok(
-      routes.some(([, p]) => p === '/data/uploads/*pfad'),
+      routes.some(([, p]) => p === '/data/uploads/*path'),
       'the files outside the contract are missing',
     );
   });

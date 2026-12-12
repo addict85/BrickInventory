@@ -52,17 +52,25 @@ public fun FilterSheetFrame(
 ) {
     // Fully open right away: half-open, with large text, showed only the title and the first section,
     // and whoever looked for „Reset" had to drag it open first.
-    ModalBottomSheet(onDismissRequest = onClose,
+    ModalBottomSheet(
+        onDismissRequest = onClose,
         sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))) {
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+        )
+    ) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
                 .padding(horizontal = Spacing.large).padding(bottom = Spacing.veryLarge),
             verticalArrangement = Arrangement.spacedBy(Spacing.large),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.filter_title), Modifier.weight(1f).semantics { heading() },
-                    fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.filter_title),
+                    Modifier.weight(1f).semantics { heading() },
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium
+                )
                 if (resetOn != null) {
                     TextButton(onClick = resetOn) { Text(stringResource(R.string.filter_reset)) }
                 }
@@ -119,16 +127,24 @@ public fun AccountFilterSection(members: List<MemberView>, current: String, onSe
  * like an error.
  */
 @Composable
-public fun LocationFilterSection(locations: List<LocationView>, current: String, onSelect: (String) -> Unit,
-                            afterShare: Boolean = false) {
+public fun LocationFilterSection(
+    locations: List<LocationView>,
+    current: String,
+    onSelect: (String) -> Unit,
+                            afterShare: Boolean = false
+) {
     if (locations.isEmpty()) return
     val value = if (locations.any { it.location == current }) current else ""
     FilterSection(stringResource(R.string.detail_storage)) {
         FilterChoice(stringResource(R.string.filter_storage_all), value.isBlank()) { if (value.isNotBlank()) onSelect("") }
         locations.forEach { o ->
             val number = if (afterShare) o.parts else o.sets
-            val text = pluralStringResource(if (afterShare) R.plurals.filter_storage_location_parts else R.plurals.filter_storage_location_sets,
-                number, o.location, number)
+            val text = pluralStringResource(
+                if (afterShare) R.plurals.filter_storage_location_parts else R.plurals.filter_storage_location_sets,
+                number,
+                o.location,
+                number
+            )
             FilterChoice(text, o.location == value) { if (o.location != value) onSelect(o.location) }
         }
     }

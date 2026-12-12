@@ -94,7 +94,9 @@ class SparsePagerTest {
     @Test
     fun `a failed first page is the list error, and again fetches it anew`() = runTest {
         var broken = true
-        val p = SparsePager<String, String>(0) { _, _ -> if (broken) Outcome.Failure.Server(503) else Outcome.Success(Page(listOf("x"), 1)) }
+        val p = SparsePager<String, String>(
+            0
+        ) { _, _ -> if (broken) Outcome.Failure.Server(503) else Outcome.Success(Page(listOf("x"), 1)) }
         val again = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
         val seen = MutableStateFlow(Paged<String>())
         backgroundScope.launch { p.pages(MutableStateFlow("a"), again).collect { seen.value = it } }
@@ -110,7 +112,12 @@ class SparsePagerTest {
     fun `a page flung past is cancelled, the pages of the new window load`() = runTest {
         val cancelled = mutableListOf<Int>()
         val slow = SparsePager<String, String>(restMs = 0) { _, page ->
-            if (page > 1) try { delay(10_000) } catch (e: kotlinx.coroutines.CancellationException) { cancelled += page; throw e }
+            if (page > 1) {
+                try { delay(10_000) } catch (e: kotlinx.coroutines.CancellationException) {
+                cancelled += page
+            throw e
+            }
+            }
             Outcome.Success(Page(listOf("p$page"), 1_000))
         }
         val seen = MutableStateFlow(Paged<String>())

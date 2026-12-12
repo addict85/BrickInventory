@@ -6,7 +6,7 @@
  * Counter-checks (measured 06.12.2026, each alone):
  *   A  take_over() call for datenschluessel deleted → red: “an old datenschluessel is
  *      renamed …” (no data-key) and “two different keys …” (exit 0)
- *   B  `cmp -s` in take_over() replaced by `true` → red: “two different keys stop …”
+ *   B  `cmp -s` in take_over() replaced by `true` → red: “two different keys under the old and the new name stop the start”
  *      (exit 0, the old name removed)
  *   C  the branch for a mount at /app/schluessel only deleted → red: “an own compose file
  *      …” and “a rotation in the old folder …” (the script looks in the missing ./keys)

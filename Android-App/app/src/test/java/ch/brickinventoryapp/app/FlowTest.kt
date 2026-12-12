@@ -127,7 +127,8 @@ class FlowTest {
         // The stepper as on the set page: twice plus, once minus below 1 has no effect.
         val more = compose.onNodeWithContentDescription(ctx.getString(R.string.cd_qty_increase))
         compose.onNodeWithContentDescription(ctx.getString(R.string.cd_qty_decrease)).performClick()
-        more.performClick(); more.performClick()
+        more.performClick()
+        more.performClick()
         compose.onNode(hasText(ctx.getString(R.string.gallery_add)) and hasClickAction()).performClick()
         assertEquals("75192" to 3, recorded)
     }
@@ -180,15 +181,24 @@ class FlowTest {
         w.paths.responses["/api/v2/sets/75192-1"] =
             """{"success":true,"quantity":3,"set":{"set_number":"75192-1","name":"Millennium Falcon","quantity":2}}"""
         show {
-            SetDetailRoute(setNumber = Examples.SET, vm = vm, serverUrl = "",
-                imageLoader = coil3.ImageLoader.Builder(ctx).build(), onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
+            SetDetailRoute(
+                setNumber = Examples.SET,
+                vm = vm,
+                serverUrl = "",
+                imageLoader = coil3.ImageLoader.Builder(ctx).build(),
+                onBack = {},
+                onDelete = {},
+                addresses = NetworkAddressRules
+            )
         }
         compose.waitUntil(10_000) { vm.setDetailState.value.setDetail != null }
         // The quantity stands below value tiles and market price; on the small
         // Robolectric screen (320 × 470 dp) it is only there after scrolling.
         val plus = androidx.compose.ui.test.hasContentDescription(ctx.getString(R.string.cd_qty_increase))
-        compose.onNode(androidx.compose.ui.test.hasScrollToNodeAction() and
-            SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+        compose.onNode(
+            androidx.compose.ui.test.hasScrollToNodeAction() and
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+        )
             .performScrollToNode(plus)
         compose.onNode(plus).performClick()
         compose.waitUntil(10_000) { w.paths.requestsTo("PUT /api/v2/sets/75192-1").isNotEmpty() }
@@ -203,9 +213,16 @@ class FlowTest {
         var undo by mutableStateOf(true)
         val deleted = mutableListOf<String>()
         show {
-            SetDetailRoute(setNumber = Examples.SET, vm = vm, serverUrl = "",
-                imageLoader = coil3.ImageLoader.Builder(ctx).build(), onBack = {}, onDelete = { deleted += it },
-                undoPossible = undo, addresses = NetworkAddressRules)
+            SetDetailRoute(
+                setNumber = Examples.SET,
+                vm = vm,
+                serverUrl = "",
+                imageLoader = coil3.ImageLoader.Builder(ctx).build(),
+                onBack = {},
+                onDelete = { deleted += it },
+                undoPossible = undo,
+                addresses = NetworkAddressRules
+            )
         }
         compose.waitUntil(10_000) { vm.setDetailState.value.setDetail != null }
         val name = vm.setDetailState.value.setDetail?.name ?: Examples.SET
@@ -224,8 +241,13 @@ class FlowTest {
     }
 
     /** The state of the voucher card; the tests of the confirmation change it. */
-    private var uiState by mutableStateOf(VoucherUiState(vouchers = listOf(
-        testVoucher(id = 7, number = "6061 2345 6789", pin = "4711", amount = 50.0, currency = CurrencyCode("CHF")).asView())))
+    private var uiState by mutableStateOf(
+        VoucherUiState(
+            vouchers = listOf(
+        testVoucher(id = 7, number = "6061 2345 6789", pin = "4711", amount = 50.0, currency = CurrencyCode("CHF")).asView()
+    )
+        )
+    )
 
     /** The Android level the page chooses by; Robolectric itself runs against API 35. */
     private var level by mutableStateOf(Build.VERSION.SDK_INT)

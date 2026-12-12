@@ -29,7 +29,8 @@ inline fun <reified T> decodeCompleted(text: String): T = decodeCompleted(serial
 @OptIn(ExperimentalSerializationApi::class)
 fun completed(element: JsonElement, d: SerialDescriptor): JsonElement = when {
     d.isInline -> completed(element, d.getElementDescriptor(0))
-    element is JsonObject && d.kind == StructureKind.CLASS -> JsonObject(buildMap {
+    element is JsonObject && d.kind == StructureKind.CLASS -> JsonObject(
+        buildMap {
         for (i in 0 until d.elementsCount) {
             val name = d.getElementName(i)
             val value = element[name]
@@ -39,7 +40,8 @@ fun completed(element: JsonElement, d: SerialDescriptor): JsonElement = when {
             }
         }
         for ((name, value) in element) if (name !in this) put(name, value)
-    })
+    }
+    )
     element is JsonArray && d.kind == StructureKind.LIST -> JsonArray(element.map { completed(it, d.getElementDescriptor(0)) })
     element is JsonObject && d.kind == StructureKind.MAP ->
         JsonObject(element.mapValues { (_, v) -> completed(v, d.getElementDescriptor(1)) })

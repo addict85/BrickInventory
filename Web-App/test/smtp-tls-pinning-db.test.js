@@ -162,41 +162,41 @@ test('SMTP over TLS only with a verified certificate', { concurrency: 1, timeout
       beforeNumber = server.post.length;
     const r = await mailer.sendMail({ to: 'ziel@example.org', subject: mailSubject, text: 'Hallo' });
     const delivered = server.post.length > beforeNumber && server.post.at(-1).includes(mailSubject);
-    return { delivered, error: r.error ?? null };
+    return { delivered, error: r.success ? null : r.code, reason: r.success ? null : (r.vars?.reason ?? null) };
   };
 
   await t.test('without PEM nothing is delivered, not even with the legacy setting', async () => {
     await put({ smtp_port: a.port, smtp_insecure_tls: '1' });
     const r = await send(a);
     assert.equal(r.delivered, false);
-    assert.match(r.error, /Zertifikat \(PEM\) oder seinen SHA-256-Fingerabdruck/);
+    assert.equal(r.error, 'smtp_certificate');
     assert.equal(await mailer.reportSmtpLegacySetting(), true);
     assert.equal((await mailer.testSmtp()).code, 'smtp_certificate');
   });
 
   await t.test('with PEM it is delivered, with the right fingerprint too', async () => {
     await put({ smtp_port: a.port, smtp_tls_ca: right.pem });
-    assert.deepEqual(await send(a), { delivered: true, error: null });
+    assert.deepEqual(await send(a), { delivered: true, error: null, reason: null });
     await put({
       smtp_port: a.port,
       smtp_tls_ca: right.pem,
       smtp_tls_fingerprint: right.fp.replace(/:/g, '').toLowerCase(),
     });
-    assert.deepEqual(await send(a), { delivered: true, error: null });
+    assert.deepEqual(await send(a), { delivered: true, error: null, reason: null });
   });
 
   await t.test('a wrong fingerprint aborts', async () => {
     await put({ smtp_port: a.port, smtp_tls_ca: right.pem, smtp_tls_fingerprint: foreign.fp });
     const r = await send(a);
     assert.equal(r.delivered, false);
-    assert.match(r.error, /Fingerabdruck/);
+    assert.deepEqual([r.error, /fingerprint/.test(r.reason)], ['smtp_certificate', true]);
   });
 
   await t.test('without a fingerprint the hostname applies, with it exactly the certificate', async () => {
     await put({ smtp_port: b.port, smtp_tls_ca: foreign.pem });
     assert.equal((await send(b)).delivered, false);
     await put({ smtp_port: b.port, smtp_tls_ca: foreign.pem, smtp_tls_fingerprint: foreign.fp });
-    assert.deepEqual(await send(b), { delivered: true, error: null });
+    assert.deepEqual(await send(b), { delivered: true, error: null, reason: null });
   });
 
   await t.test('the form only takes readable values and clears the legacy setting', async () => {
@@ -222,6 +222,6 @@ test('SMTP over TLS only with a verified certificate', { concurrency: 1, timeout
     assert.equal(saved.smtp_tls_fingerprint, right.fp);
     assert.equal(saved.smtp_insecure_tls, undefined);
     assert.equal(await mailer.reportSmtpLegacySetting(), false);
-    assert.deepEqual(await send(a), { delivered: true, error: null });
+    assert.deepEqual(await send(a), { delivered: true, error: null, reason: null });
   });
 });

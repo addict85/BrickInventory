@@ -39,7 +39,9 @@ import java.time.Instant
  */
 class FinanceNumbersTest {
 
-    private val valuationLoad = decodeCompleted(ValuationResponse.serializer(), """{
+    private val valuationLoad = decodeCompleted(
+        ValuationResponse.serializer(),
+        """{
         "success": true, "currency": "CHF", "cache_ttl_hours": 12, "foreign_currency_purchases": 1,
         "totals": {"min": "0.10", "avg": "0.10", "max": "0.10", "qty_avg": "0.10"},
         "sets": [
@@ -52,7 +54,8 @@ class FinanceNumbersTest {
               "value_total": 240.67, "pnl_pct": "-50.0", "pnl_percent": 20.3}]},
           {"set_number": "75192-1", "quantity": 1, "total_avg": "999.99", "value_total": 812.5,
            "purchase_price": 700.0, "pnl_percent": 16.1, "acquisitions": []}
-        ]}""").asView()
+        ]}"""
+    ).asView()
 
     @Test
     fun `every acquisition shows its own value and its P&L as a number`() {
@@ -67,15 +70,21 @@ class FinanceNumbersTest {
 
     @Test
     fun `parts and figures read the same number fields`() {
-        val parts = decodeCompleted(PartsValuationResponse.serializer(), """{
+        val parts = decodeCompleted(
+            PartsValuationResponse.serializer(),
+            """{
             "success": true, "total_value": "0.20", "foreign_currency_purchases": 2,
             "parts": [{"id": 3, "part_number": "3001", "quantity": 4, "display_value": "999.99",
-                       "value_total": 1.2, "purchase_price": 0.25, "pnl_pct": "-50.0", "pnl_percent": 20.0}]}""").asView()
-        val figures = decodeCompleted(FigsValuationResponse.serializer(), """{
+                       "value_total": 1.2, "purchase_price": 0.25, "pnl_pct": "-50.0", "pnl_percent": 20.0}]}"""
+        ).asView()
+        val figures = decodeCompleted(
+            FigsValuationResponse.serializer(),
+            """{
             "success": true, "total_value": "0.00", "foreign_currency_purchases": 1,
             "figs": [{"id": 5, "fig_number": "sw0001", "display_value": "999.99", "value_total": 30.0,
                       "acquisitions": [{"id": 9, "condition": "U", "quantity": 1, "purchase_price": 20.0,
-                                        "value_total": 30.0, "pnl_percent": 50.0}]}]}""").asView()
+                                        "value_total": 30.0, "pnl_percent": 50.0}]}]}"""
+        ).asView()
         val t = partRows(parts.parts).single().second
         assertEquals(Money.from(1.2), t.value)
         assertEquals(20.0, t.pnlPercent!!, 0.0)
@@ -89,7 +98,9 @@ class FinanceNumbersTest {
 
     @Test
     fun `the overview's numbers arrive unchanged`() {
-        val o = decodeCompleted(FinanceOverviewResponse.serializer(), """{"success": true, "as_of": "2026-11-28T10:00:00.000Z",
+        val o = decodeCompleted(
+            FinanceOverviewResponse.serializer(),
+            """{"success": true, "as_of": "2026-11-28T10:00:00.000Z",
             "currency": "CHF", "prices_oldest_at": "2026-11-26T06:00:00.000Z",
             "cards": {"cost_basis": 1500.0, "market_value": 1712.4, "pnl_amount": 212.4, "pnl_percent": 14.2,
                       "total_paid": 1680.0, "total_market_value": 1719.9, "cost_partial": true, "value_partial": true},
@@ -101,13 +112,27 @@ class FinanceNumbersTest {
                       "points": [{"date": "2026-09-04", "value": 1700.0, "x_frac": 0.0, "y_frac": 0.4}],
                       "x_ticks": [{"date": "2026-10-01", "x_frac": 0.32, "label_kind": "month"}],
                       "y_ticks": [{"value": 1500.0, "frac": 0.0}], "reference_line": {"value": 1500.0, "frac": 0.0},
-                      "change": {"percent": 0.73, "since": "2026-09-04", "from": 1700.0, "to": 1712.4}}}""").asView()
+                      "change": {"percent": 0.73, "since": "2026-09-04", "from": 1700.0, "to": 1712.4}}}"""
+        ).asView()
         val c = o.cards
-        assertEquals(listOf(1500.0, 1712.4, 212.4, 1680.0, 1719.9).map { Money.from(it) },
-            listOf(c.costBasis, c.marketValue, c.pnlAmount, c.totalPaid, c.totalMarketValue))
+        assertEquals(
+            listOf(1500.0, 1712.4, 212.4, 1680.0, 1719.9).map { Money.from(it) },
+            listOf(c.costBasis, c.marketValue, c.pnlAmount, c.totalPaid, c.totalMarketValue)
+        )
         assertEquals(14.2, c.pnlPercent!!, 0.0)
-        assertEquals(listOf(3, 2, 1, 0, 2, 4), o.positions.let {
-            listOf(it.total, it.valued, it.withoutMarketPrice, it.withoutPurchasePrice, it.estimatedPurchasePrices, it.foreignCurrencyPurchases) })
+        assertEquals(
+            listOf(3, 2, 1, 0, 2, 4),
+            o.positions.let {
+            listOf(
+                it.total,
+                it.valued,
+                it.withoutMarketPrice,
+                it.withoutPurchasePrice,
+                it.estimatedPurchasePrices,
+                it.foreignCurrencyPurchases
+            )
+            }
+        )
         assertEquals(Money.from(7.5), o.excluded.withoutPurchasePriceValue)
         assertEquals(Money.from(1712.4), o.priceRange!!.avg)
         assertEquals(true, o.chart.monthly)
@@ -118,14 +143,21 @@ class FinanceNumbersTest {
 
     @Test
     fun `the price history delivers the P&L as a number`() {
-        val h = decodeCompleted(PriceHistoryResponse.serializer(),
-            """{"success": true, "pnl_pct": "-50.0", "pnl_percent": 16.1}""")
+        val h = decodeCompleted(
+            PriceHistoryResponse.serializer(),
+            """{"success": true, "pnl_pct": "-50.0", "pnl_percent": 16.1}"""
+        )
         assertEquals(16.1, h.pnlPercent!!, 0.0)
     }
 
     @Test
     fun `vouchers in two currencies give no sum`() {
-        val chf = listOf(testVoucher(id = 1, amount = 0.1, currency = CurrencyCode.CHF), testVoucher(id = 2, amount = 0.2, currency = CurrencyCode.CHF)).map { it.asView() }
+        val chf = listOf(
+            testVoucher(id = 1, amount = 0.1, currency = CurrencyCode.CHF),
+            testVoucher(id = 2, amount = 0.2, currency = CurrencyCode.CHF)
+        ).map {
+            it.asView()
+        }
         assertEquals(BigDecimal("0.30") to CurrencyCode.CHF, voucherSum(chf))
         assertNull(voucherSum(chf + testVoucher(id = 3, amount = 5.0, currency = CurrencyCode("EUR")).asView()))
         assertNull(voucherSum(emptyList()))
@@ -137,9 +169,12 @@ class FinanceNumbersTest {
      */
     @Test
     fun `the purchase total is the server's, not unit times quantity`() {
-        val v = decodeCompleted(ValuationResponse.serializer(), """{"success": true, "currency": "CHF",
+        val v = decodeCompleted(
+            ValuationResponse.serializer(),
+            """{"success": true, "currency": "CHF",
             "sets": [{"set_number": "10294-1", "quantity": 2, "value_total": 899.9, "purchase_price": 50.0,
-                      "purchase_total": 100.01, "acquisitions": []}]}""").asView()
+                      "purchase_total": 100.01, "acquisitions": []}]}"""
+        ).asView()
         assertEquals(Money.from(100.01), setRows(v.sets).single().second.purchaseTotal)
         assertNull(setRows(v.sets.map { it.copy(purchaseTotal = null) }).single().second.purchaseTotal)
     }

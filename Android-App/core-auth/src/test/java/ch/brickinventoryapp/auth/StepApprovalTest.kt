@@ -52,7 +52,9 @@ class StepApprovalTest {
             releases += challenge
             val c = this.challenge as StepResponse.Challenge
             val matches = Signature.getInstance(StepApproval.SIGNATURE_SCHEME).run {
-                initVerify(key); update(c.message.toByteArray(Charsets.UTF_8)); verify(signature)
+                initVerify(key)
+                update(c.message.toByteArray(Charsets.UTF_8))
+                verify(signature)
             }
             return if (matches && challenge == c.challenge) StepResponse.Free else StepResponse.Rejected("abgelehnt")
         }
@@ -105,7 +107,10 @@ class StepApprovalTest {
     fun `without a key at the server the app does not ask for the lock at all`() = runBlocking {
         val server = Server(device.public, StepResponse.Rejected("Bitte neu anmelden."))
         var asked = 0
-        val a = StepFlow(server, approval).confirm(StepAction.ADMIN) { asked++; signature(device.private) }
+        val a = StepFlow(server, approval).confirm(StepAction.ADMIN) {
+            asked++
+        signature(device.private)
+        }
         assertEquals(StepFlow.Verdict.Rejected("Bitte neu anmelden."), a)
         assertEquals(0, asked)
     }
@@ -113,10 +118,14 @@ class StepApprovalTest {
     @Test
     fun `without a key at the server the voucher stays with the check on the device`() = runBlocking {
         val server = Server(device.public, StepResponse.NoKey("Bitte neu anmelden."))
-        assertEquals(StepFlow.Verdict.Next,
-            StepFlow(server, approval).confirm(StepAction.VOUCHER) { signature(device.private) })
-        assertEquals(StepFlow.Verdict.Cancelled,
-            StepFlow(server, approval).confirm(StepAction.VOUCHER) { null })
+        assertEquals(
+            StepFlow.Verdict.Next,
+            StepFlow(server, approval).confirm(StepAction.VOUCHER) { signature(device.private) }
+        )
+        assertEquals(
+            StepFlow.Verdict.Cancelled,
+            StepFlow(server, approval).confirm(StepAction.VOUCHER) { null }
+        )
         assertEquals(emptyList<String>(), server.releases)
     }
 
@@ -125,7 +134,10 @@ class StepApprovalTest {
         val server = Server(device.public, StepResponse.NoKey("Bitte neu anmelden."))
         var asked = 0
         for (action in listOf(StepAction.ADMIN, StepAction.SECOND_FACTOR)) {
-            val a = StepFlow(server, approval).confirm(action) { asked++; signature(device.private) }
+            val a = StepFlow(server, approval).confirm(action) {
+                asked++
+            signature(device.private)
+            }
             assertEquals(StepFlow.Verdict.Rejected("Bitte neu anmelden."), a)
         }
         assertEquals(0, asked)
@@ -135,10 +147,29 @@ class StepApprovalTest {
     fun `without a key in the keystore only the voucher goes on, after the lock`() = runBlocking {
         val flow = StepFlow(Server(device.public, open), approval)
         var asked = 0
-        assertEquals(StepFlow.Verdict.Next, flow.confirmWithoutKey(StepAction.VOUCHER) { asked++; true })
-        assertEquals(StepFlow.Verdict.Cancelled, flow.confirmWithoutKey(StepAction.VOUCHER) { asked++; false })
+        assertEquals(
+            StepFlow.Verdict.Next,
+            flow.confirmWithoutKey(StepAction.VOUCHER) {
+            asked++
+        true
+        }
+        )
+        assertEquals(
+            StepFlow.Verdict.Cancelled,
+            flow.confirmWithoutKey(StepAction.VOUCHER) {
+            asked++
+        false
+        }
+        )
         for (action in listOf(StepAction.ADMIN, StepAction.SECOND_FACTOR, StepAction.LOCAL)) {
-            assertEquals(action.name, StepFlow.Verdict.NoKey, flow.confirmWithoutKey(action) { asked++; true })
+            assertEquals(
+                action.name,
+                StepFlow.Verdict.NoKey,
+                flow.confirmWithoutKey(action) {
+                asked++
+            true
+            }
+            )
         }
         assertEquals(2, asked)
     }
@@ -146,10 +177,14 @@ class StepApprovalTest {
     @Test
     fun `a step without an action at the server stays with the check on the device`() = runBlocking {
         val server = Server(device.public, StepResponse.NotBound)
-        assertEquals(StepFlow.Verdict.Next,
-            StepFlow(server, approval).confirm(StepAction.LOCAL) { signature(device.private) })
-        assertEquals(StepFlow.Verdict.Cancelled,
-            StepFlow(server, approval).confirm(StepAction.LOCAL) { signature(pair().private) })
+        assertEquals(
+            StepFlow.Verdict.Next,
+            StepFlow(server, approval).confirm(StepAction.LOCAL) { signature(device.private) }
+        )
+        assertEquals(
+            StepFlow.Verdict.Cancelled,
+            StepFlow(server, approval).confirm(StepAction.LOCAL) { signature(pair().private) }
+        )
         assertEquals(emptyList<String>(), server.releases)
     }
 }

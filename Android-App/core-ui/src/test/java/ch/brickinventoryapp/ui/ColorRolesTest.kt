@@ -68,8 +68,11 @@ class ColorRolesTest {
             val d = f.name
             val s = f.schema
             val success = f.success
-            for ((name, surface) in listOf("surface" to s.surface, "surfaceContainer" to s.surfaceContainer,
-                                           "background" to s.background)) {
+            for ((name, surface) in listOf(
+                "surface" to s.surface,
+                "surfaceContainer" to s.surfaceContainer,
+                                           "background" to s.background
+            )) {
                 val k = Contrast.ratio(success, surface.toArgb())
                 if (k < 4.5) error += "$d.$name %.2f".format(k)
             }
@@ -98,9 +101,13 @@ class ColorRolesTest {
             val d = f.name
             val s = f.schema
             val frame = s.outline.toArgb()
-            val surfaces = mapOf("surface" to s.surface, "background" to s.background,
-                "surfaceVariant" to s.surfaceVariant, "surfaceContainerHigh" to s.surfaceContainerHigh,
-                "surfaceContainerHighest" to s.surfaceContainerHighest)
+            val surfaces = mapOf(
+                "surface" to s.surface,
+                "background" to s.background,
+                "surfaceVariant" to s.surfaceVariant,
+                "surfaceContainerHigh" to s.surfaceContainerHigh,
+                "surfaceContainerHighest" to s.surfaceContainerHighest
+            )
             for ((name, surface) in surfaces) {
                 val k = Contrast.ratio(frame, surface.toArgb())
                 if (k < Contrast.FRAME) error += "$d.outline/$name " + "%.2f".format(k)
@@ -137,11 +144,19 @@ class ColorRolesTest {
         for (f in versions) {
             val d = f.name
             val s = f.schema
-            val levels = listOf(s.surface, s.surfaceContainerLow, s.surfaceContainer,
-                s.surfaceContainerHigh, s.surfaceContainerHighest).map { it.luminance() }
+            val levels = listOf(
+                s.surface,
+                s.surfaceContainerLow,
+                s.surfaceContainer,
+                s.surfaceContainerHigh,
+                s.surfaceContainerHighest
+            ).map { it.luminance() }
             // In the light every step gets darker, in the dark lighter.
-            val correct = if (f.dark) levels.zipWithNext().all { (a, b) -> b > a }
-                          else levels.zipWithNext().all { (a, b) -> b < a }
+            val correct = if (f.dark) {
+                levels.zipWithNext().all { (a, b) -> b > a }
+            } else {
+                levels.zipWithNext().all { (a, b) -> b < a }
+            }
             assertTrue("$d: brightness of the levels $levels", correct)
         }
     }

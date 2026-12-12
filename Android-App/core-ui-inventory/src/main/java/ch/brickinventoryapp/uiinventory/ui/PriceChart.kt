@@ -49,15 +49,20 @@ public fun PriceChart(chart: PriceChartView, currency: CurrencyCode) {
     // Low and high across BOTH series — the same scale. No „Current“: the current
     // price is already shown above by each card, it would otherwise stand there three times.
     val allValues = lines.flatMap { it.points }.map { it.value }
-    val deepHigh = stringResource(R.string.price_chart_low_high,
+    val deepHigh = stringResource(
+        R.string.price_chart_low_high,
         fmtMoney(allValues.min(), currency),
-        fmtMoney(allValues.max(), currency))
+        fmtMoney(allValues.max(), currency)
+    )
     // Below three data points a line makes no statement: two points without an axis
     // read like a trend. Then low and high and a sentence why there's no chart.
     if (lines.maxOf { it.points.size } < MIN_POINTS_HISTORY) {
         Text(deepHigh, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-        Text(stringResource(R.string.price_chart_too_few), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            stringResource(R.string.price_chart_too_few),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         return
     }
     val look = ChartLook(LocalChartColors.current, stringResource(R.string.condition_new), stringResource(R.string.condition_used))
@@ -70,12 +75,16 @@ public fun PriceChart(chart: PriceChartView, currency: CurrencyCode) {
             Modifier.fillMaxWidth().padding(top = Spacing.hairline),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(PriceChartMath.formatDay(first),
+            Text(
+                PriceChartMath.formatDay(first),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(PriceChartMath.formatDay(last),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                PriceChartMath.formatDay(last),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -99,22 +108,34 @@ private fun PriceChartLegend(deepHigh: String, lines: List<ChartLine>, look: Cha
         horizontalArrangement = Arrangement.spacedBy(Spacing.large),
         verticalArrangement = Arrangement.spacedBy(Spacing.tiny),
     ) {
-        Text(deepHigh, style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            deepHigh,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         lines.forEach { line ->
-            Row(verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.tiny)
+            ) {
                 // The same pattern as the line: dashed or solid, with its end mark.
                 Canvas(Modifier.size(width = 28.dp, height = 10.dp)) {
                     val style = linesStyle(line.condition)
                     val middle = Offset(size.width - 5.dp.toPx(), size.height / 2)
-                    drawLine(look.colorFor(line.condition), Offset(0f, size.height / 2), middle,
-                        strokeWidth = PRICE_LINE_WIDTH.toPx(), pathEffect = stroke(style))
+                    drawLine(
+                        look.colorFor(line.condition),
+                        Offset(0f, size.height / 2),
+                        middle,
+                        strokeWidth = PRICE_LINE_WIDTH.toPx(),
+                        pathEffect = stroke(style)
+                    )
                     endMarker(look.colorFor(line.condition), style, middle, 3.5.dp.toPx())
                 }
-                Text(look.labelFor(line.condition),
+                Text(
+                    look.labelFor(line.condition),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurface)
+                    color = MaterialTheme.colorScheme.onSurface
+                )
             }
         }
     }
@@ -127,18 +148,33 @@ private fun PriceChartPlot(lines: List<ChartLine>, bounds: ChartBounds, currency
     val surfaceCol = MaterialTheme.colorScheme.surface
     // As in the value chart (PortfolioChart): without a description TalkBack skips the canvas.
     val description = PriceChartMath.summary(lines).map { z ->
-        stringResource(R.string.price_chart_summary, look.labelFor(z.condition), z.of, z.until,
-            fmtAmount(z.begin), fmtAmount(z.end),
-            fmtAmount(z.deep), fmtAmount(z.high))
+        stringResource(
+            R.string.price_chart_summary,
+            look.labelFor(z.condition),
+            z.of,
+            z.until,
+            fmtAmount(z.begin),
+            fmtAmount(z.end),
+            fmtAmount(z.deep),
+            fmtAmount(z.high)
+        )
     }.joinToString("; ")
     val axis = PriceChartMath.yTicks(bounds).reversed()
     Row(Modifier.fillMaxWidth().height(withFontHeight(120.dp))) {
     // The value axis: top, middle, bottom — at the guide lines, rounded to whole amounts.
-    Column(Modifier.fillMaxHeight().padding(end = Spacing.small),
-        verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.End) {
+    Column(
+        Modifier.fillMaxHeight().padding(end = Spacing.small),
+        verticalArrangement = Arrangement.SpaceBetween,
+        horizontalAlignment = Alignment.End
+    ) {
         axis.forEach { v ->
-            Text(fmtMoneyWhole(v, currency), style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false)
+            Text(
+                fmtMoneyWhole(v, currency),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false
+            )
         }
     }
     val edgeTop = with(LocalDensity.current) {
@@ -161,8 +197,12 @@ private fun PriceChartPlot(lines: List<ChartLine>, bounds: ChartBounds, currency
         }
 
         lines.forEach { line ->
-            priceLine(line.points.map { Offset(px(it.day), py(it.value)) }, look.colorFor(line.condition),
-                linesStyle(line.condition), surfaceCol)
+            priceLine(
+                line.points.map { Offset(px(it.day), py(it.value)) },
+                look.colorFor(line.condition),
+                linesStyle(line.condition),
+                surfaceCol
+            )
         }
     }
     }
@@ -184,8 +224,12 @@ private fun DrawScope.priceLine(pts: List<Offset>, color: Color, style: LinesSty
         lineTo(pts.last().x, h)
         close()
     }
-    drawPath(fill, brush = Brush.verticalGradient(
-        listOf(color.copy(alpha = 0.16f), color.copy(alpha = 0f))))
+    drawPath(
+        fill,
+        brush = Brush.verticalGradient(
+        listOf(color.copy(alpha = 0.16f), color.copy(alpha = 0f))
+        )
+    )
 
     val path = Path().apply {
         moveTo(pts.first().x, pts.first().y)
@@ -198,6 +242,7 @@ private fun DrawScope.priceLine(pts: List<Offset>, color: Color, style: LinesSty
     endMarker(surfaceCol, style, pts.last(), 4.dp.toPx())
     endMarker(color, style, pts.last(), 2.5.dp.toPx())
 }
+
 /** From this many data points in a series onward, PriceChart shows a line. */
 internal const val MIN_POINTS_HISTORY = 3
 
@@ -207,15 +252,21 @@ internal const val MIN_POINTS_HISTORY = 3
  */
 internal data class LinesStyle(val dashed: Boolean, val angular: Boolean)
 
-internal fun linesStyle(condition: Condition): LinesStyle = if (condition == Condition.USED) LinesStyle(dashed = true, angular = true)
-    else LinesStyle(dashed = false, angular = false)
+internal fun linesStyle(condition: Condition): LinesStyle = if (condition == Condition.USED) {
+    LinesStyle(dashed = true, angular = true)
+} else {
+    LinesStyle(dashed = false, angular = false)
+}
 
 internal fun DrawScope.stroke(style: LinesStyle): PathEffect? =
     if (style.dashed) PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())) else null
 
 private fun DrawScope.endMarker(color: Color, style: LinesStyle, middle: Offset, radius: Float) {
-    if (style.angular) drawRect(color, Offset(middle.x - radius, middle.y - radius), Size(radius * 2, radius * 2))
-    else drawCircle(color, radius = radius, center = middle)
+    if (style.angular) {
+        drawRect(color, Offset(middle.x - radius, middle.y - radius), Size(radius * 2, radius * 2))
+    } else {
+        drawCircle(color, radius = radius, center = middle)
+    }
 }
 
 /** The chart grows with the text size, so the axis numbers don't run into each other. */

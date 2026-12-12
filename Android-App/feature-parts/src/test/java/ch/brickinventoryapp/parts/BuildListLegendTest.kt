@@ -37,27 +37,65 @@ class BuildListLegendTest {
 
     private fun text(id: Int, vararg a: Any) = compose.activity.getString(id, *a)
 
-    private val brick = PlPart(partNumber = "3001", partName = "Brick 2 x 4", colorName = "Red", colorHex = "C91A09",
-        colorId = 4, quantity = 12, imageUrl = null, present = 8)
-    private val plate = PlPart(partNumber = "3020", partName = "Plate 2 x 4", colorName = "Light Bluish Gray",
-        colorHex = "A0A5A9", colorId = 71, quantity = 30, imageUrl = null, present = 30)
-    private val sticker = PlPart(partNumber = "75192stk01", partName = "Sticker Sheet", colorName = "",
-        colorHex = null, quantity = 1, imageUrl = null, present = 0)
-    private val luke = PlPart(partNumber = "sw0001", partName = "Luke Skywalker", colorName = "", colorHex = null,
-        quantity = 1, imageUrl = null, isFig = true, present = 0)
+    private val brick = PlPart(
+        partNumber = "3001",
+        partName = "Brick 2 x 4",
+        colorName = "Red",
+        colorHex = "C91A09",
+        colorId = 4,
+        quantity = 12,
+        imageUrl = null,
+        present = 8
+    )
+    private val plate = PlPart(
+        partNumber = "3020",
+        partName = "Plate 2 x 4",
+        colorName = "Light Bluish Gray",
+        colorHex = "A0A5A9",
+        colorId = 71,
+        quantity = 30,
+        imageUrl = null,
+        present = 30
+    )
+    private val sticker = PlPart(
+        partNumber = "75192stk01",
+        partName = "Sticker Sheet",
+        colorName = "",
+        colorHex = null,
+        quantity = 1,
+        imageUrl = null,
+        present = 0
+    )
+    private val luke = PlPart(
+        partNumber = "sw0001",
+        partName = "Luke Skywalker",
+        colorName = "",
+        colorHex = null,
+        quantity = 1,
+        imageUrl = null,
+        isFig = true,
+        present = 0
+    )
 
     @Test
     fun `above the list stands the legend, the rows write out their quantities`() {
         compose.setContent {
             BrickInventoryManagerTheme {
-                PartsListScreen(PartListUiState(parts = listOf(brick, plate, luke), generated = true),
-                    serverUrl = "", imageLoader = ImageLoader.Builder(compose.activity).build(), onScanBarcode = {})
+                PartsListScreen(
+                    PartListUiState(parts = listOf(brick, plate, luke), generated = true),
+                    serverUrl = "",
+                    imageLoader = ImageLoader.Builder(compose.activity).build(),
+                    onScanBarcode = {}
+                )
             }
         }
         compose.waitForIdle()
         compose.onNodeWithText(text(R.string.partslist_legend)).fetchSemanticsNode("legend missing")
-        for (t in listOf(text(R.string.partslist_needed, "12"), text(R.string.partslist_present_of, "8", "12"),
-                         text(R.string.partslist_present, "30"))) {
+        for (t in listOf(
+            text(R.string.partslist_needed, "12"),
+            text(R.string.partslist_present_of, "8", "12"),
+                         text(R.string.partslist_present, "30")
+        )) {
             compose.onNodeWithText(t, useUnmergedTree = true).fetchSemanticsNode("„$t“ missing")
         }
         val header = compose.onNodeWithText(text(R.string.detail_minifigs), useUnmergedTree = true)

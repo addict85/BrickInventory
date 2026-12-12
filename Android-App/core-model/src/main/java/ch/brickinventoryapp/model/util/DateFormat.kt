@@ -21,9 +21,14 @@ public fun fmtDatum(iso: String?, locale: Locale, year: DateYear = DateYear.FULL
     val (j, m, t) = parts
     if (j.length != 4 || m.length != 2 || t.length != 2) return null
     if (!(j + m + t).all { it.isDigit() }) return null
-    val jj = when (year) { DateYear.FULL -> j; DateYear.SHORT -> j.takeLast(2); DateYear.WITHOUT -> "" }
-    return if (locale.language != "en") (if (year == DateYear.WITHOUT) "$t.$m." else "$t.$m.$jj")
-    else english(t.toInt(), m.toInt(), jj, us = locale.country == "US")
+    val jj = when (year) { DateYear.FULL -> j
+    DateYear.SHORT -> j.takeLast(2)
+    DateYear.WITHOUT -> "" }
+    return if (locale.language != "en") {
+        (if (year == DateYear.WITHOUT) "$t.$m." else "$t.$m.$jj")
+    } else {
+        english(t.toInt(), m.toInt(), jj, us = locale.country == "US")
+    }
 }
 
 /** English with month names: „01/08/2026“ would mean January 8 to US readers. */

@@ -70,8 +70,10 @@ public fun SectionCard(
     // and buttons on the tablet ended at different points in the middle of the card. In a
     // single column, the column is the limit; narrower, the card stood centered inside a margin.
     val width = if (LocalColumnMap.current) Modifier.fillMaxWidth() else Modifier.centeredUntil(ReadingWidth.form)
-    AppCard(width
-        .then(if (outerGap) Modifier.padding(horizontal = Spacing.large, vertical = Spacing.tiny) else Modifier)) {
+    AppCard(
+        width
+        .then(if (outerGap) Modifier.padding(horizontal = Spacing.large, vertical = Spacing.tiny) else Modifier)
+    ) {
         Column(Modifier.padding(horizontal = Spacing.large, vertical = Spacing.medium)) {
             SectionTitle(title, Modifier.padding(bottom = Spacing.small))
             content()
@@ -111,37 +113,53 @@ public fun MarketPriceByCondition(
         rows.forEach { (cond, data) ->
             val label = if (cond == Condition.USED) labelUsed else labelNew
             val name: @Composable (Modifier) -> Unit = { m ->
-                Text("$marketLabel ($label)", modifier = m,
+                Text(
+                    "$marketLabel ($label)",
+                    modifier = m,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             val value: @Composable () -> Unit = {
-                Row(verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.small)
+                ) {
                     // The price in text color instead of primary: in „`noppe`“ primary was red, a price
                     // looked like an error. Without a price, a word instead of a dash.
                     val market = data.marketPrice
                     if (market != null) {
-                        Text(fmtMoney(market, currency),
-                            fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 1, softWrap = false)
+                        Text(
+                            fmtMoney(market, currency),
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     } else {
-                        Text(stringResource(R.string.gallery_card_no_market), style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            stringResource(R.string.gallery_card_no_market),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     data.pnlPct?.let { PnlBadge(it) }
                 }
             }
             // Like LabelAndValue: stacked with large text.
-            if (large) Column(Modifier.fillMaxWidth().padding(vertical = Spacing.tiny)) {
+            if (large) {
+                Column(Modifier.fillMaxWidth().padding(vertical = Spacing.tiny)) {
                 name(Modifier)
                 value()
-            } else Row(
+            }
+            } else {
+                Row(
                 Modifier.fillMaxWidth().padding(vertical = Spacing.tiny),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 name(Modifier.weight(1f))
                 value()
+            }
             }
         }
     }
@@ -160,9 +178,12 @@ public fun PriceLoadsRow(modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-        Text(stringResource(R.string.detail_price_loading), Modifier.announce(),
+        Text(
+            stringResource(R.string.detail_price_loading),
+            Modifier.announce(),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -181,7 +202,9 @@ public fun PnlBadge(
     Surface(shape = Shapes.chip, color = color.copy(alpha = 0.12f)) {
         Text(
             if (amount != null) "$amount · ${fmtPercent(pct)}" else fmtPercent(pct),
-            color = color, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium,
+            color = color,
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
         )
     }
@@ -208,7 +231,11 @@ internal fun tileArrangement(width: Dp, demand: Dp, spacing: Dp): TileArrangemen
  */
 @Composable
 public fun ValueTiles(
-    market: String, purchase: String, pnl: Double?, modifier: Modifier = Modifier, pnlAmount: String? = null,
+    market: String,
+    purchase: String,
+    pnl: Double?,
+    modifier: Modifier = Modifier,
+    pnlAmount: String? = null,
     /** Names the condition the price is for („Marktpreis · Neuware“), as the web does. */
     marketLabel: String = stringResource(R.string.detail_section_market),
 ) {
@@ -224,14 +251,28 @@ public fun ValueTiles(
     // Purchase price and P&L built the same way (surface with border), the market value highlighted alone:
     // three card styles side by side looked arbitrary. The status colors only hold 4.5:1 on surface.
     val purchaseTile: @Composable (Modifier) -> Unit = { m ->
-        ValueTile(stringResource(R.string.detail_purchase_price), purchase, accent.purchase, accent.onPurchase, m,
-            edge = colors.outlineVariant)
+        ValueTile(
+            stringResource(R.string.detail_purchase_price),
+            purchase,
+            accent.purchase,
+            accent.onPurchase,
+            m,
+            edge = colors.outlineVariant
+        )
     }
     val pnlTile: @Composable (Modifier, String) -> Unit = { m, pnlText ->
         // Only the number in green or red: the label in a status color read like a verdict.
-        ValueTile(stringResource(R.string.detail_pnl_tile), pnlText, colors.surface,
-            when { pnl == null -> colors.onSurfaceVariant; pnl < 0 -> status.error; else -> status.success },
-            m, edge = colors.outlineVariant, labelColor = colors.onSurfaceVariant)
+        ValueTile(
+            stringResource(R.string.detail_pnl_tile),
+            pnlText,
+            colors.surface,
+            when { pnl == null -> colors.onSurfaceVariant
+            pnl < 0 -> status.error
+            else -> status.success },
+            m,
+            edge = colors.outlineVariant,
+            labelColor = colors.onSurfaceVariant
+        )
     }
     val meter = androidx.compose.ui.text.rememberTextMeasurer()
     val style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
@@ -269,8 +310,15 @@ public fun ValueTiles(
 
 /** A tile of the value row: label small, amount large, never wrapping within the amount. */
 @Composable
-private fun ValueTile(label: String, value: String, surface: Color, font: Color, modifier: Modifier = Modifier,
-                       edge: Color? = null, labelColor: Color = font) {
+private fun ValueTile(
+    label: String,
+    value: String,
+    surface: Color,
+    font: Color,
+    modifier: Modifier = Modifier,
+                       edge: Color? = null,
+    labelColor: Color = font
+) {
     Column(
         modifier
             .clip(Shapes.bar)
@@ -281,7 +329,13 @@ private fun ValueTile(label: String, value: String, surface: Color, font: Color,
     ) {
         Text(label, color = labelColor, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         // Line breaks only where the caller sets them: an amount never wraps on its own.
-        Text(value, color = font, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
-            maxLines = value.count { it == '\n' } + 1, softWrap = false)
+        Text(
+            value,
+            color = font,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            maxLines = value.count { it == '\n' } + 1,
+            softWrap = false
+        )
     }
 }

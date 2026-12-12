@@ -38,12 +38,19 @@ import coil3.ImageLoader
  */
 @Composable
 internal fun GalleryRecord(
-    uiState: GalleryState, events: GalleryEvents, imageLoader: ImageLoader, onClose: () -> Unit, onScan: (() -> Unit)? = null,
+    uiState: GalleryState,
+    events: GalleryEvents,
+    imageLoader: ImageLoader,
+    onClose: () -> Unit,
+    onScan: (() -> Unit)? = null,
 ) {
     AddSetDialog(
         onScan = onScan,
         onDismiss = onClose,
-        onAdd = { wish -> onClose(); events.setRecord(wish) },
+        onAdd = { wish ->
+            onClose()
+        events.setRecord(wish)
+        },
         householdMembers = uiState.glance.householdMembers,
         defaultCondition = uiState.app.userDefaultCondition ?: Condition.NEW,
         storageLocations = uiState.storage.own.map { it.name },
@@ -148,7 +155,8 @@ public fun AddSetDialog(
         } else if (!NumericInput.priceInvalid(purchasePrice)) {
             // On an unreadable price the dialog stays open; the fields show the error.
             val price = NumericInput.readMoney(purchasePrice)
-            onAdd(EntryRequest(
+            onAdd(
+                EntryRequest(
                 setNumber = setNumber,
                 quantity = quantity,
                 purchasePrice = price,
@@ -157,7 +165,8 @@ public fun AddSetDialog(
                 storageLocation = storageLocation.trim().takeIf { it.isNotEmpty() },
                 currency = purchaseCurrency(price != null, paidIn, accountCurrency),
                 purchaseDate = dayOrNull(purchaseDay),
-            ))
+            )
+            )
         }
     }
 
@@ -178,12 +187,24 @@ public fun AddSetDialog(
         // with focus, and the dialog focuses the field right away.
         SetNumberField(setNumber, { setNumber = it }, numberMissing, byName, onScan, setFieldFocus)
         suggest?.let {
-            SetSuggestions(setNumber, it, onFound = { set -> found = set }) { picked -> setNumber = picked; numberMissing = false }
+            SetSuggestions(setNumber, it, onFound = { set -> found = set }) { picked ->
+                setNumber = picked
+            numberMissing = false
+            }
         }
         ChosenSetImage(found, setNumber, preview)
         QuantityStepper(quantity, onFewer = { quantity = (quantity - 1).coerceAtLeast(1) }, onMore = { quantity++ })
-        PurchasePriceField(purchasePrice, { purchasePrice = it }, stringResource(R.string.gallery_purchase_price),
-            CurrencyCode(paidIn), onDone = { keyboard?.hide(); submit() }, onCurrency = { paidIn = it.code })
+        PurchasePriceField(
+            purchasePrice,
+            { purchasePrice = it },
+            stringResource(R.string.gallery_purchase_price),
+            CurrencyCode(paidIn),
+            onDone = {
+                keyboard?.hide()
+            submit()
+            },
+            onCurrency = { paidIn = it.code }
+        )
         PurchaseDay(purchaseDay) { purchaseDay = it }
         ConditionRow(condition = condition, onConditionChange = { condition = it })
         StorageLocationEntry(storageLocation, storageLocations, { storageLocation = it })
@@ -201,8 +222,12 @@ private fun ChosenSetImage(found: CatalogSetView?, text: String, source: SetPrev
 /** The set-number field; [byName]: it takes names too, for the catalog's suggestions below it. */
 @Composable
 internal fun SetNumberField(
-    value: String, onValue: (String) -> Unit, missing: Boolean, byName: Boolean,
-    onScan: (() -> Unit)?, focus: FocusRequester,
+    value: String,
+    onValue: (String) -> Unit,
+    missing: Boolean,
+    byName: Boolean,
+    onScan: (() -> Unit)?,
+    focus: FocusRequester,
 ) {
     OutlinedTextField(
         value = value,

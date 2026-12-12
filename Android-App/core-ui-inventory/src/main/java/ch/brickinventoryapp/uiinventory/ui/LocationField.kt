@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.ui.components.LengthCount
+import ch.brickinventoryapp.ui.components.lengthFull
 import ch.brickinventoryapp.ui.theme.Shapes
 
 /**
@@ -62,8 +64,12 @@ public fun LocationField(
         OutlinedTextField(
             shape = Shapes.field,
             value = text,
+            // Cut at the limit rather than dropping the whole input (a pasted name vanished); the count shows it.
             onValueChange = {
-                if (it.length <= 60) { text = it; open = true; onValue(it) }
+                val kept = it.take(STORAGE_LOCATION_MAX)
+                text = kept
+                open = true
+                onValue(kept)
             },
             singleLine = true,
             label = label?.let { { Text(it) } },
@@ -71,15 +77,25 @@ public fun LocationField(
                 // Field text like any input field: smaller than the label next to it,
                 // „Kein Lagerort“ looked like a footnote.
                 { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            } else null,
-            supportingText = label?.let { { Text(placeholder) } },
+            } else {
+                null
+            },
+            // The count only near the limit: in the detail the field stands in a tight row.
+            supportingText = when {
+                text.length >= STORAGE_LOCATION_MAX - COUNT_FROM_REST -> { { LengthCount(text.length, STORAGE_LOCATION_MAX) } }
+                label != null -> { { Text(placeholder) } }
+                else -> null
+            },
+            isError = lengthFull(text.length, STORAGE_LOCATION_MAX),
             trailingIcon = {
                 ExposedDropdownMenuDefaults.TrailingIcon(expanded = open)
             },
             // As wide as the caller dictates: without a width the field stuck at Materials'
             // 280 dp — narrower than the others in the dialog, half as wide in the detail.
             modifier = Modifier.menuAnchor(
-                ExposedDropdownMenuAnchorType.PrimaryEditable, true)
+                ExposedDropdownMenuAnchorType.PrimaryEditable,
+                true
+            )
                 .fillMaxWidth(),
         )
         ExposedDropdownMenu(
@@ -89,7 +105,11 @@ public fun LocationField(
             for (location in matching) {
                 DropdownMenuItem(
                     text = { Text(location, style = MaterialTheme.typography.labelLarge) },
-                    onClick = { text = location; open = false; onValue(location) },
+                    onClick = {
+                        text = location
+                    open = false
+                    onValue(location)
+                    },
                 )
             }
         }
@@ -110,7 +130,18 @@ public fun StorageLocationEntry(
 ) {
     // A hint for every capture, with and without stock: two different strings for the same field
     // would make the dialogs look different.
-    LocationField(value = value, stock = stock, onValue = onValue,
-                 modifier = modifier.fillMaxWidth(), placeholder = stringResource(R.string.detail_storage_ph),
-                 label = stringResource(R.string.detail_storage))
+    LocationField(
+        value = value,
+        stock = stock,
+        onValue = onValue,
+                 modifier = modifier.fillMaxWidth(),
+        placeholder = stringResource(R.string.detail_storage_ph),
+                 label = stringResource(R.string.detail_storage)
+    )
 }
+
+/** The server's limit for a storage location's name (as in the web app). */
+public const val STORAGE_LOCATION_MAX: Int = 60
+
+/** From how many characters before the limit the field shows its count. */
+private const val COUNT_FROM_REST = 10

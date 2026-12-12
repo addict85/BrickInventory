@@ -24,7 +24,7 @@ function sessionAlive(req: Request): Promise<boolean> {
 export async function accessAppliesStill(account: AccountServices, req: Request): Promise<boolean> {
   const s = req.session;
   if (s?.userId) {
-    if ((await account.sessions.versionFromDb(s.userId)) !== (s.sitzungsVersion ?? 0)) return false;
+    if ((await account.sessions.versionFromDb(s.userId)) !== (s.sessionVersion ?? 0)) return false;
     // Logging out only deletes this one session, the version stays.
     return sessionAlive(req);
   }

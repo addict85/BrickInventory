@@ -216,13 +216,17 @@ class AccountPageViewModelsTest {
 
     @Test
     fun `the device list shows full access and the earlier deadline`() {
-        server.enqueue(response("""{"success":true,"tokens":[
+        server.enqueue(
+            response(
+                """{"success":true,"tokens":[
             {"token_prefix":"abcd1234","token_id":"abcd1234abcd1234","label":"Rechner","created_at":"2026-01-01T00:00:00Z",
              "last_used":null,"expires_at":"2027-03-01T00:00:00Z","hard_expires_at":"2026-12-01T00:00:00Z",
              "never_expires":false,"scope":"voll","ip_range":"192.168.1.0/24","rotated_at":"2026-09-01T00:00:00Z","current":false},
             {"token_prefix":"ffff0000","token_id":"ffff0000ffff0000","label":"","created_at":"2026-01-01T00:00:00Z",
              "last_used":null,"expires_at":null,"hard_expires_at":null,"never_expires":true,"scope":"app",
-             "ip_range":null,"rotated_at":"2026-10-01T00:00:00Z","current":true}]}"""))
+             "ip_range":null,"rotated_at":"2026-10-01T00:00:00Z","current":true}]}"""
+            )
+        )
         devices.shown { it.devicesState }
         until("list") { devicesList().devices.size == 2 }
         val (full, own) = devicesList().devices
@@ -303,8 +307,12 @@ class AccountPageViewModelsTest {
     @Test
     fun `a foreign address instead of otpauth is not opened`() {
         factorShown(active = false)
-        server.enqueue(response("""{"success":true,"secret":"JBSWY3DPEHPK3PXP",
-            "otpauth":"intent://totp/#Intent;scheme=otpauth;end"}"""))
+        server.enqueue(
+            response(
+                """{"success":true,"secret":"JBSWY3DPEHPK3PXP",
+            "otpauth":"intent://totp/#Intent;scheme=otpauth;end"}"""
+            )
+        )
         factor.setUpSecondFactorOne("Mein-Passwort-1")
         until("setup") { factorState().secret != null }
         assertNull("only otpauth:// goes to ACTION_VIEW", factorState().otpauth)
@@ -378,7 +386,9 @@ class AccountPageViewModelsTest {
         profile.loadProfile()
         until("profile") { profile.accountState.value.profile != null }
         server.takeRequest()
-        server.enqueue(response("""{"success":false,"error":"Bitte bestätigen","code":"current_password_required","step_up":"password"}""", 400))
+        server.enqueue(
+            response("""{"success":false,"error":"Bitte bestätigen","code":"current_password_required","step_up":"password"}""", 400)
+        )
         profile.saveProfile("brickfan2", "a@example.org", "", "")
         until("dialog") { stepUp()?.kind == StepUpKind.PASSWORD }
         assertNull("the refusal is no card error", profile.accountState.value.save.errorMessage)
@@ -412,7 +422,9 @@ class AccountPageViewModelsTest {
         factorShown(active = true)
         factor.disableSecondFactor()
         until("dialog") { stepUp() != null }
-        server.enqueue(response("""{"success":false,"error":"Der Code stimmt nicht","code":"second_factor_wrong","step_up":"second_factor"}""", 400))
+        server.enqueue(
+            response("""{"success":false,"error":"Der Code stimmt nicht","code":"second_factor_wrong","step_up":"second_factor"}""", 400)
+        )
         factor.stepUpConfirm("000000")
         until("reason") { stepUp()?.error != null }
         assertEquals("Der Code stimmt nicht", stepUp()?.error.text)
@@ -429,8 +441,12 @@ class AccountPageViewModelsTest {
     fun `a new e-mail reports the link and shows it as pending`() {
         profileAsksFactor(active = false)
         server.enqueue(response("""{"success":true,"emailChanged":true,"emailSent":true}"""))
-        server.enqueue(response("""{"success":true,"user":{"id":1,"username":"brickfan","email":"alt@example.org",
-            "email_verified":true,"new_email":"neu@example.org"}}"""))
+        server.enqueue(
+            response(
+                """{"success":true,"user":{"id":1,"username":"brickfan","email":"alt@example.org",
+            "email_verified":true,"new_email":"neu@example.org"}}"""
+            )
+        )
         profile.saveProfile("brickfan", " neu@example.org ", "", "")
         until("dialog") { stepUp() != null }
         profile.stepUpConfirm("Mein-Passwort-1")
@@ -445,13 +461,21 @@ class AccountPageViewModelsTest {
     fun `a new e-mail without a sent mail reports an error instead of saved`() {
         profileAsksFactor(active = false)
         server.enqueue(response("""{"success":true,"emailChanged":true,"emailSent":false}"""))
-        server.enqueue(response("""{"success":true,"user":{"id":1,"username":"brickfan","email":"alt@example.org",
-            "email_verified":true,"new_email":"neu@example.org"}}"""))
+        server.enqueue(
+            response(
+                """{"success":true,"user":{"id":1,"username":"brickfan","email":"alt@example.org",
+            "email_verified":true,"new_email":"neu@example.org"}}"""
+            )
+        )
         profile.saveProfile("brickfan", "neu@example.org", "", "")
         until("dialog") { stepUp() != null }
         profile.stepUpConfirm("Mein-Passwort-1")
         until("neu geladen") { profile.accountState.value.profile != null }
-        assertEquals("the error survives the reload", "t${R.string.account_email_not_sent}", profile.accountState.value.save.errorMessage.text)
+        assertEquals(
+            "the error survives the reload",
+            "t${R.string.account_email_not_sent}",
+            profile.accountState.value.save.errorMessage.text
+        )
         assertNull("no “saved”", profile.accountState.value.message)
     }
 
@@ -482,8 +506,12 @@ class AccountPageViewModelsTest {
         profile.deleteAccount()
         until("dialog") { stepUp()?.kind == StepUpKind.CODE }
         takeStatusRequest()
-        server.enqueue(response("""{"success":true,"options":{"challenge":"Y2hhbGxlbmdl","rpId":"brick.example.org",
-            "userVerification":"required","allowCredentials":[]}}"""))
+        server.enqueue(
+            response(
+                """{"success":true,"options":{"challenge":"Y2hhbGxlbmdl","rpId":"brick.example.org",
+            "userVerification":"required","allowCredentials":[]}}"""
+            )
+        )
         server.enqueue(response("""{"success":true}"""))
         var asked: String? = null
         profile.stepUpPasskey { options ->
@@ -507,11 +535,18 @@ class AccountPageViewModelsTest {
         profile.deleteAccount()
         until("dialog") { stepUp()?.kind == StepUpKind.CODE }
         takeStatusRequest()
-        server.enqueue(response("""{"success":true,"options":{"challenge":"Y2hhbGxlbmdl","rpId":"evil.example",
-            "userVerification":"required"}}"""))
+        server.enqueue(
+            response(
+                """{"success":true,"options":{"challenge":"Y2hhbGxlbmdl","rpId":"evil.example",
+            "userVerification":"required"}}"""
+            )
+        )
         var asked = false
         val before = server.requestCount
-        profile.stepUpPasskey { asked = true; PasskeyAnswer.Response("""{"id":"cred-1"}""") }
+        profile.stepUpPasskey {
+            asked = true
+        PasskeyAnswer.Response("""{"id":"cred-1"}""")
+        }
         until("reason") { stepUp()?.error != null }
         assertFalse("the picker was opened for a foreign rpId", asked)
         server.takeRequest()

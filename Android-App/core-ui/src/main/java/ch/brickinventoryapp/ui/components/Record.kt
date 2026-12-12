@@ -58,7 +58,11 @@ public fun AddFab(description: String, onClick: () -> Unit, modifier: Modifier =
 
 /** Scanning as an icon button next to an input field — with a border in `outline` (≥ 3:1). */
 @Composable
-public fun ScanButton(onClick: () -> Unit, modifier: Modifier = Modifier, description: String = stringResource(R.string.gallery_scan_barcode)) {
+public fun ScanButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    description: String = stringResource(R.string.gallery_scan_barcode)
+) {
     WithTooltip(description, modifier) {
         OutlinedIconButton(
             onClick = onClick,

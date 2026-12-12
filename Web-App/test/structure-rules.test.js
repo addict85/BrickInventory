@@ -19,6 +19,8 @@
  *   G  (08.12.2026) the new config-at-start.grit, clock.grit and no-orphans without fixtures → red: "15 plugins;
  *      a new one needs a fixture" and "every named dependency-cruiser rule has a fixture"
  *   H  (08.12.2026) ui-inline-style.grit without its fixture → red: "no fixture for ui-inline-style.grit"
+ *   I  (11.12.2026) the stems of german-names.grit reduced to one that matches nothing → red: "german-names.ts
+ *      reports what biome/german-names.grit says"
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -59,7 +61,7 @@ test('every grit plugin reports its planted violation and nothing else', t => {
     found.set(file, (found.get(file) ?? new Set()).add(d.message));
   }
   const plugins = fs.readdirSync(path.join(ROOT, 'biome')).filter(f => f.endsWith('.grit'));
-  assert.equal(plugins.length, 17, `${plugins.length} plugins; a new one needs a fixture`);
+  assert.equal(plugins.length, 18, `${plugins.length} plugins; a new one needs a fixture`);
   const fixtures = filesIn(path.join(FIXTURES, 'biome')).map(f => path.basename(f, path.extname(f)));
   for (const plugin of plugins) {
     const name = path.basename(plugin, '.grit');

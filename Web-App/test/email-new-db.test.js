@@ -8,21 +8,19 @@
  *   A  PUT /profile writes the address to users.email immediately again → red:
  *      “a new address only applies after the link”
  *   B  registerAccount() writes the address to users.email again → red:
- *      “the pending address occupies nothing” and “on redeeming …”
+ *      “the pending address occupies nothing” and “before redeeming the link only names its account”
  *   C  activeAccountAfterEmail() without `AND email_verified` → red: “forgot
  *      password only for confirmed addresses”
- *   D  assertLoginAllowed() without the condition `registration_pending` → red: “a
- *      foreign registration does not lock the address” (mallory logs in)
+ *   D  assertLoginAllowed() without the condition `registration_pending` → red: “a foreign registration does not block the address” (mallory logs in)
  *   E  adoptEmailNew() without OHNE_RUECKSETZLINK → red: “once redeemed the
  *      new address applies” (the reset link to the old address still applies)
  *   F  in 0096 the condition `NOT registration_pending` deleted → red:
- *      “migration 0096 …”; in 0097 `email = NULL` deleted → red: “migrations
+ *      “migrations 0096 and 0097 make the legacy data pending, startup reports it”; in 0097 `email = NULL` deleted → red: “migrations
  *      0096 and 0097 …” (measured on a fresh DB, otherwise the checksum applies)
  *   G  reportPendingAddresses() without a query (empty list) → red: the same check
  *   H  renewEmailTokenIfFree() without `HAVING COUNT(*) = 1` → red: “a new
  *      link only for the only open registration”
- *   I  the preview also names new_email (name and address) → red: “the
- *      preview only names the username”
+ *   I  the preview also names new_email (name and address) → red: “before redeeming the link only names its account”
  *   K  the preview calls verifyEmailToken() → red: “… does not redeem”
  *   L  POST /register does not pass `mehrere` → red: “with several open
  *      registrations the mail carries the hint”
@@ -48,7 +46,7 @@ const { enterMailServer } = require('./helpers/mail-fake');
 const post = [];
 require('./helpers/sources').replaceServices('mail', {
   mailVerification: async (an, token, _b, _l, kind, multiple) => {
-    post.push({ an, kind: kind ?? 'registrierung', token, multiple: !!multiple });
+    post.push({ an, kind: kind ?? 'registration', token, multiple: !!multiple });
     return { success: true, mode: 'smtp' };
   },
   mailEmailChanged: async (an, _n, fresh) => {
@@ -134,7 +132,7 @@ test('new email address only after confirmation', { concurrency: 1 }, async t =>
   const account = name => db.get('SELECT id, email, new_email FROM users WHERE username = $1', [`${name}_${P}`]);
   const register = (name, email) =>
     callFn('POST', '/register', { username: `${name}_${P}`, email, password: 'Opfer-Passwort-2026!' });
-  const linkTo = (an, kind = 'adresse') => post.filter(m => m.an === an && m.kind === kind).at(-1)?.token;
+  const linkTo = (an, kind = 'address') => post.filter(m => m.an === an && m.kind === kind).at(-1)?.token;
   const signIn = name =>
     callFn('POST', '/login', { username: `${name}_${P}`, password: 'Opfer-Passwort-2026!', without_token: true });
 
@@ -177,7 +175,7 @@ test('new email address only after confirmation', { concurrency: 1 }, async t =>
   });
 
   await t.test('it is checked again when redeeming', async () => {
-    const victim = await callFn('POST', '/confirm-email', { token: linkTo(addr('opfer'), 'registrierung') });
+    const victim = await callFn('POST', '/confirm-email', { token: linkTo(addr('opfer'), 'registration') });
     assert.equal(victim.status, 200, 'the first confirmation wins');
     assert.equal((await account('opfer')).email, addr('opfer'));
     const r = await callFn('POST', '/confirm-email', { token: linkTo(addr('opfer')) });
@@ -209,10 +207,7 @@ test('new email address only after confirmation', { concurrency: 1 }, async t =>
     );
     const login = await signIn('mallory2');
     assert.deepEqual([login.status, login.body.code], [401, 'second_factor_required'], 'an open registration signs in');
-    assert.equal(
-      (await callFn('POST', '/confirm-email', { token: linkTo(addr('ziel'), 'registrierung') })).status,
-      200,
-    );
+    assert.equal((await callFn('POST', '/confirm-email', { token: linkTo(addr('ziel'), 'registration') })).status, 200);
     assert.equal((await account('ziel')).email, addr('ziel'));
     assert.equal((await signIn('ziel')).status, 200);
     await unlinkBrakes();
@@ -233,7 +228,7 @@ test('new email address only after confirmation', { concurrency: 1 }, async t =>
     await db.run("UPDATE users SET new_email_until = NOW() + INTERVAL '1 hour' WHERE username = $1", [`allein_${P}`]);
     assert.deepEqual(
       (await retry(addr('allein'))).map(m => [m.an, m.kind]),
-      [[addr('allein'), 'registrierung']],
+      [[addr('allein'), 'registration']],
     );
     assert.equal((await register('doppel', addr('allein'))).status, 200);
     await db.run("UPDATE users SET new_email_until = NOW() + INTERVAL '1 hour' WHERE username LIKE $1", [`%_${P}`]);

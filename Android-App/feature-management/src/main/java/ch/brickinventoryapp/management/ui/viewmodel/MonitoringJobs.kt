@@ -72,11 +72,19 @@ internal class BricksetQueue(private val page: MonitoringPage) {
         state.update { it.copy(queue = r.loadAs()) }
     }
 
-    fun retry(setNumber: String) = reportAfter({ repeatEntry(setNumber) },
-        Message.Resource(R.string.monitoring_retry_queued, listOf(setNumber)), R.string.monitoring_retry_error, setNumber)
+    fun retry(setNumber: String) = reportAfter(
+        { repeatEntry(setNumber) },
+        Message.Resource(R.string.monitoring_retry_queued, listOf(setNumber)),
+        R.string.monitoring_retry_error,
+        setNumber
+    )
 
-    fun remove(setNumber: String) = reportAfter({ removeEntry(setNumber) },
-        Message.Resource(R.string.monitoring_entry_removed, listOf(setNumber)), R.string.monitoring_delete_error, setNumber)
+    fun remove(setNumber: String) = reportAfter(
+        { removeEntry(setNumber) },
+        Message.Resource(R.string.monitoring_entry_removed, listOf(setNumber)),
+        R.string.monitoring_delete_error,
+        setNumber
+    )
 
     /** Retries a stuck entry; reloads the list afterward. */
     suspend fun repeatEntry(setNumber: String): Outcome<Unit> {
@@ -102,10 +110,12 @@ internal class BricksetQueue(private val page: MonitoringPage) {
     /** [failure] takes the set number and the cause; „Fehler beim Löschen“ alone said neither. */
     private fun reportAfter(action: suspend () -> Outcome<Unit>, success: Message, failure: Int, setNumber: String) {
         page.scope.launch {
-            page.messages.show(when (val r = action()) {
+            page.messages.show(
+                when (val r = action()) {
                 is Outcome.Success -> success
                 is Outcome.Failure -> Message.Resource(failure, listOf(setNumber, errorMessage(r)))
-            })
+            }
+            )
         }
     }
 }

@@ -14,6 +14,9 @@
  *   D  in getTransporter() again `host` instead of the checked address to
  *      nodemailer → red: “… the connection goes to the checked address”
  *      (nodemailer resolved itself and reached 127.0.0.2 instead of 127.0.0.1)
+ *   E  (11.12.2026) smtpFailure() back to smtp_error with the German sentence as reason → red: “the mail
+ *      test in the settings takes the same path” (the English answer is German), “without STARTTLS …”
+ *      and “… the checked address” (code smtp_error)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL, openssl in the path.
  */
@@ -179,8 +182,7 @@ test('SMTP without port 465 only with STARTTLS', { concurrency: 1, timeout: 120_
   await t.test('without STARTTLS sending aborts before AUTH', async () => {
     await put({ smtp_port: without.port });
     const r = await mailer.sendMail({ to: 'ziel@example.org', subject: 'Rücksetzen', text: LINK });
-    assert.equal(r.success, false);
-    assert.match(r.error, /kein STARTTLS/);
+    assert.deepEqual([r.success, r.code], [false, 'smtp_no_starttls']);
     const lines = without.recording.map(z => z.row);
     assert.ok(
       lines.some(z => /^EHLO/i.test(z)),
@@ -196,7 +198,7 @@ test('SMTP without port 465 only with STARTTLS', { concurrency: 1, timeout: 120_
   await t.test('the mail test in the settings takes the same path', async () => {
     await put({ smtp_port: without.port });
     const beforeRows = without.recording.length;
-    assert.equal((await mailer.testSmtp()).code, 'smtp_error');
+    assert.equal((await mailer.testSmtp()).code, 'smtp_no_starttls');
     await adminWithFactor(_req, uid);
     const { base } = testServer(_req, { session: { userId: uid, isAdmin: true }, t });
     const r = await fetch(`${base}/api/v2/settings/smtp-test`, {
@@ -206,6 +208,12 @@ test('SMTP without port 465 only with STARTTLS', { concurrency: 1, timeout: 120_
     });
     assert.equal(r.status, 400);
     assert.match((await r.json()).error, /kein STARTTLS/);
+    const en = await fetch(`${base}/api/v2/settings/smtp-test`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'accept-language': 'en' },
+      body: '{}',
+    });
+    assert.match((await en.json()).error, /offers no STARTTLS/);
     assert.deepEqual(
       without.recording.slice(beforeRows).filter(z => /^AUTH/i.test(z.row)),
       [],
@@ -294,7 +302,7 @@ test('SMTP without port 465 only with STARTTLS', { concurrency: 1, timeout: 120_
     } finally {
       dns.lookup = original;
     }
-    assert.match(r.vars.reason, /kein STARTTLS/, JSON.stringify(r));
+    assert.equal(r.code, 'smtp_no_starttls', JSON.stringify(r));
     assert.ok(without.recording.slice(beforeRows).some(z => /^EHLO/i.test(z.row)));
   });
 });

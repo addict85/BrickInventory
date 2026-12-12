@@ -162,15 +162,12 @@ export async function openRegistrations(db: DbInterface, email: string): Promise
 
 /** Like adoptEmailNew, but without a link: the address may belong to another account by now.
  * In the caller's transaction; a concurrent winner shows up there as 23505. */
-export async function switchRegistrationFree(
-  tx: DbInterface,
-  id: number,
-): Promise<'ok' | 'nicht_wartend' | 'vergeben'> {
+export async function switchRegistrationFree(tx: DbInterface, id: number): Promise<'ok' | 'not_pending' | 'taken'> {
   const k = await tx.get<{ new_email: string | null }>(
     'SELECT new_email FROM users WHERE id = $1 AND registration_pending AND NOT email_verified FOR UPDATE',
     [id],
   );
-  if (!k) return 'nicht_wartend';
+  if (!k) return 'not_pending';
   if (
     k.new_email &&
     (await tx.get<Hit>(
@@ -178,7 +175,7 @@ export async function switchRegistrationFree(
       [k.new_email, id],
     ))
   )
-    return 'vergeben';
+    return 'taken';
   await tx.run(
     `UPDATE users SET email = COALESCE(new_email, email), email_verified = true, registration_pending = false,
                ${WITHOUT_EMAIL_NEW} WHERE id = $1`,
@@ -554,7 +551,7 @@ export async function deleteOtherSessions(
     await db.run("DELETE FROM user_sessions WHERE sess::jsonb->>'userId' = $1 AND sid <> $2", [String(uid), ownSidHash])
   ).changes;
   await db.run(
-    `UPDATE user_sessions SET sess = jsonb_set(sess::jsonb, '{sitzungsVersion}', to_jsonb($3::int))::json
+    `UPDATE user_sessions SET sess = jsonb_set(sess::jsonb, '{sessionVersion}', to_jsonb($3::int))::json
       WHERE sid = $2 AND sess::jsonb->>'userId' = $1`,
     [String(uid), ownSidHash, version],
   );

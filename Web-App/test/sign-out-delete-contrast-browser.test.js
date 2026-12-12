@@ -3,36 +3,35 @@
  * and N1–N10. Finally the admin logs out and an English account logs in.
  *
  * Counter-checks (measured 14.11.2026, each on its own, bundle rebuilt):
- *   A  logout without reloading (only showLogin) → red: „Abmelden verwirft das
- *      vorige Konto“ (r23_…_kind, „199,99“, „Alle Themen“, „Sets im Katalog“)
+ *   A  logout without reloading (only showLogin) → red: “logout, deleting in the household, offline banner, contrast mode” (r23_…_kind, „199,99“, „Alle Themen“, „Sets im Katalog“)
  *   B  bim_lang kept on logout → red: same place („Anmeldemaske nicht in
  *      der Browsersprache“)
- *   C  .mon-table td again a flex row without wrapping → red: „Alle Ansichten
- *      bei 390 px“ and „Hintergrundarbeiten“ (407 > 390)
- *   D  loeschWahl() without the household case → red: „Löschen im Haushalt“ (accounts missing)
+ *   C  .mon-table td again a flex row without wrapping → red: “logout, deleting in the household, offline banner, contrast mode” and “logout, deleting in the household, offline banner, contrast mode” (407 > 390)
+ *   D  loeschWahl() without the household case → red: “logout, deleting in the household, offline banner, contrast mode” (accounts missing)
  *   E  fokusVerloren() returns immediately → red: same place (focus not on the set)
  *   F  .offline-band again top:0;z-index:120 → red: „Offline-Band“ (menu covered)
  *   F2 (11.12.2026) .offline-band again sticky at top:var(--band-top) below the bar → red: „Offline-Band“
+ *   F3 (11.12.2026) measureBars() without the band in --bar-top (js/mobile.js) → red: “offline band” (a control
+ *      scrolled to the top edge lies behind band and bars: 110 against 139 px)
  *      (band at 102 px instead of 0 at 1280 × 900)
- *   G  without the 429 branch in clearerReason() → red: „Drossel“ (text);
+ *   G  without the 429 branch in clearerReason() → red: “logout, deleting in the household, offline banner, contrast mode” (text);
  *      .toast-close without position:absolute → red: same place (✕ 65 px below the top edge)
- *   H  again loadGallery() and loadStats() on tab change → red: „Drossel“
+ *   H  again loadGallery() and loadStats() on tab change → red: “logout, deleting in the household, offline banner, contrast mode”
  *      (twice /v2/stats)
- *   I  alsKarten() without phoneWidth() → red: „Telefon nur Karten …“ (as a consequence
- *      also „Drossel“ and „Kontrastmodus“: the table stays)
- *   K  „Ø Kaufpreis“ never chosen → red: „Set-Detail“
- *   L  .btn.bp in contrast mode without a border → red: „Kontrastmodus“ (0px)
- *   M  theme-boot.js does not set data-rb-band → red: „Startgerüst“
+ *   I  alsKarten() without phoneWidth() → red: “logout, deleting in the household, offline banner, contrast mode” (as a consequence
+ *      also „Drossel“ and “logout, deleting in the household, offline banner, contrast mode”: the table stays)
+ *   K  „Ø Kaufpreis“ never chosen → red: “logout, deleting in the household, offline banner, contrast mode”
+ *   L  .btn.bp in contrast mode without a border → red: “logout, deleting in the household, offline banner, contrast mode” (0px)
+ *   M  theme-boot.js does not set data-rb-band → red: “logout, deleting in the household, offline banner, contrast mode”
  *   N  (14.11.2026, since UX check 25 without the column „Stückpreis“) wertMitStueck() also at quantity 1 with
  *      „je …“ → red: „Finanzen“
- *   O  zoom button without data-i18n-aria → red: „Abmelden …“ (aria-label German)
- *   P  „davon N nach Fehler“ never shown → red: „Hintergrundarbeiten“
- *   Q  pl.first_set again without a reason → red: „Bauliste“ (lock without a reason); since round 24 without
+ *   O  zoom button without data-i18n-aria → red: “logout, deleting in the household, offline banner, contrast mode” (aria-label German)
+ *   P  „davon N nach Fehler“ never shown → red: “logout, deleting in the household, offline banner, contrast mode”
+ *   Q  pl.first_set again without a reason → red: “logout, deleting in the household, offline banner, contrast mode” (lock without a reason); since round 24 without
  *      button: btn-pl-gen not hidden → red: „Bauliste“ (visible without a set)
- *   R  atPhoneSwitch() does not redraw the collection → red: „Telefon nur
- *      Karten …“ (timeout), as a consequence „Drossel“, „Kontrastmodus“, „Abmelden …“
+ *   R  atPhoneSwitch() does not redraw the collection → red: “logout, deleting in the household, offline banner, contrast mode” (timeout), as a consequence „Drossel“, „Kontrastmodus“, „Abmelden …“
  *   S  (16.11.2026) in loeschWahl() „aus allen Konten“ again as the first (preselected) option →
- *      red: „Löschen im Haushalt“
+ *      red: “logout, deleting in the household, offline banner, contrast mode”
  *
  * Without Chrome (CHROME_BIN, google-chrome, chromium) it is skipped.
  * Prerequisite: test DB via TEST_DATABASE_URL.
@@ -305,6 +304,23 @@ async function offlineBand(_t, a) {
       assert.ok(m.nav >= m.bandBottom - 1, `bar under the band: ${JSON.stringify(m)}`);
       if (height === 900) assert.ok(m.shown, `header hidden at full height: ${JSON.stringify(m)}`);
     }
+    // A control scrolled to the top edge (scrollIntoView, as the views do) stays below band, header and bar:
+    // scroll-padding counts the band.
+    await b.tab('Emulation.setDeviceMetricsOverride', {
+      width: 1280,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    const h = await b.evaluate(`(() => { const tab = document.querySelector('#tab-finance');
+      const gap = () => Object.assign(document.createElement('div'), { className: 'probe-gap' });
+      const probe = Object.assign(document.createElement('button'), { textContent: 'probe' });
+      const [a, z] = [gap(), gap()]; a.style.height = z.style.height = '3000px';
+      tab.append(a, probe, z); scrollTo(0, document.body.scrollHeight); probe.focus({ preventScroll: true });
+      probe.scrollIntoView({ block: 'start' });
+      const r = { probe: Math.round(probe.getBoundingClientRect().top), bars: Math.round(document.querySelector('nav').getBoundingClientRect().bottom) };
+      a.remove(); probe.remove(); z.remove(); return r; })()`);
+    assert.ok(h.probe >= h.bars, `focused control behind band and bars: ${JSON.stringify(h)}`);
   } finally {
     await b.tab('Network.emulateNetworkConditions', {
       offline: false,
@@ -364,7 +380,7 @@ async function remove(_t, a, name) {
   const { b, until } = a;
   await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="21318-1"]')`, 'Sammlung');
   const removeIt = async (nr, question = true) => {
-    await b.evaluate(`(() => { const k = document.querySelector('#gallery .sc[data-arg="${nr}"]'); k.focus();
+    await b.evaluate(`(() => { const k = document.querySelector('#gallery .sc[data-arg="${nr}"]'); k.querySelector('.tile-open').focus();
       k.querySelector('.delbtn').click(); return true; })()`);
     if (question) await until(`document.getElementById('confirm-modal').classList.contains('open')`, 'Rückfrage');
     await a.settle(3000);
@@ -397,7 +413,7 @@ async function remove(_t, a, name) {
     .find(e => e.method === 'Network.requestWillBeSent' && e.params.request.method === 'DELETE')?.params.request.url;
   assert.match(target, /\/v2\/sets\/21318-1\?accounts=\d+$/, 'only the sub-account selected');
   const active = `(() => { const e = document.activeElement; return e.tagName + ' ' + (e.dataset.arg || e.textContent.trim().slice(0, 20)); })()`;
-  assert.equal(await b.evaluate(active), 'DIV 21318-1', 'focus not on the remaining set');
+  assert.equal(await b.evaluate(active), 'BUTTON 21318-1', 'focus not on the remaining set');
 
   const rowList = await b.evaluate(`[...document.querySelectorAll('#gallery .sc')].map(k => k.dataset.arg)`);
   const nr = rowList[1];
@@ -410,7 +426,7 @@ async function remove(_t, a, name) {
     'confirmation prompt before the own set',
   );
   await a.settle();
-  assert.equal(await b.evaluate(active), `DIV ${rowList[2]}`, 'focus after deleting not on the next card');
+  assert.equal(await b.evaluate(active), `BUTTON ${rowList[2]}`, 'focus after deleting not on the next card');
   await b.evaluate(
     `(() => { const k = [...document.querySelectorAll('#toasts .toast-action')].at(-1); k.focus(); k.click(); return true; })()`,
   );
@@ -465,13 +481,17 @@ async function signOut(_t, a, name) {
   assert.equal(dom.theme, 'All themes');
   assert.equal(dom.zoom, '100% – reset zoom (key 0)');
 
-  // Empty collection: its own import button on every width, in the language of the new account.
+  // Empty collection: one labelled import per width, in the language of the new account — the menu on the
+  // desktop, the empty state's button on the phone (where the menu is only •••).
   const importButton = `[...document.querySelectorAll('#gallery .empty [data-click="importInto"]')].filter(x => x.checkVisibility()).map(x => x.innerText.trim())`;
-  const named = `(${importButton}).some(t => /CSV.*BrickLink XML/.test(t))`;
-  await until(named, 'Import-Knopf am Rechner');
+  const menu = `document.querySelector('#tab-gallery .import-menu .import-text')`;
+  await until(
+    `${menu}.checkVisibility() && ${menu}.innerText.trim() === 'Import' && (${importButton}).length === 0`,
+    'Import-Knopf am Rechner',
+  );
   await size(b, 390, true);
   try {
-    await until(named, 'Import-Knopf am Telefon');
+    await until(`(${importButton}).join() === 'Import'`, 'Import-Knopf am Telefon');
   } finally {
     await size(b, 1280, false);
   }

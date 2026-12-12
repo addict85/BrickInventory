@@ -2,6 +2,7 @@ package ch.brickinventoryapp.offline
 
 import ch.brickinventoryapp.model.domain.EntryValues
 import ch.brickinventoryapp.model.local.StockKind
+import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.offline.Outbox.DiscardedItem
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -70,7 +71,7 @@ public class OutboxQueue internal constructor(
             outbox.enqueue(areaId, editing, lists.clock(), key)
             lists.applyLocked(editing.kind, editing, areaId)
         }
-        runCatching { planner.scheduleWork() }
+        catchUnlessCancelled { planner.scheduleWork() }
         return true
     }
 

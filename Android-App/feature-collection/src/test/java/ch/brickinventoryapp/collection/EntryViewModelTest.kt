@@ -105,8 +105,14 @@ class EntryViewModelTest {
     private class Creator(val steps: List<SetCreateStep>) : SetCreator {
         var vm: EntryViewModel? = null
         val seen = mutableListOf<CheckPhase?>()
-        override fun create(setNumber: String, quantity: Int, purchasePrice: Money?, condition: Condition?,
-                             ownerUserId: Int?, storage: String?): Flow<SetCreateStep> = flow {
+        override fun create(
+            setNumber: String,
+            quantity: Int,
+            purchasePrice: Money?,
+            condition: Condition?,
+                             ownerUserId: Int?,
+            storage: String?
+        ): Flow<SetCreateStep> = flow {
             for (s in steps) {
                 emit(s)
                 seen += vm?.entryState?.value?.check?.phase
@@ -198,15 +204,21 @@ class EntryViewModelTest {
 
     @Test
     fun `the creation shows the server's steps and reports the new set`() {
-        val creator = Creator(listOf(
-            SetCreateStep.MasterData("Falke"), SetCreateStep.Image, SetCreateStep.FastDone,
+        val creator = Creator(
+            listOf(
+            SetCreateStep.MasterData("Falke"),
+            SetCreateStep.Image,
+            SetCreateStep.FastDone,
             SetCreateStep.Done(SetRecorded(number = "75192-1", created = true)),
-        ))
+        )
+        )
         val vm = vm(creator)
         vm.addSet(EntryRequest("75192"))
         until("fertig") { vm.entryState.value.check == null && t.messages.text != null }
-        assertEquals(listOf(CheckPhase.CREATE_MASTER_DATA, CheckPhase.CREATE_IMAGE, CheckPhase.CREATE_COMPLETION),
-            creator.seen.take(3))
+        assertEquals(
+            listOf(CheckPhase.CREATE_MASTER_DATA, CheckPhase.CREATE_IMAGE, CheckPhase.CREATE_COMPLETION),
+            creator.seen.take(3)
+        )
         assertEquals("t${R.string.vm_added}|75192-1", t.messages.text)
         // Name and image are known only to the server: the store fetches the gallery afterwards.
         until("nachgezogen") { paths.requestsTo("GET /api/v2/sets?").isNotEmpty() }
@@ -219,8 +231,15 @@ class EntryViewModelTest {
      */
     @Test
     fun `a new set is fetched at once for its image and again after the server's supplement`() {
-        val vm = vm(Creator(listOf(SetCreateStep.Done(
-            SetRecorded(number = "75192-1", created = true, supplementPending = true)))))
+        val vm = vm(
+            Creator(
+                listOf(
+                    SetCreateStep.Done(
+            SetRecorded(number = "75192-1", created = true, supplementPending = true)
+        )
+                )
+            )
+        )
         vm.addSet(EntryRequest("75192"))
         clock.runCurrent()
         assertEquals("at once", 1, paths.requestsTo("GET /api/v2/sets?").size)
@@ -234,8 +253,15 @@ class EntryViewModelTest {
      */
     @Test
     fun `without a catalog the creation reports saved, not added`() {
-        val vm = vm(Creator(listOf(SetCreateStep.Done(
-            SetRecorded(number = "99999-1", created = true, catalogOpen = true)))))
+        val vm = vm(
+            Creator(
+                listOf(
+                    SetCreateStep.Done(
+            SetRecorded(number = "99999-1", created = true, catalogOpen = true)
+        )
+                )
+            )
+        )
         vm.addSet(EntryRequest("99999"))
         until("message") { t.messages.text != null }
         assertEquals("t${R.string.vm_set_added_no_catalog}|99999-1", t.messages.text)
@@ -376,8 +402,10 @@ class EntryViewModelTest {
         assertNull(vm.entryState.value.check)
         paths.release()
         clock.advanceUntilIdle()
-        assertNull("the cancelled fetch still opens the set afterwards",
-            vm.barcodeState.value.foundSet)
+        assertNull(
+            "the cancelled fetch still opens the set afterwards",
+            vm.barcodeState.value.foundSet
+        )
     }
 
     @Test

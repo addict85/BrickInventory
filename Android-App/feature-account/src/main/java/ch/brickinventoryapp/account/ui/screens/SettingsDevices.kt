@@ -43,10 +43,12 @@ internal fun DevicesCard(
     onCancel: () -> Unit,
 ) {
     SettingsCard(title = stringResource(R.string.tokens_title), icon = Icons.Default.Devices) {
-        Text(stringResource(R.string.tokens_hint),
+        Text(
+            stringResource(R.string.tokens_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = Spacing.medium))
+            modifier = Modifier.padding(bottom = Spacing.medium)
+        )
 
         when {
             uiState.fetch.loading && uiState.devices.isEmpty() ->
@@ -54,9 +56,11 @@ internal fun DevicesCard(
             uiState.fetch is Load.Failure ->
                 ErrorMessage(uiState.fetch.message, style = MaterialTheme.typography.bodySmall)
             uiState.devices.isEmpty() ->
-                Text(stringResource(R.string.tokens_none),
+                Text(
+                    stringResource(R.string.tokens_none),
                      style = MaterialTheme.typography.bodySmall,
-                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             else -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 for (g in uiState.devices) {
                     DeviceRow(g, redeemOn = { onQuestion(g.tokenId) })
@@ -65,8 +69,11 @@ internal fun DevicesCard(
         }
 
         // Wrapping: at 200 % one Row squeezed „Alle anderen abmelden“ to a column of word pieces.
-        FlowRow(Modifier.padding(top = Spacing.medium), horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-            verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        FlowRow(
+            Modifier.padding(top = Spacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+            verticalArrangement = Arrangement.spacedBy(Spacing.small)
+        ) {
             OutlinedButton(onClick = onReload, colors = secondaryButtonColors(), border = secondaryButtonRand()) {
                 Text(stringResource(R.string.tokens_reload))
             }
@@ -89,9 +96,14 @@ internal fun DevicesCard(
         val affected = uiState.devices.count { !it.current }
         Prompt(
             title = stringResource(if (question.tokenId == null) R.string.tokens_revoke_others_title else R.string.tokens_revoke_title),
-            text = if (question.tokenId == null) pluralStringResource(R.plurals.tokens_revoke_others_text, affected, affected)
-                   else stringResource(R.string.tokens_revoke_text,
-                       uiState.devices.firstOrNull { it.tokenId == question.tokenId }?.name ?: "—"),
+            text = if (question.tokenId == null) {
+                pluralStringResource(R.plurals.tokens_revoke_others_text, affected, affected)
+            } else {
+                stringResource(
+                    R.string.tokens_revoke_text,
+                       uiState.devices.firstOrNull { it.tokenId == question.tokenId }?.name ?: "—"
+                )
+            },
             confirm = stringResource(R.string.tokens_revoke_confirm),
             onConfirm = onConfirm,
             onCancel = onCancel,
@@ -103,51 +115,73 @@ internal fun DevicesCard(
 /** A signed-in device: name, make, dates and, except for one's own, a lock-out. */
 @Composable
 private fun DeviceRow(g: DeviceView, redeemOn: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth()) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth()
+    ) {
         Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 Text(g.name, fontWeight = FontWeight.SemiBold)
-                if (g.current) Surface(
+                if (g.current) {
+                    Surface(
                     shape = Shapes.chip,
                     color = MaterialTheme.colorScheme.primaryContainer,
                 ) {
-                    Text(stringResource(R.string.tokens_current),
+                    Text(
+                        stringResource(R.string.tokens_current),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = Spacing.hairline))
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = Spacing.hairline)
+                    )
+                }
                 }
                 // An access with admin rights should stand out in the list.
-                if (g.fullAccess) Surface(
+                if (g.fullAccess) {
+                    Surface(
                     shape = Shapes.chip,
                     color = MaterialTheme.colorScheme.tertiaryContainer,
                 ) {
-                    Text(stringResource(R.string.tokens_full_access),
+                    Text(
+                        stringResource(R.string.tokens_full_access),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onTertiaryContainer,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = Spacing.hairline))
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = Spacing.hairline)
+                    )
+                }
                 }
             }
             // Each part a whole phrase: "zuletzt aktiv" + "noch nie" read as broken German.
             val lastUsed = fmtTag(g.lastlyUsed)
             Text(
-                stringResource(R.string.tokens_row_hint,
+                stringResource(
+                    R.string.tokens_row_hint,
                     fmtTag(g.created) ?: "—",
-                    if (lastUsed != null) stringResource(R.string.tokens_last_active, lastUsed)
-                    else stringResource(R.string.tokens_unused),
+                    if (lastUsed != null) {
+                        stringResource(R.string.tokens_last_active, lastUsed)
+                    } else {
+                        stringResource(R.string.tokens_unused)
+                    },
                     g.expiresAt?.let { stringResource(R.string.tokens_expires, fmtTag(it) ?: "—") }
-                        ?: stringResource(R.string.tokens_never)),
+                        ?: stringResource(R.string.tokens_never)
+                ),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         // The sign-out symbol as on the web: a trash can read as deleting the device itself.
-        if (!g.current) WithTooltip(stringResource(R.string.tokens_revoke)) {
+        if (!g.current) {
+            WithTooltip(stringResource(R.string.tokens_revoke)) {
             IconButton(onClick = redeemOn) {
-                Icon(Icons.AutoMirrored.Outlined.Logout,
+                Icon(
+                    Icons.AutoMirrored.Outlined.Logout,
                     stringResource(R.string.tokens_revoke),
-                    tint = MaterialTheme.colorScheme.error)
+                    tint = MaterialTheme.colorScheme.error
+                )
             }
+        }
         }
     }
 }

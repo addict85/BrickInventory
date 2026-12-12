@@ -68,13 +68,22 @@ class CatalogGridTest {
 
     /** Records every call; a jump target goes into the state as in the ViewModel. */
     private inner class Actions : CatalogActions {
-        var state by mutableStateOf(CatalogUiState(total = total, sort = CatalogSort.YEAR_DESCENDING,
-            yearDistribution = (0 until 6).map { YearCountView(2020 - it, 100) }, loadedPages = mapOf(1 to page(1))))
+        var state by mutableStateOf(
+            CatalogUiState(
+                total = total,
+                sort = CatalogSort.YEAR_DESCENDING,
+            yearDistribution = (0 until 6).map { YearCountView(2020 - it, 100) },
+                loadedPages = mapOf(1 to page(1))
+            )
+        )
         val calls = mutableListOf<String>()
         override fun loadCatalogMeta() { calls += "meta" }
         override fun loadCatalogSets() { calls += "sets" }
         override fun catalogVisible(firstPage: Int, lastPage: Int) { calls += "visible $firstPage-$lastPage" }
-        override fun scrollCatalogTo(number: Int) { calls += "scroll $number"; state = state.copy(scrollTo = number) }
+        override fun scrollCatalogTo(number: Int) {
+            calls += "scroll $number"
+        state = state.copy(scrollTo = number)
+        }
         override fun catalogScrollConsumed() { state = state.copy(scrollTo = null) }
         override fun setCatalogQuery(q: String) { calls += "query" }
         override fun setCatalogTheme(themeId: Int?) { calls += "theme" }
@@ -98,7 +107,10 @@ class CatalogGridTest {
 
     private val grid = hasScrollToIndexAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
     private fun position() = compose.onNode(grid).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
-    private fun scrollTo(index: Int) { compose.onNode(grid).performScrollToIndex(index); compose.waitForIdle() }
+    private fun scrollTo(index: Int) {
+        compose.onNode(grid).performScrollToIndex(index)
+    compose.waitForIdle()
+    }
 
     @Test
     fun `the year bar scrolls the list and neither filters nor loads by itself`() {
@@ -110,8 +122,10 @@ class CatalogGridTest {
         assertTrue("the bar did not scroll: ${actions.calls}", jump.isNotEmpty() && jump.last() > total / 2)
         assertTrue("the bar filters or loads: ${actions.calls}", actions.calls.none { it.startsWith("year") || it == "sets" })
         val page = jump.last() / CATALOG_PAGE_SIZE + 1
-        assertTrue("the list did not report the page it jumped to: ${actions.calls}",
-            actions.calls.any { c -> c.startsWith("visible ") && c.removePrefix("visible ").split("-").map(String::toInt).let { page in it[0]..it[1] } })
+        assertTrue(
+            "the list did not report the page it jumped to: ${actions.calls}",
+            actions.calls.any { c -> c.startsWith("visible ") && c.removePrefix("visible ").split("-").map(String::toInt).let { page in it[0]..it[1] } }
+        )
     }
 
     @Test
@@ -121,7 +135,10 @@ class CatalogGridTest {
         scrollTo(8 * CATALOG_PAGE_SIZE + 3)
         compose.onNode(hasText("Set ${8 * CATALOG_PAGE_SIZE + 3}", substring = true) and hasClickAction()).assertExists()
         scrollTo(total - 1)
-        assertTrue("no placeholder where the page is missing", compose.onAllNodesWithTag(PLACEHOLDER_TAG).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(
+            "no placeholder where the page is missing",
+            compose.onAllNodesWithTag(PLACEHOLDER_TAG).fetchSemanticsNodes().isNotEmpty()
+        )
     }
 
     @Test

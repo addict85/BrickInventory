@@ -82,15 +82,20 @@ async function pauseOnThrottle(k: InstructionsContext, e: unknown, run?: JobRun)
     const level = (await k.jobQueue.readPause('instructions'))?.level ?? 0;
     const stepped = level < CF_PAUSES_MS.length;
     const pausedUntil = stepped ? new Date(k.clock.now() + CF_PAUSES_MS[level]!) : nextTag(k.clock.date());
+    const minutes = Math.round((CF_PAUSES_MS[level] ?? 0) / 60000);
     const reason = stepped
-      ? `Cloudflare-Sperre: ${Math.round(CF_PAUSES_MS[level]! / 60000)} min warten (Versuch ${level + 1})`
-      : 'Cloudflare-Sperre: bis morgen pausiert';
+      ? `Cloudflare block: waiting ${minutes} min (attempt ${level + 1})`
+      : 'Cloudflare block: paused until tomorrow';
     await k.jobQueue.pauseKind('instructions', pausedUntil, reason, stepped ? level + 1 : 0);
-    await run?.progress?.({ text: reason, parts: [textPart('text', { text: reason })] });
+    await run?.progress?.({
+      parts: [
+        stepped ? textPart('cloudflare_wait', { min: minutes, attempt: level + 1 }) : textPart('cloudflare_tomorrow'),
+      ],
+    });
     log.info(`[instr-queue] ${reason}`);
     throw new JobMove(pausedUntil, reason);
   }
-  if (msg.includes('Tageslimit') || msg.includes('rate limit') || msg.includes('429')) {
+  if (msg.includes('daily limit') || msg.includes('rate limit') || msg.includes('429')) {
     const pausedUntil = nextTag(k.clock.date());
     await k.jobQueue.pauseKind('instructions', pausedUntil, 'daily quota used up');
     throw new JobMove(pausedUntil, 'daily quota used up');

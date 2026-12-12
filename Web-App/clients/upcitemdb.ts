@@ -3,7 +3,7 @@
  * title is retailer text; which number in it is the set number is decided by
  * src/catalog/productTitle.ts.
  */
-import { holeHttps } from '../src/infra/fetch';
+import { fetchHttps } from '../src/infra/fetch';
 import { ALLOWED_API_HOSTS } from '../src/infra/foreignAddresses';
 import { reportAndDeliver } from '../src/infra/error';
 
@@ -11,7 +11,7 @@ import { reportAndDeliver } from '../src/infra/error';
  * retry seconds later lifts. */
 export async function productTitle(ean13: string): Promise<string | null> {
   try {
-    const reply = await holeHttps(`https://api.upcitemdb.com/prod/trial/lookup?upc=${encodeURIComponent(ean13)}`, {
+    const reply = await fetchHttps(`https://api.upcitemdb.com/prod/trial/lookup?upc=${encodeURIComponent(ean13)}`, {
       hosts: ALLOWED_API_HOSTS,
       maxBytes: 1024 * 1024,
       timeoutMs: 6000,

@@ -79,8 +79,13 @@ internal fun VoucherFormSheet(
 
         PinAndAmount(uiState, amountMissing, amountFocus, onField)
 
-        SelectionField(stringResource(R.string.settings_currency), CURRENCIES.map { it to it }, uiState.currency,
-            { onField(null, null, null, it) }, Modifier.fillMaxWidth())
+        SelectionField(
+            stringResource(R.string.settings_currency),
+            CURRENCIES.map { it to it },
+            uiState.currency,
+            { onField(null, null, null, it) },
+            Modifier.fillMaxWidth()
+        )
 
         // Only when creating: a voucher gets its PDF once.
         if (uiState.edited == null) PdfChoice(pdfSelected, onPdfChoose)
@@ -118,12 +123,16 @@ private fun discardGuardedSheet(changed: Boolean, onClose: () -> Unit): SheetSta
             title = stringResource(R.string.record_discard_title),
             text = stringResource(R.string.record_discard_text),
             confirm = stringResource(R.string.record_discard),
-            onConfirm = { discardAsk = false; onClose() },
+            onConfirm = {
+                discardAsk = false
+            onClose()
+            },
             onCancel = { discardAsk = false },
         )
     }
     return rememberBottomSheetState(
-        initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         confirmValueChange = { target -> (target != SheetValue.Hidden || !changedNow).also { if (!it) discardAsk = true } },
     )
 }
@@ -204,8 +213,9 @@ private fun PinAndAmount(
             // and how high it may be is decided solely by the server.
             isError = amountMissing || NumericInput.priceInvalid(uiState.amount),
             supportingText = {
-                if (NumericInput.priceInvalid(uiState.amount)) Text(stringResource(R.string.record_price_invalid, *NumericInput.amountExamples()), Modifier.announce())
-                else if (amountMissing) Text(stringResource(R.string.vouchers_amount_invalid), Modifier.announce())
+                if (NumericInput.priceInvalid(uiState.amount)) {
+                    Text(stringResource(R.string.record_price_invalid, *NumericInput.amountExamples()), Modifier.announce())
+                } else if (amountMissing) Text(stringResource(R.string.vouchers_amount_invalid), Modifier.announce())
             },
             singleLine = true,
             // price/priceKeyboard and not an integer: a voucher can
@@ -221,8 +231,10 @@ private fun PinAndAmount(
 /** Choose the voucher's PDF, with what was chosen and what the PDF is for. */
 @Composable
 private fun PdfChoice(pdfSelected: Boolean, onPdfChoose: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.small)
+    ) {
         OutlinedButton(onClick = onPdfChoose, colors = secondaryButtonColors(), border = secondaryButtonRand()) {
             Icon(Icons.Default.UploadFile, null, Modifier.size(withFont(18.dp)))
             Spacer(Modifier.width(Spacing.small))
@@ -232,7 +244,8 @@ private fun PdfChoice(pdfSelected: Boolean, onPdfChoose: () -> Unit) {
             Text(
                 stringResource(R.string.vouchers_pdf_chosen),
                 style = MaterialTheme.typography.bodySmall,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

@@ -40,16 +40,21 @@ internal class RoomInventory @Inject constructor(
 
     override suspend fun filter(area: String, kind: StockKind, filter: FilterColumns): Local<LocalRow> {
         val f = filter
-        val rows = dao.filter(area, kind.name, f.searchText?.let(::containsPattern), f.theme, f.storageLocation, f.color,
-            f.category, f.sparePart, f.condition)
+        val rows = dao.filter(
+            area, kind.name, f.searchText?.let(::containsPattern), f.theme, f.storageLocation, f.color,
+            f.category, f.sparePart, f.condition
+        )
         return Local(rows.map(::asLocal), dao.state(area, kind.name))
     }
 
     override suspend fun replace(area: String, kind: StockKind, rows: List<LocalRow>, state: Long?) =
-        dao.replace(area, kind.name,
+        dao.replace(
+            area,
+            kind.name,
             // Duplicate keys would violate the primary key; the later row applies.
             rows.associateBy { it.key }.values.mapIndexed { i, z -> asRow(z, area, kind, i) },
-            state)
+            state
+        )
 
     override suspend fun syncRows(area: String, kind: StockKind, rows: List<LocalRow>) =
         dao.syncRows(area, kind.name, rows.associateBy { it.key }.values.mapIndexed { i, z -> asRow(z, area, kind, i) })
@@ -70,8 +75,10 @@ private fun asLocal(z: InventoryRow) = with(z) {
 }
 
 private fun asRow(z: LocalRow, area: String, kind: StockKind, position: Int) = with(z.columns) {
-    InventoryRow(area, kind.name, z.key, position, z.content, searchText.orEmpty(), theme, storageLocation, color, category,
-        sparePart, condition)
+    InventoryRow(
+        area, kind.name, z.key, position, z.content, searchText.orEmpty(), theme, storageLocation, color, category,
+        sparePart, condition
+    )
 }
 
 /** „Contains“ as LIKE pattern; `%`, `_` and `\` apply literally as at the server (`likeSearch.ts`). */
@@ -92,8 +99,14 @@ internal class RoomOutbox @Inject constructor(
     override fun count(area: String) = dao.count(area).acrossDeviceLock(gate)
 
     override suspend fun enqueue(area: String, editing: Editing, now: Long, key: String) =
-        dao.addOne(OutboxRow(area = area, editing = InitialForm.encode(json, editing),
-            created = now, key = key))
+        dao.addOne(
+            OutboxRow(
+                area = area,
+                editing = InitialForm.encode(json, editing),
+            created = now,
+                key = key
+            )
+        )
 
     override suspend fun all(area: String) = dao.all(area).mapNotNull { read(it) }
 
@@ -126,8 +139,17 @@ internal class RoomOutbox @Inject constructor(
 
     override suspend fun hold(area: String, item: HeldItem) {
         val server = item.server?.let { json.encodeToString(ServerF1.serializer(), ServerF1.of(it)) }
-        db.held().add(HeldRow(area = area, editing = InitialForm.encode(json, item.editing), created = item.created,
-            conflict = item.conflict, message = item.message, httpCode = item.httpCode, server = server))
+        db.held().add(
+            HeldRow(
+                area = area,
+                editing = InitialForm.encode(json, item.editing),
+                created = item.created,
+            conflict = item.conflict,
+                message = item.message,
+                httpCode = item.httpCode,
+                server = server
+            )
+        )
     }
 
     // An item a later update can no longer read stays in the table until sign-out rather than vanish unseen.
@@ -193,4 +215,13 @@ internal data class ServerF1(
 internal const val DISCARDED = "AUSGANG_VERWORFEN"
 
 @Serializable
-internal data class DiscardedRow(@SerialName("ziel") val target: String, @SerialName("meldung") val message: String, val httpCode: Int? = null, @SerialName("unlesbar") val unreadable: Boolean = false)
+internal data class DiscardedRow(
+    @SerialName(
+    "ziel"
+) val target: String,
+    @SerialName(
+    "meldung"
+) val message: String,
+    val httpCode: Int? = null,
+    @SerialName("unlesbar") val unreadable: Boolean = false
+)

@@ -24,6 +24,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.outsideTheSystemBars
 import ch.brickinventoryapp.ui.partsText
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.ui.util.fmtShare
 
 /**
  * „Der Server startet gerade“ — with progress instead of an error message, like the web app via /v2/startup-status. A
@@ -46,9 +47,12 @@ internal fun ServerStartDisplay(status: StartStateView, modifier: Modifier = Mod
             )
             // The step arrives as codes and is worded like the web app's, in the app's language.
             partsText(status.step)?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium,
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center)
+                    textAlign = TextAlign.Center
+                )
             }
             val share = status.share
             if (share != null) {
@@ -56,9 +60,11 @@ internal fun ServerStartDisplay(status: StartStateView, modifier: Modifier = Mod
                     progress = { share },
                     modifier = Modifier.fillMaxWidth().height(6.dp).clip(MaterialTheme.shapes.small),
                 )
-                Text("${(share * 100).toInt()} %",
+                Text(
+                    fmtShare(share.toDouble()),
                     style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold)
+                    fontWeight = FontWeight.SemiBold
+                )
             } else {
                 // The server has not counted yet: indeterminate, but visible.
                 LinearProgressIndicator(
@@ -66,8 +72,11 @@ internal fun ServerStartDisplay(status: StartStateView, modifier: Modifier = Mod
                 )
             }
             status.undercut?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             Spacer(Modifier.height(Spacing.tiny))
             // The sentence that explains the patience. Without it, a bar that

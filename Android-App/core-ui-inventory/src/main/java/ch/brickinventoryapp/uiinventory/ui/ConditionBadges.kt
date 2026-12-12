@@ -92,10 +92,17 @@ public fun SparePartBadge(modifier: Modifier = Modifier) {
  */
 @Composable
 public fun InfoBadge(text: String, modifier: Modifier = Modifier, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
-    Surface(shape = Shapes.chip, color = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer, modifier = modifier) {
-        Row(Modifier.padding(horizontal = Spacing.small, vertical = Spacing.tiny),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.tiny)) {
+    Surface(
+        shape = Shapes.chip,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = modifier
+    ) {
+        Row(
+            Modifier.padding(horizontal = Spacing.small, vertical = Spacing.tiny),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.tiny)
+        ) {
             if (icon != null) Icon(icon, null, Modifier.size(withFont(16.dp)))
             Text(text, style = MaterialTheme.typography.labelMedium)
         }

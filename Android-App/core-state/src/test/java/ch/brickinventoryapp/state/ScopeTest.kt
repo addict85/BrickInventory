@@ -37,7 +37,10 @@ class ScopeTest {
         override suspend fun storage(view: ScopeFilter.View) = storage[view.key] ?: ""
         override suspend fun setAccount(view: ScopeFilter.View, value: String) { accounts[view.key] = value }
         override suspend fun applyStorage(view: ScopeFilter.View, value: String) { storage[view.key] = value }
-        override suspend fun forgetAll() { accounts.clear(); storage.clear() }
+        override suspend fun forgetAll() {
+            accounts.clear()
+        storage.clear()
+        }
     }
 
     private lateinit var server: MockWebServer
@@ -81,8 +84,12 @@ class ScopeTest {
     fun `a filter on an account that no longer belongs falls back to all`() = runTest {
         glance.setAccount(ScopeFilter.View.GALLERY, "9")
         glance.setAccount(ScopeFilter.View.PARTS, "7")
-        server.enqueue(TestApi.response("""{"success":true,"members":[
-            {"id":1,"username":"brickfan","is_self":true},{"id":7,"username":"kind"}]}"""))
+        server.enqueue(
+            TestApi.response(
+                """{"success":true,"members":[
+            {"id":1,"username":"brickfan","is_self":true},{"id":7,"username":"kind"}]}"""
+            )
+        )
         glance.loadMembers()
         assertEquals(2, glance.accounts.value.householdMembers.size)
         assertNull("account 9 no longer exists", glance.accountFor(ScopeFilter.View.GALLERY))

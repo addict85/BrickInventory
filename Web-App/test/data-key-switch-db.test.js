@@ -12,8 +12,7 @@
  *      search value of the number …”
  *   C  rekeyBuffer() always returns undefined → red: “B alone reads
  *      everything” (voucher PDF)
- *   D  in pruefeCode() the fallback to searchValueAlt removed → red: “a
- *      recovery code from before the switch …”
+ *   D  in pruefeCode() the fallback to searchValueAlt removed → red: “a recovery code from before the rotation applies as long as A is available”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */

@@ -12,10 +12,9 @@
  *   C  the check for the own account removed → red: “not the own
  *      account" (200; the administrator locked themselves out, the cases after follow)
  *   D  (02.11.2026) in checkCredentials() the lock check again as its own
- *      refusal after the password → red: “locked responds like a wrong
- *      password” and “unconfirmed responds like a wrong password” (403)
+ *      refusal after the password → red: “login is blocked, the list shows it, the log names it” and “unconfirmed: the same refusal, new link without account information” (403)
  *   E  (02.11.2026) in renewEmailTokenIfFree() the pause removed → red:
- *      “a second link immediately afterwards”
+ *      “unconfirmed: the same refusal, new link without account information”
  *   F  (26.11.2026) a password check back into PUT /users/:id/active (the
  *      requests carry no password, the session is enough) → red: “token and
  *      session stop applying immediately” (400 instead of 200)

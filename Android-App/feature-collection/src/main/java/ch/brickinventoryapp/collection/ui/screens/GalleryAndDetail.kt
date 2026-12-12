@@ -45,15 +45,20 @@ public fun GalleryAndDetail(
         onCloseDetail = onCloseDetail.takeIf { open != null },
         list = {
             CompositionLocalProvider(LocalOpenDetail provides open) {
-                GalleryRoute(vm = gallery, entryVm = entryVm, imageLoader = imageLoader,
+                GalleryRoute(
+                    vm = gallery, entryVm = entryVm, imageLoader = imageLoader,
                     onScanBarcode = onScanBarcode, onSetClick = onSetClick, gridState = gridState,
-                    onSearchBarcode = onSearchBarcode, admin = admin, outbox = outbox)
+                    onSearchBarcode = onSearchBarcode, admin = admin, outbox = outbox
+                )
             }
         },
         detail = {
-            if (open != null) detail()
-            else StateHint {
+            if (open != null) {
+                detail()
+            } else {
+                StateHint {
                 HintText(Icons.Default.ViewInAr, stringResource(R.string.gallery_detail_empty))
+            }
             }
         },
     )

@@ -81,28 +81,49 @@ internal data class MoreSection(val id: String, val title: Int, val entries: Lis
  * (shared/more-menu.json, checked by MorePageTest). One group, one kind of page.
  */
 internal val MORE_SECTIONS = listOf(
-    MoreSection("prices", R.string.nav_group_prices, listOf(
+    MoreSection(
+        "prices",
+        R.string.nav_group_prices,
+        listOf(
         // Vouchers first: they are needed in the shop.
         MoreEntry("vouchers", R.string.vouchers_title, Icons.Outlined.Redeem, FinanceTarget.Vouchers),
         MoreEntry("alerts", R.string.alerts_group, Icons.Outlined.NotificationsActive, AccountTarget.PriceAlarms),
-    )),
-    MoreSection("tools", R.string.nav_group_tools, listOf(
+    )
+    ),
+    MoreSection(
+        "tools",
+        R.string.nav_group_tools,
+        listOf(
         MoreEntry("comparison", R.string.comparison_title, Icons.AutoMirrored.Outlined.CompareArrows, CollectionTarget.Comparison),
         MoreEntry("partslist", R.string.nav_partslist, Icons.AutoMirrored.Outlined.ListAlt, PartsTarget.PartsList),
-    )),
-    MoreSection("stock", R.string.nav_group_manage, listOf(
+    )
+    ),
+    MoreSection(
+        "stock",
+        R.string.nav_group_manage,
+        listOf(
         MoreEntry("locations", R.string.storage_manage, Icons.Outlined.Inventory2, AccountTarget.StorageLocations),
         MoreEntry("household", R.string.household_title, Icons.Outlined.Group, AccountTarget.Household),
         MoreEntry("data", R.string.csv_upload_title, Icons.Outlined.UploadFile, AccountTarget.CsvImport),
         MoreEntry("trash", R.string.trash_title, Icons.Outlined.Delete, AccountTarget.Trash),
-    )),
-    MoreSection("account", R.string.nav_group_account, listOf(
+    )
+    ),
+    MoreSection(
+        "account",
+        R.string.nav_group_account,
+        listOf(
         MoreEntry("profile", R.string.nav_settings, Icons.Outlined.Settings, AccountTarget.Settings),
-    )),
-    MoreSection("admin", R.string.nav_group_server, listOf(
+    )
+    ),
+    MoreSection(
+        "admin",
+        R.string.nav_group_server,
+        listOf(
         MoreEntry("settings", R.string.more_server_admin, Icons.Outlined.Tune, ServerAdministration),
         MoreEntry("monitor", R.string.main_menu_monitoring, Icons.Outlined.Assessment, ManagementTarget.Monitoring),
-    ), adminOnly = true),
+    ),
+        adminOnly = true
+    ),
 )
 
 /**
@@ -120,14 +141,19 @@ fun MoreScreen(
     // Sign-out ends the session on this device; a mistap would mean password and second factor
     // from the start. That is why it asks like deleting a set.
     var logoutAsks by rememberSaveable { mutableStateOf(false) }
-    if (logoutAsks) Prompt(
+    if (logoutAsks) {
+        Prompt(
         title = stringResource(R.string.logout_confirm_title),
         text = stringResource(R.string.logout_confirm_text),
         confirm = stringResource(R.string.main_menu_logout),
-        onConfirm = { logoutAsks = false; onLogout() },
+        onConfirm = {
+            logoutAsks = false
+        onLogout()
+        },
         onCancel = { logoutAsks = false },
         symbol = Icons.AutoMirrored.Outlined.Logout,
     )
+    }
     val sections = MORE_SECTIONS.filter { isAdmin || !it.adminOnly }
     // On the tablet two columns of about equal height: prices, tools and administration on the left,
     // stock and account on the right.
@@ -137,13 +163,17 @@ fun MoreScreen(
         val frame = Modifier.fillMaxSize().verticalScroll(scroll)
             .centeredUntil(if (twoColumn) ReadingWidth.list else ReadingWidth.form).padding(vertical = Spacing.small)
         Column(frame) {
-            if (twoColumn) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.veryLarge)) {
+            if (twoColumn) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.veryLarge)) {
                 val left = sections.filter { it.id in LEFT_COLUMN }
                 Column(Modifier.weight(1f)) { left.forEachIndexed { i, s -> MoreSectionContent(s, i > 0, onTarget) } }
                 Column(Modifier.weight(1f)) {
                     (sections - left.toSet()).forEachIndexed { i, s -> MoreSectionContent(s, i > 0, onTarget) }
                 }
-            } else sections.forEachIndexed { i, s -> MoreSectionContent(s, i > 0, onTarget) }
+            }
+            } else {
+                sections.forEachIndexed { i, s -> MoreSectionContent(s, i > 0, onTarget) }
+            }
             LogoutEntry { logoutAsks = true }
         }
         ContinuesBelow(scroll, Modifier.align(Alignment.BottomCenter))
@@ -158,8 +188,10 @@ fun MoreScreen(
 private fun ContinuesBelow(scroll: ScrollState, modifier: Modifier) {
     val surface = MaterialTheme.colorScheme.background
     AnimatedVisibility(scroll.canScrollForward, modifier, enter = fadeIn(), exit = fadeOut()) {
-        Box(Modifier.fillMaxWidth().height(MORE_FADE_HEIGHT).clearAndSetSemantics {}
-            .background(Brush.verticalGradient(listOf(surface.copy(alpha = 0f), surface))))
+        Box(
+            Modifier.fillMaxWidth().height(MORE_FADE_HEIGHT).clearAndSetSemantics {}
+            .background(Brush.verticalGradient(listOf(surface.copy(alpha = 0f), surface)))
+        )
     }
 }
 
@@ -167,8 +199,13 @@ private fun ContinuesBelow(scroll: ScrollState, modifier: Modifier) {
 @Composable
 private fun LogoutEntry(onClick: () -> Unit) {
     HorizontalDivider(Modifier.padding(vertical = Spacing.small))
-    MoreItem("logout", R.string.main_menu_logout, Icons.AutoMirrored.Outlined.Logout,
-        color = MaterialTheme.colorScheme.error, onClick = onClick)
+    MoreItem(
+        "logout",
+        R.string.main_menu_logout,
+        Icons.AutoMirrored.Outlined.Logout,
+        color = MaterialTheme.colorScheme.error,
+        onClick = onClick
+    )
 }
 
 /** One block per group; `separator` is dropped at the head of a column. */
@@ -176,8 +213,12 @@ private fun LogoutEntry(onClick: () -> Unit) {
 private fun MoreSectionContent(section: MoreSection, separator: Boolean, onTarget: (Any) -> Unit) {
     GroupTitle(stringResource(section.title), separator = separator)
     for (entry in section.entries)
-        MoreItem(entry.id, entry.title, entry.symbol,
-            hint = if (entry.target == ServerAdministration) R.string.more_server_admin_hint else null) { onTarget(entry.target) }
+        MoreItem(
+            entry.id,
+            entry.title,
+            entry.symbol,
+            hint = if (entry.target == ServerAdministration) R.string.more_server_admin_hint else null
+        ) { onTarget(entry.target) }
 }
 
 /**
@@ -206,14 +247,21 @@ private val LEFT_COLUMN = setOf("prices", "tools", "admin")
 /** One entry: icon, text, the whole row tappable (at least 56 dp high). */
 @Composable
 private fun MoreItem(
-    id: String, title: Int, symbol: ImageVector, color: Color = Color.Unspecified, hint: Int? = null, onClick: () -> Unit,
+    id: String,
+    title: Int,
+    symbol: ImageVector,
+    color: Color = Color.Unspecified,
+    hint: Int? = null,
+    onClick: () -> Unit,
 ) {
     ListItem(
         supportingContent = hint?.let { { Text(stringResource(it)) } },
         leadingContent = { Icon(symbol, null, tint = color.takeOrElse { MaterialTheme.colorScheme.onSurfaceVariant }) },
         trailingContent = if (hint != null) {
             { Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-        } else null,
+        } else {
+            null
+        },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.testTag("more-$id").clickable(role = Role.Button, onClick = onClick),
     ) { Text(stringResource(title), color = color) }

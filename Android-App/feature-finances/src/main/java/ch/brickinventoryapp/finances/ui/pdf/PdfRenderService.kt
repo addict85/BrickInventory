@@ -108,6 +108,7 @@ internal fun bitmapFromBuffer(buffer: ByteBuffer, dimensions: PagesDimensions): 
 @Singleton
 internal class PdfRenderConnection @Inject constructor(@param:ApplicationContext private val ctx: Context) {
     private val lock = Mutex()
+
     @Volatile private var binder: IBinder? = null
 
     /** Page count; throws if the PDF is not readable or the number cannot be right (the loader then reloads). */
@@ -123,7 +124,10 @@ internal class PdfRenderConnection @Inject constructor(@param:ApplicationContext
         val dimensions = pagesDimensions(widthPx, edges[0], edges[1]) ?: return null
         SharedMemory.create("pdf-seite", dimensions.bytes).use { memory ->
             val rendered = call(PAGE, source, {
-                writeInt(index); writeInt(dimensions.width); writeInt(dimensions.height); memory.writeToParcel(this, 0)
+                writeInt(index)
+                writeInt(dimensions.width)
+                writeInt(dimensions.height)
+                memory.writeToParcel(this, 0)
             }, ::numbers) != null
             if (!rendered) return null
             val buffer = memory.mapReadOnly()

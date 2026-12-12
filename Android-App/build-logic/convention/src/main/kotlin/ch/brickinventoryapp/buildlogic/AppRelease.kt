@@ -56,14 +56,17 @@ private fun Project.gitVersion(): Pair<Int, String> {
  * build does not fail on it; a hard-coded password would only look protected.
  */
 private fun Project.releaseSigning(android: ApplicationExtension) {
-    fun value(environment: String, property: String): String? =
+    // The German names of earlier versions still count, so an existing release setup keeps signing.
+    fun value(environment: String, property: String, oldEnvironment: String? = null, oldProperty: String? = null): String? =
         System.getenv(environment) ?: providers.gradleProperty(property).orNull
-    val keyFile = value("BRICK_KEYSTORE_PFAD", "brickKeystorePfad")?.let { file(it) }?.takeIf { it.exists() } ?: return
+            ?: oldEnvironment?.let(System::getenv) ?: oldProperty?.let { providers.gradleProperty(it).orNull }
+    val keyFile = value("BRICK_KEYSTORE_PATH", "brickKeystorePath", "BRICK_KEYSTORE_PFAD", "brickKeystorePfad")
+        ?.let { file(it) }?.takeIf { it.exists() } ?: return
     val release = android.signingConfigs.create("release") {
         it.storeFile = keyFile
-        it.storePassword = value("BRICK_KEYSTORE_PASSWORT", "brickKeystorePasswort")
+        it.storePassword = value("BRICK_KEYSTORE_PASSWORD", "brickKeystorePassword", "BRICK_KEYSTORE_PASSWORT", "brickKeystorePasswort")
         it.keyAlias = value("BRICK_KEY_ALIAS", "brickKeyAlias")
-        it.keyPassword = value("BRICK_KEY_PASSWORT", "brickKeyPasswort")
+        it.keyPassword = value("BRICK_KEY_PASSWORD", "brickKeyPassword", "BRICK_KEY_PASSWORT", "brickKeyPasswort")
         // As in CI (apksigner): no v1, which no device from minSdk 30 checks; v3 for a later key rotation.
         it.enableV1Signing = false
         it.enableV2Signing = true

@@ -6,7 +6,7 @@ import java.io.File
 import java.io.IOException
 import javax.inject.Inject
 
-/** The encrypted parts list in filesDir/pdf; older versions stored `partList.pdf` in plaintext. */
+/** The encrypted parts list in filesDir/pdf; older versions stored `teileliste.pdf` in plaintext. */
 internal const val PART_LIST_FILE = "teileliste.bin"
 
 /**

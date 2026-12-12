@@ -17,9 +17,9 @@ import ch.brickinventoryapp.model.domain.PartEntry
 import ch.brickinventoryapp.model.json.BrickJson
 import ch.brickinventoryapp.parts.ui.PartsTarget
 import ch.brickinventoryapp.parts.ui.viewmodel.PartsViewModel
+import ch.brickinventoryapp.purchases.ManualItemDetailUiState
 import ch.brickinventoryapp.state.testing.TestServices
 import ch.brickinventoryapp.state.testing.shown
-import ch.brickinventoryapp.state.ui.ManualItemDetailUiState
 import ch.brickinventoryapp.uistate.colorName
 import ch.brickinventoryapp.uistate.withoutNoColor
 import kotlinx.coroutines.Dispatchers
@@ -73,7 +73,11 @@ class NoColorTest {
         paths.server.shutdown()
     }
 
-    private fun vm() = t.track(PartsViewModel(t.area(), t.changes, t.scrollMemory, testPartsRepository(t.api), t.accountView, SavedStateHandle())).shown { it.partsState }
+    private fun vm() = t.track(
+        PartsViewModel(t.area(), t.changes, t.scrollMemory, testPartsRepository(t.api), t.accountView, SavedStateHandle())
+    ).shown {
+        it.partsState
+    }
 
     private fun bodyTo(methodAndPath: String): String {
         val i = paths.requests.indexOfFirst { it == methodAndPath }
@@ -107,8 +111,11 @@ class NoColorTest {
 
     @Test
     fun `9999 means no color, 0 stays black`() {
-        val list = listOf(testBrickColor(id = NO_COLOR, name = "[No Color/Any Color]"), BrickColor(id = 0, name = "Black", hex = "05131D"),
-                           BrickColor(id = 4, name = "Red", hex = "C91A09")).map { it.asView() }
+        val list = listOf(
+            testBrickColor(id = NO_COLOR, name = "[No Color/Any Color]"),
+            BrickColor(id = 0, name = "Black", hex = "05131D"),
+                           BrickColor(id = 4, name = "Red", hex = "C91A09")
+        ).map { it.asView() }
         assertEquals(listOf(0, 4), withoutNoColor(list).map { it.id })
         assertEquals("keine", colorName(list, NO_COLOR, "[No Color/Any Color]", "keine"))
         assertEquals("Black", colorName(list, 0, null, "keine"))
@@ -119,7 +126,9 @@ class NoColorTest {
     @Test
     fun `a missing color_id is refused, not taken as black`() {
         val part = BrickJson.encodeToJsonElement(Part.serializer(), testPart(partNumber = "3001")).jsonObject
-        assertThrows(SerializationException::class.java) { BrickJson.decodeFromJsonElement(Part.serializer(), JsonObject(part - "color_id")) }
+        assertThrows(
+            SerializationException::class.java
+        ) { BrickJson.decodeFromJsonElement(Part.serializer(), JsonObject(part - "color_id")) }
         val item = BrickJson.encodeToJsonElement(PartValuationItem.serializer(), testPartValuationItem(partNumber = "3001")).jsonObject
         assertThrows(SerializationException::class.java) {
             BrickJson.decodeFromJsonElement(PartValuationItem.serializer(), JsonObject(item - "color_id"))

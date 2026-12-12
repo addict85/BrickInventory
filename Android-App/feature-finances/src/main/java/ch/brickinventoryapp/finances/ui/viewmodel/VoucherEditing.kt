@@ -55,8 +55,14 @@ internal class VoucherEditing(
         val g = vouchers().find { it.id == id } ?: return
         val clear = state.value.plaintext[id]
         state.update {
-            it.copy(edited = g.id, number = clear?.number ?: g.number, pin = clear?.pin ?: g.pin.orEmpty(),
-                amount = amountAsText(g.amount), currency = g.currency.code, pdfName = null)
+            it.copy(
+                edited = g.id,
+                number = clear?.number ?: g.number,
+                pin = clear?.pin ?: g.pin.orEmpty(),
+                amount = amountAsText(g.amount),
+                currency = g.currency.code,
+                pdfName = null
+            )
         }
         keepForm()
     }
@@ -67,9 +73,11 @@ internal class VoucherEditing(
     }
 
     /** With a file the server reads from it what the fields do not provide: a PDF AND a typed amount work. */
-    fun save(file: FileRef?) = persist(file?.let { d ->
+    fun save(file: FileRef?) = persist(
+        file?.let { d ->
         suspend { (reader.readAtMost(d, VOUCHER_MAX_BYTES) as? Read.Content)?.let { it.type to it.bytes } }
-    })
+    }
+    )
 
     /** The file as a read function — this way the test checks the PDF path without a reader. */
     fun persist(file: (suspend () -> Pair<String?, ByteArray>?)?) {
@@ -91,7 +99,12 @@ internal class VoucherEditing(
     /** The typed values, or null with a message when the amount is no number. */
     private fun info(s: VoucherUiState): VoucherInfo? {
         val amount = Money.fromText(s.amount.replace(',', '.')) ?: return null.also { page.report(R.string.vouchers_amount_invalid) }
-        return VoucherInfo(number = s.number.trim(), pin = s.pin.trim().ifEmpty { null }, amount = amount, currency = CurrencyCode(s.currency.trim()))
+        return VoucherInfo(
+            number = s.number.trim(),
+            pin = s.pin.trim().ifEmpty { null },
+            amount = amount,
+            currency = CurrencyCode(s.currency.trim())
+        )
     }
 
     private suspend fun fromPdf(s: VoucherUiState, file: suspend () -> Pair<String?, ByteArray>?) {
@@ -99,16 +112,27 @@ internal class VoucherEditing(
         val type = readType ?: "application/pdf"
         // The server only accepts PDF; rejecting it here saves the upload.
         if (type != "application/pdf") return page.report(R.string.vouchers_only_pdf)
-        val r = repo.fromPdf(fileName = s.pdfName ?: "gutschein.pdf", type = type, content = bytes,
-            number = s.number, pin = s.pin, amount = s.amount.replace(',', '.'), currency = s.currency)
+        val r = repo.fromPdf(
+            fileName = s.pdfName ?: "gutschein.pdf",
+            type = type,
+            content = bytes,
+            number = s.number,
+            pin = s.pin,
+            amount = s.amount.replace(',', '.'),
+            currency = s.currency
+        )
         val g = when (r) {
             is Outcome.Success -> r.data as? VoucherStorage.Incomplete
             is Outcome.Failure -> null
         } ?: return handleResponse(r)
         // 422: what the server could read goes into the form — the user fills in the rest and sends the same file.
         state.update {
-            it.copy(number = it.number.ifEmpty { g.number.orEmpty() }, pin = it.pin.ifEmpty { g.pin.orEmpty() },
-                amount = it.amount.ifEmpty { g.amount?.let(::amountAsText).orEmpty() }, currency = g.currency?.code ?: it.currency)
+            it.copy(
+                number = it.number.ifEmpty { g.number.orEmpty() },
+                pin = it.pin.ifEmpty { g.pin.orEmpty() },
+                amount = it.amount.ifEmpty { g.amount?.let(::amountAsText).orEmpty() },
+                currency = g.currency?.code ?: it.currency
+            )
         }
         keepForm()
         page.report(R.string.vouchers_pdf_incomplete)
@@ -119,10 +143,17 @@ internal class VoucherEditing(
             is Outcome.Success -> {
                 val stack = (r.data as? VoucherStorage.Saved)?.takeIf { it.newValue != null }
                 // Two quantity forms instead of "%1$d angelegt": Lint otherwise reports PluralsCandidate.
-                messages.show(if (stack == null) texts.text(R.string.vouchers_saved)
-                else texts.text(R.string.vouchers_import_done,
+                messages.show(
+                    if (stack == null) {
+                    texts.text(R.string.vouchers_saved)
+                } else {
+                    texts.text(
+                        R.string.vouchers_import_done,
                     texts.quantity(R.plurals.csv_upload_new, stack.newValue ?: 0, stack.newValue ?: 0),
-                    texts.quantity(R.plurals.csv_upload_updated, stack.changed ?: 0, stack.changed ?: 0)))
+                    texts.quantity(R.plurals.csv_upload_updated, stack.changed ?: 0, stack.changed ?: 0)
+                    )
+                }
+                )
                 clear()
             }
             is Outcome.Failure -> messages.show(texts.messageForSnackbar(r))

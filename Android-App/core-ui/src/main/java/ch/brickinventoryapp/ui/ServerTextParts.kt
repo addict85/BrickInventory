@@ -22,6 +22,7 @@ public fun partsText(parts: List<TextPartView>): String? {
 
 public fun partText(res: Resources, p: TextPartView): String {
     fun n(key: String) = p.values[key]?.toDoubleOrNull()?.toInt() ?: 0
+
     // Counts outside the plurals go in as text (%s): Lint reads "%d word" as a missing plural, and
     // "3 / 5 loaded" reads the same for one and many.
     fun s(key: String) = p.values[key].orEmpty()
@@ -51,10 +52,23 @@ public fun partText(res: Resources, p: TextPartView): String {
         "percent" -> res.getString(R.string.mgmt_part_percent, s("pct"))
         "megabytes" -> res.getString(R.string.mgmt_part_megabytes, s("mb"))
         "instruction_pending" -> res.getString(R.string.mgmt_part_instruction_pending, s("set"), s("n"))
-        "images_found" -> res.getString(R.string.mgmt_part_images_found, count(R.plurals.mgmt_images_sets, "sets"),
-            count(R.plurals.mgmt_images_parts, "parts"), count(R.plurals.mgmt_images_figs, "figs"))
+        "images_found" -> res.getString(
+            R.string.mgmt_part_images_found,
+            count(R.plurals.mgmt_images_sets, "sets"),
+            count(R.plurals.mgmt_images_parts, "parts"),
+            count(R.plurals.mgmt_images_figs, "figs")
+        )
         "loaded" -> res.getString(R.string.mgmt_part_loaded, s("n"), s("total"))
         "images_all_cached" -> res.getString(R.string.mgmt_part_images_all_cached)
+        "image_pass" -> res.getString(R.string.mgmt_part_image_pass, s("total"), s("fetched"), s("preview"), s("skipped"))
+        "image_not_loaded" -> res.getString(R.string.mgmt_part_image_not_loaded, s("n"))
+        "image_no_preview" -> res.getString(R.string.mgmt_part_image_no_preview, s("n"))
+        "image_known_missing" -> res.getString(R.string.mgmt_part_image_known_missing, s("n"))
+        "image_without_number" -> res.getString(R.string.mgmt_part_image_without_number, s("n"))
+        "image_set_aside" -> res.getString(R.string.mgmt_part_image_set_aside, s("n"))
+        "image_without_entry" -> res.getString(R.string.mgmt_part_image_without_entry, s("n"))
+        "cloudflare_wait" -> res.getString(R.string.mgmt_part_cloudflare_wait, s("min"), s("attempt"))
+        "cloudflare_tomorrow" -> res.getString(R.string.mgmt_part_cloudflare_tomorrow)
         "csv_colors" -> res.getString(R.string.startup_step_csv_colors)
         "csv_part_categories" -> res.getString(R.string.startup_step_csv_part_categories)
         "csv_parts" -> res.getString(R.string.startup_step_csv_parts)

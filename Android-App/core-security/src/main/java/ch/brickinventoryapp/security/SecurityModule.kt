@@ -33,6 +33,11 @@ internal object SecurityModule {
         context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
     }
 
+    /** As an interface: the Keystore exists only on a device, tests sign with a software key. */
+    @Provides
+    @Singleton
+    fun provideRequestKey(): RequestKeyStore = KeystoreRequestKey()
+
     /** Locked here means: the token's key is currently releasing nothing (UnlockVault). */
     @Provides
     @Singleton
@@ -66,7 +71,8 @@ internal object SecurityModule {
     @Singleton
     fun provideTrustCipher(@ApplicationContext context: Context, lockWipe: LockWipe): TrustCipher {
         val key = StoreKey(
-            File(context.noBackupFilesDir, "vertrauen.schluessel"), KeystoreTokenVault("brickinventory_vertrauen"),
+            File(context.noBackupFilesDir, "vertrauen.schluessel"),
+            KeystoreTokenVault("brickinventory_vertrauen"),
         )
         val info = StoreKey(
             File(context.noBackupFilesDir, "angaben.schluessel"),
@@ -83,6 +89,7 @@ internal object SecurityModule {
 
     private const val ALIAS_STORE = "brickinventory_ablage"
     private const val ALIAS_DETAILS = "brickinventory_angaben_entsperrt"
+
     /** Its own alias: an existing key does not take on the condition retroactively. */
     private const val ALIAS_STORE_UNLOCKED = "brickinventory_ablage_entsperrt"
 }

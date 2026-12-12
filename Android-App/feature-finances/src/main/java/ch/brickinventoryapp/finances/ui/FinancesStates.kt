@@ -47,8 +47,13 @@ public data class FinanceUiState(
      * rule can be checked without an Android runtime.
      */
     public fun withToggledCategory(category: String): FinanceUiState =
-        copy(categories = if (category in categories) categories - category
-                          else categories + category)
+        copy(
+            categories = if (category in categories) {
+            categories - category
+        } else {
+            categories + category
+        }
+        )
 }
 
 /**

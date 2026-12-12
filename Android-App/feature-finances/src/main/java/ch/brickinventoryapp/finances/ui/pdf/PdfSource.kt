@@ -31,6 +31,7 @@ internal sealed class PdfLoadState {
     data class Downloading(val pct: Int, val bytes: Long, val total: Long) : PdfLoadState()
     data object Rendering : PdfLoadState()
     data class Ready(val source: PdfSource, val pageCount: Int) : PdfLoadState()
+
     /** [kind] chooses heading and advice as everywhere in the app; [message] is at most an addition. */
     data class Error(
         val message: String?,
@@ -162,7 +163,10 @@ internal class PdfArea(private val area: ParcelFileDescriptor, private val openI
             try {
                 val writer = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_WRITE_ONLY)
                 val reader = catchUnlessCancelled { ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY) }
-                    .getOrElse { writer.close(); throw it }
+                    .getOrElse {
+                        writer.close()
+                    throw it
+                    }
                 return writer to reader
             } finally {
                 file.delete()

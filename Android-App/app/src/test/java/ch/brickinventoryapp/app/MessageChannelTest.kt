@@ -74,9 +74,11 @@ class MessageChannelTest {
         assertEquals(null, channel.text)
         // Hilt builds it in LocalModule (internal to core-data), hence by name.
         val provider = Class.forName("ch.brickinventoryapp.data.di.LocalModule\$Companion").getMethod("messages")
-        assertTrue("Without @Singleton every ViewModel would get its own instance — then there are " +
+        assertTrue(
+            "Without @Singleton every ViewModel would get its own instance — then there are " +
             "again as many channels as ViewModels, only invisible",
-            provider.isAnnotationPresent(Singleton::class.java))
+            provider.isAnnotationPresent(Singleton::class.java)
+        )
     }
 
     /** Two areas, one channel: what they report stands where AppNavigation.kt reads. */
@@ -88,12 +90,22 @@ class MessageChannelTest {
         paths.codes["/api/v2/parts/3001/5/color"] = 500
         val t = TestServices(paths.onTick(), io = Dispatchers.Main)
         try {
-            val gallery = t.track(GalleryViewModel(t.area(), t.scrollMemory, testSetsRepository(t.api),
-                t.accountView, GalleryFigures(testFinancesRepository(t.api), t.changes), SavedStateHandle()))
+            val gallery = t.track(
+                GalleryViewModel(
+                    t.area(),
+                    t.scrollMemory,
+                    testSetsRepository(t.api),
+                t.accountView,
+                    GalleryFigures(testFinancesRepository(t.api), t.changes),
+                    SavedStateHandle()
+                )
+            )
             gallery.deleteSet("75192-1")
             assertTrue("message of the gallery", t.messages.text != null)
             t.messages.acknowledge()
-            val parts = t.track(PartsViewModel(t.area(), t.changes, t.scrollMemory, testPartsRepository(t.api), t.accountView, SavedStateHandle()))
+            val parts = t.track(
+                PartsViewModel(t.area(), t.changes, t.scrollMemory, testPartsRepository(t.api), t.accountView, SavedStateHandle())
+            )
             parts.setPartColor("3001", 5, 11)
             assertTrue("message of the parts", t.messages.text != null)
         } finally {

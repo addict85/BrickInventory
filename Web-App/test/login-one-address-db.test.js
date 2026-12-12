@@ -2,7 +2,7 @@
  * The ONE login — played through, not read.
  *
  * Counter-check (14.11.2026): in POST /logout again `deleteToken(…).catch(logAndContinue(…))`
- * → red: „Ein Token, der gültig bleibt, darf nicht als abgemeldet gelten“ (200 instead of 500).
+ * → red: “one address, two credentials — played through” (200 instead of 500).
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

@@ -35,13 +35,19 @@ public fun GalleryStatChip(count: Int, plural: Int, detail: String? = null) {
     val place = text.indexOf(number)
     Text(
         buildAnnotatedString {
-            if (place < 0) append(text) else {
+            if (place < 0) {
+                append(text)
+            } else {
                 append(text, 0, place)
                 withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)) { append(number) }
                 append(text, place + number.length, text.length)
             }
-            if (detail != null) withStyle(SpanStyle(fontSize = small)) {
-                append(separator); append(detail.split(DIVIDER).joinToString(DIVIDER) { inseparable(it) }); append(')')
+            if (detail != null) {
+                withStyle(SpanStyle(fontSize = small)) {
+                append(separator)
+                append(detail.split(DIVIDER).joinToString(DIVIDER) { inseparable(it) })
+                append(')')
+            }
             }
         },
         Modifier.semantics(mergeDescendants = true) {},
@@ -78,6 +84,8 @@ public fun MetricsSeries(modifier: Modifier = Modifier, content: @Composable () 
  */
 @Composable
 public fun partsBreakdown(fromSets: Int?, single: Int?): String? =
-    if (fromSets != null && single != null && single > 0)
+    if (fromSets != null && single != null && single > 0) {
         stringResource(R.string.parts_breakdown, fmtInt(fromSets), fmtInt(single))
-    else null
+    } else {
+        null
+    }

@@ -21,8 +21,10 @@ class ServerComputedValuesTest {
      */
     @Test
     fun `the response carries the total`() {
-        val newValue = decodeCompleted(AcquisitionsResponse.serializer(),
-            """{"success":true,"acquisitions":[],"totals":{"quantity":3,"amount":42.5,"priced_rows":2}}""")
+        val newValue = decodeCompleted(
+            AcquisitionsResponse.serializer(),
+            """{"success":true,"acquisitions":[],"totals":{"quantity":3,"amount":42.5,"priced_rows":2}}"""
+        )
         assertEquals(3, newValue.totals.quantity)
         assertEquals(42.5, newValue.totals.amount ?: 0.0, 0.0)
     }

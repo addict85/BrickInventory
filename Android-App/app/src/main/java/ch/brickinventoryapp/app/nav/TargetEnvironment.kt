@@ -44,7 +44,12 @@ class TargetEnvironment(
     val tab: List<Tab>,
     override val snackbar: SnackbarHostState,
     private val states: () -> ActivityState,
-) : LoginNavigation, CollectionNavigation, CatalogNavigation, PartsNavigation, FinancesNavigation, AccountNavigation,
+) : LoginNavigation,
+CollectionNavigation,
+CatalogNavigation,
+PartsNavigation,
+FinancesNavigation,
+AccountNavigation,
     ManagementNavigation {
     val activity: ActivityState get() = states()
 

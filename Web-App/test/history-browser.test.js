@@ -10,8 +10,7 @@
  *      “back closes the dialog” (dialog stays, view switches)
  *   C  routeOnStart() removed in showApp → red: all four (the router
  *      never starts; “reload” shows the collection instead of the finances)
- *   D  reportFilter() removed in the event of the filter fields → red: “filter in
- *      the address”
+ *   D  reportFilter() removed in the event of the filter fields → red: “filters in the address”
  *   E  (01.12.2026) applyOn() back to “open only when no detail is open” → red: “a link to
  *      another set replaces the open detail” (the first set stays)
  */
@@ -70,7 +69,7 @@ test('address and history', { timeout: 180_000 }, async t => {
     await b.evaluate(`document.querySelector('.ntab[data-tab="gallery"]').click(); true`);
     await until(`document.querySelectorAll('#gallery [data-click="openModal"]').length > 1`, 'two tiles');
     const [first, second] = await b.evaluate(
-      `[...document.querySelectorAll('#gallery [data-click="openModal"]')].map(e => e.dataset.arg).slice(0, 2)`,
+      `[...document.querySelectorAll('#gallery .tile-open[data-click="openModal"]')].map(e => e.dataset.arg).slice(0, 2)`,
     );
     assert.ok(first && second && first !== second, `${first} / ${second}`);
     await b.evaluate(`document.querySelector('#gallery [data-click="openModal"][data-arg="${first}"]').click(); true`);

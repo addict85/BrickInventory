@@ -50,7 +50,30 @@ internal data class LoginUiState(
     val qrConfirmation: String? = null,
     /** After the confirmation in the browser: which account on which server; the token only after the yes. */
     val qrAccount: QrAccount? = null,
+    /** What „Weiter“ in setup found at the typed address. */
+    val setup: SetupCheck = SetupCheck.Idle,
 )
+
+/**
+ * The typed address is asked once before it is saved: a typo otherwise only showed at sign-in, as a
+ * server problem with code 404. Unreachable may also mean no network, so that case can be saved anyway.
+ */
+public sealed interface SetupCheck {
+    public data object Idle : SetupCheck
+    public data object Running : SetupCheck
+
+    /** Saved; the route moves on to sign-in once and then reports it seen. */
+    public data object Saved : SetupCheck
+
+    /** Nothing answered: a typo or no network. */
+    public data object NotFound : SetupCheck
+
+    /** Something answers, but not the BrickInventory Manager (404, no JSON). */
+    public data object NotBrickInventory : SetupCheck
+
+    /** It answered with another error; the address may still be right. */
+    public data class Failed(val message: Message) : SetupCheck
+}
 
 /** What the app shows before taking over a QR access: a planted code would otherwise silently sign in to a foreign account. */
 internal data class QrAccount(val user: String, val server: String)

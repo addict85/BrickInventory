@@ -39,7 +39,10 @@ class InstructionCacheBudgetTest {
     }.build()
     private val download = InstructionDownload(ctx, client, InstructionStore(StoreCipher { ByteArray(32) { 4 } }), Dispatchers.Unconfined)
 
-    private fun cached(name: String, megabytes: Long, age: Long) = File(ctx.cacheDir, "$INSTRUCTION_PREFIX$name$INSTRUCTION_EXTENSION").apply {
+    private fun cached(name: String, megabytes: Long, age: Long) = File(
+        ctx.cacheDir,
+        "$INSTRUCTION_PREFIX$name$INSTRUCTION_EXTENSION"
+    ).apply {
         // Sparse: the length counts for the budget, the disk stays empty.
         RandomAccessFile(this, "rw").use { it.setLength(megabytes * 1024 * 1024) }
         setLastModified(System.currentTimeMillis() - age)

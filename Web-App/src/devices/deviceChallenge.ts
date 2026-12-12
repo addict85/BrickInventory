@@ -19,7 +19,7 @@ export type StepAction = (typeof ACTIONS)[number];
 
 /** Only right after logging in: whoever came later with a stolen token
  * could otherwise register their own key. */
-const KEY_DEADLINE_S = 10 * 60;
+export const KEY_DEADLINE_S = 10 * 60;
 const CHALLENGE_DEADLINE_S = 2 * 60;
 const CHALLENGES_OPEN = 5;
 const NONCES_OPEN = 3;
@@ -41,7 +41,7 @@ export function familyFrom(
 }
 
 /** Only EC P-256 as SPKI (Base64), just as the keystore's PublicKey.getEncoded() delivers it. */
-function readKey(b64: string): KeyObject | null {
+export function readKey(b64: string): KeyObject | null {
   try {
     const k = createPublicKey({ key: Buffer.from(b64, 'base64'), format: 'der', type: 'spki' });
     return k.asymmetricKeyType === 'ec' && k.asymmetricKeyDetails?.namedCurve === 'prime256v1' ? k : null;
@@ -89,13 +89,18 @@ function roots(pem: string): X509Certificate[] {
 export type Registration = 'new' | 'same';
 
 /** The reason belongs in the log: the app cannot fix it, the operator (fingerprint) can. */
-function attestationRejected(f: Family, reason: string): never {
+export function attestationRejected(f: Family, reason: string): never {
   log.warn(`[device] attestation of account ${f.uid} rejected: ${reason}`);
   failDomain('invalid', 'device_key_attestation');
 }
 
-/** The chain must pass the check and carry a still-open nonce of this family. */
-export async function depositKey(kx: DevicesContext, f: Family, chain: readonly string[]): Promise<Registration> {
+/** The chain checked against the roots and the revocation list; the key canonical as SPKI (Base64). */
+export async function attestedKey(
+  kx: DevicesContext,
+  f: Family,
+  chain: readonly string[],
+  lockRequired: boolean,
+): Promise<{ key: string; challenge: string }> {
   const k = kx.config;
   const revoked = applicableList(
     await kx.jobQueue.readState(REVOCATION_STATE),
@@ -109,17 +114,24 @@ export async function depositKey(kx: DevicesContext, f: Family, chain: readonly 
     digests: k.androidCertificates,
     revoked,
     patchAtLeast: k.attestationPatchAtLeast,
+    lockRequired,
     now: kx.clock.date(),
   });
   if (!p.ok) attestationRejected(f, p.reason);
   const canonical = (p.public_key.export({ format: 'der', type: 'spki' }) as Buffer).toString('base64');
   if (!readKey(canonical)) failDomain('invalid', 'device_key_invalid');
+  return { key: canonical, challenge: p.challenge.toString('base64url') };
+}
+
+/** The chain must pass the check and carry a still-open nonce of this family. */
+export async function depositKey(kx: DevicesContext, f: Family, chain: readonly string[]): Promise<Registration> {
+  const { key: canonical, challenge } = await attestedKey(kx, f, chain, true);
   const found = await kx.deviceKeys.entryThe(f);
   if (found?.attested) {
     if (found.public_key !== canonical) failDomain('conflict', 'device_key_exists');
     return 'same';
   }
-  if (!(await kx.deviceKeys.takeNonce(f, p.challenge.toString('base64url')))) attestationRejected(f, 'challenge');
+  if (!(await kx.deviceKeys.takeNonce(f, challenge))) attestationRejected(f, 'challenge');
   if (await kx.deviceKeys.createKey(f, canonical, KEY_DEADLINE_S)) return 'new';
   if ((await kx.deviceKeys.entryThe(f))?.public_key !== canonical) failDomain('forbidden', 'device_key_deadline');
   return 'same';

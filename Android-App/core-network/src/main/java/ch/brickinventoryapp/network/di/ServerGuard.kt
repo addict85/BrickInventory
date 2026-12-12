@@ -6,6 +6,9 @@ import ch.brickinventoryapp.network.data.api.ErrorBody
 import ch.brickinventoryapp.network.util.APP_API_VERSION
 import ch.brickinventoryapp.network.util.NetworkPolicy
 import ch.brickinventoryapp.network.util.PlaintextRejected
+import ch.brickinventoryapp.network.util.RequestProof
+import ch.brickinventoryapp.network.util.RequestSigner
+import ch.brickinventoryapp.network.util.ServerClock
 import ch.brickinventoryapp.network.util.VersionsHint
 import ch.brickinventoryapp.network.util.followUpMay
 import ch.brickinventoryapp.network.util.versionsHint
@@ -25,8 +28,10 @@ import java.util.concurrent.atomic.AtomicBoolean
 public interface AccessState {
     public fun serverUrl(): String
     public fun token(): String
+
     /** The origin the token is bound to; null means: send to no server. */
     public fun tokenOrigin(): String?
+
     /**
      * Counts sign-in, sign-out and server changes (data/TokenLimit). Read
      * before the token and compared afterwards: what a response triggers only
@@ -45,6 +50,7 @@ public const val PLACEHOLDER_BASE: String = "http://localhost:3000/"
  */
 public interface RotationReason {
     public fun due(oldToken: String)
+
     /** Only a token with [origin] and from [generation]; a newer one belongs to another session. */
     public fun needed(oldToken: String, origin: String?, generation: Long): String?
 }
@@ -56,8 +62,13 @@ private const val ROTATIONS_PATH = "/${ApiAddresses.ROTATE_TOKEN}"
  * A 401 with these codes means "confirmation wrong or missing", not "token
  * invalid": the dialog asks for the password again instead of signing out.
  */
-private val CONFIRMATION_NEEDED = setOf(ErrorCode.CURRENT_PASSWORD_WRONG, ErrorCode.CURRENT_PASSWORD_REQUIRED,
-    ErrorCode.SECOND_FACTOR_WRONG, ErrorCode.SECOND_FACTOR_NEEDED, ErrorCode.PASSKEY_INVALID)
+private val CONFIRMATION_NEEDED = setOf(
+    ErrorCode.CURRENT_PASSWORD_WRONG,
+    ErrorCode.CURRENT_PASSWORD_REQUIRED,
+    ErrorCode.SECOND_FACTOR_WRONG,
+    ErrorCode.SECOND_FACTOR_NEEDED,
+    ErrorCode.PASSKEY_INVALID
+)
 
 /**
  * Token, language and the plain-text ban for every request of the server clients. A request without TLS stops
@@ -79,6 +90,9 @@ public class ServerGuard(
     private val passwordSwitchNeeded: () -> Unit = {},
     /** A 403 `second_factor_required`: the app shows two-factor setup. */
     private val secondFactorRequired: () -> Unit = {},
+    /** Signs every request that carries the token (RequestProof); null: the client never signs. */
+    private val signer: RequestSigner? = null,
+    private val clock: ServerClock = ServerClock(),
 ) : Interceptor {
 
     private val versionReported = AtomicBoolean(false)
@@ -179,8 +193,13 @@ public class ServerGuard(
      * with the new token; "faellig" only triggers the rotation. Both only for the session the
      * request went out in. Returns the response the caller gets.
      */
-    private fun exchanged(chain: Interceptor.Chain, jobRun: JobRun, basis: String, swapping: RotationReason,
-                          sameSession: () -> Boolean): Response {
+    private fun exchanged(
+        chain: Interceptor.Chain,
+        jobRun: JobRun,
+        basis: String,
+        swapping: RotationReason,
+                          sameSession: () -> Boolean
+    ): Response {
         val old = jobRun.sent.header("Authorization")?.removePrefix("Bearer ")?.trim()
         if (jobRun.response.code == 401) {
             if (errorCode(jobRun.response) != ErrorCode.TOKEN_ROTATION_NEEDED) return jobRun.response
@@ -238,13 +257,13 @@ public class ServerGuard(
      * reaches the caller as 3xx and so as an error.
      */
     private fun send(chain: Interceptor.Chain, request: Request, basePath: String): Response {
-        var out = request
-        var response = chain.proceed(out)
+        var out = if (signer != null && request.header("Authorization") != null) RequestProof.buffered(request) else request
+        var response = proceedSigned(chain, out, basePath, signer, clock)
         repeat(MAX_REDIRECTS) {
             val target = nextRedirect(out, response, basePath) ?: return response
             response.close()
             out = target
-            response = chain.proceed(out)
+            response = proceedSigned(chain, out, basePath, signer, clock)
         }
         return response
     }
@@ -263,10 +282,41 @@ internal fun nextRedirect(request: Request, response: Response, basePath: String
     if (response.code !in setOf(301, 302, 303, 307, 308)) return null
     val target = response.header("Location")?.let(request.url::resolve) ?: return null
     if (target.scheme != request.url.scheme || !target.host.equals(request.url.host, ignoreCase = true) ||
-        target.port != request.url.port) return null
+        target.port != request.url.port
+    ) {
+        return null
+    }
     if (basePath.isNotEmpty() && target.encodedPath != basePath && !target.encodedPath.startsWith("$basePath/")) return null
     val newValue = request.newBuilder().url(target)
     val keep = response.code == 307 || response.code == 308 || request.method == "GET" || request.method == "HEAD"
     if (!keep) newValue.method("GET", null).removeHeader("Content-Type").removeHeader("Content-Length")
     return newValue.build()
+}
+
+private val PROOF_REFUSED = setOf(ErrorCode.REQUEST_PROOF_REQUIRED, ErrorCode.REQUEST_PROOF_INVALID)
+
+/**
+ * Each hop signed for itself, so the proof names the request that really goes out (path after a redirect, fresh
+ * nonce). A refused proof gets one more try: the request may have left before the key existed, or with a clock the
+ * server's Date header has corrected since.
+ */
+internal fun proceedSigned(
+    chain: Interceptor.Chain,
+    request: Request,
+    basePath: String,
+    signer: RequestSigner?,
+    clock: ServerClock,
+): Response {
+    val key = signer ?: return chain.proceed(request)
+    val response = chain.proceed(RequestProof.signed(request, basePath, key, clock))
+    if (request.header("Authorization") == null) return response
+    // Only what came over the network: a cached response carries the time it was stored.
+    clock.observe(response.networkResponse?.headers?.getDate("Date"))
+    if (response.code != 401) return response
+    val code = try { ErrorBody.read(response.peekBody(16_384).string()).errorCode } catch (_: IOException) { null }
+    if (code !in PROOF_REFUSED) return response
+    val again = RequestProof.signed(request, basePath, key, clock)
+    if (again.header(RequestProof.HEADER) == null) return response
+    response.close()
+    return chain.proceed(again)
 }

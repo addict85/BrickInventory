@@ -61,7 +61,10 @@ class AppLockDialogsTest {
         val lock = compose.activity.appLock
         val trust = ViewModelProvider(compose.activity)[TrustViewModel::class.java]
         // A fresh install with a secure device may start locked; the test starts from an unlocked app.
-        compose.runOnUiThread { lock.unlocked(); trust.userCa.requests() }
+        compose.runOnUiThread {
+            lock.unlocked()
+        trust.userCa.requests()
+        }
         assertTrue("the question is open", shows(R.string.user_ca_question_title))
 
         compose.runOnUiThread {

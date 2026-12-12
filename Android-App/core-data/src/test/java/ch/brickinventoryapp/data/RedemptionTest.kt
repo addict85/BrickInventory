@@ -71,9 +71,11 @@ class RedemptionTest {
         val client = OkHttpClient.Builder()
             .addInterceptor(ServerGuard(situation, true, development = true, sessionExpired = {}))
             .readTimeout(2, TimeUnit.SECONDS).build()
-        return testAccountRepository(Retrofit.Builder().baseUrl(server.url("/")).client(client)
+        return testAccountRepository(
+            Retrofit.Builder().baseUrl(server.url("/")).client(client)
             .addConverterFactory(completingConverter())
-            .build().create(AccountApi::class.java))
+            .build().create(AccountApi::class.java)
+        )
     }
 
     private val job = RedemptionJob("https://brick.example", "GEHEIMTEXT")
@@ -103,8 +105,11 @@ class RedemptionTest {
         server.enqueue(MockResponse().setResponseCode(401).setBody("""{"error":"x"}"""))
         assertEquals(LogoutPath.IMMEDIATE to emptyList<RedemptionJob>(), logout())
         server.enqueue(MockResponse().setResponseCode(404))
-        assertEquals("A server without a sign-out endpoint will never have it",
-            LogoutPath.WITHOUT_JOB to emptyList<RedemptionJob>(), logout())
+        assertEquals(
+            "A server without a sign-out endpoint will never have it",
+            LogoutPath.WITHOUT_JOB to emptyList<RedemptionJob>(),
+            logout()
+        )
     }
 
     @Test
@@ -124,7 +129,9 @@ class RedemptionTest {
         assertEquals(RedemptionOutcome.LATER, redeemer.redeem(basis, "altes-token"))
         server.enqueue(MockResponse().setResponseCode(307).setHeader("Location", "/andere-app/fang"))
         assertEquals("It does not follow out of the path", RedemptionOutcome.GIVE_UP, redeemer.redeem(basis, "altes-token"))
-        server.takeRequest(1, TimeUnit.SECONDS); server.takeRequest(1, TimeUnit.SECONDS); server.takeRequest(1, TimeUnit.SECONDS)
+        server.takeRequest(1, TimeUnit.SECONDS)
+        server.takeRequest(1, TimeUnit.SECONDS)
+        server.takeRequest(1, TimeUnit.SECONDS)
         assertNull(server.takeRequest(200, TimeUnit.MILLISECONDS))
 
         val plaintext = Redeemer(OkHttpClient(), development = false)
@@ -141,22 +148,32 @@ class RedemptionTest {
         assertEquals(RedemptionOutcome.GIVE_UP, redeemer.redeem(b, "token-von-a", origin = "https://a.example"))
         assertEquals(RedemptionOutcome.GIVE_UP, redeemer.redeem(b, "token-von-a", origin = null))
         assertEquals("A's token went to B", 0, server.requestCount)
-        assertEquals("Without a statement the token belongs to the job's server",
-            NetworkPolicy.origin(b), RedemptionJob(b, "x").origin)
+        assertEquals(
+            "Without a statement the token belongs to the job's server",
+            NetworkPolicy.origin(b),
+            RedemptionJob(b, "x").origin
+        )
     }
 
     @Test
     fun `a locked keystore waits, a lost key ends the job`() {
         var called = 0
-        val redeem = { _: String -> called++; RedemptionOutcome.LATER }
+        val redeem = { _: String ->
+            called++
+        RedemptionOutcome.LATER
+        }
         assertEquals(RedemptionStep.AGAIN, redemptionStep(VaultFinding.LockedState, 0, redeem = redeem))
         assertEquals(RedemptionStep.GIVEN_UP, redemptionStep(VaultFinding.Gone, 0, redeem = redeem))
         assertEquals("No call without a token", 0, called)
         assertEquals(RedemptionStep.AGAIN, redemptionStep(VaultFinding.Readable("t"), 0, redeem = redeem))
-        assertEquals(RedemptionStep.GIVEN_UP,
-            redemptionStep(VaultFinding.Readable("t"), REDEMPTION_MAX_ATTEMPTS - 1, redeem = redeem))
-        assertEquals(RedemptionStep.DONE,
-            redemptionStep(VaultFinding.Readable("t"), 3) { RedemptionOutcome.REDEEMED })
+        assertEquals(
+            RedemptionStep.GIVEN_UP,
+            redemptionStep(VaultFinding.Readable("t"), REDEMPTION_MAX_ATTEMPTS - 1, redeem = redeem)
+        )
+        assertEquals(
+            RedemptionStep.DONE,
+            redemptionStep(VaultFinding.Readable("t"), 3) { RedemptionOutcome.REDEEMED }
+        )
         assertTrue(REDEMPTION_MAX_ATTEMPTS >= 10)
     }
 
@@ -165,11 +182,18 @@ class RedemptionTest {
     fun `with a locked device the job does not give up`() {
         val last = REDEMPTION_MAX_ATTEMPTS - 1
         val redeem = { _: String -> RedemptionOutcome.LATER }
-        assertEquals(RedemptionStep.AGAIN,
-            redemptionStep(VaultFinding.LockedState, last, deviceLocked = true, redeem = redeem))
-        assertEquals(RedemptionStep.AGAIN,
-            redemptionStep(VaultFinding.LockedState, last * 3, deviceLocked = true, redeem = redeem))
-        assertEquals("Unlocked and still locked: a different error that gives up", RedemptionStep.GIVEN_UP,
-            redemptionStep(VaultFinding.LockedState, last, deviceLocked = false, redeem = redeem))
+        assertEquals(
+            RedemptionStep.AGAIN,
+            redemptionStep(VaultFinding.LockedState, last, deviceLocked = true, redeem = redeem)
+        )
+        assertEquals(
+            RedemptionStep.AGAIN,
+            redemptionStep(VaultFinding.LockedState, last * 3, deviceLocked = true, redeem = redeem)
+        )
+        assertEquals(
+            "Unlocked and still locked: a different error that gives up",
+            RedemptionStep.GIVEN_UP,
+            redemptionStep(VaultFinding.LockedState, last, deviceLocked = false, redeem = redeem)
+        )
     }
 }

@@ -23,12 +23,24 @@ public object FilterCount {
     public fun storage(locations: List<LocationView>, value: String): Int =
         if (value.isNotBlank() && locations.any { it.location == value }) 1 else 0
 
-    public fun gallery(members: List<MemberView>, account: String, locations: List<LocationView>, storage: String,
-                theme: String): Int =
+    public fun gallery(
+        members: List<MemberView>,
+        account: String,
+        locations: List<LocationView>,
+        storage: String,
+                theme: String
+    ): Int =
         account(members, account) + storage(locations, storage) + (if (theme.isNotBlank()) 1 else 0)
 
-    public fun parts(members: List<MemberView>, account: String, locations: List<LocationView>, storage: String,
-              spare: SparePartChoice, color: ColorPicker, category: CategoryChoice): Int =
+    public fun parts(
+        members: List<MemberView>,
+        account: String,
+        locations: List<LocationView>,
+        storage: String,
+              spare: SparePartChoice,
+        color: ColorPicker,
+        category: CategoryChoice
+    ): Int =
         account(members, account) + storage(locations, storage) + (if (spare != SparePartChoice.ALL) 1 else 0) +
             listOf(color.value, category.value).count { it != null }
 }

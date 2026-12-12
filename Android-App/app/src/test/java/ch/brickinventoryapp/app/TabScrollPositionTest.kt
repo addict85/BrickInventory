@@ -68,8 +68,14 @@ class TabScrollPositionTest {
 
     @After fun tearDown() = app.close()
 
-    private fun part(i: Int) = PlPart(partNumber = "p$i", partName = "Part $i", colorName = "Red", colorHex = "C91A09",
-        quantity = 1, imageUrl = null)
+    private fun part(i: Int) = PlPart(
+        partNumber = "p$i",
+        partName = "Part $i",
+        colorName = "Red",
+        colorHex = "C91A09",
+        quantity = 1,
+        imageUrl = null
+    )
 
     private fun responses() {
         val r = app.world.paths.responses
@@ -89,7 +95,10 @@ class TabScrollPositionTest {
         } + """],"totals":{"min":"0.00","avg":"0.00","max":"0.00","qty_avg":"0.00"}}"""
     }
 
-    private fun idle() { driveUntil("idle", { app.world.paths.requests.size }) { true }; compose.waitForIdle() }
+    private fun idle() {
+        driveUntil("idle", { app.world.paths.requests.size }) { true }
+    compose.waitForIdle()
+    }
     private fun text(id: Int) = ctx.getString(id)
     private fun tap(label: String) {
         val nodes = compose.onAllNodes(hasText(label) and hasClickAction())
@@ -102,7 +111,10 @@ class TabScrollPositionTest {
         idle()
     }
     private fun shown(label: String) = compose.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()
-    private fun back() { compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }; idle() }
+    private fun back() {
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+    idle()
+    }
 
     /** The scroll area of the tab: the one that scrolls furthest. */
     private val scroller = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
@@ -133,26 +145,39 @@ class TabScrollPositionTest {
         assertEquals("$what is not back at its row", before, position(), 1f)
     }
 
-    private fun start() { responses(); app.show(compose); idle() }
+    private fun start() {
+        responses()
+    app.show(compose)
+    idle()
+    }
 
     @Test
     fun `the gallery is back at its row after the set detail`() {
         start()
-        roundTrip("the gallery", "gallery", { scrollTo(40) }) { tap("Set 41"); back() }
+        roundTrip("the gallery", "gallery", { scrollTo(40) }) {
+            tap("Set 41")
+        back()
+        }
     }
 
     @Test
     fun `parts are back at their row after the single page`() {
         start()
         tap(text(R.string.nav_parts))
-        roundTrip("parts", "parts", { scrollTo(40) }) { tap("Part 41"); back() }
+        roundTrip("parts", "parts", { scrollTo(40) }) {
+            tap("Part 41")
+        back()
+        }
     }
 
     @Test
     fun `figures are back at their row after the single page`() {
         start()
         tap(text(R.string.nav_minifigs))
-        roundTrip("figures", "minifigs", { scrollTo(40) }) { tap("Figure 41"); back() }
+        roundTrip("figures", "minifigs", { scrollTo(40) }) {
+            tap("Figure 41")
+        back()
+        }
     }
 
     @Test
@@ -160,7 +185,10 @@ class TabScrollPositionTest {
         start()
         tap(text(R.string.nav_finance))
         // Whichever set row is in view: the overview's items above the rows shift the indices.
-        roundTrip("the finance list", "finance", { scrollTo(30) }) { tapFirst("Set "); back() }
+        roundTrip("the finance list", "finance", { scrollTo(30) }) {
+            tapFirst("Set ")
+        back()
+        }
     }
 
     /** Tapping a tab is not coming back: the bar discards the row before the gallery reads it. */
@@ -176,7 +204,10 @@ class TabScrollPositionTest {
     }
 
     /** Another tab and “More” again: the saved page of the tab comes back, out of and into the composition. */
-    private fun viaAnotherTab() { tap(text(R.string.nav_finance)); tap(text(R.string.nav_more)) }
+    private fun viaAnotherTab() {
+        tap(text(R.string.nav_finance))
+    tap(text(R.string.nav_more))
+    }
 
     @Test
     fun `the settings are back at their place after another tab`() {

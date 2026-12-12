@@ -10,10 +10,10 @@
  *   C  protokolliere(…, 'account_created') removed → red: “the log …”
  * Counter-checks (measured 01.11.2026):
  *   D  migration 0090 renamed to .sql.aus and nameTaken() removed from POST /users → red:
- *      “a name in another spelling is taken” and “the database rejects …”;
+ *      “a name in a different spelling is taken” and “the database rejects …”;
  *      only nameTaken() removed stays green (the index catches it, 409 via asDuplicate)
  *   E  RAISE EXCEPTION in 0090 replaced by RAISE WARNING → red: “migration 0090 aborts …”
- *   F  accountToLogin back to db.get (first hit) → red: “if a name fits two accounts …”
+ *   F  accountToLogin back to db.get (first hit) → red: “if a name matches two accounts, nobody logs in”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */

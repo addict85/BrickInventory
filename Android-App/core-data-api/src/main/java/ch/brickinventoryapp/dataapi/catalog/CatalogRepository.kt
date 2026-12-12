@@ -21,14 +21,21 @@ public interface CatalogRepository {
     public suspend fun refreshCatalogMeta(): Outcome<Unit>
 
     public suspend fun getCatalogSets(
-        q: String? = null, themeId: Int? = null, yearFrom: Int? = null, yearTo: Int? = null,
-        sort: CatalogSort = CatalogSort.DEFAULT, page: Int = 1, limit: Int = CATALOG_PAGE_SIZE
+        q: String? = null,
+        themeId: Int? = null,
+        yearFrom: Int? = null,
+        yearTo: Int? = null,
+        sort: CatalogSort = CatalogSort.DEFAULT,
+        page: Int = 1,
+        limit: Int = CATALOG_PAGE_SIZE
     ): Outcome<CatalogPageView>
 
     public suspend fun getCatalogSetDetail(setNumber: String): Outcome<CatalogDetailView?>
 
     public suspend fun getCatalogYearDistribution(
-        q: String? = null, themeId: Int? = null, sort: CatalogSort = CatalogSort.DEFAULT
+        q: String? = null,
+        themeId: Int? = null,
+        sort: CatalogSort = CatalogSort.DEFAULT
     ): Outcome<List<YearCountView>>
 }
 

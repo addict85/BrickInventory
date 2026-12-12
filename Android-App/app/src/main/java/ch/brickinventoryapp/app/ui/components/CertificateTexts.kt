@@ -19,8 +19,11 @@ internal fun scanError(finding: CodeCheck?): Int? = when (finding) {
 
 /** If the app rejects although the transcript matches, “does not match” is still shown — otherwise the dialog would stay mute. */
 internal fun findingAfter(accepted: Boolean, input: String, fingerprint: String): Transcript? =
-    if (accepted) null
-    else Transcript.of(input, fingerprint).takeIf { it != Transcript.MATCHES } ?: Transcript.FITS_NOT
+    if (accepted) {
+        null
+    } else {
+        Transcript.of(input, fingerprint).takeIf { it != Transcript.MATCHES } ?: Transcript.FITS_NOT
+    }
 
 /**
  * A tap next to the dialog discarded the half-typed input. Back closes only as long as

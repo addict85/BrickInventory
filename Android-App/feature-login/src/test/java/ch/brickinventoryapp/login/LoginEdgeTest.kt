@@ -113,8 +113,10 @@ class LoginEdgeTest {
             .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, px(24).roundToInt(), 0, 0))
             .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, px(48).roundToInt()))
             .setVisible(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars(), true)
-        if (keyboard > 0) b.setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, px(keyboard).roundToInt()))
+        if (keyboard > 0) {
+            b.setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, px(keyboard).roundToInt()))
             .setVisible(WindowInsetsCompat.Type.ime(), true)
+        }
         val content = compose.activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
         compose.runOnUiThread { ViewCompat.dispatchApplyWindowInsets(content, b.build()) }
         compose.waitForIdle()
@@ -126,8 +128,10 @@ class LoginEdgeTest {
     private fun checkBetweenBars(was: String) {
         val surface = compose.onNode(hasScrollAction()).fetchSemanticsNode().boundsInRoot
         assertTrue("$was starts under the status bar: ${surface.top / density} dp", surface.top >= px(24) - 1f)
-        assertTrue("$was ends under the gesture bar: ${(height() - surface.bottom) / density} dp free",
-            surface.bottom <= height() - px(48) + 1f)
+        assertTrue(
+            "$was ends under the gesture bar: ${(height() - surface.bottom) / density} dp free",
+            surface.bottom <= height() - px(48) + 1f
+        )
         val brand = compose.onNode(hasText(text(R.string.app_name))).fetchSemanticsNode().boundsInRoot
         assertTrue("$was: brand too close to the status bar (${brand.top / density} dp)", brand.top >= px(24 + 16) - 1f)
     }
@@ -201,8 +205,11 @@ class LoginEdgeTest {
         val button = compose.onNode(hasText(text(R.string.login_button)) and hasClickAction())
         button.performScrollTo()
         button.assertIsEnabled()
-        assertTrue("No error before the tap", compose.onAllNodes(hasText(text(R.string.login_username_or_email_missing)))
-            .fetchSemanticsNodes().isEmpty())
+        assertTrue(
+            "No error before the tap",
+            compose.onAllNodes(hasText(text(R.string.login_username_or_email_missing)))
+            .fetchSemanticsNodes().isEmpty()
+        )
         button.performClick()
         compose.waitForIdle()
         assertEquals("With empty fields nothing goes out", 0, logins)
@@ -236,8 +243,11 @@ class LoginEdgeTest {
         button.performScrollTo()
         compose.waitForIdle()
         val bottom = button.fetchSemanticsNode().boundsInRoot.bottom
-        assertTrue("Register stays behind the keyboard: bottom ${bottom / density} dp, keyboard from " +
-            "${(height() - px(300)) / density} dp", bottom <= height() - px(300) + 1f)
+        assertTrue(
+            "Register stays behind the keyboard: bottom ${bottom / density} dp, keyboard from " +
+            "${(height() - px(300)) / density} dp",
+                bottom <= height() - px(300) + 1f
+        )
     }
 
     @Test
@@ -258,8 +268,10 @@ class LoginEdgeTest {
         show { Login(LoginForm.REGISTER) }
         val button = compose.onNode(hasText(text(R.string.register_button)) and hasClickAction())
             .fetchSemanticsNode().boundsInRoot
-        assertTrue("Register on the tablet below the fold: bottom ${button.bottom / density} dp of ${height() / density}",
-            button.bottom <= height() - px(24))
+        assertTrue(
+            "Register on the tablet below the fold: bottom ${button.bottom / density} dp of ${height() / density}",
+            button.bottom <= height() - px(24)
+        )
         val brand = compose.onNode(hasText(text(R.string.app_name))).fetchSemanticsNode().boundsInRoot
         assertTrue("Brand sticks to the top edge: ${brand.top / density} dp", brand.top >= px(24))
     }

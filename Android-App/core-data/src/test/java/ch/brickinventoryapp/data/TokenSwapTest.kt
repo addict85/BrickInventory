@@ -86,19 +86,30 @@ class TokenSwapTest {
         val log = mutableListOf<String>()
         var responses: MutableList<Outcome<TokenRotation>> = mutableListOf()
         var brake: CompletableDeferred<Unit>? = null
+
         /** Runs in every call of the server, after the brake. */
         var rotateOn: suspend () -> Unit = {}
 
         fun state() = TokenStatus(saved, origin, limit.generation)
 
         /** Like PreferencesManager.clearSession() and saveServerUrl() with another server. */
-        suspend fun logout() = limit.write { saved = ""; origin = null }
-        suspend fun logIn(token: String, at: String) = limit.write { saved = token; origin = at }
+        suspend fun logout() = limit.write {
+            saved = ""
+        origin = null
+        }
+        suspend fun logIn(token: String, at: String) = limit.write {
+            saved = token
+        origin = at
+        }
 
         val swapping = TokenSwap(
             state = { state() },
             replace = { before, newValue, h ->
-                limit.replaceIf(before, h, { state() }) { log += "speichere $newValue"; saved = newValue; origin = h }
+                limit.replaceIf(before, h, { state() }) {
+                    log += "speichere $newValue"
+                saved = newValue
+                origin = h
+                }
             },
             rotate = { old ->
                 log += "rotiere $old"
@@ -197,7 +208,10 @@ class TokenSwapTest {
     @Test
     fun `a swap that outlasts a sign-out does not save, even if the same token comes back`() = runTest {
         val w = World()
-        w.rotateOn = { w.logout(); w.logIn("alt", HERE) }
+        w.rotateOn = {
+            w.logout()
+        w.logIn("alt", HERE)
+        }
         assertEquals(ExchangeOutcome.DISCARDED, w.swapping.swap("alt"))
         assertEquals("alt", w.saved)
     }
@@ -217,7 +231,8 @@ class TokenSwapTest {
     fun `already swapped does not mean taking the token of another session`() = runTest {
         val w = World()
         val g = w.limit.generation
-        w.logout(); w.logIn("vom-neuen", "https://neu.example:443")
+        w.logout()
+        w.logIn("vom-neuen", "https://neu.example:443")
         assertEquals("Different origin and generation", null, w.swapping.needed("alt", HERE, g))
         assertEquals("Different generation", null, w.swapping.needed("alt", "https://neu.example:443", g))
         assertEquals("Different origin", null, w.swapping.needed("alt", HERE, w.limit.generation))

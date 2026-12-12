@@ -14,9 +14,11 @@ public class StepFlow(private val binding: StepBinding, private val approval: St
 
     public sealed interface Verdict {
         public data object Next : Verdict
+
         /** The lock was cancelled or didn't produce a valid signature. */
         public data object Cancelled : Verdict
         public data class Rejected(val message: String?) : Verdict
+
         /** No device key in the Keystore, and the step needs one. */
         public data object NoKey : Verdict
     }

@@ -38,14 +38,19 @@ public class CertificateUnresolved(
     public enum class Kind {
         /** First contact, the chain is publicly valid: the fingerprint is typed in ([transcriptNeeded]). */
         FIRST_CONTACT,
+
         /** No known authority issued the certificate (self-issued, internal CA). */
         UNKNOWN_CA,
+
         /** Valid only via a user-installed CA: such a CA is planted by whoever briefly has the device. */
         USER_CA,
+
         /** The server shows a different key than the remembered one. */
         CHANGED,
+
         /** The server shows a different key than the code just scanned; code and server share one source. */
         CODE_MISMATCH,
+
         /** Same public root, but a different server key than the remembered one (renewal or misissue). */
         KEY_NEW,
     }

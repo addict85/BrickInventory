@@ -73,15 +73,20 @@ class OutboxNotifierTest {
 
         situation.reported.emit(ReconcileEvent.Sent(setOf(StockKind.SETS, StockKind.MANUAL_PARTS)))
         runCurrent()
-        assertEquals("sent, it fetches the affected lists into the store", listOf(1, 1, 0, 0),
-            listOf("getSets", "getParts", "getMinifigs", "getWantedList").map { fake.callsOf(it) })
+        assertEquals(
+            "sent, it fetches the affected lists into the store",
+            listOf(1, 1, 0, 0),
+            listOf("getSets", "getParts", "getMinifigs", "getWantedList").map { fake.callsOf(it) }
+        )
 
         channel.acknowledge()
         situation.discarded.value = listOf(DiscardedChange("k1", "10001-1", "", 404))
         runCurrent()
-        assertEquals("without a reason from the server a sentence of our own is shown",
+        assertEquals(
+            "without a reason from the server a sentence of our own is shown",
             Message.Resource(R.string.offline_discarded, listOf("10001-1", Message.Resource(R.string.offline_discarded_without_reason))),
-            channel.message.value)
+            channel.message.value
+        )
     }
 
     @Test
@@ -108,9 +113,11 @@ class OutboxNotifierTest {
         situation.discarded.value = listOf(DiscardedChange("k1", "10001-1", "", null, unreadable = true))
         InitialObserver(situation, testStockReconciliation(FakeApi().api, TestStore()), channel).launch(backgroundScope)
         runCurrent()
-        assertEquals("an item unreadable after the update is reported as such",
+        assertEquals(
+            "an item unreadable after the update is reported as such",
             Message.Resource(R.string.offline_discarded, listOf("10001-1", Message.Resource(R.string.offline_discarded_unreadable))),
-            channel.message.value)
+            channel.message.value
+        )
     }
 
     @Test

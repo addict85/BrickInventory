@@ -64,8 +64,13 @@ class EntryPathsTest {
     private fun part(members: List<MemberView>): PartEntry? {
         var entry: PartEntry? = null
         show {
-            AddPartDialog(onDismiss = {}, onAdd = { entry = it }, householdMembers = members,
-                storageLocations = listOf("Regal A"), locationDefault = "Regal A")
+            AddPartDialog(
+                onDismiss = {},
+                onAdd = { entry = it },
+                householdMembers = members,
+                storageLocations = listOf("Regal A"),
+                locationDefault = "Regal A"
+            )
         }
         assertTrue("location: “Regal A” not shown", shown("Regal A"))
         assertEquals("owner row", members.size > 1, shown(ownerRow))
@@ -90,8 +95,13 @@ class EntryPathsTest {
     fun `a minifigure asks for the owner and starts at the default location`() {
         var entry: FigureEntry? = null
         show {
-            AddMinifigDialog(onDismiss = {}, onAdd = { entry = it }, householdMembers = household,
-                storageLocations = listOf("Regal A"), locationDefault = "Regal A")
+            AddMinifigDialog(
+                onDismiss = {},
+                onAdd = { entry = it },
+                householdMembers = household,
+                storageLocations = listOf("Regal A"),
+                locationDefault = "Regal A"
+            )
         }
         assertTrue("owner row not shown", shown(ownerRow))
         type(R.string.minifigs_fig_number, "sw0001")

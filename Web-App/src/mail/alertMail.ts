@@ -3,6 +3,7 @@
 import type { MailContext } from './context';
 import { hintWithoutBaseUrl } from '../infra/baseUrl';
 import { esc, emailTemplate, emailBtn, infoBox, DIVIDER, mailTheme } from './template';
+import { mailTexts, type MailTexts } from './texts';
 
 // Through emailTemplate() like the other mails, so it carries the theme.
 export interface AlertMailData {
@@ -21,18 +22,18 @@ export interface AlertMailData {
 
 /** Market price and threshold side by side in large type — the only question of this mail.
  * A table instead of flex because of Outlook. */
-function alertNumbers(theme: Awaited<ReturnType<typeof mailTheme>>, de: boolean, price: string, threshold: string) {
+function alertNumbers(theme: Awaited<ReturnType<typeof mailTheme>>, L: MailTexts, price: string, threshold: string) {
   return `<table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin:0 0 20px;table-layout:fixed">
     <tr>
       <td width="44%" style="width:44%;background:${theme.bg};border:1px solid ${theme.border};border-radius:8px;
                  padding:14px 16px;font-family:Arial,Helvetica,sans-serif">
-        <div style="font-size:12px;color:#6b7280;margin-bottom:4px">${de ? 'Marktpreis' : 'Market price'}</div>
+        <div style="font-size:12px;color:#6b7280;margin-bottom:4px">${L.alert.marketPrice}</div>
         <div style="font-size:22px;font-weight:700;color:${theme.primary}">${esc(price)}</div>
       </td>
       <td width="12%" style="width:12%;font-size:0;line-height:0">&nbsp;</td>
       <td width="44%" style="width:44%;background:${theme.bg};border:1px solid ${theme.border};border-radius:8px;
                  padding:14px 16px;font-family:Arial,Helvetica,sans-serif">
-        <div style="font-size:12px;color:#6b7280;margin-bottom:4px">${de ? 'Deine Schwelle' : 'Your threshold'}</div>
+        <div style="font-size:12px;color:#6b7280;margin-bottom:4px">${L.alert.yourThreshold}</div>
         <div style="font-size:22px;font-weight:700;color:${theme.text}">${esc(threshold)}</div>
       </td>
     </tr>
@@ -40,11 +41,11 @@ function alertNumbers(theme: Awaited<ReturnType<typeof mailTheme>>, de: boolean,
 }
 
 // Without APP_BASE_URL the mail says why the button is missing.
-function alertWords(d: AlertMailData, de: boolean): { condition: string; direction: string } {
-  const used = d.condition === 'U',
-    below = d.direction === 'below';
-  if (de) return { condition: used ? 'gebraucht' : 'neu', direction: below ? 'unter' : 'über' };
-  return { condition: used ? 'used' : 'new', direction: below ? 'below' : 'above' };
+function alertWords(d: AlertMailData, L: MailTexts): { condition: string; direction: string } {
+  return {
+    condition: d.condition === 'U' ? L.alert.used : L.alert.new,
+    direction: d.direction === 'below' ? L.alert.below : L.alert.above,
+  };
 }
 
 /** The link is OPTIONAL: the price run has no request; without APP_BASE_URL
@@ -63,63 +64,33 @@ export async function buildAlertMail(
   d: AlertMailData,
 ): Promise<{ subject: string; text: string; html: string; link?: string }> {
   const theme = await mailTheme(k);
-  const de = d.lang !== 'en';
+  const L = mailTexts(d.lang);
   const money = (n: number) => `${d.currency} ${n.toFixed(2)}`;
-  const { condition, direction } = alertWords(d, de);
+  const { condition, direction } = alertWords(d, L);
   const title = d.setName || d.setNumber;
   const url = alertUrl(k.config.appBaseUrl, d.setNumber);
-
-  const subject = de
-    ? `Preisalarm: ${d.setNumber} liegt ${direction} ${money(d.threshold)}`
-    : `Price alert: ${d.setNumber} is ${direction} ${money(d.threshold)}`;
-
+  const subject = L.alert.subject(d.setNumber, direction, money(d.threshold));
   // The plain text goes along as text/plain; some clients show only that.
-  const text = de
-    ? `Hallo ${d.username},\n\n` +
-      `der Marktpreis für ${d.setNumber} (${condition}) liegt bei ${money(d.price)} ` +
-      `und damit ${direction} deiner Schwelle von ${money(d.threshold)}.\n\n` +
-      `Diese Meldung kommt einmal je Übergang: Erst wenn der Preis wieder auf ` +
-      `die andere Seite wechselt, kann sie erneut ausgelöst werden.\n`
-    : `Hi ${d.username},\n\n` +
-      `the market price for ${d.setNumber} (${condition}) is ${money(d.price)}, ` +
-      `which is ${direction} your threshold of ${money(d.threshold)}.\n\n` +
-      `You get this once per crossing: it can only trigger again after the ` +
-      `price has moved back to the other side.\n`;
-
-  const numbers = alertNumbers(theme, de, money(d.price), money(d.threshold));
-
-  const intro = de
-    ? `<p style="margin:0 0 8px">Hallo <strong>${esc(d.username)}</strong>,</p>
-       <p style="margin:0 0 20px">der Marktpreis für <strong>${esc(title)}</strong>
-          (${esc(d.setNumber)}, ${esc(condition)}) liegt <strong>${esc(direction)}</strong> deiner Schwelle.</p>`
-    : `<p style="margin:0 0 8px">Hi <strong>${esc(d.username)}</strong>,</p>
-       <p style="margin:0 0 20px">the market price for <strong>${esc(title)}</strong>
-          (${esc(d.setNumber)}, ${esc(condition)}) is <strong>${esc(direction)}</strong> your threshold.</p>`;
-
-  const notice = de
-    ? 'Diese Meldung kommt <strong>einmal je Übergang</strong>. Erst wenn der Preis wieder auf die andere Seite wechselt, kann sie erneut ausgelöst werden.'
-    : 'You get this <strong>once per crossing</strong>. It can only trigger again after the price has moved back to the other side.';
-
+  const text =
+    `${L.alert.hello} ${d.username},\n\n` +
+    L.alert.text(d.setNumber, condition, money(d.price), direction, money(d.threshold));
+  const numbers = alertNumbers(theme, L, money(d.price), money(d.threshold));
+  const intro = `<p style="margin:0 0 8px">${L.alert.hello} <strong>${esc(d.username)}</strong>,</p>
+       <p style="margin:0 0 20px">${L.alert.introHtml(esc(title), `${esc(d.setNumber)}, ${esc(condition)}`, esc(direction))}</p>`;
   return {
     subject,
     text,
     ...(url ? { link: url } : {}),
     html: emailTemplate(
-      de ? 'Preisalarm' : 'Price alert',
-      de
-        ? `${d.setNumber} liegt ${direction} ${money(d.threshold)}.`
-        : `${d.setNumber} is ${direction} ${money(d.threshold)}.`,
+      L.alert.title,
+      L.alert.preheader(d.setNumber, direction, money(d.threshold)),
       `${intro}
        ${numbers}
-       ${url ? emailBtn(url, de ? '🔔  Set ansehen' : '🔔  View set', theme) : ''}
-       ${infoBox(notice, theme)}
+       ${url ? emailBtn(url, L.alert.button, theme) : ''}
+       ${infoBox(L.alert.notice, theme)}
        ${DIVIDER}
        <p style="margin:0;font-size:13px;color:#6b7280">
-         ${
-           de
-             ? 'Du bekommst diese Mail, weil du für dieses Set einen Preisalarm gesetzt hast.'
-             : 'You receive this email because you set a price alert for this set.'
-         }
+         ${L.alert.why}
        </p>`,
       theme,
     ),

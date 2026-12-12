@@ -103,8 +103,11 @@ class TokenBindingLockedTest {
         assertFalse(TokenStore.TOKEN_ORIGIN in p.asMap() || TokenStore.TOKEN_ORIGIN_SECRET in p.asMap())
         val job = runBlocking { locked.redemptionJob() }
         assertTrue("A job for B would carry A's token there: $job", job == null || job.serverUrl == a)
-        assertEquals("A is signed out later, with A's token", listOf(a to "ENC:tA"),
-            scheduled.map { it.serverUrl to it.tokenSecret })
+        assertEquals(
+            "A is signed out later, with A's token",
+            listOf(a to "ENC:tA"),
+            scheduled.map { it.serverUrl to it.tokenSecret }
+        )
         assertEquals(NetworkPolicy.origin(a), scheduled.single().origin)
         end()
 

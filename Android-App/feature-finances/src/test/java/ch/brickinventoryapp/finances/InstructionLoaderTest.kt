@@ -38,7 +38,8 @@ class InstructionLoaderTest {
         val calls = mutableListOf<String>()
         val targets = mutableListOf<File>()
         override suspend fun load(url: String, target: File, once: Boolean, progress: (Long, Long) -> Unit) {
-            calls += "file"; targets += target
+            calls += "file"
+            targets += target
             throw Stop()
         }
         override suspend fun loadInTheStorage(url: String, progress: (Long, Long) -> Unit): ByteArray {
@@ -49,8 +50,13 @@ class InstructionLoaderTest {
 
     private fun load(address: String): Recorder {
         val network = Recorder()
-        val loader = InstructionLoader(ctx, network, InstructionStore(StoreCipher { ByteArray(32) { 3 } }), Dispatchers.Unconfined,
-            PdfRenderConnection(ctx))
+        val loader = InstructionLoader(
+            ctx,
+            network,
+            InstructionStore(StoreCipher { ByteArray(32) { 3 } }),
+            Dispatchers.Unconfined,
+            PdfRenderConnection(ctx)
+        )
         runCatching { runBlocking { loader.load(address, PdfHolder()) {} } }
             .onSuccess { error("the recorder stops every load") }
             .onFailure { assertTrue("unexpected: $it", it is Stop) }

@@ -30,9 +30,11 @@ class DesignStoreTest {
 
     private val ctx = ApplicationProvider.getApplicationContext<Application>()
 
-    private fun store() = DevicesStore(ctx,
+    private fun store() = DevicesStore(
+        ctx,
         PreferenceDataStoreFactory.create { File(ctx.filesDir, "design-${System.nanoTime()}.preferences_pb") },
-        testTrustCipher())
+        testTrustCipher()
+    )
 
     @Test
     fun `the remembered design is there immediately on the next start`() = runBlocking {

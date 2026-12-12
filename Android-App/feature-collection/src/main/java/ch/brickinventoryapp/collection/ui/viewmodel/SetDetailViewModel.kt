@@ -87,13 +87,18 @@ public class SetDetailViewModel @Inject constructor(
      * because detail and purchases are then no longer valid. Only while the detail is shown.
      */
     public val setDetailState: StateFlow<SetDetailUiState> = channelFlow {
-        if (setNumber.isNotBlank()) for (s in Section.entries) launch {
+        if (setNumber.isNotBlank()) {
+            for (s in Section.entries) launch {
             requests.onStart { emit(s) }.filter { it == s }.collectLatest { fetch(s) }
+        }
         }
         launch {
             sets.observeSets().map { l -> l.list.firstOrNull { it.setNumber == setNumber } }
                 .distinctUntilChanged().drop(1).collect {
-                    if (_setDetailState.value.setDetail != null) { requests.emit(Section.DETAIL); requests.emit(Section.PURCHASES) }
+                    if (_setDetailState.value.setDetail != null) {
+                        requests.emit(Section.DETAIL)
+                    requests.emit(Section.PURCHASES)
+                    }
                 }
         }
         _setDetailState.collect { send(it) }
@@ -158,8 +163,11 @@ public class SetDetailViewModel @Inject constructor(
                 is Outcome.Success -> {
                     r.data?.let { real ->
                         _setDetailState.update { st ->
-                            if (st.setDetail?.setNumber == setNumber)
-                                st.copy(setDetail = st.setDetail.copy(quantity = real)) else st
+                            if (st.setDetail?.setNumber == setNumber) {
+                                st.copy(setDetail = st.setDetail.copy(quantity = real))
+                            } else {
+                                st
+                            }
                         }
                     }
                 }
@@ -194,8 +202,14 @@ public class SetDetailViewModel @Inject constructor(
                 return@launch
             }
             val type = (read as? Read.Content)?.type
-            if (read !is Read.Content || type == null) { messages.show(messages.text(R.string.csv_upload_unreadable)); return@launch }
-            if (type !in INSTRUCTION_TYPES) { messages.show(messages.text(R.string.instr_upload_wrong_type)); return@launch }
+            if (read !is Read.Content || type == null) {
+                messages.show(messages.text(R.string.csv_upload_unreadable))
+            return@launch
+            }
+            if (type !in INSTRUCTION_TYPES) {
+                messages.show(messages.text(R.string.instr_upload_wrong_type))
+            return@launch
+            }
             val bytes = read.bytes
             val name = reader.name(file) ?: "anleitung"
             when (val r = files.uploadInstruction(setNumber, name, type, bytes, name)) {

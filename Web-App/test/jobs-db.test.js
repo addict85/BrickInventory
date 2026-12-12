@@ -6,7 +6,7 @@
  *
  * Counter-checks (measured on 29.10.2026):
  *   A  in belegeAuftrag only `status = 'pending'` instead of `IN ('pending', 'running')`
- *      → red: “an orphaned job is done after its deadline”
+ *      → red: “an orphaned job is settled after its deadline”
  *   B  in fehlgeschlagen always 'fehler' instead of 'offen' → red: “an error is
  *      retried”
  *   C  `FOR UPDATE SKIP LOCKED` removed from belegeAuftrag → red: “two workers,
@@ -15,8 +15,7 @@
  *      PDF job is created in the worker” (status stayed running)
  *
  * Since migration 0082 (measured on 30.10.2026):
- *   E  in belegeAuftrag the condition on job_pauses removed → red: “a
- *      paused kind waits, an exclusive one runs singly”
+ *   E  in belegeAuftrag the condition on job_pauses removed → red: “a paused kind waits, an exclusive one runs alone”
  *   F  in belegeAuftrag the condition for exclusive kinds removed → red:
  *      the same test (two at once)
  *   G  in verschoben() always count the attempts → red: “postponing

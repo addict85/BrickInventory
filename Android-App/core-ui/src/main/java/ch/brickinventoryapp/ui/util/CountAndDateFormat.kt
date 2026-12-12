@@ -7,6 +7,7 @@ import ch.brickinventoryapp.model.domain.Money
 import ch.brickinventoryapp.model.util.DateYear
 import ch.brickinventoryapp.model.util.fmtDatum
 import ch.brickinventoryapp.model.util.webGrouping
+import java.math.RoundingMode
 import java.text.NumberFormat
 import java.time.Instant
 
@@ -51,6 +52,17 @@ public fun fmtPercent(percent: Double): String {
     if (rounded == 0.0) return nf.format(0.0)
     val text = webGrouping(nf.format(rounded / 100.0))
     return if (rounded > 0) "+$text" else text
+}
+
+/**
+ * A share (0.5 means 50 %) as whole percent without sign, for progress and zoom: symbol and spacing per
+ * app language like [fmtPercent]. Rounded down, so a progress never reads 100 % before it is done.
+ */
+public fun fmtShare(share: Double): String {
+    val nf = NumberFormat.getPercentInstance(appNumberLocale())
+    nf.maximumFractionDigits = 0
+    nf.roundingMode = RoundingMode.DOWN
+    return nf.format(share)
 }
 
 /** Does the device set the clock to 24 hours? Like the status bar, not by language. */

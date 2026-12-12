@@ -7,8 +7,7 @@
  * Counter-checks (measured 05.11.2026, each alone):
  *   A  in sets/service.ts again `throw new Meldung('Keine Datenzeilen in der
  *      Datei', 400)` → red: “empty CSV file: English and with code”
- *   B  buildJobStatus() without translating the lines → red: “line errors
- *      in the import state in the reader's language”
+ *   B  buildJobStatus() without translating the lines → red: “row errors in the import state in the reader's language”
  *   C  purchasePriceColumns() without kaufpreis_original → red: “foreign currency:
  *      amount and currency are shown”
  *   D  catalogRow() again only with the own account ID → red: “catalog:

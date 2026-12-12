@@ -25,9 +25,14 @@ class PdfServiceTextsTest {
     @Test
     fun `every error has a sentence, without the server's sentence from code or kind`() {
         val withoutSet = listOf(
-            Outcome.Failure.Network(), Outcome.Failure.Timeout, Outcome.Failure.Cancelled,
-            Outcome.Failure.EmptyResponse(), Outcome.Failure.Rejected(), Outcome.Failure.Server(503),
-            Outcome.Failure.Plaintext, Outcome.Failure.Unknown("socket closed"),
+            Outcome.Failure.Network(),
+            Outcome.Failure.Timeout,
+            Outcome.Failure.Cancelled,
+            Outcome.Failure.EmptyResponse(),
+            Outcome.Failure.Rejected(),
+            Outcome.Failure.Server(503),
+            Outcome.Failure.Plaintext,
+            Outcome.Failure.Unknown("socket closed"),
         )
         for (f in withoutSet) assertTrue("$f without a sentence", errorText(PdfFailure.Fetch(f), sentence).isNotBlank())
         assertEquals("t${R.string.err_network}", errorText(PdfFailure.Fetch(Outcome.Failure.Network()), sentence))

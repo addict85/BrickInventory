@@ -78,9 +78,11 @@ object SampleFiller {
                     .maxBy { it.parameterCount }
                 c.isAccessible = true
                 val names = k.declaredFields.filterNot { Modifier.isStatic(it.modifiers) }.map { it.name }
-                c.newInstance(*c.genericParameterTypes.mapIndexed { i, t ->
+                c.newInstance(
+                    *c.genericParameterTypes.mapIndexed { i, t ->
                     if (t == String::class.java && names.getOrNull(i) in DAYS) day() else fill(t)
-                }.toTypedArray())
+                }.toTypedArray()
+                )
             }
         }
     }
@@ -103,7 +105,10 @@ object SampleFiller {
             val value = when {
                 against != null -> against.invoke(dto)
                 extended != null -> extended.invoke(null, dto)
-                else -> { without += "${dto.javaClass.simpleName}.${g.name}"; continue }
+                else -> {
+                    without += "${dto.javaClass.simpleName}.${g.name}"
+                continue
+                }
             }
             n += compareValue(domainValue(value, g.returnType), g.invoke(view), "$path.${g.name}", without)
         }

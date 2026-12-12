@@ -36,6 +36,7 @@ import kotlin.concurrent.thread
 class DatabaseLockCloseTest {
 
     private val ctx = ApplicationProvider.getApplicationContext<Context>()
+
     @Volatile private var opened = 0
     private lateinit var helper: LaterOpened
 
@@ -62,7 +63,10 @@ class DatabaseLockCloseTest {
         db.openHelper.writableDatabase.execSQL("INSERT INTO probe VALUES ($value)")
     }
 
-    private fun latest(): Int = db.openHelper.writableDatabase.query("SELECT max(v) FROM probe").use { it.moveToFirst(); it.getInt(0) }
+    private fun latest(): Int = db.openHelper.writableDatabase.query("SELECT max(v) FROM probe").use {
+        it.moveToFirst()
+    it.getInt(0)
+    }
 
     /** Room refreshes its invalidation tracker in the background after a write; that is a running read too. */
     private fun settle() = Thread.sleep(SETTLE_MS)

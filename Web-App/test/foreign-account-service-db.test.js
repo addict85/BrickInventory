@@ -7,8 +7,7 @@
  *   A  checkRequester() (src/infra/accountContext.ts) emptied → red: “a foreign account
  *      as requester throws” (the sub-account silently got only its own set).
  *   B  in householdOf() the call of checkRequester() deleted → red: the same.
- *   C  in checkRequester() the system context not excepted → red: “in the system context
- *      every account applies”.
+ *   C  in checkRequester() the system context not excepted → red: “in the system frame every account applies”.
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */

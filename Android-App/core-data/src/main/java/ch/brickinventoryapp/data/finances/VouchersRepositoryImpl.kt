@@ -70,8 +70,12 @@ internal class VouchersRepositoryImpl @Inject constructor(
 
     override suspend fun refreshVouchers(): Outcome<Unit> {
         val area = store.area()
-        return store.refreshPaged(Slots.VOUCHERS, { l: List<VoucherView> -> l.also { keepMasks(area, it) }.map(::withoutSecret) },
-            { it.size }, retry) { _ -> safeCall { api.getVouchers() }.mapData { l -> l.vouchers.map { it.asView() } } }
+        return store.refreshPaged(
+            Slots.VOUCHERS,
+            { l: List<VoucherView> -> l.also { keepMasks(area, it) }.map(::withoutSecret) },
+            { it.size },
+            retry
+        ) { _ -> safeCall { api.getVouchers() }.mapData { l -> l.vouchers.map { it.asView() } } }
     }
 
     private fun keepMasks(area: String?, list: List<VoucherView>) {
@@ -122,18 +126,30 @@ internal class VouchersRepositoryImpl @Inject constructor(
         val raw = response.errorBody()?.string()
         if (ErrorBody.read(raw).errorCode !in BALANCE_LOCKED && !isAccountLimit(raw)) {
             // The body is read; safeCall gets it anew, otherwise it would lack the sentence.
-            return@safeCall retrofit2.Response.error(response.code(),
-                (raw ?: "").toResponseBody("application/json".toMediaType()))
+            return@safeCall retrofit2.Response.error(
+                response.code(),
+                (raw ?: "").toResponseBody("application/json".toMediaType())
+            )
         }
         val parsed = raw?.let {
             decodeOrNull<BalanceRefusal>(json, it)?.asReply()
         }
-        if (parsed != null) retrofit2.Response.success(parsed)
-        else retrofit2.Response.error(response.code(), (raw ?: "").toResponseBody("application/json".toMediaType()))
+        if (parsed != null) {
+            retrofit2.Response.success(parsed)
+        } else {
+            retrofit2.Response.error(response.code(), (raw ?: "").toResponseBody("application/json".toMediaType()))
+        }
     }.mapData {
-        BalanceInfo(success = it.success && it.voucher != null, voucher = it.voucher?.asView(), displayed = it.displayed,
-            currencyChanged = it.currencyChanged, reason = it.reason, waitSec = it.waitSeconds, error = it.error,
-            removed = it.removed)
+        BalanceInfo(
+            success = it.success && it.voucher != null,
+            voucher = it.voucher?.asView(),
+            displayed = it.displayed,
+            currencyChanged = it.currencyChanged,
+            reason = it.reason,
+            waitSec = it.waitSeconds,
+            error = it.error,
+            removed = it.removed
+        )
     }
 
     /**
@@ -155,7 +171,10 @@ internal class VouchersRepositoryImpl @Inject constructor(
         return safeCall {
             val response = api.loadVoucherPdfHigh(
                 part,
-                asPart(number), asPart(pin), asPart(amount), asPart(currency),
+                asPart(number),
+                asPart(pin),
+                asPart(amount),
+                asPart(currency),
             )
             // With 422 the server has read the PDF but found too little; what it
             // could read the UI needs for prefilling. safeCall would keep only
@@ -170,13 +189,21 @@ internal class VouchersRepositoryImpl @Inject constructor(
                 }
                 when {
                     parsed != null -> retrofit2.Response.success(parsed)
-                    toLang -> retrofit2.Response.error<VoucherReply>(response.code(), (raw ?: "").toResponseBody("application/json".toMediaType()))
+                    toLang -> retrofit2.Response.error<VoucherReply>(
+                        response.code(),
+                        (raw ?: "").toResponseBody("application/json".toMediaType())
+                    )
                     else -> response
                 }
-            } else response
+            } else {
+                response
+            }
         }.mapData { a ->
-            if (a.success) VoucherStorage.Saved(a.multiple?.added, a.multiple?.updated)
-            else a.parsed.let { g -> VoucherStorage.Incomplete(g?.number, g?.pin, g?.amount.asMoney(), g?.currency) }
+            if (a.success) {
+                VoucherStorage.Saved(a.multiple?.added, a.multiple?.updated)
+            } else {
+                a.parsed.let { g -> VoucherStorage.Incomplete(g?.number, g?.pin, g?.amount.asMoney(), g?.currency) }
+            }
         }.also { r -> if (r is Outcome.Success && r.data is VoucherStorage.Saved) refreshVouchers() }
     }
 
@@ -212,10 +239,16 @@ internal class VouchersRepositoryImpl @Inject constructor(
  * (that one requires the voucher and the flags of an answered query, which a refusal lacks).
  */
 @Serializable
-private data class BalanceRefusal(val reason: String? = null, val waitSeconds: Int? = null, val error: String? = null,
-                                  val code: String? = null) {
-    fun asReply() = BalanceReply(success = false, voucher = null, displayed = null, currencyChanged = false, removed = false,
-        reason = reason, waitSeconds = waitSeconds, error = error, code = code)
+private data class BalanceRefusal(
+    val reason: String? = null,
+    val waitSeconds: Int? = null,
+    val error: String? = null,
+                                  val code: String? = null
+) {
+    fun asReply() = BalanceReply(
+        success = false, voucher = null, displayed = null, currencyChanged = false, removed = false,
+        reason = reason, waitSeconds = waitSeconds, error = error, code = code
+    )
 }
 
 /** A refusal when creating or changing is an error with the server's sentence. */

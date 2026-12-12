@@ -22,6 +22,7 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 internal abstract class OfflineModule {
     @Binds abstract fun stock(r: RoomInventory): LocalInventory
+
     @Binds abstract fun outbox(r: RoomOutbox): Outbox
 
     companion object {

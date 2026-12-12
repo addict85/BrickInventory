@@ -6,9 +6,9 @@ import android.app.PendingIntent
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import ch.brickinventoryapp.data.device.onlyUnlocked
-import ch.brickinventoryapp.dataapi.language.AppLanguage
+import ch.brickinventoryapp.data.service.PartListsProvider
+import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.dataapi.parts.PdfFailure
-import ch.brickinventoryapp.dataapi.parts.partListsSelection
 import ch.brickinventoryapp.model.domain.PdfProgress
 import ch.brickinventoryapp.resources.R
 
@@ -16,7 +16,7 @@ import ch.brickinventoryapp.resources.R
  * The PDF export's notifications, in the app's language: setApplicationLocales() only
  * localizes activities, so below Android 13 a worker would otherwise speak the system language.
  */
-internal class AndroidPdfNotifier(context: Context, appLanguage: AppLanguage) : PdfNotifier {
+internal class AndroidPdfNotifier(context: Context, appLanguage: LocalizedLanguage) : PdfNotifier {
 
     private val loc: Context = appLanguage.localizedContext(context)
     private val manager = loc.getSystemService(NotificationManager::class.java)
@@ -32,11 +32,14 @@ internal class AndroidPdfNotifier(context: Context, appLanguage: AppLanguage) : 
     }
 
     override fun progress(progress: PdfProgress) {
-        manager.notify(NOTIFICATION_ID, builder(progressText(progress, sentence))
+        manager.notify(
+            NOTIFICATION_ID,
+            builder(progressText(progress, sentence))
             .setOngoing(true)
             .setSilent(true)
             .setProgress(0, 0, true)
-            .build())
+            .build()
+        )
     }
 
     override fun ready() = showFinal(loc.getString(R.string.notif_pdf_done_tap), openPdfIntent())
@@ -47,16 +50,19 @@ internal class AndroidPdfNotifier(context: Context, appLanguage: AppLanguage) : 
     override fun clearProgress() = manager.cancel(NOTIFICATION_ID)
 
     private fun openPdfIntent(): PendingIntent {
-        val view = partListsSelection(loc, loc.getString(R.string.pdfexp_open_with))
+        val view = PartListsProvider.selection(loc, loc.getString(R.string.pdfexp_open_with))
         return PendingIntent.getActivity(loc, 0, view, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
     // A separate ID, so removing the bar leaves it; PartListsCleaner removes it with the file.
     private fun showFinal(text: String, tapIntent: PendingIntent?) {
-        manager.notify(DONE_ID, builder(text)
+        manager.notify(
+            DONE_ID,
+            builder(text)
             .setAutoCancel(true)
             .apply { tapIntent?.let { setContentIntent(it) } }
-            .build())
+            .build()
+        )
     }
 
     private fun builder(text: String) = NotificationCompat.Builder(loc, CHANNEL_ID)

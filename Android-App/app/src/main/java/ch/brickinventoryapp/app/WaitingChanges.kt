@@ -76,7 +76,10 @@ internal fun WaitingChangesDialog(list: WaitingList, onClose: () -> Unit) {
             title = stringResource(R.string.outbox_discard_title),
             text = stringResource(R.string.outbox_discard_text, waitingText(question)),
             confirm = stringResource(R.string.outbox_discard_confirm),
-            onConfirm = { asked = null; list.discard(question.id) },
+            onConfirm = {
+                asked = null
+            list.discard(question.id)
+            },
             onCancel = { asked = null },
             symbol = Icons.Default.Delete,
         )
@@ -87,15 +90,28 @@ internal fun WaitingChangesDialog(list: WaitingList, onClose: () -> Unit) {
             title = stringResource(R.string.outbox_discard_title),
             text = stringResource(R.string.outbox_held_discard_text, waitingText(h.what, h.target, h.mine.quantity)),
             confirm = stringResource(R.string.outbox_discard_confirm),
-            onConfirm = { askedHeld = null; list.dropHeld(h.id) },
+            onConfirm = {
+                askedHeld = null
+            list.dropHeld(h.id)
+            },
             onCancel = { askedHeld = null },
             symbol = Icons.Default.Delete,
         )
         return
     }
     list.held.firstOrNull { it.id == compared }?.let { h ->
-        CompareDialog(h, onApply = { compared = null; list.resend(h.id) }, onDrop = { compared = null; askedHeld = h.id },
-            onClose = { compared = null })
+        CompareDialog(
+            h,
+            onApply = {
+                compared = null
+            list.resend(h.id)
+            },
+            onDrop = {
+                compared = null
+            askedHeld = h.id
+            },
+            onClose = { compared = null }
+        )
         return
     }
     val title = stringResource(R.string.outbox_title)
@@ -111,8 +127,11 @@ internal fun WaitingChangesDialog(list: WaitingList, onClose: () -> Unit) {
                 if (list.held.isNotEmpty()) HeldSection(list, onCompare = { compared = it }, onDrop = { askedHeld = it })
                 if (list.changes.isNotEmpty()) {
                     if (list.held.isNotEmpty()) HorizontalDivider()
-                    Text(stringResource(R.string.outbox_hint), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        stringResource(R.string.outbox_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 list.changes.forEachIndexed { i, change ->
                     if (i > 0) HorizontalDivider()
@@ -126,10 +145,16 @@ internal fun WaitingChangesDialog(list: WaitingList, onClose: () -> Unit) {
 
 @Composable
 private fun HeldSection(list: WaitingList, onCompare: (Long) -> Unit, onDrop: (Long) -> Unit) {
-    Text(stringResource(R.string.outbox_held_title), style = MaterialTheme.typography.titleSmall,
-        modifier = Modifier.semantics { heading() })
-    Text(stringResource(R.string.outbox_held_hint), style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(
+        stringResource(R.string.outbox_held_title),
+        style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.semantics { heading() }
+    )
+    Text(
+        stringResource(R.string.outbox_held_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
     list.held.forEachIndexed { i, h ->
         if (i > 0) HorizontalDivider()
         HeldRow(h, onCompare = { onCompare(h.id) }, onRetry = { list.resend(h.id) }, onDrop = { onDrop(h.id) })
@@ -144,18 +169,29 @@ private fun HeldRow(h: HeldChange, onCompare: () -> Unit, onRetry: () -> Unit, o
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(what, style = MaterialTheme.typography.bodyMedium)
-                Text(if (h.conflict) stringResource(R.string.outbox_held_conflict)
-                    else stringResource(R.string.outbox_held_refused,
-                        h.message.ifBlank { stringResource(R.string.offline_discarded_without_reason) }),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                Text(
+                    if (h.conflict) {
+                    stringResource(R.string.outbox_held_conflict)
+                } else {
+                    stringResource(
+                        R.string.outbox_held_refused,
+                        h.message.ifBlank { stringResource(R.string.offline_discarded_without_reason) }
+                    )
+                },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
             }
             val drop = stringResource(R.string.outbox_discard_for, what)
             WithTooltip(drop) {
                 IconButton(onClick = onDrop) { Icon(Icons.Default.Delete, drop, tint = MaterialTheme.colorScheme.error) }
             }
         }
-        if (h.conflict) TextButton(onClick = onCompare) { Text(stringResource(R.string.outbox_server_state)) }
-        else TextButton(onClick = onRetry) { Text(stringResource(R.string.outbox_retry)) }
+        if (h.conflict) {
+            TextButton(onClick = onCompare) { Text(stringResource(R.string.outbox_server_state)) }
+        } else {
+            TextButton(onClick = onRetry) { Text(stringResource(R.string.outbox_retry)) }
+        }
     }
 }
 
@@ -173,8 +209,11 @@ private fun CompareDialog(h: HeldChange, onApply: () -> Unit, onDrop: () -> Unit
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 CompareLine("", stringResource(R.string.outbox_compare_server), stringResource(R.string.outbox_compare_mine), head = true)
                 for ((label, server, mine) in comparison(h.mine, h.server)) CompareLine(label, server, mine)
-                Text(stringResource(R.string.outbox_compare_hint), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.outbox_compare_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         },
         confirmButton = { TextButton(onClick = onApply) { Text(stringResource(R.string.outbox_apply_anyway)) } },
@@ -196,13 +235,24 @@ private fun CompareLine(label: String, server: String, mine: String, head: Boole
 @Composable
 private fun comparison(mine: EntryValues, server: EntryValues?): List<Triple<String, String, String>> {
     val dash = "—"
-    if (mine.deleted) return listOf(Triple(stringResource(R.string.outbox_compare_entry),
+    if (mine.deleted) {
+        return listOf(
+            Triple(
+            stringResource(R.string.outbox_compare_entry),
         stringResource(if (server?.deleted == true) R.string.outbox_compare_deleted else R.string.outbox_compare_present),
-        stringResource(R.string.outbox_compare_deleted)))
+        stringResource(R.string.outbox_compare_deleted)
+        )
+        )
+    }
     return buildList {
         mine.quantity?.let { add(Triple(stringResource(R.string.outbox_compare_quantity), server?.quantity?.toString() ?: dash, "$it")) }
-        add(Triple(stringResource(R.string.outbox_compare_price), server?.unitPrice?.let { fmtAmount(it) } ?: dash,
-            mine.unitPrice?.let { fmtAmount(it) } ?: dash))
+        add(
+            Triple(
+            stringResource(R.string.outbox_compare_price),
+            server?.unitPrice?.let { fmtAmount(it) } ?: dash,
+            mine.unitPrice?.let { fmtAmount(it) } ?: dash
+        )
+        )
         mine.condition?.let { add(Triple(stringResource(R.string.common_condition), conditionText(server?.condition), conditionText(it))) }
         mine.blNumber?.let { add(Triple(stringResource(R.string.outbox_compare_bl), server?.blNumber ?: dash, it)) }
     }
@@ -221,9 +271,14 @@ private fun WaitingRow(change: WaitingChange, onDiscard: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(what, style = MaterialTheme.typography.bodyMedium)
-            Text(stringResource(R.string.outbox_saved_at,
-                fmtStatus(change.created, appNumberLocale(), twentyFour = twentyFourHours())),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(
+                    R.string.outbox_saved_at,
+                fmtStatus(change.created, appNumberLocale(), twentyFour = twentyFourHours())
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         val discard = stringResource(R.string.outbox_discard_for, what)
         WithTooltip(discard) {
@@ -239,8 +294,11 @@ internal fun waitingText(c: WaitingChange): String = waitingText(c.what, c.targe
 @Composable
 private fun waitingText(what: WaitingChange.Kind, target: String, amount: Int?): String = when (what) {
     WaitingChange.Kind.SET_ADDED -> stringResource(R.string.outbox_set_added, target)
-    WaitingChange.Kind.SET_QUANTITY -> stringResource(R.string.outbox_set_quantity, target,
-        (amount ?: 0).let { if (it > 0) "+$it" else "−${-it}" })
+    WaitingChange.Kind.SET_QUANTITY -> stringResource(
+        R.string.outbox_set_quantity,
+        target,
+        (amount ?: 0).let { if (it > 0) "+$it" else "−${-it}" }
+    )
     WaitingChange.Kind.WANTED_ADDED -> stringResource(R.string.outbox_wanted_added, target)
     WaitingChange.Kind.WANTED_REMOVED -> stringResource(R.string.outbox_wanted_removed, target)
     WaitingChange.Kind.PART_ADDED -> stringResource(R.string.outbox_part_added, target)

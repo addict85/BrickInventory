@@ -92,8 +92,8 @@ function correctionCells(p, i) {
 /** @param {Item} p @param {number} i */
 function row(p, i) {
   const image = p.image
-    ? imageTag({ src: imgUrl(fullUrl(p.image), true), alt: '', class: 'image-40', ph: 'teil' })
-    : html`<span class="image-ph image-40" aria-hidden="true">${placeholderContent('teil')}</span>`;
+    ? imageTag({ src: imgUrl(fullUrl(p.image), true), alt: '', class: 'image-40', ph: 'part' })
+    : html`<span class="image-ph image-40" aria-hidden="true">${placeholderContent('part')}</span>`;
   const dot = p.color_hex
     ? html`<span class="color-dot dot-10 dot-gap"
         data-color-hex="${escHex(p.color_hex, 'var(--s300)')}"></span>`

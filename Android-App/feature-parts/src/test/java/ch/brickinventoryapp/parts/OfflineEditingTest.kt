@@ -60,9 +60,11 @@ class OfflineEditingTest {
 
     private class Server {
         @Volatile var offline = false
+
         /** The next request arrives, its answer is lost (a dead zone after sending). */
         @Volatile var responseLose = false
         val requests: MutableList<String> = Collections.synchronizedList(mutableListOf())
+
         /** Per request "METHOD path" → Idempotency-Key, null without one. */
         val key: MutableList<Pair<String, String?>> = Collections.synchronizedList(mutableListOf())
         val codes: MutableMap<String, Pair<Int, String>> = Collections.synchronizedMap(mutableMapOf())
@@ -75,14 +77,18 @@ class OfflineEditingTest {
                     codes["${request.method} $path"]?.let { (c, r) -> return TestApi.response(r, c) }
                     return when {
                         request.method == "GET" && path == "/api/v2/sets" -> TestApi.response(
-                            """{"success":true,"count":1,"total":1,"themes":[],"sets":[{"set_number":"10001-1","name":"Haus","quantity":1}]}""")
+                            """{"success":true,"count":1,"total":1,"themes":[],"sets":[{"set_number":"10001-1","name":"Haus","quantity":1}]}"""
+                        )
                         request.method == "GET" && path == "/api/v2/parts/manual" -> TestApi.response(
                             """{"success":true,"parts":[{"part_number":"3001","color_id":5,"quantity":5,"user_id":7},
-                               {"part_number":"3002","color_id":1,"quantity":1,"user_id":7}]}""")
+                               {"part_number":"3002","color_id":1,"quantity":1,"user_id":7}]}"""
+                        )
                         request.method == "GET" && path == "/api/v2/minifigs/manual" -> TestApi.response(
-                            """{"success":true,"figs":[{"fig_number":"sw0001","quantity":2,"user_id":7}]}""")
+                            """{"success":true,"figs":[{"fig_number":"sw0001","quantity":2,"user_id":7}]}"""
+                        )
                         request.method == "GET" && path == "/api/v2/wanted" -> TestApi.response(
-                            """{"success":true,"item":[{"set_number":"20001-1","condition":"N","user_id":7}]}""")
+                            """{"success":true,"item":[{"set_number":"20001-1","condition":"N","user_id":7}]}"""
+                        )
                         else -> TestApi.response("""{"success":true}""")
                     }
                 }
@@ -93,12 +99,15 @@ class OfflineEditingTest {
 
     private val s = Server()
     private val cacheDir = File(System.getProperty("java.io.tmpdir"), "bim-offline-${System.nanoTime()}")
+
     /** The test keeps the outbox to inspect it; the store does not show it. */
     private val outbox = OutboxStorage()
     private val store = OfflineStore(StorageInventory(), outbox, { "konto" })
+
     /** Without network: the connection never comes about in the first place, as in a dead zone. */
     private val api = retrofit2.Retrofit.Builder().baseUrl(s.mock.url("/"))
-        .client(okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
+        .client(
+            okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
             if (s.offline) throw ConnectException("kein Netz")
             val response = chain.proceed(chain.request())
             if (s.responseLose) {
@@ -107,7 +116,8 @@ class OfflineEditingTest {
                 throw SocketTimeoutException("Antwort verloren")
             }
             response
-        }.build())
+        }.build()
+        )
         .addConverterFactory(completingConverter())
         .build().create(BrickApiService::class.java)
     private val repo = testSetsRepository(api, store)
@@ -202,13 +212,21 @@ class OfflineEditingTest {
 
     @Test
     fun `parts, figures and wishlist items deleted offline disappear immediately and go out later with a key`() = runBlocking {
-        parts.refreshParts(); figures.refreshMinifigs(); wantedList.refreshWanted()
+        parts.refreshParts()
+        figures.refreshMinifigs()
+        wantedList.refreshWanted()
         s.offline = true
-        for (r in listOf(parts.deletePart("3001", 5, owner = 7), figures.deleteMinifig("sw0001", owner = 7),
-                         wantedList.deleteWantedItem("20001-1", Condition.NEW, 7)))
+        for (r in listOf(
+            parts.deletePart("3001", 5, owner = 7),
+            figures.deleteMinifig("sw0001", owner = 7),
+                         wantedList.deleteWantedItem("20001-1", Condition.NEW, 7)
+        ))
             assertTrue("Expected: saved offline, got $r", r is Outcome.Success && r.buffered)
-        assertEquals("the deleted part disappears right away", listOf("3002"),
-            store.read(Slots.MANUAL_PARTS)!!.list.map { it.partNumber })
+        assertEquals(
+            "the deleted part disappears right away",
+            listOf("3002"),
+            store.read(Slots.MANUAL_PARTS)!!.list.map { it.partNumber }
+        )
         assertEquals(emptyList<String>(), store.read(Slots.MANUAL_FIGURES)!!.list.map { it.figNumber })
         assertEquals(emptyList<String>(), store.read(Slots.WANTED_LIST)!!.list.map { it.setNumber })
         assertEquals(listOf("3002"), parts.observeManualParts().first().list.map { it.partNumber })
@@ -216,8 +234,10 @@ class OfflineEditingTest {
         s.offline = false
         assertEquals(ReconcileOutcome.DONE, sync.send())
         val deleted = s.key.filter { it.first.startsWith("DELETE") }
-        assertEquals(listOf("DELETE /api/v2/parts/3001/5", "DELETE /api/v2/minifigs/sw0001", "DELETE /api/v2/wanted/20001-1/N"),
-            deleted.map { it.first })
+        assertEquals(
+            listOf("DELETE /api/v2/parts/3001/5", "DELETE /api/v2/minifigs/sw0001", "DELETE /api/v2/wanted/20001-1/N"),
+            deleted.map { it.first }
+        )
         assertTrue("each with its own key: $deleted", deleted.mapNotNull { it.second }.toSet().size == 3)
         assertEquals(0, outbox.all("konto").size)
     }
@@ -236,14 +256,18 @@ class OfflineEditingTest {
 
     @Test
     fun `a quantity change on part and figure travels as quantity and step`() = runBlocking {
-        parts.refreshParts(); figures.refreshMinifigs()
+        parts.refreshParts()
+        figures.refreshMinifigs()
         assertTrue(parts.updatePart("3001", 5, quantity = 7, unitPrice = null) is Outcome.Success)
         assertTrue(figures.updateMinifig("sw0001", quantity = 1, unitPrice = null) is Outcome.Success)
         val part = s.requests.single { it.startsWith("PUT /api/v2/parts/3001/5") }
         assertTrue(part, "\"quantity\":7" in part && "\"quantity_delta\":2" in part)
         val figure = s.requests.single { it.startsWith("PUT /api/v2/minifigs/sw0001") }
         assertTrue(figure, "\"quantity\":1" in figure && "\"quantity_delta\":-1" in figure)
-        assertEquals("the local list shows the new quantity", 7,
-            store.read(Slots.MANUAL_PARTS)!!.list.first { it.partNumber == "3001" }.quantity)
+        assertEquals(
+            "the local list shows the new quantity",
+            7,
+            store.read(Slots.MANUAL_PARTS)!!.list.first { it.partNumber == "3001" }.quantity
+        )
     }
 }

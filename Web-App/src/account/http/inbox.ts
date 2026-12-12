@@ -9,6 +9,7 @@ import type { Viewer } from '../../household';
 import type { AccountServices } from '../area';
 import { loginOrTokenGuard, userIdTheRequest, sendTokenRejection, secondFactorRequired } from './login';
 import { requireRelease } from './stepGuard';
+import { proofRefusal } from './requestProof';
 
 /** Who is asking and which accounts they chose; the service resolves the scope. */
 export const viewOf = (req: AuthedRequest & { queryArgs: { accounts?: string | undefined } }): Viewer => ({
@@ -130,8 +131,10 @@ function tokenGuardFor(account: AccountServices) {
     const token = bearerToken(req);
     account
       .userForToken(token, { ip: req.ip })
-      .then(user => {
-        if (!user) return next(new DomainError('not_signed_in', 'token_invalid'));
+      .then(async user => {
+        if (!user || !token) return next(new DomainError('not_signed_in', 'token_invalid'));
+        const refusal = await proofRefusal(account, req, token, user);
+        if (refusal) return next(new DomainError('not_signed_in', refusal));
         req.apiUser = { ...user, is_admin: user.is_admin === true };
         next();
       })

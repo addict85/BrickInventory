@@ -44,16 +44,22 @@ internal fun AddMinifigDialog(
     var numberMissing by rememberSaveable { mutableStateOf(false) }
 
     fun submit() {
-        if (figNumber.isBlank()) numberMissing = true
-        else if (!entryInvalid(quantity, unitPrice)) {
+        if (figNumber.isBlank()) {
+            numberMissing = true
+        } else if (!entryInvalid(quantity, unitPrice)) {
             // See entryValues() — the same conversion as in the parts dialog.
             val w = entryValues(quantity, unitPrice, condition, owner, householdMembers)
-            onAdd(FigureEntry(
+            onAdd(
+                FigureEntry(
                 number = figNumber,
                 blNumber = blFigNumber.trim().ifBlank { null },
-                quantity = w.count, unitPrice = w.price, condition = w.condition, owner = w.owner,
+                quantity = w.count,
+                unitPrice = w.price,
+                condition = w.condition,
+                owner = w.owner,
                 storageLocation = storageLocation.trim().takeIf { it.isNotEmpty() },
-            ))
+            )
+            )
         }
     }
 
@@ -68,15 +74,23 @@ internal fun AddMinifigDialog(
             condition != defaultCondition || storageLocation != locationDefault || owner != own,
     ) {
         OwnerPicker(householdMembers, owner, { owner = it })
-        NumberField(figNumber, { figNumber = it }, numberMissing, R.string.minifigs_fig_number,
-            R.string.minifigs_fig_number_placeholder, R.string.minifigs_number_missing)
+        NumberField(
+            figNumber,
+            { figNumber = it },
+            numberMissing,
+            R.string.minifigs_fig_number,
+            R.string.minifigs_fig_number_placeholder,
+            R.string.minifigs_number_missing
+        )
         OutlinedTextField(
-            value = blFigNumber, onValueChange = { blFigNumber = it },
+            value = blFigNumber,
+            onValueChange = { blFigNumber = it },
             label = { Text(stringResource(R.string.minifigs_bl_number)) },
             // The hint about the BrickLink number belongs at the field, not as a loose row below it.
             supportingText = { Text(stringResource(R.string.minifigs_bl_hint)) },
             placeholder = { Text(stringResource(R.string.minifigs_bl_number_placeholder)) },
-            modifier = Modifier.fillMaxWidth(), singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
             shape = Shapes.field
         )
         EntryFields(

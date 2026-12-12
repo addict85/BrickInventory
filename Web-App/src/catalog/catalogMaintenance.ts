@@ -249,7 +249,7 @@ export interface CatalogPart {
   image: string | null;
   hasImage: boolean;
   /** Set lists carry no images of their own; theirs are attached to the color. */
-  imageSource: 'farbe' | 'allgemein' | null;
+  imageSource: 'color' | 'generic' | null;
   imageFile: string | null;
 }
 
@@ -266,9 +266,9 @@ export async function catalogPart(
   if (!z) return null;
 
   const source: CatalogPart['imageSource'] =
-    z.color_file || z.color_url ? 'farbe' : colorId === null && z.image_generic ? 'allgemein' : null;
-  const url = source === 'farbe' ? z.color_url : source === 'allgemein' ? z.image_generic : null;
-  const file = source === 'farbe' ? z.color_file : null;
+    z.color_file || z.color_url ? 'color' : colorId === null && z.image_generic ? 'generic' : null;
+  const url = source === 'color' ? z.color_url : source === 'generic' ? z.image_generic : null;
+  const file = source === 'color' ? z.color_file : null;
 
   return {
     name: z.name ?? null,

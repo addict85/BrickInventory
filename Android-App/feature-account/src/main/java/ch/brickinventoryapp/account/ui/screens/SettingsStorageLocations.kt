@@ -18,11 +18,14 @@ import ch.brickinventoryapp.model.domain.LocationView
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.StorageUiState
 import ch.brickinventoryapp.ui.components.AddDialog
+import ch.brickinventoryapp.ui.components.LengthCount
 import ch.brickinventoryapp.ui.components.Section
 import ch.brickinventoryapp.ui.components.WithTooltip
+import ch.brickinventoryapp.ui.components.lengthFull
 import ch.brickinventoryapp.ui.components.withFont
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
+import ch.brickinventoryapp.uiinventory.ui.STORAGE_LOCATION_MAX
 
 /**
  * Manage one's own storage locations, per user.
@@ -35,9 +38,11 @@ internal fun LocationsCard(storage: StorageUiState, actions: SettingsActions) {
     var newValue by rememberSaveable { mutableStateOf(false) }
     var rename by rememberSaveable { mutableStateOf<Int?>(null) }
 
-    Text(stringResource(R.string.storage_manage_hint),
+    Text(
+        stringResource(R.string.storage_manage_hint),
         style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant)
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 
     Section(title = null, innerGap = false) {
         if (storage.own.isEmpty()) {
@@ -69,13 +74,18 @@ internal fun LocationsCard(storage: StorageUiState, actions: SettingsActions) {
         Text(stringResource(R.string.storage_add_button))
     }
 
-    if (newValue) LocationNameDialog(
+    if (newValue) {
+        LocationNameDialog(
         title = stringResource(R.string.storage_new),
         start = "",
         confirm = stringResource(R.string.storage_add),
-        onDone = { name -> newValue = false; actions.createLocation(name) },
+        onDone = { name ->
+            newValue = false
+        actions.createLocation(name)
+        },
         onCancel = { newValue = false },
     )
+    }
     storage.own.firstOrNull { it.id == rename }?.let { location ->
         // Renaming rewrites every assignment along with it — hence its own step with
         // "Save" instead of saving while typing.
@@ -83,7 +93,10 @@ internal fun LocationsCard(storage: StorageUiState, actions: SettingsActions) {
             title = stringResource(R.string.storage_rename_title),
             start = location.name,
             confirm = stringResource(R.string.settings_save),
-            onDone = { name -> rename = null; if (name != location.name) actions.renameLocation(location.id, name) },
+            onDone = { name ->
+                rename = null
+            if (name != location.name) actions.renameLocation(location.id, name)
+            },
             onCancel = { rename = null },
         )
     }
@@ -110,9 +123,11 @@ private fun LocationRow(
         trailingContent = {
             Row {
                 IconToggleButton(checked = isDefault, onCheckedChange = { onDefault(isDefault) }) {
-                    Icon(if (isDefault) Icons.Default.Star else Icons.Default.StarBorder,
+                    Icon(
+                        if (isDefault) Icons.Default.Star else Icons.Default.StarBorder,
                         stringResource(R.string.storage_default_cd, location.name),
-                        tint = if (isDefault) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                        tint = if (isDefault) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 Box {
                     WithTooltip(stringResource(R.string.storage_menu_cd, location.name)) {
@@ -124,12 +139,18 @@ private fun LocationRow(
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.storage_rename)) },
                             leadingIcon = { Icon(Icons.Default.Edit, null) },
-                            onClick = { menu = false; renameOn() },
+                            onClick = {
+                                menu = false
+                            renameOn()
+                            },
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.common_delete)) },
                             leadingIcon = { Icon(Icons.Default.Delete, null) },
-                            onClick = { menu = false; deleteOn() },
+                            onClick = {
+                                menu = false
+                            deleteOn()
+                            },
                         )
                     }
                 }
@@ -147,8 +168,11 @@ private fun supporting(isDefault: Boolean, occupancy: LocationView?): (@Composab
     if (!isDefault && occupancy == null) return null
     return {
         val used = occupancy?.let { o ->
-            listOf(R.plurals.storage_used_sets to o.sets, R.plurals.storage_used_parts to o.parts,
-                R.plurals.storage_used_minifigs to o.minifigs)
+            listOf(
+                R.plurals.storage_used_sets to o.sets,
+                R.plurals.storage_used_parts to o.parts,
+                R.plurals.storage_used_minifigs to o.minifigs
+            )
                 .filter { it.second > 0 }
                 .map { (text, n) -> pluralStringResource(text, n, n) }
                 .ifEmpty { listOf(stringResource(R.string.storage_unused)) }
@@ -179,8 +203,10 @@ private fun LocationNameDialog(
         OutlinedTextField(
             shape = Shapes.field,
             value = name,
-            onValueChange = { if (it.length <= 60) name = it },
+            onValueChange = { name = it.take(STORAGE_LOCATION_MAX) },
             label = { Text(stringResource(R.string.storage_name)) },
+            supportingText = { LengthCount(name.length, STORAGE_LOCATION_MAX) },
+            isError = lengthFull(name.length, STORAGE_LOCATION_MAX),
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )

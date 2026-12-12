@@ -23,8 +23,13 @@ public fun rememberTileImageWithFallback(
 ): Pair<String?, () -> Unit> {
     var useFallback by remember(serverUrl, imageLocal, imageUrl) { mutableStateOf(false) }
     val url = if (useFallback) {
-        if (fullViaProxy) resolveFullUrlViaProxy(serverUrl, imageLocal, imageUrl)
-        else resolveFullUrl(serverUrl, imageLocal, imageUrl)
-    } else resolveThumbUrl(serverUrl, imageLocal, imageUrl)
+        if (fullViaProxy) {
+            resolveFullUrlViaProxy(serverUrl, imageLocal, imageUrl)
+        } else {
+            resolveFullUrl(serverUrl, imageLocal, imageUrl)
+        }
+    } else {
+        resolveThumbUrl(serverUrl, imageLocal, imageUrl)
+    }
     return url to { useFallback = true }
 }

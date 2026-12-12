@@ -170,7 +170,7 @@ Transaktionen, Zeilentypen, SQL-Helfer ohne Tabelle). dependency-cruiser hält d
 | `src/jobQueue` | `jobs`, `job_exclusive_locks`, `job_pauses`, `job_types`, `import_status`, `run_state` |
 | `src/externalSources` | `api_calls`, `api_cadence` |
 | `src/household` | `account_link_invites`, `account_links`, `household_former_links` |
-| `src/devices` | `device_nonces`, `device_keys`, `step_up_challenges`, `step_up_approvals` |
+| `src/devices` | `device_nonces`, `device_keys`, `step_up_challenges`, `step_up_approvals`, `request_keys`, `request_proof_nonces` |
 | `src/factors` | `passkeys`, `webauthn_challenges`, `second_factor`, `second_factor_codes` |
 | `src/account` | `api_tokens`, `api_tokens_consumed`, `qr_login_tokens`, `user_sessions`, `users`, `admin_takeovers`, `admin_log` |
 | `src/images` | `image_misses`, `image_wanted` |

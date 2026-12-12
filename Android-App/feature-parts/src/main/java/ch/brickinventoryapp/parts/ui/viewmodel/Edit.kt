@@ -29,7 +29,9 @@ internal fun entryMessage(messages: Messages, created: Boolean, number: String?,
  * session layer has already reported it.
  */
 internal fun ViewModel.applyChangeTo(
-    messages: Messages, successSet: String, after: () -> Unit = {},
+    messages: Messages,
+    successSet: String,
+    after: () -> Unit = {},
     perform: suspend () -> Outcome<Unit>,
 ) {
     viewModelScope.launch {

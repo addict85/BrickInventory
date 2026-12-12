@@ -118,10 +118,16 @@ internal fun SettingsRoute(
         override fun chooseDesign(own: Design?) = account.chooseDesign(own)
     }
     SettingsScreen(
-        uiState = SettingsState(appState, brightness, design, systemColors,
-            hidePreview, widgetValues, userCa, accountDesign.design, accountDesign.save.errorMessage),
-        actions = vm, appearance = appearance, exits = exits, scrollState = scrollState,
-        crashReport = crashReport, onDeleteCrashReport = crashes::delete,
+        uiState = SettingsState(
+            appState, brightness, design, systemColors,
+            hidePreview, widgetValues, userCa, accountDesign.design, accountDesign.save.errorMessage
+        ),
+        actions = vm,
+        appearance = appearance,
+        exits = exits,
+        scrollState = scrollState,
+        crashReport = crashReport,
+        onDeleteCrashReport = crashes::delete,
     )
 }
 
@@ -159,15 +165,22 @@ public fun SettingsScreen(
         // Device and account apart: in one card nobody could tell that the language stays
         // on this phone while the currency follows the account to every device.
         // Every choice applies right away; a save button was a second rule to miss.
-        SettingsCard(title = stringResource(R.string.settings_group_device),
-                     icon = Icons.Default.Smartphone) {
+        SettingsCard(
+            title = stringResource(R.string.settings_group_device),
+                     icon = Icons.Default.Smartphone
+        ) {
             DisplaySettings(uiState, appearance)
         }
-        SettingsCard(title = stringResource(R.string.settings_group_account),
-                     icon = Icons.Default.Person) {
+        SettingsCard(
+            title = stringResource(R.string.settings_group_account),
+                     icon = Icons.Default.Person
+        ) {
             AccountLink(exits::openAccount)
-            Text(stringResource(R.string.settings_group_account_hint), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(R.string.settings_group_account_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             // The design follows the account like the currency; under "Konto" it stood apart from
             // brightness and language, on a page about passwords.
             DesignChoiceFields(uiState.accountDesign, uiState.designError, exits::chooseDesign)
@@ -197,8 +210,11 @@ private fun AccountLink(onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(Spacing.medium),
     ) {
         Icon(Icons.Default.AccountCircle, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(stringResource(R.string.settings_account_open), Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyLarge)
+        Text(
+            stringResource(R.string.settings_account_open),
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge
+        )
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -223,8 +239,11 @@ private fun DesignChoiceFields(design: DesignChoice?, error: Message?, onChoice:
     )
     // What defines the chosen design: telling `werkbank` apart from the dark classic by the
     // picture alone was hardly possible. "Applies on all devices" already heads the card.
-    Text(stringResource((design.own ?: design.default).description()), style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(
+        stringResource((design.own ?: design.default).description()),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
     error?.let { ErrorMessage(it, style = MaterialTheme.typography.bodySmall) }
 }
 
@@ -233,10 +252,13 @@ private fun DesignChoiceFields(design: DesignChoice?, error: Message?, onChoice:
 private fun DisplaySettings(uiState: SettingsState, appearance: AppearanceActions) {
     SelectionField(
         stringResource(R.string.settings_language),
-        listOf("system" to stringResource(R.string.settings_language_system),
+        listOf(
+            "system" to stringResource(R.string.settings_language_system),
                "en" to stringResource(R.string.settings_language_en),
-               "de" to stringResource(R.string.settings_language_de)),
-        chosen = uiState.appState.language, onChoice = { appearance.setLanguage(it) },
+               "de" to stringResource(R.string.settings_language_de)
+        ),
+        chosen = uiState.appState.language,
+        onChoice = { appearance.setLanguage(it) },
         modifier = Modifier.fillMaxWidth(),
     )
 
@@ -244,33 +266,50 @@ private fun DisplaySettings(uiState: SettingsState, appearance: AppearanceAction
     Signature(stringResource(R.string.settings_dark_label))
     val selectable = brightnessSelectable(uiState.design, uiState.systemColors, android.os.Build.VERSION.SDK_INT)
     SegmentChoice(
-        listOf(Brightness.SYSTEM to stringResource(R.string.settings_light_system),
+        listOf(
+            Brightness.SYSTEM to stringResource(R.string.settings_light_system),
                Brightness.LIGHT to stringResource(R.string.settings_light_light),
-               Brightness.DARK to stringResource(R.string.settings_light_dark)),
-        chosen = uiState.brightness, onChoice = { appearance.setBrightness(it) },
+               Brightness.DARK to stringResource(R.string.settings_light_dark)
+        ),
+        chosen = uiState.brightness,
+        onChoice = { appearance.setBrightness(it) },
         enabled = selectable,
     )
     // Werkbank is already dark: the choice is off, and the sentence says why.
-    if (!selectable) Text(stringResource(R.string.settings_light_fixed), style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (!selectable) {
+        Text(
+            stringResource(R.string.settings_light_fixed),
+            style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
 
     // Material You: in addition to the six designs, per device. System colors only
     // exist from Android 12; below that the switch is missing entirely.
     if (android.os.Build.VERSION.SDK_INT >= SYSTEM_COLORS_AB_SDK) {
-        SettingSwitch(R.string.settings_system_colors, R.string.settings_system_colors_hint,
-            uiState.systemColors) { appearance.setSystemColors(it) }
+        SettingSwitch(
+            R.string.settings_system_colors,
+            R.string.settings_system_colors_hint,
+            uiState.systemColors
+        ) { appearance.setSystemColors(it) }
     }
 
     // Per device, default off: whoever shows the overview to others wants no preview.
-    SettingSwitch(R.string.settings_preview_hide, R.string.settings_preview_hide_hint,
-        uiState.hidePreview) { appearance.setPreviewHidden(it) }
+    SettingSwitch(
+        R.string.settings_preview_hide,
+        R.string.settings_preview_hide_hint,
+        uiState.hidePreview
+    ) { appearance.setPreviewHidden(it) }
 
     // Per device, default off: whoever shares the phone locks the app after a while in the background.
     LocalAppLock.current?.let { AppLockChoice(it) }
 
     // Per device, default off: the widget sits on the home screen without unlocking.
-    SettingSwitch(R.string.settings_widget_values, R.string.settings_widget_values_hint,
-        uiState.widgetValues) { appearance.setWidgetValues(it) }
+    SettingSwitch(
+        R.string.settings_widget_values,
+        R.string.settings_widget_values_hint,
+        uiState.widgetValues
+    ) { appearance.setWidgetValues(it) }
 }
 
 /** A setting that is on or off, with its explanation below the name; the whole row toggles. */
@@ -284,8 +323,11 @@ private fun SettingSwitch(title: Int, hint: Int, checked: Boolean, onChange: (Bo
         // Room between the explanation and the switch: the text ran right up to it.
         Column(Modifier.weight(1f).padding(end = Spacing.large)) {
             Text(stringResource(title), style = MaterialTheme.typography.bodyMedium)
-            Text(stringResource(hint), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         Switch(checked = checked, onCheckedChange = null)
     }
@@ -306,44 +348,60 @@ private fun PriceSettings(appState: AppUiState, actions: SettingsActions) {
     SelectionField(
         stringResource(R.string.settings_currency),
         CurrencyCode.SELECTABLE.map { it to it.code },
-        chosen = currency, onChoice = { actions.saveSettings(it, priceCondition) },
+        chosen = currency,
+        onChoice = { actions.saveSettings(it, priceCondition) },
         modifier = Modifier.fillMaxWidth(),
     )
 
     Signature(stringResource(R.string.settings_price_condition))
-    Text(stringResource(R.string.settings_price_basis),
+    Text(
+        stringResource(R.string.settings_price_basis),
         style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant)
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
     SegmentChoice(
-        listOf(Condition.NEW to stringResource(R.string.settings_condition_new),
-               Condition.USED to stringResource(R.string.settings_condition_used)),
-        chosen = priceCondition, onChoice = { actions.saveSettings(currency, it) },
+        listOf(
+            Condition.NEW to stringResource(R.string.settings_condition_new),
+               Condition.USED to stringResource(R.string.settings_condition_used)
+        ),
+        chosen = priceCondition,
+        onChoice = { actions.saveSettings(currency, it) },
     )
 
     // Three options, so there's a way back to the server's default; the
     // hint names what it's based on.
     Signature(stringResource(R.string.settings_default_condition))
-    val works = if (effectiveUserDefault == Condition.USED) stringResource(R.string.condition_used)
-                else stringResource(R.string.condition_new)
-    Text(stringResource(R.string.settings_default_condition_hint) + " " +
+    val works = if (effectiveUserDefault == Condition.USED) {
+        stringResource(R.string.condition_used)
+    } else {
+        stringResource(R.string.condition_new)
+    }
+    Text(
+        stringResource(R.string.settings_default_condition_hint) + " " +
             stringResource(R.string.settings_default_condition_effective, works),
         style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant)
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
     SegmentChoice(
-        listOf<Pair<Condition?, String>>(null to stringResource(R.string.settings_default_condition_global),
+        listOf<Pair<Condition?, String>>(
+            null to stringResource(R.string.settings_default_condition_global),
                Condition.NEW to stringResource(R.string.condition_new),
-               Condition.USED to stringResource(R.string.condition_used)),
-        chosen = ownDefault, onChoice = { actions.saveUserDefaultCondition(it) },
+               Condition.USED to stringResource(R.string.condition_used)
+        ),
+        chosen = ownDefault,
+        onChoice = { actions.saveUserDefaultCondition(it) },
     )
 }
 
 /** The caption of a setting within a card. */
 @Composable
 private fun Signature(text: String) {
-    Text(text,
+    Text(
+        text,
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.semantics { heading() })
+        modifier = Modifier.semantics { heading() }
+    )
 }
 
 /**
@@ -353,7 +411,10 @@ private fun Signature(text: String) {
  */
 @Composable
 private fun ServerCard(
-    serverUrl: String, switchOn: () -> Unit, userCa: Boolean, onUserCa: (Boolean) -> Unit,
+    serverUrl: String,
+    switchOn: () -> Unit,
+    userCa: Boolean,
+    onUserCa: (Boolean) -> Unit,
 ) {
     SettingsCard(title = stringResource(R.string.main_menu_change_server), icon = Icons.Default.Cloud) {
         Text(
@@ -363,8 +424,12 @@ private fun ServerCard(
         )
         Spacer(Modifier.height(Spacing.small))
         // 48 dp like the logout button: at the screen edge the touch area got clipped to the 40 dp shape.
-        OutlinedButton(onClick = switchOn, modifier = Modifier.heightIn(min = 48.dp),
-            colors = secondaryButtonColors(), border = secondaryButtonRand()) {
+        OutlinedButton(
+            onClick = switchOn,
+            modifier = Modifier.heightIn(min = 48.dp),
+            colors = secondaryButtonColors(),
+            border = secondaryButtonRand()
+        ) {
             Icon(Icons.Default.Cloud, null, modifier = Modifier.size(withFont(18.dp)))
             Spacer(Modifier.width(Spacing.small))
             Text(stringResource(R.string.main_menu_change_server))
@@ -372,8 +437,13 @@ private fun ServerCard(
         // Per device and effective right away (util/ServerTrust.kt); switched off, only system CAs.
         // Only for one's own server; foreign hosts always check against the system.
         // Notice in the error color: it's a risk, not a convenience setting.
-        ToggleRow(stringResource(R.string.settings_user_ca), userCa, onUserCa,
-            hint = stringResource(R.string.settings_user_ca_hint), hintColor = MaterialTheme.colorScheme.error)
+        ToggleRow(
+            stringResource(R.string.settings_user_ca),
+            userCa,
+            onUserCa,
+            hint = stringResource(R.string.settings_user_ca_hint),
+            hintColor = MaterialTheme.colorScheme.error
+        )
     }
 }
 
@@ -389,7 +459,8 @@ private fun PrivacyCard() {
         Text(stringResource(R.string.privacy_text), style = MaterialTheme.typography.bodyMedium)
         OutlinedButton(
             onClick = { openExtern(ctx, source) },
-            colors = secondaryButtonColors(), border = secondaryButtonRand(true),
+            colors = secondaryButtonColors(),
+            border = secondaryButtonRand(true),
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(SOURCE_LINK),
         ) { Text(stringResource(R.string.source_code)) }
     }

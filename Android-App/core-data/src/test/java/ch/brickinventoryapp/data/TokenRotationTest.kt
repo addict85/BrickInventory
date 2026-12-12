@@ -65,8 +65,11 @@ class TokenRotationTest {
     private val server = MockWebServer()
     private val events: MutableList<String> = Collections.synchronizedList(mutableListOf())
     private val dir = File(System.getProperty("java.io.tmpdir"), "bim-rot-${System.nanoTime()}")
+
     @Volatile private var saved = "alt"
+
     @Volatile private var expired = 0
+
     /** Set: the swap answers like this (e.g. 503) instead of swapping. */
     @Volatile private var rotationMute: (() -> MockResponse)? = null
 
@@ -80,6 +83,7 @@ class TokenRotationTest {
         override fun generation() = limit.generation
     }
     private val limit = TokenLimit()
+
     /** Real threads: the swap runs here against a real test server. */
     private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -104,7 +108,8 @@ class TokenRotationTest {
                     path == "/api/v2/auth/rotate-token" && rotationMute != null -> rotationMute!!.invoke()
                     path == "/api/v2/auth/rotate-token" -> MockResponse().setBody(
                         """{"success":true,"token":"neu","token_info":{"scope":"app","never_expires":true,
-                           "rotation_due":false},"old_valid_until":"2026-10-30T12:05:00Z","overlap_seconds":300}""")
+                           "rotation_due":false},"old_valid_until":"2026-10-30T12:05:00Z","overlap_seconds":300}"""
+                    )
                     path == "/api/v2/sets" && bearer == "alt" ->
                         MockResponse().setResponseCode(401).setBody("""{"success":false,"code":"token_rotation_required"}""")
                     path == "/api/v2/parts" && bearer == "alt" ->
@@ -117,15 +122,20 @@ class TokenRotationTest {
     }
 
     private val account: AccountRepository
-    private val swapping = swapFor({ account }) { events += "speichere $it"; saved = it }
+    private val swapping = swapFor({ account }) {
+        events += "speichere $it"
+    saved = it
+    }
     private val client = OkHttpClient.Builder()
         .addInterceptor(ServerGuard(situation, true, development = true, sessionExpired = { expired++ }, rotation = swapping))
         .readTimeout(2, TimeUnit.SECONDS).build()
 
     init {
-        account = testAccountRepository(Retrofit.Builder().baseUrl(PLACEHOLDER_BASE).client(client)
+        account = testAccountRepository(
+            Retrofit.Builder().baseUrl(PLACEHOLDER_BASE).client(client)
             .addConverterFactory(completingConverter())
-            .build().create(AccountApi::class.java))
+            .build().create(AccountApi::class.java)
+        )
     }
 
     @After
@@ -140,8 +150,10 @@ class TokenRotationTest {
     @Test
     fun `a rejected old token is swapped and the request retried`() {
         assertEquals(200, fetch("/api/v2/sets"))
-        assertEquals(listOf("/api/v2/sets alt", "/api/v2/auth/rotate-token alt", "speichere neu", "/api/v2/sets neu"),
-            events.toList())
+        assertEquals(
+            listOf("/api/v2/sets alt", "/api/v2/auth/rotate-token alt", "speichere neu", "/api/v2/sets neu"),
+            events.toList()
+        )
         assertEquals("A switch is not an expired session", 0, expired)
     }
 
@@ -157,9 +169,11 @@ class TokenRotationTest {
         val c = OkHttpClient.Builder().dispatcher(places)
             .addInterceptor(ServerGuard(situation, true, development = true, sessionExpired = { expired++ }, rotation = t))
             .readTimeout(2, TimeUnit.SECONDS).build()
-        k = testAccountRepository(Retrofit.Builder().baseUrl(server.url("/")).client(c)
+        k = testAccountRepository(
+            Retrofit.Builder().baseUrl(server.url("/")).client(c)
             .addConverterFactory(completingConverter())
-            .build().create(AccountApi::class.java))
+            .build().create(AccountApi::class.java)
+        )
         val codes: MutableList<Int> = Collections.synchronizedList(mutableListOf())
         repeat(2) {
             c.newCall(Request.Builder().url(server.url("/api/v2/sets")).build()).enqueue(object : okhttp3.Callback {
@@ -201,7 +215,10 @@ class TokenRotationTest {
         try {
             rotationMute = {
                 kotlinx.coroutines.runBlocking {
-                    limit.write { saved = ""; moved = newer.url("/").toString().trimEnd('/') }
+                    limit.write {
+                        saved = ""
+                    moved = newer.url("/").toString().trimEnd('/')
+                    }
                 }
                 MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
             }

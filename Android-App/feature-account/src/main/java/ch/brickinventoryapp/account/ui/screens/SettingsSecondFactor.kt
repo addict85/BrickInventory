@@ -124,8 +124,11 @@ internal fun SecondFactorCard(
     val loading = secondFactorUiState.fetch.loading
 
     SettingsCard(title = stringResource(R.string.zf_title), icon = Icons.Default.Security) {
-        Text(stringResource(R.string.zf_hint), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            stringResource(R.string.zf_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         secondFactorUiState.fetch.errorMessage?.let { ErrorMessage(it) }
 
@@ -139,7 +142,12 @@ internal fun SecondFactorCard(
                 ButtonRow(
                     confirm = stringResource(R.string.zf_confirm),
                     onConfirm = {
-                        if (draft.code.isBlank()) { draft.codeMissing = true; draft.focus.requestFocus() } else onConfirm(draft.code)
+                        if (draft.code.isBlank()) {
+                            draft.codeMissing = true
+                        draft.focus.requestFocus()
+                        } else {
+                            onConfirm(draft.code)
+                        }
                     },
                     onCancel = onBack,
                     running = loading,
@@ -150,26 +158,39 @@ internal fun SecondFactorCard(
                 // A status, not an action: body text with a check, not the primary colour of a link.
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
                     Icon(Icons.Default.CheckCircle, null, tint = LocalStatusColors.current.success, modifier = Modifier.size(20.dp))
-                    Text(pluralStringResource(R.plurals.zf_active, secondFactorUiState.codesRemaining, secondFactorUiState.codesRemaining),
-                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        pluralStringResource(R.plurals.zf_active, secondFactorUiState.codesRemaining, secondFactorUiState.codesRemaining),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
                 }
                 // Wrapping: in one Row at 200 % the first button took the width and squeezed
                 // „Abschalten“ to a sliver, or pushed it off the card.
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.small),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
-                    OutlinedButton(onClick = { protection.confirm(codesReason) { onNewCodes() } }, enabled = !loading,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                        colors = secondaryButtonColors(), border = secondaryButtonRand(!loading)) { Text(stringResource(R.string.zf_new_codes)) }
-                    OutlinedButton(onClick = onTurnOff,
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.small),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.small)
+                ) {
+                    OutlinedButton(
+                        onClick = { protection.confirm(codesReason) { onNewCodes() } },
                         enabled = !loading,
                         modifier = Modifier.heightIn(min = 48.dp),
                         colors = secondaryButtonColors(),
-                        border = secondaryButtonRand(!loading)) { Text(stringResource(R.string.zf_disable)) }
+                        border = secondaryButtonRand(!loading)
+                    ) { Text(stringResource(R.string.zf_new_codes)) }
+                    OutlinedButton(
+                        onClick = onTurnOff,
+                        enabled = !loading,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        colors = secondaryButtonColors(),
+                        border = secondaryButtonRand(!loading)
+                    ) { Text(stringResource(R.string.zf_disable)) }
                 }
             }
             // 4. Not set up.
             secondFactorUiState.active == false -> {
-                Button(onClick = { protection.confirm(codesReason) { onSetUp() } }, enabled = !loading,
+                Button(
+                    onClick = { protection.confirm(codesReason) { onSetUp() } },
+                    enabled = !loading,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
                 ) { Text(stringResource(R.string.zf_setup), fontWeight = FontWeight.SemiBold) }
             }
@@ -187,13 +208,17 @@ private class FactorDraft {
 @Composable
 private fun FactorCodeField(draft: FactorDraft, label: String) {
     OutlinedTextField(
-        value = draft.code, onValueChange = { draft.code = it.take(24); draft.codeMissing = false },
+        value = draft.code, onValueChange = {
+            draft.code = it.take(24)
+        draft.codeMissing = false
+        },
         label = { Text(label) },
         isError = draft.codeMissing,
         supportingText = if (draft.codeMissing) { { Text(stringResource(R.string.login_code_missing), Modifier.announce()) } } else null,
         modifier = Modifier.fillMaxWidth().focusRequester(draft.focus),
         singleLine = true, shape = Shapes.field,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii))
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)
+    )
 }
 
 /** The fresh recovery codes, shown once: save, share, confirm they are secured, done. */
@@ -206,12 +231,16 @@ private fun FreshCodes(codes: List<String>, onBack: () -> Unit) {
     Text(stringResource(R.string.zf_codes_title), fontWeight = FontWeight.SemiBold)
     Text(stringResource(R.string.zf_codes_hint), style = MaterialTheme.typography.bodySmall)
     // Read out character by character: as a word, TalkBack read "i9j0".
-    Text(codes.joinToString("\n"),
+    Text(
+        codes.joinToString("\n"),
         fontFamily = FontFamily.Monospace,
-        modifier = Modifier.readAloudAs(codes.joinToString(", ") { charByChar(it) }))
+        modifier = Modifier.readAloudAs(codes.joinToString(", ") { charByChar(it) })
+    )
     val secure = rememberCodesSecure(codes) { secured = true }
     Button(onClick = secure) { Text(stringResource(R.string.zf_codes_save)) }
-    OutlinedButton(onClick = { partsCodes(context, shareTitle, codes) }, colors = secondaryButtonColors(), border = secondaryButtonRand()) { Text(stringResource(R.string.zf_share)) }
+    OutlinedButton(onClick = {
+        partsCodes(context, shareTitle, codes)
+    }, colors = secondaryButtonColors(), border = secondaryButtonRand()) { Text(stringResource(R.string.zf_share)) }
     CodesSecured(secured) { secured = it }
     Button(onClick = onBack, enabled = secured) { Text(stringResource(R.string.zf_codes_done)) }
 }
@@ -230,8 +259,11 @@ internal fun KeyForTheApp(secret: String, otpauth: String?) {
     var withoutApp by rememberSaveable { mutableStateOf(false) }
     PrivacyShield()
     Text(stringResource(R.string.zf_step_type), style = MaterialTheme.typography.bodySmall)
-    Text(secret.chunked(4).joinToString(" "), fontFamily = FontFamily.Monospace,
-        style = MaterialTheme.typography.titleMedium)
+    Text(
+        secret.chunked(4).joinToString(" "),
+        fontFamily = FontFamily.Monospace,
+        style = MaterialTheme.typography.titleMedium
+    )
     if (secretCopyable(LocalSdkLevel.current)) {
         Button(onClick = { SecretClipboard.copy(context, keyLabel, secret) }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.zf_copy_key))
@@ -247,10 +279,14 @@ internal fun KeyForTheApp(secret: String, otpauth: String?) {
             withoutApp = uri == null || !openWithSelection(context, uri, selectionTitle)
         },
         modifier = Modifier.fillMaxWidth(),
-        colors = secondaryButtonColors(), border = secondaryButtonRand(),
+        colors = secondaryButtonColors(),
+        border = secondaryButtonRand(),
     ) { Text(stringResource(R.string.zf_open_app)) }
-    Text(stringResource(R.string.zf_open_app_hint), style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(
+        stringResource(R.string.zf_open_app_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
     if (withoutApp) {
         ErrorMessage(stringResource(R.string.zf_no_app), style = MaterialTheme.typography.bodySmall)
     }

@@ -35,8 +35,16 @@ class GalleryEmptyHintTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
 
     private fun showEmpty(admin: Boolean) {
-        val events = GalleryEvents(search = {}, theme = {}, sorting = {}, account = {}, storageLocation = {},
-            refresh = {}, setRecord = {}, manualEntryAcknowledged = {})
+        val events = GalleryEvents(
+            search = {},
+            theme = {},
+            sorting = {},
+            account = {},
+            storageLocation = {},
+            refresh = {},
+            setRecord = {},
+            manualEntryAcknowledged = {}
+        )
         val state = GalleryState(AppUiState(), ScopeUiState(), GalleryUiState(), emptyMap(), BarcodeUiState(), StorageUiState())
         val images = coil3.ImageLoader.Builder(ctx).build()
         compose.setContent {

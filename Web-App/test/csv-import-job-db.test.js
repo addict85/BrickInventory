@@ -9,14 +9,12 @@
  *   A  the counter rebuilt (globalThis.__importe up and down again in runCsvImportFrom,
  *      addSetIntern only enqueues at 0) → red: “a
  *      set of another account gets its follow-up work during the import”
- *   B  setImportFort only for status 'running' → red: “an interrupted
- *      import resumes” (the run marked as orphaned stood still)
- *   C  in runCsvImportFrom `stand.current` not respected → red: “an
- *      interrupted import resumes” (r2 was booked a second time)
+ *   B  setImportFort only for status 'running' → red: “an interrupted import continues” (the run marked as orphaned stood still)
+ *   C  in runCsvImportFrom `stand.current` not respected → red: “an interrupted import continues” (r2 was booked a second time)
  *   C' (13.11.2026) C repeated with real adding and provided Rebrickable
- *      → red: “an interrupted import resumes” (91002-1 a second time)
+ *      → red: “an interrupted import continues” (91002-1 a second time)
  *   C" (14.11.2026) C, since adding no longer asks the network: the import is stuck at
- *      the held lock per set number → red: “an interrupted import resumes”
+ *      the held lock per set number → red: “an interrupted import continues”
  *   D  (13.11.2026) in the worker the job without its account (inNamesOfJob with
  *      asRequest({})) → red: both subtests (the import does not see its state)
  *
@@ -46,7 +44,7 @@ test('CSV import as a job', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
   // Adding asks no network; provided only so that a return to it would show.
   testSources(t, {
-    holeSet: async () => {
+    fetchSet: async () => {
       throw new Error('Network during capture');
     },
   });
@@ -125,7 +123,7 @@ test('CSV import as a job', { concurrency: 1 }, async t => {
           run_id: run,
         }),
       );
-      await placeJobOne('csv_import', { user_id: a, lauf: run, rows }, { userId: a });
+      await placeJobOne('csv_import', { user_id: a, run: run, rows }, { userId: a });
       for (let i = 0; i < 100 && (await state())?.current !== '76001-1'; i++) await sleep(20);
       assert.equal((await state())?.current, '76001-1', 'the import is stuck in the first set');
 
@@ -174,7 +172,7 @@ test('CSV import as a job', { concurrency: 1 }, async t => {
       await db.run(
         `INSERT INTO jobs (type, payload, user_id, status, attempts, deadline_at)
                     VALUES ('csv_import', $1, $2, 'running', 1, NOW() - INTERVAL '1 minute')`,
-        [JSON.stringify({ user_id: a, lauf: run, rows }), a],
+        [JSON.stringify({ user_id: a, run: run, rows }), a],
       );
       const s = await untilDone();
       assert.equal(s.status, 'done');

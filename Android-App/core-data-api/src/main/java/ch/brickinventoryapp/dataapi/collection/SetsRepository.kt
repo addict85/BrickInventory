@@ -20,15 +20,25 @@ public interface SetsRepository {
     /** Set numbers with a change still waiting for the server — the tile says „wartet“. */
     public fun observeWaiting(): kotlinx.coroutines.flow.Flow<Set<String>>
 
-    public suspend fun addSet(setNumber: String, quantity: Int = 1, purchasePrice: Money? = null,
-                       condition: Condition? = null, ownerUserId: Int? = null,
-                       storage: String? = null): Outcome<SetRecorded>
+    public suspend fun addSet(
+        setNumber: String,
+        quantity: Int = 1,
+        purchasePrice: Money? = null,
+                       condition: Condition? = null,
+        ownerUserId: Int? = null,
+                       storage: String? = null
+    ): Outcome<SetRecorded>
 
     /** Like [addSet], with purchase currency and date ([EntryRequest]). */
     public suspend fun addSet(wish: EntryRequest): Outcome<SetRecorded> =
         addSet(wish.setNumber, wish.quantity, wish.purchasePrice, wish.condition, wish.owner, wish.storageLocation)
 
-    public suspend fun setQuantity(setNumber: String, quantity: Int, purchasePrice: Money? = null, condition: Condition? = null): Outcome<Int?>
+    public suspend fun setQuantity(
+        setNumber: String,
+        quantity: Int,
+        purchasePrice: Money? = null,
+        condition: Condition? = null,
+    ): Outcome<Int?>
 
     public suspend fun changeQuantityBy(setNumber: String, step: Int): Outcome<Int?>
 
@@ -39,14 +49,22 @@ public interface SetsRepository {
      * server — the source of the display; [refreshSets] fills it. The view over
      * selected accounts is its own read model (AccountView).
      */
-    public fun observeSets(search: String? = null, theme: String? = null, storageLocation: String? = null,
-                      sort: SetSort? = null): Flow<Local<SetView>>
+    public fun observeSets(
+        search: String? = null,
+        theme: String? = null,
+        storageLocation: String? = null,
+                      sort: SetSort? = null
+    ): Flow<Local<SetView>>
 
     /** All pages of the unfiltered gallery into the store; the store is shown. */
     public suspend fun refreshSets(): Outcome<Unit>
 
-    public suspend fun moveSet(setNumber: String, fromUserId: Int?, toUserId: Int,
-                        acquisitionIds: List<Int>? = null): Outcome<Unit>
+    public suspend fun moveSet(
+        setNumber: String,
+        fromUserId: Int?,
+        toUserId: Int,
+                        acquisitionIds: List<Int>? = null
+    ): Outcome<Unit>
 
     /** Set the storage location of a set. Empty text deletes it. */
     public suspend fun setSetStorage(setNumber: String, location: String): Outcome<Unit>

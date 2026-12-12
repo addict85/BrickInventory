@@ -68,7 +68,10 @@ class StorageStore : FilterStore {
     override suspend fun storage(view: ScopeFilter.View) = storage[view.key] ?: ""
     override suspend fun setAccount(view: ScopeFilter.View, value: String) { accounts[view.key] = value }
     override suspend fun applyStorage(view: ScopeFilter.View, value: String) { storage[view.key] = value }
-    override suspend fun forgetAll() { accounts.clear(); storage.clear() }
+    override suspend fun forgetAll() {
+        accounts.clear()
+    storage.clear()
+    }
 }
 
 /**
@@ -154,7 +157,10 @@ class TestServices(val api: BrickApiService, texts: Texts = NumbersTexts, val io
 fun <T> PathServer.newProcess(io: CoroutineDispatcher? = null, block: (PathServer, TestServices) -> T): T {
     val paths = PathServer(*responses.toList().toTypedArray())
     val t = if (io == null) TestServices(paths.server) else TestServices(paths.onTick(), io = io)
-    try { return block(paths, t) } finally { t.cleanUp(); paths.server.shutdown() }
+    try { return block(paths, t) } finally {
+        t.cleanUp()
+    paths.server.shutdown()
+    }
 }
 
 /**

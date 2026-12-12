@@ -30,11 +30,23 @@ public interface AccountView {
         public suspend fun refresh(query: A): Outcome<Unit>
     }
 
-    public data class SetsQuery(val accounts: AccountSelection?, val search: String?, val theme: String?,
-                           val sort: SetSort?, val storageLocation: String?)
+    public data class SetsQuery(
+        val accounts: AccountSelection?,
+        val search: String?,
+        val theme: String?,
+                           val sort: SetSort?,
+        val storageLocation: String?
+    )
     public data class RememberQuery(val accounts: AccountSelection, val search: String?, val condition: Condition?, val sort: WantedSort?)
-    public data class PartsQuery(val accounts: AccountSelection?, val search: String?, val color: ColorPicker, val category: CategoryChoice,
-                            val spareParts: SparePartChoice, val withSets: Boolean, val storageLocation: String?)
+    public data class PartsQuery(
+        val accounts: AccountSelection?,
+        val search: String?,
+        val color: ColorPicker,
+        val category: CategoryChoice,
+                            val spareParts: SparePartChoice,
+        val withSets: Boolean,
+        val storageLocation: String?
+    )
     public data class ManualQuery(val accounts: AccountSelection?, val search: String?, val storageLocation: String?)
     public data class MinifigsQuery(val accounts: AccountSelection, val search: String?)
 

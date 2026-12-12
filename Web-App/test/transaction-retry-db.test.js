@@ -16,7 +16,7 @@
  *      (the move path in changeAcquisition() needs a household account and
  *      is not covered here; it shares k.transact with locks with verschiebeSet.)
  *   D  mitInventarSperre() does not pass the option to transaction() → red:
- *      “mitInventarSperre passes the option on”, „moveSet …“
+ *      “k.transact with locks passes the option on”, „moveSet …“
  *      (14.11.2026, now k.transact with `locks`: in buildContext() the options
  *      not passed to transaction() → red: “k.transact with locks …”,
  *      „moveSet …“, „setEstimatedPrice …“)

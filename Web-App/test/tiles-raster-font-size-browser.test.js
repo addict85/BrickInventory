@@ -4,26 +4,24 @@
  * M2 by error-without-jump-browser.
  *
  * Counter-checks (measured 14.11.2026, each on its own, bundle rebuilt):
- *   A  tileName(): parts without aria-hidden → red: „Kachelnamen“, „Merkliste“
+ *   A  tileName(): parts without aria-hidden → red: “tile names, grid, 200 % font, phone”, „Merkliste“
  *   B  catalog query of the wishlist without `if (w.name)` → red: „Merkliste: Set
  *      nicht im Katalog“ (request to /catalog/sets/10276-1)
- *   C  ownerBadges() again with o.username → red: „Kachelnamen“, „Kontoangaben“
- *   D  `#gallery .scb > .price-badge{order:1}` removed → red: „Preiskasten auf
- *      einer Höhe“ (925 against 943)
+ *   C  ownerBadges() again with o.username → red: “tile names, grid, 200 % font, phone”, “tile names, grid, 200 % font, phone”
+ *   D  `#gallery .scb > .price-badge{order:1}` removed → red: “tile names, grid, 200 % font, phone” (925 against 943)
  *   E  storage location grid with column-gap:8px → red: „Lagerorte“ (8 px gaps)
- *   F  --header-h fixed 58px → red: „200 % Schrift“ (button 60.5 > header 58)
- *   G  voucher buttons again in .row → red: „Menüseiten“ (save on the left)
- *   H  .alert-item-amount as display:contents → red: „Menüseiten“ (EUR at
+ *   F  --header-h fixed 58px → red: “tile names, grid, 200 % font, phone” (button 60.5 > header 58)
+ *   G  voucher buttons again in .row → red: “tile names, grid, 200 % font, phone” (save on the left)
+ *   H  .alert-item-amount as display:contents → red: “tile names, grid, 200 % font, phone” (EUR at
  *      320 px below the field)
- *   I  build list not in the :has() list of the banner → red: „Bauliste mit
- *      Schlüsselband“
+ *   I  build list not in the :has() list of the banner → red: “tile names, grid, 200 % font, phone”
  *   K  #m-price-chart back inside .m-links → red: „Set-Detail: Preisverlauf
  *      über die volle Breite“ (chart narrower than the fields column again)
- *   L  `.filter-button[aria-expanded="true"]` never applying → red: „Telefon“
- *   M  summary::before with content:none → red: „Telefon“ (no disclosure marker)
- *   N  `.bstat::after { line-height: 1 }` removed → red: „Telefon“ (214/214/212)
- *   O  parts grid again 6.75rem → red: „Telefon“ (not two columns)
- *   P  rootMargin again fixed -64px → red: „Telefon“ (title in the header while
+ *   L  `.filter-button[aria-expanded="true"]` never applying → red: “tile names, grid, 200 % font, phone”
+ *   M  summary::before with content:none → red: “tile names, grid, 200 % font, phone” (no disclosure marker)
+ *   N  `.bstat::after { line-height: 1 }` removed → red: “tile names, grid, 200 % font, phone” (214/214/212)
+ *   O  parts grid again 6.75rem → red: “tile names, grid, 200 % font, phone” (not two columns)
+ *   P  rootMargin again fixed -64px → red: “tile names, grid, 200 % font, phone” (title in the header while
  *      the heading sticks out 6 px below it)
  *
  * Without Chrome (CHROME_BIN, google-chrome, chromium) it is skipped.
@@ -65,24 +63,24 @@ async function go(a, hash, ready, was) {
 async function tileNames(_t, a, name) {
   const { b } = a;
   await go(a, '#/sammlung', `!!document.querySelector('#gallery [data-arg="21318-1"]')`, 'Sammlung');
-  const set = await vorgelesen(b, '#gallery .sc[data-arg="21318-1"]');
+  const set = await vorgelesen(b, '#gallery .sc[data-arg="21318-1"] .tile-open');
   assert.equal(set.name, '21318-1 Tree House');
   assert.match(set.description, /2019 · Ideas/);
   assert.match(set.description, /Marktpreis/);
   assert.match(set.description, new RegExp(`${name} \\(ich\\)`));
 
   await go(a, '#/teile', `!!document.querySelector('#tab-parts .part-card')`, 'Teile');
-  const part = await vorgelesen(b, '#tab-parts .part-card');
+  const part = await vorgelesen(b, '#tab-parts .part-card .tile-open');
   assert.match(part.name, /^\d+ (Brick|Plate) \d x \d \S+$/);
   assert.ok(part.name.length <= 40, part.name);
   assert.match(part.description, /×12/);
 
-  await go(a, '#/minifiguren', `!!document.querySelector('#tab-minifigs [role="button"]')`, 'Minifiguren');
-  const minifig = await vorgelesen(b, '#tab-minifigs [role="button"][data-arg2="fig-000001"]');
+  await go(a, '#/minifiguren', `!!document.querySelector('#tab-minifigs .tile-open')`, 'Minifiguren');
+  const minifig = await vorgelesen(b, '#tab-minifigs .tile-open[data-arg2="fig-000001"]');
   assert.equal(minifig.name, 'fig-000001 Marty McFly');
 
   await go(a, '#/katalog', `!!document.querySelector('#catalog-grid .sc')`, 'Katalog');
-  const catalog = await vorgelesen(b, '#catalog-grid .sc[data-arg="10294-1"]');
+  const catalog = await vorgelesen(b, '#catalog-grid .sc[data-arg="10294-1"] .tile-open');
   assert.equal(catalog.name, '10294-1 Titanic');
   assert.match(catalog.description, /Teile/);
 }

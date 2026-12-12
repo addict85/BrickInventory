@@ -5,7 +5,7 @@
  * ── Counter-checks (carried out, result in the commit) ─────────────────────────
  *   a) refusal removed, `url: basis` stays         → step 1 red (200 instead of 503)
  *   b) refusal moved AFTER the INSERT              → step 1 red, with exactly the
- *                                                     message „Nonce entstanden"
+ *                                                     message “1. without APP_BASE_URL no code comes — and no nonce”
  *   c) `d.url || location.origin` restored         → step 2 red
  *   d) fallback to the Host header in the server   → steps 1 AND 3 red
  *

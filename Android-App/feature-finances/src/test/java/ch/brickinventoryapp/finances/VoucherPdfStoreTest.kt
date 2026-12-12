@@ -38,7 +38,10 @@ class VoucherPdfStoreTest {
     @After
     fun tearDown() { cache.deleteRecursively() }
 
-    private fun create(f: File) = f.apply { parentFile!!.mkdirs(); writeText("PIN 1234") }
+    private fun create(f: File) = f.apply {
+        parentFile!!.mkdirs()
+    writeText("PIN 1234")
+    }
 
     @Test
     fun `a voucher PDF gets no file, an instruction lies in the cache`() {

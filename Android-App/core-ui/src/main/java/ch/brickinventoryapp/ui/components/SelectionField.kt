@@ -59,10 +59,16 @@ public fun <T> SelectionField(
             options.forEach { (value, name) ->
                 DropdownMenuItem(
                     text = { Text(name) },
-                    onClick = { open = false; if (value != chosen) onChoice(value) },
+                    onClick = {
+                        open = false
+                    if (value != chosen) onChoice(value)
+                    },
                     leadingIcon = {
-                        if (value == chosen) Icon(Icons.Default.Check, null, Modifier.size(withFont(18.dp)))
-                        else Spacer(Modifier.size(withFont(18.dp)))
+                        if (value == chosen) {
+                            Icon(Icons.Default.Check, null, Modifier.size(withFont(18.dp)))
+                        } else {
+                            Spacer(Modifier.size(withFont(18.dp)))
+                        }
                     },
                     modifier = Modifier.semantics { selected = value == chosen },
                 )

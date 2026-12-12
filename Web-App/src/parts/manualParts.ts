@@ -322,6 +322,7 @@ async function importPartRow(
   partNumber: string,
   colorId: number,
 ): Promise<PartImportResult> {
+  // biome-ignore lint/plugin/german-names: CSV headers of earlier exports
   const colorName = csvFirst(row, 'color_name', 'Farbe') || null;
   const { quantity: qty, price: unitPrice, recordedAt: acquiredAt, condition: rawCondition } = csvSharedFields(row);
   const typed = row.part_name || row.Name || null;
@@ -360,6 +361,7 @@ export async function importPartsCsv(k: PartsContext, uid: number, text: string)
   const results: PartImportResult[] = [];
   for (const row of cleaned) {
     const partNumber = String(
+      // biome-ignore lint/plugin/german-names: CSV headers of earlier exports
       csvFirst(row, 'part_number', 'Teilenummer', 'part_num') || Object.values(row)[0] || '',
     ).trim();
     if (!partNumber) continue;

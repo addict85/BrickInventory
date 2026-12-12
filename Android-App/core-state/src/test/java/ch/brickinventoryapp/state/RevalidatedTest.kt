@@ -63,7 +63,12 @@ class RevalidatedTest {
     @Test
     fun `the list follows the store, without a fetch per change`() = runTest {
         val store = Store()
-        val st = shown(flowOf("").revalidated(store::source, { q -> store.refreshed += q; Outcome.Success(Unit) }, flowOf(Unit)))
+        val st = shown(
+            flowOf("").revalidated(store::source, { q ->
+            store.refreshed += q
+        Outcome.Success(Unit)
+        }, flowOf(Unit))
+        )
         runCurrent()
         assertEquals(listOf("a"), st.value?.local?.list)
         store.rows.value = mapOf("" to Local(listOf("a", "b"), 2L))
@@ -91,8 +96,17 @@ class RevalidatedTest {
         val store = Store()
         val q = MutableStateFlow("")
         val again = MutableSharedFlow<Unit>()
-        shown(q.revalidated(store::source, { k -> store.refreshed += k; Outcome.Success(Unit) },
-            again.onStart { emit(Unit) }, refreshOf = { it.length > 2 }))
+        shown(
+            q.revalidated(
+                store::source,
+                { k ->
+                    store.refreshed += k
+                Outcome.Success(Unit)
+                },
+            again.onStart { emit(Unit) },
+                refreshOf = { it.length > 2 }
+            )
+        )
         runCurrent()
         q.value = "x"
         runCurrent()
@@ -110,9 +124,14 @@ class RevalidatedTest {
         var broken = true
         val reported = mutableListOf<Outcome.Failure>()
         val again = MutableSharedFlow<Unit>()
-        val st = shown(flowOf("").revalidated(store::source,
+        val st = shown(
+            flowOf("").revalidated(
+                store::source,
             { if (broken) Outcome.Failure.Server(504, "Zeitüberschreitung") else Outcome.Success(Unit) },
-            again.onStart { emit(Unit) }, report = { reported += it }))
+            again.onStart { emit(Unit) },
+                report = { reported += it }
+            )
+        )
         runCurrent()
         assertEquals(Message.Text("Zeitüberschreitung"), st.value?.fetch?.errorMessage)
         assertEquals(1, reported.size)
@@ -125,8 +144,14 @@ class RevalidatedTest {
     @Test
     fun `without network the stored rows count, with their time`() = runTest {
         val reported = mutableListOf<Outcome.Failure>()
-        val st = shown(flowOf("").revalidated(Store(Local(listOf("a"), 5L))::source, { Outcome.Failure.Network() },
-            flowOf(Unit), report = { reported += it }))
+        val st = shown(
+            flowOf("").revalidated(
+                Store(Local(listOf("a"), 5L))::source,
+                { Outcome.Failure.Network() },
+            flowOf(Unit),
+                report = { reported += it }
+            )
+        )
         runCurrent()
         assertEquals(listOf("a"), st.value?.local?.list)
         assertEquals(5L, st.value?.offlineState)
@@ -136,8 +161,14 @@ class RevalidatedTest {
     @Test
     fun `without network and without stored rows it is an error`() = runTest {
         val reported = mutableListOf<Outcome.Failure>()
-        val st = shown(flowOf("").revalidated(Store(Local(emptyList(), null))::source, { Outcome.Failure.Network() },
-            flowOf(Unit), report = { reported += it }))
+        val st = shown(
+            flowOf("").revalidated(
+                Store(Local(emptyList(), null))::source,
+                { Outcome.Failure.Network() },
+            flowOf(Unit),
+                report = { reported += it }
+            )
+        )
         runCurrent()
         assertTrue(st.value?.fetch is Load.Failure)
         assertEquals(1, reported.size)

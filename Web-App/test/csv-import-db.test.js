@@ -12,8 +12,7 @@
  * “BEGIN" stands somewhere.
  *
  * Counter-check (06.11.2026): createShadow again with INCLUDING ALL without
- * EXCLUDING CONSTRAINTS → red: “set numbers without version suffix get it
- * on swap” (rb_inventories_set_number_with_version in the shadow table).
+ * EXCLUDING CONSTRAINTS → red: “set numbers without a version suffix get it during the swap” (rb_inventories_set_number_with_version in the shadow table).
  *
  * Counter-checks for “rb_sets reproduces the dump” (10.11.2026, in
  * syncSets(), src/catalogSync/repository/csvSwap.ts, each alone):
@@ -25,7 +24,7 @@
  *
  * Counter-check for “an error in the middle of the file leaves the old state” (22.11.2026):
  *   J  in importWithSwap() the target table cleared before db.transaction (the classic “clear,
- *      then fill”) → red: “der alte Bestand ist nach dem Abbruch verschwunden”
+ *      then fill”) → red: “an error in the middle of the file leaves the old state”
  *
  * Prerequisite: test DB (content is emptied!) via TEST_DATABASE_URL.
  * Without DB: skip.

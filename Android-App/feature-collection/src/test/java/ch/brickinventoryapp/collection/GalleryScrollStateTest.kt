@@ -48,23 +48,45 @@ class GalleryScrollStateTest {
     @Test
     fun `the gallery scrolls the state it is given`() {
         val sets = (0 until 60).map { SetView(setNumber = "${1000 + it}-1", name = "Set $it") }
-        val condition = GalleryState(AppUiState(isLoggedIn = true), ScopeUiState(),
-            GalleryUiState(sets = sets, galleryTotal = sets.size), emptyMap(), BarcodeUiState(), StorageUiState())
-        val events = GalleryEvents(search = {}, theme = {}, sorting = {}, account = {}, storageLocation = {}, refresh = {},
-            setRecord = {}, manualEntryAcknowledged = {})
+        val condition = GalleryState(
+            AppUiState(isLoggedIn = true),
+            ScopeUiState(),
+            GalleryUiState(sets = sets, galleryTotal = sets.size),
+            emptyMap(),
+            BarcodeUiState(),
+            StorageUiState()
+        )
+        val events = GalleryEvents(
+            search = {},
+            theme = {},
+            sorting = {},
+            account = {},
+            storageLocation = {},
+            refresh = {},
+            setRecord = {},
+            manualEntryAcknowledged = {}
+        )
         val outside = LazyGridState()
         compose.setContent {
             BrickInventoryManagerTheme(theme = Design.CLASSIC) {
                 Surface(color = MaterialTheme.colorScheme.background) {
-                    GalleryScreen(condition, events, ImageLoader.Builder(ctx).build(), onScanBarcode = {}, onSetClick = {},
-                        gridState = outside)
+                    GalleryScreen(
+                        condition,
+                        events,
+                        ImageLoader.Builder(ctx).build(),
+                        onScanBarcode = {},
+                        onSetClick = {},
+                        gridState = outside
+                    )
                 }
             }
         }
         compose.onNode(hasScrollToIndexAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
             .performScrollToIndex(40)
         compose.waitForIdle()
-        assertTrue("the grid scrolled a state of its own (outside at ${outside.firstVisibleItemIndex})",
-            outside.firstVisibleItemIndex > 20)
+        assertTrue(
+            "the grid scrolled a state of its own (outside at ${outside.firstVisibleItemIndex})",
+            outside.firstVisibleItemIndex > 20
+        )
     }
 }

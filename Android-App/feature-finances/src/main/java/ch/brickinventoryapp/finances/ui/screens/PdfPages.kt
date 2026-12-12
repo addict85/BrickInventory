@@ -38,7 +38,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.components.WithTooltip
 import ch.brickinventoryapp.ui.theme.Shapes
 import ch.brickinventoryapp.ui.theme.Spacing
-import kotlin.math.roundToInt
+import ch.brickinventoryapp.ui.util.fmtShare
 
 /**
  * Minus, factor, plus at the bottom centre: the header is full and the thumb is there. Always visible,
@@ -82,7 +82,7 @@ internal fun ZoomBar(zoom: Float, setZoom: (Float) -> Unit, modifier: Modifier =
             contentAlignment = Alignment.Center
         ) {
             Text(
-                "${(zoom * 100).roundToInt()} %",
+                fmtShare(zoom.toDouble()),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelMedium
             )
@@ -105,17 +105,24 @@ internal fun ZoomBar(zoom: Float, setZoom: (Float) -> Unit, modifier: Modifier =
 internal class ZoomAnchor {
     /** Where in the viewport the next step takes hold; null = center. */
     var point: Offset? = null
+
     /** Center of the resting fingers in the viewport, continuously tracked. */
     var finger: Offset? = null
+
     /** At which zoom the list was last measured. */
     var measuredAt = 0f
+
     /** Horizontal target, set while measuring, redeemed while placing. */
     var pendingX: Int? = null
 }
 
 @Composable
 internal fun PdfPages(
-    source: PdfSource, pageCount: Int, zoom: Float, anchor: ZoomAnchor, setZoom: (Float, Offset?) -> Unit,
+    source: PdfSource,
+    pageCount: Int,
+    zoom: Float,
+    anchor: ZoomAnchor,
+    setZoom: (Float, Offset?) -> Unit,
     render: PagesRenderer,
 ) {
     val density = LocalDensity.current
@@ -233,7 +240,10 @@ private fun Modifier.zoomAnchored(anchor: ZoomAnchor, zoom: Float, vertical: Laz
                 info.visibleItemsInfo.map {
                     PagesSituation(it.index, it.offset + info.beforeContentPadding, it.size)
                 },
-                p.y, f, info.beforeContentPadding, info.mainAxisItemSpacing,
+                p.y,
+                f,
+                info.beforeContentPadding,
+                info.mainAxisItemSpacing,
             )?.let { (index, offset) -> vertical.requestScrollToItem(index, offset) }
             anchor.pendingX = zoomTargetX(horizontal.value, p.x, Spacing.small.toPx(), f)
         }
@@ -260,10 +270,14 @@ private fun Modifier.countFingers(anchor: ZoomAnchor, horizontal: ScrollState, o
                 val twoFinger = on.size >= 2
                 onTwoFinger(twoFinger)
                 // This layer scrolls horizontally along; converted into the viewport.
-                anchor.finger = if (!twoFinger) null else Offset(
+                anchor.finger = if (!twoFinger) {
+                    null
+                } else {
+                    Offset(
                     on.map { it.position.x }.average().toFloat() - horizontal.value,
                     on.map { it.position.y }.average().toFloat(),
                 )
+                }
             }
         }
     }

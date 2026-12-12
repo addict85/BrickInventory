@@ -115,7 +115,14 @@ internal data class PartRow(
 
 /** A place in the supply; [default] marks the star the server sends next to the list. */
 @Serializable
-internal data class StockRow(val id: Int, @SerialName("user_id") val userId: Int, val name: String, @SerialName("vorgabe") val default: Boolean)
+internal data class StockRow(
+    val id: Int,
+    @SerialName(
+    "user_id"
+) val userId: Int,
+    val name: String,
+    @SerialName("vorgabe") val default: Boolean
+)
 
 @Serializable
 internal data class MinifigRow(
@@ -299,45 +306,86 @@ internal data class CatalogYearRow(val year: Int = 0, val n: Int = 0)
  * server's response carried (price range, cache marker), stays empty when writing.
  */
 internal object StoreRows {
-    fun set(s: SetView) = SetRow(s.setNumber, s.name, s.year, s.theme, s.pieces, s.minifigs, s.quantity, s.imageUrl,
+    fun set(s: SetView) = SetRow(
+        s.setNumber, s.name, s.year, s.theme, s.pieces, s.minifigs, s.quantity, s.imageUrl,
         s.imageLocal, time(s.addedAt), s.condition, s.storage, s.conditions, s.owners.map(::account),
         s.maxPurchasePrice?.asDouble(), s.avgPurchasePrice?.asDouble(), s.usedCount,
         s.instructions.map { InstructionRow(it.id, it.url, it.description, it.localPath, it.isManual) },
-        s.bricklink?.let { BrickLinkRow(it.type, it.number, it.url, it.exact, it.resolved) }, s.priceComparisonUrl)
+        s.bricklink?.let { BrickLinkRow(it.type, it.number, it.url, it.exact, it.resolved) }, s.priceComparisonUrl
+    )
 
-    fun set(z: SetRow) = SetView(setNumber = z.setNumber, name = z.name, year = z.year, theme = z.theme, pieces = z.pieces,
+    fun set(z: SetRow) = SetView(
+        setNumber = z.setNumber, name = z.name, year = z.year, theme = z.theme, pieces = z.pieces,
         minifigs = z.minifigs, quantity = z.quantity, imageUrl = z.imageUrl, imageLocal = z.imageLocal, addedAt = parseInstant(z.addedAt),
         condition = z.condition, storage = z.storage, conditions = z.conditions, owners = z.owners.map(::account),
         maxPurchasePrice = z.maxPurchasePrice.asMoney(), avgPurchasePrice = z.avgPurchasePrice.asMoney(), usedCount = z.usedCount ?: 0,
-        instructions = z.instructions.map { InstructionView(id = it.id ?: 0, url = it.url, description = it.description, localPath = it.localPath, isManual = it.isManual) },
-        bricklink = z.bricklink?.let { BrickLinkView(type = it.type, number = it.number, url = it.url, exact = it.exact, resolved = it.resolved) },
-        priceComparisonUrl = z.priceComparisonUrl)
+        instructions = z.instructions.map {
+            InstructionView(
+            id = it.id ?: 0,
+            url = it.url,
+            description = it.description,
+            localPath = it.localPath,
+            isManual = it.isManual
+        )
+        },
+        bricklink = z.bricklink?.let {
+            BrickLinkView(
+            type = it.type,
+            number = it.number,
+            url = it.url,
+            exact = it.exact,
+            resolved = it.resolved
+        )
+        },
+        priceComparisonUrl = z.priceComparisonUrl
+    )
 
-    fun remember(m: WantedItemView) = RememberRow(m.setNumber, m.condition, time(m.createdAt), m.userId, m.name, m.year, m.numParts,
+    fun remember(m: WantedItemView) = RememberRow(
+        m.setNumber, m.condition, time(m.createdAt), m.userId, m.name, m.year, m.numParts,
         m.imageUrl, m.imageLocal, m.marketPrice?.asDouble(), m.currency, m.owned,
-        m.alarm?.let { RememberAlarmRow(it.direction, it.threshold.asDouble(), it.triggered) }, m.priceComparisonUrl)
+        m.alarm?.let { RememberAlarmRow(it.direction, it.threshold.asDouble(), it.triggered) }, m.priceComparisonUrl
+    )
 
-    fun remember(z: RememberRow) = WantedItemView(setNumber = z.setNumber, condition = z.condition, createdAt = parseInstant(z.createdAt),
+    fun remember(z: RememberRow) = WantedItemView(
+        setNumber = z.setNumber, condition = z.condition, createdAt = parseInstant(z.createdAt),
         userId = z.userId, name = z.name, year = z.year, numParts = z.numParts, imageUrl = z.imageUrl, imageLocal = z.imageLocal,
         marketPrice = z.marketPrice.asMoney(), currency = z.currency, owned = z.owned,
-        alarm = z.alarm?.let { WantedItemAlarmView(direction = it.direction, threshold = it.threshold.asMoneyRequired(), triggered = it.triggered) },
-        priceComparisonUrl = z.priceComparisonUrl)
+        alarm = z.alarm?.let {
+            WantedItemAlarmView(
+            direction = it.direction,
+            threshold = it.threshold.asMoneyRequired(),
+            triggered = it.triggered
+        )
+        },
+        priceComparisonUrl = z.priceComparisonUrl
+    )
 
-    fun part(p: PartView) = PartRow(p.partNumber, p.blPartNumber, p.partName, p.colorId, p.blColorId, p.colorName,
-        p.colorHex, p.categoryName, p.imageUrl, p.imageLocal, p.totalQuantity, p.inSets, p.isSpare)
+    fun part(p: PartView) = PartRow(
+        p.partNumber, p.blPartNumber, p.partName, p.colorId, p.blColorId, p.colorName,
+        p.colorHex, p.categoryName, p.imageUrl, p.imageLocal, p.totalQuantity, p.inSets, p.isSpare
+    )
 
-    fun part(z: PartRow) = PartView(partNumber = z.partNumber, blPartNumber = z.blPartNumber, partName = z.partName, colorId = z.colorId,
+    fun part(z: PartRow) = PartView(
+        partNumber = z.partNumber, blPartNumber = z.blPartNumber, partName = z.partName, colorId = z.colorId,
         blColorId = z.blColorId, colorName = z.colorName, colorHex = z.colorHex, categoryName = z.categoryName, imageUrl = z.imageUrl,
-        imageLocal = z.imageLocal, totalQuantity = z.totalQuantity, inSets = z.inSets, isSpare = z.isSpare)
+        imageLocal = z.imageLocal, totalQuantity = z.totalQuantity, inSets = z.inSets, isSpare = z.isSpare
+    )
 
-    fun figure(m: FigureView) = MinifigRow(figNumber = m.figNumber, condition = m.condition, conditions = m.conditions,
+    fun figure(m: FigureView) = MinifigRow(
+        figNumber = m.figNumber, condition = m.condition, conditions = m.conditions,
         owner = m.owners.map(::account), purchasePriceCut = m.avgPurchasePrice?.asDouble(), figName = m.figName, quantity = m.quantity,
-        totalQuantity = m.totalQuantity, imageUrl = m.imageUrl, imageLocal = m.imageLocal, source = m.source.identifier, setAddedAt = time(m.setAddedAt))
+        totalQuantity = m.totalQuantity, imageUrl = m.imageUrl, imageLocal = m.imageLocal, source = m.source.identifier,
+            setAddedAt = time(
+            m.setAddedAt
+        )
+    )
 
-    fun figure(z: MinifigRow) = FigureView(figNumber = z.figNumber, condition = z.condition, conditions = z.conditions,
+    fun figure(z: MinifigRow) = FigureView(
+        figNumber = z.figNumber, condition = z.condition, conditions = z.conditions,
         owners = z.owner.map(::account), avgPurchasePrice = z.purchasePriceCut.asMoney(), figName = z.figName, quantity = z.quantity,
         totalQuantity = z.totalQuantity, imageUrl = z.imageUrl, imageLocal = z.imageLocal, source = Origin.from(z.source),
-        setAddedAt = parseInstant(z.setAddedAt))
+        setAddedAt = parseInstant(z.setAddedAt)
+    )
 }
 
 internal fun time(t: Instant?) = t?.toString()

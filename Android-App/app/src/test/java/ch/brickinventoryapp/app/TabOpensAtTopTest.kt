@@ -62,10 +62,13 @@ class TabOpensAtTopTest {
                 val tab = remember {
                     listOf(
                         Tab(CollectionTarget.Gallery, { Icon(Icons.Default.ViewInAr, null) }, "Sammlung"),
-                        Tab(FinanceTarget.Finance, { Icon(Icons.Default.ViewInAr, null) }, "Finanzen"))
+                        Tab(FinanceTarget.Finance, { Icon(Icons.Default.ViewInAr, null) }, "Finanzen")
+                    )
                 }
                 MainScaffold(
-                    title = "Sammlung", navController = nav, bottomNavItems = tab,
+                    title = "Sammlung",
+                    navController = nav,
+                    bottomNavItems = tab,
                     snackbarHostState = remember { SnackbarHostState() },
                     onTabTapped = { target -> reported += target to (nav.currentDestination?.hasRoute<CollectionTarget.Gallery>() == true) },
                 ) {

@@ -11,8 +11,7 @@
  *      household currency”
  *   D  the throttle removed → red: “at most five changes per hour”
  *   E  (02.11.2026) eigenerHaushalt() undirected again (over main AND
- *      sub-accounts) → red: “a shared sub-account does not drag along a foreign
- *      main account” (Missing expected rejection: erik changes along)
+ *      sub-accounts) → red: “a shared sub-account does not pull a foreign main account along” (Missing expected rejection: erik changes along)
  *   F  (02.11.2026) the check fremdGeteilt() removed → red: the same
  *      check (Missing expected rejection: dora changes without erik)
  *

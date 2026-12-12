@@ -10,7 +10,7 @@
  *   A  in server.ts again `void starte();` → red: “the process ends with
  *      exit code 1” (it kept running until the test aborted it after 20 s)
  *   B  in startJobs() the heartbeat again before planAll() → red:
- *      “no heartbeat without a worker”
+ *      “no sign of life without a worker”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */

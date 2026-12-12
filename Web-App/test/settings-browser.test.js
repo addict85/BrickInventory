@@ -4,7 +4,7 @@
  * index.html, at 1440 and 390 px width.
  *
  * Counter-check (measured on 28.10.): .host-port .fg{min-width:0} removed →
- * red: „1440: Port ragt … hinaus“.
+ * red: “1440: port sticks out … beyond the card”.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

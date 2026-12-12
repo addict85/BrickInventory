@@ -44,8 +44,14 @@ class PartListsStoreTest {
 
     @Test
     fun `the parts list lies internally, an old external copy disappears`() {
-        val old = File(extern, "pdf/teileliste.pdf").apply { parentFile!!.mkdirs(); writeText("Inventar") }
-        val plaintext = File(intern, "pdf/teileliste.pdf").apply { parentFile!!.mkdirs(); writeText("Inventar") }
+        val old = File(extern, "pdf/teileliste.pdf").apply {
+            parentFile!!.mkdirs()
+        writeText("Inventar")
+        }
+        val plaintext = File(intern, "pdf/teileliste.pdf").apply {
+            parentFile!!.mkdirs()
+        writeText("Inventar")
+        }
         val target = partListsStore(intern, extern)
         assertEquals(File(intern, "pdf/$PART_LIST_FILE"), target)
         assertEquals("pdf/ created", true, target.parentFile!!.isDirectory)
@@ -56,8 +62,14 @@ class PartListsStoreTest {
     @Test
     fun `sign-out clears parts list and shared PDFs, other things stay`() {
         val list = partListsStore(intern, extern).apply { writeText("Inventar") }
-        val shared = File(extern, "pdf/anleitung.pdf").apply { parentFile!!.mkdirs(); writeText("pdf") }
-        val stays = File(intern, "datastore/einstellungen.pb").apply { parentFile!!.mkdirs(); writeText("x") }
+        val shared = File(extern, "pdf/anleitung.pdf").apply {
+            parentFile!!.mkdirs()
+        writeText("pdf")
+        }
+        val stays = File(intern, "datastore/einstellungen.pb").apply {
+            parentFile!!.mkdirs()
+        writeText("x")
+        }
         cleanUpAccountFiles(intern, extern)
         assertFalse("The parts list survives signing out", list.exists())
         assertFalse("Shared PDFs in the external area stay", shared.exists())
@@ -71,8 +83,10 @@ class PartListsStoreTest {
         val list = partListsStore(intern, null).apply { writeText("Inventar") }
         val old = File(intern, "pdf/teileliste.pdf").apply { writeText("Inventar") }
         val written = list.lastModified()
-        assertFalse("A fresh parts list stays for the target app",
-            cleanOldPartListOn(intern, written + PART_LIST_DEADLINE_MS - 1000))
+        assertFalse(
+            "A fresh parts list stays for the target app",
+            cleanOldPartListOn(intern, written + PART_LIST_DEADLINE_MS - 1000)
+        )
         assertTrue(list.exists())
         assertFalse("The plaintext list of older versions stays behind", old.exists())
         assertTrue(cleanOldPartListOn(intern, written + PART_LIST_DEADLINE_MS))
@@ -92,8 +106,10 @@ class PartListsStoreTest {
         val pdf = "%PDF-1.7 Inventar 10294-1 Titanic".toByteArray()
         val file = vault.put(intern, extern, pdf)
         val raw = file.readBytes()
-        assertFalse("The inventory is on disk in plaintext",
-            String(raw, Charsets.ISO_8859_1).contains("Inventar"))
+        assertFalse(
+            "The inventory is on disk in plaintext",
+            String(raw, Charsets.ISO_8859_1).contains("Inventar")
+        )
         assertArrayEquals(pdf, vault.read(intern))
         assertFalse("The temporary file stays behind", File(file.parentFile, file.name + ".tmp").exists())
 

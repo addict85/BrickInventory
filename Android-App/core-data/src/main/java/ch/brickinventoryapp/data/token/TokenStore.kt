@@ -94,6 +94,7 @@ public class TokenStore @Inject constructor(
     private val legacy = LegacyTokenTakeover(dataStore, vault)
 
     public val serverUrl: Flow<String> = details.flow(ADDRESS).map(::lowercaseScheme)
+
     /**
      * The bearer token in plaintext, only from the encrypted value ([AUTH_TOKEN] never applies).
      * A locked keystore is waited for and caught up on (util/VaultFinding.readToken).
@@ -112,6 +113,7 @@ public class TokenStore @Inject constructor(
     private val _authTokenState = MutableStateFlow<String?>(null)
     override val authTokenState: StateFlow<String?> = _authTokenState.asStateFlow()
     private val _tokenOriginState = MutableStateFlow<String?>(null)
+
     /** Empty = legacy stock without binding; then the registered server applies. */
     override val tokenOriginState: StateFlow<String?> = _tokenOriginState.asStateFlow()
 
@@ -171,7 +173,9 @@ public class TokenStore @Inject constructor(
         // request while locked without one. Missing or gone ciphertext still clears the mirror.
         // Locked, a disk value read late (right after sign-in, or rekeyed) stays out of memory:
         // only the unlock (restoreAfterLock) brings the token back. Signed out still clears it.
-        mirror<String?, String?>({ it[AUTH_TOKEN_ENC] }, _authTokenState,
+        mirror<String?, String?>(
+            { it[AUTH_TOKEN_ENC] },
+            _authTokenState,
             set = {
                 val now = _authTokenState.value
                 _authTokenState.value = when {
@@ -182,13 +186,21 @@ public class TokenStore @Inject constructor(
         ) { secret, report ->
             if (secret == null) return@mirror report("")
             var last: VaultFinding? = null
-            readPatient({ vault.open(secret).also { last = it } }, null,
-                report = { report(it.takeUnless { last == VaultFinding.LockedState }) }, pauseUntilUnlock, lock)
+            readPatient(
+                { vault.open(secret).also { last = it } },
+                null,
+                report = { report(it.takeUnless { last == VaultFinding.LockedState }) },
+                pauseUntilUnlock,
+                lock
+            )
         }
         mirror<List<String?>, String?>({ details.raw(it, ORIGIN) }, _tokenOriginState) { r, report ->
             readPatient({ details.open(r, ORIGIN) }, null, report = { report(it.ifEmpty { null }) }, pauseUntilUnlock, lock)
         }
-        lockWipe.register(::wipeTokenMirror) { unlocks.value++; restoreAfterLock() }
+        lockWipe.register(::wipeTokenMirror) {
+            unlocks.value++
+        restoreAfterLock()
+        }
         prefsScope.launch {
             try {
                 device.prepareBefore()
@@ -223,18 +235,25 @@ public class TokenStore @Inject constructor(
             val origin = details.value(plate, ORIGIN) ?: _tokenOriginState.value ?: oldAddress
             val hasToken = plate[AUTH_TOKEN_ENC] != null || tokenNow().isNotBlank()
             val other = hasToken &&
-                (!NetworkPolicy.sameOrigin(origin, normalized) ||
-                    !NetworkPolicy.sameServer(oldAddress, normalized))
+                (
+                    !NetworkPolicy.sameOrigin(origin, normalized) ||
+                    !NetworkPolicy.sameServer(oldAddress, normalized)
+                )
             if (other) {
-                orphanedToken(plate, oldAddress)?.let { runCatching { redemption.get().scheduleWork(it) } }
-                _authTokenState.value = ""; _tokenOriginState.value = null
+                orphanedToken(plate, oldAddress)?.let { catchUnlessCancelled { redemption.get().scheduleWork(it) } }
+                _authTokenState.value = ""
+                _tokenOriginState.value = null
             }
             _serverUrlState.value = normalized
             dataStore.edit {
                 it.set(ADDRESS, address)
                 if (other) {
-                    it.remove(AUTH_TOKEN); it.remove(AUTH_TOKEN_ENC); it.remove(ORIGIN); it.remove(NAME)
-                    it.remove(SIGNED_IN_AT); it.remove(SIGNED_IN_SECRET)
+                    it.remove(AUTH_TOKEN)
+                    it.remove(AUTH_TOKEN_ENC)
+                    it.remove(ORIGIN)
+                    it.remove(NAME)
+                    it.remove(SIGNED_IN_AT)
+                    it.remove(SIGNED_IN_SECRET)
                 }
             }
         }
@@ -280,7 +299,10 @@ public class TokenStore @Inject constructor(
             it[AUTH_TOKEN_ENC] = secret
             it.remove(AUTH_TOKEN)
             if (originSecret != null) it.set(ORIGIN, originSecret) else it.remove(ORIGIN)
-            if (sealed != null) { it[SIGNED_IN_SECRET] = sealed; it.remove(SIGNED_IN_AT) }
+            if (sealed != null) {
+                it[SIGNED_IN_SECRET] = sealed
+            it.remove(SIGNED_IN_AT)
+            }
         }
     }
 

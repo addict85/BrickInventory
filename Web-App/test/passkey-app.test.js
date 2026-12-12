@@ -7,8 +7,7 @@
  *   A  in assetlinks() the colons left out (`hex` instead of `AB:CD:…`) →
  *      red: “the document names package and fingerprint …”
  *   B  in androidOrigins() base64 instead of base64url → red: “the origin is …”
- *   C  in androidZertifikate() the form check removed → red: “a wrong
- *      fingerprint … is a startup error …”
+ *   C  in androidZertifikate() the form check removed → red: “a wrong fingerprint or package name is a startup error with a name”
  *   D  the router in routes/wellKnown.ts without the path `.well-known` → red: “without
  *      an entry there is no document” and “the document names …”
  */

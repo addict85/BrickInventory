@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { type Route, ErrorBody, ErrorCode, PATH } from './base';
 import { AREAS } from './index';
 import { API_VERSION } from './version';
+import { REQUEST_PROOF } from './device';
 
 const MIME: Record<NonNullable<Route['kind']>, string> = {
   pdf: 'application/pdf',
@@ -167,6 +168,20 @@ export function openapi(): Record<string, unknown> {
       description: 'API v2, generated from src/contract/ (npm run contract). Do not edit by hand.',
     },
     paths: sorted(paths),
-    components: { schemas: sorted(schemas) },
+    components: {
+      schemas: sorted(schemas),
+      headers: {
+        [REQUEST_PROOF.header]: {
+          description: REQUEST_PROOF.description,
+          schema: { type: 'string', pattern: proofPattern() },
+        },
+      },
+    },
   };
+}
+
+/** The header as one line, in the order the app writes the fields; the server takes any order. */
+function proofPattern(): string {
+  const parts = Object.entries(REQUEST_PROOF.fields).map(([n, re]) => `${n}=${re.source.slice(1, -1)}`);
+  return `^${parts.join(';')}$`;
 }

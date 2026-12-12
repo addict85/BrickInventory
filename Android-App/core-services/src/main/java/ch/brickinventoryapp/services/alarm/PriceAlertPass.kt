@@ -10,8 +10,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import ch.brickinventoryapp.data.device.AlarmStore
 import ch.brickinventoryapp.data.device.StartDestination
+import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.dataapi.collection.AlarmRepository
-import ch.brickinventoryapp.dataapi.language.AppLanguage
 import ch.brickinventoryapp.dataapi.session.Credentials
 import ch.brickinventoryapp.model.domain.PriceAlertView
 import ch.brickinventoryapp.model.util.numbersLocale
@@ -30,7 +30,7 @@ public interface PriceAlertRepository {
 /** Query, display, set marker — with the stores from the constructor instead of from an EntryPoint. */
 internal class PriceAlertPass @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val appLanguage: AppLanguage,
+    private val appLanguage: LocalizedLanguage,
     private val alerts: AlarmRepository,
     private val alarm: AlarmStore,
     private val access: Credentials,
@@ -78,7 +78,9 @@ internal class PriceAlertPass @Inject constructor(
             ContextCompat.checkSelfPermission(
                 context, android.Manifest.permission.POST_NOTIFICATIONS
             ) != PackageManager.PERMISSION_GRANTED
-        ) return
+        ) {
+            return
+        }
 
         val mgr = context.getSystemService(NotificationManager::class.java) ?: return
         mgr.createNotificationChannel(

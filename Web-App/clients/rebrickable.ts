@@ -2,7 +2,7 @@
 import { NO_COLOR } from '../src/infra/validate';
 
 import { pipeline } from 'node:stream/promises';
-import { holeHttps, openHttps, FetchError, type FetchResponse, type FetchStream } from '../src/infra/fetch';
+import { fetchHttps, openHttps, FetchError, type FetchResponse, type FetchStream } from '../src/infra/fetch';
 import path from 'node:path';
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
@@ -39,14 +39,14 @@ export type RbSetPart = z.output<typeof RbSetPartSchema>;
 const SetPartPage = rbPage(RbSetPartSchema);
 
 /** The Rebrickable key from the central settings. */
-async function getRbKey(kl: Rb): Promise<string | null> {
-  return (await kl.method.key('rebrickable_api_key')) || null;
+async function getRbKey(rb: Rb): Promise<string | null> {
+  return (await rb.method.key('rebrickable_api_key')) || null;
 }
 
 /** When in doubt let it through: an exceeded daily quota only costs
  * calls — the opposite of the login counter, where the fallback locks. */
-async function dailyQuotaFree(kl: Rb): Promise<boolean> {
-  const r = await attempts('pace:check-and-count-quota', kl.method.count('rebrickable'));
+async function dailyQuotaFree(rb: Rb): Promise<boolean> {
+  const r = await attempts('pace:check-and-count-quota', rb.method.count('rebrickable'));
   return r.ok ? r.value.allowed : true;
 }
 
@@ -64,17 +64,17 @@ export function parseThrottleWait(body: string) {
 
 /** A GET with daily quota and throttle. Every failure (no key, quota, network, status) is
  * null: the callers then search on the next path. */
-async function rebrickableJson<T extends z.ZodType>(kl: Rb, path: string, schema: T): Promise<z.output<T> | null> {
-  const key = await getRbKey(kl);
+async function rebrickableJson<T extends z.ZodType>(rb: Rb, path: string, schema: T): Promise<z.output<T> | null> {
+  const key = await getRbKey(rb);
   if (!key) return null;
-  if (!(await dailyQuotaFree(kl))) {
+  if (!(await dailyQuotaFree(rb))) {
     log.info(`[rebrickable] daily limit reached — ${path} skipped`);
     return null;
   }
-  await kl.method.throttle.foreground.waitForSlot();
+  await rb.method.throttle.foreground.waitForSlot();
   // Exception: one source among several; without an answer the own catalog applies.
   try {
-    const r = await httpsGetRobust(kl, `${BASE}${path}`, { Authorization: `key ${key}` }, 8000);
+    const r = await httpsGetRobust(rb, `${BASE}${path}`, { Authorization: `key ${key}` }, 8000);
     return r.status === 200 ? checkResponse('Rebrickable', schema, JSON.parse(r.body)) : null;
   } catch (e) {
     return reportAndDeliver(`rebrickable:${path}`, null)(e);
@@ -88,7 +88,7 @@ const BROWSER_UA =
 
 /** Three attempts on 429 and network errors; at Rebrickable 403 means "unknown". */
 async function httpsGetRobust(
-  kl: Rb,
+  rb: Rb,
   url: string,
   headers: Record<string, string> = {},
   timeoutMs = 60000,
@@ -99,7 +99,7 @@ async function httpsGetRobust(
   for (let attempt = 1; ; attempt++) {
     let r: FetchResponse;
     try {
-      r = await holeHttps(url, {
+      r = await fetchHttps(url, {
         hosts,
         maxBytes: API_MAX_BYTES,
         timeoutMs: timeoutMs,
@@ -116,7 +116,7 @@ async function httpsGetRobust(
       const wait = parseThrottleWait(r.body.toString('utf-8'));
       log.info(`[rebrickable] 429 throttled, waiting ${wait}ms...`);
       // Pauses Rebrickable for every process; another host's 429 (instruction images) says nothing.
-      if (new URL(url).hostname === 'rebrickable.com') kl.method.throttle.foreground.throttle(wait);
+      if (new URL(url).hostname === 'rebrickable.com') rb.method.throttle.foreground.throttle(wait);
       if (attempt < 3) {
         await sleep(wait);
         continue;
@@ -131,7 +131,7 @@ async function httpsGetRobust(
 /** A request without its own retry: the caller (background runs) handles throttle
  * and daily quota. A network error is status 0, not a throw. */
 export async function rebrickableRaw(url: string, rbKey: string): Promise<{ status: number; body: string }> {
-  return holeHttps(url, {
+  return fetchHttps(url, {
     hosts: ALLOWED_REBRICKABLE_HOSTS,
     maxBytes: API_MAX_BYTES,
     timeoutMs: 30_000,
@@ -156,59 +156,59 @@ export class RebrickableLocked extends Error {
 }
 
 async function rbGet<T extends z.ZodType>(
-  kl: Rb,
+  rb: Rb,
   apiPath: string,
   schema: T,
   params: Record<string, string | number> = {},
 ): Promise<z.output<T> | null> {
-  const key = await getRbKey(kl);
+  const key = await getRbKey(rb);
   if (!key) throw new RebrickableLocked('no_key', 'Rebrickable API key not configured.');
-  await kl.method.throttle.foreground.waitForSlot();
-  if (!(await dailyQuotaFree(kl))) {
+  await rb.method.throttle.foreground.waitForSlot();
+  if (!(await dailyQuotaFree(rb))) {
     // The number from the shared counter, so the text follows the limit.
-    const { limit } = await kl.method.quotaStatus('rebrickable');
-    throw new RebrickableLocked('quota', `Rebrickable Tageslimit erreicht (${limit}/Tag). Versuche es morgen wieder.`);
+    const { limit } = await rb.method.quotaStatus('rebrickable');
+    throw new RebrickableLocked('quota', `Rebrickable daily limit reached (${limit}/day). Try again tomorrow.`);
   }
   const qs = new URLSearchParams({ page_size: '500', ...params }).toString();
-  const { status, body } = await httpsGetRobust(kl, `${BASE}${apiPath}?${qs}`, { Authorization: `key ${key}` }, 45000);
+  const { status, body } = await httpsGetRobust(rb, `${BASE}${apiPath}?${qs}`, { Authorization: `key ${key}` }, 45000);
   if (status === 404) return null;
   if (status !== 200) throw new Error(`Rebrickable ${status}: ${body.substring(0, 150)}`);
   return checkResponse('Rebrickable', schema, JSON.parse(body));
 }
 
-async function getThemeName(kl: Rb, themeId: number | string) {
+async function getThemeName(rb: Rb, themeId: number | string) {
   if (!themeId) return null;
-  if (kl.themes.has(themeId)) return kl.themes.get(themeId);
-  const d = await rbGet(kl, `/lego/themes/${pathSegment(themeId)}/`, RbTheme);
+  if (rb.themes.has(themeId)) return rb.themes.get(themeId);
+  const d = await rbGet(rb, `/lego/themes/${pathSegment(themeId)}/`, RbTheme);
   const name = d?.name || null;
-  kl.themes.set(themeId, name);
+  rb.themes.set(themeId, name);
   return name;
 }
 
 /** The master data of a set; null if Rebrickable does not know it. */
-async function holeSet(kl: Rb, number: string) {
-  return rbGet(kl, `/lego/sets/${pathSegment(number)}/`, RbSet);
+async function fetchSet(rb: Rb, number: string) {
+  return rbGet(rb, `/lego/sets/${pathSegment(number)}/`, RbSet);
 }
 
 /** The part list page by page. `refused`: Rebrickable answered 403 (set unknown or no
  * access) — the caller should notice that. */
-async function fetchSetParts(kl: Rb, n: string): Promise<{ parts: RbSetPart[]; refused: boolean }> {
-  const key = await getRbKey(kl);
+async function fetchSetParts(rb: Rb, n: string): Promise<{ parts: RbSetPart[]; refused: boolean }> {
+  const key = await getRbKey(rb);
   if (!key) throw new Error('Rebrickable API key not configured.');
   const allParts: RbSetPart[] = [];
   let url: string | null = `${BASE}/lego/sets/${pathSegment(n)}/parts/?page_size=500&inc_part_details=1`;
   let pages = 0;
   while (url && pages++ < 40) {
-    if (!(await dailyQuotaFree(kl))) {
+    if (!(await dailyQuotaFree(rb))) {
       log.error(
-        `[rebrickable] daily limit (${(await kl.method.quotaStatus('rebrickable')).limit}/day) reached — ${n} skipped`,
+        `[rebrickable] daily limit (${(await rb.method.quotaStatus('rebrickable')).limit}/day) reached — ${n} skipped`,
       );
       break;
     }
-    await kl.method.throttle.foreground.waitForSlot();
+    await rb.method.throttle.foreground.waitForSlot();
     let status: number, body: string;
     try {
-      ({ status, body } = await httpsGetRobust(kl, url, { Authorization: `key ${key}` }, 60000));
+      ({ status, body } = await httpsGetRobust(rb, url, { Authorization: `key ${key}` }, 60000));
     } catch (e) {
       log.error(`  Parts page ${pages} failed: ${errorMessage(e)}`);
       break;
@@ -238,10 +238,10 @@ async function fetchSetParts(kl: Rb, n: string): Promise<{ parts: RbSetPart[]; r
   return { parts: allParts, refused: false };
 }
 
-async function scrapeInstructions(kl: Rb, setNumber: string) {
+async function scrapeInstructions(rb: Rb, setNumber: string) {
   const n = withVersion(setNumber);
   const { status, body } = await httpsGetRobust(
-    kl,
+    rb,
     `https://rebrickable.com/sets/${pathSegment(n)}/`,
     { 'User-Agent': 'Mozilla/5.0', Accept: 'text/html' },
     8000,
@@ -338,14 +338,14 @@ function sleep(ms: number) {
   return new Promise(r => setTimeout(r, ms));
 }
 
-async function getSetMinifigs(kl: Rb, setNumber: string) {
+async function getSetMinifigs(rb: Rb, setNumber: string) {
   const n = withVersion(setNumber);
   try {
-    const key = await getRbKey(kl);
+    const key = await getRbKey(rb);
     if (!key) return [];
-    await kl.method.throttle.background.waitForSlot();
+    await rb.method.throttle.background.waitForSlot();
     const { status, body } = await httpsGetRobust(
-      kl,
+      rb,
       `${BASE}/lego/sets/${pathSegment(n)}/minifigs/?page_size=100`,
       { Authorization: `key ${key}` },
       30000,
@@ -364,8 +364,8 @@ async function getSetMinifigs(kl: Rb, setNumber: string) {
   }
 }
 
-async function getMinifigInfo(kl: Rb, figNumber: string) {
-  const data = await rbGet(kl, `/lego/minifigs/${pathSegment(figNumber)}/`, RbMinifig);
+async function getMinifigInfo(rb: Rb, figNumber: string) {
+  const data = await rbGet(rb, `/lego/minifigs/${pathSegment(figNumber)}/`, RbMinifig);
   if (!data) return null;
   return {
     fig_number: data.set_num || figNumber,
@@ -374,38 +374,38 @@ async function getMinifigInfo(kl: Rb, figNumber: string) {
   };
 }
 
-async function getBrickColors(kl: Rb) {
-  if (kl.colors) return kl.colors;
-  const key = await getRbKey(kl);
+async function getBrickColors(rb: Rb) {
+  if (rb.colors) return rb.colors;
+  const key = await getRbKey(rb);
   if (!key) return [];
   const { status, body } = await httpsGetRobust(
-    kl,
+    rb,
     `${BASE}/lego/colors/?page_size=500`,
     { Authorization: `key ${key}` },
     15000,
   );
   if (status !== 200) return [];
   const data = checkResponse('Rebrickable', rbPage(RbColor), JSON.parse(body));
-  kl.colors = data.results.map(c => ({ id: c.id, name: c.name ?? '', hex: c.rgb || null }));
-  return kl.colors;
+  rb.colors = data.results.map(c => ({ id: c.id, name: c.name ?? '', hex: c.rgb || null }));
+  return rb.colors;
 }
 
 /** The parts of a minifig; null without key or answer (do not remember), an error is thrown. */
 async function fetchMinifigParts(
-  kl: Rb,
+  rb: Rb,
   figNumber: string,
 ): Promise<{ part_num: string; color_id: number; quantity: number; bl_part_num: string | null }[] | null> {
-  const key = await getRbKey(kl);
+  const key = await getRbKey(rb);
   if (!key) return null;
-  if (!(await dailyQuotaFree(kl))) {
+  if (!(await dailyQuotaFree(rb))) {
     log.error(
-      `[rebrickable] daily limit (${(await kl.method.quotaStatus('rebrickable')).limit}/day) reached — minifig parts for ${figNumber} skipped`,
+      `[rebrickable] daily limit (${(await rb.method.quotaStatus('rebrickable')).limit}/day) reached — minifig parts for ${figNumber} skipped`,
     );
     return null;
   }
-  await kl.method.throttle.foreground.waitForSlot();
+  await rb.method.throttle.foreground.waitForSlot();
   const { status, body } = await httpsGetRobust(
-    kl,
+    rb,
     `${BASE}/lego/minifigs/${pathSegment(figNumber)}/parts/?page_size=200&inc_part_details=1`,
     { Authorization: `key ${key}` },
     30000,
@@ -423,12 +423,12 @@ async function fetchMinifigParts(
 }
 
 /** A part with its image in the chosen color; null if Rebrickable returns nothing. */
-async function lookupPart(kl: Rb, partNumber: string, colorId?: number | null) {
-  const key = await getRbKey(kl);
+async function lookupPart(rb: Rb, partNumber: string, colorId?: number | null) {
+  const key = await getRbKey(rb);
   if (!key) return null;
-  await kl.method.throttle.background.waitForSlot();
+  await rb.method.throttle.background.waitForSlot();
   const { status, body } = await httpsGetRobust(
-    kl,
+    rb,
     `https://rebrickable.com/api/v3/lego/parts/?part_nums=${encodeURIComponent(partNumber)}&page_size=1`,
     { Authorization: `key ${key}` },
     15000,
@@ -442,9 +442,9 @@ async function lookupPart(kl: Rb, partNumber: string, colorId?: number | null) {
   // The image in the chosen color only comes through the parts/colors endpoint.
   if (colorId !== null && colorId !== undefined && colorId !== NO_COLOR) {
     try {
-      await kl.method.throttle.background.waitForSlot();
+      await rb.method.throttle.background.waitForSlot();
       const colorResp = await httpsGetRobust(
-        kl,
+        rb,
         `https://rebrickable.com/api/v3/lego/parts/${encodeURIComponent(partNumber)}/colors/${colorId}/`,
         { Authorization: `key ${key}` },
         15000,
@@ -485,20 +485,20 @@ function carriesBlNumber(row: unknown, blId: string): boolean {
 }
 
 /** A BrickLink part number as Rebrickable number; null unless the mapping is proven. */
-async function blPartToRb(kl: Rb, blId: string): Promise<string | null> {
+async function blPartToRb(rb: Rb, blId: string): Promise<string | null> {
   // Path 1: most parts carry the same number in both services; external_ids turns that guess
   // into a mapping.
-  const direct = await rbGet(kl, `/lego/parts/${pathSegment(blId)}/`, RbPart);
+  const direct = await rbGet(rb, `/lego/parts/${pathSegment(blId)}/`, RbPart);
   if (direct && carriesBlNumber(direct, blId)) return String(direct.part_num);
 
   // Path 2: the filter, with a cross-check.
-  if (kl.filterIneffective) return null;
-  const filtered = await rbGet(kl, '/lego/parts/', rbPage(RbPart), { bricklink_id: blId, page_size: 20 });
+  if (rb.filterIneffective) return null;
+  const filtered = await rbGet(rb, '/lego/parts/', rbPage(RbPart), { bricklink_id: blId, page_size: 20 });
   if (!filtered) return null;
   // More than a thousand hits for ONE number cannot be what the filter
   // meant — then it was ignored.
   if (Number(filtered.count) > 1000) {
-    kl.filterIneffective = true;
+    rb.filterIneffective = true;
     return null;
   }
   for (const t of filtered.results ?? []) {
@@ -508,13 +508,13 @@ async function blPartToRb(kl: Rb, blId: string): Promise<string | null> {
 }
 
 /** Whether the filter has meanwhile been recognized as ineffective — for the report. */
-function blFilterIneffective(kl: Rb): boolean {
-  return kl.filterIneffective;
+function blFilterIneffective(rb: Rb): boolean {
+  return rb.filterIneffective;
 }
 
 /** A small request with the stored key — for the test button of the setup. */
-async function checkRebrickableAccess(kl: Rb): Promise<void> {
-  await rbGet(kl, '/lego/themes/', rbPage(RbTheme), { page_size: 1 });
+async function checkRebrickableAccess(rb: Rb): Promise<void> {
+  await rbGet(rb, '/lego/themes/', rbPage(RbTheme), { page_size: 1 });
 }
 
 /** Access and intermediate state of a client; every function gets it as first parameter. */
@@ -537,7 +537,7 @@ export function createRebrickable(method: ClientsAccess) {
     rebrickableJson: <T extends z.ZodType>(path: string, schema: T) => rebrickableJson(r, path, schema),
     checkRebrickableAccess: bound(checkRebrickableAccess),
     lookupPart: bound(lookupPart),
-    holeSet: bound(holeSet),
+    fetchSet: bound(fetchSet),
     fetchSetParts: bound(fetchSetParts),
     fetchMinifigParts: bound(fetchMinifigParts),
     getThemeName: bound(getThemeName),

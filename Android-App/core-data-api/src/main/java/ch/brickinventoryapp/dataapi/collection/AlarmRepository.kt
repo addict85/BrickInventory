@@ -27,8 +27,12 @@ public interface AlarmRepository {
     /** All alerts of the account from the server into the store. */
     public suspend fun refreshAlerts(): Outcome<Unit>
 
-    public suspend fun setPriceAlarm(setNumber: String, direction: AlarmDirection, threshold: Money,
-                              condition: Condition = Condition.NEW): Outcome<Unit>
+    public suspend fun setPriceAlarm(
+        setNumber: String,
+        direction: AlarmDirection,
+        threshold: Money,
+                              condition: Condition = Condition.NEW
+    ): Outcome<Unit>
 
     public suspend fun deletePriceAlert(setNumber: String, condition: Condition = Condition.NEW): Outcome<Unit>
 }

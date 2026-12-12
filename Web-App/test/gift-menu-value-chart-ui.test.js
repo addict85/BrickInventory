@@ -10,11 +10,11 @@
  *      and detail” (tile showed “+163.700,0 %”)
  *   B  markGroup(null) removed in openView → red: “menu page: …” (aria-current on
  *      “Sammlung”); since 29.11. markGroup(name) back to markGroup(null) → red, More unmarked
- *   C  smeta-text again with substring(0,12) → red: “theme in full”
+ *   C  smeta-text again with substring(0,12) → red: “theme complete”
  *   D  referenceLine not drawn in the value chart → red: “value chart”
  *   E  setChartPeriod again over all .period-btn → red: “period without
  *      history” (the chip “Alle” lost active)
- *   F  de 'gallery.add.price_ph' back to “79.99” → red: “placeholder per language”
+ *   F  de 'gallery.add.price_ph' back to “79.99” → red: “placeholders per language”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

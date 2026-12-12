@@ -93,7 +93,7 @@ export interface JobContext {
 /** Is returned and continued later without counting as failed. */
 export class JobInterrupted extends Error {
   constructor() {
-    super('Auftrag unterbrochen');
+    super('job interrupted');
   }
 }
 

@@ -134,17 +134,32 @@ class TipTargetAndNameTest {
 
     private fun describe(n: SemanticsNode): String {
         val c = n.config
-        val text = (c.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
-            c.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }).joinToString(" ").take(40)
+        val text = (
+            c.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
+            c.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+        ).joinToString(" ").take(40)
         return "„$text“ #${n.id}"
     }
 
-    private fun entryVm() = world.t.track(EntryViewModel(world.t.area(),
-        testSetsRepository(world.t.api), ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)), world.t.wantedList(),
+    private fun entryVm() = world.t.track(
+        EntryViewModel(
+        world.t.area(),
+        testSetsRepository(world.t.api),
+        ScanLookup(world.t.setCatalog(), testCatalogRepository(world.t.api)),
+        world.t.wantedList(),
         object : SetCreator {
-            override fun create(setNumber: String, quantity: Int, purchasePrice: Money?, condition: Condition?,
-                                 ownerUserId: Int?, storage: String?): Flow<SetCreateStep> = emptyFlow()
-        }, SavedStateHandle()))
+            override fun create(
+                setNumber: String,
+                quantity: Int,
+                purchasePrice: Money?,
+                condition: Condition?,
+                                 ownerUserId: Int?,
+                storage: String?
+            ): Flow<SetCreateStep> = emptyFlow()
+        },
+        SavedStateHandle()
+    )
+    )
 
     @Test
     fun gallery() {
@@ -158,7 +173,15 @@ class TipTargetAndNameTest {
     fun setDetail() {
         val vm = world.setDetail()
         check("set detail", { vm.setDetailState.value.let { it.setDetail != null && !it.priceFetch.loading } }) {
-            SetDetailRoute(setNumber = Examples.SET, vm = vm, serverUrl = "", imageLoader = images, onBack = {}, onDelete = {}, addresses = NetworkAddressRules)
+            SetDetailRoute(
+                setNumber = Examples.SET,
+                vm = vm,
+                serverUrl = "",
+                imageLoader = images,
+                onBack = {},
+                onDelete = {},
+                addresses = NetworkAddressRules
+            )
         }
     }
 
@@ -192,8 +215,13 @@ class TipTargetAndNameTest {
     fun catalog() {
         val sets = (1..4).map { CatalogSetView(setNumber = "1030$it-1", name = "Beispielset $it", year = 2020 + it, numParts = 500 * it) }
         check("catalog") {
-            CatalogScreen(CatalogUiState(loadedPages = mapOf(1 to sets), total = sets.size), serverUrl = "",
-                catalog = none<CatalogActions>(), imageLoader = images, onSetClick = {})
+            CatalogScreen(
+                CatalogUiState(loadedPages = mapOf(1 to sets), total = sets.size),
+                serverUrl = "",
+                catalog = none<CatalogActions>(),
+                imageLoader = images,
+                onSetClick = {}
+            )
         }
     }
 
@@ -203,10 +231,18 @@ class TipTargetAndNameTest {
     @Test
     fun settings() = check("settings") {
         SettingsScreen(
-            uiState = SettingsState(AppUiState(serverUrl = "https://brick.example.org"),
-                "system", Design.CLASSIC, false, false, false, false),
+            uiState = SettingsState(
+                AppUiState(serverUrl = "https://brick.example.org"),
+                "system",
+                Design.CLASSIC,
+                false,
+                false,
+                false,
+                false
+            ),
             actions = none<SettingsActions>(),
-            appearance = none<AppearanceActions>(), exits = none<SettingsExits>(),
+            appearance = none<AppearanceActions>(),
+            exits = none<SettingsExits>(),
             scrollState = androidx.compose.foundation.rememberScrollState(),
         )
     }
@@ -218,7 +254,9 @@ class TipTargetAndNameTest {
     fun register() = check("register") { LoginContent(LoginForm.REGISTER) }
 
     @Test
-    fun setUp() = check("set up") { SetupScreen(currentUrl = "https://brick.example.org", onSave = {}, addresses = NetworkAddressRules, development = false) }
+    fun setUp() = check(
+        "set up"
+    ) { SetupScreen(currentUrl = "https://brick.example.org", onSave = {}, addresses = NetworkAddressRules, development = false) }
 
     @Test
     fun startPassword() = check("start password") { StartPasswordMask(AccountUiState(), { _, _, _ -> }, {}) }
