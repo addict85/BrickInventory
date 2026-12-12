@@ -32,8 +32,8 @@ const _req = buildAndRequire();
 const { dataOrSkip } = require('./helpers/db');
 const AUTH = mounting('auth');
 const db = testData();
-const auth = _req('src/account/deviceToken.js');
-const tokenCache = _req('src/account/tokenCache.js');
+const auth = _req('src/account/deviceAuth/deviceToken.js');
+const tokenCache = _req('src/account/deviceAuth/tokenCache.js');
 const express = require(path.join(ROOT, 'node_modules', 'express'));
 const session = require(path.join(ROOT, 'node_modules', 'express-session'));
 const pgSession = require(path.join(ROOT, 'node_modules', 'connect-pg-simple'))(session);
@@ -59,7 +59,7 @@ test('QR access: the lifetime is chosen by the creator, not by the redeemer', { 
   app.use(express.json());
   app.use(
     session({
-      store: _req('src/account/sessionStore.js').hashSessionIds(
+      store: _req('src/account/session/sessionStore.js').hashSessionIds(
         new pgSession({ pool: db.pool, tableName: 'user_sessions' }),
       ),
       secret: process.env.SESSION_SECRET,

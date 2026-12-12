@@ -128,7 +128,7 @@ test('second factor for admins', { concurrency: 1 }, async t => {
       (await server(t, { userId: user, username: NAMES[1], isAdmin: false })('GET', '/settings')).status,
       200,
     );
-    const { createToken } = _req('src/account/deviceToken.js');
+    const { createToken } = _req('src/account/deviceAuth/deviceToken.js');
     const app = server(t, {}, await createToken(chef, 'app', false, null, { scope: 'app' }));
     assert.equal((await app('GET', '/settings')).status, 200);
     const full = server(t, {}, await createToken(chef, 'voll', false, null, { scope: 'voll' }));

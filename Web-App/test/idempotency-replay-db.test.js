@@ -34,7 +34,7 @@ test('the replay acts once', { concurrency: 1 }, async t => {
   await db.run(`INSERT INTO part_acquisitions (user_id, part_number, color_id, quantity) VALUES ($1, '3001rp', 5, 2)`, [
     id,
   ]);
-  const token = await _req('src/account/deviceToken.js').createToken(id, 'replay probe');
+  const token = await _req('src/account/deviceAuth/deviceToken.js').createToken(id, 'replay probe');
   const { base } = testServer(_req, { t });
   const send = async () => {
     const r = await fetch(`${base}/api/v2/parts/3001rp/5`, {

@@ -113,7 +113,7 @@ test('delete own account and open registrations', { concurrency: 1 }, async t =>
 
   const K = { ..._req('src/account/accounts.js'), ...require('./helpers/sources').testArea('account').accounts };
   const { verifyEmailToken } = _req('src/account/loginCheck.js');
-  const { tokenDigest } = _req('src/account/deviceToken.js');
+  const { tokenDigest } = _req('src/account/deviceAuth/deviceToken.js');
   const registered = async (name, ageDays) => {
     const raw = crypto.randomBytes(16).toString('hex');
     const id = await K.register({

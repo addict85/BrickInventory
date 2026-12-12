@@ -60,7 +60,7 @@ test('contract routes in a different spelling', { concurrency: 1, timeout: 300_0
       [name],
     )
   ).id;
-  const token = await _req('src/account/deviceToken.js').createToken(uid, 'Schreibung');
+  const token = await _req('src/account/deviceAuth/deviceToken.js').createToken(uid, 'Schreibung');
   t.after(async () => {
     await db.run('DELETE FROM users WHERE id = $1', [uid]);
     await db.pool.end().catch(() => {});

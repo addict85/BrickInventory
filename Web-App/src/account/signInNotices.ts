@@ -4,7 +4,7 @@ import { log } from '../infra/log';
 import { inSystemContext } from '../infra/accountContext';
 import { reportError } from '../infra/error';
 import { lockToken } from './accountLock';
-import { sessionDigest } from './sessionStore';
+import { sessionDigest } from './session';
 import type { AccountContext } from './context';
 import type { SignInNotice } from './repository/signInNotices';
 

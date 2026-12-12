@@ -79,7 +79,7 @@ test('forgot password removes foreign access', { concurrency: 1 }, async t => {
 
   const link = `pv-link-${P}`;
   await db.run(`UPDATE users SET reset_token = $1, reset_token_expires = NOW() + INTERVAL '1 hour' WHERE id = $2`, [
-    _req('src/account/deviceToken.js').tokenDigest(link),
+    _req('src/account/deviceAuth/deviceToken.js').tokenDigest(link),
     V,
   ]);
   const { base } = testServer(_req, { t });

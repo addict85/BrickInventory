@@ -241,7 +241,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
         const nonce = 'vertrag' + process.pid + Date.now();
         await db.run(
           `INSERT INTO qr_login_tokens (token, user_id, expires_at) VALUES ($1, $2, NOW() + INTERVAL '5 minutes')`,
-          [_req('src/account/deviceToken.js').tokenDigest(nonce), uid],
+          [_req('src/account/deviceAuth/deviceToken.js').tokenDigest(nonce), uid],
         );
         w.qr = 'bim:' + nonce;
       },
@@ -256,7 +256,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
       p: '/api/v2/auth/qr-login/collect',
       before: async () => {
         await db.run('UPDATE qr_login_tokens SET confirmed_at = NOW() WHERE token = $1', [
-          _req('src/account/deviceToken.js').tokenDigest(w.qr.slice(4)),
+          _req('src/account/deviceAuth/deviceToken.js').tokenDigest(w.qr.slice(4)),
         ]);
       },
       body: () => ({ pickup: w.pickup }),
@@ -337,7 +337,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
       m: 'DELETE',
       p: '/api/v2/settings/tokens/{tokenId}',
       before: async () => {
-        await _req('src/account/deviceToken.js').createToken(uid, 'Zum Entwerten');
+        await _req('src/account/deviceAuth/deviceToken.js').createToken(uid, 'Zum Entwerten');
         w.tokenId = (
           await erst(
             `SELECT substring(token, 1, 16) AS t FROM api_tokens WHERE user_id = $1 AND label = 'Zum Entwerten'`,
@@ -352,7 +352,7 @@ test("the app's write responses keep their contract", { concurrency: 1, timeout:
       p: '/api/v2/settings/sessions/end-others',
       body: { password: PASS, accesses: true },
       before: async () => {
-        await _req('src/account/deviceToken.js').createToken(uid, 'Anderes Gerät');
+        await _req('src/account/deviceAuth/deviceToken.js').createToken(uid, 'Anderes Gerät');
       },
       afterwards: j => {
         assert.equal(j.accesses, 1);

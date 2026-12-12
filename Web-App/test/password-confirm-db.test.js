@@ -56,7 +56,7 @@ test('device tokens from the session', { concurrency: 1 }, async t => {
   };
 
   await t.test('a token mints no further one', async () => {
-    const token = await _req('src/account/deviceToken.js').createToken(uid, 'Probe');
+    const token = await _req('src/account/deviceAuth/deviceToken.js').createToken(uid, 'Probe');
     const r = await post(withoutSession, '/token-create', {}, { Authorization: `Bearer ${token}` });
     assert.equal(r.status, 403, JSON.stringify(r.body));
     assert.equal(r.body.code, 'session_only');

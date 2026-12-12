@@ -63,10 +63,10 @@ test('PDF jobs belong to whoever ordered them', { concurrency: 1 }, async t => {
   const idA = (await db.get("SELECT id FROM users WHERE username='pdf_a'")).id;
   const idB = (await db.get("SELECT id FROM users WHERE username='pdf_b'")).id;
 
-  // Tokens lie HASHED in the table (src/account/deviceToken.ts) — the plaintext path
+  // Tokens lie HASHED in the table (src/account/deviceAuth/deviceToken.ts) — the plaintext path
   // was removed deliberately. The test therefore stores the hash and sends the
   // plaintext, exactly like a real client.
-  const { tokenDigest } = _req('src/account/deviceToken.js');
+  const { tokenDigest } = _req('src/account/deviceAuth/deviceToken.js');
   const tokenFor = async (uid, label) => {
     const t = require('node:crypto').randomBytes(24).toString('hex');
     await db.run('INSERT INTO api_tokens (token, user_id, label, expires_at) VALUES ($1,$2,$3,NULL)', [

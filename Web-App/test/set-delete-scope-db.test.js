@@ -43,7 +43,7 @@ test('deleting in the household: forward allowed, backward not', { concurrency: 
   ]);
 
   // The web app comes with the session, the app with a real token and without a session.
-  const { createToken } = _req('src/account/deviceToken.js');
+  const { createToken } = _req('src/account/deviceAuth/deviceToken.js');
   const token = {
     [mainId]: await createToken(mainId, 'test-app', false, null, { scope: 'app' }),
     [subId]: await createToken(subId, 'test-app', false, null, { scope: 'app' }),

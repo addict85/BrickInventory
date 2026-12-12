@@ -2,11 +2,11 @@
  * all others. The token cache would otherwise still apply briefly. */
 import { createHash } from 'node:crypto';
 import { hintInBackground } from './accountNotice';
-import { emptyTokenCache } from './tokenCache';
-import { sessionDigest } from './sessionStore';
-import { sessionDeadlines, sessionIdleMs } from './sessionDeadline';
+import { emptyTokenCache } from './deviceAuth';
+import { sessionDigest } from './session';
+import { sessionDeadlines, sessionIdleMs } from './session';
 import { withAccessEnd } from './accessEnd';
-import { increaseSessionVersion } from './sessionVersion';
+import { increaseSessionVersion } from './session';
 import type { AccountContext } from './context';
 
 /** `request_bound`: the family signs every request with its device key; an unbound one works with the token

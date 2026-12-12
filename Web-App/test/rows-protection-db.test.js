@@ -370,7 +370,7 @@ test('row security of the account tables', { concurrency: 1 }, async t => {
       C,
     ]);
     assert.equal((await d.account.userForToken(token))?.user_id, C);
-    await require(path.join(q.DIST, 'src/account/deviceToken.js')).revokeAllTokens(contexts.account, C);
+    await require(path.join(q.DIST, 'src/account/deviceAuth/deviceToken.js')).revokeAllTokens(contexts.account, C);
     assert.deepEqual(await su.all('SELECT 1 FROM api_tokens WHERE user_id = $1', [C]), []);
   });
 

@@ -57,7 +57,7 @@ test('accesses end completely or not at all', { concurrency: 1 }, async t => {
   t.after(() => db.pool.end().catch(() => {}));
   const uid = await seed();
   const K = _req('src/account/accounts.js');
-  const A = _req('src/account/deviceToken.js');
+  const A = _req('src/account/deviceAuth/deviceToken.js');
   const accessExpiry = _req('src/account/accessEnd.js');
   const tokens = async () =>
     (await db.all('SELECT token FROM api_tokens WHERE user_id=$1 ORDER BY token', [uid])).map(z => z.token);

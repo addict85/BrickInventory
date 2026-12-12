@@ -13,9 +13,9 @@ declare module 'express-session' {
     isAdmin?: boolean;
     /** Time of login (ms), basis of the maximum duration */
     signedInAt?: number;
-    /** "Firefox · Windows" at login, for the device list (src/account/deviceSummary.ts). */
+    /** "Firefox · Windows" at login, for the device list (src/account/deviceAuth/deviceSummary.ts). */
     device?: string;
-    /** Last request of an admin session, to the minute (src/account/sessionDeadline.ts). */
+    /** Last request of an admin session, to the minute (src/account/session/sessionDeadline.ts). */
     lastlyAt?: number;
     /** Start password not yet replaced; undefined for sessions from before the field. */
     mustChangePassword?: boolean;

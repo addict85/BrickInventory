@@ -5,7 +5,7 @@ import type { Request } from 'express';
 import { familyFrom, type Proof } from '../../devices';
 import { bodyProofHolds, PROOF_HEADER } from '../../http/bodyDigest';
 import { REQUEST_PROOF } from '../../contract/device';
-import { tokenDigest } from '../deviceToken';
+import { tokenDigest } from '../deviceAuth';
 import type { AccountServices } from '../area';
 
 export type ProofRefusal = 'request_proof_required' | 'request_proof_invalid';

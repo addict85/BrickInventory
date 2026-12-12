@@ -1,10 +1,10 @@
 /** The cache of verified device tokens. It saves two database round trips
  * per request because the app fires many requests in parallel when opening;
  * it may only apply as long as a revocation reliably reaches it. */
-import type { TokenScope } from './repository/accesses';
-import { reportAccessChange } from './accessChange';
-import { processEvent } from '../infra/event';
-import type { AccountContext } from './context';
+import type { TokenScope } from '../repository/accesses';
+import { reportAccessChange } from '../accessChange';
+import { processEvent } from '../../infra/event';
+import type { AccountContext } from '../context';
 
 /** Typed, because a mistyped field name yields `undefined` and that silently passes
  * as "no" in a security check. */

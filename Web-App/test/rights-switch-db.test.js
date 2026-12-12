@@ -54,7 +54,7 @@ test("a change of rights and a deletion end the target's session", { concurrency
   app.use(express.json());
   app.use(
     session({
-      store: _req('src/account/sessionStore.js').hashSessionIds(
+      store: _req('src/account/session/sessionStore.js').hashSessionIds(
         new pgSession({ pool: db.pool, tableName: 'user_sessions' }),
       ),
       secret: process.env.SESSION_SECRET,

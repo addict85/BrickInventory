@@ -26,6 +26,9 @@
  *      shape with required fields gets a test builder …”
  *   M  (01.12.2026) in collect() deprecation() ignored (required as in the contract, no filter) → red:
  *      “a deprecated field is optional and marked …”
+ *   N  in sample() the enum branch removed (enum fields get `Form()` again) → red: “an enum field gets its
+ *      first constant in a test builder …”; ENUMS left out of withoutEmptyValue() → red: the same test
+ *      (the optional enum field reads `= Status()` instead of null)
  *   L  (01.12.2026) contract.js --check builds into dist/ again → red: “the checked-in Kotlin types are generated from openapi-v2.json, and the check leaves dist/ alone”
  *      (the parallel suite loads from dist/ while this runs)
  */
@@ -266,6 +269,32 @@ test('a response shape with required fields gets a test builder with values for 
     /fun testProbe\(\n {4}user: Account = testAccount\(\),\n {4}name: String = "",\n\): Probe = Probe\(/,
   );
   assert.match(kt, /fun testAccount\(\n {4}id: Int = 0,/);
+});
+
+test('an enum field gets its first constant in a test builder; an optional one is null', () => {
+  const f = files(
+    {
+      components: {
+        schemas: {
+          Status: { type: 'string', enum: ['active', 'expired'] },
+          Probe: {
+            type: 'object',
+            properties: {
+              status: { $ref: '#/components/schemas/Status' },
+              previous: { $ref: '#/components/schemas/Status' },
+            },
+            required: ['status'],
+          },
+        },
+      },
+      paths: {},
+    },
+    /** @type {any} */ (mapping()),
+  );
+  const kt = [...f].find(([k]) => /^testFixtures\/.*\/testing\/ContractSamples\.kt$/.test(k))?.[1] ?? '';
+  assert.match(kt, /fun testProbe\(\n {4}status: Status = Status\.ACTIVE,\n {4}previous: Status\? = null,/);
+  const main = [...f].filter(([k]) => k.startsWith('main/')).map(([, v]) => v).join('\n');
+  assert.match(main, /@SerialName\("previous"\) val previous: Status\? = null,/);
 });
 
 test('a deprecated field is optional and marked in a response, and left out of a body', () => {

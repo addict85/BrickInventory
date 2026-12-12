@@ -52,7 +52,7 @@ test('token label at login', { concurrency: 1 }, async t => {
   app.use(express.json());
   app.use(
     session({
-      store: _req('src/account/sessionStore.js').hashSessionIds(
+      store: _req('src/account/session/sessionStore.js').hashSessionIds(
         new pgSession({ pool: db.pool, tableName: 'user_sessions' }),
       ),
       secret: process.env.SESSION_SECRET,

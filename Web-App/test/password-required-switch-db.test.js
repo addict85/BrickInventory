@@ -47,7 +47,7 @@ test('start password: change it first, then everything else', { concurrency: 1 }
   app.use(express.json());
   app.use(
     session({
-      store: _req('src/account/sessionStore.js').hashSessionIds(
+      store: _req('src/account/session/sessionStore.js').hashSessionIds(
         new pgSession({ pool: db.pool, tableName: 'user_sessions' }),
       ),
       secret: process.env.SESSION_SECRET,
@@ -109,7 +109,7 @@ test('start password: change it first, then everything else', { concurrency: 1 }
   });
 
   await t.test('a session from before the field asks the database', async () => {
-    const sid = _req('src/account/sessionStore.js').sessionDigest(
+    const sid = _req('src/account/session/sessionStore.js').sessionDigest(
       decodeURIComponent(cookie.split('=')[1]).slice(2).split('.')[0],
     );
     await db.run(`UPDATE user_sessions SET sess = (sess::jsonb - 'mustChangePassword')::json WHERE sid = $1`, [sid]);

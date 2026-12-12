@@ -8,7 +8,7 @@
  * token_invalid, otherwise 200 loggedIn: false) → red in both subtests.
  * Counter-check (measured 16.11.2026): checkSessionVersion passes the read error on again as
  * next(e) → red: “with session …” (500 internal_error; the session version is no longer
- * cached without a listen connection, src/account/sessionVersion.ts).
+ * cached without a listen connection, src/account/session/sessionVersion.ts).
  *
  * Counter-check (measured 01.12.2026): answerMe in routes/auth.ts writing the refusal itself again
  * (res.status(401).json({ success: false, … })) → red: “a refused token …” (no request_id).
@@ -25,8 +25,8 @@ const _req = buildAndRequire();
 const { dataOrSkip } = require('./helpers/db');
 const { testServer } = require('./helpers/server');
 const db = testData();
-const auth = _req('src/account/deviceToken.js');
-const tokenCache = _req('src/account/tokenCache.js');
+const auth = _req('src/account/deviceAuth/deviceToken.js');
+const tokenCache = _req('src/account/deviceAuth/tokenCache.js');
 
 test('/auth/me on a read error', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;

@@ -1,5 +1,5 @@
 /** Throttled, because otherwise every request would write a row to user_sessions. */
-import type { Clock } from '../infra/clock';
+import type { Clock } from '../../infra/clock';
 
 // At most a quarter of the idle deadline, otherwise a working session would drop out.
 export const touchMs = (idleMs: number) => Math.min(5 * 60 * 1000, Math.floor(idleMs / 4));

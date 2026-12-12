@@ -224,7 +224,7 @@ export function sessionInPostgres(pool: Pool, secret: string, k: AppConfig, cloc
     },
   });
 
-  // Written throttled (src/account/sessionTouch.ts).
+  // Written throttled (src/account/session/sessionTouch.ts).
   touchThrottle(sessionStorage, touchMs(sessionIdleMs(k)), clock);
   // Outermost, so that the throttle's memory also only keys by the hash.
   hashSessionIds(sessionStorage);

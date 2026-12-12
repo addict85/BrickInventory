@@ -1,7 +1,7 @@
 /**
  * The sliding expiry of the app token — real database.
  *
- * Counter-check (08.12.2026): in _touchLastUsed() (src/account/deviceToken.ts) `deadlineLags`
+ * Counter-check (08.12.2026): in _touchLastUsed() (src/account/deviceAuth/deviceToken.ts) `deadlineLags`
  * always false → red: “the expiry date of the app token slides with use” (the use must push
  * the expiry date back to the full period).
  */
@@ -21,8 +21,8 @@ const { dataOrSkip } = require('./helpers/db');
 const { until } = require('./helpers/time');
 const AUTH = mounting('auth');
 const db = testData();
-const auth = _req('src/account/deviceToken.js');
-const tokenCache = _req('src/account/tokenCache.js');
+const auth = _req('src/account/deviceAuth/deviceToken.js');
+const tokenCache = _req('src/account/deviceAuth/tokenCache.js');
 const express = require(path.join(ROOT, 'node_modules', 'express'));
 const session = require(path.join(ROOT, 'node_modules', 'express-session'));
 const pgSession = require(path.join(ROOT, 'node_modules', 'connect-pg-simple'))(session);
@@ -46,7 +46,7 @@ test('the expiry date of the app token slides with use', { concurrency: 1 }, asy
   app.use(express.json());
   app.use(
     session({
-      store: _req('src/account/sessionStore.js').hashSessionIds(
+      store: _req('src/account/session/sessionStore.js').hashSessionIds(
         new pgSession({ pool: db.pool, tableName: 'user_sessions' }),
       ),
       secret: process.env.SESSION_SECRET,

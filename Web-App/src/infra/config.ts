@@ -240,7 +240,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     proxyNetworkConfirmed: readVariable(env, 'PROXY_NETWORK_CONFIRMED', flag, false, f),
     sessionSecret: env.SESSION_SECRET || undefined,
     cookieSecure: readVariable(env, 'COOKIE_SECURE', flag, null, f),
-    // Deadlines of the browser session; for admins separate, shorter ones (src/account/sessionDeadline.ts).
+    // Deadlines of the browser session; for admins separate, shorter ones (src/account/session/sessionDeadline.ts).
     sessionIdleMin: int('SESSION_IDLE_MINUTES', DEFAULT.sessionIdleMin, 1, 525_600),
     sessionMaxHours: int('SESSION_MAX_HOURS', DEFAULT.sessionMaxHours, 1, 87_600),
     sessionAdminIdleMin: int('SESSION_ADMIN_IDLE_MINUTES', DEFAULT.sessionAdminIdleMin, 1, 525_600),

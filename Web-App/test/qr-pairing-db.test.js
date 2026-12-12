@@ -6,7 +6,7 @@
  * be seen and cannot be confirmed.
  *
  * Counter-checks (measured 09.11.2026, each on its own):
- *   A  in fetchQrToken() (src/account/qrPairing.ts) `wartet` treated like `bestaetigt`
+ *   A  in fetchQrToken() (src/account/deviceAuth/qrPairing.ts) `wartet` treated like `bestaetigt`
  *      too → red: “without confirmation no token”
  *   B  codeFits() always returns true → red: “a wrong code counts …”
  *   C  qrPairingOfAccount() without `AND user_id = $2` → red: “another account's pairing …”
@@ -98,7 +98,7 @@ test('QR pairing with confirmation', { concurrency: 1, timeout: 60_000 }, async 
     assert.equal(found.body.user.id, ids[0]);
     assert.equal(found.body.token_info.scope, 'app');
     const row = await db.get('SELECT label FROM api_tokens WHERE token = $1', [
-      _req('src/account/deviceToken.js').tokenDigest(found.body.token),
+      _req('src/account/deviceAuth/deviceToken.js').tokenDigest(found.body.token),
     ]);
     assert.equal(row.label, 'Pixel Probe');
     assert.equal((await pickUp(m)).status, 401, 'A second pickup gives no second token');
@@ -122,7 +122,7 @@ test('QR pairing with confirmation', { concurrency: 1, timeout: 60_000 }, async 
     const n = await db.get(
       `SELECT n.from_qr FROM device_nonces n JOIN api_tokens t ON t.user_id = n.user_id
          AND date_trunc('milliseconds', t.created_at) = n.token_family WHERE n.nonce = $1 AND t.token = $2`,
-      [yes.body.key_nonce, _req('src/account/deviceToken.js').tokenDigest(yes.body.token)],
+      [yes.body.key_nonce, _req('src/account/deviceAuth/deviceToken.js').tokenDigest(yes.body.token)],
     );
     assert.equal(n?.from_qr, true);
   });
@@ -181,7 +181,7 @@ test('QR pairing with confirmation', { concurrency: 1, timeout: 60_000 }, async 
   });
 
   await t.test('above the limit of open pairings there is 503, collected ones do not count', async tt => {
-    const { OPEN_PAIRINGS_AT_MOST } = _req('src/account/qrPairing.js');
+    const { OPEN_PAIRINGS_AT_MOST } = _req('src/account/deviceAuth/qrPairing.js');
     await db.run(`DELETE FROM qr_login_tokens`);
     tt.after(() => db.run(`DELETE FROM qr_login_tokens`));
     await db.run(

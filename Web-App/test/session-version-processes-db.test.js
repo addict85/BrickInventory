@@ -1,6 +1,6 @@
 /**
  * The session version is cached per web process for five seconds
- * (src/account/sessionVersion.ts). An increment in one process announces itself via
+ * (src/account/session/sessionVersion.ts). An increment in one process announces itself via
  * NOTIFY, the others discard their state immediately; without a listening connection only
  * the database applies.
  *
@@ -23,7 +23,7 @@ const { buildAndRequire, testData, testAccess } = require('./helpers/sources');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('./helpers/db');
 const db = testData();
-const sv = _req('src/account/sessionVersion.js');
+const sv = _req('src/account/session/sessionVersion.js');
 const signals = testAccess().notification;
 const { Client } = require(path.join(__dirname, '..', 'node_modules', 'pg'));
 

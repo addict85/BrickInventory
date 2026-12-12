@@ -11,7 +11,7 @@
  *      “logout applies immediately”
  *   C  (08.11.) TOKEN_TTL_MS again 60 s → red: “without notification a
  *      revoked token applies at most for the cache period” (token still applies after 6 s)
- *   D  (09.11.) in cacheUsable() (src/account/tokenCache.ts) only `return true` → red:
+ *   D  (09.11.) in cacheUsable() (src/account/deviceAuth/tokenCache.ts) only `return true` → red:
  *      “without a listen connection the cache does not apply” (token still applies after the drop)
  *   E  (09.11.) `_listens.clear()` removed in pgNotify.retire() → red: the same place
  *
@@ -28,8 +28,8 @@ const { buildAndRequire, testData, testAccess } = require('./helpers/sources');
 const _req = buildAndRequire();
 const { noDb } = require('./helpers/db');
 const db = testData();
-const auth = _req('src/account/deviceToken.js');
-const tokenCache = _req('src/account/tokenCache.js');
+const auth = _req('src/account/deviceAuth/deviceToken.js');
+const tokenCache = _req('src/account/deviceAuth/tokenCache.js');
 const pgNotify = testAccess().notification;
 const { until } = require('./helpers/time');
 

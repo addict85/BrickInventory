@@ -25,7 +25,7 @@ import { accountThrottled } from './targetThrottle';
 import { duplicateAs, failDomain, type ErrorKind, type ErrorCode } from '../infra/errorTexts';
 import { hintInBackground } from './accountNotice';
 import { logAndContinue } from '../infra/error';
-import { tokenDigest } from './deviceToken';
+import { tokenDigest } from './deviceAuth';
 import { accessTransaction } from './accessEnd';
 import { loginNameValid } from './nameRules';
 import type { AccountContext } from './context';

@@ -70,7 +70,7 @@ test('browser sessions in the device list', { concurrency: 1 }, async t => {
   app.use(express.json());
   app.use(
     session({
-      store: _req('src/account/sessionStore.js').hashSessionIds(
+      store: _req('src/account/session/sessionStore.js').hashSessionIds(
         new pgSession({ pool: db.pool, tableName: 'user_sessions' }),
       ),
       secret: process.env.SESSION_SECRET,
@@ -97,7 +97,9 @@ test('browser sessions in the device list', { concurrency: 1 }, async t => {
     return (r.headers.get('set-cookie') || '').split(';')[0];
   };
   const sid = cookie =>
-    _req('src/account/sessionStore.js').sessionDigest(decodeURIComponent(cookie.split('=')[1]).slice(2).split('.')[0]);
+    _req('src/account/session/sessionStore.js').sessionDigest(
+      decodeURIComponent(cookie.split('=')[1]).slice(2).split('.')[0],
+    );
   const row = cookie => db.get('SELECT sid, sess, expire FROM user_sessions WHERE sid = $1', [sid(cookie)]);
   const writeBack = z =>
     db.run(

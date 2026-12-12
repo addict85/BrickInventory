@@ -233,7 +233,7 @@ bräche dort etwas:
 | AAD-Kontext `gutschein-pdf` | `src/vouchers/voucherFiles.ts` | Teil der Verschlüsselung gespeicherter Gutschein-PDFs |
 | `zeit`, `ergebnis` in `run_state.imgqueue_last_run` | `src/images/imageDemandRun.ts`, `src/management/jobMonitor.ts` | in `run_state` gespeichert |
 | Kacheltexte `label`, `sub` (`GET /api/v2/admin/jobs`) und `progress.text`, `progress.step` der Aufträge | `src/management/tiles.ts`, `jobMonitor.ts`, Aufträge mit Fortschritt | die veröffentlichte App (android-v2026.11.30) zeigt sie; im Vertrag veraltet, Clients lesen `sub_parts`/`parts` (Codes), fallen mit API-Version 3 |
-| Kanal `token_widerrufen` | `src/account/tokenCache.ts` | beim Update laufen alte und neue Prozesse nebeneinander |
+| Kanal `token_widerrufen` | `src/account/deviceAuth/tokenCache.ts` | beim Update laufen alte und neue Prozesse nebeneinander |
 | Sitzungsfelder `angemeldetAm`, `sitzungsVersion` | `establishSession()` | im Sitzungsspeicher |
 | Dateinamen der Migrationen | `db/migrations/` | in der Migrationstabelle verbucht |
 | Nachlaufschritte `geheimnisse`, `vorschauen`, `katalog`, `anleitungen`, `set_bilder`, `kaufpreise` (Feld `schritt`), Auftragsschlüssel `images:…:nur` | `src/management/startFollowUpRuns.ts`, `src/minifigs/service.ts` | in `jobs` gespeichert |

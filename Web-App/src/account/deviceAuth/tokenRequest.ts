@@ -1,6 +1,6 @@
 /** What a new device access is called, how long it applies and what the response says about it. */
 import { tokenDigest, type TokenScope } from './deviceToken';
-import type { AccountContext } from './context';
+import type { AccountContext } from '../context';
 
 /** The label appears in the device list; without a limit it could hold arbitrarily long lines. */
 const LABEL_MAX = 100;

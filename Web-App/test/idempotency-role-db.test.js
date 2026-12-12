@@ -37,7 +37,7 @@ test('idempotency: admin responses only for the admin role', { concurrency: 1 },
   ).id;
   t.after(() => db.run('DELETE FROM users WHERE id = $1', [uid]).catch(() => {}));
   await adminWithFactor(_req, uid);
-  const appToken = await _req('src/account/deviceToken.js').createToken(uid, 'Rollen-Probe', false, null, {
+  const appToken = await _req('src/account/deviceAuth/deviceToken.js').createToken(uid, 'Rollen-Probe', false, null, {
     scope: 'app',
   });
 

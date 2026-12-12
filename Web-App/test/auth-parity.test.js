@@ -20,7 +20,7 @@ const _req = require('./helpers/sources').buildAndRequire();
 const { assertLoginAllowed } = _req('src/account/loginCheck.js');
 const { ARGON2_COST } = _req('src/account/passwordHash.js');
 const { USERNAME_RE } = _req('src/account/nameRules.js');
-const { escapeLike } = _req('src/account/deviceToken.js');
+const { escapeLike } = _req('src/account/deviceAuth/deviceToken.js');
 
 test('an active, confirmed account may log in', () => {
   assert.equal(assertLoginAllowed({ is_active: 1, email_verified: 1, email: 'a@b.c' }), null);

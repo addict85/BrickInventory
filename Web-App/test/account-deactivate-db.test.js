@@ -69,7 +69,7 @@ test('deactivate and reactivate an account', { concurrency: 1 }, async t => {
   app.use(express.json());
   app.use(
     session({
-      store: _req('src/account/sessionStore.js').hashSessionIds(
+      store: _req('src/account/session/sessionStore.js').hashSessionIds(
         new pgSession({ pool: db.pool, tableName: 'user_sessions' }),
       ),
       secret: 'deaktivieren-test-geheimnis-lang-genug',
@@ -185,8 +185,8 @@ test('deactivate and reactivate an account', { concurrency: 1 }, async t => {
   });
 
   await t.test('the token query checks is_active', async () => {
-    const auth = _req('src/account/deviceToken.js');
-    const tokenCache = _req('src/account/tokenCache.js');
+    const auth = _req('src/account/deviceAuth/deviceToken.js');
+    const tokenCache = _req('src/account/deviceAuth/tokenCache.js');
     const token = await auth.createToken(user, 'Probe');
     assert.ok(await auth.userForToken(token));
     await db.run('UPDATE users SET is_active = false WHERE id = $1', [user]);

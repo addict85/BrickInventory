@@ -33,7 +33,7 @@ const { mailFake } = require('./helpers/mail-fake');
 const { example } = require('./helpers/contract-example');
 mailFake();
 const db = S.testData();
-const auth = _req('src/account/deviceToken.js');
+const auth = _req('src/account/deviceAuth/deviceToken.js');
 const { CONTRACT } = _req('src/contract/index.js');
 const express = require(path.join(ROOT, 'node_modules', 'express'));
 const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));

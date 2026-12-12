@@ -19,7 +19,7 @@ const db = testData();
 
 test('Verwalterrecht als boolean', { concurrency: 1 }, async t => {
   if (!(await dataOrSkip(t, _req))) return;
-  const A = _req('src/account/deviceToken.js');
+  const A = _req('src/account/deviceAuth/deviceToken.js');
   const name = `vb_${process.pid}`;
   const { id } = await db.get(
     `INSERT INTO users (username, password_hash, is_admin) VALUES ($1, 'x', true) RETURNING id`,

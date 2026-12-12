@@ -26,7 +26,7 @@ const { noDb } = require('./helpers/db');
 const db = testData();
 const { verifyEmailToken } = _req('src/account/loginCheck.js');
 const INVALID = { code: 'confirmation_link_invalid' };
-const { tokenDigest } = _req('src/account/deviceToken.js');
+const { tokenDigest } = _req('src/account/deviceAuth/deviceToken.js');
 
 async function dbReachable() {
   try {

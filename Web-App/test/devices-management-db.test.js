@@ -40,7 +40,7 @@ test('list and lock out accesses — via session AND via token', { concurrency: 
   app.use(express.json());
   app.use(
     session({
-      store: _req('src/account/sessionStore.js').hashSessionIds(
+      store: _req('src/account/session/sessionStore.js').hashSessionIds(
         new pgSession({ pool: db.pool, tableName: 'user_sessions' }),
       ),
       secret: process.env.SESSION_SECRET,
@@ -137,7 +137,7 @@ test('list and lock out accesses — via session AND via token', { concurrency: 
 
     // And REALLY: the tablet's token no longer applies. That is the
     // point of the whole exercise — deleting the row is only half the job
-    // if the cache in src/account/tokenCache.ts still serves it.
+    // if the cache in src/account/deviceAuth/tokenCache.ts still serves it.
     const tabletTried = await callFn(AUTH + '/me', { headers: { authorization: `Bearer ${tablet.body.token}` } });
     assert.equal(
       tabletTried.status,

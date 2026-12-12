@@ -50,7 +50,7 @@ const { testServer } = require('./helpers/server');
 const db = testData();
 const bcrypt = require(path.join(__dirname, '..', 'node_modules', 'bcryptjs'));
 const notices = _req('src/account/signInNotices.js');
-const deviceToken = _req('src/account/deviceToken.js');
+const deviceToken = _req('src/account/deviceAuth/deviceToken.js');
 const { Client } = require(path.join(__dirname, '..', 'node_modules', 'pg'));
 
 const PASS = 'Geraete-Passwort-1';

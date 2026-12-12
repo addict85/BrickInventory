@@ -23,8 +23,8 @@ process.env.SESSION_SECRET = 'test-secret-lang-genug-fuer-die-pruefung';
 const { buildAndRequire } = require('./helpers/sources');
 const _req = buildAndRequire();
 const { dataOrSkip } = require('./helpers/db');
-const auth = _req('src/account/deviceToken.js');
-const tokenCache = _req('src/account/tokenCache.js');
+const auth = _req('src/account/deviceAuth/deviceToken.js');
+const tokenCache = _req('src/account/deviceAuth/tokenCache.js');
 const express = require(path.join(ROOT, 'node_modules', 'express'));
 
 test('exchange of the same token', { concurrency: 1 }, async t => {

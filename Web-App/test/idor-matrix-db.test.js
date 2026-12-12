@@ -38,7 +38,7 @@ const { mailFake } = require('./helpers/mail-fake');
 mailFake();
 const db = S.testData();
 const bcrypt = require('bcryptjs');
-const auth = _req('src/account/deviceToken.js');
+const auth = _req('src/account/deviceAuth/deviceToken.js');
 const { CONTRACT } = _req('src/contract/index.js');
 
 const MARK = `IDOR${process.pid}`;

@@ -50,7 +50,7 @@ test('a password change ends sessions AND tokens — against a real store', { co
   app.use(express.json());
   app.use(
     session({
-      store: _req('src/account/sessionStore.js').hashSessionIds(
+      store: _req('src/account/session/sessionStore.js').hashSessionIds(
         new pgSession({ pool: db.pool, tableName: 'user_sessions' }),
       ),
       secret: process.env.SESSION_SECRET,
@@ -130,7 +130,7 @@ test('a password change ends sessions AND tokens — against a real store', { co
     });
 
     await t.test('bearer tokens of the account expire along with it', async () => {
-      const { tokenDigest, userForToken } = _req('src/account/deviceToken.js');
+      const { tokenDigest, userForToken } = _req('src/account/deviceAuth/deviceToken.js');
       const crypto = require('node:crypto');
       const tok = crypto.randomBytes(16).toString('hex');
       await db.run("INSERT INTO api_tokens (token,user_id,label,expires_at) VALUES ($1,$2,'app',NULL)", [
@@ -156,7 +156,7 @@ test('a password change ends sessions AND tokens — against a real store', { co
     // Counter-check (measured 11.11.2026): in setPasswordBack (src/account/accounts.ts)
     // `await endAccesses(uid)` deleted → red here (session and token stay).
     await t.test('resetting via link ends sessions and tokens', async () => {
-      const { tokenDigest, createToken, userForToken } = _req('src/account/deviceToken.js');
+      const { tokenDigest, createToken, userForToken } = _req('src/account/deviceAuth/deviceToken.js');
       const win = await signIn('pw_opfer', 'wiederNeu123');
       const tok = await createToken(victimId, 'Fremdgerät', true);
       const raw = 'd'.repeat(64);

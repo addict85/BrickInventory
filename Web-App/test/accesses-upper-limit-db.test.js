@@ -94,7 +94,7 @@ test('upper limits for sessions, tokens and priority', { concurrency: 1 }, async
     const app = express();
     app.use(
       session({
-        store: _req('src/account/sessionStore.js').hashSessionIds(
+        store: _req('src/account/session/sessionStore.js').hashSessionIds(
           new pgSession({ pool: db.pool, tableName: 'user_sessions' }),
         ),
         secret: 'grenze-test-geheimnis-lang-genug',
@@ -109,8 +109,8 @@ test('upper limits for sessions, tokens and priority', { concurrency: 1 }, async
     const srv = app.listen(0);
     t.after(() => new Promise(r => srv.close(r)));
     const plain = (await (await fetch(`http://127.0.0.1:${srv.address().port}/an`, { method: 'POST' })).json()).sid;
-    // The table holds the hash of the id (src/account/sessionStore.ts).
-    const sid = _req('src/account/sessionStore.js').sessionDigest(plain);
+    // The table holds the hash of the id (src/account/session/sessionStore.ts).
+    const sid = _req('src/account/session/sessionStore.js').sessionDigest(plain);
     const rest = (await sessions(uid)).map(z => z.sid);
     assert.equal(rest.length, 50, 'at most 50 sessions …');
     assert.ok(rest.includes(sid), 'the new session stays');
@@ -135,7 +135,7 @@ test('upper limits for sessions, tokens and priority', { concurrency: 1 }, async
       `grenze_${uid}_00`,
       `grenze_${uid}_54`,
     ]);
-    const auth = _req('src/account/deviceToken.js');
+    const auth = _req('src/account/deviceAuth/deviceToken.js');
     const fresh = auth.tokenDigest(await auth.createToken(uid, 'neu'));
     const rest = (await db.all('SELECT token FROM api_tokens WHERE user_id = $1 ORDER BY token', [uid])).map(
       z => z.token,

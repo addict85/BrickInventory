@@ -192,6 +192,13 @@ const config = {
       from: { path: '^src/([^/]+)/' },
       to: { path: '^src/(?!infra/|contract/|http/|i18n/)[^/]+/(?!index\\.ts$|http/|readModel\\.ts$|readPort\\.ts$).+', pathNot: '^src/$1/' },
     },
+    ...['session', 'deviceAuth'].map(sub => ({
+      name: `account-${sub}-only-via-index`,
+      comment: `account/${sub} is a sub-area: the rest of the account area reaches it through its index.ts.`,
+      severity: 'error',
+      from: { pathNot: `^src/account/${sub}/` },
+      to: { path: `^src/account/${sub}/(?!index\\.ts$)` },
+    })),
     {
       name: 'read-model-implemented-by-owner',
       comment:

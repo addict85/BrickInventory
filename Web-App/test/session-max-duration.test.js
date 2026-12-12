@@ -26,8 +26,8 @@ const ROOT = path.join(__dirname, '..');
 const _req = require('./helpers/sources').buildAndRequire();
 const express = require(path.join(ROOT, 'node_modules', 'express'));
 const session = require(path.join(ROOT, 'node_modules', 'express-session'));
-const { sessionMaxDuration } = _req('src/account/sessionDeadline.js');
-const { legacySessionNames } = _req('src/account/sessionLegacyNames.js');
+const { sessionMaxDuration } = _req('src/account/session/sessionDeadline.js');
+const { legacySessionNames } = _req('src/account/session/sessionLegacyNames.js');
 const establishSession = (req, data) =>
   _req('src/account/http/login.js').establishSession(
     require('./helpers/sources').testServices().account,
@@ -132,7 +132,7 @@ test('administrator sessions have shorter periods', async t => {
   });
 
   await t.test('administrators never longer than all others', () => {
-    const { sessionDeadlines: sessionTimeouts } = _req('src/account/sessionDeadline.js');
+    const { sessionDeadlines: sessionTimeouts } = _req('src/account/session/sessionDeadline.js');
     const f = sessionTimeouts({
       sessionMaxHours: 2,
       sessionIdleMin: 10,

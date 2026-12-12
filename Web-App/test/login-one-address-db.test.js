@@ -42,7 +42,7 @@ test('one address, two credentials — played through', { concurrency: 1 }, asyn
   app.use(express.json());
   app.use(
     session({
-      store: _req('src/account/sessionStore.js').hashSessionIds(
+      store: _req('src/account/session/sessionStore.js').hashSessionIds(
         new pgSession({ pool: db.pool, tableName: 'user_sessions' }),
       ),
       secret: process.env.SESSION_SECRET,
@@ -64,7 +64,7 @@ test('one address, two credentials — played through', { concurrency: 1 }, asyn
   };
   const expiry = async token =>
     db.get('SELECT expires_at FROM api_tokens WHERE token = $1', [
-      _req('src/account/deviceToken.js').tokenDigest(token),
+      _req('src/account/deviceAuth/deviceToken.js').tokenDigest(token),
     ]);
 
   try {
@@ -101,7 +101,7 @@ test('one address, two credentials — played through', { concurrency: 1 }, asyn
     );
     const appToken = app1.body.token;
     const appRow = await db.get('SELECT expires_at, sliding FROM api_tokens WHERE token = $1', [
-      _req('src/account/deviceToken.js').tokenDigest(appToken),
+      _req('src/account/deviceAuth/deviceToken.js').tokenDigest(appToken),
     ]);
     assert.ok(
       appRow.expires_at,

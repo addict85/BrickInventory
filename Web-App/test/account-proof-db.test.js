@@ -39,7 +39,7 @@ const { Client } = require(path.join(__dirname, '..', 'node_modules', 'pg'));
 const { asWebRequest } = _req('src/infra/accountContext.js');
 const { createDb, dbConfigFromEnvironment } = _req('db/database.js');
 const { checkAccountProof } = _req('startup/database.js');
-const deviceToken = _req('src/account/deviceToken.js');
+const deviceToken = _req('src/account/deviceAuth/deviceToken.js');
 
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const secret = () => crypto.randomBytes(24).toString('base64url');

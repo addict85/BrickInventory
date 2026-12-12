@@ -4,8 +4,8 @@
 import crypto from 'node:crypto';
 import { createToken, tokenDigest, ipArea } from './deviceToken';
 import { tokenLabel } from './tokenRequest';
-import { failDomain } from '../infra/errorTexts';
-import type { AccountContext } from './context';
+import { failDomain } from '../../infra/errorTexts';
+import type { AccountContext } from '../context';
 
 export const QR_TTL_MS = 5 * 60 * 1000;
 const QR_FAILED_ATTEMPTS = 3;

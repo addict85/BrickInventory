@@ -1,12 +1,12 @@
 /** Device tokens: issue, check, swap, revoke, clean up. */
-import { log } from '../infra/log';
+import { log } from '../../infra/log';
 import crypto from 'node:crypto';
-import * as V from '../infra/validate';
-import * as repo from './repository/accesses';
-import type { TokenScope } from './repository/accesses';
-import { hintInBackground } from './accountNotice';
+import * as V from '../../infra/validate';
+import * as repo from '../repository/accesses';
+import type { TokenScope } from '../repository/accesses';
+import { hintInBackground } from '../accountNotice';
 import { countFailedAttempt, toManyFailedAttempts } from './tokenFailedAttempts';
-import { inSystemContext } from '../infra/accountContext';
+import { inSystemContext } from '../../infra/accountContext';
 import {
   cacheState,
   tokenFromCache,
@@ -17,10 +17,10 @@ import {
   type CacheEntry,
   type TokenUser,
 } from './tokenCache';
-import type { AccountContext } from './context';
-import { reportError } from '../infra/error';
-import { failDomain } from '../infra/errorTexts';
-import { attempts } from '../infra/result';
+import type { AccountContext } from '../context';
+import { reportError } from '../../infra/error';
+import { failDomain } from '../../infra/errorTexts';
+import { attempts } from '../../infra/result';
 
 export type { TokenScope, TokenUser };
 

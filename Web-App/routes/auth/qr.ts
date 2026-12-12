@@ -1,4 +1,4 @@
-/** Logging in by QR code; the app picks up its token once the web session confirms (src/account/qrPairing.ts). */
+/** Logging in by QR code; the app picks up its token once the web session confirms (src/account/deviceAuth/qrPairing.ts). */
 import { guardFor } from '../../src/account/http/inbox';
 import { signedInUserId, ipThrottle, perSession } from '../../src/account/http/login';
 import { requireStepUp } from '../../src/account/http/stepUp';
@@ -36,7 +36,7 @@ export function buildQrRouter(d: Pick<Services, 'account'>) {
   const router = contractRouter('/api/v2/auth');
 
   // The QR code only carries a one-time nonce (SHA-256 in qr_login_tokens),
-  // no secret of the account; the flow is described in src/account/qrPairing.ts.
+  // no secret of the account; the flow is described in src/account/deviceAuth/qrPairing.ts.
   // POST, because the route creates a nonce; a GET could be triggered from foreign pages.
   router.endpoint('POST /api/v2/auth/qr-token', requireLogin, async (req, res) => {
     // Like /token-create: a QR code opens a new, long-lived device access, so only from the

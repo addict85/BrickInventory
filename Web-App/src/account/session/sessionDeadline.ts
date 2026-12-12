@@ -1,6 +1,6 @@
 // Log out after hours of idleness.
-import { type AppConfig, DEFAULT } from '../infra/config';
-import type { Clock } from '../infra/clock';
+import { type AppConfig, DEFAULT } from '../../infra/config';
+import type { Clock } from '../../infra/clock';
 
 export const IDLE_DEFAULT_MIN = DEFAULT.sessionIdleMin;
 

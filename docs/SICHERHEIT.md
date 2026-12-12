@@ -332,7 +332,7 @@ betreibt, setzt beides ebenso.
   eine bekannte zählen lässt (je Adresse eine Mail pro Stunde, zehn am Tag):
   `src/account/loginLimiter.ts` — `login-daily-limit-db`.
 - Sitzung: `httpOnly`, `sameSite=strict`, `secure` hinter TLS, Leerlauf- und
-  Höchstdauer, neue Sitzungs-ID beim Anmelden: `src/account/sessionDeadline.ts`,
+  Höchstdauer, neue Sitzungs-ID beim Anmelden: `src/account/session/sessionDeadline.ts`,
   `src/account/accessEnd.ts` — `session-idle-db`, `session-max-duration`, `session-app-db`, `auth-sessions-db`.
 - Passwortwechsel und Kontolöschung beenden Sitzungen und Tokens —
   `auth-sessions-db`, `token-runtime-db`.
@@ -342,7 +342,7 @@ betreibt, setzt beides ebenso.
   jede Anfrage vergleicht (5 s Zwischenspeicher je Konto, den eine Erhöhung in jedem
   Web-Prozess über NOTIFY sofort leert; ohne Horch-Verbindung keiner). Eine von einer
   laufenden Anfrage zurückgeschriebene Zeile gilt damit nicht mehr:
-  `src/account/sessionVersion.ts` — `session-version-db`, `session-version-processes-db`.
+  `src/account/session/sessionVersion.ts` — `session-version-db`, `session-version-processes-db`.
 - Drosseln je Adresse zählen ein IPv6-/64 als eine Adresse, IPv4 in IPv6 als
   IPv4: `drosselAdresse` in `src/account/loginLimiter.ts` — `throttle-ipv6-db`.
 - App-Anmeldung: Token mit fester Höchstdauer 180 Tage ab Anmeldung, die der
@@ -351,7 +351,7 @@ betreibt, setzt beides ebenso.
   Verwalterrouten verlangen Sitzung oder Scope `voll`. Gleitender Ablauf
   (90 Tage), Tausch über `/auth/token-rotieren` mit 5 min Überlappung;
   „unbegrenzt“ nur über HTTPS und mit Tauschpflicht nach 60 Tagen;
-  Geräteliste mit Scope, Netz und Ablauf: `src/account/deviceToken.ts` —
+  Geräteliste mit Scope, Netz und Ablauf: `src/account/deviceAuth/deviceToken.ts` —
   `token-scope-rotation-db`, `token-grace-period-db`.
 - Scope `voll` prägt die Anmeldung nur mit zweitem Faktor (Code oder Passkey) oder
   über die Passkey-Anmeldung; ein Passwort allein gibt `app`, auch wenn `voll`

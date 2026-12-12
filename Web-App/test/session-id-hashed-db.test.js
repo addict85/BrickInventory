@@ -1,6 +1,6 @@
 /**
  * user_sessions holds only the SHA-256 of a session id, the cookie the plaintext
- * (src/account/sessionStore.ts). Whoever reads the table gets no usable cookie;
+ * (src/account/session/sessionStore.ts). Whoever reads the table gets no usable cookie;
  * logout, "end other sessions" and the stream watch find
  * the row by the hash; migration 0125 hashes existing rows instead of signing out.
  *
@@ -29,7 +29,7 @@ const signature = require(path.join(__dirname, '..', 'node_modules', 'cookie-sig
 const db = testData();
 
 const SECRET = 'h'.repeat(48);
-const { sessionDigest } = _req('src/account/sessionStore.js');
+const { sessionDigest } = _req('src/account/session/sessionStore.js');
 const MIGRATION = fs.readFileSync(
   path.join(__dirname, '..', 'db', 'migrations', '0125-session-ids-hashed.sql'),
   'utf8',
@@ -123,7 +123,7 @@ test('session ids are stored hashed', { concurrency: 1, timeout: 60_000 }, async
     const { accessAppliesStill } = _req('src/account/http/accessWatch.js');
     const session = require(path.join(__dirname, '..', 'node_modules', 'express-session'));
     const pgSession = require(path.join(__dirname, '..', 'node_modules', 'connect-pg-simple'))(session);
-    const store = _req('src/account/sessionStore.js').hashSessionIds(
+    const store = _req('src/account/session/sessionStore.js').hashSessionIds(
       new pgSession({ pool: db.systemPool, tableName: 'user_sessions', createTableIfMissing: false }),
     );
     const sessionObj = (await db.get('SELECT sess FROM user_sessions WHERE sid = $1', [sessionDigest(sid)])).sess;

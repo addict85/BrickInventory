@@ -49,7 +49,9 @@ test('session periods in the real app', { concurrency: 1 }, async t => {
   const srv = app.listen(0);
   t.after(() => new Promise(r => srv.close(r)));
   const basis = `http://localhost:${srv.address().port}`;
-  const SESSION_IDLE_SEC = _req('src/account/sessionDeadline.js').sessionIdleSec(_req('src/infra/config.js').config());
+  const SESSION_IDLE_SEC = _req('src/account/session/sessionDeadline.js').sessionIdleSec(
+    _req('src/infra/config.js').config(),
+  );
 
   const r = await fetch(`${basis}/api/v2/auth/login`, {
     method: 'POST',

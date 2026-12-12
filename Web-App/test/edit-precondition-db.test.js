@@ -60,7 +60,7 @@ async function setUp(t, tag) {
     `INSERT INTO minifig_acquisitions (user_id, fig_number, quantity, unit_price, condition) VALUES ($1, 'fig-pc-1', 1, 4, 'N')`,
     [id],
   );
-  const token = await _req('src/account/deviceToken.js').createToken(id, 'precondition probe');
+  const token = await _req('src/account/deviceAuth/deviceToken.js').createToken(id, 'precondition probe');
   const { base } = testServer(_req, { t });
   /** @param {string} method @param {string} path @param {{ body?: object, ifMatch?: string, key?: string }} [o] */
   const call = async (method, path, { body, ifMatch, key } = {}) => {

@@ -263,7 +263,7 @@ test('registration, categories, phone, terms', { timeout: 300_000 }, async t => 
   });
 
   await t.test('confirmation logged in', async () => {
-    const { tokenDigest } = buildAndRequire()('src/account/deviceToken.js');
+    const { tokenDigest } = buildAndRequire()('src/account/deviceAuth/deviceToken.js');
     const NEW = `${NAME}-neu@example.org`,
       TOKEN = `r14-${process.pid}-${Date.now()}`;
     await db.run(

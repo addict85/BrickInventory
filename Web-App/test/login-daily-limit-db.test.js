@@ -156,7 +156,7 @@ test('daily login limit per account', { concurrency: 1 }, async t => {
   await t.test('after forgot password the password works again', async () => {
     const link = `tg-link-${P}`;
     await db.run(`UPDATE users SET reset_token = $1, reset_token_expires = NOW() + INTERVAL '1 hour' WHERE id = $2`, [
-      _req('src/account/deviceToken.js').tokenDigest(link),
+      _req('src/account/deviceAuth/deviceToken.js').tokenDigest(link),
       id[WITHOUT],
     ]);
     const fresh = 'neues-Passwort-nach-Link-17';

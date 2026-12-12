@@ -3,7 +3,7 @@ import { bound, buildArea, type Inspect } from '../infra/area';
 import { Compartments } from '../infra/cache';
 import * as loginCheck from './loginCheck';
 import * as loginFlow from './loginFlow';
-import * as deviceToken from './deviceToken';
+import * as deviceAuth from './deviceAuth';
 import { accountJobKinds } from './jobs';
 import * as accountNotice from './accountNotice';
 import * as signInNotices from './signInNotices';
@@ -11,16 +11,14 @@ import * as sideRuns from './sideRuns';
 import * as changeProfile from './changeProfile';
 import * as loginLimiter from './loginLimiter';
 import * as registrationFlow from './registrationFlow';
-import * as tokenRequest from './tokenRequest';
 import * as adminActions from './adminActions';
 import * as adminLog from './adminLog';
 import * as accessEnd from './accessEnd';
 import * as targetThrottle from './targetThrottle';
 import * as passwordConfirmation from './passwordConfirmation';
-import * as sessionVersion from './sessionVersion';
+import * as session from './session';
 import * as accessesService from './accesses';
 import * as startAdminService from './startAdmin';
-import * as qrPairingService from './qrPairing';
 import * as accountsService from './accounts';
 import type { DevicesServices } from '../devices';
 import { access, type AccountDependencies, type AccountContext } from './context';
@@ -59,11 +57,11 @@ function loginAndDevices(k: AccountContext) {
     openProvenRelease: (...a: Parameters<DevicesServices['openProvenRelease']>) => k.devices.openProvenRelease(...a),
     // Every bearer request of a bound family (http/requestProof.ts); the rule lives in devices.
     checkRequestProof: (...a: Parameters<DevicesServices['checkRequestProof']>) => k.devices.checkRequestProof(...a),
-    checkToken: bound(k)(deviceToken.checkToken),
-    rotateToken: bound(k)(deviceToken.rotateToken),
-    deleteToken: bound(k)(deviceToken.deleteToken),
-    userForToken: bound(k)(deviceToken.userForToken),
-    tokenValid: bound(k)(deviceToken.tokenValid),
+    checkToken: bound(k)(deviceAuth.checkToken),
+    rotateToken: bound(k)(deviceAuth.rotateToken),
+    deleteToken: bound(k)(deviceAuth.deleteToken),
+    userForToken: bound(k)(deviceAuth.userForToken),
+    tokenValid: bound(k)(deviceAuth.tokenValid),
   };
 }
 
@@ -91,12 +89,12 @@ function accounts(k: AccountContext) {
     joinHousehold: bound(k)(accountNotice.joinHousehold),
     countRequest: bound(k)(loginLimiter.countRequest),
     redeemMailLink: bound(k)(adminActions.redeemMailLink),
-    reportDevice: bound(k)(qrPairingService.reportDevice),
-    fetchQrToken: bound(k)(qrPairingService.fetchQrToken),
-    discardPickup: bound(k)(qrPairingService.discardPickup),
-    pairingState: bound(k)(qrPairingService.pairingState),
-    confirmPairing: bound(k)(qrPairingService.confirmPairing),
-    rejectPairing: bound(k)(qrPairingService.rejectPairing),
+    reportDevice: bound(k)(deviceAuth.reportDevice),
+    fetchQrToken: bound(k)(deviceAuth.fetchQrToken),
+    discardPickup: bound(k)(deviceAuth.discardPickup),
+    pairingState: bound(k)(deviceAuth.pairingState),
+    confirmPairing: bound(k)(deviceAuth.confirmPairing),
+    rejectPairing: bound(k)(deviceAuth.rejectPairing),
     tryRegistration: bound(k)(registrationFlow.tryRegistration),
     confirmationAgainRequest: bound(k)(registrationFlow.confirmationAgainRequest),
     resetLinkRequest: bound(k)(registrationFlow.resetLinkRequest),
@@ -104,7 +102,7 @@ function accounts(k: AccountContext) {
     accountToResetLink: bound(k)(registrationFlow.accountToResetLink),
     createStartAdmin: bound(k)(startAdminService.createStartAdmin),
     listenOnRevocation: bound(k)(accessEnd.listenOnRevocation),
-    tokenDetails: bound(k)(tokenRequest.tokenDetails),
+    tokenDetails: bound(k)(deviceAuth.tokenDetails),
     targetThrottled: bound(k)(targetThrottle.targetThrottled),
     accountThrottled: bound(k)(targetThrottle.accountThrottled),
     confirmThrottled: bound(k)(passwordConfirmation.confirmThrottled),
@@ -120,8 +118,8 @@ function sessions(k: AccountContext) {
     endBrowserSession: bound(k)(accessesService.endBrowserSession),
     endOther: bound(k)(accessEnd.endOther),
     limit: bound(k)(accessEnd.limitSessions),
-    versionFromDb: bound(k)(sessionVersion.sessionVersionFromDb),
-    currentVersion: bound(k)(sessionVersion.currentSessionVersion),
+    versionFromDb: bound(k)(session.sessionVersionFromDb),
+    currentVersion: bound(k)(session.currentSessionVersion),
   };
 }
 

@@ -30,9 +30,9 @@ const _req = require('./helpers/sources').buildAndRequire();
 const { dataOrSkip } = require('./helpers/db');
 const { routerServer } = require('./helpers/server');
 const db = require('./helpers/sources').testData();
-const auth = _req('src/account/deviceToken.js');
-const tokenCache = _req('src/account/tokenCache.js');
-const brake = _req('src/account/tokenFailedAttempts.js');
+const auth = _req('src/account/deviceAuth/deviceToken.js');
+const tokenCache = _req('src/account/deviceAuth/tokenCache.js');
+const brake = _req('src/account/deviceAuth/tokenFailedAttempts.js');
 const loginAtInbox = (...a) =>
   _req('src/account/http/inbox.js')
     .guardFor(require('./helpers/sources').testServices().account)
