@@ -1585,6 +1585,8 @@
     <string name="share_revoked_text">%1$s teilt diese Sammlung nicht mehr mit dir.</string>
     <string name="share_expired_text">Die Freigabe ist abgelaufen. Bitte %1$s, sie zu verlängern.</string>
     <string name="share_link_ended_text">Diese Einladung wurde widerrufen oder ist abgelaufen.</string>
+    <string name="share_link_lost_title">Link erneut öffnen</string>
+    <string name="share_link_lost_text">Die App hielt den Einladungslink nur im Speicher und wurde seither neu gestartet. Öffne den Link in der Einladung noch einmal.</string>
     <string name="share_session_title">Neu bestätigen</string>
     <string name="share_session_text">Dieses Gerät braucht einen neuen Code. Öffne den Link in der Einladung noch einmal.</string>
     <string name="share_certificate_title">Verbindung nicht vertrauenswürdig</string>

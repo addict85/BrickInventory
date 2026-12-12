@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.GppBad
+import androidx.compose.material.icons.outlined.LinkOff
 import androidx.compose.material.icons.outlined.LockReset
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -44,6 +45,8 @@ internal fun problemText(problem: ShareProblem, owner: String): ProblemText = wh
         stringResource(R.string.share_certificate_title),
         stringResource(if (problem.pinned) R.string.share_certificate_pinned_text else R.string.share_certificate_text),
     )
+    ShareProblem.LinkLost ->
+        ProblemText(Icons.Outlined.LinkOff, stringResource(R.string.share_link_lost_title), stringResource(R.string.share_link_lost_text))
     ShareProblem.WrongCode -> ProblemText(Icons.Outlined.ErrorOutline, stringResource(R.string.share_wrong_code), "")
     ShareProblem.TooMany -> ProblemText(Icons.Outlined.ErrorOutline, stringResource(R.string.share_too_many), "")
     ShareProblem.Offline ->

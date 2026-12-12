@@ -16,6 +16,9 @@ public sealed interface ShareProblem {
     /** The guest session is gone: confirm again with the link. */
     public data object SessionInvalid : ShareProblem
 
+    /** The link was only held in memory and the process has died since: open it again. */
+    public data object LinkLost : ShareProblem
+
     public data object WrongCode : ShareProblem
 
     public data object TooMany : ShareProblem

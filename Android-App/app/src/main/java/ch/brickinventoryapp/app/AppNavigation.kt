@@ -94,7 +94,7 @@ fun BrickInventoryRoute(
     LaunchedEffect(linkTarget, startDest, loginKnown) {
         val link = linkTarget ?: return@LaunchedEffect
         if (loginKnown && (!link.needsSignIn || startDest == CollectionTarget.Gallery)) {
-            navController.navigateTo(link)
+            navController.navigateTo(link, activity.shareLinks)
             // Acknowledge immediately, otherwise the app jumps again on the next recomposition.
             vm.linkHandled()
         }

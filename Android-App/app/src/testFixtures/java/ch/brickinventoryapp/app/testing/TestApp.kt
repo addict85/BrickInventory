@@ -38,6 +38,7 @@ import ch.brickinventoryapp.parts.ui.viewmodel.PartListViewModel
 import ch.brickinventoryapp.purchases.PurchasesViewModel
 import ch.brickinventoryapp.security.TrustStore
 import ch.brickinventoryapp.session.SessionRepository
+import ch.brickinventoryapp.share.ui.ShareLinks
 import ch.brickinventoryapp.state.testing.NumbersTexts
 import ch.brickinventoryapp.state.ui.MandatorySteps
 import ch.brickinventoryapp.state.ui.OutboxNotifier
@@ -77,6 +78,9 @@ class TestApp(
     private val t = world.t
 
     val activity: ActivityState
+
+    /** The process's share links; a new TestApp is a new process. */
+    val shareLinks = ShareLinks()
     val viewModels = ViewModelFactories()
 
     init {
@@ -95,6 +99,7 @@ class TestApp(
             // As on a device whose lock is never confirmed: protected steps do not run.
             stepGuard = NoConfirmation,
             addressRules = NetworkAddressRules,
+            shareLinks = shareLinks,
         )
         viewModels.apply {
             put { world.gallery(it) }

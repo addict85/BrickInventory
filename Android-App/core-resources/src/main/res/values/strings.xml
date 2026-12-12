@@ -1603,6 +1603,8 @@
     <string name="share_revoked_text">%1$s no longer shares this collection with you.</string>
     <string name="share_expired_text">The share has expired. Ask %1$s to extend it.</string>
     <string name="share_link_ended_text">This invitation was revoked or has expired.</string>
+    <string name="share_link_lost_title">Open the link again</string>
+    <string name="share_link_lost_text">The app kept the invitation link only in memory and has been restarted since. Open the link in the invitation once more.</string>
     <string name="share_session_title">Confirm again</string>
     <string name="share_session_text">This device needs a new code. Open the link in the invitation once more.</string>
     <string name="share_certificate_title">Connection not trusted</string>

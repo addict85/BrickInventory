@@ -32,6 +32,9 @@ place: `app/link/OpenLink.kt`.
 - Without a sign-in the target waits and opens after the sign-in (`AppLink.needsSignIn`).
   `share` is the exception: a guest has neither account nor server, so it opens at once,
   setup included. Opening it sends nothing; the code is mailed only on „Code senden“.
+  The token never enters the navigation route (saved with the back stack): `ShareLinks` holds
+  the link in memory and the route carries a random id. After the process died the code step
+  asks to open the link again.
 
 ## From a web page
 

@@ -53,6 +53,8 @@ import kotlin.reflect.KClass
  *     (no graph yet: navigate throws)
  *   manifest: host `wanted` removed from the LinkEntryPoint filter → red “the manifest hands … to LinkEntryPoint”
  *   OpenLink: Share → `onGallery(CollectionTarget.Wanted)` → red “a share link opens its code step …”
+ *   OpenLink: Share → `navigate(ShareTarget.Redeem(link.token))` (token as the route's id) → red “a share link
+ *     opens its code step …” (token in the route)
  *   AppNavigation: `loginKnown &&` removed → red “a share link before the store is read …” (navigate without a graph throws)
  */
 @RunWith(RobolectricTestRunner::class)
@@ -72,7 +74,7 @@ class AppLinkNavigationTest {
 
     private fun start(signedIn: Boolean = true): TestApp {
         val app = TestApp(signedIn = signedIn).also { apps += it }
-        app.viewModels.put { RedeemViewModel(NoShares, it) }
+        app.viewModels.put { RedeemViewModel(NoShares, app.shareLinks, it) }
         compose.activity.viewModels = app.viewModels
         compose.setContent {
             nav = rememberNavController()
@@ -171,8 +173,9 @@ class AppLinkNavigationTest {
         arrive(app, view("brickinventory://share/nas.example:8443?t=$SHARE_TOKEN"))
         assertTrue(at(ShareTarget.Redeem::class))
         val route = nav.currentBackStackEntry!!.toRoute<ShareTarget.Redeem>()
-        assertEquals("nas.example:8443" to SHARE_TOKEN, route.host to route.token)
+        assertFalse("the token stays out of the back stack", route.toString().contains(SHARE_TOKEN))
         assertTrue("the code step is drawn", shows(R.string.share_send_code))
+        assertEquals("the step took the link", null, app.shareLinks.take(route.linkId))
     }
 
     @Test

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import ch.brickinventoryapp.dataapi.share.ShareRepository
 import ch.brickinventoryapp.dataapi.share.ShareResult
+import ch.brickinventoryapp.share.ui.ShareLinks
 import ch.brickinventoryapp.share.ui.ShareTarget
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,18 +32,23 @@ public data class RedeemUiState(
 @HiltViewModel
 public class RedeemViewModel @Inject constructor(
     private val shares: ShareRepository,
+    links: ShareLinks,
     saved: SavedStateHandle,
 ) : ViewModel() {
-    private val link = saved.toRoute<ShareTarget.Redeem>()
-    private val _state = MutableStateFlow(RedeemUiState(host = link.host))
+    // Taken once: the ViewModel outlives rotation, and after process death the step says to open the link again.
+    private val link = links.take(saved.toRoute<ShareTarget.Redeem>().linkId)
+    private val _state = MutableStateFlow(
+        RedeemUiState(host = link?.host.orEmpty(), problem = ShareProblem.LinkLost.takeIf { link == null }),
+    )
     public val state: StateFlow<RedeemUiState> = _state.asStateFlow()
 
     init {
         // A link confirmed before opens its share; another code mail would only bother the invited person.
-        viewModelScope.launch { shares.find(link.host, link.token)?.let { id -> _state.update { it.copy(confirmed = id) } } }
+        link?.let { l -> viewModelScope.launch { shares.find(l.host, l.token)?.let { id -> _state.update { it.copy(confirmed = id) } } } }
     }
 
     public fun requestCode() {
+        val link = link ?: return
         if (_state.value.busy) return
         _state.update { it.copy(busy = true, problem = null) }
         viewModelScope.launch {
@@ -52,6 +58,7 @@ public class RedeemViewModel @Inject constructor(
     }
 
     public fun confirm(code: String) {
+        val link = link ?: return
         if (_state.value.busy || code.isBlank()) return
         _state.update { it.copy(busy = true, problem = null) }
         viewModelScope.launch {

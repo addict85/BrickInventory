@@ -40,6 +40,7 @@ import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.network.util.AppLog
 import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.share.ui.ShareLinks
 import ch.brickinventoryapp.state.ui.LinkInbox
 import ch.brickinventoryapp.state.ui.viewmodel.AppViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
@@ -76,6 +77,7 @@ class MainActivity : OnlyLauncherStart() {
         appLanguage = appLanguage,
         stepGuard = stepGuard,
         addressRules = addressRules,
+        shareLinks = shareLinks,
     )
 
     // Only for the mandatory forms (start password, second factor) that lie above everything.
@@ -103,6 +105,9 @@ class MainActivity : OnlyLauncherStart() {
 
     /** For the screens that check a server address or open a link (ActivityState.addressRules). */
     @Inject lateinit var addressRules: AddressRules
+
+    /** A share link's token waits here for its code step, not in the route. */
+    @Inject lateinit var shareLinks: ShareLinks
 
     /**
      * A notification, link or shortcut while the app is already running (singleTop). The

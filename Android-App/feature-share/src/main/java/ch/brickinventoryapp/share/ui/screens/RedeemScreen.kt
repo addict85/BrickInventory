@@ -47,7 +47,7 @@ public fun RedeemScreen(
     val snackbar = remember { SnackbarHostState() }
     var code by rememberSaveable { mutableStateOf("") }
     Subpage(stringResource(R.string.share_redeem_title), snackbar, onBack, width = ReadingWidth.form) {
-        val stop = state.problem.takeIf { it is ShareProblem.Ended || it is ShareProblem.Certificate }
+        val stop = state.problem.takeIf { it is ShareProblem.Ended || it is ShareProblem.Certificate || it == ShareProblem.LinkLost }
         if (stop != null) {
             val text = problemText(stop, owner = "")
             Hint { HintText(text.symbol, text.title, text.text) }
