@@ -23,9 +23,16 @@ const ROOT = path.join(__dirname, '..');
 const jsdom = require(path.join(ROOT, 'node_modules', 'jsdom'));
 const { sleep } = require('./helpers/time');
 const HTML = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
-const { BUNDLE_FILE, placeBundleSafe } = require('./helpers/bundle');
+const { buildTestBundle, placeBundleSafe } = require('./helpers/bundle');
 placeBundleSafe();
-const BUNDLE = fs.readFileSync(BUNDLE_FILE, 'utf8');
+// loadAllParts on window: the setup and admin dialogs arrive with their parts (generic/templates.js).
+const BUNDLE = fs.readFileSync(
+  buildTestBundle(
+    'dialogs',
+    "import { loadAllParts } from './core/on-demand.js';\nwindow.__loadAllParts = loadAllParts;\n",
+  ),
+  'utf8',
+);
 // The stacking order lives in the stylesheet (#confirm-modal z-index): the bench takes those rules
 // (the whole sheet would hide elements jsdom cannot lay out).
 const CSS = (
@@ -60,6 +67,7 @@ const taste = (w, key, shiftKey = false) =>
 test('every dialog has exactly one close button for Escape', async () => {
   const w = await win();
   try {
+    await w.__loadAllParts();
     const ovl = [...w.document.querySelectorAll('.ovl')];
     assert.ok(ovl.length >= 12, `only ${ovl.length} dialogs found — markup rebuilt?`);
     const error = [];

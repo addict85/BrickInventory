@@ -69,6 +69,9 @@ test('Trusted Types', { timeout: 180_000 }, async t => {
   });
 
   await t.test('the log window shows its entries', async () => {
+    // The button sits in the monitor, which comes with the admin part.
+    await app.b.evaluate(`location.hash = '#/hintergrund'; true`);
+    await app.until(`!!document.querySelector('[data-click="openLogViewer"]')`, 'Hintergrundarbeiten');
     // With a user gesture, otherwise Chrome blocks the window and the app reports it via alert().
     await app.b.tab('Runtime.evaluate', {
       userGesture: true,
