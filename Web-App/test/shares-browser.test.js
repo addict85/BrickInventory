@@ -10,6 +10,8 @@
  *   B  in public/js/share-main.js viewer() with all VIEWS instead of the shared ones → red: “only the
  *      shared views, no edit control” (five tabs)
  *   C  in public/js/share-main.js appIntent() without `package=` → red: “Android offers the app”
+ *   F  in public/js/share-main.js appIntent() back to `intent://<host>/share#t=…;scheme=https` → red:
+ *      “Android offers the app” (data, scheme and the single #)
  *   D  in public/js/shares.js loadShares() without disabling the form → red: “the owner sees why
  *      inviting waits for mail”
  *   E  in public/js/share-main.js load() without the branch for 401/410 → red: “after revoking the
@@ -91,20 +93,20 @@ test('read-only shares in the browser', { concurrency: 1, timeout: 300_000 }, as
     await until(visible('share-app'), 'app hand-over');
     const href = await b.evaluate(`document.getElementById('share-app-link').getAttribute('href')`);
     const [data, intent] = href.split('#Intent;');
-    assert.equal(data, `intent://127.0.0.1:${port}/share#t=${TOKEN_ANDROID}&fp=YWJj%2B%2Fw%3D`);
+    assert.equal(data, `intent://share/127.0.0.1:${port}?t=${TOKEN_ANDROID}&fp=YWJj%2B%2Fw%3D`);
     const fields = Object.fromEntries(
       intent
         .replace(/;end$/, '')
         .split(';')
         .map(x => x.split(/=(.*)/s).slice(0, 2)),
     );
-    assert.equal(fields.scheme, 'https');
+    assert.equal(fields.scheme, 'brickinventory', 'an https intent would need a filter for every host');
     assert.equal(fields.package, 'ch.brickinventoryapp');
     assert.equal(
       decodeURIComponent(fields['S.browser_fallback_url']),
       `http://127.0.0.1:${port}/share#t=${TOKEN_ANDROID}&fp=YWJj%2B%2Fw%3D&web=1`,
     );
-    assert.ok(!href.slice(href.indexOf('#Intent;') + 1).includes('#'), 'a # after #Intent; breaks Intent.parseUri');
+    assert.equal(href.split('#').length, 2, 'one # only: Intent.parseUri takes the last one as the start of the extras');
     await go(`/share#t=${TOKEN_ANDROID}&web=1`);
     await until(visible('share-request'), 'landing after the fallback');
     assert.equal(await b.evaluate(visible('share-app')), false, 'the fallback offers the app again');

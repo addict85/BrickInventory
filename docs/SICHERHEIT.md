@@ -758,7 +758,11 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   Seite ohne Bedienelemente der App, ohne Inline-Skript (CSP und Trusted Types wie die App),
   mit `Referrer-Policy: no-referrer`; der Token verlässt die Adresszeile beim Laden.
 - **App**: `Authorization: Share <guest_token>`; die Übergabe aus dem Browser nennt das Paket der
-  App fest (`intent://…;package=ch.brickinventoryapp`), damit keine andere App den Link bekommt.
+  App fest (`intent://share/<host>?t=…#Intent;scheme=brickinventory;package=ch.brickinventoryapp`),
+  damit keine andere App den Link bekommt. Eigenes Schema statt `https`: ein https-Filter müsste
+  jeden Host annehmen, und der App-Link geht an keinen Server, also darf der Token dort in der
+  Query stehen. Die App prüft Host (ohne userinfo), Port und Token-Form und spricht nur `https`;
+  mit `fp` pinnt sie die Wurzel wie bei der QR-Kopplung, sonst gilt das Systemvertrauen.
 - **Ohne Mailserver keine Freigabe**: Der Code hätte keinen zweiten Weg zum Gast.
 - Tests: `shares-db` (Ablauf, Drosseln, Ansichten, Isolation in der Datenbank, nur lesen),
   `shares-browser` (Gastseite, Übergabe an die App, Besitzerseite).

@@ -69,14 +69,16 @@ function message(id, text) {
 }
 
 /**
- * Hand-over to the app on Android: an intent with the app's package carries the share URL; without the
- * app the browser returns to this page with `web=1` and stays here (docs/sharing.md).
+ * Hand-over to the app on Android: the app's own scheme with a fixed package, so only the real app gets
+ * it and no https filter is needed; a brickinventory:// link reaches no server, so the token may sit in
+ * its query. Without the app the browser returns to this page with `web=1` (docs/sharing.md).
  */
 function appIntent() {
-  const fragment = `t=${state.token}${state.fp ? `&fp=${encodeURIComponent(state.fp)}` : ''}`;
-  const fallback = `${location.origin}/share#${fragment}&web=1`;
+  const fp = state.fp ? `&fp=${encodeURIComponent(state.fp)}` : '';
+  const token = encodeURIComponent(state.token ?? '');
+  const fallback = `${location.origin}/share#t=${token}${fp}&web=1`;
   return (
-    `intent://${location.host}/share#${fragment}#Intent;scheme=https;package=${APP_PACKAGE};` +
+    `intent://share/${location.host}?t=${token}${fp}#Intent;scheme=brickinventory;package=${APP_PACKAGE};` +
     `S.browser_fallback_url=${encodeURIComponent(fallback)};end`
   );
 }

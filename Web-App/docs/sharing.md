@@ -77,22 +77,24 @@ Auf Android bietet die Gastseite vor dem Code-Schritt „In der App öffnen“ a
 Verweis (Paket der Release-App `ch.brickinventoryapp`):
 
 ```
-intent://<host[:port]>/share#t=<token>[&fp=<fp>]#Intent;scheme=https;package=ch.brickinventoryapp;S.browser_fallback_url=<encodeURIComponent(https://<host[:port]>/share#t=<token>[&fp=<fp>]&web=1)>;end
+intent://share/<host[:port]>?t=<token>[&fp=<fp>]#Intent;scheme=brickinventory;package=ch.brickinventoryapp;S.browser_fallback_url=<encodeURIComponent(https://<host[:port]>/share#t=<token>[&fp=<fp>]&web=1)>;end
 ```
 
 - Android baut daraus ein `ACTION_VIEW` mit den Daten
-  `https://<host[:port]>/share#t=<token>[&fp=<fp>]` und dem festen Paket; nur die echte App kann es
-  empfangen. Das Ende des Datenteils erkennt `Intent.parseUri` am letzten `#`, deshalb ist die
-  Rückfall-Adresse vollständig prozentkodiert (kein `#` nach `#Intent;`).
+  `brickinventory://share/<host[:port]>?t=<token>[&fp=<fp>]` und dem festen Paket; nur die echte
+  App kann es empfangen. Es nimmt der bestehende Link-Filter der App (`LinkEntryPoint`, Host
+  `share`); einen https-Filter gibt es nicht, er müsste jeden Host annehmen.
+- Der Token steht nur im App-Link in der Query: ein `brickinventory://`-Link geht an keinen
+  Server. Mail-Link und Rückfall-Adresse behalten das Fragment. Der Verweis hat genau ein `#`;
+  `Intent.parseUri` sucht die Extras ab dem letzten, deshalb ist die Rückfall-Adresse
+  vollständig prozentkodiert.
 - Ist die App nicht installiert, öffnet Chrome `S.browser_fallback_url`; `web=1` sagt der Seite,
   die App nicht erneut anzubieten. Der Gast bleibt in der Web-Ansicht.
-- Die App braucht dafür einen Intent-Filter `ACTION_VIEW`, Kategorien `DEFAULT` und `BROWSABLE`,
-  `scheme="https"`, `host="*"`, `pathPrefix="/share"`, ohne `autoVerify` (der Host ist bei jeder
-  Installation ein anderer; ab Android 12 öffnen unverifizierte Web-Links ohnehin im Browser,
-  nur der Verweis mit Paket erreicht die App).
-- In der App: Token und `fp` aus dem Fragment lesen, Server = Schema, Host und Port der Daten-URL.
-  Dann `POST /api/v2/share/open` mit `client: "app"`, Code-Eingabe, `POST /api/v2/share/confirm`
-  mit `client: "app"`; den `guest_token` verschlüsselt ablegen (wie den Anmelde-Token), Daten nur im
-  Speicher halten. 401/410 entfernen die Freigabe in der App mit Hinweis.
+- In der App (`feature-share`, siehe `Android-App/docs/APP-LINKS.md`): `AppLink.Share` prüft
+  Host (nur Name oder IP, optional Port, kein userinfo) und Token-Form; der Server ist immer
+  `https://<host[:port]>`. Dann `POST /api/v2/share/open` mit `client: "app"`, Code-Eingabe,
+  `POST /api/v2/share/confirm` mit `client: "app"`; den `guest_token` verschlüsselt ablegen,
+  getrennt vom Anmelde-Token, Daten nur im Speicher halten. Mit `fp` pinnt die App die Wurzel
+  (Regeln der QR-Kopplung), ohne `fp` gilt das Systemvertrauen.
 
 Eine Debug-App (`ch.brickinventoryapp.debug`) bekommt die Übergabe nicht; sie öffnet Links von Hand.
