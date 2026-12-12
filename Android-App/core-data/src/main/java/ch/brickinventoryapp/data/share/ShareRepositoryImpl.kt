@@ -28,10 +28,9 @@ import ch.brickinventoryapp.network.data.api.ErrorBody
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
@@ -63,11 +62,16 @@ internal class ShareRepositoryImpl @Inject constructor(
         override fun sizeOf(key: String, value: ByteArray) = value.size
     }
 
-    override val shares: StateFlow<List<ReceivedShare>> =
-        store.all.map { list -> list.orEmpty().map(::received) }.stateIn(scope, SharingStarted.Eagerly, emptyList())
+    // Set in the same call that writes the store: a screen opened right after confirm() or remove() must see it.
+    private val listed = MutableStateFlow<List<ReceivedShare>>(emptyList())
+    override val shares: StateFlow<List<ReceivedShare>> = listed.asStateFlow()
 
     init {
-        scope.launch { catchUnlessCancelled { store.load() } }
+        scope.launch { catchUnlessCancelled { store.load() }.onSuccess { publish() } }
+    }
+
+    private fun publish() {
+        listed.value = store.all.value.orEmpty().map(::received)
     }
 
     override suspend fun find(host: String, token: String): String? = withContext(io) {
@@ -92,6 +96,7 @@ internal class ShareRepositoryImpl @Inject constructor(
             val fresh = GuestRecord(id, host, fingerprint, link, confirmed.guestToken, "", emptyList(), false, "")
             val record = labelled(fresh, confirmed.share)
             store.put(record)
+            publish()
             ShareResult.Ok(received(record))
         }
     }
@@ -101,6 +106,7 @@ internal class ShareRepositoryImpl @Inject constructor(
             is ShareResult.Ok -> withContext(io) {
                 val updated = labelled(record, r.value.share)
                 store.put(updated)
+                publish()
                 ShareResult.Ok(received(updated))
             }
             else -> r.failure()
@@ -176,7 +182,10 @@ internal class ShareRepositoryImpl @Inject constructor(
         val record = withContext(io) { catchUnlessCancelled { store.find(id) }.getOrNull() } ?: return@withContext
         // The server ends the guest session if it can; the credential goes either way.
         catchUnlessCancelled { clients.server(record.host, record.fingerprint).api.logoutShare(auth(record)) }
-        withContext(io) { store.delete(id) }
+        withContext(io) {
+            store.delete(id)
+            publish()
+        }
         images.snapshot().keys.filter { it.startsWith("$id|") }.forEach(images::remove)
     }
 

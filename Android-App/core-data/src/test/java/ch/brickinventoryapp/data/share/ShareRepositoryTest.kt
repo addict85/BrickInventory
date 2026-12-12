@@ -54,6 +54,8 @@ import javax.net.ssl.X509ExtendedTrustManager
  *      in a cached response)
  *   F  causes() following only getCause(), not the suppressed failures → red „a refused pin stays a certificate
  *      problem when another address …“ (Network: the refused 127.0.0.2 is thrown, the pin refusal suppressed)
+ *   G  shares as store.all.map { … }.stateIn(scope) → red „a revoked share ends …“ in CI on 0c09d319 (the list
+ *      still held the share right after remove(); the mapping ran later on the IO scope)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
