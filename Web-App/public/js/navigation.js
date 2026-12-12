@@ -181,6 +181,7 @@ const VIEWS = new Set([
   'alerts',
   'locations',
   'household',
+  'shares',
   'data',
   'trash',
   'comparison',

@@ -82,6 +82,7 @@ import './finance-metrics.js';
 import './settings.js';
 import './accesses.js';
 import './household.js';
+import './shares.js';
 import './alerts.js';
 import './storage-locations.js';
 import './minifigs.js';

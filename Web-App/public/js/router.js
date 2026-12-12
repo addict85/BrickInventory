@@ -32,6 +32,7 @@ export const PATHS = {
   locations: 'lagerorte',
   // biome-ignore lint/plugin/german-names: page addresses users have bookmarked
   household: 'haushalt',
+  shares: 'freigaben',
   data: 'daten',
   trash: 'papierkorb',
   comparison: 'vergleich',
@@ -47,6 +48,7 @@ const VIEWS = new Set([
   'alerts',
   'locations',
   'household',
+  'shares',
   'data',
   'trash',
   'comparison',
