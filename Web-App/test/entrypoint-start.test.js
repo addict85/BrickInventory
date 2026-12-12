@@ -77,7 +77,11 @@ test('the startup says what it does', () => {
   // The damage was not the waiting time but the silence: one cannot tell working from hanging.
   const { status, lines } = runPermissions();
   assert.equal(status, 0, lines.join('\n'));
-  assert.match(lines[0], /^\[data-permissions\]/, `the start begins with work instead of a message:\n${lines.join('\n')}`);
+  assert.match(
+    lines[0],
+    /^\[data-permissions\]/,
+    `the start begins with work instead of a message:\n${lines.join('\n')}`,
+  );
   assert.ok(lines.filter(z => z.startsWith('[data-permissions]')).length >= 2, 'the start says too little');
   assert.match(lines.at(-1), /^\[data-permissions\] fertig/, 'the end of the start is not announced');
 });
