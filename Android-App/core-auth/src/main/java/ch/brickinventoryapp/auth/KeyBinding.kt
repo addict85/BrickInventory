@@ -5,7 +5,6 @@ import ch.brickinventoryapp.model.step.StepBinding
 import ch.brickinventoryapp.model.step.StepResponse
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Base64
 
@@ -23,7 +22,7 @@ public interface AttestableKey {
 public class KeyBinding(
     private val binding: StepBinding,
     private val key: AttestableKey,
-    private val keystore: CoroutineDispatcher = Dispatchers.Default,
+    private val keystore: CoroutineDispatcher,
 ) {
     public sealed interface Verdict {
         public data object Bound : Verdict

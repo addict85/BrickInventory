@@ -13,7 +13,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -22,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.getSystemService
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.theme.Spacing
@@ -47,7 +47,7 @@ public fun AppLockScreen(unlockOn: () -> Unit) {
 /** The choice in settings; without a screen lock only turning it off. */
 @Composable
 public fun AppLockChoice(lock: AppLock) {
-    val minutes by lock.minutes.collectAsState()
+    val minutes by lock.minutes.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val possible = remember(context) { context.getSystemService<KeyguardManager>()?.isDeviceSecure == true }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {

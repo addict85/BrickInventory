@@ -172,6 +172,27 @@ brickinventory:
     # Hilt modules only provide and bind; what decides or launches lives where a test can call it.
     active: true
     excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
+  InjectedDispatchers:
+    # Dispatchers come injected so a test's scheduler sees the work; CoroutinesModule names the pools once.
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**', '**/CoroutinesModule.kt']
+  LifecycleCollect:
+    # collectAsState keeps collecting in the background; the lifecycle variant stops at onStop.
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
+  MutableStateExposed:
+    # A mutable flow stays with its owner; collaborators of one page get PageState.
+    active: true
+    excludes: ['**/test/**', '**/testFixtures/**', '**/androidTest/**']
+    allowed:
+      # The lock receiver shuts it and the Room factory waits on it, both inside core-offline; tests flip it.
+      - 'StockGate.open'
+      # Session sets it on a fresh sign-in, in the same module; everyone else reads isDue.
+      - 'KeyBindingDue.due'
+  NavControllerInGraph:
+    # Only an area's *Graph.kt navigates; screens take callbacks (no Navigator wrapper needed while this holds).
+    active: true
+    includes: ['**/feature-*/src/main/**']
   ServiceLocal:
     # CompositionLocals for theme, layout and platform only; a service is a parameter or a ViewModel.
     active: true

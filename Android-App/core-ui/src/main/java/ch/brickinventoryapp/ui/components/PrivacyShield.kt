@@ -8,11 +8,11 @@ import android.view.Window
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.util.LocalSdkLevel
@@ -42,7 +42,7 @@ public fun PrivacyShield(coverage: Boolean = true) {
  */
 @Composable
 public fun AppOverviewProtection(lock: AppLock) {
-    val minutes by lock.minutes.collectAsState()
+    val minutes by lock.minutes.collectAsStateWithLifecycle()
     if (minutes <= 0) return
     if (LocalSdkLevel.current < Build.VERSION_CODES.TIRAMISU) {
         PrivacyShield(coverage = false)

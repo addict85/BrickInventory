@@ -8,7 +8,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,6 +20,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ch.brickinventoryapp.auth.StepGuard
 import ch.brickinventoryapp.auth.WithoutLock
 import ch.brickinventoryapp.auth.forTarget
@@ -37,7 +37,7 @@ public val NoConfirmation: StepGuard = StepGuard { _, _ -> }
 /** The follow-up question for [WithoutLock]; tapping away cancels it, an overlapping tap doesn't count. */
 @Composable
 public fun WithoutLockWarning(withoutLock: WithoutLock) {
-    val w = withoutLock.waiting.collectAsState().value ?: return
+    val w = withoutLock.waiting.collectAsStateWithLifecycle().value ?: return
     val title = stringResource(R.string.step_without_lock_title)
     AlertDialog(
         containerColor = windowSurface(),

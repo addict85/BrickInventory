@@ -25,6 +25,11 @@ import org.junit.Test
  *   RunCatchingSuspend without the suspend modifier check → "outside a coroutine"; without the builder lambdas → "in a launch".
  *   LogicInModule without the annotation check → "a plain object"; without KtTryExpression → "a try in a provider";
  *   without the coroutine calls → "a launch in the companion".
+ *   InjectedDispatchers comparing the whole receiver with "Dispatchers" → "Main.immediate once".
+ *   LifecycleCollect matching collectAsState* → "the lifecycle variant".
+ *   MutableStateExposed without the private check → "a private backing flow"; without visitParameter →
+ *   "a constructor property"; ignoring `allowed` → "a named exception"; locals not skipped → "a local in a flow".
+ *   NavControllerInGraph without the file check → "the graph navigates".
  */
 class StructureRulesTest {
 
@@ -119,12 +124,59 @@ class StructureRulesTest {
         )
     }
 
+    @Test
+    fun `InjectedDispatchers finds named dispatchers`() {
+        table(InjectedDispatchers(config("InjectedDispatchers" to emptyMap())),
+            "an injected one" to ("class W(private val io: CoroutineDispatcher) { suspend fun f() = withContext(io) { 1 } }" to 0),
+            "a named IO" to ("class W { fun f(s: S) = s.launch(Dispatchers.IO) { } }" to 1),
+            "a default parameter" to ("class K(private val d: CoroutineDispatcher = Dispatchers.Default)" to 1),
+            "Main.immediate once" to ("val m = kotlinx.coroutines.Dispatchers.Main.immediate" to 1),
+        )
+    }
+
+    @Test
+    fun `LifecycleCollect wants the lifecycle-aware collection`() {
+        table(LifecycleCollect(config("LifecycleCollect" to emptyMap())),
+            "plain collectAsState" to ("@Composable fun S(f: StateFlow<Int>) { val v by f.collectAsState() }" to 1),
+            "with an initial value" to ("@Composable fun S(f: Flow<Int>) { val v by f.collectAsState(initial = 0) }" to 1),
+            "the lifecycle variant" to ("@Composable fun S(f: StateFlow<Int>) { val v by f.collectAsStateWithLifecycle() }" to 0),
+        )
+    }
+
+    @Test
+    fun `MutableStateExposed keeps mutable flows private`() {
+        table(MutableStateExposed(config("MutableStateExposed" to mapOf("allowed" to listOf("StockGate.open")))),
+            "a private backing flow" to ("class V { private val _s = MutableStateFlow(0); val s: StateFlow<Int> = _s }" to 0),
+            "an exposed one" to ("class V { val s = MutableStateFlow(0) }" to 1),
+            "a typed shared flow" to ("class V { internal val e: MutableSharedFlow<Int> = MutableSharedFlow() }" to 1),
+            "a constructor property" to ("internal class Page(val state: MutableStateFlow<Ui>, val scope: CoroutineScope)" to 1),
+            "a plain constructor parameter" to ("class Page(state: MutableStateFlow<Ui>)" to 0),
+            "a named exception" to ("class StockGate { internal val open = MutableStateFlow(true) }" to 0),
+            "a local in a flow" to ("class V { fun f() = channelFlow { val loads = MutableStateFlow(0) } }" to 0),
+        )
+    }
+
+    @Test
+    fun `NavControllerInGraph lets only the graph navigate`() {
+        val navigate = "@Composable fun S(navController: NavHostController) { navController.navigate(Detail) }"
+        table(NavControllerInGraph(config("NavControllerInGraph" to emptyMap())),
+            "a screen with the controller" to (navigate to 2),
+            "a screen with a callback" to ("@Composable fun S(onOpen: (String) -> Unit) { onOpen(\"75192-1\") }" to 0),
+        )
+        tableIn("CollectionGraph.kt", NavControllerInGraph(config("NavControllerInGraph" to emptyMap())),
+            "the graph navigates" to (navigate to 0),
+        )
+    }
+
     /** Each row: name → (code, number of findings). */
-    private fun table(rule: Rule, vararg rows: Pair<String, Pair<String, Int>>) {
+    private fun table(rule: Rule, vararg rows: Pair<String, Pair<String, Int>>) = tableIn("Probe.kt", rule, *rows)
+
+    /** As [table], with the probe in a file named [file]. */
+    private fun tableIn(file: String, rule: Rule, vararg rows: Pair<String, Pair<String, Int>>) {
         val wrong = rows.mapNotNull { (name, row) ->
             val (code, expected) = row
             rule.clearFindings()
-            rule.visitFile(psi.createFile("Probe.kt", code))
+            rule.visitFile(psi.createFile(file, code))
             val found = rule.findings.map { it.message }
             if (found.size == expected) null else "$name: expected $expected, found $found"
         }

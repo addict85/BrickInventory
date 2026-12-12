@@ -9,6 +9,8 @@ import ch.brickinventoryapp.app.AppLockStore
 import ch.brickinventoryapp.app.devicesStarts
 import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.auth.DevicesStepProtection
+import ch.brickinventoryapp.model.coroutines.BrickDispatchers
+import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.step.StepBinding
 import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.resources.R
@@ -18,6 +20,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.components.ActivityComponent
 import dagger.hilt.android.qualifiers.ActivityContext
 import dagger.hilt.android.scopes.ActivityScoped
+import kotlinx.coroutines.CoroutineDispatcher
 
 /**
  * App lock and step guard per activity, as Hilt builds them: the lock's state lives in its
@@ -40,11 +43,17 @@ internal object ActivityModule {
     /** Toasts in the app language: below Android 13 the activity carries the system's. */
     @Provides
     @ActivityScoped
-    fun stepGuard(activity: Activity, binding: StepBinding, appLanguage: LocalizedLanguage): DevicesStepProtection {
+    fun stepGuard(
+        activity: Activity,
+        binding: StepBinding,
+        appLanguage: LocalizedLanguage,
+        @Dispatcher(BrickDispatchers.Default) compute: CoroutineDispatcher,
+    ): DevicesStepProtection {
         fun text(id: Int) = appLanguage.localizedContext(activity).getString(id)
         fun toast(text: String) = Toast.makeText(activity, text, Toast.LENGTH_LONG).show()
         return DevicesStepProtection(
             activity as FragmentActivity,
+            compute,
             noKey = { toast(text(R.string.step_no_key)) },
             binding = binding,
             // The server's sentence says what to do (sign in again, set up a screen lock).

@@ -34,7 +34,6 @@ import ch.brickinventoryapp.services.alarm.PriceAlarmWorker
 import ch.brickinventoryapp.session.SessionRepository
 import ch.brickinventoryapp.state.ui.OutboxNotifier
 import dagger.hilt.android.HiltAndroidApp
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.File
@@ -83,7 +82,7 @@ class BrickInventoryApp : Application(), Configuration.Provider {
         super.onCreate()
         // In the render process (ui/pdf/PdfRenderService) there are neither files nor an account.
         if (Process.isIsolated()) return
-        areas.application.launch(Dispatchers.IO) {
+        areas.application.launch(areas.io) {
             catchUnlessCancelled { crashes.takeExitReasons(getSystemService(ActivityManager::class.java), packageName) }
         }
         // Session and outbox start with the first MainActivity and then live as long
