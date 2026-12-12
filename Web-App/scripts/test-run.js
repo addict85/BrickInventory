@@ -18,14 +18,16 @@ const args = process.argv.slice(2);
 const serial = args.includes('--serial');
 const coverage = args.includes('--coverage');
 const unit = args.includes('--unit');
-/** `--shard i/n`, `--summary <file>`, `--aggregate <dir>` take a value; everything else is a test file. */
+/** `--shard i/n`, `--summary <file>`, `--aggregate <dir>`, `--durations <file>` take a value; everything else
+ * is a test file or folder. */
 const option = (/** @type {string} */ name) => {
   const i = args.indexOf(name);
   return i >= 0 ? args[i + 1] : undefined;
 };
 const shard = parseShard(option('--shard'));
 const summaryFile = option('--summary');
-const valued = new Set(['--shard', '--summary', '--aggregate']);
+const durationsFile = option('--durations');
+const valued = new Set(['--shard', '--summary', '--aggregate', '--durations']);
 const selection = args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1] ?? ''));
 const COVERAGE = path.join(ROOT, 'coverage');
 
@@ -43,6 +45,22 @@ const id = s => `"${s.replace(/"/g, '""')}"`;
 function deadlineAtLast(/** @type {number} */ reason) {
   const last = (os.loadavg()[0] ?? 0) / os.availableParallelism();
   return Math.round(reason * Math.min(4, Math.max(1, last)));
+}
+
+/** Seconds per file of this run (scripts/test-durations-reporter.js), keyed like scripts/test-durations.json. */
+/** @type {Record<string, number>} */
+const measured = {};
+
+/** @param {string} file the reporter's output; removed afterwards */
+function noteDurations(file) {
+  try {
+    const seconds = JSON.parse(fs.readFileSync(file, 'utf8'));
+    for (const [f, sec] of Object.entries(seconds)) measured[posix(f)] = Math.round(Number(sec) * 10) / 10;
+  } catch {
+    // no report (the run ended before the reporter wrote): nothing measured
+  } finally {
+    fs.rmSync(file, { force: true });
+  }
 }
 
 /**
@@ -63,6 +81,7 @@ function run(files, n, env, deadline = 60_000) {
     ...(env.TEST_DB_TEMPLATE ? ['--require', path.join(ROOT, 'test', 'helpers', 'own-db.js')] : []),
   ];
   const report = path.join(os.tmpdir(), `test-run-${process.pid}-${Date.now()}.tap`);
+  const timing = `${report}.json`;
   const reporter = process.stdout.isTTY ? 'spec' : 'tap';
   return new Promise(finished => {
     const p = spawn(
@@ -76,6 +95,8 @@ function run(files, n, env, deadline = 60_000) {
         '--test-reporter-destination=stdout',
         '--test-reporter=tap',
         `--test-reporter-destination=${report}`,
+        `--test-reporter=${path.join(__dirname, 'test-durations-reporter.js')}`,
+        `--test-reporter-destination=${timing}`,
         ...files,
       ],
       // The file as a whole may take longer than a test, but not forever.
@@ -88,6 +109,7 @@ function run(files, n, env, deadline = 60_000) {
     p.on('exit', code => {
       const tap = fs.existsSync(report) ? fs.readFileSync(report, 'utf8') : '';
       fs.rmSync(report, { force: true });
+      noteDurations(timing);
       finished({ code: code ?? 1, ...deadlineError(tap, files) });
     });
   });
@@ -241,19 +263,76 @@ function parseShard(text) {
   return { index, count };
 }
 
+/** Measured seconds per test file (`--durations` of a full run, merged by `--aggregate` in the CI). */
+const DURATIONS = path.join(ROOT, 'scripts', 'test-durations.json');
+
+/** @param {string} f @returns {string} the path relative to ROOT with forward slashes */
+const posix = f => path.relative(ROOT, path.resolve(ROOT, f)).split(path.sep).join('/');
+
+/** @returns {Record<string, number>} */
+function readDurations(file = DURATIONS) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return {};
+  }
+}
+
 /**
- * The files of shard `index` of `count`: ordered by the hash of their path, then dealt out in turn,
- * so every shard gets its share of slow browser files and the split does not follow the alphabet.
- * @param {string[]} list @param {{ index: number, count: number }} s
+ * The files of shard `index` of `count`, so that every shard takes about as long: the longest file
+ * first to the shard with the least work so far, its cost divided by how many such files run at once.
+ * A file without a measurement costs the median of its kind. The order depends only on the list and
+ * the durations, so every shard computes the same split on its own.
+ * @param {{ files: string[], parallel: number }[]} kinds @param {{ index: number, count: number }} s
+ * @param {Record<string, number>} durations
  */
-function shardFiles(list, s) {
-  const crypto = require('node:crypto');
-  const hash = (/** @type {string} */ f) =>
-    crypto
-      .createHash('sha256')
-      .update(path.relative(ROOT, path.resolve(ROOT, f)).split(path.sep).join('/'))
-      .digest('hex');
-  return [...list].sort((a, b) => hash(a).localeCompare(hash(b))).filter((_, i) => i % s.count === s.index - 1);
+function shardFiles(kinds, s, durations = readDurations()) {
+  const load = Array.from({ length: s.count }, () => 0);
+  /** @type {string[][]} */
+  const out = Array.from({ length: s.count }, () => []);
+  for (const { files, parallel } of kinds) {
+    const known = files
+      .map(f => durations[posix(f)])
+      .filter(d => typeof d === 'number')
+      .sort((a, b) => a - b);
+    const fallback = known[Math.floor(known.length / 2)] ?? 1;
+    const cost = (/** @type {string} */ f) => (durations[posix(f)] ?? fallback) / Math.max(1, parallel);
+    const order = [...files].sort((a, b) => cost(b) - cost(a) || posix(a).localeCompare(posix(b)));
+    for (const f of order) {
+      const i = load.indexOf(Math.min(...load));
+      load[i] = (load[i] ?? 0) + cost(f);
+      out[i]?.push(f);
+    }
+  }
+  return out[s.index - 1] ?? [];
+}
+
+/** Every test file in the folders under test/, sorted. */
+function allTestFiles() {
+  return fs
+    .readdirSync(path.join(ROOT, 'test'), { recursive: true, encoding: 'utf8' })
+    .filter(f => f.endsWith('.test.js'))
+    .map(f => path.join('test', f))
+    .sort((a, b) => posix(a).localeCompare(posix(b)));
+}
+
+/**
+ * A selection as given on the command line: a directory stands for its test files, and a file that
+ * is not there is looked up by its name, so `test/<file>` keeps working after a file moved into a
+ * folder. A name found nowhere or twice is an error, not an empty run.
+ * @param {string[]} given @param {string[]} all
+ */
+function resolveSelection(given, all) {
+  return given.flatMap(g => {
+    const rel = posix(g);
+    const inside = all.filter(f => posix(f).startsWith(`${rel.replace(/\/$/, '')}/`));
+    if (inside.length) return inside;
+    if (fs.existsSync(path.resolve(ROOT, g))) return [g];
+    const named = all.filter(f => path.basename(f) === path.basename(g));
+    if (named.length !== 1)
+      throw new Error(`${g}: ${named.length ? `ambiguous (${named.map(posix).join(', ')})` : 'no such test file'}`);
+    return named;
+  });
 }
 
 /**
@@ -280,6 +359,10 @@ function aggregate(dir) {
     `longest shard ${Math.max(0, ...parts.map(p => p.seconds))} s; skipped: ${sum('skippedBrowser')} browser files ` +
     `without Chrome (CHROME_BIN, SKIP_BROWSER=1), ${sum('skippedCaddy')} Caddy files without Caddy (CADDY_BIN, REQUIRE_CADDY=1)`;
   console.log(line);
+  console.log(`[test-run] seconds per shard: ${parts.map(p => `${p.shard.index}: ${p.seconds}`).join(', ')}`);
+  const target = path.join(dir, 'test-durations.json');
+  // The checked-in numbers with this run's over them: a file to replace scripts/test-durations.json with.
+  writeDurations(target, Object.assign(readDurations(), ...parts.map(p => p.durations ?? {})));
   const trailing = parts.flatMap(p => p.trailing ?? []);
   if (trailing.length) console.log(`[test-run] WARNING: green only in the rerun: ${trailing.join(', ')}`);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n${line}\n`);
@@ -331,13 +414,7 @@ function skipped(browser, all, source) {
  * @param {(f: string) => string} source
  */
 function chooseFiles(source) {
-  const all = selection.length
-    ? selection
-    : fs
-        .readdirSync(path.join(ROOT, 'test'))
-        .filter(f => f.endsWith('.test.js'))
-        .sort()
-        .map(f => path.join('test', f));
+  const all = selection.length ? resolveSelection(selection, allTestFiles()) : allTestFiles();
   // Browser files each have their own database, port and Chrome profile; they run
   // separately, because several Chrome per core miss the deadlines (TEST_PARALLEL_BROWSER).
   // Files with `@serial` share something outside their database (data/) and run alone.
@@ -351,10 +428,16 @@ function chooseFiles(source) {
       source(f),
     );
   const chosen = unit ? all.filter(f => !isBrowser(f) && !isSerial(f) && !needsDb(f)) : all;
-  // Each kind is dealt out on its own: browser and @serial files run one after another in a shard.
+  // Each kind runs on its own in a shard (parallel files, then @serial and browser files one or a few at a time).
+  const parallel = (/** @type {string} */ f) => !isBrowser(f) && !isSerial(f);
   const files = shard
-    ? [isBrowser, isSerial, (/** @type {string} */ f) => !isBrowser(f) && !isSerial(f)].flatMap(kind =>
-        shardFiles(chosen.filter(kind), shard),
+    ? shardFiles(
+        [
+          { files: chosen.filter(parallel), parallel: Number(process.env.TEST_PARALLEL) || 4 },
+          { files: chosen.filter(isSerial), parallel: 1 },
+          { files: chosen.filter(isBrowser), parallel: Number(process.env.TEST_PARALLEL_BROWSER) || 1 },
+        ],
+        shard,
       )
     : chosen;
   return { files, isBrowser, isSerial };
@@ -465,17 +548,17 @@ async function main() {
   }
   reportFollowUp();
   if (coverage) await reportsCoverage();
-  if (summaryFile)
-    writeSummary(summaryFile, {
-      shard,
-      files: files.length,
-      serial: single.length,
-      browser: browser.length,
-      seconds: Math.round((Date.now() - start) / 1000),
-      ...skipped(browser, files, source),
-      code,
-      trailing,
-    });
+  writeResults({
+    shard,
+    files: files.length,
+    serial: single.length,
+    browser: browser.length,
+    seconds: Math.round((Date.now() - start) / 1000),
+    ...skipped(browser, files, source),
+    code,
+    trailing,
+    durations: measured,
+  });
   console.log(
     `[test-run] ${remaining.length} files ${n} in parallel, ${single.length} @serial, ` +
       `${browser.length} browser ${nb} at a time${shard ? `, shard ${shard.index}/${shard.count}` : ''}, ` +
@@ -541,9 +624,27 @@ async function dropOwned(admin, basis, role) {
   }
 }
 
-/** What a shard reports to the job that aggregates (--aggregate). @param {string} file @param {object} summary */
-function writeSummary(file, summary) {
-  fs.writeFileSync(file, `${JSON.stringify(summary)}\n`);
+/**
+ * The measured seconds over those already in the file; files that no longer exist drop out, so a
+ * moved or deleted test leaves no stale entry.
+ * @param {string} file @param {Record<string, number>} seconds
+ */
+function writeDurations(file, seconds) {
+  const exists = new Set(allTestFiles().map(posix));
+  const merged = { ...readDurations(file), ...seconds };
+  const kept = Object.keys(merged)
+    .filter(f => exists.has(f))
+    .sort()
+    .map(f => [f, merged[f]]);
+  fs.writeFileSync(file, `${JSON.stringify(Object.fromEntries(kept), null, 1)}\n`);
+  console.log(`[test-run] durations of ${Object.keys(seconds).length} files written to ${file}`);
+}
+
+/** What a shard reports to the job that aggregates (--summary), and the seconds per file (--durations).
+ * @param {object} summary */
+function writeResults(summary) {
+  if (summaryFile) fs.writeFileSync(summaryFile, `${JSON.stringify(summary)}\n`);
+  if (durationsFile) writeDurations(durationsFile, measured);
 }
 
 const together = option('--aggregate');
@@ -554,4 +655,4 @@ else if (require.main === module)
     process.exit(1);
   });
 
-module.exports = { cleanUp, shardFiles, parseShard, aggregate };
+module.exports = { cleanUp, shardFiles, parseShard, aggregate, resolveSelection };

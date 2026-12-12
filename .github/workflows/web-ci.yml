@@ -108,8 +108,9 @@ jobs:
       - name: Sicherheitsprüfung der Abhängigkeiten
         run: bash ../.github/scripts/npm-audit.sh
 
-  # The suite in four shards (scripts/test-run.js --shard, files dealt out by hash): one runner
-  # took 23–30 minutes. Each shard has its own database service and template.
+  # The suite in four shards (scripts/test-run.js --shard): one runner took 23–30 minutes. Files are
+  # dealt out by their measured seconds (scripts/test-durations.json), so the shards end together.
+  # Each shard has its own database service and template.
   test-shard:
     name: tests ${{ matrix.shard }}/4
     needs: changes
@@ -206,6 +207,15 @@ jobs:
         run: node scripts/test-run.js --aggregate shards
       - name: Abdeckung
         run: node scripts/coverage.js merge shards && node scripts/coverage.js check
+      # This run's seconds per file over the checked-in ones: replaces scripts/test-durations.json when
+      # the shards drift apart (the closing line names the seconds per shard).
+      - name: Laufzeiten je Datei
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: test-durations
+          path: Web-App/shards/test-durations.json
+          if-no-files-found: ignore
       - name: Abdeckungsbericht
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

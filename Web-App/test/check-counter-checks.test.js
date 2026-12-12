@@ -6,6 +6,9 @@
  *   A  matches() always true → red: “a quote that names no test is reported”
  *   B  the `x.test.js` of the item ignored (always the own file) → red: “a quote may point into another file”
  *   C  the ellipsis branch of matches() removed → red: “a start, a middle part and an assertion message pass”
+ *   D  (12.12.2026) the lookup by name dropped (the item's file read beside the own one) → red: “a quote may
+ *      point into a file in another folder”
+ *   E  (12.12.2026) the check for a name taken twice removed → red: “a test file name stands once in the tree”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -17,7 +20,10 @@ const { staleQuotes } = require('../scripts/check-counter-checks.js');
 /** @param {Record<string, string>} files */
 function folder(files) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'counter-checks-'));
-  for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), text);
+  for (const [name, text] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
+    fs.writeFileSync(path.join(dir, name), text);
+  }
   return dir;
 }
 
@@ -44,4 +50,19 @@ test('a quote may point into another file', () => {
     'b.test.js': body,
   });
   assert.deepEqual(staleQuotes(dir), []);
+});
+
+test('a quote may point into a file in another folder', () => {
+  const dir = folder({
+    'ops/a.test.js': `/**\n * Counter-checks:\n *   A  … → red in b.test.js “the latch opens again …”\n */\nconst x = 1;\n`,
+    'ui/b.test.js': body,
+  });
+  assert.deepEqual(staleQuotes(dir), []);
+});
+
+test('a test file name stands once in the tree', () => {
+  const dir = folder({ 'ops/b.test.js': body, 'ui/b.test.js': body });
+  assert.deepEqual(staleQuotes(dir), [
+    'ui/b.test.js: the name is taken by ops/b.test.js; a counter-check could not tell them apart',
+  ]);
 });
