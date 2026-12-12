@@ -1801,6 +1801,7 @@ window.I18N_DE = {
   'monitor.sub.megabytes': '{mb} MB',
   'monitor.sub.instruction_pending': '{set} · {n} ausstehend',
   'common.n_errors': '{shown} Fehler',
+  'common.n_errors_one': '{shown} Fehler',
   'common.n_sets': '{shown} Sets',
   'common.n_sets_one': '{shown} Set',
   'common.n_parts': '{shown} Teile',

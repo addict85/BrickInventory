@@ -304,9 +304,10 @@ async function switchTab(w, name) {
   await tick(50);
 }
 
-/** Open a view like a click on its entry in "Mehr" (vouchers, locations, …). */
+/** Open a view like a click on its entry in "Mehr" (vouchers, locations, …) or, for the account's views
+ * (profile, household, app), in the menu under the user name. */
 async function view(w, name) {
-  w.document.querySelector(`.more-item[data-arg="${name}"]`).click();
+  w.document.querySelector(`.more-item[data-arg="${name}"], #umenu-pop [data-arg="${name}"]`).click();
   await tick(50);
 }
 
