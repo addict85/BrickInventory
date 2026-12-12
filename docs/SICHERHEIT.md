@@ -867,9 +867,10 @@ L2-Massnahmen dort, wo Daten des Kontos liegen (sec17 B-N11):
   es keinen zweiten Menschen gibt. Wie sich das stärken lässt, steht im nächsten Abschnitt.
   Das Restrisiko steht unten („Updates der Android-App über Google Play“).
 - **Erstkontakt und neuer Serverschlüssel unter öffentlicher CA** (Prüfung
-  476e4a4, M1; Tiefprüfung A-S-5): Auf Android 11–15 nur mit abgetipptem
-  Fingerabdruck aus dem Browser am Rechner, ab Android 16 (CT im System) mit
-  einem bewussten Tipp. Caddy behält seinen
+  476e4a4, M1; Tiefprüfung A-S-5): Auf jeder Android-Version nur mit abgetipptem
+  Fingerabdruck aus dem Browser am Rechner — auch ab Android 16: Dass das System
+  Certificate Transparency auf dem eigenen TrustManager-Pfad der App durchsetzt, ist
+  nicht belegt (`CertificateUnresolved.transcriptNeeded`). Caddy behält seinen
   Schlüssel beim Erneuern (`reuse_private_keys`, UPGRADE.md#schluessel-behalten), damit
   die Frage selten und auffällig bleibt.
 - **Daten auf dem Gerät** (N1, N3): Adresse, Benutzername, Herkunft des Tokens,
