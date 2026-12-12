@@ -1504,6 +1504,15 @@
     </plurals>
     <string name="mgmt_part_loaded">%1$s / %2$s loaded</string>
     <string name="mgmt_part_images_all_cached">All images cached</string>
+    <string name="mgmt_part_image_pass">%1$s processed: %2$s loaded, %3$s previews made, %4$s already present</string>
+    <string name="mgmt_part_image_not_loaded">%1$s downloads failed</string>
+    <string name="mgmt_part_image_no_preview">%1$s previews failed</string>
+    <string name="mgmt_part_image_known_missing">%1$s known as missing</string>
+    <string name="mgmt_part_image_without_number">%1$s without set number</string>
+    <string name="mgmt_part_image_set_aside">%1$s set aside</string>
+    <string name="mgmt_part_image_without_entry">%1$s without catalogue entry</string>
+    <string name="mgmt_part_cloudflare_wait">Cloudflare block: waiting %1$s min (attempt %2$s)</string>
+    <string name="mgmt_part_cloudflare_tomorrow">Cloudflare block: paused until tomorrow</string>
     <plurals name="mgmt_part_all_mapped">
         <item quantity="one">%1$d mapped</item>
         <item quantity="other">All %1$d mapped</item>

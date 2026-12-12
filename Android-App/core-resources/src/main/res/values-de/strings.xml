@@ -1486,6 +1486,15 @@
     </plurals>
     <string name="mgmt_part_loaded">%1$s / %2$s geladen</string>
     <string name="mgmt_part_images_all_cached">Alle Bilder gespeichert</string>
+    <string name="mgmt_part_image_pass">%1$s bearbeitet: %2$s geladen, %3$s Vorschau erzeugt, %4$s bereits vorhanden</string>
+    <string name="mgmt_part_image_not_loaded">%1$s Download fehlgeschlagen</string>
+    <string name="mgmt_part_image_no_preview">%1$s Vorschau fehlgeschlagen</string>
+    <string name="mgmt_part_image_known_missing">%1$s als fehlend bekannt</string>
+    <string name="mgmt_part_image_without_number">%1$s ohne Setnummer</string>
+    <string name="mgmt_part_image_set_aside">%1$s zurückgelegt</string>
+    <string name="mgmt_part_image_without_entry">%1$s ohne Katalogeintrag</string>
+    <string name="mgmt_part_cloudflare_wait">Cloudflare-Sperre: %1$s min warten (Versuch %2$s)</string>
+    <string name="mgmt_part_cloudflare_tomorrow">Cloudflare-Sperre: bis morgen pausiert</string>
     <plurals name="mgmt_part_all_mapped">
         <item quantity="one">%1$d zugeordnet</item>
         <item quantity="other">Alle %1$d zugeordnet</item>
