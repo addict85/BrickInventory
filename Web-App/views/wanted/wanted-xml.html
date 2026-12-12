@@ -1,0 +1,32 @@
+<!-- Manual item detail modal (parts + minifigs) -->
+<!-- ══ BRICKLINK WANTED LIST: PREVIEW BEFORE THE IMPORT ══════════════════════ … -->
+<div class="ovl" id="wanted-xml-modal" role="dialog" aria-modal="true" aria-labelledby="wxml-tit">
+  <div class="modal max-1360">
+    <div class="mhd">
+      <div>
+        <h2 class="mtit" id="wxml-tit"><span data-wanted-icon="1"></span><span data-i18n="wanted.preview_title">Wanted-Liste prüfen</span></h2>
+        <div class="text-small space-top-2" id="wanted-xml-sub"></div>
+      </div>
+      <button class="btn bs btn-sm" data-click="closeWantedXml" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <!-- Import progress. The same two … -->
+    <div id="wanted-xml-progress" hidden>
+      <div class="prog-bar-wrap space-bottom-035" role="progressbar"
+           id="wanted-xml-bar-wrap" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
+           aria-label="Fortschritt des Imports" data-i18n="wanted.progress_label" data-i18n-attr="aria-label">
+        <div class="prog-bar" id="wanted-xml-bar"></div>
+      </div>
+      <div class="text-small" id="wanted-xml-progress-text"></div>
+    </div>
+    <div id="wanted-xml-report"></div>
+    <!-- padding-right instead of nothing: the table is 100% wide, and the … -->
+    <div id="wanted-xml-table"></div>
+    <div class="wanted-xml-options">
+      <label class="wanted-xml-rb">
+        <input type="checkbox" id="wanted-rb" /><span data-i18n="settings.wanted_rb">Offene über Rebrickable nachfragen</span>
+      </label>
+      <button class="btn bs" type="button" id="wanted-xml-new" data-click="rereadWantedXml" data-i18n="wanted.reload">↻ Neu einlesen</button>
+      <button class="btn bp" type="button" id="wanted-xml-write" data-click="writeWantedXml" data-i18n="settings.wanted_write" data-ico="ok">Jetzt in den Bestand übernehmen</button>
+    </div>
+  </div>
+</div>

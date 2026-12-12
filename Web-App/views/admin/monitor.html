@@ -1,0 +1,65 @@
+    <!-- MONITOR TAB -->
+    <div class="tab" id="tab-monitor">
+      <div class="ph row items-center spread flex-wrap gap-05">
+        <div><h1 class="ptitle" data-tab-title="monitor"><span class="ptitle-icon"></span><span data-i18n="monitor.title">Hinter­grund­arbeiten</span></h1>
+        <p class="ptitle-sub" data-i18n="page.sub.monitor">Was im Hintergrund läuft: Abgleiche, Preise und Bilder.</p></div>
+        <button class="btn bs btn-sm text-2" data-click="openLogViewer" data-i18n="monitor.logs_btn" data-ico="list">Protokoll anzeigen</button>
+      </div>
+      <!-- Hidden stubs so existing JS references don't break -->
+      <div hidden>
+        <button id="btn-job-trigger" data-writing></button>
+        <button id="btn-clr" data-writing></button>
+        <button id="btn-prices"></button>
+        <button id="btn-history-fill"></button>
+        <button id="btn-bl-debug"></button>
+        <button id="btn-reimport-all"></button>
+        <div id="job-dot"></div>
+        <span id="job-status-txt"></span>
+        <span id="job-status-detail"></span>
+        <div id="job-progress-wrap"><div id="job-prog-bar"></div><span id="job-prog-txt"></span></div>
+      </div>
+      <div class="account-nav" role="navigation" aria-label="Abschnitte" data-i18n="settings.sections" data-i18n-attr="aria-label">
+        <a class="settings-link" href="#mon-t-quotas" data-click="jumpToAccount" data-arg="mon-t-quotas" data-i18n="monitor.api_calls">Kontingente heute</a>
+        <a class="settings-link" href="#mon-t-storage" data-click="jumpToAccount" data-arg="mon-t-storage" data-i18n="monitor.cache_status">Zwischenspeicher</a>
+        <a class="settings-link" href="#mon-t-services" data-click="jumpToAccount" data-arg="mon-t-services" data-i18n="monitor.services">Dienste und Zeitpläne</a>
+        <a class="settings-link" href="#mon-t-jobs" data-click="jumpToAccount" data-arg="mon-t-jobs" data-i18n="monitor.jobs.title">Aufträge</a>
+      </div>
+      <p class="mon-intro" data-i18n="monitor.intro">Was der Server im Hintergrund holt und rechnet: Kontingente der Dienste, Zwischenspeicher und anstehende Aufträge.</p>
+
+      <section class="card mon-part" aria-labelledby="mon-t-quotas">
+        <h2 class="mon-title" id="mon-t-quotas" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg><span data-i18n="monitor.api_calls">Kontingente heute</span></h2>
+        <p class="mon-hint" data-i18n="monitor.api_calls_hint">API-Aufrufe seit Mitternacht und die Tagesgrenze je Dienst.</p>
+        <div class="mon-tiles" id="rl-stats">
+          <div class="mon-tile"><div class="mon-tile-l" data-i18n="monitor.api.rebrickable">Rebrickable</div><div class="mon-tile-v" id="rl-rebrickable">—</div><div class="mon-bar"><div id="rl-rebrickable-bar"></div></div></div>
+          <div class="mon-tile"><div class="mon-tile-l" data-i18n="monitor.api.bricklink">BrickLink</div><div class="mon-tile-v" id="rl-bricklink">—</div><div class="mon-bar"><div id="rl-bricklink-bar"></div></div></div>
+          <div class="mon-tile"><div class="mon-tile-l" data-i18n="monitor.api.brickset">Brickset</div><div class="mon-tile-v" id="rl-brickset">—</div><div class="mon-bar"><div id="rl-brickset-bar"></div></div></div>
+        </div>
+      </section>
+
+      <section class="card mon-part" aria-labelledby="mon-t-storage">
+        <h2 class="mon-title" id="mon-t-storage" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-data"/></svg><span data-i18n="monitor.cache_status">Zwischenspeicher</span></h2>
+        <dl class="mon-numbers">
+          <div><dt data-i18n="monitor.prices_cached">Gespeicherte Preise</dt><dd id="cs-prices">—</dd></div>
+          <div><dt data-i18n="monitor.parts_lists">Baulisten</dt><dd id="cs-subsets">—</dd></div>
+          <div><dt data-i18n="monitor.catalog_entries">Katalog-Einträge</dt><dd id="cs-catalog">—</dd></div>
+          <div><dt data-i18n="monitor.last_sync">Rebrickable-Katalog vom</dt><dd id="mon-db-sync">—</dd></div>
+          <div><dt data-i18n="monitor.parts_cached">Teile im Katalog</dt><dd id="mon-db-parts">—</dd></div>
+          <div><dt data-i18n="monitor.inventory_parts">Teile in Set-Inventaren</dt><dd id="mon-db-inventory">—</dd></div>
+          <div><dt data-i18n="monitor.bl_mapped">BrickLink-Nummern zugeordnet</dt><dd id="mon-db-bl">—</dd></div>
+        </dl>
+        <div class="mon-actions danger-zone" role="group" aria-labelledby="mon-danger-title">
+          <h3 class="mon-danger-title" id="mon-danger-title" data-i18n="monitor.danger_zone">Zwischenspeicher leeren</h3>
+          <button class="btn bd" type="button" id="btn-clr-prices" data-writing data-i18n="settings.clear_price_cache" data-ico="delete">Gespeicherte Preise löschen</button>
+          <button class="btn bd" type="button" id="btn-clr-all-cache" data-writing data-i18n="monitor.clear_all" data-ico="delete">Zwischenspeicher ganz leeren (Preise, Teile, Katalog)</button>
+        </div>
+      </section>
+
+      <section class="card mon-part" aria-labelledby="mon-t-services">
+        <h2 class="mon-title" id="mon-t-services" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg><span data-i18n="monitor.services">Dienste und Zeitpläne</span></h2>
+        <div id="monitor-content">
+          <div class="load-skeleton" role="status" aria-busy="true"><span class="vh" data-i18n="monitor.loading">Lade…</span><div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row short"></div></div>
+        </div>
+      </section>
+
+      <section class="card mon-part" id="jobs-card" aria-labelledby="mon-t-jobs"></section>
+    </div>

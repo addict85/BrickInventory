@@ -1,0 +1,19 @@
+<!-- Detail dialog for parts/minifigs FROM SETS (no price, quantity display only) -->
+<div class="ovl" id="setitem-modal" role="dialog" aria-modal="true" aria-labelledby="setitem-tit">
+  <div class="modal max-480">
+    <div class="mhd">
+      <div>
+        <h2 class="mtit" id="setitem-tit">—</h2>
+        <div class="text-small space-top-2" id="setitem-sub"></div>
+      </div>
+      <button class="btn bs btn-sm" data-click="closeSetItemDetail" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <!-- data-click="openImageLightboxFromEl" is the zoom; its address is in data-orig and set on opening. -->
+    <img id="setitem-img" tabindex="0" role="button" aria-label="Bild vergrössern" data-i18n="common.zoom_image" data-i18n-attr="aria-label" data-click="openImageLightboxFromEl"
+         hidden />
+    <div id="setitem-body"></div>
+    <div class="mfooter">
+      <button class="btn bs" data-click="closeSetItemDetail" data-i18n="acq.back">Zurück</button>
+    </div>
+  </div>
+</div>

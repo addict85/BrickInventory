@@ -310,6 +310,12 @@ bräche dort etwas:
 in git). Ausserhalb des Bündels laufen nur `theme-boot.js`, die Wörterbücher in
 `public/locales/`, `pdfjs-boot.js` und `logviewer.js`.
 
+Auch `public/index.html` ist ein Erzeugnis: `buildPage()` setzt sie aus `views/` zusammen.
+`views/index.html` ist der Rahmen (Kopf, Startgerüst, Leiste, Reihenfolge der Teile); jede
+Zeile `<!-- include <ansicht>/<teil>.html -->` steht für eine Vorlage, ein Tab oder ein Dialog
+je Datei, im Ordner der Ansicht, die ihn zeigt (`views/gallery/set-detail.html`), Geteiltes in
+`views/shell/`. Eine Vorlage, die nichts einbindet, bricht den Build ab.
+
 Die Schicht eines Moduls ist sein Verzeichnis unter `public/js/` (`TIERS` in
 `scripts/build-frontend.js`); direkt in `public/js/` stehen nur die Einstiege (`main.js`,
 `admin-entry.js`, `setup-entry.js`, `share-main.js`) und die klassischen Skripte.

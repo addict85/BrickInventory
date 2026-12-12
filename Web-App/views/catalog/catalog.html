@@ -1,0 +1,34 @@
+    <!-- ══ CATALOG ══ -->
+    <div class="tab" id="tab-catalog">
+      <div class="ph">
+        <div><h1 class="ptitle" data-tab-title="catalog"><span class="ptitle-icon"></span><span data-i18n="catalog.title">Katalog</span></h1>
+        <p class="ptitle-sub" data-i18n="page.sub.catalog">Alle bekannten Sets — suchen, ansehen und auf die Merkliste setzen.</p></div>
+      </div>
+      <!-- Search/filter below the title — like gallery, parts, minifigs … -->
+      <div class="filter-bar filter-row">
+          <button type="button" class="btn bs filter-button" data-click="toggleFilter" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-filter"/></svg><span class="filter-text" data-i18n="common.filter">Filter</span><span class="vh only-phone" data-i18n="common.filter">Filter</span></button>
+          <input type="text" class="si search-field" id="cat-search" placeholder="Setnummer / Name…" data-i18n="catalog.search" data-i18n-attr="placeholder" data-i18n-aria="catalog.search_aria" aria-label="Katalog nach Setnummer oder Name durchsuchen">
+          <select class="w-auto max-240" id="cat-theme" aria-label="Thema filtern" data-i18n="gallery.theme_label" data-i18n-attr="aria-label">
+            <option value="" data-i18n="catalog.filter.all_themes">Alle Themen</option>
+          </select>
+          <select class="w-auto" id="cat-year-from" aria-label="Jahr von" data-i18n="catalog.year_from_label" data-i18n-attr="aria-label">
+            <option value="" data-i18n="catalog.filter.year_from">Jahr ab…</option>
+          </select>
+          <select class="w-auto" id="cat-year-to" aria-label="Jahr bis" data-i18n="catalog.year_to_label" data-i18n-attr="aria-label">
+            <option value="" data-i18n="catalog.filter.year_to">Jahr bis…</option>
+          </select>
+          <select class="w-auto" id="cat-sort" aria-label="Sortierung" data-i18n="gallery.sort_label" data-i18n-attr="aria-label">
+            <option value="year_desc" data-i18n="catalog.sort.year_desc">Jahr ↓</option>
+            <option value="year_asc" data-i18n="catalog.sort.year_asc">Jahr ↑</option>
+            <option value="name_asc" data-i18n="catalog.sort.name">Name A–Z</option>
+            <option value="num_asc" data-i18n="catalog.sort.number">Nummer ↑</option>
+            <option value="parts_desc" data-i18n="catalog.sort.parts_desc">Teile ↓</option>
+            <option value="parts_asc" data-i18n="catalog.sort.parts_asc">Teile ↑</option>
+          </select>
+      </div>
+      <div class="text-medium space-bottom-05" id="cat-count"></div>
+      <!-- Year range: scrub from–to with two handles -->
+      <!-- Catalog list with a year bar at the right edge. … -->
+      <!-- The list scrolls with the PAGE. An own … -->
+      <div id="catalog-grid"></div>
+    </div>

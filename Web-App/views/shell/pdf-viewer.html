@@ -1,0 +1,25 @@
+<!-- PDF viewer modal (in-app display of instructions) -->
+<div class="ovl" id="pdf-viewer-modal" role="dialog" aria-modal="true" aria-labelledby="pdf-viewer-title">
+  <div class="pdf-frame">
+    <div class="pdf-header">
+      <h2 id="pdf-viewer-title" class="pdf-title">PDF</h2>
+      <div class="pdf-tools">
+        <!-- Zoom: minus, factor, plus, and the factor itself is the … -->
+        <div class="pdf-zoom">
+          <button id="pdf-viewer-zoom-out" class="btn bs btn-sm" data-click="pdfZoomOut" aria-label="Verkleinern (Taste −, oder Strg + Mausrad)" data-i18n="pdf.zoom_out" data-i18n-attr="aria-label">−</button>
+          <button id="pdf-viewer-zoom" class="btn bs btn-sm min-34rem" data-click="pdfZoomReset" aria-label="100% – Zoom zurücksetzen (Taste 0)" data-i18n-aria="pdf.zoom_reset">100%</button>
+          <button id="pdf-viewer-zoom-in" class="btn bs btn-sm" data-click="pdfZoomIn" aria-label="Vergrössern (Taste +, oder Strg + Mausrad)" data-i18n="pdf.zoom_in" data-i18n-attr="aria-label">+</button>
+        </div>
+        <button id="pdf-viewer-print" class="btn bs btn-sm" data-click="printPdfViewer" aria-label="Drucken" data-i18n-aria="pdf.print"><svg class="ico" aria-hidden="true"><use href="#i-printer"/></svg> <span data-i18n="pdf.print">Drucken</span></button>
+        <a id="pdf-viewer-download" class="btn bs btn-sm without-underline" download href="#" aria-label="Herunterladen" data-i18n-aria="pdf.download"><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg> <span data-i18n="pdf.download">Herunterladen</span></a>
+        <button class="btn bs btn-sm" data-click="closePdfViewer" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+    </div>
+    <div class="pdf-surface">
+      <div id="pdf-viewer-loading" class="pdf-load">
+        <div class="spin"></div><span data-i18n="pdf.loading">PDF wird geladen…</span>
+      </div>
+      <div id="pdf-viewer-pages" class="pdf-page" tabindex="0" role="region" aria-label="Seiten" data-i18n="pdf.page" data-i18n-attr="aria-label" data-first-focus></div>
+    </div>
+  </div>
+</div>

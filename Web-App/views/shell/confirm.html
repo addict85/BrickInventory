@@ -1,0 +1,15 @@
+<!-- Confirm Dialog -->
+<div class="ovl" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="cd-title">
+  <div class="modal dialog-narrow-center">
+    <div class="dialog-symbol" id="cd-icon"><svg class="ico" aria-hidden="true"><use href="#i-delete"/></svg></div>
+    <h2 class="dialog-title-center" id="cd-title" data-i18n="common.delete_title">Löschen?</h2>
+    <p class="dialog-text-center" id="cd-msg"></p>
+    <form class="without-border" data-submit="cd-confirm">
+    <fieldset id="cd-choice" class="cd-choice" aria-labelledby="cd-title" hidden></fieldset>
+    <div class="button-row-center button-row-wide">
+      <button type="button" class="btn bs min-100" id="cd-cancel" data-dialog-close data-first-focus data-i18n="common.cancel">Abbrechen</button>
+      <button type="button" class="btn bd min-100" id="cd-confirm" data-writing data-i18n="confirm.delete_btn">Löschen</button>
+    </div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,54 @@
+    <!-- ══ HOUSEHOLD (menu) ══ -->
+    <div class="tab" id="tab-household">
+      <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-household"/></svg></span><span data-i18n="household.group">Haushalt</span></h1>
+        <p class="ptitle-sub" data-i18n="page.sub.household">Die Sammlung mit anderen Konten teilen.</p></div></div>
+
+      <!-- ── HOUSEHOLD: LINK ACCOUNTS ── -->
+
+      <div class="ssec space-bottom-125" id="household-card">
+        <h2 class="stit" data-ico="household" data-i18n="household.linked">Verknüpfte Konten</h2>
+        <div class="sform">
+          <div class="text-medium" data-i18n="household.intro">
+            Verknüpfe Konten zu einem Haushalt: Ein Hauptkonto sieht die Sets, Teile und Minifiguren seiner direkten Unterkonten zusammengefasst. Ein Konto kann zu mehreren Hauptkonten gehören, wenn es jede Einladung selbst annimmt. Beide Konten müssen dieselbe Währung verwenden.
+          </div>
+
+          <!-- State: filled by renderHousehold() -->
+          <div class="text-3" id="household-state"></div>
+
+          <!-- Als Hauptkonto: Einladungscode erzeugen -->
+        </div>
+      </div>
+      <div class="ssec space-bottom-125 sform" id="household-invite-box" hidden>
+            <h2 class="stit"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> <span data-i18n="household.invite_title">Konto einladen</span></h2>
+            <div class="text-medium space-bottom-075" data-i18n="household.invite_hint">
+              Erzeuge einen Einladungscode. Im anderen Konto unter Mehr → Haushalt → «Einladung annehmen» eingeben. Der Code gilt 24 Stunden und nur einmal.
+            </div>
+            <button class="btn bp top-aligned" data-click="createHouseholdInvite">
+              <svg class="ico" aria-hidden="true"><use href="#i-link"/></svg> <span data-i18n="household.invite_create">Einladungscode erzeugen</span>
+            </button>
+            <div class="space-top-075" id="household-invite-out" hidden>
+              <div class="fg">
+                <label for="household-invite-code" data-i18n="household.invite_code">Einladungscode</label>
+                <input class="mono-2 cursor-pointer" type="text" id="household-invite-code" readonly data-click="copyHouseholdInvite" />
+              </div>
+              <button type="button" class="btn bs" data-click="copyHouseholdInvite"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg> <span data-i18n="household.invite_copy">Kopieren</span></button>
+            </div>
+          </div>
+
+          <!-- As a separate account: redeem a code -->
+      <div class="ssec space-bottom-125 sform" id="household-redeem-box" hidden>
+            <h2 class="stit"><svg class="ico" aria-hidden="true"><use href="#i-key"/></svg> <span data-i18n="household.redeem_title">Einladung annehmen</span></h2>
+            <div class="text-medium space-bottom-075" data-i18n="household.redeem_hint">
+              Gib den Code aus dem Hauptkonto ein. Das Hauptkonto sieht und bearbeitet danach deine Sammlung; du kannst die Verknüpfung jederzeit lösen.
+            </div>
+            <div class="fg">
+              <label for="household-redeem-code" data-i18n="household.invite_code">Einladungscode</label>
+              <input class="mono-2" type="text" id="household-redeem-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX" />
+            </div>
+            <div class="account-footer">
+              <button class="btn bp" data-click="redeemHouseholdInvite">
+                <svg class="ico" aria-hidden="true"><use href="#i-ok"/></svg> <span data-i18n="household.redeem_submit">Einladung annehmen</span>
+              </button>
+            </div>
+          </div>
+    </div>

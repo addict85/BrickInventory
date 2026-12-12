@@ -1,0 +1,184 @@
+    <!-- ══ SETTINGS ══ -->
+    <!-- ══ SETTINGS — ONLY WHAT AN ADMIN SETS ══ -->
+    <div class="tab" id="tab-settings">
+      <div class="ph"><div><h1 class="ptitle" data-tab-title="settings"><span class="ptitle-icon"></span><span data-i18n="more.settings">Server-Verwaltung</span></h1>
+        <p class="ptitle-sub" data-i18n="page.sub.settings">Einstellungen für alle Konten dieses Servers.</p></div></div>
+      <div id="settings-no-access" hidden></div>
+
+
+      <!-- ── GLOBAL SETTINGS (admins only) ── -->
+      <!-- The key sits on the INNER field, not on the <div>. … -->
+      <div class="sgroup-label" id="global-settings-label" hidden><span data-i18n="settings.global_title" data-ico="globe">Globale Einstellungen</span> <span class="admin-hint" data-i18n="settings.users_admin_badge">(Administrator)</span></div>
+      <div class="sgrid2" id="global-settings-grid" hidden>
+        <nav class="settings-nav full" aria-label="Abschnitte" data-i18n="settings.sections" data-i18n-attr="aria-label">
+          <a class="settings-link" href="#settings-design" data-click="settingsSection" data-arg="settings-design" data-i18n="settings.general_title">Erscheinungsbild</a>
+          <a class="settings-link" href="#settings-bl" data-click="settingsSection" data-arg="settings-bl">BrickLink</a>
+          <a class="settings-link" href="#settings-rb" data-click="settingsSection" data-arg="settings-rb">Rebrickable</a>
+          <a class="settings-link" href="#settings-bs" data-click="settingsSection" data-arg="settings-bs">Brickset</a>
+          <a class="settings-link" href="#usermgmt" data-click="settingsSection" data-arg="usermgmt" data-i18n="settings.users_title">Kontenverwaltung</a>
+          <a class="settings-link" href="#settings-smtp" data-click="settingsSection" data-arg="settings-smtp">E-Mail</a>
+          <a class="settings-link" href="#settings-background" data-click="settingsSection" data-arg="settings-background" data-i18n="settings.background_title">Zeitpläne und Preise</a>
+          <a class="settings-link" href="#settings-config" data-click="settingsSection" data-arg="settings-config" data-i18n="settings.group_config">Konfiguration</a>
+        </nav>
+        <div class="ssec" id="settings-design">
+          <h2 class="stit" data-i18n="settings.general_title" data-ico="settings">Erscheinungsbild</h2>
+          <div class="sform">
+            <div class="fg"><label for="mon-app-theme" data-i18n="settings.app_theme">Farbschema für alle</label>
+              <select id="mon-app-theme" data-change="saveAppDesign">
+                <option value="classic" data-i18n="settings.theme_classic">Klassisch</option>
+                <option value="brick" data-i18n="settings.theme_brick">Stein (Blau)</option>
+                <option value="werkbank" data-i18n="settings.theme_werkbank">Werkbank (immer dunkel)</option>
+                <option value="farbfaecher" data-i18n="settings.theme_farbfaecher">Farbfächer</option>
+                <option value="noppe" data-i18n="settings.theme_noppe">Noppe (poppig)</option>
+                <option value="hochglanz" data-i18n="settings.theme_hochglanz">Hochglanz</option>
+              </select>
+            </div>
+            <div class="text-small space-top-minus4" data-i18n="settings.app_theme_hint">Vorgabe für alle Konten (Web &amp; App). Jedes Konto kann unter «Konto &amp; Einstellungen» ein eigenes Farbschema wählen.</div>
+          </div>
+        </div>
+        <div class="ssec" id="settings-bl">
+          <h2 class="stit"><svg class="ico" aria-hidden="true"><use href="#i-key"/></svg> BrickLink API <span class="ao" id="bl-ao" data-i18n="settings.admins_only" data-ico="warning">Nur Administratoren</span></h2>
+          <div class="sform">
+            <div class="fg"><label for="bl-ck" data-i18n="settings.bl.ck">Anwendungsschlüssel (Consumer Key)</label><input type="text" id="bl-ck" autocomplete="off" /></div>
+            <div class="fg"><label for="bl-cs" data-i18n="settings.bl.cs">Anwendungsgeheimnis (Consumer Secret)</label><div class="secret-field"><input type="password" id="bl-cs" autocomplete="off" spellcheck="false" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="bl-cs" aria-pressed="false" aria-controls="bl-cs" aria-label="Anzeigen" data-i18n="settings.secret_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
+            <div class="fg"><label for="bl-tok" data-i18n="settings.bl.tv">Zugangsschlüssel (Token Value)</label><input type="text" id="bl-tok" autocomplete="off" /></div>
+            <div class="fg"><label for="bl-ts" data-i18n="settings.bl.ts">Zugangsgeheimnis (Token Secret)</label><div class="secret-field"><input type="password" id="bl-ts" autocomplete="off" spellcheck="false" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="bl-ts" aria-pressed="false" aria-controls="bl-ts" aria-label="Anzeigen" data-i18n="settings.secret_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
+            <div class="fg"><label for="lim-bl"><span data-i18n="settings.max_calls">Max. Aufrufe pro Tag</span> <span class="text-small" data-i18n="settings.default_n" data-i18n-vars='{"n":"4000"}'>(Standard: 4000)</span></label><input class="max-160" inputmode="numeric" type="number" id="lim-bl" min="1" max="100000" value="4000" /></div>
+            <div class="row items-center gap-8 flex-wrap">
+              <button class="btn bp btn-save" id="btn-sav-bl" data-writing data-i18n="settings.save" data-ico="save">Speichern</button>
+              <button class="btn bs" type="button" data-click="checkSettingsSource" data-arg="bricklink" data-i18n="settings.access_check" data-ico="ok">Gespeicherten Zugang prüfen</button>
+            </div>
+            <div class="source-status" id="check-bricklink" role="status"></div>
+          </div>
+        </div>
+        <div class="ssec" id="settings-rb">
+          <h2 class="stit"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg> Rebrickable API <span class="ao" id="rb-ao" data-i18n="settings.admins_only" data-ico="warning">Nur Administratoren</span></h2>
+          <div class="sform">
+            <div class="ibox space-bottom-4"><a href="https://rebrickable.com/api/" target="_blank" rel="noopener noreferrer"><span data-i18n="settings.rebrickable_link">rebrickable.com → API → Schlüssel erzeugen (Generate Key)</span></a><br><span class="text-1" data-i18n="settings.rebrickable_hint">Set-Infos, Teile &amp; Bilder</span></div>
+            <div class="fg"><label for="rb-key">Rebrickable API Key</label><div class="secret-field"><input type="password" id="rb-key" autocomplete="off" spellcheck="false" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="rb-key" aria-pressed="false" aria-controls="rb-key" aria-label="Anzeigen" data-i18n="settings.secret_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
+            <div class="fg"><label for="lim-rb"><span data-i18n="settings.max_calls">Max. Aufrufe pro Tag</span> <span class="text-small" data-i18n="settings.default_n" data-i18n-vars='{"n":"25000"}'>(Standard: 25000)</span></label><input class="max-160" inputmode="numeric" type="number" id="lim-rb" min="1" max="100000" value="25000" /></div>
+            <div class="row items-center gap-8 flex-wrap">
+              <button class="btn bp btn-save" id="btn-sav-rb" data-writing data-i18n="settings.save" data-ico="save">Speichern</button>
+              <button class="btn bs" type="button" data-click="checkSettingsSource" data-arg="rebrickable" data-i18n="settings.access_check" data-ico="ok">Gespeicherten Zugang prüfen</button>
+            </div>
+            <div class="source-status" id="check-rebrickable" role="status"></div>
+          </div>
+        </div>
+        <div class="ssec" id="settings-bs">
+          <h2 class="stit"><svg class="ico" aria-hidden="true"><use href="#i-catalog"/></svg> Brickset API <span class="ao" id="bs-ao" data-i18n="settings.admins_only" data-ico="warning">Nur Administratoren</span></h2>
+          <div class="sform">
+            <div class="ibox space-bottom-4"><a href="https://brickset.com/tools/webservices/requestkey" target="_blank" rel="noopener noreferrer"><span data-i18n="settings.brickset_link">brickset.com → Tools → API Key anfordern</span></a><br><span class="text-1" data-i18n="settings.brickset_hint">Anleitungen, Ersatzquelle für Set-Infos</span></div>
+            <div class="fg"><label for="bs-key">Brickset API Key</label><div class="secret-field"><input type="password" id="bs-key" autocomplete="off" spellcheck="false" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="bs-key" aria-pressed="false" aria-controls="bs-key" aria-label="Anzeigen" data-i18n="settings.secret_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
+            <div class="fg"><label for="lim-bs"><span data-i18n="settings.max_calls">Max. Aufrufe pro Tag</span> <span class="text-small" data-i18n="settings.default_n" data-i18n-vars='{"n":"100"}'>(Standard: 100)</span></label><input class="max-160" inputmode="numeric" type="number" id="lim-bs" min="1" max="100000" value="100" /></div>
+            <div class="row items-center gap-8 flex-wrap">
+              <button class="btn bp btn-save" id="btn-sav-bs" data-writing data-i18n="settings.save" data-ico="save">Speichern</button>
+              <button class="btn bs" type="button" data-click="checkSettingsSource" data-arg="brickset" data-i18n="settings.access_check" data-ico="ok">Gespeicherten Zugang prüfen</button>
+            </div>
+            <div class="source-status" id="check-brickset" role="status"></div>
+          </div>
+        </div>
+        <div class="ssec full" id="usermgmt" hidden>
+          <h2 class="stit"><svg class="ico" aria-hidden="true"><use href="#i-household"/></svg> <span data-i18n="settings.users_title">Kontenverwaltung</span> <span class="admin-hint" data-i18n="settings.users_admin_badge">(Administrator)</span></h2>
+          <div class="registration-box">
+            <div>
+              <!-- Wrapping label (the checkbox is inside) — no for= needed. -->
+                <label class="registration-toggle">
+                <input class="w-auto" type="checkbox" id="reg-enabled" aria-label="Registrierung erlauben" data-i18n="settings.registration_label" data-i18n-attr="aria-label" data-change="saveRegEnabled" />
+                <span data-i18n="settings.public_reg">Öffentliche Registrierung erlauben</span>
+              </label>
+              <div class="registration-hint" data-i18n="settings.public_reg.hint">Wenn deaktiviert, können nur Administratoren neue Konten anlegen.</div>
+              <div class="text-small reg-mail-hint" id="reg-mail-hint" role="status" hidden></div>
+            </div>
+          </div>
+          <div class="space-bottom-125" id="users-tbl"></div>
+          <details class="space-bottom-125">
+            <summary class="ctitle cursor-pointer" data-i18n="users.log">Protokoll der Administrator­aktionen</summary>
+            <div id="vw-log"></div>
+          </details>
+          <div class="divider-top">
+            <h3 class="ctitle" data-i18n="settings.users_new">Neues Konto erstellen</h3>
+            <!-- A form like the login fields; display:contents keeps the row (.frow) unchanged. -->
+            <form class="only-content" data-submit="btn-cu">
+            <div class="frow user-new">
+              <div class="fg"><label for="nu-n" data-i18n="settings.users_username">Benutzername</label><input type="text" id="nu-n" autocomplete="off" aria-describedby="nu-n-rule" />
+                <div class="text-small" id="nu-n-rule" data-i18n="users.name_rule">3–32 Zeichen: Buchstaben, Zahlen und _ . - (ohne Leerzeichen)</div></div>
+              <div class="fg"><label for="nu-p" data-i18n="settings.users_password">Passwort</label><input type="password" id="nu-p" autocomplete="new-password" aria-describedby="nu-p-rule" />
+                <div class="text-small" id="nu-p-rule" data-i18n="required.rule" data-i18n-vars='{"n":"12"}'>Mindestens 12 Zeichen, kein häufig verwendetes Passwort.</div></div>
+              <div class="fg max-130-right user-role">
+                <!-- Wrapping label: the checkbox is inside, a for= would be wrong
+                   (and pointed at a foreign field here by accident). -->
+                <label><input class="w-auto" type="checkbox" id="nu-a" /> <span data-i18n="users.role.admin">Administrator</span></label>
+              </div>
+              <button type="button" class="btn bp" id="btn-cu" data-writing data-i18n="settings.users_create" data-ico="plus">Erstellen</button>
+            </div>
+            </form>
+          </div>
+        </div>
+        <div class="ssec full" id="settings-smtp">
+          <h2 class="stit"><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg> E-Mail / SMTP <span class="ao" hidden data-i18n="settings.admins_only" data-ico="warning">Nur Administratoren</span></h2>
+          <div class="sform">
+            <div class="ibox space-bottom-075" data-i18n="settings.smtp.hint">Für Registrierungsbestätigungen und Passwort-Rücksetzungen. Ohne Mailserver stehen die Links im Protokoll des Servers.</div>
+            <div class="host-port">
+              <div class="fg"><label for="smtp-host" data-i18n="settings.smtp.host">Mailserver (SMTP-Host)</label><input type="text" id="smtp-host" placeholder="mail.example.com" /></div>
+              <div class="fg"><label for="smtp-port" data-i18n="settings.smtp.port">Port</label><input inputmode="numeric" type="number" id="smtp-port" placeholder="587" /></div>
+            </div>
+            <div class="fg"><label for="smtp-user" data-i18n="settings.smtp.user">Benutzername</label><input type="text" id="smtp-user" autocomplete="off" /></div>
+            <div class="fg"><label for="smtp-pass" data-i18n="settings.smtp.pass">Passwort</label><div class="secret-field"><input type="password" id="smtp-pass" autocomplete="off" spellcheck="false" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="smtp-pass" aria-pressed="false" aria-controls="smtp-pass" aria-label="Anzeigen" data-i18n="settings.secret_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
+            <div class="fg"><label for="smtp-from" data-i18n="settings.smtp.from">Absender (Von)</label><input type="text" id="smtp-from" placeholder="BrickInventory Manager &lt;noreply@example.com&gt;" /></div>
+            <div class="fg"><label class="row items-center gap-8 cursor-pointer"><input class="w-auto" type="checkbox" id="smtp-secure" aria-label="SMTP-Verschlüsselung" data-i18n="settings.smtp.secure_label" data-i18n-attr="aria-label" /> TLS/SSL (Port 465)</label></div>
+            <p class="hint-warning" id="smtp-tls-legacy" role="status" hidden data-i18n="settings.smtp.tls_legacy">Die Ausnahme «Zertifikat nicht prüfen» gibt es nicht mehr. Für ein selbst signiertes Zertifikat bitte hier das Zertifikat (PEM) oder seinen SHA-256-Fingerabdruck eintragen, sonst schlägt der Versand fehl.</p>
+            <div class="fg"><label for="smtp-tls-fp" data-i18n="settings.smtp.tls_fp">SHA-256-Fingerabdruck des Serverzertifikats (optional)</label><input type="text" id="smtp-tls-fp" autocomplete="off" spellcheck="false" placeholder="AB:CD:…" /></div>
+            <div class="fg"><label for="smtp-tls-ca" data-i18n="settings.smtp.tls_ca">Eigenes Zertifikat oder eigene CA als PEM (für selbst signierte Zertifikate)</label><textarea id="smtp-tls-ca" rows="3" spellcheck="false" placeholder="-----BEGIN CERTIFICATE-----"></textarea></div>
+            <button class="btn bp btn-save" id="btn-sav-smtp" data-writing data-i18n="settings.save" data-ico="save">Speichern</button>
+            <div class="row gap-8 items-end flex-wrap space-top-05">
+              <div class="fg max-240 without-border"><label for="smtp-test-email" data-i18n="settings.smtp.test_to">Test-E-Mail senden an</label><input type="email" id="smtp-test-email" placeholder="name@example.org" data-i18n="settings.smtp.test_to_ph" data-i18n-attr="placeholder" /></div>
+              <button class="btn bs space-bottom-1px" id="btn-test-smtp" data-writing data-i18n="smtp.test_btn" data-ico="link">Verbindung testen</button>
+            </div>
+            <div id="smtp-test-result" role="status" hidden></div>
+          </div>
+        </div>
+
+
+        <div class="ssec full" id="settings-background">
+          <h2 class="stit" data-i18n="settings.background_title" data-ico="clock">Zeitpläne und Preise</h2>
+          <p class="hint-paragraph space-bottom-075" data-i18n="settings.background_hint">Wie lange Preise gelten und wann die Dienste laufen. Jede Änderung gilt sofort; beobachten lässt sich alles unter «Hintergrundarbeiten».</p>
+          <div class="sform">
+            <div class="fg"><label for="mon-cache-ttl" data-i18n="monitor.cache_duration">Preise aufbewahren</label>
+              <select id="mon-cache-ttl" data-change="saveCacheTtl">
+                <option value="12" data-i18n="settings.job.h12">12 Stunden</option>
+                <option value="24" selected data-i18n="monitor.cache_day">1 Tag</option>
+                <option value="168" data-i18n="monitor.cache_week">1 Woche</option>
+              </select></div>
+            <div class="fg"><label for="mon-default-condition" data-i18n="monitor.default_condition">Marktwert mit Preisen für</label>
+              <select id="mon-default-condition" data-change="saveStandardState" aria-describedby="mon-default-condition-hint">
+                <option value="N" data-i18n="monitor.condition_new">Neuware</option>
+                <option value="U" data-i18n="monitor.condition_used">Gebraucht</option>
+              </select>
+              <p class="text-small text-mut" id="mon-default-condition-hint"><span data-i18n="settings.default_condition_hint">Bestimmt, ob neue oder gebrauchte Preise für den Marktwert zählen.</span> <span data-i18n="monitor.default_condition_scope">Gilt für Konten ohne eigene Wahl.</span></p></div>
+            <div class="fg"><label for="mon-default-currency" data-i18n="settings.default_currency">Standardwährung für neue Konten</label>
+              <select id="mon-default-currency" data-change="saveDefaultCurrency" data-currencies="long" aria-describedby="mon-default-currency-hint"></select>
+              <p class="text-small text-mut" id="mon-default-currency-hint" data-i18n="settings.default_currency_hint">Gilt für Konten, die noch keine eigene Währung gewählt haben.</p></div>
+            <h3 class="ctitle" data-i18n="settings.schedules">Zeitpläne der Dienste</h3>
+            <div id="settings-schedules"></div>
+          </div>
+        </div>
+
+        <!-- Configuration: admins only, hence in the global settings. -->
+        <div class="ssec full" id="settings-config">
+          <h2 class="stit" data-i18n="settings.group_config" data-ico="tool">Konfiguration</h2>
+          <div>
+              <!-- Configuration export/import: only visible to admins -->
+              <div class="admin-only" hidden>
+                <p class="hint-paragraph" data-i18n="settings.cfg_hint">API-Keys und Einstellungen als JSON exportieren/importieren.</p>
+                <div class="row gap-10 flex-wrap items-center space-bottom-1">
+                  <button class="btn bs" id="btn-cfg-export" data-i18n="settings.cfg_export" data-ico="export">Konfiguration exportieren</button>
+                  <label for="cfg-import-file" class="btn bs cursor-pointer"><span data-i18n="settings.cfg_import" data-ico="import">Konfiguration importieren</span><input type="file" id="cfg-import-file" accept=".json" class="file-hidden" data-change="importConfig" /></label>
+                  <span class="text-medium" id="cfg-import-status" role="status"></span>
+                </div>
+              </div>
+          </div>
+        </div>
+      </div>
+
+
+    </div>

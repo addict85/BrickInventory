@@ -1,0 +1,79 @@
+<!-- Setup: status before login (js/setup-status.js) and assistant on first start (js/setup.js) -->
+<div class="ovl" id="setup-modal" role="dialog" aria-modal="true" aria-labelledby="wiz-title">
+  <div class="modal max-560">
+    <div class="mhd"><h2 class="mtit" id="wiz-title" data-i18n="setup.title">Willkommen — BrickInventory einrichten</h2><button class="btn bs btn-sm" data-click="setupLater" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <div class="text-small space-bottom-075" id="wiz-steps"></div>
+
+    <section class="wiz-step" data-step="password">
+      <p class="text-3" data-i18n="setup.pw_hint">Das Startpasswort stand in data/admin-startpasswort.txt. Bitte jetzt ein eigenes setzen.</p>
+      <div class="lerr" id="wiz-pw-error" role="alert" hidden></div>
+      <form class="sform" data-submit="wiz-pw-set">
+        <div class="fg"><label for="wiz-pw-new" data-i18n="settings.password.new">Neues Passwort</label><div class="secret-field"><input type="password" id="wiz-pw-new" autocomplete="new-password" data-first-focus /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="wiz-pw-new" aria-pressed="false" aria-controls="wiz-pw-new" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
+        <div class="fg"><label for="wiz-pw-repeat" data-i18n="settings.password.repeat">Passwort wiederholen</label><div class="secret-field"><input type="password" id="wiz-pw-repeat" autocomplete="new-password" /><button type="button" class="btn bs secret-button" data-click="toggleSecret" data-arg="wiz-pw-repeat" aria-pressed="false" aria-controls="wiz-pw-repeat" aria-label="Passwort anzeigen" data-i18n="login.password_show" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-eye"/></svg></button></div></div>
+        <div><button type="button" class="btn bp" id="wiz-pw-set" data-click="setupPassword" data-i18n="setup.pw_set">Passwort setzen</button></div>
+      </form>
+    </section>
+
+    <section class="wiz-step" data-step="currency">
+      <h2 class="wiz-title" data-i18n="setup.currency_title">Währung</h2>
+      <p class="text-3" id="wiz-currency-hint" data-i18n="setup.currency_hint">In dieser Währung stehen Kaufpreise und Marktwerte. Sie gilt für dein Konto und als Vorgabe für neue Konten; ändern lässt sie sich später unter Konto.</p>
+      <div class="fg"><label for="wiz-currency" data-i18n="settings.currency">Währung</label><select id="wiz-currency" data-currencies="long" aria-describedby="wiz-currency-hint"></select></div>
+      <div class="lerr" id="wiz-currency-error" role="alert" hidden></div>
+    </section>
+
+    <section class="wiz-step" data-step="rebrickable">
+      <h2 class="wiz-title">Rebrickable <span class="wiz-required" data-i18n="setup.required">notwendig</span> <span id="wiz-status-rebrickable"></span></h2>
+      <p class="text-3" data-i18n="setup.rb_hint">Rebrickable liefert Sets, Teile und Bilder. Ohne diesen Schlüssel kommen keine neuen Sets, Teile und Bilder dazu. Er ist kostenlos.</p>
+      <div class="fg"><label for="wiz-rb" data-i18n="setup.key">API-Schlüssel</label><input type="text" id="wiz-rb" autocomplete="off" spellcheck="false" /></div>
+      <div class="lerr" id="wiz-error-rebrickable" role="alert" hidden></div>
+      <div class="wiz-action">
+        <button type="button" class="btn bs" data-click="setupSource" data-arg="rebrickable" data-i18n="setup.check">Schlüssel prüfen</button>
+        <a class="wiz-link" href="https://rebrickable.com/api/" target="_blank" rel="noopener noreferrer" data-i18n="setup.where_rb">Schlüssel bei rebrickable.com anlegen (Konto → Einstellungen → API)</a>
+      </div>
+    </section>
+
+    <section class="wiz-step" data-step="bricklink">
+      <h2 class="wiz-title">BrickLink <span class="wiz-required wiz-optional" data-i18n="setup.optional">freiwillig</span> <span id="wiz-status-bricklink"></span></h2>
+      <p class="text-3" data-i18n="setup.bl_hint">BrickLink liefert die Marktpreise für Finanzen und Preisalarme. Dafür braucht es vier Werte aus dem API-Zugang.</p>
+      <div class="sgrid2 gap-05">
+        <div class="fg"><label for="wiz-bl-ck" data-i18n="settings.bl.ck">Anwendungsschlüssel (Consumer Key)</label><input type="text" id="wiz-bl-ck" autocomplete="off" spellcheck="false" /></div>
+        <div class="fg"><label for="wiz-bl-cs" data-i18n="settings.bl.cs">Anwendungsgeheimnis (Consumer Secret)</label><input type="text" id="wiz-bl-cs" autocomplete="off" spellcheck="false" /></div>
+        <div class="fg"><label for="wiz-bl-tv" data-i18n="settings.bl.tv">Zugangsschlüssel (Token Value)</label><input type="text" id="wiz-bl-tv" autocomplete="off" spellcheck="false" /></div>
+        <div class="fg"><label for="wiz-bl-ts" data-i18n="settings.bl.ts">Zugangsgeheimnis (Token Secret)</label><input type="text" id="wiz-bl-ts" autocomplete="off" spellcheck="false" /></div>
+      </div>
+      <div class="lerr" id="wiz-error-bricklink" role="alert" hidden></div>
+      <div class="wiz-action">
+        <button type="button" class="btn bs" data-click="setupSource" data-arg="bricklink" data-i18n="setup.check_bl">Zugang prüfen</button>
+        <a class="wiz-link" href="https://www.bricklink.com/v2/api/register_consumer.page" target="_blank" rel="noopener noreferrer" data-i18n="setup.where_bl">Zugang bei bricklink.com registrieren</a>
+      </div>
+    </section>
+
+    <section class="wiz-step" data-step="brickset">
+      <h2 class="wiz-title">Brickset <span class="wiz-required wiz-optional" data-i18n="setup.optional">freiwillig</span> <span id="wiz-status-brickset"></span></h2>
+      <p class="text-3" data-i18n="setup.bs_hint">Brickset liefert Bauanleitungen, wenn Rebrickable keine hat.</p>
+      <div class="fg"><label for="wiz-bs" data-i18n="setup.key">API-Schlüssel</label><input type="text" id="wiz-bs" autocomplete="off" spellcheck="false" /></div>
+      <div class="lerr" id="wiz-error-brickset" role="alert" hidden></div>
+      <div class="wiz-action">
+        <button type="button" class="btn bs" data-click="setupSource" data-arg="brickset" data-i18n="setup.check">Schlüssel prüfen</button>
+        <a class="wiz-link" href="https://brickset.com/tools/webservices/requestkey" target="_blank" rel="noopener noreferrer" data-i18n="setup.where_bs">Schlüssel bei brickset.com anfordern</a>
+      </div>
+    </section>
+
+    <section class="wiz-step" data-step="first-set">
+      <p class="text-3" data-i18n="setup.first_hint">Fast fertig. Wie kommt das erste Set in die Sammlung?</p>
+      <div class="col-05">
+        <button type="button" class="btn bs" data-click="setupTarget" data-arg="number" data-i18n="setup.first_number" data-ico="list">Setnummer eingeben</button>
+        <button type="button" class="btn bs" data-click="setupTarget" data-arg="csv" data-i18n="setup.first_csv" data-ico="import">Liste als CSV importieren</button>
+        <button type="button" class="btn bs" data-click="setupTarget" data-arg="catalog" data-i18n="setup.first_catalog" data-ico="catalog">Im Katalog stöbern</button>
+      </div>
+    </section>
+
+    <div class="mfooter wiz-footer">
+      <button type="button" class="btn bs" id="wiz-later" data-click="setupLater" data-i18n="setup.later">Später</button>
+      <span class="wiz-footer-right">
+        <button type="button" class="btn bs" id="wiz-back" data-click="setupBack" data-i18n="setup.back">Zurück</button>
+        <button type="button" class="btn bp" id="wiz-next" data-click="setupNext" data-i18n="setup.next">Weiter</button>
+      </span>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,69 @@
+    <!-- ══ GALLERY ══ -->
+    <div class="tab active" id="tab-gallery">
+      <div class="ph">
+        <div><div class="breadcrumb" role="navigation" aria-label="Pfad" data-i18n="common.path" data-i18n-attr="aria-label"><span data-i18n="nav.collection">Sammlung</span> <span aria-hidden="true">›</span> <span aria-current="page" data-i18n="header.sets">Sets</span></div>
+        <h1 class="ptitle" data-tab-title="gallery"><span class="ptitle-icon"></span><span data-i18n="header.sets">Sets</span></h1>
+        <p class="ptitle-sub" id="gallery-sub" data-i18n="gallery.subtitle">Alle Sets deiner Sammlung — mit Kaufpreis, Marktwert und Lagerort.</p></div>
+        <div class="collection-choice" role="group" aria-label="Sammlung" data-i18n-attr="aria-label" data-i18n="nav.collection"><button type="button" aria-current="page" data-click="openTab" data-arg="gallery"><svg class="ico" aria-hidden="true"><use href="#i-set"/></svg><span data-i18n="header.sets">Sets</span></button><button type="button" data-click="openTab" data-arg="parts"><svg class="ico" aria-hidden="true"><use href="#i-part"/></svg><span data-i18n="nav.parts">Teile</span></button><button type="button" data-click="openTab" data-arg="minifigs"><svg class="ico" aria-hidden="true"><use href="#i-minifig"/></svg><span data-i18n="nav.minifigs">Minifiguren</span></button></div>
+      </div>
+
+      <div class="brick-stats">
+        <div class="bstat bstat-slate"><div class="bstat-l" data-i18n="header.sets">Sets</div><div class="bstat-v" id="bstat-sets">—</div><div class="bstat-s" id="bstat-sets-sub"></div></div>
+        <div class="bstat bstat-petrol"><div class="bstat-l" data-i18n="nav.parts">Teile</div><div class="bstat-v" id="bstat-parts">—</div><div class="bstat-s" id="bstat-parts-sub"></div></div>
+        <div class="bstat bstat-light"><div class="bstat-l" data-i18n="nav.minifigs">Minifiguren</div><div class="bstat-v" id="bstat-minifigs">—</div><div class="bstat-s"></div></div>
+        <div class="bstat bstat-slate"><div class="bstat-l" data-i18n="header.instr">Anleitungen</div><div class="bstat-v" id="bstat-instr">—</div><div class="bstat-s"></div></div>
+      </div>
+      <p class="bstat-hint" id="bstat-hint"></p>
+
+      <!-- Content first: capturing is an action, not a permanent form.
+         The form is in the dialog #add-set-modal. -->
+      <div class="capture-bar">
+        <button class="btn bp button-floating" type="button" data-click="openCapture" data-arg="set" aria-label="Set hinzufügen" data-i18n="gallery.add.title" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="gallery.add.title">Set hinzufügen</span></button>
+        <details class="import-menu">
+          <summary class="btn bs"><svg class="ico import-file" aria-hidden="true"><use href="#i-file"/></svg><svg class="ico import-more" aria-hidden="true"><use href="#i-more"/></svg><span class="import-text" data-i18n="import.menu">Importieren</span><span class="vh only-phone" data-i18n="import.menu">Importieren</span><svg class="ico import-arrow" aria-hidden="true"><use href="#i-expand"/></svg></summary>
+          <div class="import-toggle">
+            <label for="csv-file" class="import-entry cursor-pointer"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg><span data-i18n="import.csv_read">CSV-Datei einlesen</span><input type="file" id="csv-file" aria-label="CSV-Datei" data-i18n="import.csv_file" data-i18n-attr="aria-label" accept=".csv" class="file-hidden" data-change="startSetCsvImport" /></label>
+            <a class="import-entry" id="btn-set-csv-template" href="#" data-i18n="import.template_download" data-ico="import">CSV-Vorlage herunterladen</a>
+            <button type="button" class="import-entry" id="last-import" data-click="showLastImport" hidden><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><span id="last-import-text" data-i18n="csv.last_import_short">Letzter Import – ansehen</span></button>
+            <label class="import-entry cursor-pointer"><span data-wanted-icon="1"></span><span data-i18n="import.bricklink_xml">BrickLink-Wanted-Liste (XML) einlesen</span><input type="file" id="wanted-xml-set" aria-label="BrickLink-Wanted-Liste" data-i18n="wanted.pick" data-i18n-attr="aria-label" accept=".xml,text/xml,application/xml" class="file-hidden" data-change="wantedXmlSelected" data-kind="set" /></label>
+          </div>
+        </details>
+      </div>
+
+      <!-- Search/filter/sorting — DELIBERATELY below the capture box instead of in … -->
+      <div class="filter-bar filter-row">
+          <button type="button" class="btn bs filter-button" data-click="toggleFilter" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-filter"/></svg><span class="filter-text" data-i18n="common.filter">Filter</span><span class="vh only-phone" data-i18n="common.filter">Filter</span><span class="filter-number" id="gallery-filter-number" hidden></span></button>
+          <input type="text" class="si search-field" id="gs" placeholder="Sets suchen…" data-i18n="gallery.search" data-i18n-attr="placeholder" data-i18n-aria="gallery.search_aria" aria-label="Sets suchen">
+          <select class="w-auto" id="gtheme" aria-label="Thema filtern" data-i18n="gallery.theme_label" data-i18n-attr="aria-label" data-change="renderGallery">
+            <option value="" data-i18n="gallery.filter.all">Alle Themen</option>
+          </select>
+          <select class="w-auto" id="gsort" aria-label="Sortierung" data-i18n="gallery.sort_label" data-i18n-attr="aria-label">
+            <option value="added_desc" data-i18n="gallery.sort.added">Zuletzt hinzugefügt</option>
+            <option value="added_asc" data-i18n="gallery.sort.oldest">Zuerst hinzugefügt</option>
+            <option value="name_asc" data-i18n="gallery.sort.name">Name A–Z</option>
+            <option value="name_desc" data-i18n="gallery.sort.name_desc">Name Z–A</option>
+            <option value="num_asc" data-i18n="gallery.sort.number">Nummer ↑</option>
+            <option value="num_desc" data-i18n="gallery.sort.num_desc">Nummer ↓</option>
+            <option value="year_desc" data-i18n="gallery.sort.year">Jahr ↓</option>
+            <option value="year_asc" data-i18n="gallery.sort.year_asc">Jahr ↑</option>
+            <option value="price_desc" data-i18n="gallery.sort.price_desc">Preis ↓</option>
+            <option value="price_asc" data-i18n="gallery.sort.price_asc">Preis ↑</option>
+            <option value="qty_desc" data-i18n="gallery.sort.qty_desc">Anzahl ↓</option>
+            <option value="qty_asc" data-i18n="gallery.sort.qty_asc">Anzahl ↑</option>
+            <option value="purchase_desc" data-i18n="gallery.sort.purchase_desc">Kaufdatum ↓</option>
+            <option value="purchase_asc" data-i18n="gallery.sort.purchase_asc">Kaufdatum ↑</option>
+          </select>
+          <select id="scope-gallery" class="scope-select" aria-label="Konten" data-i18n="household.scope_label" data-i18n-attr="aria-label" data-change="onScopeChange" data-arg="gallery" hidden></select>
+          <!-- Location: the same shape as the account filter next to it. Stays … -->
+          <select id="storage-gallery" class="scope-select" aria-label="Lagerort" data-i18n="detail.storage" data-i18n-attr="aria-label" data-change="onStorageChange" data-arg="gallery" hidden></select>
+          <div class="vtgl" role="group" aria-label="Ansicht" data-i18n="parts.view_label" data-i18n-attr="aria-label">
+            <button type="button" class="vb active" aria-pressed="true" id="vg" aria-label="Karten" data-i18n="parts.view.grid" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></button>
+            <button type="button" class="vb" aria-pressed="false" id="vl" aria-label="Tabelle" data-i18n="parts.view.table" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
+          </div>
+        </div>
+
+      <div id="gallery"></div>
+      <!-- Loading point for the gallery's endless scroll. It stands NEXT TO #gallery,
+         because that content is replaced on every filter change. -->
+      <div class="load-dot" id="gallery-sentinel"></div>
+    </div>

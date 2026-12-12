@@ -1,0 +1,73 @@
+    <!-- ══ ANDROID APP (menu) ══ -->
+    <div class="tab" id="tab-app">
+      <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-app"/></svg></span><span data-i18n="more.app">Android-App</span></h1>
+        <p class="ptitle-sub" data-i18n="page.sub.app">Die Android-App herunterladen und mit deinem Konto verbinden.</p></div></div>
+
+      <!-- QR code for the Android app -->
+
+      <!-- ── Die App holen ──────────────────────────────────────────────────── … -->
+      <div class="ssec space-bottom-125">
+        <h2 class="stit" data-i18n="apk.title" data-ico="import">App herunterladen</h2>
+        <p class="text-medium space-bottom-1" data-i18n="apk.hint">Immer die neuste Fassung, direkt aus der Ablage auf GitHub. Android fragt beim Öffnen der Datei nach der Erlaubnis, Apps aus dieser Quelle zu installieren.</p>
+        <a class="apk-btn" href="https://github.com/addict85/BrickInventory/releases/latest/download/BrickInventory.apk"
+           rel="noopener" target="_blank">
+          <!-- An own, plain robot — NOT Google's Android trademark. … -->
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="currentColor">
+            <path d="M6.8 3.2a.6.6 0 0 1 .85-.1L9.2 4.4a6.3 6.3 0 0 1 5.6 0l1.55-1.3a.6.6 0 1 1 .77.92l-1.36 1.14A5.9 5.9 0 0 1 18 9.6H6a5.9 5.9 0 0 1 2.24-4.44L6.88 4.02a.6.6 0 0 1-.08-.82ZM9.4 7.1a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm5.2 0a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5ZM6 10.6h12v6.9a1.4 1.4 0 0 1-1.4 1.4H7.4A1.4 1.4 0 0 1 6 17.5v-6.9Zm-2.1 0c.8 0 1.4.63 1.4 1.4v4.1a1.4 1.4 0 1 1-2.8 0V12c0-.77.63-1.4 1.4-1.4Zm16.2 0c.77 0 1.4.63 1.4 1.4v4.1a1.4 1.4 0 1 1-2.8 0V12c0-.77.63-1.4 1.4-1.4ZM8.6 19.8h2v1.6a1.4 1.4 0 1 1-2.8 0v-1.6h.8Zm5.6 0h.8v1.6a1.4 1.4 0 1 1-2.8 0v-1.6h2Z"/>
+          </svg>
+          <span class="apk-btn-txt">
+            <small data-i18n="apk.badge_small">Direkt herunterladen</small>
+            <strong data-i18n="apk.badge_big">Android-App (APK)</strong>
+          </span>
+        </a>
+      </div>
+      <div class="ssec space-bottom-125">
+        <h2 class="stit" data-i18n="settings.qr.title" data-ico="app">QR-Code für die Android-App</h2>
+        <p class="text-medium space-bottom-1" data-i18n="settings.qr.hint">Scanne diesen Code in der Android-App, um Server-URL und Anmeldung automatisch zu konfigurieren. Der Code ist 5 Minuten gültig und kann nur einmal verwendet werden.</p>
+        <div id="qr-container">
+          <!-- Hidden URL field — auto-filled from window.location -->
+          <!-- How long should the access opened by THIS code stay valid? … -->
+          <form class="sform qr-form" data-submit="btn-gen-qr">
+          <div class="fg">
+            <label for="qr-validity" data-i18n="qr.validity_label">Zugang gültig für</label>
+            <select id="qr-validity">
+              <option value="" data-i18n="qr.validity_default">Standard (Höchstdauer des Servers)</option>
+              <option value="1m" data-i18n="qr.validity_1m">1 Monat</option>
+              <option value="2m" data-i18n="qr.validity_2m">2 Monate</option>
+            </select>
+          </div>
+          <div><button type="button" class="btn bp" id="btn-gen-qr" data-writing data-i18n="settings.qr.generate" data-ico="refresh">QR-Code generieren</button></div>
+          </form>
+          <div id="qr-code"></div>
+          <div class="text-small" id="qr-hint"></div>
+          <!-- What the server actually recorded — not what was chosen above … -->
+          <div class="text-small" id="qr-access-hint"></div>
+          <div class="text-small hint-warning" id="qr-tls-hint" role="note" hidden></div>
+          <div class="text-small" id="qr-ca-fp" hidden></div>
+          <div class="space-top-075" id="qr-pairing" role="status" aria-live="polite" hidden>
+            <p id="qr-pairing-text"></p>
+            <div class="fg" id="qr-pairing-field">
+              <label for="qr-pairing-code" data-i18n="qr.pairing_code">Code aus der App</label>
+              <input type="text" id="qr-pairing-code" inputmode="numeric" autocomplete="off" maxlength="7">
+            </div>
+            <div class="row gap-10 flex-wrap" id="qr-pairing-buttons">
+              <button type="button" class="btn bp" data-click="confirmQrPairing" data-i18n="qr.pairing_confirm">Gerät koppeln</button>
+              <button type="button" class="btn bd" data-click="rejectQrPairing" data-i18n="qr.pairing_reject">Ablehnen</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Server certificate: fingerprint of the CA root for comparison (js/settings.js) -->
+      <div class="ssec space-bottom-125">
+        <h2 class="stit" data-i18n="tls.title" data-ico="lock">Server-Zertifikat</h2>
+        <div id="tls-surface"></div>
+      </div>
+
+      <!-- The devices list lives under Konto & Einstellungen → Geräte (js/accesses.js). -->
+      <div class="ssec space-bottom-125">
+        <h2 class="stit" data-i18n="tokens.title" data-ico="key">Angemeldete Geräte</h2>
+        <p class="text-medium space-bottom-075" data-i18n="tokens.moved">Angemeldete Geräte findest du unter Konto &amp; Einstellungen → Geräte.</p>
+        <a href="#/konto" class="btn bs btn-sm" data-click="openDevices" data-i18n="tokens.moved_link">Zu den Geräten</a>
+      </div>
+    </div>
