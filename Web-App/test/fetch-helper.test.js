@@ -26,6 +26,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const https = require('node:https');
+const net = require('node:net');
 const tls = require('node:tls');
 
 const _req = require('./helpers/sources').buildAndRequire();
@@ -84,10 +85,12 @@ const server = https.createServer({ key, cert }, (req, res) => {
   }
 });
 
-/** Every connection lands at the test server; SNI and certificate verification stay real. */
+/** Every connection lands at the test server; SNI and certificate verification stay real. An IP literal
+ * gets no SNI (RFC 6066), as in Node's own agent; newer Node versions refuse it. */
 class Redirector extends https.Agent {
   createConnection(opt, cb) {
-    return tls.connect({ ...opt, host: '127.0.0.1', port, ca: cert, servername: opt.servername || opt.host }, cb);
+    const name = opt.servername || opt.host;
+    return tls.connect({ ...opt, host: '127.0.0.1', port, ca: cert, servername: net.isIP(name) ? '' : name }, cb);
   }
 }
 
