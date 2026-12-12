@@ -97,7 +97,7 @@ test('the database hangs only in internal networks and only writes to data and s
   assert.ok(networkList.length >= 1, 'postgres is in no network');
   for (const n of networkList)
     assert.equal(j.networks[n]?.internal, true, `postgres is in network ${n} with a way out`);
-  for (const d of ['app', 'jobs', 'db-rolle', 'db-grants'])
+  for (const d of ['app', 'jobs', 'db-roles', 'db-grants'])
     assert.ok(
       networkList.some(n => Object.keys(j.services[d].networks ?? {}).includes(n)),
       `${d} does not reach postgres`,
@@ -117,15 +117,15 @@ test('pgweb no longer exists, not even in the tools profile', t => {
   assert.ok(!Object.keys(j.networks ?? {}).some(n => /pgweb/.test(n)), Object.keys(j.networks ?? {}).join(', '));
 });
 
-// Counter-check (measured 11.11.2026): caddy-rechte back to `brickinventory-caddy:2.11.8`
-// → red “caddy-rechte takes the same signed image”.
+// Counter-check (measured 11.11.2026): caddy-permissions back to `brickinventory-caddy:2.11.8`
+// → red “caddy-permissions takes the same signed image”.
 test('Caddy comes as a signed image by digest or is built from Dockerfile.caddy', t => {
   const j = withConfig(t);
   if (!j) return;
   const c = j.services.caddy;
   assert.equal(c.image, `addict85/brickinventory-caddy@sha256:${'0'.repeat(64)}`, 'caddy does not pull CADDY_IMAGE');
   assert.equal(c.pull_policy, 'missing');
-  assert.equal(j.services['caddy-rechte'].image, c.image, 'caddy-rechte nimmt dasselbe signierte Image');
+  assert.equal(j.services['caddy-permissions'].image, c.image, 'caddy-permissions nimmt dasselbe signierte Image');
   // `up -d --build` with own CADDY_IMAGE still builds from Dockerfile.caddy.
   assert.equal(c.build?.dockerfile, 'Dockerfile.caddy', JSON.stringify(c.build ?? null));
 });

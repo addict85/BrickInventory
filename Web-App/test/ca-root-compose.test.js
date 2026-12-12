@@ -29,8 +29,8 @@ test("no service except Caddy mounts Caddy's data, the app only the certificate"
   if (!config) return;
   const { services } = config;
   assert.ok(services.app && services.caddy, `Services not found: ${Object.keys(services)}`);
-  // caddy-rechte hands Caddy its folders and has no network (compose-hardening).
-  for (const [n, service] of Object.entries(services).filter(([n]) => n !== 'caddy' && n !== 'caddy-rechte'))
+  // caddy-permissions hands Caddy its folders and has no network (compose-hardening).
+  for (const [n, service] of Object.entries(services).filter(([n]) => n !== 'caddy' && n !== 'caddy-permissions'))
     assert.deepEqual(
       mounts(service).filter(e => e.startsWith('caddy/')),
       [],

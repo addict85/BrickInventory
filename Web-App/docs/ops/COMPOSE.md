@@ -1,0 +1,93 @@
+# Dienste in `compose.yaml`
+
+`compose.yaml` bleibt beim Betreiber unverändert; jede Einstellung geht über `.env`
+(`.env.example`). Hier steht, was jeder Dienst tut und warum er so gebaut ist; die
+Kommentare in `compose.yaml` verweisen hierher.
+
+## Überblick
+
+| Dienst | Image | Läuft | Aufgabe |
+|---|---|---|---|
+| `postgres` | `POSTGRES_IMAGE` | dauernd | Datenbank, nur im internen Netz `db-net` |
+| `db-roles` | `POSTGRES_IMAGE` | einmal je `up` | legt die Datenbankrollen an oder gleicht sie an (`postgres/app-role.sh`), vor den Migrationen |
+| `keys` | `BRICK_IMAGE` | einmal je `up` | legt den Datenschlüssel `./keys/data-key` an (`create-keys.sh`) |
+| `data-permissions` | `BRICK_IMAGE` | einmal je `up` | übergibt `./data` an `brickinv` (`data-permissions.sh`) |
+| `migration` | `BRICK_IMAGE` | einmal je `up` | Basisschema beim ersten Start, danach offene Migrationen (`dist/startup/migrate.js`) |
+| `db-grants` | `POSTGRES_IMAGE` | einmal je `up` | dasselbe Rollenskript nach den Migrationen ([Rechte nach den Migrationen](UPGRADE.md#rechte-nach-migration)) |
+| `app` | `BRICK_IMAGE` | dauernd | beantwortet Anfragen (`ROLE=web`) |
+| `jobs` | `BRICK_IMAGE` | dauernd | arbeitet die Auftragstabelle ab (`ROLE=jobs`), nimmt keine Anfragen an |
+| `caddy-permissions` | `CADDY_IMAGE` | einmal je `up` | übergibt Caddy (10443:10443) seine Ordner, das Volume `ca-wurzel` und den Schlüssel der eigenen CA |
+| `caddy` | `CADDY_IMAGE` | dauernd | HTTPS vor der App |
+
+Reihenfolge beim Start: `keys` → `data-permissions` und `postgres` → `db-roles`;
+nach beiden `migration` → `db-grants` → `app` und `jobs`; `caddy` nach `app` und
+`caddy-permissions`.
+
+## Einmal-Dienste
+
+Jeder Einmal-Dienst hat genau die Rechte seines Schritts und endet danach; `app`
+und `jobs` laufen dann ohne root und ohne jede Capability.
+
+- `keys` sieht `./keys` schreibend und `./data` nur lesend, ohne Netz. Er legt den
+  Schlüssel einmal an (32 Zufallsbytes, base64, nur für `brickinv` lesbar),
+  benennt ein altes `datenschluessel` um und legt keinen neuen an, solange `./data`
+  schon Daten enthält ([Datenschlüssel](UPGRADE.md#schluessel-ordner)).
+- `data-permissions` sieht nur `./data`, ohne Netz. Er repariert Eigentümer,
+  Markierung und Unterordner (`BRICKINV_CHOWN`). Ein Symlink, den ein Fehler in
+  der App dort hinterlässt, führt `chown` höchstens in das schreibgeschützte Image.
+- `caddy-permissions` nimmt das Caddy-Image, nicht das offizielle: sonst käme ein
+  zweites, ungeprüftes Caddy-Binary in den Betrieb, obwohl nur `chown` läuft.
+
+Zusammengelegt sind sie bewusst nicht. `keys` und `data-permissions` laufen zwar
+mit demselben Image als root, ein gemeinsamer Dienst sähe aber `./keys` und
+`./data` zugleich schreibend; `test/compose-hardening.test.js` hält fest, dass
+`data-permissions` nur `./data` sieht. `db-roles` und `db-grants` sind dasselbe
+Skript vor und nach den Migrationen. `caddy-permissions` braucht ein anderes Image.
+
+## Datenbankrollen
+
+`brickinventory` ist der Superuser der Datenbank und nur `postgres`, `db-roles`
+und `db-grants` bekannt. Datenbank und Tabellen gehören `brickinventory_migration`
+(Dienst `migration`). `app` verbindet sich als `brickinventory_app` und darf nur
+Zeilen der Konten lesen und schreiben, deren Sitzung oder Token es der Datenbank
+zeigt; `jobs` als `brickinventory_jobs` (dieselben Zeilen, und es darf das Konto
+eines Auftrags nennen). Für Arbeit über Konten hinweg nutzt `jobs` zusätzlich
+`brickinventory_system` (dieselben Rechte, am Zeilenschutz vorbei), `app`
+`brickinventory_system_web` (nur die Zugangstabellen). Jedes Passwort liegt als
+Datei in `./geheimnisse/` und geht nur an die Dienste, die es brauchen
+([Datenbankrollen](UPGRADE.md#eigene-datenbankrolle)).
+
+## Caddy
+
+Drei Wege zum Zertifikat für `BRICK_HOST`, beim Start gewählt:
+
+- eine eigene, auf `BRICK_HOST` beschränkte CA in `CADDY_DIR/ca` (`scripts/setup-ca.sh`);
+- `BRICK_TLS=acme`: ein öffentlicher Name mit Let's Encrypt, ohne eigene CA;
+- `CA_WITHOUT_NAME_CONSTRAINTS=yes`: Caddys eigene CA, auf jedem Gerät für jede
+  Adresse gültig — nur ausdrücklich, nie als stiller Rückfall.
+
+Ohne einen davon startet Caddy nicht. Port 80 leitet nur um, `/ca.crt` gibt es nur
+über HTTPS, und das Log nennt den Fingerabdruck zum Vergleich. Nur `root.crt`
+verlässt Caddy: die Schleife im Startskript kopiert sie in das Volume `ca-wurzel`,
+das `app` nur lesend sieht. `CADDY_ENABLED=0` lässt `caddy` und
+`caddy-permissions` weg, für einen eigenen Proxy vor der App an `PROXY_IP`
+(README.md, „Eigener Proxy statt Caddy“).
+
+## Namen, die bleiben
+
+- Das Volume `ca-wurzel`: ein umbenanntes Volume wäre ein neues, leeres; die App
+  fände `/ca.crt` erst wieder, wenn Caddy die Wurzel neu kopiert hat.
+- Der Ordner `./geheimnisse` (`SECRETS_DIR`) und die Datei `zwischen.key` der
+  eigenen CA: beides liegt beim Betreiber.
+- Die Logzeilen der Skripte sind Oberflächentext und bleiben deutsch.
+
+<a id="alte-dienstnamen"></a>
+## Alte Dienstnamen
+
+Bis Dezember 2026 hiessen die Einmal-Dienste `schluessel`, `daten-rechte`,
+`caddy-rechte` und `db-rolle`. `compose.yaml` führt die alten Namen noch als
+Dienste im Profil `legacy-names`, die nie starten (`entrypoint: ["true"]`, kein
+Netz). Sie gibt es nur, damit eine eigene Override-Datei, die einen alten Namen
+nennt, weiter lädt; ohne sie bräche Compose mit „service has neither an image nor
+a build context“ ab. Was eine solche Datei dort einstellt, wirkt nicht mehr: auf
+die neuen Namen umstellen. `test/compose-legacy-names.test.js` prüft beides.

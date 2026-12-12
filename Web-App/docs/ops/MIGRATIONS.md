@@ -33,7 +33,7 @@ spielen nur die jüngeren ein; bestehende brauchen nur die Dateien ab ihrem Stan
    nimmt keine Rechte mit (`--no-privileges`): Alle Rechte an die Rollen aus
    `postgres/app-role.sh` (Laufzeit-, System-, Web-System- und Leserolle) vergibt
    deshalb das Skript selbst, bei jedem Lauf vor und nach den Migrationen
-   (Dienste `db-rolle` und `db-grants`). Das gilt seit dem Abbild bis 0147.
+   (Dienste `db-roles` und `db-grants`). Das gilt seit dem Abbild bis 0147.
    **Neue Rechte an diese Rollen gehören nach `app-role.sh`, nicht in eine
    Migration** — etwa eine neue Tabelle für die Web-Systemrolle in
    `WEB_TABLES`, eine neue Geheimspalte in die Liste, die die Laufzeitrolle in

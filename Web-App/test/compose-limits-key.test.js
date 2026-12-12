@@ -1,7 +1,7 @@
 /**
  * Operation: every service in compose.yaml has limits for memory, processes
  * and CPU, and the data key is read-only for app and jobs — it is created
- * by the service `schluessel`, whose script really runs here (paths bent into
+ * by the service `keys`, whose script really runs here (paths bent into
  * a sandbox, owner the current user).
  *
  * compose.yaml is read as Docker reads it (helpers/compose.js). Counter-checks (measured
@@ -16,7 +16,7 @@
  *      does not stop the key from being created" (exit 1 instead of 0)
  *   F  for jobs `./keys:/app/keys:ro` instead of `${DATA_KEY_DIR:-./keys}` → red:
  *      “DATA_KEY_DIR=./schluessel keeps the old folder" (jobs: keys:/app/keys)
- *   G  `depends_on: schluessel` of daten-rechte deleted → red: “DATA_KEY_DIR moves …"
+ *   G  `depends_on: keys` of data-permissions deleted → red: “DATA_KEY_DIR moves …"
  *      (undefined instead of service_completed_successfully)
  */
 const test = require('node:test');
@@ -30,7 +30,7 @@ const ROOT = path.join(__dirname, '..');
 const { composeConfig, composeConfigWith, mounts } = require('./helpers/compose');
 
 /** The service's name in compose.yaml (a stored name, not ours to translate). */
-const KEY_SERVICE = 'schluessel';
+const KEY_SERVICE = 'keys';
 
 test('every service has limits for memory, processes and CPU', t => {
   const services = composeConfig(t)?.services;
@@ -87,8 +87,8 @@ test('DATA_KEY_DIR moves the key folder for every service that mounts it', t => 
     { [KEY_SERVICE]: ['schluessel:/app/keys'], app: ['schluessel:/app/keys'], jobs: ['schluessel:/app/keys'] },
     'DATA_KEY_DIR=./schluessel keeps the old folder',
   );
-  // The key service reads an empty ./data as a fresh install; it must look before daten-rechte fills it.
-  assert.equal(standard['daten-rechte'].depends_on?.[KEY_SERVICE]?.condition, 'service_completed_successfully');
+  // The key service reads an empty ./data as a fresh install; it must look before data-permissions fills it.
+  assert.equal(standard['data-permissions'].depends_on?.[KEY_SERVICE]?.condition, 'service_completed_successfully');
 });
 
 /** create-keys.sh with its /app paths bent into `location`. */

@@ -5,7 +5,7 @@
 # but past row security. A break-in into the app can then neither
 # alter or drop tables nor reach COPY … PROGRAM.
 # Runs as superuser when a database is created (docker-entrypoint-initdb.d), before
-# the migrations (service db-rolle) and after them (service db-grants); repeatable.
+# the migrations (service db-roles) and after them (service db-grants); repeatable.
 # Grants to these roles belong here, not in migrations: pg_dump leaves them out of db/base.sql.
 #
 # The migration role can create schemas, functions and database settings; none of

@@ -115,19 +115,13 @@ services:
       - db-net
 
   # ── Database roles ──────────────────────────────────────────────────────────────
-  # `brickinventory` is the database superuser. Database and tables belong to
-  # `brickinventory_migration` (service migration); app connects as
-  # `brickinventory_app` and may only read and write rows of accounts whose session or
-  # token it shows, jobs as `brickinventory_jobs` (the same rows, and it may name the
-  # account of a job); for work across accounts jobs also as `brickinventory_system`
-  # (the same rights, past row security), app as `brickinventory_system_web` (only the
-  # access tables). This service creates or adjusts the roles on every `up`, before the
-  # migrations, and then ends (UPGRADE.md#eigene-datenbankrolle, #migrationsrolle, #jobsrolle).
-  db-rolle: &db-role
+  # Creates or adjusts the roles on every `up`, before the migrations, and ends. Which
+  # role may do what: docs/ops/COMPOSE.md, „Datenbankrollen“.
+  db-roles: &db-role
     # The same image as postgres (see there).
     image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
-    container_name: brickinventory-db-rolle
+    container_name: brickinventory-db-roles
     logging: *protokoll
     restart: "no"
     user: postgres
@@ -159,9 +153,7 @@ services:
       - db-net
 
   # ── Grants after the migrations ─────────────────────────────────────────────────
-  # The same script once more, after the migration service: db/base.sql carries no
-  # grants, and a new table gets its rights only here. app and jobs wait for it
-  # (UPGRADE.md#rechte-nach-migration).
+  # The same script once more: db/base.sql carries no grants (UPGRADE.md#rechte-nach-migration).
   db-grants:
     <<: *db-role
     container_name: brickinventory-db-grants
@@ -170,16 +162,13 @@ services:
         condition: service_completed_successfully
 
   # ── Create the data key ─────────────────────────────────────────────────────────
-  # Creates data-key in DATA_KEY_DIR (./keys) on the first start (32 random bytes,
-  # base64, readable by brickinv only) and ends; app and jobs see the folder
-  # read-only. It renames an old datenschluessel there and refuses a new key
-  # while ./data holds data (UPGRADE.md#schluessel-ordner). The service keeps its
-  # name: overrides and container names refer to it, like db-rolle.
-  schluessel:
+  # Creates ./keys/data-key once and ends; app and jobs see the folder read-only
+  # (docs/ops/COMPOSE.md, „Datenschlüssel“).
+  keys:
     # The same image as app (see there).
     image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
-    container_name: brickinventory-schluessel
+    container_name: brickinventory-keys
     logging: *protokoll
     restart: "no"
     user: root
@@ -201,15 +190,13 @@ services:
       - ${APP_DATA_DIR:-./data}:/app/data:ro
 
   # ── Rights on ./data ────────────────────────────────────────────────────────────
-  # Hands ./data to brickinv on every `up` (repair owners, marker, subfolders)
-  # and ends; app and jobs then never run as root. Root sees only ./data here and
-  # no network: a symlink the service leaves there leads chown at most into the
-  # read-only image. BRICKINV_CHOWN applies here.
-  daten-rechte:
+  # Hands ./data to brickinv on every `up` and ends, so app and jobs never run as root.
+  # Root sees only ./data and no network (docs/ops/COMPOSE.md, „Einmal-Dienste“).
+  data-permissions:
     # The same image as app (see there).
     image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#image-digest)}
     pull_policy: missing
-    container_name: brickinventory-daten-rechte
+    container_name: brickinventory-data-permissions
     logging: *protokoll
     restart: "no"
     user: root
@@ -228,7 +215,7 @@ services:
     # After the key service: it reads an empty ./data as a fresh install, and this
     # service fills ./data on the very first start.
     depends_on:
-      schluessel:
+      keys:
         condition: service_completed_successfully
     environment:
       BRICKINV_CHOWN: ${BRICKINV_CHOWN:-auto}
@@ -261,9 +248,9 @@ services:
     cpus: 1
     entrypoint: ["node", "dist/startup/migrate.js"]
     depends_on:
-      db-rolle:
+      db-roles:
         condition: service_completed_successfully
-      daten-rechte:
+      data-permissions:
         condition: service_completed_successfully
     volumes:
       - ${APP_DATA_DIR:-./data}:/app/data
@@ -279,7 +266,7 @@ services:
 
   # ── BrickInventory Manager app ──────────────────────────────────────────────────
   app:
-    # One image for schluessel, daten-rechte, migration, app and jobs, as a digest: a tag
+    # One image for keys, data-permissions, migration, app and jobs, as a digest: a tag
     # can be moved. scripts/check-image.sh verifies the signature and writes
     # BRICK_IMAGE into .env. Whoever builds themselves sets BRICK_IMAGE to an
     # own name; only `app` has `build:`, so `--build` builds once.
@@ -298,7 +285,7 @@ services:
     mem_limit: ${APP_MEM_LIMIT:-1g}
     pids_limit: 256
     cpus: ${APP_CPUS:-2}
-    # As brickinv without any capability: daten-rechte has already handed over
+    # As brickinv without any capability: data-permissions has already handed over
     # ./data. The server may write only to ./data and /tmp.
     user: brickinv
     security_opt:
@@ -308,11 +295,11 @@ services:
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,size=256m
     depends_on:
-      db-rolle:
+      db-roles:
         condition: service_completed_successfully
-      schluessel:
+      keys:
         condition: service_completed_successfully
-      daten-rechte:
+      data-permissions:
         condition: service_completed_successfully
       migration:
         condition: service_completed_successfully
@@ -330,7 +317,7 @@ services:
       - ${APP_DATA_DIR:-./data}:/app/data
       # The data key for stored secrets, apart from ./data: a backup of data/
       # (scripts/backup.sh) thus never contains it. Read-only: the service
-      # `schluessel` creates it, so a bug in the server
+      # `keys` creates it, so a bug in the server
       # cannot overwrite it.
       - ${DATA_KEY_DIR:-./keys}:/app/keys:ro
       # Only the public root certificate that Caddy copies in (see
@@ -377,7 +364,7 @@ services:
       ROLE: web
 
       # ── Database connection ─────────────────────────────────────────────────
-      # The runtime role (service db-rolle above): only read and write rows, and
+      # The runtime role (service db-roles above): only read and write rows, and
       # only of accounts whose session or token a request shows the database. The
       # app does not get the passwords of superuser, migration role and jobs role:
       # only the jobs role may act for an account without its secret.
@@ -429,11 +416,11 @@ services:
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,size=256m
     depends_on:
-      db-rolle:
+      db-roles:
         condition: service_completed_successfully
-      schluessel:
+      keys:
         condition: service_completed_successfully
-      daten-rechte:
+      data-permissions:
         condition: service_completed_successfully
       migration:
         condition: service_completed_successfully
@@ -472,26 +459,14 @@ services:
       - db-net
 
   # ── Caddy — HTTPS in front of the app ───────────────────────────────────────────
-  #
-  # Three ways to the certificate for BRICK_HOST, chosen at start:
-  #   • an own CA restricted to BRICK_HOST in CADDY_DIR/ca (scripts/setup-ca.sh)
-  #   • BRICK_TLS=acme: a public name with Let's Encrypt, without an own CA
-  #   • CA_WITHOUT_NAME_CONSTRAINTS=yes: Caddy's own CA, valid on every device
-  #     for every address — only explicitly, never as a silent fallback.
-  # Without one of them Caddy does not start. Port 80 only redirects, /ca.crt only
-  # over HTTPS; the log names the fingerprint for comparison.
-  # CADDY_ENABLED=0 leaves both Caddy services out, for an own proxy in front
-  # of the app at PROXY_IP (README.md, “Eigener Proxy statt Caddy”).
-  # ── Rights for Caddy ────────────────────────────────────────────────────────────
-  # Caddy runs without root as 10443:10443. This service hands it on every
-  # `up` its folders, the root's volume and the key of the own CA
-  # (setup-ca.sh creates it for root) and ends.
-  caddy-rechte:
+  # The three ways to a certificate and CADDY_ENABLED=0: docs/ops/COMPOSE.md, „Caddy“.
+  # caddy-permissions hands Caddy (10443:10443) its folders on every `up` and ends.
+  caddy-permissions:
     # The same Caddy image as caddy (see there): the official one would bring a
     # second, unverified Caddy binary into operation, although only chown runs here.
     image: ${CADDY_IMAGE:?CADDY_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#caddy-image)}
     pull_policy: missing
-    container_name: brickinventory-caddy-rechte
+    container_name: brickinventory-caddy-permissions
     scale: ${CADDY_ENABLED:-1}
     logging: *protokoll
     restart: "no"
@@ -538,7 +513,7 @@ services:
     cpus: ${CADDY_CPUS:-1}
     # Without root and without any capability: ports 80 and 443 are opened by the
     # container's network setting, not by a right of the process.
-    # caddy-rechte (above) hands it the folders.
+    # caddy-permissions (above) hands it the folders.
     user: "10443:10443"
     sysctls:
       net.ipv4.ip_unprivileged_port_start: 0
@@ -551,7 +526,7 @@ services:
     depends_on:
       app:
         condition: service_started
-      caddy-rechte:
+      caddy-permissions:
         condition: service_completed_successfully
     # Only root.crt leaves Caddy: the loop copies it into the volume
     # ca-wurzel, which the app sees read-only. A file mount of root.crt
@@ -656,8 +631,27 @@ services:
         # Exactly this address stands in the app's TRUST_PROXY.
         ipv4_address: ${PROXY_IP:-172.28.73.10}
 
+  # ── Names from before the English rename ───────────────────────────────────────
+  # Only so that an own override file that still names them loads; they never start
+  # (profile legacy-names). The services are keys, data-permissions, caddy-permissions
+  # and db-roles now (docs/ops/COMPOSE.md, „Alte Dienstnamen“).
+  schluessel: &legacy-name
+    image: ${BRICK_IMAGE:?BRICK_IMAGE missing in .env - run sh scripts/check-image.sh once (UPGRADE.md#image-digest)}
+    profiles: [legacy-names]
+    restart: "no"
+    entrypoint: ["true"]
+    network_mode: none
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+  daten-rechte: *legacy-name
+  caddy-rechte: *legacy-name
+  db-rolle: *legacy-name
+
 volumes:
-  # Only the CA's root certificate, written by Caddy, read by the app.
+  # Only the CA's root certificate, written by Caddy, read by the app. The name stays:
+  # a renamed volume would be a new, empty one.
   ca-wurzel:
 
 # Secrets as files under /run/secrets/ instead of environment variables.
@@ -694,7 +688,7 @@ networks:
     ipam:
       config:
         - subnet: ${BRICK_SUBNET:-172.28.73.0/24}
-  # Only postgres, db-rolle, migration, app and jobs, without a way out: the database
+  # Only postgres, db-roles, migration, app and jobs, without a way out: the database
   # needs none, and a fault in it thus reaches no foreign target.
   db-net:
     driver: bridge

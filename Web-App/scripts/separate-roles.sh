@@ -19,9 +19,9 @@ fi
 echo "[roles] 1/4 password of the migration role (./geheimnisse/db_migration_password) …"
 sh "$(dirname "$0")/setup-secrets.sh"
 
-echo "[roles] 2/4 roles and ownership (db-rolle service) …"
+echo "[roles] 2/4 roles and ownership (db-roles service) …"
 docker compose up -d postgres
-docker compose run --rm db-rolle
+docker compose run --rm db-roles
 
 echo "[roles] 3/4 open migrations as migration role (migration service) …"
 docker compose run --rm migration

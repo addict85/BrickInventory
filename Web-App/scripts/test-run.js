@@ -418,7 +418,7 @@ async function main() {
     await a.connect();
     await cleanUp(a, basis, template, true);
     await a.query(`CREATE DATABASE ${id(template)}`);
-    // As in production: first the roles (db-rolle), then the schema as owner (migration).
+    // As in production: first the roles (db-roles), then the schema as owner (migration).
     const r = roles(template);
     createRoles(basis, template, r);
     execFileSync(

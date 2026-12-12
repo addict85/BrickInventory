@@ -8,6 +8,8 @@ hingehört: [`docs/architecture.md`](docs/architecture.md).
 
 ## Docker (empfohlen)
 
+Was jeder Dienst in `compose.yaml` tut und warum: [`docs/ops/COMPOSE.md`](docs/ops/COMPOSE.md).
+
 Im Ordner mit `compose.yaml`, Schritt für Schritt:
 
 ```bash
@@ -36,8 +38,8 @@ entsteht und warum:
    Caddy nur mit `BRICK_TLS=acme` (öffentlicher Name, Let's Encrypt) oder dem
    ausdrücklichen Schalter `CA_WITHOUT_NAME_CONSTRAINTS=yes` (UPGRADE.md,
    Abschnitt 33). Die App selbst veröffentlicht keinen Port.
-4. **Das Image** `addict85/brickinventory` gilt für `app`, `jobs` und
-   `schluessel`. `scripts/check-image.sh` prüft mit `cosign verify` die
+4. **Das Image** `addict85/brickinventory` gilt für `app`, `jobs`, `keys`,
+   `data-permissions` und `migration`. `scripts/check-image.sh` prüft mit `cosign verify` die
    Signatur des Tags (`BRICK_TAG`, Vorgabe `latest`), trägt den geprüften
    Digest als `BRICK_IMAGE` in `.env` ein und zieht ihn; ohne `BRICK_IMAGE`
    startet compose nicht. cosign muss dafür installiert sein (UPGRADE.md,
@@ -142,7 +144,7 @@ ausgesperrt.
 Caddy nicht. Alles steht in `.env`; `compose.yaml` bleibt unverändert:
 
 ```
-CADDY_ENABLED=0                        # Caddy und caddy-rechte starten nicht
+CADDY_ENABLED=0                        # Caddy und caddy-permissions starten nicht
 BRICK_NETWORK_NAME=brickinventory-net  # fester Netzname, dem der Proxy beitritt
 PROXY_IP=172.28.73.10                  # feste Adresse des Proxys in diesem Netz
 APP_BASE_URL=https://lego.example.org  # die Adresse, unter der der Proxy die App ausliefert
@@ -193,7 +195,7 @@ alles.
 
 ### Datenbankpasswörter
 `scripts/setup-secrets.sh` legt in `./geheimnisse/` je eine Datei an:
-`db_password` (Superuser `brickinventory`, nur `postgres`, `db-rolle` und `db-grants`),
+`db_password` (Superuser `brickinventory`, nur `postgres`, `db-roles` und `db-grants`),
 `db_app_password` (Laufzeitrolle `brickinventory_app`, mit der sich die App
 verbindet: nur Zeilen lesen und schreiben, und Kontozeilen nur mit der Sitzung
 oder dem Token des Kontos), `db_jobs_password` (Jobs-Rolle
@@ -208,7 +210,7 @@ Vorhandene Dateien bleiben; fehlende übernimmt es aus einer alten `.env`
 (`DB_PASSWORD`, `DB_APP_PASSWORD`, `SESSION_SECRET`) oder
 erzeugt sie zufällig. Eine **bestehende** Datenbank behält ihr Passwort aus dem
 ersten Start: Liegt `./pgdata18` schon da und steht kein `DB_PASSWORD` in
-`.env`, bricht das Skript ab, statt ein unpassendes zu erzeugen. `db-rolle`
+`.env`, bricht das Skript ab, statt ein unpassendes zu erzeugen. `db-roles`
 setzt die Passwörter von Laufzeit-, Jobs-, System- und Migrationsrolle bei jedem
 `docker compose up` neu; zum Wechseln genügt es, die Datei zu ersetzen.
 
@@ -446,7 +448,7 @@ Sitzungen, Schlüssel des zweiten Faktors und Einstellungswerte.
 
 ```bash
 PGWEB=ja sh scripts/setup-secrets.sh   # einmal: Passwort der Leserolle
-docker compose up -d db-rolle                    # setzt es
+docker compose up -d db-roles                    # setzt es
 docker compose exec postgres psql -h 127.0.0.1 -U brickinventory_lesen -d brickinventory
 ```
 
@@ -469,7 +471,7 @@ Sitzung oder Token des Kontos), am Schema nur als `brickinventory_migration`.
 | `DATA_KEY` | Schlüssel (32 Byte, Base64) für die verschlüsselten Geheimnisse in der Datenbank: `openssl rand -base64 32`. Geht `DATA_KEY_FILE` vor. |
 | `DATA_KEY_FILE` | Datei mit dem Schlüssel, ausserhalb von `data/` (compose.yaml: `/app/keys/data-key`, Vorgabe `<APP_ROOT>/keys/data-key`). Fehlt sie, nimmt der Server dieselbe Datei unter ihrem alten Namen `datenschluessel` (mit Warnung); fehlt auch die, legt der erste Start sie an (nur für den Besitzer lesbar). |
 | `DATA_KEY_DIR` | Nur `compose.yaml`: Ordner auf dem Rechner mit dem Datenschlüssel (Vorgabe `./keys`, im Container `/app/keys`). Ältere Installationen setzen `./schluessel` oder benennen den Ordner um (UPGRADE.md#schluessel-ordner). |
-| `DATA_KEY_CREATE` | Nur `compose.yaml`, nur `1`: Der Dienst `schluessel` legt einen neuen Schlüssel an, obwohl `./data` schon Daten enthält — nur wenn der Schlüssel in `DATA_KEY` steht oder verloren ist. |
+| `DATA_KEY_CREATE` | Nur `compose.yaml`, nur `1`: Der Dienst `keys` legt einen neuen Schlüssel an, obwohl `./data` schon Daten enthält — nur wenn der Schlüssel in `DATA_KEY` steht oder verloren ist. |
 | `ADMIN_PASSWORD` | Passwort des beim ersten Start angelegten Admins (nur `npm start`; `compose.yaml` reicht es nicht durch). Sonst wird ein Zufallspasswort erzeugt und in `data/admin-startpasswort.txt` (Rechte 0600) abgelegt; das Log nennt nur den Pfad, die Datei verschwindet mit dem ersten Passwortwechsel. |
 | `SESSION_SECRET` | Pflicht in Produktion (der Start bricht sonst ab). Mit Docker als Datei: `SESSION_SECRET_FILE` (setzt `compose.yaml`). |
 | `NODE_ENV` | Nur `development` und `test` lockern die Regeln (Startverbote, Superuser-Verbot, Fehlertexte, sicheres Cookie). **Ohne Angabe gelten die Regeln des Betriebs** wie mit `production`. |

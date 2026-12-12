@@ -58,7 +58,7 @@
  *      “new installation” (no message “Die Datenbank ist leer …”)
  *   V  in startup/migrate.ts the check changeMaySchema() deleted →
  *      red: “… open migrations” (the service reports success as runtime role)
- *   W  in scripts/separate-roles.sh `docker compose run --rm db-rolle`
+ *   W  in scripts/separate-roles.sh `docker compose run --rm db-roles`
  *      deleted → red: “scripts/separate-roles.sh converts …”
  *   X  TRUNCATE added for the runtime role → red: “… may not DROP …”
  *      (Missing expected rejection: TRUNCATE wanted)
@@ -1056,7 +1056,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     );
   });
 
-  // `docker` is a stand-in: db-rolle and migration really run against the test DB.
+  // `docker` is a stand-in: db-roles and migration really run against the test DB.
   await t.test(
     'scripts/separate-roles.sh converts an installation with the app role as owner, repeatable',
     async tt => {
@@ -1092,7 +1092,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
 echo "$*" >> '${log}'
 case "$2 $4" in
   up*) exit 0 ;;
-  'run db-rolle') DB_APP_PASSWORD_FILE='${g}/db_app_password' DB_MIGRATION_PASSWORD_FILE='${g}/db_migration_password' \
+  'run db-roles') DB_APP_PASSWORD_FILE='${g}/db_app_password' DB_MIGRATION_PASSWORD_FILE='${g}/db_migration_password' \
        PGWEB_DB_PASSWORD_FILE='${g}/pgweb_db_password' \
        DB_SYSTEM_PASSWORD_FILE='${g}/db_system_password' DB_JOBS_PASSWORD_FILE='${g}/db_jobs_password' exec sh '${SCRIPT}' ;;
   'run migration') cd '${ROOT}' && DATABASE_URL="postgres://${MIG}:$(cat '${g}/db_migration_password')@${BASIS.host}/${migration}" \
@@ -1134,7 +1134,7 @@ esac
           .trim()
           .split('\n')
           .map(z => z.split(' ').slice(1, 4).join(' ')),
-        ['up -d postgres', 'run --rm db-rolle', 'run --rm migration', 'exec -T -e', 'up -d'],
+        ['up -d postgres', 'run --rm db-roles', 'run --rm migration', 'exec -T -e', 'up -d'],
       );
       await as(migration, ROLE, PASSWORD, app =>
         assert.rejects(app.query('ALTER TABLE users ADD COLUMN probe int'), /must be owner/),

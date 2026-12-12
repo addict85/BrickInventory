@@ -24,12 +24,12 @@ test('the folders come from .env', t => {
     CADDY_DIR: '/srv/brick/caddy',
   });
   if (!c) return;
-  for (const s of ['app', 'jobs', 'migration', 'daten-rechte'])
+  for (const s of ['app', 'jobs', 'migration', 'data-permissions'])
     assert.ok(
       mounts(c.services[s]).some(m => m.endsWith('srv/brick/data:/app/data')),
       `${s}: ${mounts(c.services[s])}`,
     );
-  assert.ok(mounts(c.services.schluessel).some(m => m.endsWith('srv/brick/data:/app/data')));
+  assert.ok(mounts(c.services.keys).some(m => m.endsWith('srv/brick/data:/app/data')));
   assert.ok(mounts(c.services.postgres).some(m => m.endsWith('srv/brick/db:/var/lib/postgresql')));
   for (const m of ['data:/data', 'config:/config', 'ca:/ca-eigen'])
     assert.ok(
@@ -68,7 +68,7 @@ test('an own proxy instead of Caddy: no Caddy, a joinable network, its address t
     UPSTREAM_PROXY: '',
   });
   if (!c) return;
-  assert.deepEqual([c.services.caddy.scale, c.services['caddy-rechte'].scale], [0, 0]);
+  assert.deepEqual([c.services.caddy.scale, c.services['caddy-permissions'].scale], [0, 0]);
   assert.equal(c.networks['brickinventory-net'].name, 'brickinventory-net');
   assert.equal(c.networks['brickinventory-net'].ipam.config[0].subnet, '172.30.5.0/24');
   assert.equal(c.services.app.environment.TRUST_PROXY, '172.30.5.20');
@@ -77,7 +77,7 @@ test('an own proxy instead of Caddy: no Caddy, a joinable network, its address t
 test('with Caddy by default, in a network of this project', t => {
   const c = composeConfig(t);
   if (!c) return;
-  assert.deepEqual([c.services.caddy.scale ?? 1, c.services['caddy-rechte'].scale ?? 1], [1, 1]);
+  assert.deepEqual([c.services.caddy.scale ?? 1, c.services['caddy-permissions'].scale ?? 1], [1, 1]);
   assert.notEqual(c.networks['brickinventory-net'].name, 'brickinventory-net');
   assert.equal(c.services.caddy.networks['brickinventory-net'].ipv4_address, '172.28.73.10');
   assert.equal(c.services.app.environment.TRUST_PROXY, '172.28.73.10');

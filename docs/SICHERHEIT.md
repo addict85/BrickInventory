@@ -699,7 +699,7 @@ betreibt, setzt beides ebenso.
   deshalb zusätzlich im vollen `npm audit`.
 - Build-Kontext ohne `.env`, `backups/`, `keys/`, `schluessel/`, `data/` — `dockerfile`.
 - `app` und `jobs` laufen als `brickinv` ohne Capability; `./data` richtet
-  vorher der Dienst `daten-rechte` (`data-permissions.sh`) als root ein, ohne Netz
+  vorher der Dienst `data-permissions` (`data-permissions.sh`) als root ein, ohne Netz
   und mit nur `./data` eingehängt. Er ändert als root nur `/app/data` selbst
   (`chown -h`), legt Unterordner und Marke als `brickinv` an, und der
   Reparaturschritt (`find -xdev … -exec chown -h`) folgt keinem Symlink des
@@ -778,14 +778,14 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   `brickinventory_migration`, deren Passwort nur der einmalige Dienst
   `migration` kennt (Erststart, Migrationen, Restore); Default Privileges geben
   der Laufzeitrolle die Zeilenrechte an jeder neuen Tabelle. Den Superuser
-  kennen nur Postgres und die einmaligen Dienste `db-rolle` (vor den
+  kennen nur Postgres und die einmaligen Dienste `db-roles` (vor den
   Migrationen) und `db-grants` (danach), beide mit `postgres/app-role.sh` aus
   dem eigenen, signierten PostgreSQL-Image (`Dockerfile.postgres`). Alle Rechte
   an diese Rollen vergibt das Skript; `db/base.sql` enthält keine, und solange
   die Laufzeitrolle `password_hash` lesen dürfte, startet die App nicht. Läuft
   die App doch als Superuser, warnt der Start — `db-role-db`,
   `base-grants-db`, `compose-hardening`.
-- `db-rolle` läuft als Superuser in einer Datenbank, die der Migrationsrolle gehört.
+- `db-roles` läuft als Superuser in einer Datenbank, die der Migrationsrolle gehört.
   Deshalb fester `search_path=pg_catalog,pg_temp` und `role=none` schon beim
   Verbinden (PGOPTIONS), nur `pg_catalog.`-Funktionen, zuerst
   `ALTER DATABASE … RESET ALL` und `ALTER ROLE <app> … RESET ALL`; bei aktiven
@@ -806,8 +806,8 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
   schreibt nur in Daten und Socket (`read_only`); jedes tmpfs ist `noexec`,
   `nosuid`, `nodev` und begrenzt; jeder Dienst schreibt sein Docker-Protokoll
   mit `driver: local`, höchstens 5 × 10 MB — `compose-operation`.
-- `migration` hängt ebenfalls nur an `db-net`, `schluessel`, `daten-rechte`
-  und `caddy-rechte` laufen ohne Netz. `app`, `jobs` und `caddy` brauchen das
+- `migration` hängt ebenfalls nur an `db-net`, `keys`, `data-permissions`
+  und `caddy-permissions` laufen ohne Netz. `app`, `jobs` und `caddy` brauchen das
   Internet; den Weg ins Heimnetz sperrt optional eine `DOCKER-USER`-Regel auf
   ihr festes Subnetz (UPGRADE.md#caddy-image) — `compose-hardening`.
 - Mehrere Web-Prozesse je Datenbank: Budget je Konto und PDF-Tickets zählen in
@@ -835,7 +835,7 @@ Ablauf und API: `docs/sharing.md`. Code: `src/shares/`, Migration `0156-shares.s
 - Container ohne Capabilities ausser den nötigen, `read_only`,
   `no-new-privileges`, und mit Grenzen für Speicher, Prozesse und CPU
   (`mem_limit`, `pids_limit`, `cpus`) — `compose-limits-key`.
-- Den Datenschlüssel legt der Einmal-Dienst `schluessel` an
+- Den Datenschlüssel legt der Einmal-Dienst `keys` an
   (`create-keys.sh`, ohne Netz); app und jobs sehen ihn nur lesend —
   `compose-limits-key`. Er legt keinen neuen an, solange `./data` Daten enthält
   oder ein Schlüssel unter altem Namen liegt; den alten Namen `datenschluessel`

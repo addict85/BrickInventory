@@ -201,8 +201,8 @@ test('a database from db/base.sql has the rights of the migrated one', { timeout
   });
   for (const db of [migrated, fresh]) await admin.query(`CREATE DATABASE ${id(db)}`);
 
-  // The migrated database as the migrations left it: app-role.sh before them only, as db-rolle
-  // ran on every update. The new one as compose builds it: db-rolle, migration, db-grants.
+  // The migrated database as the migrations left it: app-role.sh before them only, as db-roles
+  // ran on every update. The new one as compose builds it: db-roles, migration, db-grants.
   appRole(migrated);
   asMigration(migrated, ONE_BY_ONE);
   appRole(fresh);

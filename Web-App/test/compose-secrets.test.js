@@ -5,13 +5,13 @@
  * not via regex. Skipped without Docker CLI, not in CI.
  *
  * Counter-checks (measured 03.11.2026, each alone):
- *   A  for app again `SESSION_SECRET: ${SESSION_SECRET:-x}` → red: “the data key as a Docker secret: schluessel, app and jobs see the mounted file”
+ *   A  for app again `SESSION_SECRET: ${SESSION_SECRET:-x}` → red: “the data key as a Docker secret: keys, app and jobs see the mounted file”
  *   B  for jobs `secrets: [db_app_password]` deleted → red: “jobs:
  *      PGPASSWORD_FILE points to a secret that is not mounted”
  *   C  (30.11.2026) in compose.data-key-secret.yaml `data_key` dropped from the secrets of jobs
  *      → red: “the data key as a Docker secret …” (jobs: DATA_KEY_FILE not mounted)
- *   D  (06.12.2026) the service schluessel dropped from compose.data-key-secret.yaml → red:
- *      “the data key as a Docker secret …” (schluessel: DATA_KEY_FILE undefined); without it the
+ *   D  (06.12.2026) the service keys dropped from compose.data-key-secret.yaml → red:
+ *      “the data key as a Docker secret …” (keys: DATA_KEY_FILE undefined); without it the
  *      key service would stop for a missing ./keys/data-key while ./data holds data
  */
 const test = require('node:test');
@@ -50,14 +50,14 @@ test('secrets only as files under /run/secrets', t => {
   assert.deepEqual(services, [
     'app',
     'caddy',
-    'caddy-rechte',
-    'daten-rechte',
+    'caddy-permissions',
+    'data-permissions',
     'db-grants',
-    'db-rolle',
+    'db-roles',
     'jobs',
+    'keys',
     'migration',
     'postgres',
-    'schluessel',
   ]);
   let files = 0;
   for (const [name, d] of Object.entries(j.services)) {
@@ -76,19 +76,19 @@ test('secrets only as files under /run/secrets', t => {
   for (const s of Object.values(j.secrets)) assert.match(s.file, /[\\/]geheimnisse[\\/][a-z_]+$/);
 });
 
-test('the data key as a Docker secret: schluessel, app and jobs see the mounted file', t => {
+test('the data key as a Docker secret: keys, app and jobs see the mounted file', t => {
   const { j, error } = config(['compose.data-key-secret.yaml']);
   if (!j) {
     if (process.env.CI) assert.fail(`docker compose config in the CI run: ${error}`);
     t.skip(`no docker compose: ${error}`);
     return;
   }
-  for (const name of ['schluessel', 'app', 'jobs']) {
+  for (const name of ['keys', 'app', 'jobs']) {
     const d = j.services[name];
     const mounted = (d.secrets || []).map(s => s.target || `/run/secrets/${s.source}`);
     assert.equal(d.environment.DATA_KEY_FILE, '/run/secrets/data_key', `${name}: DATA_KEY_FILE`);
     assert.ok(mounted.includes('/run/secrets/data_key'), `${name}: DATA_KEY_FILE not mounted`);
-    if (name !== 'schluessel') assert.ok(mounted.length >= 3, `${name}: the other secrets stay (${mounted})`);
+    if (name !== 'keys') assert.ok(mounted.length >= 3, `${name}: the other secrets stay (${mounted})`);
   }
   assert.match(j.secrets.data_key.file, /[\\/]geheimnisse[\\/]data_key$/);
 });

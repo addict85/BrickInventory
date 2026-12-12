@@ -583,7 +583,7 @@ test('restore.sh loads as the migration role', { timeout: 240_000 }, async t => 
     `#!/bin/sh
 case "$2 $4" in
   exec*) shift 5; unset PGPASSWORD; PGPASSFILE='${path.join(tmp, 'pgpass')}' exec psql "$@" ;;
-  'run db-rolle') exec sh '${path.join(ROOT, 'postgres', 'app-role.sh')}' ;;
+  'run db-roles') exec sh '${path.join(ROOT, 'postgres', 'app-role.sh')}' ;;
   'run migration') cd '${ROOT}' && DATABASE_URL='${dbUrl(target, MIG, environment.DB_MIGRATION_PASSWORD)}' exec '${process.execPath}' dist/startup/migrate.js ;;
   'run '*) echo "unbekannter Dienst $4" >&2; exit 9 ;;
 esac
@@ -627,7 +627,7 @@ esac
           .rows[0].e,
         MIG,
       );
-      // The row privileges of the runtime role come along (default privileges of the migration role, db-rolle afterwards).
+      // The row privileges of the runtime role come along (default privileges of the migration role, db-roles afterwards).
       assert.equal(
         (
           await c.query(

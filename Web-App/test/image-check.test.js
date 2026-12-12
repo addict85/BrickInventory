@@ -115,7 +115,7 @@ test('checking happens against docker-publish.yml on main, the digest ends up in
   assert.equal(r.rights, 0o600, '.env keeps its permissions');
   assert.match(
     r.docker,
-    /^docker compose pull postgres db-rolle db-grants schluessel daten-rechte migration app jobs caddy-rechte caddy$/m,
+    /^docker compose pull postgres db-roles db-grants keys data-permissions migration app jobs caddy-permissions caddy$/m,
   );
 });
 
@@ -212,11 +212,11 @@ test('without BRICK_IMAGE, CADDY_IMAGE and POSTGRES_IMAGE compose does not start
       .map(([n, d]) => `${n} ${d.image} ${d.pull_policy}`)
       .sort(),
     [
-      ...['app', 'daten-rechte', 'jobs', 'migration', 'schluessel'].map(
+      ...['app', 'data-permissions', 'jobs', 'keys', 'migration'].map(
         n => `${n} addict85/brickinventory@${D1} missing`,
       ),
-      ...['caddy', 'caddy-rechte'].map(n => `${n} addict85/brickinventory-caddy@${D2} missing`),
-      ...['db-grants', 'db-rolle', 'postgres'].map(n => `${n} addict85/brickinventory-postgres@${D3} missing`),
+      ...['caddy', 'caddy-permissions'].map(n => `${n} addict85/brickinventory-caddy@${D2} missing`),
+      ...['db-grants', 'db-roles', 'postgres'].map(n => `${n} addict85/brickinventory-postgres@${D3} missing`),
     ].sort(),
   );
 });

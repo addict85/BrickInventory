@@ -59,7 +59,7 @@ fi
 set_up session_secret SESSION_SECRET 48
 set_up db_password DB_PASSWORD 24
 set_up db_app_password DB_APP_PASSWORD 24
-# db-rolle sets the migration role's password on every run, so a newly generated one also
+# db-roles sets the migration role's password on every run, so a newly generated one also
 # fits an existing database (UPGRADE.md#migrationsrolle).
 set_up db_migration_password "" 24
 # Likewise the system role (BYPASSRLS) for app and jobs (UPGRADE.md#systemrolle).
@@ -68,7 +68,7 @@ set_up db_system_password "" 24
 set_up db_system_web_password "" 24
 # And the jobs role, the only one that may act for an account without its secret (UPGRADE.md#jobsrolle).
 set_up db_jobs_password "" 24
-# db-rolle sets the reading role's password on every run; empty means it does not log in
+# db-roles sets the reading role's password on every run; empty means it does not log in
 # at all. The file name dates from pgweb.
 case "${PGWEB:-no}" in
   ja | yes)

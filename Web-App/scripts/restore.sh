@@ -96,7 +96,7 @@ confirmed || { echo "[restore] Aborted."; exit 1; }
 #    ON_ERROR_STOP: all or nothing. \restrict with a key the dump does not know: psql
 #    then runs no backslash command, not even in the middle of a line.
 echo "[restore] preparing roles …"
-docker compose run --rm "${ROLLEN_SERVICE:-db-rolle}"
+docker compose run --rm "${ROLLEN_SERVICE:-db-roles}"
 echo "[restore] restoring the database …"
 RESTRICT=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
 gunzip -c "$DUMP" | awk -v key="$RESTRICT" '
@@ -128,7 +128,7 @@ if [ ! -f "$KEY" ] && [ ! -f "$DATA/.datenschluessel" ]; then
   echo "[restore] ATTENTION: $KEY is missing. Before the restart put the" >&2
   echo "[restore]   separately saved file there (or set DATA_KEY); otherwise API keys," >&2
   echo "[restore]   SMTP password, voucher PINs and the second factor can no longer be read." >&2
-  echo "[restore]   The service schluessel then stops; a new key only with DATA_KEY_CREATE=1 in .env." >&2
+  echo "[restore]   The service keys then stops; a new key only with DATA_KEY_CREATE=1 in .env." >&2
   printf '[restore] Restart anyway? [yes/N] '
   confirmed || { echo "[restore] Finished without restart."; exit 1; }
 fi
@@ -141,7 +141,7 @@ docker compose run --rm "${MIGRATIONS_SERVICE:-migration}"
 #    and newly migrated tables get the rights of runtime, system, web system and read role.
 #    Then app and jobs restart against the new state.
 echo "[restore] adjusting roles …"
-docker compose run --rm "${ROLLEN_SERVICE:-db-rolle}"
+docker compose run --rm "${ROLLEN_SERVICE:-db-roles}"
 echo "[restore] restarting app and jobs …"
 # shellcheck disable=SC2086 # several services, split at spaces
 docker compose restart $APP_SERVICE

@@ -83,7 +83,7 @@ test('an existing installation takes over the values from .env', t => {
   assert.equal(s.read('session_secret'), 'alt-sitzung-mindestens-zweiunddreissig-zeichen');
   assert.equal(s.read('db_password'), 'su+/=pw');
   assert.equal(s.read('db_app_password'), 'app pw');
-  // The migration role was added later; db-rolle sets its password, so a new one fits.
+  // The migration role was added later; db-roles sets its password, so a new one fits.
   assert.match(s.read('db_migration_password'), /^[0-9a-f]{48}$/);
   assert.match(s.read('db_system_password'), /^[0-9a-f]{48}$/);
   assert.match(s.read('db_system_web_password'), /^[0-9a-f]{48}$/);

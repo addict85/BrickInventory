@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
 
-# The image starts as brickinv; in compose.yaml the service daten-rechte prepares ./data
+# The image starts as brickinv; in compose.yaml the service data-permissions prepares ./data
 # beforehand. Only with `--user root` (a single `docker run` without compose) does the
 # start prepare it itself and drop the privileges afterwards.
 if [ "$(id -u)" = 0 ]; then
@@ -18,7 +18,7 @@ fi
 
 if [ -d /app/data ] && [ ! -w /app/data ]; then
   echo "[entrypoint] /app/data is not writable for $(id -un 2>/dev/null || id -u). Start once with" >&2
-  echo "[entrypoint]   docker run --user root … or run the service daten-rechte (compose.yaml)." >&2
+  echo "[entrypoint]   docker run --user root … or run the service data-permissions (compose.yaml)." >&2
 fi
 
 # What the server creates (uploads can be invoices) is readable on the host by its account only.

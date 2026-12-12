@@ -77,9 +77,9 @@ test('the startup says what it does', () => {
   // The damage was not the waiting time but the silence: one cannot tell working from hanging.
   const { status, lines } = runPermissions();
   assert.equal(status, 0, lines.join('\n'));
-  assert.match(lines[0], /^\[daten-rechte\]/, `the start begins with work instead of a message:\n${lines.join('\n')}`);
-  assert.ok(lines.filter(z => z.startsWith('[daten-rechte]')).length >= 2, 'the start says too little');
-  assert.match(lines.at(-1), /^\[daten-rechte\] fertig/, 'the end of the start is not announced');
+  assert.match(lines[0], /^\[data-permissions\]/, `the start begins with work instead of a message:\n${lines.join('\n')}`);
+  assert.ok(lines.filter(z => z.startsWith('[data-permissions]')).length >= 2, 'the start says too little');
+  assert.match(lines.at(-1), /^\[data-permissions\] fertig/, 'the end of the start is not announced');
 });
 
 test('the owner change does not run on every start', () => {
@@ -291,7 +291,7 @@ test('what the service created and uploaded only it reads', t => {
 // Counter-checks (measured 11.11.2026, each alone): in the entrypoint `umask 077`
 // deleted → red “the server creates files readable for others”; the query
 // `[ "$(id -u)" = 0 ]` replaced by `true` → red “without root no path via
-// daten-rechte and su-exec” (the root branch looks for /app/data-permissions.sh).
+// data-permissions and su-exec” (the root branch looks for /app/data-permissions.sh).
 test('started as brickinv the entrypoint goes directly to the server without a root step', t => {
   const os = require('node:os');
   const { spawnSync } = require('node:child_process');
@@ -307,11 +307,11 @@ test('started as brickinv the entrypoint goes directly to the server without a r
     encoding: 'utf8',
     env: { PATH: `${bin}:/usr/bin:/bin`, ROLE: 'web' },
   });
-  assert.equal(r.status, 0, `without root no path via daten-rechte and su-exec: ${r.stderr}`);
+  assert.equal(r.status, 0, `without root no path via data-permissions and su-exec: ${r.stderr}`);
   assert.match(
     r.stdout,
     /^umask=0077 node dist\/server\.js$/m,
     `the server creates files readable by others: ${r.stdout}`,
   );
-  assert.doesNotMatch(r.stdout + r.stderr, /daten-rechte|Datenverzeichnisse/, 'as brickinv no root step runs');
+  assert.doesNotMatch(r.stdout + r.stderr, /data-permissions|Datenverzeichnisse/, 'as brickinv no root step runs');
 });
