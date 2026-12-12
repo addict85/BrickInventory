@@ -1431,7 +1431,7 @@
     <!-- ══ DATA (menu) ══ -->
     <div class="tab" id="tab-data">
       <div class="ph"><div><h1 class="ptitle"><span class="ptitle-icon"><svg class="ico" aria-hidden="true"><use href="#i-import"/></svg></span><span data-i18n="more.data">Import und Export</span></h1>
-        <p class="ptitle-sub" data-i18n="page.sub.data">Daten als CSV sichern oder aus einer CSV-Datei einlesen.</p></div></div>
+        <p class="ptitle-sub" data-i18n="page.sub.data">Daten als CSV sichern, CSV-Dateien und BrickLink-Wanted-Listen einlesen.</p></div></div>
 
       <!-- Export data: visible to all users -->
 
@@ -1467,6 +1467,10 @@
               <button type="button" class="btn bs" data-click="importInto" data-arg="parts" data-i18n="data.import_parts" data-ico="import">Teile importieren</button>
               <button type="button" class="btn bs" data-click="importInto" data-arg="minifigs" data-i18n="data.import_minifigs" data-ico="import">Minifiguren importieren</button>
               <button type="button" class="btn bs" data-click="importInto" data-arg="wanted" data-i18n="data.import_wanted" data-ico="import">Merkliste importieren</button>
+            </div>
+            <p class="hint-paragraph space-top-06" data-i18n="data.import_xml_hint">Eine Wanted-Liste aus BrickLink (XML) liest du hier direkt ein. Vor dem Import zeigt eine Vorschau jede Position; sie landen in der Merkliste.</p>
+            <div class="row gap-10 flex-wrap items-center">
+              <label class="btn bs cursor-pointer"><span data-wanted-icon="1"></span><span data-i18n="import.bricklink_xml">BrickLink-Wanted-Liste (XML) einlesen</span><input type="file" id="wanted-xml-data" aria-label="BrickLink-Wanted-Liste" data-i18n="wanted.pick" data-i18n-attr="aria-label" accept=".xml,text/xml,application/xml" class="file-hidden" data-change="wantedXmlSelected" /></label>
             </div>
           </div>
         </div>

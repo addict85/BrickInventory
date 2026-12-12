@@ -1121,7 +1121,7 @@ window.I18N_EN = {
   'page.sub.locations': 'Where your sets, parts and minifigures are kept.',
   'page.sub.household': 'Share the collection with other accounts.',
   'page.sub.more': 'Everything that is not in the bar: prices, tools, inventory and account.',
-  'page.sub.data': 'Save your data as CSV, or read it in from a CSV file.',
+  'page.sub.data': 'Save your data as CSV; read in CSV files and BrickLink wanted lists.',
   'page.sub.app': 'Download the Android app and connect it to your account.',
   'finance.not_loaded': 'Prices not yet loaded',
   'finance.not_loaded_text': 'Prices are loaded as soon as this tab is open.',
@@ -1859,6 +1859,8 @@ window.I18N_EN = {
   'data.import_title': 'Import data',
   'data.import_hint':
     'You read a CSV file in on the page it belongs to. There you will also find a template with the right columns.',
+  'data.import_xml_hint':
+    'You can read a BrickLink wanted list (XML) in right here. A preview shows every item before the import; they go to the wishlist.',
   'data.import_sets': 'Import sets',
   'data.import_parts': 'Import parts',
   'data.import_minifigs': 'Import minifigures',

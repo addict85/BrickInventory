@@ -1137,7 +1137,7 @@ window.I18N_DE = {
   'page.sub.locations': 'Wo deine Sets, Teile und Minifiguren liegen.',
   'page.sub.household': 'Die Sammlung mit anderen Konten teilen.',
   'page.sub.more': 'Was nicht in der Leiste steht: Preise, Werkzeuge, Bestand und Konto.',
-  'page.sub.data': 'Daten als CSV sichern oder aus einer CSV-Datei einlesen.',
+  'page.sub.data': 'Daten als CSV sichern, CSV-Dateien und BrickLink-Wanted-Listen einlesen.',
   'page.sub.app': 'Die Android-App herunterladen und mit deinem Konto verbinden.',
   'finance.not_loaded': 'Preise noch nicht geladen',
   'finance.not_loaded_text': 'Die Preise werden geladen, sobald dieser Reiter offen ist.',
@@ -1882,6 +1882,8 @@ window.I18N_DE = {
   'data.import_title': 'Daten importieren',
   'data.import_hint':
     'Eine CSV-Datei liest du auf der Seite ein, zu der sie gehört. Dort gibt es auch eine Vorlage mit den passenden Spalten.',
+  'data.import_xml_hint':
+    'Eine Wanted-Liste aus BrickLink (XML) liest du hier direkt ein. Vor dem Import zeigt eine Vorschau jede Position; sie landen in der Merkliste.',
   'data.import_sets': 'Sets importieren',
   'data.import_parts': 'Teile importieren',
   'data.import_minifigs': 'Minifiguren importieren',
