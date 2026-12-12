@@ -96,7 +96,7 @@ test('320 px, 200 % text: header, section tabs, bar; tiles', { timeout: 300_000 
       try {
         for (const [where, open] of [
           ['Server-Verwaltung', `document.querySelector('.ntab[data-tab="settings"]').click()`],
-          ['Konto', `document.querySelector('.more-item[data-arg="profile"]').click()`],
+          ['Konto', `document.querySelector('#umenu-pop [data-more-id="profile"]').click()`],
           ['Sammlung', `document.querySelector('.ntab[data-tab="gallery"]').click()`],
         ]) {
           await b.evaluate(`${open}; scrollTo(0, 0); true`);

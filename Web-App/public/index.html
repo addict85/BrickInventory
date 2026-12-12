@@ -394,10 +394,11 @@
                   aria-haspopup="true" aria-expanded="false"
                   aria-controls="umenu-pop"><svg class="ico ubadge-ico" aria-hidden="true"><use href="#i-profile"/></svg><span class="ubadge-name" id="ubadge">—</span><span class="ubadge-stripes" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></span><span class="vh" data-i18n="menu.open">Menü</span></button>
           <div class="umenu-pop" id="umenu-pop" role="menu" aria-labelledby="btn-umenu" hidden>
-            <!-- Only the account: tools and stock live on "Mehr", which is always in the bar; the menu repeated it. -->
+            <!-- Only the account: tools and stock live on "Mehr", which is always in the bar; "Mehr" does not repeat this group. -->
             <div class="umenu-group-title" id="umenu-gr-account" role="presentation" data-i18n="more.group_account">Konto</div>
             <div class="umenu-group" role="group" aria-labelledby="umenu-gr-account">
             <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="profile" data-click="openView" data-arg="profile"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg><span data-i18n="more.profile">Konto &amp; Einstellungen</span></button>
+            <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="household" data-click="openView" data-arg="household"><svg class="ico" aria-hidden="true"><use href="#i-household"/></svg><span data-i18n="more.household">Haushalt</span></button>
             <button class="umenu-item" role="menuitem" tabindex="-1" data-more-id="app" data-click="openView" data-arg="app"><svg class="ico" aria-hidden="true"><use href="#i-app"/></svg><span data-i18n="more.app">Android-App</span></button>
             </div>
             <a class="umenu-item" id="umenu-source" role="menuitem" tabindex="-1" data-source-link href="https://github.com/addict85/BrickInventory" target="_blank" rel="noopener noreferrer"><svg class="ico" aria-hidden="true"><use href="#i-extern"/></svg><span data-i18n="footer.source">Quellcode (AGPL-3.0)</span></a>
@@ -844,29 +845,22 @@
     <!-- The same groups and order as "More" in the Android app (MoreScreen.kt). -->
     <div class="tab" id="tab-more">
       <div class="ph"><div><h1 class="ptitle" data-tab-title="more"><span class="ptitle-icon"></span><span data-i18n="nav.more">Mehr</span></h1>
-        <p class="ptitle-sub" data-i18n="page.sub.more">Was nicht in der Leiste steht: Preise, Werkzeuge, Bestand und Konto.</p></div></div>
+        <p class="ptitle-sub" data-i18n="page.sub.more">Was nicht in der Leiste steht. Konto und Haushalt findest du im Menü unter deinem Namen.</p></div></div>
       <div class="more-page">
+        <!-- Account, household and app live in the menu under the user name, which every page shows; here
+             only what has no other place, the most used first (price alerts, trash). -->
         <section class="more-group" aria-labelledby="more-gr-prices">
           <h2 class="more-title" id="more-gr-prices" data-i18n="more.group_prices">Preise und Gutscheine</h2>
-          <button type="button" class="more-item" data-more-id="vouchers" data-click="openView" data-arg="vouchers"><svg class="ico" aria-hidden="true"><use href="#i-voucher"/></svg><span data-i18n="more.vouchers">Gutscheine</span></button>
           <button type="button" class="more-item" data-more-id="alerts" data-click="openView" data-arg="alerts"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg><span data-i18n="more.alerts">Preisalarme</span></button>
-        </section>
-        <section class="more-group" aria-labelledby="more-gr-tools">
-          <h2 class="more-title" id="more-gr-tools" data-i18n="more.group_tools">Werkzeuge</h2>
+          <button type="button" class="more-item" data-more-id="vouchers" data-click="openView" data-arg="vouchers"><svg class="ico" aria-hidden="true"><use href="#i-voucher"/></svg><span data-i18n="more.vouchers">Gutscheine</span></button>
           <button type="button" class="more-item" data-more-id="comparison" data-click="openView" data-arg="comparison"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><span data-i18n="more.comparison">Preisvergleich</span></button>
-          <button type="button" class="more-item" data-more-id="partslist" data-click="openTab" data-arg="partslist"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><span data-i18n="more.partslist">Bauliste</span></button>
         </section>
         <section class="more-group" aria-labelledby="more-gr-stock">
-          <h2 class="more-title" id="more-gr-stock" data-i18n="more.group_stock">Bestand</h2>
+          <h2 class="more-title" id="more-gr-stock" data-i18n="more.group_stock">Bestand und Werkzeuge</h2>
+          <button type="button" class="more-item" data-more-id="trash" data-click="openView" data-arg="trash"><svg class="ico" aria-hidden="true"><use href="#i-delete"/></svg><span data-i18n="more.trash">Papierkorb</span></button>
           <button type="button" class="more-item" data-more-id="locations" data-click="openView" data-arg="locations"><svg class="ico" aria-hidden="true"><use href="#i-location"/></svg><span data-i18n="more.locations">Lagerorte</span></button>
           <button type="button" class="more-item" data-more-id="data" data-click="openView" data-arg="data"><svg class="ico" aria-hidden="true"><use href="#i-import"/></svg><span data-i18n="more.data">Import und Export</span></button>
-          <button type="button" class="more-item" data-more-id="trash" data-click="openView" data-arg="trash"><svg class="ico" aria-hidden="true"><use href="#i-delete"/></svg><span data-i18n="more.trash">Papierkorb</span></button>
-        </section>
-        <section class="more-group" aria-labelledby="more-gr-account">
-          <h2 class="more-title" id="more-gr-account" data-i18n="more.group_account">Konto</h2>
-          <button type="button" class="more-item" data-more-id="profile" data-click="openView" data-arg="profile"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg><span data-i18n="more.profile">Konto &amp; Einstellungen</span></button>
-          <button type="button" class="more-item" data-more-id="household" data-click="openView" data-arg="household"><svg class="ico" aria-hidden="true"><use href="#i-household"/></svg><span data-i18n="more.household">Haushalt</span></button>
-          <button type="button" class="more-item" data-more-id="app" data-click="openView" data-arg="app"><svg class="ico" aria-hidden="true"><use href="#i-app"/></svg><span data-i18n="more.app">Android-App</span></button>
+          <button type="button" class="more-item" data-more-id="partslist" data-click="openTab" data-arg="partslist"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><span data-i18n="more.partslist">Bauliste</span></button>
         </section>
         <section class="more-group admin-only" aria-labelledby="more-gr-admin" hidden>
           <h2 class="more-title" id="more-gr-admin" data-i18n="more.group_admin">Verwaltung</h2>

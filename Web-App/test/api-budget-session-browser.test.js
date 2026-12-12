@@ -152,10 +152,16 @@ test('the request budget in a browsing session', { timeout: 420_000 }, async t =
       await click('#mk-detail-modal [data-dialog-close]');
     });
   for (const name of ['finance', 'parts', 'minifigs']) await at(name, () => tab(name));
-  for (const view of ['vouchers', 'alerts', 'household', 'locations', 'trash', 'profile'])
+  for (const view of ['vouchers', 'alerts', 'locations', 'trash'])
     await at('more', async () => {
       await tab('more');
       await click(`#tab-more .more-item[data-more-id="${view}"]`);
+      await sleep(600);
+    });
+  // Account and household live in the menu under the user name.
+  for (const view of ['household', 'profile'])
+    await at('more', async () => {
+      await click(`#umenu-pop [data-more-id="${view}"]`);
       await sleep(600);
     });
   // The catalog last: the 429 case below scrolls in it.

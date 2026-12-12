@@ -174,7 +174,7 @@ test('devices: the phone row opens its details on a tap', async () => {
     },
   });
   try {
-    d.querySelector('#tab-more [data-more-id="profile"]').click();
+    d.querySelector('#umenu-pop [data-more-id="profile"]').click();
     assert.ok(await waitFor(() => d.querySelector('#tokens-tbl .device-summary button')), 'summary with toggle');
     const row = d.querySelector('#tokens-tbl tbody tr');
     assert.match(row.querySelector('td.device-summary').textContent, /zuletzt 02\.12\.2026/);
@@ -208,7 +208,7 @@ test('HTTPS hint: a non-administrator is told to ask, the administrator gets the
       '/v2/settings/tls': { success: true, https: false, fp: null },
     });
     try {
-      d.querySelector('#tab-more [data-more-id="app"]').click();
+      d.querySelector('#umenu-pop [data-more-id="app"]').click();
       assert.ok(await waitFor(() => expected.test(d.getElementById('tls-surface').textContent)), `admin ${admin}`);
     } finally {
       w.close();
@@ -228,7 +228,7 @@ test('household consent: the button says „Einladung annehmen“', async () => 
     },
   });
   try {
-    d.querySelector('#tab-more [data-more-id="household"]').click();
+    d.querySelector('#umenu-pop [data-more-id="household"]').click();
     await tick(50);
     d.getElementById('household-redeem-code').value = 'ABCD-EFGH-IJKL-MNOP';
     d.querySelector('[data-click="redeemHouseholdInvite"]').click();

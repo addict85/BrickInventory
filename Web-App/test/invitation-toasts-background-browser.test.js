@@ -68,7 +68,7 @@ test('invitation, toasts, background jobs, price status', { timeout: 280_000 }, 
   t.after(() => db.run('DELETE FROM users WHERE id = $1', [others]).catch(() => {}));
 
   await t.test('invitation code in groups of four', async () => {
-    await b.evaluate(klick('.more-item[data-more-id="household"]'));
+    await b.evaluate(klick('#umenu-pop [data-more-id="household"]'));
     await until(`document.getElementById('household-invite-box')?.checkVisibility()`, 'Household');
     await b.evaluate(klick('[data-click="createHouseholdInvite"]'));
     await until(`!!document.getElementById('household-invite-code').value`, 'Code created');
