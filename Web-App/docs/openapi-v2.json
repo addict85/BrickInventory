@@ -24703,7 +24703,7 @@
               "part",
               "minifig"
             ],
-            "description": "teil and figur until API version 3; from X-App-Api 3 on part and minifig"
+            "description": "below X-App-Api 3 the stored German kinds; from 3 on part and minifig instead"
           },
           "number": {
             "type": "string"
@@ -26697,7 +26697,7 @@
               "part",
               "minifig"
             ],
-            "description": "teil and figur until API version 3; from X-App-Api 3 on part and minifig"
+            "description": "below X-App-Api 3 the stored German kinds; from 3 on part and minifig instead"
           },
           "number": {
             "type": "string"
