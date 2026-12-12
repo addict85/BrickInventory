@@ -35,7 +35,13 @@ public enum class ErrorCode(public val identifier: String) {
     CATALOG_NOT_LOADED("catalog_not_loaded"),
     REBRICKABLE_KEY_MISSING("rebrickable_key_missing"),
     REBRICKABLE_THROTTLED("rebrickable_throttled"),
-    REBRICKABLE_UNREACHABLE("rebrickable_unreachable");
+    REBRICKABLE_UNREACHABLE("rebrickable_unreachable"),
+    SHARE_REVOKED("share_revoked"),
+    SHARE_EXPIRED("share_expired"),
+    SHARE_SESSION_INVALID("share_session_invalid"),
+    SHARE_VIEW_NOT_ALLOWED("share_view_not_allowed"),
+    SHARE_CODE_INVALID("share_code_invalid"),
+    SHARE_LINK_INVALID("share_link_invalid");
 
     public companion object {
         private val afterId = entries.associateBy { it.identifier }

@@ -1,9 +1,12 @@
 // Generated from Web-App/docs/openapi-v2.json by Web-App/scripts/contract-kotlin-dtos.js.
 // Do not edit by hand: npm run contract (in the Web-App folder).
 @file:Suppress("ConstructorParameterNaming", "MatchingDeclarationName", "LongParameterList")
+@file:OptIn(ExperimentalSerializationApi::class)
 
 package ch.brickinventoryapp.contract
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -177,10 +180,23 @@ public data class ShareCodeSent(
 )
 
 @Serializable
+public data class ShareConfirmRequest(
+    @SerialName("token") val token: String,
+    @SerialName("code") val code: String,
+    @SerialName("client") @EncodeDefault(EncodeDefault.Mode.NEVER) val client: String? = null,
+)
+
+@Serializable
 public data class ShareConfirmed(
     @SerialName("success") val success: Boolean,
     @SerialName("share") val share: GuestShare,
     @SerialName("guest_token") val guestToken: String = "",
+)
+
+@Serializable
+public data class ShareOpenRequest(
+    @SerialName("token") val token: String,
+    @SerialName("client") @EncodeDefault(EncodeDefault.Mode.NEVER) val client: String? = null,
 )
 
 @Serializable
