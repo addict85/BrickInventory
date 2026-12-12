@@ -25,6 +25,7 @@
     "build:frontend": "node scripts/build-frontend.js",
     "design:tokens": "node scripts/generate-design-tokens.js",
     "schema:snapshot": "node scripts/schema-snapshot.js",
+    "screenshots": "node scripts/screenshots.js",
     "schema:rows": "node scripts/row-types.js",
     "contract": "node scripts/contract.js",
     "icons": "node scripts/generate-app-icons.js"
