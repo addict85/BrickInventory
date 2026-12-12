@@ -444,7 +444,12 @@ function files(doc, mapping = STANDARD) {
   try {
     const shapes = [...unite(collect(doc)).values()].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     STRICT = new Set(shapes.filter(f => !f.isRequest && f.fields.some(x => x.required)).map(f => f.name));
-    ENUMS = new Map(shapes.flatMap(f => (f.enumValues?.length ? [[f.name, constant(f.enumValues[0])]] : [])));
+    ENUMS = new Map(
+      shapes.flatMap(f => {
+        const first = f.enumValues?.[0];
+        return first === undefined ? [] : [/** @type {[string, string]} */ ([f.name, constant(first)])];
+      }),
+    );
     /** @type {Map<string, Form[]>} */
     const byTag = new Map();
     for (const f of shapes) byTag.set(fileTag(f.tags), [...(byTag.get(fileTag(f.tags)) ?? []), f]);

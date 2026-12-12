@@ -3487,7 +3487,7 @@ fun testShare(
     expiresAt: String = "",
     revokedAt: String? = null,
     lastOpenedAt: String? = null,
-    status: ShareStatus = ShareStatus(),
+    status: ShareStatus = ShareStatus.ACTIVE,
     devices: Int = 0,
     recent: List<ShareAccess> = emptyList(),
 ): Share = Share(
@@ -3510,7 +3510,7 @@ fun testShare(
 fun testShareAccess(
     occurredAt: String = "",
     event: String = "",
-    client: GuestClient = GuestClient(),
+    client: GuestClient = GuestClient.WEB,
 ): ShareAccess = ShareAccess(
     occurredAt = occurredAt,
     event = event,

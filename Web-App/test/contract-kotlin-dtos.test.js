@@ -293,7 +293,10 @@ test('an enum field gets its first constant in a test builder; an optional one i
   );
   const kt = [...f].find(([k]) => /^testFixtures\/.*\/testing\/ContractSamples\.kt$/.test(k))?.[1] ?? '';
   assert.match(kt, /fun testProbe\(\n {4}status: Status = Status\.ACTIVE,\n {4}previous: Status\? = null,/);
-  const main = [...f].filter(([k]) => k.startsWith('main/')).map(([, v]) => v).join('\n');
+  const main = [...f]
+    .filter(([k]) => k.startsWith('main/'))
+    .map(([, v]) => v)
+    .join('\n');
   assert.match(main, /@SerialName\("previous"\) val previous: Status\? = null,/);
 });
 
