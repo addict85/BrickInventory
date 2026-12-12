@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextReplacement
 import ch.brickinventoryapp.resources.R
 import org.junit.Rule
@@ -43,9 +44,11 @@ class SetupOnTheDeviceTest {
         val next = compose.onNode(hasText(ctx.getString(R.string.setup_continue)) and hasClickAction())
         val refused = ctx.getString(R.string.setup_plaintext_declined)
 
+        // The message waits for the keyboard's Done (or leaving the field); Continue is off right away.
         field.performTextReplacement("http://brick.example.org")
-        compose.onNodeWithText(refused, useUnmergedTree = true).assertExists()
         next.assertIsNotEnabled()
+        field.performImeAction()
+        compose.onNodeWithText(refused, useUnmergedTree = true).assertExists()
 
         // Debug builds may speak http to the host machine (NetworkPolicy.DEVELOPMENT_HOSTS).
         field.performTextReplacement("http://10.0.2.2:3000")
