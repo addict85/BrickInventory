@@ -11,6 +11,7 @@
  *   B  saveCurrencyStep() without default_currency → red: “… and saves it as the default”
  *   C  name_desc hidden again in index.html → red: “sort options in pairs”
  *   D  the alias table removed from router.js → red: “old paths still open their view”
+ *      (12.12.2026: also without its entry `einstellungen`, red at “#/einstellungen → settings”)
  *   E  the toggle next to required-new removed → red: “password fields can be revealed”
  *   F  btn-md back inside the “Weitere Aktionen” menu → red: “the delete button is visible in the detail”
  *   G  acquisitionPrice() returns '' for a missing price again → red: “unknown purchase price”
@@ -87,6 +88,8 @@ test('UX details', { timeout: 240_000 }, async t => {
       ['#/trash', 'trash'],
       ['#/vergleich', 'comparison'],
       ['#/compare', 'comparison'],
+      ['#/verwaltung', 'settings'],
+      ['#/einstellungen', 'settings'],
     ]) {
       await b.evaluate(`location.hash = '${path}'; true`);
       await until(`document.getElementById('tab-${view}')?.classList.contains('active')`, `${path} → ${view}`, 100);

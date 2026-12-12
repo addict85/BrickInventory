@@ -196,7 +196,7 @@ test('registration, categories, phone, terms', { timeout: 300_000 }, async t => 
   });
 
   await t.test('administration: waiting account, switch without mail', async () => {
-    await geh('einstellungen/benutzer');
+    await geh('verwaltung/benutzer');
     await until(
       `!!document.querySelector('#users-tbl tbody tr') && !document.getElementById('reg-mail-hint').hidden`,
       'Benutzerliste',

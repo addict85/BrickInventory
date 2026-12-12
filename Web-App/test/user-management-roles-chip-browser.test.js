@@ -40,7 +40,7 @@ test('role chip: 320 px and 200 %', { timeout: 200_000 }, async t => {
   const toList = async () => {
     await b.evaluate(`location.hash = '#/sammlung'; true`);
     await until(`document.getElementById('tab-gallery').classList.contains('active')`, 'Sammlung');
-    await b.evaluate(`location.hash = '#/einstellungen/benutzer'; true`);
+    await b.evaluate(`location.hash = '#/verwaltung/benutzer'; true`);
     await until(`!!(${CHIP})`, 'Chip am fremden Administrator');
   };
   const mass = () =>

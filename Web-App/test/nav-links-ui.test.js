@@ -24,7 +24,7 @@ const PATHS = {
   wanted: 'merkliste',
   more: 'mehr',
   partslist: 'bauliste',
-  settings: 'einstellungen',
+  settings: 'verwaltung',
   monitor: 'hintergrund',
 };
 

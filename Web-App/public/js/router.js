@@ -25,7 +25,7 @@ export const PATHS = {
   catalog: 'katalog',
   more: 'mehr',
   monitor: 'hintergrund',
-  settings: 'einstellungen',
+  settings: 'verwaltung',
   profile: 'konto',
   vouchers: 'gutscheine',
   alerts: 'alarme',
@@ -37,8 +37,8 @@ export const PATHS = {
   comparison: 'vergleich',
   app: 'android-app',
 };
-/** Earlier paths keep working: bookmarks and links in old mails point there. */
-const ALIASES = { trash: 'trash', compare: 'comparison', app: 'app' };
+/** Earlier paths keep working: bookmarks, links in old mails and older apps point there. */
+const ALIASES = { trash: 'trash', compare: 'comparison', app: 'app', einstellungen: 'settings' };
 /** @type {Record<string, string>} */
 const VIEW = { ...ALIASES, ...Object.fromEntries(Object.entries(PATHS).map(([a, p]) => [p, a])) };
 const VIEWS = new Set([

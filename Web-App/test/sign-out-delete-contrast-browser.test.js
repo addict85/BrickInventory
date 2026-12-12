@@ -107,7 +107,7 @@ async function allViews(_t, a) {
       'merkliste',
       'katalog',
       'hintergrund',
-      'einstellungen',
+      'verwaltung',
       'konto',
       'gutscheine',
       'alarme',
@@ -438,7 +438,7 @@ async function remove(_t, a, name) {
 async function signOut(_t, a, name) {
   const { b, until } = a;
   // State of the admin: users, background, set dialog with purchase prices, catalog, finances.
-  await go(a, '#/einstellungen', `!!document.querySelector('#users-tbl .user-name')`, 'Benutzerverwaltung');
+  await go(a, '#/verwaltung', `!!document.querySelector('#users-tbl .user-name')`, 'Benutzerverwaltung');
   await go(a, '#/hintergrund', `!!document.querySelector('#monitor-content .mon-services')`, 'Hintergrund');
   await go(a, '#/katalog', `!!document.querySelector('#catalog-grid .sc')`, 'Katalog');
   await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="21318-1"]')`, 'Sammlung');

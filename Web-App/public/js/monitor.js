@@ -97,7 +97,7 @@ const schedText = (schedules, k) => {
       : sc.type === 'interval'
         ? `${tRaw('monitor.sched.all')} ${sc.minutes} ${tRaw('monitor.sched.min')}`
         : '';
-  return html`<span class="mon-plan">${when}</span> <a class="close-view" href="#/einstellungen/hintergrund">${tRaw('monitor.sched.change')}</a>`;
+  return html`<span class="mon-plan">${when}</span> <a class="close-view" href="#/verwaltung/hintergrund">${tRaw('monitor.sched.change')}</a>`;
 };
 
 /** The schedules as fields in settings › background jobs. */

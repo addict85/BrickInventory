@@ -6,7 +6,7 @@
  * Counter-checks (measured on 03.11.2026):
  *   A  in the popstate branch the return value of applyOn() ignored (no
  *      replaceState to adresse()) → red: “administrator page: address and hint”
- *      (address stayed #/einstellungen, no hint)
+ *      (address stayed #/verwaltung, no hint)
  *   B  isAppPath() always returns false → red: “unknown path: hint”
  *   C  isAppPath() always returns true → red: “skip link stays silent”
  *
@@ -35,7 +35,7 @@ test('admin pages and unknown paths for normal accounts', { concurrency: 1, time
 
   await t.test('admin page: address and hint', async () => {
     await clear();
-    await b.evaluate(`location.hash = '#/einstellungen'; true`);
+    await b.evaluate(`location.hash = '#/verwaltung'; true`);
     await settle();
     const z =
       await b.evaluate(`({ hash: location.hash, sammlung: document.getElementById('tab-gallery')?.classList.contains('active'),

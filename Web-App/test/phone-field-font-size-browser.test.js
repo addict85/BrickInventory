@@ -35,7 +35,7 @@ const VIEWS = [
   'merkliste',
   'katalog',
   'mehr',
-  'einstellungen',
+  'verwaltung',
   'konto',
   'gutscheine',
   'alarme',

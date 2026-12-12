@@ -44,7 +44,7 @@ test('admin part: loaded on first use, then working', { timeout: 120_000 }, asyn
   });
 
   await t.test('the settings list the accounts', async () => {
-    await b.evaluate(`location.hash = '#/einstellungen'; true`);
+    await b.evaluate(`location.hash = '#/verwaltung'; true`);
     await until(
       `(document.getElementById('users-tbl')?.textContent || '').includes(${JSON.stringify(NAME)})`,
       'account list',
@@ -56,7 +56,7 @@ test('admin part: loaded on first use, then working', { timeout: 120_000 }, asyn
     await settle();
     await b.evaluate(`location.reload(); true`);
     await until(`document.getElementById('app')?.hidden === false`, 'app after reload');
-    await b.evaluate(`location.hash = '#/einstellungen/e-mail'; true`);
+    await b.evaluate(`location.hash = '#/verwaltung/e-mail'; true`);
     await until(`document.getElementById('settings-smtp')?.classList.contains('settings-active')`, 'e-mail section');
   });
 });

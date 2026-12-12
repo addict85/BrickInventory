@@ -138,7 +138,7 @@ test('metrics, charts, messages', { timeout: 280_000 }, async t => {
       [OTHERS, `${OTHERS}@example.org`],
     );
     t.after(() => db.run('DELETE FROM users WHERE username = $1', [OTHERS]).catch(() => {}));
-    await geh('einstellungen/benutzer');
+    await geh('verwaltung/benutzer');
     await until(
       `[...document.querySelectorAll('#users-tbl tr')].some(r => r.textContent.includes(${JSON.stringify(OTHERS)}))`,
       'Benutzerliste',

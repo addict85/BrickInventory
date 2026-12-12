@@ -98,7 +98,7 @@ test('account bar, field error in the grid, bottom bar, set image', { concurrenc
       for (const [viewName, hash, bar] of [
         ['Konto', '#/konto', '#tab-profile .account-nav'],
         ['Hintergrundarbeiten', '#/hintergrund', '#tab-monitor .account-nav'],
-        ['Einstellungen', '#/einstellungen/benutzer', '#global-settings-grid > .settings-nav'],
+        ['Einstellungen', '#/verwaltung/benutzer', '#global-settings-grid > .settings-nav'],
       ])
         await t.test(
           `M2 ${width} px ${dark ? 'dark' : 'light'}: jump bar ${viewName} scrolls with the page`,

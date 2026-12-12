@@ -87,7 +87,7 @@ test('finances in the household, delete dialogs, phone', { timeout: 280_000 }, a
       `INSERT INTO users (username, email, password_hash, is_active, email_verified) VALUES ($1, $2, 'x', true, true)`,
       [OTHERS, `${OTHERS}@example.org`],
     );
-    await geh('einstellungen/benutzer');
+    await geh('verwaltung/benutzer');
     await until(
       `[...document.querySelectorAll('#users-tbl tr')].some(r => r.textContent.includes(${JSON.stringify(OTHERS)}))`,
       'Benutzerliste',
@@ -202,7 +202,7 @@ test('finances in the household, delete dialogs, phone', { timeout: 280_000 }, a
   });
 
   await t.test('user card starts with the name', async () => {
-    await geh('einstellungen/benutzer');
+    await geh('verwaltung/benutzer');
     await until(`!!document.querySelector('#users-tbl tbody tr')`, 'Benutzerliste');
     const z = await b.evaluate(`(() => { const lines = [...document.querySelectorAll('#users-tbl tbody tr')];
       return { first: lines.map(r => [...r.cells].find(c => c.checkVisibility()).textContent.trim()), names: lines.map(r => r.querySelector('strong').textContent),
