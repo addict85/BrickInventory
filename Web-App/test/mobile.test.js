@@ -5,11 +5,17 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
 
-const SRC = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'views/shell/mobile.js'), 'utf8');
+// mobile.js is an ES module (it listens for templateMounted); esbuild makes it one classic script.
+const SRC = require('esbuild').buildSync({
+  entryPoints: [path.join(__dirname, '..', 'public', 'js', 'views', 'shell', 'mobile.js')],
+  bundle: true,
+  format: 'iife',
+  write: false,
+  logLevel: 'error',
+}).outputFiles[0].text;
 
 /** Fresh document with mobile.js loaded. */
 function boot(bodyHtml) {
