@@ -41,7 +41,10 @@ Betreiber nie anpassen.
 Deutsch bleiben: Commit-Nachrichten und Oberflächentexte (das, was Nutzer auf
 Deutsch sehen — `public/locales/de.js`, `values-de/strings.xml`, Mailtexte,
 Fehlermeldungen in der Oberfläche). Diese Texte sind kein Code und bleiben für
-Schweizer Nutzer verständlich.
+Schweizer Nutzer verständlich. Ausnahme: die deutschen Farb- und Kategoriewörter
+(`shared/{color,category}-words.json`) übersetzen fremde Namen Wort für Wort und
+werden für beide Apps als Code erzeugt (`ColorWords.kt`, `CategoryWords.kt`), nicht
+als `strings.xml`.
 
 ## Tests
 
