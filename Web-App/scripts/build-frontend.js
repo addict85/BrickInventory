@@ -66,13 +66,6 @@ function tierModules(tier) {
     .map(f => `${tier}/${f.split(path.sep).join('/')}`)
     .sort();
 }
-/** State, events, registry, escaping: the base of every other layer. */
-const CORE = tierModules('core');
-/** Tools without knowledge of sets, parts or money: page, server, forms, dialogs, navigation, chart axes. */
-const GENERIC = tierModules('generic');
-/** Domain widgets that several views share (cards, rows, dialogs, filters); no tab of their own. */
-const COMPONENTS = tierModules('components');
-
 /** Outside the app modules: entry point, bundle and the standalone scripts without relation to the bundle. */
 const NO_APP_MODULE = new Set([
   'main.js',
@@ -344,9 +337,6 @@ module.exports = {
   TEST_BUNDLE,
   STANDALONE,
   TIERS,
-  CORE,
-  GENERIC,
-  COMPONENTS,
   isAppModule,
   appModule,
   buildBundle,

@@ -310,12 +310,19 @@ bräche dort etwas:
 in git). Ausserhalb des Bündels laufen nur `theme-boot.js`, die Wörterbücher in
 `public/locales/`, `pdfjs-boot.js` und `logviewer.js`.
 
-| Schicht | Dateien | Regel |
+Die Schicht eines Moduls ist sein Verzeichnis unter `public/js/` (`TIERS` in
+`scripts/build-frontend.js`); direkt in `public/js/` stehen nur die Einstiege (`main.js`,
+`admin-entry.js`, `setup-entry.js`, `share-main.js`) und die klassischen Skripte.
+
+| Schicht | Verzeichnis | Regel |
 |---|---|---|
-| Kern | `CORE` in `scripts/build-frontend.js` (`state.js`, `view-state.js`, `events.js` …), `public/i18n.js` | importiert nur Kern (`ui-core-imports-only-core`), kennt also auch keine Ansicht |
-| Allgemein | `GENERIC` (`api.js`, `dom.js`, `format.js`, `dialogs.js` …) | ohne Fachwissen; kennt keine Komponente (`ui-generic-imports-no-component`) und keine Ansicht; `api.js` ist der einzige Weg zum Server; `actions.js` ist nur der Verteiler, Fach-Handler meldet ihr Modul an |
-| Komponenten | `COMPONENTS` (`set-cards.js`, `finance-rows.js`, `trash.js` …) | geteilte Fach-Bausteine ohne eigenen Tab; kennen keine Ansicht |
-| Ansichten | alle übrigen | Kern, Allgemein und Komponenten, keine andere Ansicht (`ui-view-to-view`) |
+| Kern | `core/` (`state.js`, `view-state.js`, `events.js` …), dazu `public/i18n.js` | importiert nur Kern (`ui-core-imports-only-core`), kennt also auch keine Ansicht |
+| Allgemein | `generic/` (`api.js`, `dom.js`, `format.js`, `dialogs.js` …) | ohne Fachwissen; kennt keine Komponente (`ui-generic-imports-no-component`) und keine Ansicht; `api.js` ist der einzige Weg zum Server; `actions.js` ist nur der Verteiler, Fach-Handler meldet ihr Modul an |
+| Komponenten | `components/` (`set-cards.js`, `finance-rows.js`, `trash.js` …) | geteilte Fach-Bausteine ohne eigenen Tab; kennen keine Ansicht (`ui-core-imports-no-view`) |
+| Ansichten | `views/<ansicht>/` (`gallery/`, `catalog/`, `admin/` …) | Kern, Allgemein, Komponenten und Module des eigenen Ordners, keine andere Ansicht (`ui-view-to-view`) |
+
+Kein Modul einer Schicht importiert einen Einstieg (`ui-no-entry-import`); die Gastseite
+(`share-main.js`) nimmt nur Kern und Allgemein (`ui-share-page-no-app-view`).
 
 - **Zustand:** Geteilter Zustand steht in `state.js` (mit Settern), der eigene
   Zustand eines Moduls in einem `viewState()` (`view-state.js`); lose Modul-`let`

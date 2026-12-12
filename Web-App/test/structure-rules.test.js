@@ -25,6 +25,10 @@
  *      (the joined list in a variable passes)
  *   K  (12.12.2026) genitive-names.grit and the two account sub-area rules without fixtures → red: "20 plugins;
  *      a new one needs a fixture" and "every named dependency-cruiser rule has a fixture"
+ *   L  (12.12.2026) ui-view-to-view without its pathNot (no import inside the own view directory) → red:
+ *      "public/js/views/b/view-b2.js reports exactly its rules"
+ *   M  (12.12.2026) ui-no-entry-import matching no file → red: "public/js/components/to-entry.js reports
+ *      exactly its rules"
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
