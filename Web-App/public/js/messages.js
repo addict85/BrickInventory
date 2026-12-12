@@ -23,7 +23,7 @@ function startDeadline(el) {
 /** Error texts of the 401 responses: requests still running fail after the
  * end of the session with exactly this text. As a toast it would contradict the one
  * hint in the login card; toast() therefore leaves it out. */
-const _messagesTheExpiredSession = new Set();
+const _expiredSessionMessages = new Set();
 
 /**
  * Read a message aloud through one of two fixed live regions: status politely, errors at once. The
@@ -116,11 +116,7 @@ function closeButton(el) {
  */
 export function toast(msg, type = 'info', action, details) {
   const c = G('toasts');
-  if (
-    type === 'error' &&
-    !loggedInAccount &&
-    [..._messagesTheExpiredSession].some(m => String(msg ?? '').startsWith(m))
-  )
+  if (type === 'error' && !loggedInAccount && [..._expiredSessionMessages].some(m => String(msg ?? '').startsWith(m)))
     return null;
   // The same message once more: count instead of stacking, and the deadline starts anew.
   const key = `${type}|${String(msg ?? '')}`;
@@ -215,7 +211,7 @@ export function discardToasts() {
 
 /** Remembers the text of a 401 response; toast() leaves it out after the end of the session. @param {string} text */
 export function rememberSessionEnd(text) {
-  _messagesTheExpiredSession.add(text);
+  _expiredSessionMessages.add(text);
 }
 
 /** @type {WeakMap<Element, ReturnType<typeof setTimeout>>} */

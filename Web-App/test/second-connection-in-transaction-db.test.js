@@ -1,19 +1,19 @@
 /**
  * A context switch in the middle of a transaction (inSystemContext in one of the account,
  * asRequest in one of the system context) queried via the pool of the other role beside
- * it; db/database.ts rejects that (BesideTheTransaction). Chosen beforehand stays allowed.
+ * it; db/database.ts rejects that (SecondConnectionInTransaction). Chosen beforehand stays allowed.
  * Own system pool with the same role: what matters is the second connection.
  *
  * Counter-checks (measured 13.11.2026, each alone):
- *   A  in txStand() the line `throw new BesideTheTransaction(…)` deleted → red:
+ *   A  in txStand() the line `throw new SecondConnectionInTransaction(…)` deleted → red:
  *      “system frame within an account transaction is rejected” and “… and the other way round: a request within a transaction of the system frame” (the
  *      query ran on another connection, pg_backend_pid differed)
  *   B  inTransaction back via txStand() (throws) → red: “inTransaction …”
  *   C  in redeemInvitation() (src/household/household.ts) inSystemContext again
  *      only around the two getSetting() inside k.transact → red in
- *      test/rows-protection-db.test.js “whoever joins a household …” (BesideTheTransaction)
+ *      test/rows-protection-db.test.js “whoever joins a household …” (SecondConnectionInTransaction)
  *   D  in txStand() the pool check deleted entirely → red: the first two
- *      (14.11.2026 again: now UnboundQuery instead of BesideTheTransaction)
+ *      (14.11.2026 again: now UnboundQuery instead of SecondConnectionInTransaction)
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
@@ -49,11 +49,11 @@ test('queries next to a transaction', { concurrency: 1 }, async t => {
         const owned = (await tx.get(PID)).p;
         await assert.rejects(
           inSystemContext('probe', () => db.get(PID)),
-          e => e instanceof mod.BesideTheTransaction && /before the transaction/.test(String(e)),
+          e => e instanceof mod.SecondConnectionInTransaction && /before the transaction/.test(String(e)),
         );
         await assert.rejects(
           inSystemContext('probe', () => db.transaction(inner => inner.get(PID))),
-          mod.BesideTheTransaction,
+          mod.SecondConnectionInTransaction,
         );
         assert.equal((await tx.get(PID)).p, owned, 'the transaction stays usable');
       }),
@@ -65,7 +65,7 @@ test('queries next to a transaction', { concurrency: 1 }, async t => {
       db.transaction(async () => {
         await assert.rejects(
           account(() => db.get(PID)),
-          mod.BesideTheTransaction,
+          mod.SecondConnectionInTransaction,
         );
       }),
     );

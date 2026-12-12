@@ -8,7 +8,7 @@ import { isAdmin } from './login';
 import type { AccountServices } from '../area';
 import { routeForRequest } from '../../contract';
 
-/** A bearer token without a session: that is how the app asks. If the request has both, the session applies (userIdTheRequest). */
+/** A bearer token without a session: that is how the app asks. If the request has both, the session applies (requestUserId). */
 export function isAppToken(req: Request): boolean {
   return !req.session?.userId && (req.headers.authorization ?? '').startsWith('Bearer ');
 }

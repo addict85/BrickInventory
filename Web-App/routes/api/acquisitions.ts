@@ -3,7 +3,7 @@ import { acquisitionTotals } from '../../src/inventory';
 import { Degradations } from '../../src/infra/result';
 import { viewOf, guardFor } from '../../src/account/http/inbox';
 import type { AcquisitionKind } from '../../src/collection';
-import { contractRouter, type Request0 } from '../../src/http/contractRouter';
+import { contractRouter, type ContractRequest } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 
 /** Without a known price the amount is missing instead of null: money has a type in the contract. */
@@ -26,7 +26,7 @@ type AcquisitionRequest<E = unknown> = AuthedRequest & {
   pathArgs: Record<string, string | number> & { id: number };
   input: E;
 };
-type Change = AcquisitionRequest<Request0<'PUT /api/v2/sets/:setNumber/acquisitions/:id'>['input']>;
+type Change = AcquisitionRequest<ContractRequest<'PUT /api/v2/sets/:setNumber/acquisitions/:id'>['input']>;
 
 const change =
   (d: Pick<Services, 'account' | 'inventory' | 'parts' | 'minifigs' | 'collection'>, kind: AcquisitionKind, key: Key) =>

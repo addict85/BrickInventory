@@ -161,7 +161,7 @@ const ACQUISITIONS = { set: 'setAcquisitions', part: 'partAcquisitions', fig: 'f
 export type AcquisitionKind = keyof typeof ACQUISITIONS;
 
 /** The owner of an acquisition row, or null if it does not exist. */
-export async function ownerTheEntry(
+export async function entryOwner(
   db: DbInterface,
   l: HouseholdReadContract,
   kind: AcquisitionKind,

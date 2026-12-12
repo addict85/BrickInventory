@@ -21,7 +21,7 @@ import type { Services } from '../../src/services';
 type Deps = Pick<Services, 'account' | 'sets' | 'config'>;
 
 /** Ownership and quota BEFORE writing, otherwise up to 50 MB would sit on the disk. */
-const beforeTheUpload =
+const uploadPrecheck =
   (d: Deps) => async (req: express.Request, _res: express.Response, next: express.NextFunction) => {
     const uid = signedInUserId(req);
     if (!(await d.sets.setBelongsAccount(uid, pathParam(req, 'setNumber')))) notFound();
@@ -61,7 +61,7 @@ export function buildSetsInstructionsRouter(d: Deps) {
     'POST /api/v2/sets/:setNumber/instructions/upload',
     requireToken,
     accountGate('upload'),
-    beforeTheUpload(d),
+    uploadPrecheck(d),
     uploadInstr.single('file'),
     async req => {
       if (!req.file) failDomain('invalid', 'no_file');

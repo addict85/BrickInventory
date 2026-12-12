@@ -1,0 +1,15 @@
+// "keyThe", "userIdTheRequest": a word-for-word translation of a German genitive ("Schlüssel des …")
+// that reads as noise in English. Name the thing instead (familyKey, requestUserId). Words that
+// merely start with "The" (Them, There, Theme) do not match: the pattern needs "The" plus a capital.
+language js
+
+or {
+  JsIdentifierBinding() as $hit,
+  TsIdentifierBinding() as $hit,
+  JsReferenceIdentifier() as $hit,
+  JsLiteralMemberName() as $hit,
+  JsName() as $hit
+} where {
+  $hit <: r"(?s).*(?:[a-z0-9]The[A-Z]|[a-z0-9]The$|^Request[0-9]+$).*",
+  register_diagnostic(span=$hit, message="Genitive name (…The…): name the thing in plain English.", severity="error")
+}

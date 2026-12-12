@@ -97,7 +97,7 @@ async function saveNewSession(
 
 /** The whole user, not only the id: otherwise a handler would not know whether
  * it is an administrator. ?token= does not count, only the Authorization header. */
-export async function userIdTheRequest(account: AccountServices, req: Request): Promise<number | null> {
+export async function requestUserId(account: AccountServices, req: Request): Promise<number | null> {
   if (req.session?.userId) return req.session.userId;
   const auth = req.headers.authorization || '';
   const token: string | null = auth.startsWith('Bearer ') ? auth.slice(7) : null;
@@ -133,7 +133,7 @@ export function loginOrTokenGuard(account: AccountServices, opts: { timeoutMs?: 
       : null;
     let uid: number | null = null;
     try {
-      uid = await userIdTheRequest(account, req);
+      uid = await requestUserId(account, req);
     } catch (_) {
       uid = null;
     }

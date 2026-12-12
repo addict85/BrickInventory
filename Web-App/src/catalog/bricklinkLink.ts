@@ -65,7 +65,7 @@ export async function resolveMany(kx: CatalogContext, setNumbers: string[]): Pro
   const keys = [...new Set((setNumbers || []).filter(Boolean).map(withVariant))];
   if (keys.length === 0) return out;
 
-  const rows = await kx.catalogCache.blTypesTheSets(keys);
+  const rows = await kx.catalogCache.setBlTypes(keys);
 
   const byNumber = new Map<string, string | null>();
   for (const r of rows) byNumber.set(r.set_number, r.bl_type);

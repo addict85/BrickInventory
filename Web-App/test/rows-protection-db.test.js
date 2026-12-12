@@ -284,7 +284,7 @@ test('row security of the account tables', { concurrency: 1 }, async t => {
           return [prior, beside, await as(A, () => n(tx.db)), await n(tx)];
         }),
       );
-      assert.deepEqual(state, [1, 'BesideTheTransaction', 2, 1]);
+      assert.deepEqual(state, [1, 'SecondConnectionInTransaction', 2, 1]);
     },
   );
 

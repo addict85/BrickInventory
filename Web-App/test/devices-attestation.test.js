@@ -211,14 +211,14 @@ function chainWithMiddleLink({ attested = false, ca = false, keyUsage } = {}) {
   const [zw, mean, blatt] = [fresh(), fresh(), fresh()];
   const att = confidence =>
     T.seq(T.oid('1.3.6.1.4.1.11129.2.1.17'), T.octets(T.description({ challenge: NONCE, confidence })));
-  const zThe = T.certificate({
+  const intermediateCert = T.certificate({
     subject: 'Test-Zwischenstufe',
     issuer: T.ROOT_CERT.cn,
     public_key: zw.publicKey,
     signer: T.ROOT_CERT.privateKey,
     ca: true,
   });
-  const mThe = T.certificate({
+  const middleCert = T.certificate({
     subject: 'Android Keystore Key',
     issuer: 'Test-Zwischenstufe',
     public_key: mean.publicKey,
@@ -229,14 +229,14 @@ function chainWithMiddleLink({ attested = false, ca = false, keyUsage } = {}) {
       ...(keyUsage ? [T.seq(T.oid('2.5.29.15'), T.octets(T.tlv([0x03], keyUsage)))] : []),
     ],
   });
-  const bThe = T.certificate({
+  const leafCert = T.certificate({
     subject: 'Gefälschter Schlüssel',
     issuer: 'Android Keystore Key',
     public_key: blatt.publicKey,
     signer: mean.privateKey,
     extensions: [att(2)],
   });
-  return { chain: [bThe, mThe, zThe, T.ROOT_CERT.certBytes].map(d => d.toString('base64')) };
+  return { chain: [leafCert, middleCert, intermediateCert, T.ROOT_CERT.certBytes].map(d => d.toString('base64')) };
 }
 
 test('an attested key as the issuer of a leaf is rejected, even with the CA bit', () => {

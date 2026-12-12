@@ -164,7 +164,7 @@ function chain(o) {
   const w = o.root ?? ROOT_CERT;
   const between = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
   const blatt = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
-  const zThe = certificate({
+  const intermediateCert = certificate({
     subject: 'Test-Zwischenstufe',
     issuer: w.cn,
     public_key: between.publicKey,
@@ -172,7 +172,7 @@ function chain(o) {
     ca: true,
   });
   const ext = o.withoutExtension ? [] : [seq(oid('1.3.6.1.4.1.11129.2.1.17'), octets(description(o)))];
-  const bThe = certificate({
+  const leafCert = certificate({
     subject: 'Android Keystore Key',
     issuer: 'Test-Zwischenstufe',
     public_key: blatt.publicKey,
@@ -182,7 +182,7 @@ function chain(o) {
     until: new Date('2048-01-01T00:00:00Z'),
   });
   return {
-    chain: [bThe, zThe, w.certBytes].map(d => d.toString('base64')),
+    chain: [leafCert, intermediateCert, w.certBytes].map(d => d.toString('base64')),
     privateKey: blatt.privateKey,
     public_key: blatt.publicKey.export({ format: 'der', type: 'spki' }).toString('base64'),
   };

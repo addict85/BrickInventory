@@ -12,7 +12,7 @@
  *      creation …” (the number stands in the row)
  *   C  numberColumns() without the account in the HMAC → red: “duplicates …” (two
  *      accounts, the same search value)
- *   D  reencryptNumbers() left out in prepareDatabaseBefore() →
+ *   D  reencryptNumbers() left out in prepareDatabase() →
  *      red: “a legacy stock …”
  *   E  reencryptCopies() left out → red: “a legacy stock …” (the
  *      copy vor_migration_* carries the number in plain text)

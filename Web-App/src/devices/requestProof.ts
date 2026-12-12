@@ -57,7 +57,7 @@ function unboundAllowed(k: DevicesContext, f: Family): boolean {
 }
 
 export async function checkRequestProof(k: DevicesContext, f: Family, r: SignedRequest): Promise<ProofCheck> {
-  const stored = await k.requestKeys.requestKeyThe(f);
+  const stored = await k.requestKeys.familyRequestKey(f);
   if (!stored) return unboundAllowed(k, f) ? 'unbound' : 'key_missing';
   if (r.proof === null) return 'missing';
   const p = r.proof;
@@ -88,14 +88,14 @@ export async function depositRequestKey(
   chain: readonly string[],
 ): Promise<Registration> {
   const { key, challenge } = await attestedKey(kx, f, chain, false);
-  const found = await kx.requestKeys.requestKeyThe(f);
+  const found = await kx.requestKeys.familyRequestKey(f);
   if (found) {
     if (found !== key) failDomain('conflict', 'device_key_exists');
     return 'same';
   }
   if (!(await kx.deviceKeys.takeNonce(f, challenge))) attestationRejected(f, 'challenge');
   if (await kx.requestKeys.createRequestKey(f, key, KEY_DEADLINE_S)) return 'new';
-  if ((await kx.requestKeys.requestKeyThe(f)) !== key) failDomain('forbidden', 'device_key_deadline');
+  if ((await kx.requestKeys.familyRequestKey(f)) !== key) failDomain('forbidden', 'device_key_deadline');
   return 'same';
 }
 

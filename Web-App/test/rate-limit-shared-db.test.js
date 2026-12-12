@@ -6,7 +6,7 @@
  *
  * Counter-checks (22.11.2026, each alone):
  *   A  consumeRebrickableDaily returns true without checkAndCountQuota → red “the daily quota …”
- *   B  limitTheSource remembers the first limit per process → red “a limit changed elsewhere …”
+ *   B  sourceLimit remembers the first limit per process → red “a limit changed elsewhere …”
  *   C  countAttempt increments in JS (read, then write) instead of the upsert → red “parallel attempts …”
  *   D  the CASE on first_at removed from the upsert → red “an expired window starts at 1”
  *   E  the catch in countAttempt removed → red “without a database the counter keeps counting”

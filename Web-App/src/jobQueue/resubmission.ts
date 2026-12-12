@@ -41,10 +41,10 @@ export async function prefer(k: JobsContext, kind: JobKind, dueBy: Date): Promis
 }
 
 export function waiting(k: JobsContext, kind: JobKind) {
-  return k.jobs.waitingTheKind(kind);
+  return k.jobs.waitingByKind(kind);
 }
 
 export async function numbers(k: JobsContext, kind: JobKind): Promise<{ waiting: number; due: number }> {
-  const z = await k.jobs.numbersTheKind(kind);
+  const z = await k.jobs.countsByKind(kind);
   return { waiting: z?.waiting ?? 0, due: z?.due ?? 0 };
 }

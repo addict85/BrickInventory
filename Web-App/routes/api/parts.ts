@@ -5,7 +5,7 @@ import type { CsvImportReport } from '../../src/infra/csvExport';
 import { normalizeLocation } from '../../src/inventory';
 import { pageFrom } from '../../src/infra/page';
 import { Degradations } from '../../src/infra/result';
-import { contractRouter, ifMatchOf, type Request0 } from '../../src/http/contractRouter';
+import { contractRouter, ifMatchOf, type ContractRequest } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { failDomain, notFound } from '../../src/infra/errorTexts';
 import { DEFAULT_CURRENCY } from '../../src/contract/currencies';
@@ -45,20 +45,20 @@ export function buildPartsRouter(d: Deps) {
   return router;
 }
 
-async function getParts(d: Deps, req: Request0<'GET /api/v2/parts'>) {
+async function getParts(d: Deps, req: ContractRequest<'GET /api/v2/parts'>) {
   const result = await d.parts.readParts(viewOf(req), req.queryArgs);
   // page_size: the value ACTUALLY used, not the one requested.
   return { page: req.queryArgs.page ?? 1, ...result };
 }
 
-async function getPartsCategories(d: Deps, req: Request0<'GET /api/v2/parts/categories'>) {
+async function getPartsCategories(d: Deps, req: ContractRequest<'GET /api/v2/parts/categories'>) {
   // The same scope as the color list, otherwise two lists of the same
   // view would filter over different accounts.
   const uids = viewOf(req);
   return { categories: await d.parts.partCategories(uids) };
 }
 
-async function postPartsImportCsv(d: Deps, req: Request0<'POST /api/v2/parts/import/csv'>) {
+async function postPartsImportCsv(d: Deps, req: ContractRequest<'POST /api/v2/parts/import/csv'>) {
   if (!req.file) failDomain('invalid', 'no_file');
   return await d.collection.runImport<CsvImportReport>(req.apiUser.user_id, 'parts_csv', {
     text: req.file.buffer.toString('utf-8'),
@@ -70,7 +70,7 @@ async function getPartsBrickColors(d: Deps) {
   return { colors };
 }
 
-async function postParts(d: Deps, req: Request0<'POST /api/v2/parts'>) {
+async function postParts(d: Deps, req: ContractRequest<'POST /api/v2/parts'>) {
   // writeTargetOrNull checks the DIRECTION (main account → own sub-account),
   // not merely the membership in the scope.
   const owner = await d.household.writeTarget(req.apiUser.user_id, req.input.owner_user_id);
@@ -78,7 +78,7 @@ async function postParts(d: Deps, req: Request0<'POST /api/v2/parts'>) {
   return { ...result };
 }
 
-async function putParts(d: Deps, req: Request0<'PUT /api/v2/parts/:partNumber/:colorId'>) {
+async function putParts(d: Deps, req: ContractRequest<'PUT /api/v2/parts/:partNumber/:colorId'>) {
   // The view says whose card is meant; without the parameter the main account would
   // change its own row on the child's card.
   const owner = await d.household.writeTarget(req.apiUser.user_id, req.queryArgs.owner, 'no_account_access');
@@ -90,7 +90,7 @@ async function putParts(d: Deps, req: Request0<'PUT /api/v2/parts/:partNumber/:c
 }
 
 // An address of its own: the color is already part of the address of PUT /parts/:nr/:farbe.
-async function putPartsColor(d: Deps, req: Request0<'PUT /api/v2/parts/:partNumber/:colorId/color'>) {
+async function putPartsColor(d: Deps, req: ContractRequest<'PUT /api/v2/parts/:partNumber/:colorId/color'>) {
   const owner = await d.household.writeTarget(req.apiUser.user_id, req.queryArgs.owner, 'no_account_access');
   // The new color must be present: V.colorId() would turn missing into "no color",
   // a silent clearing with a success message.
@@ -103,7 +103,7 @@ async function putPartsColor(d: Deps, req: Request0<'PUT /api/v2/parts/:partNumb
   return { ...result };
 }
 
-async function deleteParts(d: Deps, req: Request0<'DELETE /api/v2/parts/:partNumber/:colorId'>) {
+async function deleteParts(d: Deps, req: ContractRequest<'DELETE /api/v2/parts/:partNumber/:colorId'>) {
   // Without the parameter the own account — unchanged for clients that do not know it.
   const owner = await d.household.writeTarget(req.apiUser.user_id, req.queryArgs.owner, 'no_account_access');
   const { partNumber, colorId } = req.pathArgs;
@@ -118,13 +118,13 @@ async function getPartsBlColorMap(d: Deps) {
 }
 
 /** Per part-color pair `gesamt` (scope) and `lose` (not in a set); which number applies is decided by the human. */
-async function postPartsOwned(d: Deps, req: Request0<'POST /api/v2/parts/owned'>) {
+async function postPartsOwned(d: Deps, req: ContractRequest<'POST /api/v2/parts/owned'>) {
   const parts = req.input.parts ?? [];
   return { holding: await d.parts.ownedQuantities(viewOf(req), parts) };
 }
 
 /** Hits ALL rows of the part-color pair: whoever enters "Box 3" means the part, not one of its set rows. */
-async function putPartsStorage(d: Deps, req: Request0<'PUT /api/v2/parts/:partNumber/:colorId/storage'>) {
+async function putPartsStorage(d: Deps, req: ContractRequest<'PUT /api/v2/parts/:partNumber/:colorId/storage'>) {
   const location = normalizeLocation(req.input.storage);
   const n = await d.inventory.locationService.setLocation(
     'part',
@@ -135,7 +135,7 @@ async function putPartsStorage(d: Deps, req: Request0<'PUT /api/v2/parts/:partNu
   return { storage: location, changed: n };
 }
 
-async function getPartsManual(d: Deps, req: Request0<'GET /api/v2/parts/manual'>) {
+async function getPartsManual(d: Deps, req: ContractRequest<'GET /api/v2/parts/manual'>) {
   const ab = new Degradations();
   const all = await d.parts.readManualParts(
     viewOf(req),
@@ -147,17 +147,20 @@ async function getPartsManual(d: Deps, req: Request0<'GET /api/v2/parts/manual'>
   return { parts, ...page, ...ab.detail() };
 }
 
-async function getPartsColors(d: Deps, req: Request0<'GET /api/v2/parts/colors'>) {
+async function getPartsColors(d: Deps, req: ContractRequest<'GET /api/v2/parts/colors'>) {
   return { colors: await d.parts.partColors(viewOf(req)) };
 }
 
-async function getPartsStats(d: Deps, req: Request0<'GET /api/v2/parts/stats'>) {
+async function getPartsStats(d: Deps, req: ContractRequest<'GET /api/v2/parts/stats'>) {
   const stats = await d.parts.partStats(viewOf(req));
   return { stats };
 }
 
 // The same implementation as for the webapp; it sits at the bottom so fixed paths match first.
-async function getPartsPriceHistory(d: Deps, req: Request0<'GET /api/v2/parts/:partNumber/:colorId/price-history'>) {
+async function getPartsPriceHistory(
+  d: Deps,
+  req: ContractRequest<'GET /api/v2/parts/:partNumber/:colorId/price-history'>,
+) {
   const uid = req.apiUser.user_id;
   const currency = await d.settings.userValue(uid, 'currency', DEFAULT_CURRENCY);
   const data = await d.finances.priceHistoryPart(viewOf(req), req.pathArgs.partNumber, req.pathArgs.colorId, currency);
@@ -165,7 +168,7 @@ async function getPartsPriceHistory(d: Deps, req: Request0<'GET /api/v2/parts/:p
 }
 
 // In the scope, so the list fits the part list one comes from.
-async function getPartsSets(d: Deps, req: Request0<'GET /api/v2/parts/:partNumber/:colorId/sets'>) {
+async function getPartsSets(d: Deps, req: ContractRequest<'GET /api/v2/parts/:partNumber/:colorId/sets'>) {
   const uids = viewOf(req);
   const { item, sets } = await d.inventory.usingSets(uids, 'parts', {
     part_number: req.pathArgs.partNumber,

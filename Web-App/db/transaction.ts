@@ -147,7 +147,7 @@ function openStill(state: TxState): void {
   if (!state.open) throw new TransactionEnded();
 }
 
-export class BesideTheTransaction extends Error {
+export class SecondConnectionInTransaction extends Error {
   constructor(transactionInSystemFrame: boolean) {
     super(
       transactionInSystemFrame

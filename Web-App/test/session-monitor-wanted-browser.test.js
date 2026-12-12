@@ -20,7 +20,7 @@
  *   L  mobile.css without the full width for .user-new > .fg → red: same place (390 px)
  *   M  #mk-m-del again free in the footer instead of under „Weitere Aktionen“ → red: “session, monitor, error catching, wishlist”
  *   N  mk-m-sub again with the number without a name → red: same place
- *   O  portfolioChartSVG() without a legend (belowTheImage = false) → red: “session, monitor, error catching, wishlist”
+ *   O  portfolioChartSVG() without a legend (legendBelow = false) → red: “session, monitor, error catching, wishlist”
  *   R  monitor.js without a role on the job name → red: “session, monitor, error catching, wishlist”
  *   S  styles.css without `.period-btn:disabled` → red: “session, monitor, error catching, wishlist”
  *   U  (13.11.2026) sessionUnresolved() without its own branch for 429 → red: “session, monitor, error catching, wishlist” (title

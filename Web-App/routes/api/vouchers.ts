@@ -9,7 +9,7 @@ import { guardFor } from '../../src/account/http/inbox';
 import { accountGate } from '../../src/account/http/requestLimits';
 import { requireRevealRelease } from '../../src/account/http/revealRelease';
 import { pageFrom } from '../../src/infra/page';
-import { contractRouter, type Request0, type Reply } from '../../src/http/contractRouter';
+import { contractRouter, type ContractRequest, type Reply } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 
 // Amount once as a number; `hat_pdf` instead of the path, which is nobody's business.
@@ -88,16 +88,16 @@ export function buildVouchersRouter(d: Deps) {
   return router;
 }
 
-async function getVouchers(d: Deps, req: Request0<'GET /api/v2/vouchers'>) {
+async function getVouchers(d: Deps, req: ContractRequest<'GET /api/v2/vouchers'>) {
   const { entries, ...page } = pageFrom(await d.vouchers.voucherList(req.apiUser.user_id), req.queryArgs);
   return { vouchers: entries.map(forOuter), ...page };
 }
 
-async function postVouchers(d: Deps, req: Request0<'POST /api/v2/vouchers'>) {
+async function postVouchers(d: Deps, req: ContractRequest<'POST /api/v2/vouchers'>) {
   return { voucher: forOuter(await d.vouchers.createVoucher(req.apiUser.user_id, req.input)) };
 }
 
-async function postVouchersPdf(d: Deps, req: Request0<'POST /api/v2/vouchers/pdf'>) {
+async function postVouchersPdf(d: Deps, req: ContractRequest<'POST /api/v2/vouchers/pdf'>) {
   if (!req.file) failDomain('invalid', 'no_file');
   const r = await d.vouchers.voucherFromPdf(req.apiUser.user_id, req.file.buffer, req.input);
   // Its own block so the frontend can tell from one field which case happened.
@@ -109,7 +109,7 @@ async function postVouchersPdf(d: Deps, req: Request0<'POST /api/v2/vouchers/pdf
 // still needs the device key's approval (`step` in the contract).
 async function postVouchersExportPdfGrant(
   d: Deps,
-  req: Request0<'POST /api/v2/vouchers/export/pdf-grant'>,
+  req: ContractRequest<'POST /api/v2/vouchers/export/pdf-grant'>,
   res: Reply<'POST /api/v2/vouchers/export/pdf-grant'>,
 ) {
   await requireRevealRelease(d.account, req, res);
@@ -118,7 +118,7 @@ async function postVouchersExportPdfGrant(
 
 async function getVouchersExportPdf(
   d: Deps,
-  req: Request0<'GET /api/v2/vouchers/export/pdf'>,
+  req: ContractRequest<'GET /api/v2/vouchers/export/pdf'>,
   res: Reply<'GET /api/v2/vouchers/export/pdf'>,
 ) {
   const uid = req.apiUser.user_id;
@@ -134,25 +134,25 @@ async function getVouchersExportPdf(
   res.end(pdf);
 }
 
-async function putVouchers(d: Deps, req: Request0<'PUT /api/v2/vouchers/:id'>) {
+async function putVouchers(d: Deps, req: ContractRequest<'PUT /api/v2/vouchers/:id'>) {
   const id = req.pathArgs.id;
   return { voucher: forOuter(await d.vouchers.changeVoucher(req.apiUser.user_id, id, req.input)) };
 }
 
 // Stays restorable for a few days (restoreVoucher), so a login is enough.
-async function deleteVouchers(d: Deps, req: Request0<'DELETE /api/v2/vouchers/:id'>) {
+async function deleteVouchers(d: Deps, req: ContractRequest<'DELETE /api/v2/vouchers/:id'>) {
   const id = req.pathArgs.id;
   await d.vouchers.deleteVoucher(req.apiUser.user_id, id);
   return {};
 }
 
-async function postVouchersRestore(d: Deps, req: Request0<'POST /api/v2/vouchers/:id/restore'>) {
+async function postVouchersRestore(d: Deps, req: ContractRequest<'POST /api/v2/vouchers/:id/restore'>) {
   return { voucher: forOuter(await d.vouchers.restoreVoucher(req.apiUser.user_id, req.pathArgs.id)) };
 }
 
 async function postVouchersPlaintext(
   d: Deps,
-  req: Request0<'POST /api/v2/vouchers/:id/plaintext'>,
+  req: ContractRequest<'POST /api/v2/vouchers/:id/plaintext'>,
   res: Reply<'POST /api/v2/vouchers/:id/plaintext'>,
 ) {
   await requireRevealRelease(d.account, req, res);
@@ -163,7 +163,7 @@ async function postVouchersPlaintext(
 
 async function postVouchersPdfGrant(
   d: Deps,
-  req: Request0<'POST /api/v2/vouchers/:id/pdf-grant'>,
+  req: ContractRequest<'POST /api/v2/vouchers/:id/pdf-grant'>,
   res: Reply<'POST /api/v2/vouchers/:id/pdf-grant'>,
 ) {
   await requireRevealRelease(d.account, req, res);
@@ -173,7 +173,7 @@ async function postVouchersPdfGrant(
 
 async function getVouchersPdf(
   d: Deps,
-  req: Request0<'GET /api/v2/vouchers/:id/pdf'>,
+  req: ContractRequest<'GET /api/v2/vouchers/:id/pdf'>,
   res: Reply<'GET /api/v2/vouchers/:id/pdf'>,
 ) {
   const id = req.pathArgs.id;
@@ -191,7 +191,7 @@ async function getVouchersPdf(
 }
 
 // No batch route: at most one fetch every 30s across ALL users, that would hide them.
-async function postVouchersBalance(d: Deps, req: Request0<'POST /api/v2/vouchers/:id/balance'>) {
+async function postVouchersBalance(d: Deps, req: ContractRequest<'POST /api/v2/vouchers/:id/balance'>) {
   const id = req.pathArgs.id;
   const r = await d.vouchers.checkBalance(req.apiUser.user_id, id);
   if (r.kind === 'locked') locked(r.reason, r.waitSeconds);

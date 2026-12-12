@@ -50,8 +50,8 @@ function portfolioLayout(division, cur, width, referenceText) {
     t: situation.inside ? 24 * f : 14 * f,
     b: 32 * f,
   };
-  const belowTheImage = !!referenceText && !inImage(referenceText, PAD.l, W - PAD.r, f);
-  const refLegend = referenceLegend(belowTheImage ? [{ text: referenceText, color: 'var(--txt)' }] : [], W, f);
+  const legendBelow = !!referenceText && !inImage(referenceText, PAD.l, W - PAD.r, f);
+  const refLegend = referenceLegend(legendBelow ? [{ text: referenceText, color: 'var(--txt)' }] : [], W, f);
   const hCurve = Math.round(180 * (1 + (f - 1) * 0.6)),
     H = hCurve + refLegend.height;
   PAD.b += refLegend.height;
@@ -59,7 +59,7 @@ function portfolioLayout(division, cur, width, referenceText) {
     ih = H - PAD.t - PAD.b,
     bottom = PAD.t + ih;
 
-  return { f, fs, W, situation, PAD, referenceText, belowTheImage, refLegend, hCurve, H, iw, ih, bottom };
+  return { f, fs, W, situation, PAD, referenceText, legendBelow, refLegend, hCurve, H, iw, ih, bottom };
 }
 
 /** A tick's day in the page's language: digits by day in German like every date in the text, month and
@@ -88,7 +88,7 @@ export function portfolioChartSVG(chart, width = 700, cur = accountCurrency) {
   const division = { of: ticks[0] ?? 0, bis: ticks[ticks.length - 1] ?? 0, values: ticks };
   const ref = chart.reference_line;
   const refText = ref ? `${tRaw('finance.chart.purchase_price')} ${fmtN(ref.value, cur)}` : '';
-  const { f, fs, W, situation, PAD, belowTheImage, refLegend, hCurve, H, iw, ih, bottom } = portfolioLayout(
+  const { f, fs, W, situation, PAD, legendBelow, refLegend, hCurve, H, iw, ih, bottom } = portfolioLayout(
     division,
     cur,
     width,
@@ -137,7 +137,7 @@ export function portfolioChartSVG(chart, width = 700, cur = accountCurrency) {
         () => yAt(ref.frac),
         PAD.l,
         W - PAD.r,
-        belowTheImage ? '' : refText,
+        legendBelow ? '' : refText,
         'var(--txt)',
         yAt(last.y_frac),
         f,

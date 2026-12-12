@@ -80,14 +80,14 @@ export function createJobs(a: Omit<JobsDependencies, 'compartments' | 'kinds'>, 
       dailyTimeOfDay: bound(k)(schedule.dailyTimeOfDay),
       registerProcess: bound(k)(process.registerProcess),
       deregisterProcess: bound(k)(process.deregisterProcess),
-      ...fromTheTable(k),
+      ...fromTable(k),
     }),
     inspect,
   );
 }
 
 /** What is passed through from table and run state without a rule of its own. */
-function fromTheTable(k: JobsContext) {
+function fromTable(k: JobsContext) {
   return {
     // Lease, claim and return for the worker (jobs/jobWorker.ts).
     heartbeat: k.jobs.heartbeat,

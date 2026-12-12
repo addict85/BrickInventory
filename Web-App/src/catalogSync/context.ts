@@ -50,7 +50,7 @@ export const access = (db: Db, l: CatalogSyncReadContract) => ({
     minifigsInSetCatalog: bound(db)(partsEnrichment.minifigsInSetCatalog),
     imagesWithoutFile: bound(db)(partsEnrichment.imagesWithoutFile),
     minifigsOfSets: bound(db)(partsEnrichment.minifigsOfSets),
-    inventoriesTheMinifigs: bound(db)(partsEnrichment.inventoriesTheMinifigs),
+    minifigInventories: bound(db)(partsEnrichment.minifigInventories),
     localImagesWithAddress: bound(db)(partsEnrichment.localImagesWithAddress),
     forgetLocalImage: bound(db)(partsEnrichment.forgetLocalImage),
     lockConnection: bound(db)(partsEnrichment.lockConnection),

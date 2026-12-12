@@ -57,12 +57,12 @@ export const access = (db: Db, l: InventoryReadContract) => ({
     locationOfAccount: bound(db)(storage.locationOfAccount),
     storageByName: bound(db)(storage.locationByName),
     locationName: bound(db)(storage.locationName),
-    locationsTheAccounts: bound(db)(storage.locationsTheAccounts),
+    accountLocations: bound(db)(storage.accountLocations),
     locationsWithInventory: withContract(db, l)(storage.locationsWithInventory),
     writeLocationNames: bound(db)(storage.writeLocationNames),
   },
   manualQuantities: {
-    sumTheEntries: bound(db)(manualQuantities.sumTheEntries),
+    sumEntries: bound(db)(manualQuantities.sumEntries),
   },
   backfill: {
     setEntriesWithoutPrice: withContract(db, l)(backfill.setEntriesWithoutPrice),

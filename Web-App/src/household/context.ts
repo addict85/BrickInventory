@@ -38,7 +38,7 @@ export const access = (db: Db, l: HouseholdReadContract) => ({
     deleteSeparatedHint: bound(db)(repository.deleteSeparatedHint),
     openInvitations: bound(db)(repository.openInvitations),
     separateChains: withContract(db, l)(repository.separateChains),
-    ownerTheEntry: withContract(db, l)(repository.ownerTheEntry),
+    entryOwner: withContract(db, l)(repository.entryOwner),
     userNames: withContract(db, l)(repository.userNames),
   },
 });

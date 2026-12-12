@@ -18,9 +18,9 @@
  *      (with a nonce from back then; without it createNonce() already holds)
  *   F  in depositKey() `takeNonce` skipped → red: “a chain with a foreign
  *      or used challenge …”
- *   G  in keyThe() `(attested OR NOW() < $3)` deleted → red: “a key
+ *   G  in familyKey() `(attested OR NOW() < $3)` deleted → red: “a key
  *      without attestation applies until the cutoff date …”
- *   H  in qrNonceThe() `from_qr` deleted and newNonce() always new → red: “an access
+ *   H  in familyQrNonce() `from_qr` deleted and newNonce() always new → red: “an access
  *      from QR pairing …”
  *   I  in routes/api/settings.ts POST /settings without freigegeben() → red:
  *      “every administrator path …” (POST /settings without approval 200); the same per
@@ -256,11 +256,11 @@ test('step-up protection on the server', { concurrency: 1, timeout: 180_000 }, a
       'step_approval_required',
       'before the cut-off date it is valid',
     );
-    assert.equal(await repo.keyThe(f, new Date(Date.now() - 1000)), null, 'after the cut-off date no longer');
+    assert.equal(await repo.familyKey(f, new Date(Date.now() - 1000)), null, 'after the cut-off date no longer');
     const h = await deposit(callFn, previous);
     assert.equal(h.response.status, 200, JSON.stringify(h.response.body));
-    assert.deepEqual(await repo.entryThe(f), { public_key: h.key.public_key, attested: true });
-    assert.equal(await repo.keyThe(f, new Date(0)), h.key.public_key);
+    assert.deepEqual(await repo.familyKeyEntry(f), { public_key: h.key.public_key, attested: true });
+    assert.equal(await repo.familyKey(f, new Date(0)), h.key.public_key);
   });
 
   await t.test('an access from QR pairing only stores with the nonce of its collection', async () => {

@@ -2,10 +2,10 @@
  * is decided here in one place; settingsGlobal.ts hangs behind it. */
 import { bearerToken, guardFor } from '../../src/account/http/inbox';
 import { buildSettingsGlobalRouter } from './settingsGlobal';
-import { userIdTheRequest, perSession } from '../../src/account/http/login';
+import { requestUserId, perSession } from '../../src/account/http/login';
 import { requireStepUp } from '../../src/account/http/stepUp';
 import { tlsInfo } from '../../src/infra/tlsRoot';
-import { contractRouter, type Request0, type Reply, type OpenRequest } from '../../src/http/contractRouter';
+import { contractRouter, type ContractRequest, type Reply, type OpenRequest } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { failDomain } from '../../src/infra/errorTexts';
 import { ownAccess } from '../../src/account';
@@ -81,14 +81,14 @@ async function getSettingsTheme(
   req: OpenRequest<'GET /api/v2/settings/theme'>,
   res: Reply<'GET /api/v2/settings/theme'>,
 ) {
-  const uid = await userIdTheRequest(d.account, req);
+  const uid = await requestUserId(d.account, req);
   res.set('Cache-Control', 'no-cache');
   res.set('Vary', 'Cookie, Authorization');
   return await d.settings.themeFor(uid);
 }
 
 // Before router.use(requireLogin): the app manages its accesses with a token, not with a session.
-async function getSettingsTokens(d: Deps, req: Request0<'GET /api/v2/settings/tokens'>) {
+async function getSettingsTokens(d: Deps, req: ContractRequest<'GET /api/v2/settings/tokens'>) {
   const own = bearerToken(req);
   // LEAST over both deadlines: the user cares about the day on which this
   // device gets locked out.
@@ -114,14 +114,17 @@ async function getSettingsTokens(d: Deps, req: Request0<'GET /api/v2/settings/to
 
 /** The row is gone immediately, but the token cache still applies briefly.
  * `ownDevice` tells the service whether the caller ends its own access. */
-async function deleteSettingsTokens(d: Deps, req: Request0<'DELETE /api/v2/settings/tokens/:tokenId'>) {
+async function deleteSettingsTokens(d: Deps, req: ContractRequest<'DELETE /api/v2/settings/tokens/:tokenId'>) {
   const uid = req.apiUser.user_id;
   const ownDevice = ownAccess(bearerToken(req), req.pathArgs.tokenId);
   return { deleted: await d.account.sessions.endAccess(uid, req.pathArgs.tokenId, ownDevice) };
 }
 
 // `accesses` includes the app accesses, so one request ends everything else.
-async function postSettingsSessionsEndOthers(d: Deps, req: Request0<'POST /api/v2/settings/sessions/end-others'>) {
+async function postSettingsSessionsEndOthers(
+  d: Deps,
+  req: ContractRequest<'POST /api/v2/settings/sessions/end-others'>,
+) {
   const uid = req.apiUser.user_id;
   const { sessions, accesses, version } = await d.account.sessions.endOther(uid, {
     session: req.sessionID,
@@ -134,7 +137,7 @@ async function postSettingsSessionsEndOthers(d: Deps, req: Request0<'POST /api/v
   return { deleted: sessions, accesses };
 }
 
-async function getSettings(d: Deps, req: Request0<'GET /api/v2/settings'>) {
+async function getSettings(d: Deps, req: ContractRequest<'GET /api/v2/settings'>) {
   const uid = req.apiUser.user_id;
   // readSettings(): price_cache_ttl and default_price_condition are global.
   const all = await d.settings.readSettings(uid, false);
@@ -151,7 +154,7 @@ async function getSettings(d: Deps, req: Request0<'GET /api/v2/settings'>) {
   };
 }
 
-async function putSettings(d: Deps, req: Request0<'PUT /api/v2/settings'>) {
+async function putSettings(d: Deps, req: ContractRequest<'PUT /api/v2/settings'>) {
   const uid = req.apiUser.user_id;
   const allowed = ['currency', 'price_cache_ttl', 'remove_empty_vouchers'];
   let updated = 0;
@@ -171,13 +174,16 @@ async function getSettingsDefaultCondition(d: Deps) {
 }
 
 // The effective value, for webapp and app from one route.
-async function getSettingsUserDefaultCondition(d: Deps, req: Request0<'GET /api/v2/settings/user/default-condition'>) {
+async function getSettingsUserDefaultCondition(
+  d: Deps,
+  req: ContractRequest<'GET /api/v2/settings/user/default-condition'>,
+) {
   return { condition: await d.settings.userDefaultCondition(req.apiUser.user_id) };
 }
 
 async function postSettingsUserDefaultCondition(
   d: Deps,
-  req: Request0<'POST /api/v2/settings/user/default-condition'>,
+  req: ContractRequest<'POST /api/v2/settings/user/default-condition'>,
 ) {
   const condition = req.input.condition ?? '';
   if (condition === '') {
@@ -190,17 +196,17 @@ async function postSettingsUserDefaultCondition(
 }
 
 // ── Household: linking accounts (rules in src/household/household.ts) ───────────
-async function getSettingsHousehold(d: Deps, req: Request0<'GET /api/v2/settings/household'>) {
+async function getSettingsHousehold(d: Deps, req: ContractRequest<'GET /api/v2/settings/household'>) {
   return await d.household.householdStatus(req.apiUser.user_id);
 }
 
-async function postSettingsHouseholdInvite(d: Deps, req: Request0<'POST /api/v2/settings/household/invite'>) {
+async function postSettingsHouseholdInvite(d: Deps, req: ContractRequest<'POST /api/v2/settings/household/invite'>) {
   return await d.household.createInvitation(req.apiUser.user_id);
 }
 
 async function postSettingsHouseholdRedeemCheck(
   d: Deps,
-  req: Request0<'POST /api/v2/settings/household/redeem/check'>,
+  req: ContractRequest<'POST /api/v2/settings/household/redeem/check'>,
 ) {
   const tooOften = await d.account.accountThrottled('household-check', req.apiUser.user_id, 30, 60 * 60 * 1000);
   if (tooOften) failDomain('too_many', 'too_many_requests', { minutes: tooOften.waitMin });
@@ -211,7 +217,7 @@ async function postSettingsHouseholdRedeemCheck(
 // consent of the other side, a fresh proof (not only the session or token) that of this one.
 async function postSettingsHouseholdRedeem(
   d: Deps,
-  req: Request0<'POST /api/v2/settings/household/redeem'>,
+  req: ContractRequest<'POST /api/v2/settings/household/redeem'>,
   res: Reply<'POST /api/v2/settings/household/redeem'>,
 ) {
   const uid = req.apiUser.user_id;
@@ -219,13 +225,13 @@ async function postSettingsHouseholdRedeem(
   return await d.account.joinHousehold(uid, req.input.code);
 }
 
-async function postSettingsHouseholdUnlink(d: Deps, req: Request0<'POST /api/v2/settings/household/unlink'>) {
+async function postSettingsHouseholdUnlink(d: Deps, req: ContractRequest<'POST /api/v2/settings/household/unlink'>) {
   return await d.household.unlinkAccounts(req.apiUser.user_id, req.input.sub_user_id, req.input.main_user_id);
 }
 
 async function postSettingsHouseholdFormerDismiss(
   d: Deps,
-  req: Request0<'POST /api/v2/settings/household/former/dismiss'>,
+  req: ContractRequest<'POST /api/v2/settings/household/former/dismiss'>,
 ) {
   return await d.household.discardSeparated(req.apiUser.user_id, req.input.sub_user_id);
 }
@@ -236,7 +242,7 @@ async function getSettingsTls(d: Deps) {
 }
 
 // Empty means "the administrator's default".
-async function postSettingsUserTheme(d: Deps, req: Request0<'POST /api/v2/settings/user/theme'>) {
+async function postSettingsUserTheme(d: Deps, req: ContractRequest<'POST /api/v2/settings/user/theme'>) {
   const uid = req.apiUser.user_id;
   await d.settings.setOwnTheme(uid, req.input.theme);
   return await d.settings.themeFor(uid);

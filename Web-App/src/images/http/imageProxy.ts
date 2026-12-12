@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { processWide } from '../../infra/processWide';
 import type { AccountServices } from '../../account';
 import { imageUser } from './imageUser';
-import { beforeThe, withoutMissingFile, errorMessage, reportError } from '../../infra/error';
+import { textBefore, withoutMissingFile, errorMessage, reportError } from '../../infra/error';
 import { streamFileToResponse } from '../../http/httpResponse';
 import { queueForCdnFetch } from '../../http/accountLimit';
 import { imageType } from '../imgCacheServe';
@@ -417,7 +417,7 @@ function forward(
 
   // Images only: the allowed CDNs partly host user uploads, and an SVG
   // or HTML would otherwise run under our origin.
-  const mime = beforeThe(rawType, ';').trim().toLowerCase();
+  const mime = textBefore(rawType, ';').trim().toLowerCase();
   if (!mime.startsWith('image/') || mime === 'image/svg+xml') {
     r.discard();
     imgProxyFailures.other++;

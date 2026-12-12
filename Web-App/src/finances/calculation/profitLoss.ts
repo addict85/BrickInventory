@@ -281,7 +281,7 @@ export async function profitLossSnapshot(k: FinancesContext, viewerId: number, i
     sets_purchase: purchaseTotal(setResults).toFixed(2),
     parts_purchase: purchaseTotal(partsResults).toFixed(2),
     figs_purchase: purchaseTotal(figsResults).toFixed(2),
-    ...baseTheMetrics(allRows),
+    ...baseMetrics(allRows),
   };
   return {
     currency,
@@ -333,7 +333,7 @@ function comparableSums(rows: ProfitLossRow[]): { purchase: number; market: numb
 
 /** Cost basis, market value and P/L of the finance cards over the same items, plus what is missing.
  * That way cost basis + P/L = market value always holds, and the card names the omitted items. */
-function baseTheMetrics(rows: ProfitLossRow[]) {
+function baseMetrics(rows: ProfitLossRow[]) {
   const { purchase, market } = comparableSums(rows);
   let withoutMarket = 0,
     withoutMarketPurchase = 0,

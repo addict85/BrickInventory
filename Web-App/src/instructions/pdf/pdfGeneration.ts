@@ -41,7 +41,7 @@ async function minifigsWithoutAddress(k: InstructionsContext, parts: PdfPart[]) 
 }
 
 /** Figure images were stored on disk under two spellings; remember the one found. */
-async function minifigsOnTheDisk(k: InstructionsContext, parts: PdfPart[]) {
+async function minifigsOnDisk(k: InstructionsContext, parts: PdfPart[]) {
   for (const p of parts.filter(p => isMinifig(p) && !p.image_local && p.image_url)) {
     const cdn = cdnAddress(p.image_url || '');
     const ext = ((cdn.split('.').pop() || '').split('?')[0] || 'jpg').substring(0, 4).toLowerCase();
@@ -76,7 +76,7 @@ async function createPdf(k: InstructionsContext, n: PdfPayload, run?: JobRun): P
   }
   await imagesFromCatalog(k, parts);
   await minifigsWithoutAddress(k, parts);
-  await minifigsOnTheDisk(k, parts);
+  await minifigsOnDisk(k, parts);
   // Whatever is still missing then (part not in the set catalog, different color), one by one.
   for (const p of parts.filter(p => !p.image_local && p.image_url)) {
     checkAbort(run);

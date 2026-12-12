@@ -13,7 +13,7 @@
  *   C  in db/migrate.ts removeAccountFromBackups() again with DELETE per copy → red:
  *      “an account also disappears from the copies …” (0 instead of 2: the web role does not see the
  *      copies in the catalog and silently deletes nothing)
- *   D  in startup/database.ts prepareDatabaseBefore() without the branch `jobs === false` → red:
+ *   D  in startup/database.ts prepareDatabase() without the branch `jobs === false` → red:
  *      “the web process starts …” (permission denied for table vouchers, no start)
  *   E  waitOnLegacyStock() returns immediately → red: “… waits for the re-encryption”
  *   F  in src/parts/summary.ts catalogFollowUpOnce() without the branch for `web` →

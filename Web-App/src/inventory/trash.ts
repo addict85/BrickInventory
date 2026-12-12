@@ -33,7 +33,7 @@ export async function putInTrash(
 ): Promise<number | null> {
   const p = parameter(kind, userId, number, colorId);
   const rows = await repo.inventoryRows(k.db, kind, p);
-  const master = repo.tablesTheKind(kind)[0] ?? '';
+  const master = repo.kindTables(kind)[0] ?? '';
   if (!rows[master]?.length) return null;
 
   const name = await repo.label(k.db, kind, userId, number, colorId);
@@ -51,7 +51,7 @@ export async function putPurchasesInTrash(
 ): Promise<number | null> {
   if (!rows.length) return null;
   const name = await repo.label(k.db, 'set', userId, number, null);
-  const emptyTables = Object.fromEntries(repo.tablesTheKind('set').map(t => [t, [] as unknown[]]));
+  const emptyTables = Object.fromEntries(repo.kindTables('set').map(t => [t, [] as unknown[]]));
   return repo.createEntry(k.db, userId, 'set', number, null, name, { ...emptyTables, set_acquisitions: rows });
 }
 

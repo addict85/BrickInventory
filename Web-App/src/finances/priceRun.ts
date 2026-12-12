@@ -181,7 +181,7 @@ async function refreshAccount(kx: FinancesContext, userId: number, setNumbers: s
 }
 
 /** Once per run, not per fetch; a failure is recorded in the state, throwing it would repeat the whole run. */
-async function afterTheRun(k: FinancesContext, job?: JobContext) {
+async function afterRun(k: FinancesContext, job?: JobContext) {
   report(k, 'Writing daily price_history snapshot from price_cache...');
   const state = await attempts('price-job:daily-state', k.priceRun.writeDailyStatus());
   if (state.ok) report(k, `Daily snapshot: ${state.value} price history entries inserted`);
@@ -239,7 +239,7 @@ async function runPriceRefresh(kx: FinancesContext, k?: JobContext) {
     await k?.progress({ done: 0, total: st.total, text: `0/${st.total} Sets` });
     for (const [userId, setNumbers] of perAccount) await refreshAccount(kx, userId, setNumbers, st, k);
     await reportResult(kx, st, kx.clock.now() - t0, k);
-    await afterTheRun(kx, k);
+    await afterRun(kx, k);
   } catch (e) {
     report(kx, `Fatal: ${errorMessage(e)}`);
     await rememberStatus(kx, {});

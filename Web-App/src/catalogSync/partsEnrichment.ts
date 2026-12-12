@@ -190,7 +190,7 @@ async function supplementSetMinifigs(k: CatalogSyncContext, n: string, rbKey: st
 
 /** Per minifig the parts of its newest inventory (first because of ORDER BY DESC). */
 async function minifigParts(k: CatalogSyncContext, figs: { fig_number: string; quantity: number }[]) {
-  const invRows = await k.partsEnrichment.inventoriesTheMinifigs(figs.map(f => f.fig_number));
+  const invRows = await k.partsEnrichment.minifigInventories(figs.map(f => f.fig_number));
   const invMap: Record<string, number> = {};
   for (const r of invRows) {
     if (!invMap[r.set_num]) invMap[r.set_num] = r.id;

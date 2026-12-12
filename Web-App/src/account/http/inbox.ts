@@ -7,7 +7,7 @@ import { DomainError, failDomain } from '../../infra/errorTexts';
 import { guard } from '../../http/contractRouter';
 import type { Viewer } from '../../household';
 import type { AccountServices } from '../area';
-import { loginOrTokenGuard, userIdTheRequest, sendTokenRejection, secondFactorRequired } from './login';
+import { loginOrTokenGuard, requestUserId, sendTokenRejection, secondFactorRequired } from './login';
 import { requireRelease } from './stepGuard';
 import { proofRefusal } from './requestProof';
 
@@ -104,7 +104,7 @@ function inboxFor(account: AccountServices) {
       };
     } else {
       // A read error is not an invalid login: a 401 would sign the app out.
-      const uid = await userIdTheRequest(account, req);
+      const uid = await requestUserId(account, req);
       if (!uid) return sendTokenRejection(req, res);
       req.tokenUserId = uid;
     }

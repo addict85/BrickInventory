@@ -173,7 +173,7 @@ export function subsetFrom(basis: string, _kind: StockKind, alias = 'tm'): strin
 /**
  * The quantity of ONE manual item — as a number, not as a snippet.
  */
-export async function quantityThePosition(
+export async function positionQuantity(
   kind: StockKind,
   userId: number,
   keys: (string | number | null)[],

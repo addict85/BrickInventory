@@ -41,7 +41,7 @@ export async function quantityMarketPrice(
   marketPrice: () => Promise<number | null>,
   ab = new Degradations(),
 ): Promise<number | null> {
-  const upfront = await k.manualQuantities.sumTheEntries(kind, uid, key);
+  const upfront = await k.manualQuantities.sumEntries(kind, uid, key);
   return target(wish, upfront) > upfront ? ab.orElse('purchase-price', marketPrice, null) : null;
 }
 

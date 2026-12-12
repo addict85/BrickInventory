@@ -22,7 +22,7 @@ export async function manualEntryReassign(
   if (!src) failDomain('not_found', 'not_found');
 
   const movingQty = Math.max(1, parseInt(String(acq.quantity), 10) || 1);
-  const remaining = Math.max(0, (await quantities.sumTheEntries(t.db, kind, fromId, keyValues)) - movingQty);
+  const remaining = Math.max(0, (await quantities.sumEntries(t.db, kind, fromId, keyValues)) - movingQty);
 
   const dst = await repo.manualRow(t.db, kind, toId, keyValues);
   if (!dst) await createRow(t, kind, toId, keyValues);

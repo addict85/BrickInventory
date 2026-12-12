@@ -7,7 +7,7 @@ import type { Db } from './db/database';
 import { errorMessage, logAndContinue } from './src/infra/error';
 import { startBans, startWarnings } from './src/infra/config';
 import { hintWithoutBaseUrl } from './src/infra/baseUrl';
-import { prepareDatabaseBefore, StartRefused } from './startup/database';
+import { prepareDatabase, StartRefused } from './startup/database';
 import { startJobs, stopJobs, type JobsRun } from './startup/jobsProcess';
 import { wireProcess, type Services } from './startup/wiring';
 import { buildApp } from './startup/app';
@@ -161,7 +161,7 @@ async function start(): Promise<void> {
 
   try {
     // Migrations, first start and re-keying go across all accounts.
-    await inSystemContext('start', () => prepareDatabaseBefore(access, services, { jobs }));
+    await inSystemContext('start', () => prepareDatabase(access, services, { jobs }));
   } catch (e) {
     if (e instanceof StartRefused) {
       log.error(e.message);

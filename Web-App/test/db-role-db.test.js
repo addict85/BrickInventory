@@ -198,7 +198,7 @@ async function foreignOwned(c) {
   ).rows.map(z => z.was);
 }
 
-async function rightsTheRole(c, role = ROLE) {
+async function roleRights(c, role = ROLE) {
   const z = (
     await c.query(
       `SELECT rolsuper, rolcreaterole, rolcreatedb, rolbypassrls,
@@ -281,9 +281,9 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
       rolbypassrls: false,
       member: 0,
     };
-    assert.deepEqual(await rightsTheRole(admin), withoutRights);
-    assert.deepEqual(await rightsTheRole(admin, MIG), withoutRights);
-    assert.deepEqual(await rightsTheRole(admin, SYS), { ...withoutRights, rolbypassrls: true });
+    assert.deepEqual(await roleRights(admin), withoutRights);
+    assert.deepEqual(await roleRights(admin, MIG), withoutRights);
+    assert.deepEqual(await roleRights(admin, SYS), { ...withoutRights, rolbypassrls: true });
     const c = new Client({ connectionString: url(previous) });
     await c.connect();
     try {
@@ -380,7 +380,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     } finally {
       await c.end();
     }
-    assert.equal((await rightsTheRole(admin)).rolsuper, false);
+    assert.equal((await roleRights(admin)).rolsuper, false);
   });
 
   /** Exactly these write privileges (0117): credentials, global settings and the log. */
@@ -612,7 +612,7 @@ test('database role of the app', { concurrency: 1, timeout: 180_000 }, async t =
     }
     const r2 = setUpRole(fresh);
     assert.equal(r2.status, 0, `untergeschobenes SET role: ${r2.stderr}`);
-    assert.equal((await rightsTheRole(admin, MIG)).rolsuper, false);
+    assert.equal((await roleRights(admin, MIG)).rolsuper, false);
   });
 
   await t.test('runtime, jobs and system role may not DROP, ALTER or CREATE, only rows', async () => {

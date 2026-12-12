@@ -10,7 +10,7 @@
  *      (the PIN is readable in the foreign account)
  *   B  entschluessele() again returns plain text without a prefix → red:
  *      “plain text and v1 …”
- *   C  prepareDatabaseBefore() without verschluesseleAltbestand() → red:
+ *   C  prepareDatabase() without verschluesseleAltbestand() → red:
  *      “a v1 legacy stock …” (TOTP and SMTP password stay v1)
  *   D  encryptLegacyVoucherFiles() no longer reads BIENC1 (only
  *      plain text) → red: “a v1 legacy stock …” (PDF stays BIENC1)
@@ -207,7 +207,7 @@ test('secrets with context', { concurrency: 1, timeout: 120_000 }, async t => {
 
     // A legacy stock does not carry the re-encryption marker yet (the test template does).
     await require('./helpers/sources').testArea('jobQueue').runState.deleteState('altbestand_v2');
-    await _req('startup/database.js').prepareDatabaseBefore(testAccess(), require('./helpers/sources').testServices());
+    await _req('startup/database.js').prepareDatabase(testAccess(), require('./helpers/sources').testServices());
 
     const v = await db.get('SELECT number, pin FROM vouchers WHERE id = $1', [id]);
     assert.ok(v.number.startsWith('v2:') && v.pin.startsWith('v2:'), JSON.stringify(v));

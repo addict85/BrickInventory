@@ -2,7 +2,7 @@ import type { DbInterface } from '../../../db/database';
 import type { DevicesReadContract } from '../readContract';
 import type { Family } from './deviceKeys';
 
-export async function requestKeyThe(db: DbInterface, f: Family): Promise<string | null> {
+export async function familyRequestKey(db: DbInterface, f: Family): Promise<string | null> {
   const z = await db.get<{ public_key: string }>(
     'SELECT public_key FROM request_keys WHERE user_id = $1 AND token_family = $2::timestamptz',
     [f.uid, f.since],

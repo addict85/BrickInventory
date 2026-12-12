@@ -76,8 +76,8 @@ export function readDescription(encoded: Buffer): Description {
 }
 
 /** The content of the attestation extension, null without it. */
-export function attestationExtension(certificateThe: Buffer): Buffer | null {
-  const [tbs] = children(expect(readWhole(certificateThe), UNIVERSAL.SEQUENCE));
+export function attestationExtension(certDer: Buffer): Buffer | null {
+  const [tbs] = children(expect(readWhole(certDer), UNIVERSAL.SEQUENCE));
   const ext = children(expect(tbs, UNIVERSAL.SEQUENCE)).find(k => k.tagClass === 2 && k.number === 3);
   if (!ext) return null;
   let hits: Buffer | null = null;

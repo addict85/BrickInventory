@@ -44,7 +44,7 @@ const mappingAccess = (db: Db) => ({
     emptySubsetsCache: bound(db)(catalogCache.emptySubsetsCache),
     emptyCatalogCache: bound(db)(catalogCache.emptyCatalogCache),
     cacheNumbers: bound(db)(catalogCache.cacheNumbers),
-    blTypesTheSets: bound(db)(catalogCache.blTypesTheSets),
+    setBlTypes: bound(db)(catalogCache.setBlTypes),
     rememberBlType: bound(db)(catalogCache.rememberBlType),
   },
 });

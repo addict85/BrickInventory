@@ -1,5 +1,5 @@
 /** CSV import of the sets: read rows, start the job, report the state. */
-import { beforeThe, errorMessage, publicError } from '../infra/error';
+import { textBefore, errorMessage, publicError } from '../infra/error';
 import { buildJobStatus } from '../jobQueue';
 import { normalizeSetNumber } from '../contract/setNumber';
 import { csvReadIn, defusingUndo, csvDate, rowsList, csvAny, csvFirst } from '../infra/csvExport';
@@ -36,7 +36,7 @@ function normalizedRow(raw: Record<string, unknown>): Record<string, string> {
 
 function importRowOf(row: Record<string, string>, line: number | undefined): ImportRow {
   const rawSn = csvFirst(row, 'set_number', 'setnummer', 'set') || Object.values(row)[0];
-  const sn = rawSn ? beforeThe(String(rawSn), ';').trim() : '';
+  const sn = rawSn ? textBefore(String(rawSn), ';').trim() : '';
   const base = { sn, qty: 0, purchasePrice: null, condition: null, acquiredAt: null, ...(line ? { row: line } : {}) };
   if (!sn) return { ...base, error: { code: 'csv_no_set_number' } };
   const quantityRaw = String(csvAny(row, 'quantity', 'anzahl', 'qty', 'menge') ?? '');

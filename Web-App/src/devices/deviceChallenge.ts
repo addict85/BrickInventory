@@ -54,7 +54,7 @@ export function readKey(b64: string): KeyObject | null {
  * A family from QR pairing only gets the nonce of its pickup. */
 export async function newNonce(k: DevicesContext, f: Family, fromQr = false): Promise<string | null> {
   if (!fromQr) {
-    const qr = await k.deviceKeys.qrNonceThe(f);
+    const qr = await k.deviceKeys.familyQrNonce(f);
     if (qr) return qr.nonce;
   }
   const nonce = randomBytes(32).toString('base64url');
@@ -126,21 +126,21 @@ export async function attestedKey(
 /** The chain must pass the check and carry a still-open nonce of this family. */
 export async function depositKey(kx: DevicesContext, f: Family, chain: readonly string[]): Promise<Registration> {
   const { key: canonical, challenge } = await attestedKey(kx, f, chain, true);
-  const found = await kx.deviceKeys.entryThe(f);
+  const found = await kx.deviceKeys.familyKeyEntry(f);
   if (found?.attested) {
     if (found.public_key !== canonical) failDomain('conflict', 'device_key_exists');
     return 'same';
   }
   if (!(await kx.deviceKeys.takeNonce(f, challenge))) attestationRejected(f, 'challenge');
   if (await kx.deviceKeys.createKey(f, canonical, KEY_DEADLINE_S)) return 'new';
-  if ((await kx.deviceKeys.entryThe(f))?.public_key !== canonical) failDomain('forbidden', 'device_key_deadline');
+  if ((await kx.deviceKeys.familyKeyEntry(f))?.public_key !== canonical) failDomain('forbidden', 'device_key_deadline');
   return 'same';
 }
 
 export type Challenge = { challenge: string; message: string; valid_until: Date };
 
 export async function newChallenge(k: DevicesContext, f: Family, action: StepAction): Promise<Challenge> {
-  if (!(await k.deviceKeys.keyThe(f, k.config.deviceKeyLegacyUntil))) failDomain('forbidden', 'device_key_missing');
+  if (!(await k.deviceKeys.familyKey(f, k.config.deviceKeyLegacyUntil))) failDomain('forbidden', 'device_key_missing');
   const challenge = randomBytes(32).toString('base64url');
   const validUntil = await k.deviceKeys.createChallenge(f, challenge, action, CHALLENGE_DEADLINE_S, CHALLENGES_OPEN);
   return { challenge, message: message(action, challenge), valid_until: validUntil };
@@ -155,7 +155,7 @@ export async function resolveOne(
 ): Promise<{ action: StepAction; validUntil: Date } | null> {
   const action = (await kx.deviceKeys.takeChallenge(f, challenge)) as StepAction | null;
   if (!action) return null;
-  const k = readKey((await kx.deviceKeys.keyThe(f, kx.config.deviceKeyLegacyUntil)) ?? '');
+  const k = readKey((await kx.deviceKeys.familyKey(f, kx.config.deviceKeyLegacyUntil)) ?? '');
   let fits = false;
   try {
     fits =
@@ -180,7 +180,7 @@ export type Check = 'released' | 'no_key' | 'approval_needed';
 
 export async function checkApproval(k: DevicesContext, f: Family, action: StepAction): Promise<Check> {
   if (await k.deviceKeys.useRelease(f, action, RELEASE_IDLE_S)) return 'released';
-  if (await k.deviceKeys.keyThe(f, k.config.deviceKeyLegacyUntil)) return 'approval_needed';
+  if (await k.deviceKeys.familyKey(f, k.config.deviceKeyLegacyUntil)) return 'approval_needed';
   return 'no_key';
 }
 

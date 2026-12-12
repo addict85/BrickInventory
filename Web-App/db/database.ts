@@ -18,7 +18,7 @@ import {
   commitCompanion,
   withCommitCompanion,
   innerTransaction,
-  BesideTheTransaction,
+  SecondConnectionInTransaction,
   newTxStatus,
   TransactionEnded,
   UnboundQuery,
@@ -30,7 +30,7 @@ import { lockInventories } from './txLock';
 import type { HoldingLock, TxOptions, Access } from '../src/infra/access';
 import { log } from '../src/infra/log';
 
-export { TransactionEnded, BesideTheTransaction, UnboundQuery, ConcurrentSavepoint } from './transaction';
+export { TransactionEnded, SecondConnectionInTransaction, UnboundQuery, ConcurrentSavepoint } from './transaction';
 export type { FirstStart } from './schemaStart';
 
 // All dependencies are up here: a require() in the body hides them
@@ -186,7 +186,7 @@ function openTx(r: Frame): TxState | null {
   return t?.open && t.db === r.self ? t : null;
 }
 function checkFrame(r: Frame, t: TxState): void {
-  if (t.pool !== poolOfFrame(r)) throw new BesideTheTransaction(t.pool !== r.pool);
+  if (t.pool !== poolOfFrame(r)) throw new SecondConnectionInTransaction(t.pool !== r.pool);
 }
 /** The unbound access never queries into an open transaction of this path. */
 function watch(r: Frame): void {

@@ -17,7 +17,7 @@ export type Reply<K extends Key> = [ResponseBody<K>] extends [never]
   : Response<ResponseBody<K> | z.input<typeof ErrorBody>>;
 /** The type of `req` in a route: `input`, `queryArgs` and `pathArgs` as the contract checked them;
  * `ifMatch` the version from If-Match on a `precondition` route, else null. */
-export type Request0<K extends Key, R extends Request = AuthedRequest> = R & {
+export type ContractRequest<K extends Key, R extends Request = AuthedRequest> = R & {
   input: Input<K>;
   queryArgs: Query<K>;
   pathArgs: PathOf<K>;
@@ -28,7 +28,7 @@ export function ifMatchOf(req: { ifMatch: string | null; apiUser: { user_id: num
   return req.ifMatch === null ? null : { expected: req.ifMatch, viewerId: req.apiUser.user_id };
 }
 /** The same without requireToken. */
-export type OpenRequest<K extends Key> = Request0<K, Request>;
+export type OpenRequest<K extends Key> = ContractRequest<K, Request>;
 
 /** A query value is a text: repeated (?a=1&a=2) it becomes a list, and
  * `.trim()` or a regex on it would mistake the type. */
@@ -245,7 +245,7 @@ type FitsContract<K extends Key, T> = [Surplus<K, T>] extends [never]
 export const inShell = <T extends object>(data: T) => ({ success: true as const, ...data });
 
 type Handler<K extends Key, R extends Request, T extends ReturnValue<K> = ReturnValue<K>> = (
-  req: Request0<K, R>,
+  req: ContractRequest<K, R>,
   res: Reply<K>,
 ) => FitsContract<K, T> | Promise<FitsContract<K, T>>;
 type IntermediateStep = (req: Request, res: Response, next: NextFunction) => unknown;
