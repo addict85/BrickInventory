@@ -69,7 +69,8 @@ internal fun PortfolioChart(
                 chart == null || texts == null || !chart.enoughHistory -> TooFewPoints()
                 else -> {
                     Canvas(Modifier.fillMaxWidth().height(chartHeight()).semantics { contentDescription = texts.summary }) {
-                        drawOverview(chart, texts, measurer, ChartStyles(axesStyle, referenceStyle, colors.line, colors.raster, labelGround))
+                        val styles = ChartStyles(axesStyle, referenceStyle, colors.line, colors.raster, labelGround)
+                        drawOverview(chart, texts, measurer, styles)
                     }
                 }
             }
@@ -213,8 +214,7 @@ private fun DrawScope.drawOverview(
 
 /**
  * The dashed purchase price line and its label. The label stands on the card's surface beside the line, so
- * the dashes never strike it through: above on the right, else below, else the same on the left; the first
- * place inside the plot that the curve does not cross, else above on the right over the curve.
+ * the dashes never strike it through ([labelPlace]).
  */
 @Suppress("LongParameterList") // The drawing's parts, each read once.
 private fun DrawScope.drawReference(y: Float, label: String?, measurer: TextMeasurer, styles: ChartStyles, a: Area, curve: List<Offset>) {
@@ -230,17 +230,30 @@ private fun DrawScope.drawReference(y: Float, label: String?, measurer: TextMeas
     val m = measurer.measure(label, styles.reference)
     val pad = Offset(LABEL_PAD_X.toPx(), LABEL_PAD_Y.toPx())
     val box = Size(m.size.width + 2 * pad.x, m.size.height + 2 * pad.y)
-    val clear = LABEL_GAP.toPx() + dash
-    // Below never reaches into the date row: a label there hid the ticks.
-    val tops = listOf(y - clear - box.height, y + clear).filter { it >= 0f && it + box.height <= a.bottom }
-    val lefts = listOf(a.right - box.width, a.left + clear)
+    val place = labelPlace(y, box, LABEL_GAP.toPx() + dash, PlotEdges(a.left, a.right, a.bottom), curve)
+    // Over the curve the ground lets it show through: the label stays at its line, the curve stays visible.
+    val ground = if (place.overCurve) styles.labelGround.copy(alpha = OVER_CURVE_ALPHA) else styles.labelGround
+    drawRoundRect(ground, place.at, box, CornerRadius(LABEL_CORNER.toPx()))
+    drawText(m, topLeft = place.at + pad)
+}
+
+/** The plot's left and right edge and its bottom, above the date row. */
+internal class PlotEdges(val left: Float, val right: Float, val bottom: Float)
+
+/** Where the label's box stands; [overCurve] when no place beside the line was free of the curve. */
+internal class LabelPlace(val at: Offset, val overCurve: Boolean)
+
+/**
+ * The purchase price label's place for a line at [line]: above on the right, else below, else the same on the
+ * left; [clear] apart from the line. Below never reaches into the date row: a label there hid the ticks.
+ */
+internal fun labelPlace(line: Float, box: Size, clear: Float, plot: PlotEdges, curve: List<Offset>): LabelPlace {
+    val tops = listOf(line - clear - box.height, line + clear).filter { it >= 0f && it + box.height <= plot.bottom }
+    val lefts = listOf(plot.right - box.width, plot.left + clear)
     val places = lefts.flatMap { l -> tops.map { t -> Offset(l, t) } }
     val free = places.firstOrNull { !crosses(curve, it, box) }
-    val at = free ?: places.firstOrNull() ?: Offset(a.right - box.width, (y - clear - box.height).coerceAtLeast(0f))
-    // Over the curve the ground lets it show through: the label stays at its line, the curve stays visible.
-    val ground = if (free == null) styles.labelGround.copy(alpha = OVER_CURVE_ALPHA) else styles.labelGround
-    drawRoundRect(ground, at, box, CornerRadius(LABEL_CORNER.toPx()))
-    drawText(m, topLeft = at + pad)
+    val at = free ?: places.firstOrNull() ?: Offset(plot.right - box.width, (line - clear - box.height).coerceAtLeast(0f))
+    return LabelPlace(at, overCurve = free == null)
 }
 
 /** Whether the polyline passes through the box: a sample inside it, or two neighbours on opposite sides. */
