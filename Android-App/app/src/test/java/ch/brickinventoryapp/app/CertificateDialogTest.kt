@@ -38,7 +38,8 @@ import java.util.Base64
 /**
  * What the certificate dialog shows: where typing is required, the part to be typed
  * is not on the screen (only the beginning). Every question except a code deviation,
- * first contact and a new key under a public CA included, is typed.
+ * first contact and a new key under a public CA included, is typed. The explanations stay short
+ * and the way without a QR code says what it does.
  *
  * Counter-checks (Robolectric, each measured red once):
  *   (a) in the dialog again `fingerprintReadable(question.fingerprint)` instead of the
@@ -70,6 +71,9 @@ import java.util.Base64
  *       sentences …” (patch certificate-text-three-sentences)
  *   (p) a failed scan leaves the manual comparison folded → red “a scanned code that does not fit …”
  *       (patch certificate-scan-error-folded)
+ *   (q) cert_text_first_contact_type back to the former 162-character text → red “every explanation …”
+ *   (r) cert_manual_compare back to „Ohne QR-Code“ / “Without QR code” → red “the way without a QR code
+ *       names the fingerprint …”
  */
 @RunWith(RobolectricTestRunner::class)
 class CertificateDialogTest {
@@ -287,7 +291,18 @@ class CertificateDialogTest {
                 val sentences = text.trim().split(Regex("""(?<=[.!?])\s+(?=\p{Lu}|%|\d)""")).size
                 assertTrue("$language: „$text“ has $sentences sentences", sentences <= 2)
                 assertFalse("$language: „$text“ repeats the instructions", '\n' in text)
+                assertTrue("$language: „$text“ is longer than about three dialog lines", text.length <= MAX_EXPLANATION)
             }
+        }
+    }
+
+    /** Whoever has no QR code at hand must recognise the other way by its name. */
+    @Test
+    fun `the way without a QR code names the fingerprint in both languages`() {
+        for ((language, word) in listOf("de-rCH" to "Fingerabdruck", "en-rGB" to "fingerprint")) {
+            RuntimeEnvironment.setQualifiers(language)
+            val label = ApplicationProvider.getApplicationContext<Context>().getString(R.string.cert_manual_compare)
+            assertTrue("$language: „$label“", label.contains(word, ignoreCase = true))
         }
     }
 
@@ -324,3 +339,6 @@ class CertificateDialogTest {
         assertEquals(hex.replace(":", "").takeLast(32), accepted?.replace(" ", ""))
     }
 }
+
+/** Characters of an explanation: about three lines of the dialog on a phone. */
+private const val MAX_EXPLANATION = 150
