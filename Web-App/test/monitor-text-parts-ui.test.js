@@ -8,6 +8,8 @@
  *   B  serviceName() in monitor.js falls back to the deprecated `label` before the key → red: "OLD-LABEL-7" shown
  *   C  (07.12.2026) jobHint() in job-list.js back to the count OR the parts → red: only "3 / 8", the
  *      catalog step missing; the `csv_parts` entry removed from TEXTS → red: "csv_parts · 250k rows"
+ *   D  (12.12.2026) images_found and updated_errors passed through as before ("{sets} Set(s) …",
+ *      "{err} errors") → red: "1 Set, 2 Teile, 1 Minifigur" and "3 updated, 1 error" missing (de and en)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -25,6 +27,12 @@ const answers = {
         progress: 0,
         total: 0,
         sub_parts: [{ code: 'updated_errors', values: { upd: 3, err: 1, sec: '2.5' } }],
+      },
+      imageFollowUp: {
+        status: 'idle',
+        progress: 0,
+        total: 0,
+        sub_parts: [{ code: 'images_found', values: { sets: 1, parts: 2, figs: 1 } }],
       },
       imgDl: {
         status: 'idle',
@@ -96,13 +104,15 @@ const expected = {
   de: [
     'Preise aktualisieren',
     '3 aktualisiert, 1 Fehler — 2.5s',
+    '1 Set, 2 Teile, 1 Minifigur',
     'Bestand: Alle 2 Bilder gespeichert · CDN 503',
     'Alle Bilder gespeichert',
     '3 / 8 · Teile laden… · 250k Zeilen · 40 %',
   ],
   en: [
     'Update prices',
-    '3 updated, 1 errors — 2.5s',
+    '3 updated, 1 error — 2.5s',
+    '1 set, 2 parts, 1 minifigure',
     'Collection: All 2 images cached · CDN 503',
     'All images cached',
     '3 / 8 · Loading parts… · 250k rows · 40 %',

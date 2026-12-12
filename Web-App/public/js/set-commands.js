@@ -3,6 +3,7 @@
 import { emit } from './events.js';
 import { registerActions } from './registry.js';
 import { tRaw } from '../i18n.js';
+import { counted } from './format.js';
 import { api } from './api.js';
 import { toast } from './messages.js';
 import { deleteRestorable } from './deletion.js';
@@ -74,7 +75,10 @@ export async function reimportParts(sn) {
   const d = await api('POST', `/v2/sets/${sn}/parts`);
   progress?.remove();
   if (d.success) {
-    toast(tRaw('detail.parts_imported', { count: d.count, pieces: d.pieces }), 'success');
+    toast(
+      tRaw('detail.parts_imported', { count: d.count, pieces: counted('common.n_parts', Number(d.pieces) || 0) }),
+      'success',
+    );
     emit('loadParts');
   } else toast(d.error, 'error');
 }

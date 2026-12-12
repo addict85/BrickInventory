@@ -209,3 +209,13 @@ export function todayIso() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
+
+/**
+ * "1 Set", "3 Sets": a counted word in the plural form of its number, the number written as in the UI
+ * language. `key` is one of the common.n_* keys of the language files.
+ * @param {string} key
+ * @param {number} n
+ */
+export function counted(key, n) {
+  return tRaw(key, { n, shown: n.toLocaleString(locale()) });
+}

@@ -200,7 +200,7 @@ async function manAcqWrite(type, id, colorId, acqId, field, value) {
   if (field === 'owner') {
     // After this almost nothing on screen still matches: quantities, totals, owner badges. Easier to
     // reload than to update four spots by hand.
-    toast(tRaw('household.owner_moved', { parts: 0, figs: 0 }), 'success');
+    toast(tRaw('household.owner_moved_manual'), 'success');
     closeAcqModal();
     closeManDetail();
     reloadManualTable(type);

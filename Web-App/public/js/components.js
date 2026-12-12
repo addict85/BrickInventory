@@ -2,7 +2,7 @@
 // same everywhere is built in one place.
 import { api } from './api.js';
 import { ico, G, setHtml } from './dom.js';
-import { fmtBig, fmtPct, isGift, todayIso } from './format.js';
+import { counted, fmtBig, fmtPct, isGift, todayIso } from './format.js';
 import { toast, showError } from './messages.js';
 import { tRaw } from '../i18n.js';
 import { registerActions, resolveAction } from './registry.js';
@@ -325,8 +325,11 @@ export async function uploadCsv(o) {
   const extra = (o.hints?.(d) ?? []).filter(Boolean);
   const extraText = [d.skipped_hint, ...extra].filter(Boolean).join(' — ');
   toast(
-    tRaw('import.summary', { added: d.added, updated: d.updated, errors: d.errors }) +
-      (extraText ? ` — ${extraText}` : ''),
+    tRaw('import.summary', {
+      added: d.added,
+      updated: d.updated,
+      errors: counted('common.n_errors', Number(d.errors) || 0),
+    }) + (extraText ? ` — ${extraText}` : ''),
     d.errors || d.skipped || extra.length ? 'info' : 'success',
   );
   return d;

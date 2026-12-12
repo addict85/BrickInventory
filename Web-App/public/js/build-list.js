@@ -1,5 +1,6 @@
 import { registerActions } from './registry.js';
 import { colorName, locale, tRaw } from '../i18n.js';
+import { counted } from './format.js';
 import { escHex, esc, html } from './escaping.js';
 import { api } from './api.js';
 import { imageTag, placeholderContent, imgUrl, thumbUrl } from './images.js';
@@ -171,7 +172,10 @@ async function plColorMap() {
 
 /** @param {number} errors @param {{ set_number: string }[]} known @param {{ set_number: string }[]} unknown */
 function plSummary(errors, known, unknown) {
-  const parts = (buildList.parts || []).reduce((s, x) => s + (Number(x.quantity) || 0), 0).toLocaleString(locale());
+  const parts = counted(
+    'common.n_parts',
+    (buildList.parts || []).reduce((s, x) => s + (Number(x.quantity) || 0), 0),
+  );
   return (
     `${tRaw('pl.summary_parts', { n: (buildList.parts || []).length, parts })} ${tRaw('pl.summary_sets', { n: known.length })}` +
     (errors ? ` (${tRaw('monitor.errors_n', { n: errors })})` : '') +

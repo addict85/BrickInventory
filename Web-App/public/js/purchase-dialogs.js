@@ -4,7 +4,7 @@ import { tRaw } from '../i18n.js';
 import { html } from './escaping.js';
 import { api } from './api.js';
 import { ico, G, setHtml } from './dom.js';
-import { amountForField } from './format.js';
+import { amountForField, counted } from './format.js';
 import { amountFromField, quantityFromField, purchaseDateValid } from './form.js';
 import { toast, showError } from './messages.js';
 import { accountCurrency, loggedInAccount, openSet } from './state.js';
@@ -191,8 +191,8 @@ function afterOwnerChange(sn, d) {
   }
   toast(
     tRaw(d.source_emptied ? 'household.move_ok' : 'household.owner_moved', {
-      parts: d.parts ?? 0,
-      figs: d.minifigs ?? 0,
+      parts: counted('common.n_parts', d.parts ?? 0),
+      figs: counted('common.n_minifigs', d.minifigs ?? 0),
     }),
     'success',
   );

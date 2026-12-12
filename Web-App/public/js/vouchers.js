@@ -2,7 +2,7 @@ import { genuine, registerActions } from './registry.js';
 import { tRaw } from '../i18n.js';
 import { api, apiRaw } from './api.js';
 import { ico, G, setHtml, emptyState } from './dom.js';
-import { fmtDate, fmtMoney, amountForField } from './format.js';
+import { fmtDate, fmtMoney, amountForField, counted } from './format.js';
 import { responseError, amountFromField, fieldError } from './form.js';
 import { toast } from './messages.js';
 import { accountCurrency, settingsSnapshot } from './state.js';
@@ -268,7 +268,11 @@ async function uploadVoucherPdf(file, v) {
   // the same message as for CSV imports, so that nobody reads "saved" for three vouchers and guesses.
   if (d.multiple) {
     toast(
-      tRaw('import.summary', { added: d.multiple.added, updated: d.multiple.updated, errors: d.multiple.errors }),
+      tRaw('import.summary', {
+        added: d.multiple.added,
+        updated: d.multiple.updated,
+        errors: counted('common.n_errors', Number(d.multiple.errors) || 0),
+      }),
       d.multiple.errors ? 'info' : 'success',
     );
   } else {

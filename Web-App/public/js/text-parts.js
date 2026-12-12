@@ -1,6 +1,7 @@
 // The server's sentences as codes (`TextPart`, src/contract/management.ts): the words live only in the
 // language files, so a tile or a job's progress reads in the user's language.
 import { tRaw } from '../i18n.js';
+import { counted } from './format.js';
 
 /** One spelled-out key per server code, so every key can be found by searching. */
 /** @type {Record<string, (w?: Record<string, string | number>) => string>} */
@@ -26,11 +27,17 @@ const TEXTS = {
   no_active: w => tRaw('monitor.sub.no_active', w),
   holding: w => tRaw('monitor.sub.stock', w),
   starting: () => tRaw('monitor.starting'),
-  updated_errors: w => tRaw('monitor.sub.updated_errors', w),
+  updated_errors: w =>
+    tRaw('monitor.sub.updated_errors', { ...w, err: counted('common.n_errors', Number(w?.err) || 0) }),
   percent: w => tRaw('monitor.sub.percent', w),
   megabytes: w => tRaw('monitor.sub.megabytes', w),
   instruction_pending: w => tRaw('monitor.sub.instruction_pending', w),
-  images_found: w => tRaw('monitor.sub.images_found', w),
+  images_found: w =>
+    tRaw('monitor.sub.images_found', {
+      sets: counted('common.n_sets', Number(w?.sets) || 0),
+      parts: counted('common.n_parts', Number(w?.parts) || 0),
+      figs: counted('common.n_minifigs', Number(w?.figs) || 0),
+    }),
   loaded: w => tRaw('monitor.sub.loaded', w),
   images_all_cached: () => tRaw('monitor.sub.images_all_cached'),
   // The catalog load's steps on the start screen, the monitor and the job list (src/catalogSync/csvSync.ts).

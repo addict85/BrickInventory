@@ -4,6 +4,7 @@
 import { emit } from './events.js';
 import { registerActions } from './registry.js';
 import { tRaw } from '../i18n.js';
+import { counted } from './format.js';
 import { html } from './escaping.js';
 import { apiRaw } from './api.js';
 import { ico, G, XML_ICON_SVG, setHtml } from './dom.js';
@@ -196,7 +197,11 @@ function correctionsJson() {
  * button it came from: a wanted list may mix parts, figures AND sets. @param {Report} d the report */
 function afterWrite(d) {
   toast(
-    tRaw('import.summary', { added: d.created, updated: d.topped_up, errors: d.failed }),
+    tRaw('import.summary', {
+      added: d.created,
+      updated: d.topped_up,
+      errors: counted('common.n_errors', Number(d.failed) || 0),
+    }),
     d.failed ? 'info' : 'success',
   );
   const kinds = new Set((d.items || []).map((/** @type {{ kind: string }} */ x) => x.kind));
