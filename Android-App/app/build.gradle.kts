@@ -199,14 +199,12 @@ dependencies {
     // WorkManager: the hourly fetch of the triggered price alerts.
     // No native library — the 16 KB alignment stays untouched.
     implementation(libs.androidx.work)
-    // HiltWorkerFactory in BrickInventoryApp, @HiltWorker beim Widget-Arbeiter.
+    // HiltWorkerFactory in BrickInventoryApp, @HiltWorker on the widget worker.
     implementation(libs.androidx.hilt.work)
     ksp(libs.androidx.hilt.compiler)
     // Per-app language switching (AppCompatDelegate.setApplicationLocales)
     implementation(libs.androidx.appcompat)
     implementation(libs.kotlinx.coroutines.android)
-
-    // it only costs size and an initialization at start.
 
     // graphics-path would come via Compose in a 1.0.x version with a 4 KB aligned .so.
     // Raised directly instead of via the BOM, which would shift the whole UI.
@@ -218,7 +216,7 @@ dependencies {
 
     debugImplementation(libs.androidx.ui.tooling)
 
-    // Startbildschirm-Widget (widget/).
+    // Home screen widget (widget/).
     implementation(libs.glance.appwidget)
     implementation(libs.glance.material3)
 

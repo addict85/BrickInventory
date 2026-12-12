@@ -24,8 +24,8 @@ import java.io.File
 class DetektConvention : Plugin<Project> {
     override fun apply(target: Project) {
         val version = target.libs.findVersion("detekt").get().requiredVersion
-        val tool = detektConfiguration(target, "detektWerkzeug")
-        val ruleset = detektConfiguration(target, "detektRegeln")
+        val tool = detektConfiguration(target, "detektTool")
+        val ruleset = detektConfiguration(target, "detektRules")
         target.dependencies.add(tool.name, "io.gitlab.arturbosch.detekt:detekt-cli:$version")
         target.dependencies.add(ruleset.name, "io.gitlab.arturbosch.detekt:detekt-formatting:$version")
         // The project's structure rules (build-logic/detekt-rules) beside the formatting rules.
@@ -41,7 +41,7 @@ class DetektConvention : Plugin<Project> {
         val baseline = target.rootDir.resolve("config/detekt/baseline.xml")
         val detekt = target.tasks.register("detekt", JavaExec::class.java) { task ->
             task.group = "verification"
-            task.description = "Prüft den Kotlin-Code mit detekt (Regeln: config/detekt/detekt.yml)."
+            task.description = "Checks the Kotlin code with detekt (rules: config/detekt/detekt.yml)."
             task.classpath = tool
             task.mainClass.set("io.gitlab.arturbosch.detekt.cli.Main")
             task.argumentProviders.add(
@@ -53,7 +53,7 @@ class DetektConvention : Plugin<Project> {
             )
             task.outputs.file(report)
             // Without source folders (core-resources) detekt would otherwise read the whole module including build/.
-            task.onlyIf("das Modul hat Kotlin-Quellen") { !sources.isEmpty }
+            task.onlyIf("the module has Kotlin sources") { !sources.isEmpty }
         }
         target.tasks.matching { it.name == "check" }.configureEach { it.dependsOn(detekt) }
 
@@ -63,13 +63,13 @@ class DetektConvention : Plugin<Project> {
             val ktlintReport = target.layout.buildDirectory.file("reports/ktlint/$name.txt")
             target.tasks.register(name, JavaExec::class.java) { task ->
                 task.group = if (fix) "formatting" else "verification"
-                task.description = if (fix) "Formatiert den Kotlin-Code mit ktlint." else "Prüft die Formatierung mit ktlint."
+                task.description = if (fix) "Formats the Kotlin code with ktlint." else "Checks the formatting with ktlint."
                 task.classpath = tool
                 task.mainClass.set("io.gitlab.arturbosch.detekt.cli.Main")
                 task.argumentProviders.add(DetektArguments(sources, formattingOnly, baseline, plugins, ktlintReport.map { it.asFile }, fix, null))
                 task.outputs.file(ktlintReport)
                 if (fix) task.outputs.upToDateWhen { false }
-                task.onlyIf("das Modul hat Kotlin-Quellen") { !sources.isEmpty }
+                task.onlyIf("the module has Kotlin sources") { !sources.isEmpty }
             }
         }
     }
