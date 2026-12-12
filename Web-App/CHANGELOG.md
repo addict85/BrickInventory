@@ -15,6 +15,19 @@ git grep -n "Suchbegriff" 83d65e5d -- Web-App/CHANGELOG
 
 ## Jüngste Fassung
 
+- Server-Verwaltung heisst in der Adresse jetzt `#/verwaltung`; alte Lesezeichen auf `#/einstellungen`
+  führen weiter dorthin.
+- „Mehr“ zeigt Preise und Gutscheine sowie Bestand und Werkzeuge, Preisalarme und Papierkorb zuerst;
+  Konto, Haushalt und Android-App stehen im Menü unter dem Namen.
+- Set-Detail: „Preise“ (Preisalarm, Preisverlauf) und „Anleitungen“ lassen sich zuklappen; der
+  Preisalarm sagt beim Speichern, was gilt.
+- Set erfassen: Kann der Server eine Nummer nicht prüfen, nennt der Hinweis den Grund (Rebrickable-
+  Schlüssel fehlt, Abruflimit, keine Verbindung); Administratoren können den Schlüssel direkt eintragen.
+- Die Web-App hat ein Manifest mit App-Icons und lässt sich auf den Startbildschirm legen; fehlende
+  Dateien antworten mit 404 statt der Startseite.
+- Import und Export liest auch BrickLink-Wanted-Listen (XML); das Importprotokoll zeigt Erfolg und
+  Fehler mit Icon statt nur mit Farbe; Mehrzahl statt „Set(s)“; auf dem Telefon zoomt iOS nicht mehr
+  in Eingabefelder; unter dem Kaufdatum steht das Datum in der App-Sprache.
 - Neue Basis-Images (PostgreSQL, Caddy, Node) prüft Dependabot jetzt täglich. Ein solcher PR wird
   automatisch gemergt, sobald alle Prüfungen grün sind; danach starten CI und der Image-Bau von selbst.
   Die Freigabe `docker-hub` bleibt von Hand.
