@@ -1,0 +1,28 @@
+BrickInventory Manager is the app for your own BrickInventory server. Your collection stays with you: the app only talks to the server you run yourself – no account with us, no ads, no tracking.
+
+COLLECTION
+• Add sets by barcode or set number; if the scanner finds nothing, type the number
+• Parts and minifigures next to the sets, with storage location and condition (new or used)
+• Search, filter by theme, year and storage location, sorting
+• Readable offline too; changes wait and reach the server on the next connection
+
+VALUE AND PRICES
+• Market value of the whole collection and per set, with price history
+• Record purchase prices and see your gain or loss
+• Price alerts: a notification when a set drops below or rises above your limit
+• Price comparison and vouchers with remaining balance
+
+WISHLIST AND TOOLS
+• Wishlist for the sets you are still missing
+• Build list: which parts are you missing for a set?
+• CSV import and PDF export
+• Household: view the collections of several people together
+
+SECURITY
+• Sign-in with password, passkey and second factor
+• Optional app lock with the device lock
+• Data on the device is encrypted; you confirm self-signed server certificates by QR code or fingerprint
+
+For tablets with list and detail side by side, with dark mode, large text and TalkBack.
+
+Requires a running BrickInventory server (web app). LEGO® is a trademark of the LEGO Group, which does not sponsor, authorize or endorse this app.

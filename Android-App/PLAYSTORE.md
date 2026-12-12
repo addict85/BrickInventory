@@ -84,7 +84,11 @@ automatisieren:
 - **Inhaltsbewertung** (Fragebogen).
 - **Zielgruppe**.
 - **Store-Eintrag**: Kurz- und Vollbeschreibung, App-Symbol (512×512),
-  Grafikbanner (1024×500), mindestens 2 Screenshots je Formfaktor.
+  Grafikbanner (1024×500), mindestens 2 Screenshots je Formfaktor. Die Texte
+  liegen unter `playstore/listing/<Sprache>/` (`title.txt` höchstens 30,
+  `short_description.txt` höchstens 80, `full_description.txt` höchstens
+  4000 Zeichen; `de-CH` und `en-US`) und werden von Hand in die Play Console
+  kopiert — der `play`-Job liefert nur das Bundle ein.
 
 ### Screenshots
 
@@ -95,12 +99,19 @@ Die Aufnahmen für den Store-Eintrag entstehen automatisch aus der Beispielwelt 
 ./gradlew :app:testDebugUnitTest --tests '*PlayStorePhotoTest' -Pplaystore=true
 ```
 
-Sie liegen danach unter `playstore/phone/` (sechs, hell und dunkel, 1233 × 2193),
+Sie liegen danach unter `playstore/phone/` (sechs, hell und dunkel, 1233 × 2193; das sechste
+zeigt die Set-Seite mit Marktwert, Kaufpreis und Preisverlauf),
 `playstore/tablet7/` (drei, 1200 × 1920) und `playstore/tablet10/` (drei, 1600 × 2560),
 nummeriert in der Reihenfolge für die Play Console; `playstore/feature-graphic.png` ist das
 Grafikbanner. Ohne `-Pplaystore=true` überspringt der Testlauf (auch die CI) sie, damit die
 Bilder nur auf Wunsch neu entstehen. Die Grössen halten Googles Regel ein (Seitenverhältnis
 höchstens 2:1).
+
+Die Aufnahmen sind reine Bildschirmfotos ohne Bildunterschrift; wer Unterschriften will, setzt
+sie in der Play Console oder mit einem Bildwerkzeug darüber. Die Set-Bilder sind die
+gezeichneten Platzhalter aus `core-ui/src/testFixtures/resources/beispielbilder`: Echte
+Set-Fotos (LEGO, Rebrickable) sind fremde Bilder mit Urheberrecht und gehören weder ins
+Repository noch in einen Store-Eintrag ohne Erlaubnis.
 
 ---
 
