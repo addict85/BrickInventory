@@ -177,9 +177,9 @@ Datenbank — im Betrieb nicht einschalten oder `log_parameter_max_length = 0` s
   (`src/account/bcryptLimit.ts`, Vorrang bekannter Anmeldungen, sonst 503),
   die Raten je Adresse und Konto zählt der Server — `caddy-login-brake`,
   `bcrypt-limit-db`.
-- Passwörter als argon2id (19 MiB, 2 Durchläufe, OWASP-Vorgabe:
-  `src/account/passwordHash.ts`); ein alter bcrypt-Hash gilt, bis die nächste
-  Anmeldung ihn ersetzt — `password-argon2-db`. bcrypt rechnet dafür in
+- Passwörter als argon2id (64 MiB, 3 Durchläufe, Parallelität 1 — die speicherarme Wahl aus
+  RFC 9106, über der OWASP-Untergrenze von 19 MiB: `src/account/passwordHash.ts`); ein
+  alter bcrypt-Hash gilt, bis die nächste Anmeldung ihn ersetzt — `password-argon2-db`. bcrypt rechnet dafür in
   höchstens 4 Worker-Threads (weniger bei kleinerem cgroup-Kontingent, mehr
   mit `BCRYPT_WORKERS`); untätige enden nach 60 s — `bcrypt-pool`.
   Solange noch ein bcrypt-Hash in der Tabelle steht, rechnet jede Prüfung
