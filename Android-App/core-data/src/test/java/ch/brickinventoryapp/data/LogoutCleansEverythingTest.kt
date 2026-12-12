@@ -24,6 +24,7 @@ import ch.brickinventoryapp.model.domain.MetricsView
 import ch.brickinventoryapp.model.util.CrashReports
 import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.Slots
+import ch.brickinventoryapp.security.RequestKeyStore
 import ch.brickinventoryapp.security.StoreCipher
 import ch.brickinventoryapp.security.StoreKey
 import ch.brickinventoryapp.security.TokenEncryption
@@ -70,6 +71,8 @@ import java.io.File
  *   logout-keeps-token-key  tokenVault.forgetNow() removed → red "the token key is deleted"
  *   logout-ignores-job      pending() check removed → red "the job still needs the token key"
  *   logout-keeps-crashes    crashes.delete() removed → red "Crash reports"
+ *   logout-keeps-request-key  requestKey.discard() removed → red "the request key is deleted" and
+ *                             "the request key goes even then"
  * Counter-check (run here): cleanUpConfidentialPdfs removed from cleanUp() → red "… Voucher PDF".
  */
 @RunWith(RobolectricTestRunner::class)
@@ -78,6 +81,16 @@ class LogoutCleansEverythingTest {
 
     private val ctx = ApplicationProvider.getApplicationContext<Application>()
     private val area = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** The keystore exists only on a device; counted here is whether the cleanup deletes it. */
+    private val requestKey = object : RequestKeyStore {
+        var discarded = 0
+        override fun sign(message: ByteArray): ByteArray? = null
+        override fun createWithAttestation(challenge: ByteArray): List<ByteArray> = emptyList()
+        override fun discard() {
+            discarded++
+        }
+    }
     private val server = MockWebServer().apply {
         dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest) = when (request.path) {
@@ -173,7 +186,7 @@ class LogoutCleansEverythingTest {
 
         val cleanup = DevicesCleanup(
             ctx, prefs, AccountDataDeletion(offline), PasswordRequired(),
-            SecondFactorRequired(), imageClient, preview, loader, crashes, Dispatchers.IO, storeKey, tokenVault
+            SecondFactorRequired(), imageClient, preview, loader, crashes, Dispatchers.IO, storeKey, tokenVault, requestKey
         ) { false }
         cleanup.cleanUp()
 
@@ -203,6 +216,7 @@ class LogoutCleansEverythingTest {
             StoreCipher { storeKey.forTarget("x") }.decrypt(secret, "x/1")
         )
         assertEquals("the token key is deleted", 1, tokenVault.forgotten)
+        assertEquals("the request key is deleted", 1, requestKey.discarded)
     }
 
     @Test
@@ -217,8 +231,9 @@ class LogoutCleansEverythingTest {
                 PreviewMemory({ File(ctx.filesDir, "vorschau2") }, StoreCipher { storeKey.forTarget("v") }) {
                 storeKey.forTarget("n")
             },
-                ImageLoader.Builder(ctx).build(), CrashReports.None, Dispatchers.IO, storeKey, tokenVault
+                ImageLoader.Builder(ctx).build(), CrashReports.None, Dispatchers.IO, storeKey, tokenVault, requestKey
         ) { true }.cleanUp()
         assertEquals("the job still needs the token key", 0, tokenVault.forgotten)
+        assertEquals("the request key goes even then", 1, requestKey.discarded)
     }
 }

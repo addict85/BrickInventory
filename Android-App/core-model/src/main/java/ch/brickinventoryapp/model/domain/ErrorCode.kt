@@ -21,6 +21,8 @@ public enum class ErrorCode(public val identifier: String) {
     PDF_TOO_MANY_PAGES("pdf_too_many_pages"),
     TOKEN_ROTATION_NEEDED("token_rotation_required"),
     TOKEN_INVALID("token_invalid"),
+    REQUEST_PROOF_REQUIRED("request_proof_required"),
+    REQUEST_PROOF_INVALID("request_proof_invalid"),
     UPLOAD_RUNNING("upload_running"),
     TOO_MANY_REQUESTS("too_many_requests"),
     TOO_MANY_FAILED_ATTEMPTS("too_many_failed_attempts"),

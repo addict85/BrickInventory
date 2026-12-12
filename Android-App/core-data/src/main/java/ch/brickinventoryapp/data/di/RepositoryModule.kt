@@ -5,6 +5,7 @@ import ch.brickinventoryapp.data.account.AccountDataDeletion
 import ch.brickinventoryapp.data.account.AccountRepositoryImpl
 import ch.brickinventoryapp.data.account.HouseholdRepositoryImpl
 import ch.brickinventoryapp.data.account.ManagementRepositoryImpl
+import ch.brickinventoryapp.data.account.RequestBindingImpl
 import ch.brickinventoryapp.data.account.StepBindingImpl
 import ch.brickinventoryapp.data.account.StoreAccountView
 import ch.brickinventoryapp.data.catalog.CatalogRepositoryImpl
@@ -51,6 +52,7 @@ import ch.brickinventoryapp.dataapi.parts.MinifigsRepository
 import ch.brickinventoryapp.dataapi.parts.PartsLookupRepository
 import ch.brickinventoryapp.dataapi.parts.PartsRepository
 import ch.brickinventoryapp.dataapi.parts.StorageLocationsRepository
+import ch.brickinventoryapp.dataapi.session.RequestBinding
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.model.step.StepBinding
 import dagger.Binds
@@ -113,6 +115,8 @@ internal abstract class RepositoryModule {
     @Binds abstract fun accountData(l: AccountDataDeletion): AccountDataDeleter
 
     @Binds abstract fun stepBinding(s: StepBindingImpl): StepBinding
+
+    @Binds abstract fun requestBinding(r: RequestBindingImpl): RequestBinding
 
     @Binds abstract fun stock(s: StoreStockReconciliation): StockReconciliation
 

@@ -53,6 +53,16 @@ wählbaren `O=` des Subjekts. Andere Hosts prüft nur die System-CA-Liste.
 Nutzerinstallierte CAs zählen nur, wenn der Nutzer das in den Einstellungen
 ausdrücklich einschaltet.
 
+**Gerätegebundenes Token.** Nach jeder Anmeldung erzeugt die App einen eigenen Anfrageschlüssel im Keystore
+(EC P-256, TEE, nicht exportierbar, ohne Nutzerauthentisierung) und hinterlegt ihn mit Key Attestation am Server
+(`RequestBindingImpl`). Ab dann signiert der Wächter jede Anfrage mit Token in der Kopfzeile `X-Request-Proof`:
+Methode, Pfad mit Abfrage, Zeit, Nonce, SHA-256 des gesendeten Rumpfs (auch Multipart) und des Tokens
+(`network/util/RequestProof.kt`). Ein Token aus einer Sicherung oder einem Proxy-Protokoll nützt ohne den Schlüssel
+nichts, auch nicht zum Tauschen. TEE statt StrongBox, weil jede Anfrage signiert wird; ohne Entsperr-Bedingung,
+weil Ausgang, Widget und Preisalarm auch bei gesperrtem Gerät senden. Abmelden löscht den Schlüssel. Zugänge aus
+älteren App-Fassungen bleiben ungebunden, bis zur nächsten Anmeldung (`docs/SICHERHEIT.md`, „Gerätegebundene
+App-Tokens“).
+
 **Logcat.** Die App schreibt nur über `network/util/AppLog.kt`, und das nur im
 Debug-Build; dort zeigt der Netzmitschnitt Anfrage- und Statuszeile, nie Rümpfe,
 und schwärzt `Authorization`, `Cookie` und `Set-Cookie`. R8 entfernt im Release

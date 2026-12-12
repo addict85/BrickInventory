@@ -17,6 +17,7 @@ import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.util.CrashReports
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
+import ch.brickinventoryapp.security.RequestKeyStore
 import ch.brickinventoryapp.security.StoreKey
 import ch.brickinventoryapp.security.TokenEncryption
 import coil3.ImageLoader
@@ -46,6 +47,7 @@ internal class DevicesCleanup @Inject constructor(
     @param:Dispatcher(BrickDispatchers.IO) private val io: CoroutineDispatcher,
     private val store: StoreKey,
     private val tokenVault: TokenEncryption,
+    private val requestKey: RequestKeyStore,
     private val redemptions: PendingRedemptions,
 ) : SessionCleanup {
     @OptIn(ExperimentalCoilApi::class)
@@ -75,5 +77,7 @@ internal class DevicesCleanup @Inject constructor(
         // The token key too: a copied ciphertext stays worthless, and the next sign-in creates the
         // key with today's screen lock. A waiting sign-out job still needs it to revoke its token.
         catchUnlessCancelled { if (!redemptions.pending()) tokenVault.forgetNow() }
+        // The request key belongs to this access alone; the sign-out job revokes without it.
+        catchUnlessCancelled { requestKey.discard() }
     }
 }

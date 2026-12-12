@@ -62,6 +62,16 @@ Dateien: `network/di/ServerGuard.kt`, `data/redemption/Redemption.kt`, `security
 Tests: `ServerSwitchTest`, `TokenSwapTest`, `RedirectTest`, `BasePathTest`,
 `RedemptionTest`, `VaultLockTest`
 
+**Jede Anfrage mit Token trägt den Beweis.** Der Wächter signiert jede Anfrage, die das Token trägt, je Sprung
+neu (Umleitung, Rotation, Nachsenden) über die Bytes, die wirklich hinausgehen (`RequestProof.buffered`), und den
+Pfad unterhalb des Basispfads. Der Anfrageschlüssel ist ein eigener (`KeystoreRequestKey`: TEE, ohne
+Nutzerauthentisierung, damit Ausgang und Widget gesperrt signieren), entsteht nach jeder Anmeldung mit der Nonce
+des Servers und geht als Kette mit `purpose: "request"` hinaus; Abmelden löscht ihn. Ein abgelehnter Beweis
+(`request_proof_*`) wird genau einmal neu signiert wiederholt, mit der Uhr aus der Kopfzeile `Date`.
+Dateien: `network/di/ServerGuard.kt`, `network/util/RequestProof.kt`, `security/RequestKey.kt`,
+`data/account/RequestBindingImpl.kt` · Tests: `RequestSigningTest`, `RequestKeyBindingTest`,
+`LogoutCleansEverythingTest`
+
 **Schrittschutz nur mit Attestation.** Der Geräteschlüssel entsteht mit der Nonce des
 Servers und geht nur als Kette hinaus; jede Absage (auch 404) hält an, es gibt keinen
 blossen Schlüssel und keinen Rückfall auf die Prüfung im Gerät. Gutscheine ohne
@@ -279,6 +289,7 @@ Prüfung: Review
 | Klasse | Inhalt | Ablage |
 |---|---|---|
 | geheim | Token | nur AES-GCM mit Keystore-Schlüssel und AAD (`KeystoreTokenVault`); der Schlüssel früherer Fassungen wird nach dem Umschlüsseln gelöscht und nie neu angelegt (`KeystoreLegacyStockTest`); ein ohne Displaysperre erzeugter Schlüssel wird, sobald eine Sperre besteht, beim Start unter einen nur mit `setUnlockedDeviceRequired` erzeugten Alias umgeschlüsselt und gelöscht (`RekeyAfterScreenLockTest`); Abmelden löscht den Token-Schlüssel, solange kein Abmeldeauftrag ihn noch braucht (`LogoutCleansEverythingTest`) |
+| geheim | Anfrageschlüssel (signiert jede Anfrage mit Token) | nur im Keystore (TEE), nicht exportierbar, ohne Entsperr-Bedingung, damit Hintergrundarbeit signiert; Abmelden löscht ihn (`LogoutCleansEverythingTest`) |
 | geheim | Gutschein-PIN, Passwörter, TOTP-Schlüssel, Wiederherstellungscodes | **nie** auf der Platte; die PIN wird vor dem Ablegen entfernt (`VouchersRepositoryImpl.withoutSecret`), ein Gutschein-PDF nur im Speicher (memfd) |
 | vertraulich | Sets, Teile, Figuren, Merkliste, Preisalarme, Lagerorte, Bewertungen, Gewinn und Wertverlauf, Gutschein-Nummer und -Betrag, Kennzahlen, Katalog-Metadaten, Haushaltsstatus und -mitglieder (Room `bestand.db`), Ausgang | SQLCipher |
 | vertraulich | Vorschaubilder, Bild-Zwischenspeicher, Bauanleitungen | `StoreCipher` (AES-GCM, Schlüssel aus dem Keystore umhüllt) |
@@ -308,6 +319,9 @@ Für alle: `allowBackup="false"`, ohne Cloud-Sicherung und Geräteumzug
   Entwertung) braucht ihn; dagegen 90 Tage Höchstdauer, Rotation, Entwertung. Er liegt
   unter einem Schlüssel, der nur entsperrt arbeitet (`UnlockVault`); bei gesperrtem Gerät
   wird nicht getauscht (`TokenSwapTest`).
+- **Anfrageschlüssel ohne Entsperr-Bedingung:** Ausgang, Widget und Preisalarm senden bei gesperrtem Gerät und
+  brauchen dafür die Signatur. Wer Code mit der UID der App ausführt, kann ihn benutzen (nicht kopieren); ein
+  Token, das das Gerät verlässt, nützt ohne ihn nichts, sobald das Konto ihn am Server hinterlegt hat.
 - **Token-Schlüssel ohne Entsperr-Bedingung, wenn das Gerät keine Displaysperre hat:**
   Android 12–14 verweigert die Bedingung dort, ohne Ausweg könnte sich niemand ohne Sperre
   anmelden; ein Gerät ohne Sperre ist nie gesperrt, die Bedingung schützte nichts. Mit

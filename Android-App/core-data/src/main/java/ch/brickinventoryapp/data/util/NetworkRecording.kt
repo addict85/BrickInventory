@@ -13,6 +13,7 @@ internal fun networkRecording(
 ): HttpLoggingInterceptor = HttpLoggingInterceptor { writer.log(withoutQuery(it)) }.apply {
     level = HttpLoggingInterceptor.Level.BASIC
     redactHeader("Authorization")
+    redactHeader("X-Request-Proof")
     redactHeader("Cookie")
     redactHeader("Set-Cookie")
 }

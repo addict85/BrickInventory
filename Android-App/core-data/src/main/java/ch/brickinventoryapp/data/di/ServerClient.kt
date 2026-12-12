@@ -22,6 +22,7 @@ import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.ChoiceTrust
 import ch.brickinventoryapp.security.PinTrust
+import ch.brickinventoryapp.security.RequestKeyStore
 import ch.brickinventoryapp.security.SystemRoots
 import ch.brickinventoryapp.security.pinKey
 import ch.brickinventoryapp.security.spkiFingerprint
@@ -126,8 +127,12 @@ private fun trustServer(prefs: NetworkStores, question: CertificateQuestion): Pi
 internal fun serverConnectionSpecs(development: Boolean = NetworkPolicy.development): List<ConnectionSpec> =
     listOf(ConnectionSpec.RESTRICTED_TLS) + if (development) listOf(ConnectionSpec.CLEARTEXT) else emptyList()
 
-/** Token and trust together: the server clients need both, nothing else from the stores. */
-internal class NetworkStores @Inject constructor(val token: TokenMirror, val trust: NetworkTrust)
+/** Token, trust and the request key together: the server clients need these, nothing else from the stores. */
+internal class NetworkStores @Inject constructor(
+    val token: TokenMirror,
+    val trust: NetworkTrust,
+    val requestKey: RequestKeyStore = RequestKeyStore.NONE,
+)
 
 /** API, image and SSE client: the same guard (ServerGuard.kt), own timeouts. */
 @Suppress("LongParameterList") // One building block for three clients; the parts differ per client.
@@ -190,7 +195,8 @@ internal fun buildInterceptorClient(
                     )
                 }
             }, rotation = rotation, rightsRevoked = { rights?.report() },
-            passwordSwitchNeeded = { required?.report() }, secondFactorRequired = { factorRequired?.report() }
+            passwordSwitchNeeded = { required?.report() }, secondFactorRequired = { factorRequired?.report() },
+            signer = prefs.requestKey,
             )
         )
         .apply {

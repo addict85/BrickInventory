@@ -33,6 +33,11 @@ internal object SecurityModule {
         context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
     }
 
+    /** As an interface: the Keystore exists only on a device, tests sign with a software key. */
+    @Provides
+    @Singleton
+    fun provideRequestKey(): RequestKeyStore = KeystoreRequestKey()
+
     /** Locked here means: the token's key is currently releasing nothing (UnlockVault). */
     @Provides
     @Singleton
