@@ -57,7 +57,7 @@ public data class AppToken(
     @SerialName("scope") val scope: String,
     @SerialName("ip_range") val ipRange: String?,
     @SerialName("rotated_at") val rotatedAt: String,
-    @SerialName("request_bound") val requestBound: Boolean,
+    @SerialName("request_bound") val requestBound: Boolean = false,
 )
 
 @Serializable

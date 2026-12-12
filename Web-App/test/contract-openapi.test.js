@@ -174,7 +174,8 @@ test('response fields are required where the server always delivers them: option
     vouchers: { free: 10, nullable: 17 },
     household: { free: 2, nullable: 4 },
     catalog: { free: 2, nullable: 21 },
-    account: { free: 50, nullable: 55 },
+    // +1 free: AppToken.request_bound, missing from API-2 servers before it; the app reads their device list.
+    account: { free: 51, nullable: 55 },
     wanted: { free: 32, nullable: 33 },
     sets: { free: 39, nullable: 63 },
     parts: { free: 9, nullable: 20 },
