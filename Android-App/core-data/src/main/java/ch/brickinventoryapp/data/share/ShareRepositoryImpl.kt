@@ -40,6 +40,8 @@ import retrofit2.Response
 import java.io.IOException
 import java.security.MessageDigest
 import java.security.cert.CertificateException
+import java.util.Collections
+import java.util.IdentityHashMap
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -251,7 +253,22 @@ internal fun refusal(status: Int, body: ErrorBody): ShareResult<Nothing> = when 
     else -> ShareResult.Failed(body.text.orEmpty())
 }
 
-private fun Throwable.causes(): Sequence<Throwable> = generateSequence(this) { it.cause.takeIf { c -> c !== it } }
+/**
+ * Causes and suppressed failures: OkHttp tries every address of a host and throws the first failure (e.g. a
+ * refused ::1) with the later ones, such as the pin refusal on 127.0.0.1, only suppressed.
+ */
+private fun Throwable.causes(): Set<Throwable> {
+    val seen = Collections.newSetFromMap(IdentityHashMap<Throwable, Boolean>())
+    val open = ArrayDeque(listOf(this))
+    while (open.isNotEmpty()) {
+        val e = open.removeFirst()
+        if (seen.add(e)) {
+            e.cause?.let(open::add)
+            open.addAll(e.suppressed)
+        }
+    }
+    return seen
+}
 
 private inline fun <W, T> ShareResult<W>.then(map: (W) -> T): ShareResult<T> = when (this) {
     is ShareResult.Ok -> ShareResult.Ok(map(value))

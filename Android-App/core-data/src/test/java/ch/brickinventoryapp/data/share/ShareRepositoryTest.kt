@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
+import okhttp3.Dns
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
@@ -23,6 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import java.net.InetAddress
 import java.security.KeyFactory
 import java.security.KeyStore
 import java.security.cert.CertificateFactory
@@ -50,6 +52,8 @@ import javax.net.ssl.X509ExtendedTrustManager
  *   D  refusal() without the 410 branch → red „a revoked share ends …“ (Failed instead of Ended)
  *   E  ShareClients with an OkHttp disk cache in the app's cacheDir → red „the lists stay in memory …“ (the set name
  *      in a cached response)
+ *   F  causes() following only getCause(), not the suppressed failures → red „a refused pin stays a certificate
+ *      problem when another address …“ (Network: the refused 127.0.0.2 is thrown, the pin refusal suppressed)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -65,9 +69,9 @@ class ShareRepositoryTest {
         override fun decrypt(saved: String) = String(Base64.getDecoder().decode(saved.removePrefix("v1:"))).reversed()
     }
 
-    private fun repository(system: X509ExtendedTrustManager = trusting(CADDY_ROOT)) = ShareRepositoryImpl(
+    private fun repository(system: X509ExtendedTrustManager = trusting(CADDY_ROOT), dns: Dns = Dns.SYSTEM) = ShareRepositoryImpl(
         GuestShareStore(lazy { ctx.getSharedPreferences(GuestShareStore.FILE, Context.MODE_PRIVATE) }, vault),
-        ShareClients({ system }, BrickJson),
+        ShareClients({ system }, BrickJson, dns),
         Dispatchers.IO,
         scope,
     )
@@ -155,6 +159,17 @@ class ShareRepositoryTest {
         // The right root passes even where the system does not know the CA.
         val pinned = repository(trusting(ROOT))
         assertEquals(ShareResult.Ok(Unit), pinned.requestCode(host(), spkiFingerprint(cert(CADDY_ROOT)), LINK))
+    }
+
+    @Test
+    fun `a refused pin stays a certificate problem when another address of the host failed first`() = runBlocking {
+        start(200 to SENT)
+        // As on a runner with "::1 localhost": the first address refuses, the second presents the wrong chain.
+        // OkHttp then throws the first failure and only suppresses the pin refusal.
+        val firstRefuses = Dns { listOf(InetAddress.getByName("127.0.0.2"), InetAddress.getByName("127.0.0.1")) }
+        val repo = repository(trusting(CADDY_ROOT), firstRefuses)
+        assertEquals(ShareResult.CertificateRejected(pinned = true), repo.requestCode(host(), spkiFingerprint(cert(ROOT)), LINK))
+        assertEquals("no request may reach the server", 0, server.requestCount)
     }
 
     private companion object {

@@ -6,6 +6,7 @@ import ch.brickinventoryapp.security.pinKey
 import ch.brickinventoryapp.security.trustJob
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import kotlinx.serialization.json.Json
+import okhttp3.Dns
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
@@ -31,6 +32,8 @@ internal class ShareServer(val base: HttpUrl, val http: OkHttpClient, val api: S
 internal class ShareClients(
     private val system: () -> X509ExtendedTrustManager,
     private val json: Json,
+    /** A test lets a host resolve to an address that refuses first, as ::1 does next to 127.0.0.1. */
+    private val dns: Dns = Dns.SYSTEM,
 ) {
     @Inject constructor(json: Json) : this(SYSTEM_TRUST, json)
 
@@ -41,6 +44,7 @@ internal class ShareClients(
         val system = system()
         val trust = fingerprint?.let { trustJob(system, system, checkNotNull(pinKey(base.toString())), it) } ?: system
         val http = OkHttpClient.Builder()
+            .dns(dns)
             .followRedirects(false)
             .followSslRedirects(false)
             .sslSocketFactory(SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) }.socketFactory, trust)
