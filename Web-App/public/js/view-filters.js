@@ -27,7 +27,7 @@ function resetFilter(view) {
  * Switch — reloads ONLY the affected view, as with the account filter.
  *
  * In the parts tab BOTH lists: since the storage location filter also hits the manually captured parts
- * (getManualParts), switching without loadManualParts() would be a half-applied filter — at the top
+ * (manualPartsList), switching without loadManualParts() would be a half-applied filter — at the top
  * unfiltered, at the bottom filtered. The same reasoning as for onScopeChange() below.
  * @param {string} view
  */

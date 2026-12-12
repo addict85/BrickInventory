@@ -37,7 +37,7 @@ export async function groupedMinifigs(
   if (source === 'set') where += " AND m.source = 'set'";
   if (source === 'manual') where += " AND m.source = 'manual'";
   if (search) {
-    // The minifig's name sits in the catalog; figurSichtJoin follows every
+    // The minifig's name sits in the catalog; minifigViewJoin follows every
     // query that uses this condition.
     where += ` AND ${minifigSearch('m.fig_number', MINIFIG.name, pi)}`;
     params.push(containsPattern(search));

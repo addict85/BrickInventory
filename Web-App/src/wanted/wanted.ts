@@ -201,7 +201,7 @@ export async function wantedItemsOf(
   });
 }
 
-/** Via setErfassen(): without network, so with removing the wanted item in one
+/** Via acquireSet(): without network, so with removing the wanted item in one
  * transaction; the job fills in the catalog and an estimated price. */
 export async function fulfillWantedItem(
   k: WantedContext,

@@ -419,7 +419,7 @@ export async function setResetTokenIfFree(
   ).changes;
 }
 
-/** Like setRuecksetzTokenIfFree. Only if exactly one open registration names the address:
+/** Like setResetTokenIfFree. Only if exactly one open registration names the address:
  * with several, a link to an account created by someone else would go to its owner. */
 export function renewEmailTokenIfFree(
   db: DbInterface,

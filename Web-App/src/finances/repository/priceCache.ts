@@ -198,7 +198,7 @@ export function rememberMinifigHistory(
   );
 }
 
-/** The market price (marktpreisSql) is one of the price columns of price_cache. */
+/** The market price (marketPriceSql) is one of the price columns of price_cache. */
 type MarketPrice = { market_price: NonNullable<Tables['price_cache']['avg_price']> };
 
 /** The requested condition wins if it has a price. */

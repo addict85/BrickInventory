@@ -17,9 +17,6 @@
  * @property {undefined} financesLoad      Reload finances (purchase or inventory changed)
  * @property {undefined} loadParts         Reload the parts list (set deleted, parts refetched)
  * @property {object | null | undefined} setAggregate  A set's state from the server (collection tile)
- * @property {string} viewSwitched     Name of the tab or view
- * @property {undefined} filterReset
- * @property {undefined} sectionSwitched
  * @property {{ language: string, save: boolean, realSwitch: boolean }} languageChanged
  * @property {undefined} appStart        The page loaded, before the login check (session.js)
  * @property {undefined} appShown        Logged in: the app replaces the login mask

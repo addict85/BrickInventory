@@ -8,7 +8,7 @@ import { reportError } from '../../infra/error';
 import type { Payload } from '../../jobQueue';
 
 /** In a worker_thread: pdfkit draws synchronously and with thousands of rows would stall
- * the event loop, which in the "beides" process also answers requests. */
+ * the event loop, which in the ROLE=both process also answers requests. */
 
 export type PdfPart = Payload<'pdf'>['parts'][number];
 type PdfSet = Payload<'pdf'>['sets'][number];

@@ -17,7 +17,7 @@ async function pullAfter(
 ): Promise<void> {
   // The CSV import leaves Brickset to its own follow-up (quota); the repair settles those numbers.
   const setNumber = kindWish === 'csv' ? captured : await settleCapturedNumber(sk, captured, userId);
-  // Every kind: setErfassen() fetches nothing from the network, catalog and estimated price come from here.
+  // Every kind: acquireSet() fetches nothing from the network, catalog and estimated price come from here.
   // If the catalog fails, the job tries again.
   await setSupplement(sk, setNumber, userId, null, kindWish !== 'csv');
   checkAbort(run);

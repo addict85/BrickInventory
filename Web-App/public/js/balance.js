@@ -8,7 +8,7 @@ import { vouchers } from './voucher-list.js';
 import { emit } from './events.js';
 
 // Query the LEGO balance on demand. The limit (one request per 30s across all users) is set by the
-// server; the UI obeys it: on 429 it waits waitSek and asks the same card again. A batch route would
+// server; the UI obeys it: on 429 it waits waitSeconds and asks the same card again. A batch route would
 // otherwise hold a connection open for minutes.
 
 /** How many times at most to retry the same card when the rate limit is braking. */

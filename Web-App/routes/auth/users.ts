@@ -50,7 +50,7 @@ export function buildUserRouter(d: Pick<Services, 'account'>) {
         actor: userName(req) ?? '',
       });
 
-    // Sessions end, because istVerwalter() first asks the never updated
+    // Sessions end, because isAdmin() first asks the never updated
     // `req.session.isAdmin`; a revocation would otherwise not take effect in the open window.
     return {};
   });

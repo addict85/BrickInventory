@@ -46,7 +46,7 @@ async function importRow(sk: SetsContext, z: CsvRow, userId: number): Promise<Im
   return { ...(await bookRow(sk, z, userId)), ...where };
 }
 
-/** Without network (setErfassen); the deadline only catches a stuck database. After a
+/** Without network (acquireSet); the deadline only catches a stuck database. After a
  * timeout the attempt may still book, hence no retry. */
 async function bookRow(sk: SetsContext, z: CsvRow, userId: number): Promise<ImportResult> {
   let alarm: NodeJS.Timeout | undefined;

@@ -42,7 +42,7 @@ async function manualMinifigPurchase(
   };
 }
 
-/** Twin of manuellesTeilAnlegen — one implementation for webapp and app. */
+/** Twin of addManualPart — one implementation for webapp and app. */
 export async function addManualMinifig(k: MinifigsContext, uid: number, body: Record<string, unknown>) {
   // Without a given location, the account's default location applies.
   const location = await k.inventory.locationService.locationForNewEntry(uid, body?.storage);

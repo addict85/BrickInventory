@@ -30,7 +30,7 @@ function applyServerSettings(s) {
   };
   _set('mon-default-currency', s.default_currency || DEFAULT_CURRENCY);
   // The vouchers' issuing country. OUTSIDE the isAdmin block: the value is not secret and is shipped
-  // to everyone (sanitizeGlobal lets it through) — only an admin may set it, and that is why the field
+  // to everyone (globalValuesForView lets it through) — only an admin may set it, and that is why the field
   // itself is `admin-only` (index.html). Without this line the select would always show its first
   // entry, regardless of what is saved.
   _set(

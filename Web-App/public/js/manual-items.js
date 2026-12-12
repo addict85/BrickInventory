@@ -246,7 +246,7 @@ export function manualQuery(view, searchId) {
   addScopeParam(p, view);
   // The storage location filter stands in the same bar and thus belongs to the same promise. It only exists
   // for gallery and parts (LOCATION_VIEWS in account-filter.js); for 'minifigs' addLocationParam appends nothing, and
-  // that is why getManualMinifigs does not know it either.
+  // that is why manualMinifigsList does not know it either.
   addLocationParam(p, view);
   const q = G(searchId)?.value?.trim();
   if (q) p.set('search', q);

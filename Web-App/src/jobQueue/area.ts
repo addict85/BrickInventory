@@ -16,7 +16,7 @@ import { access, type JobsDependencies, type JobsContext } from './context';
 
 export type { JobsDependencies, JobsContext } from './context';
 
-/** The kinds are registered by the wiring (reportKindAn); until then the queue accepts none. */
+/** The kinds are registered by the wiring (registerKind); until then the queue accepts none. */
 export function createJobs(a: Omit<JobsDependencies, 'compartments' | 'kinds'>, inspect?: Inspect<JobsContext>) {
   const kinds = new Kinds();
   return buildArea(

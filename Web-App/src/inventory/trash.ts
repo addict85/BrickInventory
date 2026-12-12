@@ -41,7 +41,7 @@ export async function putInTrash(
 }
 
 /** Individual purchases of a set that a quantity reduction removed: the inventory row stays, hence an
- * entry without a `sets` row. Restoring puts the quantities back (placePurchasesAgainHer).
+ * entry without a `sets` row. Restoring puts the quantities back (restorePurchases).
  * @param rows per purchase the whole row, `quantity` = the removed quantity */
 export async function putPurchasesInTrash(
   k: InventoryContext,

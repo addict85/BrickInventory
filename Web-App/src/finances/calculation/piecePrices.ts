@@ -87,7 +87,7 @@ async function rememberWithHistory(
 }
 
 /** Number and color translated for cache, fetch and writing, otherwise they would not match each other.
- * @param stock from ladeTeilepreiseVor; if a key is missing, there is no fresh entry. */
+ * @param stock from preloadPartPrices; if a key is missing, there is no fresh entry. */
 export async function fetchPartPrice(
   k: FinancesContext,
   partNumber: string,
@@ -121,7 +121,7 @@ export async function fetchPartPrice(
 }
 
 /** Like fetchPartPrice; only real BrickLink prices are read, no estimates.
- * @param stock from ladeFigurenpreiseVor; if a key is missing, there is no fresh entry. */
+ * @param stock from preloadMinifigPrices; if a key is missing, there is no fresh entry. */
 export async function fetchMinifigPrice(
   k: FinancesContext,
   figNumber: string,

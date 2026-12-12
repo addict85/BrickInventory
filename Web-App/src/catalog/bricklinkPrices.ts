@@ -10,7 +10,7 @@ import type { CatalogContext } from './context';
 
 export type PriceRecord = { avg_price?: unknown; qty_avg_price?: unknown } | null | undefined;
 
-/** THE market price rule (SQL: marktpreisSql): avg_price, otherwise qty_avg_price, 0 is not a
+/** THE market price rule (SQL: marketPriceSql): avg_price, otherwise qty_avg_price, 0 is not a
  * price; a quantity average proves sales. String(): BrickLink responses carry text, too. */
 export function marketPriceFrom(row: PriceRecord): number | null {
   const avg = parseFloat(String(row?.avg_price ?? ''));

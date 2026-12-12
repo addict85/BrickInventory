@@ -142,8 +142,6 @@ function pmRow(it, label, acq, ctx, text) {
   const cur = ctx.cur;
   const { qty, current, purchase, purchaseTotal, total, pnl } = pmValues(it, acq);
   const img = pmImage(it);
-  // The former third parameter onclickAttr was never set by any caller — that branch was dead and would
-  // have been blocked by the CSP as an inline handler.
   return html`<tr class="cursor-pointer" ${manArgs(it)}>
     <td class="fin-image">${img}</td>
       <td class="fin-name"><span class="fin-name-text">${rowsButton(manTarget(it), label, tRaw('row.open', { name: text, nr: it.fig_number || it.part_number || '' }))}${acq ? html` ${condBadge(acq.condition)}` : ''} ${owners(it, ctx.severalAccounts)}</span><span class="fin-sub">×${qty}${belowPurchase(purchaseTotal, cur)}${belowEstimated(acq)}</span></td>

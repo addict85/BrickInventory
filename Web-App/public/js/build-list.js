@@ -281,7 +281,7 @@ async function plFillStock() {
   const free = buttonBusy(b);
   // The scope comes from THIS view, no longer from the parts tab.
   // `own` and `all` are the names the server knows anyway
-  // (src/household/household.ts, parseScopeMode) — so the choice is only a different operation of the same thing,
+  // (src/household/household.ts, scopeIds) — so the choice is only a different operation of the same thing,
   // not a second concept next to it.
   const withSubs = !!G('pl-stock-subs')?.checked;
   const d = await api('POST', `/v2/parts/owned${withSubs ? '' : '?accounts=own'}`, { parts: parts });

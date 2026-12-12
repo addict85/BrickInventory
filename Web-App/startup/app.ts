@@ -196,7 +196,7 @@ const securityHeaders =
         "form-action 'self'",
         "base-uri 'none'",
         "object-src 'none'",
-        // Markup only via setzeHtml() (policy app); `default` only lets the own script addresses through.
+        // Markup only via setHtml() (policy app); `default` only lets the own script addresses through.
         "require-trusted-types-for 'script'",
         'trusted-types app default',
         'report-uri /csp-bericht',

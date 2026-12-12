@@ -94,7 +94,7 @@ export async function deleteAlert(k: FinancesContext, userId: number, setNumber:
 }
 
 export async function alertsFor(k: FinancesContext, userId: number, setNumber: string): Promise<PriceAlert[]> {
-  // No catch: an empty list would mean "no alert", and setzeAlarm() would deliver nothing.
+  // No catch: an empty list would mean "no alert", and setAlert() would deliver nothing.
   const rows = await repo.alertsOfSets(k.db, userId, setNumber, await owned(k, userId));
   return rows.map(asAlarm);
 }
@@ -240,7 +240,7 @@ export async function alertsFromCsv(k: FinancesContext, uid: number, currency: s
     const raw = String(csvFirst(row, 'set_number', 'Setnummer', 'set_num') || Object.values(row)[0] || '').trim();
     if (!raw) continue;
     const sn = normalizeSetNumber(raw);
-    // Ask before writing: setzeAlarm() creates or changes without saying so.
+    // Ask before writing: setAlert() creates or changes without saying so.
     const already = await alertsFor(k, uid, sn);
     const fileCurrency = String(row.currency_code || row.currency || '')
       .trim()

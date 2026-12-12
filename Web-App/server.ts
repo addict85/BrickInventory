@@ -66,7 +66,7 @@ function sessionSecret(): string {
  * Without an orderly end every deploy would cut running responses off. */
 const SHUTDOWN_TIMEOUT_MS = 8000;
 
-/** What the start holds and the shutdown needs; a second signal finds `endedBecomes`. */
+/** What the start holds and the shutdown needs; a second signal finds `ending` set. */
 interface Run {
   ending: boolean;
   jobs: JobsRun | null;
@@ -109,7 +109,6 @@ async function shutdown(
   }
 }
 
-/** One process per role (ROLE=web|jobs|beides); initSchemaOnce lets only one migrate. */
 /** Bans end the start in operation; warnings, renamed and dropped variables only go to the log. */
 function startChecks(k: ReturnType<typeof config>, web: boolean): void {
   if (k.operation) {
@@ -148,6 +147,7 @@ async function startListeners(services: Services, web: boolean): Promise<void> {
   if (web) services.settings.listenForGlobalChanges();
 }
 
+/** One process per role (ROLE=web|jobs|both); several may start at once, initSchemaOnce lets one migrate. */
 async function start(): Promise<void> {
   const k = config();
   const web = k.role !== 'jobs',

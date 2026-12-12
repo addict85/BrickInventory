@@ -96,7 +96,7 @@ const PIECE = {
   condition: z.string().nullable(),
   conditions: z.array(z.string()),
   user_id: z.number().int().nullable(),
-  /** Only in the household (besitzerAnhaengen); alone there are no owners to name. */
+  /** Only in the household (attachOwners); alone there are no owners to name. */
   owners: z.array(AccountName).optional(),
 };
 const VALUED = {
@@ -204,7 +204,7 @@ export const Minifig = z.looseObject({
   fig_number: z.string(),
   condition: z.string().nullable(),
   conditions: z.array(z.string()),
-  /** Only in the household (besitzerAnhaengen); alone there are no owners to name. */
+  /** Only in the household (attachOwners); alone there are no owners to name. */
   owners: z.array(AccountName).optional(),
   owner_ids: z.array(z.number().int()).optional(),
   avg_purchase_price: z.number().nullable().optional(),
