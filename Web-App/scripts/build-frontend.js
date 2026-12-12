@@ -31,6 +31,9 @@ const PART_ENTRIES = ['admin-entry.js', 'setup-entry.js'];
 /** The guest page of a share (public/share.html): its own small bundle, none of the app's views. */
 const SHARE_ENTRY = 'js/share-main.js';
 const SHARE_OUT_REL = 'js/share.bundle.js';
+/** The page's markup: views/index.html with its fragments, written to public/index.html (not in git). */
+const VIEWS = path.join(ROOT, 'views');
+const PAGE_OUT = path.join(PUBLIC, 'index.html');
 /** The single-file bundle for jsdom, which runs no ES modules; import() is inlined there. */
 const TEST_BUNDLE = path.join(ROOT, 'dist', 'ui-test', 'app.bundle.js');
 
@@ -105,6 +108,13 @@ function checkComplete() {
     console.error(`[build-frontend] Not in a layer directory (${TIERS.join(', ')}): ${stray.join(', ')}`);
     process.exit(1);
   }
+  const used = new Set();
+  assemblePage(used);
+  const unused = viewTemplates().filter(f => !used.has(f));
+  if (unused.length) {
+    console.error(`[build-frontend] Templates under views/ that nothing includes: ${unused.join(', ')}`);
+    process.exit(1);
+  }
   // Transitively from main.js: a part's modules hang off its entry, which main.js loads with import().
   const imported = new Set();
   const pending = [path.basename(ENTRY), path.basename(SHARE_ENTRY)];
@@ -121,6 +131,45 @@ function checkComplete() {
     console.error(`[build-frontend] Nicht im Modulgraphen: ${orphans.join(', ')}`);
     console.error('[build-frontend] Import it in js/main.js or list it in STANDALONE.');
     process.exit(1);
+  }
+}
+
+/** Every template under views/, relative to it. */
+function viewTemplates() {
+  return fs
+    .readdirSync(VIEWS, { recursive: true, encoding: 'utf8' })
+    .map(f => f.split(path.sep).join('/'))
+    .filter(f => f.endsWith('.html'))
+    .sort();
+}
+
+/**
+ * The page: views/index.html with every `<!-- include x.html -->` line replaced by that fragment
+ * (relative to views/). Fragments keep their own indentation, so the page reads like one file.
+ * @param {Set<string>} [used] collects the templates taken in
+ */
+function assemblePage(used = new Set()) {
+  /** @param {string} rel @param {string[]} chain @returns {string} */
+  const take = (rel, chain) => {
+    if (chain.includes(rel)) throw new Error(`[build-frontend] include cycle: ${[...chain, rel].join(' → ')}`);
+    const abs = path.join(VIEWS, rel);
+    if (!fs.existsSync(abs)) throw new Error(`[build-frontend] ${chain.at(-1) ?? 'views'} includes missing ${rel}`);
+    used.add(rel);
+    return fs
+      .readFileSync(abs, 'utf8')
+      .replace(/^[ \t]*<!-- include (\S+\.html) -->\n/gm, (_, inc) => take(inc, [...chain, rel]));
+  };
+  return take('index.html', []);
+}
+
+/** Writes public/index.html via a temporary file, so the server never reads half of it. */
+function buildPage() {
+  const temp = `${PAGE_OUT}.${process.pid}.tmp`;
+  try {
+    fs.writeFileSync(temp, assemblePage());
+    fs.renameSync(temp, PAGE_OUT);
+  } finally {
+    fs.rmSync(temp, { force: true });
   }
 }
 
@@ -152,11 +201,14 @@ function checkActions() {
   const own = new Set(['loadLogs', 'renderLogs', 'toggleAuto', 'toggleLevel']);
   const named = new Set();
   const registered = new Set();
-  for (const f of ['index.html', 'share.html', ...appModule().map(m => `js/${m}`), SHARE_ENTRY]) {
-    const s = fs
-      .readFileSync(path.join(PUBLIC, f), 'utf8')
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+  const texts = [
+    assemblePage(),
+    ...['share.html', ...appModule().map(m => `js/${m}`), SHARE_ENTRY].map(f =>
+      fs.readFileSync(path.join(PUBLIC, f), 'utf8'),
+    ),
+  ];
+  for (const text of texts) {
+    const s = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
     for (const m of s.matchAll(/data-(?:click|change|input|blur|keydown)="([A-Za-z_$][\w$]*)"/g)) named.add(m[1]);
     for (const m of s.matchAll(/registerActions\(\{/g))
       for (const k of objectKeys(s, (m.index ?? 0) + m[0].length - 1)) registered.add(k);
@@ -173,8 +225,11 @@ function checkActions() {
  * attribute would silently do nothing. Visibility goes through `hidden`, layout through classes.
  */
 function checkNoInlineStyle() {
-  const files = ['index.html', ...appModule().map(m => `js/${m}`)];
-  const found = files.filter(f => /\bdata-style=/.test(fs.readFileSync(path.join(PUBLIC, f), 'utf8')));
+  const files = appModule().map(m => `js/${m}`);
+  const found = [
+    ...(/\bdata-style=/.test(assemblePage()) ? ['views/'] : []),
+    ...files.filter(f => /\bdata-style=/.test(fs.readFileSync(path.join(PUBLIC, f), 'utf8'))),
+  ];
   if (found.length) {
     console.error(`[build-frontend] data-style has no effect (use hidden or a class): ${found.join(', ')}`);
     process.exit(1);
@@ -256,7 +311,7 @@ function startupFiles(jsDir = path.join(PUBLIC, 'js')) {
   return { startup: [...startup], onDemand: all.filter(f => !startup.has(f)) };
 }
 
-/** Most recent change to everything the bundle is built from (also index.html, which the checks read). */
+/** Most recent change to everything the bundle and the page are built from. */
 function newestSource() {
   const files = [
     ...allScripts()
@@ -264,7 +319,7 @@ function newestSource() {
       .map(f => path.join(PUBLIC, 'js', f)),
     ...fs.readdirSync(path.join(PUBLIC, 'locales')).map(f => path.join(PUBLIC, 'locales', f)),
     path.join(PUBLIC, 'i18n.js'),
-    path.join(PUBLIC, 'index.html'),
+    ...viewTemplates().map(f => path.join(VIEWS, f)),
     path.join(PUBLIC, 'share.html'),
     __filename,
   ];
@@ -277,6 +332,7 @@ function newestSource() {
  * @param {string} [outAbs]
  */
 function placeBundleSafe(outAbs = TEST_BUNDLE) {
+  placePageSafe();
   if (fs.existsSync(outAbs) && fs.statSync(outAbs).mtimeMs >= newestSource()) return false;
   fs.mkdirSync(path.dirname(outAbs), { recursive: true });
   const temp = `${outAbs}.${process.pid}.tmp`;
@@ -289,8 +345,15 @@ function placeBundleSafe(outAbs = TEST_BUNDLE) {
   return true;
 }
 
+/** public/index.html, rebuilt when a template is newer: tests and the server read the file. */
+function placePageSafe() {
+  if (fs.existsSync(PAGE_OUT) && fs.statSync(PAGE_OUT).mtimeMs >= newestSource()) return;
+  buildPage();
+}
+
 /** The delivered bundle, rebuilt only when a source is newer; true if a build happened. */
 function placeDeliverySafe() {
+  placePageSafe();
   const entry = path.join(PUBLIC, OUT_REL);
   const fresh = (/** @type {string} */ f) => fs.existsSync(f) && fs.statSync(f).mtimeMs >= newestSource();
   if (fresh(entry) && fresh(path.join(PUBLIC, SHARE_OUT_REL))) return false;
@@ -313,6 +376,7 @@ function main() {
     buildBundle(path.resolve(target));
     return;
   }
+  buildPage();
   buildDelivery();
   const jsDir = path.join(PUBLIC, 'js');
   const kb = (/** @type {string[]} */ files) =>
@@ -342,6 +406,8 @@ module.exports = {
   buildBundle,
   buildDelivery,
   startupFiles,
+  assemblePage,
+  buildPage,
   placeBundleSafe,
   placeDeliverySafe,
   newestSource,

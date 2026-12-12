@@ -164,7 +164,7 @@ const BUILD_INPUTS = [
   'public/js',
   'public/locales',
   'public/i18n.js',
-  'public/index.html',
+  'views',
   'public/share.html',
   'scripts/build-ts.js',
   'scripts/build-frontend.js',
@@ -174,6 +174,7 @@ const BUILD_STAMP = path.join(ROOT, 'dist', '.test-build-hash');
 const BUNDLE = path.join(ROOT, 'public', 'js', 'app.bundle.js');
 const SHARE_BUNDLE = path.join(ROOT, 'public', 'js', 'share.bundle.js');
 const CHUNKS = path.join(ROOT, 'public', 'js', 'chunks');
+const PAGE = path.join(ROOT, 'public', 'index.html');
 
 /**
  * Entries of a directory, null for a file, undefined if missing. Read and branch on the error rather
@@ -217,7 +218,7 @@ function buildUnlessUnchanged() {
   } catch {
     // no stamp yet: build
   }
-  if (have === want && fs.existsSync(BUNDLE) && fs.existsSync(SHARE_BUNDLE)) {
+  if (have === want && fs.existsSync(BUNDLE) && fs.existsSync(SHARE_BUNDLE) && fs.existsSync(PAGE)) {
     console.log('[test-run] sources unchanged since the last build, dist/ and bundle reused');
     return;
   }
@@ -225,6 +226,7 @@ function buildUnlessUnchanged() {
   execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-ts.js'), '--outdir', path.join(ROOT, 'dist')], {
     stdio: 'ignore',
   });
+  require('./build-frontend').buildPage();
   require('./build-frontend').buildDelivery();
   fs.writeFileSync(BUILD_STAMP, `${want}\n`);
 }
