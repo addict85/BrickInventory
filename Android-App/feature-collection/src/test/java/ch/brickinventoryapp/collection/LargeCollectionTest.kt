@@ -102,7 +102,10 @@ class LargeCollectionTest {
             wanted.loadWanted()
             driveUntil("wanted", { world.paths.requests.size }) { wanted.wantedState.value.wantedItem.size == SETS }
         }
-        println("LargeCollectionTest: $SETS sets → gallery state $galleryMs ms (prices $prices), mark+undo $markMs ms, wishlist $wantedMs ms")
+        println(
+            "LargeCollectionTest: $SETS sets → gallery state $galleryMs ms (prices $prices), mark+undo $markMs ms, " +
+                "wishlist $wantedMs ms"
+        )
         assertTrue("$SETS sets reach the gallery state in $galleryMs ms", galleryMs < BUDGET_MS)
         assertTrue("mark and undo over $SETS sets took $markMs ms", markMs < MAPPING_BUDGET_MS)
         assertTrue("$SETS wishes reach the wishlist state in $wantedMs ms", wantedMs < BUDGET_MS)
@@ -122,7 +125,13 @@ class LargeCollectionTest {
         compose.setContent {
             when (screen) {
                 "gallery" -> GalleryRoute(vm = gallery, entryVm = world.entry(), imageLoader = images, onScanBarcode = {}, onSetClick = {})
-                "wanted" -> WantedRoute(vm = wanted, imageLoader = images, onScan = {}, onOpenSingle = { _, _ -> }, addresses = NetworkAddressRules)
+                "wanted" -> WantedRoute(
+                    vm = wanted,
+                    imageLoader = images,
+                    onScan = {},
+                    onOpenSingle = { _, _ -> },
+                    addresses = NetworkAddressRules
+                )
             }
         }
         compose.waitForIdle()

@@ -1,18 +1,18 @@
 package ch.brickinventoryapp.uiinventory.ui
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -88,7 +88,12 @@ public fun MetricsSeries(modifier: Modifier = Modifier, collapsible: Boolean = f
     Surface(modifier.fillMaxWidth(), shape = Shapes.bar, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Row(verticalAlignment = Alignment.Top) {
             FlowRow(
-                Modifier.weight(1f).padding(start = Spacing.edge, end = if (compact) 0.dp else Spacing.edge, top = Spacing.small, bottom = Spacing.small),
+                Modifier.weight(1f).padding(
+                    start = Spacing.edge,
+                    end = if (compact) 0.dp else Spacing.edge,
+                    top = Spacing.small,
+                    bottom = Spacing.small,
+                ),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.large),
                 verticalArrangement = Arrangement.spacedBy(Spacing.tiny),
                 maxLines = if (compact && !open) 1 else Int.MAX_VALUE,
