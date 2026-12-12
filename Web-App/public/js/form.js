@@ -1,7 +1,7 @@
 import { tRaw, locale } from '../i18n.js';
 import { G } from './dom.js';
 import { toast } from './messages.js';
-import { readAmount, amountExample, todayIso } from './format.js';
+import { readAmount, amountExample, todayIso, browserWritesDateHowApp, fmtDate } from './format.js';
 import { PASSWORD_MIN_CHARS } from '../password-rule.js';
 
 // Forms: messages at the field, password rules, amounts from inputs. One version for all dialogs, so that
@@ -325,3 +325,32 @@ if (typeof document !== 'undefined')
     hint.hidden = n < max - 10;
     hint.textContent = n >= max ? tRaw('form.char_limit', { n, max }) : tRaw('form.char', { n, max });
   });
+
+/**
+ * A date field writes the date in the browser's language ("06/01/2026"), not the app's. Below a field
+ * with data-date-echo the chosen date stands in the app's language, tied to the field for screen readers;
+ * when the browser already writes like the app the line stays hidden.
+ * @param {HTMLInputElement} f
+ */
+export function echoDate(f) {
+  const id = `${f.id}-echo`;
+  let line = /** @type {HTMLElement | null} */ (document.getElementById(id));
+  if (!line) {
+    line = document.createElement('span');
+    line.id = id;
+    line.className = 'date-echo';
+    f.insertAdjacentElement('afterend', line);
+    const described = new Set((f.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean));
+    described.add(id);
+    f.setAttribute('aria-describedby', [...described].join(' '));
+  }
+  const text = f.value && !browserWritesDateHowApp(f.value) ? fmtDate(f.value, 'lang') : '';
+  line.textContent = text;
+  line.hidden = !text;
+}
+
+if (typeof document !== 'undefined')
+  for (const kind of ['input', 'change'])
+    document.addEventListener(kind, ev => {
+      if (ev.target instanceof HTMLInputElement && ev.target.hasAttribute('data-date-echo')) echoDate(ev.target);
+    });

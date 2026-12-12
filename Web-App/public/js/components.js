@@ -4,6 +4,7 @@ import { api } from './api.js';
 import { ico, G, setHtml } from './dom.js';
 import { counted, fmtBig, fmtPct, isGift, todayIso } from './format.js';
 import { toast, showError } from './messages.js';
+import { echoDate } from './form.js';
 import { tRaw } from '../i18n.js';
 import { registerActions, resolveAction } from './registry.js';
 import { esc, html, joinHtml } from './escaping.js';
@@ -280,6 +281,9 @@ export function openCapture(kind) {
       f.max = todayIso();
       if (!f.value) f.value = todayIso();
     }
+  });
+  dialog?.querySelectorAll('input[data-date-echo]').forEach(f => {
+    if (f instanceof HTMLInputElement) echoDate(f);
   });
   const w = /** @type {HTMLSelectElement | null} */ (dialog?.querySelector('#add-currency') ?? null);
   if (w && !(/** @type {HTMLInputElement | null} */ (dialog?.querySelector('#add-price'))?.value))

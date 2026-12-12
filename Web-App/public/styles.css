@@ -426,6 +426,7 @@
     .acq-table input.acq-price{width:7em;text-align:right;font-weight:600}
     .acq-date{display:inline-flex;flex-direction:column;gap:2px;min-width:0;max-width:100%}
     .acq-date-text{font-size:var(--fs-1);color:var(--txt)}
+    .date-echo{display:block;margin-top:.25rem;font-size:var(--fs-1);color:var(--txt)}.date-echo[hidden]{display:none}
     .acq-action{text-align:right;white-space:nowrap}
     .acq-ok{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-1);font-weight:600;color:var(--profit,var(--g700));margin-right:6px}
     /* Keeps its place while hidden, so the row does not jump when "Gespeichert" appears. */
