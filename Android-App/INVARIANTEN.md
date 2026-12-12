@@ -289,17 +289,19 @@ Prüfung: Review
 | Klasse | Inhalt | Ablage |
 |---|---|---|
 | geheim | Token | nur AES-GCM mit Keystore-Schlüssel und AAD (`KeystoreTokenVault`); der Schlüssel früherer Fassungen wird nach dem Umschlüsseln gelöscht und nie neu angelegt (`KeystoreLegacyStockTest`); ein ohne Displaysperre erzeugter Schlüssel wird, sobald eine Sperre besteht, beim Start unter einen nur mit `setUnlockedDeviceRequired` erzeugten Alias umgeschlüsselt und gelöscht (`RekeyAfterScreenLockTest`); Abmelden löscht den Token-Schlüssel, solange kein Abmeldeauftrag ihn noch braucht (`LogoutCleansEverythingTest`) |
+| geheim | Gast-Token geteilter Sammlungen | ein Geheimtext unter eigenem Keystore-Schlüssel (`GuestVault`, nur entsperrt), getrennt vom Konto-Token; überlebt das Abmelden des Kontos, weg mit „Entfernen“ (`ShareRepositoryTest`) |
 | geheim | Anfrageschlüssel (signiert jede Anfrage mit Token) | nur im Keystore (TEE), nicht exportierbar, ohne Entsperr-Bedingung, damit Hintergrundarbeit signiert; Abmelden löscht ihn (`LogoutCleansEverythingTest`) |
 | geheim | Gutschein-PIN, Passwörter, TOTP-Schlüssel, Wiederherstellungscodes | **nie** auf der Platte; die PIN wird vor dem Ablegen entfernt (`VouchersRepositoryImpl.withoutSecret`), ein Gutschein-PDF nur im Speicher (memfd) |
 | vertraulich | Sets, Teile, Figuren, Merkliste, Preisalarme, Lagerorte, Bewertungen, Gewinn und Wertverlauf, Gutschein-Nummer und -Betrag, Kennzahlen, Katalog-Metadaten, Haushaltsstatus und -mitglieder (Room `bestand.db`), Ausgang | SQLCipher |
 | vertraulich | Vorschaubilder, Bild-Zwischenspeicher, Bauanleitungen | `StoreCipher` (AES-GCM, Schlüssel aus dem Keystore umhüllt) |
 | vertraulich | Server-Adresse, Benutzername, Herkunft des Tokens, Widget-Zahlen, Abmeldeaufträge (WorkManager), gescheiterte Entwertungen | `TrustCipher.encryptDetail`: eigener Schlüssel, nur entsperrt (`setUnlockedDeviceRequired`), überlebt das Abmelden; gesperrt heisst „später“, nie „weg“ (`TrustCipherTest`, `TokenVaultTest`, `JobStoreTest`) |
+| vertraulich | Listen, Finanzen und Bilder einer geteilten Sammlung | **nie** auf der Platte: kein Room, kein Plattencache, der Share-Client hat keinen OkHttp-Cache (`ShareClients`, `ShareRepositoryTest`) |
 | vertraulich | Konto- und Lagerortfilter | nur im Speicher (`ScopeFilterStorage`); Reste früherer Fassungen räumt `PlaintextRemainder` (`PlaintextRemainderTest`) |
 | vertraulich | Teileliste-PDF | `StoreCipher` (`PartListVault`); Klartext nur im Speicher, solange die Ziel-App über den `PartListsProvider` liest; nach 30 Minuten gelöscht |
 | Integrität | Zertifikat-Pins, Schalter „Nutzer-CAs vertrauen“ | `TrustCipher`, überlebt das Abmelden, arbeitet auch gesperrt (jede TLS-Verbindung fragt); Eintragsnamen per HMAC, kein Host im Namen; unlesbar heisst „nicht vertraut“ (`TrustEncryptedTest`) |
 
 Für alle: `allowBackup="false"`, ohne Cloud-Sicherung und Geräteumzug
-(`NetworkSecurityTest`), beim Abmelden geleert, jede Ablage gehört Server und Konto
+(`NetworkSecurityTest`), beim Abmelden geleert (ausser den Gast-Zugängen), jede Ablage gehört Server und Konto
 (`CacheAreaTest`). Ein neues Fach in `StockKind` ist rot, bis es hier eingeordnet ist.
 
 ## Bewusst getragen
