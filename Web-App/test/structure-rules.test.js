@@ -23,6 +23,8 @@
  *      reports what biome/german-names.grit says" *   J  (12.12.2026) ui-raw-html.grit back to the old rawHtml rule of ui-markup.grit (only a template with
  *      ${…} or a join() inside the call) → red: "ui-raw-html.ts reports what biome/ui-raw-html.grit says"
  *      (the joined list in a variable passes)
+ *   K  (12.12.2026) genitive-names.grit and the two account sub-area rules without fixtures → red: "20 plugins;
+ *      a new one needs a fixture" and "every named dependency-cruiser rule has a fixture"
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -63,7 +65,7 @@ test('every grit plugin reports its planted violation and nothing else', t => {
     found.set(file, (found.get(file) ?? new Set()).add(d.message));
   }
   const plugins = fs.readdirSync(path.join(ROOT, 'biome')).filter(f => f.endsWith('.grit'));
-  assert.equal(plugins.length, 19, `${plugins.length} plugins; a new one needs a fixture`);
+  assert.equal(plugins.length, 20, `${plugins.length} plugins; a new one needs a fixture`);
   const fixtures = filesIn(path.join(FIXTURES, 'biome')).map(f => path.basename(f, path.extname(f)));
   for (const plugin of plugins) {
     const name = path.basename(plugin, '.grit');
