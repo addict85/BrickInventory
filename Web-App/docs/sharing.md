@@ -95,6 +95,9 @@ intent://share/<host[:port]>?t=<token>[&fp=<fp>]#Intent;scheme=brickinventory;pa
   `https://<host[:port]>`. Dann `POST /api/v2/share/open` mit `client: "app"`, Code-Eingabe,
   `POST /api/v2/share/confirm` mit `client: "app"`; den `guest_token` verschlüsselt ablegen,
   getrennt vom Anmelde-Token, Daten nur im Speicher halten. Mit `fp` pinnt die App die Wurzel
-  (Regeln der QR-Kopplung), ohne `fp` gilt das Systemvertrauen.
+  (Regeln der QR-Kopplung), ohne `fp` gilt das Systemvertrauen. 410 zeigt einen Hinweis und
+  bietet „Entfernen“ an (das ruft `POST /api/v2/share/logout` und löscht den Zugang), 401 verlangt
+  den Link aus der Einladung neu, 403 blendet den Bereich aus. Mehrere Freigaben, auch von
+  verschiedenen Servern, stehen in der App unter „Mit mir geteilt“.
 
 Eine Debug-App (`ch.brickinventoryapp.debug`) bekommt die Übergabe nicht; sie öffnet Links von Hand.

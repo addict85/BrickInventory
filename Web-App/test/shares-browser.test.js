@@ -106,7 +106,11 @@ test('read-only shares in the browser', { concurrency: 1, timeout: 300_000 }, as
       decodeURIComponent(fields['S.browser_fallback_url']),
       `http://127.0.0.1:${port}/share#t=${TOKEN_ANDROID}&fp=YWJj%2B%2Fw%3D&web=1`,
     );
-    assert.equal(href.split('#').length, 2, 'one # only: Intent.parseUri takes the last one as the start of the extras');
+    assert.equal(
+      href.split('#').length,
+      2,
+      'one # only: Intent.parseUri takes the last one as the start of the extras',
+    );
     await go(`/share#t=${TOKEN_ANDROID}&web=1`);
     await until(visible('share-request'), 'landing after the fallback');
     assert.equal(await b.evaluate(visible('share-app')), false, 'the fallback offers the app again');
