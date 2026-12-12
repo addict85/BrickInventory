@@ -17,8 +17,9 @@ public/js/.build-*
 public/index.html
 public/index.html.*.tmp
 
-# Laufzeitdaten: Bilder, Vorschaubilder, Uploads, Zwischenstände
-data/
+# Laufzeitdaten: Bilder, Vorschaubilder, Uploads, Zwischenstände. Verankert, weil
+# views/data/ (Vorlagen der Ansicht „Daten“) Quellcode ist.
+/data/
 /keys/
 schluessel/
 # Docker-Secrets (scripts/setup-secrets.sh) und Empfänger der Sicherung
