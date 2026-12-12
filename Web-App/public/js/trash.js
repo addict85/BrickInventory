@@ -12,8 +12,9 @@ import { emit } from './events.js';
 // The server stores a snapshot on deletion (src/inventory/trash.ts); here it is shown,
 // restored or removed permanently.
 
+// The browser gets the stored kinds until API version 3 (src/contract/version.ts), then the English ones.
 // biome-ignore lint/plugin/german-names: stored trash kinds (src/contract/inventory.ts)
-const ICON = { set: 'set', teil: 'part', figur: 'minifig' };
+const ICON = { set: 'set', teil: 'part', figur: 'minifig', part: 'part', minifig: 'minifig' };
 
 /**
  * Identical sets of two accounts looked the same; account and quantity distinguish them, also in the buttons' names.

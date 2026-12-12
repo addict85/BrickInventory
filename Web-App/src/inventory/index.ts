@@ -10,6 +10,7 @@ export {
 } from './shared';
 export { normalizeLocation } from './storageLocation';
 export { quantityRequest } from './manualQuantity';
+export { kindForClient } from './trash';
 export { withVersionCheck, stillAt, type IfMatch } from './editVersion';
 export { acquisitionTotals } from './acquisitions';
 export { createInventory } from './area';

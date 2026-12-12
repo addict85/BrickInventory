@@ -98,8 +98,12 @@ export const StoragesResponse = z.looseObject({
   locations: z.array(Storage),
 });
 
+/** `teil`/`figur` are the stored kinds the released app compares; a client with X-App-Api >= 3 gets
+ * `part`/`minifig` (ENGLISH_TRASH_KINDS_FROM). */
 // biome-ignore lint/plugin/german-names: stored trash kinds, read by the released app
-const TrashKind = z.enum(['set', 'teil', 'figur']);
+const TrashKind = z.enum(['set', 'teil', 'figur', 'part', 'minifig']).meta({
+  description: 'below X-App-Api 3 the stored German kinds; from 3 on part and minifig instead',
+});
 
 export const TrashEntry = z.looseObject({
   id: whole,

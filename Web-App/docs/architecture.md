@@ -217,6 +217,30 @@ Solche Felder markiert `outdated()` als `deprecated`: die Kotlin-Typen tragen da
 `@deprecated`, und `scripts/check-deprecated.js` (in `typecheck:frontend`) lässt die
 Oberfläche sie nicht lesen. Der Server sendet sie bis API-Version 3 weiter.
 
+### Ablaufplan: Papierkorb-Arten `teil` und `figur`
+
+Der Papierkorb speichert die Art eines Eintrags als `set`, `teil` oder `figur`
+(Spalte `trash.type`, CHECK in der Datenbank), und die veröffentlichte App
+(android-v2026.11.30) vergleicht diese Werte (`TrashMappings.kt`). Englisch werden
+sie in drei Schritten; gespeicherte Zeilen bleiben in jedem Schritt gültig.
+
+1. **Jetzt (API-Version 2):** Der Vertrag kennt beide Schreibweisen
+   (`TrashKind` in `src/contract/inventory.ts`). Der Server antwortet mit `part`
+   und `minifig`, wenn der Client `X-App-Api` ab `ENGLISH_TRASH_KINDS_FROM` (3)
+   sendet, sonst mit den gespeicherten Werten (`kindForClient()` in
+   `src/inventory/trash.ts`, `GET /api/v2/trash` und das Wiederherstellen).
+   Die Oberfläche versteht beide (`ICON` in `public/js/trash.js`).
+   Geprüft: `test/trash-kinds-db.test.js`.
+2. **Nächste App-Fassung:** Die App liest beide Schreibweisen und sendet
+   `X-App-Api: 3` (`APP_API_VERSION` in `ApiVersion.kt`, `TRASH_KINDS` in
+   `TrashMappings.kt`). Ab da bekommt sie Englisch.
+3. **Wenn `API_MIN_APP` auf 3 steigt** (die Fassung aus Schritt 2 ist die älteste,
+   die noch arbeiten darf): `kindForClient()` antwortet immer englisch, auch dem
+   Browser; `teil` und `figur` fallen aus dem Vertrag. Eine Migration schreibt
+   dann `trash.type` um und ersetzt den CHECK; bis dahin übersetzt der Server
+   nur auf der Leitung. Weil Einträge nach 30 Tagen verfallen, betrifft sie nur
+   die Zeilen des letzten Monats.
+
 ## Deutsche Namen, die bleiben
 
 Der Code ist englisch (CLAUDE.md, „Sprache“). Deutsch bleiben nur Werte, die
@@ -240,6 +264,7 @@ bräche dort etwas:
 | `vorschauen_eingepasst`, `preis_job_stand` samt seinen Feldern (`lastRun`, `lastDuration` …) | `src/images/fitPreviews.ts`, `src/finances/priceRun.ts` | in `run_state` gespeichert; `GET /api/v2/admin/job-status` nennt die Felder auf der Leitung `snake_case` |
 | Sperrgründe `konto`, `abstand`, `botschutz` der Guthabenabfrage | `src/vouchers/balanceThrottle.ts`, `routes/api/vouchers.ts` | die veröffentlichte App vergleicht `reason` |
 | Signierter Text `BrickInventory-Schritt/1` | `src/devices/deviceChallenge.ts` | die App signiert genau diesen Text |
+| Papierkorb-Arten `teil`, `figur` | `trash.type`, `src/inventory/repository/trash.ts` | gespeichert, und die veröffentlichte App vergleicht sie; Ablaufplan oben |
 | `isWarning` in Importergebnissen | `src/jobQueue/importJob.ts` | in den Ergebnissen abgeschlossener Importe gespeichert |
 | `backup-recipients.txt`, `vars.ANDROID_SIGNIERWEG`, Artefakte `apk-unsigniert`, `signiert-<Tag>` | Betrieb, Release | vom Betreiber angelegt bzw. in `docs/ANDROID-RELEASE.md` beschrieben |
 

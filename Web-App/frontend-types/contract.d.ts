@@ -2138,7 +2138,7 @@ export type RegistrationStatusResponse = {
 };
 export type Restored = {
   success: true;
-  type: 'set' | 'teil' | 'figur';
+  type: 'set' | 'teil' | 'figur' | 'part' | 'minifig';
   number: string;
   user_id: number;
   [field: string]: unknown;
@@ -2568,7 +2568,7 @@ export type TrashEmptied = {
 };
 export type TrashEntry = {
   id: number;
-  type: 'set' | 'teil' | 'figur';
+  type: 'set' | 'teil' | 'figur' | 'part' | 'minifig';
   number: string;
   color_id: number | null;
   color_name: string;

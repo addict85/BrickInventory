@@ -24699,8 +24699,11 @@
             "enum": [
               "set",
               "teil",
-              "figur"
-            ]
+              "figur",
+              "part",
+              "minifig"
+            ],
+            "description": "teil and figur until API version 3; from X-App-Api 3 on part and minifig"
           },
           "number": {
             "type": "string"
@@ -26690,8 +26693,11 @@
             "enum": [
               "set",
               "teil",
-              "figur"
-            ]
+              "figur",
+              "part",
+              "minifig"
+            ],
+            "description": "teil and figur until API version 3; from X-App-Api 3 on part and minifig"
           },
           "number": {
             "type": "string"
