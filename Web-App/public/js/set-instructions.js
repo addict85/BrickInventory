@@ -63,11 +63,12 @@ export function renderInstructions(instr, sn, fetch) {
       <div class="text-small space-top-6" id="instr-upload-status" role="status"></div>
     </div>`;
 
+  // The title with the count is the section's summary (index.html, #m-sec-instr).
+  G('m-instr-count').textContent = instr.length ? `(${instr.length})` : '';
   setHtml(
     G('m-instr'),
     html`
     <div class="row flex-wrap items-center instr-head">
-      <h3 class="area-title no-margin">${tRaw('instr.section_title')} ${instr.length ? html`(${instr.length})` : ''}</h3>
       ${loggedInAccount?.isAdmin || !instr.some(i => !i.is_manual) ? html`<button data-click="redownloadInstr" data-arg="${sn}" class="btn bs btn-sm btn-mini">${tRaw('instr.reload')}</button>` : ''}
     </div>
     ${items.length ? items : html`<div class="text-medium" role="status">${emptyText(fetch)}</div>`}

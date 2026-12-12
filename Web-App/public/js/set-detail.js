@@ -24,6 +24,7 @@ import { showInstructions } from './set-instructions.js';
 import { accountName, quantityBlock, subtitle } from './set-quantity.js';
 import { background } from './error-capture.js';
 import { viewState } from './view-state.js';
+import { stored } from './storage.js';
 
 const setDetailState = viewState(() => ({
   // Moving happens only per acquisition (the acquisition dialog, row by row), never for a whole set:
@@ -85,15 +86,6 @@ function setDetailHtml(sn, acqs) {
     ${detailRow(t('detail.pieces_catalog'), set.pieces ? set.pieces.toLocaleString(locale()) : '—', PAIR)}
     ${detailRow(t('detail.minifigs_catalog'), orStroke(set.minifigs), { valueId: 'm-minifigs-val', pair: true })}
     ${detailRow(
-      t('detail.alert'),
-      alertBlock(sn, 'm', (openSet?.conditions || []).includes('N') || !(openSet?.conditions || []).length ? 'N' : 'U'),
-      {
-        class: 'alert-row dr-top',
-        pair: true,
-        valueClass: 'dv-row dv-end dv-wrap',
-      },
-    )}
-    ${detailRow(
       t('detail.storage'),
       html`${locationBlock('m-storage', set.storage, html`data-change="saveSetLocation" data-arg="${sn}"`)}<button type="button" class="close-view" data-click="viewFromDialog" data-arg="locations">${tRaw('detail.locations_manage')}</button>`,
       { valueClass: 'dv-row dv-end dv-wrap', pair: true },
@@ -103,7 +95,12 @@ function setDetailHtml(sn, acqs) {
       html`${ico('calendar')} ${addedFmt} <span class="text-small">(${tRaw('detail.created_hint')})</span>`,
       { class: 'dr-quiet', pair: true },
     )}</dl>`;
-  return { links: left, right: right };
+  const alert = html`<dl>${detailRow(
+    t('detail.alert'),
+    alertBlock(sn, 'm', (openSet?.conditions || []).includes('N') || !(openSet?.conditions || []).length ? 'N' : 'U'),
+    { class: 'alert-row dr-top', pair: true, valueClass: 'dv-row dv-end dv-wrap' },
+  )}</dl>`;
+  return { links: left, right: right, alert };
 }
 
 /** Load the price history in the background, without holding up the dialog.
@@ -164,7 +161,10 @@ export async function openModal(sn) {
   G('m-sparkline-content')?.replaceChildren();
   G('m-det-links')?.replaceChildren();
   G('m-instr').replaceChildren();
+  G('m-alert')?.replaceChildren();
+  G('m-instr-count').textContent = '';
   G('set-modal').dataset.number = sn;
+  applySections();
   G('set-modal').classList.add('open');
   const [d, ad, hm] = await Promise.all([
     api('GET', `/v2/sets/${sn}`),
@@ -196,6 +196,7 @@ export async function openModal(sn) {
   const content = setDetailHtml(sn, ad?.acquisitions || []);
   setHtml(G('m-det-links'), content ? content.links : '');
   setHtml(G('m-det'), content ? content.right : '');
+  setHtml(G('m-alert'), content ? content.alert : '');
 
   setQuantitiesField(set.quantity);
 
@@ -387,3 +388,23 @@ export function mQtyInc() {
 }
 
 registerActions({ mQtyDec, mQtyInc });
+
+// Which sections of the set dialog are open is a per-browser habit: whoever never reads the instructions
+// keeps them folded for every set.
+const SECTIONS_KEY = 'bim_set_sections_closed';
+const sections = () =>
+  /** @type {HTMLDetailsElement[]} */ ([...document.querySelectorAll('#set-modal details.m-section')]);
+function applySections() {
+  const closed = new Set((stored.get(SECTIONS_KEY) || '').split(',').filter(Boolean));
+  for (const d of sections()) d.open = !closed.has(d.dataset.section ?? '');
+}
+for (const d of sections())
+  d.addEventListener('toggle', () =>
+    stored.set(
+      SECTIONS_KEY,
+      sections()
+        .filter(x => !x.open)
+        .map(x => x.dataset.section)
+        .join(','),
+    ),
+  );

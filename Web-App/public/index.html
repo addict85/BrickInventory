@@ -1778,11 +1778,20 @@
       </div>
       <div id="m-det"></div>
     </div>
-    <div class="space-top-075" id="m-price-chart">
-      <h3 class="area-title space-bottom-4" data-i18n="detail.price_history">Preisverlauf</h3>
-      <div class="sparkline-wrap" id="m-sparkline-content"></div>
-    </div>
-    <div id="m-instr" class="il"></div>
+    <!-- Overview above; prices and instructions fold away so the dialog stays readable (js/set-detail.js
+         remembers which are open). -->
+    <details class="m-section" id="m-sec-prices" data-section="prices" open>
+      <summary class="m-section-title"><span data-i18n="detail.section_prices">Preise</span></summary>
+      <div id="m-alert"></div>
+      <div class="space-top-075" id="m-price-chart">
+        <h3 class="area-title space-bottom-4" data-i18n="detail.price_history">Preisverlauf</h3>
+        <div class="sparkline-wrap" id="m-sparkline-content"></div>
+      </div>
+    </details>
+    <details class="m-section" id="m-sec-instr" data-section="instructions" open>
+      <summary class="m-section-title"><span data-i18n="instr.section_title">Anleitungen</span> <span id="m-instr-count"></span></summary>
+      <div id="m-instr" class="il"></div>
+    </details>
     <!-- No purchase links here … -->
     <div class="mfooter spread flex-wrap gap-8">
       <!-- Deleting stands visible, as in the app: it goes to the trash with "Undo", so it needs no

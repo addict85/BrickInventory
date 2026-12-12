@@ -189,7 +189,18 @@ async function sendAlert(sn, direction, raw) {
   }
   // Only the flag, not the field — the reasoning is at showAlertMarker().
   showAlertMarker(remove ? undefined : (d.alert ?? undefined));
-  reportAtField(G(alertId('state')));
+  // Saving happens without a button, so the confirmation must say what was saved and be in view: on the
+  // phone the field may sit at the dialog's lower edge.
+  const state = G(alertId('state'));
+  reportAtField(
+    state,
+    remove
+      ? tRaw('detail.alert_removed')
+      : tRaw(direction === 'above' ? 'detail.alert_saved_above' : 'detail.alert_saved_below', {
+          price: fmtN(number, accountCurrency),
+        }),
+  );
+  state?.parentElement?.querySelector('.field-status')?.scrollIntoView?.({ block: 'nearest' });
 }
 
 /**
