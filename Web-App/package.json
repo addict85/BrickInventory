@@ -26,7 +26,8 @@
     "design:tokens": "node scripts/generate-design-tokens.js",
     "schema:snapshot": "node scripts/schema-snapshot.js",
     "schema:rows": "node scripts/row-types.js",
-    "contract": "node scripts/contract.js"
+    "contract": "node scripts/contract.js",
+    "icons": "node scripts/generate-app-icons.js"
   },
   "dependencies": {
     "@cantoo/pdf-lib": "^2.11.1",

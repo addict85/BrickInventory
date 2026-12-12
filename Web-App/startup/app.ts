@@ -312,6 +312,12 @@ function fallbacks(app: express.Express, profile: ProfileServices, k: AppConfig)
   // index.html with 200. Regardless of case; the routes before it pay attention to that.
   app.use((req, res, next) => (/^\/api(\/|$)/i.test(req.path) ? unknownApiPath(req, res) : next()));
 
+  // A file the static handler did not find is missing, not a page: index.html with 200 would be read as
+  // the manifest, an image or a script the browser asked for.
+  app.use((req, res, next) =>
+    /\.[a-z0-9]{1,12}$/i.test(req.path) ? res.status(404).type('text/plain').send('Not found') : next(),
+  );
+
   // '{*splat}' instead of '/*splat': Express 5 requires a name, and the
   // obvious form would not match the start page `/`.
   app.get('/{*splat}', async (req, res) => {
