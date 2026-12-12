@@ -31,6 +31,7 @@ import org.robolectric.RobolectricTestRunner
  * Counter-checks (seen red):
  *   AddressCard showing the error regardless of `touched` → red “no error while typing”
  *   CheckResult without the „Trotzdem speichern“ button → red “an unreachable address can be saved anyway”
+ *   `touched` starting at false for a stored address → red “a stored http address says at once why it no longer works”
  */
 @RunWith(RobolectricTestRunner::class)
 class SetupAddressTest {
@@ -43,10 +44,10 @@ class SetupAddressTest {
     private val asked = mutableListOf<String>()
     private val anyway = mutableListOf<String>()
 
-    private fun showSetup() = compose.setContent {
+    private fun showSetup(stored: String = "") = compose.setContent {
         BrickInventoryManagerTheme {
             SetupScreen(
-                currentUrl = "",
+                currentUrl = stored,
                 onSave = { asked += it },
                 addresses = NetworkAddressRules,
                 development = false,
@@ -71,6 +72,13 @@ class SetupAddressTest {
         compose.waitForIdle()
         assertEquals("after Done the field says what is wrong", true, exists(R.string.setup_url_extra))
         assertEquals("an unreadable address is not asked", emptyList<String>(), asked)
+    }
+
+    @Test
+    fun `a stored http address says at once why it no longer works`() {
+        showSetup(stored = "http://nas:3000")
+        compose.waitForIdle()
+        assertEquals(true, exists(R.string.setup_plaintext_declined))
     }
 
     @Test

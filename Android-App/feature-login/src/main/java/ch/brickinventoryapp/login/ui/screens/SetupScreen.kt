@@ -69,7 +69,8 @@ public fun SetupScreen(
 ) {
     var url          by rememberSaveable { mutableStateOf(currentUrl) }
     // The error only after leaving the field or the first „Weiter“: „https:“ is no error while typing.
-    var touched      by rememberSaveable { mutableStateOf(false) }
+    // A stored address is not being typed, so its error shows at once.
+    var touched      by rememberSaveable { mutableStateOf(currentUrl.isNotBlank()) }
     var showScanner  by rememberSaveable { mutableStateOf(false) }
     // Saveable: after a rotation the scan would otherwise silently be back at null.
     var scanInvalid by rememberSaveable { mutableStateOf(false) }
