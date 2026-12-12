@@ -55,7 +55,8 @@ class StockLockOnTheDeviceTest {
     // Room's own idle timeout lies far beyond the test: every close seen here is the lock's.
     private val db = InventoryDatabase.build(
         Room.databaseBuilder(context, InventoryDatabase::class.java, name)
-            .openHelperFactory(EncryptedInventoryFactory(context, store, lockWipe)),
+            // The emulator stays unlocked; the simulated lock must not be lifted by asking the keyguard.
+            .openHelperFactory(EncryptedInventoryFactory(context, store, lockWipe, deviceLocked = { true })),
         autoCloseMs = TimeUnit.MINUTES.toMillis(10),
     )
 

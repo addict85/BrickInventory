@@ -7,6 +7,7 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -54,7 +55,10 @@ class StockUnlockWithoutBroadcastTest {
     @Test
     fun `the device's own unlock opens the stock without the broadcast`() {
         write(1)
+        // Room refreshes its invalidation tracker behind the commit; locked during that read, the file stays open.
+        Thread.sleep(SETTLE_MS)
         helper.lock()
+        assertFalse("locked and idle, the stock is closed", helper.isOpen)
         val refused = runCatching { write(2) }.exceptionOrNull()
         assertTrue(
             "device still locked: the stock stays closed",
@@ -69,5 +73,6 @@ class StockUnlockWithoutBroadcastTest {
 
     private companion object {
         const val NAME = "stock-unlock-test.db"
+        const val SETTLE_MS = 300L
     }
 }

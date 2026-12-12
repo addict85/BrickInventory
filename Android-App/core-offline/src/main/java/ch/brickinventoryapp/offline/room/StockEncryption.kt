@@ -38,11 +38,13 @@ internal class EncryptedInventoryFactory(
     private val store: StoreKey,
     private val lockWipe: LockWipe,
     private val gate: StockGate = StockGate(),
+    private val deviceLocked: (() -> Boolean)? = null,
 ) : SupportSQLiteOpenHelper.Factory {
     override fun create(configuration: SupportSQLiteOpenHelper.Configuration): SupportSQLiteOpenHelper {
         val file = context.getDatabasePath(configuration.name ?: InventoryDatabase.NAME)
         val keyguard = context.getSystemService(KeyguardManager::class.java)
-        val helper = LaterOpened(configuration.name, { store.state }, gate, { keyguard?.isDeviceLocked != false }) {
+        val locked = deviceLocked ?: { keyguard?.isDeviceLocked != false }
+        val helper = LaterOpened(configuration.name, { store.state }, gate, locked) {
             System.loadLibrary("sqlcipher")
             val password = sqlcipherPassword(store.forTarget(PURPOSE))
             prepare(file, password, store.newCreated)
