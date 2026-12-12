@@ -11,7 +11,7 @@ und Workflow-Eigenschaften `.github/scripts/release-guard.js`.
 |---|---|
 | `web` | HTTP: Oberfläche (`public/`), API unter `/api/v2`, Bild-Proxy, `/metrics` |
 | `jobs` | Hintergrundarbeit aus der Tabelle `jobs`, Zeitpläne |
-| `both` | beides in einem Prozess (Entwicklung, kleine Installationen); der alte Wert `beides` gilt weiter |
+| `both` | beides in einem Prozess (Entwicklung, kleine Installationen); der alte Wert `beides` gilt weiter; im Betrieb warnt der Start ohne `ROLE_COMBINED_CONFIRMED=1` |
 
 Prozesse sprechen über PostgreSQL miteinander (Tabellen, `LISTEN/NOTIFY` über
 `db/pgNotify.ts`), nicht über Speicher; mehrere Web-Prozesse auf einer Datenbank

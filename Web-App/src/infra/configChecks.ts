@@ -104,6 +104,13 @@ export function startWarnings(raw: NodeJS.ProcessEnv = process.env): string[] {
       '[start] HSTS_MAX_AGE=0: browsers forget that the server speaks only HTTPS; an attacker on the network ' +
         'can redirect the first request to http. Meant only for dismantling HTTPS (README.md).',
     );
+  // Not a ban: `npm start` runs both roles by default, and a refused start would break those installs.
+  if (combinedRole(env) && env.ROLE_COMBINED_CONFIRMED?.trim() !== '1')
+    w.push(
+      '[start] ROLE=both: this process answers requests and also holds the jobs and system database roles, so ' +
+        'code run through a request reaches the rows of every account. compose.yaml runs web and jobs apart; ' +
+        'for a deliberate single process set ROLE_COMBINED_CONFIRMED=1 (README.md “Web- und Job-Prozess”).',
+    );
   if (dbWithoutTls(env))
     w.push(
       '[database] The database is on another machine, but the connection checks no certificate: ' +
@@ -111,6 +118,12 @@ export function startWarnings(raw: NodeJS.ProcessEnv = process.env): string[] {
         'in DATABASE_URL), README.md “Externe Datenbank”.',
     );
   return w;
+}
+
+/** Without ROLE the process takes both roles (config.ts); 'beides' is the old spelling. */
+function combinedRole(env: NodeJS.ProcessEnv): boolean {
+  const role = env.ROLE?.trim().toLowerCase() || 'both';
+  return role === 'both' || role === 'beides';
 }
 
 /** Plaintext only on the same machine: loopback, socket or a name without a dot.

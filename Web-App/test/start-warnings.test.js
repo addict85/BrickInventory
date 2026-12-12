@@ -16,6 +16,9 @@
  *   N  dbWithoutTls() always delivers false → red: “remote database …”
  *   O  (06.11.2026) in dbWithoutTls() the rule for names without a dot deleted →
  *      red: “remote database …” ({"PGHOST":"db-brickinventory"})
+ *   P  (12.12.2026) the ROLE=both branch removed in startWarnings() → red: “ROLE=both in production …”
+ *      (no warning line at the real start, none from startWarnings())
+ *   Q  (12.12.2026) the ROLE_COMBINED_CONFIRMED query removed → red: “ROLE=both … confirmed: silent”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -78,10 +81,10 @@ test('COOKIE_SECURE=0 in production: warning line at startup', { timeout: 50_000
 });
 
 test('HSTS_MAX_AGE=0 in production: exactly one warning', () => {
-  const w = startWarnings({ NODE_ENV: 'production', HSTS_MAX_AGE: '0' });
+  const w = startWarnings({ NODE_ENV: 'production', ROLE: 'web', HSTS_MAX_AGE: '0' });
   assert.equal(w.length, 1, JSON.stringify(w));
   assert.match(w[0], /HSTS_MAX_AGE=0/);
-  assert.deepEqual(startWarnings({ NODE_ENV: 'production', HSTS_MAX_AGE: '31536000' }), []);
+  assert.deepEqual(startWarnings({ NODE_ENV: 'production', ROLE: 'web', HSTS_MAX_AGE: '31536000' }), []);
 });
 
 test('remote database without verified TLS: warning', () => {
@@ -100,4 +103,25 @@ test('remote database without verified TLS: warning', () => {
     { DATABASE_URL: 'postgres://u:p@db-brickinventory:5432/x' },
   ])
     assert.deepEqual(tls(near), [], JSON.stringify(near));
+});
+
+test('ROLE=both in production: one loud warning at the real start, not a ban', { timeout: 50_000 }, async () => {
+  const db = { DATABASE_URL: 'postgres://u:eigenes@127.0.0.1:1/x', APP_BASE_URL: 'https://lego.example.org' };
+  // Without ROLE the process takes both roles: that is the npm start default.
+  const r = await start(db);
+  assert.equal((r.log.match(/⚠️ \[start\] ROLE=both/g) ?? []).length, 1, r.log.slice(-600));
+  assert.match(r.log, /Database initialisation failed/, 'only a warning, no ban');
+  const separate = await start({ ...db, ROLE: 'web' });
+  assert.doesNotMatch(separate.log, /ROLE=both/);
+});
+
+test('ROLE=both deliberately confirmed: silent; web and jobs alone: silent', () => {
+  const role = env => startWarnings({ NODE_ENV: 'production', ...env }).filter(x => x.includes('ROLE=both'));
+  assert.equal(role({}).length, 1);
+  assert.equal(role({ ROLE: 'both' }).length, 1);
+  assert.equal(role({ ROLE: 'beides' }).length, 1, 'the old spelling');
+  assert.deepEqual(role({ ROLE: 'both', ROLE_COMBINED_CONFIRMED: '1' }), []);
+  assert.deepEqual(role({ ROLE: 'web' }), []);
+  assert.deepEqual(role({ ROLE: 'jobs' }), []);
+  assert.deepEqual(startWarnings({ NODE_ENV: 'development' }), [], 'outside operation nothing');
 });
