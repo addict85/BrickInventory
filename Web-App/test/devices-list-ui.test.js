@@ -14,6 +14,9 @@
  *      (no rows under Konto & Einstellungen)
  *   E  withNetwork always true → red: “no network anywhere: no „Netz“ column”
  *   F  openDevices() without jumpTo('view', 'profile') → red: “the Android-App page links to the devices”
+ *   (measured 12.12.2026, each alone, bundle rebuilt)
+ *   G  boundBadge() always the unbound badge → red: “an app access says whether it is bound to its device”
+ *   H  boundBadge() left out of tokenRow() → red: the same test and “browsers and apps in one list …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -41,6 +44,7 @@ const TOKEN = {
   scope: 'app',
   ip_range: null,
   rotated_at: NOW,
+  request_bound: false,
 };
 
 const rows = d => [...d.querySelectorAll('#tokens-tbl tbody tr')];
@@ -62,7 +66,11 @@ test('browsers and apps in one list, another browser is signed out', async () =>
     await view(w, 'profile');
     assert.ok(await waitFor(() => rows(d).length === 3), 'browsers and apps in one list …');
     const text = rows(d).map(r => r.cells[0].textContent.replace(/\s+/g, ' ').trim());
-    assert.deepEqual(text, ['Firefox · Windows Browser Dieses Gerät', 'Safari · iPhone Browser', 'Pixel 8 App']);
+    assert.deepEqual(text, [
+      'Firefox · Windows Browser Dieses Gerät',
+      'Safari · iPhone Browser',
+      'Pixel 8 App Nicht gerätegebunden',
+    ]);
     assert.equal(rows(d)[0].querySelector('.btn.bd'), null, 'no sign-out button for this device');
     rows(d)[1].querySelector('[data-click="revokeSession"]').click();
     assert.ok(await waitFor(() => d.getElementById('confirm-modal').classList.contains('open')));
@@ -75,6 +83,33 @@ test('browsers and apps in one list, another browser is signed out', async () =>
     assert.equal(head[4], 'Zugriff');
     assert.equal(rows(d)[0].cells[4].textContent, 'alles');
     assert.equal(rows(d)[0].cells.length, head.length);
+  } finally {
+    w.close();
+  }
+});
+
+test('an app access says whether it is bound to its device', async () => {
+  const { w, d } = await openUi({
+    '/v2/settings/tokens': {
+      success: true,
+      tokens: [
+        { ...TOKEN, label: 'Pixel 9', token_id: 'b'.repeat(16), request_bound: true },
+        { ...TOKEN, label: 'Pixel 4' },
+      ],
+    },
+    '/v2/settings/sessions': { success: true, sessions: [browser('c', 'Firefox · Windows', true)] },
+  });
+  try {
+    await view(w, 'profile');
+    assert.ok(await waitFor(() => rows(d).length === 3));
+    const badge = (/** @type {string} */ label) =>
+      rows(d)
+        .find(r => r.cells[0].textContent.includes(label))
+        ?.querySelector('.device-name .rb[title]');
+    assert.equal(badge('Pixel 9')?.textContent, 'Gerätegebunden');
+    assert.equal(badge('Pixel 4')?.textContent, 'Nicht gerätegebunden');
+    assert.match(badge('Pixel 4')?.getAttribute('title') ?? '', /neu an/);
+    assert.equal(rows(d)[0].querySelector('.rb[title]'), null, 'a browser session carries no such badge');
   } finally {
     w.close();
   }

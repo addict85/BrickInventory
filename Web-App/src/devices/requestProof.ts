@@ -43,12 +43,22 @@ function proofMessage(r: Omit<SignedRequest, 'proof'>, p: Proof): string {
     : ['BrickInventory-Request/1', ...lines].join('\n');
 }
 
-/** `unbound`: the family has no request key (older apps), the request goes on unsigned. */
-export type ProofCheck = 'unbound' | 'valid' | 'missing' | 'invalid';
+/** `unbound`: the family has no request key (older apps), the request goes on unsigned. `key_missing`: it has
+ * none, but REQUEST_PROOF_REQUIRED_FROM demands one and the window to deposit it has passed. */
+export type ProofCheck = 'unbound' | 'key_missing' | 'valid' | 'missing' | 'invalid';
+
+/** A family still inside its deposit window may go unsigned: the app needs its token to deposit the key. Past it,
+ * a family that could have bound and did not is treated like a copied token once the operator's date applies. */
+function unboundAllowed(k: DevicesContext, f: Family): boolean {
+  const from = k.config.requestProofRequiredFrom;
+  const now = k.clock.now();
+  if (!from || now < from.getTime()) return true;
+  return now - Date.parse(f.since) < KEY_DEADLINE_S * 1000;
+}
 
 export async function checkRequestProof(k: DevicesContext, f: Family, r: SignedRequest): Promise<ProofCheck> {
   const stored = await k.requestKeys.requestKeyThe(f);
-  if (!stored) return 'unbound';
+  if (!stored) return unboundAllowed(k, f) ? 'unbound' : 'key_missing';
   if (r.proof === null) return 'missing';
   const p = r.proof;
   if (p === 'malformed' || Math.abs(k.clock.now() / 1000 - p.ts) > PROOF_WINDOW_S) return 'invalid';
@@ -87,6 +97,11 @@ export async function depositRequestKey(
   if (await kx.requestKeys.createRequestKey(f, key, KEY_DEADLINE_S)) return 'new';
   if ((await kx.requestKeys.requestKeyThe(f)) !== key) failDomain('forbidden', 'device_key_deadline');
   return 'same';
+}
+
+/** The families of the account that carry a request key, as `Family.since`; for the device list. */
+export async function boundFamilies(k: DevicesContext, uid: number): Promise<Set<string>> {
+  return new Set(await k.requestKeys.boundFamilies(uid));
 }
 
 export async function cleanupProofNonces(k: DevicesContext): Promise<number> {

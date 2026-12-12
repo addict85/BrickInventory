@@ -177,6 +177,7 @@ export type AppToken = {
   scope: string;
   ip_range: string | null;
   rotated_at: string;
+  request_bound?: boolean;
   [field: string]: unknown;
 };
 export type Backup = {

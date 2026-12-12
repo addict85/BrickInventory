@@ -102,6 +102,9 @@ export interface AppConfig {
   attestationRoots: string | null;
   /** Until then, device keys registered before the attestation apply (UPGRADE.md). */
   deviceKeyLegacyUntil: Date;
+  /** From this day an app token family without a request key is refused once its deposit window has passed
+   * (src/devices/requestProof.ts); null keeps unbound families working. */
+  requestProofRequiredFrom: Date | null;
   /** Google's revocation list may be at most this old; if older, the server accepts no key. */
   attestationRevocationDays: number;
   attestationPatchAtLeast: number | null;
@@ -178,6 +181,13 @@ const legacyKeyUntil = z
     d => d.getTime() <= LEGACY_CUTOFF.getTime(),
     `is after ${LEGACY_KEY_CUTOFF_DATE}; only an earlier date is allowed`,
   );
+
+/** Any day, past or future: the operator picks when released apps without request signing have to re-pair. */
+const isoDay = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'is not a date YYYY-MM-DD')
+  .transform(v => new Date(`${v}T00:00:00Z`))
+  .refine(d => !Number.isNaN(d.getTime()), 'is not a date YYYY-MM-DD');
 
 /** Safe enough to be inserted into a connection option. */
 function timeZoneValid(name: string): boolean {
@@ -277,6 +287,7 @@ export function loadConfig(raw: Environment = process.env): AppConfig {
     androidPackage: readVariable(env, 'PASSKEY_ANDROID_PACKAGE', packageName, 'ch.brickinventoryapp', f),
     attestationRoots,
     deviceKeyLegacyUntil: readVariable(env, 'DEVICE_KEY_OLD_UNTIL', legacyKeyUntil, LEGACY_CUTOFF, f),
+    requestProofRequiredFrom: readVariable(env, 'REQUEST_PROOF_REQUIRED_FROM', isoDay, null, f),
     attestationRevocationDays: int('ATTESTATION_REVOCATION_DAYS', 7, 1, 90),
     attestationPatchAtLeast: readVariable(env, 'ATTESTATION_PATCH_MINIMUM', patchMonth, null, f),
   };

@@ -462,6 +462,7 @@ fun testAppToken(
     scope: String = "",
     ipRange: String? = null,
     rotatedAt: String = "",
+    requestBound: Boolean = false,
 ): AppToken = AppToken(
     tokenId = tokenId,
     label = label,
@@ -475,6 +476,7 @@ fun testAppToken(
     scope = scope,
     ipRange = ipRange,
     rotatedAt = rotatedAt,
+    requestBound = requestBound,
 )
 
 fun testBackup(

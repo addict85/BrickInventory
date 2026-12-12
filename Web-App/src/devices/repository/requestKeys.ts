@@ -10,6 +10,14 @@ export async function requestKeyThe(db: DbInterface, f: Family): Promise<string 
   return z?.public_key ?? null;
 }
 
+/** The `since` of every family of the account with a request key, to the millisecond as Family carries it. */
+export async function boundFamilies(db: DbInterface, uid: number): Promise<string[]> {
+  const rows = await db.all<{ since: Date }>('SELECT token_family AS since FROM request_keys WHERE user_id = $1', [
+    uid,
+  ]);
+  return rows.map(r => new Date(r.since).toISOString());
+}
+
 /** Only for a living, young family and never over an existing key: a family stays bound to its first key.
  * Remnants of revoked families are dropped on the way.
  * @returns whether the row was written */

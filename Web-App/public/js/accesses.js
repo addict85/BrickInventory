@@ -228,10 +228,17 @@ function sessionRow(s, withNetwork) {
     </tr>`;
 }
 
+/** Whether a copied token alone would open this access; the text says it, the colour only repeats it.
+ * @param {boolean | undefined} bound */
+const boundBadge = bound =>
+  bound
+    ? html` <span class="rb ra" title="${tRaw('tokens.bound_hint')}">${tRaw('tokens.bound')}</span>`
+    : html` <span class="rb ru" title="${tRaw('tokens.unbound_hint')}">${tRaw('tokens.unbound')}</span>`;
+
 /** @param {import('../../frontend-types/contract').AppToken} tk @param {boolean} withNetwork */
 function tokenRow(tk, withNetwork) {
   return html`<tr>
-      <td class="device-name"><strong>${tk.label || '—'}</strong> <span class="rb ru">${tRaw('tokens.kind.app')}</span>${currentBadge(tk.current)}</td>
+      <td class="device-name"><strong>${tk.label || '—'}</strong> <span class="rb ru">${tRaw('tokens.kind.app')}</span>${boundBadge(tk.request_bound)}${currentBadge(tk.current)}</td>
       ${deviceSummary(tk.last_used)}
       <td class="device-detail">${tokenDate(tk.created_at)}</td>
       <td class="device-detail">${tokenDate(tk.last_used)}</td>

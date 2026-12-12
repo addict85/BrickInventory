@@ -440,6 +440,12 @@ window.I18N_DE = {
   'tokens.kind.browser': 'Browser',
   'tokens.kind.app': 'App',
   'tokens.fixed': 'fest',
+  'tokens.bound': 'Gerätegebunden',
+  'tokens.bound_hint':
+    'Jede Anfrage trägt die Signatur des Geräteschlüssels; ein kopierter Token allein öffnet nichts.',
+  'tokens.unbound': 'Nicht gerätegebunden',
+  'tokens.unbound_hint':
+    'Dieser Zugang arbeitet mit dem Token allein (ältere App oder Gerät ohne Key Attestation). Melde die App neu an, um ihn zu binden.',
   'tokens.never': 'nie',
   'tokens.revoke.title': 'Gerät abmelden?',
   'tokens.revoke.text': '«{name}» verliert den Zugang. Wer dieses Gerät benutzt, muss sich neu anmelden.',

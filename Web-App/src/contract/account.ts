@@ -16,6 +16,9 @@ export const AppToken = z.looseObject({
   scope: z.string(),
   ip_range: z.string().nullable(),
   rotated_at: time,
+  /** The family signs every request with its device key (X-Request-Proof); false: the token alone opens it.
+   * Optional only for clients of older servers, which do not send it; this one always does. */
+  request_bound: z.boolean().optional(),
 });
 
 export const ForgotPasswordResponse = z.looseObject({

@@ -15421,6 +15421,9 @@
           },
           "rotated_at": {
             "type": "string"
+          },
+          "request_bound": {
+            "type": "boolean"
           }
         },
         "required": [

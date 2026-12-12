@@ -412,7 +412,12 @@ betreibt, setzt beides ebenso.
     unsigniert weiter; ein mitgeschickter Beweis wird dort nicht geprüft. Nachholen lässt sich
     der Schlüssel nicht (zehn Minuten nach der Anmeldung): Wer ihn später hinterlegen dürfte,
     könnte es auch mit einem gestohlenen Token. Die neue App bindet darum bei jeder Anmeldung;
-    eine alte Familie endet spätestens mit ihrer festen Höchstdauer (`TOKEN_MAX_DAYS`).
+    eine alte Familie endet spätestens mit ihrer festen Höchstdauer (`TOKEN_MAX_DAYS`). Ab dem
+    Tag in `REQUEST_PROOF_REQUIRED_FROM` (Vorgabe leer) gilt auch das nicht mehr: Eine Familie
+    ohne Schlüssel, deren Zehn-Minuten-Fenster vorbei ist, bekommt bei jeder Anfrage und beim
+    Tausch 401 `request_proof_required` und muss neu anmelden — auch eine nach dem Tag angelegte,
+    die ihren Schlüssel nicht hinterlegt hat. Die Geräteliste zeigt je Zugang „Gerätegebunden“
+    oder „Nicht gerätegebunden“ (`request_bound`) — `request-proof-required-db`.
   - `request-proof-db`; in der App `RequestSigningTest`, `RequestKeyBindingTest`,
     `LogoutCleansEverythingTest`.
 - Passwörter vergleicht nur `passwortPasst` (`src/account/passwordHash.ts`):

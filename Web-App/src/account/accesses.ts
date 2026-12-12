@@ -9,8 +9,11 @@ import { withAccessEnd } from './accessEnd';
 import { increaseSessionVersion } from './sessionVersion';
 import type { AccountContext } from './context';
 
-export function accessesList(k: AccountContext, uid: number) {
-  return k.accounts.accessesOfAccount(uid);
+/** `request_bound`: the family signs every request with its device key; an unbound one works with the token
+ * alone, which the owner should see before REQUEST_PROOF_REQUIRED_FROM ends it. */
+export async function accessesList(k: AccountContext, uid: number) {
+  const [accesses, bound] = await Promise.all([k.accounts.accessesOfAccount(uid), k.devices.boundFamilies(uid)]);
+  return accesses.map(a => ({ ...a, request_bound: bound.has(new Date(a.created_at).toISOString()) }));
 }
 
 /** The list names a session by a digest of its stored hash: not even the stored value leaves the server. */

@@ -436,6 +436,11 @@ window.I18N_EN = {
   'tokens.kind.browser': 'Browser',
   'tokens.kind.app': 'App',
   'tokens.fixed': 'fixed',
+  'tokens.bound': 'Device-bound',
+  'tokens.bound_hint': 'Every request carries the signature of the device key; a copied token alone opens nothing.',
+  'tokens.unbound': 'Not device-bound',
+  'tokens.unbound_hint':
+    'This access works with the token alone (older app or a device without key attestation). Sign the app in again to bind it.',
   'tokens.never': 'never',
   'tokens.revoke.title': 'Sign out device?',
   'tokens.revoke.text': '“{name}” loses access. Whoever uses that device has to sign in again.',

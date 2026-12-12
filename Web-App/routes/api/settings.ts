@@ -106,6 +106,7 @@ async function getSettingsTokens(d: Deps, req: Request0<'GET /api/v2/settings/to
       scope: t.scope,
       ip_range: t.ip_range,
       rotated_at: t.rotated_at,
+      request_bound: t.request_bound,
       current: ownAccess(own, t.token),
     })),
   };

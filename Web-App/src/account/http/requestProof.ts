@@ -50,7 +50,7 @@ export async function proofRefusal(
     proof,
   });
   if (r === 'unbound') return null;
-  if (r === 'missing') return 'request_proof_required';
+  if (r === 'missing' || r === 'key_missing') return 'request_proof_required';
   if (r === 'invalid' || typeof proof !== 'object' || proof === null) return 'request_proof_invalid';
   req.expectedBodyDigest = Buffer.from(proof.body, 'base64url');
   return bodyProofHolds(req) === false ? 'request_proof_invalid' : null;
