@@ -40,7 +40,7 @@ import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.network.util.AppLog
 import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.state.ui.MessageInbox
+import ch.brickinventoryapp.state.ui.LinkInbox
 import ch.brickinventoryapp.state.ui.viewmodel.AppViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
@@ -93,8 +93,8 @@ class MainActivity : OnlyLauncherStart() {
     /** Optional, default off: after N minutes in the background continue only after the device lock. */
     @Inject lateinit var appLock: AppLock
 
-    /** The target of a tapped notification; stored only by the non-exported MessageEntryPoint. */
-    @Inject lateinit var messageInbox: MessageInbox
+    /** The target of a notification, app link or shortcut; stored only by the entry activities. */
+    @Inject lateinit var linkInbox: LinkInbox
 
     @Inject lateinit var priceAlarms: PriceAlertRepository
 
@@ -105,8 +105,8 @@ class MainActivity : OnlyLauncherStart() {
     @Inject lateinit var addressRules: AddressRules
 
     /**
-     * A tapped notification while the app is already running (singleTop). The
-     * target lies in the MessageInbox; OnlyLauncherStart has already removed extras and data
+     * A notification, link or shortcut while the app is already running (singleTop). The
+     * target lies in the LinkInbox; OnlyLauncherStart has already removed extras and data
      * of the intent, because any app can start this activity.
      */
     override fun onNewIntent(intent: Intent) {
@@ -115,9 +115,9 @@ class MainActivity : OnlyLauncherStart() {
         adoptMessageTarget()
     }
 
-    /** Carries the stored set into the state — the NavHost picks it up there. */
+    /** Carries the stored target into the state — the NavHost picks it up there. */
     private fun adoptMessageTarget() {
-        vm.setFromMessageRequest(messageInbox.pickUp())
+        vm.requestLink(linkInbox.pickUp())
     }
 
     /**
@@ -169,7 +169,7 @@ class MainActivity : OnlyLauncherStart() {
         installSplashScreen().setKeepOnScreenCondition { !vm.loginKnown.value }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        // The app was closed: the MessageEntryPoint stored the target before the start.
+        // The app was closed: an entry activity stored the target before the start.
         adoptMessageTarget()
         // Only after a fresh sign-in: the server accepts a key just then, and a new attempt
         // replaces the Keystore key a bound access already uses.

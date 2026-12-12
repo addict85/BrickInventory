@@ -19,6 +19,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.*
 import ch.brickinventoryapp.account.ui.accountGraph
+import ch.brickinventoryapp.app.link.navigateTo
 import ch.brickinventoryapp.app.nav.ActivityState
 import ch.brickinventoryapp.app.nav.AppTarget
 import ch.brickinventoryapp.app.nav.Tab
@@ -84,18 +85,15 @@ fun BrickInventoryRoute(
     val loginStart = remember(root) { startDest as? LoginTarget ?: LoginTarget.Setup }
     val bottomNavItems = tabTheBar()
 
-    // A tapped price alert notification opens its set — here, because the
-    // NavController only exists in this composition. Only signed in; otherwise
-    // the target stays and is redeemed after the sign-in.
-    val messageTarget by vm.messageTarget.collectAsStateWithLifecycle()
-    LaunchedEffect(messageTarget.setNumber, startDest) {
-        val sn = messageTarget.setNumber
-        if (sn != null && startDest == CollectionTarget.Gallery) {
-            navController.navigate(CollectionTarget.SetDetail(sn))
-            // Acknowledge immediately, otherwise the app jumps again on the next
-            // recomposition — the same rule as for manual
-            // adding after an unsuccessful scan.
-            vm.setFromMessageAcknowledge()
+    // A notification, app link or shortcut opens its target — here, because the NavController
+    // only exists in this composition. A target that needs a sign-in waits until there is one.
+    val linkTarget by vm.linkTarget.collectAsStateWithLifecycle()
+    LaunchedEffect(linkTarget, startDest) {
+        val link = linkTarget ?: return@LaunchedEffect
+        if (!link.needsSignIn || startDest == CollectionTarget.Gallery) {
+            navController.navigateTo(link)
+            // Acknowledge immediately, otherwise the app jumps again on the next recomposition.
+            vm.linkHandled()
         }
     }
 

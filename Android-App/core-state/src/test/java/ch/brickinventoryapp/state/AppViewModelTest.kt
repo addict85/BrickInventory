@@ -8,6 +8,7 @@ import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.session.Session
 import ch.brickinventoryapp.session.SessionRepository
 import ch.brickinventoryapp.state.testing.TestServices
+import ch.brickinventoryapp.state.ui.AppLink
 import ch.brickinventoryapp.state.ui.MandatorySteps
 import ch.brickinventoryapp.state.ui.OutboxNotifier
 import ch.brickinventoryapp.state.ui.ScaffoldNotices
@@ -34,8 +35,8 @@ import org.junit.Test
  * Counter-checks (one patch each, measured red):
  *   app-foreground-without-session   inForeground() without `if (!state.value.isLoggedIn) return`
  *                                  → red „abgemeldet laedt der Vordergrund nichts nach“
- *   app-message-target-unchecked    setFromMessageRequest() without setNumberFromMessage
- *                                  → red „eine angetippte Meldung oeffnet nur eine gueltige Setnummer“
+ *   app-message-target-unchecked    requestLink() without the set-number check
+ *                                  → red „a start from outside opens only a valid target …“
  *   app-message-not-acknowledged    clearSnackbar() doesn't call quittiere() → red „die Snackbar …“
  *   key-binding-on-every-start      keyBindings derived from `state.isLoggedIn` (the former
  *                                  MainActivity trigger) → red „only a fresh sign-in binds …“
@@ -113,16 +114,18 @@ class AppViewModelTest {
     }
 
     @Test
-    fun `a tapped notification opens only a valid set number until it is acknowledged`() {
-        vm.setFromMessageRequest("75192-1")
-        assertEquals("75192-1", vm.messageTarget.value.setNumber)
-        vm.setFromMessageAcknowledge()
-        assertNull(vm.messageTarget.value.setNumber)
+    fun `a start from outside opens only a valid target until it is handled`() {
+        vm.requestLink(AppLink.SetDetail("75192-1"))
+        assertEquals(AppLink.SetDetail("75192-1"), vm.linkTarget.value)
+        vm.linkHandled()
+        assertNull(vm.linkTarget.value)
         // The number becomes part of a route: whatever is not a set number opens nothing.
-        vm.setFromMessageRequest("../../konto")
-        assertNull(vm.messageTarget.value.setNumber)
-        vm.setFromMessageRequest(null)
-        assertNull(vm.messageTarget.value.setNumber)
+        vm.requestLink(AppLink.SetDetail("../../konto"))
+        assertNull(vm.linkTarget.value)
+        vm.requestLink(null)
+        assertNull(vm.linkTarget.value)
+        vm.requestLink(AppLink.Wanted)
+        assertEquals(AppLink.Wanted, vm.linkTarget.value)
     }
 
     @Test

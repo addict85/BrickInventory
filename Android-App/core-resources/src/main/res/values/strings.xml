@@ -1563,4 +1563,7 @@
     <string name="crash_report_delete">Delete</string>
     <string name="crash_report_delete_title">Delete crash reports?</string>
     <string name="crash_report_delete_text">The kept crash reports are removed from this device.</string>
+    <!-- Launcher shortcuts (app/res/xml/shortcuts.xml); short labels, the launcher cuts after about 10 characters. -->
+    <string name="shortcut_scan">Scan</string>
+    <string name="shortcut_add">Add set</string>
 </resources>

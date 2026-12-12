@@ -44,6 +44,8 @@ android {
         applicationId = "ch.brickinventoryapp"
         // versionCode/versionName from Git, signature and BrickInventory.apk: build-logic, AppRelease.kt.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // shortcuts.xml cannot read the manifest placeholder; its intents need the package of this build.
+        resValue("string", "application_id", "ch.brickinventoryapp")
     }
 
     // Device tests on an emulator that Gradle creates itself (android.yml, job
@@ -60,6 +62,7 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            resValue("string", "application_id", "ch.brickinventoryapp.debug")
         }
         release {
             isMinifyEnabled = true
@@ -106,6 +109,8 @@ android {
     buildFeatures {
         // BuildConfig is needed for BuildConfig.DEBUG (logging only in the debug build)
         buildConfig = true
+        // Only for application_id (shortcuts.xml).
+        resValues = true
     }
 }
 

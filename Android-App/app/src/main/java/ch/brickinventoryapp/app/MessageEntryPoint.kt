@@ -4,8 +4,10 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import ch.brickinventoryapp.app.link.appStart
 import ch.brickinventoryapp.dataapi.alarm.PRICE_ALERT_SET_EXTRA
-import ch.brickinventoryapp.state.ui.MessageInbox
+import ch.brickinventoryapp.state.ui.AppLink
+import ch.brickinventoryapp.state.ui.LinkInbox
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -16,7 +18,7 @@ import javax.inject.Inject
  */
 @AndroidEntryPoint
 class MessageEntryPoint : ComponentActivity() {
-    @Inject lateinit var inbox: MessageInbox
+    @Inject lateinit var inbox: LinkInbox
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -25,14 +27,8 @@ class MessageEntryPoint : ComponentActivity() {
     }
 }
 
-/**
- * Store and build the app's start. NEW_TASK with CLEAR_TOP|SINGLE_TOP: the
- * entry has no task affinity, the running app thus gets onNewIntent()
- * in its own task instead of a second instance.
- */
-internal fun forwardMessage(ctx: Context, arrival: Intent?, inbox: MessageInbox): Intent {
-    inbox.put(arrival?.getStringExtra(PRICE_ALERT_SET_EXTRA))
-    return Intent(ctx, MainActivity::class.java).addFlags(
-        Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-    )
+/** Store the notification's set and build the app's start (see [appStart]). */
+internal fun forwardMessage(ctx: Context, arrival: Intent?, inbox: LinkInbox): Intent {
+    inbox.put(AppLink.setDetail(arrival?.getStringExtra(PRICE_ALERT_SET_EXTRA)))
+    return appStart(ctx)
 }

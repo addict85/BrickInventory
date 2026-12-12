@@ -1545,4 +1545,7 @@
     <string name="crash_report_delete">Löschen</string>
     <string name="crash_report_delete_title">Absturzberichte löschen?</string>
     <string name="crash_report_delete_text">Die gespeicherten Absturzberichte werden von diesem Gerät entfernt.</string>
+    <!-- Launcher shortcuts (app/res/xml/shortcuts.xml); short labels, the launcher cuts after about 10 characters. -->
+    <string name="shortcut_scan">Scannen</string>
+    <string name="shortcut_add">Hinzufügen</string>
 </resources>
