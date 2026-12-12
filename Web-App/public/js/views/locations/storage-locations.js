@@ -103,11 +103,11 @@ async function createLocation() {
 }
 
 /**
- * Enter in the input field creates it — the same gesture as everywhere else in the tree.
- * @param {string} _id
+ * Enter in the input field creates it — the same gesture as everywhere else in the tree. The field
+ * carries no data-arg, so the dispatcher passes the event first.
  * @param {KeyboardEvent} ev
  */
-function locationKeydown(_id, ev) {
+function locationKeydown(ev) {
   if (ev?.key === 'Enter') {
     ev.preventDefault();
     createLocation();
