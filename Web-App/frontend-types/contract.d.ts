@@ -693,7 +693,21 @@ export type ErrorCode =
   | 'password_reset_done'
   | 'ca_https_only'
   | 'ca_not_configured'
-  | 'alerts_currency_moved';
+  | 'alerts_currency_moved'
+  | 'share_mail_not_ready'
+  | 'share_mail_failed'
+  | 'share_views_required'
+  | 'share_email_invalid'
+  | 'share_name_required'
+  | 'share_days_invalid'
+  | 'too_many_shares'
+  | 'share_not_found'
+  | 'share_revoked'
+  | 'share_expired'
+  | 'share_link_invalid'
+  | 'share_code_invalid'
+  | 'share_session_invalid'
+  | 'share_view_not_allowed';
 export type FigsValuationResponse = {
   converted_purchase_prices: number;
   success: boolean;
@@ -871,6 +885,120 @@ export type GET_api_v2_parts = {
     [field: string]: unknown;
   }>;
   degraded?: string[];
+  [field: string]: unknown;
+};
+export type GuestClient = 'web' | 'app';
+export type GuestFinancesResponse = {
+  success: true;
+  currency: string;
+  as_of: string;
+  market_value: number;
+  cost_basis: number | null;
+  pnl_amount: number | null;
+  pnl_percent: number | null;
+  history: {
+    date: string;
+    value: number;
+    [field: string]: unknown;
+  }[];
+  total: number;
+  page: number;
+  page_size: number;
+  sets: GuestValuedSet[];
+  [field: string]: unknown;
+};
+export type GuestMinifig = {
+  fig_number: string;
+  fig_name: string | null;
+  quantity: number;
+  condition: string | null;
+  image: string | null;
+  [field: string]: unknown;
+};
+export type GuestMinifigsResponse = {
+  success: true;
+  total: number;
+  figs: GuestMinifig[];
+  [field: string]: unknown;
+};
+export type GuestPart = {
+  part_number: string;
+  part_name: string | null;
+  color_id: number;
+  color_name: string | null;
+  color_hex: string | null;
+  quantity: number;
+  image: string | null;
+  [field: string]: unknown;
+};
+export type GuestPartsResponse = {
+  success: true;
+  total: number;
+  page: number;
+  page_size: number;
+  parts: GuestPart[];
+  [field: string]: unknown;
+};
+export type GuestSet = {
+  set_number: string;
+  name: string | null;
+  year: number | null;
+  theme: string | null;
+  pieces: number | null;
+  minifigs: number | null;
+  quantity: number;
+  condition: string | null;
+  image: string | null;
+  [field: string]: unknown;
+};
+export type GuestSetsResponse = {
+  success: true;
+  total: number;
+  sets: GuestSet[];
+  [field: string]: unknown;
+};
+export type GuestShare = {
+  owner_name: string;
+  views: ShareView[];
+  show_purchase_prices: boolean;
+  expires_at: string;
+  [field: string]: unknown;
+};
+export type GuestShareResponse = {
+  success: true;
+  share: GuestShare;
+  [field: string]: unknown;
+};
+export type GuestValuedSet = {
+  set_number: string;
+  name: string | null;
+  year: number | null;
+  quantity: number;
+  condition: string;
+  market_price: number | null;
+  value_total: number | null;
+  purchase_price: number | null;
+  purchase_total: number | null;
+  image: string | null;
+  [field: string]: unknown;
+};
+export type GuestWanted = {
+  set_number: string;
+  name: string | null;
+  year: number | null;
+  pieces: number | null;
+  condition: string;
+  market_price: number | null;
+  image: string | null;
+  [field: string]: unknown;
+};
+export type GuestWantedResponse = {
+  success: true;
+  total: number;
+  page: number;
+  page_size: number;
+  currency: string;
+  items: GuestWanted[];
   [field: string]: unknown;
 };
 export type Health = {
@@ -1374,6 +1502,15 @@ export type MoveSetResponse = {
   to_user_id: number;
   [field: string]: unknown;
 };
+export type NewShare = {
+  email: string;
+  invitee_name: string;
+  owner_name?: string | null;
+  views: ShareView[];
+  show_purchase_prices?: boolean;
+  valid_days?: number;
+  language?: 'de' | 'en';
+};
 export type OthersEnded = {
   success: true;
   deleted: number;
@@ -1781,6 +1918,10 @@ export type POST_api_v2_minifigs_import_csv = {
 };
 export type POST_api_v2_sets_import_csv_cancel = {
   success: boolean;
+  [field: string]: unknown;
+};
+export type POST_api_v2_share_logout = {
+  success: true;
   [field: string]: unknown;
 };
 export type PriceAlert = {
@@ -2227,6 +2368,53 @@ export type SetupState = {
   degraded?: string[];
   [field: string]: unknown;
 };
+export type Share = {
+  id: number;
+  email: string;
+  invitee_name: string;
+  owner_name: string;
+  views: ShareView[];
+  show_purchase_prices: boolean;
+  language: string;
+  created_at: string;
+  expires_at: string;
+  revoked_at: string | null;
+  last_opened_at: string | null;
+  status: ShareStatus;
+  devices: number;
+  recent: ShareAccess[];
+  [field: string]: unknown;
+};
+export type ShareAccess = {
+  occurred_at: string;
+  event: 'code_sent' | 'confirmed' | 'opened';
+  client: GuestClient;
+  [field: string]: unknown;
+};
+export type ShareCodeSent = {
+  success: true;
+  sent: true;
+  [field: string]: unknown;
+};
+export type ShareConfirmed = {
+  success: true;
+  share: GuestShare;
+  guest_token?: string;
+  [field: string]: unknown;
+};
+export type ShareResponse = {
+  success: true;
+  share: Share;
+  [field: string]: unknown;
+};
+export type SharesResponse = {
+  success: true;
+  mail_ready: boolean;
+  shares: Share[];
+  [field: string]: unknown;
+};
+export type ShareStatus = 'active' | 'expired' | 'revoked';
+export type ShareView = 'sets' | 'parts' | 'minifigs' | 'wanted' | 'finances';
 export type SmtpProbe = {
   mode: string | null;
   success: boolean;
@@ -2846,6 +3034,20 @@ export type Route =
   | { m: 'GET'; p: '/v2/settings/user/default-condition'; a: DefaultConditionResponse }
   | { m: 'POST'; p: '/v2/settings/user/theme'; a: AppThemeResponse }
   | { m: 'GET'; p: '/v2/setup/state'; a: SetupState }
+  | { m: 'POST'; p: '/v2/share/confirm'; a: ShareConfirmed }
+  | { m: 'GET'; p: '/v2/share/finances'; a: GuestFinancesResponse }
+  | { m: 'GET'; p: '/v2/share/info'; a: GuestShareResponse }
+  | { m: 'POST'; p: '/v2/share/logout'; a: POST_api_v2_share_logout }
+  | { m: 'GET'; p: '/v2/share/minifigs'; a: GuestMinifigsResponse }
+  | { m: 'POST'; p: '/v2/share/open'; a: ShareCodeSent }
+  | { m: 'GET'; p: '/v2/share/parts'; a: GuestPartsResponse }
+  | { m: 'GET'; p: '/v2/share/sets'; a: GuestSetsResponse }
+  | { m: 'GET'; p: '/v2/share/wanted'; a: GuestWantedResponse }
+  | { m: 'GET'; p: '/v2/shares'; a: SharesResponse }
+  | { m: 'POST'; p: '/v2/shares'; a: ShareResponse }
+  | { m: 'POST'; p: `/v2/shares/${string}/extend`; a: ShareResponse }
+  | { m: 'POST'; p: `/v2/shares/${string}/resend`; a: ShareResponse }
+  | { m: 'POST'; p: `/v2/shares/${string}/revoke`; a: ShareResponse }
   | { m: 'GET'; p: '/v2/startup-status'; a: StartupStatus }
   | { m: 'GET'; p: '/v2/stats'; a: StatsResponse }
   | { m: 'GET'; p: '/v2/storage'; a: StoragesResponse }

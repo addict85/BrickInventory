@@ -262,4 +262,19 @@ export const EN: Record<keyof typeof DE, string> = {
   ca_not_configured: 'No internal CA set up (CA_CERTIFICATE).',
   alerts_currency_moved:
     '{count} alert(s) were in a currency other than {currency}. The thresholds were taken over unchanged and now apply in {currency} — please check the numbers.',
+  share_mail_not_ready:
+    'Shares need email delivery: the code for the first open is mailed to the invited person. First enter the mail server under “Email” (and set APP_BASE_URL).',
+  share_mail_failed: 'The invitation could not be sent; the share was not created.',
+  share_views_required: 'Please choose at least one area to share.',
+  share_email_invalid: 'Please enter a valid email address.',
+  share_name_required: 'Please enter a name (80 characters at most).',
+  share_days_invalid: 'The validity must be between 1 and 365 days.',
+  too_many_shares: 'At most {n} active shares per account.',
+  share_not_found: 'This share does not exist.',
+  share_revoked: 'This share has been revoked.',
+  share_expired: 'This share has expired.',
+  share_link_invalid: 'This link is invalid. Please open the full link from the invitation.',
+  share_code_invalid: 'The code is wrong or has expired. Request a new one if needed.',
+  share_session_invalid: 'Please open the link from the invitation again.',
+  share_view_not_allowed: 'This area is not shared.',
 };

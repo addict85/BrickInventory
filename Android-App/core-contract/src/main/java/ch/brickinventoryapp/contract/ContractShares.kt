@@ -1,0 +1,213 @@
+// Generated from Web-App/docs/openapi-v2.json by Web-App/scripts/contract-kotlin-dtos.js.
+// Do not edit by hand: npm run contract (in the Web-App folder).
+@file:Suppress("ConstructorParameterNaming", "MatchingDeclarationName", "LongParameterList")
+
+package ch.brickinventoryapp.contract
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+public enum class GuestClient {
+    @SerialName("web") WEB,
+    @SerialName("app") APP,
+}
+
+@Serializable
+public data class GuestFinancesResponse(
+    @SerialName("success") val success: Boolean,
+    @SerialName("currency") val currency: String,
+    @SerialName("as_of") val asOf: String,
+    @SerialName("market_value") val marketValue: Double,
+    @SerialName("cost_basis") val costBasis: Double?,
+    @SerialName("pnl_amount") val pnlAmount: Double?,
+    @SerialName("pnl_percent") val pnlPercent: Double?,
+    @SerialName("history") val history: List<GuestFinancesResponseHistoryEntry>,
+    @SerialName("total") val total: Int,
+    @SerialName("page") val page: Int,
+    @SerialName("page_size") val pageSize: Int,
+    @SerialName("sets") val sets: List<GuestValuedSet>,
+)
+
+@Serializable
+public data class GuestFinancesResponseHistoryEntry(
+    @SerialName("date") val date: String,
+    @SerialName("value") val value: Double,
+)
+
+@Serializable
+public data class GuestMinifig(
+    @SerialName("fig_number") val figNumber: String,
+    @SerialName("fig_name") val figName: String?,
+    @SerialName("quantity") val quantity: Int,
+    @SerialName("condition") val condition: String?,
+    @SerialName("image") val image: String?,
+)
+
+@Serializable
+public data class GuestMinifigsResponse(
+    @SerialName("success") val success: Boolean,
+    @SerialName("total") val total: Int,
+    @SerialName("figs") val figs: List<GuestMinifig>,
+)
+
+@Serializable
+public data class GuestPart(
+    @SerialName("part_number") val partNumber: String,
+    @SerialName("part_name") val partName: String?,
+    @SerialName("color_id") val colorId: Int,
+    @SerialName("color_name") val colorName: String?,
+    @SerialName("color_hex") val colorHex: String?,
+    @SerialName("quantity") val quantity: Int,
+    @SerialName("image") val image: String?,
+)
+
+@Serializable
+public data class GuestPartsResponse(
+    @SerialName("success") val success: Boolean,
+    @SerialName("total") val total: Int,
+    @SerialName("page") val page: Int,
+    @SerialName("page_size") val pageSize: Int,
+    @SerialName("parts") val parts: List<GuestPart>,
+)
+
+@Serializable
+public data class GuestSet(
+    @SerialName("set_number") val setNumber: String,
+    @SerialName("name") val name: String?,
+    @SerialName("year") val year: Int?,
+    @SerialName("theme") val theme: String?,
+    @SerialName("pieces") val pieces: Int?,
+    @SerialName("minifigs") val minifigs: Int?,
+    @SerialName("quantity") val quantity: Int,
+    @SerialName("condition") val condition: String?,
+    @SerialName("image") val image: String?,
+)
+
+@Serializable
+public data class GuestSetsResponse(
+    @SerialName("success") val success: Boolean,
+    @SerialName("total") val total: Int,
+    @SerialName("sets") val sets: List<GuestSet>,
+)
+
+@Serializable
+public data class GuestShare(
+    @SerialName("owner_name") val ownerName: String,
+    @SerialName("views") val views: List<ShareView>,
+    @SerialName("show_purchase_prices") val showPurchasePrices: Boolean,
+    @SerialName("expires_at") val expiresAt: String,
+)
+
+@Serializable
+public data class GuestShareResponse(
+    @SerialName("success") val success: Boolean,
+    @SerialName("share") val share: GuestShare,
+)
+
+@Serializable
+public data class GuestValuedSet(
+    @SerialName("set_number") val setNumber: String,
+    @SerialName("name") val name: String?,
+    @SerialName("year") val year: Int?,
+    @SerialName("quantity") val quantity: Int,
+    @SerialName("condition") val condition: String,
+    @SerialName("market_price") val marketPrice: Double?,
+    @SerialName("value_total") val valueTotal: Double?,
+    @SerialName("purchase_price") val purchasePrice: Double?,
+    @SerialName("purchase_total") val purchaseTotal: Double?,
+    @SerialName("image") val image: String?,
+)
+
+@Serializable
+public data class GuestWanted(
+    @SerialName("set_number") val setNumber: String,
+    @SerialName("name") val name: String?,
+    @SerialName("year") val year: Int?,
+    @SerialName("pieces") val pieces: Int?,
+    @SerialName("condition") val condition: String,
+    @SerialName("market_price") val marketPrice: Double?,
+    @SerialName("image") val image: String?,
+)
+
+@Serializable
+public data class GuestWantedResponse(
+    @SerialName("success") val success: Boolean,
+    @SerialName("total") val total: Int,
+    @SerialName("page") val page: Int,
+    @SerialName("page_size") val pageSize: Int,
+    @SerialName("currency") val currency: String,
+    @SerialName("items") val items: List<GuestWanted>,
+)
+
+@Serializable
+public data class POSTApiV2ShareLogout(
+    @SerialName("success") val success: Boolean,
+)
+
+@Serializable
+public data class Share(
+    @SerialName("id") val id: Int,
+    @SerialName("email") val email: String,
+    @SerialName("invitee_name") val inviteeName: String,
+    @SerialName("owner_name") val ownerName: String,
+    @SerialName("views") val views: List<ShareView>,
+    @SerialName("show_purchase_prices") val showPurchasePrices: Boolean,
+    @SerialName("language") val language: String,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("expires_at") val expiresAt: String,
+    @SerialName("revoked_at") val revokedAt: String?,
+    @SerialName("last_opened_at") val lastOpenedAt: String?,
+    @SerialName("status") val status: ShareStatus,
+    @SerialName("devices") val devices: Int,
+    @SerialName("recent") val recent: List<ShareAccess>,
+)
+
+@Serializable
+public data class ShareAccess(
+    @SerialName("occurred_at") val occurredAt: String,
+    @SerialName("event") val event: String,
+    @SerialName("client") val client: GuestClient,
+)
+
+@Serializable
+public data class ShareCodeSent(
+    @SerialName("success") val success: Boolean,
+    @SerialName("sent") val sent: Boolean,
+)
+
+@Serializable
+public data class ShareConfirmed(
+    @SerialName("success") val success: Boolean,
+    @SerialName("share") val share: GuestShare,
+    @SerialName("guest_token") val guestToken: String = "",
+)
+
+@Serializable
+public data class ShareResponse(
+    @SerialName("success") val success: Boolean,
+    @SerialName("share") val share: Share,
+)
+
+@Serializable
+public enum class ShareStatus {
+    @SerialName("active") ACTIVE,
+    @SerialName("expired") EXPIRED,
+    @SerialName("revoked") REVOKED,
+}
+
+@Serializable
+public enum class ShareView {
+    @SerialName("sets") SETS,
+    @SerialName("parts") PARTS,
+    @SerialName("minifigs") MINIFIGS,
+    @SerialName("wanted") WANTED,
+    @SerialName("finances") FINANCES,
+}
+
+@Serializable
+public data class SharesResponse(
+    @SerialName("success") val success: Boolean,
+    @SerialName("mail_ready") val mailReady: Boolean,
+    @SerialName("shares") val shares: List<Share>,
+)

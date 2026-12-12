@@ -104,6 +104,7 @@ const CONTRACT_FILE = {
   sets: 'sets',
   parts: 'parts',
   management: 'management',
+  shares: 'shares',
 };
 
 /** The contract file of a schema: where its object is exported, otherwise the scope of the route that names it. */
@@ -181,6 +182,9 @@ test('response fields are required where the server always delivers them: option
     parts: { free: 9, nullable: 20 },
     // +1 nullable: JobsResponse.db is typed now, its csv_cache.last_sync is null before the first sync.
     management: { free: 41, nullable: 52 },
+    // The guest's projections: catalog names, years and prices are null where unknown, purchase
+    // prices where the owner hides them; free only guest_token, sent to the app alone.
+    shares: { free: 1, nullable: 31 },
   };
   const per = responseFields(openapi());
   const sum = Object.values(per).reduce((a, z) => a + z.fields, 0);
