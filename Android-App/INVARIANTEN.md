@@ -86,7 +86,7 @@ Dateien: `auth/KeyBinding.kt`, `data/account/StepBindingImpl.kt`,
 liefe am Wächter vorbei (Token, Klartext-Verbot, 401). Abweichende Zeiten über `newBuilder()`
 des injizierten Clients. core-data baut zwei Grundlagen: Server (mit Wächter) und Entwertung (ohne
 Wächter, mit dem Token des Auftrags).
-Dateien: `finances/ui/pdf/InstructionLoader.kt`, `data/di/ServerClient.kt` · Test: `InstructionDownloadTest`
+Dateien: `finances/ui/pdf/InstructionLoader.kt`, `data/client/ServerClient.kt` · Test: `InstructionDownloadTest`
 
 **Outcome hat zwei Varianten.** Kein `else` in einem `when` über `Outcome`: Eine neue
 Variante soll den Bau dort brechen, wo sie behandelt werden muss.

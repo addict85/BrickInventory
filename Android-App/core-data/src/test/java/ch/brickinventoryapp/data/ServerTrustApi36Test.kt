@@ -4,9 +4,9 @@ import android.app.Application
 import android.os.Build
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.data.client.NetworkStores
+import ch.brickinventoryapp.data.client.buildInterceptorClient
 import ch.brickinventoryapp.data.device.DevicesStore
-import ch.brickinventoryapp.data.di.NetworkStores
-import ch.brickinventoryapp.data.di.buildInterceptorClient
 import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.data.util.AppCompatLanguage

@@ -13,12 +13,18 @@ import io.gitlab.arturbosch.detekt.api.config
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtClass
+import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
+import org.jetbrains.kotlin.psi.KtExpression
+import org.jetbrains.kotlin.psi.KtIfExpression
 import org.jetbrains.kotlin.psi.KtLambdaExpression
+import org.jetbrains.kotlin.psi.KtLoopExpression
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtParameter
 import org.jetbrains.kotlin.psi.KtProperty
+import org.jetbrains.kotlin.psi.KtTryExpression
 import org.jetbrains.kotlin.psi.KtTypeAlias
+import org.jetbrains.kotlin.psi.KtWhenExpression
 import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
 import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
 
@@ -28,7 +34,7 @@ public class BrickInventoryRules : RuleSetProvider {
 
     override fun instance(config: Config): RuleSet =
         RuleSet(ruleSetId, listOf(StateWidth(config), MoneyAsDouble(config), RepositoryArea(config),
-            LoadInComposable(config), ServiceLocal(config), RunCatchingSuspend(config)))
+            LoadInComposable(config), ServiceLocal(config), RunCatchingSuspend(config), LogicInModule(config)))
 }
 
 /**
@@ -225,5 +231,34 @@ public class RunCatchingSuspend(config: Config = Config.empty) : Rule(config) {
     private companion object {
         val BUILDERS = setOf("launch", "async", "withContext", "runBlocking", "runTest", "coroutineScope", "supervisorScope",
             "withTimeout", "withTimeoutOrNull", "flow", "channelFlow", "callbackFlow", "LaunchedEffect", "produceState")
+    }
+}
+
+/**
+ * A Hilt module is read as a list of what the graph holds; a branch, loop or coroutine there runs only when
+ * Hilt builds the graph, which no unit test does. Such logic goes into a class or function beside it
+ * (data/cache/PreviewCacheInterceptor, data/client/ServerClient) where a test can call it.
+ */
+public class LogicInModule(config: Config = Config.empty) : Rule(config) {
+    override val issue: Issue = Issue(javaClass.simpleName, Severity.Maintainability,
+        "A @Module only provides and binds; logic belongs in a class a test can build.", Debt.TWENTY_MINS)
+
+    override fun visitClassOrObject(classOrObject: KtClassOrObject) {
+        super.visitClassOrObject(classOrObject)
+        if (classOrObject.annotationEntries.none { it.shortName?.asString() == "Module" }) return
+        val body = classOrObject.body ?: return
+        val branches = body.collectDescendantsOfType<KtExpression> {
+            it is KtIfExpression || it is KtWhenExpression || it is KtTryExpression || it is KtLoopExpression
+        }
+        val coroutines = body.collectDescendantsOfType<KtCallExpression> { it.calleeExpression?.text in COROUTINES }
+        for (found in branches + coroutines) {
+            val what = (found as? KtCallExpression)?.calleeExpression?.text ?: found.firstChild.text
+            report(CodeSmell(issue, Entity.from(found),
+                "$what in the module ${classOrObject.name}: move it into a class or function a test can call."))
+        }
+    }
+
+    private companion object {
+        val COROUTINES = setOf("launch", "async", "runBlocking")
     }
 }

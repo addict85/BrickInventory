@@ -204,7 +204,7 @@ class TrustEncryptedTest {
 
     /**
      * The server clients rebuild their TLS context on the signal and clear the
-     * connection pool (di/ServerClient); without it the sign-in would run via an already
+     * connection pool (client/ServerClient); without it the sign-in would run via an already
      * open connection, and the fingerprint from the code would never be checked.
      */
     @Test

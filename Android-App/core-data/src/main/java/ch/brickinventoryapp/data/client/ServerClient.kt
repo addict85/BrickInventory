@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.data.di
+package ch.brickinventoryapp.data.client
 
 import ch.brickinventoryapp.core.data.BuildConfig
 import ch.brickinventoryapp.data.device.NetworkTrust

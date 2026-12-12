@@ -1,7 +1,14 @@
 package ch.brickinventoryapp.data.di
 
+import ch.brickinventoryapp.data.cache.OfflineCacheFallback
+import ch.brickinventoryapp.data.cache.PreviewCacheInterceptor
 import ch.brickinventoryapp.data.cache.PreviewMemory
-import ch.brickinventoryapp.data.cache.WarmUp
+import ch.brickinventoryapp.data.client.NetworkStores
+import ch.brickinventoryapp.data.client.buildInterceptorClient
+import ch.brickinventoryapp.data.client.buildRedemptionBase
+import ch.brickinventoryapp.data.client.followsTheServer
+import ch.brickinventoryapp.data.client.jobTrustFactory
+import ch.brickinventoryapp.data.client.systemRoots
 import ch.brickinventoryapp.data.redemption.Redeemer
 import ch.brickinventoryapp.data.token.TokenSwap
 import ch.brickinventoryapp.dataapi.device.ConnectionDrop
@@ -26,14 +33,10 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import kotlinx.serialization.json.Json
 import okhttp3.Dispatcher
-import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
-import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Path.Companion.toOkioPath
 import retrofit2.Retrofit
-import java.io.IOException
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
@@ -91,7 +94,7 @@ internal object NetworkModule {
             // First in the chain so that the tap sees the end result — the offline fallback below is the
             // inner one. It complements the LRU cache under `cacheDir`, which Android may empty at any time;
             // this store lies under `filesDir` and only cleans up itself (PreviewMemory).
-            .addInterceptor(previewTap(preview))
+            .addInterceptor(PreviewCacheInterceptor(preview))
             // Only the own server (util/ImageHosts.kt); redirects are checked by
             // the guard itself, OkHttp would otherwise follow them past it.
             .addInterceptor(
@@ -130,22 +133,8 @@ internal object NetworkModule {
                 )
             }
             )
-            // Offline fallback: if the server is unreachable, the images come from the
-            // cache. Tied to the error, not to the connection status — on Wi-Fi the
-            // home server can be silent anyway. FORCE_CACHE delivers the copy regardless of
-            // its expiry date; without a copy 504 comes and the placeholder.
-            .addInterceptor { chain ->
-                val req = chain.request()
-                try {
-                    chain.proceed(req)
-                } catch (_: java.io.IOException) {
-                    chain.proceed(
-                        req.newBuilder()
-                            .cacheControl(okhttp3.CacheControl.FORCE_CACHE)
-                            .build()
-                    )
-                }
-            }
+            // Innermost: it must see the network error itself, before the preview store does.
+            .addInterceptor(OfflineCacheFallback)
             .build()
             // Own dispatcher: the cancellation on server switch must know it specifically.
             .also { followsTheServer(prefs, it) }
@@ -250,80 +239,4 @@ internal object NetworkModule {
             .client(client)
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
-}
-
-/**
- * The preview store's tap in the image client: stores successful previews and
- * steps in with them when network and cache deliver nothing.
- */
-internal fun previewTap(preview: PreviewMemory): Interceptor = Interceptor { chain ->
-    val request = chain.request()
-    val address = request.url.toString()
-    if (!preview.isPreview(address)) {
-        chain.proceed(request)
-    } else {
-        // No own If-None-Match: OkHttp performs the conditional request itself; a header
-        // set by hand would make it bypass its cache. The store fills up
-        // on success and steps in only when nothing else works.
-        val response = try {
-            chain.proceed(request)
-        } catch (e: java.io.IOException) {
-            previewResponse(request, preview.read(address)) ?: throw e
-        }
-        val speculative = request.tag(WarmUp::class.java) != null
-        when {
-            // A cache hit or a 304 brings bytes the store already holds: re-encrypting and rewriting them
-            // (and listing the folder for cleanup) held an image slot for every tile shown again.
-            response.isSuccessful && response.networkResponse?.code != HTTP_OK && preview.has(address) -> {
-                if (!speculative) preview.touch(address)
-                response
-            }
-            response.isSuccessful -> {
-                // peekBody instead of body.bytes(): the body may only be read
-                // ONCE, and the caller still needs
-                // it. A preview is small enough to take it along
-                // on the side.
-                val bytes = runCatching {
-                    response.peekBody(2L * 1024 * 1024).bytes()
-                }.getOrNull()
-                if (bytes != null && bytes.isNotEmpty()) {
-                    // Speculative or used? Only the warmer's requests carry
-                    // the tag (PreviewPrewarmer); a warmed image becomes a used one
-                    // by itself on the first real call.
-                    preview.write(address, bytes, speculative)
-                }
-                response
-            }
-            // 504 comes from the forced cache further
-            // down if nothing lay there. That too is a case
-            // for the store.
-            response.code == 504 ->
-                previewResponse(request, preview.read(address))
-                    ?.also { response.close() } ?: response
-            else -> response
-        }
-    }
-}
-
-private const val HTTP_OK = 200
-
-/**
- * Build a response from stored bytes, or null. Status 200 so that Coil and
- * the HTTP cache treat it like any other; `X-Vorschau-Store`
- * shows in the log that it came from the store.
- */
-private fun previewResponse(request: okhttp3.Request, bytes: ByteArray?): okhttp3.Response? {
-    if (bytes == null || bytes.isEmpty()) return null
-    return okhttp3.Response.Builder()
-        .request(request)
-        .protocol(okhttp3.Protocol.HTTP_1_1)
-        .code(200)
-        .message("from the preview store")
-        .header("X-Vorschau-Ablage", "1")
-        // no-store: this response already comes from a persistent
-        // store. Putting it into the HTTP cache a second time would
-        // need space for the same bytes.
-        .header("Cache-Control", "no-store")
-        .body(bytes.toResponseBody("image/jpeg".toMediaTypeOrNull()))
-        .build()
 }

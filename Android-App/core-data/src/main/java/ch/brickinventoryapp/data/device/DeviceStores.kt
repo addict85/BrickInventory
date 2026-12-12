@@ -17,7 +17,7 @@ internal interface SessionEnd {
 
 /**
  * What the network path needs synchronously from the token: in-memory mirror, generation and the
- * server switch. An interface of its own so that di/ServerClient depends only on it.
+ * server switch. An interface of its own so that client/ServerClient depends only on it.
  */
 internal interface TokenMirror {
     val serverUrlState: StateFlow<String?>

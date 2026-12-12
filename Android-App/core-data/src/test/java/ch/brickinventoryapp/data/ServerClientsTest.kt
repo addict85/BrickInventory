@@ -5,12 +5,12 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.core.data.BuildConfig
 import ch.brickinventoryapp.data.cache.PreviewMemory
+import ch.brickinventoryapp.data.client.NetworkStores
+import ch.brickinventoryapp.data.client.buildInterceptorClient
+import ch.brickinventoryapp.data.client.buildRedemptionBase
+import ch.brickinventoryapp.data.client.serverConnectionSpecs
 import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.di.NetworkModule
-import ch.brickinventoryapp.data.di.NetworkStores
-import ch.brickinventoryapp.data.di.buildInterceptorClient
-import ch.brickinventoryapp.data.di.buildRedemptionBase
-import ch.brickinventoryapp.data.di.serverConnectionSpecs
 import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.data.token.TokenSwap
@@ -67,8 +67,8 @@ import java.util.concurrent.TimeUnit
  * Counter-checks: server-tls-modern  RESTRICTED_TLS back to
  * MODERN_TLS → red “every server client …”; sign-out-tls-unrestricted  the sign-out client without
  * connectionSpecs → red, the same test.
- * Counter-checks (run here): previewTap no longer hooked in → red “… a preview comes from the preview
- * store”. previewTap behind the offline fallback stays green: the tap then catches the connection error itself.
+ * Counter-checks (run here): PreviewCacheInterceptor no longer hooked in → red “… a preview comes from the preview
+ * store”. PreviewCacheInterceptor behind the offline fallback stays green: the tap then catches the connection error itself.
  * Counter-check (run here): expiryReason() answering TOKEN for every code → red "a refused request proof is reported
  * as an unbound device …".
  */

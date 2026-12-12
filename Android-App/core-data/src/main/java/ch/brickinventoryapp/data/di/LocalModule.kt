@@ -4,8 +4,8 @@ import android.content.Context
 import ch.brickinventoryapp.data.cache.CacheOwner
 import ch.brickinventoryapp.data.cache.PreviewMemory
 import ch.brickinventoryapp.data.cache.PreviewPrewarmer
-import ch.brickinventoryapp.data.cache.areaName
 import ch.brickinventoryapp.data.cache.cleanOldResponseStore
+import ch.brickinventoryapp.data.cache.openAccountStore
 import ch.brickinventoryapp.data.device.AlarmStore
 import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.device.LanguageStore
@@ -49,10 +49,6 @@ import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
 import ch.brickinventoryapp.dataapi.session.SessionStore
 import ch.brickinventoryapp.dataapi.stock.Baseline
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
-import ch.brickinventoryapp.model.coroutines.BrickDispatchers
-import ch.brickinventoryapp.model.coroutines.Dispatcher
-import ch.brickinventoryapp.model.util.catchUnlessCancelled
-import ch.brickinventoryapp.network.util.AppLog
 import ch.brickinventoryapp.offline.LocalInventory
 import ch.brickinventoryapp.offline.OfflineStore
 import ch.brickinventoryapp.offline.Outbox
@@ -64,12 +60,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import javax.inject.Singleton
 
@@ -151,11 +142,7 @@ internal abstract class LocalModule {
         @Provides @Singleton
         fun sessionExpired(): SessionExpiredSignal = SessionExpiredSignal()
 
-        /**
-         * The area comes from the signed-in account, hashed: asked now for writing,
-         * as the session's StateFlow for observing. On the first build it clears the former
-         * response cache that it replaces.
-         */
+        /** The store of the signed-in account; opening it also clears the response cache it replaced. */
         @Provides
         @Singleton
         fun offlineStore(
@@ -163,22 +150,11 @@ internal abstract class LocalModule {
             outbox: Outbox,
             owner: CacheOwner,
             planner: OutboxPlanner,
-                          @ApplicationScope area: CoroutineScope,
+            @ApplicationScope area: CoroutineScope,
             json: Json,
             @ApplicationContext ctx: Context,
-                          @Dispatcher(BrickDispatchers.IO) io: CoroutineDispatcher
-        ): OfflineStore {
-            area.launch(io) { catchUnlessCancelled { cleanOldResponseStore(ctx.noBackupFilesDir, ctx.cacheDir) } }
-            return OfflineStore(
-                stock,
-                outbox,
-                areaSource = { owner.accountArea()?.let(::areaName) },
-                planner = planner,
-                areaFlow = owner.accountAreaFlow().map { it?.let(::areaName) }
-                    .stateIn(area, SharingStarted.Eagerly, null),
-                log = { AppLog.warning("Store", it) },
-                json = json
-            )
+        ): OfflineStore = openAccountStore(stock, outbox, owner, planner, area, json) {
+            cleanOldResponseStore(ctx.noBackupFilesDir, ctx.cacheDir)
         }
     }
 }

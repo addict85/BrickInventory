@@ -1,8 +1,8 @@
 package ch.brickinventoryapp.data
 
+import ch.brickinventoryapp.data.cache.PreviewCacheInterceptor
 import ch.brickinventoryapp.data.cache.PreviewMemory
 import ch.brickinventoryapp.data.cache.WarmUp
-import ch.brickinventoryapp.data.di.previewTap
 import ch.brickinventoryapp.security.StoreCipher
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -31,12 +31,12 @@ import java.io.File
  *   interceptor-without-marker         speculative always false → red “a request of the warmer …”
  *   interceptor-rewrites-cache-hits    the cache-hit branch removed → red “a preview from the HTTP cache …” (5 encryptions instead of 1)
  */
-class PreviewTapTest {
+class PreviewCacheInterceptorTest {
 
     private val root = File(System.getProperty("java.io.tmpdir"), "bim-abgriff-${System.nanoTime()}")
     private val memory = PreviewMemory({ root }, StoreCipher { ByteArray(32) { 4 } }) { ByteArray(32) { 14 } }
     private val server = MockWebServer().apply { start() }
-    private val client = OkHttpClient.Builder().addInterceptor(previewTap(memory)).build()
+    private val client = OkHttpClient.Builder().addInterceptor(PreviewCacheInterceptor(memory)).build()
     private val image = "JPEG-75192".toByteArray()
     private val http = File(System.getProperty("java.io.tmpdir"), "bim-abgriff-http-${System.nanoTime()}")
 
@@ -119,7 +119,7 @@ class PreviewTapTest {
         ByteArray(32) { 4 }
         }
         ) { ByteArray(32) { 14 } }
-        val cached = OkHttpClient.Builder().addInterceptor(previewTap(counted))
+        val cached = OkHttpClient.Builder().addInterceptor(PreviewCacheInterceptor(counted))
             .cache(okhttp3.Cache(http, 1024L * 1024)).build()
         server.enqueue(MockResponse().setBody(Buffer().write(image)).setHeader("Cache-Control", "max-age=3600"))
         val preview = address("/images/set/60337-1?thumb=1")

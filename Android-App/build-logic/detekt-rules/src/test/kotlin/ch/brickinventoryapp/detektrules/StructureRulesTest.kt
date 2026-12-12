@@ -23,6 +23,8 @@ import org.junit.Test
  *   LoadInComposable with containsMatchIn and without `$` → "a word that only starts like open"; without the @Composable
  *   check → "a dispatcher in a ViewModel". ServiceLocal ignoring `allowed` → "a named exception".
  *   RunCatchingSuspend without the suspend modifier check → "outside a coroutine"; without the builder lambdas → "in a launch".
+ *   LogicInModule without the annotation check → "a plain object"; without KtTryExpression → "a try in a provider";
+ *   without the coroutine calls → "a launch in the companion".
  */
 class StructureRulesTest {
 
@@ -100,6 +102,20 @@ class StructureRulesTest {
             "outside a coroutine" to ("fun f(file: File) = runCatching { file.readText() }" to 0),
             "a plain fun inside a suspend fun" to ("suspend fun f() { fun g() = runCatching { file.readText() } }" to 0),
             "the safe helper" to ("suspend fun f(api: Api) { catchUnlessCancelled { api.load() } }" to 0),
+        )
+    }
+
+    @Test
+    fun `LogicInModule keeps branches, loops and coroutines out of Hilt modules`() {
+        table(LogicInModule(config("LogicInModule" to emptyMap())),
+            "bindings and plain providers" to
+                ("@Module object M { @Provides fun c(p: P): C = C(p).also { f(it) }; @Provides fun d(x: X?) = x ?: D() }" to 0),
+            "an if in a provider" to ("@Module object M { @Provides fun c(debug: Boolean) = if (debug) A() else B() }" to 1),
+            "a try in a provider" to ("@Module object M { @Provides fun c() = try { A() } catch (e: E) { B() } }" to 1),
+            "a loop" to ("@Module object M { @Provides fun c(l: List<A>) { for (a in l) use(a) } }" to 1),
+            "a launch in the companion" to
+                ("@Module abstract class M { companion object { @Provides fun c(s: S) = C().also { s.launch { } } } }" to 1),
+            "a plain object" to ("object Helpers { fun c(d: Boolean) = when (d) { true -> A(); else -> B() } }" to 0),
         )
     }
 

@@ -66,7 +66,7 @@ public class TokenStore @Inject constructor(
     internal companion object : TokenPreferenceKeys by TokenKeys {
         /**
          * Stands in the mirror while the device is locked: not blank (signed in stays signed in),
-         * but never a token. The interceptor refuses it (di/ServerClient) instead of sending it.
+         * but never a token. The interceptor refuses it (client/ServerClient) instead of sending it.
          */
         internal const val TOKEN_WIPED = "\u0000gesperrt"
 
@@ -347,7 +347,7 @@ public class TokenStore @Inject constructor(
 
     private val serverSwitchListener = CopyOnWriteArrayList<() -> Unit>()
 
-    /** The server clients cancel their calls when switching to a different origin (di/ServerClient). */
+    /** The server clients cancel their calls when switching to a different origin (client/ServerClient). */
     override fun onServerSwitch(listener: () -> Unit) { serverSwitchListener += listener }
 
     /** For the swap: origin as in the guard — without binding none, then nothing swaps. */
