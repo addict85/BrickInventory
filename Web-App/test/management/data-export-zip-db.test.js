@@ -1,13 +1,14 @@
 /**
  * GET /api/v2/settings/export/data via the real route: the ZIP from archiver
  * can be unpacked, contains all five files, and the account's parts
- * are in it. test/management/zip-export.test.js only rebuilds the archive; this test
- * holds the route across an upgrade of archiver or its dependencies.
+ * are in it, with the byte order mark Excel needs. The test holds the route across an upgrade of
+ * archiver or its dependencies.
  *
  * Counter-checks (measured 01.11.2026):
  *   A  in the route `{ name: 'teile.csv' }` → `{ name: 'teil.csv' }` → red:
  *      “all five files" (teil.csv instead of teile.csv)
  *   B  archive.finalize() removed → red: the archive never ends, time limit 60 s
+ *   C  (12.12.2026) in zipCsvs() the '\uFEFF' before the content removed → red: “BOM is missing”
  *
  * Prerequisite: test DB via TEST_DATABASE_URL.
  */
