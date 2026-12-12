@@ -254,8 +254,11 @@ jobs:
           logcat_loop=$!
           # `|| true` on each: under bash -e a failing kill in the trap would turn a green step red.
           trap 'kill "$logcat_loop" 2>/dev/null || true; "$ANDROID_HOME/platform-tools/adb" kill-server 2>/dev/null || true' EXIT
+          # One emulator at a time: four modules with device tests started four at once, and the runner
+          # (16 GB) was shut down mid-boot (exit 143).
           bash ../.github/scripts/android/gradle-retry.sh "$RUNNER_TEMP/device.log" pixel6Api34DebugAndroidTest \
-            -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
+            -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect \
+            -Pandroid.experimental.testOptions.managedDevices.maxConcurrentDevices=1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ failure() }}
         with:
