@@ -263,7 +263,7 @@ sie in drei Schritten; gespeicherte Zeilen bleiben in jedem Schritt gültig.
    und `minifig`, wenn der Client `X-App-Api` ab `ENGLISH_TRASH_KINDS_FROM` (3)
    sendet, sonst mit den gespeicherten Werten (`kindForClient()` in
    `src/inventory/trash.ts`, `GET /api/v2/trash` und das Wiederherstellen).
-   Die Oberfläche versteht beide (`ICON` in `public/js/trash.js`).
+   Die Oberfläche versteht beide (`ICON` in `public/js/components/trash.js`).
    Geprüft: `test/trash-kinds-db.test.js`.
 2. **Nächste App-Fassung:** Die App liest beide Schreibweisen und sendet
    `X-App-Api: 3` (`APP_API_VERSION` in `ApiVersion.kt`, `TRASH_KINDS` in
@@ -284,7 +284,7 @@ bräche dort etwas:
 | Wert | Wo | Warum er bleibt |
 |---|---|---|
 | `X-Token-Rotation: faellig` | `markRotationDue()` | die veröffentlichte App vergleicht den Wert |
-| `/anmeldung-freigeben`, `/email-nicht-ich`, `/uebernahme-abbrechen`, `/konto-sperren` | Mail-Links (`src/mail/mailer.ts`), `public/js/mail-link.js` | Links in schon versandten Mails |
+| `/anmeldung-freigeben`, `/email-nicht-ich`, `/uebernahme-abbrechen`, `/konto-sperren` | Mail-Links (`src/mail/mailer.ts`), `public/js/components/mail-link.js` | Links in schon versandten Mails |
 | Drosselschlüssel (`login-tag\|konto:…`, `login-bekannt`, `login-freigabe`, `login-freigabe-benutzt`, `konto-sperren-benutzt`, `passwort-bestaetigen`, `faktor-bestaetigen`, `faktor-anmeldung-konto`, `zweiter-faktor-code`, `freigabe-mail`, `profil-vergabe`, `sperr-hinweis`, `bestaetigung-erneut`, `email-vorschau`, `haushalt-pruefen`, `anleitung-neu` …) und HMAC-Kontexte (`anmeldename`, `anmeldeadresse`, `anmeldefreigabe`) | `src/account/loginLimiter.ts`, `loginCheck.ts`, `changeProfile.ts` | in `rate_limit_attempts` gespeichert (bis 30 Tage); ein neuer Kontext vergässe bekannte Adressen |
 | `einrichtung_erledigt` | `global_settings` | gespeicherte Einstellung |
 | `attestation_widerruf`, Auftragsarten `zweit`, `neu`, `csv`, `ergaenzen` | Auftragszustand, Auftragsdaten | in `jobs`/`run_state` gespeichert |

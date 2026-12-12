@@ -1,5 +1,5 @@
 /**
- * The dispatcher (js/actions.js) and image errors in jsdom on the bundle from
+ * The dispatcher (js/generic/actions.js) and image errors in jsdom on the bundle from
  * main.js, which additionally puts the registry on window: a click passes arguments,
  * field value and `this` through, an image error is retried once before the
  * fallback applies, and the log window loads its script as a file.
@@ -15,7 +15,7 @@
  *   F  the branch for data-onerror="keep" removed → red: “the zoom keeps …”
  *   G  in openLogViewer back to `'<script>' + …` instead of logviewer.js → red:
  *      “the log window loads its script as a file”
- *   H  `import './actions.js';` deleted from main.js → red: all cases here
+ *   H  `import './generic/actions.js';` deleted from main.js → red: all cases here
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -24,7 +24,7 @@ const { buildTestBundle } = require('./helpers/bundle');
 
 process.env.TEST_BUNDLE = buildTestBundle(
   'actions-dispatcher',
-  "import { actionNames, registerActions } from './registry.js';\n" +
+  "import { actionNames, registerActions } from './core/registry.js';\n" +
     'window.__registry = { actionNames, registerActions };\n',
 );
 const { openUi, waitFor, tick } = require('./helpers/ui');

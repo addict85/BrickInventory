@@ -3,7 +3,7 @@
  * sit in chunks that main.js loads with import() (on-demand.js). Measured on a real build.
  *
  * Counter-checks (08.12.2026, each alone, reset afterwards):
- *   A  `import './server-admin.js';` back into main.js → red: “startup carries no admin code”
+ *   A  `import './views/admin/server-admin.js';` back into main.js → red: “startup carries no admin code”
  *      (the SMTP test path in a startup file)
  *   B  `import './setup-entry.js';` statically in main.js → red: “startup carries no admin
  *      code” (setup-status.js at startup)
@@ -17,12 +17,12 @@ const { buildDelivery, startupFiles } = require('../scripts/build-frontend');
 
 /** Address strings survive minifying; each belongs to exactly one module of a part. */
 const ON_DEMAND_ONLY = {
-  'server-admin.js': '/v2/settings/smtp-test',
-  'admin.js': '/v2/admin/brickset-queue',
-  'monitor.js': '/v2/admin/jobs',
-  'setup-status.js': '/v2/setup/state',
-  'setup.js': '/v2/settings/setup/complete',
-  'barcode-reader.js': '/v2/sets/barcode/',
+  'views/admin/server-admin.js': '/v2/settings/smtp-test',
+  'views/admin/admin.js': '/v2/admin/brickset-queue',
+  'components/monitor.js': '/v2/admin/jobs',
+  'components/setup-status.js': '/v2/setup/state',
+  'views/setup/setup.js': '/v2/settings/setup/complete',
+  'views/gallery/barcode-reader.js': '/v2/sets/barcode/',
 };
 
 test('startup carries no admin code, the parts follow as chunks', { timeout: 60_000 }, t => {

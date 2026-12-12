@@ -120,7 +120,7 @@ test('metrics row, period as a segment, parts list and zoom on the phone', {
     assert.equal(m.rand, '1px');
     assert.equal(m.upper, 1, 'Zeitraum bricht um');
     assert.ok(Math.max(...m.round) <= 8, `buttons rounded like pills: ${m.round}`);
-    // Without a remembered choice a month is selected (js/value-curve.js).
+    // Without a remembered choice a month is selected (js/components/value-curve.js).
     assert.deepEqual(m.pressed, ['false', 'true', 'false', 'false']);
     assert.deepEqual(
       m.frame.filter((_, i) => i !== 1),

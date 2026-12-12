@@ -37,9 +37,9 @@ function buildBundle() {
   esbuild.buildSync({
     stdin: {
       contents:
-        "import './main.js';\nimport { actionNames } from './registry.js';\n" +
-        "import { WRITING_ACTIONS, READING_ACTIONS } from './connection.js';\n" +
-        "import { loadAllParts } from './on-demand.js';\n" +
+        "import './main.js';\nimport { actionNames } from './core/registry.js';\n" +
+        "import { WRITING_ACTIONS, READING_ACTIONS } from './generic/connection.js';\n" +
+        "import { loadAllParts } from './core/on-demand.js';\n" +
         'window.__rating = { actionNames, WRITING_ACTIONS, READING_ACTIONS, loadAllParts };\n',
       resolveDir: JS,
       loader: 'js',

@@ -51,102 +51,27 @@ const STANDALONE = new Set([
 ]);
 
 /**
- * Layers of the UI. The file name says what a module does, not where it lives; the layer is
- * therefore listed here, and .dependency-cruiser.cjs checks the direction: core < generic <
- * components < views. Everything not listed is a view.
+ * Layers of the UI, one directory each: core < generic < components < views. The directory is the
+ * layer, so a module states its place by where it lives; .dependency-cruiser.cjs checks the
+ * direction. Entries and standalone scripts stay directly in public/js.
  */
-const CORE = [
-  'on-demand.js',
-  'styles.js',
-  'roving-grid.js',
-  'escaping.js',
-  'events.js',
-  'view-hooks.js',
-  'view-state.js',
-  'targets.js',
-  'state.js',
-  'load-guard.js',
-  'registry.js',
-  'storage.js',
-  'theme-boot.js',
-];
+const TIERS = ['core', 'generic', 'components', 'views'];
+/** UI modules of a layer, as paths relative to public/js (`core/state.js`). @param {string} tier */
+function tierModules(tier) {
+  const dir = path.join(PUBLIC, 'js', tier);
+  if (!fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir, { recursive: true, encoding: 'utf8' })
+    .filter(f => f.endsWith('.js'))
+    .map(f => `${tier}/${f.split(path.sep).join('/')}`)
+    .sort();
+}
+/** State, events, registry, escaping: the base of every other layer. */
+const CORE = tierModules('core');
 /** Tools without knowledge of sets, parts or money: page, server, forms, dialogs, navigation, chart axes. */
-const GENERIC = [
-  'actions.js',
-  'dom.js',
-  'format.js',
-  'currencies.js',
-  'messages.js',
-  'connection.js',
-  'api.js',
-  'images.js',
-  'form.js',
-  'dialogs.js',
-  'confirm-prompt.js',
-  'router.js',
-  'error-capture.js',
-  'menus.js',
-  'scrollbar.js',
-  'zoom-gestures.js',
-  'lightbox.js',
-  'pdfviewer.js',
-  'qr-loader.js',
-  'import-stream.js',
-  'progress-steps.js',
-  'crosshair.js',
-  'time-axis.js',
-  'chart-axes.js',
-];
+const GENERIC = tierModules('generic');
 /** Domain widgets that several views share (cards, rows, dialogs, filters); no tab of their own. */
-const COMPONENTS = [
-  'components.js',
-  'account.js',
-  'account-filter.js',
-  'account-locations.js',
-  'detail-fields.js',
-  'entry-state.js',
-  'purchase-price-display.js',
-  'purchase-dialogs.js',
-  'manual-items.js',
-  'manual-acquisitions.js',
-  'set-suggest.js',
-  'set-commands.js',
-  'set-cards.js',
-  'set-quantity.js',
-  'set-instructions.js',
-  'sets-table.js',
-  'catalog-card.js',
-  'catalog-pages.js',
-  'brick-colors.js',
-  'parts-filter.js',
-  'parts-cards.js',
-  'fig-cards.js',
-  'wanted-list.js',
-  'wanted-xml-table.js',
-  'bricklink-xml.js',
-  'build-list-state.js',
-  'voucher-list.js',
-  'price-alert-field.js',
-  'finance-rows.js',
-  'finance-metrics.js',
-  'value-curve.js',
-  'charts.js',
-  'portfolio-chart.js',
-  'metrics.js',
-  'trash.js',
-  'deletion.js',
-  'progress.js',
-  'job-names.js',
-  'job-list.js',
-  'text-parts.js',
-  'monitor.js',
-  // The login mask (session.js) shows these; they have no screen of their own.
-  'login-panels.js',
-  'mail-link.js',
-  'start-box.js',
-  'setup-status.js',
-  'app-shell.js',
-];
+const COMPONENTS = tierModules('components');
 
 /** Outside the app modules: entry point, bundle and the standalone scripts without relation to the bundle. */
 const NO_APP_MODULE = new Set([
@@ -159,12 +84,21 @@ const NO_APP_MODULE = new Set([
   'pdfjs-boot.js',
 ]);
 
-/** Whether a file name under public/js is a module of the UI (core, generic, components, views). */
-const isAppModule = (/** @type {string} */ f) => f.endsWith('.js') && !NO_APP_MODULE.has(f);
+/** Whether a path under public/js is a module of the UI (core, generic, components, views). */
+const isAppModule = (/** @type {string} */ f) =>
+  f.endsWith('.js') && !NO_APP_MODULE.has(f) && TIERS.includes(f.split('/')[0] ?? '');
 
-/** The UI modules under public/js, sorted. */
+/** The UI modules under public/js, sorted, as paths relative to it. */
 function appModule() {
-  return fs.readdirSync(path.join(PUBLIC, 'js')).filter(isAppModule).sort();
+  return TIERS.flatMap(tierModules);
+}
+
+/** Every .js under public/js except the build products, as paths relative to it. */
+function allScripts() {
+  return fs
+    .readdirSync(path.join(PUBLIC, 'js'), { recursive: true, encoding: 'utf8' })
+    .map(f => f.split(path.sep).join('/'))
+    .filter(f => f.endsWith('.js') && !f.startsWith(`${path.basename(CHUNKS_REL)}/`) && !f.startsWith('.build-'));
 }
 
 /**
@@ -173,9 +107,9 @@ function appModule() {
  * A newly created .js that nobody imports would otherwise silently be missing.
  */
 function checkComplete() {
-  const missing = [...CORE, ...GENERIC, ...COMPONENTS].filter(f => !fs.existsSync(path.join(PUBLIC, 'js', f)));
-  if (missing.length) {
-    console.error(`[build-frontend] CORE/GENERIC/COMPONENTS name missing files: ${missing.join(', ')}`);
+  const stray = allScripts().filter(f => f.includes('/') && !isAppModule(f));
+  if (stray.length) {
+    console.error(`[build-frontend] Not in a layer directory (${TIERS.join(', ')}): ${stray.join(', ')}`);
     process.exit(1);
   }
   // Transitively from main.js: a part's modules hang off its entry, which main.js loads with import().
@@ -186,10 +120,10 @@ function checkComplete() {
     if (imported.has(f) || !fs.existsSync(path.join(PUBLIC, 'js', f))) continue;
     imported.add(f);
     const s = fs.readFileSync(path.join(PUBLIC, 'js', f), 'utf8');
-    for (const m of s.matchAll(/from\s+'\.\/([^']+)'|import\s*\(?\s*'\.\/([^']+)'/g)) pending.push(m[1] || m[2] || '');
+    for (const m of s.matchAll(/from\s+'(\.{1,2}\/[^']+)'|import\s*\(?\s*'(\.{1,2}\/[^']+)'/g))
+      pending.push(path.posix.join(path.posix.dirname(f), m[1] || m[2] || ''));
   }
-  const actual = fs.readdirSync(path.join(PUBLIC, 'js')).filter(f => f.endsWith('.js'));
-  const orphans = actual.filter(f => !STANDALONE.has(f) && !imported.has(f) && f !== 'registry.js');
+  const orphans = allScripts().filter(f => !STANDALONE.has(f) && !imported.has(f) && f !== 'core/registry.js');
   if (orphans.length) {
     console.error(`[build-frontend] Nicht im Modulgraphen: ${orphans.join(', ')}`);
     console.error('[build-frontend] Import it in js/main.js or list it in STANDALONE.');
@@ -242,7 +176,7 @@ function checkActions() {
 }
 
 /**
- * The CSP drops style attributes, and js/styles.js no longer turns data-style into one: such an
+ * The CSP drops style attributes, and js/core/styles.js no longer turns data-style into one: such an
  * attribute would silently do nothing. Visibility goes through `hidden`, layout through classes.
  */
 function checkNoInlineStyle() {
@@ -332,9 +266,8 @@ function startupFiles(jsDir = path.join(PUBLIC, 'js')) {
 /** Most recent change to everything the bundle is built from (also index.html, which the checks read). */
 function newestSource() {
   const files = [
-    ...fs
-      .readdirSync(path.join(PUBLIC, 'js'))
-      .filter(f => f.endsWith('.js') && f !== path.basename(OUT_REL) && f !== path.basename(SHARE_OUT_REL))
+    ...allScripts()
+      .filter(f => f !== path.basename(OUT_REL) && f !== path.basename(SHARE_OUT_REL))
       .map(f => path.join(PUBLIC, 'js', f)),
     ...fs.readdirSync(path.join(PUBLIC, 'locales')).map(f => path.join(PUBLIC, 'locales', f)),
     path.join(PUBLIC, 'i18n.js'),
@@ -410,6 +343,7 @@ module.exports = {
   CHUNKS_REL,
   TEST_BUNDLE,
   STANDALONE,
+  TIERS,
   CORE,
   GENERIC,
   COMPONENTS,

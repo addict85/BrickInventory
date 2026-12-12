@@ -27,7 +27,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
-const mod = () => import(`file://${path.join(ROOT, 'public', 'js', 'bricklink-xml.js')}`);
+const mod = () => import(`file://${path.join(ROOT, 'public', 'js', 'components/bricklink-xml.js')}`);
 
 test('1. no XML declaration — BrickLink rejects a file with it', async () => {
   const { buildWantedXml } = await mod();
@@ -99,7 +99,7 @@ test('5. special characters are escaped, and & first', async () => {
 });
 
 test('5b. esc() knows all five XML entities — the wishlist has no escaper of its own', async () => {
-  const { esc } = await import(`file://${path.join(ROOT, 'public', 'js', 'escaping.js')}`);
+  const { esc } = await import(`file://${path.join(ROOT, 'public', 'js', 'core/escaping.js')}`);
   assert.equal(esc(`&<>"'`), '&amp;&lt;&gt;&quot;&#39;');
 });
 

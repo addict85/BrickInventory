@@ -3,7 +3,7 @@
  * then names the key, so an accidental press explains itself; a delete with the mouse does not.
  *
  * Counter-checks (measured 06.12.2026, each alone, bundle rebuilt):
- *   A  (11.12.2026) js/roving-grid.js without the 'bim:delete-key' event → red: “the Delete key names itself in the undo
+ *   A  (11.12.2026) js/core/roving-grid.js without the 'bim:delete-key' event → red: “the Delete key names itself in the undo
  *      message” (message without „(Entf-Taste)“)
  *   B  deleteRestorable() without resetting the mark → red: “a delete with the mouse …” (hint again)
  */

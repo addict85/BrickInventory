@@ -12,7 +12,7 @@
  *      (entered in lower case without dashes: expired)
  *   C  (30.11.2026) btn-sav-prof without withStepUp() → red: “email change with the code in the step-up dialog, the new address waits for its link”
  *   D  discardToasts again “all with a button stay” → red: “the view's toast closes on a switch”
- *   E  (11.12.2026) Delete branch removed in js/roving-grid.js → red: “delete cross: Del on the card”
+ *   E  (11.12.2026) Delete branch removed in js/core/roving-grid.js → red: “delete cross: Del on the card”
  *   F  priceRow again with gift in the price box → red: “gift as a badge”
  *   G  jobIconSvg without imgDl and pdfJobs → red: “background jobs: every service
  *      with an icon”

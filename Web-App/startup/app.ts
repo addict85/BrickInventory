@@ -180,9 +180,9 @@ const securityHeaders =
       'Content-Security-Policy',
       [
         "default-src 'self'",
-        // Without 'unsafe-inline': all handlers run via js/actions.js.
+        // Without 'unsafe-inline': all handlers run via js/generic/actions.js.
         "script-src 'self'",
-        // Styles are set by js/styles.js via CSSOM; inline only the start skeleton, by hash.
+        // Styles are set by js/core/styles.js via CSSOM; inline only the start skeleton, by hash.
         `style-src 'self'${startPageStyleHash(production) ? ' ' + startPageStyleHash(production) : ''}`,
         "font-src 'self'",
         // Without https:: foreign images go through the image proxy, and an injected

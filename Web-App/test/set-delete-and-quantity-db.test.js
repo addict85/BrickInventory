@@ -1,6 +1,6 @@
 /**
  * Deleting a set: at most ONE prompt (only the account choice in a household; the own set goes at
- * once with undo, js/deletion.js), and everything belonging to it goes along.
+ * once with undo, js/components/deletion.js), and everything belonging to it goes along.
  * Changing the set count: parts and minifigures follow.
  *
  * Counter-checks (carried out): prompt in the btn-md handler built in again →

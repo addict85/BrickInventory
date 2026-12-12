@@ -11,9 +11,9 @@
  *      reports what biome/outbound-http.grit says"
  *   C  in .dependency-cruiser.cjs `foreign-repository` from `^src/([^/]+)/` changed to `^source/` →
  *      red: "src/sets/toRepository.ts reports exactly its rules"
- *   D  ui-generic-imports-no-component deleted from .dependency-cruiser.cjs → red: "public/js/dom.js
+ *   D  ui-generic-imports-no-component deleted from .dependency-cruiser.cjs → red: "public/js/generic/dom.js
  *      reports exactly its rules"
- *   E  (02.12.2026) ui-core-imports-only-core matching no file → red: "public/js/escaping.js reports
+ *   E  (02.12.2026) ui-core-imports-only-core matching no file → red: "public/js/core/escaping.js reports
  *      exactly its rules"
  *   F  (02.12.2026) routes-no-file-system matching no file → red: "routes/toFs.ts reports exactly its rules"
  *   G  (08.12.2026) the new config-at-start.grit, clock.grit and no-orphans without fixtures → red: "15 plugins;

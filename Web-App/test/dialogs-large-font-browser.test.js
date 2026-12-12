@@ -100,7 +100,7 @@ test('dialogs at 200 % font on 320 and 390 px', { timeout: 240_000 }, async t =>
     });
 
     await t.test(`${width} px: confirm`, async () => {
-      // Deleting a purchase is irreversible and still asks (js/deletion.js); a set goes without a question.
+      // Deleting a purchase is irreversible and still asks (js/components/deletion.js); a set goes without a question.
       await b.evaluate(`document.querySelector('#gallery [data-click="openModal"]').click(); true`);
       await until(`!!document.querySelector('#set-modal.open [data-click="openAcqModal"]')`, 'Set-Detail');
       await b.evaluate(`document.querySelector('#set-modal [data-click="openAcqModal"]').click(); true`);

@@ -1,5 +1,5 @@
 /**
- * The safety net of public/js/error-capture.js reports only OUR errors, through both window listeners.
+ * The safety net of public/js/generic/error-capture.js reports only OUR errors, through both window listeners.
  *
  * Counter-checks (seen red, each alone):
  *   A  fromUs() always returns true → red “an extension triggers no error with us”
@@ -16,7 +16,7 @@ const withStack = (message, stack) => Object.assign(new Error(message), { stack:
 /** Whether an unhandled error reaches the net, per listener: it logs before it throttles the toast. */
 function reported(error) {
   const w = moduleWindow(
-    { capture: 'error-capture.js' },
+    { capture: 'generic/error-capture.js' },
     { url: UNS + '/', html: '<!doctype html><body><div id="toasts"></div></body>' },
   );
   const seen = { unhandledrejection: false, error: false };

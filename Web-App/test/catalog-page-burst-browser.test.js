@@ -4,7 +4,7 @@
  * on one spot, and all of them were requested at once — hundreds of pages that emptied the database pool.
  *
  * Counter-checks (measured red here, one change each, reverted afterwards):
- *   A  _catalogShown() (public/js/catalog-pages.js) always true → red: “a hidden catalog fetches no page”
+ *   A  _catalogShown() (public/js/components/catalog-pages.js) always true → red: “a hidden catalog fetches no page”
  *      (100 page requests after the resize)
  *   B  PAGES_AT_ONCE = 100 → red: “a jump loads only what is in view, two at a time” (requests at once)
  *   C  _loadVisiblePages() without the filter on the view window → red: “a jump loads only what is in view”

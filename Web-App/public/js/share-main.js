@@ -2,12 +2,12 @@
 // app's views, no edit control. The token arrives in the fragment and leaves the address bar at once.
 
 import { LANG, applyLang, t, tRaw } from '../i18n.js';
-import { apiRaw } from './api.js';
-import { html, joinHtml } from './escaping.js';
-import { G, setHtml } from './dom.js';
-import { fmtDate, fmtMoney } from './format.js';
-import { imgUrl, PLACEHOLDER_SET } from './images.js';
-import { tabStored } from './storage.js';
+import { apiRaw } from './generic/api.js';
+import { html, joinHtml } from './core/escaping.js';
+import { G, setHtml } from './generic/dom.js';
+import { fmtDate, fmtMoney } from './generic/format.js';
+import { imgUrl, PLACEHOLDER_SET } from './generic/images.js';
+import { tabStored } from './core/storage.js';
 
 /** The release build of the Android app; a debug build is not offered the hand-over. */
 const APP_PACKAGE = 'ch.brickinventoryapp';
@@ -170,7 +170,7 @@ async function load(more) {
 const picture = src =>
   html`<img src="${imgUrl(src || PLACEHOLDER_SET, true) || PLACEHOLDER_SET}" alt="" loading="lazy">`;
 
-/** @param {any[]} rows @param {(r: any) => import('./escaping.js').SafeHtml} card */
+/** @param {any[]} rows @param {(r: any) => import('./core/escaping.js').SafeHtml} card */
 function grid(rows, card) {
   if (!rows.length) return html`<p class="share-empty">${t('share.empty')}</p>`;
   return html`<ul class="share-grid">${rows.map(r => html`<li class="share-card">${card(r)}</li>`)}</ul>`;

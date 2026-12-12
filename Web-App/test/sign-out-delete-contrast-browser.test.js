@@ -11,7 +11,7 @@
  *   E  fokusVerloren() returns immediately → red: same place (focus not on the set)
  *   F  .offline-band again top:0;z-index:120 → red: „Offline-Band“ (menu covered)
  *   F2 (11.12.2026) .offline-band again sticky at top:var(--band-top) below the bar → red: „Offline-Band“
- *   F3 (11.12.2026) measureBars() without the band in --bar-top (js/mobile.js) → red: “offline band” (a control
+ *   F3 (11.12.2026) measureBars() without the band in --bar-top (js/views/shell/mobile.js) → red: “offline band” (a control
  *      scrolled to the top edge lies behind band and bars: 110 against 139 px)
  *      (band at 102 px instead of 0 at 1280 × 900)
  *   G  without the 429 branch in clearerReason() → red: “logout, deleting in the household, offline banner, contrast mode” (text);
@@ -417,7 +417,7 @@ async function remove(_t, a, name) {
 
   const rowList = await b.evaluate(`[...document.querySelectorAll('#gallery .sc')].map(k => k.dataset.arg)`);
   const nr = rowList[1];
-  // Only the own copy: restorable, so no question (js/deletion.js), the toast offers undo.
+  // Only the own copy: restorable, so no question (js/components/deletion.js), the toast offers undo.
   await removeIt(nr, false);
   await until(`!document.querySelector('#gallery .sc[data-arg="${nr}"]')`, 'Set gelöscht');
   assert.notEqual(

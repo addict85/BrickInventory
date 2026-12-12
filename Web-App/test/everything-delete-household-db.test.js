@@ -85,7 +85,7 @@ test('delete everything does not touch the linked accounts', async t => {
       })
     ).json();
 
-  // Exactly the call from public/js/settings.js (btn-dall): without a body.
+  // Exactly the call from public/js/views/profile/settings.js (btn-dall): without a body.
   const r = await hole('/api/v2/inventory', 'DELETE');
   assert.equal(r.success, true, JSON.stringify(r));
   assert.deepEqual([r.sets, r.parts, r.minifigs], [1, 1, 0], 'Only the own account is counted');

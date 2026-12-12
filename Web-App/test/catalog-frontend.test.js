@@ -1,5 +1,5 @@
 /**
- * The catalog view (public/js/catalog.js) as a real module in jsdom: page blocks over the whole result,
+ * The catalog view (public/js/views/catalog/catalog.js) as a real module in jsdom: page blocks over the whole result,
  * the year filter, and a drag across the year bar that loads the target, not the way there.
  *
  * Counter-checks (seen red, each alone):
@@ -69,7 +69,7 @@ function catalogWindow(data, before) {
     return { success: false, error: `unknown: ${url}` };
   };
   const w = moduleWindow(
-    { catalog: 'catalog.js' },
+    { catalog: 'views/catalog/catalog.js' },
     {
       html: HTML,
       fetch: answer,

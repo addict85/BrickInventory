@@ -4,7 +4,7 @@
  *   - Set detail: “abc” as alert threshold is an error at the field, not a
  *     silent deletion; a set only present as used preselects “used”,
  *     and the field names the currency.
- *   - Price alerts: deleting goes without a question and offers undo (restorable, js/deletion.js).
+ *   - Price alerts: deleting goes without a question and offers undo (restorable, js/components/deletion.js).
  *   - Storage locations: occupied locations cannot be deleted (with reason), renaming
  *     reports success, an empty name an error; from ten characters before the
  *     limit the field counts along.
@@ -18,7 +18,7 @@
  *      set detail” (DELETE instead of error message)
  *   B  in deleteAlert again confirm() → red: “delete alert without question,
  *      with undo”
- *   B2 (22.11.2026, rule of js/deletion.js) deleteAlert again with confirmDelete before →
+ *   B2 (22.11.2026, rule of js/components/deletion.js) deleteAlert again with confirmDelete before →
  *      red: “delete alert without question, with undo” (question opened)
  *   C  in lagerorte `used ? ' disabled'` removed → red: “storage locations”
  *   D  in the counter listener (formular) return immediately → red: “storage locations”

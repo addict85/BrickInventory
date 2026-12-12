@@ -1,5 +1,5 @@
 /**
- * The action dispatcher (public/js/actions.js) is not a script gadget:
+ * The action dispatcher (public/js/generic/actions.js) is not a script gadget:
  * injected markup without script triggers no dangerous action, no
  * mouse hover triggers anything at all, and global functions
  * are not reachable via data-click. Real buttons from templates and from

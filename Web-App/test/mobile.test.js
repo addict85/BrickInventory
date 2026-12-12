@@ -1,7 +1,7 @@
 /**
- * Frontend tests for public/js/mobile.js in jsdom.
+ * Frontend tests for public/js/views/shell/mobile.js in jsdom.
  *
- * Counter-check: in public/js/mobile.js no cell gets its data-label → red “data-label comes from the header row”.
+ * Counter-check: in public/js/views/shell/mobile.js no cell gets its data-label → red “data-label comes from the header row”.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
 
-const SRC = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'mobile.js'), 'utf8');
+const SRC = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'views/shell/mobile.js'), 'utf8');
 
 /** Fresh document with mobile.js loaded. */
 function boot(bodyHtml) {

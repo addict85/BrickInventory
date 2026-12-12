@@ -3,7 +3,7 @@
  * preview does not load (the server answered 500 for previews of another owner), the original
  * follows as in the gallery instead of the placeholder.
  *
- * Counter-check (seen red 05.12.2026): in setImage() (public/js/finance-rows.js) the `orig:` removed
+ * Counter-check (seen red 05.12.2026): in setImage() (public/js/components/finance-rows.js) the `orig:` removed
  * → red: “a failing preview is followed by the original” (placeholder instead of the image).
  *
  * Skipped without Chrome (CHROME_BIN). Prerequisite: test DB via TEST_DATABASE_URL.

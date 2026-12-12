@@ -3,7 +3,7 @@
  * and the page-name observer must not build an invalid rootMargin from it.
  *
  * Counter-check (measured 29.11.2026):
- *   A  in observeTitle() (public/js/navigation.js) Math.max(0, …) removed → red:
+ *   A  in observeTitle() (public/js/views/shell/navigation.js) Math.max(0, …) removed → red:
  *      “no exception after switching pages scrolled down” (SyntaxError: Failed to
  *      construct 'IntersectionObserver': rootMargin must be specified in absolute
  *      length units or percent)

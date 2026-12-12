@@ -1,6 +1,6 @@
-import { stored } from './js/storage.js';
-import { emit } from './js/events.js';
-import { SafeHtml } from './js/escaping.js';
+import { stored } from './js/core/storage.js';
+import { emit } from './js/core/events.js';
+import { SafeHtml } from './js/core/escaping.js';
 import { COLOR_WORDS_DE, COLOR_PREFIX_DE } from './color-words.js';
 import { CATEGORY_WORDS_DE, CATEGORY_PREFIX_DE } from './category-words.js';
 
@@ -70,7 +70,7 @@ export function locale() {
 }
 
 /**
- * Escape HTML special characters — twin of esc() from js/escaping.js.
+ * Escape HTML special characters — twin of esc() from js/core/escaping.js.
  *
  * Deliberately duplicated here and not imported: i18n.js is loaded BEFORE the core modules (see the
  * script order in index.html), so esc() does not exist yet at the time of the first t() calls.
@@ -321,7 +321,7 @@ export function applyLang(lang, persist) {
     el.setAttribute('aria-label', tRaw(el.dataset.i18nAria ?? ''));
   });
 
-  // Static links into a new tab get the same marker as rendered ones (newTabHint in js/dom.js);
+  // Static links into a new tab get the same marker as rendered ones (newTabHint in js/generic/dom.js);
   // the pass runs after data-i18n because that replaces the link's children.
   /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('a[target="_blank"]')).forEach(markNewTab);
 

@@ -4,15 +4,15 @@
  * server removed at 0.00 are reported in one toast with undo, and the list is reloaded.
  *
  * Counter-checks (measured 27.11.2026, each alone, bundle rebuilt):
- *   A  in loadVouchers() (js/vouchers.js) the line setting `removeEmpty.checked` removed → red:
+ *   A  in loadVouchers() (js/views/vouchers/vouchers.js) the line setting `removeEmpty.checked` removed → red:
  *      “the box shows the stored switch …” (box unchecked)
  *   B  in saveRemoveEmpty() `box.checked = want` after success removed → red: “the box shows …”
  *      (box flips back)
- *   C  in queryAllBalances() (js/balance.js) `reportRemoved(removed)` at the end removed → red:
+ *   C  in queryAllBalances() (js/views/vouchers/balance.js) `reportRemoved(removed)` at the end removed → red:
  *      “the run reports removed cards …” (no toast)
  *   D  'vouchers.removed_empty' in en.js deleted → red: i18n.test.js (key sets); here green, tRaw
  *      falls back to German — that test catches the gap.
- *   E  'saveRemoveEmpty' missing in ONLY.change (js/actions.js) → red: “the box shows …” (not saved)
+ *   E  'saveRemoveEmpty' missing in ONLY.change (js/generic/actions.js) → red: “the box shows …” (not saved)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

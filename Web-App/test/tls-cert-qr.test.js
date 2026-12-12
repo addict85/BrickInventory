@@ -5,7 +5,7 @@
  * plus all 64 hex digits of the SPKI hash, computed here independently with node:crypto.
  *
  * Counter-checks (23.11.2026):
- *   A  certificateCode() in public/js/accesses.js puts only `hex.slice(0, 32)` into the code
+ *   A  certificateCode() in public/js/views/app/accesses.js puts only `hex.slice(0, 32)` into the code
  *      → red: “the QR code carries …”
  *   B  prefix 'brickinventory-cert:v2:…' → red: “the QR code carries …”
  *   C  the drawQr() call in loadTls() removed → red: “the QR code carries …”

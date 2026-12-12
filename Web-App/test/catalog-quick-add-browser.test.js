@@ -5,7 +5,7 @@
  *
  * Counter-checks (measured red here):
  *   A  catCard without the .ca plus → red: “the plus opens the add form”
- *   B  (11.12.2026) js/roving-grid.js reacting only to Delete → red: “+ on the focused card” (detail stays closed)
+ *   B  (11.12.2026) js/core/roving-grid.js reacting only to Delete → red: “+ on the focused card” (detail stays closed)
  *   C  quickAddCatalogSet without qty.focus() and qty.select() → red: “the plus opens the add form” (focus on the panel)
  *
  * Skipped without Chrome (CHROME_BIN, google-chrome, chromium).

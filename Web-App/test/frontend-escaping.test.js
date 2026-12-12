@@ -8,7 +8,7 @@ const path = require('node:path');
 const JS_DIR = path.join(__dirname, '..', 'public', 'js');
 
 // The helpers themselves, not rebuilt: escaping.js is DOM-free and loads in Node.
-const helper = import(require('node:url').pathToFileURL(path.join(JS_DIR, 'escaping.js')).href);
+const helper = import(require('node:url').pathToFileURL(path.join(JS_DIR, 'core/escaping.js')).href);
 const loadHelpers = () => helper;
 
 test('esc() neutralizes all HTML metacharacters incl. apostrophe', async () => {

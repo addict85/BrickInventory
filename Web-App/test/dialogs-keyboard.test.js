@@ -1,7 +1,7 @@
 /**
  * Dialogs can be operated by keyboard: Escape closes the
  * topmost one, focus jumps inside, Tab stays inside, and on closing
- * focus returns (public/js/dialogs.js).
+ * focus returns (public/js/generic/dialogs.js).
  *
  * Checked on the real bundle and the real markup in jsdom.
  *

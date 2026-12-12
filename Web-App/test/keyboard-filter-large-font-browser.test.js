@@ -410,7 +410,7 @@ async function undoFocus(_t, a) {
   await go(a, '#/sammlung', `!!document.querySelector('#gallery .sc[data-arg="75192-1"]')`, 'Sammlung');
   await b.evaluate(`(() => { const k = document.querySelector('#gallery .sc[data-arg="75192-1"]'); k.querySelector('.tile-open').focus();
     k.querySelector('.delbtn').click(); return true; })()`);
-  // Restorable: no question (js/deletion.js).
+  // Restorable: no question (js/components/deletion.js).
   await until(`!document.querySelector('#gallery .sc[data-arg="75192-1"]')`, 'deleted');
   await a.settle();
   await b.evaluate(

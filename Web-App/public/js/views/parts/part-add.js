@@ -1,0 +1,155 @@
+import { closeCapture, uploadCsv } from '../../components/components.js';
+import { registerActions } from '../../core/registry.js';
+import { colorName, t, tRaw } from '../../../i18n.js';
+import { rawHex, html } from '../../core/escaping.js';
+import { api } from '../../generic/api.js';
+import { G, setHtml, setTone } from '../../generic/dom.js';
+import { amountFromField, quantityFromField, purchaseDateValid } from '../../generic/form.js';
+import { toast } from '../../generic/messages.js';
+import { csvImportStatus, priceOriginHint } from '../../components/manual-items.js';
+import { loadBrickColors } from '../../components/brick-colors.js';
+import { emit } from '../../core/events.js';
+import { applyStyles } from '../../core/styles.js';
+import { emptyLocationField, selectedOwner, selectedStorage } from '../../components/account-locations.js';
+import { registerView } from '../../core/view-hooks.js';
+import { viewState } from '../../core/view-state.js';
+
+/** @typedef {import('../../../../frontend-types/contract').BrickColor} BrickColor */
+const partAddState = viewState(() => ({
+  // Capture a part by hand: form at the top of the parts tab, color selection and CSV import.
+  /** @type {BrickColor[]} */
+  brickColors: [],
+}));
+
+/** Inline add-part form (at the very top of the parts tab): its color list. */
+async function fillColorDropdown() {
+  const colors = await loadBrickColors();
+  if (!colors.length || colors === partAddState.brickColors) return;
+  partAddState.brickColors = colors;
+  renderColorDropdown();
+}
+
+function updateColorDot() {
+  const sel = G('ap-color-select');
+  const dot = G('ap-color-dot');
+  if (!sel || !dot) return;
+  const hex = sel.options[sel.selectedIndex]?.dataset.hex;
+  // Through the checked runtime attribute (styles.js): the hex comes from the catalog, not from the source.
+  dot.setAttribute('data-color-hex', hex ? '#' + hex : 'var(--s200)');
+  applyStyles(dot);
+}
+
+function renderColorDropdown() {
+  const sel = G('ap-color-select');
+  if (!sel) return;
+  // data-name stays the English Rebrickable name — it is adopted as parts.color_name when saving
+  // and needed for BrickLink reconciliations. Only the visible text is translated, with the same function as
+  // the color display and the filter in the parts tab.
+  setHtml(
+    sel,
+    html`${html`<option value="">${tRaw('parts.no_color_dash')}</option>`}${partAddState.brickColors.map(c => html`<option value="${c.id}" data-name="${(c.name || '').replace(/"/g, '&quot;')}" data-hex="${rawHex(c.hex)}">${colorName(c.name)}</option>`)}`,
+  );
+}
+
+/** "No color" is null, not 0: 0 is black at Rebrickable. With 0 for both, the server looked for
+ * no color image for black parts and showed the generic one, mostly white. @param {Field | null} colorSel */
+function selectedColor(colorSel) {
+  const rawColor = colorSel?.value ?? '';
+  const colorId = String(rawColor).trim() === '' ? null : parseInt(rawColor, 10) || 0;
+  const colorOpt = colorSel?.options[colorSel.selectedIndex];
+  return { colorId, colorName: colorOpt?.dataset.name || null, colorHex: colorOpt?.dataset.hex || null };
+}
+
+/** Report the saved part and empty the form for the next one. @param {import('../../../../frontend-types/api').ApiResponse<'POST', '/v2/parts'>} d @param {HTMLElement} res
+ * @param {Field | null} colorSel */
+function partAdded(d, res, colorSel) {
+  const hintT = priceOriginHint(d.price_from_condition);
+  setTone(res, 'ok');
+  res.textContent =
+    `${d.part_number} ${d.action === 'added' ? t('common.added') : t('common.updated')}` + (hintT ? ` — ${hintT}` : '');
+  closeCapture('part');
+  toast(res.textContent.replace(/^\u2705\s*/, ''), 'success');
+  G('ap-num-inline').value = '';
+  G('ap-qty-inline').value = '1';
+  G('ap-price-inline').value = '';
+  G('ap-date').value = '';
+  emptyLocationField('ap-storage');
+  if (colorSel) colorSel.selectedIndex = 0;
+  emit('manualPartsChanged');
+  // See the figure capture above: a sentence takes longer than a check mark.
+  setTimeout(
+    () => {
+      res.textContent = '';
+    },
+    hintT ? 9000 : 3000,
+  );
+}
+
+G('btn-add-part')?.addEventListener('click', async () => {
+  const num = G('ap-num-inline')?.value.trim();
+  const res = G('ap-inline-result');
+  setTone(res, 'error');
+  if (!num) {
+    res.textContent = tRaw('parts.number_required');
+    return;
+  }
+  const colorSel = G('ap-color-select');
+  const { colorId, colorName, colorHex } = selectedColor(colorSel);
+  const price = amountFromField('ap-price-inline');
+  const dateOk = purchaseDateValid('ap-date');
+  const quantity = quantityFromField('ap-qty-inline');
+  if (!price.ok || !quantity.ok || !dateOk) return;
+  const btn = G('btn-add-part');
+  btn.disabled = true;
+  btn.textContent = '…';
+  setTone(res, 'mut');
+  res.textContent = tRaw('adding.progress');
+  const d = await api('POST', '/v2/parts', {
+    part_number: num,
+    color_id: colorId,
+    color_name: colorName,
+    color_hex: colorHex,
+    quantity: quantity.value,
+    unit_price: price.value,
+    condition: G('ap-condition')?.value || 'N',
+    acquired_at: G('ap-date')?.value || null,
+    owner_user_id: selectedOwner('ap-owner'),
+    storage: selectedStorage('ap-storage'),
+  });
+  btn.disabled = false;
+  btn.textContent = tRaw('gallery.add.submit');
+  if (d.success) partAdded(d, res, colorSel);
+  else {
+    setTone(res, 'error');
+    res.textContent = d.error || tRaw('settings.error');
+  }
+});
+
+// CSV import
+async function importPartsCsv() {
+  const d = await uploadCsv({
+    field: 'part-csv-file',
+    path: '/v2/parts/import/csv',
+    show: l => csvImportStatus('part-csv-status', l ? 'running' : 'hide', tRaw('import.running')),
+  });
+  if (d) emit('manualPartsChanged');
+}
+
+G('btn-csv-template').onclick = e => {
+  e.preventDefault();
+  const csv =
+    'part_number,quantity,color_id,color_name,unit_price,condition,acquired_at\n3001,5,4,Red,,N,2024-01-15\n3003,2,0,White,0.15,U,\n';
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'parts-template.csv';
+  a.click();
+};
+
+// ── Register handlers with the dispatcher (see js/core/registry.js) ─────────────
+registerActions({
+  importPartsCsv,
+  updateColorDot,
+});
+
+// The add form's color list; loaded once, then cached.
+registerView('parts', { open: fillColorDropdown });

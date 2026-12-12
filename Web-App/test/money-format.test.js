@@ -8,7 +8,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { buildTestBundle } = require('./helpers/bundle');
-process.env.TEST_BUNDLE = buildTestBundle('geldformat', "import { fmtN } from './format.js';\nwindow.__fmtN = fmtN;\n");
+process.env.TEST_BUNDLE = buildTestBundle(
+  'geldformat',
+  "import { fmtN } from './generic/format.js';\nwindow.__fmtN = fmtN;\n",
+);
 const { openUi, SIGNED_IN, waitFor } = require('./helpers/ui');
 
 /**

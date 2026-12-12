@@ -4,7 +4,7 @@
  * In jsdom with the real bundle; the server answers are scripted per request.
  *
  * Counter-checks (each alone, reverted):
- *   A  `headers` dropped from the api() call in writeEntry (public/js/manual-items.js) → red
+ *   A  `headers` dropped from the api() call in writeEntry (public/js/components/manual-items.js) → red
  *      “the quantity goes out with the loaded version …” (no If-Match).
  *   B  `if (d?.success && d.version) adoptState(…)` removed → red at the second save (If-Match "11"
  *      instead of "12": the edit would conflict with itself).

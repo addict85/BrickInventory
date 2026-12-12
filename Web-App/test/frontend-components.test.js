@@ -13,7 +13,7 @@ const path = require('node:path');
 const { buildTestBundle } = require('./helpers/bundle');
 process.env.TEST_BUNDLE = buildTestBundle(
   'building-blocks',
-  "import { detailRow, loadDisplay } from './components.js';\nwindow.__build = { detailRow, loadDisplay };\n",
+  "import { detailRow, loadDisplay } from './components/components.js';\nwindow.__build = { detailRow, loadDisplay };\n",
 );
 const { openUi } = require('./helpers/ui');
 

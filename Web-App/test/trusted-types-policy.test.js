@@ -1,5 +1,5 @@
 /**
- * The policy `app` (public/js/escaping.js) mints TrustedHTML only for the text that asHtml()
+ * The policy `app` (public/js/core/escaping.js) mints TrustedHTML only for the text that asHtml()
  * has just built from html``: called directly it fails, a string and a replicated
  * SafeHtml arrive escaped. The real module is executed with a dummy of trustedTypes.
  *
@@ -23,7 +23,7 @@ globalThis.trustedTypes = {
   },
 };
 
-const load = () => import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'escaping.js')).href);
+const load = () => import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core/escaping.js')).href);
 
 test('markup from html`` becomes TrustedHTML, the value inside escaped', async () => {
   const { asHtml, html } = await load();

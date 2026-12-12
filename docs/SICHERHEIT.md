@@ -245,7 +245,7 @@ betreibt, setzt beides ebenso.
     `step_up` (`password`/`second_factor`) und `passkey`; falsch zählt in die
     Bestätigungsbremse je Zugang und Konto (`passwort`/`faktor`), der Inhaber erfährt es
     per Mail. Die Web-Oberfläche fragt im Dialog `stepup-modal`
-    (`withStepUp()` in `js/confirm-prompt.js`), die App vor dem Aufruf.
+    (`withStepUp()` in `js/generic/confirm-prompt.js`), die App vor dem Aufruf.
   - Gutscheine aufdecken (Nummer und PIN, PDF, Export aller PDFs: `POST /vouchers/:id/plaintext`,
     `/vouchers/:id/pdf-grant`, `/vouchers/export/pdf-grant`; Entscheid des Inhabers 08.12.2026):
     ein Beweis, dann ein **Freigabefenster** für diesen Zugang, 5 Minuten ohne Gutscheinschritt,
@@ -598,7 +598,7 @@ betreibt, setzt beides ebenso.
   die genutzten Handler, kein Rückfall auf `window`; Löschen, Konto, Tokens
   und Verwaltung nur von Elementen aus dem Markup beim Laden oder aus
   Vorlagen mit `echt()` (Zufallsmarke je Seitenladung):
-  `public/js/actions.js`, `public/js/registry.js` — `actions-protection`.
+  `public/js/generic/actions.js`, `public/js/core/registry.js` — `actions-protection`.
 
 ### Protokoll und Kontingente
 - Guthaben-Abfrage bei lego.com: zuerst höchstens 20 je Konto und Stunde

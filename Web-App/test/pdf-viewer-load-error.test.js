@@ -14,7 +14,7 @@ const { sleep } = require('./helpers/time');
 /** The real viewer; PDF.js rejects like its ResponseException (message, status). */
 async function shownFor(status) {
   const w = moduleWindow(
-    { viewer: 'pdfviewer.js' },
+    { viewer: 'generic/pdfviewer.js' },
     {
       html: `<!doctype html><html><body><div id="pdf-viewer-modal" style="display:none">
       <div id="pdf-viewer-title"></div><button id="pdf-viewer-zoom-out"></button>

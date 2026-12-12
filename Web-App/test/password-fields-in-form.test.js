@@ -3,7 +3,7 @@
  *
  * ── Counter-checks (carried out) ──────────────────────────────────────────────
  *
- *   a) preventDefault() removed from the submit listener in js/actions.js → case 2 red.
+ *   a) preventDefault() removed from the submit listener in js/generic/actions.js → case 2 red.
  *   b) type="button" removed on btn-login → case 3 red.
  */
 const test = require('node:test');
@@ -16,9 +16,9 @@ const ROOT = path.join(__dirname, '..');
 const HTML = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
 const { moduleWindow } = require('./helpers/bundle');
 
-/** The real index.html with the dispatcher of js/actions.js. */
+/** The real index.html with the dispatcher of js/generic/actions.js. */
 function stage() {
-  const w = moduleWindow({ actions: 'actions.js' }, { html: HTML, fetch: () => ({ success: true }) });
+  const w = moduleWindow({ actions: 'generic/actions.js' }, { html: HTML, fetch: () => ({ success: true }) });
   w.console.warn = () => {};
   return { window: w };
 }

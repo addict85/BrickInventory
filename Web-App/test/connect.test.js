@@ -1,5 +1,5 @@
 /**
- * joinHtml() (public/js/escaping.js) chains pieces from html`` instead of
+ * joinHtml() (public/js/core/escaping.js) chains pieces from html`` instead of
  * rawHtml(liste.join('')) letting every string through as markup: a separator as
  * text is escaped, a raw string in the list throws.
  *
@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
-const mod = import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'escaping.js')).href);
+const mod = import(pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'core/escaping.js')).href);
 
 test('pieces from html`` are joined, their content stays escaped', async () => {
   const { html, joinHtml, SafeHtml } = await mod;

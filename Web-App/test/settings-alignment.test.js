@@ -30,7 +30,7 @@ function view(name, file, answers) {
 }
 
 test('the linked accounts are in two columns, not new per row', async () => {
-  const w = view('household', 'household.js', {
+  const w = view('household', 'views/household/household.js', {
     '/v2/settings/household': {
       success: true,
       is_sub: false,
@@ -92,7 +92,7 @@ test('the linked accounts are in two columns, not new per row', async () => {
 test('the storage locations are laid out like a table', async () => {
   // Three places with content, one empty, so that the column "occupancy" gets texts of different lengths;
   // the occupancy is keyed on `location`, not on `name`.
-  const w = view('storage', 'storage-locations.js', {
+  const w = view('storage', 'views/locations/storage-locations.js', {
     '/v2/storage/locations': {
       success: true,
       locations: [

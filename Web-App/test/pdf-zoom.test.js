@@ -26,7 +26,7 @@ const CSS = fs.readFileSync(path.join(__dirname, '..', 'public', 'styles.css'), 
 /** A workbench with the real viewer module (pdfviewer.js and its gestures) in it. */
 async function workbench() {
   const w = moduleWindow(
-    { viewer: 'pdfviewer.js', registry: 'registry.js' },
+    { viewer: 'generic/pdfviewer.js', registry: 'core/registry.js' },
     {
       html: `<!doctype html><html><head><style>${CSS}</style></head><body>
     <div id="pdf-viewer-modal">

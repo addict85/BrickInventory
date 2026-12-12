@@ -18,7 +18,7 @@ const { buildTestBundle } = require('./helpers/bundle');
 const BUNDLE = fs.readFileSync(
   buildTestBundle(
     'alert-markup',
-    "import { alertBlock } from './price-alert-field.js';\nwindow.__alertBlock = alertBlock;\n",
+    "import { alertBlock } from './components/price-alert-field.js';\nwindow.__alertBlock = alertBlock;\n",
   ),
   'utf8',
 );

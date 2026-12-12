@@ -1,6 +1,6 @@
 /**
  * The app runs under `style-src 'self'` without a single CSP violation, and
- * the runtime values (data-width & co., js/styles.js) still arrive. Measured in
+ * the runtime values (data-width & co., js/core/styles.js) still arrive. Measured in
  * Chrome on the real server: log in, open every tab, meanwhile record every
  * `securitypolicyviolation`.
  *
@@ -9,8 +9,8 @@
  * Counter-checks (measured on 08.12.2026):
  *   A  in index.html a `style="display:none"` again instead of hidden → red:
  *      „no CSP violations“ (style-src-attr)
- *   B  (11.12.2026) applyStyles() removed from setHtml() in js/dom.js (the former prototype wrapper in
- *      js/styles.js is gone) → red: “every runtime value is applied”
+ *   B  (11.12.2026) applyStyles() removed from setHtml() in js/generic/dom.js (the former prototype wrapper in
+ *      js/core/styles.js is gone) → red: “every runtime value is applied”
  * Counter-check (measured on 29.10.2026):
  *   D  form-action, base-uri and object-src removed from the CSP in server.ts
  *      → red: “form-action, base-uri and object-src take effect”
@@ -118,7 +118,7 @@ test('styles under style-src without unsafe-inline', { concurrency: 1, timeout: 
     )
   ).id;
   await holdsSet(db, uid, '10300-1', 1, { price: 199 });
-  // With a theme the tile carries data-fan: a runtime value that js/styles.js must turn into a style.
+  // With a theme the tile carries data-fan: a runtime value that js/core/styles.js must turn into a style.
   await catalogSet(db, '10300-1', { theme: 'Back to the Future' });
   const [restore] = await require('./helpers/admin').adminWithFactor(_req, uid);
   // With today's stamps the start does not download the Rebrickable catalog.

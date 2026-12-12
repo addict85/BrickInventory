@@ -88,7 +88,7 @@
       }, 1500);
   }
 
-  // If the Rebrickable banner was showing at the last start, the boot shell keeps its space free (js/account.js).
+  // If the Rebrickable banner was showing at the last start, the boot shell keeps its space free (js/components/account.js).
   try {
     if (localStorage.getItem('bim_rb_band')) document.documentElement.setAttribute('data-rb-band', '');
   } catch (_) {

@@ -386,7 +386,7 @@ test('phone', { concurrency: 1, timeout: 240_000 }, async t => {
   });
   await t.test('reduced motion: dialog and tab without animation', async () => {
     // A sample dialog without role="dialog", so that the focus handling of the real
-    // dialogs (js/dialogs.js) does not kick in.
+    // dialogs (js/generic/dialogs.js) does not kick in.
     const duration = () =>
       b.evaluate(`(() => { const o = document.createElement('div');
       o.className = 'ovl open'; const m = document.createElement('div'); m.className = 'modal'; o.append(m); document.body.append(o);

@@ -7,7 +7,7 @@
  *   A  queueThumb without the _thumbInFlight check → red “a tile wall …” (several previews written)
  *   B  the cache path awaits createProxyPreview instead of queueThumb → red “the request does not wait …”
  *      (23.11.2026: the held preview blocks the answer, the file times out)
- *   C  imgUrl() without '&thumb=1' for thumb → red “the UI asks for the preview” (public/js/images.js)
+ *   C  imgUrl() without '&thumb=1' for thumb → red “the UI asks for the preview” (public/js/generic/images.js)
  *   D  THUMB_MAX_PARALLEL 4 → red “one preview at a time …” (several running)
  *   E  THUMB_MAX_QUEUE removed from queueThumb → red the same test (more than 40 waiting)
  *   F  attemptsLock with pg_advisory_lock (waiting) → red “another process holds the lock …” (it waits)
