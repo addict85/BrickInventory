@@ -1286,6 +1286,8 @@
     <string name="record_discard">Verwerfen</string>
     <string name="record_quantity_invalid">Eine ganze Anzahl ab 1 eingeben.</string>
     <string name="record_price_invalid">Einen Betrag wie %1$s oder %2$s eingeben.</string>
+    <string name="metrics_expand">Alle Kennzahlen zeigen</string>
+    <string name="metrics_collapse">Weniger Kennzahlen zeigen</string>
     <string name="record_number_invalid" tools:ignore="TypographyDashes">Das ist keine Setnummer. Erwartet wird z. B. 10294 oder 10294-1.</string>
     <string name="state_collapsed">eingeklappt</string>
     <string name="state_expanded">ausgeklappt</string>

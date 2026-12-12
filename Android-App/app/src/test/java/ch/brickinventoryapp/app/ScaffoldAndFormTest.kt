@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -155,6 +156,7 @@ import java.util.Locale
  *   motion-without-observer    setting read only once → red “reduced motion follows a change …”
  *   initial-password-without-check button submits without check → red “start password form marks …”
  *   offline-without-action       banner without „Erneut versuchen“ → red “offline hint offers …”
+ *   metrics-never-fold   MetricsSeries ignores collapsible → red “collapsible key figures fold …” (last figure shown)
  *   breakdown-breaks     breakdown again with a space in the same line → red
  *                               “parts breakdown does not break between number and word at 200 percent …”
  */
@@ -689,6 +691,36 @@ class ScaffoldAndFormTest {
             val b = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
             assertTrue("“$text” sticks out over the edge ($b, edge $edge)", b.right <= edge + 1f && b.width > 0f)
         }
+    }
+
+    /** Above a list the figures fold to their first row from 150 % on; the toggle shows them all again. */
+    @Test
+    fun `collapsible key figures fold to one row from 150 percent`() {
+        fun texts() = metrics.map { (n, id) -> ctx.resources.getQuantityString(id, n, fmtInt(n)) }
+        fun shown(text: String) = compose.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes()
+            .any { it.layoutInfo.isPlaced && it.boundsInRoot.height > 0f }
+        val expand = ctx.getString(R.string.metrics_expand)
+        var font by mutableFloatStateOf(1.4f)
+        compose.setContent {
+            BrickInventoryManagerTheme(theme = Design.CLASSIC) {
+                val d = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(d.density, font)) {
+                    Box(Modifier.width(360.dp)) {
+                        MetricsSeries(collapsible = true) { metrics.forEach { (n, id) -> GalleryStatChip(n, id) } }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        assertTrue("below 150 % all figures", texts().all(::shown))
+        assertEquals(0, compose.onAllNodesWithContentDescription(expand).fetchSemanticsNodes().size)
+        font = 2f
+        compose.waitForIdle()
+        assertTrue("the first figure stays", shown(texts().first()))
+        assertTrue("at 200 % the last figures fold away", !shown(texts().last()))
+        compose.onNodeWithContentDescription(expand).performClick()
+        compose.waitForIdle()
+        assertTrue("the toggle shows all", texts().all(::shown))
     }
 
     /** „82 Teile (42 aus Sets · 40 einzeln)“: at 200 % the bracket stands on its own line and never breaks between number and word. */

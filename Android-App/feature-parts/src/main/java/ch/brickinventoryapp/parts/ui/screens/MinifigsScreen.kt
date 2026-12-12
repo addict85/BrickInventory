@@ -193,7 +193,7 @@ internal fun MinifigsScreen(
 /** The minifigures' key figures — first row of the grid, it scrolls along. */
 @Composable
 private fun MinifigsMetrics(minifigStats: MinifigsMetricsView) {
-    MetricsSeries {
+    MetricsSeries(collapsible = true) {
         // Numbers from the server (getMinifigStats): computed from the list, the
         // manually entered figures, which are filtered out here, would be missing.
         GalleryStatChip(minifigStats.types, R.plurals.minifigs_stat_types)
