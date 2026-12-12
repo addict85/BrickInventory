@@ -1,33 +1,25 @@
 {
-  "$comment": "The page \"More\" of both apps: groups, entries, order and labels. The web (test/more-menu-parity-ui.test.js) and Android (MorePageTest) each render their page and compare it with this file. An entry with \"platforms\" exists only there, with the reason in \"why\".",
+  "$comment": "The page \"More\" of both apps: groups, entries, order and labels. The web (test/more-menu-parity-ui.test.js) and Android (MorePageTest) each render their page and compare it with this file. An entry with \"platforms\" exists only there, with the reason in \"why\". The most used entries come first (price alerts, trash). The web shows the group \"account\" in the menu under the user name instead of on \"More\"; the app, without that menu, shows it on \"More\".",
   "groups": [
     {
       "id": "prices",
       "de": "Preise und Gutscheine",
       "en": "Prices and vouchers",
       "items": [
+        { "id": "alerts", "de": "Preisalarme", "en": "Price alerts" },
         { "id": "vouchers", "de": "Gutscheine", "en": "Vouchers" },
-        { "id": "alerts", "de": "Preisalarme", "en": "Price alerts" }
-      ]
-    },
-    {
-      "id": "tools",
-      "de": "Werkzeuge",
-      "en": "Tools",
-      "items": [
-        { "id": "comparison", "de": "Preisvergleich", "en": "Compare prices" },
-        { "id": "partslist", "de": "Bauliste", "en": "Build list" }
+        { "id": "comparison", "de": "Preisvergleich", "en": "Compare prices" }
       ]
     },
     {
       "id": "stock",
-      "de": "Bestand",
-      "en": "Inventory",
+      "de": "Bestand und Werkzeuge",
+      "en": "Inventory and tools",
       "items": [
+        { "id": "trash", "de": "Papierkorb", "en": "Trash" },
         { "id": "locations", "de": "Lagerorte", "en": "Storage locations" },
-        { "id": "household", "de": "Haushalt", "en": "Household" },
         { "id": "data", "de": "Import und Export", "en": "Import and export" },
-        { "id": "trash", "de": "Papierkorb", "en": "Trash" }
+        { "id": "partslist", "de": "Bauliste", "en": "Build list" }
       ]
     },
     {
@@ -36,6 +28,14 @@
       "en": "Account",
       "items": [
         { "id": "profile", "de": "Konto & Einstellungen", "en": "Account & settings" },
+        { "id": "household", "de": "Haushalt", "en": "Household" },
+        {
+          "id": "shares",
+          "de": "Freigaben",
+          "en": "Shares",
+          "platforms": ["web"],
+          "why": "Shares are created and revoked in the web app; the app only opens shares it received."
+        },
         {
           "id": "app",
           "de": "Android-App",

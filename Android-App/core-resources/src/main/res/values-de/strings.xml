@@ -455,7 +455,7 @@
     <string name="nav_settings">Konto &amp; Einstellungen</string>
     <string name="nav_more">Mehr</string>
     <string name="nav_group_prices">Preise und Gutscheine</string>
-    <string name="nav_group_manage">Bestand</string>
+    <string name="nav_group_manage">Bestand und Werkzeuge</string>
     <string name="nav_group_server">Verwaltung</string>
     <string name="nav_monitoring">Hintergrundarbeiten</string>
     <string name="main_barcode_add_partslist">Zur Bauliste hinzufügen?</string>
@@ -1104,7 +1104,6 @@
     <string name="vouchers_cd_copy_pin">PIN von Gutschein %1$s kopieren</string>
     <string name="vouchers_cd_copy_number">Nummer %1$s kopieren</string>
     <string name="nav_group_account">Konto</string>
-    <string name="nav_group_tools">Werkzeuge</string>
     <string name="detail_pnl_tile">Gewinn / Verlust</string>
     <string name="finance_stat_purchase">Kaufpreis</string>
     <string name="finance_stat_purchase_basis">Bezahlt für bewertete Teile</string>

@@ -469,7 +469,7 @@
     <string name="nav_settings">Account &amp; settings</string>
     <string name="nav_more">More</string>
     <string name="nav_group_prices">Prices and vouchers</string>
-    <string name="nav_group_manage">Inventory</string>
+    <string name="nav_group_manage">Inventory and tools</string>
     <string name="nav_group_server">Administration</string>
     <string name="nav_monitoring">Background jobs</string>
     <string name="main_barcode_add_partslist">Add to the build list?</string>
@@ -1125,7 +1125,6 @@
     <string name="vouchers_cd_copy_pin">Copy PIN of voucher %1$s</string>
     <string name="vouchers_cd_copy_number">Copy number %1$s</string>
     <string name="nav_group_account">Account</string>
-    <string name="nav_group_tools">Tools</string>
     <string name="detail_pnl_tile">Profit / loss</string>
     <string name="finance_stat_purchase">Purchase price</string>
     <string name="finance_stat_purchase_basis">Paid for valued items</string>
