@@ -15438,7 +15438,8 @@
           "hard_expires_at",
           "scope",
           "ip_range",
-          "rotated_at"
+          "rotated_at",
+          "request_bound"
         ],
         "additionalProperties": {}
       },
