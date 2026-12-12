@@ -27,7 +27,7 @@ process.env.TEST_BUNDLE = buildTestBundle(
   "import { actionNames, registerActions } from './core/registry.js';\n" +
     'window.__registry = { actionNames, registerActions };\n',
 );
-const { openUi, waitFor, tick } = require('./helpers/ui');
+const { openUi, switchTab, waitFor, tick } = require('./helpers/ui');
 
 test('a click passes arguments, field value and this through', async () => {
   const { w, d } = await openUi();
@@ -135,6 +135,9 @@ test('the log window loads its script as a file', async () => {
         close() {},
       },
     });
+    // The button sits in the monitor, which comes with the admin part.
+    await switchTab(w, 'monitor');
+    await waitFor(() => d.querySelector('[data-click="openLogViewer"]'));
     d.querySelector('[data-click="openLogViewer"]').click();
     await tick(0);
     assert.ok(written.length > 500, 'The window gets no markup');

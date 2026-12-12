@@ -134,6 +134,30 @@ const SIGNED_IN = {
     ],
   },
   '/v2/admin/api-limits': { success: true, limits: { rebrickable: 25000, bricklink: 4000, brickset: 100 } },
+  // The monitor (admin part) asks these as soon as it opens.
+  '/v2/admin/job-status': {
+    success: true,
+    job: { running: false, last_run: null, next_run: null, last_errors: 0, log: [] },
+    rate_limit: { count: 0, limit: 0, remaining: 0 },
+  },
+  '/v2/admin/jobs': {
+    success: true,
+    jobs: {},
+    schedules: {},
+    db: {
+      instr_queue: { pending: 0, done: 0, failed: 0 },
+      bl_mapping: { mapped: 0, total: 0 },
+      csv_cache: { parts: 0, inventory_parts: 0, last_sync: null },
+    },
+  },
+  '/v2/admin/job-queue': {
+    success: true,
+    jobs: [],
+    summary: [],
+    pauses: [],
+    image_demand: 0,
+    job_process: { heartbeat: null, age_seconds: null, running: true },
+  },
 };
 
 const SIGNED_OUT = {

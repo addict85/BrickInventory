@@ -24,19 +24,6 @@ process.env.TEST_BUNDLE = buildTestBundle(
 );
 const { openUi, switchTab, waitFor } = require('./helpers/ui');
 
-const MONITOR = {
-  '/v2/admin/job-status': { success: true, job: { running: false } },
-  '/v2/admin/jobs': { success: true, jobs: {}, schedules: {}, db: { csv_cache: {}, bl_mapping: {} } },
-  '/v2/admin/job-queue': {
-    success: true,
-    summary: [],
-    job_process: { running: true },
-    pauses: [],
-    image_demand: 0,
-    jobs: [],
-  },
-};
-
 /** @param {Document} d @param {string[]} ids */
 function emptyPlaceholders(d, ids) {
   for (const id of ids) {
@@ -59,7 +46,7 @@ test('the page leaves the part templates out', async () => {
 });
 
 test('opening the monitor mounts its template', async t => {
-  const { w, d } = await openUi(MONITOR, { language: 'en' });
+  const { w, d } = await openUi({}, { language: 'en' });
   t.after(() => w.close());
   await switchTab(w, 'monitor');
   const title = await waitFor(() => d.querySelector('#tab-monitor .ptitle'));
