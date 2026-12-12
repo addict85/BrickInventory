@@ -12,7 +12,7 @@ export interface Stream {
   /** Runs along at the end, even if the client or the watch triggers it. */
   atEnd(f: () => void): void;
   readonly closed: boolean;
-  /** Like send(), but StromGeschlossen when the stream is closed: the work behind it aborts. */
+  /** Like send(), but throws StreamClosed when the stream is closed: the work behind it aborts. */
   sendOrAbort(data: object): void;
 }
 

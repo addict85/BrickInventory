@@ -3080,6 +3080,6 @@ export type Route =
   | { m: 'POST'; p: '/v2/wanted/import/csv'; a: POST_api_v2_minifigs_import_csv };
 
 /** Per event stream (GET): path and one event, as stream() in js/generic/api.js delivers it. */
-export type Strom =
+export type StreamRoute =
   | { p: '/v2/sets/import/csv/stream'; e: CsvImportStatus }
   | { p: `/v2/sets/partslist-pdf/stream/${string}`; e: PdfState };

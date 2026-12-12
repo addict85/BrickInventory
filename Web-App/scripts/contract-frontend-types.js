@@ -103,7 +103,7 @@ function create(doc) {
   }
   from.push(
     '/** Per event stream (GET): path and one event, as stream() in js/generic/api.js delivers it. */',
-    'export type Strom =',
+    'export type StreamRoute =',
     ...streams.map((z, i) => (i === streams.length - 1 ? z + ';' : z)),
     '',
   );
