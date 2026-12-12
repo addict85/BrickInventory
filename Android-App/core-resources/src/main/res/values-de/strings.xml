@@ -1349,7 +1349,7 @@
     </plurals>
     <string name="source_code">Quellcode (AGPL-3.0)</string>
     <string name="privacy_title">Datenschutz</string>
-    <string name="privacy_text">Die App spricht mit:\n• deinem eigenen Server, der alles speichert, was du erfasst;\n• den Google Play-Diensten für Barcode-Scan und Passkeys; die Texterkennung (ML Kit) läuft auf dem Gerät, ihren Kanal für Nutzungsstatistiken an Google hat die App abgeschaltet;\n• anderen Websites (BrickLink, Anleitungen) nur auf Tipp, im Browser.\nKein Tracking, keine Werbung, keine Auswertung.</string>
+    <string name="privacy_text">Die App spricht mit:\n• deinem eigenen Server, der alles speichert, was du erfasst;\n• den Google Play-Diensten für Barcode-Scan und Passkeys; die Texterkennung (ML Kit) läuft auf dem Gerät, ihren Kanal für Nutzungsstatistiken an Google hat die App abgeschaltet;\n• dem Server einer geteilten Sammlung, wenn du eine Freigabe öffnest: nur mit deinem Gast-Zugang, die geteilten Daten behält die App nur im Speicher;\n• anderen Websites (BrickLink, Anleitungen) nur auf Tipp, im Browser.\nKein Tracking, keine Werbung, keine Auswertung.</string>
     <plurals name="csv_progress">
         <item quantity="one">%1$d von %2$d Set</item>
         <item quantity="other">%1$d von %2$d Sets</item>
@@ -1554,4 +1554,48 @@
     <!-- Launcher shortcuts (app/res/xml/shortcuts.xml); short labels, the launcher cuts after about 10 characters. -->
     <string name="shortcut_scan">Scannen</string>
     <string name="shortcut_add">Hinzufügen</string>
+
+    <!-- Read-only shares received as a guest (feature-share). -->
+    <string name="share_received_title">Mit mir geteilt</string>
+    <string name="share_open_entry">Geteilte Sammlung öffnen</string>
+    <string name="share_redeem_title">Geteilte Sammlung</string>
+    <string name="share_redeem_heading">Eine Sammlung zum Ansehen</string>
+    <string name="share_redeem_text">Jemand teilt die eigene Sammlung auf %1$s mit dir, nur zum Ansehen. Damit sie sich auf diesem Gerät öffnet, schicken wir einen Code an die E-Mail-Adresse, an die die Einladung ging.</string>
+    <string name="share_send_code">Code senden</string>
+    <string name="share_code_sent">Wir haben dir einen Code per E-Mail geschickt. Er gilt 15 Minuten.</string>
+    <string name="share_code_label">Code aus der E-Mail</string>
+    <string name="share_confirm">Sammlung öffnen</string>
+    <string name="share_resend">Neuen Code senden</string>
+    <string name="share_banner">Geteilt von %1$s – nur ansehen</string>
+    <string name="share_until">Verfügbar bis %1$s</string>
+    <string name="share_view_sets">Sets</string>
+    <string name="share_view_parts">Teile</string>
+    <string name="share_view_minifigs">Minifiguren</string>
+    <string name="share_view_wanted">Wunschliste</string>
+    <string name="share_view_finances">Finanzen</string>
+    <string name="share_search">Nummer oder Name suchen</string>
+    <string name="share_more">Mehr anzeigen</string>
+    <string name="share_empty">Hier ist noch nichts.</string>
+    <string name="share_none_title">Keine geteilten Sammlungen</string>
+    <string name="share_none_text">Öffne den Link in einer Einladung, dann erscheint die Sammlung hier.</string>
+    <string name="share_remove">Entfernen</string>
+    <string name="share_remove_title">Geteilte Sammlung entfernen?</string>
+    <string name="share_remove_text">Die Sammlung von %1$s verschwindet von diesem Gerät. Um sie wieder zu öffnen, brauchst du den Link aus der Einladung und einen neuen Code.</string>
+    <string name="share_ended_title">Diese Freigabe ist beendet</string>
+    <string name="share_revoked_text">%1$s teilt diese Sammlung nicht mehr mit dir.</string>
+    <string name="share_expired_text">Die Freigabe ist abgelaufen. Bitte %1$s, sie zu verlängern.</string>
+    <string name="share_link_ended_text">Diese Einladung wurde widerrufen oder ist abgelaufen.</string>
+    <string name="share_session_title">Neu bestätigen</string>
+    <string name="share_session_text">Dieses Gerät braucht einen neuen Code. Öffne den Link in der Einladung noch einmal.</string>
+    <string name="share_certificate_title">Verbindung nicht vertrauenswürdig</string>
+    <string name="share_certificate_pinned_text">Das Zertifikat des Servers passt nicht zum Link. Die App hat abgebrochen, bevor sie etwas gesendet hat. Bitte um einen neuen Link.</string>
+    <string name="share_certificate_text">Diesem Zertifikat des Servers vertraut dieses Gerät nicht.</string>
+    <string name="share_wrong_code">Der Code stimmt nicht oder ist abgelaufen.</string>
+    <string name="share_too_many">Zu viele Versuche. Bitte warte eine Weile und versuch es dann noch einmal.</string>
+    <string name="share_failed">Das hat nicht geklappt.</string>
+    <string name="share_market_value">Marktwert</string>
+    <string name="share_cost_basis">Einstand</string>
+    <string name="share_profit">Gewinn</string>
+    <string name="share_purchase">Kaufpreis</string>
+    <string name="share_quantity">%1$d×</string>
 </resources>

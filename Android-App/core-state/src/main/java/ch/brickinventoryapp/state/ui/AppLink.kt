@@ -28,15 +28,28 @@ public sealed interface AppLink {
 
     public data object Wanted : AppLink
 
+    /**
+     * A read-only share: [host] (`name-or-ip[:port]`, always https), the share [token] and, for a server with
+     * its own CA, the root's fingerprint [fp]. It opens without an account or server: the guest has neither.
+     */
+    public data class Share(val host: String, val token: String, val fp: String?) : AppLink {
+        override val needsSignIn: Boolean get() = false
+
+        /** The token opens the share together with the mailed code: it stays out of logs. */
+        override fun toString(): String = "Share(host=$host, fp=$fp)"
+    }
+
     public companion object {
         /** A set detail only for a valid set number: it becomes part of a navigation route. */
         public fun setDetail(raw: String?): AppLink? = setNumberFromMessage(raw)?.let(::SetDetail)
 
         /**
-         * `brickinventory://set/{number}`, `…://scan`, `…://add`, `…://wanted`; null for everything else.
+         * `brickinventory://set/{number}`, `…://scan`, `…://add`, `…://wanted`, `…://share/{host}?t=…[&fp=…]`
+         * (ShareLink.kt); null for everything else.
          * Strict on purpose (no query, fragment, port, user or extra path): a new form is added here, not guessed.
          */
         public fun parse(raw: String?): AppLink? {
+            if (raw != null && isShareLink(raw)) return parseShare(raw)
             val uri = try {
                 URI(raw ?: return null)
             } catch (_: URISyntaxException) {

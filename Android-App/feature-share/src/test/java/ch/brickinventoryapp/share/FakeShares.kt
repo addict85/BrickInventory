@@ -1,0 +1,64 @@
+package ch.brickinventoryapp.share
+
+import ch.brickinventoryapp.dataapi.share.ReceivedShare
+import ch.brickinventoryapp.dataapi.share.SharePage
+import ch.brickinventoryapp.dataapi.share.ShareRepository
+import ch.brickinventoryapp.dataapi.share.ShareResult
+import ch.brickinventoryapp.dataapi.share.SharedContent
+import ch.brickinventoryapp.dataapi.share.SharedFinances
+import ch.brickinventoryapp.dataapi.share.SharedMinifig
+import ch.brickinventoryapp.dataapi.share.SharedPart
+import ch.brickinventoryapp.dataapi.share.SharedSet
+import ch.brickinventoryapp.dataapi.share.SharedView
+import ch.brickinventoryapp.dataapi.share.SharedWanted
+import ch.brickinventoryapp.model.domain.CurrencyCode
+import ch.brickinventoryapp.model.domain.Money
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/** A share server in memory: each answer is a field a test sets; [calls] records what the screens asked. */
+internal class FakeShares : ShareRepository, SharedContent {
+    val share = ReceivedShare(
+        "s1",
+        "brick.example",
+        null,
+        "Anna",
+        setOf(SharedView.SETS, SharedView.FINANCES),
+        true,
+        "2027-03-12T10:00:00Z",
+    )
+    private val stored = MutableStateFlow(listOf(share))
+    override val shares: StateFlow<List<ReceivedShare>> = stored
+
+    val calls = mutableListOf<String>()
+    var info: ShareResult<ReceivedShare> = ShareResult.Ok(share)
+    var sets: ShareResult<SharePage<SharedSet>> =
+        ShareResult.Ok(SharePage(listOf(SharedSet("75001-1", "Geteiltes Set", 2020, "Probe", 50, 1, "neu", null)), 1))
+    var finances: ShareResult<SharedFinances> = ShareResult.Ok(finances(costBasis = null))
+    var requestCode: ShareResult<Unit> = ShareResult.Ok(Unit)
+    var confirm: ShareResult<ReceivedShare> = ShareResult.Ok(share)
+
+    override suspend fun find(host: String, token: String): String? = null
+    override suspend fun requestCode(host: String, fingerprint: String?, token: String) = requestCode.also { calls += "open" }
+    override suspend fun confirm(
+        host: String,
+        fingerprint: String?,
+        token: String,
+        code: String
+    ) = confirm.also { calls += "confirm $code" }
+    override suspend fun info(id: String) = info.also { calls += "info" }
+    override suspend fun remove(id: String) {
+        calls += "remove $id"
+        stored.value = stored.value.filterNot { it.id == id }
+    }
+    override suspend fun sets(id: String, search: String, page: Int) = sets.also { calls += "sets" }
+    override suspend fun parts(id: String, search: String, page: Int): ShareResult<SharePage<SharedPart>> = ShareResult.ViewNotAllowed
+    override suspend fun minifigs(id: String, search: String, page: Int): ShareResult<SharePage<SharedMinifig>> = ShareResult.ViewNotAllowed
+    override suspend fun wanted(id: String, search: String, page: Int): ShareResult<SharePage<SharedWanted>> = ShareResult.ViewNotAllowed
+    override suspend fun finances(id: String) = finances.also { calls += "finances" }
+    override suspend fun image(id: String, address: String): ByteArray? = null
+
+    companion object {
+        fun finances(costBasis: Money?) = SharedFinances(CurrencyCode.CHF, Money(1_000_000), costBasis, null, null, emptyList())
+    }
+}

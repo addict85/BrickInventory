@@ -161,6 +161,7 @@
                 <data android:host="scan" />
                 <data android:host="add" />
                 <data android:host="wanted" />
+                <data android:host="share" />
             </intent-filter>
         </activity>
         <!--

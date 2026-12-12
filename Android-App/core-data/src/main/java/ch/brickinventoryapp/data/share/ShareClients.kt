@@ -1,0 +1,68 @@
+package ch.brickinventoryapp.data.share
+
+import ch.brickinventoryapp.data.api.ShareApi
+import ch.brickinventoryapp.data.client.serverConnectionSpecs
+import ch.brickinventoryapp.security.pinKey
+import ch.brickinventoryapp.security.trustJob
+import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
+import kotlinx.serialization.json.Json
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import retrofit2.Retrofit
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import javax.inject.Singleton
+import javax.net.ssl.SSLContext
+import javax.net.ssl.TrustManagerFactory
+import javax.net.ssl.X509ExtendedTrustManager
+
+/** One share server: its address, client and API. */
+internal class ShareServer(val base: HttpUrl, val http: OkHttpClient, val api: ShareApi)
+
+/**
+ * A client per share server, apart from the account's: no ServerGuard (it would attach the account token), no
+ * user CAs. With the link's fingerprint the chain must carry that root (the QR sign-in's rule, trustJob); without
+ * one, the system CAs decide. Always https, no redirects.
+ */
+@Singleton
+internal class ShareClients(
+    private val system: () -> X509ExtendedTrustManager,
+    private val json: Json,
+) {
+    @Inject constructor(json: Json) : this(SYSTEM_TRUST, json)
+
+    private val servers = ConcurrentHashMap<Pair<String, String?>, ShareServer>()
+
+    fun server(host: String, fingerprint: String?): ShareServer = servers.getOrPut(host to fingerprint) {
+        val base = "https://$host/".toHttpUrl()
+        val system = system()
+        val trust = fingerprint?.let { trustJob(system, system, checkNotNull(pinKey(base.toString())), it) } ?: system
+        val http = OkHttpClient.Builder()
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .sslSocketFactory(SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) }.socketFactory, trust)
+            .connectionSpecs(serverConnectionSpecs(development = false))
+            .connectTimeout(TIMEOUT_S, TimeUnit.SECONDS)
+            .readTimeout(TIMEOUT_S, TimeUnit.SECONDS)
+            .build()
+        val api = Retrofit.Builder()
+            .baseUrl(base)
+            .client(http)
+            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+            .build()
+            .create(ShareApi::class.java)
+        ShareServer(base, http, api)
+    }
+
+    private companion object {
+        const val TIMEOUT_S = 20L
+
+        val SYSTEM_TRUST: () -> X509ExtendedTrustManager = {
+            TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply { init(null as java.security.KeyStore?) }
+                .trustManagers.filterIsInstance<X509ExtendedTrustManager>().first()
+        }
+    }
+}

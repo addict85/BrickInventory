@@ -40,6 +40,10 @@ public interface LoginNavigation {
 
     /** Which server address setup accepts (core-network's rules). */
     public val addressRules: AddressRules
+
+    /** Opens „Shared with me“ from setup, once the device holds a received share; null hides the entry. */
+    @Composable
+    public fun sharesEntry(): (() -> Unit)? = null
 }
 
 /**
@@ -104,6 +108,7 @@ private fun NavGraphBuilder.setupTarget(navigation: LoginNavigation) {
             newTrust = loginVm.pins::newTrust,
             language = state.language,
             onLanguage = navigation.appearance::setLanguage,
+            onOpenShares = navigation.sharesEntry(),
         )
     }
 }

@@ -30,6 +30,13 @@
         { "id": "profile", "de": "Konto & Einstellungen", "en": "Account & settings" },
         { "id": "household", "de": "Haushalt", "en": "Household" },
         {
+          "id": "received",
+          "de": "Mit mir geteilt",
+          "en": "Shared with me",
+          "platforms": ["android"],
+          "why": "Shares received as a guest open in the app; the web shows a received share on its own guest page, not in an account."
+        },
+        {
           "id": "shares",
           "de": "Freigaben",
           "en": "Shares",

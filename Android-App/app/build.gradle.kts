@@ -153,6 +153,7 @@ dependencies {
     implementation(project(":feature-finances"))
     implementation(project(":feature-account"))
     implementation(project(":feature-management"))
+    implementation(project(":feature-share"))
     testImplementation(testFixtures(project(":core-state")))
     // Photo studio, sample images and recorded image requests (core-ui testFixtures).
     testImplementation(testFixtures(project(":core-ui")))

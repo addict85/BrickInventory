@@ -18,10 +18,16 @@ import ch.brickinventoryapp.app.testing.HiltTestActivity
 import ch.brickinventoryapp.app.testing.RegisterHiltTestActivity
 import ch.brickinventoryapp.app.testing.TestApp
 import ch.brickinventoryapp.collection.ui.CollectionTarget
+import ch.brickinventoryapp.dataapi.share.ReceivedShare
+import ch.brickinventoryapp.dataapi.share.ShareRepository
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.share.ui.ShareTarget
+import ch.brickinventoryapp.share.ui.viewmodel.RedeemViewModel
 import ch.brickinventoryapp.state.ui.LinkInbox
 import ch.brickinventoryapp.ui.testing.driveUntil
 import ch.brickinventoryapp.uistate.ScannerOrigin
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -46,6 +52,8 @@ import kotlin.reflect.KClass
  *   AppNavigation: `startDest == CollectionTarget.Gallery` check removed → red “signed out, the target waits …”
  *     (no graph yet: navigate throws)
  *   manifest: host `wanted` removed from the LinkEntryPoint filter → red “the manifest hands … to LinkEntryPoint”
+ *   OpenLink: Share → `onGallery(CollectionTarget.Wanted)` → red “a share link opens its code step …”
+ *   AppNavigation: `loginKnown &&` removed → red “a share link before the store is read …” (navigate without a graph throws)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
@@ -64,6 +72,7 @@ class AppLinkNavigationTest {
 
     private fun start(signedIn: Boolean = true): TestApp {
         val app = TestApp(signedIn = signedIn).also { apps += it }
+        app.viewModels.put { RedeemViewModel(NoShares, it) }
         compose.activity.viewModels = app.viewModels
         compose.setContent {
             nav = rememberNavController()
@@ -157,16 +166,56 @@ class AppLinkNavigationTest {
     }
 
     @Test
+    fun `a share link opens its code step without sending anything`() {
+        val app = start()
+        arrive(app, view("brickinventory://share/nas.example:8443?t=$SHARE_TOKEN"))
+        assertTrue(at(ShareTarget.Redeem::class))
+        val route = nav.currentBackStackEntry!!.toRoute<ShareTarget.Redeem>()
+        assertEquals("nas.example:8443" to SHARE_TOKEN, route.host to route.token)
+        assertTrue("the code step is drawn", shows(R.string.share_send_code))
+    }
+
+    @Test
+    fun `a share link before the store is read waits for the graph`() {
+        val app = start(signedIn = false)
+        arrive(app, view("brickinventory://share/nas.example?t=$SHARE_TOKEN"))
+        compose.runOnUiThread { app.signIn() }
+        idle(app)
+        assertTrue("once the graph exists the code step opens", at(ShareTarget.Redeem::class))
+    }
+
+    @Test
     fun `the manifest hands every link form and shortcut to LinkEntryPoint`() {
         val pm = ctx.packageManager
         val entry = ComponentName(ctx, LinkEntryPoint::class.java)
         assertTrue("browsers and launchers need it exported", pm.getActivityInfo(entry, 0).exported)
-        for (link in listOf("brickinventory://set/75192-1", "brickinventory://scan", "brickinventory://add", "brickinventory://wanted")) {
+        val links = listOf(
+            "brickinventory://set/75192-1",
+            "brickinventory://scan",
+            "brickinventory://add",
+            "brickinventory://wanted",
+            "brickinventory://share/nas.example?t=$SHARE_TOKEN",
+        )
+        for (link in links) {
             val found = pm.queryIntentActivities(
                 view(link).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(ctx.packageName),
                 PackageManager.MATCH_DEFAULT_ONLY,
             )
             assertEquals(link, listOf(LinkEntryPoint::class.java.name), found.map { it.activityInfo.name })
+        }
+    }
+
+    private companion object {
+        val SHARE_TOKEN = "S".repeat(43)
+
+        /** A guest share server that is never asked: opening the link must not mail anyone. */
+        object NoShares : ShareRepository {
+            override val shares: StateFlow<List<ReceivedShare>> = MutableStateFlow(emptyList())
+            override suspend fun find(host: String, token: String): String? = null
+            override suspend fun requestCode(host: String, fingerprint: String?, token: String) = error("no code without a tap")
+            override suspend fun confirm(host: String, fingerprint: String?, token: String, code: String) = error("not asked")
+            override suspend fun info(id: String) = error("not asked")
+            override suspend fun remove(id: String) = error("not asked")
         }
     }
 }

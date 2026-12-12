@@ -52,6 +52,7 @@ internal val COVERAGE_FLOORS: Map<String, Int> = mapOf(
     "feature-login" to 74,
     "feature-management" to 72,
     "feature-parts" to 67,
+    "feature-share" to 56,
 )
 
 /** The merged variant's name: tasks koverXmlReportApp, koverVerifyApp. */

@@ -38,6 +38,7 @@ import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.parts.ui.partsGraph
 import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.share.ui.shareGraph
 import ch.brickinventoryapp.state.ui.StartTarget
 import ch.brickinventoryapp.state.ui.startTarget
 import ch.brickinventoryapp.ui.components.TransitionFrame
@@ -88,9 +89,11 @@ fun BrickInventoryRoute(
     // A notification, app link or shortcut opens its target — here, because the NavController
     // only exists in this composition. A target that needs a sign-in waits until there is one.
     val linkTarget by vm.linkTarget.collectAsStateWithLifecycle()
-    LaunchedEffect(linkTarget, startDest) {
+    // Only once the store is read: before that no NavHost exists, and a target without a sign-in
+    // (a guest share) would navigate into nothing.
+    LaunchedEffect(linkTarget, startDest, loginKnown) {
         val link = linkTarget ?: return@LaunchedEffect
-        if (!link.needsSignIn || startDest == CollectionTarget.Gallery) {
+        if (loginKnown && (!link.needsSignIn || startDest == CollectionTarget.Gallery)) {
             navController.navigateTo(link)
             // Acknowledge immediately, otherwise the app jumps again on the next recomposition.
             vm.linkHandled()
@@ -140,6 +143,7 @@ internal fun androidx.navigation.NavGraphBuilder.allTargets(u: TargetEnvironment
     financesGraph(u)
     accountGraph(u)
     managementGraph(u)
+    shareGraph(u)
     moreTarget(u)
 }
 

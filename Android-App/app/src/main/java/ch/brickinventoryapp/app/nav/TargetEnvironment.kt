@@ -24,6 +24,9 @@ import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.parts.ui.PartListsScan
 import ch.brickinventoryapp.parts.ui.PartsNavigation
 import ch.brickinventoryapp.parts.ui.PartsTarget
+import ch.brickinventoryapp.share.ui.ShareNavigation
+import ch.brickinventoryapp.share.ui.ShareTarget
+import ch.brickinventoryapp.share.ui.hasReceivedShares
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel
 import ch.brickinventoryapp.uistate.OutboxNotice
@@ -50,7 +53,8 @@ CatalogNavigation,
 PartsNavigation,
 FinancesNavigation,
 AccountNavigation,
-    ManagementNavigation {
+ManagementNavigation,
+    ShareNavigation {
     val activity: ActivityState get() = states()
 
     override val session get() = activity.app.state
@@ -104,4 +108,8 @@ AccountNavigation,
     override fun openPdf(url: String, title: String) = showPdf(url, title)
 
     override fun openPriceAlerts() = navController.navigate(AccountTarget.PriceAlarms)
+
+    @Composable
+    override fun sharesEntry(): (() -> Unit)? =
+        if (hasReceivedShares()) ({ navController.navigate(ShareTarget.Received) }) else null
 }

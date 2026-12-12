@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Assessment
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.FolderShared
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.NotificationsActive
@@ -61,6 +62,7 @@ import ch.brickinventoryapp.finances.ui.FinanceTarget
 import ch.brickinventoryapp.management.ui.ManagementTarget
 import ch.brickinventoryapp.parts.ui.PartsTarget
 import ch.brickinventoryapp.resources.R
+import ch.brickinventoryapp.share.ui.ShareTarget
 import ch.brickinventoryapp.ui.components.GroupTitle
 import ch.brickinventoryapp.ui.components.Prompt
 import ch.brickinventoryapp.ui.theme.ReadingWidth
@@ -107,6 +109,7 @@ internal val MORE_SECTIONS = listOf(
         listOf(
         MoreEntry("profile", R.string.nav_settings, Icons.Outlined.Settings, AccountTarget.Settings),
         MoreEntry("household", R.string.household_title, Icons.Outlined.Group, AccountTarget.Household),
+        MoreEntry("received", R.string.share_received_title, Icons.Outlined.FolderShared, ShareTarget.Received),
     )
     ),
     MoreSection(

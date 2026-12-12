@@ -1372,7 +1372,7 @@
     <!-- A modified build names its own published code here (AGPL-3.0 section 13). -->
     <string name="source_url" translatable="false">https://github.com/addict85/BrickInventory</string>
     <string name="privacy_title">Privacy</string>
-    <string name="privacy_text">The app talks to:\n• your own server, which stores everything you enter;\n• Google Play services for barcode scanning and passkeys; text recognition (ML Kit) runs on the device, and the app has switched off its channel for usage statistics to Google;\n• other websites (BrickLink, instructions) only when you tap a link, in the browser.\nNo tracking, no advertising, no analytics.</string>
+    <string name="privacy_text">The app talks to:\n• your own server, which stores everything you enter;\n• Google Play services for barcode scanning and passkeys; text recognition (ML Kit) runs on the device, and the app has switched off its channel for usage statistics to Google;\n• the server of a shared collection, when you open a share: only with your guest access, and the app keeps the shared data in memory only;\n• other websites (BrickLink, instructions) only when you tap a link, in the browser.\nNo tracking, no advertising, no analytics.</string>
     <plurals name="csv_progress">
         <item quantity="one">%1$d of %2$d set</item>
         <item quantity="other">%1$d of %2$d sets</item>
@@ -1572,4 +1572,48 @@
     <!-- Launcher shortcuts (app/res/xml/shortcuts.xml); short labels, the launcher cuts after about 10 characters. -->
     <string name="shortcut_scan">Scan</string>
     <string name="shortcut_add">Add set</string>
+
+    <!-- Read-only shares received as a guest (feature-share). -->
+    <string name="share_received_title">Shared with me</string>
+    <string name="share_open_entry">Open a shared collection</string>
+    <string name="share_redeem_title">Shared collection</string>
+    <string name="share_redeem_heading">A collection to view</string>
+    <string name="share_redeem_text">Someone shares their collection on %1$s with you, to view only. To open it on this device, we send a code to the e-mail address you were invited with.</string>
+    <string name="share_send_code">Send code</string>
+    <string name="share_code_sent">We sent you a code by e-mail. It is valid for 15 minutes.</string>
+    <string name="share_code_label">Code from the e-mail</string>
+    <string name="share_confirm">Open collection</string>
+    <string name="share_resend">Send a new code</string>
+    <string name="share_banner">Shared by %1$s – view only</string>
+    <string name="share_until">Available until %1$s</string>
+    <string name="share_view_sets">Sets</string>
+    <string name="share_view_parts">Parts</string>
+    <string name="share_view_minifigs">Minifigures</string>
+    <string name="share_view_wanted">Wishlist</string>
+    <string name="share_view_finances">Finances</string>
+    <string name="share_search">Search number or name</string>
+    <string name="share_more">Show more</string>
+    <string name="share_empty">Nothing here yet.</string>
+    <string name="share_none_title">No shared collections</string>
+    <string name="share_none_text">Open the link in an invitation and the collection appears here.</string>
+    <string name="share_remove">Remove</string>
+    <string name="share_remove_title">Remove shared collection?</string>
+    <string name="share_remove_text">The collection of %1$s leaves this device. To open it again you need the invitation link and a new code.</string>
+    <string name="share_ended_title">This share has ended</string>
+    <string name="share_revoked_text">%1$s no longer shares this collection with you.</string>
+    <string name="share_expired_text">The share has expired. Ask %1$s to extend it.</string>
+    <string name="share_link_ended_text">This invitation was revoked or has expired.</string>
+    <string name="share_session_title">Confirm again</string>
+    <string name="share_session_text">This device needs a new code. Open the link in the invitation once more.</string>
+    <string name="share_certificate_title">Connection not trusted</string>
+    <string name="share_certificate_pinned_text">The server\'s certificate does not match the link. The app stopped before sending anything. Ask for a new link.</string>
+    <string name="share_certificate_text">This device does not trust the server\'s certificate.</string>
+    <string name="share_wrong_code">The code is wrong or has expired.</string>
+    <string name="share_too_many">Too many attempts. Please wait a while and try again.</string>
+    <string name="share_failed">That did not work.</string>
+    <string name="share_market_value">Market value</string>
+    <string name="share_cost_basis">Purchase cost</string>
+    <string name="share_profit">Profit</string>
+    <string name="share_purchase">Purchase price</string>
+    <string name="share_quantity">%1$d×</string>
 </resources>

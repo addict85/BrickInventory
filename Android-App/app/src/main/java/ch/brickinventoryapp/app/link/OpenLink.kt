@@ -4,6 +4,7 @@ import androidx.navigation.NavController
 import ch.brickinventoryapp.app.toTab
 import ch.brickinventoryapp.collection.ui.CollectionTarget
 import ch.brickinventoryapp.collection.ui.openAddSet
+import ch.brickinventoryapp.share.ui.ShareTarget
 import ch.brickinventoryapp.state.ui.AppLink
 import ch.brickinventoryapp.uistate.ScannerOrigin
 
@@ -18,6 +19,8 @@ internal fun NavController.navigateTo(link: AppLink) {
         AppLink.Scan -> onGallery(CollectionTarget.BarcodeScanner(ScannerOrigin.GALLERY_SEARCH))
         AppLink.AddSet -> openAddSet()
         AppLink.Wanted -> toTab(CollectionTarget.Wanted)
+        // A guest share needs no sign-in: it opens on top of whatever the app shows, setup included.
+        is AppLink.Share -> navigate(ShareTarget.Redeem(link.host, link.token, link.fp)) { launchSingleTop = true }
     }
 }
 

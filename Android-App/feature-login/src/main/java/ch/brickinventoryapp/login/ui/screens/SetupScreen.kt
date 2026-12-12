@@ -19,6 +19,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -68,6 +69,8 @@ public fun SetupScreen(
     onSaveAnyway: (url: String) -> Unit = {},
     /** The address is edited again: the previous finding no longer applies. */
     onEdit: () -> Unit = {},
+    /** „Open a shared collection“: a guest needs no server of their own; null while the device holds no share. */
+    onOpenShares: (() -> Unit)? = null,
 ) {
     var url          by rememberSaveable { mutableStateOf(currentUrl) }
     // The error only after leaving the field or the first „Weiter“: „https:“ is no error while typing.
@@ -157,7 +160,18 @@ public fun SetupScreen(
             focus.requestFocus()
             }, onAnyway = { onSaveAnyway(addresses.normalize(url)) })
         }
+        SharesEntry(onOpenShares)
         SetupFooter()
+    }
+}
+
+/** „Open a shared collection“ below the address, only while the device holds a received share. */
+@Composable
+private fun SharesEntry(open: (() -> Unit)?) {
+    if (open == null) return
+    Spacer(Modifier.height(Spacing.large))
+    OutlinedButton(onClick = open, modifier = Modifier.fillMaxWidth().testTag("setup-shares")) {
+        Text(stringResource(R.string.share_open_entry))
     }
 }
 
