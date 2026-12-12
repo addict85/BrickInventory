@@ -152,7 +152,9 @@ Migrationsrolle, die keinem Prozess der App gehört. Das Verwaltungsprotokoll is
 für beide Systemrollen nur anfügbar: Eine Spur lässt sich so nicht nachträglich
 tilgen. Der Klartext des Nachweises geht als Parameter an PostgreSQL; mit
 `log_statement` oder `log_min_duration_statement` stünde er im Protokoll der
-Datenbank — im Betrieb nicht einschalten oder `log_parameter_max_length = 0` setzen.
+Datenbank. `compose.yaml` startet PostgreSQL darum mit `log_parameter_max_length=0` und
+`log_parameter_max_length_on_error=0` — `compose-hardening`; wer die Datenbank selbst
+betreibt, setzt beides ebenso.
 
 5. **Lieferkette** — npm-Pakete, Actions, Container-Images, fremde
    Antworten von Rebrickable, Brickset, LEGO.

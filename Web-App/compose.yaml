@@ -82,7 +82,9 @@ services:
       DB_SYSTEM_WEB_PASSWORD_FILE: /run/secrets/db_system_web_password
       DB_JOBS_PASSWORD_FILE: /run/secrets/db_jobs_password
     secrets: [db_password, db_app_password, db_migration_password, db_system_password, db_system_web_password, db_jobs_password]
-    command: postgres -c max_connections=200 -c shared_buffers=128MB
+    # Session ids and token digests reach prove_account() as bound parameters: with any
+    # statement logging switched on they would otherwise land in the database log.
+    command: postgres -c max_connections=200 -c shared_buffers=128MB -c log_parameter_max_length=0 -c log_parameter_max_length_on_error=0
     # One process per connection: 200 connections plus background processes.
     mem_limit: ${DB_MEM_LIMIT:-1g}
     pids_limit: 300

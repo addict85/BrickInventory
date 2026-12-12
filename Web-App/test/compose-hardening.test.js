@@ -207,6 +207,20 @@ test('Caddy runs without root, caddy-rechte hands it its folders', t => {
   assert.deepEqual(missing, [], 'caddy-rechte did not hand over these places');
 });
 
+// Counter-check (measured 12.12.2026): `-c log_parameter_max_length_on_error=0` deleted from the postgres
+// command → red “postgres logs bound parameters: log_parameter_max_length_on_error”.
+test('postgres never writes bound parameters (session ids, token digests) into its log', t => {
+  const command = composeConfig(t)?.services.postgres.command;
+  if (!command) return;
+  for (const setting of ['log_parameter_max_length', 'log_parameter_max_length_on_error'])
+    assert.ok(
+      command.some(
+        (/** @type {string} */ c, /** @type {number} */ i) => c === `${setting}=0` && command[i - 1] === '-c',
+      ),
+      `postgres logs bound parameters: ${setting} (${command.join(' ')})`,
+    );
+});
+
 test('no service has a substitute database password', t => {
   const services = composeConfig(t)?.services;
   if (!services) return;
