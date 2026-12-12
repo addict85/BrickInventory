@@ -49,6 +49,13 @@ const OMITTED = new Map([
   ['/api/v2/startup-status', 'steht direkt in server.ts, nicht in einem Router'],
   ['/api/v2/sets/partslist-pdf/status/{jobId}', 'braucht einen laufenden PDF-Auftrag'],
   ['/api/v2/admin/logs', 'liest app_logs; der Inhalt hängt an fremden Läufen'],
+  // The guest's routes need a confirmed guest session, not the owner's: test/shares-db.test.js reads them.
+  ['/api/v2/share/info', 'braucht eine Gastsitzung'],
+  ['/api/v2/share/sets', 'braucht eine Gastsitzung'],
+  ['/api/v2/share/parts', 'braucht eine Gastsitzung'],
+  ['/api/v2/share/minifigs', 'braucht eine Gastsitzung'],
+  ['/api/v2/share/wanted', 'braucht eine Gastsitzung'],
+  ['/api/v2/share/finances', 'braucht eine Gastsitzung'],
 ]);
 /** Lists that may stay empty here — with reason. */
 const EMPTY_ALLOWED = new Map([
@@ -327,7 +334,7 @@ test('the responses of the app routes keep their contract', { concurrency: 1, ti
   // the whole list, and without page_size everything comes.
   const { openapi } = _req('src/contract/openapi.js');
   const paged = Object.entries(openapi().paths)
-    .filter(([p, ops]) => !p.includes('{') && ops.get?.parameters?.some(x => x.name === 'page_size'))
+    .filter(([p, ops]) => !p.includes('{') && !OMITTED.has(p) && ops.get?.parameters?.some(x => x.name === 'page_size'))
     .map(([p]) => p);
   const pagesError = [];
   for (const p of paged) {

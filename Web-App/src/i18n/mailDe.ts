@@ -196,6 +196,30 @@ export const MAIL_DE = {
     note: 'Warst du das nicht, melde dich an, ändere dein Passwort und verlasse den Haushalt unter Menü → Haushalt — oder wende dich an den Administrator.',
   },
 
+  share: {
+    invite: {
+      subject: (owner: string) => `${owner} teilt eine Sammlung mit dir`,
+      title: 'Sammlung ansehen',
+      said: (owner: string, views: string, until: string) =>
+        `${owner} hat mit dir einen Teil der Sammlung bei BrickInventory Manager geteilt (${views}). Du kannst ihn bis ${until} ansehen, ändern kannst du nichts.`,
+      button: 'Sammlung öffnen',
+      note: 'Beim ersten Öffnen auf einem Gerät schicken wir dir einen Code an diese Adresse. Gib den Link nicht weiter: Er ist für dich bestimmt.',
+    },
+    code: {
+      subject: 'Dein Code für die geteilte Sammlung',
+      title: 'Code zum Ansehen',
+      said: (owner: string) => `jemand möchte die Sammlung öffnen, die ${owner} mit dir teilt. Dein Code:`,
+      note: 'Der Code gilt 15 Minuten. Hast du den Link nicht gerade geöffnet, ignoriere diese E-Mail; ohne den Code öffnet der Link nichts.',
+    },
+    views: {
+      sets: 'Sets',
+      parts: 'Teile',
+      minifigs: 'Minifiguren',
+      wanted: 'Wunschliste',
+      finances: 'Finanzen',
+    } as Record<string, string>,
+  },
+
   alert: {
     hello: 'Hallo',
     marketPrice: 'Marktpreis',

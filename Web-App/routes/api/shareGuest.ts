@@ -1,0 +1,45 @@
+/** /api/v2/share — what a guest of a read-only share may do: request and confirm a code, read the
+ * shared views. Only GET reads data; the guard runs it under the share proof (src/shares/http). */
+import { contractRouter } from '../../src/http/contractRouter';
+import { guestInfo } from '../../src/shares';
+import { guestCookieName, guestCookieOptions, guestCredential, guestGuard } from '../../src/shares/http/guestGuard';
+import type { Services } from '../../src/services';
+
+export function buildShareGuestRouter(d: Pick<Services, 'shares' | 'config'>) {
+  const router = contractRouter('/api/v2');
+  const guest = (view?: Parameters<typeof guestGuard>[2]) => guestGuard(d.shares, d.config, view);
+
+  router.endpoint('POST /api/v2/share/open', req =>
+    d.shares.openShare(req.input.token, req.ip ?? '', req.input.client ?? 'web'),
+  );
+
+  /** The web gets the session as a cookie it cannot read; the app as a value it stores encrypted. */
+  router.endpoint('POST /api/v2/share/confirm', async (req, res) => {
+    const client = req.input.client ?? 'web';
+    const { secret, guest: g } = await d.shares.confirmShare(req.input.token, req.input.code, req.ip ?? '', client);
+    if (client === 'app') return { share: guestInfo(g), guest_token: secret };
+    res.cookie(guestCookieName(d.config), secret, guestCookieOptions(d.config, g.expiresAt));
+    return { share: guestInfo(g) };
+  });
+
+  router.endpoint('POST /api/v2/share/logout', async (req, res) => {
+    await d.shares.endGuestSession(guestCredential(req, d.config));
+    res.clearCookie(guestCookieName(d.config), guestCookieOptions(d.config));
+    return {};
+  });
+
+  router.endpoint('GET /api/v2/share/info', guest(), async req => {
+    await d.shares.noteOpened(req.guest);
+    return { share: guestInfo(req.guest) };
+  });
+  router.endpoint('GET /api/v2/share/sets', guest('sets'), req => d.shares.guestSets(req.guest, req.queryArgs));
+  router.endpoint('GET /api/v2/share/parts', guest('parts'), req => d.shares.guestParts(req.guest, req.queryArgs));
+  router.endpoint('GET /api/v2/share/minifigs', guest('minifigs'), req =>
+    d.shares.guestMinifigs(req.guest, req.queryArgs),
+  );
+  router.endpoint('GET /api/v2/share/wanted', guest('wanted'), req => d.shares.guestWanted(req.guest, req.queryArgs));
+  router.endpoint('GET /api/v2/share/finances', guest('finances'), req =>
+    d.shares.guestFinances(req.guest, req.queryArgs),
+  );
+  return router;
+}

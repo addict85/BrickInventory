@@ -24,6 +24,7 @@ import type { CollectionServices } from './collection';
 import type { SetsServices } from './sets';
 import type { PartsServices } from './parts';
 import type { ManagementServices } from './management';
+import type { SharesServices } from './shares';
 import type { AppConfig } from './infra/config';
 import type { Clock } from './infra/clock';
 export interface Services {
@@ -54,5 +55,6 @@ export interface Services {
   wanted: WantedServices;
   vouchers: VoucherServices;
   collection: CollectionServices;
+  shares: SharesServices;
   management: ManagementServices;
 }

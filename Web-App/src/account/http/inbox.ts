@@ -50,6 +50,16 @@ export const PUBLIC_ROUTES: ReadonlyArray<string> = [
   'POST /auth/lock-account',
   'POST /auth/passkey/login',
   'POST /auth/passkey/login/options',
+  // The guest of a read-only share has no account; the routes check the guest session themselves.
+  'POST /share/open',
+  'POST /share/confirm',
+  'POST /share/logout',
+  'GET /share/info',
+  'GET /share/sets',
+  'GET /share/parts',
+  'GET /share/minifigs',
+  'GET /share/wanted',
+  'GET /share/finances',
 ];
 const PUBLIC = new Set(PUBLIC_ROUTES);
 

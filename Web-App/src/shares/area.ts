@@ -1,0 +1,35 @@
+/** The area's factory: services as a closure over k (buildArea, src/infra/area.ts). */
+import { bound, buildArea, type Inspect } from '../infra/area';
+import * as owner from './owner';
+import * as guest from './guest';
+import * as views from './views';
+import { access, type SharesDependencies, type SharesContext } from './context';
+
+export type { SharesDependencies, SharesContext } from './context';
+
+export function createShares(a: SharesDependencies, inspect?: Inspect<SharesContext>) {
+  return buildArea(
+    a,
+    access,
+    (k: SharesContext) => ({
+      listShares: bound(k)(owner.listShares),
+      createShare: bound(k)(owner.createShare),
+      extendShare: bound(k)(owner.extendShare),
+      revokeShare: bound(k)(owner.revokeShare),
+      resendShare: bound(k)(owner.resendShare),
+      openShare: bound(k)(guest.openShare),
+      confirmShare: bound(k)(guest.confirmShare),
+      guestSession: bound(k)(guest.guestSession),
+      noteOpened: bound(k)(guest.noteOpened),
+      endGuestSession: bound(k)(guest.endGuestSession),
+      guestSets: bound(k)(views.guestSets),
+      guestParts: bound(k)(views.guestParts),
+      guestMinifigs: bound(k)(views.guestMinifigs),
+      guestWanted: bound(k)(views.guestWanted),
+      guestFinances: bound(k)(views.guestFinances),
+    }),
+    inspect,
+  );
+}
+
+export type SharesServices = ReturnType<typeof createShares>;

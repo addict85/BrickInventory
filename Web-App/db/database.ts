@@ -217,7 +217,7 @@ async function query(r: Frame, sql: string, params?: unknown[]): Promise<QueryRe
       client.query('BEGIN'),
       client.query(proof.sql, proof.params),
       client.query(sql, params),
-      client.query(contextCheckSql(proof.account)),
+      client.query(contextCheckSql(proof.account, proof.share)),
       client.query('COMMIT'),
     ]);
     if (client.getTransactionStatus() !== 'I') broken ??= new Error('connection not idle after COMMIT');
@@ -258,11 +258,12 @@ async function oneTimeTransaction<T>(
       checkProven((proven as PromiseFulfilledResult<QueryResult>).value, proof);
       state.context = proof.key;
       state.account = proof.account;
+      state.share = proof.share;
     }
     const result = await inTransactionPath(state, () => fn(handle(state)));
     await commitCompanion()?.(handle(state));
     state.open = false;
-    if (!rowsContext().system) await client.query(contextCheckSql(state.account));
+    if (!rowsContext().system) await client.query(contextCheckSql(state.account, state.share));
     await client.query('COMMIT');
     return result;
   } catch (e) {

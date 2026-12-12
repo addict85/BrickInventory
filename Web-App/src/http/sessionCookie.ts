@@ -22,7 +22,7 @@ export function cookieStaysFrom(req: Pick<Request, 'secure'>, k: Readonly<AppCon
   return cookieSafe(k) && !req.secure;
 }
 
-/** Both names: every session cookie counts for the origin check. */
+/** Both names, and the guest cookie of a share (src/shares/http): every session cookie counts for the origin check. */
 export function carriesSessionCookie(header: string): boolean {
-  return /(?:^|;\s*)(?:__Host-)?bim\.sid=/.test(header);
+  return /(?:^|;\s*)(?:__Host-)?bim\.(?:sid|share)=/.test(header);
 }

@@ -22,6 +22,8 @@ export type TxState = PathTransaction & {
   /** The key of the proof the transaction holds (contextProof), '' without one. */
   context: string;
   account: number | null;
+  /** The share of a guest proof (prove_share); then `account` names its owner. */
+  share: number | null;
 };
 
 /** The open transaction of this call path, for the guards (UnboundQuery, fallback value). */
@@ -40,15 +42,25 @@ export interface ContextProof {
   sql: string;
   params: unknown[];
   account: number;
+  share: number | null;
 }
 
 export function contextProof(): ContextProof | null {
   const p = accountProof();
   if (!p) return null;
-  if ('job' in p) return { key: `job:${p.account}`, sql: ASSERT, params: [p.account], account: p.account };
-  return { key: `proof:${p.account}:${p.secret ?? ''}`, sql: PROVE, params: [p.secret], account: p.account };
+  if ('job' in p) return { key: `job:${p.account}`, sql: ASSERT, params: [p.account], account: p.account, share: null };
+  if ('share' in p)
+    return { key: `share:${p.share}:${p.secret}`, sql: SHARE, params: [p.secret], account: p.account, share: p.share };
+  return {
+    key: `proof:${p.account}:${p.secret ?? ''}`,
+    sql: PROVE,
+    params: [p.secret],
+    account: p.account,
+    share: null,
+  };
 }
 const PROVE = 'SELECT public.prove_account($1) AS account';
+const SHARE = 'SELECT public.prove_share($1) AS account';
 const ASSERT = 'SELECT public.assert_account($1) AS account';
 const CONTEXT_EMPTY = 'SELECT public.prove_account(NULL) AS account';
 
@@ -67,7 +79,12 @@ export function checkProven(r: QueryResult, proof: ContextProof): void {
 
 /** Injected SQL that knows another live secret could prove a second account in the middle: before
  * COMMIT the proven account must still be the frame's, otherwise the transaction ends as ROLLBACK. */
-export function contextCheckSql(account: number | null): string {
+export function contextCheckSql(account: number | null, share: number | null = null): string {
+  if (share !== null)
+    return (
+      `DO $$BEGIN IF public.row_security_account() IS NOT NULL OR public.row_security_share() IS DISTINCT FROM ${Math.trunc(share)} THEN ` +
+      `RAISE EXCEPTION 'the proven share changed within the transaction' USING ERRCODE = '42501'; END IF; END$$`
+    );
   const expected = account === null ? 'NULL' : String(Math.trunc(account));
   return (
     `DO $$BEGIN IF public.row_security_account() IS DISTINCT FROM ${expected} THEN ` +
@@ -83,6 +100,7 @@ async function contextSync(state: TxState): Promise<void> {
   else await state.client.query(CONTEXT_EMPTY);
   state.context = expected?.key ?? '';
   state.account = expected?.account ?? null;
+  state.share = expected?.share ?? null;
 }
 
 /** What the body of a transaction gets: its queries and `db`, a whole access
@@ -180,6 +198,7 @@ export function innerTransaction<T>(
     // ROLLBACK TO also undoes a proof from the savepoint.
     const contextBefore = state.context;
     const accountBefore = state.account;
+    const shareBefore = state.share;
     try {
       openStill(state);
       await client.query(`SAVEPOINT ${name}`);
@@ -193,6 +212,7 @@ export function innerTransaction<T>(
         await client.query(`ROLLBACK TO SAVEPOINT ${name}`);
         state.context = contextBefore;
         state.account = accountBefore;
+        state.share = shareBefore;
         if (e !== null && typeof e === 'object') fromSavepointCaught.add(e);
         throw e;
       }
@@ -207,13 +227,16 @@ export function innerTransaction<T>(
 const fromSavepointCaught = new WeakSet<object>();
 
 /** The state of a new transaction; it is also its guard against fallback values. */
-export function newTxStatus(t: Omit<TxState, 'spoils' | 'open' | 'innermost' | 'context' | 'account'>): TxState {
+export function newTxStatus(
+  t: Omit<TxState, 'spoils' | 'open' | 'innermost' | 'context' | 'account' | 'share'>,
+): TxState {
   const state: TxState = {
     ...t,
     open: true,
     innermost: null,
     context: '',
     account: null,
+    share: null,
     spoils: e => state.open && !(e !== null && typeof e === 'object' && fromSavepointCaught.has(e)),
   };
   return state;

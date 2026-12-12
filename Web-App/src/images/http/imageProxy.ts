@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { processWide } from '../../infra/processWide';
 import type { AccountServices } from '../../account';
-import { userIdTheRequest } from '../../account/http/login';
+import { imageUser } from './imageUser';
 import { beforeThe, withoutMissingFile, errorMessage, reportError } from '../../infra/error';
 import { streamFileToResponse } from '../../http/httpResponse';
 import { queueForCdnFetch } from '../../http/accountLimit';
@@ -305,7 +305,7 @@ async function setImagePlan(d: ImageServices, uid: number, url: string, cacheFil
 
 export async function passThroughImage(d: ImageServices, req: Request, res: Response) {
   // Without mandatory login an open proxy (bandwidth, IP obfuscation).
-  const proxyUserId = await userIdTheRequest(d.account, req);
+  const proxyUserId = await imageUser(d, req, res);
   if (!proxyUserId) return res.status(401).end();
   const target = proxyTarget(String(req.query.url || ''));
   if (typeof target === 'number') return res.status(target).end();

@@ -150,6 +150,8 @@ vouchers: id, user_id, amount, currency, pdf_path, created_at, updated_at, balan
 wanted: id, user_id, set_number, condition, created_at
 exchange_rates: day, currency, per_eur
 second_factor: user_id, active, created_at
+shares: id, user_id, views, show_purchase_prices, language, created_at, expires_at, revoked_at, last_opened_at
+share_access_log: id, share_id, occurred_at, event, client
 '
 
 # What the web system role reaches past row security: access, administration,
@@ -174,6 +176,10 @@ request_keys: rows
 request_proof_nonces: rows
 second_factor: rows
 second_factor_codes: rows
+share_access_log: rows
+share_codes: rows
+share_sessions: rows
+shares: rows
 step_up_approvals: rows
 step_up_challenges: rows
 user_sessions: rows
@@ -523,6 +529,10 @@ BEGIN
   END IF;
   IF pg_catalog.to_regprocedure('public.account_proof_record(integer)') IS NOT NULL THEN
     EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.account_proof_record(integer) FROM PUBLIC, %I, %I, %I, %I',
+                   app_role, jobs_role, sys_role, web_role);
+  END IF;
+  IF pg_catalog.to_regprocedure('public.share_proof_record(integer, integer, text[])') IS NOT NULL THEN
+    EXECUTE pg_catalog.format('REVOKE ALL ON FUNCTION public.share_proof_record(integer, integer, text[]) FROM PUBLIC, %I, %I, %I, %I',
                    app_role, jobs_role, sys_role, web_role);
   END IF;
   -- db/base.sql carries no REVOKE FROM PUBLIC either: the device check and forgetting devices for both
