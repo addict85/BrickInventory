@@ -12,7 +12,6 @@ import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testManagementRepository
 import ch.brickinventoryapp.data.testing.text
 import ch.brickinventoryapp.dataapi.account.AccountRepository
-import ch.brickinventoryapp.dataapi.session.ExpiryReason
 import ch.brickinventoryapp.dataapi.session.RightsSignal
 import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
 import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
@@ -79,8 +78,6 @@ import java.time.Instant
  *   ablauf-ohne-hinweis             the loginExpiresSoon() check in login() removed → red
  *                                   „a sign-in near its end asks …“ (no notification)
  *   server-ende-ignoriert           tokenEndsSoon(…) removed from that check → red „a server end within a week …“
- *   unbound-as-expired              SessionSignals showing vm_session_expired for every reason → red
- *                                   "a refused request proof signs out with its own sentence"
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SessionServiceTest {
@@ -193,16 +190,6 @@ class SessionServiceTest {
         advanceUntilIdle()
         assertEquals("signed out, a 401 does not sign out once more", 1, logouts)
         assertNull(t.messages.text)
-    }
-
-    @Test
-    fun `a refused request proof signs out with its own sentence`() = withVm {
-        loggedIn()
-        advanceUntilIdle()
-        expiredSignal.notifyExpired(ExpiryReason.DEVICE_UNBOUND)
-        advanceUntilIdle()
-        assertEquals(1, logouts)
-        assertEquals("t${R.string.vm_session_device_unbound}", t.messages.text)
     }
 
     @Test

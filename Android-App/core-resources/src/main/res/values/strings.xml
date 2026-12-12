@@ -741,7 +741,7 @@
     <string name="tokens_hint">These are the devices signed in to your account. Sign out a lost or sold device here, without changing your password.</string>
     <string name="tokens_none">No other devices signed in.</string>
     <string name="tokens_binding_pending">This device is being bound to your sign-in…</string>
-    <string name="tokens_binding_failed">This device could not be bound to your sign-in in time. A copied access would work without this device, and the server may soon refuse it. Sign in again to bind it.</string>
+    <string name="tokens_binding_failed">This device could not be bound to your sign-in within the time allowed. A copied access would work without this device, and the server may soon refuse it. Sign in again to bind it.</string>
     <string name="tokens_binding_relogin">Sign in again</string>
     <string name="tokens_reload">Refresh</string>
     <string name="tokens_current">This device</string>
