@@ -637,13 +637,18 @@ class FormsAndMarginsTest {
 
     /** Whoever has set the wrong language finds theirs by its own name. */
     @Test
-    fun `the languages are called in both languages what they call themselves`() {
-        for (language in listOf("de-rCH", "en-rGB")) {
+    fun `the languages are called in every language what they call themselves`() {
+        for (language in listOf("de-rCH", "en-rGB", "fr-rCH", "it-rCH")) {
             RuntimeEnvironment.setQualifiers(language)
             assertEquals(
                 "($language)",
-                listOf("English", "Deutsch"),
-                listOf(text(R.string.settings_language_en), text(R.string.settings_language_de))
+                listOf("English", "Deutsch", "Français", "Italiano"),
+                listOf(
+                    R.string.settings_language_en,
+                    R.string.settings_language_de,
+                    R.string.settings_language_fr,
+                    R.string.settings_language_it,
+                ).map { text(it) }
             )
         }
     }

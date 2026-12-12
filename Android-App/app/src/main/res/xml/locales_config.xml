@@ -2,8 +2,11 @@
 <!--
   The app's languages, for the per-app language setting of Android 13+. The in-app choice uses
   AppCompatDelegate.setApplicationLocales(), which also works down to Android 11 (minSdk 30).
+  Same list as appLanguageOptions() in core-ui.
 -->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
     <locale android:name="en" />
     <locale android:name="de" />
+    <locale android:name="fr" />
+    <locale android:name="it" />
 </locale-config>

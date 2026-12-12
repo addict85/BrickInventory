@@ -95,7 +95,7 @@ WidgetStatusStore,
 
         public val CURRENCY: Preferences.Key<String>     = stringPreferencesKey("currency")
 
-        // "system" (follows the OS language), "en" or "de"
+        // "system" (follows the OS language), "en", "de", "fr" or "it"
         public val LANGUAGE: Preferences.Key<String>     = stringPreferencesKey("language")
 
         /**

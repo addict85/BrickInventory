@@ -87,7 +87,7 @@ automatisieren:
   Grafikbanner (1024×500), mindestens 2 Screenshots je Formfaktor. Die Texte
   liegen unter `playstore/listing/<Sprache>/` (`title.txt` höchstens 30,
   `short_description.txt` höchstens 80, `full_description.txt` höchstens
-  4000 Zeichen; `de-CH` und `en-US`) und werden von Hand in die Play Console
+  4000 Zeichen; `de-CH`, `en-US`, `fr-FR` und `it-IT`) und werden von Hand in die Play Console
   kopiert — der `play`-Job liefert nur das Bundle ein.
 
 ### Screenshots

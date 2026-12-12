@@ -39,6 +39,9 @@
     <string name="settings_language_system">Follow system</string>
     <string name="settings_language_en">English</string>
     <string name="settings_language_de">Deutsch</string>
+    <!-- Like the two above, each language in its own name; the same in every translation. -->
+    <string name="settings_language_fr" translatable="false">Français</string>
+    <string name="settings_language_it" translatable="false">Italiano</string>
     <!-- Both languages on purpose: found before anyone can read the current one. -->
     <string name="setup_language" translatable="false">Sprache / Language</string>
 

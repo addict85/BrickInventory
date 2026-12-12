@@ -28,6 +28,8 @@ import org.robolectric.RobolectricTestRunner
  * red “while the server starts …”; the LaunchedEffect inside the form branch → red “a sign-in during the start …”.
  * Counter-check (seen red 07.12.2026): ServerStartDisplay showing the bare codes (`step.joinToString { it.code }`)
  * → red “… the step in the app's language” (the server sends no sentence since then).
+ * Counter-check (run here): the `undercut` Text removed from ServerStartDisplay → red “before the server has
+ * counted …” (the note is missing).
  */
 @RunWith(RobolectricTestRunner::class)
 class ServerStartLoginTest {
@@ -68,6 +70,15 @@ class ServerStartLoginTest {
         compose.waitForIdle()
         assertTrue(shown("the form"))
         assertTrue(!shown(ctx.getString(R.string.startup_title)))
+    }
+
+    @Test
+    fun `before the server has counted, the start still shows a progress and the server's note`() {
+        start = StartStateView(ready = false, step = emptyList(), undercut = "Katalog wird entpackt", progress = 0.0, total = 0)
+        show()
+        assertTrue(shown(ctx.getString(R.string.startup_title)))
+        assertTrue("the note under the progress", shown("Katalog wird entpackt"))
+        assertTrue("no percentage without a total", !shown("0 %") && !shown("0%"))
     }
 
     @Test

@@ -8,7 +8,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Applies the saved language preference ("system", "en", "de") via AppCompatDelegate.setApplicationLocales().
+ * Applies the saved language preference ("system" or a code such as "fr") via AppCompatDelegate.setApplicationLocales().
  * AppCompatDelegate saves the choice itself and recreates the activity; an own context wrapper would be
  * duplicate work.
  */

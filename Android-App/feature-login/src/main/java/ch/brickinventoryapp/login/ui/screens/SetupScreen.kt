@@ -61,7 +61,7 @@ public fun SetupScreen(
     mustTypeIn: (url: String, fingerprint: String?) -> Boolean = { _, fp -> fp != null },
     /** Whether adopting the code pins the server for good (QrPinRules.newTrust); when in doubt, yes. */
     newTrust: (url: String, fingerprint: String?, leaf: String?) -> Boolean = ::namesAKey,
-    /** The app language ("system", "en", "de"); without [onLanguage] (preview, test) no button. */
+    /** The app language ("system" or a code such as "de"); without [onLanguage] (preview, test) no button. */
     language: String = "system",
     onLanguage: ((String) -> Unit)? = null,
     /** What „Weiter“ found at the address ([onSave] asks); [onSaveAnyway] skips the question. */
