@@ -25,7 +25,9 @@ async function readRunState<T>(k: ManagementContext, ab: Degradations, key: stri
   const raw = await ab.orElse(key, k.jobQueue.readState(key), null);
   try {
     return raw ? (JSON.parse(raw) as T) : null;
-  } catch {
+  } catch (e) {
+    // The monitor still shows the other tiles; the log says which state is broken.
+    reportError(`monitor:run-state ${key}`, e);
     return null;
   }
 }

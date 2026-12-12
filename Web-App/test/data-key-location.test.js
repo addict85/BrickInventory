@@ -19,6 +19,8 @@
  *   F  otherName() returning null → red: “two different keys …”, “a key under the names
  *      from before …” (explicit DATA_KEY_FILE) and “the previous key of a rotation …”
  *   G  the comparison with the older files removed → red: “two different keys stop …”
+ *   H  (12.12.2026) dataKey() back to `readSecretKey(file) ?? fresh` after a failed link → red:
+ *      “a key that cannot be saved stops the start …” (exit 0, no file)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -30,9 +32,10 @@ const { spawnSync } = require('node:child_process');
 const { DIST } = require('./helpers/sources');
 require('./helpers/sources').buildAndRequire();
 
-/** Loads the key in a fresh process; returns it base64 together with stderr. */
-function load(root, env = {}) {
-  const script = `const g = require(${JSON.stringify(path.join(DIST, 'src/infra/secret.js'))});
+/** Loads the key in a fresh process; returns it base64 together with stderr. `prelude` runs first. */
+function load(root, env = {}, prelude = '') {
+  const script = `${prelude}
+    const g = require(${JSON.stringify(path.join(DIST, 'src/infra/secret.js'))});
     process.stdout.write(g.dataKey().toString('base64'));`;
   const r = spawnSync(process.execPath, ['-e', script], {
     encoding: 'utf8',
@@ -158,4 +161,15 @@ test('the previous key of a rotation is found under its old name', t => {
   fs.writeFileSync(path.join(root, 'keys', 'datenschluessel.alt'), previous);
   const r = loadOld(root, { DATA_KEY_ALT_FILE: path.join(root, 'keys', 'data-key.old') });
   assert.equal(r.key, previous, r.error);
+});
+
+test('a key that cannot be saved stops the start instead of living only in memory', t => {
+  const root = installation(t);
+  const noLinks = `require('node:fs').linkSync = () => {
+      throw Object.assign(new Error('EPERM: operation not permitted, link'), { code: 'EPERM' });
+    };`;
+  const r = load(root, {}, noLinks);
+  assert.notEqual(r.status, 0, 'the start went on with a key nobody saved');
+  assert.match(r.error, /EPERM/);
+  assert.deepEqual(fs.readdirSync(path.join(root, 'keys')), [], 'the temporary file stayed behind');
 });

@@ -1,3 +1,5 @@
+import { reportError } from '../../infra/error';
+
 /** Google's revocation list: with a stolen manufacturer key any software key could otherwise
  * be attested. The job process stores it in laufzustand; half a list would be worse than the old one. */
 export const REVOCATION_STATE = 'attestation_widerruf';
@@ -31,7 +33,9 @@ export function applicableList(value: string | null, atMostDays: number, now: Da
   let l: SavedList;
   try {
     l = JSON.parse(value) as SavedList;
-  } catch {
+  } catch (e) {
+    // Without a list every attestation fails; the log tells a damaged list from a missing one.
+    reportError('attestation:revocation-list', e);
     return null;
   }
   const alter = now.getTime() - new Date(l?.state).getTime();

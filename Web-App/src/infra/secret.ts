@@ -126,8 +126,12 @@ export function dataKey(): Buffer {
   let result: Buffer = fresh;
   try {
     fs.linkSync(tmp, file);
-  } catch {
-    result = readSecretKey(file) ?? fresh;
+  } catch (e) {
+    // Only a faster second process is fine: a key that was never saved would lock away all secrets
+    // at the next start, so any other failure stops this one.
+    const theirs = readSecretKey(file);
+    if (!theirs) throw e;
+    result = theirs;
   } finally {
     fs.rmSync(tmp, { force: true });
   }

@@ -108,7 +108,7 @@ function addressShort(u: string): string {
     const x = new URL(u);
     return (x.origin + x.pathname).slice(0, 120);
   } catch {
-    return '(unlesbare Adresse)';
+    return '(unreadable address)';
   }
 }
 
