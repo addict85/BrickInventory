@@ -48,6 +48,9 @@ import kotlin.math.abs
  *   E  clock.observe() removed → red "a refused proof is retried once with the server's clock"
  *   F  the retry in proceedSigned() removed → red in the same test (401 reaches the caller, session ends)
  *   G  in signed() the token check removed (signing without Authorization) → red "no token, no proof"
+ *   H  the Content-Type line left out of the signed text → red in every test that verifies a proof (the server's
+ *      version 2 message ends with it); `v=2` left out of the header → red there too (read as version 1)
+ *   I  contentType() without lowercase() → red "the content type is signed as the server reads it"
  */
 class RequestSigningTest {
 
@@ -89,27 +92,34 @@ class RequestSigningTest {
 
     private fun sha256(b: ByteArray) = MessageDigest.getInstance("SHA-256").digest(b)
 
-    private class Proof(val ts: Long, val nonce: String, val body: String, val sig: String)
+    private class Proof(val v: String?, val ts: Long, val nonce: String, val body: String, val sig: String)
 
     private fun proofOf(r: RecordedRequest): Proof? = r.getHeader("X-Request-Proof")?.let { raw ->
         val f = raw.split(';').associate { it.substringBefore('=') to it.substringAfter('=') }
-        Proof(f.getValue("ts").toLong(), f.getValue("nonce"), f.getValue("body"), f.getValue("sig"))
+        Proof(f["v"], f.getValue("ts").toLong(), f.getValue("nonce"), f.getValue("body"), f.getValue("sig"))
     }
 
-    /** As the server: the signature must fit the request it received, byte for byte. */
-    private fun assertValid(r: RecordedRequest, target: String = r.path!!): Proof {
-        val p = proofOf(r) ?: throw AssertionError("no proof on ${r.path}")
-        val received = r.body.readByteArray()
-        assertEquals("body digest", Base64.getUrlEncoder().withoutPadding().encodeToString(sha256(received)), p.body)
+    /** The server's version 2 message, with [contentType] as it reads the header. */
+    private fun message(r: RecordedRequest, p: Proof, target: String, contentType: String): String {
         val token = r.getHeader("Authorization")!!.removePrefix("Bearer ")
         val hex = sha256(token.toByteArray()).joinToString("") { "%02x".format(it) }
-        val message = listOf("BrickInventory-Request/1", r.method, target, p.ts, p.nonce, p.body, hex).joinToString("\n")
-        val fits = Signature.getInstance("SHA256withECDSA").run {
-            initVerify(keys.public)
-            update(message.toByteArray())
-            verify(Base64.getDecoder().decode(p.sig))
-        }
-        assertTrue("signature over $message", fits)
+        return listOf("BrickInventory-Request/2", r.method, target, p.ts, p.nonce, p.body, hex, contentType).joinToString("\n")
+    }
+
+    private fun verifies(message: String, p: Proof) = Signature.getInstance("SHA256withECDSA").run {
+        initVerify(keys.public)
+        update(message.toByteArray())
+        verify(Base64.getDecoder().decode(p.sig))
+    }
+
+    /** As the server: the signature must fit the request it received, byte for byte, Content-Type included. */
+    private fun assertValid(r: RecordedRequest, target: String = r.path!!): Proof {
+        val p = proofOf(r) ?: throw AssertionError("no proof on ${r.path}")
+        assertEquals("version 2 in the header", "2", p.v)
+        val received = r.body.readByteArray()
+        assertEquals("body digest", Base64.getUrlEncoder().withoutPadding().encodeToString(sha256(received)), p.body)
+        val message = message(r, p, target, r.getHeader("Content-Type").orEmpty().trim().lowercase())
+        assertTrue("signature over $message", verifies(message, p))
         return p
     }
 
@@ -133,6 +143,24 @@ class RequestSigningTest {
             .build()
         execute(Request.Builder().url(server.url("/api/v2/wanted/import/csv")).post(form).build())
         assertValid(server.takeRequest())
+    }
+
+    @Test
+    fun `the content type is signed as the server reads it, another type breaks the proof`() {
+        server.enqueue(MockResponse().setBody("{}"))
+        server.enqueue(MockResponse().setBody("{}"))
+        val json = """{"name":"Signiert"}""".toRequestBody("Application/JSON; Charset=UTF-8".toMediaType())
+        execute(Request.Builder().url(server.url("/api/v2/storage/locations")).post(json).build())
+        val r = server.takeRequest()
+        val p = assertValid(r)
+        assertTrue(
+            "the same bytes as form data do not verify",
+            !verifies(message(r, p, r.path!!, "application/x-www-form-urlencoded"), p),
+        )
+        execute(Request.Builder().url(server.url("/api/v2/sets")).build())
+        val get = server.takeRequest()
+        assertNull("a GET has no Content-Type", get.getHeader("Content-Type"))
+        assertTrue("its last line is empty", verifies(message(get, proofOf(get)!!, get.path!!, ""), proofOf(get)!!))
     }
 
     @Test
