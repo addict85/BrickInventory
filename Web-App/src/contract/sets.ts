@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { input, LARGEST_ID } from '../infra/validate';
+import { LARGEST_ID } from '../infra/validate';
+import { input } from './input';
 import { AccountName, type Route, time, whole, WITHOUT_BODY, IDENTIFIER, CONDITION, TEXT, query, Q } from './base';
 import {
   BrickLinkRef,

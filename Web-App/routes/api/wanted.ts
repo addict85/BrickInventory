@@ -9,7 +9,7 @@ import { failDomain } from '../../src/infra/errorTexts';
 import type { Correction } from '../../src/wanted';
 import { csvReceive, xmlReceive } from '../../src/http/fileUpload';
 import { WantedCorrections, type ImportInput } from '../../src/collection';
-import type { CsvImportReport } from '../../src/infra/csvExport';
+import type { CsvImportReport } from '../../src/contract/csvFormat';
 import type { z } from 'zod';
 import type { WantedXmlResult } from '../../src/contract/wanted';
 

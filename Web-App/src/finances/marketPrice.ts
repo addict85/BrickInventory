@@ -5,7 +5,7 @@ import { fetchPartPrice, fetchMinifigPrice } from './calculation/piecePrices';
 import { loadBlNumbersBefore, resolveBlPartNumber, resolveBlColorId } from './calculation/blLookup';
 import { reportError, logAndContinue } from '../infra/error';
 import { marketPriceFrom } from '../catalog';
-import { NO_COLOR, conditionOf } from '../infra/validate';
+import { NO_COLOR, conditionOf } from '../contract/input';
 import type { FinancesContext } from './context';
 import { log } from '../infra/log';
 import { DEFAULT_CURRENCY } from '../contract/currencies';

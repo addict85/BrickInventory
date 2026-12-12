@@ -572,7 +572,7 @@ betreibt, setzt beides ebenso.
   Route (`eingabePruefen` in `src/http/contractRouter.ts`): falscher Typ,
   zu langer Text oder wiederholter Abfrageparameter ergeben 400
   `eingabe_ungueltig` — `input-contract-db`. Routen ohne `eingabe` im
-  Vertrag prüfen selbst (`src/infra/validate.ts`).
+  Vertrag prüfen selbst (`src/contract/input.ts`).
 - Vor-/Nachname ohne Steuerzeichen und Webadressen (`nameGueltig`). Mails an
   unbestätigte Adressen (Bestätigung, Rücksetzen, „Name vergeben“) grüssen
   ohne Namen; die Konsole zeigt nur den vom Absender übergebenen Link:

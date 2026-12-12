@@ -2,7 +2,7 @@
  * concurrent "+1" yield +2, an absolute quantity from an old state
  * would overwrite the other access. */
 import { inventoryKey } from '../../db/txLock';
-import { inventoryQuantity } from '../infra/validate';
+import { inventoryQuantity } from '../contract/input';
 import { failDomain } from '../infra/errorTexts';
 import { Degradations } from '../infra/result';
 import { addPurchaseAtTag } from './acquisitions';

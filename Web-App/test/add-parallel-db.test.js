@@ -133,7 +133,7 @@ test('capturing under load', { concurrency: 1 }, async t => {
 });
 
 test('quantities and prices are checked', () => {
-  const V = _req('src/infra/validate.js');
+  const V = _req('src/contract/input.js');
 
   // Quantity: 1 to 10 000, everything else is caught.
   assert.equal(V.acquisitionQuantity(-5), 1, 'negative quantity got through');
@@ -142,8 +142,8 @@ test('quantities and prices are checked', () => {
   assert.equal(V.acquisitionQuantity('3'), 3);
   assert.equal(V.acquisitionQuantity(undefined), 1);
 
-  // Price: empty means “no price", negative is rejected (src/infra/money.ts).
-  const { moneyInput } = _req('src/infra/money.js');
+  // Price: empty means “no price", negative is rejected (src/contract/money.ts).
+  const { moneyInput } = _req('src/contract/money.js');
   assert.equal(moneyInput('', 'Preis'), null);
   assert.equal(moneyInput(null, 'Preis'), null);
   assert.equal(moneyInput('49,90', 'Preis'), 49.9, 'comma as decimal separator');
@@ -158,7 +158,7 @@ test('quantities and prices are checked', () => {
 });
 
 test('a broken CSV entry does not topple the whole file', () => {
-  const { csvReadIn, skippedHint } = _req('src/infra/csvExport.js');
+  const { csvReadIn, skippedHint } = _req('src/contract/csvFormat.js');
 
   // Exactly the file that aborted the whole import on the running server:
   // line 3 has one column instead of three.

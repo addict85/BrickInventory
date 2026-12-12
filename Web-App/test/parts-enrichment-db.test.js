@@ -21,7 +21,7 @@ const { buildAndRequire, testData, testSources, testServices } = require('./help
 const _req = buildAndRequire();
 const { dataOrSkip } = require('./helpers/db');
 const db = testData();
-const { NO_COLOR } = _req('src/infra/validate.js');
+const { NO_COLOR } = _req('src/contract/input.js');
 
 const SET = '99902-1';
 // Like Rebrickable's figure numbers: digits at the end, so the catalog adds no version.

@@ -1,5 +1,5 @@
 /**
- * Dates from CSV files (csvDate in src/infra/csvExport.ts): day before month, ISO unchanged,
+ * Dates from CSV files (csvDate in src/contract/csvFormat.ts): day before month, ISO unchanged,
  * two-digit years, impossible dates rejected.
  *
  * Counter-checks (08.12.2026):
@@ -11,10 +11,10 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-// src/infra/csvExport is TypeScript; since the conversion the loadable .js lives
+// src/contract/csvFormat is TypeScript; since the conversion the loadable .js lives
 // in dist/ and no longer next to the source. buildAndRequire() builds when needed
 // and resolves to there.
-const { csvDate } = require('./helpers/sources').buildAndRequire()('src/infra/csvExport.js');
+const { csvDate } = require('./helpers/sources').buildAndRequire()('src/contract/csvFormat.js');
 
 test('day first, not month', () => {
   assert.equal(csvDate('05.03.2026'), '2026-03-05', '5 March, not 3 May');
@@ -61,7 +61,7 @@ test('empty and unusable inputs yield null', () => {
 test('every CSV import normalizes the date', () => {
   const _req = require('./helpers/sources').buildAndRequire();
   const { setCsvRows } = require('./helpers/sources').areaPage('sets');
-  const { csvSharedFields } = _req('src/infra/csvExport.js');
+  const { csvSharedFields } = _req('src/contract/csvFormat.js');
   const { rows } = setCsvRows('set_number;acquired_at\n10001-1;01.02.2026\n');
   assert.equal(rows[0].acquiredAt, '2026-02-01', 'Sets: 01.02.2026 is 1 February');
   assert.equal(

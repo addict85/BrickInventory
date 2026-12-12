@@ -1,6 +1,6 @@
 /**
  * A CSV header must not hit the prototype chain — checked on the import's reader
- * (csvReadIn in src/infra/csvExport.ts), not on a copy of its settings.
+ * (csvReadIn in src/contract/csvFormat.ts), not on a copy of its settings.
  *
  * Counter-checks (09.11.2026):
  *   A  in csvReadIn() back to `columns: true` → red: “a column __proto__ …” and “constructor and prototype are discarded too”
@@ -9,7 +9,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { csvReadIn } = require('./helpers/sources').buildAndRequire()('src/infra/csvExport.js');
+const { csvReadIn } = require('./helpers/sources').buildAndRequire()('src/contract/csvFormat.js');
 const readIn = (/** @type {string} */ csv) => csvReadIn(csv).records;
 
 test('a column __proto__ does not end up in the prototype chain', () => {

@@ -2,7 +2,7 @@
 import { textBefore, errorMessage, publicError } from '../infra/error';
 import { buildJobStatus } from '../jobQueue';
 import { normalizeSetNumber } from '../contract/setNumber';
-import { csvReadIn, defusingUndo, csvDate, rowsList, csvAny, csvFirst } from '../infra/csvExport';
+import { csvReadIn, defusingUndo, csvDate, rowsList, csvAny, csvFirst } from '../contract/csvFormat';
 import { failDomain, type Language } from '../infra/errorTexts';
 import { randomUUID } from 'node:crypto';
 import * as repo from './repository/setDetail';

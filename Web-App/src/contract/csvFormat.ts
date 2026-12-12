@@ -1,6 +1,6 @@
 // CSV with correct quoting, so that an export can be read back unchanged with the matching import.
 import { parse } from 'csv-parse/sync';
-import { errorText, type Language } from './errorTexts';
+import { errorText, type Language } from '../infra/errorTexts';
 
 /** Tab and carriage return belong to it: Excel reads them as separators
  * and treats the following field as a formula again. Also after whitespace and in

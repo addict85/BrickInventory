@@ -1,9 +1,9 @@
 /** SQL, Rebrickable and jobs only live here and below, so that the routes only know request and response. */
 import { deleteSetRows } from './delete';
-import { toCsv } from '../infra/csvExport';
+import { toCsv } from '../contract/csvFormat';
 import { bookEntry } from './addSet';
 import { failDomain } from '../infra/errorTexts';
-import { inventoryQuantity, conditionOf } from '../infra/validate';
+import { inventoryQuantity, conditionOf } from '../contract/input';
 import * as repo from './repository/sets';
 import type { Input } from '../contract';
 import { attempts, valueOr, Degradations } from '../infra/result';

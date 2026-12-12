@@ -1,7 +1,7 @@
 /** In ten-thousandths (NUMERIC(12,4)), rounded only at the end: 120.3333 × 2
  * stays 240.67; toFixed() on the other hand rounds 1.005 to 1.00. */
 
-import { failDomain, type ErrorCode } from './errorTexts';
+import { failDomain, type ErrorCode } from '../infra/errorTexts';
 
 /** null means "unknown", not 0. */
 export type TenThousandths = number;

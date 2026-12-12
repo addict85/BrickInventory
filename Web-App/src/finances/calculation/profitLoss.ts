@@ -13,7 +13,7 @@ import { traceMinifigs, traceParts, type ItemTrace } from './pieceValuation';
 import type { Scope } from './prices';
 import { countFlagged } from './queries';
 import type { HeldSet, SetEntryRow } from '../readModel';
-import { toCents, inTenThousandths, sumFrom } from '../../infra/money';
+import { toCents, inTenThousandths, sumFrom } from '../../contract/money';
 import type * as repo from '../repository/profitLoss';
 import { marketPriceFrom } from '../../catalog';
 import type { FinancesContext } from '../context';

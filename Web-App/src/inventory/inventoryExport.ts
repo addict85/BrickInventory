@@ -1,5 +1,5 @@
 /** Here, so that no route imports another. */
-import { toCsv } from '../infra/csvExport';
+import { toCsv } from '../contract/csvFormat';
 import type { InventoryContext } from './context';
 
 export async function partsCsv(k: InventoryContext, uid: number) {

@@ -1,5 +1,5 @@
 // An API client, not a router: that is why it does not live under routes/.
-import { NO_COLOR } from '../src/infra/validate';
+import { NO_COLOR } from '../src/contract/input';
 
 import { pipeline } from 'node:stream/promises';
 import { fetchHttps, openHttps, FetchError, type FetchResponse, type FetchStream } from '../src/infra/fetch';

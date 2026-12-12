@@ -1,6 +1,6 @@
 /** BrickLink numbers for Rebrickable parts and colours, cached for minutes: a price run asks
  * for the same few thousand again and again. */
-import { NO_COLOR } from '../../infra/validate';
+import { NO_COLOR } from '../../contract/input';
 import { attempts } from '../../infra/result';
 import type { FinancesContext } from '../context';
 import type { Clock } from '../../infra/clock';

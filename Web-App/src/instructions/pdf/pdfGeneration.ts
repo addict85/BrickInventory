@@ -5,7 +5,7 @@ import { logAndContinue, reportError } from '../../infra/error';
 import { type Payload, checkAbort, type JobRun } from '../../jobQueue';
 import { pdfFilePath } from './pdfJobs';
 import { drawPdfInThread, type PdfPart } from './pdfDrawing';
-import { NO_COLOR } from '../../infra/validate';
+import { NO_COLOR } from '../../contract/input';
 import { normalizeSetNumber, possibleSetNumber } from '../../contract/setNumber';
 import type { InstructionsContext } from '../context';
 import { log } from '../../infra/log';

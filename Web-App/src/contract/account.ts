@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { input } from '../infra/validate';
+import { input } from './input';
 import { type Route, time, Success, whole, legacyConfirmation, stepUpProof, WITHOUT_BODY, TEXT } from './base';
 import { GenericResponse } from './shared';
 

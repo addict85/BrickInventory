@@ -3,7 +3,7 @@ import type { Scope } from './calculation/prices';
 import { profitLossSnapshot, type Position } from './calculation/profitLoss';
 import { valueCurve, PERIODS, type Period } from './portfolio/curve';
 import { niceTicks, timeFraction, timeTicks } from './portfolio/axes';
-import { inTenThousandths, toCents } from '../infra/money';
+import { inTenThousandths, toCents } from '../contract/money';
 import type { FinancesContext } from './context';
 
 const money = (v: number) => toCents(inTenThousandths(v) ?? 0);

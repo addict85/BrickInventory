@@ -3,7 +3,7 @@
 import { reportError, errorMessage } from '../infra/error';
 import { errorText, failDomain } from '../infra/errorTexts';
 import type { MailServices } from '../mail';
-import { toCsv, csvRowsFromRequest, skippedHint, csvFirst } from '../infra/csvExport';
+import { toCsv, csvRowsFromRequest, skippedHint, csvFirst } from '../contract/csvFormat';
 import { normalizeSetNumber } from '../contract/setNumber';
 import * as repo from './repository/priceAlerts';
 import { attempts } from '../infra/result';

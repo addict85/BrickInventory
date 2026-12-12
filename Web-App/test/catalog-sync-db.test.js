@@ -24,7 +24,7 @@ const { buildAndRequire, testData, testSources, testServices, testImageWorker } 
 const _req = buildAndRequire();
 const { dataOrSkip } = require('./helpers/db');
 const db = testData();
-const { NO_COLOR } = _req('src/infra/validate.js');
+const { NO_COLOR } = _req('src/contract/input.js');
 const { PART_IMAGES_DIR } = _req('src/infra/appPaths.js');
 const { inSystemContext } = _req('src/infra/accountContext.js');
 

@@ -5,7 +5,7 @@ import { withVersion } from '../contract/setNumber';
 import { parseThrottleWait as ptw } from '../externalSources';
 import { pathSegment, numbersList } from '../infra/foreignAddresses';
 import type * as repo from './repository/partsEnrichment';
-import { NO_COLOR } from '../infra/validate';
+import { NO_COLOR } from '../contract/input';
 import type { CatalogSyncContext } from './context';
 import { log } from '../infra/log';
 

@@ -4,7 +4,7 @@ import { publicError } from '../../src/infra/error';
 import { guardFor } from '../../src/account/http/inbox';
 import { accountGate } from '../../src/account/http/requestLimits';
 import { csvReceive } from '../../src/http/fileUpload';
-import { skippedHint } from '../../src/infra/csvExport';
+import { skippedHint } from '../../src/contract/csvFormat';
 import { sendCsv } from '../../src/http/csvResponse';
 import { responseLanguage, failDomain } from '../../src/infra/errorTexts';
 import { openStream, StreamClosed, type Stream } from '../../src/account/http/stream';

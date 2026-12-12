@@ -6,7 +6,7 @@ import { BricklinkNotReachable } from '../externalSources';
 import { receiptsSessionLock } from '../../db/txLock';
 import { LOCKS } from '../infra/lockNamespaces';
 import { attempts } from '../infra/result';
-import { conditionOf } from '../infra/validate';
+import { conditionOf } from '../contract/input';
 import type { FinancesContext } from './context';
 import { checkSet } from './priceAlert';
 import { log } from '../infra/log';

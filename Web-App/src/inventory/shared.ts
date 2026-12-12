@@ -1,6 +1,6 @@
 import * as repo from './repository/shared';
 import * as purchases from './repository/purchases';
-import { isSparePart, NO_COLOR } from '../infra/validate';
+import { isSparePart, NO_COLOR } from '../contract/input';
 import { asIds, type Viewer } from '../household';
 import type { InventoryContext } from './context';
 

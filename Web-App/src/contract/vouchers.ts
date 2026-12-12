@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { type Route, time, legacyConfirmation, stepUpProof, WITHOUT_BODY, query, Q, PAGE, PAGES_DETAIL } from './base';
 import { GenericResponse } from './shared';
-import { input } from '../infra/validate';
+import { input } from './input';
 import {
   voucherNumber,
   voucherNumberOrMask,

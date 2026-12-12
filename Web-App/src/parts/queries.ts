@@ -3,7 +3,7 @@ import { blColorNumberFrom } from '../catalog';
 import { resolveImageLocal } from '../images';
 import { type RbSetPart, firstBlNumber } from '../externalSources';
 import { asIds, type Viewer, type ScopeInput, type ScopeInput as Scope } from '../household';
-import { isSparePart, colorId } from '../infra/validate';
+import { isSparePart, colorId } from '../contract/input';
 import { summaryFresh } from './summary';
 import { clampPageSize, MAX_PAGE_SIZE, UNPAGED_LIMIT, SET_PARTS_MAX_PAGE_SIZE } from '../inventory';
 import { reportError, logAndContinue } from '../infra/error';

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { input } from '../infra/validate';
+import { input } from './input';
 import { failDomain, type ErrorCode } from '../infra/errorTexts';
 import { CURRENCY_LIST } from './currencies';
 

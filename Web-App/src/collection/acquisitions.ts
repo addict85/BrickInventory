@@ -1,11 +1,11 @@
 /** One rule for three kinds, so the webapp and the app don't drift apart. */
-import { moneyInput } from '../infra/money';
+import { moneyInput } from '../contract/money';
 import type { Viewer } from '../household';
 import { Degradations } from '../infra/result';
 import { inventoryKey } from '../../db/txLock';
 import { failDomain, type ErrorCode } from '../infra/errorTexts';
 import { quantityOfSets, positionQuantity, priceColumn, type AcquisitionKind } from '../inventory/readPort';
-import { inventoryQuantity, conditionOf } from '../infra/validate';
+import { inventoryQuantity, conditionOf } from '../contract/input';
 import type { CollectionContext } from './context';
 
 export type { AcquisitionKind } from '../inventory/readPort';

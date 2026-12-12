@@ -2,7 +2,7 @@
 import { viewOf, guardFor } from '../../src/account/http/inbox';
 import { accountGate } from '../../src/account/http/requestLimits';
 import { csvReceive } from '../../src/http/fileUpload';
-import { conditionOf } from '../../src/infra/validate';
+import { conditionOf } from '../../src/contract/input';
 import { contractRouter } from '../../src/http/contractRouter';
 import type { Services } from '../../src/services';
 import { failDomain } from '../../src/infra/errorTexts';

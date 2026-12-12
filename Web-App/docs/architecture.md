@@ -30,16 +30,18 @@ jobs/             Auftrags-Worker und Bearbeitertabelle, keine Fachlogik
 src/<bereich>/    Dienste (Fachlogik), repository (SQL), http/ (HTTP-Seiten des Bereichs)
 db/, clients/     Datenbank und Aussenwelt
 src/http/         HTTP-Hülle: Fehlerantwort, Upload, Drossel, Metriken, Vertragsrouter
-src/contract/     der API-Vertrag (zod) und die Wertformate, die er mit den Bereichen teilt (Setnummer, Gutscheinnummer)
-src/infra/        Technik ohne Fachwissen: Fehler, Konfiguration, Protokoll, Abruf nach draussen, CSV, Uhr
-src/i18n/         unterste Stufe: die Fehlertexte Deutsch/Englisch, nur Daten
+src/contract/     der API-Vertrag (zod) und die Wertformate, die er mit den Bereichen teilt (Setnummer,
+                  Gutscheinnummer, Geldbetrag money.ts, Eingaben input.ts, CSV-Format csvFormat.ts)
+src/infra/        Technik ohne Fachwissen: Fehler, Konfiguration, Protokoll, Abruf nach draussen, Uhr,
+                  einfache Lesehilfen für Anfragewerte (validate.ts: IDs, JSON, Adressen, Schalter)
+src/i18n/         unterste Stufe: Fehler-, Mail- und PDF-Texte Deutsch/Englisch, nur Daten
 ```
 
 - Ein Bereich importiert nur Bereiche tieferer Stufen (`LEVELS` in
   `scripts/layers.js`), andere nur über seine `index.ts`.
 - `src/infra` kennt keinen Bereich (`infra-knows-no-domain`). Ein Format, das
-  Klienten und tiefe Bereiche mit dem Vertrag teilen (Setnummer, Gutscheinwerte),
-  steht in `src/contract`; was nur ein Bereich braucht (Passwortregel,
+  Klienten und tiefe Bereiche mit dem Vertrag teilen (Setnummer, Gutscheinwerte,
+  Geldbeträge, Teilenummern und Farben, das CSV-Format), steht in `src/contract`; was nur ein Bereich braucht (Passwortregel,
   Startpasswort), bei ihm.
 - Jeder Bereich hat eine Fabrik (`createX` in `area.ts`) und einen Kontext
   (`context.ts`): gebundene Repositories, Dienste tieferer Bereiche,
