@@ -1,0 +1,144 @@
+/**
+ * The owner's page of the shares (views/shares/shares.js) in jsdom: without mail delivery the form
+ * is locked and says why, a new share needs address, name and a view, a refusal stands at its field,
+ * and extending, resending and revoking (after a question) each report and reload the list.
+ *
+ * Counter-checks (12.12.2026, each alone, bundle rebuilt):
+ *   A  loadShares() no longer disables the form without mail → red: “without mail the form is locked
+ *      and says why”
+ *   B  createShare() without the check for a missing name → red: “a new share needs address, name and
+ *      a view” (POST sent)
+ *   C  FIELDS without share_email_invalid → red: “a refused address stands at its field”
+ *   D  revokeShare() without confirmDelete() → red: “extend, resend and revoke report and reload”
+ *      (revoked before the question was answered)
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { openUi, view, waitFor } = require('./helpers/ui');
+
+const share = (id, o = {}) => ({
+  id,
+  email: `gast${id}@example.org`,
+  invitee_name: `Gast ${id}`,
+  owner_name: 'Anna',
+  views: ['sets', 'finances'],
+  show_purchase_prices: true,
+  language: 'de',
+  created_at: '2026-12-01T10:00:00Z',
+  expires_at: '2027-03-01T10:00:00Z',
+  revoked_at: null,
+  last_opened_at: null,
+  status: 'active',
+  devices: 1,
+  recent: [],
+  ...o,
+});
+
+/** @param {object} answers @param {{ mail?: boolean, shares?: object[] }} [o] */
+async function shares(answers, o = {}) {
+  const ui = await openUi({
+    '/v2/shares': (_u, req) =>
+      req.method === 'POST'
+        ? { success: true, share: share(9) }
+        : { success: true, mail_ready: o.mail ?? true, shares: o.shares ?? [] },
+    ...answers,
+  });
+  await view(ui.w, 'shares');
+  assert.ok(await ui.waitFor(() => ui.d.getElementById('shares-list').textContent.trim()), 'the list arrived');
+  return ui;
+}
+
+const toasts = d => d.getElementById('toasts').textContent;
+
+test('without mail the form is locked and says why', async () => {
+  const { w, d } = await shares({}, { mail: false });
+  try {
+    assert.equal(d.getElementById('shares-form').disabled, true);
+    assert.equal(d.getElementById('shares-mail-missing').hidden, false);
+    assert.equal(d.getElementById('shares-list').textContent.trim(), 'Noch keine Freigaben.');
+    assert.match(d.querySelector('#share-days option').textContent, /\d+ Tage/);
+  } finally {
+    w.close();
+  }
+});
+
+test('a new share needs address, name and a view', async () => {
+  const { w, d, calls } = await shares({});
+  try {
+    const invite = () => d.getElementById('share-invite').click();
+    invite();
+    assert.equal(d.getElementById('share-email').getAttribute('aria-invalid'), 'true', 'address missing');
+    d.getElementById('share-email').value = 'ben@example.org';
+    invite();
+    assert.equal(d.getElementById('share-invitee').getAttribute('aria-invalid'), 'true', 'name missing');
+    d.getElementById('share-invitee').value = 'Ben';
+    for (const box of d.querySelectorAll('input[name="share-view"]')) box.checked = false;
+    invite();
+    assert.ok(await waitFor(() => toasts(d).length > 0), 'a view is needed');
+    assert.ok(!calls.some(c => c.method === 'POST' && c.url.endsWith('/v2/shares')), 'nothing sent yet');
+
+    d.querySelector('input[name="share-view"][value="sets"]').checked = true;
+    d.getElementById('share-owner').value = 'Anna';
+    d.getElementById('share-days').value = '30';
+    invite();
+    assert.ok(await waitFor(() => toasts(d).includes('Einladung an ben@example.org verschickt.')), toasts(d));
+    const sent = JSON.parse(calls.find(c => c.method === 'POST' && c.url.endsWith('/v2/shares')).body);
+    assert.equal(sent.email, 'ben@example.org');
+    assert.equal(sent.invitee_name, 'Ben');
+    assert.equal(sent.owner_name, 'Anna');
+    assert.deepEqual(sent.views, ['sets']);
+    assert.equal(sent.valid_days, 30);
+    assert.equal(d.getElementById('share-email').value, '', 'form emptied');
+  } finally {
+    w.close();
+  }
+});
+
+test('a refused address stands at its field', async () => {
+  const { w, d } = await shares({
+    '/v2/shares': (_u, req) =>
+      req.method === 'POST'
+        ? { $status: 400, success: false, code: 'share_email_invalid', error: 'Diese Adresse geht nicht.' }
+        : { success: true, mail_ready: true, shares: [] },
+  });
+  try {
+    d.getElementById('share-email').value = 'kaputt@';
+    d.getElementById('share-invitee').value = 'Ben';
+    d.querySelector('input[name="share-view"][value="sets"]').checked = true;
+    d.getElementById('share-invite').click();
+    assert.ok(await waitFor(() => d.getElementById('share-email').getAttribute('aria-invalid') === 'true'));
+    assert.match(d.getElementById('tab-shares').textContent, /Diese Adresse geht nicht\./);
+  } finally {
+    w.close();
+  }
+});
+
+test('extend, resend and revoke report and reload', async () => {
+  const { w, d, calls } = await shares(
+    {
+      '/v2/shares/1/extend': { success: true, share: share(1, { expires_at: '2027-06-01T10:00:00Z' }) },
+      '/v2/shares/1/resend': { success: true, share: share(1) },
+      '/v2/shares/1/revoke': { success: true, share: share(1, { status: 'revoked' }) },
+    },
+    { shares: [share(1), share(2, { status: 'revoked', revoked_at: '2026-12-05T10:00:00Z' })] },
+  );
+  try {
+    const list = d.getElementById('shares-list');
+    assert.match(list.textContent, /Gast 1/);
+    assert.equal(list.querySelectorAll('[data-arg="2"]').length, 0, 'a revoked share has no actions');
+    const loads = () => calls.filter(c => c.method === 'GET' && c.url.endsWith('/v2/shares')).length;
+    const before = loads();
+    list.querySelector('[data-click="extendShare"]').click();
+    assert.ok(await waitFor(() => toasts(d).includes('verlängert bis')), toasts(d));
+    list.querySelector('[data-click="resendShare"]').click();
+    assert.ok(await waitFor(() => toasts(d).includes('Neuer Link an gast1@example.org')), toasts(d));
+    d.getElementById('shares-list').querySelector('[data-click="revokeShare"]').click();
+    assert.ok(await waitFor(() => d.getElementById('confirm-modal').classList.contains('open')), 'asks first');
+    assert.ok(!calls.some(c => c.url.endsWith('/revoke')), 'not before the answer');
+    d.getElementById('cd-confirm').click();
+    assert.ok(await waitFor(() => toasts(d).includes('Freigabe widerrufen.')), toasts(d));
+    assert.ok(await waitFor(() => loads() >= before + 3), 'each action reloads the list');
+  } finally {
+    w.close();
+  }
+});
