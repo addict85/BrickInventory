@@ -7,6 +7,10 @@ import { newestInventory } from './rbInventory';
 import { withVersion } from '../contract/setNumber';
 import { Cache } from '../infra/cache';
 import { attempts } from '../infra/result';
+import { failDomain, notFound } from '../infra/errorTexts';
+import { reportError } from '../infra/error';
+import { RebrickableLocked, RebrickableThrottled } from '../externalSources';
+import { setDetails } from './rebrickableCatalog';
 import type { CatalogContext } from './context';
 
 // rb_themes changes at most daily; the tree is built once per access
@@ -137,6 +141,25 @@ export async function catalogPage(
 }
 
 export const catalogLoaded = async (k: CatalogContext) => !(await k.catalogSearch.catalogEmpty());
+
+/** A set the local catalog lacks. A loaded catalog answers "unknown" itself; before the first sync
+ * Rebrickable's API decides, and a failure names what can be done about it: enter the key, wait, or
+ * check the server's connection. Returns when Rebrickable knows the set. */
+export async function checkMissingSet(k: CatalogContext, raw: string): Promise<void> {
+  if (await catalogLoaded(k)) notFound('set_not_in_catalog');
+  if (!(await k.externalSources.sources.getRbKey())) failDomain('unavailable', 'rebrickable_key_missing');
+  let known: unknown;
+  try {
+    known = await setDetails(k, raw);
+  } catch (e) {
+    if (e instanceof RebrickableLocked && e.reason === 'no_key') failDomain('unavailable', 'rebrickable_key_missing');
+    if (e instanceof RebrickableLocked || e instanceof RebrickableThrottled)
+      failDomain('unavailable', 'rebrickable_throttled');
+    reportError('catalog:rebrickable-check', e);
+    failDomain('upstream', 'rebrickable_unreachable');
+  }
+  if (!known) notFound('set_not_in_catalog');
+}
 
 export async function catalogSet(k: CatalogContext, userId: number, raw: string) {
   const n = withVersion(raw.trim());

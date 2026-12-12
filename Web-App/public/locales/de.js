@@ -1689,9 +1689,12 @@ window.I18N_DE = {
   'gallery.add.scan_unknown': 'Zum Barcode {code} ist kein Set bekannt. Bitte die Setnummer eintippen.',
   'gallery.add.scan_uncertain': 'Set {num} ist nur eine Vermutung zum Barcode — bitte prüfen.',
   'gallery.add.scan_no_camera': 'Die Kamera ist nicht verfügbar oder der Zugriff wurde verweigert.',
-  'gallery.add.catalog_missing':
+  'gallery.add.unreachable':
     'Set {num} lässt sich gerade nicht prüfen, weil Rebrickable nicht erreichbar ist. Du kannst es trotzdem anlegen — Name und Bild kommen nach.',
-  'gallery.add.catalog_missing_admin': 'Fehlt der Schlüssel? Prüfen unter Mehr → Server-Verwaltung → Rebrickable.',
+  'gallery.add.throttled':
+    'Rebrickable bremst gerade die Abfragen. Set {num} lässt sich in ein paar Minuten wieder prüfen — oder du legst es trotzdem an; Name und Bild kommen nach.',
+  'gallery.add.key_missing':
+    'Set {num} lässt sich nicht prüfen, weil der Server noch keinen Rebrickable-Schlüssel hat. Du kannst es trotzdem anlegen — Name und Bild kommen, sobald der Schlüssel eingetragen ist.',
   'detail.alert_price_ph': 'Grenzpreis',
   'finance.price_status_short': 'Stand',
   'finance.per': 'je {price}',

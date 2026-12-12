@@ -1762,7 +1762,7 @@
       <!-- Account choice: only visible in a household (see loadHouseholdMembers) -->
       <div class="fg" id="add-owner-box" hidden><label for="add-owner" data-i18n="household.for_account">Konto</label><select class="selection-compact" id="add-owner"></select></div>
       <div class="fg" id="add-storage-box"><span class="field-title" id="add-storage-label" data-i18n="detail.storage">Lagerort</span><span class="row gap-6 items-center" id="add-storage-slot"></span></div>
-      <div class="hint-warning capture-unknown" id="add-unknown" role="status" hidden></div>
+      <div class="hint-warning capture-unknown" id="add-unknown" role="status" hidden><span id="add-unknown-text"></span> <button type="button" class="btn btn-sm bs" id="add-unknown-key" data-click="enterRbKeyFromAdd" hidden><svg class="ico" aria-hidden="true"><use href="#i-key"/></svg><span data-i18n="rb_key.banner_link">Schlüssel eintragen</span></button></div>
       <div class="capture-footer"><button type="button" class="btn bs" data-click="closeCapture" data-arg="set" data-i18n="common.cancel">Abbrechen</button><button type="button" class="btn bp" id="btn-add" data-writing><span id="btn-add-text" data-i18n="gallery.add.submit">Hinzufügen</span></button></div>
     </form>
     <div class="space-top-8 text-2" id="add-status" role="status"></div>

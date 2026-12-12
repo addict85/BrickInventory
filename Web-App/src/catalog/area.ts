@@ -48,6 +48,7 @@ function catalogServices(k: CatalogContext) {
     catalogPage: bound(k)(service.catalogPage),
     catalogLoaded: bound(k)(service.catalogLoaded),
     catalogSet: bound(k)(service.catalogSet),
+    checkMissingSet: bound(k)(service.checkMissingSet),
     colorList: bound(k)(colors.colorList),
     rememberPart: bound(k)(catalogMaintenance.rememberPart),
     rememberPartColor: bound(k)(catalogMaintenance.rememberPartColor),

@@ -2,7 +2,7 @@
 // collection reloads afterwards via the 'collectionLoad' event.
 import { emit } from './events.js';
 import { closeCapture } from './components.js';
-import { registerActions } from './registry.js';
+import { registerActions, resolveAction } from './registry.js';
 import { tRaw } from '../i18n.js';
 import { errorMessage, api } from './api.js';
 import { G, activeTab } from './dom.js';
@@ -64,7 +64,6 @@ function showPreview(item) {
 async function checkUnknown(num) {
   const nr = /-\d+$/.test(num) ? num : num + '-1';
   if (G('add-num').dataset.confirmed === nr) return false;
-  const box = G('add-unknown');
   // The own collection first: an existing set is never "unknown", and the server never creates it twice
   // anyway, it opens it instead.
   const own = await api('GET', `/v2/sets/${encodeURIComponent(nr)}`);
@@ -72,28 +71,44 @@ async function checkUnknown(num) {
     G('add-num').dataset.confirmed = nr;
     G('add-num').dataset.present = nr;
     // The main button now says "Open set"; a second one with the same name in the hint was one too many.
-    box.textContent = tRaw('gallery.add.already_da', { num: nr, name: own.set.name || nr, n: own.set.quantity || 1 });
-    box.hidden = false;
+    showHint(tRaw('gallery.add.already_da', { num: nr, name: own.set.name || nr, n: own.set.quantity || 1 }));
     G('btn-add-text').textContent = tRaw('gallery.add.to_set');
     return true;
   }
   const d = await api('GET', `/v2/catalog/sets/${encodeURIComponent(nr)}`);
   if (d?.success) return false;
-  const reason =
-    d?.code === 'catalog_not_loaded'
-      ? 'gallery.add.catalog_missing'
-      : d?.code === 'set_not_in_catalog' || d?.status === 404
-        ? 'gallery.add.unknown'
-        : null;
+  const reason = UNCHECKED[String(d?.code ?? '')] ?? (d?.status === 404 ? 'gallery.add.unknown' : null);
   if (!reason) return false;
   G('add-num').dataset.confirmed = nr;
+  showHint(tRaw(reason, { num: nr }));
   // Only an admin can enter the key; to everyone else that page answers "Kein Zugriff".
-  const keyHint = reason === 'gallery.add.catalog_missing' && loggedInAccount?.isAdmin;
-  box.textContent = tRaw(reason, { num: nr }) + (keyHint ? ' ' + tRaw('gallery.add.catalog_missing_admin') : '');
-  box.hidden = false;
+  G('add-unknown-key').hidden = !(d?.code === 'rebrickable_key_missing' && loggedInAccount?.isAdmin);
   G('btn-add-text').textContent = tRaw('gallery.add.anyway');
   return true;
 }
+
+/** Why the server could not check a number → the hint; each names what helps (key, waiting, connection). */
+/** @type {Record<string, string>} */
+const UNCHECKED = {
+  set_not_in_catalog: 'gallery.add.unknown',
+  rebrickable_key_missing: 'gallery.add.key_missing',
+  rebrickable_throttled: 'gallery.add.throttled',
+  rebrickable_unreachable: 'gallery.add.unreachable',
+};
+
+/** @param {string} text */
+function showHint(text) {
+  G('add-unknown-text').textContent = text;
+  G('add-unknown-key').hidden = true;
+  G('add-unknown').hidden = false;
+}
+
+/** The key is entered in the server administration; the capture dialog would cover it. */
+function enterRbKeyFromAdd() {
+  closeCapture();
+  resolveAction('openRbHint')?.();
+}
+
 /**
  * From the add-set dialog straight to the existing set.
  * @param {string} nr
@@ -203,4 +218,4 @@ async function addSet() {
   }
 }
 
-registerActions({ captureForSet });
+registerActions({ captureForSet, enterRbKeyFromAdd });

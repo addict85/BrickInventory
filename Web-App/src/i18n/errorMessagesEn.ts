@@ -110,6 +110,11 @@ export const EN: Record<keyof typeof DE, string> = {
   set_not_in_catalog: 'Set not found in the catalogue',
   catalog_not_loaded:
     'The set catalogue has not been loaded yet; Rebrickable was not reachable so far or the key is missing.',
+  rebrickable_key_missing:
+    'The set catalogue is not loaded yet, and without a Rebrickable key the set cannot be checked.',
+  rebrickable_throttled:
+    'Rebrickable is throttling requests right now (rate limit). Please try again in a few minutes.',
+  rebrickable_unreachable: "Rebrickable cannot be reached right now. Please check the server's internet connection.",
   set_number_required: 'set_number is required',
   set_parameter_missing: 'Parameter “set” is missing',
   barcode_not_a_set: 'No set found for “{barcode}”. Please enter the set number manually.',

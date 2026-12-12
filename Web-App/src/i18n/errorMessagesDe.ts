@@ -112,6 +112,11 @@ export const DE = {
   set_not_in_catalog: 'Set nicht im Katalog gefunden',
   catalog_not_loaded:
     'Der Set-Katalog ist noch nicht geladen; Rebrickable war bisher nicht erreichbar oder der Schlüssel fehlt.',
+  rebrickable_key_missing:
+    'Der Set-Katalog ist noch nicht geladen, und ohne Rebrickable-Schlüssel lässt sich das Set nicht prüfen.',
+  rebrickable_throttled:
+    'Rebrickable bremst gerade die Abfragen (Abruflimit). Bitte in ein paar Minuten nochmals versuchen.',
+  rebrickable_unreachable: 'Rebrickable ist gerade nicht erreichbar. Bitte die Internetverbindung des Servers prüfen.',
   set_number_required: 'set_number erforderlich',
   set_parameter_missing: 'Parameter set fehlt',
   barcode_not_a_set: 'Kein Set für „{barcode}“ gefunden. Bitte Setnummer manuell eingeben.',

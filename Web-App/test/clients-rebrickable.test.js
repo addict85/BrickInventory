@@ -9,6 +9,7 @@
  *   B  in fetchSetParts() `hostAllowed(…)` replaced by `true` → red: “a foreign `next` …”
  *   C  in rbGet() `if (status === 404) return null` removed → red: “unknown set: null …”
  *   D  in blPartToRb() the cross-check of path 1 removed → red: “BrickLink → Rebrickable …”
+ *   E  in rbGet() the 429 line removed (plain Error again) → red: “429: waits as told …”
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -19,7 +20,7 @@ const { mock } = require('node:test');
 
 const _req = require('./helpers/sources').buildAndRequire();
 const { httpsStub, reply, fixture, clientsAccess } = require('./helpers/https-stub');
-const rb = _req('clients/rebrickable.js');
+const rb = { ..._req('clients/rebrickable.js'), ..._req('clients/rebrickableErrors.js') };
 const { RbSet } = _req('clients/responses.js');
 
 const API = '/api/v3/lego';
@@ -121,6 +122,13 @@ test('429: waits as told, throttles the foreground and tries again', async t => 
   }
   assert.deepEqual(await run, { status: 429, body: '', buffer: Buffer.alloc(0) });
   assert.deepEqual(z.seen.throttled.slice(1), [5000, 5000, 5000]);
+  // A set lookup turns the lasting 429 into its own error: the caller says "wait", not "no connection".
+  const lookup = assert.rejects(k.fetchSet('immer-1'), rb.RebrickableThrottled);
+  while (z.seen.throttled.length < 7) {
+    await new Promise(r => setImmediate(r));
+    mock.timers.tick(5000);
+  }
+  await lookup;
   assert.equal(rb.parseThrottleWait('{"detail": "Expected available in 3 seconds."}'), 3500);
 });
 

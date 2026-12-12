@@ -10,6 +10,7 @@ export {
   RbSet,
   RbSetMinifig,
   RebrickableLocked,
+  RebrickableThrottled,
   asFetchError,
   firstBlNumber,
   firstZipFile,

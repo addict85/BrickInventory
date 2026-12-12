@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { errorMessage, reportAndDeliver, reportError, withoutMissingFile } from '../src/infra/error';
 import { withVersion } from '../src/contract/setNumber';
 import type { ClientsAccess } from './access';
+import { RebrickableLocked, RebrickableThrottled } from './rebrickableErrors';
 import { attempts } from '../src/infra/result';
 import type { z } from 'zod';
 import {
@@ -145,16 +146,6 @@ export async function rebrickableRaw(url: string, rbKey: string): Promise<{ stat
   );
 }
 
-/** No further request can succeed; loops over many numbers abort. */
-export class RebrickableLocked extends Error {
-  constructor(
-    readonly reason: 'quota' | 'no_key',
-    text: string,
-  ) {
-    super(text);
-  }
-}
-
 async function rbGet<T extends z.ZodType>(
   rb: Rb,
   apiPath: string,
@@ -172,6 +163,7 @@ async function rbGet<T extends z.ZodType>(
   const qs = new URLSearchParams({ page_size: '500', ...params }).toString();
   const { status, body } = await httpsGetRobust(rb, `${BASE}${apiPath}?${qs}`, { Authorization: `key ${key}` }, 45000);
   if (status === 404) return null;
+  if (status === 429) throw new RebrickableThrottled(`Rebrickable 429 for ${apiPath}`);
   if (status !== 200) throw new Error(`Rebrickable ${status}: ${body.substring(0, 150)}`);
   return checkResponse('Rebrickable', schema, JSON.parse(body));
 }

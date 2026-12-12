@@ -1668,9 +1668,12 @@ window.I18N_EN = {
   'gallery.add.scan_unknown': 'No set is known for barcode {code}. Please type the set number.',
   'gallery.add.scan_uncertain': 'Set {num} is only a guess for the barcode — please check.',
   'gallery.add.scan_no_camera': 'The camera is not available or access was denied.',
-  'gallery.add.catalog_missing':
-    'Set {num} cannot be checked right now because Rebrickable is not reachable. You can add it anyway — name and picture follow.',
-  'gallery.add.catalog_missing_admin': 'Is the key missing? Check under More → Server administration → Rebrickable.',
+  'gallery.add.unreachable':
+    'Set {num} cannot be checked right now because Rebrickable is unreachable. You can still add it — name and image follow.',
+  'gallery.add.throttled':
+    'Rebrickable is throttling requests right now. Set {num} can be checked again in a few minutes — or add it anyway; name and image follow.',
+  'gallery.add.key_missing':
+    'Set {num} cannot be checked because the server has no Rebrickable key yet. You can still add it — name and image follow once the key is entered.',
   'detail.alert_price_ph': 'Price limit',
   'finance.price_status_short': 'Status',
   'finance.per': '{price} each',
