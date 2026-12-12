@@ -372,6 +372,45 @@ Datenbank — im Betrieb nicht einschalten oder `log_parameter_max_length = 0` s
   Schlüssel liest damit keine PIN mehr (bis 08.12.2026 genügte die Displaysperre der
   App). Ein Zugang mit Schlüssel braucht weiter die Freigabe; Verwaltung und zweiter
   Faktor bleiben ohne Schlüssel zu (`device_key_missing`) — `step-protection-db`.
+- **Gerätegebundene App-Tokens (Anfragesignatur, nach RFC 9449/DPoP)**: Ein Token allein soll
+  nicht mehr genügen, wenn er vom Gerät kopiert wurde (Gerätesicherung, Schadsoftware, Protokoll
+  eines Proxys).
+  - Schlüssel: Die App erzeugt nach jeder Anmeldung (Passwort, Passkey, QR) einen eigenen
+    Anfrageschlüssel im Keystore, EC P-256, nicht exportierbar, im TEE und ohne
+    Nutzerauthentisierung oder Entsperr-Bedingung: Ausgang, Widget und Preisalarm signieren auch
+    bei gesperrtem Gerät. Der Schrittschlüssel (Gerätesperre bei jeder Benutzung) bleibt für die
+    Schritte. TEE statt StrongBox, weil jede Anfrage signiert wird: StrongBox braucht je Signatur
+    ein Vielfaches und bedient nur wenige Vorgänge gleichzeitig (Bildraster).
+  - Hinterlegt wird er wie der Schrittschlüssel: Nonce, Key Attestation (Kette bis zur Wurzel,
+    Widerrufsliste, gesperrter Bootloader, unser Paket), nur in den ersten zehn Minuten der
+    Token-Familie, `POST /api/v2/device/key` mit `purpose: "request"`; anders als dort ohne
+    Pflicht zur Gerätesperre. Ein zweiter, anderer Schlüssel ersetzt den ersten nicht
+    (`device_key_exists`); Tabelle `request_keys` (0155), je Familie eine Zeile.
+  - Beweis: Kopfzeile `X-Request-Proof: ts=…;nonce=…;body=…;sig=…`. Signiert (SHA256withECDSA)
+    sind die Zeilen `BrickInventory-Request/1`, Methode, Pfad mit Abfrage wie in der
+    Anfragezeile, Zeit, Nonce, SHA-256 der gesendeten Bytes des Rumpfs (auch Multipart, leer für
+    keinen) und SHA-256 des Tokens. Die Zeit darf ±120 s von der Uhr des Servers abweichen (die
+    App gleicht über die Kopfzeile `Date` ab); die Nonce gilt je Familie einmal
+    (`request_proof_nonces`, abgelaufene fallen beim nächsten Beweis der Familie und stündlich,
+    der Bestand bleibt so auf ein Zeitfenster je Familie begrenzt). Den Rumpf hasht der Server
+    beim Eingang, bevor ein Parser liest (`src/http/bodyDigest.ts`); passt er nicht, endet die
+    Anfrage spätestens vor der Route. Vergleiche in konstanter Zeit, Beweise und Tokens stehen in
+    keinem Protokoll.
+  - Regel (klebrig): Hat die Familie einen Anfrageschlüssel, braucht **jede** Anfrage mit
+    Bearer-Token den gültigen Beweis — API, `/auth/me`, Bilder, Dateien und der Tausch
+    (`/auth/rotate-token`). Ohne Beweis 401 `request_proof_required`, mit falschem, altem,
+    wiederholtem oder für einen anderen Rumpf 401 `request_proof_invalid`. Zurück zu „ohne“
+    geht es nicht; der Tausch erbt die Familie und damit den Schlüssel. Einzige Ausnahme ist
+    `POST /auth/logout`: Er beendet den Zugang nur, und der Abmeldeauftrag der App läuft ohne
+    Schlüssel.
+  - Übergang: Familien ohne Anfrageschlüssel (App bis android-v2026.11.30, Zugänge aus der
+    Zeit vor dem Update, Geräte ohne Key Attestation, in der Web-App angelegte Tokens) arbeiten
+    unsigniert weiter; ein mitgeschickter Beweis wird dort nicht geprüft. Nachholen lässt sich
+    der Schlüssel nicht (zehn Minuten nach der Anmeldung): Wer ihn später hinterlegen dürfte,
+    könnte es auch mit einem gestohlenen Token. Die neue App bindet darum bei jeder Anmeldung;
+    eine alte Familie endet spätestens mit ihrer festen Höchstdauer (`TOKEN_MAX_DAYS`).
+  - `request-proof-db`; in der App `RequestSigningTest`, `RequestKeyBindingTest`,
+    `LogoutCleansEverythingTest`.
 - Passwörter vergleicht nur `passwortPasst` (`src/account/passwordHash.ts`):
   `bcrypt.compare` steht nur im Pool, `@node-rs/argon2` nur dort —
   `login-is-enough-db`. Den Notausgang des Verwalters
@@ -894,7 +933,19 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   und vergehen 5 min, muss die App neu gekoppelt werden.
 - **„Unbegrenzt“** endet nur durch Widerruf oder fehlenden Tausch: Ein
   gestohlenes Gerät, das weiter tauscht, bleibt angemeldet, bis es in der
-  Geräteliste entfernt wird.
+  Geräteliste entfernt wird. Ein nur kopierter Token tauscht bei einer Familie mit
+  Anfrageschlüssel nicht mehr (Beweis nötig); ohne Schlüssel weiterhin.
+- **Familien ohne Anfrageschlüssel**: Ältere Apps, Zugänge von vor dem Update, Geräte ohne Key
+  Attestation (offener Bootloader, eigene ROMs) und in der Web-App angelegte Tokens signieren
+  nicht. Für sie gilt weiter: Wer den Token kopiert, liest und schreibt, und er kann ihn selbst
+  tauschen, bis das echte Gerät mit dem alten zurückkommt (Wiederverwendung sperrt dann die
+  Familie). Begrenzt durch die feste Höchstdauer, die Hinweis-Mail bei neuem Gerät und die
+  Geräteliste. Bei gebundenen Familien bleibt: Schadsoftware mit der UID der App kann den
+  Keystore-Schlüssel benutzen wie die App (nicht herauslesen); sie handelt dann vom Gerät aus,
+  solange sie dort läuft. Und: Wer den Token schon in den ersten zehn Minuten nach der Anmeldung
+  hat, kann vor der App einen eigenen Anfrageschlüssel hinterlegen; die App bekommt dann
+  `device_key_exists`, ihre Anfragen scheitern und sie meldet sich ab. Der Eindringling bleibt,
+  bis der Zugang in der Geräteliste endet (Hinweis-Mail „Neue Anmeldung“ wie bisher).
 - **Tagesgrenze von unbekannten Adressen**: 50 Fehlversuche eines Fremden
   sperren die Passwortanmeldung ohne zweiten Faktor für einen Tag an jeder
   Adresse, an der sich der Inhaber noch nicht angemeldet hat (neues Gerät,
@@ -914,7 +965,7 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
   startet der Server nicht, statt einen neuen anzulegen (UPGRADE.md#datenschluessel-secret) —
   `data-key-location`, `compose-secrets`.
 - **Eine erbeutete Sitzung reicht für die Sammlung, nicht für Dauer**: Wer eine offene
-  Sitzung oder einen App-Token hat, liest und ändert die Sammlung, beendet andere Zugänge
+  Sitzung oder einen App-Token hat (mit Anfrageschlüssel nur zusammen mit dem Gerät), liest und ändert die Sammlung, beendet andere Zugänge
   und nutzt Verwalterrouten (Token nur mit Scope `voll` und Schrittfreigabe des Geräts) —
   solange die Sitzung lebt. Übernehmen oder sich festsetzen kann er nicht mehr: E-Mail,
   Passwort, zweiter Faktor und Löschen verlangen den Step-up, ebenso jeder neue dauerhafte
@@ -984,7 +1035,7 @@ Einzelheiten: `Android-App/docs/SECURITY.md`, Abschnitte „Manipulationsschutz�
 
 | Restrisiko | Kontrolle, die es begrenzt | Wo geprüft |
 | --- | --- | --- |
-| Erbeutete Sitzung oder App-Token | Step-up für E-Mail, Passwort, 2FA, Konto löschen und jeden dauerhaften Zugang (Token, QR, Passkey, Haushalt); Leerlauf- und Höchstdauer; „andere beenden“; Sitzungsversion | `step-up-db`, `session-version-db`, `session-idle-db` |
+| Erbeutete Sitzung oder App-Token | Step-up für E-Mail, Passwort, 2FA, Konto löschen und jeden dauerhaften Zugang (Token, QR, Passkey, Haushalt); Leerlauf- und Höchstdauer; „andere beenden“; Sitzungsversion; App-Token mit Anfrageschlüssel nur mit Signatur des Geräts | `step-up-db`, `session-version-db`, `session-idle-db`, `request-proof-db` |
 | Erbeutetes Passwort | zweiter Faktor (Pflicht für Verwalter), Tages- und Kontobremse, kein `voll`-Token aus dem Passwort allein | `second-factor-db`, `login-daily-limit-db`, `full-scope-token-db` |
 | Unbemerkte Kontoänderung | Hinweis-Mails mit „Das war ich nicht“ (Adresse) und „Konto sperren“ (Passwort, 2FA, neuer Zugang, Haushalt) | `email-not-me-db`, `account-lock-db`, `account-lock-more-notices-db`, `access-hint-db` |
 | Verwalter als Angreifer | 24-Stunden-Ankündigung, Mail an Ziel und alle Verwalter, anfügbares Verwaltungsprotokoll | `admin-takeover-db` |
