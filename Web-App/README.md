@@ -539,6 +539,7 @@ eingeordnete Datei wird also rot statt übersprungen.
 | `CHROME_BIN` | Pfad zu Chrome/Chromium, falls nicht unter `/usr/bin/google-chrome` oder `/usr/bin/chromium`. |
 | `CADDY_BIN` | Pfad zu `caddy` für die Caddyfile-Tests; ohne ihn übersprungen. |
 | `REQUIRE_CADDY=1` | Ein fehlender Caddy ist ein Fehler. In der CI gesetzt (Caddy aus dem Image in `compose.yaml`). |
+| `REQUIRE_BASE_TEXT=1` | Der Textvergleich von `db/base.sql` ist rot statt übersprungen, wenn `pg_dump` eine andere Hauptversion hat als die im Kopf der Datei. In der CI gesetzt. |
 | `TEST_PARALLEL_BROWSER` | Browser-Dateien gleichzeitig (Vorgabe 1; je Datei eigene Datenbank, Port und Chrome-Profil). In der CI 2. |
 | `TEST_NACHLAUF=aus` | Eine Fristüberschreitung ist rot. Sonst läuft die Datei einzeln nach und erscheint als Warnung am Ende des Laufs. |
 

@@ -139,6 +139,8 @@ jobs:
       REQUIRE_DB: '1'
       REQUIRE_BROWSER: '1'
       REQUIRE_CADDY: '1'
+      # db/base.sql is compared as text only with the pg_dump major it names; here that must hold.
+      REQUIRE_BASE_TEXT: '1'
       SESSION_SECRET: ci-secret-only-for-the-test-run-long-enough
       # Four files at once fit the runner's cores and the service's max_connections.
       TEST_PARALLEL: '4'

@@ -119,11 +119,14 @@ function basisText(url) {
     dump(['--data-only', '--column-inserts', '--strict-names', ...BASE_DATA.flatMap(t => ['-t', `public.${t}`])]);
   // Away with it: psql commands (\restrict), the clearing of the search path (the trigger functions
   // look for their tables without a schema prefix), version lines and the heading per object.
+  // transaction_timeout (pg_dump 17+) is unknown to PostgreSQL 16, where the local tests run;
+  // its value 0 is the default anyway.
   const clean = raw
     .split('\n')
     .filter(
       z =>
         !/^\\(un)?restrict\b/.test(z) &&
+        !/^SET transaction_timeout = 0;$/.test(z) &&
         !/^SELECT pg_catalog\.set_config\('search_path'/.test(z) &&
         !/^--( Dumped (from|by).*| (Data for )?Name: .*| PostgreSQL database dump( complete)?)?$/.test(z),
     )

@@ -2,7 +2,7 @@
 -- its creation. db/database.ts loads it into an empty database,
 -- after that only the younger migrations run. Do not edit by hand —
 -- regenerate with `npm run build && npm run schema:snapshot`.
--- Generated with pg_dump 16.
+-- Generated with pg_dump 18.
 SET statement_timeout = 0;
 SET lock_timeout = 0;
 SET idle_in_transaction_session_timeout = 0;

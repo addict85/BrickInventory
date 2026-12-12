@@ -17,6 +17,9 @@
  *   G  (06.12.2026) MINIMUM_VERSION set past the end of the base (0120-…) → red: “… a gapless
  *      sequence …” (the base does not reach the cut-off); 0051-… removed from db/migrations →
  *      red: the same check (only files before the cut-off may be removed)
+ *   H  (12.12.2026) with pg_dump 18 against PostgreSQL 18: a column added by hand to a CREATE TABLE
+ *      in db/base.sql → red: “db/base.sql is an unchanged image …”; with pg_dump 16 and
+ *      REQUIRE_BASE_TEXT=1 the same check is red instead of skipped
  *   E  (08.11.) the call checkMinimumVersion() removed in initSchemaOnce()
  *      → red: “a database older than 0050 stops the start …” (the start
  *      ran through and applied the open migrations)
@@ -194,7 +197,12 @@ test('db/base.sql is generated, not written', { concurrency: 1, timeout: 180_000
       /* no pg_dump in the path */
     }
     // pg_dump writes differently per major version; it is only compared with the same one.
+    // The CI sets REQUIRE_BASE_TEXT=1: there a version change must regenerate the base, not skip.
     if (now !== createdWith) {
+      if (process.env.REQUIRE_BASE_TEXT === '1')
+        assert.fail(
+          `REQUIRE_BASE_TEXT=1, but pg_dump ${now ?? 'missing'} and the base was created with ${createdWith}`,
+        );
       tt.skip(`pg_dump ${now ?? 'missing'}, the base was created with ${createdWith}`);
       return;
     }

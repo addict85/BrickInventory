@@ -67,11 +67,26 @@ rot), aber nicht `base.sql`: das rückt nur beim jährlichen Abschneiden nach.
 
 Der Textvergleich von `base.sql` läuft nur mit dem `pg_dump` derselben
 Hauptversion, die im Kopf der Datei steht, weil `pg_dump` je Hauptversion anders
-schreibt; sonst überspringt `schema-base-db` ihn mit Grund. Die CI hat `pg_dump`
-18 (`.github/scripts/pg-client.sh`), `base.sql` stammt noch aus `pg_dump` 16:
-In der CI prüft deshalb `base-grants-db` den Inhalt, den Text vergleicht nur ein
-lokaler Lauf mit Version 16. Beim nächsten Erzeugen gehört `base.sql` mit
-`pg_dump` 18 geschrieben; dann vergleicht auch die CI den Text.
+schreibt; sonst überspringt `schema-base-db` ihn mit Grund. `base.sql` wird mit
+`pg_dump` 18 geschrieben, der Version der CI (`.github/scripts/pg-client.sh`).
+Dort ist `REQUIRE_BASE_TEXT=1` gesetzt: Hebt die CI die Hauptversion, ist der
+Vergleich rot, bis `base.sql` mit der neuen Version erzeugt ist. Lokal mit
+Version 16 wird er übersprungen; geladen wird `base.sql` dort trotzdem
+(`schema-snapshot.js` lässt das `SET transaction_timeout` aus `pg_dump` 17+ weg).
+
+Ohne lokales `pg_dump` 18 geht das Erzeugen mit dem Image der CI, ohne
+etwas am Host zu installieren:
+
+```sh
+docker run -d --name pg18 --network host -e POSTGRES_USER=tester \
+  -e POSTGRES_PASSWORD=tester -e POSTGRES_DB=cattest -e PGPORT=5433 \
+  postgres:18-alpine@sha256:<Digest aus .github/workflows/web-ci.yml>
+mkdir -p /tmp/pg18bin && printf '#!/bin/sh\nexec docker exec -i pg18 pg_dump "$@"\n' \
+  > /tmp/pg18bin/pg_dump && chmod +x /tmp/pg18bin/pg_dump
+npm run build && PATH=/tmp/pg18bin:$PATH \
+  DATABASE_URL=postgres://tester:tester@127.0.0.1:5433/cattest npm run schema:snapshot
+docker rm -f pg18
+```
 
 ## Sicherung vor jeder Migration (automatisch)
 
