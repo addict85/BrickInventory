@@ -24,17 +24,22 @@ export const StepApproval = z.looseObject({
 export const REQUEST_PROOF = {
   header: 'X-Request-Proof',
   fields: {
+    v: /^2$/,
     ts: /^\d{1,12}$/,
     nonce: /^[A-Za-z0-9_-]{16,64}$/,
     body: /^[A-Za-z0-9_-]{43}$/,
     sig: /^[A-Za-z0-9+/]{1,128}={0,2}$/,
   },
+  /** Without `v` the proof is version 1, as released apps sign it. */
+  optional: ['v'],
   description:
     'Required on every bearer request once the token family registered a request key (POST /api/v2/device/key ' +
-    'with purpose "request"; logout excepted). Fields `ts` (Unix seconds, within 120 s of the server clock), ' +
-    '`nonce` (Base64url, once per family), `body` (SHA-256 of the exact body bytes, Base64url without padding) ' +
-    'and `sig`: SHA256withECDSA (DER, Base64) of the UTF-8 lines "BrickInventory-Request/1", method, path with ' +
-    'query as on the request line, ts, nonce, body and the hex SHA-256 of the bearer token, joined by "\\n". ' +
+    'with purpose "request"; logout excepted). Fields `v` (optional, `2`), `ts` (Unix seconds, within 120 s of ' +
+    'the server clock), `nonce` (Base64url, once per family), `body` (SHA-256 of the exact body bytes, Base64url ' +
+    'without padding) and `sig`: SHA256withECDSA (DER, Base64) of UTF-8 lines joined by "\\n". Without `v` ' +
+    '(version 1): "BrickInventory-Request/1", method, path with query as on the request line, ts, nonce, body and ' +
+    'the hex SHA-256 of the bearer token. With `v=2` the same after "BrickInventory-Request/2", followed by the ' +
+    "request's Content-Type header, trimmed and lower-cased (empty without one). Each field once, in any order. " +
     'Missing: 401 request_proof_required; wrong, stale, replayed or for another body: 401 request_proof_invalid.',
 } as const;
 

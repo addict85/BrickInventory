@@ -21,6 +21,10 @@
  *      replace the first" (200, and the old key no longer signs)
  *   I  in contractRouter the proof check before the handler deleted → red: "the body must be the one signed"
  *      (the large multipart body, still flowing at the entrance, reaches the route: 422 instead of 401)
+ *   J  (12.12.2026) in proofMessage() version 2 without the Content-Type line → red: "version 2 signs the
+ *      Content-Type" (the valid v2 proof 401 instead of 200)
+ *   K  (12.12.2026) readProof() drops `v` (every proof read as version 1) → red: "version 2 signs …"
+ *      (a valid v2 proof 401 request_proof_invalid)
  */
 require('./helpers/system-frame');
 const test = require('node:test');
@@ -41,16 +45,23 @@ const bcrypt = require(path.join(__dirname, '..', 'node_modules', 'bcryptjs'));
 const sha256 = b => createHash('sha256').update(b);
 
 /**
- * As the app signs it (ServerGuard, RequestSigning.kt).
+ * As the app signs it (ServerGuard, RequestSigning.kt); `v: 2` adds the Content-Type as the last line.
  * @param {import('node:crypto').KeyObject} key
- * @param {{ method: string, target: string, token: string, body?: Buffer, ts?: number, nonce?: string }} o
+ * @param {{ method: string, target: string, token: string, body?: Buffer, ts?: number, nonce?: string,
+ *   v?: 2, contentType?: string }} o
  */
-function proof(key, { method, target, token, body = Buffer.alloc(0), ts = Math.floor(Date.now() / 1000), nonce }) {
+function proof(
+  key,
+  { method, target, token, body = Buffer.alloc(0), ts = Math.floor(Date.now() / 1000), nonce, v, contentType = '' },
+) {
   const n = nonce ?? randomBytes(18).toString('base64url');
   const digest = sha256(body).digest('base64url');
-  const message = ['BrickInventory-Request/1', method, target, ts, n, digest, sha256(token).digest('hex')].join('\n');
+  const lines = [method, target, ts, n, digest, sha256(token).digest('hex')];
+  const message = (
+    v === 2 ? ['BrickInventory-Request/2', ...lines, contentType] : ['BrickInventory-Request/1', ...lines]
+  ).join('\n');
   const sig = sign('sha256', Buffer.from(message, 'utf8'), { key, dsaEncoding: 'der' }).toString('base64');
-  return `ts=${ts};nonce=${n};body=${digest};sig=${sig}`;
+  return `${v === 2 ? 'v=2;' : ''}ts=${ts};nonce=${n};body=${digest};sig=${sig}`;
 }
 
 test('device-bound app tokens', { concurrency: 1, timeout: 60_000 }, async t => {
@@ -195,6 +206,55 @@ test('device-bound app tokens', { concurrency: 1, timeout: 60_000 }, async t => 
     assert.deepEqual([late.status, late.code], [401, 'request_proof_invalid']);
     const honest = await signed(key, bound, '/api/v2/wanted-list/import/xml', { ...multipart, body: form('x') });
     assert.deepEqual([honest.status, honest.code], [422, 'no_wanted_list']);
+  });
+
+  await t.test('version 2 signs the Content-Type; version 1 keeps working without it', async () => {
+    const target = '/api/v2/storage/locations';
+    const body = JSON.stringify({ name: 'Version2' });
+    const v2 = (/** @type {string} */ signedType, /** @type {string} */ sentType) =>
+      call(target, {
+        method: 'POST',
+        token: bound,
+        body,
+        type: sentType,
+        proofHeader: proof(key, {
+          method: 'POST',
+          target,
+          token: bound,
+          body: Buffer.from(body),
+          v: 2,
+          contentType: signedType,
+        }),
+      });
+    // The app signs the header as sent, trimmed and lower-cased.
+    const ok = await v2('application/json; charset=utf-8', 'Application/JSON; charset=UTF-8 ');
+    assert.equal(ok.status, 200, JSON.stringify(ok.body));
+    const relabelled = await v2('application/json', 'text/plain');
+    assert.deepEqual([relabelled.status, relabelled.code], [401, 'request_proof_invalid']);
+    // Without a body there is no Content-Type: the last line stays empty.
+    const get = await call(target, {
+      token: bound,
+      proofHeader: proof(key, { method: 'GET', target, token: bound, v: 2 }),
+    });
+    assert.equal(get.status, 200, JSON.stringify(get.body));
+    // Version 1 does not sign the header: released apps keep working, relabelled or not.
+    const v1 = await call(target, {
+      method: 'POST',
+      token: bound,
+      body: JSON.stringify({ name: 'Version1' }),
+      proofHeader: proof(key, {
+        method: 'POST',
+        target,
+        token: bound,
+        body: Buffer.from(JSON.stringify({ name: 'Version1' })),
+      }),
+    });
+    assert.equal(v1.status, 200, JSON.stringify(v1.body));
+    const malformed = await call(target, {
+      token: bound,
+      proofHeader: `v=3;${proof(key, { method: 'GET', target, token: bound })}`,
+    });
+    assert.deepEqual([malformed.status, malformed.code], [401, 'request_proof_invalid']);
   });
 
   await t.test('the proof names method and path', async () => {

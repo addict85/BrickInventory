@@ -11,6 +11,8 @@ import { failDomain } from '../infra/errorTexts';
 const PROOF_WINDOW_S = 120;
 
 export interface Proof {
+  /** 2 signs the Content-Type too; absent is version 1, which released apps still send. */
+  v?: 2;
   /** Unix seconds of the device (corrected by the server's Date header). */
   ts: number;
   nonce: string;
@@ -26,12 +28,20 @@ export interface SignedRequest {
   target: string;
   /** SHA-256 hex of the bearer token: a proof applies only together with its token. */
   tokenDigest: string;
+  /** The Content-Type header, trimmed and lower-cased, '' without one; only version 2 signs it. */
+  contentType: string;
   proof: Proof | 'malformed' | null;
 }
 
-/** What the app signs; every field on its own line, none of them may contain a line break. */
-const proofMessage = (r: Omit<SignedRequest, 'proof'>, p: Proof): string =>
-  `BrickInventory-Request/1\n${r.method}\n${r.target}\n${p.ts}\n${p.nonce}\n${p.body}\n${r.tokenDigest}`;
+/** What the app signs; every field on its own line. Version 2 adds the Content-Type: under version 1 a proxy or a
+ * copied proof could re-label the same body bytes (JSON as form data) without breaking the signature. A header value
+ * with a line break never reaches here (Node refuses it). */
+function proofMessage(r: Omit<SignedRequest, 'proof'>, p: Proof): string {
+  const lines = [r.method, r.target, p.ts, p.nonce, p.body, r.tokenDigest];
+  return p.v === 2
+    ? ['BrickInventory-Request/2', ...lines, r.contentType].join('\n')
+    : ['BrickInventory-Request/1', ...lines].join('\n');
+}
 
 /** `unbound`: the family has no request key (older apps), the request goes on unsigned. */
 export type ProofCheck = 'unbound' | 'valid' | 'missing' | 'invalid';

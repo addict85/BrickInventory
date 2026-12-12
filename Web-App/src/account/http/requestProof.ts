@@ -12,7 +12,8 @@ export type ProofRefusal = 'request_proof_required' | 'request_proof_invalid';
 
 const FIELDS: Record<keyof Proof, RegExp> = REQUEST_PROOF.fields;
 
-/** `ts=…;nonce=…;body=…;sig=…`, each field exactly once; anything else is malformed, not missing. */
+/** `[v=2;]ts=…;nonce=…;body=…;sig=…`, each field at most once, all but `v` required; anything else is
+ * malformed, not missing. */
 function readProof(raw: string | string[] | undefined): Proof | 'malformed' | null {
   if (raw === undefined) return null;
   if (typeof raw !== 'string') return 'malformed';
@@ -27,7 +28,7 @@ function readProof(raw: string | string[] | undefined): Proof | 'malformed' | nu
   }
   const [ts, nonce, body, sig] = (['ts', 'nonce', 'body', 'sig'] as const).map(n => seen.get(n));
   if (!ts || !nonce || !body || !sig) return 'malformed';
-  return { ts: Number(ts), nonce, body, sig };
+  return { ...(seen.has('v') ? { v: 2 as const } : {}), ts: Number(ts), nonce, body, sig };
 }
 
 /** null when the request may go on; a body still flowing is checked again before the route. */
@@ -45,6 +46,7 @@ export async function proofRefusal(
     method: req.method,
     target: req.originalUrl,
     tokenDigest: tokenDigest(token),
+    contentType: (req.headers['content-type'] ?? '').trim().toLowerCase(),
     proof,
   });
   if (r === 'unbound') return null;

@@ -388,10 +388,12 @@ betreibt, setzt beides ebenso.
     Token-Familie, `POST /api/v2/device/key` mit `purpose: "request"`; anders als dort ohne
     Pflicht zur Gerätesperre. Ein zweiter, anderer Schlüssel ersetzt den ersten nicht
     (`device_key_exists`); Tabelle `request_keys` (0155), je Familie eine Zeile.
-  - Beweis: Kopfzeile `X-Request-Proof: ts=…;nonce=…;body=…;sig=…`. Signiert (SHA256withECDSA)
-    sind die Zeilen `BrickInventory-Request/1`, Methode, Pfad mit Abfrage wie in der
+  - Beweis: Kopfzeile `X-Request-Proof: v=2;ts=…;nonce=…;body=…;sig=…`. Signiert (SHA256withECDSA)
+    sind die Zeilen `BrickInventory-Request/2`, Methode, Pfad mit Abfrage wie in der
     Anfragezeile, Zeit, Nonce, SHA-256 der gesendeten Bytes des Rumpfs (auch Multipart, leer für
-    keinen) und SHA-256 des Tokens. Die Zeit darf ±120 s von der Uhr des Servers abweichen (die
+    keinen), SHA-256 des Tokens und die Kopfzeile `Content-Type` (getrimmt, klein geschrieben,
+    leer ohne): Sonst liessen sich dieselben Bytes unter anderem Typ ausliefern. Ohne `v` gilt
+    Version 1 ohne die letzte Zeile, wie sie ausgelieferte Apps senden; der Server nimmt beide. Die Zeit darf ±120 s von der Uhr des Servers abweichen (die
     App gleicht über die Kopfzeile `Date` ab); die Nonce gilt je Familie einmal
     (`request_proof_nonces`, abgelaufene fallen beim nächsten Beweis der Familie und stündlich,
     der Bestand bleibt so auf ein Zeitfenster je Familie begrenzt). Den Rumpf hasht der Server
