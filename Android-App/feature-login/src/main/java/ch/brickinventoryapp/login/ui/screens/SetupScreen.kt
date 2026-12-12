@@ -58,6 +58,8 @@ public fun SetupScreen(
     previousPin: (url: String, fingerprint: String?) -> String? = { _, _ -> null },
     /** Whether the code's fingerprint needs to be typed off (QrPinRules.mustTypeIn); when in doubt, yes. */
     mustTypeIn: (url: String, fingerprint: String?) -> Boolean = { _, fp -> fp != null },
+    /** Whether adopting the code pins the server for good (QrPinRules.newTrust); when in doubt, yes. */
+    newTrust: (url: String, fingerprint: String?, leaf: String?) -> Boolean = ::namesAKey,
     /** The app language ("system", "en", "de"); without [onLanguage] (preview, test) no button. */
     language: String = "system",
     onLanguage: ((String) -> Unit)? = null,
@@ -110,6 +112,7 @@ public fun SetupScreen(
             addresses = addresses,
             previousPin = previousPin,
             mustTypeIn = mustTypeIn,
+            newTrust = newTrust,
             onCancel = { qrSuggestion = null },
             onAdopt = { typed ->
                 qrSuggestion = null
@@ -397,3 +400,7 @@ private fun MainButton(main: Boolean, onClick: () -> Unit, modifier: Modifier, c
         FilledTonalButton(onClick = onClick, modifier = modifier, content = content)
     }
 }
+
+/** Without the pin rules (preview, test): any key in a code for https counts as new trust. */
+private fun namesAKey(url: String, fingerprint: String?, leaf: String?): Boolean =
+    url.startsWith("https://", ignoreCase = true) && (fingerprint != null || leaf != null)

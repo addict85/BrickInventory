@@ -101,6 +101,7 @@ private fun NavGraphBuilder.setupTarget(navigation: LoginNavigation) {
             },
             previousPin = loginVm.pins::previousPin,
             mustTypeIn = loginVm.pins::mustTypeIn,
+            newTrust = loginVm.pins::newTrust,
             language = state.language,
             onLanguage = navigation.appearance::setLanguage,
         )

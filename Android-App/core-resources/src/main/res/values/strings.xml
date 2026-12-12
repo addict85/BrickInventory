@@ -1045,7 +1045,8 @@
     <string name="acq_price_estimated">Estimated: market price, not the amount paid</string>
     <string name="acq_bought_at">Purchased on</string>
     <string name="acq_purchase_date_edit">Change purchase date</string>
-    <string name="setup_qr_pin">The code also names the server\'s certificate. The app remembers it for this address and from then on accepts only this one. Only continue if you have just created the code yourself in your web app; under More → Android app → Server certificate it shows the same beginning.</string>
+    <string name="setup_qr_pin">With “Use and sign in” the app trusts this server permanently: the code names its certificate, the app checks on connecting that the server shows exactly this one, and from then on accepts only this one for this address. Only continue if you have just created the code yourself in your web app; under More → Android app → Server certificate it shows the same beginning.</string>
+    <string name="setup_qr_leaf_trust">With “Use and sign in” the app trusts this server permanently: the code names its certificate, the app checks on connecting that the server shows exactly this one, and from then on accepts only this one for this address. Only continue if you have just created the code yourself in your web app.</string>
     <string name="setup_legacy_stock_text">The saved address is %1$s – an unencrypted one. This version only connects via https, so nobody on the Wi-Fi can read your access.</string>
     <string name="setup_legacy_stock_step_qr">In the web app, create the QR code for the Android app under Settings and scan it with the button below.</string>
     <string name="setup_legacy_stock_step_address">Or enter your server\'s https address below, e.g. https://brick.fritz.box.</string>

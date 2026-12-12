@@ -1024,7 +1024,8 @@
     <string name="acq_price_estimated">Geschätzt: Marktpreis, kein bezahlter Betrag</string>
     <string name="acq_bought_at">Gekauft am</string>
     <string name="acq_purchase_date_edit">Kaufdatum ändern</string>
-    <string name="setup_qr_pin">Der Code nennt auch das Zertifikat des Servers. Die App merkt es sich für diese Adresse und nimmt danach nur noch dieses an. Nur fortfahren, wenn du den Code eben selbst in deiner Web-App erzeugt hast; dort steht unter Mehr → Android-App → Server-Zertifikat derselbe Anfang.</string>
+    <string name="setup_qr_pin">Mit „Übernehmen und anmelden“ vertraut die App diesem Server dauerhaft: Der Code nennt sein Zertifikat, die App prüft beim Verbinden, dass der Server genau dieses zeigt, und nimmt danach für diese Adresse nur noch dieses an. Nur fortfahren, wenn du den Code eben selbst in deiner Web-App erzeugt hast; dort steht unter Mehr → Android-App → Server-Zertifikat derselbe Anfang.</string>
+    <string name="setup_qr_leaf_trust">Mit „Übernehmen und anmelden“ vertraut die App diesem Server dauerhaft: Der Code nennt sein Zertifikat, die App prüft beim Verbinden, dass der Server genau dieses zeigt, und nimmt danach für diese Adresse nur noch dieses an. Nur fortfahren, wenn du den Code eben selbst in deiner Web-App erzeugt hast.</string>
     <string name="setup_legacy_stock_text">Gespeichert ist %1$s – eine Adresse ohne Verschlüsselung. Diese Version verbindet sich nur noch über https, damit im WLAN niemand deinen Zugang mitlesen kann.</string>
     <string name="setup_legacy_stock_step_qr">In der Web-App unter Einstellungen den QR-Code für die Android-App erzeugen und mit dem Knopf darunter scannen.</string>
     <string name="setup_legacy_stock_step_address">Oder unten die https-Adresse deines Servers eintragen, z. B. https://brick.fritz.box.</string>

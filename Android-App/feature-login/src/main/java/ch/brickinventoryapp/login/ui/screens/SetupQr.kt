@@ -72,6 +72,7 @@ internal fun QrSuggestionDialog(
     addresses: AddressRules,
     previousPin: (url: String, fingerprint: String?) -> String?,
     mustTypeIn: (url: String, fingerprint: String?) -> Boolean,
+    newTrust: (url: String, fingerprint: String?, leaf: String?) -> Boolean,
     onCancel: () -> Unit,
     onAdopt: (typed: String?) -> Unit,
 ) {
@@ -79,6 +80,7 @@ internal fun QrSuggestionDialog(
     // A code with a different key than the confirmed one: like "certificate changed", with both values.
     val previous = remember(suggestion) { previousPin(suggestion.url, suggestion.fingerprint) }
     val type = remember(suggestion) { mustTypeIn(suggestion.url, suggestion.fingerprint) }
+    val trusts = remember(suggestion) { newTrust(suggestion.url, suggestion.fingerprint, suggestion.leaf) }
     // Like CertificateDialog: a code can come from anyone, so have the new value typed off.
     var input by remember(suggestion) { mutableStateOf("") }
     var finding by remember(suggestion) { mutableStateOf<Transcript?>(null) }
@@ -97,7 +99,9 @@ internal fun QrSuggestionDialog(
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 QrTarget(suggestion, currentUrl, addresses, targetConfirmed) { targetConfirmed = it }
                 val fp = suggestion.fingerprint
-                if (fp != null) QrPin(fp, previous, type)
+                if (fp != null) QrPin(fp, previous, type, trusts)
+                // A code with only the server key pins it as well; without this line the dialog would say nothing of it.
+                if (fp == null && trusts) PermanentTrust(R.string.setup_qr_leaf_trust)
                 if (type && fp != null) {
                     QrFingerprintInput(input, finding, changed = previous != null) {
                         input = it
@@ -183,7 +187,7 @@ private fun QrTarget(
 
 /** The code's key: against the remembered one if it changed, otherwise its start and why it counts. */
 @Composable
-private fun QrPin(fp: String, previous: String?, type: Boolean) {
+private fun QrPin(fp: String, previous: String?, type: Boolean, trusts: Boolean) {
     if (previous != null) {
         Text(stringResource(R.string.setup_qr_pin_changed), color = MaterialTheme.colorScheme.error)
         Text(stringResource(R.string.cert_previous), style = MaterialTheme.typography.labelMedium)
@@ -205,11 +209,15 @@ private fun QrPin(fp: String, previous: String?, type: Boolean) {
     } else {
         // First setup: without typing it off, only a system root applies; a code
         // from someone else could just as well name its own key.
-        Text(
-            stringResource(if (type) R.string.setup_qr_pin_type else R.string.setup_qr_pin),
-            color = MaterialTheme.colorScheme.error,
-            style = MaterialTheme.typography.bodySmall
-        )
+        if (type) {
+            Text(
+                stringResource(R.string.setup_qr_pin_type),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall
+            )
+        } else if (trusts) {
+            PermanentTrust(R.string.setup_qr_pin)
+        }
         Text(stringResource(R.string.cert_starts_with), style = MaterialTheme.typography.labelMedium)
         Text(
             fingerprintStart(fp),
@@ -217,6 +225,16 @@ private fun QrPin(fp: String, previous: String?, type: Boolean) {
             style = MaterialTheme.typography.bodySmall
         )
     }
+}
+
+/** Adopting the code pins the server for good, without a typed fingerprint: the last chance to say no. */
+@Composable
+private fun PermanentTrust(text: Int) {
+    Text(
+        stringResource(text),
+        color = MaterialTheme.colorScheme.error,
+        style = MaterialTheme.typography.bodySmall
+    )
 }
 
 /** The field for typing off the fingerprint, with what was wrong about the last attempt. */

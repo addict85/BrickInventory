@@ -70,6 +70,16 @@ internal class QrPinRules @Inject constructor(
     }
 
     /**
+     * Does adopting the code make the app trust this server for good? With no pin yet, a code's `fp` or `leaf`
+     * becomes the pin without a typed fingerprint once the server shows exactly that key, so the dialog must say so.
+     */
+    fun newTrust(serverUrl: String, fingerprint: String?, leaf: String?): Boolean {
+        if (fingerprint == null && leaf == null) return false
+        val key = pinKey(addresses.normalize(serverUrl)) ?: return false
+        return store.rememberedPin(key) == null
+    }
+
+    /**
      * A first contact aborts the handshake before the dialog is answered. After
      * the yes the pin applies, the request never went out: a second attempt, instead of
      * showing "no connection" and making the user scan again.
