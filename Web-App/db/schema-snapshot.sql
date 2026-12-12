@@ -1637,8 +1637,10 @@ BEGIN
       JOIN users u
         ON u.id = CASE WHEN s.sess->>'userId' ~ '^[0-9]{1,9}$' THEN (s.sess->>'userId')::integer END
      WHERE s.sid = digest AND s.expire > now() AND u.is_active
-       AND u.session_version = CASE WHEN s.sess->>'sitzungsVersion' ~ '^[0-9]{1,9}$'
-                                    THEN (s.sess->>'sitzungsVersion')::integer ELSE 0 END;
+       AND u.session_version = CASE
+             WHEN s.sess->>'sessionVersion' ~ '^[0-9]{1,9}$' THEN (s.sess->>'sessionVersion')::integer
+             WHEN s.sess->>'sitzungsVersion' ~ '^[0-9]{1,9}$' THEN (s.sess->>'sitzungsVersion')::integer
+             ELSE 0 END;
     IF found IS NULL THEN
       SELECT t.user_id INTO found
         FROM api_tokens t JOIN users u ON u.id = t.user_id

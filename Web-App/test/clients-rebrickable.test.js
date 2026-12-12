@@ -67,7 +67,7 @@ test('without key or quota a set lookup is locked; the access check uses the sam
   await assert.rejects(
     rb.createRebrickable(clientsAccess({ allowed: false })).fetchSet('10294-1'),
     (/** @type {any} */ err) =>
-      err instanceof rb.RebrickableLocked && err.reason === 'quota' && /100\/Tag/.test(err.message),
+      err instanceof rb.RebrickableLocked && err.reason === 'quota' && /100\/day/.test(err.message),
   );
   assert.equal(stub.calls.length, 0);
   await rb.createRebrickable(clientsAccess()).checkRebrickableAccess();

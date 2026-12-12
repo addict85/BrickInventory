@@ -330,8 +330,10 @@ BEGIN
       JOIN public.users u
         ON u.id = CASE WHEN s.sess->>'userId' ~ '^[0-9]{1,9}$' THEN (s.sess->>'userId')::integer END
      WHERE s.sid = digest AND s.expire > now() AND u.is_active
-       AND u.session_version = CASE WHEN s.sess->>'sitzungsVersion' ~ '^[0-9]{1,9}$'
-                                    THEN (s.sess->>'sitzungsVersion')::integer ELSE 0 END;
+       AND u.session_version = CASE
+             WHEN s.sess->>'sessionVersion' ~ '^[0-9]{1,9}$' THEN (s.sess->>'sessionVersion')::integer
+             WHEN s.sess->>'sitzungsVersion' ~ '^[0-9]{1,9}$' THEN (s.sess->>'sitzungsVersion')::integer
+             ELSE 0 END;
     IF found IS NULL THEN
       SELECT t.user_id INTO found
         FROM public.api_tokens t JOIN public.users u ON u.id = t.user_id
@@ -2960,5 +2962,7 @@ INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0149-
 INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0150-account-proof.sql', '2026-12-08 18:46:04.078863+00', '19bd2468d9b4c5d12eb8b6e6541e4ba9caf58049b6b78273dd79392e7802b0ec');
 INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0151-sign-in-notices.sql', '2026-12-08 20:54:45.5729+00', 'a711ecfdb0b3984897c3a2873c343b50686825f0040608a7b719d23b7a02791b');
 INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0152-part-number-from-bricklink.sql', '2026-12-11 06:43:12.23587+00', 'd431a41aa6e6e2fb235eeec851a5bd99bb4c722a61cb2939396d939e8ee01ddd');
+INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0153-job-payload-english.sql', '2026-12-11 23:53:55.752765+00', '0f4f1bc453fe492637a21fb1544299b39be9e3805989eba5c334812da2f0fd14');
+INSERT INTO public.schema_migrations (name, applied_at, checksum) VALUES ('0154-session-names-english.sql', '2026-12-11 23:53:55.756991+00', 'eaeb7c5e188a888348176d9ceaba170f6b75a53cf990e72abae6267b9cc9beb0');
 
 INSERT INTO public.voucher_balance_throttle (id, last_checked_at, locked_until) VALUES (1, NULL, NULL);

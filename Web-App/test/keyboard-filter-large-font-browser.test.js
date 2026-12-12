@@ -450,7 +450,7 @@ async function emptyCollection(_t, a, kid) {
         title: getComputedStyle(document.querySelector('#tab-gallery .ph h1')).opacity }; })()`);
     assert.equal(m.title, '0', 'Test data: title invisible on the phone');
     assert.match(m.text, /CSV-Datei.*BrickLink-XML/);
-    assert.match(m.button, /CSV.*BrickLink-XML/, 'no import button of its own in the empty state');
+    assert.equal(m.button, 'Importieren', 'no import button of its own in the empty state');
     await b.evaluate(`document.querySelector('#gallery .empty [data-click="importInto"]').click(); true`);
     await a.until(
       `document.querySelector('#tab-gallery details.import-menu').open`,

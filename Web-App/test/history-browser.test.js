@@ -69,7 +69,7 @@ test('address and history', { timeout: 180_000 }, async t => {
     await b.evaluate(`document.querySelector('.ntab[data-tab="gallery"]').click(); true`);
     await until(`document.querySelectorAll('#gallery [data-click="openModal"]').length > 1`, 'two tiles');
     const [first, second] = await b.evaluate(
-      `[...document.querySelectorAll('#gallery [data-click="openModal"]')].map(e => e.dataset.arg).slice(0, 2)`,
+      `[...document.querySelectorAll('#gallery .tile-open[data-click="openModal"]')].map(e => e.dataset.arg).slice(0, 2)`,
     );
     assert.ok(first && second && first !== second, `${first} / ${second}`);
     await b.evaluate(`document.querySelector('#gallery [data-click="openModal"][data-arg="${first}"]').click(); true`);

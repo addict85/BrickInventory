@@ -597,7 +597,7 @@
   .capture-bar .import-menu .import-more { display: inline-block; width: 22px; height: 22px; }
   .capture-bar .import-text, .filter-bar .filter-text { display: none; }
   :is(.capture-bar, .filter-bar) .only-phone { display: inline; }
-  .empty-actions .only-phone { display: inline-flex; }
+  .empty-actions .btn.only-phone { display: inline-flex; }
   .capture-bar .import-toggle { left: auto; right: 0; width: min(18rem, calc(100vw - 32px)); }
   :root { --floating-bottom: calc(4.75rem + env(safe-area-inset-bottom)); --floating-height: 52px; }
   .button-floating {

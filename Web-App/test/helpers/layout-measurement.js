@@ -90,11 +90,12 @@ const LAYOUT = phone => `(() => {
   // 2. Controls: tap targets and overlap.
   const SEL = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], [tabindex]:not([tabindex="-1"])';
   const targets = [...root.querySelectorAll(SEL)].filter(e => {
-    if (e.closest('.ovl:not(.open)') || e.matches('.skip-link, [disabled]')) return false;
+    if (e.closest('.ovl:not(.open)') || e.matches('.skip-link, .skip-list:not(:focus), [disabled]')) return false;
     if (e.matches('input') && e.closest('label')) return visible(e.closest('label'));
     return visible(e);
   }).map(e => {
-    const flaeche = e.matches('input') && e.closest('label') ? e.closest('label') : e;
+    // A tile's title button stretches over the tile (::after): the tile is what the finger hits.
+    const flaeche = e.matches('input') && e.closest('label') ? e.closest('label') : e.matches('.tile-open') ? e.closest('.sc, .part-card, .man-tile') : e;
     return { e, flaeche, r: flaeche.getBoundingClientRect() };
   });
   const eindeutig = [...new Map(targets.map(z => [z.flaeche, z])).values()];

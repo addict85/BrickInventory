@@ -481,13 +481,17 @@ async function signOut(_t, a, name) {
   assert.equal(dom.theme, 'All themes');
   assert.equal(dom.zoom, '100% – reset zoom (key 0)');
 
-  // Empty collection: its own import button on every width, in the language of the new account.
+  // Empty collection: one labelled import per width, in the language of the new account — the menu on the
+  // desktop, the empty state's button on the phone (where the menu is only •••).
   const importButton = `[...document.querySelectorAll('#gallery .empty [data-click="importInto"]')].filter(x => x.checkVisibility()).map(x => x.innerText.trim())`;
-  const named = `(${importButton}).some(t => /CSV.*BrickLink XML/.test(t))`;
-  await until(named, 'Import-Knopf am Rechner');
+  const menu = `document.querySelector('#tab-gallery .import-menu .import-text')`;
+  await until(
+    `${menu}.checkVisibility() && ${menu}.innerText.trim() === 'Import' && (${importButton}).length === 0`,
+    'Import-Knopf am Rechner',
+  );
   await size(b, 390, true);
   try {
-    await until(named, 'Import-Knopf am Telefon');
+    await until(`(${importButton}).join() === 'Import'`, 'Import-Knopf am Telefon');
   } finally {
     await size(b, 1280, false);
   }
