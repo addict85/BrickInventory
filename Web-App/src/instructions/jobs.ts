@@ -27,6 +27,8 @@ const PdfPayload = z.object({
   user_id: z.number().int().positive(),
   sets: z.array(z.object({ set_number: z.string(), name: z.string().nullish() })),
   parts: z.array(PdfPart),
+  /** The language of the request that ordered it; missing in jobs from before. */
+  language: z.enum(['de', 'en']).optional(),
 });
 const InstructionPayload = z.object({ set_number: SET_NUMBER, nur_ausweichquelle: z.boolean().optional() });
 

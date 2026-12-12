@@ -14,6 +14,9 @@
  * („unbekannte Felder gehen in den Auftrag“); `.max(5000)` deleted
  * („zu viele Posten“ got 200).
  *
+ * Counter-check for the language (12.12.2026): startPdfJob() leaves `language` out of the payload →
+ * red: “the parts list is checked …” (the PDF would ignore the language of the request).
+ *
  * Counter-check for the download (seen 02.12.2026): the unlink in deleteJob()
  * (src/instructions/pdf/pdfJobs.ts) removed → red: “the file stayed after delivery”.
  *
@@ -223,7 +226,11 @@ test('PDF jobs belong to whoever ordered them', { concurrency: 1 }, async t => {
       const launch = reqBody =>
         fetch(`${basis}/api/v2/sets/partslist-pdf`, {
           method: 'POST',
-          headers: { Authorization: `Bearer ${tokA}`, 'content-type': 'application/json' },
+          headers: {
+            Authorization: `Bearer ${tokA}`,
+            'content-type': 'application/json',
+            'accept-language': 'en-GB,en',
+          },
           body: JSON.stringify(reqBody),
         }).then(async r => ({ status: r.status, body: await r.json() }));
       const part = (more = {}) => ({ part_number: '3001', quantity: 2, color_id: 5, color_hex: 'C91A09', ...more });
@@ -254,6 +261,7 @@ test('PDF jobs belong to whoever ordered them', { concurrency: 1 }, async t => {
       assert.equal(payload.parts.length, 5000);
       assert.equal(payload.parts[0].quantity, '12');
       assert.ok(!('evil' in payload.parts[0]), 'unknown fields go into the job');
+      assert.equal(payload.language, 'en', 'the PDF would ignore the language of the request');
     });
 
     await t.test('the job identifier comes from cryptographic randomness', () => {

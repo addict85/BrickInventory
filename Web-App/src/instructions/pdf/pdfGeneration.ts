@@ -101,7 +101,7 @@ async function createPdf(k: InstructionsContext, n: PdfPayload, run?: JobRun): P
 
   checkAbort(run);
   await fsp.mkdir(path.dirname(target), { recursive: true });
-  await drawPdfInThread(sets, parts, target);
+  await drawPdfInThread(sets, parts, target, n.language);
   log.info(`[PDF job] ${jobId} done for account ${uid}`);
 }
 
