@@ -21,6 +21,8 @@
  *      every subtest that reads as a guest (not signed in)
  *   H  policy share_read on sets without FOR SELECT → red: “the database opens only the shared views
  *      and writes nothing” (the UPDATE goes through)
+ *   J  policy share_read on part_acquisitions removed (db/base.sql) → red: “parts, minifigs and the
+ *      wanted list …” (the part counts without its acquisitions)
  *   I  in src/shares/owner.ts listShares() without dropEnded() → red: “revoking ends the guest at
  *      once, so does expiry” (the ended share stays)
  *
@@ -37,6 +39,7 @@ const _req = S.buildAndRequire();
 const { dataOrSkip, missingPrecondition } = require('./helpers/db');
 const { testServer } = require('./helpers/server');
 const { mailFake, enterMailServer } = require('./helpers/mail-fake');
+const { holdsPart, holdsMinifig } = require('./helpers/inventory');
 const db = S.testData();
 const { Client } = require(path.join(__dirname, '..', 'node_modules', 'pg'));
 
@@ -72,6 +75,8 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
   await db.run(`INSERT INTO sets (user_id, set_number) VALUES ($1, '20002-1')`, [otherId]);
   await db.run(`INSERT INTO set_acquisitions (user_id, set_number, currency) VALUES ($1, '20002-1', 'CHF')`, [otherId]);
   await db.run(`INSERT INTO wanted (user_id, set_number) VALUES ($1, '30003-1')`, [ownerId]);
+  await holdsPart(db, ownerId, '3001sh', { quantity: 4, storageId: loc.id });
+  await holdsMinifig(db, ownerId, 'sh001', { storageId: loc.id });
   await db.run(
     `INSERT INTO vouchers (user_id, number, number_search, amount, currency) VALUES ($1, 'v2:x', 'x', 10, 'CHF')`,
     [ownerId],
@@ -212,6 +217,29 @@ test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
     }
     const r = await asGuest('GET', '/api/v2/share/sets', undefined, { authorization: 'Share falsch' });
     assert.deepEqual([r.status, r.body.code], [401, 'share_session_invalid']);
+  });
+
+  await t.test('parts, minifigs and the wanted list read as the owner has them, without storage', async () => {
+    const g = await shareAndConfirm(`gast9_${P}@example.org`, ['parts', 'minifigs', 'wanted']);
+    const parts = await asGuest('GET', '/api/v2/share/parts', undefined, g.auth);
+    const figs = await asGuest('GET', '/api/v2/share/minifigs', undefined, g.auth);
+    const wanted = await asGuest('GET', '/api/v2/share/wanted', undefined, g.auth);
+    for (const r of [parts, figs, wanted]) {
+      assert.equal(r.status, 200, JSON.stringify(r.body));
+      assert.ok(!JSON.stringify(r.body).includes('Keller'), 'the storage location leaked');
+    }
+    assert.deepEqual(
+      parts.body.parts.map(p => [p.part_number, p.quantity]),
+      [['3001sh', 4]],
+    );
+    assert.deepEqual(
+      figs.body.figs.map(f => f.fig_number),
+      ['sh001'],
+    );
+    assert.deepEqual(
+      wanted.body.items.map(w => w.set_number),
+      ['30003-1'],
+    );
   });
 
   await t.test('purchase prices only when allowed', async () => {

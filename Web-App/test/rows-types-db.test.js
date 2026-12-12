@@ -43,12 +43,14 @@ const PROBE = {
   'character(3)': "'abc'",
   'character varying': "'x'",
   'character varying(10)': "'x'",
+  'text[]': "ARRAY['x']",
 };
 
 /** @param {unknown} v */
 function kind(v) {
   if (v instanceof Date) return 'Date';
   if (Buffer.isBuffer(v)) return 'Buffer';
+  if (Array.isArray(v)) return `${kind(v[0])}[]`;
   return typeof v === 'object' ? 'unknown' : typeof v;
 }
 

@@ -55,17 +55,32 @@ export function guestGuard(shares: Pick<SharesServices, 'guestSession'>, k: Read
   });
 }
 
+type Step = (req: Request, res: Response, next: NextFunction) => unknown;
+
+/** Runs Express steps one after another; a step that throws or rejects ends in `next(e)`. */
+function inSequence(steps: Step[], req: Request, res: Response, next: NextFunction): void {
+  const at =
+    (i: number) =>
+    (e?: unknown): void => {
+      const step = steps[i];
+      if (e || !step) {
+        next(e);
+        return;
+      }
+      Promise.resolve()
+        .then(() => step(req, res, at(i + 1)))
+        .catch(next);
+    };
+  at(0)();
+}
+
 /** Images for a guest: catalog files and the image proxy, as the owner would get them, under the share
- * proof. A request with its own session or token keeps the login path; so does one without a guest. */
-export function loginOrGuest(
-  shares: Pick<SharesServices, 'guestSession'>,
-  k: Readonly<AppConfig>,
-  login: (req: Request, res: Response, next: NextFunction) => unknown,
-) {
+ * proof. A request with its own session or token keeps the login steps; so does one without a guest. */
+export function loginOrGuest(shares: Pick<SharesServices, 'guestSession'>, k: Readonly<AppConfig>, login: Step[]) {
   return (req: Request, res: Response, next: NextFunction): void => {
     const secret = guestCredential(req, k);
     if (!secret || req.session?.userId || String(req.headers.authorization ?? '').startsWith('Bearer ')) {
-      void login(req, res, next);
+      inSequence(login, req, res, next);
       return;
     }
     shares.guestSession(secret).then(g => {

@@ -14,9 +14,9 @@ export function buildPagesRouter(d: Pick<Services, 'account' | 'profile' | 'imag
 
   // Like the other file routes: whoever first has to change the password or set up
   // the second factor does not get images either.
-  const loginChecked = (req: express.Request, res: express.Response, next: express.NextFunction) =>
-    requireLoginOrToken(req, res, (e?: unknown) => (e ? next(e) : inboundLock(req, res, next)));
-  router.get('/images/*path', loginOrGuest(d.shares, d.config, loginChecked), (req, res) => deliverImage(d, req, res));
+  router.get('/images/*path', loginOrGuest(d.shares, d.config, [requireLoginOrToken, inboundLock]), (req, res) =>
+    deliverImage(d, req, res),
+  );
 
   // The landing page of a share link (docs/sharing.md): the token stays in the fragment, the page sends
   // it by POST; no referrer leaves the page, nothing is consumed by opening it.

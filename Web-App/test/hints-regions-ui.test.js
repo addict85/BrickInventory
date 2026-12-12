@@ -71,7 +71,7 @@ test('Mehr: no account entries, price alerts and trash first', async () => {
     ]);
     // What the menu under the user name offers is not repeated here.
     const inMenu = [...o.d.querySelectorAll('#umenu-pop [data-more-id]')].map(i => i.dataset.moreId);
-    assert.deepEqual(inMenu, ['profile', 'household', 'app']);
+    assert.deepEqual(inMenu, ['profile', 'household', 'shares', 'app']);
     for (const id of inMenu) assert.equal(o.d.querySelector(`#tab-more [data-more-id="${id}"]`), null, id);
   } finally {
     o.w.close();

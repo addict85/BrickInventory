@@ -49,7 +49,7 @@ test('user menu: keyboard following the menu pattern', { timeout: 120_000 }, asy
   const entries = await b.evaluate(`[...document.querySelectorAll('#umenu-pop [role=menuitem]')]
     .filter(e => !e.hidden).map(e => e.id || e.getAttribute('data-arg'))`);
   // Only the account (with household and app) and the source link (AGPL section 13): tools and stock are on "Mehr".
-  assert.deepEqual(entries, ['profile', 'household', 'app', 'umenu-source', 'btn-logout']);
+  assert.deepEqual(entries, ['profile', 'household', 'shares', 'app', 'umenu-source', 'btn-logout']);
 
   await b.evaluate(`document.getElementById('btn-umenu').focus(); true`);
   await taste('Enter');
