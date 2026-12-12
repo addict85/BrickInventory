@@ -170,9 +170,11 @@
   /* Key figure tiles: number on one line */
   /* With large text a long label wraps instead of sticking out. */
   .btn { white-space: normal; text-align: center; }
-  input, select, textarea, .btn {
-    font-size: 16px;              /* < 16px makes iOS zoom in on focus */
-    font-size: max(16px, 1rem);   /* … and with large text it grows along */
+  .btn { font-size: max(16px, 1rem); min-height: 44px; }
+  /* < 16px makes iOS zoom in on focus, and with large text the field grows along. !important: this is a
+     floor, not a style — `.fg input`, `.alert-field` and inline sizes are more specific and would undercut it. */
+  input, select, textarea {
+    font-size: max(16px, 1rem) !important;
     min-height: 44px;
   }
   /* 44 px is the size of a fingertip (Apple HIG, WCAG 2.5.5). The small variants stay small on the desktop;
