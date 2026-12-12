@@ -5,8 +5,17 @@ import ch.brickinventoryapp.model.domain.ItemKind
 import ch.brickinventoryapp.model.domain.TrashItemView
 import ch.brickinventoryapp.model.util.parseInstant
 
-/** The kinds as the server stores them (src/inventory/trash.ts); renaming them there would void old entries. */
-private val TRASH_KINDS = mapOf("set" to ItemKind.SET, "teil" to ItemKind.PART, "figur" to ItemKind.FIG)
+/**
+ * The kinds in both spellings: a server answers `part`/`minifig` from X-App-Api 3 on, an older one or stored rows
+ * the German `teil`/`figur` (docs/architecture.md, schedule of the trash kinds).
+ */
+private val TRASH_KINDS = mapOf(
+    "set" to ItemKind.SET,
+    "part" to ItemKind.PART,
+    "minifig" to ItemKind.FIG,
+    "teil" to ItemKind.PART,
+    "figur" to ItemKind.FIG,
+)
 
 public fun TrashEntry.asView(): TrashItemView = TrashItemView(
     id = id,
