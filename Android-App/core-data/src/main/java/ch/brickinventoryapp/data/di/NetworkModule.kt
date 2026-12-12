@@ -4,7 +4,6 @@ import ch.brickinventoryapp.data.cache.PreviewMemory
 import ch.brickinventoryapp.data.cache.WarmUp
 import ch.brickinventoryapp.data.redemption.Redeemer
 import ch.brickinventoryapp.data.token.TokenSwap
-import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.dataapi.device.ConnectionDrop
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.dataapi.session.PasswordRequired
@@ -14,6 +13,7 @@ import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
 import ch.brickinventoryapp.network.util.ImageHostGuard
 import ch.brickinventoryapp.network.util.NetworkPolicy
 import ch.brickinventoryapp.network.util.isOwnImageServer
+import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.EncryptedFileSystem
 import ch.brickinventoryapp.security.StoreCipher

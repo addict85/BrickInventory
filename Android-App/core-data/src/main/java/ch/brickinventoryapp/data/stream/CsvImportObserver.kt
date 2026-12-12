@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.data.stream
 
+import ch.brickinventoryapp.dataapi.collection.CsvImportRepository
 import ch.brickinventoryapp.dataapi.collection.SetFilesRepository
 import ch.brickinventoryapp.model.domain.CsvImportStatusView
 import ch.brickinventoryapp.model.outcome.Outcome
@@ -9,18 +10,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
-
-/** The state of a CSV import, also one from the web app. */
-public interface CsvImportRepository {
-    /**
-     * Every state as long as someone collects. If the stream breaks, it queries once
-     * and reconnects with growing delay; if the server closes cleanly, immediately.
-     */
-    public fun observe(): Flow<CsvImportStatusView>
-
-    /** „No further from here“; sets already created stay. */
-    public suspend fun cancel(): Outcome<Unit>
-}
 
 /** Via the SSE stream, with the status query as fallback. */
 public class CsvImportObserver @Inject constructor(

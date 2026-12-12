@@ -1,8 +1,8 @@
-package ch.brickinventoryapp.app.csv
+package ch.brickinventoryapp.account.csv
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import ch.brickinventoryapp.data.stream.CsvImportRepository
+import ch.brickinventoryapp.dataapi.collection.CsvImportRepository
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.text.Message
@@ -21,7 +21,7 @@ import javax.inject.Inject
  * the activity's lifetime and to the sign-in, instead of a LaunchedEffect.
  */
 @HiltViewModel
-class CsvImportViewModel @Inject constructor(
+public class CsvImportViewModel @Inject constructor(
     private val coordinator: CsvImportCoordinator,
     private val csvImport: CsvImportRepository,
     private val texts: Texts,
@@ -29,14 +29,14 @@ class CsvImportViewModel @Inject constructor(
     session: Session,
 ) : ViewModel() {
 
-    val csvImportState: StateFlow<CsvImportUiState> = coordinator.uiState
+    public val csvImportState: StateFlow<CsvImportUiState> = coordinator.uiState
 
     init {
         viewModelScope.launch { coordinator.sequence(session.state.map { it.isLoggedIn }) }
     }
 
     /** Cancelling means “no further from here”; created sets stay. */
-    fun cancelCsvImport() {
+    public fun cancelCsvImport() {
         viewModelScope.launch {
             when (val r = csvImport.cancel()) {
                 is Outcome.Success -> messages.show(Message.Resource(R.string.csv_cancel_requested))

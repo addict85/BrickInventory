@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.app.csv
+package ch.brickinventoryapp.account.csv
 
 import androidx.lifecycle.viewModelScope
 import ch.brickinventoryapp.contract.GenericAdminResponse
@@ -9,10 +9,10 @@ import ch.brickinventoryapp.data.stream.CsvImportStream
 import ch.brickinventoryapp.data.testing.FakeApi
 import ch.brickinventoryapp.data.testing.testSetFilesRepository
 import ch.brickinventoryapp.data.testing.text
+import ch.brickinventoryapp.dataapi.collection.CsvImportRunner
 import ch.brickinventoryapp.model.domain.CsvImportStatusView
 import ch.brickinventoryapp.model.domain.RunStatus
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.services.service.CsvImportRunner
 import ch.brickinventoryapp.state.testing.NumbersTexts
 import ch.brickinventoryapp.state.testing.TestServices
 import ch.brickinventoryapp.uistate.running

@@ -5,8 +5,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.DialogProperties
 import ch.brickinventoryapp.model.trust.CertificateUnresolved
 import ch.brickinventoryapp.model.trust.CodeCheck
+import ch.brickinventoryapp.model.trust.Transcript
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.security.Transcript
 
 /** A match closes the dialog and needs no text; every other result trusts nothing and says why. */
 internal fun scanError(finding: CodeCheck?): Int? = when (finding) {

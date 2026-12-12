@@ -30,4 +30,7 @@ dependencies {
     testImplementation(testFixtures(project(":core-state")))
     // Photo studio, sample images and recorded image requests (core-ui testFixtures).
     testImplementation(testFixtures(project(":core-ui")))
+    // CsvImportViewModelTest answers with the server's CSV status in wire format.
+    testImplementation(project(":core-contract"))
+    testImplementation(testFixtures(project(":core-contract")))
 }

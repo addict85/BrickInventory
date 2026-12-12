@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.security
 
+import ch.brickinventoryapp.model.util.DeviceLock
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.network.util.AppLog
 import java.io.IOException
@@ -40,11 +41,6 @@ public interface TokenEncryption {
 
     /** After re-encrypting: the legacy key has nothing left to open and is dropped. */
     public fun forgetLegacyStock(): Unit = Unit
-}
-
-/** Is the device currently locked? On the device the KeyguardManager, in the test a value. */
-public fun interface DeviceLock {
-    public fun locked(): Boolean
 }
 
 /**

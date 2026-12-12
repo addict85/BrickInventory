@@ -7,9 +7,9 @@ import android.content.Context
 import androidx.core.app.NotificationCompat
 import ch.brickinventoryapp.data.device.onlyUnlocked
 import ch.brickinventoryapp.data.service.PartListsProvider
-import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.dataapi.parts.PdfFailure
 import ch.brickinventoryapp.model.domain.PdfProgress
+import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.resources.R
 
 /**

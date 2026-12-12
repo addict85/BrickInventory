@@ -14,7 +14,6 @@ import ch.brickinventoryapp.data.device.RedemptionLog
 import ch.brickinventoryapp.data.device.SessionEnd
 import ch.brickinventoryapp.data.device.TokenAdoption
 import ch.brickinventoryapp.data.device.TokenMirror
-import ch.brickinventoryapp.data.device.WidgetStatusStore
 import ch.brickinventoryapp.data.file.InstructionDownload
 import ch.brickinventoryapp.data.local.EditingSender
 import ch.brickinventoryapp.data.local.PendingRedemptions
@@ -27,15 +26,16 @@ import ch.brickinventoryapp.data.redemption.RedemptionPlanner
 import ch.brickinventoryapp.data.session.AccountStore
 import ch.brickinventoryapp.data.session.DevicesCleanup
 import ch.brickinventoryapp.data.stream.CsvImportObserver
-import ch.brickinventoryapp.data.stream.CsvImportRepository
 import ch.brickinventoryapp.data.stream.CsvImportSseClient
 import ch.brickinventoryapp.data.stream.CsvImportStream
 import ch.brickinventoryapp.data.token.TokenStore
+import ch.brickinventoryapp.dataapi.collection.CsvImportRepository
 import ch.brickinventoryapp.dataapi.device.AppearanceStore
 import ch.brickinventoryapp.dataapi.device.ChartPeriodStore
 import ch.brickinventoryapp.dataapi.device.DevicesSettings
 import ch.brickinventoryapp.dataapi.device.PreviewStore
 import ch.brickinventoryapp.dataapi.device.PreviewWarming
+import ch.brickinventoryapp.dataapi.device.WidgetStatusStore
 import ch.brickinventoryapp.dataapi.instructions.InstructionRepository
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.dataapi.session.Credentials

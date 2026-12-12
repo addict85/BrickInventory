@@ -13,11 +13,12 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import ch.brickinventoryapp.data.di.Scopes
 import ch.brickinventoryapp.data.stream.CsvImportSseClient
-import ch.brickinventoryapp.data.util.LocalizedLanguage
+import ch.brickinventoryapp.dataapi.collection.CsvImportRunner
 import ch.brickinventoryapp.dataapi.collection.SetFilesRepository
 import ch.brickinventoryapp.model.domain.CsvImportStatusView
 import ch.brickinventoryapp.model.outcome.Outcome
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
+import ch.brickinventoryapp.resources.LocalizedLanguage
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -29,12 +30,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
-
-/** Background follow-up of a running CSV import; a counter in the test. */
-public interface CsvImportRunner {
-    public fun start()
-    public fun stop()
-}
 
 /**
  * One serial lane on io: WorkManager reads its database on first access (never on the main

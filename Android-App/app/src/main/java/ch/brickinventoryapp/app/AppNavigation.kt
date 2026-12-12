@@ -28,7 +28,6 @@ import ch.brickinventoryapp.catalog.ui.CatalogTarget
 import ch.brickinventoryapp.catalog.ui.catalogGraph
 import ch.brickinventoryapp.collection.ui.CollectionTarget
 import ch.brickinventoryapp.collection.ui.collectionGraph
-import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.finances.ui.FinanceTarget
 import ch.brickinventoryapp.finances.ui.financesGraph
 import ch.brickinventoryapp.login.ui.LoginTarget
@@ -36,6 +35,7 @@ import ch.brickinventoryapp.login.ui.loginGraph
 import ch.brickinventoryapp.management.ui.managementGraph
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.parts.ui.partsGraph
+import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.ui.StartTarget
 import ch.brickinventoryapp.state.ui.startTarget

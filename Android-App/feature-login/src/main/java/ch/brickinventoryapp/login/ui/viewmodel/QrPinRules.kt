@@ -4,11 +4,11 @@ import ch.brickinventoryapp.dataapi.session.LoginStore
 import ch.brickinventoryapp.model.address.AddressError
 import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.outcome.Outcome
+import ch.brickinventoryapp.model.trust.Transcript
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.PinStore
 import ch.brickinventoryapp.security.SystemRoots
-import ch.brickinventoryapp.security.Transcript
 import ch.brickinventoryapp.security.pinKey
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject

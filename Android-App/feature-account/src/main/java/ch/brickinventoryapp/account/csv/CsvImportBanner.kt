@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.app.ui.components
+package ch.brickinventoryapp.account.csv
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -36,17 +36,17 @@ import ch.brickinventoryapp.ui.theme.LocalStatusColors
 import ch.brickinventoryapp.ui.theme.Spacing
 
 /** How far the import is: sets done of all, the one in progress, and the outcome so far. */
-data class CsvProgress(
-    val done: Int,
-    val total: Int,
-    val current: String?,
-    val ok: Int,
-    val warn: Int,
-    val err: Int,
+public data class CsvProgress(
+    public val done: Int,
+    public val total: Int,
+    public val current: String?,
+    public val ok: Int,
+    public val warn: Int,
+    public val err: Int,
 )
 
 @Composable
-fun CsvImportBanner(
+public fun CsvImportBanner(
     progress: CsvProgress,
     running: Boolean,
     /**

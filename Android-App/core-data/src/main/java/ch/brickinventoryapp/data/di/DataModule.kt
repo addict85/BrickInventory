@@ -17,8 +17,8 @@ import ch.brickinventoryapp.dataapi.session.LoginStore
 import ch.brickinventoryapp.model.address.AddressRules
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
 import ch.brickinventoryapp.model.json.BrickJson
+import ch.brickinventoryapp.model.util.DeviceLock
 import ch.brickinventoryapp.network.util.NetworkAddressRules
-import ch.brickinventoryapp.security.DeviceLock
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn

@@ -11,6 +11,7 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import ch.brickinventoryapp.dataapi.alarm.PriceAlertRepository
 import ch.brickinventoryapp.model.util.PRICE_ALERT_CHANNEL
 import ch.brickinventoryapp.resources.R
 import dagger.assisted.Assisted
@@ -42,13 +43,6 @@ public class PriceAlarmWorker @AssistedInject constructor(
         }
 
     public companion object {
-        /**
-         * The set number that a tapped notification should open — here, because whoever
-         * builds the intent determines its contents. Only the app's own, non-exported
-         * MessageEntryPoint may read it.
-         */
-        public const val EXTRA_SET: String = "preisalarm_set"
-
         private const val NAME = "preisalarm-abruf"
         internal const val CHANNEL = PRICE_ALERT_CHANNEL
 

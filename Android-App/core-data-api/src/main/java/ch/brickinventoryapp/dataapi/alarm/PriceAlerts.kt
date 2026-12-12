@@ -1,0 +1,13 @@
+package ch.brickinventoryapp.dataapi.alarm
+
+/** One fetch of triggered price alerts; the worker hourly, the app on opening. */
+public interface PriceAlertRepository {
+    /** @return false only when the server was not reachable. */
+    public suspend fun pass(): Boolean
+}
+
+/**
+ * The set number that a tapped price-alert notification should open. Shared by whoever builds the
+ * intent (core-services) and the app's own, non-exported MessageEntryPoint, the only one that reads it.
+ */
+public const val PRICE_ALERT_SET_EXTRA: String = "preisalarm_set"

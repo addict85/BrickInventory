@@ -36,10 +36,10 @@ import ch.brickinventoryapp.login.ui.QrLoginPayload
 import ch.brickinventoryapp.login.ui.qrAdoptable
 import ch.brickinventoryapp.login.ui.qrSwitchesServer
 import ch.brickinventoryapp.model.address.AddressRules
+import ch.brickinventoryapp.model.trust.Transcript
+import ch.brickinventoryapp.model.trust.fingerprintReadable
+import ch.brickinventoryapp.model.trust.fingerprintStart
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.security.Transcript
-import ch.brickinventoryapp.security.fingerprintReadable
-import ch.brickinventoryapp.security.fingerprintStart
 import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.FingerprintField
 import ch.brickinventoryapp.ui.components.OverlayGuard

@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import ch.brickinventoryapp.services.alarm.PriceAlarmWorker
+import ch.brickinventoryapp.dataapi.alarm.PRICE_ALERT_SET_EXTRA
 import ch.brickinventoryapp.state.ui.MessageInbox
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -31,7 +31,7 @@ class MessageEntryPoint : ComponentActivity() {
  * in its own task instead of a second instance.
  */
 internal fun forwardMessage(ctx: Context, arrival: Intent?, inbox: MessageInbox): Intent {
-    inbox.put(arrival?.getStringExtra(PriceAlarmWorker.EXTRA_SET))
+    inbox.put(arrival?.getStringExtra(PRICE_ALERT_SET_EXTRA))
     return Intent(ctx, MainActivity::class.java).addFlags(
         Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
     )

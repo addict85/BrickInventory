@@ -26,12 +26,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.account.csv.CsvImportBanner
+import ch.brickinventoryapp.account.csv.CsvProgress
 import ch.brickinventoryapp.app.nav.AppTarget
 import ch.brickinventoryapp.app.testing.Examples
 import ch.brickinventoryapp.app.ui.components.CertificateDialog
 import ch.brickinventoryapp.app.ui.components.CodeScan
-import ch.brickinventoryapp.app.ui.components.CsvImportBanner
-import ch.brickinventoryapp.app.ui.components.CsvProgress
 import ch.brickinventoryapp.collection.ui.CollectionTarget
 import ch.brickinventoryapp.collection.ui.screens.GalleryRoute
 import ch.brickinventoryapp.collection.ui.viewmodel.GalleryViewModel

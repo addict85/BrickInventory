@@ -7,8 +7,8 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
-import ch.brickinventoryapp.app.ui.components.CsvImportBanner
-import ch.brickinventoryapp.app.ui.components.CsvProgress
+import ch.brickinventoryapp.account.csv.CsvImportBanner
+import ch.brickinventoryapp.account.csv.CsvProgress
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
 import org.junit.Assert.assertEquals

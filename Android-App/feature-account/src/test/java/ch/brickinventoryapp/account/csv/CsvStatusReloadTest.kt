@@ -1,4 +1,4 @@
-package ch.brickinventoryapp.app.csv
+package ch.brickinventoryapp.account.csv
 
 import ch.brickinventoryapp.model.domain.RunStatus
 import org.junit.Test

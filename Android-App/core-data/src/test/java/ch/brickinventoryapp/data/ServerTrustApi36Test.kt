@@ -12,10 +12,10 @@ import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.data.util.AppCompatLanguage
 import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
 import ch.brickinventoryapp.model.trust.CertificateUnresolved
+import ch.brickinventoryapp.model.trust.fingerprintReadable
 import ch.brickinventoryapp.model.trust.sheetPinKey
 import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.TokenEncryption
-import ch.brickinventoryapp.security.fingerprintReadable
 import ch.brickinventoryapp.security.spkiFingerprint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

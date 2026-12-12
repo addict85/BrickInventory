@@ -10,22 +10,18 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import ch.brickinventoryapp.data.device.AlarmStore
 import ch.brickinventoryapp.data.device.StartDestination
-import ch.brickinventoryapp.data.util.LocalizedLanguage
+import ch.brickinventoryapp.dataapi.alarm.PRICE_ALERT_SET_EXTRA
+import ch.brickinventoryapp.dataapi.alarm.PriceAlertRepository
 import ch.brickinventoryapp.dataapi.collection.AlarmRepository
 import ch.brickinventoryapp.dataapi.session.Credentials
 import ch.brickinventoryapp.model.domain.PriceAlertView
 import ch.brickinventoryapp.model.util.numbersLocale
+import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.resources.R
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
 import java.util.Locale
 import javax.inject.Inject
-
-/** One fetch of triggered price alerts; the worker hourly, the app on opening. */
-public interface PriceAlertRepository {
-    /** @return false only when the server was not reachable. */
-    public suspend fun pass(): Boolean
-}
 
 /** Query, display, set marker — with the stores from the constructor instead of from an EntryPoint. */
 internal class PriceAlertPass @Inject constructor(
@@ -106,7 +102,7 @@ internal class PriceAlertPass @Inject constructor(
             // not by name, so R8 keeps it without a keep rule.
             val target = Intent(context, startDestination.activity).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                putExtra(PriceAlarmWorker.EXTRA_SET, a.setNumber)
+                putExtra(PRICE_ALERT_SET_EXTRA, a.setNumber)
             }
             val tap = PendingIntent.getActivity(
                 context,

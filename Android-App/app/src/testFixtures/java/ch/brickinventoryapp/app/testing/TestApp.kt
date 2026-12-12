@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.test.core.app.ApplicationProvider
+import ch.brickinventoryapp.account.csv.CsvImportCoordinator
+import ch.brickinventoryapp.account.csv.CsvImportViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.AccountDesignViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.CrashReportViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.DevicesViewModel
@@ -13,16 +15,15 @@ import ch.brickinventoryapp.account.ui.viewmodel.SecondFactorViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.SettingsViewModel
 import ch.brickinventoryapp.account.ui.viewmodel.TrashViewModel
 import ch.brickinventoryapp.app.BrickInventoryRoute
-import ch.brickinventoryapp.app.csv.CsvImportCoordinator
-import ch.brickinventoryapp.app.csv.CsvImportViewModel
 import ch.brickinventoryapp.app.nav.ActivityState
 import ch.brickinventoryapp.collection.ui.viewmodel.EntryViewModel
-import ch.brickinventoryapp.data.stream.CsvImportRepository
 import ch.brickinventoryapp.data.testing.TestAppLanguage
 import ch.brickinventoryapp.data.testing.testAccountRepository
 import ch.brickinventoryapp.data.testing.testPasskeyOrigin
 import ch.brickinventoryapp.data.testing.testTrashRepository
 import ch.brickinventoryapp.data.testing.testTrustRepository
+import ch.brickinventoryapp.dataapi.collection.CsvImportRepository
+import ch.brickinventoryapp.dataapi.collection.CsvImportRunner
 import ch.brickinventoryapp.dataapi.device.AppearanceStore
 import ch.brickinventoryapp.dataapi.session.PasswordRequired
 import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
@@ -36,7 +37,6 @@ import ch.brickinventoryapp.parts.ui.PlPart
 import ch.brickinventoryapp.parts.ui.viewmodel.PartListViewModel
 import ch.brickinventoryapp.purchases.PurchasesViewModel
 import ch.brickinventoryapp.security.TrustStore
-import ch.brickinventoryapp.services.service.CsvImportRunner
 import ch.brickinventoryapp.session.SessionRepository
 import ch.brickinventoryapp.state.testing.NumbersTexts
 import ch.brickinventoryapp.state.ui.MandatorySteps

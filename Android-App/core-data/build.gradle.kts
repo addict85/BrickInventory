@@ -59,6 +59,8 @@ dependencies {
     implementation(libs.androidx.appcompat)
 
     testFixturesApi(project(":core-data-api"))
+    // TestAppLanguage stands in for LocalizedLanguage wherever a test builds a worker or the widget.
+    testFixturesApi(project(":core-resources"))
     testFixturesImplementation(project(":core-offline"))
     testFixturesImplementation(testFixtures(project(":core-offline")))
     testFixturesImplementation(testFixtures(project(":core-contract")))

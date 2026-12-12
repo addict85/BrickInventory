@@ -4,7 +4,6 @@ import ch.brickinventoryapp.core.data.BuildConfig
 import ch.brickinventoryapp.data.device.NetworkTrust
 import ch.brickinventoryapp.data.device.TokenMirror
 import ch.brickinventoryapp.data.token.TokenStore
-import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.data.util.networkRecording
 import ch.brickinventoryapp.dataapi.message.MessageChannel
 import ch.brickinventoryapp.dataapi.session.ExpiryReason
@@ -20,6 +19,7 @@ import ch.brickinventoryapp.network.di.ServerGuard
 import ch.brickinventoryapp.network.util.NetworkPolicy
 import ch.brickinventoryapp.network.util.RenewableTlsFactory
 import ch.brickinventoryapp.network.util.VersionsHint
+import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.ChoiceTrust

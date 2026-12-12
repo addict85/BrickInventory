@@ -4,8 +4,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import androidx.core.app.NotificationCompat
-import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.model.domain.CsvImportStatusView
+import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.resources.R
 
 /**

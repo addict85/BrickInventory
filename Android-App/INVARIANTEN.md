@@ -190,7 +190,7 @@ Datei: `collection/ui/Gallery.kt` · Test: `GalleryTest`
 dieser einen Schlüssel. Prüfung: Review
 
 **Ein Abschluss ist ein Übergang.** Nachgeladen wird nur, wenn vorher ein Import lief, nicht
-solange „läuft nicht“ gilt. Datei: `app/csv/CsvImportViewModel.kt` · Test: `CsvStatusReloadTest`
+solange „läuft nicht“ gilt. Datei: `account/csv/CsvImportViewModel.kt` · Test: `CsvStatusReloadTest`
 
 ## Dienste, Dateien, Caches
 

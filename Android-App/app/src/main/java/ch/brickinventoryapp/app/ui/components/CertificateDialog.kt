@@ -38,10 +38,10 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import ch.brickinventoryapp.model.trust.CertificateUnresolved
 import ch.brickinventoryapp.model.trust.CodeCheck
+import ch.brickinventoryapp.model.trust.Transcript
+import ch.brickinventoryapp.model.trust.fingerprintReadable
+import ch.brickinventoryapp.model.trust.fingerprintStart
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.security.Transcript
-import ch.brickinventoryapp.security.fingerprintReadable
-import ch.brickinventoryapp.security.fingerprintStart
 import ch.brickinventoryapp.ui.components.ErrorMessage
 import ch.brickinventoryapp.ui.components.FingerprintField
 import ch.brickinventoryapp.ui.components.OverlayGuard

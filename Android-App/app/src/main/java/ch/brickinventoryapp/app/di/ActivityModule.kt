@@ -9,8 +9,8 @@ import ch.brickinventoryapp.app.AppLockStore
 import ch.brickinventoryapp.app.devicesStarts
 import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.auth.DevicesStepProtection
-import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.model.step.StepBinding
+import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.resources.R
 import dagger.Module
 import dagger.Provides

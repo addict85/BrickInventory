@@ -1,5 +1,6 @@
-package ch.brickinventoryapp.security
+package ch.brickinventoryapp.model
 
+import ch.brickinventoryapp.model.trust.Transcript
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.util.Base64

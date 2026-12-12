@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.security
 
 import android.security.keystore.KeyPermanentlyInvalidatedException
+import ch.brickinventoryapp.model.util.DeviceLock
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

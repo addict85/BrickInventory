@@ -1,9 +1,9 @@
-package ch.brickinventoryapp.app.csv
+package ch.brickinventoryapp.account.csv
 
-import ch.brickinventoryapp.data.stream.CsvImportRepository
+import ch.brickinventoryapp.dataapi.collection.CsvImportRepository
+import ch.brickinventoryapp.dataapi.collection.CsvImportRunner
 import ch.brickinventoryapp.dataapi.stock.StockReconciliation
 import ch.brickinventoryapp.model.domain.CsvImportStatusView
-import ch.brickinventoryapp.services.service.CsvImportRunner
 import ch.brickinventoryapp.uistate.Operation
 import ch.brickinventoryapp.uistate.running
 import kotlinx.coroutines.delay
@@ -23,13 +23,13 @@ import javax.inject.Singleton
  * that a new ViewModel after a new activity sees the same bar.
  */
 @Singleton
-class CsvImportCoordinator @Inject constructor(
+public class CsvImportCoordinator @Inject constructor(
     private val csvImport: CsvImportRepository,
     private val service: CsvImportRunner,
     private val sync: StockReconciliation,
 ) {
     private val _uiState = MutableStateFlow(CsvImportUiState())
-    val uiState: StateFlow<CsvImportUiState> = _uiState.asStateFlow()
+    public val uiState: StateFlow<CsvImportUiState> = _uiState.asStateFlow()
     private val follows = AtomicBoolean(false)
 
     /**
@@ -37,7 +37,7 @@ class CsvImportCoordinator @Inject constructor(
      * Signed out the bar is empty and the connection closed; a running follow-up stops.
      * If someone already follows, the call returns immediately: one connection, one bar.
      */
-    suspend fun sequence(loggedIn: Flow<Boolean>) {
+    public suspend fun sequence(loggedIn: Flow<Boolean>) {
         if (!follows.compareAndSet(false, true)) return
         try {
             loggedIn.distinctUntilChanged().collectLatest { signedIn ->

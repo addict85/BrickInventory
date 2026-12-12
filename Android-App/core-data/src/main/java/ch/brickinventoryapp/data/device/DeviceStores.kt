@@ -5,17 +5,6 @@ import ch.brickinventoryapp.security.TrustStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
-/**
- * The most recently fetched numbers of the home screen widget, encrypted in the
- * device store; only the widget knows what stands in the text (JSON). Synchronous because
- * Glance reads without the widget's coroutine.
- */
-public interface WidgetStatusStore {
-    public fun widgetStatus(): String?
-    public fun setWidgetStatus(text: String)
-    public fun emptyWidgetStatus()
-}
-
 /** What the server clients additionally need: after switching the user CAs a new TLS context applies. */
 internal interface NetworkTrust : TrustStore {
     fun onUserCaSwitch(listener: () -> Unit)

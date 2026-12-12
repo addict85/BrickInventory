@@ -15,10 +15,10 @@ import ch.brickinventoryapp.data.redemption.RedemptionSource
 import ch.brickinventoryapp.dataapi.session.Credentials
 import ch.brickinventoryapp.dataapi.session.LoginState
 import ch.brickinventoryapp.model.coroutines.ApplicationScope
+import ch.brickinventoryapp.model.util.DeviceLock
 import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
 import ch.brickinventoryapp.network.util.NetworkPolicy
-import ch.brickinventoryapp.security.DeviceLock
 import ch.brickinventoryapp.security.TokenEncryption
 import ch.brickinventoryapp.security.VaultFinding
 import ch.brickinventoryapp.security.pinKey

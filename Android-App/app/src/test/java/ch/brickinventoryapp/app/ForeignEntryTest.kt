@@ -16,8 +16,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.createGraph
 import ch.brickinventoryapp.app.ui.components.UserCaDialog
 import ch.brickinventoryapp.data.service.PartListsProvider
+import ch.brickinventoryapp.dataapi.alarm.PRICE_ALERT_SET_EXTRA
 import ch.brickinventoryapp.resources.R
-import ch.brickinventoryapp.services.alarm.PriceAlarmWorker
 import ch.brickinventoryapp.state.ui.MessageInbox
 import ch.brickinventoryapp.ui.components.OverlayGuard
 import ch.brickinventoryapp.ui.theme.BrickInventoryManagerTheme
@@ -72,7 +72,7 @@ class ForeignEntryTest {
     @Test
     fun `the own notification opens its set, the app gets no extras`() {
         val inbox = MessageInbox()
-        val next = forwardMessage(ctx, Intent().putExtra(PriceAlarmWorker.EXTRA_SET, "75192-1"), inbox)
+        val next = forwardMessage(ctx, Intent().putExtra(PRICE_ALERT_SET_EXTRA, "75192-1"), inbox)
         assertEquals(MainActivity::class.java.name, next.component?.className)
         assertNull("MainActivity reads no extras; there are none either", next.extras)
         assertEquals("75192-1", inbox.pickUp())
@@ -81,7 +81,7 @@ class ForeignEntryTest {
     @Test
     fun `an invalid or missing target opens nothing, the app starts anyway`() {
         val inbox = MessageInbox()
-        for (arrival in listOf(null, Intent(), Intent().putExtra(PriceAlarmWorker.EXTRA_SET, "1/../konto"))) {
+        for (arrival in listOf(null, Intent(), Intent().putExtra(PRICE_ALERT_SET_EXTRA, "1/../konto"))) {
             val next = forwardMessage(ctx, arrival, inbox)
             assertEquals(MainActivity::class.java.name, next.component?.className)
             assertNull(inbox.pickUp())

@@ -1,9 +1,9 @@
 package ch.brickinventoryapp.app.nav
 
-import ch.brickinventoryapp.app.csv.CsvImportViewModel
+import ch.brickinventoryapp.account.csv.CsvImportViewModel
 import ch.brickinventoryapp.auth.StepGuard
-import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.model.address.AddressRules
+import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.state.ui.viewmodel.AppViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.AppearanceViewModel
 import ch.brickinventoryapp.state.ui.viewmodel.TrustViewModel

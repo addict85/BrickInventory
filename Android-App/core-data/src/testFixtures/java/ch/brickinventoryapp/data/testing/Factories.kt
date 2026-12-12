@@ -31,7 +31,6 @@ import ch.brickinventoryapp.data.finances.VouchersRepositoryImpl
 import ch.brickinventoryapp.data.local.StoreStockReconciliation
 import ch.brickinventoryapp.data.parts.MinifigsRepositoryImpl
 import ch.brickinventoryapp.data.parts.PartsRepositoryImpl
-import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.account.AccountView
 import ch.brickinventoryapp.dataapi.account.HouseholdRepository
@@ -54,6 +53,7 @@ import ch.brickinventoryapp.offline.Outbox
 import ch.brickinventoryapp.offline.OutboxPlanner
 import ch.brickinventoryapp.offline.testing.OutboxStorage
 import ch.brickinventoryapp.offline.testing.StorageInventory
+import ch.brickinventoryapp.resources.LocalizedLanguage
 import ch.brickinventoryapp.security.CertificateQuestion
 import ch.brickinventoryapp.security.TrustCipher
 import ch.brickinventoryapp.security.TrustStore
@@ -138,7 +138,7 @@ fun testTrustRepository(store: TrustStore, question: CertificateQuestion = Certi
 fun testPasskeyOrigin(): PasskeyOrigin = SecurityPasskeyOrigin()
 
 /** The app language as tests see it: no AppCompat locale switch, texts from the context as given. */
-object TestAppLanguage : LocalizedLanguage {
+object TestAppLanguage : ch.brickinventoryapp.dataapi.language.AppLanguage, LocalizedLanguage {
     override fun applyLanguage(languageCode: String) = Unit
     override fun localizedContext(base: Context): Context = base
 }
