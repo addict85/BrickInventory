@@ -470,6 +470,11 @@
     <string name="logout_confirm_text">Du meldest dich auf diesem Gerät ab. Zum Weiterarbeiten meldest du dich wieder mit deinem Passwort an.</string>
     <string name="main_menu_change_server">Server ändern</string>
     <string name="vm_settings_saved">Einstellungen gespeichert</string>
+    <!-- The set-number check when the server cannot ask its catalog source (EntryViewModel.catalogUnavailable). -->
+    <string name="vm_catalog_key_missing">Der Server kann %1$s nicht nachschlagen: Es ist kein Rebrickable-Schlüssel eingerichtet. Gib die Angaben von Hand ein.</string>
+    <string name="vm_catalog_throttled">Rebrickable bremst gerade die Abfragen. Versuche es in einer Minute wieder oder gib %1$s von Hand ein.</string>
+    <string name="vm_catalog_unreachable">Der Server erreicht Rebrickable gerade nicht. Versuche es später wieder oder gib %1$s von Hand ein.</string>
+    <string name="vm_catalog_not_loaded">Der Katalog des Servers ist noch nicht geladen. Gib %1$s von Hand ein.</string>
 
     <!-- ══════════════ ViewModel messages ══════════════ -->
     <string name="vm_barcode_not_found">Kein Set für „%1$s“ gefunden. Bitte Setnummer manuell eingeben.</string>

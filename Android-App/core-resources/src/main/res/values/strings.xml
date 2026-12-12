@@ -488,6 +488,11 @@
     <string name="logout_confirm_text">You will be signed out on this device. To continue, sign in again with your password.</string>
     <string name="main_menu_change_server">Change server</string>
     <string name="vm_settings_saved">Settings saved</string>
+    <!-- The set-number check when the server cannot ask its catalog source (EntryViewModel.catalogUnavailable). -->
+    <string name="vm_catalog_key_missing">The server cannot look up %1$s: no Rebrickable key is set up. Enter the details by hand.</string>
+    <string name="vm_catalog_throttled">Rebrickable is limiting requests right now. Try again in a minute or enter %1$s by hand.</string>
+    <string name="vm_catalog_unreachable">The server cannot reach Rebrickable right now. Try again later or enter %1$s by hand.</string>
+    <string name="vm_catalog_not_loaded">The server\'s catalog is not loaded yet. Enter %1$s by hand.</string>
 
     <!-- ══════════════ ViewModel messages ══════════════ -->
     <string name="vm_barcode_not_found">No set found for “%1$s”. Please enter the set number manually.</string>
