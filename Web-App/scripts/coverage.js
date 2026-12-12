@@ -24,11 +24,29 @@ const nm = (/** @type {string} */ p) => require(path.join(ROOT, 'node_modules', 
 
 const DIST = path.join(ROOT, 'dist') + path.sep;
 /** Only the server (dist/) and the measurement bundle count; node_modules, jsdom and Node itself do not. */
-const relevant = (/** @type {{ url: string }} */ s) => {
-  if (!s.url.startsWith('file://')) return false;
-  const p = new URL(s.url).pathname;
-  return p === BUNDLES || (p.startsWith(DIST) && !p.startsWith(path.dirname(BUNDLES)));
-};
+const relevantFor =
+  (bundle = BUNDLES) =>
+  (/** @type {{ url: string }} */ s) => {
+    if (!s.url.startsWith('file://')) return false;
+    const p = new URL(s.url).pathname;
+    return p === bundle || (p.startsWith(DIST) && !p.startsWith(path.dirname(BUNDLES)));
+  };
+const relevant = relevantFor();
+
+/** @typedef {{ functionName: string, ranges: { startOffset: number }[] }} V8Function */
+/**
+ * esbuild wraps every module a part's import() reaches in a function named after its path, and the
+ * source map stretches that function over the whole original file. v8-to-istanbul lets the last
+ * range over a line win, and V8 lists the wrapper after the module's functions: every function never
+ * called counted as run. Applied first (after the bundle's own outer function), each function keeps
+ * its count.
+ * @param {V8Function[]} functions
+ */
+function wrappersFirst(functions) {
+  const rank = (/** @type {V8Function} */ f) =>
+    f.ranges[0]?.startOffset === 0 ? 0 : /^public\/js\/.+\.js$/.test(f.functionName) ? 1 : 2;
+  return [...functions].sort((a, b) => rank(a) - rank(b));
+}
 
 /**
  * Writes finished V8 files back filtered: a process with jsdom otherwise leaves
@@ -51,14 +69,14 @@ function compact(v8, done = new Set()) {
   return done;
 }
 
-async function report(v8 = path.join(TARGET, 'v8'), target = TARGET) {
+async function report(v8 = path.join(TARGET, 'v8'), target = TARGET, bundle = BUNDLES) {
   const { mergeProcessCovs } = nm('@bcoe/v8-coverage');
   const v2i = nm('v8-to-istanbul');
   const libCoverage = nm('istanbul-lib-coverage');
   const measured = [];
   for (const f of fs.readdirSync(v8).filter(n => n.endsWith('.json'))) {
     const { result } = JSON.parse(fs.readFileSync(path.join(v8, f), 'utf8'));
-    measured.push({ result: result.filter(relevant) });
+    measured.push({ result: result.filter(relevantFor(bundle)) });
   }
   const map = libCoverage.createCoverageMap({});
   for (const script of mergeProcessCovs(measured).result) {
@@ -66,13 +84,13 @@ async function report(v8 = path.join(TARGET, 'v8'), target = TARGET) {
     // Sources of the source map outside of public/js (esbuild helpers) do not count.
     const umw = v2i(
       file,
-      file === BUNDLES ? 0 : undefined,
+      file === bundle ? 0 : undefined,
       {},
       (/** @type {string} */ q) =>
-        file === BUNDLES && !path.resolve(path.dirname(BUNDLES), q).startsWith(path.join(ROOT, 'public', 'js')),
+        file === bundle && !path.resolve(path.dirname(bundle), q).startsWith(path.join(ROOT, 'public', 'js')),
     );
     await umw.load();
-    umw.applyCoverage(script.functions);
+    umw.applyCoverage(file === bundle ? wrappersFirst(script.functions) : script.functions);
     map.merge(umw.toIstanbul());
     umw.destroy();
   }
