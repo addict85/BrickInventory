@@ -9,11 +9,22 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.testSetItem
+import ch.brickinventoryapp.data.account.AccountDataDeleter
 import ch.brickinventoryapp.data.account.AccountDataDeletion
 import ch.brickinventoryapp.data.account.BindingReset
 import ch.brickinventoryapp.data.cache.PreviewMemory
 import ch.brickinventoryapp.data.device.DevicesStore
+import ch.brickinventoryapp.data.device.SessionEnd
+import ch.brickinventoryapp.data.session.AccountDataStep
+import ch.brickinventoryapp.data.session.AccountFilesStep
+import ch.brickinventoryapp.data.session.CrashReportsStep
 import ch.brickinventoryapp.data.session.DevicesCleanup
+import ch.brickinventoryapp.data.session.ImageCachesStep
+import ch.brickinventoryapp.data.session.NotificationsStep
+import ch.brickinventoryapp.data.session.RequestKeyStep
+import ch.brickinventoryapp.data.session.SessionEndStep
+import ch.brickinventoryapp.data.session.StoreKeyStep
+import ch.brickinventoryapp.data.session.TokenKeyStep
 import ch.brickinventoryapp.data.testing.TestStore
 import ch.brickinventoryapp.data.testing.testTrustCipher
 import ch.brickinventoryapp.data.token.TokenStore
@@ -74,6 +85,10 @@ import java.io.File
  *   logout-keeps-request-key  requestBinding.forget() removed → red "the request key is deleted" and
  *                             "the request key goes even then"
  * Counter-check (run here): cleanUpConfidentialPdfs removed from cleanUp() → red "… Voucher PDF".
+ * Counter-checks (each alone, seen red):
+ *   DevicesCleanup runs the set as given instead of sorted → red "the keys go last, in their order"
+ *   STORE_KEY after TOKEN_KEY in CleanupOrder → red there ("store key new" missing)
+ *   the init check removed → red "a step missing from the graph …"
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -85,7 +100,9 @@ class LogoutCleansEverythingTest {
     /** Key, pending binding and its job; counted here is whether the cleanup ends them (RequestKeyBindingTest). */
     private val requestBinding = object : BindingReset {
         var forgotten = 0
+        var atForget: () -> Unit = {}
         override fun forget() {
+            atForget()
             forgotten++
         }
     }
@@ -102,9 +119,13 @@ class LogoutCleansEverythingTest {
     /** Robolectric has no AndroidKeyStore; wrapping here is only for show. Counts deleted keys. */
     private class PlainVault : TokenEncryption {
         var forgotten = 0
+        var atForget: () -> Unit = {}
         override fun encrypt(plaintext: String) = plaintext
         override fun decrypt(saved: String) = saved
-        override fun forgetNow() { forgotten++ }
+        override fun forgetNow() {
+            atForget()
+            forgotten++
+        }
     }
     private val tokenVault = PlainVault()
 
@@ -114,6 +135,32 @@ class LogoutCleansEverythingTest {
         override fun latest(): String? = text
         override fun delete() { text = null }
     }
+
+    /** The real steps, handed over backwards: DevicesCleanup has to put them in order itself. */
+    @Suppress("LongParameterList") // One argument per store the test filled; each step gets its own.
+    private fun cleanup(
+        prefs: SessionEnd,
+        accountData: AccountDataDeleter,
+        imageClient: OkHttpClient,
+        preview: PreviewMemory,
+        loader: ImageLoader,
+        crashes: CrashReports,
+        storeKey: StoreKey,
+        pending: Boolean,
+    ) = DevicesCleanup(
+        linkedSetOf(
+            RequestKeyStep(requestBinding), TokenKeyStep(tokenVault) { pending }, StoreKeyStep(storeKey, Dispatchers.IO),
+            NotificationsStep(
+                ctx
+            ),
+                CrashReportsStep(crashes, Dispatchers.IO), ImageCachesStep(imageClient, preview, loader, Dispatchers.IO),
+            AccountFilesStep(
+                ctx,
+                Dispatchers.IO
+            ),
+                AccountDataStep(accountData), SessionEndStep(prefs, PasswordRequired(), SecondFactorRequired()),
+        ),
+    )
 
     @After
     fun tearDown() {
@@ -182,11 +229,20 @@ class LogoutCleansEverythingTest {
         val oldKey = storeKey.fetch().copyOf()
         val crashes = KeptCrash()
 
-        val cleanup = DevicesCleanup(
-            ctx, prefs, AccountDataDeletion(offline), PasswordRequired(),
-            SecondFactorRequired(), imageClient, preview, loader, crashes, Dispatchers.IO, storeKey, tokenVault, requestBinding
-        ) { false }
-        cleanup.cleanUp()
+        val seenAtTokenKey = mutableListOf<String>()
+        tokenVault.atForget = {
+            if (prefs.authTokenState.value.isNullOrEmpty()) seenAtTokenKey += "token gone"
+            if (!storeKey.fetch().contentEquals(oldKey)) seenAtTokenKey += "store key new"
+            if (requestBinding.forgotten == 0) seenAtTokenKey += "request key still there"
+        }
+        requestBinding.atForget = { if (tokenVault.forgotten == 1) seenAtTokenKey += "token key gone before the request key" }
+        cleanup(prefs, AccountDataDeletion(offline), imageClient, preview, loader, crashes, storeKey, pending = false).cleanUp()
+
+        assertEquals(
+            "the keys go last, in their order",
+            listOf("token gone", "store key new", "request key still there", "token key gone before the request key"),
+            seenAtTokenKey,
+        )
 
         val plate = store.data.first()
         assertEquals("Token", "", prefs.tokenNow())
@@ -223,15 +279,25 @@ class LogoutCleansEverythingTest {
         val device = DevicesStore(ctx, store, testTrustCipher())
         val prefs = TokenStore(store, tokenVault, device, area).also { it.waitOnStart() }
         val storeKey = StoreKey(File(ctx.noBackupFilesDir, "warten.key"), PlainVault())
-        DevicesCleanup(
-            ctx, prefs, AccountDataDeletion(TestStore()), PasswordRequired(), SecondFactorRequired(),
+        val preview =
+            PreviewMemory({ File(ctx.filesDir, "vorschau2") }, StoreCipher { storeKey.forTarget("v") }) { storeKey.forTarget("n") }
+        cleanup(
+            prefs,
+            AccountDataDeletion(TestStore()),
             OkHttpClient(),
-                PreviewMemory({ File(ctx.filesDir, "vorschau2") }, StoreCipher { storeKey.forTarget("v") }) {
-                storeKey.forTarget("n")
-            },
-                ImageLoader.Builder(ctx).build(), CrashReports.None, Dispatchers.IO, storeKey, tokenVault, requestBinding
-        ) { true }.cleanUp()
+            preview,
+            ImageLoader.Builder(ctx).build(),
+            CrashReports.None,
+            storeKey,
+            pending = true,
+        ).cleanUp()
         assertEquals("the job still needs the token key", 0, tokenVault.forgotten)
         assertEquals("the request key goes even then", 1, requestBinding.forgotten)
+    }
+
+    @Test
+    fun `a step missing from the graph refuses the cleanup instead of leaving its data`() {
+        val missing = runCatching { DevicesCleanup(setOf(RequestKeyStep(requestBinding), NotificationsStep(ctx))) }.exceptionOrNull()
+        assertTrue("a cleanup without most steps was built: $missing", missing is IllegalArgumentException)
     }
 }

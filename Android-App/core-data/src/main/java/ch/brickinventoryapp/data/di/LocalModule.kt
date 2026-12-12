@@ -23,8 +23,18 @@ import ch.brickinventoryapp.data.local.WorkManagerPlanner
 import ch.brickinventoryapp.data.local.WorkManagerRedemption
 import ch.brickinventoryapp.data.redemption.LogoutState
 import ch.brickinventoryapp.data.redemption.RedemptionPlanner
+import ch.brickinventoryapp.data.session.AccountDataStep
+import ch.brickinventoryapp.data.session.AccountFilesStep
 import ch.brickinventoryapp.data.session.AccountStore
+import ch.brickinventoryapp.data.session.CleanupStep
+import ch.brickinventoryapp.data.session.CrashReportsStep
 import ch.brickinventoryapp.data.session.DevicesCleanup
+import ch.brickinventoryapp.data.session.ImageCachesStep
+import ch.brickinventoryapp.data.session.NotificationsStep
+import ch.brickinventoryapp.data.session.RequestKeyStep
+import ch.brickinventoryapp.data.session.SessionEndStep
+import ch.brickinventoryapp.data.session.StoreKeyStep
+import ch.brickinventoryapp.data.session.TokenKeyStep
 import ch.brickinventoryapp.data.stream.CsvImportObserver
 import ch.brickinventoryapp.data.stream.CsvImportSseClient
 import ch.brickinventoryapp.data.stream.CsvImportStream
@@ -60,6 +70,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.IntoSet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.json.Json
 import javax.inject.Singleton
@@ -119,6 +130,34 @@ internal abstract class LocalModule {
     @Binds abstract fun csvImport(b: CsvImportObserver): CsvImportRepository
 
     @Binds abstract fun cleanup(b: DevicesCleanup): SessionCleanup
+
+    // The sign-out cleanup's steps; DevicesCleanup orders them and refuses a missing one.
+    @Binds @IntoSet
+    abstract fun cleanupSessionEnd(s: SessionEndStep): CleanupStep
+
+    @Binds @IntoSet
+    abstract fun cleanupAccountData(s: AccountDataStep): CleanupStep
+
+    @Binds @IntoSet
+    abstract fun cleanupAccountFiles(s: AccountFilesStep): CleanupStep
+
+    @Binds @IntoSet
+    abstract fun cleanupImageCaches(s: ImageCachesStep): CleanupStep
+
+    @Binds @IntoSet
+    abstract fun cleanupCrashReports(s: CrashReportsStep): CleanupStep
+
+    @Binds @IntoSet
+    abstract fun cleanupNotifications(s: NotificationsStep): CleanupStep
+
+    @Binds @IntoSet
+    abstract fun cleanupStoreKey(s: StoreKeyStep): CleanupStep
+
+    @Binds @IntoSet
+    abstract fun cleanupTokenKey(s: TokenKeyStep): CleanupStep
+
+    @Binds @IntoSet
+    abstract fun cleanupRequestKey(s: RequestKeyStep): CleanupStep
 
     @Binds abstract fun previewStore(v: PreviewMemory): PreviewStore
 

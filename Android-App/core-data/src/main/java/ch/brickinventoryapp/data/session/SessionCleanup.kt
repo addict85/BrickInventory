@@ -29,55 +29,150 @@ import okhttp3.OkHttpClient
 import javax.inject.Inject
 
 /**
- * Clears away everything that belongs to the account, API and image caches too: otherwise
- * the next user on the device would see foreign data. Here and not in the UI,
- * because it touches files, network caches and the store.
+ * The place of a step in the sign-out cleanup. The session ends first, so nothing new is fetched for
+ * the old account while its data goes; the keys go last, since the steps before still open their stores
+ * with them (offline store, preview names), and after the renewal whatever is left stays unreadable.
  */
-@Suppress("LongParameterList") // Hilt fills the collaborators; each one is a step of this class, not a separate concern.
-internal class DevicesCleanup @Inject constructor(
-    @param:ApplicationContext private val ctx: Context,
+internal enum class CleanupOrder {
+    SESSION, ACCOUNT_DATA, FILES, IMAGE_CACHES, CRASH_REPORTS, NOTIFICATIONS, STORE_KEY, TOKEN_KEY, REQUEST_KEY
+}
+
+/** One part of what belongs to the account; Hilt collects them into [DevicesCleanup] (LocalModule, @IntoSet). */
+internal interface CleanupStep {
+    val order: CleanupOrder
+    suspend fun run()
+}
+
+/**
+ * Clears away everything that belongs to the account, API and image caches too: otherwise the next user on
+ * the device would see foreign data. Each [CleanupOrder] exactly once: a step missing from the graph would
+ * otherwise leave its data behind without anyone noticing, so the graph refuses to build.
+ */
+internal class DevicesCleanup @Inject constructor(steps: Set<@JvmSuppressWildcards CleanupStep>) : SessionCleanup {
+    private val ordered = steps.sortedBy { it.order }
+
+    init {
+        val found = ordered.map { it.order }
+        require(found == CleanupOrder.entries) { "cleanup steps $found, expected each of ${CleanupOrder.entries} once" }
+    }
+
+    override suspend fun cleanUp() {
+        for (step in ordered) step.run()
+    }
+}
+
+/** Token, origin and username, and the open sign-in demands; a failure here stops the cleanup, the account would stay signed in. */
+internal class SessionEndStep @Inject constructor(
     private val prefs: SessionEnd,
-    private val accountData: AccountDataDeleter,
     private val passwordRequired: PasswordRequired,
     private val secondFactorRequired: SecondFactorRequired,
-    @param:ImageClient private val imageHttpClient: OkHttpClient,
-    private val preview: PreviewMemory,
-    private val imageLoader: ImageLoader,
-    private val crashes: CrashReports,
-    @param:Dispatcher(BrickDispatchers.IO) private val io: CoroutineDispatcher,
-    private val store: StoreKey,
-    private val tokenVault: TokenEncryption,
-    private val requestBinding: BindingReset,
-    private val redemptions: PendingRedemptions,
-) : SessionCleanup {
-    @OptIn(ExperimentalCoilApi::class)
-    override suspend fun cleanUp() {
+) : CleanupStep {
+    override val order = CleanupOrder.SESSION
+
+    override suspend fun run() {
         prefs.clearSession()
         passwordRequired.done()
         secondFactorRequired.done()
-        accountData.deleteAccountData()
+    }
+}
+
+internal class AccountDataStep @Inject constructor(private val accountData: AccountDataDeleter) : CleanupStep {
+    override val order = CleanupOrder.ACCOUNT_DATA
+
+    override suspend fun run() = accountData.deleteAccountData()
+}
+
+/** Voucher PDFs, manuals and the account's files (part lists); each on its own, one failure stops none. */
+internal class AccountFilesStep @Inject constructor(
+    @param:ApplicationContext private val ctx: Context,
+    @param:Dispatcher(BrickDispatchers.IO) private val io: CoroutineDispatcher,
+) : CleanupStep {
+    override val order = CleanupOrder.FILES
+
+    override suspend fun run() = withContext(io) {
+        catchUnlessCancelled { cleanUpConfidentialPdfs(ctx.cacheDir) }
+        catchUnlessCancelled { cleanUpInstructions(ctx.cacheDir) }
+        catchUnlessCancelled { cleanUpAccountFiles(ctx.filesDir, ctx.getExternalFilesDir(null)) }
+        Unit
+    }
+}
+
+/** The images show which sets someone owns: HTTP cache, preview store and Coil's caches. */
+internal class ImageCachesStep @Inject constructor(
+    @param:ImageClient private val imageHttpClient: OkHttpClient,
+    private val preview: PreviewMemory,
+    private val imageLoader: ImageLoader,
+    @param:Dispatcher(BrickDispatchers.IO) private val io: CoroutineDispatcher,
+) : CleanupStep {
+    override val order = CleanupOrder.IMAGE_CACHES
+
+    @OptIn(ExperimentalCoilApi::class)
+    override suspend fun run() {
         withContext(io) {
-            catchUnlessCancelled { cleanUpConfidentialPdfs(ctx.cacheDir) }
-            catchUnlessCancelled { cleanUpInstructions(ctx.cacheDir) }
-            catchUnlessCancelled { cleanUpAccountFiles(ctx.filesDir, ctx.getExternalFilesDir(null)) }
             catchUnlessCancelled { imageHttpClient.cache?.evictAll() }
             catchUnlessCancelled { preview.clearAll() }
-            // A trace names screens and classes the account used; the next person on the device gets none of it.
-            catchUnlessCancelled { crashes.delete() }
         }
         // Memory first, otherwise Coil writes to disk again on the next hit.
         catchUnlessCancelled {
             imageLoader.memoryCache?.clear()
             imageLoader.diskCache?.clear()
         }
-        // Price alerts name sets and prices; the bar belongs to the signed-out account.
+    }
+}
+
+/** A trace names screens and classes the account used; the next person on the device gets none of it. */
+internal class CrashReportsStep @Inject constructor(
+    private val crashes: CrashReports,
+    @param:Dispatcher(BrickDispatchers.IO) private val io: CoroutineDispatcher,
+) : CleanupStep {
+    override val order = CleanupOrder.CRASH_REPORTS
+
+    override suspend fun run() {
+        withContext(io) { catchUnlessCancelled { crashes.delete() } }
+    }
+}
+
+/** Price alerts name sets and prices; the bar belongs to the signed-out account. */
+internal class NotificationsStep @Inject constructor(@param:ApplicationContext private val ctx: Context) : CleanupStep {
+    override val order = CleanupOrder.NOTIFICATIONS
+
+    override suspend fun run() {
         catchUnlessCancelled { NotificationManagerCompat.from(ctx).cancelAll() }
-        // Finally a new store key: remnants on the flash are no longer readable afterwards.
+    }
+}
+
+/** A new store key: remnants on the flash are no longer readable afterwards. */
+internal class StoreKeyStep @Inject constructor(
+    private val store: StoreKey,
+    @param:Dispatcher(BrickDispatchers.IO) private val io: CoroutineDispatcher,
+) : CleanupStep {
+    override val order = CleanupOrder.STORE_KEY
+
+    override suspend fun run() {
         withContext(io) { catchUnlessCancelled { store.renew() } }
-        // The token key too: a copied ciphertext stays worthless, and the next sign-in creates the
-        // key with today's screen lock. A waiting sign-out job still needs it to revoke its token.
+    }
+}
+
+/**
+ * The token key too: a copied ciphertext stays worthless, and the next sign-in creates the key with today's
+ * screen lock. A waiting sign-out job still needs it to revoke its token.
+ */
+internal class TokenKeyStep @Inject constructor(
+    private val tokenVault: TokenEncryption,
+    private val redemptions: PendingRedemptions,
+) : CleanupStep {
+    override val order = CleanupOrder.TOKEN_KEY
+
+    override suspend fun run() {
         catchUnlessCancelled { if (!redemptions.pending()) tokenVault.forgetNow() }
-        // The request key belongs to this access alone; the sign-out job revokes without it.
+    }
+}
+
+/** The request key belongs to this access alone; the sign-out job revokes without it. */
+internal class RequestKeyStep @Inject constructor(private val requestBinding: BindingReset) : CleanupStep {
+    override val order = CleanupOrder.REQUEST_KEY
+
+    override suspend fun run() {
         catchUnlessCancelled { requestBinding.forget() }
     }
 }

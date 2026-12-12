@@ -51,7 +51,8 @@ import javax.inject.Inject
  * Wishlist and item detail. How an item is created, taken over or filtered is the server's decision
  * (`src/wanted/wanted.ts`); search, condition and sorting live in the [SavedStateHandle].
  */
-@Suppress("LongParameterList") // Hilt fills the collaborators; each one is a step of this class, not a separate concern.
+// List and item detail share filter and saved state; alarms and the scan lookup are what the detail offers.
+@Suppress("LongParameterList")
 @HiltViewModel
 public class WantedListViewModel @Inject constructor(
     area: AreaContext,

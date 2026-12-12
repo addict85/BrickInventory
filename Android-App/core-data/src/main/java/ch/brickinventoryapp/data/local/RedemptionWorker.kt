@@ -50,7 +50,9 @@ import javax.inject.Inject
  * keeps the job across restarts and waits for network; the decisions stand in
  * data/redemption/Redemption.kt.
  */
-@Suppress("LongParameterList") // Hilt fills the collaborators; each one is a step of this class, not a separate concern.
+// WorkManager adds context and params; the rest is what one revocation needs, and a split would hand the
+// token key to a second class that has no business with it.
+@Suppress("LongParameterList")
 @HiltWorker
 internal class RedemptionWorker @AssistedInject constructor(
     @Assisted context: Context,
