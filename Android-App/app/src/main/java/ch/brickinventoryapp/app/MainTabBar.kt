@@ -163,8 +163,10 @@ internal fun TabSidebar(
                 .then(
                     if (compact != null) Modifier.width(compact.width) else Modifier.width(IntrinsicSize.Max).widthIn(min = SIDEBAR_WIDTH)
                 )
-                .windowInsetsPadding(NavigationRailDefaults.windowInsets).padding(top = Spacing.medium).selectableGroup(),
+                .windowInsetsPadding(NavigationRailDefaults.windowInsets).padding(vertical = Spacing.medium).selectableGroup(),
             horizontalAlignment = Alignment.CenterHorizontally,
+            // Centred in the height: at the top, five targets left a tablet's bar empty below the middle.
+            verticalArrangement = Arrangement.Center,
         ) {
             targets.forEach { (screen, icon, name) ->
                 val selected = chosen(screen)

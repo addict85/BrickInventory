@@ -1,6 +1,7 @@
 package ch.brickinventoryapp.app
 
 import android.content.Context
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -33,12 +34,14 @@ import ch.brickinventoryapp.app.testing.Examples
 import ch.brickinventoryapp.app.ui.components.CertificateDialog
 import ch.brickinventoryapp.app.ui.components.CodeScan
 import ch.brickinventoryapp.collection.ui.CollectionTarget
+import ch.brickinventoryapp.collection.ui.screens.GalleryAndDetail
 import ch.brickinventoryapp.collection.ui.screens.GalleryRoute
 import ch.brickinventoryapp.collection.ui.viewmodel.GalleryViewModel
 import ch.brickinventoryapp.model.trust.CertificateUnresolved
 import ch.brickinventoryapp.model.trust.CodeCheck
 import ch.brickinventoryapp.resources.R
 import ch.brickinventoryapp.state.testing.ContextTexts
+import ch.brickinventoryapp.ui.listAndDetail
 import ch.brickinventoryapp.ui.components.OfflineHint
 import ch.brickinventoryapp.ui.testing.PhotoStudio
 import ch.brickinventoryapp.ui.testing.PhotoStudio.Companion.ENGLISH
@@ -86,9 +89,15 @@ class ShellPhotoTest {
     private fun galleryDone(vm: GalleryViewModel) =
         { vm.galleryState.value.let { it.sets.isNotEmpty() && it.stats != null && !it.fetch.loading } }
 
+    /** As in CollectionGraph: on a wide window the gallery with its detail pane, which waits for a set. */
     @Composable
-    private fun Gallery(vm: GalleryViewModel) =
-        GalleryRoute(vm = vm, entryVm = world.entry(), imageLoader = images, onScanBarcode = {}, onSetClick = {})
+    private fun Gallery(vm: GalleryViewModel) = BoxWithConstraints {
+        if (listAndDetail(maxWidth.value)) {
+            GalleryAndDetail(vm, world.entry(), images, open = null, onSetClick = {}, onScanBarcode = {}) {}
+        } else {
+            GalleryRoute(vm = vm, entryVm = world.entry(), imageLoader = images, onScanBarcode = {}, onSetClick = {})
+        }
+    }
 
     // ── Scaffold: app bar with four inventory destinations and “More” ──
 
