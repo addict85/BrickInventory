@@ -3,7 +3,7 @@
 import { condBadges, ownerBadges, pnlBadge, estimatedPurchase, tileName, tileOpen } from './components.js';
 import { genuine } from './registry.js';
 import { t, tRaw } from '../i18n.js';
-import { html, rawHtml } from './escaping.js';
+import { html } from './escaping.js';
 import { imageTag, fullUrl, placeholderContent, imgUrl, thumbUrl } from './images.js';
 import { emptyState, ico, TRASH_ICON_SVG, resetButton } from './dom.js';
 import { fmtDate, fmtMoney, fmtN, isGift } from './format.js';
@@ -58,7 +58,7 @@ export function priceLine(s) {
   const amount = market
     ? fmtN(s.tile_price, accountCurrency)
     : s.purchase_price_estimated && buyAmount
-      ? String(estimatedPurchase(buyAmount))
+      ? estimatedPurchase(buyAmount)
       : buyAmount;
   // A gift shows as a badge next to the condition: in the price box it read as a property of the market price.
   const pnl = isGift(buy) ? '' : pnlBadge(s.tile_pnl_pct, buy);
@@ -71,7 +71,7 @@ export function priceLine(s) {
     : '';
   // Next to "×2" a bare amount read like the total of both copies; the finances say "je" too.
   const each = amount && s.quantity > 1 ? html` <span class="price-kind">${tRaw('gallery.card.each')}</span>` : '';
-  return html`${kind}<span class="price">${rawHtml(amount)}</span>${each}${pct ? html`<span class="price-pnl">${pct}</span>` : ''}`;
+  return html`${kind}<span class="price">${amount}</span>${each}${pct ? html`<span class="price-pnl">${pct}</span>` : ''}`;
 }
 
 /** thumbUrl() only applies to locally stored images (the _thumb variant). Sets with no local copy go

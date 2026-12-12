@@ -3,7 +3,7 @@
 import { emit } from './events.js';
 import { genuine, registerActions } from './registry.js';
 import { tRaw } from '../i18n.js';
-import { esc, html, rawHtml } from './escaping.js';
+import { html } from './escaping.js';
 import { api } from './api.js';
 import { ico, G, setHtml } from './dom.js';
 import { amountForField } from './format.js';
@@ -95,29 +95,29 @@ export function renderManAcqBody(type, id, colorId, acqs, totals) {
       i_ = id,
       c_ = colorId,
       ai_ = a.id;
-    const args = `data-arg="${esc(t_)}" data-arg2="${esc(i_)}" data-arg3="${esc(c_)}" data-arg4="${ai_}"`;
+    const args = html`data-arg="${t_}" data-arg2="${i_}" data-arg3="${c_}" data-arg4="${ai_}"`;
     markup = html`${markup}${html`<tr id="acq-row-${ai_}">
       <td>
         <input class="acq-field acq-quantity" id="acq-quantity-${ai_}" inputmode="numeric" type="number" min="1" value="${a.quantity}" aria-label="${tRaw('detail.qty')}"
-          data-blur="manAcqSave" ${rawHtml(args)} data-arg5="qty" data-val="1"
+          data-blur="manAcqSave" ${args} data-arg5="qty" data-val="1"
           data-keydown="blurOnEnter" />
       </td>
-      <td>${dateField(`id="acq-date-field-${ai_}" data-change="manAcqSave" ${args} data-arg5="date" data-val="1"`, dateIso, `acq-date-${ai_}`)}</td>
+      <td>${dateField(html`id="acq-date-field-${ai_}" data-change="manAcqSave" ${args} data-arg5="date" data-val="1"`, dateIso, `acq-date-${ai_}`)}</td>
       <td>
-        <select class="acq-field" aria-label="${tRaw('common.condition')}" data-change="manAcqSave" ${rawHtml(args)} data-arg5="cond" data-val="1">
+        <select class="acq-field" aria-label="${tRaw('common.condition')}" data-change="manAcqSave" ${args} data-arg5="cond" data-val="1">
           <option value="N" ${a.condition !== 'U' ? 'selected' : ''}>${tRaw('common.condition_new')}</option>
           <option value="U" ${a.condition === 'U' ? 'selected' : ''}>${tRaw('common.condition_used')}</option>
         </select>
       </td>
       <td class="number">
         <input class="acq-field acq-price" id="acq-price-${ai_}" type="text" inputmode="decimal" autocomplete="off" value="${amountForField(a.unit_price)}" aria-label="${tRaw('detail.purchase_price')}"
-          data-blur="manAcqSave" ${rawHtml(args)} data-arg5="price" data-val="1"
+          data-blur="manAcqSave" ${args} data-arg5="price" data-val="1"
           data-keydown="blurOnEnter" />
       </td>
       ${
         acquisition.members.length > 1
           ? html`<td>
-        <select class="acq-field" aria-label="${tRaw('household.owner')}" data-change="manAcqSave" ${rawHtml(args)} data-arg5="owner" data-val="1">
+        <select class="acq-field" aria-label="${tRaw('household.owner')}" data-change="manAcqSave" ${args} data-arg5="owner" data-val="1">
           ${acquisition.members.map(m => html`<option value="${m.id}"${m.id === (a.owner_user_id ?? acquisition.owner) ? ' selected' : ''}>${m.username}</option>`)}
         </select>
       </td>`
@@ -125,7 +125,7 @@ export function renderManAcqBody(type, id, colorId, acqs, totals) {
       }
       <td class="acq-action">
         ${savedBrand(ai_)}
-        <button class="acq-delete" data-click="manAcqDelete"${genuine()} ${rawHtml(args)}
+        <button class="acq-delete" data-click="manAcqDelete"${genuine()} ${args}
           title="${tRaw('gallery.delete.title')}" aria-label="${tRaw('gallery.delete.title')}">${ico('delete')}</button>
       </td>
     </tr>`}`;

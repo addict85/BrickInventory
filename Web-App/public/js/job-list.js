@@ -1,7 +1,7 @@
 // The job queue under "Hintergrundarbeiten": counts per kind, the running and waiting jobs with
 // their error, and the actions on them (cancel, run now, empty a kind).
 import { genuine, registerActions } from './registry.js';
-import { html, joinHtml, rawHtml } from './escaping.js';
+import { html, joinHtml } from './escaping.js';
 import { api } from './api.js';
 import { ico, G, setHtml } from './dom.js';
 import { fmtDate } from './format.js';
@@ -129,7 +129,7 @@ function jobCounts(d) {
 }
 
 const digit = (/** @type {number | undefined} */ n, cls = '') =>
-  html`<span class="mon-digit${n ? html`${' '}${rawHtml(cls)}` : ' null'}">${n || 0}</span>`;
+  html`<span class="mon-digit${n ? html`${' '}${cls}` : ' null'}">${n || 0}</span>`;
 
 /** @param {string[]} kinds @param {Record<string, Record<string, number>>} number
  * @param {Record<string, number>} afterError @param {Record<string, string>} next */

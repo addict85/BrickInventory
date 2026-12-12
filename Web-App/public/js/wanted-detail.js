@@ -3,7 +3,7 @@
 import { emit } from './events.js';
 import { registerActions } from './registry.js';
 import { locale, t, tRaw } from '../i18n.js';
-import { esc, html, rawHtml } from './escaping.js';
+import { html, joinHtml } from './escaping.js';
 import { api } from './api.js';
 import { fullUrl, setDialogImage } from './images.js';
 import { ico, G, setHtml } from './dom.js';
@@ -47,7 +47,7 @@ export async function openWantedDetail(arg) {
   setDialogImage(G('mk-m-img'), img, img);
   setHtml(G('mk-m-sparkline-content'), html`<span class="text-mut text-1">${tRaw('common.loading')}</span>`);
   G('mk-m-market-rows').replaceChildren();
-  setHtml(G('mk-m-det'), rawHtml(detailRows(w)));
+  setHtml(G('mk-m-det'), detailRows(w));
   G('mk-m-bricklink').hidden = true;
   // The price comparison link hangs off the wanted item, not the catalog: a set unknown there still has its own address.
   showLink('mk-m-comparison', w.price_comparison_url);
@@ -153,21 +153,21 @@ function detailRows(w) {
         ['detail.pieces', formatNumber(w.num_parts), 'mk-m-pieces'],
         ['detail.minifigs', PENDING, 'mk-m-minifigs'],
       ]
-    : [['nav.catalog', esc(tRaw('wanted.unknown')), null]];
+    : [['nav.catalog', tRaw('wanted.unknown'), null]];
   // One account: nothing to choose, and an empty labelled row looked like missing data.
   /** @type {[string, string | import('./escaping.js').SafeHtml, string | null][]} */
   const owner = householdAccounts().length > 1 ? [['household.for_account', ownerSelect(w), null]] : [];
   /** @type {[string, string | import('./escaping.js').SafeHtml, string | null][]} */
   const z = [
     ...catalog,
-    ['common.condition', esc(conditionText(w.condition)), null],
+    ['common.condition', conditionText(w.condition), null],
     ...owner,
-    ['wanted.since', w.created_at ? `${ico('calendar')} ${esc(fmtDate(w.created_at))}` : DASH, null],
+    ['wanted.since', w.created_at ? html`${ico('calendar')} ${fmtDate(w.created_at)}` : DASH, null],
     // The same block as in the set dialog, not a second one: it's the same entry in price_alerts, under the
     // same key (account, set, condition). Filled in by loadAlert() on open.
     ['detail.alert', alertBlock(w.set_number, 'mk-m'), null],
   ];
-  return z.map(([k, v, id]) => detailRow(t(k), v, id ? { valueId: id } : {})).join('');
+  return joinHtml(z.map(([k, v, id]) => detailRow(t(k), v, id ? { valueId: id } : {})));
 }
 
 /**

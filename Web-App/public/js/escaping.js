@@ -200,8 +200,8 @@ export function joinHtml(parts, separator = '') {
 }
 
 /**
- * Markup without checking — only for strings that were already built pre-escaped. Every call site
- * is reviewed; biome/ui-markup.grit rejects a template or join() inside; new templates use html``.
+ * Markup without checking, for a string literal written into the call (biome/ui-raw-html.grit refuses
+ * anything else): only there can a reviewer see every character. Built markup comes from html``.
  * @param {unknown} text
  */
 export function rawHtml(text) {

@@ -4,7 +4,7 @@ import { emit } from './events.js';
 import { registerTarget } from './targets.js';
 import { registerActions } from './registry.js';
 import { accountCurrency, loggedInAccount, gallerySets, openSet, setOpenSet } from './state.js';
-import { escJs, esc, html } from './escaping.js';
+import { esc, html } from './escaping.js';
 import { api } from './api.js';
 import { fullUrl, setDialogImage, PLACEHOLDER_SET } from './images.js';
 import { G, ico, activeTab, setHtml } from './dom.js';
@@ -80,7 +80,7 @@ function setDetailHtml(sn, acqs) {
   const right = html`<dl>
     ${acqRows}
     ${detailRow(t('detail.year'), orStroke(set.year), PAIR)}
-    ${detailRow(t('detail.theme'), esc(orStroke(set.theme)), PAIR)}
+    ${detailRow(t('detail.theme'), orStroke(set.theme), PAIR)}
     ${qtyRow}
     ${detailRow(t('detail.pieces_catalog'), set.pieces ? set.pieces.toLocaleString(locale()) : '—', PAIR)}
     ${detailRow(t('detail.minifigs_catalog'), orStroke(set.minifigs), { valueId: 'm-minifigs-val', pair: true })}
@@ -95,7 +95,7 @@ function setDetailHtml(sn, acqs) {
     )}
     ${detailRow(
       t('detail.storage'),
-      html`${locationBlock('m-storage', set.storage, `data-change="saveSetLocation" data-arg="${escJs(sn)}"`)}<button type="button" class="close-view" data-click="viewFromDialog" data-arg="locations">${tRaw('detail.locations_manage')}</button>`,
+      html`${locationBlock('m-storage', set.storage, html`data-change="saveSetLocation" data-arg="${sn}"`)}<button type="button" class="close-view" data-click="viewFromDialog" data-arg="locations">${tRaw('detail.locations_manage')}</button>`,
       { valueClass: 'dv-row dv-end dv-wrap', pair: true },
     )}
     ${detailRow(

@@ -5,7 +5,7 @@ import { G, setHtml } from './dom.js';
 import { SCOPE_VIEWS, scopeMode, setScopeMode } from './account-filter.js';
 import { loadLocations, locationBlock } from './detail-fields.js';
 import { tRaw } from '../i18n.js';
-import { html, rawHtml } from './escaping.js';
+import { html, joinHtml } from './escaping.js';
 import { subscribe } from './events.js';
 import { background } from './error-capture.js';
 import { viewState } from './view-state.js';
@@ -23,11 +23,11 @@ export function initScopeSelects(members) {
   // All, own, then every sub-account by name. "Sub-accounts" as a collective item added nothing; the
   // server still understands accounts=subs for older apps.
   const subs = members.filter(m => !m.is_self);
-  const opts = [
+  const opts = joinHtml([
     html`<option value="all">${tRaw('household.scope_all')}</option>`,
     html`<option value="own">${tRaw('household.scope_own')}</option>`,
     ...subs.map(m => html`<option value="${m.id}">${m.username}</option>`),
-  ].join('');
+  ]);
 
   for (const view of SCOPE_VIEWS) {
     const el = G('scope-' + view);
@@ -36,7 +36,7 @@ export function initScopeSelects(members) {
       el.hidden = true;
       continue;
     }
-    setHtml(el, rawHtml(opts));
+    setHtml(el, opts);
     // A stored choice may point to an account that has since been unlinked — then fall back to "all"
     // instead of showing an empty selection.
     const saved = scopeMode(view);
@@ -121,12 +121,12 @@ export async function loadHouseholdMembers() {
  * @param {HouseholdMember[]} members
  */
 function drawAccountSelection(members) {
-  const markup = members
-    .map(
+  const markup = joinHtml(
+    members.map(
       m =>
         html`<option value="${m.id}"${m.is_self ? ' selected' : ''}>${m.username}${m.is_self ? html`${' '}${tRaw('household.me')}` : ''}</option>`,
-    )
-    .join('');
+    ),
+  );
   for (const id of ['add-owner', 'ap-owner', 'af-owner', 'cat-m-owner', 'mk-owner']) {
     const box = G(`${id}-box`),
       sel = G(id);
@@ -136,7 +136,7 @@ function drawAccountSelection(members) {
       continue;
     }
     const before = sel.value;
-    setHtml(sel, rawHtml(markup));
+    setHtml(sel, markup);
     if (before && [...sel.querySelectorAll('option')].some(o => o.value === before)) sel.value = before;
     box.hidden = false;
   }

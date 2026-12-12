@@ -122,6 +122,10 @@
       "includes": ["public/js/**", "!public/js/dom.js", "!public/js/monitor.js", "!public/js/logviewer.js"]
     },
     {
+      "path": "./biome/ui-raw-html.grit",
+      "includes": ["public/js/**"]
+    },
+    {
       "path": "./biome/ui-api-wrapper.grit",
       "includes": [
         "public/js/**",

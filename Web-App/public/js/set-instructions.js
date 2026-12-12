@@ -3,7 +3,7 @@
 import { emit } from './events.js';
 import { registerActions, genuine } from './registry.js';
 import { loggedInAccount, openSet } from './state.js';
-import { esc, html, safeUrl, rawHtml } from './escaping.js';
+import { html, safeUrl } from './escaping.js';
 import { api } from './api.js';
 import { G, ico, setHtml, newTabHint, setTone } from './dom.js';
 import { toast } from './messages.js';
@@ -25,29 +25,27 @@ const emptyText = fetch =>
 /** @param {import('../../frontend-types/contract').Instruction[]} instr @param {string} sn
  * @param {'none' | 'pending' | 'unreachable'} [fetch] */
 export function renderInstructions(instr, sn, fetch) {
-  const items = instr
-    .map(i => {
-      const href = i.local_path || i.url;
-      const isLocal = !!i.local_path;
-      // Uploaded by hand or imported automatically? The server says so (is_manual, see
-      // mergeInstructions in src/instructions/instructions.ts). Previously the rule lived here as a
-      // path comparison — a second version of the same question that the Android app could not rebuild at all.
-      const isUpload = !!i.is_manual;
-      const label = esc(i.description) || t('instr.label');
-      // Local files (PDF/image) open in the in-app viewer; external URLs open in a new tab.
-      const link = isLocal
-        ? html`<a class="cursor-pointer" href="${safeUrl(href)}" data-click="openPdfViewerLink" data-arg="${href}" data-arg2="${i.description || ''}">${rawHtml(label)}</a>`
-        : html`<a href="${safeUrl(href)}" target="_blank" rel="noopener">${rawHtml(label)}${newTabHint()}</a>`;
-      // The kind as text, not only as colour or icon: “manual” can be deleted, the other two cannot.
-      const kind = isUpload ? 'manual' : isLocal ? 'local' : 'external';
-      const badgeIco = isUpload ? 'file' : isLocal ? 'save' : 'globe';
-      return html`<div class="ii" id="instr-${i.id}">
+  const items = instr.map(i => {
+    const href = i.local_path || i.url;
+    const isLocal = !!i.local_path;
+    // Uploaded by hand or imported automatically? The server says so (is_manual, see
+    // mergeInstructions in src/instructions/instructions.ts). Previously the rule lived here as a
+    // path comparison — a second version of the same question that the Android app could not rebuild at all.
+    const isUpload = !!i.is_manual;
+    const label = i.description || t('instr.label');
+    // Local files (PDF/image) open in the in-app viewer; external URLs open in a new tab.
+    const link = isLocal
+      ? html`<a class="cursor-pointer" href="${safeUrl(href)}" data-click="openPdfViewerLink" data-arg="${href}" data-arg2="${i.description || ''}">${label}</a>`
+      : html`<a href="${safeUrl(href)}" target="_blank" rel="noopener">${label}${newTabHint()}</a>`;
+    // The kind as text, not only as colour or icon: “manual” can be deleted, the other two cannot.
+    const kind = isUpload ? 'manual' : isLocal ? 'local' : 'external';
+    const badgeIco = isUpload ? 'file' : isLocal ? 'save' : 'globe';
+    return html`<div class="ii" id="instr-${i.id}">
       ${link}
       <span class="ii-kind ii-kind-${kind}">${ico(badgeIco)}<span>${tRaw(`instr.badge_${kind}`)}</span></span>
       ${isUpload ? html`<button type="button" class="ii-remove" data-click="delInstr"${genuine()} data-arg="${sn}" data-arg2="${i.id}" title="${tRaw('instr.delete_tooltip')}" aria-label="${tRaw('instr.delete_tooltip')}">${ico('delete')}</button>` : ''}
     </div>`;
-    })
-    .join('');
+  });
 
   const uploadForm = html`
     <div class="instr-upload" id="instr-upload-form">
@@ -72,7 +70,7 @@ export function renderInstructions(instr, sn, fetch) {
       <h3 class="area-title no-margin">${tRaw('instr.section_title')} ${instr.length ? html`(${instr.length})` : ''}</h3>
       ${loggedInAccount?.isAdmin || !instr.some(i => !i.is_manual) ? html`<button data-click="redownloadInstr" data-arg="${sn}" class="btn bs btn-sm btn-mini">${tRaw('instr.reload')}</button>` : ''}
     </div>
-    ${items ? rawHtml(items) : html`<div class="text-medium" role="status">${emptyText(fetch)}</div>`}
+    ${items.length ? items : html`<div class="text-medium" role="status">${emptyText(fetch)}</div>`}
     ${uploadForm}`,
   );
 }

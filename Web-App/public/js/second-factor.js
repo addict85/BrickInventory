@@ -4,7 +4,7 @@ import { api } from './api.js';
 import { ico, G, setHtml } from './dom.js';
 import { formError } from './form.js';
 import { toast, showError } from './messages.js';
-import { html, rawHtml } from './escaping.js';
+import { html } from './escaping.js';
 import { fmtDate } from './format.js';
 import { emit } from './events.js';
 import { loggedInAccount } from './state.js';
@@ -54,11 +54,11 @@ function render(markup) {
 const buttonKind = () => (secondFactorState.mandatory ? 'button-wide' : 'btn-sm');
 
 const button = (/** @type {string} */ action, /** @type {string} */ text, kind = 'bs') =>
-  html`<button type="button" class="btn ${kind} ${rawHtml(buttonKind())}" data-click="${action}"${genuine()}>${rawHtml(text)}</button>`;
-const row = (/** @type {string} */ content) =>
-  html`<div class="${secondFactorState.mandatory ? 'sf-buttons-wide' : 'sf-buttons'}">${rawHtml(content)}</div>`;
+  html`<button type="button" class="btn ${kind} ${buttonKind()}" data-click="${action}"${genuine()}>${text}</button>`;
+const row = (/** @type {import('./escaping.js').SafeHtml} */ content) =>
+  html`<div class="${secondFactorState.mandatory ? 'sf-buttons-wide' : 'sf-buttons'}">${content}</div>`;
 const CODE_FIELD = (/** @type {string} */ label, length = 24) =>
-  html`<div class="fg"><label for="sf-code">${rawHtml(label)}</label><input type="text" id="sf-code" inputmode="numeric" autocomplete="one-time-code" maxlength="${length}" data-first-focus /></div>`;
+  html`<div class="fg"><label for="sf-code">${label}</label><input type="text" id="sf-code" inputmode="numeric" autocomplete="one-time-code" maxlength="${length}" data-first-focus /></div>`;
 
 export async function loadSecondFactor() {
   if (!area()) return;
@@ -103,7 +103,7 @@ function showSetup(d) {
       <div class="sf-buttons">${button('copySecondFactorKey', tRaw('sf.key_copy'))}<a class="btn bs ${buttonKind()}" id="sf-otpauth" hidden>${tRaw('sf.in_app_open')}</a></div>
       <div class="lerr" id="sf-error" role="alert" hidden></div>
       ${CODE_FIELD(tRaw('sf.confirm_code'), 6)}
-      ${row(`<button type="button" class="btn bp ${buttonKind()}" id="sf-confirm" data-click="confirmSecondFactor">${t('sf.confirm')}</button>
+      ${row(html`<button type="button" class="btn bp ${buttonKind()}" id="sf-confirm" data-click="confirmSecondFactor">${t('sf.confirm')}</button>
         ${secondFactorState.mandatory ? '' : button('loadSecondFactor', tRaw('common.cancel'))}`)}
     </form>`);
   const qr = G('sf-qr');
@@ -139,7 +139,7 @@ function showCodes(codes) {
   render(html`<div class="sform max-420">
       <p class="fs-2 no-margin"><strong>${tRaw('sf.codes_title')}</strong><br>${tRaw('sf.codes_hint')}</p>
       <pre id="sf-codes" class="recovery-codes">${codes.join('\n')}</pre>
-      ${row(`${button('copyRecoveryCodes', tRaw('sf.copy'))}${button('saveRecoveryCodes', tRaw('sf.codes_file'))}
+      ${row(html`${button('copyRecoveryCodes', tRaw('sf.copy'))}${button('saveRecoveryCodes', tRaw('sf.codes_file'))}
         <button type="button" class="btn bp ${buttonKind()}" id="sf-saved" data-click="${secondFactorState.mandatory ? 'secondFactorRequiredDone' : 'loadSecondFactor'}">${t('sf.codes_done')}</button>`)}
     </div>`);
   G('sf-saved')?.focus();

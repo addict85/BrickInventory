@@ -2,7 +2,7 @@ import { emit } from './events.js';
 import { detailRow } from './components.js';
 import { registerActions } from './registry.js';
 import { colorName, t, tRaw } from '../i18n.js';
-import { escHex, escJs, rawHex, esc, html, joinHtml } from './escaping.js';
+import { escHex, rawHex, html, joinHtml } from './escaping.js';
 import { api } from './api.js';
 import { fullUrl, imgUrl } from './images.js';
 import { ico, G, activeTab, setHtml, insertHtml } from './dom.js';
@@ -94,9 +94,8 @@ function manDetailRows(type, id, colorId, item, acqs, ad) {
       locationBlock(
         'man-storage',
         item?.storage,
-        `data-change="savePartLocation" data-entry-type="${type === 'fig' ? 'fig' : 'part'}" ` +
-          `data-part="${escJs(id)}" data-color="${colorId}" ` +
-          `data-owners="${esc(item?.user_id ?? '')}"`,
+        html`data-change="savePartLocation" data-entry-type="${type === 'fig' ? 'fig' : 'part'}"
+          data-part="${id}" data-color="${colorId}" data-owners="${item?.user_id ?? ''}"`,
       ),
       { valueClass: 'dv-row dv-end dv-wrap' },
     ),

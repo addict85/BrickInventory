@@ -3,7 +3,7 @@
 import { accountCurrency } from './state.js';
 import { fmtDate, fmtN } from './format.js';
 import { LANG, locale, tRaw } from '../i18n.js';
-import { html, rawHtml } from './escaping.js';
+import { html } from './escaping.js';
 import { crosshairParts } from './crosshair.js';
 import {
   axesAmount,
@@ -157,7 +157,7 @@ export function portfolioChartSVG(chart, width = 700, cur = accountCurrency) {
     f,
   );
   const summary = portfolioSummary(when, vals, cur, refText, lo);
-  return html`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" class="chart chart-value" role="img" aria-label="${summary}" data-surface="${iw.toFixed(0)}"${rawHtml(fk.attr)}>
+  return html`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" class="chart chart-value" role="img" aria-label="${summary}" data-surface="${iw.toFixed(0)}"${fk.attr}>
   <defs><linearGradient id="pcg" x1="0" y1="0" x2="0" y2="1">
     <stop offset="0%" stop-color="${color}" stop-opacity=".15"/>
     <stop offset="100%" stop-color="${color}" stop-opacity="0"/>

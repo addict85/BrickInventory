@@ -1,5 +1,5 @@
 import { tRaw } from '../i18n.js';
-import { html, rawHtml } from './escaping.js';
+import { html } from './escaping.js';
 import { ico, G, setHtml } from './dom.js';
 import { fmtDate, browserWritesDateHowApp, todayIso } from './format.js';
 
@@ -44,14 +44,14 @@ export function isoTag(v) {
 /**
  * Date field with the date next to it in the UI language: the field itself shows the browser's form
  * ("06/01/2026"), not the app's. If the browser already writes like the app, the line is dropped.
- * @param {string} attrs
+ * @param {import('./escaping.js').SafeHtml} attrs  from html``
  * @param {string} iso
  * @param {string} textId
  */
 export function dateField(attrs, iso, textId) {
   const text = browserWritesDateHowApp(iso) ? '' : fmtDate(iso, 'lang');
   return html`<span class="acq-date"><input class="acq-field" type="date" max="${todayIso()}" value="${iso}" aria-label="${tRaw('detail.added')}"
-      ${text ? html`aria-describedby="${textId}"` : ''} ${rawHtml(attrs)} />${text ? html`<span class="acq-date-text" id="${textId}">${text}</span>` : ''}</span>`;
+      ${text ? html`aria-describedby="${textId}"` : ''} ${attrs} />${text ? html`<span class="acq-date-text" id="${textId}">${text}</span>` : ''}</span>`;
 }
 
 /** Rows whose last change is saved; the marker survives redrawing. */

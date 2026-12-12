@@ -4,7 +4,7 @@ import { subscribe } from './events.js';
 import { genuine, registerActions } from './registry.js';
 import { listLoadError, condBadges, ownerBadges, rowsButton, skeletonTiles, tileName, tileOpen } from './components.js';
 import { t, tRaw } from '../i18n.js';
-import { html, rawHtml } from './escaping.js';
+import { html } from './escaping.js';
 import { api } from './api.js';
 import { imageTag, placeholderContent, imgUrl, thumbUrl } from './images.js';
 import { emptyState, reportHits, G, TRASH_ICON_SVG, resetButton, ico, setHtml } from './dom.js';
@@ -254,7 +254,7 @@ export function renderFigs(list, target) {
       ([label, figs]) => html`
     <div class="parts-group">
       <div class="group-hd">
-        ${ico('set')}<span class="group-title">${rawHtml(label)}</span>
+        ${ico('set')}<span class="group-title">${label}</span>
         <span class="group-sub">${tRaw('parts.group_types', { n: figs.length })}</span>
       </div>
       <div class="parts-grid">

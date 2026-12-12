@@ -1,6 +1,6 @@
 // Both sides of the monitoring together: the list of services and the log window.
 import { registerActions } from './registry.js';
-import { asHtml, escHtmlAttr, esc, html, rawHtml } from './escaping.js';
+import { asHtml, html } from './escaping.js';
 import { api, apiData } from './api.js';
 import { ico, G, setHtml, ifVisible } from './dom.js';
 import { fmtDate } from './format.js';
@@ -28,11 +28,7 @@ const WINDOW_TEXTS = ['common.loading', 'common.network_error', 'log.none_found'
 
 /** @param {'info' | 'warn' | 'error'} level @param {string} char @param {boolean} on */
 function levelsButton(level, char, on) {
-  return (
-    `<button type="button" class="lvbtn ${level}-btn${on ? ' active' : ''}" id="btn-${level}" data-click="toggleLevel"` +
-    ` data-arg="${level}" aria-pressed="${on}"><span aria-hidden="true">${char}</span> ` +
-    `${esc(tRaw(`log.level.${level}`))}</button>`
-  );
+  return html`<button type="button" class="lvbtn ${level}-btn${on ? ' active' : ''}" id="btn-${level}" data-click="toggleLevel" data-arg="${level}" aria-pressed="${String(on)}"><span aria-hidden="true">${char}</span> ${tRaw(`log.level.${level}`)}</button>`;
 }
 
 function openLogViewer() {
@@ -44,81 +40,23 @@ function openLogViewer() {
   const base = window.location.origin;
 
   // The time spans as data: the label stands there once, in the user's language.
-  const spans = [15, 30, 60, 360, 1440, 2880]
-    .map(min => {
-      const text =
-        min < 60 ? t('log.minutes_n', { n: min }) : min === 60 ? t('log.hour_1') : t('log.hours_n', { n: min / 60 });
-      return '<option value="' + min + '">' + text + '</option>';
-    })
-    .join('');
+  const spans = [15, 30, 60, 360, 1440, 2880].map(min => {
+    const text =
+      min < 60 ? t('log.minutes_n', { n: min }) : min === 60 ? t('log.hour_1') : t('log.hours_n', { n: min / 60 });
+    return html`<option value="${min}">${text}</option>`;
+  });
 
   // The window follows the app's theme and light/dark; werkbank is dark without a variant.
   const root = document.documentElement;
   const design = root.getAttribute('data-theme') || '';
   const dark = root.hasAttribute('data-dark') || design === 'werkbank';
-  const markup =
-    '<!DOCTYPE html><html lang="' +
-    escHtmlAttr(LANG) +
-    '"' +
-    (design ? ' data-theme="' + escHtmlAttr(design) + '"' : '') +
-    (dark ? ' data-dark=""' : '') +
-    '><head>' +
-    '<meta charset="UTF-8"><title>' +
-    esc(tRaw('log.title')) +
-    '</title>' +
-    '<link rel="stylesheet" href="/tokens.css?v=' +
-    (window.__APP_VERSION || Date.now()) +
-    '">' +
-    '<link rel="stylesheet" href="/logviewer.css?v=' +
-    (window.__APP_VERSION || Date.now()) +
-    '">' +
-    '</head><body' +
-    ' data-base="' +
-    escHtmlAttr(base) +
-    '"' +
-    ' data-i18n="' +
-    escHtmlAttr(JSON.stringify(Object.fromEntries(WINDOW_TEXTS.map(k => [k, tRaw(k)])))) +
-    '">' +
-    '<header>' +
-    '<h1>' +
-    esc(tRaw('log.title')) +
-    '</h1>' +
-    '<div class="toolbar">' +
-    '<label class="vh" for="period">' +
-    esc(tRaw('log.period')) +
-    '</label>' +
-    '<select id="period" data-change="loadLogs">' +
-    spans +
-    '</select>' +
-    '<span class="sep">|</span>' +
-    levelsButton('info', '\u2139', false) +
-    levelsButton('warn', '\u26A0', true) +
-    levelsButton('error', '\u2716', true) +
-    '<span class="sep">|</span>' +
-    '<input id="search" type="search" aria-label="' +
-    escHtmlAttr(tRaw('log.search')) +
-    '" placeholder="' +
-    escHtmlAttr(tRaw('log.search')) +
-    '" data-input="renderLogs">' +
-    '<span class="sep">|</span>' +
-    '<button type="button" data-click="loadLogs">' +
-    esc(tRaw('log.reload')) +
-    '</button>' +
-    '<button type="button" data-click="toggleAuto" id="btn-auto" aria-pressed="false">' +
-    esc(tRaw('log.auto')) +
-    '</button>' +
-    '<span id="status" role="status">\u2013</span>' +
-    '</div>' +
-    '</header>' +
-    '<main id="log-wrap" tabindex="0" aria-label="' +
-    escHtmlAttr(tRaw('log.title')) +
-    '"></main>' +
-    '<script src="/js/logviewer.js?v=' +
-    (window.__APP_VERSION || Date.now()) +
-    '"></script>' +
-    '</body></html>';
+  const version = window.__APP_VERSION || Date.now();
+  const texts = JSON.stringify(Object.fromEntries(WINDOW_TEXTS.map(k => [k, tRaw(k)])));
+  const head = html`<head><meta charset="UTF-8"><title>${tRaw('log.title')}</title><link rel="stylesheet" href="/tokens.css?v=${version}"><link rel="stylesheet" href="/logviewer.css?v=${version}"></head>`;
+  const toolbar = html`<div class="toolbar"><label class="vh" for="period">${tRaw('log.period')}</label><select id="period" data-change="loadLogs">${spans}</select><span class="sep">|</span>${levelsButton('info', '\u2139', false)}${levelsButton('warn', '\u26A0', true)}${levelsButton('error', '\u2716', true)}<span class="sep">|</span><input id="search" type="search" aria-label="${tRaw('log.search')}" placeholder="${tRaw('log.search')}" data-input="renderLogs"><span class="sep">|</span><button type="button" data-click="loadLogs">${tRaw('log.reload')}</button><button type="button" data-click="toggleAuto" id="btn-auto" aria-pressed="false">${tRaw('log.auto')}</button><span id="status" role="status">\u2013</span></div>`;
+  const markup = html`<!DOCTYPE html><html lang="${LANG}"${design ? html` data-theme="${design}"` : ''}${dark ? html` data-dark=""` : ''}>${head}<body data-base="${base}" data-i18n="${texts}"><header><h1>${tRaw('log.title')}</h1>${toolbar}</header><main id="log-wrap" tabindex="0" aria-label="${tRaw('log.title')}"></main><script src="/js/logviewer.js?v=${version}"></script></body></html>`;
 
-  win.document.write(asHtml(rawHtml(markup)));
+  win.document.write(asHtml(markup));
   win.document.close();
 }
 
@@ -264,11 +202,12 @@ function showDbStats(dbStats) {
   set('mon-db-bl', `${number(dbStats.bl_mapping.mapped)} / ${number(dbStats.bl_mapping.total)}`);
 }
 
-/** An open Brickset panel stays open across the refresh. @param {HTMLElement} el @param {string} panelHTML */
-function restorePanel(el, panelHTML) {
+/** An open Brickset panel stays open across the refresh: its nodes move over, they are not parsed again.
+ * @param {HTMLElement} el @param {ChildNode[]} kept */
+function restorePanel(el, kept) {
   const newValue = G('brickset-queue-panel');
   if (!newValue) return;
-  setHtml(newValue, rawHtml(panelHTML));
+  newValue.replaceChildren(...kept);
   newValue.hidden = false;
   const button = el.querySelector('[data-click="toggleBricksetQueue"] span');
   if (button) button.textContent = tRaw('monitor.collapse');
@@ -294,7 +233,7 @@ export async function loadMonitor() {
     if (!d?.success) return false;
     const { jobs, schedules } = d;
     const panel = G('brickset-queue-panel');
-    const panelHTML = panel && !panel.hidden ? panel.innerHTML : null;
+    const kept = panel && !panel.hidden ? [...panel.childNodes] : null;
     showDbStats(d.db);
 
     setHtml(
@@ -310,7 +249,7 @@ export async function loadMonitor() {
       ${jobs.bricksetRetry ? html`<div id="brickset-queue-panel" class="mon-panel" hidden></div>` : ''}`,
     );
 
-    if (panelHTML !== null) restorePanel(el, panelHTML);
+    if (kept !== null) restorePanel(el, kept);
 
     await showJobs();
     return Object.values(jobs).some(j => j.status === 'running');

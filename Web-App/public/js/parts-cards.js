@@ -2,7 +2,7 @@
 // counters above the list.
 import { partsBreakdown, rowsButton, tileName, tileOpen } from './components.js';
 import { colorName, locale, t, tRaw } from '../i18n.js';
-import { escHex, html, rawHtml } from './escaping.js';
+import { escHex, html } from './escaping.js';
 import { api } from './api.js';
 import { imageTag, fullUrl, imgUrl, observeLazyImages, placeholderContent, thumbUrl } from './images.js';
 import { G, setHtml } from './dom.js';
@@ -12,13 +12,13 @@ import { catLabel } from './parts-filter.js';
 /** @typedef {import('../../frontend-types/contract').GET_api_v2_parts['parts'][number]} PartRow */
 
 /** Placeholder of a metric while it loads — "—" would mean "no value". */
-const VALUE_SKELETON = '<span class="skeleton-row skeleton-value" aria-hidden="true"></span>';
+const VALUE_SKELETON = html`<span class="skeleton-row skeleton-value" aria-hidden="true"></span>`;
 
 export async function loadPartsStats() {
   const fields = ['ps-total', 'ps-unique', 'ps-colors'];
   const box = G('parts-stats-bar');
   if (!G('ps-total').dataset.loaded) {
-    for (const id of fields) setHtml(G(id), rawHtml(VALUE_SKELETON));
+    for (const id of fields) setHtml(G(id), VALUE_SKELETON);
     box?.setAttribute('aria-busy', 'true');
   }
   const d = await api('GET', `/v2/parts/stats${scopeQuery('parts')}`);

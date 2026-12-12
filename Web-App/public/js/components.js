@@ -6,14 +6,13 @@ import { fmtBig, fmtPct, isGift, todayIso } from './format.js';
 import { toast, showError } from './messages.js';
 import { tRaw } from '../i18n.js';
 import { registerActions, resolveAction } from './registry.js';
-import { esc, html, joinHtml, rawHtml } from './escaping.js';
+import { esc, html, joinHtml } from './escaping.js';
 import { loggedInAccount, accountCurrency } from './state.js';
 import { viewState } from './view-state.js';
 
 /**
- * A row "label — value" in a detail view. Neither side is escaped: labels are translations t(…),
- * which are already safe and would lose their special characters, and values are often markup
- * (fields, color dots, buttons). A caller that inserts user text escapes it with esc().
+ * A row "label — value" in a detail view. Both sides follow html``: text is escaped, markup from html``
+ * or t() (fields, color dots, buttons) passes through.
  * @param {string | import('./escaping.js').SafeHtml} label
  * @param {import('./escaping.js').Markup | string} value
  * @param {object} [o]
@@ -24,13 +23,11 @@ import { viewState } from './view-state.js';
  */
 export function detailRow(label, value, o = {}) {
   const zClass = o.class ? ` ${o.class}` : '';
-  const wClass = o.valueClass ? ` ${o.valueClass}` : '';
-  const wId = o.valueId ? ` id="${o.valueId}"` : '';
-  const [l, i, c] = [rawHtml(label), rawHtml(wId), rawHtml(wClass)];
-  const v = typeof value === 'string' ? rawHtml(value) : value;
+  const c = o.valueClass ? ` ${o.valueClass}` : '';
+  const i = o.valueId ? html` id="${o.valueId}"` : '';
   const pair = o.pair
-    ? html`<dt class="dl">${l}</dt><dd class="dv${c}"${i}>${v}</dd>`
-    : html`<span class="dl">${l}</span><span class="dv${c}"${i}>${v}</span>`;
+    ? html`<dt class="dl">${label}</dt><dd class="dv${c}"${i}>${value}</dd>`
+    : html`<span class="dl">${label}</span><span class="dv${c}"${i}>${value}</span>`;
   return html`<div class="dr${zClass}">${pair}</div>`;
 }
 
@@ -44,9 +41,9 @@ export function loadDisplay(text, o = {}) {
   // Without text only the spinner — that is how the parts summary does it, where it already says next to it what is
   // being waited for.
   const content = o.small
-    ? '<div class="skeleton-surface"></div>'
-    : '<div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row short"></div>';
-  return html`${html`<div class="load-skeleton${o.small ? ' small' : ''}${o.class ? ` ${o.class}` : ''}" role="status" aria-busy="true">`}${html`<span class="vh">${text ? rawHtml(text) : tRaw('common.loading')}</span>${rawHtml(content)}</div>`}`;
+    ? html`<div class="skeleton-surface"></div>`
+    : html`<div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row short"></div>`;
+  return html`${html`<div class="load-skeleton${o.small ? ' small' : ''}${o.class ? ` ${o.class}` : ''}" role="status" aria-busy="true">`}${html`<span class="vh">${text || tRaw('common.loading')}</span>${content}</div>`}`;
 }
 
 /**
@@ -59,7 +56,7 @@ export function loadDisplay(text, o = {}) {
 export function skeletonTiles(count, text, kind = 'set') {
   const grid = kind === 'part' ? 'parts-grid' : 'sgrid';
   const tile = html`<div class="${kind === 'part' ? 'part-card' : 'sc'} skeleton" aria-hidden="true"><div class="skeleton-image"></div><div class="skeleton-row"></div><div class="skeleton-row short"></div></div>`;
-  return html`<div class="${grid} skeleton-grid" role="status" aria-busy="true"><span class="vh">${rawHtml(text)}</span>${Array.from({ length: count }, () => tile)}</div>`;
+  return html`<div class="${grid} skeleton-grid" role="status" aria-busy="true"><span class="vh">${text}</span>${Array.from({ length: count }, () => tile)}</div>`;
 }
 
 /**
@@ -68,9 +65,8 @@ export function skeletonTiles(count, text, kind = 'set') {
  * @param {string} text already translated
  */
 export function skeletonRows(count, text) {
-  const row =
-    '<div class="skeleton-list-row" aria-hidden="true"><div class="skeleton-image"></div><div><div class="skeleton-row"></div><div class="skeleton-row short"></div></div></div>';
-  return html`<div class="skeleton-list" role="status" aria-busy="true"><span class="vh">${rawHtml(text)}</span>${rawHtml(row.repeat(count))}</div>`;
+  const row = html`<div class="skeleton-list-row" aria-hidden="true"><div class="skeleton-image"></div><div><div class="skeleton-row"></div><div class="skeleton-row short"></div></div></div>`;
+  return html`<div class="skeleton-list" role="status" aria-busy="true"><span class="vh">${text}</span>${Array.from({ length: count }, () => row)}</div>`;
 }
 
 /**
@@ -98,11 +94,11 @@ export function textOrStroke(value) {
  * @param {{ reason?: string, again: string, arg?: string, title?: string, details?: string }} o  again: name of the load function (data-click)
  */
 export function errorState(o) {
-  const arg = o.arg ? ` data-arg="${esc(o.arg)}"` : '';
+  const arg = o.arg ? html` data-arg="${o.arg}"` : '';
   const details = o.details
     ? html`<details class="error-details"><summary>${tRaw('list.details')}</summary><code>${o.details}</code></details>`
     : '';
-  return html`${html`<div class="empty empty-state error-state" role="alert"><div class="empty-ico">${ico('warning')}</div>`}${html`<h2>${o.title || tRaw('list.error_title')}</h2><p>${o.reason || tRaw('common.unknown_error')}</p>${details}`}${html`<button type="button" class="btn bp" data-reading data-click="${o.again}"${rawHtml(arg)}>${ico('refresh')}<span>${tRaw('list.again')}</span></button></div>`}`;
+  return html`${html`<div class="empty empty-state error-state" role="alert"><div class="empty-ico">${ico('warning')}</div>`}${html`<h2>${o.title || tRaw('list.error_title')}</h2><p>${o.reason || tRaw('common.unknown_error')}</p>${details}`}${html`<button type="button" class="btn bp" data-reading data-click="${o.again}"${arg}>${ico('refresh')}<span>${tRaw('list.again')}</span></button></div>`}`;
 }
 
 /**
@@ -211,10 +207,10 @@ export function tileName(parts = 1) {
 }
 
 /** "≈" before a purchase price that is an inserted market price; otherwise it would read as paid.
- * @param {string | import('./escaping.js').SafeHtml} markup already escaped markup */
-export function estimatedPurchase(markup) {
+ * @param {string | import('./escaping.js').SafeHtml} content text (escaped here) or markup from html`` */
+export function estimatedPurchase(content) {
   const hint = tRaw('acq.estimated');
-  return html`<span class="purchase-estimated" title="${hint}"><span role="img" aria-label="${hint}">≈</span> ${rawHtml(String(markup))}</span>`;
+  return html`<span class="purchase-estimated" title="${hint}"><span role="img" aria-label="${hint}">≈</span> ${content}</span>`;
 }
 
 /**

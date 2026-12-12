@@ -6,7 +6,7 @@ import { emit, subscribe } from './events.js';
 import { genuine, registerActions } from './registry.js';
 import { condBadges, ownerBadges, rowsButton } from './components.js';
 import { colorName, t, tRaw } from '../i18n.js';
-import { escHex, esc, html, rawHtml, joinHtml } from './escaping.js';
+import { escHex, html, joinHtml } from './escaping.js';
 import { api } from './api.js';
 import { imageTag, placeholderContent, imgUrl, thumbUrl } from './images.js';
 import { G, TRASH_ICON_SVG, activeTab, phoneWidth } from './dom.js';
@@ -269,9 +269,9 @@ function manualDeleteButton(p, isPart, number) {
   const deleteClick = isPart ? 'deleteManualPartStop' : 'deleteManualFigStop';
   const deleteTitle = tRaw(isPart ? 'parts.delete.title' : 'figs.delete');
   const deleteArgs = isPart
-    ? `data-arg="${esc(number)}" data-arg2="${p.color_id || 0}" data-arg3="${p.user_id || ''}"`
-    : `data-arg="${esc(number)}" data-arg2="${p.user_id || ''}"`;
-  return html`<button class="delbtn" data-click="${deleteClick}"${genuine()} ${rawHtml(deleteArgs)} title="${deleteTitle}" aria-label="${deleteTitle}">${TRASH_ICON_SVG}</button>`;
+    ? html`data-arg="${number}" data-arg2="${p.color_id || 0}" data-arg3="${p.user_id || ''}"`
+    : html`data-arg="${number}" data-arg2="${p.user_id || ''}"`;
+  return html`<button class="delbtn" data-click="${deleteClick}"${genuine()} ${deleteArgs} title="${deleteTitle}" aria-label="${deleteTitle}">${TRASH_ICON_SVG}</button>`;
 }
 
 /** @param {ManualPart | ManualMinifig} p @param {boolean} isPart @param {'part'|'fig'} kind */
@@ -317,7 +317,7 @@ export function manualTable(items, kind) {
     '',
   ];
   const row = (/** @type {ManualPart | ManualMinifig} */ p) => manualRow(p, isPart, kind);
-  return html`<div class="tw"><table class="dt fs-2" aria-label="${tRaw(isPart ? 'parts.manual_section' : 'finance.figs_section')}"><thead><tr>${header.map(h => html`<th>${rawHtml(h)}</th>`)}</tr></thead><tbody>${joinHtml(items.map(row))}</tbody></table></div>`;
+  return html`<div class="tw"><table class="dt fs-2" aria-label="${tRaw(isPart ? 'parts.manual_section' : 'finance.figs_section')}"><thead><tr>${header.map(h => html`<th>${h}</th>`)}</tr></thead><tbody>${joinHtml(items.map(row))}</tbody></table></div>`;
 }
 
 /**

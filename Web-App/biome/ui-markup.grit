@@ -1,6 +1,6 @@
 // Markup reaches the page only through setHtml()/insertHtml() in dom.js, which take escaped html``;
-// a raw innerHTML elsewhere is an injection point nobody reviews. rawHtml() marks a finished
-// fragment as safe; a template with ${…} or a join() inside it would insert values unescaped.
+// a raw innerHTML elsewhere is an injection point nobody reviews. rawHtml() has its own rule
+// (ui-raw-html.grit), because it must also hold in dom.js and monitor.js.
 language js
 
 or {
@@ -21,9 +21,5 @@ or {
   `window.$p` as $hit where {
     $p <: r"_[a-zA-Z]\w*",
     register_diagnostic(span=$hit, message="Shared UI state lives in state.js, not on window.", severity="error")
-  },
-  `rawHtml($arg)` as $hit where {
-    or { $arg <: r"(?s)^`.*\$\{.*", $arg <: contains `$_.join($...)` },
-    register_diagnostic(span=$hit, message="rawHtml() takes no template with values and no join(): use html`` and joinHtml().", severity="error")
   }
 }

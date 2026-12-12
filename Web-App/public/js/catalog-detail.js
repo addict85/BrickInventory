@@ -10,7 +10,6 @@ import { G, setHtml } from './dom.js';
 import { amountFromField, quantityFromField } from './form.js';
 import { toast, showError } from './messages.js';
 import { setLastImportAt } from './state.js';
-import { esc } from './escaping.js';
 import { hideProgress, showProgress } from './progress.js';
 import { handleSseEvent } from './progress-steps.js';
 import { streamDone, streamRequest } from './import-stream.js';
@@ -49,7 +48,7 @@ async function openCatModal(setNumber) {
   if (s.owned) rows.push([tRaw('catalog.owned'), '×' + s.owned_quantity]);
   setHtml(
     G('cat-m-det'),
-    rows.map(([k, v]) => detailRow(k, esc(String(v)))),
+    rows.map(([k, v]) => detailRow(k, String(v))),
   );
   // The purchase link comes ready-made from the server (bricklinkLink.ts): built from the Rebrickable number, it was
   // wrong for gear, books and collectible figures. If the item is not unambiguous, it points to the search — never

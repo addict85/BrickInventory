@@ -6,7 +6,7 @@ import { fmtDate } from './format.js';
 import { fieldError, passwordRuleText } from './form.js';
 import { toast, showError } from './messages.js';
 import { loggedInAccount } from './state.js';
-import { html, rawHtml } from './escaping.js';
+import { html, joinHtml } from './escaping.js';
 import { confirmDelete } from './confirm-prompt.js';
 import { subscribe } from './events.js';
 // Settings, Administration section: create, lock, unlock accounts, manage rights. Only
@@ -114,7 +114,7 @@ async function loadLog() {
 function userActions(u) {
   if (loggedInAccount && u.id === loggedInAccount.id)
     return html`<span class="text-small">${tRaw('users.self')}</span>`;
-  const rare = [
+  const rare = joinHtml([
     userButton(
       u,
       'bs',
@@ -152,12 +152,12 @@ function userActions(u) {
           u.username,
         ),
     userButton(u, 'bd', 'delUser', 'delete', 'common.delete', 'users.action.delete_title', u.username),
-  ].join('');
+  ]);
   return html`<div class="user-actions">
     ${u.awaiting_confirmation ? userButton(u, 'bp', 'unlockAccount', 'ok', 'users.action.unlock', 'users.action.unlock_title', u.username) : ''}
     ${userButton(u, 'bs', 'openRpw', 'key', 'users.action.password', 'users.pw_reset_title', u.username)}
     <details class="more-menu v-more"><summary class="btn bs btn-sm" aria-label="${tRaw('users.more', { name: u.username })}">${ico('menu')}<span>${tRaw('users.more_short')}</span></summary>
-      <div class="more-list">${rawHtml(rare)}</div></details>
+      <div class="more-list">${rare}</div></details>
   </div>`;
 }
 

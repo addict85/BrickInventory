@@ -1,0 +1,9 @@
+// rawHtml() marks a string as finished markup without escaping it. Only a literal written into the
+// call can be reviewed there: a variable, a call or a template with ${…} carries values in unescaped,
+// however it was built. Everything else is html``, and lists go through joinHtml().
+language js
+
+`rawHtml($arg)` as $hit where {
+  not $arg <: or { r"(?s)^'[^'\\]*'$", r"(?s)^\"[^\"\\]*\"$", r"(?s)^`[^`$\\]*`$" },
+  register_diagnostic(span=$hit, message="rawHtml() takes only a string literal: build markup with html`` and joinHtml().", severity="error")
+}

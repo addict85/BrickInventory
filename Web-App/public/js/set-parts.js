@@ -1,6 +1,6 @@
 import { detailRow, loadDisplay, rowsButton } from './components.js';
 import { categoryName, colorName, locale, t, tRaw } from '../i18n.js';
-import { escHex, escJs, esc, html, joinHtml } from './escaping.js';
+import { escHex, html, joinHtml } from './escaping.js';
 import { api } from './api.js';
 import { imageTag, placeholderContent, fullUrl, imgUrl, thumbUrl, setDialogImage } from './images.js';
 import { ico, G, setHtml } from './dom.js';
@@ -55,9 +55,9 @@ function itemRows(type, id, color, item) {
     const dot = item.color_hex
       ? html`<span class="color-dot dot-gap" data-color-hex="${escHex(item.color_hex, 'var(--s300)')}"></span>`
       : '';
-    rows.push(detailRow(t('parts.color_label'), `${dot}${esc(colorName(item.color_name))}`));
+    rows.push(detailRow(t('parts.color_label'), html`${dot}${colorName(item.color_name)}`));
   }
-  if (item?.category_name) rows.push(detailRow(t('setitem.category'), esc(categoryName(String(item.category_name)))));
+  if (item?.category_name) rows.push(detailRow(t('setitem.category'), categoryName(String(item.category_name))));
   if (item?.is_spare) rows.push(detailRow(t('parts.spare_tag'), ico('ok')));
 
   // Storage location for parts only: a minifig sits in its set, whose location is in the set detail. The
@@ -72,8 +72,8 @@ function itemRows(type, id, color, item) {
         locationBlock(
           'setitem-storage',
           item?.storage,
-          `data-change="savePartLocation" data-entry-type="part" data-part="${escJs(id)}" data-color="${color}" ` +
-            `data-owners="${esc((item?.owner_ids || []).join(','))}"`,
+          html`data-change="savePartLocation" data-entry-type="part" data-part="${id}" data-color="${color}"
+            data-owners="${(item?.owner_ids || []).join(',')}"`,
         ),
         { valueClass: 'dv-row dv-end dv-wrap' },
       ),

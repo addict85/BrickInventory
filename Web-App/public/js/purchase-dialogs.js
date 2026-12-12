@@ -1,7 +1,7 @@
 import { emit } from './events.js';
 import { genuine, registerActions } from './registry.js';
 import { tRaw } from '../i18n.js';
-import { esc, html } from './escaping.js';
+import { html } from './escaping.js';
 import { api } from './api.js';
 import { ico, G, setHtml } from './dom.js';
 import { amountForField } from './format.js';
@@ -113,7 +113,7 @@ export function renderAcqModalBody(sn, acqs, totals) {
           data-blur="acqSave" data-arg="${sn}" data-arg2="${a.id}" data-arg3="qty" data-val="1"
           data-keydown="blurOnEnter" />
       </td>
-      <td>${dateField(`id="acq-date-field-${a.id}" data-change="acqSave" data-arg="${esc(sn)}" data-arg2="${a.id}" data-arg3="date" data-val="1"`, dateIso, `acq-date-${a.id}`)}</td>
+      <td>${dateField(html`id="acq-date-field-${a.id}" data-change="acqSave" data-arg="${sn}" data-arg2="${a.id}" data-arg3="date" data-val="1"`, dateIso, `acq-date-${a.id}`)}</td>
       <td>
         <select class="acq-field" aria-label="${tRaw('common.condition')}" data-change="acqSave" data-arg="${sn}" data-arg2="${a.id}" data-arg3="cond" data-val="1">
           <option value="N" ${a.condition !== 'U' ? 'selected' : ''}>${tRaw('common.condition_new')}</option>

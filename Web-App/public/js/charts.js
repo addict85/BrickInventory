@@ -5,7 +5,7 @@ import { G, setHtml } from './dom.js';
 import { fmtDate, fmtN } from './format.js';
 import { detailRow, pnlBadge } from './components.js';
 import { t, tRaw } from '../i18n.js';
-import { html, rawHtml, joinHtml } from './escaping.js';
+import { html, joinHtml } from './escaping.js';
 import { crosshairParts } from './crosshair.js';
 import { timeSplit } from './time-axis.js';
 import {
@@ -277,7 +277,7 @@ export function priceChartSVG(data, uid = `p${++chartsState.nextId}`, width = 70
   ]
     .filter(Boolean)
     .join('. ');
-  return html`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" class="chart chart-price" role="img" aria-label="${summary}" data-surface="${iw.toFixed(0)}"${rawHtml(fk.attr)}>
+  return html`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" class="chart chart-price" role="img" aria-label="${summary}" data-surface="${iw.toFixed(0)}"${fk.attr}>
     ${yAxis(division, min, yOf, PAD.l, W - PAD.r, PAD.t, bottom, accountCurrency, f, situation.inside)}
     ${parts}
     ${purchaseLines}

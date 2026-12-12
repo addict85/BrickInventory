@@ -2,7 +2,7 @@
 // number, color, value) the user enters before writing. Holds the state of the open file.
 import { registerActions } from './registry.js';
 import { t, tRaw, colorName } from '../i18n.js';
-import { escHex, rawHex, esc, html, rawHtml, joinHtml } from './escaping.js';
+import { escHex, rawHex, html, joinHtml } from './escaping.js';
 import { imageTag, placeholderContent, fullUrl, imgUrl } from './images.js';
 import { G, setHtml } from './dom.js';
 import { loadBrickColors } from './brick-colors.js';
@@ -17,17 +17,12 @@ function outcomeTexts(p) {
   // The outcome in words, not just a color. In the preview "will be created", after import "created":
   // otherwise every row would still read in future tense after writing.
   const future = !!xmlState.report?.preview;
-  const outcome = esc(
-    tRaw(p.outcome === 'created' && !future ? 'wanted.out_created_done' : `wanted.out_${p.outcome}`) || p.outcome,
-  );
+  const outcome =
+    tRaw(p.outcome === 'created' && !future ? 'wanted.out_created_done' : `wanted.out_${p.outcome}`) || p.outcome;
   // The reason in the viewer's language. `reason` from the server is a German sentence — right for the log,
   // wrong in an English table (seen exactly that way on the running server). If the code is missing (for
   // outcome 'error' the exception message is there instead), the sentence stays as is.
-  const reason = p.reason_code
-    ? t(`wanted.reason_${p.reason_code}`, { blColor: p.bl_color })
-    : p.reason
-      ? esc(p.reason)
-      : '';
+  const reason = p.reason_code ? t(`wanted.reason_${p.reason_code}`, { blColor: p.bl_color }) : p.reason || '';
   return { outcome, reason };
 }
 
@@ -55,22 +50,22 @@ function correctionCells(p, i) {
   const field = (
     /** @type {string} */ name,
     /** @type {unknown} */ value,
-    extra = '',
+    /** @type {import('./escaping.js').SafeHtml | ''} */ extra = '',
     width = 72,
     key = 'wanted.field_quantity',
   ) =>
     html`<input class="xml-field xml-field-number" data-change="wantedCorrectionValue" data-field="${name}" data-i="${i}" aria-label="${tRaw(key, { id })}"
-       value="${value}" ${rawHtml(extra)}
+       value="${value}" ${extra}
        data-width-px="${width}"
        />`;
-  const quantityCell = field('quantity', correction.quantity ?? p.quantity, 'type="number" min="1" step="1"');
+  const quantityCell = field('quantity', correction.quantity ?? p.quantity, html`type="number" min="1" step="1"`);
   // The price per unit. Empty means "none" — then import fetches the market price, like MAXPRICE=-1 in
   // the file.
   const priceValue = correction.purchase_price !== undefined ? (correction.purchase_price ?? '') : (p.max_price ?? '');
   const priceCell = field(
     'purchase-price',
     priceValue,
-    `type="number" min="0" step="0.0001" placeholder="${esc(tRaw('wanted.price_ph'))}"`,
+    html`type="number" min="0" step="0.0001" placeholder="${tRaw('wanted.price_ph')}"`,
     96,
     'wanted.field_price',
   );
@@ -112,7 +107,7 @@ function row(p, i) {
     <td class="align-right">${quantityCell}</td>
     <td class="fs-1 nowrap">${conditionSelect}${conditionNow === '' && conditionCell ? html`<div class="space-top-2">${conditionCell}</div>` : ''}</td>
     <td class="align-right">${priceCell}</td>
-    <td class="fs-1">${rawHtml(outcome)}${reason ? html`<div class="text-small">${rawHtml(reason)}</div>` : ''}</td>
+    <td class="fs-1">${outcome}${reason ? html`<div class="text-small">${reason}</div>` : ''}</td>
     <td><input type="text" value="${correction.rb_id ?? ''}" placeholder="${tRaw('wanted.rb_id_ph')}" aria-label="${tRaw('wanted.field_rb', { id })}" class="xml-field xml-field-id"
       data-change="wantedCorrectionNumber" data-i="${i}" /></td>
     <td><select class="xml-field xml-field-select" data-change="wantedCorrectionColor" data-i="${i}" aria-label="${tRaw('wanted.field_color', { id })}"
@@ -157,15 +152,13 @@ export function drawTable(d) {
 async function fillColorChoices() {
   const colors = await loadBrickColors();
   if (!colors?.length) return;
-  const opts = colors
-    .map(c => html`<option value="${c.id}" data-hex="${rawHex(c.hex)}">${colorName(c.name)}</option>`)
-    .join('');
+  const opts = colors.map(c => html`<option value="${c.id}" data-hex="${rawHex(c.hex)}">${colorName(c.name)}</option>`);
   for (const sel of /** @type {NodeListOf<HTMLSelectElement>} */ (
     G('wanted-xml-table').querySelectorAll('select[data-change="wantedCorrectionColor"]')
   )) {
     const i = Number(sel.dataset.i);
     const chosen = xmlState.corrections.get(i)?.rb_color;
-    setHtml(sel, html`<option value="">${tRaw('wanted.keep')}</option>${rawHtml(opts)}`);
+    setHtml(sel, html`<option value="">${tRaw('wanted.keep')}</option>${opts}`);
     if (chosen !== undefined && chosen !== null) sel.value = String(chosen);
   }
 }

@@ -4,7 +4,7 @@ import { api } from './api.js';
 import { G, setHtml } from './dom.js';
 import { toast, showError } from './messages.js';
 import { fieldError, responseError } from './form.js';
-import { esc, html, rawHtml, joinHtml } from './escaping.js';
+import { html, joinHtml } from './escaping.js';
 import { confirmDelete, withStepUp } from './confirm-prompt.js';
 import { registerView } from './view-hooks.js';
 import { subscribe } from './events.js';
@@ -36,12 +36,12 @@ function renderHousehold(d) {
   // A grid with rows as display:contents: names and buttons share two columns; the icon marks accounts.
   const list = (
     /** @type {{ id: number, username?: string | null, via?: string | null }[]} */ entries,
-    /** @type {(a: { id: number, username?: string | null, via?: string | null }) => string} */ action,
+    /** @type {(a: { id: number, username?: string | null, via?: string | null }) => import('./escaping.js').SafeHtml} */ action,
   ) =>
     html`<ul class="household-list">${entries.map(
       a => html`<li class="contents">
       <span class="household-name"><svg class="ico" aria-hidden="true"><use href="#i-profile"/></svg>${a.username}</span>
-      <span class="household-action">${rawHtml(action(a))}</span>
+      <span class="household-action">${action(a)}</span>
     </li>`,
     )}</ul>`;
 
@@ -52,7 +52,7 @@ function renderHousehold(d) {
       html`<div>${tRaw('household.state_parents', { n: parent.length })}${list(
         parent,
         a =>
-          `<button class="btn bs btn-sm" data-click="unlinkFromParent"${genuine()} data-arg="${a.id}" data-arg2="${esc(a.username || '')}">${t('household.unlink_self')}</button>`,
+          html`<button class="btn bs btn-sm" data-click="unlinkFromParent"${genuine()} data-arg="${a.id}" data-arg2="${a.username || ''}">${t('household.unlink_self')}</button>`,
       )}</div>`,
     );
   }
@@ -61,7 +61,7 @@ function renderHousehold(d) {
       html`${parent.length ? html`<div class="space-top-06">` : html`<div>`}${tRaw('household.state_main', { n: d.sub_accounts.length })}${list(
         d.sub_accounts,
         a =>
-          `<button class="btn bs btn-sm" data-click="unlinkHousehold"${genuine()} data-arg="${a.id}" data-arg2="${esc(a.username || '')}">${t('household.unlink_sub')}</button>`,
+          html`<button class="btn bs btn-sm" data-click="unlinkHousehold"${genuine()} data-arg="${a.id}" data-arg2="${a.username || ''}">${t('household.unlink_sub')}</button>`,
       )}</div>`,
     );
   }
@@ -72,7 +72,7 @@ function renderHousehold(d) {
     parts.push(html`<div class="info-note" role="note">
       ${tRaw('household.former_intro')}${list(
         d.former_links,
-        a => `<span class="text-mut">${a.via ? t('household.former_via', { via: a.via }) : ''}</span>
+        a => html`<span class="text-mut">${a.via ? t('household.former_via', { via: a.via }) : ''}</span>
               <button class="btn bs btn-sm" data-click="dismissFormerLink" data-arg="${a.id}">${t('household.former_dismiss')}</button>`,
       )}
     </div>`);

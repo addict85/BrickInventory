@@ -1,5 +1,5 @@
 import { tRaw } from '../i18n.js';
-import { asHtml, esc, html, rawHtml } from './escaping.js';
+import { asHtml, html } from './escaping.js';
 import { viewState } from './view-state.js';
 import { applyStyles } from './styles.js';
 import { roveGrids } from './roving-grid.js';
@@ -134,8 +134,8 @@ export function emptyState(o) {
     ? html`<div class="empty-actions">${one(o.button, 'bp')}${one(o.second, 'bs')}</div>`
     : one(o.button, 'bp');
   // With a key, applyLang retranslates the text if the account language is only determined later.
-  const k = (/** @type {string | undefined} */ key) => (key ? ` data-i18n="${esc(key)}"` : '');
-  return html`<div class="empty empty-state"><div class="empty-ico">${ico(o.ico)}</div><h2${rawHtml(k(o.titleKey))}>${o.titleKey ? tRaw(o.titleKey) : o.title}</h2>${o.text || o.textKey ? html`<p${rawHtml(k(o.textKey))}>${o.textKey ? tRaw(o.textKey) : o.text}</p>` : ''}${button}</div>`;
+  const k = (/** @type {string | undefined} */ key) => (key ? html` data-i18n="${key}"` : '');
+  return html`<div class="empty empty-state"><div class="empty-ico">${ico(o.ico)}</div><h2${k(o.titleKey)}>${o.titleKey ? tRaw(o.titleKey) : o.title}</h2>${o.text || o.textKey ? html`<p${k(o.textKey)}>${o.textKey ? tRaw(o.textKey) : o.text}</p>` : ''}${button}</div>`;
 }
 
 /**

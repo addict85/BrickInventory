@@ -2,7 +2,7 @@
 // closing the set dialog. Lives below the views, so that set detail, wishlist and part detail use them
 // the same way.
 import { registerActions } from './registry.js';
-import { html, rawHtml } from './escaping.js';
+import { html, joinHtml } from './escaping.js';
 import { api } from './api.js';
 import { G, setHtml } from './dom.js';
 import { reportAtField, showError } from './messages.js';
@@ -95,7 +95,8 @@ function locationOptions(value) {
  * @param {string} id  identifier of the text field (m-storage, setitem-storage); the
  *   selection gets the same one with the suffix "-sel".
  * @param {string | null | undefined} value  current storage location, or empty.
- * @param {string} [attrs]  further attributes for the text field (data-change, data-part, …).
+ * @param {import('./escaping.js').SafeHtml | ''} [attrs]  further attributes for the text field (data-change,
+ *   data-part, …), from html``.
  */
 export function locationBlock(id, value, attrs = '') {
   const place = String(value || '');
@@ -104,7 +105,7 @@ export function locationBlock(id, value, attrs = '') {
               data-change="locationSelected" data-arg="${id}">${locationOptions(place)}</select>
       <input type="text" id="${id}" class="alert-field" maxlength="60" aria-label="${tRaw('detail.storage')}" hidden
              placeholder="${tRaw('detail.storage_ph')}" value="${place}"
-             data-blur="locationTyped" ${rawHtml(attrs)} />
+             data-blur="locationTyped" ${attrs} />
     `;
 }
 
@@ -237,13 +238,13 @@ registerActions({
 export function initStorageSelects(locations) {
   // Long names shortened: a select field is as wide as its longest option; the full name is in the title.
   const short = (/** @type {string} */ s) => (s.length > 32 ? s.slice(0, 30) + '…' : s);
-  const opts = [
+  const opts = joinHtml([
     html`<option value="">${tRaw('filter.storage_all')}</option>`,
     ...locations.map(
       o =>
         html`<option value="${o.location}"${o.location.length > 32 ? html` title="${o.location}"` : ''}>${short(o.location)}</option>`,
     ),
-  ].join('');
+  ]);
   for (const view of LOCATION_VIEWS) {
     const el = G('storage-' + view);
     if (!el) continue;
@@ -251,7 +252,7 @@ export function initStorageSelects(locations) {
       el.hidden = true;
       continue;
     }
-    setHtml(el, rawHtml(opts));
+    setHtml(el, opts);
     // If the stored choice points to a place that has since become empty, an empty label would otherwise state here
     // above a filtered list — the same trap as with the account filter.
     const saved = locationMode(view);

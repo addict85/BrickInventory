@@ -1,4 +1,4 @@
-import { esc, html, rawHtml } from './escaping.js';
+import { html } from './escaping.js';
 
 // The crosshair shared by all charts: hover, tap and arrow keys over the same points on the SVG.
 /** A crosshair point: x in viewBox units, one y per row, label lines. @typedef {{ x: number, y: (number | null)[], t: string[] }} Point */
@@ -11,14 +11,13 @@ import { esc, html, rawHtml } from './escaping.js';
  * @param {number} bottom
  */
 export function crosshairParts(points, colors, top, bottom, f = 1) {
-  const json = esc(JSON.stringify(points));
-  const circles = colors
-    .map(fb => html`<circle class="fk-dot" r="${4.5 * f}" fill="${fb}" stroke="var(--sur)" stroke-width="2"/>`)
-    .join('');
+  const circles = colors.map(
+    fb => html`<circle class="fk-dot" r="${4.5 * f}" fill="${fb}" stroke="var(--sur)" stroke-width="2"/>`,
+  );
   return {
-    attr: ` data-dots="${json}" data-mass="${f}" tabindex="0"`,
+    attr: html` data-dots="${JSON.stringify(points)}" data-mass="${f}" tabindex="0"`,
     svg: html`<g class="crosshair" visibility="hidden" pointer-events="none">
-      <line class="fk-line" y1="${top}" y2="${bottom}" stroke="var(--txt)" stroke-width="1"/>${rawHtml(circles)}
+      <line class="fk-line" y1="${top}" y2="${bottom}" stroke="var(--txt)" stroke-width="1"/>${circles}
       <rect class="fk-sign" rx="6" height="0" width="0" fill="var(--txt)"/>
       <text class="fk-text" font-size="${12 * f}" font-weight="600" fill="var(--sur)" font-family="inherit"></text></g>`,
   };
