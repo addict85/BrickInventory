@@ -116,11 +116,12 @@ class ShellPhotoTest {
             pendingChanges = pendingChanges,
             // As in the app: the bar opens the list, hence its chevron.
             waiting = WaitingList(emptyList()) {},
-        ) {
+        ) { outbox ->
             NavHost(nav, startDestination = CollectionTarget.Gallery) {
                 composable<CollectionTarget.Gallery> {
                     Column {
-                        OfflineHint(offlineStatus)
+                        // With the scaffold's outbox as in GalleryScreen: one banner names state and waiting changes.
+                        OfflineHint(offlineStatus, outbox = outbox)
                         Gallery(gallery)
                     }
                 }
