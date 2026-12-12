@@ -3,7 +3,7 @@
 Ein Konto lädt eine Person ohne Konto per E-Mail ein. Sie sieht ausgewählte Bereiche der eigenen
 Sammlung und kann nichts ändern. Code: `src/shares/`, Migration `0156-shares.sql`, Vertrag
 `src/contract/shares.ts`, Gastseite `public/share.html` mit `public/js/share-main.js`, Besitzerseite
-`public/js/shares.js` (Menü → Freigaben). Bedrohungsmodell: `docs/SICHERHEIT.md` (Abschnitt
+`public/js/views/shares/shares.js` (Menü → Freigaben). Bedrohungsmodell: `docs/SICHERHEIT.md` (Abschnitt
 „Freigaben zum Ansehen“).
 
 ## Ablauf

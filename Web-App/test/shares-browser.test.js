@@ -12,7 +12,7 @@
  *   C  in public/js/share-main.js appIntent() without `package=` → red: “Android offers the app”
  *   F  in public/js/share-main.js appIntent() back to `intent://<host>/share#t=…;scheme=https` → red:
  *      “Android offers the app” (data, scheme and the single #)
- *   D  in public/js/shares.js loadShares() without disabling the form → red: “the owner sees why
+ *   D  in public/js/views/shares/shares.js loadShares() without disabling the form → red: “the owner sees why
  *      inviting waits for mail”
  *   E  in public/js/share-main.js load() without the branch for 401/410 → red: “after revoking the
  *      guest sees the end” (an error line in the list instead)

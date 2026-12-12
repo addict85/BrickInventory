@@ -102,7 +102,7 @@ function create(doc) {
     streams.push(`  | { p: ${p}; e: ${type(schema, '  ')} }`);
   }
   from.push(
-    '/** Per event stream (GET): path and one event, as strom() in js/api.js delivers it. */',
+    '/** Per event stream (GET): path and one event, as stream() in js/generic/api.js delivers it. */',
     'export type Strom =',
     ...streams.map((z, i) => (i === streams.length - 1 ? z + ';' : z)),
     '',
