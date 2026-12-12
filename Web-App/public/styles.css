@@ -323,7 +323,7 @@
     /* Detail panel */
 
     .csv-log{max-height:260px;overflow-y:auto;background:var(--s50);border:1px solid var(--bdr);border-radius:8px;padding:8px;font-size:var(--fs-1);font-family:var(--mono);margin-top:.75rem}
-    .csv-log-line{padding:2px 0;border-bottom:1px solid var(--bdr);overflow-wrap:anywhere}
+    .csv-log-line{display:flex;gap:6px;align-items:baseline;padding:2px 0;border-bottom:1px solid var(--bdr);overflow-wrap:anywhere}.csv-log-line>.ico{flex:none;width:1em;height:1em;align-self:center}.csv-log-line>span:last-child{min-width:0}
     .csv-log-line.ok{color:var(--g700)}.csv-log-line.er{color:var(--r700)}.csv-log-line.warn{color:var(--txt);border-left:3px solid var(--a500);padding-left:6px}
 
     /* GALLERY */

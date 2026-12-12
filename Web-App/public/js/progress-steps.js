@@ -1,6 +1,7 @@
 // The parts of the progress overlay that only draw: step marks, the bar, the log lines and the
 // counter of an import. progress.js decides when the overlay shows.
-import { G } from './dom.js';
+import { G, ico, setHtml } from './dom.js';
+import { html } from './escaping.js';
 import { tRaw } from '../i18n.js';
 /** @typedef {import('./progress.js').ImportResult} ImportResult */
 
@@ -83,16 +84,33 @@ export function setProgBar(pct) {
   G('prog-bar-wrap')?.setAttribute('aria-valuenow', String(Math.round(value)));
 }
 
+/** Icon and spoken prefix per kind: colour alone does not tell success from failure (WCAG 1.4.1). */
+const LOG_MARK = {
+  ok: ['ok', 'csv.log_prefix_ok'],
+  warn: ['warning', 'csv.log_prefix_warn'],
+  er: ['error', 'csv.log_prefix_error'],
+};
+
+/**
+ * One line of an import log.
+ * @param {string} text
+ * @param {'ok' | 'warn' | 'er'} kind
+ */
+export function csvLogLine(text, kind) {
+  const line = document.createElement('div');
+  line.className = 'csv-log-line ' + kind;
+  const [icon, prefix] = LOG_MARK[kind];
+  setHtml(line, html`${ico(icon)}<span class="vh">${tRaw(prefix)}: </span><span>${text}</span>`);
+  return line;
+}
+
 /**
  * @param {string} text
  * @param {'ok' | 'warn' | 'er'} kind
  */
 export function addCsvLog(text, kind) {
-  const d = G('csv-log'),
-    line = document.createElement('div');
-  line.className = 'csv-log-line ' + kind;
-  line.textContent = text;
-  d.appendChild(line);
+  const d = G('csv-log');
+  d.appendChild(csvLogLine(text, kind));
   d.scrollTop = d.scrollHeight;
 }
 

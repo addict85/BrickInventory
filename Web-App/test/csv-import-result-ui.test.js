@@ -5,8 +5,8 @@
  *   - If sets already exist, the UI asks before starting; “cancel”
  *     starts nothing.
  *   - As long as the job waits, the dialog says “Waiting …” instead of 0 %.
- *   - The result names the line, colors errors red and unknown items yellow and
- *     counts the lines read; an entry without set number and line is missing.
+ *   - The result names the line, marks errors and unknown items by colour, icon and a spoken prefix
+ *     and counts the lines read; an entry without set number and line is missing.
  *   - The progress is a dialog: focus inside, status line as live region,
  *     bar as progressbar, minimize with a name.
  *   - After reloading an entry in the import menu leads to the result.
@@ -28,6 +28,9 @@
  *      (no „Fehler als CSV“)
  *   J  (07.12.2026) showImportCompletion() moving focus only away from „minimize“ → red: “focus on
  *      cancel at the end” (focus on <body>)
+ *   K  (12.12.2026) csvLogLine without icon and hidden prefix (text only, as before) → red: “result
+ *      list with rows, colors and read rows”
+ *   L  (12.12.2026) „Fehler als CSV“ back to data-ico="export" → red: the same check (upload icon)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -119,15 +122,17 @@ test('result list with rows, colors and read rows', async () => {
     assert.ok(await waitFor(() => /Wartet/.test(d.getElementById('prog-set-name').textContent), 2500), 'Wartetext');
 
     assert.ok(await waitFor(() => d.querySelectorAll('#csv-log .csv-log-line').length >= 5, 5000), 'Result there');
+    // Colour, icon and spoken prefix: without colour the kind still shows (WCAG 1.4.1).
     const lines = [...d.querySelectorAll('#csv-log .csv-log-line')].map(
-      z => `${z.className.replace('csv-log-line ', '')}|${z.textContent}`,
+      z =>
+        `${z.className.replace('csv-log-line ', '')}|${z.querySelector('use')?.getAttribute('href')}|${z.textContent}`,
     );
     assert.deepEqual(lines, [
-      'ok|Zeile 2 · 10200-1 – hinzugefügt',
-      'er|Zeile 4 · abc: Das ist keine Setnummer',
-      'er|Zeile 5 · 10312-1: Menge „x“ ungültig',
-      'warn|Zeile 6 · 99999-1 – hinzugefügt — nicht im Katalog',
-      'er|Zeile 7: keine Setnummer',
+      'ok|#i-ok|Erfolg: Zeile 2 · 10200-1 – hinzugefügt',
+      'er|#i-error|Fehler: Zeile 4 · abc: Das ist keine Setnummer',
+      'er|#i-error|Fehler: Zeile 5 · 10312-1: Menge „x“ ungültig',
+      'warn|#i-warning|Hinweis: Zeile 6 · 99999-1 – hinzugefügt — nicht im Katalog',
+      'er|#i-error|Fehler: Zeile 7: keine Setnummer',
     ]);
     assert.match(d.getElementById('prog-footer').textContent, /8 Zeilen gelesen · 1 ok, 1 Warnung, 3 Fehler/);
     assert.equal(d.querySelector('#toasts .toast .toast-text')?.textContent, 'Import: 1 ok, 1 Warnung, 3 Fehler');
@@ -137,6 +142,11 @@ test('result list with rows, colors and read rows', async () => {
     // The failed rows as a file to fix and read in again.
     const failed = d.getElementById('btn-failed-rows');
     assert.equal(failed.hidden, false, 'no „Fehler als CSV“');
+    assert.equal(
+      failed.querySelector('use')?.getAttribute('href'),
+      '#i-import',
+      '„Fehler als CSV“ without download icon',
+    );
     const files = [];
     w.URL.createObjectURL = blob => {
       files.push(blob);

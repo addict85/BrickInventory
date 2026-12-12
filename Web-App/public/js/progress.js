@@ -10,7 +10,7 @@ import { emit } from './events.js';
 import { LANG, tRaw } from '../i18n.js';
 import { loggedInAccount } from './state.js';
 import { abortStream } from './import-stream.js';
-import { addCsvLog, importCounter, logRow, setProgBar } from './progress-steps.js';
+import { addCsvLog, csvLogLine, importCounter, logRow, setProgBar } from './progress-steps.js';
 import { viewState } from './view-state.js';
 
 const progressState = viewState(() => ({
@@ -161,10 +161,7 @@ function gibAddLog(text, kind) {
   for (const logId of ['csv-log', 'gib-log']) {
     const log = G(logId);
     if (!log) continue;
-    const line = document.createElement('div');
-    line.className = 'csv-log-line ' + kind;
-    line.textContent = text;
-    log.appendChild(line);
+    log.appendChild(csvLogLine(text, kind));
     log.scrollTop = log.scrollHeight;
   }
 }
