@@ -300,7 +300,10 @@ internal fun TileTexts(
     }
 }
 
-/** "Marktpreis", below it the amount and, for more than one piece, "each"; without one "kein Marktpreis". */
+/**
+ * "Marktpreis", below it the amount and, for more than one piece, "each". Without one "Kein Marktpreis" takes
+ * the label's line and the amount line stays empty, so it lines up with its neighbours' "Marktpreis".
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TileAmountRows(set: SetView, row: Boolean, amount: Money?, currency: CurrencyCode) {
@@ -309,7 +312,7 @@ private fun TileAmountRows(set: SetView, row: Boolean, amount: Money?, currency:
     val label = stringResource(R.string.gallery_card_market)
     if (!row) {
         Text(
-            if (amount != null) label else "",
+            if (amount != null) label else stringResource(R.string.gallery_card_no_market),
             style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
@@ -353,7 +356,7 @@ private fun TileAmountRows(set: SetView, row: Boolean, amount: Money?, currency:
             )
         }
     }
-    } else {
+    } else if (row) {
         Text(
         stringResource(R.string.gallery_card_no_market),
         style = MaterialTheme.typography.labelMedium,
@@ -361,6 +364,9 @@ private fun TileAmountRows(set: SetView, row: Boolean, amount: Money?, currency:
         maxLines = 1,
         overflow = TextOverflow.Ellipsis
     )
+    } else {
+        // The amount line's height: the tile keeps the size of its neighbours.
+        Text("", style = MaterialTheme.typography.labelMedium, maxLines = 1)
     }
 }
 
