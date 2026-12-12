@@ -951,6 +951,7 @@
     <string name="app_lock_from">Aus</string>
     <string name="app_lock_minutes">%1$d Min.</string>
     <string name="app_lock_locked">BrickInventory ist gesperrt</string>
+    <string name="app_lock_new_key">Die App-Sperre hat einen neuen Schlüssel, etwa weil ein Fingerabdruck hinzugekommen ist. Entsperre einmal mit PIN, Muster oder Passwort; danach geht es wieder mit dem Fingerabdruck.</string>
     <string name="app_lock_unlock">Entsperren</string>
     <string name="step_without_lock_title">Keine Displaysperre</string>
     <string name="step_without_lock_text">Dieser Schritt (%1$s) fragt sonst nach der Displaysperre, doch dieses Gerät hat keine. So kommt jeder mit dem Telefon an Gutschein-PINs, Wiederherstellungscodes und die Verwaltung. Richte unter Einstellungen → Sicherheit eine Sperre ein.</string>

@@ -30,6 +30,7 @@ import ch.brickinventoryapp.app.widget.CollectionWidget
 import ch.brickinventoryapp.auth.AppLock
 import ch.brickinventoryapp.auth.DevicesStepProtection
 import ch.brickinventoryapp.auth.SecretClipboard
+import ch.brickinventoryapp.auth.UnlockTexts
 import ch.brickinventoryapp.auth.unlockWithDevicesLock
 import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.login.ui.screens.CertificateQrScanner
@@ -210,8 +211,11 @@ class MainActivity : OnlyLauncherStart() {
                         val texts = appLanguage.localizedContext(this@MainActivity)
                         unlockWithDevicesLock(
                             this@MainActivity,
-                            texts.getString(R.string.app_lock_locked),
-                            texts.getString(R.string.step_subtitle)
+                            UnlockTexts(
+                                texts.getString(R.string.app_lock_locked),
+                                texts.getString(R.string.step_subtitle),
+                                texts.getString(R.string.app_lock_new_key),
+                            )
                         ) {
                             appLock.unlocked()
                         drawWidgetNew()

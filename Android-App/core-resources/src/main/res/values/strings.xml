@@ -969,6 +969,7 @@
     <string name="app_lock_from">Off</string>
     <string name="app_lock_minutes">%1$d min</string>
     <string name="app_lock_locked">BrickInventory is locked</string>
+    <string name="app_lock_new_key">The app lock has a new key, for example because a fingerprint was added. Unlock once with your PIN, pattern or password; after that your fingerprint works again.</string>
     <string name="app_lock_unlock">Unlock</string>
     <string name="step_without_lock_title">No screen lock</string>
     <string name="step_without_lock_text">This step (%1$s) normally asks for the screen lock, but this device has none. Anyone holding the phone can reach voucher PINs, recovery codes and administration. Set up a lock under Settings → Security.</string>
