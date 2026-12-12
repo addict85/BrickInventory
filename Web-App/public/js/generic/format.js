@@ -5,7 +5,7 @@ import { accountCurrency } from '../core/state.js';
 
 /**
  * A money amount in the user's currency. Without a value the configured currency applies, not a fixed EUR: otherwise
- * "EUR" silently stood there for francs. test/money-format.test.js ensures that no call omits it.
+ * "EUR" silently stood there for francs. test/finances/money-format.test.js ensures that no call omits it.
  * @param {number | string | null | undefined} v
  * @param {string} [cur]
  */

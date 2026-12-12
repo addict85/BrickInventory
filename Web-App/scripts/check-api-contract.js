@@ -4,7 +4,7 @@
 /**
  * API contract against a running server: every GET route of the contract
  * (src/contract/) without placeholders against its schema. The complete
- * check with inventory is in test/contract-read-db.test.js; this script
+ * check with inventory is in test/contract/contract-read-db.test.js; this script
  * is for a real inventory (after `npm run build`).
  */
 const path = require('node:path');

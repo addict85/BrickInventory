@@ -37,7 +37,7 @@ verfehlten alte dreistellige Sets vollständig.
 (der ERSTE Kandidat, oder `null` für „gar keiner") und `why`. Zwei Prüfungen lesen
 dieselbe Datei:
 
-* `Web-App/test/set-number-corpus.test.js`
+* `Web-App/test/catalog/set-number-corpus.test.js`
 * `Android-App/feature-collection/src/test/java/ch/brickinventoryapp/collection/SetNumberCorpusTest.kt`
 
 Ein neuer Fall wird **einmal** eingetragen und prüft ab sofort beide Apps. Läuft
@@ -114,7 +114,7 @@ Web-App/src/contract/*.ts (zod, von Hand)
 
 Die App bekommt Leitungstypen und Schnittstellen, ohne sie abzuschreiben; von Hand
 steht nur die Routenliste, und der Erzeuger lehnt Routen und Parameter ab, die der
-Vertrag nicht kennt. Die Web-Suite prüft den Server gegen `app-interface.json` (`Web-App/test/app-interface.test.js`,
+Vertrag nicht kennt. Die Web-Suite prüft den Server gegen `app-interface.json` (`Web-App/test/contract/app-interface.test.js`,
 `contract-read-db.test.js`, `contract-write-db.test.js`), ohne Kotlin zu lesen.
 
 Die Erzeugnisse liegen im Baum, weil der Android-Build kein Node kennt. **Nicht
@@ -127,6 +127,6 @@ Erzeugten (`Android-App/tools/contract/contract-kotlin.test.js`).
 Die App wiederholt eine Änderung aus dem Offline-Ausgang mit demselben
 `Idempotency-Key`; der Server liefert dafür die gespeicherte Antwort, solange er
 den Schlüssel noch kennt. `keyExpiryHours` ist diese Frist. Die Web-Suite hält
-`EXPIRY_HOURS` daran (`Web-App/test/idempotency-db.test.js`), die App rechnet ihre
+`EXPIRY_HOURS` daran (`Web-App/test/security/idempotency-db.test.js`), die App rechnet ihre
 längste Versuchsdauer aus `MAX_ATTEMPTS` und Backoff nach und verlangt, dass sie
 kürzer ist (`OutboxRetryWindowTest`). Mehr: `Android-App/docs/outbox.md`.

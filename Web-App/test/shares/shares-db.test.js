@@ -1,0 +1,352 @@
+/**
+ * Read-only shares (migration 0156, src/shares, docs/sharing.md): the owner invites by mail, the guest
+ * opens the link, confirms the mailed code and reads only the shared views; the database opens the
+ * owner's rows for reading only, per view, and never the vouchers.
+ *
+ * Counter-checks (measured 12.12.2026, each alone, then reverted; A and H in db/base.sql, from which the
+ * test database is built, the same text as migration 0156):
+ *   A  policy share_read on wanted with ARRAY['wanted', 'sets'] → red: “the database opens only the
+ *      shared views …” (a sets-only share reads the wanted list)
+ *   B  in src/shares/guest.ts guestSession() without refuseIfEnded() → red: “revoking ends the guest at
+ *      once, so does expiry” (401 from the database's proof instead of 410 share_expired)
+ *   C  in src/shares/guest.ts openShare() without the per-share limit → red: “codes per share are
+ *      limited …” (the sixth request is 200)
+ *   D  in src/shares/rules.ts CODE_ATTEMPTS = 1000 → red: “… five wrong codes end the code” (the right
+ *      code still opens)
+ *   E  in src/shares/views.ts guestFinances() returning purchase prices regardless of the toggle →
+ *      red: “purchase prices only when allowed”
+ *   F  in src/shares/http/guestGuard.ts the view check removed → red: “a view the share does not
+ *      hold is 403 …”
+ *   G  in db/transaction.ts the guest proof through prove_account() instead of prove_share() → red:
+ *      every subtest that reads as a guest (not signed in)
+ *   H  policy share_read on sets without FOR SELECT → red: “the database opens only the shared views
+ *      and writes nothing” (the UPDATE goes through)
+ *   J  policy share_read on part_acquisitions removed (db/base.sql) → red: “parts, minifigs and the
+ *      wanted list …” (the part counts without its acquisitions)
+ *   I  in src/shares/owner.ts listShares() without dropEnded() → red: “revoking ends the guest at
+ *      once, so does expiry” (the ended share stays)
+ *
+ * Prerequisite: test DB via TEST_DATABASE_URL, roles separated (npm test).
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
+process.env.APP_BASE_URL = 'http://localhost';
+const S = require('../helpers/sources');
+const _req = S.buildAndRequire();
+const { dataOrSkip, missingPrecondition } = require('../helpers/db');
+const { testServer } = require('../helpers/server');
+const { mailFake, enterMailServer } = require('../helpers/mail-fake');
+const { holdsPart, holdsMinifig } = require('../helpers/inventory');
+const db = S.testData();
+const { Client } = require(path.join(__dirname, '..', '..', 'node_modules', 'pg'));
+
+const sent = mailFake();
+const P = process.pid;
+
+/** The token of the newest invitation to `to`, read from the mail's text as the guest would. */
+const tokenFor = to => {
+  const m = [...sent].reverse().find(x => x.to === to && /\/share#t=/.test(x.text));
+  return m ? /\/share#t=([A-Za-z0-9_-]{43})/.exec(m.text)[1] : null;
+};
+const codeFor = to => {
+  const m = [...sent].reverse().find(x => x.to === to && /\b\d{8}\b/.test(x.text) && !/\/share#t=/.test(x.text));
+  return m ? /\b(\d{8})\b/.exec(m.text)[1] : null;
+};
+
+test('read-only shares', { concurrency: 1, timeout: 180_000 }, async t => {
+  if (!(await dataOrSkip(t, _req))) return;
+  const names = ['owner', 'other'].map(n => `sh_${n}_${P}`);
+  await db.run('DELETE FROM users WHERE username = ANY($1)', [names]);
+  const ids = [];
+  for (const n of names)
+    ids.push((await db.get(`INSERT INTO users (username, password_hash) VALUES ($1, 'x') RETURNING id`, [n])).id);
+  const [ownerId, otherId] = ids;
+  const loc = await db.get(`INSERT INTO storage_locations (user_id, name) VALUES ($1, 'Keller links') RETURNING id`, [
+    ownerId,
+  ]);
+  await db.run(`INSERT INTO sets (user_id, set_number, storage_id) VALUES ($1, '10001-1', $2)`, [ownerId, loc.id]);
+  await db.run(
+    `INSERT INTO set_acquisitions (user_id, set_number, quantity, purchase_price, currency) VALUES ($1, '10001-1', 2, 49.5, 'CHF')`,
+    [ownerId],
+  );
+  await db.run(`INSERT INTO sets (user_id, set_number) VALUES ($1, '20002-1')`, [otherId]);
+  await db.run(`INSERT INTO set_acquisitions (user_id, set_number, currency) VALUES ($1, '20002-1', 'CHF')`, [otherId]);
+  await db.run(`INSERT INTO wanted (user_id, set_number) VALUES ($1, '30003-1')`, [ownerId]);
+  await holdsPart(db, ownerId, '3001sh', { quantity: 4, storageId: loc.id });
+  await holdsMinifig(db, ownerId, 'sh001', { storageId: loc.id });
+  await db.run(
+    `INSERT INTO vouchers (user_id, number, number_search, amount, currency) VALUES ($1, 'v2:x', 'x', 10, 'CHF')`,
+    [ownerId],
+  );
+  const leaveMail = await enterMailServer(db);
+  t.after(async () => {
+    await leaveMail();
+    await db.run('DELETE FROM users WHERE id = ANY($1)', [ids]).catch(() => {});
+    await db.run(`DELETE FROM rate_limit_attempts WHERE key LIKE 'share-%'`).catch(() => {});
+    await db.pool.end().catch(() => {});
+  });
+  await db.run(`DELETE FROM rate_limit_attempts WHERE key LIKE 'share-%'`);
+
+  const ownerSrv = testServer(_req, { session: { userId: ownerId }, t });
+  const guestSrv = testServer(_req, { t });
+  const call = async (base, method, url, body, headers = {}) => {
+    const r = await fetch(`${base}${url}`, {
+      method,
+      headers: { 'content-type': 'application/json', ...headers },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    const text = await r.text();
+    return { status: r.status, body: text ? JSON.parse(text) : null, cookie: r.headers.get('set-cookie') };
+  };
+  const asOwner = (method, url, body) => call(ownerSrv.base, method, url, body);
+  const asGuest = (method, url, body, headers) => call(guestSrv.base, method, url, body, headers);
+
+  /** A share created by the owner, opened and confirmed as `client`; returns the guest's header. */
+  const shareAndConfirm = async (email, views, o = {}) => {
+    const created = await asOwner('POST', '/api/v2/shares', { email, invitee_name: 'Oma', views, ...o });
+    assert.equal(created.status, 200, JSON.stringify(created.body));
+    const token = tokenFor(email);
+    assert.ok(token, 'no invitation with a link');
+    assert.equal((await asGuest('POST', '/api/v2/share/open', { token })).status, 200);
+    const confirmed = await asGuest('POST', '/api/v2/share/confirm', { token, code: codeFor(email), client: 'app' });
+    assert.equal(confirmed.status, 200, JSON.stringify(confirmed.body));
+    return { id: created.body.share.id, token, auth: { authorization: `Share ${confirmed.body.guest_token}` } };
+  };
+
+  await t.test('without a mail server no share can be created', async () => {
+    await leaveMail();
+    const list = await asOwner('GET', '/api/v2/shares');
+    assert.equal(list.body.mail_ready, false);
+    const r = await asOwner('POST', '/api/v2/shares', {
+      email: 'oma@example.org',
+      invitee_name: 'Oma',
+      views: ['sets'],
+    });
+    assert.deepEqual([r.status, r.body.code], [503, 'share_mail_not_ready']);
+    await enterMailServer(db);
+  });
+
+  await t.test('the guest opens the link, confirms the code and reads the shared sets', async () => {
+    const email = `gast1_${P}@example.org`;
+    const created = await asOwner('POST', '/api/v2/shares', { email, invitee_name: 'Oma', views: ['sets'] });
+    assert.equal(created.status, 200, JSON.stringify(created.body));
+    assert.equal(created.body.share.status, 'active');
+    const days = (new Date(created.body.share.expires_at).getTime() - Date.now()) / 86_400_000;
+    assert.ok(days > 89.9 && days <= 90, `valid ${days} days`);
+    const token = tokenFor(email);
+    assert.ok(token);
+    // GET consumes nothing: neither the page nor a GET on the open route sends a code.
+    const before = sent.length;
+    const page = await fetch(`${guestSrv.base}/share`);
+    assert.equal(page.status, 200);
+    assert.equal(page.headers.get('referrer-policy'), 'no-referrer');
+    assert.notEqual((await asGuest('GET', '/api/v2/share/open')).status, 200);
+    assert.equal(sent.length, before, 'a GET sent mail');
+    assert.equal(
+      (await db.get('SELECT count(*)::int AS n FROM share_codes WHERE share_id = $1', [created.body.share.id])).n,
+      0,
+    );
+    // An unknown token gets the same answer as a real one.
+    assert.deepEqual((await asGuest('POST', '/api/v2/share/open', { token: 'x'.repeat(43) })).body, {
+      success: true,
+      sent: true,
+    });
+    const opened = await asGuest('POST', '/api/v2/share/open', { token });
+    assert.deepEqual(opened.body, { success: true, sent: true });
+    const code = codeFor(email);
+    assert.match(code, /^\d{8}$/);
+    const confirmed = await asGuest('POST', '/api/v2/share/confirm', { token, code });
+    assert.equal(confirmed.status, 200, JSON.stringify(confirmed.body));
+    assert.equal(confirmed.body.guest_token, undefined, 'the web sees no guest token');
+    const cookie = /^([^;]+)/.exec(confirmed.cookie ?? '')?.[1];
+    assert.match(cookie ?? '', /^bim\.share=/);
+    assert.match(confirmed.cookie, /HttpOnly/i);
+    assert.match(confirmed.cookie, /SameSite=Strict/i);
+    // The code is used up.
+    assert.equal((await asGuest('POST', '/api/v2/share/confirm', { token, code })).status, 400);
+    const info = await asGuest('GET', '/api/v2/share/info', undefined, { cookie });
+    assert.deepEqual(info.body.share.views, ['sets']);
+    assert.equal(info.body.share.owner_name, names[0]);
+    const sets = await asGuest('GET', '/api/v2/share/sets', undefined, { cookie });
+    assert.equal(sets.status, 200, JSON.stringify(sets.body));
+    assert.deepEqual(
+      sets.body.sets.map(s => [s.set_number, s.quantity]),
+      [['10001-1', 2]],
+    );
+    const fields = Object.keys(sets.body.sets[0]).sort();
+    assert.deepEqual(fields, [
+      'condition',
+      'image',
+      'minifigs',
+      'name',
+      'pieces',
+      'quantity',
+      'set_number',
+      'theme',
+      'year',
+    ]);
+    assert.ok(!JSON.stringify(sets.body).includes('Keller'), 'the storage location leaked');
+    const list = await asOwner('GET', '/api/v2/shares');
+    const mine = list.body.shares.find(s => s.id === created.body.share.id);
+    assert.equal(mine.devices, 1);
+    assert.ok(mine.last_opened_at);
+    assert.deepEqual(
+      mine.recent.map(e => e.event),
+      ['opened', 'confirmed', 'code_sent'],
+    );
+  });
+
+  await t.test('a view the share does not hold is 403, every write on the share API is refused', async () => {
+    const g = await shareAndConfirm(`gast2_${P}@example.org`, ['sets']);
+    for (const v of ['wanted', 'parts', 'minifigs', 'finances']) {
+      const r = await asGuest('GET', `/api/v2/share/${v}`, undefined, g.auth);
+      assert.deepEqual([r.status, r.body.code], [403, 'share_view_not_allowed'], v);
+    }
+    for (const method of ['POST', 'PUT', 'PATCH', 'DELETE'])
+      for (const v of ['sets', 'info', 'wanted']) {
+        const r = await asGuest(method, `/api/v2/share/${v}`, {}, g.auth);
+        assert.ok([401, 404, 405].includes(r.status), `${method} /share/${v}: ${r.status}`);
+      }
+    // The guest credential opens no owner route either.
+    for (const url of ['/api/v2/sets', '/api/v2/vouchers', '/api/v2/shares']) {
+      const r = await asGuest('GET', url, undefined, g.auth);
+      assert.equal(r.status, 401, url);
+    }
+    const r = await asGuest('GET', '/api/v2/share/sets', undefined, { authorization: 'Share falsch' });
+    assert.deepEqual([r.status, r.body.code], [401, 'share_session_invalid']);
+  });
+
+  await t.test('parts, minifigs and the wanted list read as the owner has them, without storage', async () => {
+    const g = await shareAndConfirm(`gast9_${P}@example.org`, ['parts', 'minifigs', 'wanted']);
+    const parts = await asGuest('GET', '/api/v2/share/parts', undefined, g.auth);
+    const figs = await asGuest('GET', '/api/v2/share/minifigs', undefined, g.auth);
+    const wanted = await asGuest('GET', '/api/v2/share/wanted', undefined, g.auth);
+    for (const r of [parts, figs, wanted]) {
+      assert.equal(r.status, 200, JSON.stringify(r.body));
+      assert.ok(!JSON.stringify(r.body).includes('Keller'), 'the storage location leaked');
+    }
+    assert.deepEqual(
+      parts.body.parts.map(p => [p.part_number, p.quantity]),
+      [['3001sh', 4]],
+    );
+    assert.deepEqual(
+      figs.body.figs.map(f => f.fig_number),
+      ['sh001'],
+    );
+    assert.deepEqual(
+      wanted.body.items.map(w => w.set_number),
+      ['30003-1'],
+    );
+  });
+
+  await t.test('purchase prices only when allowed', async () => {
+    const shown = await shareAndConfirm(`gast3_${P}@example.org`, ['finances']);
+    const hidden = await shareAndConfirm(`gast4_${P}@example.org`, ['finances'], { show_purchase_prices: false });
+    const a = await asGuest('GET', '/api/v2/share/finances', undefined, shown.auth);
+    const b = await asGuest('GET', '/api/v2/share/finances', undefined, hidden.auth);
+    assert.equal(a.status, 200, JSON.stringify(a.body));
+    assert.equal(b.status, 200, JSON.stringify(b.body));
+    assert.deepEqual(
+      a.body.sets.map(s => [s.set_number, s.purchase_price]),
+      [['10001-1', 49.5]],
+    );
+    assert.deepEqual(
+      b.body.sets.map(s => [s.set_number, s.purchase_price, s.purchase_total]),
+      [['10001-1', null, null]],
+    );
+    assert.equal(b.body.cost_basis, null);
+  });
+
+  await t.test('revoking ends the guest at once, so does expiry; ended shares go', async () => {
+    const g = await shareAndConfirm(`gast5_${P}@example.org`, ['sets']);
+    assert.equal((await asOwner('POST', `/api/v2/shares/${g.id}/revoke`, {})).body.share.status, 'revoked');
+    const r = await asGuest('GET', '/api/v2/share/sets', undefined, g.auth);
+    assert.ok([401, 410].includes(r.status), `after revoking ${r.status}`);
+    const again = await asGuest('POST', '/api/v2/share/open', { token: g.token });
+    assert.deepEqual([again.status, again.body.code], [410, 'share_revoked']);
+    const h = await shareAndConfirm(`gast6_${P}@example.org`, ['sets']);
+    await db.run(`UPDATE shares SET expires_at = now() - interval '1 minute' WHERE id = $1`, [h.id]);
+    const e = await asGuest('GET', '/api/v2/share/sets', undefined, h.auth);
+    assert.deepEqual([e.status, e.body.code], [410, 'share_expired']);
+    // Extending brings it back for the devices that confirmed.
+    const ext = await asOwner('POST', `/api/v2/shares/${h.id}/extend`, { valid_days: 10 });
+    assert.equal(ext.body.share.status, 'active');
+    assert.equal((await asGuest('GET', '/api/v2/share/sets', undefined, h.auth)).status, 200);
+    // 90 days after its end a share goes, with its address and log.
+    await db.run(`UPDATE shares SET revoked_at = now() - interval '91 days' WHERE id = $1`, [g.id]);
+    const ids = (await asOwner('GET', '/api/v2/shares')).body.shares.map(s => s.id);
+    assert.ok(!ids.includes(g.id) && ids.includes(h.id), 'the ended share stays');
+    assert.equal((await db.get('SELECT count(*)::int AS n FROM shares WHERE id = $1', [g.id])).n, 0);
+  });
+
+  await t.test('codes per share are limited; five wrong codes end the code', async () => {
+    const email = `gast7_${P}@example.org`;
+    await asOwner('POST', '/api/v2/shares', { email, invitee_name: 'Oma', views: ['sets'] });
+    const token = tokenFor(email);
+    for (let i = 0; i < 5; i++)
+      assert.equal((await asGuest('POST', '/api/v2/share/open', { token })).status, 200, `request ${i + 1}`);
+    const sixth = await asGuest('POST', '/api/v2/share/open', { token });
+    assert.equal(sixth.status, 429);
+    const code = codeFor(email);
+    const wrong = code === '00000000' ? '11111111' : '00000000';
+    for (let i = 0; i < 5; i++) {
+      const r = await asGuest('POST', '/api/v2/share/confirm', { token, code: wrong });
+      assert.deepEqual([r.status, r.body.code], [400, 'share_code_invalid']);
+    }
+    const right = await asGuest('POST', '/api/v2/share/confirm', { token, code });
+    assert.deepEqual([right.status, right.body.code], [400, 'share_code_invalid']);
+  });
+
+  await t.test('the database opens only the shared views and writes nothing', async tt => {
+    const WEB_URL = process.env.TEST_DB_WEB_URL;
+    if (!WEB_URL || WEB_URL === process.env.TEST_DB_SU_URL)
+      return missingPrecondition(tt, 'die Rollen sind nur unter npm test getrennt');
+    const g = await shareAndConfirm(`gast8_${P}@example.org`, ['sets']);
+    const secret = g.auth.authorization.slice(6);
+    const c = new Client({ connectionString: WEB_URL });
+    await c.connect();
+    try {
+      await c.query('BEGIN');
+      assert.equal((await c.query('SELECT prove_share($1) AS o', [secret])).rows[0].o, ownerId);
+      const rows = async sql => (await c.query(sql, [ids])).rows;
+      assert.deepEqual(await rows('SELECT user_id, set_number FROM sets WHERE user_id = ANY($1)'), [
+        { user_id: ownerId, set_number: '10001-1' },
+      ]);
+      assert.deepEqual(await rows('SELECT set_number FROM wanted WHERE user_id = ANY($1)'), []);
+      assert.deepEqual(await rows('SELECT id FROM vouchers WHERE user_id = ANY($1)'), []);
+      assert.deepEqual(await rows('SELECT id FROM storage_locations WHERE user_id = ANY($1)'), []);
+      assert.deepEqual(await rows('SELECT id FROM shares WHERE user_id = ANY($1)'), []);
+      assert.deepEqual(
+        await rows('SELECT share_id FROM share_sessions WHERE share_id > 0 AND $1::int[] IS NOT NULL'),
+        [],
+      );
+      assert.equal((await c.query('SELECT row_security_account() AS a')).rows[0].a, null);
+      await c.query('SAVEPOINT w');
+      await assert.rejects(
+        c.query(`UPDATE sets SET storage_id = NULL WHERE user_id = $1 RETURNING 1`, [ownerId]).then(r => {
+          if (!r.rowCount) throw new Error('row-level security: nothing updated');
+        }),
+        /row-level security/,
+      );
+      await c.query('ROLLBACK TO SAVEPOINT w');
+      await assert.rejects(
+        c.query(`INSERT INTO sets (user_id, set_number) VALUES ($1, '40004-1')`, [ownerId]),
+        /row-level security/,
+      );
+      await c.query('ROLLBACK');
+      // A wrong secret proves nothing, and proving an account afterwards drops the share proof.
+      await c.query('BEGIN');
+      assert.equal((await c.query('SELECT prove_share($1) AS o', ['falsch'])).rows[0].o, null);
+      assert.deepEqual(await rows('SELECT set_number FROM sets WHERE user_id = ANY($1)'), []);
+      await c.query('SELECT prove_share($1)', [secret]);
+      await c.query('SELECT prove_account(NULL)');
+      assert.deepEqual(await rows('SELECT set_number FROM sets WHERE user_id = ANY($1)'), []);
+      await c.query('ROLLBACK');
+    } finally {
+      await c.end();
+    }
+  });
+});

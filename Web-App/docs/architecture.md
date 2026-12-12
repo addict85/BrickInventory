@@ -264,7 +264,7 @@ sie in drei Schritten; gespeicherte Zeilen bleiben in jedem Schritt gültig.
    sendet, sonst mit den gespeicherten Werten (`kindForClient()` in
    `src/inventory/trash.ts`, `GET /api/v2/trash` und das Wiederherstellen).
    Die Oberfläche versteht beide (`ICON` in `public/js/components/trash.js`).
-   Geprüft: `test/trash-kinds-db.test.js`.
+   Geprüft: `test/collection/trash-kinds-db.test.js`.
 2. **App (umgesetzt, nächste App-Fassung):** Die App liest beide Schreibweisen
    (`TRASH_KINDS` in `TrashMappings.kt`, geprüft in `TrashLabelTest`) und sendet
    `X-App-Api: 3` (`APP_API_VERSION` in `ApiVersion.kt`); ab da bekommt sie Englisch.

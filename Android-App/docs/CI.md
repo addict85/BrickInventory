@@ -28,7 +28,7 @@ jedem Push, der `Android-App/` berührt. Der Job `build` macht nacheinander:
    Gegenproben stehen im Kopf.
 
 Die Schritte selbst stehen als Skripte unter `.github/scripts/android/` und
-`.github/scripts/release/`; Web-App/test/ci-scripts.test.js und
+`.github/scripts/release/`; Web-App/test/ops/ci-scripts.test.js und
 `tools/release-paths.test.js` führen sie mit Stellvertretern aus. Die Python-Prüfungen
 (`manifest-check.py`, `release-check.py`, `checksum-compare.py`) haben ihre Tests daneben
 (`tools/*.test.js`); sie laufen ohne Gradle im Job `contract`.

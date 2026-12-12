@@ -48,7 +48,7 @@ function dispatch(name, el, args) {
   const NEEDS_CAPTURE = new Set(['blur', 'error', 'load']);
 
   // Except for click, every event only accepts the handlers the markup actually uses for it;
-  // test/actions-protection.test.js checks this list against the markup.
+  // test/security/actions-protection.test.js checks this list against the markup.
   /** @type {Record<string, Set<string>>} */
   const ONLY = {
     change: new Set([

@@ -40,7 +40,7 @@ und `jobs` laufen dann ohne root und ohne jede Capability.
 
 Zusammengelegt sind sie bewusst nicht. `keys` und `data-permissions` laufen zwar
 mit demselben Image als root, ein gemeinsamer Dienst sähe aber `./keys` und
-`./data` zugleich schreibend; `test/compose-hardening.test.js` hält fest, dass
+`./data` zugleich schreibend; `test/ops/compose-hardening.test.js` hält fest, dass
 `data-permissions` nur `./data` sieht. `db-roles` und `db-grants` sind dasselbe
 Skript vor und nach den Migrationen. `caddy-permissions` braucht ein anderes Image.
 
@@ -90,4 +90,4 @@ Dienste im Profil `legacy-names`, die nie starten (`entrypoint: ["true"]`, kein
 Netz). Sie gibt es nur, damit eine eigene Override-Datei, die einen alten Namen
 nennt, weiter lädt; ohne sie bräche Compose mit „service has neither an image nor
 a build context“ ab. Was eine solche Datei dort einstellt, wirkt nicht mehr: auf
-die neuen Namen umstellen. `test/compose-legacy-names.test.js` prüft beides.
+die neuen Namen umstellen. `test/ops/compose-legacy-names.test.js` prüft beides.

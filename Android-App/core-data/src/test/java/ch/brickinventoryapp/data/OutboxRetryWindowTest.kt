@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit
 /**
  * The outbox retries an edit with the same Idempotency-Key until [Reconcile.MAX_ATTEMPTS]; the
  * server forgets the key after `keyExpiryHours` (shared/idempotency.json, held to the server's
- * EXPIRY_HOURS by Web-App/test/idempotency-db.test.js). A retry after that would act twice.
+ * EXPIRY_HOURS by Web-App/test/security/idempotency-db.test.js). A retry after that would act twice.
  *
  * Counter-checks (run here):
  *   MAX_ATTEMPTS 20 → 30 → red “the outbox retries for 108 h …”

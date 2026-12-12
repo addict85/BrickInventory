@@ -173,7 +173,7 @@ function drawLocationField(id, value) {
   if (!slot) return;
   setHtml(slot, locationBlock(id, value));
   // The visible label is in the HTML, the two controls are created here — a `for=` pointing at them
-  // would be a dangling reference in the source (test/a11y.test.js reports exactly that, rightly). aria-labelledby
+  // would be a dangling reference in the source (test/ui/a11y.test.js reports exactly that, rightly). aria-labelledby
   // establishes the connection at runtime, and that for BOTH: select and text field carry the same name,
   // because they are the same field.
   for (const el of slot.children) el.setAttribute('aria-labelledby', `${id}-label`);

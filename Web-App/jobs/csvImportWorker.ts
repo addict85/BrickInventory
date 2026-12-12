@@ -46,5 +46,5 @@ process.on('message', async (msg: { task?: string } | null) => {
   }
 });
 
-// For test/csv-import-db.test.js; in operation it runs exclusively via fork().
+// For test/collection/csv-import-db.test.js; in operation it runs exclusively via fork().
 export { TASKS, csvRow };

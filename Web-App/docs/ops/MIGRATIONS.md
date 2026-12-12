@@ -48,7 +48,7 @@ spielen nur die jüngeren ein; bestehende brauchen nur die Dateien ab ihrem Stan
 4. **UPGRADE.md:** ein Eintrag unter „Brechende Schritte“ mit dem Stichtag und
    der Fassung für den Zwischenschritt.
 
-`test/schema-base-db.test.js` hält die Regel: Fehlen dürfen nur Dateien vor dem
+`test/db/schema-base-db.test.js` hält die Regel: Fehlen dürfen nur Dateien vor dem
 Stichtag, und das Abbild muss ihn enthalten.
 
 ## Zwei Schema-Abbilder
@@ -112,9 +112,9 @@ Sicherung vor Migrationen ist die Kopie oben.
 
 ## Geprüft
 
-- `test/migration-backup-db.test.js`: Kopie vor offenen Migrationen, Frist bei
+- `test/db/migration-backup-db.test.js`: Kopie vor offenen Migrationen, Frist bei
   gehaltenen Sperren, nur drei Kopien bleiben.
-- `test/backup-restore-db.test.js`: Dump mit den Optionen von `backup.sh`, in eine
+- `test/ops/backup-restore-db.test.js`: Dump mit den Optionen von `backup.sh`, in eine
   geleerte Datenbank zurückgespielt; jede Tabelle hat danach dieselbe Zeilenzahl
   (ausser Sitzungen, Zählern und Protokoll, die bewusst leer zurückkommen). Die
   Web-CI führt diesen Test als eigenen Schritt „Sicherung und Wiederherstellung“ aus.

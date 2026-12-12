@@ -71,7 +71,8 @@ als `strings.xml`.
   `npm run typecheck`, `typecheck:frontend`, `typecheck:tests` und `npm test`
   (Test-Datenbank über `TEST_DATABASE_URL`, `REQUIRE_DB=1`; Chrome über
   `CHROME_BIN`, überspringen nur mit `SKIP_BROWSER=1`). Einzeln:
-  `node scripts/test-run.js test/<datei>`.
+  `node scripts/test-run.js test/<bereich>/<datei>` (kurz `test/<datei>`, ein Ordner
+  `test/<bereich>` nimmt alle Dateien darin).
 - Android: `./gradlew testDebugUnitTest detekt :app:lintRelease
   moduleEdgesCheck koverVerifyApp`.
 - Ein roter Lauf ist erst dann ein Ausrutscher, wenn der Test einzeln grün

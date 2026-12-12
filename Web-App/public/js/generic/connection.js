@@ -49,7 +49,7 @@ export function showConnection(reachable) {
 // Without a connection every change fails. Instead of showing a message only after the click, the
 // writing controls are locked and name the banner as the reason via aria-describedby. Whether a button
 // writes is decided by its action, not by its name: a word in the name missed handlers like revokeToken.
-// Every registered action is in exactly one of the two lists (test/offline-rating-ui.test.js).
+// Every registered action is in exactly one of the two lists (test/collection/offline-rating-ui.test.js).
 // Fields that save on change (autosave) count as well: offline their input would be lost without a word.
 const SERVED = 'button, input[type=file], .import-menu > summary, [data-click], [data-change], [data-input]';
 

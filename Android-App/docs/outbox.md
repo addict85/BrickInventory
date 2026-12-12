@@ -90,12 +90,12 @@ Der Server ist die Quelle der Wahrheit; die App rechnet nicht gegen.
   Server (`Web-App/src/idempotency`) liefert für einen bekannten Schlüssel die
   gespeicherte Antwort (`Idempotent-Replay: true`) ohne zweite Wirkung; derselbe
   Schlüssel mit anderem Inhalt ist ein 422. Geprüft end-to-end in
-  `Web-App/test/idempotency-replay-db.test.js`.
+  `Web-App/test/security/idempotency-replay-db.test.js`.
 - Lebensdauer: Der Server hält Schlüssel **72 Stunden** (`EXPIRY_HOURS`), die App
   versucht höchstens etwa 58 Stunden (`MAX_ATTEMPTS` Läufe, Backoff ab
   `OutboxWorker.BACKOFF_SECONDS`, verdoppelt bis zur Obergrenze von WorkManager).
   Jede Wiederholung trifft also noch auf den gespeicherten Schlüssel. Beide Werte
-  hängen an `shared/idempotency.json`: `Web-App/test/idempotency-db.test.js` hält
+  hängen an `shared/idempotency.json`: `Web-App/test/security/idempotency-db.test.js` hält
   `EXPIRY_HOURS` daran, `OutboxRetryWindowTest` rechnet die Versuchsdauer der App
   nach und verlangt, dass sie kürzer ist. Wer `MAX_ATTEMPTS` oder den Backoff
   erhöht, sieht dort rot und hebt zuerst den Wert in `shared/`.

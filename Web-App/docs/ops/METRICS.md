@@ -17,7 +17,7 @@ ohne `METRICS_TOKEN` nur vom selben Rechner ohne Proxy, mit Token nur mit
 | `jobs_heartbeat_age_seconds` | gauge | — | Alter des Lebenszeichens des Auftragsprozesses; fehlt ohne eines |
 | `db_pool_connections` | gauge | `pool`, `state` | Verbindungen je Pool (`total`, `idle`, `waiting`) |
 
-`test/metrics-db.test.js` hält die Tabelle mit dem Code zusammen: Jede Familie, die
+`test/ops/metrics-db.test.js` hält die Tabelle mit dem Code zusammen: Jede Familie, die
 ein Lauf erzeugt, muss hier stehen.
 
 ## Protokoll und Anfragekennung

@@ -417,7 +417,7 @@ function main() {
     return;
   }
 
-  // --outfile=…: only bundle, to a different place (test/bundle-built.test.js).
+  // --outfile=…: only bundle, to a different place (test/ops/bundle-built.test.js).
   const target = process.argv.find(a => a.startsWith('--outfile='))?.slice('--outfile='.length);
   if (target) {
     buildBundle(path.resolve(target));

@@ -508,7 +508,9 @@ set_number,quantity
 ```bash
 export TEST_DATABASE_URL=postgres://tester:tester@127.0.0.1:5432/cattest
 REQUIRE_DB=1 npm test                         # ganze Suite, parallel
-REQUIRE_DB=1 npm test -- test/qr-address.test.js  # einzelne Dateien, gleicher Aufbau
+REQUIRE_DB=1 npm test -- test/devices/qr-address.test.js  # einzelne Dateien, gleicher Aufbau
+REQUIRE_DB=1 npm test -- test/qr-address.test.js  # dasselbe: ein Name findet die Datei in ihrem Ordner
+REQUIRE_DB=1 npm test -- test/devices         # alle Dateien eines Bereichs
 npm run test:serial                          # alles nacheinander auf der Basis-DB
 npm run test:unit                            # nur Dateien ohne Datenbank und Browser
 ```
@@ -546,13 +548,31 @@ eingeordnete Datei wird also rot statt übersprungen.
 Ohne `REQUIRE_DB=1` (bzw. mit `SKIP_BROWSER=1`) ist ein grüner Lauf kein Beleg:
 Die betroffenen Dateien überspringen sich dann selbst.
 
-**Aufbau** (flach in `test/`):
+**Aufbau:** Die Testdateien liegen in Ordnern nach Bereich, wie `src/` und
+`views/` gegliedert; die Art steht im Namen. Ein Dateiname kommt im Baum nur
+einmal vor (`scripts/check-counter-checks.js` prüft das), damit ein Verweis
+`x.test.js` in einer Gegenprobe eindeutig bleibt.
+
+| Ordner | Inhalt |
+|---|---|
+| `account`, `login`, `session`, `devices` | Konten und Verwaltung der Konten, Anmeldung samt Passwort, zweitem Faktor und Passkeys, Sitzungen und Geräte-Token, Geräte (Kopplung, Attestierung, Anfragesignatur) |
+| `household`, `shares` | Haushalt, Freigaben |
+| `collection`, `parts`, `wanted`, `catalog` | Sets, Erfassungen, Lagerorte, CSV-Import und -Export; Teile, Minifiguren, Bauliste; Wunschliste; Katalog und Barcode |
+| `finances`, `vouchers` | Finanzen, Preise, Preisalarme; Gutscheine |
+| `images`, `instructions`, `jobs`, `mail` | Bilder und Bild-Proxy, Anleitungen und PDF, Hintergrundaufträge, Mail |
+| `clients` | ausgehende Abrufe (`clients/`, Weiterleitungen, Grenzen) |
+| `management` | Einstellungen, Einrichtung, Verwaltungsseite, Monitor, Datenexport |
+| `security` | Zugriffsschutz quer über die Bereiche (fremde Konten, CSRF, Grenzen, Drosselung, Idempotenz, Geheimnisse) |
+| `db` | Schema, Migrationen, Transaktionen, Rollen, Zeilenschutz |
+| `contract` | API-Vertrag, OpenAPI, erzeugte Typen |
+| `ui`, `layout` | Oberfläche allgemein (jsdom und Chrome); Masse in allen Designs, Breiten und Schriftgrössen |
+| `ops` | Betrieb und Werkzeuge: Compose, Caddy, Sicherung, Schlüssel, Start, CI-Skripte, Bündel, Abdeckung, Strukturregeln |
 
 | Art | Woran erkennbar |
 |---|---|
 | mit Datenbank | Name endet auf `-db.test.js` |
 | im echten Chrome (Layout, Tastatur, CSP) | Name endet auf `-browser.test.js`, `helpers/app-browser` |
-| Oberfläche in jsdom | `helpers/oberflaeche` (Antworten gegen den API-Vertrag geprüft) |
+| Oberfläche in jsdom | Name endet meist auf `-ui.test.js`, `helpers/ui` (Antworten gegen den API-Vertrag geprüft) |
 
 **Abdeckung:** `npm run coverage` (= `npm test -- --coverage`) misst Server
 (`dist/`) und Oberfläche (über ein Mess-Bündel mit Sourcemap bis `public/js/`)
@@ -561,11 +581,17 @@ und schreibt `coverage/lcov.info`, `coverage-final.json`, `coverage-summary.json
 Bereiche mit `scripts/coverage-limits.json`.
 
 **In der CI** läuft die Suite in vier Teilen (`npm test -- --shard i/4 --summary
-<datei>`; die Dateien werden nach dem Hash ihres Pfads verteilt, Browser-,
-`@serial`- und übrige Dateien je für sich). Der Pflicht-Job `test` wartet auf alle
-Teile und die Prüfungen, gibt mit `node scripts/test-run.js --aggregate <ordner>`
-die gemeinsame Abschlusszeile samt Übersprungenen aus und prüft die mit
-`node scripts/coverage.js merge <ordner>` zusammengeführte Abdeckung.
+<datei>`). Die Dateien werden nach ihrer gemessenen Laufzeit verteilt
+(`scripts/test-durations.json`): die längste zuerst auf den Teil mit der wenigsten
+Arbeit, Browser-, `@serial`- und übrige Dateien nach ihrer Parallelität gewichtet;
+eine ungemessene Datei zählt mit dem Median ihrer Art. Der Pflicht-Job `test`
+wartet auf alle Teile und die Prüfungen, gibt mit `node scripts/test-run.js
+--aggregate <ordner>` die gemeinsame Abschlusszeile samt Sekunden je Teil aus und
+prüft die mit `node scripts/coverage.js merge <ordner>` zusammengeführte
+Abdeckung. Als Artefakt `test-durations` legt er die Laufzeiten dieses Laufs über
+die eingecheckten; laufen die Teile auseinander, ersetzt diese Datei
+`scripts/test-durations.json`. Lokal schreibt `npm test -- --durations
+scripts/test-durations.json` dieselbe Messung.
 
 Die API gibt es nur unter `/api/v2/`. Ihr Vertrag (zod-Schemata in
 `src/contract/`) wird im Testlauf an jeder Antwort geprüft; der Abgleich

@@ -127,7 +127,7 @@ function drawProgress(state) {
   const txt = G('wanted-xml-progress-text');
   if (txt) {
     // tRaw, not t: the target is textContent, and t() escapes for HTML — the escaping would show up as
-    // literal characters (test/frontend-escaping.test.js).
+    // literal characters (test/ui/frontend-escaping.test.js).
     txt.textContent = tRaw(state.phase === 'rebrickable' ? 'wanted.progress_rb' : 'wanted.progress_write', {
       done: state.done,
       total: state.total,

@@ -104,7 +104,7 @@ jobs:
           [ -z "$(git ls-files -- public/js/app.bundle.js public/js/chunks)" ]
       # backup.sh against the real schema, restored, every table with the same row count.
       - name: Sicherung und Wiederherstellung
-        run: node scripts/test-run.js test/backup-restore-db.test.js
+        run: node scripts/test-run.js test/ops/backup-restore-db.test.js
       - name: Sicherheitsprüfung der Abhängigkeiten
         run: bash ../.github/scripts/npm-audit.sh
 
