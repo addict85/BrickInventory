@@ -336,6 +336,13 @@ Für alle: `allowBackup="false"`, ohne Cloud-Sicherung und Geräteumzug
   Arbeitsspeicher, den das System mit einem Kill zurückholte.
 - **Endmarker im verschlüsselten Dateisystem:** Eine Kürzung genau auf einen früheren flush
   bleibt unentdeckt; sie setzt nur ein Journal zurück.
+- **Merkliste, Gutscheine und Finanzen ohne If-Match:** Versionen führt der Server nur für
+  manuelle Teile und Figuren (`precondition` in `src/contract/parts.ts` und `minifigs.ts`);
+  für die übrigen Routen gibt es nichts, was die App mitschicken könnte. Eine Änderung aus
+  der App, auch aus der Warteschlange (Merkliste), überschreibt dort eine gleichzeitige im
+  Web: der letzte Schreiber gewinnt, ohne 409. Getragen, weil diese Einträge meist eine
+  Person pflegt und eine Kollision eine Zahl oder Notiz betrifft, kein Lager; führt der
+  Server dort Versionen ein, schickt die App sie wie bei Teilen mit (`PartsApi`).
 - **Nach dem Prozesstod nur Filter und Ansicht:** Suche, Filter und Ansicht der Listen liegen
   im `SavedStateHandle` (Teile als ein `PartsFilter`, Figuren, Galerie, Merkliste, Finanzen,
   die Setnummern der Teileliste); Daten und Rollposition nicht, sie laden beim Beobachten
