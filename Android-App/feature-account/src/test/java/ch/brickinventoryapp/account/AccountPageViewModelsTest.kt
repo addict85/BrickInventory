@@ -111,7 +111,7 @@ class AccountPageViewModelsTest {
         session = testSession()
         val account = testAccountRepository(server.api, tick)
         profile = ProfileViewModel(account, channel, session, SessionFake { loggedOut = true }, testPasskeyOrigin())
-        devices = DevicesViewModel(account, channel)
+        devices = DevicesViewModel(account, channel, SessionFake { loggedOut = true })
         factor = SecondFactorViewModel(account, channel, session, testPasskeyOrigin())
     }
 

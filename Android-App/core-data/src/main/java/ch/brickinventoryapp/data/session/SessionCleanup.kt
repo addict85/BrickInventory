@@ -3,6 +3,7 @@ package ch.brickinventoryapp.data.session
 import android.content.Context
 import androidx.core.app.NotificationManagerCompat
 import ch.brickinventoryapp.data.account.AccountDataDeleter
+import ch.brickinventoryapp.data.account.BindingReset
 import ch.brickinventoryapp.data.cache.PreviewMemory
 import ch.brickinventoryapp.data.device.SessionEnd
 import ch.brickinventoryapp.data.di.ImageClient
@@ -17,7 +18,6 @@ import ch.brickinventoryapp.model.coroutines.BrickDispatchers
 import ch.brickinventoryapp.model.coroutines.Dispatcher
 import ch.brickinventoryapp.model.util.CrashReports
 import ch.brickinventoryapp.model.util.catchUnlessCancelled
-import ch.brickinventoryapp.security.RequestKeyStore
 import ch.brickinventoryapp.security.StoreKey
 import ch.brickinventoryapp.security.TokenEncryption
 import coil3.ImageLoader
@@ -47,7 +47,7 @@ internal class DevicesCleanup @Inject constructor(
     @param:Dispatcher(BrickDispatchers.IO) private val io: CoroutineDispatcher,
     private val store: StoreKey,
     private val tokenVault: TokenEncryption,
-    private val requestKey: RequestKeyStore,
+    private val requestBinding: BindingReset,
     private val redemptions: PendingRedemptions,
 ) : SessionCleanup {
     @OptIn(ExperimentalCoilApi::class)
@@ -78,6 +78,6 @@ internal class DevicesCleanup @Inject constructor(
         // key with today's screen lock. A waiting sign-out job still needs it to revoke its token.
         catchUnlessCancelled { if (!redemptions.pending()) tokenVault.forgetNow() }
         // The request key belongs to this access alone; the sign-out job revokes without it.
-        catchUnlessCancelled { requestKey.discard() }
+        catchUnlessCancelled { requestBinding.forget() }
     }
 }

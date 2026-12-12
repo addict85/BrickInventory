@@ -10,6 +10,7 @@ import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.contract.mapping.asView
 import ch.brickinventoryapp.contract.testing.testSetItem
 import ch.brickinventoryapp.data.account.AccountDataDeletion
+import ch.brickinventoryapp.data.account.BindingReset
 import ch.brickinventoryapp.data.cache.PreviewMemory
 import ch.brickinventoryapp.data.device.DevicesStore
 import ch.brickinventoryapp.data.session.DevicesCleanup
@@ -24,7 +25,6 @@ import ch.brickinventoryapp.model.domain.MetricsView
 import ch.brickinventoryapp.model.util.CrashReports
 import ch.brickinventoryapp.offline.Editing
 import ch.brickinventoryapp.offline.Slots
-import ch.brickinventoryapp.security.RequestKeyStore
 import ch.brickinventoryapp.security.StoreCipher
 import ch.brickinventoryapp.security.StoreKey
 import ch.brickinventoryapp.security.TokenEncryption
@@ -71,7 +71,7 @@ import java.io.File
  *   logout-keeps-token-key  tokenVault.forgetNow() removed → red "the token key is deleted"
  *   logout-ignores-job      pending() check removed → red "the job still needs the token key"
  *   logout-keeps-crashes    crashes.delete() removed → red "Crash reports"
- *   logout-keeps-request-key  requestKey.discard() removed → red "the request key is deleted" and
+ *   logout-keeps-request-key  requestBinding.forget() removed → red "the request key is deleted" and
  *                             "the request key goes even then"
  * Counter-check (run here): cleanUpConfidentialPdfs removed from cleanUp() → red "… Voucher PDF".
  */
@@ -82,13 +82,11 @@ class LogoutCleansEverythingTest {
     private val ctx = ApplicationProvider.getApplicationContext<Application>()
     private val area = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    /** The keystore exists only on a device; counted here is whether the cleanup deletes it. */
-    private val requestKey = object : RequestKeyStore {
-        var discarded = 0
-        override fun sign(message: ByteArray): ByteArray? = null
-        override fun createWithAttestation(challenge: ByteArray): List<ByteArray> = emptyList()
-        override fun discard() {
-            discarded++
+    /** Key, pending binding and its job; counted here is whether the cleanup ends them (RequestKeyBindingTest). */
+    private val requestBinding = object : BindingReset {
+        var forgotten = 0
+        override fun forget() {
+            forgotten++
         }
     }
     private val server = MockWebServer().apply {
@@ -186,7 +184,7 @@ class LogoutCleansEverythingTest {
 
         val cleanup = DevicesCleanup(
             ctx, prefs, AccountDataDeletion(offline), PasswordRequired(),
-            SecondFactorRequired(), imageClient, preview, loader, crashes, Dispatchers.IO, storeKey, tokenVault, requestKey
+            SecondFactorRequired(), imageClient, preview, loader, crashes, Dispatchers.IO, storeKey, tokenVault, requestBinding
         ) { false }
         cleanup.cleanUp()
 
@@ -216,7 +214,7 @@ class LogoutCleansEverythingTest {
             StoreCipher { storeKey.forTarget("x") }.decrypt(secret, "x/1")
         )
         assertEquals("the token key is deleted", 1, tokenVault.forgotten)
-        assertEquals("the request key is deleted", 1, requestKey.discarded)
+        assertEquals("the request key is deleted", 1, requestBinding.forgotten)
     }
 
     @Test
@@ -231,9 +229,9 @@ class LogoutCleansEverythingTest {
                 PreviewMemory({ File(ctx.filesDir, "vorschau2") }, StoreCipher { storeKey.forTarget("v") }) {
                 storeKey.forTarget("n")
             },
-                ImageLoader.Builder(ctx).build(), CrashReports.None, Dispatchers.IO, storeKey, tokenVault, requestKey
+                ImageLoader.Builder(ctx).build(), CrashReports.None, Dispatchers.IO, storeKey, tokenVault, requestBinding
         ) { true }.cleanUp()
         assertEquals("the job still needs the token key", 0, tokenVault.forgotten)
-        assertEquals("the request key goes even then", 1, requestKey.discarded)
+        assertEquals("the request key goes even then", 1, requestBinding.forgotten)
     }
 }

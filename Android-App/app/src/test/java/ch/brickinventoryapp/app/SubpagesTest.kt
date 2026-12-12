@@ -127,7 +127,7 @@ class SubpagesTest {
         val profile = t.track(
             ProfileViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, SessionFake(), testPasskeyOrigin())
         )
-        val devices = t.track(DevicesViewModel(testAccountRepository(t.api, t.io), t.messages))
+        val devices = t.track(DevicesViewModel(testAccountRepository(t.api, t.io), t.messages, SessionFake()))
         val secondFactor = t.track(SecondFactorViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin()))
         val passkeys = t.track(PasskeysViewModel(testAccountRepository(t.api, t.io), t.messages, t.session, testPasskeyOrigin()))
         show {

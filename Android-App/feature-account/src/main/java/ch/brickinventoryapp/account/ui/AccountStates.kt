@@ -1,5 +1,6 @@
 package ch.brickinventoryapp.account.ui
 
+import ch.brickinventoryapp.dataapi.session.BindingState
 import ch.brickinventoryapp.model.appearance.Design
 import ch.brickinventoryapp.model.domain.CsvImportKind
 import ch.brickinventoryapp.model.domain.CsvResultView
@@ -67,6 +68,8 @@ internal data class DevicesUiState(
     val devices: List<DeviceView> = emptyList(),
     /** The open follow-up question before sign-out, or the sign-out running; null = none. */
     val prompt: DevicesPrompt? = null,
+    /** Whether this device's own access is bound to its request key (RequestBinding). */
+    val binding: BindingState = BindingState.NONE,
 )
 
 /**

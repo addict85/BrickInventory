@@ -3,11 +3,14 @@ package ch.brickinventoryapp.data.di
 import ch.brickinventoryapp.data.account.AccountDataDeleter
 import ch.brickinventoryapp.data.account.AccountDataDeletion
 import ch.brickinventoryapp.data.account.AccountRepositoryImpl
+import ch.brickinventoryapp.data.account.BindingReset
+import ch.brickinventoryapp.data.account.BindingSchedule
 import ch.brickinventoryapp.data.account.HouseholdRepositoryImpl
 import ch.brickinventoryapp.data.account.ManagementRepositoryImpl
 import ch.brickinventoryapp.data.account.RequestBindingImpl
 import ch.brickinventoryapp.data.account.StepBindingImpl
 import ch.brickinventoryapp.data.account.StoreAccountView
+import ch.brickinventoryapp.data.account.WorkManagerBinding
 import ch.brickinventoryapp.data.catalog.CatalogRepositoryImpl
 import ch.brickinventoryapp.data.catalog.SetCatalogRepositoryImpl
 import ch.brickinventoryapp.data.collection.AlarmRepositoryImpl
@@ -117,6 +120,10 @@ internal abstract class RepositoryModule {
     @Binds abstract fun stepBinding(s: StepBindingImpl): StepBinding
 
     @Binds abstract fun requestBinding(r: RequestBindingImpl): RequestBinding
+
+    @Binds abstract fun bindingReset(r: RequestBindingImpl): BindingReset
+
+    @Binds abstract fun bindingSchedule(w: WorkManagerBinding): BindingSchedule
 
     @Binds abstract fun stock(s: StoreStockReconciliation): StockReconciliation
 

@@ -515,6 +515,7 @@
     <string name="vm_login_too_old">Die Anmeldung ist abgelaufen (höchstens 90 Tage) oder liess sich nicht prüfen. Bitte melde dich neu an.</string>
     <string name="vm_login_running_ab">Deine Anmeldung läuft in weniger als einer Woche ab. Bitte melde dich neu an, damit die App ohne Unterbruch weiterläuft.</string>
     <string name="vm_session_expired">Sitzung abgelaufen – bitte erneut anmelden</string>
+    <string name="vm_session_device_unbound">Der Server verlangt, dass dieses Gerät jede Anfrage bestätigt. Bitte melde dich neu an, damit die App das Gerät binden kann.</string>
     <string name="vm_logout_caught_up">Abgemeldet. Der Server war nicht erreichbar; die App entwertet die Anmeldung dort, sobald er wieder erreichbar ist. Zur Sicherheit in der Web-App unter „Angemeldete Geräte“ nachsehen.</string>
     <string name="logout_channel">Abmeldung</string>
     <string name="logout_failed_title">Abmeldung nicht bestätigt</string>
@@ -726,6 +727,9 @@
     <string name="tokens_title">Angemeldete Geräte</string>
     <string name="tokens_hint">Hier stehen die Geräte, die mit deinem Konto angemeldet sind. Ein verlorenes oder verkauftes Gerät meldest du hier ab, ohne dein Passwort zu ändern.</string>
     <string name="tokens_none">Keine weiteren Geräte angemeldet.</string>
+    <string name="tokens_binding_pending">Dieses Gerät wird an deine Anmeldung gebunden …</string>
+    <string name="tokens_binding_failed">Dieses Gerät liess sich nicht rechtzeitig an deine Anmeldung binden. Ein kopierter Zugang würde dann auch ohne dieses Gerät funktionieren, und der Server kann ihn bald ablehnen. Melde dich neu an, um es zu binden.</string>
+    <string name="tokens_binding_relogin">Neu anmelden</string>
     <string name="tokens_reload">Aktualisieren</string>
     <string name="tokens_current">Dieses Gerät</string>
     <string name="login_full_access">Mit Administratorrechten anmelden</string>

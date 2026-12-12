@@ -79,7 +79,8 @@ public class ServerGuard(
     private val situation: AccessState,
     private val isApiClient: Boolean,
     private val development: Boolean,
-    private val sessionExpired: () -> Unit,
+    /** With the 401's code: a refused request proof needs a different word than an expired token. */
+    private val sessionExpired: (ErrorCode?) -> Unit,
     private val versionsMessage: ((VersionsHint) -> Unit)? = null,
     /** Extra headers only for our own server (the display language, ServerClient.kt). */
     private val ownHeaders: (original: Request, target: Request.Builder) -> Unit = { _, _ -> },
@@ -216,7 +217,7 @@ public class ServerGuard(
     /** 401 means signed out, unless the server only wants a confirmation; 403 names what's missing. */
     private fun reportRejection(response: Response) {
         val code = errorCode(response)
-        if (response.code == 401 && code !in CONFIRMATION_NEEDED) sessionExpired()
+        if (response.code == 401 && code !in CONFIRMATION_NEEDED) sessionExpired(code)
         if (response.code == 403 && code == ErrorCode.ONLY_ADMINS) rightsRevoked()
         if (response.code == 403 && code == ErrorCode.PASSWORD_SWITCH_NEEDED) passwordSwitchNeeded()
         if (response.code == 403 && code == ErrorCode.SECOND_FACTOR_REQUIRED) secondFactorRequired()

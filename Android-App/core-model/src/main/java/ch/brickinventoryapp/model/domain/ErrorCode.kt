@@ -12,6 +12,7 @@ public enum class ErrorCode(public val identifier: String) {
     DEVICE_KEY_MISSING("device_key_missing"),
     DEVICE_KEY_EXISTS("device_key_exists"),
     DEVICE_KEY_DEADLINE("device_key_deadline"),
+    DEVICE_KEY_ATTESTATION("device_key_attestation"),
     BARCODE_NO_SET("barcode_not_a_set"),
     BALANCE_SPACING("balance_interval"),
     BALANCE_BOT_GUARD("balance_bot_protection"),

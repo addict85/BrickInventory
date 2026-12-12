@@ -7,10 +7,12 @@ import ch.brickinventoryapp.data.token.TokenStore
 import ch.brickinventoryapp.data.util.LocalizedLanguage
 import ch.brickinventoryapp.data.util.networkRecording
 import ch.brickinventoryapp.dataapi.message.MessageChannel
+import ch.brickinventoryapp.dataapi.session.ExpiryReason
 import ch.brickinventoryapp.dataapi.session.PasswordRequired
 import ch.brickinventoryapp.dataapi.session.RightsSignal
 import ch.brickinventoryapp.dataapi.session.SecondFactorRequired
 import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
+import ch.brickinventoryapp.model.domain.ErrorCode
 import ch.brickinventoryapp.model.text.Message
 import ch.brickinventoryapp.network.di.AccessState
 import ch.brickinventoryapp.network.di.RotationReason
@@ -184,7 +186,7 @@ internal fun buildInterceptorClient(
         .addInterceptor(
             ServerGuard(
                 DevicesAccess(prefs.token), isApiClient, NetworkPolicy.development,
-            sessionExpired = { sessionExpired.notifyExpired() }, versionsMessage = versionsMessage,
+            sessionExpired = { sessionExpired.notifyExpired(expiryReason(it)) }, versionsMessage = versionsMessage,
             // The language from the resources: the server answers in the one the UI shows.
             ownHeaders = { original, target ->
                 if (original.header("Accept-Language") == null) {
@@ -255,4 +257,10 @@ internal fun jobTrustFactory(prefs: NetworkTrust): (String, String?) -> javax.ne
 internal fun followsTheServer(prefs: NetworkStores, client: OkHttpClient) {
     prefs.token.onServerSwitch { client.dispatcher.cancelAll() }
     prefs.trust.onUserCaSwitch { client.connectionPool.evictAll() }
+}
+
+/** A refused request proof: only a new sign-in binds this device's key, the person should hear that. */
+internal fun expiryReason(code: ErrorCode?): ExpiryReason = when (code) {
+    ErrorCode.REQUEST_PROOF_REQUIRED, ErrorCode.REQUEST_PROOF_INVALID -> ExpiryReason.DEVICE_UNBOUND
+    else -> ExpiryReason.TOKEN
 }

@@ -2,6 +2,7 @@ package ch.brickinventoryapp.session
 
 import ch.brickinventoryapp.dataapi.account.AccountRepository
 import ch.brickinventoryapp.dataapi.message.MessageChannel
+import ch.brickinventoryapp.dataapi.session.ExpiryReason
 import ch.brickinventoryapp.dataapi.session.LogoutPath
 import ch.brickinventoryapp.dataapi.session.RightsSignal
 import ch.brickinventoryapp.dataapi.session.SessionExpiredSignal
@@ -50,7 +51,11 @@ public class SessionSignals @Inject constructor(
         sessionExpired.expired.filter { it }.collect {
             sessionExpired.acknowledge()
             if (prefs.tokenNow().isNotBlank()) {
-                messages.show(Message.Resource(R.string.vm_session_expired))
+                val text = when (sessionExpired.reason) {
+                    ExpiryReason.TOKEN -> R.string.vm_session_expired
+                    ExpiryReason.DEVICE_UNBOUND -> R.string.vm_session_device_unbound
+                }
+                messages.show(Message.Resource(text))
                 logout()
             }
         }
