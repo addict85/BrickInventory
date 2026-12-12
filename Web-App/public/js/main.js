@@ -1,6 +1,6 @@
 // Entry point of the bundle and the explicit load order: core, generic, components, views (layers in
-// scripts/build-frontend.js). Every file under js/ is listed here, because the bundle script checks completeness at the
-// entry point. The import graph is cycle-free (.dependency-cruiser.cjs).
+// scripts/build-frontend.js). Every file under js/ is listed here or in a part's entry, because the bundle script
+// checks completeness from the entry point. The import graph is cycle-free (.dependency-cruiser.cjs).
 
 // Kern
 import './core/styles.js';
@@ -22,7 +22,6 @@ import './components/set-suggest.js';
 import './components/manual-items.js';
 import './components/brick-colors.js';
 import './components/set-commands.js';
-import './components/voucher-list.js';
 import './components/build-list-state.js';
 import './components/login-panels.js';
 import './components/app-shell.js';
@@ -106,9 +105,6 @@ import './components/account-filter.js';
 import './generic/scrollbar.js';
 import './views/wanted/wanted.js';
 import './views/wanted/wanted-detail.js';
-import './views/vouchers/vouchers.js';
-import './views/vouchers/voucher-files.js';
-import './views/vouchers/balance.js';
 import './views/wanted/wanted-xml.js';
 import './components/bricklink-xml.js';
 import './components/trash.js';
@@ -128,6 +124,7 @@ import { startApp } from './views/login/session.js';
 // Parts only some sessions open: each import() becomes its own chunk (on-demand.js).
 registerPart('admin', () => import('./admin-entry.js'), ['settings', 'monitor']);
 registerPart('setup', () => import('./setup-entry.js'));
+registerPart('vouchers', () => import('./vouchers-entry.js'), ['vouchers']);
 registerPart('barcode', () => import('./views/gallery/barcode-reader.js'));
 
 // Startup happens only after all modules have been evaluated.

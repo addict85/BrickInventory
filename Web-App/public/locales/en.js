@@ -808,7 +808,6 @@ window.I18N_EN = {
   'log.reload': '↻ Reload',
   'filter.all': 'All',
   'smtp.test_btn': 'Test connection',
-  'settings.admins_only_ph': '(Administrators only)',
   'csv.timeout_retry': 'Took too long – please import again',
   'settings.reg_saved': 'Registration saved',
   'qr.regenerate': 'Regenerate',

@@ -245,8 +245,8 @@ G('btn-sav-pw').onclick = async () => {
 
 /** @param {Record<string, string>} s */
 function applySettings(s) {
-  // Only apply when the settings tab's fields are actually in the DOM
-  if (!G('s-cur') && !G('bl-ck')) return;
+  // Only apply when the profile's fields are actually in the DOM
+  if (!G('s-cur')) return;
   setAccountCurrency(s.currency || DEFAULT_CURRENCY);
   // Apply language preference from server only if explicitly set
   if (s.language && I18N[s.language] && s.language !== LANG) applyLang(s.language, false);

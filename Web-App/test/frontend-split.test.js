@@ -1,5 +1,5 @@
 /**
- * The delivered bundle starts without the administration, setup and barcode code: those parts
+ * The delivered bundle starts without the administration, setup, vouchers and barcode code: those parts
  * sit in chunks that main.js loads with import() (on-demand.js). Measured on a real build.
  *
  * Counter-checks (08.12.2026, each alone, reset afterwards):
@@ -7,6 +7,8 @@
  *      (the SMTP test path in a startup file)
  *   B  `import './setup-entry.js';` statically in main.js → red: “startup carries no admin
  *      code” (setup-status.js at startup)
+ *   C  (12.12.2026) `import './vouchers-entry.js';` statically in main.js → red: same test
+ *      (vouchers.js at startup)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -15,14 +17,16 @@ const os = require('node:os');
 const path = require('node:path');
 const { buildDelivery, startupFiles } = require('../scripts/build-frontend');
 
-/** Address strings survive minifying; each belongs to exactly one module of a part. */
+/** Strings that survive minifying (addresses, element ids); each belongs to exactly one module of a part. */
 const ON_DEMAND_ONLY = {
   'views/admin/server-admin.js': '/v2/settings/smtp-test',
   'views/admin/admin.js': '/v2/admin/brickset-queue',
   'components/monitor.js': '/v2/admin/jobs',
-  'components/setup-status.js': '/v2/setup/state',
+  'components/setup-status.js': 'es-ca-fp',
   'views/setup/setup.js': '/v2/settings/setup/complete',
   'views/gallery/barcode-reader.js': '/v2/sets/barcode/',
+  'views/vouchers/vouchers.js': '/v2/vouchers/pdf',
+  'views/vouchers/voucher-files.js': '/v2/vouchers/export/pdf-grant',
 };
 
 test('startup carries no admin code, the parts follow as chunks', { timeout: 60_000 }, t => {

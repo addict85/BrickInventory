@@ -1,4 +1,4 @@
-// Parts of the UI that most sessions never open (administration, setup, barcode camera) load on
+// Parts of the UI that most sessions never open (administration, setup, vouchers, barcode camera) load on
 // first use: esbuild puts each import() into its own chunk. Only the entry (main.js) names the
 // modules; views and actions ask for a part by name, so no lower module imports a view.
 

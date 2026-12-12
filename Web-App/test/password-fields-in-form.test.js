@@ -5,6 +5,8 @@
  *
  *   a) preventDefault() removed from the submit listener in js/generic/actions.js → case 2 red.
  *   b) type="button" removed on btn-login → case 3 red.
+ *   c) (12.12.2026) the <form> around the wizard's password fields in views/setup/setup.html replaced
+ *      by a <div> → case 1 red (the part templates count as part of the page).
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -13,7 +15,25 @@ const path = require('node:path');
 const { JSDOM } = require('jsdom');
 
 const ROOT = path.join(__dirname, '..');
-const HTML = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
+/** Templates the parts mount into the page's placeholders (views/<part>/markup.js). */
+const PART_TEMPLATES = {
+  'tab-settings': 'admin/settings.html',
+  'tab-monitor': 'admin/monitor.html',
+  'pw-modal': 'admin/password.html',
+  'setup-status-modal': 'setup/setup-status.html',
+  'setup-modal': 'setup/setup.html',
+  'tab-vouchers': 'vouchers/vouchers.html',
+};
+/** The page as an administrator ends up with it: index.html with every part's template in place. */
+const HTML = (() => {
+  const d = new JSDOM(fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8')).window.document;
+  for (const [id, file] of Object.entries(PART_TEMPLATES)) {
+    const slot = d.getElementById(id);
+    assert.ok(slot, `placeholder #${id} is on the page`);
+    slot.innerHTML = fs.readFileSync(path.join(ROOT, 'views', file), 'utf8');
+  }
+  return d.documentElement.outerHTML;
+})();
 const { moduleWindow } = require('./helpers/bundle');
 
 /** The real index.html with the dispatcher of js/generic/actions.js. */

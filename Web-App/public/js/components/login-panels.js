@@ -12,6 +12,8 @@ import { resetGive } from './progress.js';
 import { loadPart } from '../core/on-demand.js';
 import { jumpTo } from '../core/targets.js';
 import { viewState } from '../core/view-state.js';
+import { registerActions } from '../core/registry.js';
+import { reportTo } from '../generic/error-capture.js';
 
 /**
  * @param {string} name
@@ -203,10 +205,7 @@ const loginPanelsState = viewState(() => ({
 export async function checkRegistrationEnabled() {
   // The same occasion as the login methods: whoever shows the login page should know whether the
   // initial setup is still open — at startup as after logout.
-  loadPart('setup').then(
-    () => jumpTo('setupCheckButton'),
-    e => console.warn('[login] setup check not loaded:', e),
-  );
+  setupCheckButton();
   const run = ++loginPanelsState.loginMethodsRun;
   // Only stands again once the most recent answer is entered (browser tests wait for it).
   delete G('login-screen').dataset.loginMethods;
@@ -222,3 +221,21 @@ export async function checkRegistrationEnabled() {
     G('login-screen').dataset.loginMethods = 'loaded';
   } catch (_) {}
 }
+
+/** The button belongs to the initial setup: once Rebrickable or BrickLink is configured, it
+ * disappears. Without a response it stays visible — in that case the check itself is what helps. */
+async function setupCheckButton() {
+  const button = G('btn-setup-check');
+  if (!button) return;
+  const d = await api('GET', '/v2/setup/state');
+  button.hidden = !!(d?.success && d.configured === true);
+  const hint = G('setup-check-hint');
+  if (hint) hint.hidden = button.hidden;
+}
+
+/** The status dialog comes with the setup part, which only loads when someone asks for it. */
+function checkSetup() {
+  loadPart('setup').then(() => jumpTo('setupStatus'), reportTo('login'));
+}
+
+registerActions({ checkSetup });

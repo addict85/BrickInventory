@@ -1,6 +1,7 @@
 // What mobile.css cannot do declaratively: table cells get their column label stamped into
 // data-label, instead of touching ten templates and forgetting future ones. Always runs, only
 // takes effect on narrow screens.
+import { subscribe } from '../../core/events.js';
 
 (() => {
   // ── 1. data-label on table cells ────────────────────────────────────
@@ -116,17 +117,26 @@
     const more = (left ? 'l' : '') + (right ? 'r' : '');
     if (nav.dataset.more !== more) nav.dataset.more = more;
   }
-  for (const settingsNav of /** @type {NodeListOf<HTMLElement>} */ (
-    document.querySelectorAll('.settings-nav, .account-nav')
-  )) {
-    settingsNav.addEventListener('scroll', () => edgeHint(settingsNav), { passive: true });
-    // Chrome doesn't scroll a partly-clipped link into view on focus; it would sit half outside the window.
-    settingsNav.addEventListener('focusin', e => {
-      if (e.target instanceof HTMLElement) e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    });
-    if (typeof ResizeObserver === 'function')
-      new ResizeObserver(() => requestAnimationFrame(() => edgeHint(settingsNav))).observe(settingsNav);
+  /** @param {ParentNode} root */
+  function bindSectionBars(root) {
+    for (const settingsNav of /** @type {NodeListOf<HTMLElement>} */ (
+      root.querySelectorAll('.settings-nav, .account-nav')
+    )) {
+      settingsNav.addEventListener('scroll', () => edgeHint(settingsNav), { passive: true });
+      // Chrome doesn't scroll a partly-clipped link into view on focus; it would sit half outside the window.
+      settingsNav.addEventListener('focusin', e => {
+        if (e.target instanceof HTMLElement) e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      });
+      if (typeof ResizeObserver === 'function')
+        new ResizeObserver(() => requestAnimationFrame(() => edgeHint(settingsNav))).observe(settingsNav);
+    }
   }
+  bindSectionBars(document);
+  // The settings' bar comes with the admin part's template.
+  subscribe('templateMounted', id => {
+    const slot = document.getElementById(id);
+    if (slot) bindSectionBars(slot);
+  });
 
   // ── 4. Hide the header when scrolling down ───────────────────────
   // Only the class; mobile.css hides it, and only at low height (200% zoom, landscape), where header,

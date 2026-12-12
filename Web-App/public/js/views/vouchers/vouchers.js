@@ -114,10 +114,7 @@ export async function loadVouchers() {
     return;
   }
   setVouchers(d.vouchers || []);
-  const countryField = G('voucher-country');
-  if (countryField)
-    countryField.value = settingsSnapshot?.voucher_country || COUNTRY_TO_CURRENCY[accountCurrency] || 'de-CH';
-  showCountryCurrency();
+  showIssuingCountry(settingsSnapshot);
   const removeEmpty = /** @type {HTMLInputElement | null} */ (G('vouchers-remove-empty'));
   if (removeEmpty) removeEmpty.checked = settingsSnapshot?.remove_empty_vouchers === '1';
   const cur = G('v-currency');
@@ -364,7 +361,7 @@ export async function toggleVoucherPin(id) {
  *
  * A path of its own and not the big save button of the settings page: the field stands in the
  * voucher section, and whoever chooses something there expects it to apply. The server only accepts the value from an
- * admin — that is why the field is not even visible for everyone else (`admin-only` in index.html).
+ * admin — that is why the field is not even visible for everyone else (`admin-only` in its template).
  */
 export async function saveVoucherCountry() {
   const field = el('voucher-country');
@@ -387,6 +384,15 @@ function voucherFileSelected() {
   if (!name) return;
   const file = this?.files?.[0];
   name.textContent = file ? file.name : tRaw('vouchers.pdf_none');
+}
+
+/** The saved issuing country, else the one of the account's currency. The value is not secret and
+ * reaches every account; only an administrator sees and sets the field.
+ * @param {Record<string, string> | null} s */
+function showIssuingCountry(s) {
+  const field = G('voucher-country');
+  if (field) field.value = s?.voucher_country || COUNTRY_TO_CURRENCY[accountCurrency] || 'de-CH';
+  showCountryCurrency();
 }
 
 /** Below the issuing country: in which currency its cards are denominated. */
@@ -426,5 +432,6 @@ if (typeof document !== 'undefined') {
 
 registerView('vouchers', { open: loadVouchers });
 
+subscribe('settingsApplied', showIssuingCountry);
 // A balance lookup or a restore elsewhere changed the list.
 subscribe('vouchersChanged', () => loadVouchers());

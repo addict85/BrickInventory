@@ -101,18 +101,8 @@ async function load() {
   show(d);
 }
 
-/** The button belongs to the initial setup: once Rebrickable or BrickLink is configured, it
- * disappears. Without a response it stays visible — in that case the check itself is what helps. */
-export async function setupCheckButtonRefresh() {
-  const button = G('btn-setup-check');
-  if (!button) return;
-  const d = await api('GET', '/v2/setup/state');
-  button.hidden = !!(d?.success && d.configured === true);
-  const hint = G('setup-check-hint');
-  if (hint) hint.hidden = button.hidden;
-}
-
-export async function checkSetup() {
+/** Opens the status dialog; the login page's button asks for it (login-panels.js). */
+async function openSetupStatus() {
   G('setup-status-modal').classList.add('open');
   await load();
 }
@@ -125,5 +115,5 @@ export function closeSetupStatus() {
   G('setup-status-modal').classList.remove('open');
 }
 
-registerActions({ checkSetup, setupStatusNew, closeSetupStatus });
-registerTarget({ setupCheckButton: setupCheckButtonRefresh });
+registerActions({ setupStatusNew, closeSetupStatus });
+registerTarget({ setupStatus: openSetupStatus });

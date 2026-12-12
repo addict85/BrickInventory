@@ -340,14 +340,21 @@ Kein Modul einer Schicht importiert einen Einstieg (`ui-no-entry-import`); die G
 - **Ansichten untereinander:** Ereignisse (`events.js`), Haken der Navigation
   (`view-hooks.js`), Sprungziele (`targets.js`).
 - **Nachladen:** Das Bündel ist ein ES-Modul; Verwaltung (`admin-entry.js`),
-  Einrichtung (`setup-entry.js`) und Barcode-Leser lädt `main.js` per `import()`
-  als eigene Chunks (`js/chunks/`, Name mit Inhaltshash). `on-demand.js` lädt einen
-  Teil, wenn seine Ansicht öffnet oder ein Ziel/eine Aktion ihn braucht. jsdom
-  kennt keine Module und bekommt ein klassisches Einzelskript (`TEST_BUNDLE`).
-  Auch das Markup solcher Teile (Monitor, Passwortdialog der Benutzerverwaltung, die
-  zwei Einrichtungsdialoge) steht nicht in `index.html`: die Seite behält einen leeren
-  Platzhalter, `views/<teil>/markup.js` importiert die Vorlage als Text und füllt ihn mit
-  `mountTemplate()` (`generic/templates.js`), bevor die Module des Teils laufen. Nur so
+  Einrichtung (`setup-entry.js`), Gutscheine (`vouchers-entry.js`) und Barcode-Leser lädt
+  `main.js` per `import()` als eigene Chunks (`js/chunks/`, Name mit Inhaltshash).
+  `on-demand.js` lädt einen Teil, wenn seine Ansicht öffnet oder ein Ziel/eine Aktion ihn
+  braucht; die Einrichtung lädt die Anmeldeseite erst auf den Prüfknopf, nach der Anmeldung
+  nur für Verwalter (Assistent). jsdom kennt keine Module und bekommt ein klassisches
+  Einzelskript (`TEST_BUNDLE`), in dem `import()` erst beim Aufruf auswertet.
+  Auch das Markup solcher Teile (Einstellungs- und Monitor-Tab der Verwaltung,
+  Passwortdialog der Benutzerverwaltung, die zwei Einrichtungsdialoge, der Gutschein-Tab)
+  steht nicht in `index.html`: die Seite behält einen leeren Platzhalter,
+  `views/<teil>/markup.js` importiert die Vorlage als Text und füllt ihn mit
+  `mountTemplate()` (`generic/templates.js`), bevor die Module des Teils laufen. Andere
+  Module greifen nie auf Felder eines solchen Teils zu, sondern rufen sein Ziel nach
+  `viewReady()` (`sourceSettings`, `settingsPath`, `setupStatus` in `targets.js`) oder
+  hören auf `templateMounted`; der Router kennt den Abschnitt der Verwaltung nur als
+  Pfad, den ihm der Teil meldet (`reportSection`). Nur so
   eingebundenes Markup gilt wie das der Seite als eigenes (`core/static-markup.js`,
   `ui-static-markup-importers`); `templateHtml()` nimmt nur den Typ `ViewTemplate` eines
   `.html`-Imports.

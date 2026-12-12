@@ -1,7 +1,7 @@
 /**
  * The port field of the SMTP settings stays in its card — measured in
  * Chrome with the real stylesheets and the real markup of the card from
- * index.html, at 1440 and 390 px width.
+ * the settings' template (views/admin/settings.html), at 1440 and 390 px width.
  *
  * Counter-check (measured on 28.10.): .host-port .fg{min-width:0} removed →
  * red: “1440: port sticks out … beyond the card”.
@@ -19,9 +19,10 @@ const STILE = ['tokens.css', 'styles.css', 'mobile.css'];
 
 const { chrome } = require('./helpers/app-browser');
 
-/** The SMTP card as it stands in index.html. */
+/** The SMTP card as it stands in the settings' template. */
 function smtpCard() {
-  const d = new JSDOM(fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8')).window.document;
+  const html = fs.readFileSync(path.join(__dirname, '..', 'views', 'admin', 'settings.html'), 'utf8');
+  const d = new JSDOM(`<!DOCTYPE html><body>${html}</body>`).window.document;
   const card = d.getElementById('smtp-port')?.closest('.ssec');
   assert.ok(card, 'The SMTP card can no longer be found');
   return card.outerHTML;

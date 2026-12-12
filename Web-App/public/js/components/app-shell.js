@@ -71,26 +71,6 @@ export function showApp() {
       const lbl = nm.querySelector('.tab-label');
       if (lbl) lbl.textContent = tRaw('nav.monitoring');
     }
-    G('usermgmt').hidden = false;
-    ['bl-ao', 'rb-ao', 'bs-ao'].forEach(id => {
-      const el = G(id);
-      if (el) el.hidden = true;
-    });
-    const gg = G('global-settings-grid');
-    if (gg) gg.hidden = false;
-    const gl = G('global-settings-label');
-    if (gl) gl.hidden = false;
-  } else {
-    ['bl-ck', 'bl-cs', 'bl-tok', 'bl-ts', 'rb-key', 'bs-key', 'lim-rb', 'lim-bl', 'lim-bs'].forEach(id => {
-      const el = G(id);
-      if (el) {
-        el.disabled = true;
-        if (el.type !== 'number') el.placeholder = tRaw('settings.admins_only_ph');
-      }
-    });
-    G('btn-sav-bl').disabled = true;
-    G('btn-sav-rb').disabled = true;
-    G('btn-sav-bs').disabled = true;
   }
   // Without a Rebrickable key a banner points it out once per session instead of a jump into the settings.
   // Settings before amounts: otherwise prices briefly show in the default currency and then jump.

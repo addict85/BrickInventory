@@ -7,20 +7,34 @@ import { registerTarget } from '../../core/targets.js';
 import { registerActions } from '../../core/registry.js';
 import { locale, t, tRaw } from '../../../i18n.js';
 import { api } from '../../generic/api.js';
-import { ico, G, buttonBusy, setHtml } from '../../generic/dom.js';
+import { ico, G, buttonBusy, setHtml, emptyState } from '../../generic/dom.js';
 import { applyTheme } from '../../components/account.js';
 import { reportAtField, toast, showError } from '../../generic/messages.js';
 import { reportSection } from '../../generic/router.js';
 import { clearerReason } from '../../components/components.js';
-import { accountCurrency, loggedInAccount, settingsSnapshot } from '../../core/state.js';
+import { loggedInAccount, settingsSnapshot } from '../../core/state.js';
 import { html } from '../../core/escaping.js';
 import { confirmDelete } from '../../generic/confirm-prompt.js';
-import { COUNTRY_TO_CURRENCY, DEFAULT_CURRENCY } from '../../generic/currencies.js';
+import { DEFAULT_CURRENCY } from '../../generic/currencies.js';
 import { loadMonitor, loadSchedules, stopMonitor } from '../../components/monitor.js';
 import { registerView } from '../../core/view-hooks.js';
 import { viewState } from '../../core/view-state.js';
-// caches, defaults for new accounts, the app theme, sub-pages of the settings tab, and the config
-// export/import. Fills its fields when the account settings are applied ('settingsApplied').
+
+/** The global settings are for administrators. Anyone else who gets here (the dispatcher loads every
+ * part as its last resort) sees a sentence instead of an empty page; the server refuses them anyway. */
+function applyAccess() {
+  if (!loggedInAccount) return;
+  const admin = !!loggedInAccount.isAdmin;
+  for (const id of ['usermgmt', 'global-settings-grid', 'global-settings-label']) G(id).hidden = !admin;
+  for (const id of ['bl-ao', 'rb-ao', 'bs-ao']) G(id).hidden = admin;
+  const note = G('settings-no-access');
+  note.hidden = admin;
+  setHtml(
+    note,
+    admin ? '' : emptyState({ ico: 'lock', title: tRaw('settings.no_access'), text: tRaw('settings.no_access_text') }),
+  );
+}
+subscribe('appShown', applyAccess);
 
 /** @param {Record<string, string>} s */
 function applyServerSettings(s) {
@@ -29,14 +43,6 @@ function applyServerSettings(s) {
     if (el) el.value = v;
   };
   _set('mon-default-currency', s.default_currency || DEFAULT_CURRENCY);
-  // The vouchers' issuing country. OUTSIDE the isAdmin block: the value is not secret and is shipped
-  // to everyone (globalValuesForView lets it through) — only an admin may set it, and that is why the field
-  // itself is `admin-only` (index.html). Without this line the select would always show its first
-  // entry, regardless of what is saved.
-  _set(
-    'voucher-country',
-    s.voucher_country || /** @type {Record<string, string>} */ (COUNTRY_TO_CURRENCY)[accountCurrency] || 'de-CH',
-  );
   if (loggedInAccount?.isAdmin) {
     _set('bl-ck', s.bricklink_consumer_key || '');
     _set('bl-cs', s.bricklink_consumer_secret || '');
@@ -320,6 +326,18 @@ async function clearCache(all) {
 G('btn-clr-prices').onclick = () => clearCache(false);
 G('btn-clr-all-cache').onclick = () => clearCache(true);
 const ONCE_KEY = 'bim_settings_section';
+/** Section element ↔ its path in the address; bookmarked, so the paths keep their words. */
+/** @type {Record<string, string>} */
+const SECTION_PATHS = {
+  'settings-design': 'erscheinungsbild',
+  'settings-bl': 'bricklink',
+  'settings-rb': 'rebrickable',
+  'settings-bs': 'brickset',
+  usermgmt: 'benutzer',
+  'settings-smtp': 'e-mail',
+  'settings-background': 'hintergrund',
+  'settings-config': 'konfiguration',
+};
 /**
  * Global settings as sub-pages: exactly one section shows at a time, and the nav shows which.
  * Remembered per browser so a reload doesn't jump back to the first section.
@@ -339,9 +357,26 @@ export function settingsSection(id, ev) {
     else l.removeAttribute('aria-current');
   }
   stored.set(ONCE_KEY, target.id);
-  if (ev) reportSection();
+  reportSection(SECTION_PATHS[target.id] ?? '', !!ev);
 }
 settingsSection(stored.get(ONCE_KEY));
+
+/** The section an address names (`#/verwaltung/e-mail`); an unknown path changes nothing. @param {string} path */
+function settingsPath(path) {
+  const id = Object.keys(SECTION_PATHS).find(i => SECTION_PATHS[i] === path);
+  if (id) settingsSection(id);
+}
+
+/** @type {Record<'rebrickable' | 'bricklink', [string, string]>} section and first field */
+const SOURCE_SECTION = { rebrickable: ['settings-rb', 'rb-key'], bricklink: ['settings-bl', 'bl-ck'] };
+
+/** A source's credentials, its first field focused: the key banner and the price hints jump here. @param {'rebrickable' | 'bricklink'} source */
+function sourceSettings(source) {
+  const [section, field] = SOURCE_SECTION[source];
+  settingsSection(section);
+  reportSection(SECTION_PATHS[section] ?? '', true);
+  G(field)?.focus();
+}
 
 /** Checks the stored credential, like the setup wizard — also later, without reopening it.
  * @this {HTMLButtonElement} @param {string} source */
@@ -361,7 +396,7 @@ async function checkSettingsSource(source) {
   );
 }
 
-registerTarget({ settingsSection });
+registerTarget({ settingsPath, sourceSettings });
 
 registerView('settings', {
   open: () => {
@@ -395,6 +430,7 @@ registerActions({
   saveRegEnabled,
 });
 
-// Loaded on demand (admin-entry.js): settings applied before the part arrived count as well. Last,
-// because applying reaches the module state declared above.
+// Loaded on demand (admin-entry.js): a login and settings that came before the part count as well.
+// Last, because applying reaches the module state declared above.
+applyAccess();
 if (settingsSnapshot) applyServerSettings(settingsSnapshot);

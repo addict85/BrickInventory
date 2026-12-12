@@ -819,7 +819,6 @@ window.I18N_DE = {
   'log.reload': '↻ Neu laden',
   'filter.all': 'Alle',
   'smtp.test_btn': 'Verbindung testen',
-  'settings.admins_only_ph': '(Nur Administratoren)',
   'csv.timeout_retry': 'Zeitüberschreitung – bitte erneut importieren',
   'settings.reg_saved': 'Registrierung gespeichert',
   'qr.regenerate': 'Neu generieren',

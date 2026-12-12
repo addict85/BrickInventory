@@ -3,8 +3,11 @@ import { LANG, applyLang, tRaw } from '../../i18n.js';
 import { settingsSnapshot, loggedInAccount } from '../core/state.js';
 import { subscribe } from '../core/events.js';
 import { registerActions } from '../core/registry.js';
+import { viewReady } from '../core/on-demand.js';
+import { jumpTo } from '../core/targets.js';
 import { G, queryOne } from '../generic/dom.js';
 import { api } from '../generic/api.js';
+import { reportTo } from '../generic/error-capture.js';
 
 // What is attached to the logged-in account: language, theme, name in the header bar, hint about the missing
 // Rebrickable key.
@@ -31,19 +34,19 @@ export function hideRbHint() {
   if (b) b.hidden = true;
 }
 
-/** Server administration at one source's section, its first field focused. @param {string} section @param {string} field */
-function openSourceSettings(section, field) {
+/** Server administration at one source's credentials. The tab comes with the admin part, which may
+ * still be loading; only it knows its sections and fields. @param {'rebrickable' | 'bricklink'} source */
+function openSourceSettings(source) {
   queryOne('.ntab[data-tab="settings"]')?.click();
-  /** @type {HTMLElement|null} */ (document.querySelector(`.settings-nav a[data-arg="${section}"]`))?.click();
-  G(field)?.focus();
+  viewReady('settings').then(() => jumpTo('sourceSettings', source), reportTo('account'));
 }
 
 function openRbHint() {
   hideRbHint();
-  openSourceSettings('settings-rb', 'rb-key');
+  openSourceSettings('rebrickable');
 }
 
-const openBricklinkSettings = () => openSourceSettings('settings-bl', 'bl-ck');
+const openBricklinkSettings = () => openSourceSettings('bricklink');
 
 /** Dismissing applies permanently for this account; the focus goes to the page content instead of nowhere. */
 function dismissRbHint() {

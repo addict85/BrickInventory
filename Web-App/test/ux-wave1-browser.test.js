@@ -268,9 +268,14 @@ test('UX findings 36–42', { concurrency: 1, timeout: 280_000 }, async t => {
   });
 
   await t.test('every page head: title and subtitle', async () => {
-    // The monitor's content comes with the admin part (generic/templates.js).
+    // The monitor's, the settings' and the vouchers' content come with their parts (generic/templates.js).
     await b.evaluate(klick('.ntab[data-tab="monitor"]'));
-    await until(`!!document.querySelector('#tab-monitor > .ph')`, 'Hintergrundarbeiten');
+    await until(
+      `!!document.querySelector('#tab-monitor > .ph') && !!document.querySelector('#tab-settings > .ph')`,
+      'Hintergrundarbeiten',
+    );
+    await b.evaluate(`location.hash = '#/gutscheine'; true`);
+    await until(`!!document.querySelector('#tab-vouchers > .ph')`, 'Gutscheine');
     const without = await b.evaluate(`[...document.querySelectorAll('#app .tab')].filter(t => {
       const ph = t.querySelector(':scope > .ph'); return !ph?.querySelector('h1.ptitle') || !ph.querySelector('.ptitle-sub')?.textContent.trim();
     }).map(t => t.id)`);

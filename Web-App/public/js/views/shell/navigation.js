@@ -2,8 +2,8 @@
 // does on open, reset and reload (view-hooks.js); the router reaches the views via targets.js.
 import { registerTarget } from '../../core/targets.js';
 import { registerActions } from '../../core/registry.js';
-import { G, emptyState, queryAll, queryOne, setHtml, rollKind } from '../../generic/dom.js';
-import { loggedInAccount, lastImportAt } from '../../core/state.js';
+import { G, queryAll, queryOne, rollKind } from '../../generic/dom.js';
+import { lastImportAt } from '../../core/state.js';
 import { loadTrash } from '../../components/trash.js';
 import { registerView, runView } from '../../core/view-hooks.js';
 import { reportView } from '../../generic/router.js';
@@ -75,19 +75,6 @@ export function toggleFilter() {
   this.setAttribute('aria-expanded', String(open));
 }
 
-/** Whoever is not an admin sees a sentence in the settings tab instead of an empty page. */
-function showSettingAccess() {
-  const f = G('settings-no-access');
-  if (!f) return;
-  f.hidden = !!loggedInAccount?.isAdmin;
-  setHtml(
-    f,
-    loggedInAccount?.isAdmin
-      ? ''
-      : emptyState({ ico: 'lock', title: tRaw('settings.no_access'), text: tRaw('settings.no_access_text') }),
-  );
-}
-
 /** Open a tab — from the collection's switch or the menu. @param {string} name */
 export function openTab(name) {
   const fromMenu = fromList();
@@ -104,6 +91,8 @@ export function openTab(name) {
 function focusOnTitle(surface) {
   const title = /** @type {HTMLElement|null} */ (surface?.querySelector('.ptitle') ?? null);
   if (!title) {
+    // A part still loading fills the page later; its heading takes the focus then (templateMounted).
+    navigationState.titleFocusFor = surface?.childElementCount === 0 ? surface.id : '';
     G('btn-umenu')?.focus();
     return;
   }
@@ -129,10 +118,7 @@ function loadTab(tab) {
   if (tab === 'gallery') emit('collectionLoad');
   // loadFinance already fetches parts+minifigs valuation in parallel
   else if (tab === 'finance') emit('financesLoad');
-  else {
-    if (tab === 'settings') showSettingAccess();
-    runView(tab, 'open');
-  }
+  else runView(tab, 'open');
   if (tab === 'parts' || tab === 'minifigs') afterImportAgain(() => runView(tab, 'reload'));
 }
 
@@ -234,6 +220,8 @@ function showPageName(surface, inHeader) {
 const navigationState = viewState(() => ({
   /** @type {MutationObserver | null} */
   setDetailObserver: null,
+  /** Page that was empty when the menu opened it: its heading gets the focus once mounted. */
+  titleFocusFor: '',
   /**
    * On the phone the page name only stands in the header once the heading has scrolled out; otherwise it would state
    * twice below each other.
@@ -366,8 +354,11 @@ subscribe('appShown', () => bindTabs());
 subscribe('appRouted', () => refreshPageName());
 // A part fills an opened tab only after the click: its title then gets the icon and names the page.
 subscribe('templateMounted', id => {
-  const title = G(id)?.querySelector('.ptitle[data-tab-title]');
-  if (!(title instanceof HTMLElement)) return;
-  syncTabTitleIcon(title.dataset.tabTitle);
-  if (G(id)?.classList.contains('active')) refreshPageName();
+  const surface = G(id);
+  const title = surface?.querySelector('.ptitle[data-tab-title]');
+  if (title instanceof HTMLElement) syncTabTitleIcon(title.dataset.tabTitle);
+  if (!surface?.classList.contains('active')) return;
+  refreshPageName();
+  if (navigationState.titleFocusFor === id) focusOnTitle(surface);
+  navigationState.titleFocusFor = '';
 });

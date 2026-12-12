@@ -11,7 +11,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { openUi, waitFor } = require('./helpers/ui');
+const { openUi, switchTab, waitFor } = require('./helpers/ui');
 
 test('the skipped SMTP fields stand in one message', async () => {
   const { w, d } = await openUi({
@@ -23,6 +23,8 @@ test('the skipped SMTP fields stand in one message', async () => {
     },
   });
   try {
+    await switchTab(w, 'settings');
+    assert.ok(await waitFor(() => d.getElementById('cfg-import-file')), 'the settings tab arrived');
     const field = d.getElementById('cfg-import-file');
     Object.defineProperty(field, 'files', { value: [new w.File(['{}'], 'konfig.json')] });
     field.dispatchEvent(new w.Event('change', { bubbles: true }));

@@ -7,9 +7,10 @@
  * @property {(setNumber: string) => unknown} setDetail     Set's detail dialog
  * @property {(name: string) => unknown} view                Tab or view from the user menu
  * @property {(type: string, id: string, colorId: number | string) => unknown} manualDetail  Detail of a captured part or figure
- * @property {(id: string) => unknown} settingsSection       Section of the settings (registry-exposed name, kept)
+ * @property {(path: string) => unknown} settingsPath        Section of the settings named by its path in the address
+ * @property {(source: 'rebrickable' | 'bricklink') => unknown} sourceSettings  A source's credentials in the settings
  * @property {() => unknown} setupWizard                     Setup wizard, opens only on a fresh installation
- * @property {() => unknown} setupCheckButton                Shows or hides "check setup" on the login page
+ * @property {() => unknown} setupStatus                     Status dialog of the setup, from the login page
  * @property {(formats: string[]) => unknown} barcodeScan    Camera scan into the add-set dialog
  */
 

@@ -56,20 +56,6 @@ const VIEWS = new Set([
 ]);
 const ONLY_ADMIN = new Set(['monitor', 'settings']);
 
-/** Sections of the settings: element ID ↔ path. */
-/** @type {Record<string, string>} */
-const SECTIONS = {
-  'settings-design': 'erscheinungsbild',
-  'settings-bl': 'bricklink',
-  'settings-rb': 'rebrickable',
-  'settings-bs': 'brickset',
-  usermgmt: 'benutzer',
-  'settings-smtp': 'e-mail',
-  'settings-background': 'hintergrund',
-  'settings-config': 'konfiguration',
-};
-const SECTION_ID = Object.fromEntries(Object.entries(SECTIONS).map(([i, p]) => [p, i]));
-
 /** Filter fields per view → name of the query parameter. */
 /** @type {Record<string, Record<string, string>>} */
 const FILTER = {
@@ -113,13 +99,8 @@ const routerState = viewState(() => ({
   /** @type {(() => void)[]} */
   afterwards: [], // entries that may only be set after this back
   started: false,
+  section: '', // open settings section as a path, named by the settings' part
 }));
-
-/** The open settings section as a path (read from the bar). */
-function section() {
-  const id = document.querySelector('.settings-nav a[aria-current="page"]')?.getAttribute('data-arg') || '';
-  return SECTIONS[id] || '';
-}
 
 /** Splits `#/path/part?a=b` into view, subpath and filters. */
 export function readAddress(hash = location.hash) {
@@ -150,7 +131,7 @@ function filterOf(view) {
 /** The address of the current view, with filters and subpage. */
 function address(view = routerState.view) {
   let path = '#/' + PATHS[view];
-  if (view === 'settings' && section()) path += '/' + section();
+  if (view === 'settings' && routerState.section) path += '/' + routerState.section;
   const q = filterOf(view);
   return path + (q ? '?' + q : '');
 }
@@ -179,9 +160,21 @@ export function reportView(view) {
   history.pushState({ brick: 1, view, dlg: [] }, '', url);
 }
 
-/** Settings section switched by click. */
-export function reportSection() {
-  if (!routerState.started || routerState.applyOn || routerState.view !== 'settings' || location.hash === address())
+/**
+ * The settings' part names its open section as a path; the router keeps only the path, so it knows no
+ * element of that tab. A section the user chose gets its own history entry.
+ * @param {string} path
+ * @param {boolean} chosen
+ */
+export function reportSection(path, chosen) {
+  routerState.section = path;
+  if (
+    !chosen ||
+    !routerState.started ||
+    routerState.applyOn ||
+    routerState.view !== 'settings' ||
+    location.hash === address()
+  )
     return;
   history.pushState(state({ dlg: [] }), '', address());
 }
@@ -262,10 +255,9 @@ function showView(view, sub) {
   if (rejected) view = 'gallery';
   withRouter(() => {
     // The section switch lives in the settings' part (on-demand.js); it may arrive after the view opens.
-    const section = view === 'settings' ? SECTION_ID[sub] : undefined;
-    if (section)
+    if (view === 'settings' && sub)
       viewReady('settings').then(
-        () => jumpTo('settingsSection', section),
+        () => jumpTo('settingsPath', sub),
         e => console.warn('[router] settings not loaded:', e),
       );
     if (view !== routerState.view || !document.getElementById('tab-' + view)?.classList.contains('active')) {
