@@ -1,0 +1,241 @@
+/**
+ * Device-bound app tokens on the real middleware chain (testServer): once a token family has registered a
+ * request key, every bearer request needs a proof signed with it (X-Request-Proof, src/devices/requestProof.ts)
+ * over method, path with query, time, nonce, body digest and token. Families without a key (released apps)
+ * keep working unsigned. Rotation is part of it: a copied token cannot extend itself.
+ *
+ * Counter-checks (measured 12.12.2026, each on its own):
+ *   A  in proofRefusal() `missing` passed as null → red: "a bound family is refused without a proof"
+ *      (200 instead of 401) and "rotation of a bound family needs the proof"
+ *   B  app.use(bodyDigestTap) removed in startup/app.ts → red: "a valid proof …" (every signed request
+ *      with a body 401: the server cannot see the digest, so it fails closed)
+ *   C  bodyProofHolds() always true → red: "the body must be the one signed" (JSON and multipart 200/400
+ *      instead of 401)
+ *   D  takeProofNonce() not called in checkRequestProof() → red: "a proof applies once"
+ *   E  in routes/auth.ts the proof check of rotate-token deleted → red: "rotation of a bound family …"
+ *   F  the time window check in checkRequestProof() deleted → red: "a proof outside the time window …"
+ *   G  in depositRequestKey() lockRequired `true` (as the step key) → red: "the request key registers …"
+ *      (400 device_key_attestation: the request key has no lock requirement)
+ *   H  in depositRequestKey() the branch for an existing key skipped and in createRequestKey()
+ *      `DO UPDATE SET public_key = EXCLUDED.public_key` instead of DO NOTHING → red: "a second key does not
+ *      replace the first" (200, and the old key no longer signs)
+ *   I  in contractRouter the proof check before the handler deleted → red: "the body must be the one signed"
+ *      (the large multipart body, still flowing at the entrance, reaches the route: 422 instead of 401)
+ */
+require('./helpers/system-frame');
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { createHash, randomBytes, sign } = require('node:crypto');
+
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
+const { buildAndRequire, testData, environment } = require('./helpers/sources');
+const attestation = require('./helpers/attestation');
+environment({ APP_BASE_URL: 'http://localhost', ...attestation.ENVIRONMENT });
+const _req = buildAndRequire();
+const { dataOrSkip } = require('./helpers/db');
+const { testServer } = require('./helpers/server');
+const db = testData();
+const bcrypt = require(path.join(__dirname, '..', 'node_modules', 'bcryptjs'));
+
+const sha256 = b => createHash('sha256').update(b);
+
+/**
+ * As the app signs it (ServerGuard, RequestSigning.kt).
+ * @param {import('node:crypto').KeyObject} key
+ * @param {{ method: string, target: string, token: string, body?: Buffer, ts?: number, nonce?: string }} o
+ */
+function proof(key, { method, target, token, body = Buffer.alloc(0), ts = Math.floor(Date.now() / 1000), nonce }) {
+  const n = nonce ?? randomBytes(18).toString('base64url');
+  const digest = sha256(body).digest('base64url');
+  const message = ['BrickInventory-Request/1', method, target, ts, n, digest, sha256(token).digest('hex')].join('\n');
+  const sig = sign('sha256', Buffer.from(message, 'utf8'), { key, dsaEncoding: 'der' }).toString('base64');
+  return `ts=${ts};nonce=${n};body=${digest};sig=${sig}`;
+}
+
+test('device-bound app tokens', { concurrency: 1, timeout: 60_000 }, async t => {
+  if (!(await dataOrSkip(t, _req))) return;
+  const NAME = `anfrage_${process.pid}`;
+  const PASS = 'Anfrage-Signatur-9';
+  await db.run('DELETE FROM users WHERE username = $1', [NAME]);
+  await attestation.storeRevocationList(db);
+  const uid = (
+    await db.get(
+      `INSERT INTO users (username, password_hash, is_active, email_verified) VALUES ($1, $2, true, true) RETURNING id`,
+      [NAME, await bcrypt.hash(PASS, 4)],
+    )
+  ).id;
+  t.after(async () => {
+    await db.run('DELETE FROM users WHERE id = $1', [uid]);
+    await db.pool.end().catch(() => {});
+  });
+  const { base } = testServer(_req, { session: {}, t });
+
+  /**
+   * @param {string} target
+   * @param {{ method?: string, token?: string, body?: string | Buffer, type?: string, proofHeader?: string }} [o]
+   * @returns {Promise<{status: number, code: string | undefined, body: any}>}
+   */
+  const call = async (target, { method = 'GET', token, body, type = 'application/json', proofHeader } = {}) => {
+    const r = await fetch(base + target, {
+      method,
+      headers: {
+        ...(body !== undefined ? { 'content-type': type } : {}),
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+        ...(proofHeader ? { 'x-request-proof': proofHeader } : {}),
+      },
+      ...(body !== undefined ? { body: typeof body === 'string' ? body : new Uint8Array(body) } : {}),
+    });
+    const json = await r.json().catch(() => null);
+    return { status: r.status, code: json?.code, body: json };
+  };
+  const signIn = async () => {
+    const r = await call('/api/v2/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username: NAME, password: PASS, label: 'Probe' }),
+    });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    return r.body.token;
+  };
+  const signed = (key, token, target, o = {}) => {
+    const method = o.method ?? 'GET';
+    const body = o.body === undefined ? undefined : Buffer.from(o.body);
+    return call(target, {
+      ...o,
+      method,
+      token,
+      body,
+      proofHeader: proof(key, { method, target, token, body, ...o.proof }),
+    });
+  };
+  /** Nonce, chain, deposit; [signer] signs both calls once the family is bound. */
+  const register = async (token, signer) => {
+    const post = (target, body) =>
+      signer ? signed(signer, token, target, { method: 'POST', body }) : call(target, { method: 'POST', token, body });
+    const n = await post('/api/v2/device/key/nonce');
+    assert.equal(n.status, 200, JSON.stringify(n.body));
+    const k = attestation.chain({ challenge: Buffer.from(n.body.nonce, 'base64url'), withoutLock: true });
+    const r = await post('/api/v2/device/key', JSON.stringify({ chain: k.chain, purpose: 'request' }));
+    return { r, key: k.privateKey };
+  };
+  const unbound = await signIn();
+  const bound = await signIn();
+  const { r: registered, key } = await register(bound);
+
+  await t.test('the request key registers without a lock requirement', () => {
+    assert.equal(registered.status, 200, JSON.stringify(registered.body));
+  });
+
+  await t.test('a family without a request key keeps working unsigned, rotation included', async () => {
+    assert.equal((await call('/api/v2/storage/locations', { token: unbound })).status, 200);
+    const swap = await call('/api/v2/auth/rotate-token', { method: 'POST', token: unbound });
+    assert.equal(swap.status, 200, JSON.stringify(swap.body));
+    assert.equal((await call('/api/v2/storage/locations', { token: swap.body.token })).status, 200);
+  });
+
+  await t.test('a bound family is refused without a proof, on every bearer path', async () => {
+    for (const target of ['/api/v2/storage/locations', '/api/v2/auth/me', `/data/uploads/${uid}/x.pdf`]) {
+      const r = await call(target, { token: bound });
+      assert.equal(r.status, 401, `${target}: ${JSON.stringify(r.body)}`);
+      assert.equal(r.code, 'request_proof_required', target);
+    }
+  });
+
+  await t.test('a valid proof lets the request through, with and without a body', async () => {
+    assert.equal((await signed(key, bound, '/api/v2/storage/locations?owner=')).status, 200);
+    assert.equal((await signed(key, bound, '/api/v2/auth/me')).status, 200);
+    const created = await signed(key, bound, '/api/v2/storage/locations', {
+      method: 'POST',
+      body: JSON.stringify({ name: 'Signiert' }),
+    });
+    assert.equal(created.status, 200, JSON.stringify(created.body));
+  });
+
+  await t.test('the body must be the one signed', async () => {
+    const r = await call('/api/v2/storage/locations', {
+      method: 'POST',
+      token: bound,
+      body: JSON.stringify({ name: 'Untergeschoben' }),
+      proofHeader: proof(key, {
+        method: 'POST',
+        target: '/api/v2/storage/locations',
+        token: bound,
+        body: Buffer.from(JSON.stringify({ name: 'Signiert' })),
+      }),
+    });
+    assert.deepEqual([r.status, r.code], [401, 'request_proof_invalid']);
+    // multipart reaches the route only after multer: the check before the handler holds it.
+    const form = b => `--g\r\ncontent-disposition: form-data; name="file"; filename="a.xml"\r\n\r\n${b}\r\n--g--\r\n`;
+    const multipart = { method: 'POST', type: 'multipart/form-data; boundary=g' };
+    const tampered = await call('/api/v2/wanted-list/import/xml', {
+      ...multipart,
+      token: bound,
+      body: form('<INVENTORY></INVENTORY>'),
+      proofHeader: proof(key, {
+        method: 'POST',
+        target: '/api/v2/wanted-list/import/xml',
+        token: bound,
+        body: Buffer.from(form('<INVENTORY><ITEM/></INVENTORY>')),
+      }),
+    });
+    assert.deepEqual([tampered.status, tampered.code], [401, 'request_proof_invalid']);
+    // Large enough that the body still flows when the proof is checked: then the route itself holds it.
+    const padding = ' '.repeat(512 * 1024);
+    const late = await call('/api/v2/wanted-list/import/xml', {
+      ...multipart,
+      token: bound,
+      body: form(`<INVENTORY></INVENTORY>${padding}`),
+      proofHeader: proof(key, {
+        method: 'POST',
+        target: '/api/v2/wanted-list/import/xml',
+        token: bound,
+        body: Buffer.from(form(`<INVENTORY><ITEM/></INVENTORY>${padding}`)),
+      }),
+    });
+    assert.deepEqual([late.status, late.code], [401, 'request_proof_invalid']);
+    const honest = await signed(key, bound, '/api/v2/wanted-list/import/xml', { ...multipart, body: form('x') });
+    assert.deepEqual([honest.status, honest.code], [422, 'no_wanted_list']);
+  });
+
+  await t.test('the proof names method and path', async () => {
+    const r = await call('/api/v2/storage/locations?owner=1', {
+      token: bound,
+      proofHeader: proof(key, { method: 'GET', target: '/api/v2/storage/locations', token: bound }),
+    });
+    assert.deepEqual([r.status, r.code], [401, 'request_proof_invalid']);
+  });
+
+  await t.test('a proof applies once', async () => {
+    const header = proof(key, { method: 'GET', target: '/api/v2/storage/locations', token: bound });
+    assert.equal((await call('/api/v2/storage/locations', { token: bound, proofHeader: header })).status, 200);
+    const again = await call('/api/v2/storage/locations', { token: bound, proofHeader: header });
+    assert.deepEqual([again.status, again.code], [401, 'request_proof_invalid']);
+  });
+
+  await t.test('a proof outside the time window is refused', async () => {
+    const old = await signed(key, bound, '/api/v2/storage/locations', {
+      proof: { ts: Math.floor(Date.now() / 1000) - 300 },
+    });
+    assert.deepEqual([old.status, old.code], [401, 'request_proof_invalid']);
+  });
+
+  await t.test('a second key does not replace the first', async () => {
+    const second = await register(bound, key);
+    assert.equal(second.r.status, 409, JSON.stringify(second.r.body));
+    const withOther = await signed(second.key, bound, '/api/v2/storage/locations');
+    assert.deepEqual([withOther.status, withOther.code], [401, 'request_proof_invalid']);
+  });
+
+  await t.test('rotation of a bound family needs the proof, and the successor stays bound', async () => {
+    const unsigned = await call('/api/v2/auth/rotate-token', { method: 'POST', token: bound });
+    assert.deepEqual([unsigned.status, unsigned.code], [401, 'request_proof_required']);
+    const swap = await signed(key, bound, '/api/v2/auth/rotate-token', { method: 'POST' });
+    assert.equal(swap.status, 200, JSON.stringify(swap.body));
+    const next = swap.body.token;
+    assert.equal((await call('/api/v2/storage/locations', { token: next })).status, 401);
+    assert.equal((await signed(key, next, '/api/v2/storage/locations')).status, 200);
+    // Logout only ends the access: it stays possible without the key.
+    assert.equal((await call('/api/v2/auth/logout', { method: 'POST', token: next })).status, 200);
+    assert.equal((await signed(key, next, '/api/v2/storage/locations')).status, 401);
+  });
+});

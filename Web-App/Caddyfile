@@ -78,6 +78,7 @@ https://{$BRICK_HOST} {
 			request>uri regexp [?].* ?
 			request>headers>Authorization delete
 			request>headers>Proxy-Authorization delete
+			request>headers>X-Request-Proof delete
 			request>headers>Cookie delete
 			request>headers>Referer delete
 			resp_headers>Set-Cookie delete

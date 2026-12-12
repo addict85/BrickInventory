@@ -12,6 +12,8 @@ import type { AccountServices } from '../area';
 import { deviceSummary } from '../deviceSummary';
 import { deviceSecret } from './deviceCookie';
 import type { AppConfig } from '../../infra/config';
+import { bodyProofHolds } from '../../http/bodyDigest';
+import { proofRefusal } from './requestProof';
 
 /** Until the factor is set up only this works (loginAtInbox); the rule lives in openFactorRequired. */
 export async function secondFactorRequired(account: AccountServices, req: Request): Promise<boolean> {
@@ -103,8 +105,10 @@ export async function userIdTheRequest(account: AccountServices, req: Request): 
   const check = await account
     .checkToken(token, { ip: req.ip })
     .catch(reportAndDeliver<TokenCheck>('auth:nutzerZumToken', { user: null }));
-  const user = check.user;
   if (check.reason) req.tokenRejection = check.reason;
+  const refusal = check.user ? await proofRefusal(account, req, token, check.user) : null;
+  if (refusal) req.tokenRejection = refusal;
+  const user = refusal ? null : check.user;
   // The notice travels with every response; the app then swaps by itself.
   if (user && rotationDue(user, account.clock.now()) && req.res) markRotationDue(req.res);
   if (user) req.apiUser = { ...user, is_admin: !!user.is_admin };
@@ -135,7 +139,9 @@ export function loginOrTokenGuard(account: AccountServices, opts: { timeoutMs?: 
     }
     if (timer) clearTimeout(timer);
     if (res.headersSent) return; // the timeout was faster
-    if (uid) {
+    // Images and files have no body and no contract route that would check one later.
+    if (uid && bodyProofHolds(req) !== true) req.tokenRejection = 'request_proof_invalid';
+    else if (uid) {
       req.tokenUserId = uid;
       return next();
     }

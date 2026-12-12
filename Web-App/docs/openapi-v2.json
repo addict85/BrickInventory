@@ -4866,6 +4866,13 @@
                       "minLength": 1,
                       "maxLength": 8192
                     }
+                  },
+                  "purpose": {
+                    "type": "string",
+                    "enum": [
+                      "step",
+                      "request"
+                    ]
                   }
                 },
                 "additionalProperties": false
@@ -16833,6 +16840,8 @@
           "token_invalid",
           "token_id_missing",
           "token_rotation_required",
+          "request_proof_required",
+          "request_proof_invalid",
           "passkey_invalid",
           "cancel_link_invalid",
           "approval_link_invalid",
@@ -26432,6 +26441,15 @@
           "n"
         ],
         "additionalProperties": {}
+      }
+    },
+    "headers": {
+      "X-Request-Proof": {
+        "description": "Required on every bearer request once the token family registered a request key (POST /api/v2/device/key with purpose \"request\"; logout excepted). Fields `ts` (Unix seconds, within 120 s of the server clock), `nonce` (Base64url, once per family), `body` (SHA-256 of the exact body bytes, Base64url without padding) and `sig`: SHA256withECDSA (DER, Base64) of the UTF-8 lines \"BrickInventory-Request/1\", method, path with query as on the request line, ts, nonce, body and the hex SHA-256 of the bearer token, joined by \"\\n\". Missing: 401 request_proof_required; wrong, stale, replayed or for another body: 401 request_proof_invalid.",
+        "schema": {
+          "type": "string",
+          "pattern": "^ts=\\d{1,12};nonce=[A-Za-z0-9_-]{16,64};body=[A-Za-z0-9_-]{43};sig=[A-Za-z0-9+/]{1,128}={0,2}$"
+        }
       }
     }
   }

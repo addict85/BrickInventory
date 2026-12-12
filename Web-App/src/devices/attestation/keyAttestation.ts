@@ -113,6 +113,8 @@ export interface Expectation {
   /** Serial numbers from Google's revocation list (seriennummer()); mandatory so that no caller forgets them. */
   revoked: ReadonlySet<string>;
   patchAtLeast?: number | null;
+  /** `false` only for the request key: background work signs while the device is locked. */
+  lockRequired?: boolean;
   now: Date;
 }
 
@@ -192,9 +194,11 @@ function checkDescription(b: Description, e: Expectation): string | null {
   const boot = checkBoot(hw.get(TAG.rootOfTrust));
   if (boot) return boot;
   if (e.patchAtLeast && (z(TAG.patchLevel) ?? 0) < e.patchAtLeast) return 'patch_level_old';
-  // The app requires unlock on every use (timeout 0, see GeraeteSchluessel.kt).
-  if (hw.has(TAG.withoutLogin) || !((z(TAG.loginKind) ?? 0) & LOGIN_KINDS)) return 'no_screen_lock';
-  if ((z(TAG.loginDeadline) ?? 0) !== 0) return 'lock_with_timeout';
+  if (e.lockRequired !== false) {
+    // The app requires unlock on every use (timeout 0, see DevicesKey.kt).
+    if (hw.has(TAG.withoutLogin) || !((z(TAG.loginKind) ?? 0) & LOGIN_KINDS)) return 'no_screen_lock';
+    if ((z(TAG.loginDeadline) ?? 0) !== 0) return 'lock_with_timeout';
+  }
   return checkApp(b, e);
 }
 

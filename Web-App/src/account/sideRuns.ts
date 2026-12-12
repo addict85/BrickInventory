@@ -14,6 +14,7 @@ export function onCleanupSteps(k: AccountContext, tick: 'hourly' | 'daily'): Ste
       ['expired tokens', () => tokensCleanup(k)],
       ['login counters', () => cleanLoginCounterOn(k)],
       ['admin takeovers', () => runDueTakeoversFrom(k)],
+      ['request proof nonces', () => k.devices.cleanupProofNonces()],
     ];
   return [
     ['unconfirmed registrations', () => cleanOpenRegistrationsOn(k)],

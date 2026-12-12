@@ -925,6 +925,29 @@ CREATE TABLE rb_themes (
   CONSTRAINT rb_themes_pkey PRIMARY KEY (id)
 );
 
+CREATE TABLE request_keys (
+  user_id integer NOT NULL,
+  token_family timestamp with time zone NOT NULL,
+  public_key text NOT NULL,
+  created_at timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT request_keys_pkey PRIMARY KEY (user_id, token_family),
+  CONSTRAINT request_keys_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+ALTER TABLE request_keys ENABLE ROW LEVEL SECURITY;
+CREATE POLICY row_security ON request_keys USING ((user_id = ( SELECT row_security_account() AS row_security_account))) WITH CHECK ((user_id = ( SELECT row_security_account() AS row_security_account)));
+
+CREATE TABLE request_proof_nonces (
+  user_id integer NOT NULL,
+  token_family timestamp with time zone NOT NULL,
+  nonce text NOT NULL,
+  expires_at timestamp with time zone NOT NULL,
+  CONSTRAINT request_proof_nonces_pkey PRIMARY KEY (user_id, token_family, nonce),
+  CONSTRAINT request_proof_nonces_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX request_proof_nonces_expiry ON request_proof_nonces USING btree (expires_at);
+ALTER TABLE request_proof_nonces ENABLE ROW LEVEL SECURITY;
+CREATE POLICY row_security ON request_proof_nonces USING ((user_id = ( SELECT row_security_account() AS row_security_account))) WITH CHECK ((user_id = ( SELECT row_security_account() AS row_security_account)));
+
 CREATE TABLE run_state (
   key text NOT NULL,
   value text NOT NULL DEFAULT ''::text,

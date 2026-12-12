@@ -10,6 +10,9 @@ export const EN: Record<keyof typeof DE, string> = {
   token_invalid: 'Invalid or expired token',
   token_id_missing: 'Token ID missing',
   token_rotation_required: 'This access token must be rotated first (POST /api/v2/auth/rotate-token).',
+  request_proof_required: 'This access is bound to a device; every request needs its signature. Please sign in again.',
+  request_proof_invalid:
+    "The device's signature does not match this request. Please check the device clock or sign in again.",
   passkey_invalid: 'The passkey was not accepted.',
   cancel_link_invalid: 'The link is invalid, already used, or the change has already taken effect.',
   approval_link_invalid: 'The approval link is invalid, expired or already used.',

@@ -2,6 +2,7 @@
 import type { Db } from '../../db/database';
 import { bound, buildArea, type Inspect } from '../infra/area';
 import * as deviceChallenge from './deviceChallenge';
+import * as requestProof from './requestProof';
 import { access, type DevicesDependencies, type DevicesContext } from './context';
 
 export type { DevicesDependencies, DevicesContext } from './context';
@@ -18,6 +19,9 @@ export function createDevices(a: DevicesDependencies, inspect?: Inspect<DevicesC
       checkApproval: bound(k)(deviceChallenge.checkApproval),
       openProvenRelease: bound(k)(deviceChallenge.openProvenRelease),
       nonceForQrToken: bound(k)(deviceChallenge.nonceForQrToken),
+      depositRequestKey: bound(k)(requestProof.depositRequestKey),
+      checkRequestProof: bound(k)(requestProof.checkRequestProof),
+      cleanupProofNonces: bound(k)(requestProof.cleanupProofNonces),
     }),
     inspect,
   );

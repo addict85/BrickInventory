@@ -8,6 +8,7 @@ import { reportAccessChange } from '../src/account/http/accessWatch';
 import { requireStepUp, stepUpNotNeeded } from '../src/account/http/stepUp';
 import { failDomain, notFound, DomainError } from '../src/infra/errorTexts';
 import { whoAmI } from '../src/account/http/me';
+import { proofRefusal } from '../src/account/http/requestProof';
 import { buildUserRouter } from './auth/users';
 import { buildSecondFactorRouter } from './auth/secondFactor';
 import { buildRegistrationRouter } from './auth/registration';
@@ -154,8 +155,11 @@ function getAuthMe(d: Deps, req: OpenRequest<'GET /api/v2/auth/me'>, res: Reply<
 async function postAuthRotateToken(d: Deps, req: OpenRequest<'POST /api/v2/auth/rotate-token'>) {
   const auth = String(req.headers.authorization || '');
   const previous = auth.startsWith('Bearer ') ? auth.slice(7) : '';
-  if (!previous || !(await d.account.checkToken(previous, { ip: req.ip, purpose: 'rotation' })).user)
-    failDomain('not_signed_in', 'token_invalid');
+  const user = previous ? (await d.account.checkToken(previous, { ip: req.ip, purpose: 'rotation' })).user : null;
+  if (!user) failDomain('not_signed_in', 'token_invalid');
+  // A bound family swaps only with the device's signature: a copied token cannot extend itself.
+  const refusal = await proofRefusal(d.account, req, previous, user);
+  if (refusal) failDomain('not_signed_in', refusal);
   const t = await d.account.rotateToken(previous, req.ip);
   if (!t) failDomain('not_signed_in', 'token_invalid');
   return {

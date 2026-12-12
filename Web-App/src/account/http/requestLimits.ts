@@ -5,6 +5,7 @@ import type { Request, Response, NextFunction, RequestHandler } from 'express';
 import { toLargeId } from '../../infra/validate';
 import { failDomain } from '../../infra/errorTexts';
 import { sendError } from '../../http/httpResponse';
+import { bodyProofHolds } from '../../http/bodyDigest';
 import { queueForPage, receiptsAccountSpace, type Gate } from '../../http/accountLimit';
 import { userId } from './login';
 
@@ -46,6 +47,11 @@ export const readBody: RequestHandler[] = [
   }, // Express 5: otherwise undefined
   (req, _res, next) => {
     if (toLargeId(req.body) || toLargeId(req.query)) failDomain('invalid', 'id_invalid');
+    next();
+  },
+  // A parsed body is complete here; a multipart body is checked before its route (contractRouter).
+  (req, _res, next) => {
+    if (bodyProofHolds(req) === false) failDomain('not_signed_in', 'request_proof_invalid');
     next();
   },
 ];

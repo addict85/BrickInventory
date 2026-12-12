@@ -53,7 +53,7 @@ const WITH_ALL_RIGHT = [
   ...['device_nonces', 'device_keys', 'global_settings', 'household_former_links', 'passkeys'],
   ...['qr_login_tokens', 'rate_limit_attempts', 'step_up_challenges', 'step_up_approvals', 'user_sessions'],
   ...['user_settings', 'users', 'admin_takeovers', 'webauthn_challenges', 'second_factor'],
-  'second_factor_codes',
+  ...['second_factor_codes', 'request_keys', 'request_proof_nonces'],
   // without account reference: catalog, price and image stores, run state
   ...['api_calls', 'api_cadence', 'app_logs', 'job_exclusive_locks', 'job_pauses', 'job_types'],
   ...['bl_mapping', 'catalog_cache', 'image_misses', 'image_wanted', 'run_state', 'minifig_parts_cache'],

@@ -6,6 +6,7 @@ import { DomainError, failDomain } from '../../infra/errorTexts';
 import { reportError } from '../../infra/error';
 import { secondFactorRequired, markRotationDue } from './login';
 import type { AccountServices } from '../area';
+import { proofRefusal } from './requestProof';
 
 type CheckedToken = NonNullable<Awaited<ReturnType<AccountServices['checkToken']>>['user']>;
 
@@ -61,6 +62,8 @@ async function view(account: AccountServices, req: Request, res: Response) {
   if (session) return session;
   if (!token) return SIGNED_OUT;
   const p = await account.checkToken(token, { ip: req.ip });
+  const refusal = p.user ? await proofRefusal(account, req, token, p.user) : null;
+  if (refusal) throw new DomainError('not_signed_in', refusal, undefined, SIGNED_OUT);
   if (p.user) return tokenView(account, res, p.user);
   // 429 instead of 401 when throttled: on 401 the app discards a token that may still be valid.
   if (p.reason === 'too_many_requests') throw new DomainError('too_many', p.reason, { minutes: 1 }, SIGNED_OUT);

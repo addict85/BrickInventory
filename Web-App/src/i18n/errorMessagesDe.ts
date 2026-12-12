@@ -8,6 +8,10 @@ export const DE = {
   token_invalid: 'Ungültiger oder abgelaufener Token',
   token_id_missing: 'Token-ID fehlt',
   token_rotation_required: 'Dieser Zugang muss zuerst getauscht werden (POST /api/v2/auth/rotate-token).',
+  request_proof_required:
+    'Dieser Zugang ist an ein Gerät gebunden; jede Anfrage braucht dessen Signatur. Bitte neu anmelden.',
+  request_proof_invalid:
+    'Die Signatur des Geräts passt nicht zu dieser Anfrage. Bitte die Uhrzeit des Geräts prüfen oder neu anmelden.',
   passkey_invalid: 'Der Passkey wurde nicht angenommen.',
   cancel_link_invalid: 'Der Link ist ungültig, schon benutzt, oder die Änderung ist schon wirksam.',
   approval_link_invalid: 'Der Freigabelink ist ungültig, abgelaufen oder schon benutzt.',

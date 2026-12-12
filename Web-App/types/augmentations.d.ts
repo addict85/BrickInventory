@@ -45,7 +45,13 @@ declare global {
       /** Set by requireLoginOrToken when authenticated via bearer/query token. */
       tokenUserId?: number;
       /** Why a presented token did not apply, if there is more to say than "invalid". */
-      tokenRejection?: 'token_rotation_required' | 'too_many_requests';
+      tokenRejection?:
+        | 'token_rotation_required'
+        | 'too_many_requests'
+        | 'request_proof_required'
+        | 'request_proof_invalid';
+      /** The body digest a valid request proof named (src/http/bodyDigest.ts). */
+      expectedBodyDigest?: Buffer;
       /** Body and query after the check against the contract (src/http/contractRouter.ts);
        * their type is set by Anfrage<K> from the contract. */
       eingabe: unknown;

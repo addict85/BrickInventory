@@ -584,7 +584,8 @@
       "body": "DeviceKeyRequest",
       "body_fields": [
         "chain",
-        "public_key"
+        "public_key",
+        "purpose"
       ]
     },
     {

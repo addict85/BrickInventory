@@ -466,6 +466,8 @@ export type ErrorCode =
   | 'token_invalid'
   | 'token_id_missing'
   | 'token_rotation_required'
+  | 'request_proof_required'
+  | 'request_proof_invalid'
   | 'passkey_invalid'
   | 'cancel_link_invalid'
   | 'approval_link_invalid'

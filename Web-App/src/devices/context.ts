@@ -6,6 +6,7 @@ import { asSystem, bound, type Context } from '../infra/area';
 import type { DevicesReadContract } from './readContract';
 import type { JobsServices } from '../jobQueue';
 import * as deviceKey from './repository/deviceKeys';
+import * as requestKey from './repository/requestKeys';
 
 export interface DevicesDependencies {
   config: Readonly<AppConfig>;
@@ -32,6 +33,12 @@ export const access = (db: Db, l: DevicesReadContract) => ({
     takeChallenge: asSystem(db, WITHOUT_ACCOUNT, deviceKey.takeChallenge),
     openRelease: asSystem(db, WITHOUT_ACCOUNT, deviceKey.openRelease),
     useRelease: asSystem(db, WITHOUT_ACCOUNT, deviceKey.useRelease),
+  },
+  requestKeys: {
+    requestKeyThe: asSystem(db, WITHOUT_ACCOUNT, requestKey.requestKeyThe),
+    createRequestKey: bound(l)(asSystem(db, WITHOUT_ACCOUNT, requestKey.createRequestKey)),
+    takeProofNonce: asSystem(db, WITHOUT_ACCOUNT, requestKey.takeProofNonce),
+    cleanupProofNonces: asSystem(db, 'Cleanup across all accounts', requestKey.cleanupProofNonces),
   },
 });
 export type DevicesContext = Context<DevicesDependencies, ReturnType<typeof access>>;

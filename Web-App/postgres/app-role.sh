@@ -170,6 +170,8 @@ jobs: rows
 passkeys: rows
 qr_login_tokens: rows
 rate_limit_attempts: rows
+request_keys: rows
+request_proof_nonces: rows
 second_factor: rows
 second_factor_codes: rows
 step_up_approvals: rows

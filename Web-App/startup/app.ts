@@ -38,6 +38,7 @@ import { readBody } from '../src/account/http/requestLimits';
 import { stepProtectionAtInbox } from '../src/account/http/stepGuard';
 import { apiThrottle } from '../src/http/apiThrottle';
 import { httpMetrics, metricsEndpoint } from '../src/http/metrics';
+import { bodyDigestTap } from '../src/http/bodyDigest';
 import { idempotency } from '../src/idempotency/http/middleware';
 import { buildDataFilesRouter } from '../routes/dataFiles';
 import { buildApiRouter } from '../routes/api/index';
@@ -84,6 +85,8 @@ export function buildApp({ pool, config, sessionSecret, services, sessionStorage
 }
 
 function baselineProtection(app: express.Express, k: AppConfig, clock: Clock): void {
+  // Before anything can read the body: the request proof names its digest (src/http/bodyDigest.ts).
+  app.use(bodyDigestTap);
   // First of all: every response, even a 421 of the host filter, carries the identifier and is counted.
   // The proxy's identifier only if it passes src/infra/log.ts.
   app.use((req, res, next) => {
