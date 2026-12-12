@@ -291,6 +291,22 @@ function markNewTab(a) {
 }
 
 /**
+ * Rewrite the statically translated places under root: the page at a language switch, a template
+ * from views/ when a part mounts it (generic/templates.js).
+ * @param {ParentNode} root
+ */
+export function translateWithin(root) {
+  /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-i18n]')).forEach(writeI18n);
+  // A second attribute per element, usually the name of a field next to its placeholder.
+  /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-i18n-aria]')).forEach(el => {
+    el.setAttribute('aria-label', tRaw(el.dataset.i18nAria ?? ''));
+  });
+  // Static links into a new tab get the same marker as rendered ones (newTabHint in js/generic/dom.js);
+  // the pass runs after data-i18n because that replaces the link's children.
+  /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('a[target="_blank"]')).forEach(markNewTab);
+}
+
+/**
  * Apply the language and rewrite all statically translated places.
  * @param {string} lang 'de' or 'en'
  * @param {boolean} persist also save it on the account
@@ -313,17 +329,7 @@ export function applyLang(lang, persist) {
   // Update <html lang="..."> for accessibility / browser spellcheck
   document.documentElement.lang = lang;
 
-  // Re-render all elements that carry a data-i18n attribute
-  /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-i18n]')).forEach(writeI18n);
-
-  // A second attribute per element, usually the name of a field next to its placeholder.
-  /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-i18n-aria]')).forEach(el => {
-    el.setAttribute('aria-label', tRaw(el.dataset.i18nAria ?? ''));
-  });
-
-  // Static links into a new tab get the same marker as rendered ones (newTabHint in js/generic/dom.js);
-  // the pass runs after data-i18n because that replaces the link's children.
-  /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('a[target="_blank"]')).forEach(markNewTab);
+  translateWithin(document);
 
   // Re-render nav tab labels
   /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.ntab[data-i18n-tab]')).forEach(el => {

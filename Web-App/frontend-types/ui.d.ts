@@ -83,3 +83,12 @@ declare const QRCode: {
 // clearTimeout/clearInterval accept null in the browser without error.
 declare function clearTimeout(id: ReturnType<typeof setTimeout> | null | undefined): void;
 declare function clearInterval(id: ReturnType<typeof setInterval> | null | undefined): void;
+
+// A template under views/ that a part imports as text (esbuild loader `.html=text`). The brand
+// keeps any other string out of templateHtml(): only build-time markup passes.
+declare const viewTemplateBrand: unique symbol;
+type ViewTemplate = string & { readonly [viewTemplateBrand]: true };
+declare module '*.html' {
+  const template: ViewTemplate;
+  export default template;
+}

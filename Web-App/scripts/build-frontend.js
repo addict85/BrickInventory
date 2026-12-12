@@ -110,7 +110,18 @@ function checkComplete() {
   }
   const used = new Set();
   assemblePage(used);
-  const unused = viewTemplates().filter(f => !used.has(f));
+  const parts = partTemplates();
+  const missingPart = parts.filter(f => !fs.existsSync(path.join(VIEWS, f)));
+  if (missingPart.length) {
+    console.error(`[build-frontend] Parts import missing templates: ${missingPart.join(', ')}`);
+    process.exit(1);
+  }
+  const twice = parts.filter(f => used.has(f));
+  if (twice.length) {
+    console.error(`[build-frontend] Templates both in the page and in a part: ${twice.join(', ')}`);
+    process.exit(1);
+  }
+  const unused = viewTemplates().filter(f => !used.has(f) && !parts.includes(f));
   if (unused.length) {
     console.error(`[build-frontend] Templates under views/ that nothing includes: ${unused.join(', ')}`);
     process.exit(1);
@@ -141,6 +152,30 @@ function viewTemplates() {
     .map(f => f.split(path.sep).join('/'))
     .filter(f => f.endsWith('.html'))
     .sort();
+}
+
+/**
+ * Templates a part imports instead of the page (generic/templates.js), relative to views/: they
+ * travel in the part's chunk, not in index.html.
+ */
+function partTemplates() {
+  const found = new Set();
+  for (const f of allScripts()) {
+    const s = fs.readFileSync(path.join(PUBLIC, 'js', f), 'utf8');
+    for (const m of s.matchAll(/from\s+'(\.{1,2}\/[^']+\.html)'/g))
+      found.add(
+        path
+          .relative(VIEWS, path.resolve(PUBLIC, 'js', path.dirname(f), m[1] ?? ''))
+          .split(path.sep)
+          .join('/'),
+      );
+  }
+  return [...found].sort();
+}
+
+/** The page and every part template: all markup the build checks. */
+function allMarkup() {
+  return [assemblePage(), ...partTemplates().map(f => fs.readFileSync(path.join(VIEWS, f), 'utf8'))];
 }
 
 /**
@@ -202,7 +237,7 @@ function checkActions() {
   const named = new Set();
   const registered = new Set();
   const texts = [
-    assemblePage(),
+    ...allMarkup(),
     ...['share.html', ...appModule().map(m => `js/${m}`), SHARE_ENTRY].map(f =>
       fs.readFileSync(path.join(PUBLIC, f), 'utf8'),
     ),
@@ -227,7 +262,7 @@ function checkActions() {
 function checkNoInlineStyle() {
   const files = appModule().map(m => `js/${m}`);
   const found = [
-    ...(/\bdata-style=/.test(assemblePage()) ? ['views/'] : []),
+    ...(allMarkup().some(m => /\bdata-style=/.test(m)) ? ['views/'] : []),
     ...files.filter(f => /\bdata-style=/.test(fs.readFileSync(path.join(PUBLIC, f), 'utf8'))),
   ];
   if (found.length) {
@@ -241,9 +276,21 @@ function esbuild(args, entry = ENTRY) {
   // Local esbuild instead of npx — see the reasoning in scripts/build-ts.js.
   const local = path.join(ROOT, 'node_modules', '.bin', process.platform === 'win32' ? 'esbuild.cmd' : 'esbuild');
   const [cmd, prefix] = fs.existsSync(local) ? [local, []] : ['npx', ['--yes', `esbuild@${ESBUILD_VERSION}`]];
-  execFileSync(cmd, [...prefix, path.join(PUBLIC, entry), '--bundle', '--charset=utf8', ...args], {
-    stdio: ['ignore', 'ignore', 'inherit'],
-  });
+  execFileSync(
+    cmd,
+    [
+      ...prefix,
+      path.join(PUBLIC, entry),
+      '--bundle',
+      '--charset=utf8',
+      '--loader:.html=text',
+      '--log-level=warning',
+      ...args,
+    ],
+    {
+      stdio: ['ignore', 'ignore', 'inherit'],
+    },
+  );
 }
 
 /**

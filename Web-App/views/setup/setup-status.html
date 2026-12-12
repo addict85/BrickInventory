@@ -1,25 +1,23 @@
-<div class="ovl" id="setup-status-modal" role="dialog" aria-modal="true" aria-labelledby="es-title">
-  <div class="modal max-560">
-    <div class="mhd"><h2 class="mtit" id="es-title" data-i18n="es.title">Einrichtung prüfen</h2><button class="btn bs btn-sm" data-click="closeSetupStatus" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
-    <div class="es-banner" id="es-banner" role="status" aria-live="polite" hidden></div>
-    <p class="text-small space-bottom-075" data-i18n="es.intro">Diese Seite prüft, was für den Betrieb noch fehlt. Sie zeigt keine Konten und keine Schlüssel.</p>
-    <ul class="es-list" id="es-list"></ul>
-    <section class="es-ca">
-      <h3 data-i18n="es.ca_title">Wurzelzertifikat installieren</h3>
-      <p class="text-small" data-i18n="es.ca_hint">Der Server verschlüsselt mit einer eigenen Zertifizierungsstelle. Damit Browser und App ihm vertrauen, muss ihr Zertifikat einmal je Gerät installiert werden.</p>
-      <p class="text-small" data-i18n="es.ca_fp">SHA-256-Fingerabdruck des Zertifikats. Vor dem Installieren mit dem Wert vergleichen, den das Gerät zeigt, und mit dem im Protokoll des Servers.</p>
-      <p class="es-fp" id="es-ca-fp"></p>
-      <p class="text-small" id="es-ca-time"></p>
-      <a class="btn bs btn-sm" id="es-ca-link" href="/ca.crt" download data-i18n="es.ca_download">Zertifikat herunterladen</a>
-      <details><summary data-i18n="es.platform_android">Android-Gerät</summary><p data-i18n="es.how_android"></p></details>
-      <details><summary data-i18n="es.platform_ios">iPhone und iPad</summary><p data-i18n="es.how_ios"></p></details>
-      <details><summary data-i18n="es.platform_windows">Windows-Rechner</summary><p data-i18n="es.how_windows"></p></details>
-      <details><summary data-i18n="es.platform_macos">macOS-Gerät</summary><p data-i18n="es.how_macos"></p></details>
-      <details><summary data-i18n="es.platform_linux">Linux und Firefox</summary><p data-i18n="es.how_linux"></p></details>
-    </section>
-    <div class="mfooter wiz-footer">
-      <button type="button" class="btn bs" data-click="closeSetupStatus" data-i18n="es.close">Schliessen</button>
-      <span class="wiz-footer-right"><button type="button" class="btn bp" id="es-new" data-click="setupStatusNew" data-i18n="es.recheck">Erneut prüfen</button></span>
-    </div>
+<div class="modal max-560">
+  <div class="mhd"><h2 class="mtit" id="es-title" data-i18n="es.title">Einrichtung prüfen</h2><button class="btn bs btn-sm" data-click="closeSetupStatus" data-dialog-close aria-label="Schliessen" data-i18n="common.close" data-i18n-attr="aria-label"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <div class="es-banner" id="es-banner" role="status" aria-live="polite" hidden></div>
+  <p class="text-small space-bottom-075" data-i18n="es.intro">Diese Seite prüft, was für den Betrieb noch fehlt. Sie zeigt keine Konten und keine Schlüssel.</p>
+  <ul class="es-list" id="es-list"></ul>
+  <section class="es-ca">
+    <h3 data-i18n="es.ca_title">Wurzelzertifikat installieren</h3>
+    <p class="text-small" data-i18n="es.ca_hint">Der Server verschlüsselt mit einer eigenen Zertifizierungsstelle. Damit Browser und App ihm vertrauen, muss ihr Zertifikat einmal je Gerät installiert werden.</p>
+    <p class="text-small" data-i18n="es.ca_fp">SHA-256-Fingerabdruck des Zertifikats. Vor dem Installieren mit dem Wert vergleichen, den das Gerät zeigt, und mit dem im Protokoll des Servers.</p>
+    <p class="es-fp" id="es-ca-fp"></p>
+    <p class="text-small" id="es-ca-time"></p>
+    <a class="btn bs btn-sm" id="es-ca-link" href="/ca.crt" download data-i18n="es.ca_download">Zertifikat herunterladen</a>
+    <details><summary data-i18n="es.platform_android">Android-Gerät</summary><p data-i18n="es.how_android"></p></details>
+    <details><summary data-i18n="es.platform_ios">iPhone und iPad</summary><p data-i18n="es.how_ios"></p></details>
+    <details><summary data-i18n="es.platform_windows">Windows-Rechner</summary><p data-i18n="es.how_windows"></p></details>
+    <details><summary data-i18n="es.platform_macos">macOS-Gerät</summary><p data-i18n="es.how_macos"></p></details>
+    <details><summary data-i18n="es.platform_linux">Linux und Firefox</summary><p data-i18n="es.how_linux"></p></details>
+  </section>
+  <div class="mfooter wiz-footer">
+    <button type="button" class="btn bs" data-click="closeSetupStatus" data-i18n="es.close">Schliessen</button>
+    <span class="wiz-footer-right"><button type="button" class="btn bp" id="es-new" data-click="setupStatusNew" data-i18n="es.recheck">Erneut prüfen</button></span>
   </div>
 </div>

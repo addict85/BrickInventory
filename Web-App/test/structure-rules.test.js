@@ -29,6 +29,8 @@
  *      "public/js/views/b/view-b2.js reports exactly its rules"
  *   M  (12.12.2026) ui-no-entry-import matching no file → red: "public/js/components/to-entry.js reports
  *      exactly its rules"
+ *   N  (12.12.2026) ui-static-markup-importers matching no file → red: "public/js/views/a/adopt.js reports
+ *      exactly its rules"
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

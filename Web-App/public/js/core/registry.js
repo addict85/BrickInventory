@@ -1,6 +1,7 @@
 // In ES modules functions do not live on window; data-click="name" therefore finds its handler here. A
 // typo in the name is thus noticed in the test instead of only when clicking.
 import { html } from './escaping.js';
+import { adoptStaticMarkup, isStaticMarkup } from './static-markup.js';
 
 /** name → function. Filled by the individual modules. */
 const _actions = new Map();
@@ -38,10 +39,7 @@ const _brand =
   typeof crypto !== 'undefined' && crypto.getRandomValues
     ? [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('')
     : String(Math.random()).slice(2);
-const _ofStart = new WeakSet();
-if (typeof document !== 'undefined')
-  for (const el of document.querySelectorAll('[data-click],[data-change],[data-input],[data-blur],[data-keydown]'))
-    _ofStart.add(el);
+if (typeof document !== 'undefined') adoptStaticMarkup(document);
 
 /** Attribute for templates that trigger a dangerous action. */
 export function genuine() {
@@ -50,7 +48,7 @@ export function genuine() {
 
 /** @param {Element} el  the element with the data-* attribute */
 export function isTrusted(el) {
-  return _ofStart.has(el) || el.getAttribute('data-genuine') === _brand;
+  return isStaticMarkup(el) || el.getAttribute('data-genuine') === _brand;
 }
 
 /** All registered names — for tests and debugging. */

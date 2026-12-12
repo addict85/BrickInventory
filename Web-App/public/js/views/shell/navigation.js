@@ -364,3 +364,10 @@ registerActions({
 subscribe('appStart', () => bindTabs());
 subscribe('appShown', () => bindTabs());
 subscribe('appRouted', () => refreshPageName());
+// A part fills an opened tab only after the click: its title then gets the icon and names the page.
+subscribe('templateMounted', id => {
+  const title = G(id)?.querySelector('.ptitle[data-tab-title]');
+  if (!(title instanceof HTMLElement)) return;
+  syncTabTitleIcon(title.dataset.tabTitle);
+  if (G(id)?.classList.contains('active')) refreshPageName();
+});

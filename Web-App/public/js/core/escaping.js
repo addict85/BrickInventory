@@ -200,6 +200,15 @@ export function joinHtml(parts, separator = '') {
 }
 
 /**
+ * Markup of a template under views/ that a part imports as text. Like a literal in rawHtml(), every
+ * character is in a reviewed file; the ViewTemplate type admits nothing else.
+ * @param {ViewTemplate} template
+ */
+export function templateHtml(template) {
+  return new SafeHtml(template);
+}
+
+/**
  * Markup without checking, for a string literal written into the call (biome/ui-raw-html.grit refuses
  * anything else): only there can a reviewer see every character. Built markup comes from html``.
  * @param {unknown} text

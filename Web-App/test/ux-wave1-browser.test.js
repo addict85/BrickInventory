@@ -268,6 +268,9 @@ test('UX findings 36–42', { concurrency: 1, timeout: 280_000 }, async t => {
   });
 
   await t.test('every page head: title and subtitle', async () => {
+    // The monitor's content comes with the admin part (generic/templates.js).
+    await b.evaluate(klick('.ntab[data-tab="monitor"]'));
+    await until(`!!document.querySelector('#tab-monitor > .ph')`, 'Hintergrundarbeiten');
     const without = await b.evaluate(`[...document.querySelectorAll('#app .tab')].filter(t => {
       const ph = t.querySelector(':scope > .ph'); return !ph?.querySelector('h1.ptitle') || !ph.querySelector('.ptitle-sub')?.textContent.trim();
     }).map(t => t.id)`);

@@ -30,6 +30,7 @@ function buildTestBundle(name, extra) {
       sourcefile: `${name}-einstieg.js`,
     },
     bundle: true,
+    loader: { '.html': 'text' },
     format: 'iife',
     charset: 'utf8',
     outfile: target,
@@ -62,6 +63,7 @@ function moduleWindow(modules, o = {}) {
     esbuild.buildSync({
       stdin: { contents, resolveDir: path.join(ROOT, 'public', 'js'), loader: 'js', sourcefile: 'modules-entry.js' },
       bundle: true,
+      loader: { '.html': 'text' },
       format: 'iife',
       charset: 'utf8',
       outfile: file,

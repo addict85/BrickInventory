@@ -46,6 +46,7 @@ function buildBundle() {
       sourcefile: 'einstufung-einstieg.js',
     },
     bundle: true,
+    loader: { '.html': 'text' },
     format: 'iife',
     charset: 'utf8',
     outfile: target,
@@ -283,6 +284,8 @@ test('buttons wired by id: data-writing locks, otherwise free', async () => {
   const { w, d } = await openUi();
   try {
     await offline(w);
+    // The monitor's buttons arrive with the admin part, after the page went offline.
+    await w.__rating.loadAllParts();
     for (const id of [
       'btn-clr',
       'btn-job-trigger',

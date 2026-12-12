@@ -290,6 +290,13 @@ const config = {
       to: { path: '^public/js/[^/]+\\.js$' },
     },
     {
+      name: 'ui-static-markup-importers',
+      comment: 'Whatever adopts markup as our own lifts the guard on dangerous actions; only the registry and the template mount may.',
+      severity: 'error',
+      from: { pathNot: '^public/js/(core/registry|generic/templates)\\.js$' },
+      to: { path: '^public/js/core/static-markup\\.js$' },
+    },
+    {
       name: 'ui-share-page-no-app-view',
       comment: "The guest page of a share stays a small bundle of its own: core and generic tools, none of the app's views or widgets.",
       severity: 'error',

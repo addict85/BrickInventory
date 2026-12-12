@@ -344,6 +344,17 @@ Kein Modul einer Schicht importiert einen Einstieg (`ui-no-entry-import`); die G
   als eigene Chunks (`js/chunks/`, Name mit Inhaltshash). `on-demand.js` lädt einen
   Teil, wenn seine Ansicht öffnet oder ein Ziel/eine Aktion ihn braucht. jsdom
   kennt keine Module und bekommt ein klassisches Einzelskript (`TEST_BUNDLE`).
+  Auch das Markup solcher Teile (Monitor, Passwortdialog der Benutzerverwaltung, die
+  zwei Einrichtungsdialoge) steht nicht in `index.html`: die Seite behält einen leeren
+  Platzhalter, `views/<teil>/markup.js` importiert die Vorlage als Text und füllt ihn mit
+  `mountTemplate()` (`generic/templates.js`), bevor die Module des Teils laufen. Nur so
+  eingebundenes Markup gilt wie das der Seite als eigenes (`core/static-markup.js`,
+  `ui-static-markup-importers`); `templateHtml()` nimmt nur den Typ `ViewTemplate` eines
+  `.html`-Imports.
+- **Grössenbudget:** `scripts/check-bundle-size.js` (in `npm run lint`) baut in ein
+  temporäres Verzeichnis und vergleicht die gzip-Grössen von Seite, Start-JavaScript,
+  grösstem Chunk, Gastseite, Stylesheets und grösstem Wörterbuch mit
+  `scripts/bundle-budget.json`.
 - **Markup:** Tag `html` (maskiert jeden Wert), nur über `setHtml()`/`insertHtml()`
   in die Seite (`biome/ui-markup.grit`). Sichtbarkeit über das `hidden`-Attribut,
   Aussehen über Klassen (`biome/ui-inline-style.grit`); nur Laufzeitwerte (Breite,
