@@ -45,8 +45,6 @@ export async function deleteEverythingOwn(k: CollectionContext, uid: number) {
   const parts = await k.inventory.manual.partsOfAccount(uid);
   const minifigs = await k.inventory.manual.minifigsOfAccount(uid);
   const trash: number[] = [];
-  // Field names below (sets, teile, figuren) are the API contract (src/contract/inventory.ts)
-  // and stay as-is.
   const n = { sets: 0, parts: 0, minifigs: 0 };
   for (const s of sets) {
     const ids = await k.sets.deleteSet([uid], s.set_number);

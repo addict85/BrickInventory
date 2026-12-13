@@ -21,7 +21,7 @@ async function inAccountCurrency<
 }
 
 type Key = (path: Record<string, string | number>) => Array<string | number>;
-/** What the three routes share: the id in the path and a contract schema (Erfassungsaenderung). */
+/** What the three routes share: the id in the path and a contract schema (AcquisitionChange). */
 type AcquisitionRequest<E = unknown> = AuthedRequest & {
   pathArgs: Record<string, string | number> & { id: number };
   input: E;

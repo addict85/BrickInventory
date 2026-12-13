@@ -12,8 +12,6 @@ interface StepState {
   required: boolean;
 }
 
-// Field names below (erledigt, konfiguriert, ...) are the API contract (src/contract/settings.ts,
-// EinrichtungStand) and stay as-is; only identifiers around them are English.
 export interface SetupStatusResponse {
   done: boolean;
   configured: boolean;
@@ -73,7 +71,7 @@ async function compute(kx: ProfileContext, isAdmin: boolean): Promise<SetupStatu
   // Once setup is done, decrypting the keys is no longer needed.
   if (done) return { ...base, done: true, configured: true, steps: [] };
 
-  // BrickLink only counts with all four values, as in /settings/einrichtung.
+  // BrickLink only counts with all four values, as the settings page requires them.
   const has = async (key: string) => !!(await ab.orElse('source', kx.settings.globalValue(key), null));
   const rebrickable = await has('rebrickable_api_key');
   const bricklink = (

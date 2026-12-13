@@ -24,7 +24,7 @@ export type ConditionState = 'N' | 'U';
 export type Item = Payload<'price_refresh'>['items'][number];
 export type MinifigPrice = PriceData & { estimated_from_parts?: true; coverage?: number | null };
 
-/** @returns Map key → acquisition rows; key is `konto|nummer|color` or `konto|nummer` */
+/** @returns Map key → acquisition rows; key is `user_id|part_number|color_id` or `user_id|fig_number` */
 export async function loadManualAcquisitions(k: FinancesContext, uid: Scope, kind: 'part' | 'fig', currency: string) {
   // A main account values the whole household; the currency is forced to be
   // the same when linking, otherwise this would sum two currencies.

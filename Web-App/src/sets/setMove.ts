@@ -72,7 +72,7 @@ export async function setEntriesReassign(
   return { quantity: movingQty, acquisitions: wanted.length, merged: !!dst, ...counts, source_emptied: true };
 }
 
-/** Account as identifier from the input; schreibziel() checks it. */
+/** Account as identifier from the input; writeTarget() checks it. */
 type AccountWish = string | number | null | undefined;
 
 /** The entry point: three acquisitions are three purchases; whoever wants everything selects all rows. Under the

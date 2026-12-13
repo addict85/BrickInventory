@@ -9,7 +9,7 @@ import { log } from '../src/infra/log';
 
 /** The healthcheck of the `jobs` service (compose.yaml) looks at the age of this file. */
 const HEARTBEAT_FILE = '/tmp/brickinventory-jobs.lebt';
-/** The admin sees from the same stamp in laufzustand whether a job process is running. */
+/** The admin sees from the same stamp in run_state whether a job process is running. */
 export const HEARTBEAT_KEY = 'jobs_lebenszeichen';
 const HEARTBEAT_MS = 30_000;
 /** If the worker does not complete a round for this long, the sign of life stays out. */

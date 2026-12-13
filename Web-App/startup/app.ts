@@ -281,7 +281,7 @@ export const ROUTERS = {
 function apiRoutes(app: express.Express, d: Services, k: AppConfig): void {
   const check = checkContract(k);
   if (check) app.use('/api/v2', check);
-  // Express would find `/vouchers/1/klartext/` under `/vouchers/:id/klartext`; everything before it (throttle,
+  // Express would find `/vouchers/1/plaintext/` under `/vouchers/:id/plaintext`; everything before it (throttle,
   // step guard, Caddy) sees a different path. With `/` at the end the contract only knows `/api/v2/`.
   app.use('/api', (req, res, next) =>
     req.path !== '/v2/' && req.path.length > 1 && req.path.endsWith('/') ? unknownApiPath(req, res) : next(),

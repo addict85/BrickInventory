@@ -12,7 +12,7 @@ import { checkSet } from './priceAlert';
 import { log } from '../infra/log';
 import { DEFAULT_CURRENCY } from '../contract/currencies';
 
-/** The job runs in the job process, reading happens in the web process — hence in laufzustand. */
+/** The job runs in the job process, reading happens in the web process — hence in run_state. */
 const PRICE_STATUS = 'preis_job_stand';
 const _log: string[] = [];
 

@@ -195,7 +195,7 @@ export function checkContract(
 }
 
 /** Middleware that guarantees the rest of the chain a narrower request (AuthedRequest behind requireToken);
- * only what waechter() builds has the brand `sichert`, not any function in first position. */
+ * only what guard() builds carries `ensures`, not any function in first position. */
 export type Guard<R extends Request> = ((req: Request, res: Response, next: NextFunction) => void) & {
   readonly ensures: (r: R) => R;
 };

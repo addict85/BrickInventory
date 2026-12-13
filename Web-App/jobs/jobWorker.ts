@@ -217,7 +217,7 @@ function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = 
     return true;
   }
 
-  // The running round, so stoppe() can wait for a claim that
+  // The running round, so stop() can wait for a claim that
   // is currently in the database: it would otherwise arrive after shutdown and
   // stay on 'running' until its deadline expires.
   let pumpRun: Promise<void> = Promise.resolve();

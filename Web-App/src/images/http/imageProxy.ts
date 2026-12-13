@@ -117,7 +117,7 @@ function noteCdnRefusal(d: ImageServices, status: number, url: string, cacheKey:
 }
 
 /** What the proxy has completely becomes the set image: a second fetch from the CDN
- * failed where the first worked. The preview is created by the job bildbedarf. */
+ * failed where the first worked. The preview is created by the job image_demand. */
 async function storeAsSetImage(d: ImageServices, cacheFile: string, setNumber: string): Promise<void> {
   const target = path.join(SET_IMAGES_DIR, `${setNumber.replace(/[^a-z0-9-]/gi, '_')}.jpg`);
   const part = `${target}.${process.pid}-${randomUUID()}.teil`;

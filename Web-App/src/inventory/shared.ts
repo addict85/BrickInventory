@@ -143,7 +143,7 @@ export async function usingSets(
         category_name: first.category_name ?? null,
         image_local: withImage?.part_image_local ?? null,
         image_url: withImage?.part_image_url ?? null,
-        // istErsatzteil(): aggregates come as strings, and "0" is truthy.
+        // isSparePart(): aggregates come as strings, and "0" is truthy.
         is_spare: isSparePart(first.is_spare),
         storage: first.storage ?? null,
         owner_ids: [...new Set(sets.map(s => s.owner_user_id))].filter(Number.isFinite),

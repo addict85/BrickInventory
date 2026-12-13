@@ -110,7 +110,7 @@ export interface Expectation {
   pkg: string;
   /** SHA-256 of the signing certificates, hex upper case; empty accepts no app. */
   digests: readonly string[];
-  /** Serial numbers from Google's revocation list (seriennummer()); mandatory so that no caller forgets them. */
+  /** Serial numbers from Google's revocation list (serialNumber()); mandatory so that no caller forgets them. */
   revoked: ReadonlySet<string>;
   patchAtLeast?: number | null;
   /** `false` only for the request key: background work signs while the device is locked. */

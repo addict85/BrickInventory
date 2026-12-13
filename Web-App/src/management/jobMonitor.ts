@@ -20,7 +20,7 @@ type Tiles = Record<string, Tile>;
 
 const count = (ab: Degradations, p: Promise<number>, location: string) => ab.orElse(location, p, 0);
 
-/** A JSON state from laufzustand; a damaged one counts as none. */
+/** A JSON state from run_state; a damaged one counts as none. */
 async function readRunState<T>(k: ManagementContext, ab: Degradations, key: string): Promise<T | null> {
   const raw = await ab.orElse(key, k.jobQueue.readState(key), null);
   try {
@@ -262,7 +262,7 @@ async function schedules(
 
 /** Extended by numbers only the database knows; one function per tile. */
 export async function jobMonitor(k: ManagementContext) {
-  const jobs: Tiles = await tiles(k); // from laufzustand: the job process writes, reading happens here
+  const jobs: Tiles = await tiles(k); // from run_state: the job process writes, reading happens here
   const ab = new Degradations();
   const [instructions, mapped, blTotal, rbParts, rbInventory, lastSync] = await Promise.all([
     instructionJobs(k, ab),
