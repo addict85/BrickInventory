@@ -120,7 +120,7 @@ export function toggleAlertState(sn) {
 /**
  * How long it must be quiet before saving while typing.
  *
- * The same number as in the app (Alarmeingabe.RUHE_MS) — if the two drift apart, the same
+ * The same number as in the app (AlarmInput.QUIET_MS) — if the two drift apart, the same
  * field behaves differently in two places without anyone noticing.
  */
 const ALERT_REST = 800;
