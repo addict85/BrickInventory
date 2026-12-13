@@ -1,6 +1,7 @@
 {
   "name": "brickinventory-manager",
-  "version": "2026.10.27.1901",
+  "version": "0.0.0",
+  "private": true,
   "description": "BrickInventory Manager",
   "license": "AGPL-3.0-or-later",
   "main": "dist/server.js",
