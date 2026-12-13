@@ -133,6 +133,9 @@ import java.util.concurrent.ConcurrentHashMap
  *   AK PasswordSignIn back to failed(r) for every failure → red “a 404 at sign-in says …” (seen red)
  *   AL newTrust() without the remembered-pin check → red "a code's keys are a new permanent trust only while the
  *      address has no pin"
+ *   AM confirmByLeaf() answering any kind (no PUBLIC_CHAIN) → red “a QR code with only the server key never
+ *      answers an unknown CA …”; HeldPins.rememberPin() writing for good → red “… held until the yes …” and
+ *      “a pairing that fails after the code answered …”; HeldPins.forget() left empty → red the latter (seen red)
  *
  * Counter-checks, measured red as patches (patch since removed):
  *   qr-first-contact-without-retry  after the yes to the first contact the QR sign-in is not repeated
@@ -365,14 +368,18 @@ class LoginViewModelTest {
     }
 
     /** The first qr-login's handshake asks for the certificate and aborts (503 instead of TLS). */
-    private fun firstContactOnFirstQrLogin(sheet: String? = null) {
+    private fun firstContactOnFirstQrLogin(
+        sheet: String? = null,
+        kind: CertificateUnresolved.Kind = CertificateUnresolved.Kind.FIRST_CONTACT,
+        collect: String = """{"success":true,"waiting":false,"token":"abc","user":{"id":1,"username":"brickfan"}}""",
+    ) {
         paths.responses["/api/v2/auth/qr-login"] = """{"success":true,"waiting":true,"pickup":"h","code":"123456","expires_in":300}"""
-        paths.responses["/api/v2/auth/qr-login/collect"] = """{"success":true,"waiting":false,"token":"abc","user":{"id":1,"username":"brickfan"}}"""
+        paths.responses["/api/v2/auth/qr-login/collect"] = collect
         var first = true
         paths.priority = { _, path ->
             if (first && path == "/api/v2/auth/qr-login") {
                 first = false
-                question.report(CertificateUnresolved("brick.example.org:443", fp, CertificateUnresolved.Kind.FIRST_CONTACT, sheet = sheet))
+                question.report(CertificateUnresolved("brick.example.org:443", fp, kind, sheet = sheet))
                 503 to """{"success":false}"""
             } else {
                 null
@@ -401,16 +408,49 @@ class LoginViewModelTest {
     }
 
     @Test
-    fun `the server key from the QR code answers the first contact, no second scan and no typing`() {
+    fun `the server key from the QR code answers the first contact, held until the yes to the account`() {
         firstContactOnFirstQrLogin(sheet = fpOld)
         val vm = vm()
         vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", leaf = fpOld)
         assertNull("the question is answered by the code", question.open.value)
         assertEquals("Second attempt", 2, paths.requests.count { it == "POST /api/v2/auth/qr-login" })
-        assertEquals("the root as the pin", fp, store.pins["brick.example.org:443"])
-        assertEquals("the server key as the second pin", fpOld, store.pins["brick.example.org:443#blatt"])
+        val held = listOf("vor:brick.example.org:443=$fp", "vor:brick.example.org:443#blatt=$fpOld")
+        assertTrue("root and server key held for the pairing: ${store.log}", store.log.containsAll(held))
+        assertTrue("nothing permanent before the yes: ${store.log}", store.pins.isEmpty())
         vm.qr.decideQrAccount(true)
         assertTrue("signed in: ${store.log}", t.session.state.value.isLoggedIn)
+        assertEquals("the root as the pin", fp, store.pins["brick.example.org:443"])
+        assertEquals("the server key as the second pin", fpOld, store.pins["brick.example.org:443#blatt"])
+    }
+
+    /**
+     * A code anyone can print must not pin a key the system does not vouch for (AS-1).
+     * Counter-check (seen red 13.12.2026): confirmByLeaf without the PUBLIC_CHAIN check → red “the question
+     * stays open”; HeldPins.rememberPin writing store.rememberPin → red in the next test (“no pin”).
+     */
+    @Test
+    fun `a QR code with only the server key never answers an unknown CA, the user must type`() {
+        for (kind in listOf(CertificateUnresolved.Kind.UNKNOWN_CA, CertificateUnresolved.Kind.USER_CA)) {
+            question.discard()
+            firstContactOnFirstQrLogin(sheet = fpOld, kind = kind)
+            val vm = vm()
+            vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", leaf = fpOld)
+            assertEquals("$kind: the question stays open", kind, question.open.value?.kind)
+            assertTrue("$kind: no pin, nothing held: ${store.log}", store.pins.isEmpty() && store.log.none { it.startsWith("vor:") })
+            question.discard()
+        }
+    }
+
+    @Test
+    fun `a pairing that fails after the code answered the first contact leaves no pin`() {
+        firstContactOnFirstQrLogin(sheet = fpOld, collect = """{"success":true,"waiting":false,"error":"abgelaufen"}""")
+        val vm = vm()
+        vm.qr.loginWithQrToken("https://brick.example.org/", "bim:x", leaf = fpOld)
+        assertFalse(vm.loginState.value.login.running)
+        assertFalse(t.session.state.value.isLoggedIn)
+        assertTrue("no pin: ${store.log}", store.pins.isEmpty())
+        val forgotten = listOf("vergiss:brick.example.org:443", "vergiss:brick.example.org:443#blatt")
+        assertTrue("both held keys forgotten: ${store.log}", store.log.containsAll(forgotten))
     }
 
     @Test

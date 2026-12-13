@@ -110,8 +110,9 @@ public interface CertificateQuestion {
     public fun confirmByCode(pins: PinStore, payload: String?): CodeCheck
 
     /**
-     * Yes by the server key of a sign-in code scanned before the connection (QR field `leaf`): the
-     * same comparison as a scan in the dialog, so the user is not asked to scan the same code twice.
+     * Yes by the server key of a sign-in code scanned before the connection (QR field `leaf`), so the
+     * user is not asked to scan the same code twice. Only under a publicly valid chain: anyone can print
+     * such a code, so for a private CA or a changed key the dialog keeps demanding the transcript.
      */
     public fun confirmByLeaf(pins: PinStore, leaf: String): CodeCheck
     public fun discard()
@@ -148,7 +149,7 @@ internal class CertificatePrompt : CertificateQuestion {
         decide(pins) { CertificateCode.check(payload, it) }
 
     override fun confirmByLeaf(pins: PinStore, leaf: String): CodeCheck =
-        decide(pins) { CertificateCode.checkLeaf(leaf, it) }
+        decide(pins) { if (it.kind in PUBLIC_CHAIN) CertificateCode.checkLeaf(leaf, it) else CodeCheck.FITS_NOT }
 
     /** The one place where a code's verdict becomes a pin; a deviation from a code never does. */
     private fun decide(pins: PinStore, check: (CertificateUnresolved) -> CodeCheck): CodeCheck {
@@ -165,5 +166,10 @@ internal class CertificatePrompt : CertificateQuestion {
 
     override fun discard() {
         _open.value = null
+    }
+
+    private companion object {
+        /** The questions whose chain the system already accepted; only there may a printed code stand in for typing. */
+        val PUBLIC_CHAIN = setOf(CertificateUnresolved.Kind.FIRST_CONTACT, CertificateUnresolved.Kind.KEY_NEW)
     }
 }
