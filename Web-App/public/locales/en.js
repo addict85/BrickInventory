@@ -118,7 +118,7 @@ window.I18N_EN = {
   'gallery.add.price': 'Purchase price (optional)',
   'acq.price_unknown': 'Purchase price unknown',
   'gallery.add.number_hint': 'Number or name, e.g. “Falcon”',
-  'gallery.add.suggestions': 'Sets from the catalog',
+  'gallery.add.suggestions': 'Sets from the catalogue',
   'gallery.add.price_hint':
     "Leave empty: today's market price becomes the purchase price if one is known; otherwise the purchase price stays unknown.",
   'gallery.add.submit': 'Add',
@@ -1334,7 +1334,7 @@ window.I18N_EN = {
   'startup.step.csv_downloading': 'Downloading…',
   'startup.step.csv_importing': 'Importing…',
   'startup.step.csv_rows': '{k}k rows',
-  'startup.step.catalog_not_loaded': 'Catalog not loaded',
+  'startup.step.catalog_not_loaded': 'Catalogue not loaded',
   'startup.step.ready_cached': 'Ready (cache)',
   'startup.step.ready': 'Ready',
   'startup.step.db_init': 'Initialising the database…',
@@ -1898,7 +1898,7 @@ window.I18N_EN = {
   'data.import_wanted': 'Import wishlist',
   'vouchers.empty_hint':
     'Store LEGO gift cards with number and PIN. The app asks LEGO for the balance, and the total then appears here.',
-  'comparison.unknown': 'This set is not in the catalog.',
+  'comparison.unknown': 'This set is not in the catalogue.',
   'pk.col.created': 'Set up on',
   'required.hint_admin':
     'This password is temporary: the initial password from data/admin-startpasswort.txt or one set by another administrator. Please set your own first.',
@@ -1907,8 +1907,8 @@ window.I18N_EN = {
   'finance.no_access': 'Without BrickLink access there are no market prices.',
   'finance.no_access_enter': 'Enter access',
   'finance.no_access_ask': 'Please ask the administrator.',
-  'detail.pieces_catalog': 'Parts per catalog',
-  'detail.minifigs_catalog': 'Minifigures per catalog',
+  'detail.pieces_catalog': 'Parts per catalogue',
+  'detail.minifigs_catalog': 'Minifigures per catalogue',
   'gallery.stat.copies': '{n} copies',
   'gallery.stat.copies_one': '{n} copy',
   'gallery.card.each': 'each',
