@@ -2,6 +2,7 @@
 import { errorMessage, logAndContinue, withoutMissingFile } from '../infra/error';
 
 import { checkAbort, type JobRun } from '../jobQueue';
+import { CATALOGS_WITH_IMAGE } from '../catalog';
 import * as repo from './repository/partsEnrichment';
 import fs from 'node:fs';
 import type { PoolClient } from 'pg';
@@ -183,8 +184,8 @@ async function reloadMissing(k: CatalogSyncContext, missing: MissingImage[], run
       if (await reloadImage(k, m)) redownloaded++;
       else {
         // The list MUST match the tables that really have the column.
-        for (const tbl of repo.CATALOGS_WITH_IMAGE) {
-          await k.partsEnrichment.forgetLocalImage(tbl, m.image_local).catch(logAndContinue(`img-redl:clear ${tbl}`));
+        for (const tbl of CATALOGS_WITH_IMAGE) {
+          await k.catalog.forgetLocalImage(tbl, m.image_local).catch(logAndContinue(`img-redl:clear ${tbl}`));
         }
         cleared++;
       }

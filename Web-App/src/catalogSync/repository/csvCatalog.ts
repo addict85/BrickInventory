@@ -78,20 +78,3 @@ export async function manualColorParts(
       WHERE source='manual' AND color_id IS NOT NULL AND color_id != 0 ORDER BY id ASC`,
   );
 }
-
-/** Overwriting — that is the purpose. */
-export async function replacePartColorsImage(
-  db: DbInterface,
-  partNumber: string,
-  colorId: number,
-  url: string,
-): Promise<void> {
-  await db.run(
-    `
-    INSERT INTO part_color_catalog (part_number, color_id, image_url)
-    VALUES ($1, $2, $3)
-    ON CONFLICT (part_number, color_id) DO UPDATE
-      SET image_url = EXCLUDED.image_url, updated_at = NOW()`,
-    [partNumber, colorId, url],
-  );
-}

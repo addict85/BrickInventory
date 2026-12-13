@@ -11,6 +11,7 @@ import * as catalogMaintenance from './catalogMaintenance';
 import * as rbInventory from './rbInventory';
 import * as rebrickableCatalog from './rebrickableCatalog';
 import * as setMaster from './setMaster';
+import * as catalogImages from './catalogImages';
 import { access, type CatalogDependencies, type CatalogContext } from './context';
 
 export type { CatalogDependencies, CatalogContext } from './context';
@@ -74,6 +75,10 @@ function catalogServices(k: CatalogContext) {
     csvLoaded: bound(k.db, setMaster.csvLoaded),
     imageWhereMissing: bound(k.db, setMaster.imageWhereMissing),
     dropCaptureRow: bound(k.db, setMaster.dropCaptureRow),
+    rememberSetImageLocal: bound(k.db, catalogImages.rememberSetImageLocal),
+    fillSetGaps: bound(k.db, catalogImages.fillSetGaps),
+    replacePartColorsImage: bound(k.db, catalogImages.replacePartColorsImage),
+    forgetLocalImage: bound(k.db, catalogImages.forgetLocalImage),
   };
 }
 

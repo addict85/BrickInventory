@@ -37,7 +37,6 @@ export const access = (db: Db, l: CatalogSyncReadContract) => ({
     inventoryMinifigs: bound(db)(csvCatalog.inventoryMinifigs),
     setsWithoutPartCatalog: bound(db)(csvCatalog.setsWithoutPartCatalog),
     manualColorParts: withContract(db, l)(csvCatalog.manualColorParts),
-    replacePartColorsImage: bound(db)(csvCatalog.replacePartColorsImage),
   },
   setContent: {
     minifigsOfSetCatalog: bound(db)(setContent.minifigsOfSetCatalog),
@@ -52,7 +51,6 @@ export const access = (db: Db, l: CatalogSyncReadContract) => ({
     minifigsOfSets: bound(db)(partsEnrichment.minifigsOfSets),
     minifigInventories: bound(db)(partsEnrichment.minifigInventories),
     localImagesWithAddress: bound(db)(partsEnrichment.localImagesWithAddress),
-    forgetLocalImage: bound(db)(partsEnrichment.forgetLocalImage),
     lockConnection: bound(db)(partsEnrichment.lockConnection),
   },
   imageState: {
@@ -60,11 +58,9 @@ export const access = (db: Db, l: CatalogSyncReadContract) => ({
     manualPartsWithoutImage: withContract(db, l)(imageState.manualPartsWithoutImage),
     minifigsWithoutImage: withContract(db, l)(imageState.minifigsWithoutImage),
     setImagesWithoutFile: withContract(db, l)(imageState.setImagesWithoutFile),
-    rememberSetImageLocal: bound(db)(imageState.rememberSetImageLocal),
     localCatalogImages: bound(db)(imageState.localCatalogImages),
     partImages: bound(db)(imageState.partImages),
     minifigImages: bound(db)(imageState.minifigImages),
-    fillSetGaps: bound(db)(imageState.fillSetGaps),
     missingCatalogImages: bound(db)(imageState.missingCatalogImages),
     setNames: bound(db)(imageState.setNames),
   },

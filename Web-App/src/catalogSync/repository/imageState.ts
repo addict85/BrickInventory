@@ -59,26 +59,6 @@ export async function setImagesWithoutFile(
   );
 }
 
-/** Writes only what is missing. Via rb_sets so that a missing set_catalog row
- * arises without violating the foreign key; an unknown set stays out. */
-export async function rememberSetImageLocal(
-  db: DbInterface,
-  setNumber: string,
-  local: string,
-  source: string | null = null,
-): Promise<void> {
-  await db.run(
-    `INSERT INTO set_catalog (set_number, image_local, image_url)
-     SELECT rs.set_num, $1, $3 FROM rb_sets rs WHERE rs.set_num = $2
-     ON CONFLICT (set_number) DO UPDATE SET
-       image_local = COALESCE(set_catalog.image_local, EXCLUDED.image_local),
-       image_url = COALESCE(set_catalog.image_url, EXCLUDED.image_url), updated_at = NOW()
-     WHERE set_catalog.image_local IS NULL
-        OR (set_catalog.image_url IS NULL AND EXCLUDED.image_url IS NOT NULL)`,
-    [local, setNumber, source],
-  );
-}
-
 export async function localCatalogImages(db: DbInterface): Promise<string[]> {
   const rows = await db.all<{ image_local: string }>(
     `SELECT image_local FROM set_catalog WHERE image_local IS NOT NULL
@@ -113,32 +93,6 @@ export async function minifigImages(
        FROM minifigs_catalog WHERE fig_number = ANY($1)`,
     [minifigs],
   );
-}
-
-/** Only gaps in a capture row ('api'): what the Rebrickable CSV lists stays. */
-export async function fillSetGaps(
-  db: DbInterface,
-  setNumber: string,
-  i: {
-    name?: string | null;
-    year?: number | null;
-    theme?: string | null;
-    pieces?: number | null;
-    minifigs?: number | null;
-  },
-): Promise<void> {
-  await db.run(
-    `UPDATE rb_sets SET name = CASE WHEN name IS NULL OR name = 'Set ' || set_num THEN COALESCE($1, name) ELSE name END,
-            year = COALESCE(year, $2), num_parts = COALESCE(num_parts, $4),
-            theme_id = COALESCE(theme_id, (SELECT t.id FROM rb_themes t WHERE t.name = $3
-                                            ORDER BY t.parent_id NULLS FIRST, t.id LIMIT 1))
-      WHERE set_num = $5 AND source = 'api'`,
-    [i.name ?? null, i.year ?? null, i.theme ?? null, i.pieces ?? null, setNumber],
-  );
-  await db.run('UPDATE set_catalog SET minifigs = COALESCE(minifigs, $1) WHERE set_number = $2', [
-    i.minifigs ?? null,
-    setNumber,
-  ]);
 }
 
 /** Part and figure images of the sets that are not yet stored locally. */
