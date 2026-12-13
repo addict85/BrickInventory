@@ -14,11 +14,11 @@ export function countInstructions(db: DbInterface, setNumber: string) {
   return db.get<{ c: string }>('SELECT COUNT(*) as c FROM shared_instructions WHERE set_number = $1', [setNumber]);
 }
 
-export function instructionsOfSets(db: DbInterface, setNumber: string) {
+export function instructionsForSet(db: DbInterface, setNumber: string) {
   return db.all<InstructionRow>('SELECT * FROM shared_instructions WHERE set_number = $1', [setNumber]);
 }
 
-export function deleteInstructionsOfSets(db: DbInterface, setNumber: string) {
+export function deleteInstructionsForSet(db: DbInterface, setNumber: string) {
   return db.run('DELETE FROM shared_instructions WHERE set_number = $1', [setNumber]);
 }
 

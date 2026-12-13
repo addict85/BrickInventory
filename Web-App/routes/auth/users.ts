@@ -41,12 +41,12 @@ export function buildUserRouter(d: Pick<Services, 'account'>) {
     // Strict: "false" is truthy in JavaScript and would otherwise revoke no rights.
     const expected = req.input.is_admin;
     if (targetId === userId(req) && !expected) failDomain('invalid', 'own_admin_role');
-    if (!(await d.account.givesAccount(targetId))) notFound('user_not_found');
+    if (!(await d.account.accountExists(targetId))) notFound('user_not_found');
     const r = await d.account.admin.setAdminRole(signedInUserId(req), targetId, expected);
     if (r.effectiveFrom) return { effective_at: r.effectiveFrom.toISOString() };
     if (r.changed && expected)
       d.account.adminHintInBackground('admin_appointed', {
-        account: (await d.account.accountShortOf(targetId))?.username ?? String(targetId),
+        account: (await d.account.accountSummary(targetId))?.username ?? String(targetId),
         actor: userName(req) ?? '',
       });
 
@@ -59,7 +59,7 @@ export function buildUserRouter(d: Pick<Services, 'account'>) {
     const targetId = req.pathArgs.id;
     const expected = req.input.is_active;
     if (targetId === userId(req)) failDomain('invalid', 'deactivate_own_account');
-    if (!(await d.account.givesAccount(targetId))) notFound('user_not_found');
+    if (!(await d.account.accountExists(targetId))) notFound('user_not_found');
     const r = await d.account.admin.setActive(signedInUserId(req), targetId, expected);
     return r.effectiveFrom ? { is_active: true, effective_at: r.effectiveFrom.toISOString() } : { is_active: expected };
   });
@@ -67,7 +67,7 @@ export function buildUserRouter(d: Pick<Services, 'account'>) {
   // For registrations whose confirmation mail never arrived: the administrator vouches for the address.
   router.endpoint('PUT /api/v2/auth/users/:id/approve', requireAdmin, async req => {
     const targetId = req.pathArgs.id;
-    if (!(await d.account.givesAccount(targetId))) notFound('user_not_found');
+    if (!(await d.account.accountExists(targetId))) notFound('user_not_found');
     await d.account.admin.unlockRegistration(signedInUserId(req), targetId);
     return {};
   });
@@ -77,7 +77,7 @@ export function buildUserRouter(d: Pick<Services, 'account'>) {
     const { password } = req.input || {};
     const targetId = req.pathArgs.id;
     if (targetId === userId(req)) failDomain('invalid', 'own_account_password');
-    const lack = passwordLack(password, (await d.account.accountShortOf(targetId))?.username);
+    const lack = passwordLack(password, (await d.account.accountSummary(targetId))?.username);
     if (lack) failDomain('invalid', lack);
 
     const r = await d.account.admin.passwordByAdmin(signedInUserId(req), targetId, password ?? '');

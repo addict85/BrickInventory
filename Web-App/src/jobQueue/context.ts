@@ -27,8 +27,8 @@ const MANAGEMENT = 'Administration: overview of the jobs of all accounts';
 
 export const access = (db: Db, l: JobsReadContract) => ({
   jobs: {
-    addJobOne: asSystem(db, QUEUE, jobs.addJobOne),
-    addOwnJobOne: bound(db)(jobs.addOwnJobOne),
+    addJob: asSystem(db, QUEUE, jobs.addJob),
+    addOwnJob: bound(db)(jobs.addOwnJob),
     enqueueList: asSystem(db, QUEUE, jobs.enqueueList),
     claimJob: asSystem(db, QUEUE, jobs.claimJob),
     rememberExclusive: asSystem(db, QUEUE, jobs.rememberExclusive),

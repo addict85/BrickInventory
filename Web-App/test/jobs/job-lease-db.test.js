@@ -83,7 +83,7 @@ test('job lease, exclusivity and abort', { concurrency: 1 }, async t => {
       deadlineSec: 1,
       tickMs: 300,
     });
-    const id = await A.placeJobOne('exchange_rates', {}, { key: `pacht-${process.pid}` });
+    const id = await A.enqueue('exchange_rates', {}, { key: `pacht-${process.pid}` });
     const status = async () => (await db.get('SELECT status FROM jobs WHERE id = $1', [id])).status;
     w.launch();
     await until(async () => (await status()) === 'running');
@@ -139,7 +139,7 @@ test('job lease, exclusivity and abort', { concurrency: 1 }, async t => {
       { csv_sync: EDITOR.csv_sync },
       { deadlineSec: 60, tickMs: 100 },
     );
-    const id = await A.placeJobOne('csv_sync', {});
+    const id = await A.enqueue('csv_sync', {});
     downloadRunning = false;
     w.launch();
     t.after(() => w.stop(0));

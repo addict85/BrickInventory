@@ -40,18 +40,14 @@ export async function startJobs(d: Services): Promise<JobsRun> {
   if (takenOver) log.info(`[jobs] ${takenOver} jobs of an ended process taken over`);
   await d.jobQueue.reportStartState({ ready: false, parts: [textPart('catalog_loading')], progress: 0, total: 6 });
   await d.jobQueue.planAll();
-  await d.jobQueue.pullPlanBefore('csv_sync', 0, { onStart: true });
-  await d.jobQueue.pullPlanBefore('cleanup', 0);
-  await d.jobQueue.pullPlanBefore('prices', 30);
-  await d.jobQueue.pullPlanBefore('image_followup', 30);
-  await d.jobQueue.pullPlanBefore('cleanup_daily', 60);
-  await d.jobQueue.pullPlanBefore('revocation_list', 0);
+  await d.jobQueue.advanceSchedule('csv_sync', 0, { onStart: true });
+  await d.jobQueue.advanceSchedule('cleanup', 0);
+  await d.jobQueue.advanceSchedule('prices', 30);
+  await d.jobQueue.advanceSchedule('image_followup', 30);
+  await d.jobQueue.advanceSchedule('cleanup_daily', 60);
+  await d.jobQueue.advanceSchedule('revocation_list', 0);
   for (const [step, { afterSeconds }] of Object.entries(FOLLOWUP_RUNS) as [FollowUpStep, { afterSeconds: number }][])
-    await d.jobQueue.placeJobOne(
-      'followup',
-      { schritt: step },
-      { key: `followup:${step}`, afterSeconds, maxAttempts: 3 },
-    );
+    await d.jobQueue.enqueue('followup', { schritt: step }, { key: `followup:${step}`, afterSeconds, maxAttempts: 3 });
   if (await d.images.openImageDemand()) await d.images.imageDemandKick();
   await d.finances.scheduleRateFetch();
   const worker = startJobWorker(d, { parallel: config().jobParallel, deadlineSec: config().jobDeadlineSec });

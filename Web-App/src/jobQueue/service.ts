@@ -35,26 +35,26 @@ function waitTimeSec(attempt: number): number {
   return Math.min(3600, 30 * 2 ** Math.max(0, attempt - 1));
 }
 
-export async function placeJobOne<A extends JobKind>(
+export async function enqueue<A extends JobKind>(
   k: JobsContext,
   kind: A,
   payload: PayloadInput<A>,
   o: Enqueue = {},
 ): Promise<string | null> {
-  const id = await k.jobs.addJobOne(kind, k.kinds.check(kind, payload), o);
+  const id = await k.jobs.addJob(kind, k.kinds.check(kind, payload), o);
   await wakeWorker(k, kind);
   return id;
 }
 
 /** A job of the requesting account (or its sub-account), also in its transaction:
  * without a system frame, row security checks that user_id belongs to the household. */
-export async function placeOwnJobOne<A extends JobKind>(
+export async function enqueueOwn<A extends JobKind>(
   k: JobsContext,
   kind: A,
   payload: PayloadInput<A>,
   o: Enqueue & { userId: number },
 ): Promise<string | null> {
-  const id = await k.jobs.addOwnJobOne(kind, k.kinds.check(kind, payload), o);
+  const id = await k.jobs.addOwnJob(kind, k.kinds.check(kind, payload), o);
   await wakeWorker(k, kind);
   return id;
 }
@@ -144,7 +144,7 @@ export async function countKind(k: JobsContext, kind: JobKind): Promise<Record<J
 /** A job with an account runs like a request of that account, even from within a system frame:
  * row security applies to it as to the account, and an import of a sub-account
  * counts against its share of the third-party quota. */
-export async function inNamesOfJob<T>(
+export async function runAsJobAccount<T>(
   k: JobsContext,
   a: Pick<JobRow, 'type' | 'user_id'>,
   f: () => Promise<T>,

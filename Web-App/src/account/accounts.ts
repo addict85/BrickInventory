@@ -54,15 +54,15 @@ export async function profile(k: AccountContext, id: number) {
   return k.accounts.profileRow(id);
 }
 
-export function accountShortOf(k: AccountContext, id: number) {
+export function accountSummary(k: AccountContext, id: number) {
   return k.accounts.accountShort(id);
 }
 
-export function accountFullOf(k: AccountContext, id: number) {
+export function accountDetail(k: AccountContext, id: number) {
   return k.accounts.accountFull(id);
 }
 
-export function givesAccount(k: AccountContext, id: number): Promise<boolean> {
+export function accountExists(k: AccountContext, id: number): Promise<boolean> {
   return k.accounts.accountExists(id);
 }
 

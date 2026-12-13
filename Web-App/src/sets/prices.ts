@@ -70,7 +70,7 @@ export function readSetAlerts(sk: SetsContext, uid: number, sn: string) {
   return sk.finances.priceAlert.alertsFor(uid, normalizeSetNumber(sn));
 }
 
-export async function setAlarmOfSets(
+export async function setPriceAlert(
   sk: SetsContext,
   uid: number,
   sn: string,
@@ -79,7 +79,7 @@ export async function setAlarmOfSets(
   return sk.finances.priceAlert.setAlert(uid, normalizeSetNumber(sn), await currencyOf(sk, uid), input);
 }
 
-export function deleteAlarmOfSets(sk: SetsContext, uid: number, sn: string, condition: ConditionState | undefined) {
+export function deletePriceAlert(sk: SetsContext, uid: number, sn: string, condition: ConditionState | undefined) {
   return sk.finances.priceAlert.deleteAlert(uid, normalizeSetNumber(sn), condition ?? 'N');
 }
 

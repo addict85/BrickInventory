@@ -53,7 +53,7 @@ export function removeAlarm(db: DbInterface, userId: number, setNumber: string, 
   return db.run('DELETE FROM price_alerts WHERE user_id=$1 AND set_number=$2 AND condition=$3', [userId, setNumber, c]);
 }
 
-export function alertsOfSets(db: DbInterface, userId: number, setNumber: string, owned: string[]) {
+export function alertsForSet(db: DbInterface, userId: number, setNumber: string, owned: string[]) {
   return db.all<AlarmRow>(
     `SELECT set_number, condition, direction, threshold, currency_code,
             triggered, last_triggered_at, last_price, ${OWNS}

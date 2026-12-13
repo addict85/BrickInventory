@@ -143,13 +143,13 @@ export async function priceJobStatus(k: ManagementContext) {
 }
 
 /** false if it is already running. */
-export const runPriceJobNow = (k: ManagementContext) => k.jobQueue.pullPlanBefore('prices');
+export const runPriceJobNow = (k: ManagementContext) => k.jobQueue.advanceSchedule('prices');
 /** Only queues the job; if that fails, the admin learns about it instead of the log. */
 export async function reloadMissingImages(k: ManagementContext): Promise<void> {
-  await k.jobQueue.placeJobOne('images_reload', {}, { key: 'images_reload', maxAttempts: 2 });
+  await k.jobQueue.enqueue('images_reload', {}, { key: 'images_reload', maxAttempts: 2 });
 }
 
-export const runCatalogSyncNow = (k: ManagementContext) => k.jobQueue.pullPlanBefore('csv_sync');
+export const runCatalogSyncNow = (k: ManagementContext) => k.jobQueue.advanceSchedule('csv_sync');
 
 /** Even beyond the daily quota. */
 export async function retryBrickset(k: ManagementContext, sn: string) {

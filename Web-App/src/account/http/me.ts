@@ -40,7 +40,7 @@ async function tokenView(account: AccountServices, res: Response, u: CheckedToke
 }
 
 async function sessionView(account: AccountServices, req: Request, uid: number) {
-  const user = await account.accountShortOf(uid);
+  const user = await account.accountSummary(uid);
   if (!user) return null;
   return {
     loggedIn: true,

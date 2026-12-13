@@ -131,7 +131,7 @@ export async function acquireSet(sk: SetsContext, e: NewSet): Promise<SetRecorde
     await repo.addLockSet(t.db, sn, owner);
     const followUp = (kind: ReworkKind) =>
       // In the same transaction: a created set without a job would stay without a catalog forever.
-      t.jobQueue.placeOwnJobOne(
+      t.jobQueue.enqueueOwn(
         'rework',
         { set_number: sn, user_id: owner, kind: e.rework ?? kind },
         {
@@ -246,7 +246,7 @@ export async function setSupplement(
 }
 
 async function fillEstimatedPrices(sk: SetsContext, sn: string, account: number) {
-  for (const z of await repo.entriesWithoutPriceOfSets(sk.db, account, sn)) {
+  for (const z of await repo.entriesWithoutPriceForSet(sk.db, account, sn)) {
     const price = await sk.finances.currentMarketPrice(sn, account, z.condition || null);
     if (price) await sk.inventory.setEstimatedPrice('set', z.id, price);
   }

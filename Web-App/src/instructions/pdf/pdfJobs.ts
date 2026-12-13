@@ -130,7 +130,7 @@ export async function startPdfJob(
   // The client's image details do not go into the job: the images come from the catalog.
   const withoutImages = parts.map(p => ({ ...p, image_url: undefined, image_local: undefined }));
   const missingImages = await countMissingImages(k, sets, parts);
-  await k.jobQueue.placeJobOne(
+  await k.jobQueue.enqueue(
     'pdf',
     { job_id: jobId, user_id: uid, sets, parts: withoutImages, language },
     {

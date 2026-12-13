@@ -12,7 +12,7 @@ export function buildSetsStorageRouter(d: Pick<Services, 'account' | 'finances' 
   const router = contractRouter('/api/v2');
 
   router.endpoint('PUT /api/v2/sets/:setNumber/storage', requireToken, async req => {
-    const { location, n } = await d.sets.setLocationOfSets(
+    const { location, n } = await d.sets.setLocationForSet(
       req.apiUser.user_id,
       req.pathArgs.setNumber,
       req.input.storage,
@@ -27,12 +27,12 @@ export function buildSetsStorageRouter(d: Pick<Services, 'account' | 'finances' 
   });
 
   router.endpoint('PUT /api/v2/sets/:setNumber/alert', requireToken, async req => {
-    const alarm = await d.sets.setAlarmOfSets(req.apiUser.user_id, req.pathArgs.setNumber, req.input || {});
+    const alarm = await d.sets.setPriceAlert(req.apiUser.user_id, req.pathArgs.setNumber, req.input || {});
     return { alert: alarm };
   });
 
   router.endpoint('DELETE /api/v2/sets/:setNumber/alert', requireToken, async req => {
-    const n = await d.sets.deleteAlarmOfSets(
+    const n = await d.sets.deletePriceAlert(
       req.apiUser.user_id,
       req.pathArgs.setNumber,
       req.queryArgs.condition ? conditionOf(req.queryArgs.condition) : undefined,

@@ -54,7 +54,7 @@ export async function addLockSet(tx: DbInterface, setNumber: string, owner: numb
   await lockUntilToEnd(tx, LOCKS.INVENTORY, `${owner}|${setNumber}`);
 }
 
-export function entriesWithoutPriceOfSets(db: DbInterface, userId: number, setNumber: string) {
+export function entriesWithoutPriceForSet(db: DbInterface, userId: number, setNumber: string) {
   return db.all<{ id: number; condition: string | null }>(
     'SELECT id, condition FROM set_acquisitions WHERE user_id = $1 AND set_number = $2 AND purchase_price IS NULL ORDER BY id',
     [userId, setNumber],
@@ -368,14 +368,14 @@ export function setDetailRow(db: DbInterface, uids: number[], setNumber: string,
   );
 }
 
-export function ownInstructionsOfSets(db: DbInterface, uids: number[], setNumber: string) {
+export function ownInstructionsForSet(db: DbInterface, uids: number[], setNumber: string) {
   return db.all<Row<{ set_number: string }>>('SELECT * FROM instructions WHERE user_id = ANY($1) AND set_number = $2', [
     uids,
     setNumber,
   ]);
 }
 
-export function ownerOfSets(tx: DbInterface, uids: number[], setNumber: string) {
+export function ownerForSet(tx: DbInterface, uids: number[], setNumber: string) {
   return tx.all<{ user_id: number }>('SELECT user_id FROM sets WHERE user_id = ANY($1) AND set_number = $2', [
     uids,
     setNumber,

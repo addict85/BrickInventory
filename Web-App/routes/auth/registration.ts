@@ -118,7 +118,7 @@ async function postAuthResendConfirmation(d: Deps, req: OpenRequest<'POST /api/v
     hintWithoutBaseUrl('bestaetigung-erneut', 'confirmation mails are not sent.');
     failDomain('unavailable', 'confirmation_not_configured');
   }
-  await d.account.confirmationAgainRequest(String(email));
+  await d.account.resendConfirmation(String(email));
   return { message: errorText('confirmation_sent', responseLanguage(req)) };
 }
 

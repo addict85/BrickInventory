@@ -91,7 +91,7 @@ type Writer = Pick<DbInterface, 'get'>;
 /**
  * The quantity of ONE set row — as a number, not as an SQL snippet.
  */
-export async function quantityOfSets(userId: number, setNumber: string, dbh: Writer): Promise<number | null> {
+export async function quantityForSet(userId: number, setNumber: string, dbh: Writer): Promise<number | null> {
   const row = await dbh.get<{ quantity: unknown }>(
     `SELECT ${quantityScalar('s')} AS quantity
        FROM sets s WHERE s.user_id = $1 AND s.set_number = $2`,

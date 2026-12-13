@@ -124,7 +124,7 @@ Repositories und HTTP-Seite bleiben in `account/repository/` und `account/http/`
 
 „Wer fragt“ steht an einer Stelle, im Aufrufrahmen (`src/infra/accountContext.ts`,
 der einzige `AsyncLocalStorage`, `biome/one-channel.grit`): Die Anfrage setzt ihn
-(`rememberRequest`), ein Auftrag ebenso (`inNamesOfJob`), Arbeit über Konten
+(`rememberRequest`), ein Auftrag ebenso (`runAsJobAccount`), Arbeit über Konten
 betritt den Systemrahmen (`inSystemContext`). Daraus weist die Datenbankschicht je
 Transaktion das Konto nach (`accountProof`, `contextProof` in `db/transaction.ts`):
 eine Anfrage mit ihrer Sitzungs-ID oder ihrem Token (`prove_account`), ein Auftrag

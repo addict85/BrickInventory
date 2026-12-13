@@ -28,8 +28,8 @@ export async function setInfoForAccount(sk: SetsContext, uid: number, setNumber:
   return { set_number: n, ...row, name: row.name || n, in_catalog: true as const };
 }
 
-function catalogOfSets(sk: SetsContext, setNumber: string): Promise<CatalogPart[]> {
-  return repo.catalogPartsOfSets(sk.db, withVersion(setNumber));
+function catalogForSet(sk: SetsContext, setNumber: string): Promise<CatalogPart[]> {
+  return repo.catalogPartsForSet(sk.db, withVersion(setNumber));
 }
 
 /** Unpaged; the page fields are there because the app shares them with the inventory's parts list. */
@@ -101,14 +101,14 @@ function mergedRows(parts: ListedPart[], catalog: Map<string, CatalogPart>) {
   return rows;
 }
 
-async function partListOfSets(sk: SetsContext, setNum: string, enrich: (sn: string) => Promise<unknown>) {
+async function partListForSet(sk: SetsContext, setNum: string, enrich: (sn: string) => Promise<unknown>) {
   const n = withVersion(setNum),
     bare = withoutVersion(n);
   const invId = await sk.catalog.newestInventory(setNum);
   let parts: ListedPart[] = [];
   let source = 'db';
   if (invId) {
-    parts = await repo.inventoryPartsOfSets(sk.db, invId);
+    parts = await repo.inventoryPartsForSet(sk.db, invId);
   }
   if (!parts.length) {
     source = 'api';
@@ -122,22 +122,22 @@ async function partListOfSets(sk: SetsContext, setNum: string, enrich: (sn: stri
   const remember = (rows: CatalogPart[]) => {
     for (const r of rows) catalog.set(`${r.part_number}|${r.color_id}`, r);
   };
-  remember(await catalogOfSets(sk, setNum));
+  remember(await catalogForSet(sk, setNum));
   if (parts.some(p => !catalog.has(`${p.part_number}|${p.color_id}`))) {
     await attempts('sets:enrichSetParts', enrich(setNum));
-    remember(await catalogOfSets(sk, setNum));
+    remember(await catalogForSet(sk, setNum));
   }
 
   const rows = mergedRows(parts, catalog);
   await attempts(
     `sets:bilder einstellen ${setNum}`,
-    sk.jobQueue.placeJobOne('images', { set_number: setNum }, { key: `images:${n}`, maxAttempts: 3 }),
+    sk.jobQueue.enqueue('images', { set_number: setNum }, { key: `images:${n}`, maxAttempts: 3 }),
   );
   return { parts: [...rows.values()], source, ...onePage(rows.size) };
 }
 
 /** Whatever did not come from the catalog is written in by a follow-up run. */
-export async function minifigsListOfSets(sk: SetsContext, setNum: string) {
+export async function minifigListForSet(sk: SetsContext, setNum: string) {
   const n = withVersion(setNum),
     bare = withoutVersion(n);
   const output = (f: {
@@ -164,7 +164,7 @@ export async function minifigsListOfSets(sk: SetsContext, setNum: string) {
   let figs: Fig[] = [];
   const invId = await sk.catalog.newestInventory(setNum);
   if (invId) {
-    figs = await repo.inventoryMinifigsOfSets(sk.db, invId);
+    figs = await repo.inventoryMinifigsForSet(sk.db, invId);
   }
   if (!figs.length) {
     const fetched = await attempts('sets:getSetMinifigs', sk.externalSources.sources.getSetMinifigs(n));
@@ -199,7 +199,7 @@ async function storeSetMinifigs(
 }
 
 /** Only for sets in scope and throttled: every import can cost Rebrickable quota. */
-export async function importPartsOfSets(
+export async function importPartsForSet(
   sk: SetsContext,
   uid: number,
   sn: string,
@@ -212,6 +212,6 @@ export async function importPartsOfSets(
 }
 
 /** The route does not know the parts' job path; without an inventory the job process enriches. */
-export function partListWithRework(sk: SetsContext, setNum: string) {
-  return partListOfSets(sk, setNum, sn => sk.catalogSync.enrichSetParts(sn));
+export function partListWithEnrichment(sk: SetsContext, setNum: string) {
+  return partListForSet(sk, setNum, sn => sk.catalogSync.enrichSetParts(sn));
 }

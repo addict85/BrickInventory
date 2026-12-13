@@ -42,7 +42,7 @@ async function removeAccountFiles(k: AccountContext, target: number): Promise<'e
     return 'entfernt';
   } catch (e) {
     reportError(`account:files ${target}`, e);
-    await k.jobQueue.placeJobOne(
+    await k.jobQueue.enqueue(
       'account_files',
       { user_id: target },
       { key: `account_files:${target}`, maxAttempts: 10, afterSeconds: 60 },

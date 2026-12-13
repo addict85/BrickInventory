@@ -51,7 +51,7 @@ export function catalogCacheAfterNumber(db: DbInterface, setNumber: string) {
   return firstCatalogHits(db, [setNumber]);
 }
 
-export function catalogPartsOfSets(db: DbInterface, setNumber: string) {
+export function catalogPartsForSet(db: DbInterface, setNumber: string) {
   return db.all<CatalogPart>(
     `SELECT c.part_number, c.color_id, ${blNumberSql('c.part_number')} AS bl_part_number,
             c.part_name, c.color_name, c.color_hex, c.image_url, c.image_local
@@ -62,7 +62,7 @@ export function catalogPartsOfSets(db: DbInterface, setNumber: string) {
   );
 }
 
-export function inventoryPartsOfSets(db: DbInterface, invId: number) {
+export function inventoryPartsForSet(db: DbInterface, invId: number) {
   return db.all<ListedPart>(
     `SELECT ip.part_num AS part_number, ip.color_id, ip.quantity AS total_quantity, ip.is_spare,
               COALESCE(m.bl_id, ip.part_num) AS bl_part_number,
@@ -78,7 +78,7 @@ export function inventoryPartsOfSets(db: DbInterface, invId: number) {
   );
 }
 
-export function inventoryMinifigsOfSets(db: DbInterface, invId: number) {
+export function inventoryMinifigsForSet(db: DbInterface, invId: number) {
   return db.all<{ fig_number: string; fig_name: string | null; quantity: number; image_url: string | null }>(
     `SELECT ip.part_num AS fig_number, ip.quantity, COALESCE(mc.fig_name, ip.part_num) AS fig_name, mc.image_url
          FROM rb_inventory_parts ip

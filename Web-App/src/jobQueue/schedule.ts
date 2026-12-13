@@ -1,6 +1,6 @@
 import type { JobKind, PayloadInput } from './jobs';
 import type { Schedule } from './kinds';
-import { wakeWorker, placeJobOne } from './service';
+import { wakeWorker, enqueue } from './service';
 import type { JobsContext } from './context';
 
 /** Per scheduled kind exactly one open job `plan:<kind>`: a changed time only moves due_at. */
@@ -52,7 +52,7 @@ export async function planNext<A extends JobKind>(
   payload: PayloadInput<A> = {} as PayloadInput<A>,
 ): Promise<string | null> {
   if (!hasSchedule(k, kind)) return null;
-  return placeJobOne(k, kind, payload, {
+  return enqueue(k, kind, payload, {
     key: planKey(kind),
     dueFrom: await nextRun(k, kind),
     maxAttempts: 3,
@@ -69,7 +69,7 @@ export async function scheduleChanged(k: JobsContext, kind: JobKind): Promise<vo
 }
 
 /** @returns false if it is running right now */
-export async function pullPlanBefore<A extends JobKind>(
+export async function advanceSchedule<A extends JobKind>(
   k: JobsContext,
   kind: A,
   seconds = 0,
@@ -81,6 +81,6 @@ export async function pullPlanBefore<A extends JobKind>(
     return true;
   }
   if (await k.jobs.runningKind(kind)) return false;
-  await placeJobOne(k, kind, payload, { key: planKey(kind), afterSeconds: seconds, maxAttempts: 3 });
+  await enqueue(k, kind, payload, { key: planKey(kind), afterSeconds: seconds, maxAttempts: 3 });
   return true;
 }

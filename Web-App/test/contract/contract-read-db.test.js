@@ -240,7 +240,7 @@ test('the responses of the app routes keep their contract', { concurrency: 1, ti
   const job = await {
     ..._req('src/jobQueue/service.js'),
     ...require('../helpers/sources').testArea('jobQueue').jobs,
-  }.placeJobOne('instructions', { set_number: SET }, { key: `vertrag-get:${process.pid}` });
+  }.enqueue('instructions', { set_number: SET }, { key: `vertrag-get:${process.pid}` });
   await db.run(`UPDATE jobs SET progress = '{"done":1,"total":3,"text":"Seiten"}'::jsonb WHERE id = $1`, [job]);
   await db.run(`INSERT INTO job_pauses (type, until_at, reason) VALUES ('exchange_rates', NOW() + INTERVAL '1 hour', 'Vertrag')
                 ON CONFLICT (type) DO UPDATE SET until_at = EXCLUDED.until_at, reason = EXCLUDED.reason`);

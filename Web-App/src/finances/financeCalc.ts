@@ -5,7 +5,7 @@ export {
   cacheUsable,
   priceFromCache,
   parallelLimit,
-  conditionOfSet as setState,
+  conditionForSet as setState,
 } from './calculation/prices';
 export { resolveBlColorId, resolveBlPartNumber } from './calculation/blLookup';
 export { fetchPartPrice, fetchMinifigPrice } from './calculation/piecePrices';

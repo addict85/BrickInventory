@@ -57,7 +57,7 @@ export async function imagesWithoutFile(db: DbInterface, setNumber: string): Pro
   return [...parts, ...minifigs];
 }
 
-export function minifigsOfSets(db: DbInterface, setNumber: string) {
+export function minifigsForSet(db: DbInterface, setNumber: string) {
   return db.all<{ fig_number: string; quantity: number }>(
     'SELECT fig_number, quantity FROM set_minifigs_catalog WHERE set_number = $1',
     [setNumber],

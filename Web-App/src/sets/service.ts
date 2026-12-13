@@ -262,7 +262,7 @@ export async function setBelongsAccount(sk: SetsContext, uid: number, sn: string
 
 /** Hits all rows of the set in the write scope: whoever packs the box packs
  * it for everyone who looks into it. */
-export async function setLocationOfSets(sk: SetsContext, uid: number, sn: string, storage: string | null | undefined) {
+export async function setLocationForSet(sk: SetsContext, uid: number, sn: string, storage: string | null | undefined) {
   const location = normalizeLocation(storage);
   const n = await sk.inventory.locationService.setLocation('set', { writer: uid }, [normalizeSetNumber(sn)], location);
   return { location, n };

@@ -4,7 +4,7 @@
  * job, the capturing in the name of the account (asAccount).
  *
  * Counter-check (measured 13.11.2026): in the worker the job without its account
- * (inNamesOfJob with asRequest({})) → red (the import fails).
+ * (runAsJobAccount with asRequest({})) → red (the import fails).
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');

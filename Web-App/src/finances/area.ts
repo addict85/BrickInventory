@@ -22,7 +22,7 @@ export type { FinancesDependencies, FinancesContext } from './context';
 
 export function createFinances(a: Omit<FinancesDependencies, 'compartments'>, inspect?: Inspect<FinancesContext>) {
   // The price cache applies per currency: a change requires a full price run.
-  a.settings.onCurrencyChange(() => a.jobQueue.pullPlanBefore('prices'));
+  a.settings.onCurrencyChange(() => a.jobQueue.advanceSchedule('prices'));
   return buildArea(
     { ...a, compartments: new Compartments() },
     (db: Db) => access(db, a.readModel),
@@ -60,7 +60,7 @@ export function createFinances(a: Omit<FinancesDependencies, 'compartments'>, in
       valueParts: bound(k)(pieceValuation.valueParts),
       gainAndLoss: bound(k)(gainLossService.gainAndLoss),
       setTiles: bound(k)(gainLossService.setTiles),
-      setState: bound(k)(prices.conditionOfSet),
+      setState: bound(k)(prices.conditionForSet),
       emptyPriceCache: bound(k)(prices.emptyPriceCache),
       fetchPrice: bound(k)(prices.fetchPrice),
       colorChart: bound(k)(blLookup.colorChart),

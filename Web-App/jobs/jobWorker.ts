@@ -119,7 +119,7 @@ async function runJobFrom(
     if (!b || a.attempts > a.max_attempts) throw new Error(b ? 'aborted without a report' : `no handler for ${a.type}`);
     const checked = d.checkPayload(a.type, a.payload);
     payload = checked;
-    await d.inNamesOfJob(a, () => b.run(checked, k, a));
+    await d.runAsJobAccount(a, () => b.run(checked, k, a));
     if (await d.done(a)) await followUpPlan(d, a);
   } catch (e) {
     result = e instanceof JobMove ? 'moved' : ac.signal.aborted ? 'interrupted' : 'error';
@@ -151,7 +151,7 @@ async function afterError(
   }
   if (e instanceof JobMove) {
     if (await d.moved(a, e.dueAt, e.reason, e.counts)) {
-      if (payload) await d.inNamesOfJob(a, async () => b?.givenUp?.(payload, e.reason, a));
+      if (payload) await d.runAsJobAccount(a, async () => b?.givenUp?.(payload, e.reason, a));
       await followUpPlan(d, a);
     }
     return;
@@ -159,7 +159,7 @@ async function afterError(
   const text = errorMessage(e);
   log.warn(`[jobs] ${a.type} #${a.id} attempt ${a.attempts}/${a.max_attempts}: ${text}`);
   if (await d.failed(a, text, e instanceof PayloadInvalid)) {
-    if (payload) await d.inNamesOfJob(a, async () => b?.givenUp?.(payload, text, a));
+    if (payload) await d.runAsJobAccount(a, async () => b?.givenUp?.(payload, text, a));
     await followUpPlan(d, a);
   }
 }
@@ -203,7 +203,7 @@ function createWorker(d: JobsServices, editor: HandlerTable, o: WorkerOptions = 
     const ac = new AbortController();
     const current: Run = { a, ac, done: Promise.resolve() };
     running.set(a.id, current);
-    // No frame around the run: the execution sets it per account (inNamesOfJob).
+    // No frame around the run: the execution sets it per account (runAsJobAccount).
     current.done = runJobFrom(d, a, ac, editor[a.type], deadlineSec, () => ended)
       .catch(logAndContinue(`jobs:${a.type}`))
       .finally(() => running.delete(a.id));

@@ -204,7 +204,7 @@ async function putAuthProfile(
   res: Reply<'PUT /api/v2/auth/profile'>,
 ) {
   const { username, email, first_name, last_name } = req.input;
-  const user = await d.account.accountFullOf(userId(req)!);
+  const user = await d.account.accountDetail(userId(req)!);
   if (!user) notFound('user_not_found');
   if (checkProfileChange(user, req.input)) await requireStepUp(d.account, req, res);
   else stepUpNotNeeded(res);
@@ -276,7 +276,7 @@ async function postAuthPasskeyLogin(
   if (!devicesNameContentValid(req.input.label)) failDomain('invalid', 'device_name_invalid');
   const uid = await d.factors.verifyAuthentication(req.input.response, 'login');
   if (!uid) failDomain('not_signed_in', 'passkey_invalid');
-  const user = await d.account.accountFullOf(uid);
+  const user = await d.account.accountDetail(uid);
   if (!user) failDomain('not_signed_in', 'passkey_invalid');
   const locked = assertLoginAllowed(user);
   if (locked) failDomain(locked.kind, locked.code);

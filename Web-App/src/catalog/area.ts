@@ -66,7 +66,7 @@ function catalogServices(k: CatalogContext) {
     inventoryForCandidates: bound(k)(rbInventory.inventoryForCandidates),
     newestInventory: bound(k)(rbInventory.newestInventory),
     setInfo: bound(k)(rebrickableCatalog.setDetails),
-    allSetParts: bound(k)(rebrickableCatalog.allPartsOfSet),
+    allSetParts: bound(k)(rebrickableCatalog.allSetParts),
     minifigParts: bound(k)(rebrickableCatalog.minifigPartsQuery),
     catalogStatus: bound(k.db, setMaster.catalogStatus),
     rememberCatalogPlaceholder: bound(k.db, setMaster.rememberCatalogPlaceholder),

@@ -102,7 +102,7 @@ export async function startSetCsvImport(sk: SetsContext, userId: number, text: s
     run_id: run,
   });
   try {
-    await sk.jobQueue.placeJobOne('csv_import', { user_id: userId, run: run, rows }, { userId, maxAttempts: 3 });
+    await sk.jobQueue.enqueue('csv_import', { user_id: userId, run: run, rows }, { userId, maxAttempts: 3 });
   } catch (e) {
     await attempts(
       'csv-import:fehler vermerken',

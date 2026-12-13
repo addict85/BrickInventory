@@ -62,7 +62,7 @@ async function renumberSet(sk: SetsContext, r: Resolution, o: RenumberOptions): 
           `${w.kept || a.kept ? `; kept under ${from}: wanted ${w.kept}, alerts ${a.kept}` : ''})`,
       );
       if (o.rework && (n.sets || n.merged_sets))
-        await t.jobQueue.placeOwnJobOne(
+        await t.jobQueue.enqueueOwn(
           'rework',
           { set_number: to, user_id: uid, kind: 'ergaenzen' },
           { userId: uid, key: `rework:${uid}:${to}`, maxAttempts: 5 },

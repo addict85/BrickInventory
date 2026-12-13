@@ -19,7 +19,7 @@ const state = (k: ImagesContext) =>
     ticks: [] as NodeJS.Timeout[],
   }));
 
-export async function setUpImageGaps(k: ImagesContext): Promise<void> {
+export async function startImageGapScan(k: ImagesContext): Promise<void> {
   const _ticks = state(k).ticks;
   if (_ticks.length) return;
   // Process-local: must therefore run in EVERY worker process.
@@ -36,7 +36,7 @@ export async function setUpImageGaps(k: ImagesContext): Promise<void> {
 }
 
 /** Before closing the pool: stop ticks, still write the remembered failures. */
-export async function stopNone(k: ImagesContext): Promise<void> {
+export async function stopImageGapScan(k: ImagesContext): Promise<void> {
   for (const t of state(k).ticks.splice(0)) clearInterval(t);
   await writeBuffer(k);
 }

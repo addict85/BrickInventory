@@ -2,7 +2,7 @@
  * The start of the job process registers every background job as a job.
  *
  * Counter-checks (measured on 30.10.2026):
- *   A  in startJobs() `pullPlanBefore('csv_sync', …)` removed → red: “every scheduled kind has an appointment” (the catalog was only due at 03:00).
+ *   A  in startJobs() `advanceSchedule('csv_sync', …)` removed → red: “every scheduled kind has an appointment” (the catalog was only due at 03:00).
  *      Removing `planeAll()` alone stays green: today the start pulls forward
  *      every scheduled kind and creates it in the process; planeAll() covers a
  *      future kind that is not pulled forward.

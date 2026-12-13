@@ -9,7 +9,7 @@ import { failDomain, notFound } from '../../src/infra/errorTexts';
 
 /** The account must still be allowed to log in at the report and at the pickup. */
 async function signInMay(d: Pick<Services, 'account'>, uid: number): Promise<boolean> {
-  const user = await d.account.accountFullOf(uid);
+  const user = await d.account.accountDetail(uid);
   return !!user && !assertLoginAllowed(user);
 }
 
@@ -71,7 +71,7 @@ export function buildQrRouter(d: Pick<Services, 'account'>) {
         req.input.preview === true,
       );
       if (a.state === 'waiting') return { waiting: true } as const;
-      const user = await d.account.accountShortOf(a.uid);
+      const user = await d.account.accountSummary(a.uid);
       if (!user) failDomain('not_signed_in', 'token_invalid');
       if (a.state === 'ready') return { waiting: false, preview: true, username: user.username } as const;
       reportLogin({ ip: req.ip, account: user.id, method: 'qr' });

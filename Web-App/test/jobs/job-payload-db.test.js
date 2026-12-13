@@ -5,7 +5,7 @@
  * no longer fits fails finally immediately and with a clear text.
  *
  * Counter-checks (measured 05.11.2026):
- *   A  checkPayload() omitted in placeJobOne() → red: “a wrong payload is rejected when queuing” (the row stood in the table)
+ *   A  checkPayload() omitted in enqueue() → red: “a wrong payload is rejected when queuing” (the row stood in the table)
  *   B  in the worker a.payload passed instead of the checked one → red: “the worker
  *      passes the checked payload” (the foreign field arrived)
  *   C  fehlgeschlagen() without immediatelyFinal → red: “an old payload fails immediately and permanently” (status open for the second attempt)
@@ -32,10 +32,10 @@ test('payloads of the jobs', { concurrency: 1 }, async t => {
 
   await t.test('a wrong payload is rejected when queuing', async () => {
     await assert.rejects(
-      A.placeJobOne('brickset', { set_numbr: '10179-1' }),
+      A.enqueue('brickset', { set_numbr: '10179-1' }),
       (/** @type {any} */ e) => e instanceof PayloadInvalid && /brickset.*set_number/.test(e.message),
     );
-    await assert.rejects(A.placeJobOne('gibt-es-nicht', {}), PayloadInvalid);
+    await assert.rejects(A.enqueue('gibt-es-nicht', {}), PayloadInvalid);
     const n = await db.get(`SELECT COUNT(*)::int AS n FROM jobs WHERE type = 'brickset'`);
     assert.equal(n.n, 0);
   });

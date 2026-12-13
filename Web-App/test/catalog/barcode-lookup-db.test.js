@@ -13,7 +13,7 @@
  *   D  resolveBarcode() without rememberedBarcode() → red “a second scan …” (search asked again)
  *   E  guesses remembered too (isGuess check removed) → red “a guess is asked again …”
  *   F  remembered number not followed through set_aliases → red “a remembered number follows …”
- *   G  setToBarcode() awaits the lookup without the budget → red “a slow Rebrickable …” (3 s)
+ *   G  findSetByBarcode() awaits the lookup without the budget → red “a slow Rebrickable …” (3 s)
  *   H  no joining of running lookups → red “a slow Rebrickable …” (search asked twice)
  *   I  productTitle() again through httpsGetRobust → red “UPCitemdb's 429 …” (three calls)
  *   J  httpsGetRobust() throttles Rebrickable on any host's 429 → red “another host's 429 …” (with a
@@ -143,7 +143,7 @@ test('a barcode scan asks as few sources as it can', { concurrency: 1 }, async t
   };
 
   await t.test('a set the catalog knows needs only the Rebrickable search', async () => {
-    const { value, calls } = await rebrickableCalls(() => sets().setToBarcode(EAN.local));
+    const { value, calls } = await rebrickableCalls(() => sets().findSetByBarcode(EAN.local));
     assert.deepEqual(calls, [`/lego/sets/?search=${EAN.local}&page_size=5`]);
     assert.equal(value.set_number, LOCAL);
     assert.equal(value.source, 'brickset-ean');
@@ -154,7 +154,7 @@ test('a barcode scan asks as few sources as it can', { concurrency: 1 }, async t
   });
 
   await t.test('the detail the number resolution fetched is not fetched again', async () => {
-    const { value, calls } = await rebrickableCalls(() => sets().setToBarcode(EAN.remote));
+    const { value, calls } = await rebrickableCalls(() => sets().findSetByBarcode(EAN.remote));
     assert.equal(value.set_number, REMOTE);
     assert.equal(value.minifigs, 4);
     assert.equal(calls.filter(p => p.startsWith(`/lego/sets/${REMOTE}/?`) || p === `/lego/sets/${REMOTE}/`).length, 1);
@@ -162,7 +162,7 @@ test('a barcode scan asks as few sources as it can', { concurrency: 1 }, async t
 
   await t.test('a second scan of the same box asks no source', async () => {
     const before = stub.calls.length;
-    const value = await sets().setToBarcode(EAN.remote);
+    const value = await sets().findSetByBarcode(EAN.remote);
     assert.deepEqual(stub.calls.slice(before), []);
     assert.equal(value.set_number, REMOTE);
     assert.equal(value.source, 'brickset-ean');
@@ -171,10 +171,10 @@ test('a barcode scan asks as few sources as it can', { concurrency: 1 }, async t
   });
 
   await t.test('a guess is asked again at the next scan', async () => {
-    const first = await rebrickableCalls(() => sets().setToBarcode(EAN.guess));
+    const first = await rebrickableCalls(() => sets().findSetByBarcode(EAN.guess));
     assert.equal(first.value.set_number, GUESS);
     assert.equal(first.value.uncertain, true);
-    const second = await rebrickableCalls(() => sets().setToBarcode(EAN.guess));
+    const second = await rebrickableCalls(() => sets().findSetByBarcode(EAN.guess));
     assert.ok(second.calls.includes(`/lego/sets/?search=${EAN.guess}&page_size=5`), JSON.stringify(second.calls));
     assert.equal(second.value.uncertain, true);
   });
@@ -185,7 +185,7 @@ test('a barcode scan asks as few sources as it can', { concurrency: 1 }, async t
       OLD,
     ]);
     await db.run(`INSERT INTO set_aliases (alias, set_number, source) VALUES ($1, $2, 'brickset_item')`, [OLD, LOCAL]);
-    const { value, calls } = await rebrickableCalls(() => sets().setToBarcode(EAN.alias));
+    const { value, calls } = await rebrickableCalls(() => sets().findSetByBarcode(EAN.alias));
     assert.equal(value.set_number, LOCAL);
     assert.deepEqual(calls, []);
   });
@@ -194,14 +194,14 @@ test('a barcode scan asks as few sources as it can', { concurrency: 1 }, async t
     setConfig({ barcodeBudgetMs: 300 });
     const slow = (/** @type {any} */ e) => e?.code === 'barcode_sources_slow' && e?.kind === 'upstream_timeout';
     const start = Date.now();
-    await assert.rejects(sets().setToBarcode(EAN.slow), slow);
+    await assert.rejects(sets().findSetByBarcode(EAN.slow), slow);
     assert.ok(Date.now() - start < 2000, `${Date.now() - start} ms`);
-    await assert.rejects(sets().setToBarcode(EAN.slow), slow);
+    await assert.rejects(sets().findSetByBarcode(EAN.slow), slow);
     const deadline = Date.now() + 15_000;
     while (!(await db.get('SELECT 1 AS x FROM barcode_sets WHERE barcode = $1', [EAN.slow])) && Date.now() < deadline)
       await new Promise(r => setTimeout(r, 100));
     setConfig(null);
-    const value = await sets().setToBarcode(EAN.slow);
+    const value = await sets().findSetByBarcode(EAN.slow);
     assert.equal(value.set_number, LOCAL);
     const searches = stub.calls.filter(c => c.path.includes(`search=${EAN.slow}`));
     assert.equal(searches.length, 1, 'the second scan joined the running lookup');
@@ -209,7 +209,7 @@ test('a barcode scan asks as few sources as it can', { concurrency: 1 }, async t
 
   await t.test("UPCitemdb's 429 costs one call and no waiting", async () => {
     const before = stub.calls.length;
-    assert.equal(await sets().setToBarcode(EAN.unknown), null);
+    assert.equal(await sets().findSetByBarcode(EAN.unknown), null);
     assert.equal(stub.calls.slice(before).filter(c => c.host === 'api.upcitemdb.com').length, 1);
   });
 

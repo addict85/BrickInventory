@@ -23,15 +23,15 @@ export function buildSetsRouter(d: Pick<Services, 'household' | 'account' | 'set
 
   router.endpoint('GET /api/v2/sets/barcode/:barcode', requireToken, async req => {
     const barcode = req.pathArgs.barcode;
-    return (await d.sets.setToBarcode(barcode)) ?? notFound('barcode_not_a_set', { barcode });
+    return (await d.sets.findSetByBarcode(barcode)) ?? notFound('barcode_not_a_set', { barcode });
   });
 
   router.endpoint('GET /api/v2/sets/:setNumber/parts-list', requireToken, async req => {
-    return await d.sets.partListWithRework(req.pathArgs.setNumber);
+    return await d.sets.partListWithEnrichment(req.pathArgs.setNumber);
   });
 
   router.endpoint('GET /api/v2/sets/:setNumber/minifigs-list', requireToken, async req => {
-    return await d.sets.minifigsListOfSets(req.pathArgs.setNumber);
+    return await d.sets.minifigListForSet(req.pathArgs.setNumber);
   });
 
   router.endpoint('GET /api/v2/sets', requireToken, async req => {

@@ -141,7 +141,7 @@ export function buildSetsImportRouter(d: Pick<Services, 'account' | 'sets' | 'cl
   });
 
   router.endpoint('POST /api/v2/sets/:setNumber/parts', requireToken, async req => {
-    return d.sets.importPartsOfSets(signedInUserId(req), req.pathArgs.setNumber);
+    return d.sets.importPartsForSet(signedInUserId(req), req.pathArgs.setNumber);
   });
   return router;
 }

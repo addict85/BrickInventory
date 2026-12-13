@@ -29,8 +29,8 @@ export interface InstructionsDependencies {
 export const access = (db: Db, l: InstructionsReadContract) => ({
   instructions: {
     countInstructions: bound(db)(instructions.countInstructions),
-    instructionsOfSets: bound(db)(instructions.instructionsOfSets),
-    deleteInstructionsOfSets: bound(db)(instructions.deleteInstructionsOfSets),
+    instructionsForSet: bound(db)(instructions.instructionsForSet),
+    deleteInstructionsForSet: bound(db)(instructions.deleteInstructionsForSet),
     hasBrickinstructions: bound(db)(instructions.hasBrickinstructions),
     rememberInstruction: bound(db)(instructions.storeInstruction),
     setInstructionFile: bound(db)(instructions.setInstructionFile),

@@ -85,7 +85,7 @@ export async function summaryFresh(
  * as a job, because the web system role can't reach other accounts' stock; until then, stale BL numbers. */
 async function catalogFollowUpOnce(k: PartsContext) {
   if (rowsContext().web) {
-    await k.jobQueue.placeJobOne('catalog_followup', {}, { key: 'catalog_followup' });
+    await k.jobQueue.enqueue('catalog_followup', {}, { key: 'catalog_followup' });
     return { accounts: 0, groups: 0 };
   }
   const z = processState(k);

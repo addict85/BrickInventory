@@ -188,7 +188,7 @@ function recordedStates(db: DbInterface, userId: number, setNumbers: string[]) {
 }
 
 /** In a household the OLDEST acquisition counts, the same measure as within one account. */
-function firstPurchaseOfSets(db: DbInterface, uids: number[], setNumber: string, currency: string) {
+function firstPurchaseForSet(db: DbInterface, uids: number[], setNumber: string, currency: string) {
   return db.get<{ purchase_price: number | null; added_day: string }>(
     `SELECT a.purchase_price AS purchase_price,
             to_char(COALESCE(a.created_at, s.added_at), 'YYYY-MM-DD') AS added_day
@@ -205,7 +205,7 @@ function firstPurchaseOfSets(db: DbInterface, uids: number[], setNumber: string,
 }
 
 /** Condensed over ALL household owners: the same quantity weighting as the household valuation. */
-function purchaseAverageOfSets(db: DbInterface, uids: number[], setNumber: string, currency: string) {
+function purchaseAverageForSet(db: DbInterface, uids: number[], setNumber: string, currency: string) {
   return db.all<{ condition: string; avg_purchase: number | null; qty: string }>(
     `SELECT condition, ${averageOver('k')} AS avg_purchase, SUM(quantity) AS qty
        FROM (SELECT condition, quantity, ${purchasePriceIn('purchase_price', '$3')} AS k
@@ -246,7 +246,7 @@ export const financeReadModel = (db: DbInterface): HoldingsReadModel => ({
   ownedSetNumbers: uids => ownedSetNumbers(db, uids),
   inventoryPlaces: () => inventoryPlaces(db),
   recordedStates: (userId, setNumbers) => recordedStates(db, userId, setNumbers),
-  firstPurchaseOfSets: (uids, setNumber, currency) => firstPurchaseOfSets(db, uids, setNumber, currency),
-  purchaseAverageOfSets: (uids, setNumber, currency) => purchaseAverageOfSets(db, uids, setNumber, currency),
+  firstPurchaseForSet: (uids, setNumber, currency) => firstPurchaseForSet(db, uids, setNumber, currency),
+  purchaseAverageForSet: (uids, setNumber, currency) => purchaseAverageForSet(db, uids, setNumber, currency),
   purchaseAveragesOfItem: (key, uids, currency) => purchaseAveragesOfItem(db, key, uids, currency),
 });
