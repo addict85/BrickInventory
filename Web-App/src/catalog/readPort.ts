@@ -68,3 +68,20 @@ export function blNumberSql(rbColumn: string, alias = 'blz'): string {
 /** Condition: Rebrickable's CSV lists the set `number` (an SQL expression). */
 export const csvListed = (number: string) =>
   `EXISTS (SELECT 1 FROM rb_sets r WHERE r.set_num = ${number} AND r.source = 'csv')`;
+
+/** Shared set rows (src/catalog): set_number, image_url, image_local. */
+export const setImages = () => `(SELECT set_number, image_url, image_local FROM set_catalog)`;
+
+/** Rebrickable's set list (src/catalog): set_num, set_img_url. */
+export const rebrickableSets = () => `(SELECT set_num, set_img_url FROM rb_sets)`;
+
+/** Shared minifig rows (src/catalog): fig_number, image_url, image_local. */
+export const minifigImages = () => `(SELECT fig_number, image_url, image_local FROM minifigs_catalog)`;
+
+/** Counts of the catalog for the administration: shared BrickLink part numbers, Rebrickable's parts
+ * and inventory rows. */
+export const CATALOG_COUNTS = {
+  mappedParts: `SELECT COUNT(*)::int AS c FROM bl_mapping WHERE type='part'`,
+  rebrickableParts: `SELECT COUNT(*)::int AS c FROM rb_parts`,
+  rebrickableInventoryParts: `SELECT COUNT(*)::int AS c FROM rb_inventory_parts`,
+} as const;
