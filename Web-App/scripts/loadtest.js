@@ -193,7 +193,7 @@ async function seed() {
 }
 
 // ── The real stack, as in the parity test ───────────────────────────────────
-// The app from startup/app.ts (baueApp); only the session store is provided,
+// The app from startup/app.ts (buildApp); only the session store is provided,
 // so that the run gets by without login.
 function buildApp() {
   return require(path.join(ROOT, 'dist/startup/app.js')).buildApp({
