@@ -54,6 +54,7 @@ export function buildRegistrationRouter(d: Deps) {
   );
   router.endpoint(
     'POST /api/v2/auth/cancel-takeover',
+    // biome-ignore lint/plugin/german-names: throttle key stored in rate_limit_attempts
     ipThrottle(d.account, 'uebernahme-abbrechen', 20, 60 * 60 * 1000),
     req => postAuthCancelTakeover(d, req),
   );

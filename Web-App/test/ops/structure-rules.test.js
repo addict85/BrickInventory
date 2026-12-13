@@ -37,6 +37,8 @@
  *      lexer without comment handling → red there too (the comments of read.ts count as statements)
  *   P  (13.12.2026) clock.grit without routes/**, startup/** and jobs/** in biome.json → red: "every fixture
  *      file reports its plugin" (startup/clock.ts, jobs/clock.ts)
+ *   Q  (13.12.2026) german-names.grit without the stems blickfeld|fertig|abbrechen|freigeben|eines → red:
+ *      "every fixture file reports its plugin" (src/values/german-names.ts)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
