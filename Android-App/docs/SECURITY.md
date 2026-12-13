@@ -72,7 +72,8 @@ App-Tokens“).
 Debug-Build; dort zeigt der Netzmitschnitt Anfrage- und Statuszeile, nie Rümpfe,
 und schwärzt `Authorization`, `Cookie` und `Set-Cookie`. R8 entfernt im Release
 zusätzlich alle `android.util.Log`-Aufrufe (`proguard-rules.pro`).
-`LogTest` verbietet rohe Log-Aufrufe ausserhalb der Hülle.
+Rohe Wege nach Logcat (`android.util.Log`, `println`, `System.out`/`System.err`,
+`printStackTrace()`) findet die detekt-Regel `RawLog` ausserhalb der Hülle und der Tests.
 
 ## Daten auf dem Gerät
 

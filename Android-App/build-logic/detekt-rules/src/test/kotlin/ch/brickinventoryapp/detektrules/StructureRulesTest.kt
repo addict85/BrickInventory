@@ -30,6 +30,9 @@ import org.junit.Test
  *   MutableStateExposed without the private check → "a private backing flow"; without visitParameter →
  *   "a constructor property"; ignoring `allowed` → "a named exception"; locals not skipped → "a local in a flow".
  *   NavControllerInGraph without the file check → "the graph navigates".
+ *   RawLog without visitImportDirective → "an imported Log"; without the receiver check on print → "a printer's
+ *   own print" (found where none is); without the kotlin.io branch → "a qualified println"; printStackTrace with
+ *   arguments counted → "a stack trace into a writer".
  */
 class StructureRulesTest {
 
@@ -165,6 +168,21 @@ class StructureRulesTest {
         )
         tableIn("CollectionGraph.kt", NavControllerInGraph(config("NavControllerInGraph" to emptyMap())),
             "the graph navigates" to (navigate to 0),
+        )
+    }
+
+    @Test
+    fun `RawLog finds every raw way into Logcat`() {
+        table(RawLog(config("RawLog" to emptyMap())),
+            "an imported Log" to ("import android.util.Log\nfun f() { Log.w(\"t\", \"x\") }" to 1),
+            "a qualified Log" to ("fun f() { android.util.Log.i(\"t\", \"x\") }" to 1),
+            "System.err" to ("fun f() { System.err.println(\"x\") }" to 1),
+            "a bare println" to ("fun f() { println(\"x\") }" to 1),
+            "a qualified println" to ("fun f() { kotlin.io.println(\"x\") }" to 1),
+            "printStackTrace" to ("fun f(e: Exception) { e.printStackTrace() }" to 1),
+            "a stack trace into a writer" to ("fun f(e: Exception, w: java.io.PrintWriter) { e.printStackTrace(w) }" to 0),
+            "a printer's own print" to ("fun f(m: PrintManager) { m.print(\"job\", a, b) }" to 0),
+            "AppLog" to ("fun f() { AppLog.warn(\"t\", \"x\") }" to 0),
         )
     }
 

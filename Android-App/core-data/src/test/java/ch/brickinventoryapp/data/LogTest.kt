@@ -17,7 +17,7 @@ import java.util.Collections
 
 /**
  * What the app writes to logcat: in release nothing, in the debug build neither token
- * nor bodies, and apart from the wrapper network/util/AppLog.kt nobody writes.
+ * nor bodies. That nobody but the wrapper network/util/AppLog.kt writes is the detekt rule RawLog's job.
  *
  * Counter-checks:
  *   A  in AppLog.warning() `if (writes())` removed → red “a muted wrapper
@@ -26,8 +26,6 @@ import java.util.Collections
  *      token nor body” (password and response body in the log)
  *   C  redactHeader("Authorization") removed → red “… even with a raised
  *      level” (bearer token in the log)
- *   D  in ComparisonScreen.kt `Log.d(…)` inserted again → red “apart from the
- *      wrapper no code writes to logcat”
  *   E  networkRecording() writes the line without withoutQuery() → red “the network log
  *      drops the query string” (the search term and the token in the address)
  */
