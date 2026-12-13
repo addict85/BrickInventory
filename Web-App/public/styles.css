@@ -1288,7 +1288,7 @@ body:not(:has(:is(#tab-gallery,#tab-parts,#tab-minifigs,#tab-partslist,#tab-cata
 .bar{background:var(--s200);border-radius:999px;height:8px;overflow:hidden;margin-bottom:.3rem}
 .progress-title{font-size:var(--fs-2);font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;margin-bottom:.4rem}
 .import-bar{display:flex;align-items:center;gap:8px;min-width:180px;max-width:280px}
-.import-bar-bar{flex:1;background:var(--bdr);border-radius:999px;height:5px;overflow:hidden;cursor:pointer}
+.import-bar-bar{flex:1;background:var(--bdr);border-radius:999px;height:5px;overflow:hidden}
 .bar-green{background:var(--g500)}
 .dialog-footer-eng{gap:10px;margin-top:.5rem}
 .button-row-wide{gap:.75rem;margin-top:0}
@@ -1674,8 +1674,9 @@ input.alert-field[inputmode=decimal]{width:7.5em}
 #link-register{color:var(--b600);font-weight:600}
 #verified-msg{margin-top:.75rem;padding:.65rem .9rem;background:var(--g50);border:1px solid var(--g300);border-radius:7px;font-size:var(--fs-2);color:var(--g700)}
 #prog-bar{width:0%}
-#gib-text{font-size:var(--fs-1);font-weight:600;color:var(--s700);white-space:nowrap;cursor:pointer}
-#gib-chevron{font-size:var(--fs-1);color:var(--mut);cursor:pointer}
+#gib-text{font-size:var(--fs-1);font-weight:600;color:var(--s700);white-space:nowrap}
+#gib-chevron{font-size:var(--fs-1);color:var(--mut)}
+.import-bar-button{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 4px;background:none;border:0;border-radius:6px;color:inherit;font:inherit;cursor:pointer;min-width:0}
 .registration-box{display:flex;align-items:center;justify-content:space-between;padding:.65rem .9rem;background:var(--s50);border:1px solid var(--bdr);border-radius:var(--rad);margin-bottom:1rem}
 .registration-toggle{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:var(--fs-3)}
 .registration-hint{font-size:var(--fs-1);color:var(--mut);margin-left:24px}

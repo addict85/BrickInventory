@@ -27,11 +27,11 @@
       <!-- Inline CSV import progress -->
       <div id="global-import-bar" class="import-bar" hidden>
         <span class="text-1"><svg class="ico" aria-hidden="true"><use href="#i-set"/></svg></span>
-        <div class="import-bar-bar" data-click="gibToggle">
+        <div class="import-bar-bar" id="gib-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="CSV-Import" data-i18n="csv.import_title" data-i18n-attr="aria-label">
           <div id="gib-fill" class="bar-fill"></div>
         </div>
-        <span id="gib-text" data-click="gibToggle">0%</span>
-        <span id="gib-chevron" data-click="gibToggle">▾</span>
+        <!-- The only way back to log, cancel and result once minimized: a real button for keyboard and screen reader. -->
+        <button type="button" class="import-bar-button" id="gib-button" data-click="gibToggle" aria-expanded="false" aria-controls="progress-overlay"><span class="vh" data-i18n="csv.import_title">CSV-Import</span> <span id="gib-text">0%</span> <span id="gib-chevron" aria-hidden="true">▾</span></button>
       </div>
       <div class="umenu">
         <!-- ── THE MENU IN THE USER NAME ── -->
