@@ -20,7 +20,8 @@ const ADMIN_CHUNK = `performance.getEntriesByType('resource').some(e => /\\/js\\
 
 test('admin part: loaded on first use, then working', { timeout: 120_000 }, async t => {
   const NAME = `teile_${process.pid}`;
-  const app = await startApp(t, { name: NAME });
+  // The chunks themselves are under test: the measurement bundle has them inlined.
+  const app = await startApp(t, { name: NAME, bundle: 'delivered' });
   if (app.reason) {
     t.skip(app.reason);
     return;

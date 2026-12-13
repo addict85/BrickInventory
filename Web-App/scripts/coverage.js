@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
  * Coverage from the V8 files of a test run (test-run.js --coverage):
- * server from dist/, UI via the source map of the measurement bundle down into
- * public/js/. An own evaluation instead of `c8 report`: c8 discarded the UI's functions
- * when rewriting the source map paths (everything 100 %, 0 functions).
+ * server from dist/, UI via the source map of the measurement bundle down into public/js/, run by
+ * jsdom and by Chrome (test/helpers/app-browser.js writes its counts as V8 files). An own evaluation
+ * instead of `c8 report`: c8 discarded the UI's functions when rewriting the source map paths
+ * (everything 100 %, 0 functions).
  */
 const fs = require('node:fs');
 const path = require('node:path');

@@ -10,6 +10,7 @@ const os = require('node:os');
 const net = require('node:net');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
+const { pathToFileURL } = require('node:url');
 const { portOf } = require('./server');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -75,6 +76,36 @@ function start(t, bin, args, opt = {}) {
   return { p, log: () => log };
 }
 
+/**
+ * test-run.js --coverage sets both: the page then runs the measurement bundle (one classic script with
+ * source map, the same file jsdom runs) instead of the delivered modules, so scripts/coverage.js maps
+ * Chrome's counts like the jsdom ones. Tests that check the chunks themselves pass `bundle: 'delivered'`.
+ */
+const coverageDir = () => (process.env.NODE_V8_COVERAGE && process.env.TEST_BUNDLE ? process.env.NODE_V8_COVERAGE : '');
+const isAppBundle = (/** @type {string} */ url) => /^\/js\/app\.bundle\.js$/.test(new URL(url).pathname);
+let coverageFiles = 0;
+
+/**
+ * Writes Chrome's precise coverage as a V8 file next to Node's (NODE_V8_COVERAGE), the bundle's URL
+ * replaced by its file, so report() treats it like a jsdom process. Via rename: compact() reads
+ * every .json in the directory while tests still run.
+ * @param {{ url: string, functions?: { ranges?: { endOffset: number }[] }[] }[]} result
+ */
+function writeBrowserCoverage(result, dir = coverageDir(), bundle = process.env.TEST_BUNDLE ?? '') {
+  const url = pathToFileURL(bundle).href;
+  // Offsets only fit the file Chrome ran: a script of another length (the delivered bundle) is left out.
+  const length = fs.readFileSync(bundle, 'utf8').length;
+  const scripts = result
+    .filter(s => /^https?:/.test(s.url) && isAppBundle(s.url))
+    .filter(s => s.functions?.[0]?.ranges?.[0]?.endOffset === length)
+    .map(s => ({ ...s, url }));
+  if (!scripts.length) return '';
+  const file = path.join(dir, `browser-${process.pid}-${Date.now()}-${++coverageFiles}.json`);
+  fs.writeFileSync(`${file}.tmp`, JSON.stringify({ result: scripts }));
+  fs.renameSync(`${file}.tmp`, file);
+  return file;
+}
+
 async function cdp(wsUrl) {
   const ws = new WebSocket(wsUrl);
   await new Promise((r, f) => {
@@ -128,6 +159,7 @@ async function cdp(wsUrl) {
  * @param [opt.intercept] [{ pattern, contains, response?, delay? }]: requests
  *        whose URL matches the CDP pattern and contains `contains` get
  *        `antwort` as JSON (without `antwort` the real one), `delay` ms later
+ * @param [opt.bundle] 'delivered': the delivered modules even when measuring coverage (tests of the chunks)
  */
 async function startApp(t, opt = {}) {
   const bin = chrome();
@@ -216,6 +248,16 @@ async function startApp(t, opt = {}) {
   // TMPDIR it would abort with “Socket path too long”, so profile and TMPDIR then go under /tmp.
   const basis = os.tmpdir().length > 60 && fs.existsSync('/tmp') ? '/tmp' : os.tmpdir();
   const profileData = fs.mkdtempSync(path.join(basis, 'app-browser-'));
+  const measure = opt.bundle === 'delivered' ? '' : coverageDir();
+  /** @type {null | (() => Promise<{ result: Parameters<typeof writeBrowserCoverage>[0] }>)} */
+  let takeCoverage = null;
+  // Registered before Chrome's start: t.after runs in registration order, Chrome's end comes next.
+  // A test that already failed (Chrome gone) should report its own cause, not this one.
+  t.after(async () => {
+    if (!takeCoverage) return;
+    const taken = await takeCoverage().catch(e => console.error(`[coverage] no browser coverage: ${e.message}`));
+    if (taken) writeBrowserCoverage(taken.result, measure);
+  });
   const browser = start(
     t,
     bin,
@@ -272,13 +314,34 @@ async function startApp(t, opt = {}) {
     if (d.method === 'Network.loadingFinished' || d.method === 'Network.loadingFailed')
       running.delete(d.params.requestId);
   });
-  if (opt.intercept?.length) {
+  const intercept = opt.intercept ?? [];
+  const bundleBody = measure ? fs.readFileSync(process.env.TEST_BUNDLE ?? '').toString('base64') : '';
+  if (measure) {
+    await b.tab('Profiler.enable');
+    await b.tab('Profiler.startPreciseCoverage', { callCount: true, detailed: true });
+    takeCoverage = () => b.tab('Profiler.takePreciseCoverage');
+  }
+  if (intercept.length || measure) {
     await b.tab('Fetch.enable', {
-      patterns: opt.intercept.map(a => ({ urlPattern: a.pattern, requestStage: 'Request' })),
+      patterns: [
+        ...intercept.map(a => ({ urlPattern: a.pattern, requestStage: 'Request' })),
+        ...(measure ? [{ urlPattern: '*/js/app.bundle.js*', requestStage: 'Request' }] : []),
+      ],
     });
     b.listener.push(d => {
       if (d.method !== 'Fetch.requestPaused') return;
-      const a = opt.intercept.find(x => d.params.request.url.includes(x.contains));
+      if (measure && isAppBundle(d.params.request.url)) {
+        b.tab('Fetch.fulfillRequest', {
+          requestId: d.params.requestId,
+          responseCode: 200,
+          responseHeaders: [{ name: 'Content-Type', value: 'text/javascript; charset=utf-8' }],
+          body: bundleBody,
+        }).catch(() => {});
+        return;
+      }
+      // Requests a test pauses with its own Fetch.enable are that test's to answer.
+      if (!intercept.length) return;
+      const a = intercept.find(x => d.params.request.url.includes(x.contains));
       if (!a) {
         b.tab('Fetch.continueRequest', { requestId: d.params.requestId }).catch(() => {});
         return;
