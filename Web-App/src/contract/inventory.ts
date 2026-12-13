@@ -6,6 +6,7 @@ import {
   Success,
   whole,
   legacyConfirmation,
+  stepUpProof,
   WITHOUT_BODY,
   IDENTIFIER,
   TEXT,
@@ -222,6 +223,6 @@ export const routes = {
   'GET /api/v2/trash': { small: true, response: Trash },
   'POST /api/v2/trash/:id/restore': { input: WITHOUT_BODY, response: Restored },
   'DELETE /api/v2/trash/:id': { response: Success, ...legacyConfirmation() },
-  'DELETE /api/v2/trash': { response: TrashEmptied, ...legacyConfirmation() },
-  'DELETE /api/v2/inventory': { response: HoldingCleared, ...legacyConfirmation() },
+  'DELETE /api/v2/trash': { response: TrashEmptied, ...stepUpProof() },
+  'DELETE /api/v2/inventory': { response: HoldingCleared, ...stepUpProof() },
 } satisfies Record<string, Route>;

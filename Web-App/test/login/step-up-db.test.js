@@ -73,6 +73,8 @@ const REVEAL = [
   'POST /api/v2/vouchers/:id/pdf-grant',
   'POST /api/v2/vouchers/export/pdf-grant',
 ];
+/** Marked `stepUp` too, with a grace period for app tokens: mass-deletion-step-up-db.test.js. */
+const MASS_DELETION = ['DELETE /api/v2/trash', 'DELETE /api/v2/inventory'];
 /** The steps that create lasting access, with a body that succeeds once proven. */
 const LASTING = {
   'POST /api/v2/auth/token-create': { label: 'Probe', scope: 'app' },
@@ -139,7 +141,7 @@ test('step-up for the takeover steps', { concurrency: 1 }, async t => {
   await t.test('every stepUp route is tested here', () => {
     const { CONTRACT } = _req('src/contract/index.js');
     const marked = Object.keys(CONTRACT).filter(k => CONTRACT[k].stepUp);
-    assert.deepEqual(marked.sort(), [...ROUTES, ...REVEAL].sort());
+    assert.deepEqual(marked.sort(), [...ROUTES, ...REVEAL, ...MASS_DELETION].sort());
   });
 
   // ── Without a second factor: the password ──

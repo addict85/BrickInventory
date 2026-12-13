@@ -258,9 +258,14 @@ betreibt, setzt beides ebenso.
     an. Das erste Aufdecken je Zugang und Monat meldet dem Inhaber eine Mail mit „Konto sperren“
     (`voucher_revealed`). Gutschein löschen bleibt ohne Beweis (rückgängig machbar) —
     `voucher-release-db`, `step-protection-db`, in der App `VoucherPlaintextTest`.
-  - Alle übrigen Schritte (Einstellungen, Token widerrufen, „andere beenden“,
-    Papierkorb, Verwalterrouten) fragen weiter nichts nach; ältere Apps dürfen die Felder
-    dort senden, der Server übergeht sie (`legacyConfirmation()`) — `login-is-enough-db`.
+  - Massenlöschen (`DELETE /inventory`: alles in den Papierkorb, `DELETE /trash`: Papierkorb
+    endgültig leeren, im Elternkonto samt Unterkonten) lässt sich nur aus einer Sicherung
+    zurückholen: Im Browser verlangt es den Beweis, die Frage ist dort der einzige Dialog.
+    App-Zugängen genügt die Anmeldung bis zum Tag in `APP_DELETION_STEP_UP_FROM` (Vorgabe
+    leer), weil ausgelieferte Apps diese Anfragen ohne Beweis senden — `mass-deletion-step-up-db`.
+  - Alle übrigen Schritte (Einstellungen, Token widerrufen, „andere beenden“, einzelne
+    Einträge im Papierkorb, Verwalterrouten) fragen weiter nichts nach; ältere Apps dürfen die
+    Felder dort senden, der Server übergeht sie (`legacyConfirmation()`) — `login-is-enough-db`.
   - Wer den zweiten Faktor verloren hat: Der Verwalter entfernt ihn
     (`DELETE /auth/users/:id/second-factor`, nach 24 Stunden mit Mail und Abbruchlink,
     Eintrag `second_factor_removed` im Verwaltungsprotokoll); danach gilt wieder das

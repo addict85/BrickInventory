@@ -1,0 +1,107 @@
+/**
+ * Emptying the trash and clearing the whole collection can only be undone from a backup, so a
+ * browser session needs the step-up proof for both. App tokens keep the login alone until
+ * APP_DELETION_STEP_UP_FROM, because released apps send these requests without a body.
+ *
+ * Counter-checks (each alone):
+ *   A  guardMassDeletion() in routes/api/trash.ts always stepUpNotNeeded() → red: “a session
+ *      clears the collection only with the password” (200 without proof)
+ *      and “… empties the trash only with the password” and “after APP_DELETION_STEP_UP_FROM …”
+ *   B  the date check dropped, app tokens always exempt → red: “after APP_DELETION_STEP_UP_FROM
+ *      the app needs the proof too”
+ *
+ * Prerequisite: test DB via TEST_DATABASE_URL.
+ */
+require('../helpers/system-frame');
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://tester:test@localhost/cattest';
+process.env.SESSION_SECRET = 'test-secret-lang-genug-fuer-die-pruefung';
+
+const ROOT = path.join(__dirname, '..', '..');
+const { buildAndRequire, testData } = require('../helpers/sources');
+const _req = buildAndRequire();
+const { dataOrSkip } = require('../helpers/db');
+const { testServer } = require('../helpers/server');
+const { holdsSet } = require('../helpers/inventory');
+const db = testData();
+const bcrypt = require(path.join(ROOT, 'node_modules', 'bcryptjs'));
+const { setConfig } = _req('src/infra/config.js');
+const PASS = 'Massen-Passwort-1';
+
+test('mass deletion needs the step-up', { concurrency: 1 }, async t => {
+  if (!(await dataOrSkip(t, _req))) return;
+  const NAME = `massdel_${process.pid}`;
+  await db.run('DELETE FROM users WHERE username = $1', [NAME]);
+  const uid = (
+    await db.get(
+      `INSERT INTO users (username, email, password_hash, is_active, email_verified)
+       VALUES ($1, $2, $3, true, true) RETURNING id`,
+      [NAME, `${NAME}@example.org`, await bcrypt.hash(PASS, 4)],
+    )
+  ).id;
+  t.after(async () => {
+    setConfig(null);
+    await db.run('DELETE FROM users WHERE id = $1', [uid]).catch(() => {});
+    await db.pool.end().catch(() => {});
+  });
+  const session = testServer(_req, { session: { userId: uid, username: NAME }, t }).base;
+  const anonymous = testServer(_req, { t }).base;
+  const call = async (base, method, url, body = {}, token = null) => {
+    const r = await fetch(`${base}/api/v2${url}`, {
+      method,
+      headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      ...(method === 'GET' ? {} : { body: JSON.stringify(body) }),
+    });
+    return { status: r.status, body: await r.json().catch(() => ({})) };
+  };
+  const refused = r => {
+    assert.equal(r.status, 400, JSON.stringify(r.body));
+    assert.equal(r.body.step_up, 'password', JSON.stringify(r.body));
+  };
+  const sets = async () => (await db.get('SELECT count(*)::int AS n FROM sets WHERE user_id = $1', [uid])).n;
+  const inTrash = async () => (await call(session, 'GET', '/trash')).body.entries.length;
+
+  await t.test('a session clears the collection only with the password', async () => {
+    await holdsSet(db, uid, '75192-1', 1);
+    refused(await call(session, 'DELETE', '/inventory'));
+    refused(await call(session, 'DELETE', '/inventory', { password: 'falsch-falsch' }));
+    assert.equal(await sets(), 1, 'nothing was deleted');
+    const r = await call(session, 'DELETE', '/inventory', { password: PASS });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(await sets(), 0);
+    assert.ok((await inTrash()) > 0, 'the set lies in the trash');
+  });
+
+  await t.test('a session empties the trash only with the password', async () => {
+    refused(await call(session, 'DELETE', '/trash'));
+    assert.ok((await inTrash()) > 0, 'nothing was removed');
+    const r = await call(session, 'DELETE', '/trash', { password: PASS });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.ok(r.body.removed > 0, JSON.stringify(r.body));
+    assert.equal(await inTrash(), 0);
+  });
+
+  const login = await call(anonymous, 'POST', '/auth/login', { username: NAME, password: PASS, label: 'Probe' });
+  const token = login.body.token;
+
+  await t.test('an app token keeps the login alone until the date', async () => {
+    assert.ok(token, JSON.stringify(login.body));
+    setConfig({ appDeletionStepUpFrom: new Date(Date.now() + 86_400_000) });
+    await holdsSet(db, uid, '10001-1', 1);
+    const r = await call(anonymous, 'DELETE', '/inventory', {}, token);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(await sets(), 0);
+  });
+
+  await t.test('after APP_DELETION_STEP_UP_FROM the app needs the proof too', async () => {
+    setConfig({ appDeletionStepUpFrom: new Date(Date.now() - 86_400_000) });
+    refused(await call(anonymous, 'DELETE', '/trash', {}, token));
+    assert.ok((await inTrash()) > 0, 'nothing was removed');
+    const r = await call(anonymous, 'DELETE', '/trash', { password: PASS }, token);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(await inTrash(), 0);
+  });
+});

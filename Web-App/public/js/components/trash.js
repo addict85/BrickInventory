@@ -5,7 +5,7 @@ import { ico, G, setHtml } from '../generic/dom.js';
 import { fmtDate } from '../generic/format.js';
 import { toast, showError } from '../generic/messages.js';
 import { html, joinHtml } from '../core/escaping.js';
-import { confirmDelete } from '../generic/confirm-prompt.js';
+import { confirmDelete, withStepUp } from '../generic/confirm-prompt.js';
 import { emit } from '../core/events.js';
 
 // ═══ Trash (settings → data) ═══════════════════════════════════════════════
@@ -121,14 +121,15 @@ export async function deleteFromTrashPermanently(id) {
   await loadTrash(String(id));
 }
 
+/** Final for every entry, so the server wants a fresh proof; its dialog is the only question. */
 export async function emptyTrash() {
-  const yes = await confirmDelete(tRaw('trash.clear'), tRaw('trash.clear_confirm'), 'delete', {
-    button: 'confirm.btn.trash_empty',
-    kind: 'bd',
+  const d = await withStepUp(proof => api('DELETE', '/v2/trash', proof), 'password', 'code', {
+    title: tRaw('trash.clear'),
+    text: tRaw('trash.clear_confirm'),
+    confirm: tRaw('confirm.btn.trash_empty'),
   });
-  if (!yes) return;
-  const d = await api('DELETE', '/v2/trash');
-  if (!d?.success) {
+  if (!d) return;
+  if (!d.success) {
     showError(d);
     return;
   }
