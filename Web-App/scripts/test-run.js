@@ -419,7 +419,7 @@ function chooseFiles(source) {
   // separately, because several Chrome per core miss the deadlines (TEST_PARALLEL_BROWSER).
   // Files with `@serial` share something outside their database (data/) and run alone.
   const isBrowser = (/** @type {string} */ f) =>
-    /-browser\.test\.js$/.test(f) || /CHROME_BIN|helpers\/app-browser|helpers\/oberflaeche-pruefung/.test(source(f));
+    /-browser\.test\.js$/.test(f) || /CHROME_BIN|helpers\/app-browser|helpers\/ui-check/.test(source(f));
   const isSerial = (/** @type {string} */ f) => !isBrowser(f) && /@serial\b/.test(source(f));
   // `--unit` keeps only files that name no database, server or browser helper. They run against an
   // unreachable database under REQUIRE_DB=1, so a file this guess gets wrong turns red instead of skipping.
