@@ -1,5 +1,6 @@
 import type { DbInterface } from '../../../db/database';
 import type { InventoryReadContract } from '../readContract';
+import { usersTable } from '../../account/readPort';
 
 const TABLES = { set: 'sets', part: 'parts', fig: 'minifigs' } as const;
 export type StorageTable = keyof typeof TABLES;
@@ -47,7 +48,7 @@ export async function ownerWithRow(
 export async function takeLocationOn(tx: DbInterface, ids: number[], location: string): Promise<void> {
   await tx.run(
     `INSERT INTO storage_locations (user_id, name)
-     SELECT id, $2 FROM users WHERE id = ANY($1)
+     SELECT id, $2 FROM ${usersTable()} users WHERE id = ANY($1)
      ON CONFLICT (user_id, lower(name)) DO NOTHING`,
     [ids, location],
   );

@@ -1,6 +1,14 @@
 import type { DbInterface } from '../../../db/database';
 import { LIKE_ESCAPE, likeLiteral } from '../../../db/likeSearch';
-import { quantityScalar, setHoldings, partHoldings, figHoldings, setAcquisitions } from '../../inventory/readPort';
+// Table names, not column subqueries: the system web role may read only some columns of these (0119).
+import {
+  quantityScalar,
+  setHoldings,
+  setAcquisitions,
+  setsTable,
+  partsTable,
+  minifigsTable,
+} from '../../inventory/readPort';
 import { setImages, rebrickableSets, minifigImages, CATALOG_COUNTS } from '../../catalog/readPort';
 import { setPriceCache, setPriceHistory } from '../../finances/readPort';
 import { imageMisses, imageDemand } from '../../images/readPort';
@@ -107,7 +115,7 @@ export function catalogImagesOpen(db: DbInterface): Promise<number> {
 export function setsWithoutInstructions(db: DbInterface): Promise<{ set_number: string }[]> {
   return db.all<{ set_number: string }>(`
       SELECT DISTINCT s.set_number
-      FROM ${setHoldings()} s
+      FROM ${setsTable()} s
       WHERE NOT EXISTS (
         SELECT 1 FROM ${sharedInstructions()} si WHERE si.set_number = s.set_number
       )
@@ -136,7 +144,7 @@ export function mappedParts(db: DbInterface): Promise<number> {
 }
 
 export function bricklinkParts(db: DbInterface): Promise<number> {
-  return count(db, `SELECT COUNT(DISTINCT part_number)::int AS c FROM ${partHoldings()} p WHERE source!='manual'`);
+  return count(db, `SELECT COUNT(DISTINCT part_number)::int AS c FROM ${partsTable()} p WHERE source!='manual'`);
 }
 
 export function rbParts(db: DbInterface): Promise<number> {
@@ -172,7 +180,7 @@ export function holdingMinifigImagesOpen(db: DbInterface): Promise<number> {
     db,
     `SELECT COUNT(*)::int AS c FROM ${minifigImages()} mc
              WHERE mc.image_url IS NOT NULL AND mc.image_local IS NULL
-               AND EXISTS (SELECT 1 FROM ${figHoldings()} m WHERE m.fig_number = mc.fig_number)`,
+               AND EXISTS (SELECT 1 FROM ${minifigsTable()} m WHERE m.fig_number = mc.fig_number)`,
   );
 }
 

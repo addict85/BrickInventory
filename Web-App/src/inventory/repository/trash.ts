@@ -1,6 +1,6 @@
 import type { DbInterface } from '../../../db/database';
 import type { InventoryReadContract } from '../readContract';
-import { partViewJoin, minifigViewJoin, PART, MINIFIG } from '../../catalog/readPort';
+import { partViewJoin, minifigViewJoin, PART, MINIFIG, rbColorsTable, rbSetsTable } from '../../catalog/readPort';
 
 /** An entry holds the deleted rows of all tables of an inventory item as
  * JSON; restoring writes them back column by column. */
@@ -44,7 +44,7 @@ export async function inventoryRows(
 }
 
 const LABEL: Record<PaperKind, string> = {
-  set: 'SELECT name AS b FROM rb_sets WHERE set_num = $1 AND $2::int IS NOT NULL',
+  set: `SELECT name AS b FROM ${rbSetsTable()} rb_sets WHERE set_num = $1 AND $2::int IS NOT NULL`,
   // Without the colour: it is stored in English, the list translates it from color_id.
   teil: `SELECT ${PART.name} AS b
             FROM (SELECT $1::text AS num, $2::int AS account, $3::int AS color) x
@@ -108,7 +108,7 @@ export function entries(db: DbInterface, uids: number[], retentionDays: number) 
             CASE WHEN t.type = 'teil' AND c.name IS NOT NULL AND right(t.label, length(c.name) + 3) = ' · ' || c.name
                  THEN left(t.label, -(length(c.name) + 3)) ELSE t.label END AS label,
             t.deleted_at + make_interval(days => $2) AS purge_at
-       FROM trash t LEFT JOIN rb_colors c ON c.id = t.color_id
+       FROM trash t LEFT JOIN ${rbColorsTable()} c ON c.id = t.color_id
       WHERE t.user_id = ANY($1)
       ORDER BY t.deleted_at DESC, t.id DESC LIMIT 500`,
     [uids, retentionDays],

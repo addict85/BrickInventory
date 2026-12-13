@@ -35,6 +35,7 @@ import * as accountRead from '../src/account/readPort';
 import * as householdRead from '../src/household/readPort';
 import * as inventoryRead from '../src/inventory/readPort';
 import * as setsRead from '../src/sets/readPort';
+import * as catalogRead from '../src/catalog/readPort';
 import * as wantedRead from '../src/wanted/readPort';
 
 export type { Services } from '../src/services';
@@ -151,7 +152,16 @@ function buildFoundation(db: Db, { imageWorker, sources, config, clock }: Assign
     show('externalSources'),
   );
   const images = createImages(
-    { db, clock, config, jobQueue, household, externalSources, imageWorker, readContract: wantedRead },
+    {
+      db,
+      clock,
+      config,
+      jobQueue,
+      household,
+      externalSources,
+      imageWorker,
+      readContract: { ...wantedRead, CDN_FOR_IMAGE_MASTER: catalogRead.CDN_FOR_IMAGE_MASTER },
+    },
     show('images'),
   );
   const catalog = createCatalog(

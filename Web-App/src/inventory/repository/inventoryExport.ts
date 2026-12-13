@@ -1,7 +1,14 @@
 import type { DbInterface } from '../../../db/database';
 import { acquisitionDaySql } from '../readPort';
 import type { InventoryReadContract } from '../readContract';
-import { partViewJoin, minifigViewJoin, PART, MINIFIG } from '../../catalog/readPort';
+import {
+  partViewJoin,
+  minifigViewJoin,
+  PART,
+  MINIFIG,
+  blMappingTable,
+  blMappingCustomTable,
+} from '../../catalog/readPort';
 
 // One row per acquisition in one query instead of one per part.
 const partsCsvSql = (l: InventoryReadContract) => `
@@ -39,8 +46,8 @@ const figsCsvSql = (l: InventoryReadContract) => `
          CASE WHEN a.id IS NULL THEN ''
               ELSE TO_CHAR(${acquisitionDaySql('a')}, 'YYYY-MM-DD') END AS acquired_at
     FROM minifigs f
-    LEFT JOIN bl_mapping z ON z.type = 'fig' AND z.rb_id = f.fig_number
-    LEFT JOIN bl_mapping_custom ze ON ze.user_id = f.user_id AND ze.type = 'fig' AND ze.rb_id = f.fig_number
+    LEFT JOIN ${blMappingTable()} z ON z.type = 'fig' AND z.rb_id = f.fig_number
+    LEFT JOIN ${blMappingCustomTable()} ze ON ze.user_id = f.user_id AND ze.type = 'fig' AND ze.rb_id = f.fig_number
     LEFT JOIN ${l.figAcquisitions('= $1')} a
            ON a.user_id = f.user_id AND a.fig_number = f.fig_number
     ${minifigViewJoin('f.user_id', 'f.fig_number')}

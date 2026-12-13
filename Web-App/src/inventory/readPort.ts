@@ -211,3 +211,25 @@ export const ENTRY_TABLES = {
 } as const;
 export const priceColumn = (kind: AcquisitionKind): string => ENTRY_TABLES[kind].price;
 export const keyColumns = (kind: AcquisitionKind): readonly string[] => ENTRY_TABLES[kind].keys;
+
+// Tables that statements of higher areas join, as the name only: a subquery with a column list would
+// collide with column grants (users; parts, minifigs and sets for the system web role). Renaming or
+// splitting such a table happens here, and the importers show who reads it; columns: db/rows.ts.
+
+/** minifig_acquisitions (src/inventory). */
+export const minifigAcquisitionsTable = () => 'minifig_acquisitions';
+
+/** minifigs (src/inventory). */
+export const minifigsTable = () => 'minifigs';
+
+/** part_acquisitions (src/inventory). */
+export const partAcquisitionsTable = () => 'part_acquisitions';
+
+/** parts (src/inventory). */
+export const partsTable = () => 'parts';
+
+/** set_acquisitions (src/inventory). */
+export const setAcquisitionsTable = () => 'set_acquisitions';
+
+/** sets (src/inventory). */
+export const setsTable = () => 'sets';

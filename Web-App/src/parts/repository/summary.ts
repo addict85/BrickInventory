@@ -1,4 +1,11 @@
-import { storages, setQuantityJoin, quantityFrom, quantityJoin, subsetFrom } from '../../inventory/readPort';
+import {
+  storages,
+  setQuantityJoin,
+  quantityFrom,
+  quantityJoin,
+  subsetFrom,
+  partsTable,
+} from '../../inventory/readPort';
 import type { DbInterface } from '../../../db/database';
 import { blJoin, blNumberSql, partViewJoin, PART } from '../../catalog/readPort';
 import { LOCKS } from '../../infra/lockNamespaces';
@@ -41,7 +48,7 @@ function summaryInsert(groupsOnly: boolean): string {
              STRING_AGG(DISTINCT p.set_number, ','),
              -- All storage locations of the group: the same part sits in different bins from several sets.
              NULLIF(STRING_AGG(DISTINCT lo.name, ', '), '')
-        FROM parts p
+        FROM ${partsTable()} p
         ${setQuantityJoin('p', 'sm', '= $1')}
         ${quantityJoin('p', 'part', 'tm', '= $1')}
         ${blJoin('p.part_number', 'part', 'p.user_id')}
@@ -111,7 +118,7 @@ export function affectedGroups(tx: DbInterface, numbers: string[]) {
   return tx.all<{ user_id: number; part_key: string }>(
     `
       SELECT DISTINCT p.user_id, ${blNumberSql('p.part_number')} AS part_key
-        FROM parts p
+        FROM ${partsTable()} p
         ${blJoin('p.part_number', 'part', 'p.user_id')}
         JOIN parts_summary_state st ON st.user_id = p.user_id
        WHERE COALESCE(p.source, 'set') <> 'manual'

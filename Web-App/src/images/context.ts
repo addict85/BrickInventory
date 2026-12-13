@@ -46,7 +46,7 @@ export const access = (db: Db, l: ImagesReadContract) => ({
     rememberFailures: bound(db)(imageFailures.rememberFailures),
   },
   imageMasterCdn: {
-    cdnToImageMaster: bound(db)(imageMasterCdn.cdnToImageMaster),
+    cdnToImageMaster: withContract(db, l)(imageMasterCdn.cdnToImageMaster),
   },
   imageDemand: {
     rememberImageRequests: bound(db)(imageDemand.rememberImageRequests),

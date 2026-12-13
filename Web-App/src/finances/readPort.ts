@@ -16,3 +16,13 @@ export const setPriceCache = () =>
 /** The set price history (src/finances): set_number, condition, currency_code, avg_price, qty_avg_price, recorded_at. */
 export const setPriceHistory = () =>
   `(SELECT set_number, condition, currency_code, avg_price, qty_avg_price, recorded_at FROM price_history)`;
+
+// Tables that statements of higher areas join, as the name only: a subquery with a column list would
+// collide with column grants (users; parts, minifigs and sets for the system web role). Renaming or
+// splitting such a table happens here, and the importers show who reads it; columns: db/rows.ts.
+
+/** price_alerts (src/finances). */
+export const priceAlertsTable = () => 'price_alerts';
+
+/** price_cache (src/finances). */
+export const priceCacheTable = () => 'price_cache';

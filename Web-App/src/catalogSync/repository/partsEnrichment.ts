@@ -2,13 +2,21 @@ import type { Db, DbInterface } from '../../../db/database';
 import type { PoolClient } from 'pg';
 import { LOCKS } from '../../infra/lockNamespaces';
 import { attemptsKeyLock, giveKeyLockFree } from '../../../db/txLock';
+import {
+  partColorCatalogTable,
+  minifigsCatalogTable,
+  setCatalogTable,
+  rbInventoriesTable,
+  blMappingTable,
+  rbInventoryPartsTable,
+} from '../../catalog/readPort';
 
 export type InventoryPart = { part_num: string; color_id: number | null; quantity: number };
 
 export function partsOfInventory(db: DbInterface, inventoryId: number) {
   return db.all<InventoryPart>(
     `SELECT ip.part_num, ip.color_id, ip.quantity
-     FROM rb_inventory_parts ip
+     FROM ${rbInventoryPartsTable()} ip
      WHERE ip.inventory_id = $1
        AND NOT ip.is_spare`,
     [inventoryId],
@@ -26,7 +34,7 @@ export function setPartsCatalog(db: DbInterface, setNumber: string) {
 /** A row means "looked up", even with an empty bl_id. */
 export function blMappings(db: DbInterface, partNumbers: string[]) {
   return db.all<{ rb_id: string; bl_id: string | null }>(
-    `SELECT rb_id, bl_id FROM bl_mapping
+    `SELECT rb_id, bl_id FROM ${blMappingTable()} bl_mapping
      WHERE type = 'part' AND rb_id = ANY($1::text[])`,
     [partNumbers],
   );
@@ -66,7 +74,7 @@ export function minifigsForSet(db: DbInterface, setNumber: string) {
 
 export function minifigInventories(db: DbInterface, minifigNumbers: string[]) {
   return db.all<{ set_num: string; id: number }>(
-    `SELECT set_num, id FROM rb_inventories
+    `SELECT set_num, id FROM ${rbInventoriesTable()} rb_inventories
      WHERE set_num = ANY($1::text[])
      ORDER BY version DESC`,
     [minifigNumbers],
@@ -80,11 +88,11 @@ export function localImagesWithAddress(db: DbInterface) {
        UNION ALL
        SELECT image_local, image_url FROM set_minifigs_catalog WHERE image_local IS NOT NULL
        UNION ALL
-       SELECT image_local, image_url FROM part_color_catalog   WHERE image_local IS NOT NULL
+       SELECT image_local, image_url FROM ${partColorCatalogTable()} part_color_catalog   WHERE image_local IS NOT NULL
        UNION ALL
-       SELECT image_local, image_url FROM minifigs_catalog     WHERE image_local IS NOT NULL
+       SELECT image_local, image_url FROM ${minifigsCatalogTable()} minifigs_catalog     WHERE image_local IS NOT NULL
        UNION ALL
-       SELECT image_local, image_url FROM set_catalog          WHERE image_local IS NOT NULL
+       SELECT image_local, image_url FROM ${setCatalogTable()} set_catalog          WHERE image_local IS NOT NULL
      ) t
      GROUP BY image_local`,
   );

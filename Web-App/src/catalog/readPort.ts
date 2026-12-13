@@ -85,3 +85,72 @@ export const CATALOG_COUNTS = {
   rebrickableParts: `SELECT COUNT(*)::int AS c FROM rb_parts`,
   rebrickableInventoryParts: `SELECT COUNT(*)::int AS c FROM rb_inventory_parts`,
 } as const;
+
+/** Query: the CDN address of a local image master ($1), from the catalog rows that point at it; part
+ * colors first, figure images are only in minifigs_catalog. For the images below (injected). */
+export const CDN_FOR_IMAGE_MASTER = `
+  SELECT url FROM (
+    (SELECT image_url AS url, 1 AS r FROM part_color_catalog
+      WHERE image_local IS NOT NULL AND image_master(image_local) = $1 AND image_url IS NOT NULL LIMIT 1)
+    UNION ALL
+    (SELECT image_url, 3 FROM minifigs_catalog
+      WHERE image_local IS NOT NULL AND image_master(image_local) = $1 AND image_url IS NOT NULL LIMIT 1)
+    UNION ALL
+    (SELECT image_url, 4 FROM set_catalog
+      WHERE image_local IS NOT NULL AND image_master(image_local) = $1 AND image_url IS NOT NULL LIMIT 1)
+  ) t ORDER BY r LIMIT 1`;
+
+// Tables that statements of higher areas join, as the name only: a subquery with a column list would
+// collide with column grants (users; parts, minifigs and sets for the system web role). Renaming or
+// splitting such a table happens here, and the importers show who reads it; columns: db/rows.ts.
+
+/** bl_mapping (src/catalog). */
+export const blMappingTable = () => 'bl_mapping';
+
+/** bl_mapping_custom (src/catalog). */
+export const blMappingCustomTable = () => 'bl_mapping_custom';
+
+/** catalog_cache (src/catalog). */
+export const catalogCacheTable = () => 'catalog_cache';
+
+/** minifigs_catalog (src/catalog). */
+export const minifigsCatalogTable = () => 'minifigs_catalog';
+
+/** part_catalog (src/catalog). */
+export const partCatalogTable = () => 'part_catalog';
+
+/** part_color_catalog (src/catalog). */
+export const partColorCatalogTable = () => 'part_color_catalog';
+
+/** rb_colors (src/catalog). */
+export const rbColorsTable = () => 'rb_colors';
+
+/** rb_inventories (src/catalog). */
+export const rbInventoriesTable = () => 'rb_inventories';
+
+/** rb_inventory_minifigs (src/catalog). */
+export const rbInventoryMinifigsTable = () => 'rb_inventory_minifigs';
+
+/** rb_inventory_parts (src/catalog). */
+export const rbInventoryPartsTable = () => 'rb_inventory_parts';
+
+/** rb_part_categories (src/catalog). */
+export const rbPartCategoriesTable = () => 'rb_part_categories';
+
+/** rb_parts (src/catalog). */
+export const rbPartsTable = () => 'rb_parts';
+
+/** rb_sets (src/catalog). */
+export const rbSetsTable = () => 'rb_sets';
+
+/** rb_themes (src/catalog). */
+export const rbThemesTable = () => 'rb_themes';
+
+/** set_catalog (src/catalog). */
+export const setCatalogTable = () => 'set_catalog';
+
+/** set_minifigs (src/catalog). */
+export const setMinifigsTable = () => 'set_minifigs';
+
+/** set_parts (src/catalog). */
+export const setPartsTable = () => 'set_parts';

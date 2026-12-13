@@ -14,3 +14,10 @@ export function familyAlive(account: string, since: string): string {
 export function tokenFamilySql(hash: string): string {
   return `SELECT user_id AS uid, date_trunc('milliseconds', created_at) AS since FROM api_tokens WHERE token = ${hash}`;
 }
+
+// Tables that statements of higher areas join, as the name only: a subquery with a column list would
+// collide with column grants (users; parts, minifigs and sets for the system web role). Renaming or
+// splitting such a table happens here, and the importers show who reads it; columns: db/rows.ts.
+
+/** users (src/account). */
+export const usersTable = () => 'users';

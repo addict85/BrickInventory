@@ -12,6 +12,7 @@ import {
   PART,
   MINIFIG,
   SET,
+  setCatalogTable,
 } from '../../catalog/readPort';
 import type {
   EntryState,
@@ -36,7 +37,7 @@ function setsWithEntries(db: DbInterface, uids: number[], only?: string[]) {
             COALESCE(SUM(a.acq_count), 0)::int  AS acq_count,
             COALESCE(SUM(a.used_count), 0)::int AS used_count
      FROM sets s
-     LEFT JOIN set_catalog c ON c.set_number = s.set_number
+     LEFT JOIN ${setCatalogTable()} c ON c.set_number = s.set_number
      ${setMasterJoin('s.set_number')}
      LEFT JOIN (
        SELECT user_id, set_number,
@@ -72,7 +73,7 @@ function setsToValuation(db: DbInterface, uids: number[]) {
             ${quantityFrom('sm', 0)}::int AS quantity,
             c.image_local, c.image_url, s.added_at
        FROM sets s
-       LEFT JOIN set_catalog c ON c.set_number = s.set_number
+       LEFT JOIN ${setCatalogTable()} c ON c.set_number = s.set_number
        ${setMasterJoin('s.set_number')}
        ${setQuantityJoin('s', 'sm', '= ANY($1)')}
       WHERE s.user_id = ANY($1)`,

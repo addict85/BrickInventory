@@ -1,6 +1,13 @@
 import type { DbInterface } from '../../../db/database';
 import type { Columns } from '../../../db/rows';
 import type { CatalogSyncReadContract } from '../readContract';
+import {
+  rbSetsTable,
+  rbInventoryPartsTable,
+  rbPartsTable,
+  rbColorsTable,
+  blMappingTable,
+} from '../../catalog/readPort';
 
 export async function catalogImageStatus(
   db: DbInterface,
@@ -34,10 +41,10 @@ export async function inventoryPartsWithoutFallback(db: DbInterface, inventoryId
             c.name AS color_name, c.rgb AS color_hex,
             COALESCE(NULLIF(p.part_img_url, '')) AS image_url,
             ip.quantity, ip.is_spare
-     FROM rb_inventory_parts ip
-     LEFT JOIN rb_parts p ON p.part_num = ip.part_num
-     LEFT JOIN rb_colors c ON c.id = ip.color_id
-     LEFT JOIN bl_mapping  m ON m.type = 'part' AND m.rb_id = ip.part_num
+     FROM ${rbInventoryPartsTable()} ip
+     LEFT JOIN ${rbPartsTable()} p ON p.part_num = ip.part_num
+     LEFT JOIN ${rbColorsTable()} c ON c.id = ip.color_id
+     LEFT JOIN ${blMappingTable()}  m ON m.type = 'part' AND m.rb_id = ip.part_num
      WHERE ip.inventory_id = $1
        AND NOT ip.is_spare`,
     [inventoryId],
@@ -51,8 +58,8 @@ export async function inventoryMinifigs(
   return db.all<{ fig_number: string; quantity: number; fig_name: string | null; image_url: string | null }>(
     `SELECT ip.part_num AS fig_number, ip.quantity,
             s.name AS fig_name, s.set_img_url AS image_url
-     FROM rb_inventory_parts ip
-     LEFT JOIN rb_sets s ON s.set_num = ip.part_num
+     FROM ${rbInventoryPartsTable()} ip
+     LEFT JOIN ${rbSetsTable()} s ON s.set_num = ip.part_num
      WHERE ip.inventory_id = $1 AND ip.part_num LIKE 'fig-%'`,
     [inventoryId],
   );
@@ -60,7 +67,7 @@ export async function inventoryMinifigs(
 
 export async function setsWithoutPartCatalog(db: DbInterface, limit = 50): Promise<string[]> {
   const rows = await db.all<{ set_num: string }>(
-    `SELECT DISTINCT s.set_num FROM rb_sets s
+    `SELECT DISTINCT s.set_num FROM ${rbSetsTable()} s
      LEFT JOIN set_parts_catalog c ON c.set_number = s.set_num
      WHERE c.set_number IS NULL AND s.set_num NOT LIKE 'fig-%'
      LIMIT $1`,
