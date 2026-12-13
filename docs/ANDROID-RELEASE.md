@@ -36,6 +36,7 @@ Workflow prüft sie über die API und signiert nicht, wenn eine fehlt.
 | 6 | Lesetoken `REGELN_LESETOKEN` für die Bypass-Prüfung anlegen | Developer settings, Environment `release` |
 | 7 | Offline signieren einrichten (`ANDROID_SIGNIERWEG=offline`), danach die Signier-Secrets löschen | Settings → Variables, Environment `release` |
 | 8 | Eigenen Upload-Schlüssel für das App-Bundle erzeugen und bei Google Play registrieren | lokal, Play Console |
+| 7, 8 | Erst wenn beides läuft: `ANDROID_SIGNING_STRICT=true` setzen, damit ein Rückfall auf `secret` oder den App-Schlüssel im Bundle den Release abbricht statt nur warnt | Settings → Variables |
 
 ### 0. Schutz der vier Environments auf einen Blick
 
@@ -211,7 +212,16 @@ sind (gleiche Einträge, gleiche Bytes), dass das APK das Zertifikat aus
 Einrichten: *Settings → Secrets and variables → Actions → Variables → New repository
 variable* `ANDROID_SIGNIERWEG` = `offline`. Danach in der Environment `release` die Secrets
 `KEYSTORE_BASE64`, `KEYSTORE_PASSWORT`, `KEY_ALIAS`, `KEY_PASSWORT` (und gegebenenfalls
-`UPLOAD_*`) **löschen**. Ohne die Variable gilt im Übergang weiter `secret` (mit Warnung).
+`UPLOAD_*`) **löschen**. Ohne die Variable gilt im Übergang weiter `secret` (mit Warnung im
+Protokoll und in der Zusammenfassung des Laufs).
+
+**Scharf schalten (`ANDROID_SIGNING_STRICT=true`).** Standardmässig sind `secret` und ein
+Bundle mit dem App-Schlüssel nur Warnungen, damit ein Release ohne weitere Einrichtung
+durchläuft. Sind Schritt 7 und 8 erledigt (Variable `ANDROID_SIGNIERWEG=offline`,
+`ANDROID_AAB_SCHLUESSEL=upload`, Secrets gelöscht), die Repository-Variable
+`ANDROID_SIGNING_STRICT` = `true` anlegen. Dann bricht ein echter Release ab, sobald eine der
+beiden Variablen fehlt oder auf den Übergang zurückgestellt wird; ein Admin, der die Variablen
+still zurückdreht, fällt so auf. Probeläufe (`real` aus) bleiben davon unberührt.
 
 Je Release, nachdem *Android-Release* mit „Offline-Signatur fehlt“ abbricht (die
 Zusammenfassung des Laufs nennt Baulauf und Prüfsummen):

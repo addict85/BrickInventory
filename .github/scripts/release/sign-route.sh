@@ -2,21 +2,29 @@
 # ANDROID_SIGNIERWEG decides how signing happens (docs/ANDROID-RELEASE.md): offline – the owner
 # signs outside GitHub and the run only checks; secret – key as environment secret (transition).
 # Outside the release (REAL != true) two throwaway keys, so the upload-key route runs on every build.
-# Writes route and bundle_key.
+# Writes route and bundle_key. ANDROID_SIGNING_STRICT=true turns both transition routes into errors; off by
+# default, so a release without that switch keeps working while the owner moves the keys offline.
 set -euo pipefail
 if [ "$REAL" != true ]; then ROUTE=probe; BUNDLE_KEY=upload; fi
+STRICT=false; [ "$REAL" = true ] && [ "${SIGNING_STRICT:-}" = true ] && STRICT=true
+SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/null}"
+weak() { # $1 title, $2 sentence: an error under STRICT, otherwise a warning that also stands in the summary
+  if [ "$STRICT" = true ]; then echo "::error title=$1::$2 ANDROID_SIGNING_STRICT=true: nothing is signed."; exit 1; fi
+  echo "::warning title=$1::$2"
+  printf '> [!WARNING]\n> **%s:** %s\n\n' "$1" "$2" >> "$SUMMARY"
+}
 case "${ROUTE:-secret}" in
   probe|offline) ;;
   secret)
     ROUTE=secret
-    echo "::warning title=Schlüssel als Secret::The release key is a GitHub secret. Switch to ANDROID_SIGNIERWEG=offline and delete the secrets (docs/ANDROID-RELEASE.md, step 7)." ;;
+    weak "Schlüssel als Secret" "The release key is a GitHub secret: whoever takes over the environment release signs updates for every installed app. Switch to ANDROID_SIGNIERWEG=offline and delete the secrets (docs/ANDROID-RELEASE.md, step 7)." ;;
   *) echo "::error::ANDROID_SIGNIERWEG=“$ROUTE” is neither offline nor secret. Nothing is signed."; exit 1 ;;
 esac
 case "${BUNDLE_KEY:-app}" in
   upload) ;;
   app)
     BUNDLE_KEY=app
-    echo "::warning title=Kein Upload-Schlüssel::The app bundle carries the app key. Set up a separate upload key for Google Play (ANDROID_AAB_SCHLUESSEL=upload, docs/ANDROID-RELEASE.md, step 8)." ;;
+    weak "Kein Upload-Schlüssel" "The app bundle carries the app key. Set up a separate upload key for Google Play (ANDROID_AAB_SCHLUESSEL=upload, docs/ANDROID-RELEASE.md, step 8)." ;;
   *) echo "::error::ANDROID_AAB_SCHLUESSEL=“$BUNDLE_KEY” is neither upload nor app. Nothing is signed."; exit 1 ;;
 esac
 { echo "route=$ROUTE"; echo "bundle_key=$BUNDLE_KEY"; } >> "$GITHUB_OUTPUT"
