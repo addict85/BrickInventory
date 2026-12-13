@@ -964,7 +964,7 @@ window.I18N_EN = {
   'wanted.keep': '— unchanged —',
   'wanted.rb_id_ph': 'Rebrickable no.',
   'wanted.col_outcome': 'Outcome',
-  'wanted.cond_default': 'default from More → Account & settings',
+  'wanted.cond_default': 'default from Account & settings (menu under your name)',
   'wanted.cond_default_opt': '— default —',
   'wanted.price_ph': 'market price',
   'wanted.col_rb_id': 'Enter a Rebrickable no.',
@@ -1211,7 +1211,7 @@ window.I18N_EN = {
   'settings.theme_hochglanz': 'High gloss',
   'settings.no_access': 'No access',
   'settings.no_access_text':
-    'These settings apply to all accounts and are reserved for the administrator. Your own are under More → Account & settings.',
+    'These settings apply to all accounts and are reserved for the administrator. Your own are in the menu under your name → Account & settings.',
   'settings.theme_desc.classic': 'Light and plain, blue accents.',
   'settings.theme_desc.brick': 'Strong blue, cards like bricks with a stud edge.',
   'settings.theme_desc.werkbank': 'Dark workbench with brass accents — always dark, regardless of light/dark.',
@@ -1261,7 +1261,7 @@ window.I18N_EN = {
   'household.former_dismiss': 'Dismiss',
   'household.invite_title': 'Invite an account',
   'household.invite_hint':
-    'Create an invitation code. In the other account, enter it under More → Household → “Accept an invitation”. The code is valid for 24 hours and works once.',
+    'Create an invitation code. In the other account, enter it under Household → “Accept an invitation”: on the web in the menu under the own name, in the Android app under More. The code is valid for 24 hours and works once.',
   'household.invite_create': 'Create invitation code',
   'household.invite_code': 'Invitation code',
   'household.invite_copy': 'Copy',

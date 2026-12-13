@@ -976,7 +976,7 @@ window.I18N_DE = {
   // Stands below the condition badge if the file names no condition for this
   // item (CONDITION=X or nothing at all) — then the
   // account's default is created, and the preview says so.
-  'wanted.cond_default': 'Standard aus Mehr → Konto & Einstellungen',
+  'wanted.cond_default': 'Standard aus Konto & Einstellungen (Menü unter deinem Namen)',
   // The first choice of the condition column in the preview. No empty entry:
   // "default" is a statement and not a gap — the same as CONDITION=X.
   'wanted.cond_default_opt': '— Standard —',
@@ -1228,7 +1228,7 @@ window.I18N_DE = {
   'settings.theme_hochglanz': 'Hochglanz',
   'settings.no_access': 'Kein Zugriff',
   'settings.no_access_text':
-    'Diese Einstellungen gelten für alle Konten und sind dem Administrator vorbehalten. Deine eigenen findest du unter Mehr → Konto & Einstellungen.',
+    'Diese Einstellungen gelten für alle Konten und sind dem Administrator vorbehalten. Deine eigenen findest du im Menü unter deinem Namen → Konto & Einstellungen.',
   'settings.theme_desc.classic': 'Hell und sachlich, blaue Akzente.',
   'settings.theme_desc.brick': 'Kräftiges Blau, Karten wie Steine mit Noppenrand.',
   'settings.theme_desc.werkbank': 'Dunkle Werkbank mit Messing-Akzenten — immer dunkel, unabhängig von hell/dunkel.',
@@ -1278,7 +1278,7 @@ window.I18N_DE = {
   'household.former_dismiss': 'Ausblenden',
   'household.invite_title': 'Konto einladen',
   'household.invite_hint':
-    'Erzeuge einen Einladungscode. Im anderen Konto unter Mehr → Haushalt → «Einladung annehmen» eingeben. Der Code gilt 24 Stunden und nur einmal.',
+    'Erzeuge einen Einladungscode. Im anderen Konto unter Haushalt → «Einladung annehmen» eingeben: im Web im Menü unter dem eigenen Namen, in der Android-App unter Mehr. Der Code gilt 24 Stunden und nur einmal.',
   'household.invite_create': 'Einladungscode erzeugen',
   'household.invite_code': 'Einladungscode',
   'household.invite_copy': 'Kopieren',
