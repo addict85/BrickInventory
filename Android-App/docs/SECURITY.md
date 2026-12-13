@@ -96,7 +96,7 @@ Der Ausgang liegt in derselben Datenbank: Senden braucht ohnehin das Token, und 
 | Ablage | Wie |
 | --- | --- |
 | Bestand (Room) samt Kennzahlen und Katalog-Metadaten | SQLCipher |
-| Widget-Zahlen | `StoreCipher` |
+| Widget-Zahlen | `TrustCipher.encryptDetail` (Schlüssel der Angaben, nur entsperrt; `DevicesStore.setWidgetStatus`) |
 | Vorschau-Ablage `files/vorschau/` | `StoreCipher`; Klartext älterer Fassungen wird verworfen |
 | Bild-Zwischenspeicher `cache/image_http_cache` | OkHttp-Cache auf `EncryptedFileSystem`; Coil hat keinen eigenen Plattencache mehr, ein Klartext-Rest älterer Fassungen fällt beim Start weg |
 | Gutschein-PDF (Nummer, PIN) | nie auf der Platte: in den Speicher geladen, gerendert aus einem memfd, der mit dem Betrachter oder dem Prozess vergeht |
@@ -188,9 +188,15 @@ HMAC-Siegel aus dem Keystore (`AppLockStore`). Wer die Datei auf „entsperrt“
 ändert, bricht das Siegel, und die App startet gesperrt.
 
 **Gerätesperre:** Geht der Bildschirm bei gesicherter Displaysperre aus, verwirft die App
-den Schlüssel der lokalen Ablagen und das Token aus dem Speicher (`LockWipe`); beide kommen
-erst nach dem Entsperren wieder aus dem Keystore. Anfragen in dieser Zeit scheitern wie ohne
-Netz und werden nachgeholt, statt ohne Token zu gehen.
+ihre Verweise auf den Schlüssel der lokalen Ablagen, das Token, die entschlüsselten
+Gast-Zugänge und die Bilder geteilter Sammlungen (`LockWipe`) und schliesst die
+SQLCipher-Datenbank, sobald keine Operation läuft. Alles kommt erst nach dem Entsperren
+wieder aus dem Keystore. Anfragen in dieser Zeit scheitern wie ohne Netz und werden
+nachgeholt, statt ohne Token zu gehen. Grenze: Verworfen werden Verweise, nicht der
+Speicher selbst. Byte-Arrays mit Schlüsseln werden genullt, wo die App sie selbst hält
+(`StoreKey`, Datenbankschlüssel); Token und andere Texte sind in Java unveränderliche
+Strings und bleiben im Heap, bis die Speicherbereinigung ihn überschreibt. Wer den
+Arbeitsspeicher eines gesperrten Geräts ausliest, kann sie also noch finden.
 
 **Anmeldung:** Kein Token gilt ohne Ende. `never_expires` heisst nur noch „dauerhaft bis zur
 Höchstdauer“ (Server: `TOKEN_MAX_DAYS`, Standard 90 Tage; der Tausch verlängert nicht), und die

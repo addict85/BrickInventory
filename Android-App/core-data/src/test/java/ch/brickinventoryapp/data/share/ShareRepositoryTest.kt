@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import ch.brickinventoryapp.dataapi.share.ShareResult
 import ch.brickinventoryapp.dataapi.share.SharedView
 import ch.brickinventoryapp.model.json.BrickJson
+import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.security.TokenEncryption
 import ch.brickinventoryapp.security.spkiFingerprint
 import kotlinx.coroutines.CoroutineScope
@@ -54,6 +55,8 @@ import javax.net.ssl.X509ExtendedTrustManager
  *      in a cached response)
  *   F  causes() following only getCause(), not the suppressed failures → red „a refused pin stays a certificate
  *      problem when another address …“ (Network: the refused 127.0.0.2 is thrown, the pin refusal suppressed)
+ *   H  GuestShareStore's @Inject constructor without lockWipe.register → red „the device lock drops …“ (records
+ *      still held); ShareRepositoryImpl without its registration → red there too (picture-1 from memory, 3 requests)
  *   G  shares as store.all.map { … }.stateIn(scope) → red „a revoked share ends …“ in CI on 0c09d319 (the list
  *      still held the share right after remove(); the mapping ran later on the IO scope)
  */
@@ -71,12 +74,13 @@ class ShareRepositoryTest {
         override fun decrypt(saved: String) = String(Base64.getDecoder().decode(saved.removePrefix("v1:"))).reversed()
     }
 
-    private fun repository(system: X509ExtendedTrustManager = trusting(CADDY_ROOT), dns: Dns = Dns.SYSTEM) = ShareRepositoryImpl(
-        GuestShareStore(lazy { ctx.getSharedPreferences(GuestShareStore.FILE, Context.MODE_PRIVATE) }, vault),
-        ShareClients({ system }, BrickJson, dns),
-        Dispatchers.IO,
-        scope,
-    )
+    private val lockWipe = LockWipe()
+
+    private fun repository(
+        system: X509ExtendedTrustManager = trusting(CADDY_ROOT),
+        dns: Dns = Dns.SYSTEM,
+        store: GuestShareStore = GuestShareStore(ctx, vault, lockWipe),
+    ) = ShareRepositoryImpl(store, ShareClients({ system }, BrickJson, dns), Dispatchers.IO, scope, lockWipe)
 
     @After
     fun tearDown() {
@@ -136,6 +140,22 @@ class ShareRepositoryTest {
         assertTrue("a database was created: ${ctx.databaseList().toList()}", ctx.databaseList().isEmpty())
         val written = File(ctx.applicationInfo.dataDir).walkTopDown().filter { it.isFile }.toList()
         for (f in written) assertFalse("${f.name} holds the owner's data", f.readText().contains("Geteiltes Set"))
+    }
+
+    @Test
+    fun `the device lock drops guest tokens and pictures from memory, unlocked they load again`() = runBlocking {
+        start(200 to SENT, 200 to CONFIRMED, 200 to "picture-1", 200 to "picture-2")
+        val store = GuestShareStore(ctx, vault, lockWipe)
+        val repo = repository(store = store)
+        val id = confirmed(repo)
+        assertEquals("picture-1", repo.image(id, "/img/a.jpg")?.decodeToString())
+        assertEquals("from memory", "picture-1", repo.image(id, "/img/a.jpg")?.decodeToString())
+        assertEquals(GUEST, store.all.value?.single()?.guestToken)
+
+        lockWipe.wipe()
+        assertEquals("the decrypted records are gone", null, store.all.value)
+        assertEquals("fetched anew, with the token read again", "picture-2", repo.image(id, "/img/a.jpg")?.decodeToString())
+        assertEquals(4, server.requestCount)
     }
 
     @Test

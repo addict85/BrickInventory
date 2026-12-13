@@ -3,6 +3,7 @@ package ch.brickinventoryapp.data.share
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import ch.brickinventoryapp.model.util.LockWipe
 import ch.brickinventoryapp.security.GuestVault
 import ch.brickinventoryapp.security.TokenEncryption
 import ch.brickinventoryapp.security.VaultFinding
@@ -44,8 +45,10 @@ internal class GuestShareStore(
     private val prefs: Lazy<SharedPreferences>,
     private val vault: TokenEncryption,
 ) {
-    @Inject constructor(@ApplicationContext ctx: Context, @GuestVault vault: TokenEncryption) :
-        this(lazy { ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE) }, vault)
+    @Inject constructor(@ApplicationContext ctx: Context, @GuestVault vault: TokenEncryption, lockWipe: LockWipe) :
+        this(lazy { ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE) }, vault) {
+        lockWipe.register(wipe = ::forgetInMemory)
+    }
 
     private val store by prefs
     private val records = MutableStateFlow<List<GuestRecord>?>(null)
@@ -70,6 +73,12 @@ internal class GuestShareStore(
         }
         records.value = read
         return read
+    }
+
+    /** Drops the decrypted list (guest tokens) when the device locks; [load] reads it again once unlocked. */
+    @Synchronized
+    fun forgetInMemory() {
+        records.value = null
     }
 
     fun find(id: String): GuestRecord? = load().firstOrNull { it.id == id }
