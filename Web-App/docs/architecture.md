@@ -200,30 +200,27 @@ Transaktionen, Zeilentypen, SQL-Helfer ohne Tabelle). dependency-cruiser hält d
 `read-model-implemented-by-owner`, `read-port-is-sql-only`, `db-is-infrastructure`,
 `foreign-repository`; die Stufenregeln verbieten den Griff nach oben.
 
-| Besitzer | Tabellen |
-|---|---|
-| `db` | `schema_migrations` |
-| `src/infra` | `app_logs` |
-| `src/throttle` | `rate_limit_attempts`, `api_budget` |
-| `src/settings` | `global_settings`, `user_settings` |
-| `src/jobQueue` | `jobs`, `job_exclusive_locks`, `job_pauses`, `job_types`, `import_status`, `run_state` |
-| `src/externalSources` | `api_calls`, `api_cadence` |
-| `src/household` | `account_link_invites`, `account_links`, `household_former_links` |
-| `src/devices` | `device_nonces`, `device_keys`, `step_up_challenges`, `step_up_approvals`, `request_keys`, `request_proof_nonces` |
-| `src/factors` | `passkeys`, `webauthn_challenges`, `second_factor`, `second_factor_codes` |
-| `src/account` | `api_tokens`, `api_tokens_consumed`, `qr_login_tokens`, `user_sessions`, `users`, `admin_takeovers`, `admin_log` |
-| `src/images` | `image_misses`, `image_wanted` |
-| `src/idempotency` | `idempotency` |
-| `src/catalog` | `bl_mapping`, `bl_mapping_custom`, `catalog_cache`, `minifig_custom`, `minifig_parts_cache`, `minifigs_catalog`, `part_catalog`, `part_color_catalog`, `rb_colors`, `rb_inventories`, `rb_inventory_minifigs`, `rb_inventory_parts`, `rb_part_categories`, `rb_parts`, `rb_sets`, `rb_themes`, `set_catalog`, `set_minifigs`, `set_parts`, `subsets_cache`, `part_custom`, `part_color_custom` |
-| `src/catalogSync` | keine eigene. Sie füllt die Tabellen von `src/catalog` über dessen Dienste (`k.catalog.rememberSetImageLocal`, `fillSetGaps`, `replacePartColorsImage`, `forgetLocalImage`); den CSV-Abgleich der `rb_*`-Tabellen fährt der Importprozess mit den Anweisungen aus `src/catalog/csvSwap.ts` in seiner eigenen Transaktion |
-| `src/instructions` | `shared_instructions` |
-| `src/finances` | `minifig_price_cache`, `minifig_price_history`, `part_price_cache`, `part_price_history`, `price_alerts`, `price_cache`, `price_history`, `exchange_rates` |
-| `src/inventory` | `minifig_acquisitions`, `minifigs`, `trash`, `part_acquisitions`, `parts`, `set_acquisitions`, `sets`, `storage_locations` |
-| `src/sets` | `instructions`, `set_aliases` |
-| `src/parts` | `parts_catalog_pending`, `parts_summary`, `parts_summary_state`, `parts_version_user` |
-| `src/wanted` | `wanted` |
-| `src/vouchers` | `voucher_balance_throttle`, `vouchers`, `pdf_tickets` |
-| `src/shares` | `shares`, `share_codes`, `share_sessions`, `share_access_log` |
+Die Besitzerkarte steht als Daten in `scripts/table-owners.js` (Bereich → Tabellen), nicht hier:
+`scripts/check-table-owners.js` in `npm run deps` liest daraus und aus dem SQL-Text unter `src/` und
+`db/`, was dependency-cruiser nicht sieht. Es meldet
+
+- jede Tabelle aus `db/schema-snapshot.sql` ohne Besitzer (eine neue Tabelle bekommt mit ihrer
+  Migration einen Eintrag),
+- jedes `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE` … auf eine fremde Tabelle; einzige Ausnahme ist
+  die Zeitzone des Erfassungstags, die `db/schemaStart.ts` vor dem Aufbau der Bereiche schreibt
+  (`WRITE_EXCEPTIONS`),
+- jedes `FROM`/`JOIN` auf eine fremde Tabelle ausserhalb eines `readPort.ts`, ausser es steht mit
+  Grund in `READ_EXCEPTIONS`. Diese Liste schrumpft nur: ein Eintrag, der nichts mehr trifft, ist ein
+  Fehler, und `READ_EXCEPTIONS_MAX` sinkt mit jedem entfernten Eintrag,
+- Schreibzugriffe, deren Tabellenname aus einer Variablen kommt, wenn sie nicht in `DYNAMIC_WRITES`
+  mit den möglichen (eigenen) Tabellen stehen.
+
+`src/catalogSync` hat keine eigene Tabelle: Sie füllt die Tabellen von `src/catalog` über dessen Dienste;
+den CSV-Abgleich der `rb_*`-Tabellen fährt der Importprozess mit den Anweisungen aus
+`src/catalog/csvSwap.ts` in seiner eigenen Transaktion. `src/management` hat ebenfalls keine: Sie zählt
+über die Lese-Ports der Besitzer. Beim Umnummerieren eines Sets (`src/sets/renumber.ts`) verschiebt
+jeder Besitzer seine Zeilen selbst; die Wunschliste über `sets` meldet sich dafür mit
+`atAccountRenumbered` an (`startup/wiring.ts`).
 
 ## API-Vertrag
 

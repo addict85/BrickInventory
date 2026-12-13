@@ -20,7 +20,8 @@
  *      a new one needs a fixture" and "every named dependency-cruiser rule has a fixture"
  *   H  (08.12.2026) ui-inline-style.grit without its fixture → red: "no fixture for ui-inline-style.grit"
  *   I  (11.12.2026) the stems of german-names.grit reduced to one that matches nothing → red: "german-names.ts
- *      reports what biome/german-names.grit says" *   J  (12.12.2026) ui-raw-html.grit back to the old rawHtml rule of ui-markup.grit (only a template with
+ *      reports what biome/german-names.grit says"
+ *   J  (12.12.2026) ui-raw-html.grit back to the old rawHtml rule of ui-markup.grit (only a template with
  *      ${…} or a join() inside the call) → red: "ui-raw-html.ts reports what biome/ui-raw-html.grit says"
  *      (the joined list in a variable passes)
  *   K  (12.12.2026) genitive-names.grit and the two account sub-area rules without fixtures → red: "20 plugins;
@@ -31,6 +32,9 @@
  *      exactly its rules"
  *   N  (12.12.2026) ui-static-markup-importers matching no file → red: "public/js/views/a/adopt.js reports
  *      exactly its rules"
+ *   O  (13.12.2026) in scripts/check-table-owners.js `UPDATE` dropped from WRITE → red: "the table owner check
+ *      reports foreign writes, foreign reads, unowned tables and stale exceptions" (write.ts missing); the
+ *      lexer without comment handling → red there too (the comments of read.ts count as statements)
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -144,4 +148,16 @@ test('every dependency-cruiser rule reports its planted edge and nothing else', 
     [],
     'every named dependency-cruiser rule has a fixture',
   );
+});
+
+test('the table owner check reports foreign writes, foreign reads, unowned tables and stale exceptions', () => {
+  const { check } = require(path.join(ROOT, 'scripts', 'check-table-owners.js'));
+  assert.deepEqual(check(path.join(FIXTURES, 'table-owners')).sort(), [
+    'db/schema-snapshot.sql: orphan_rows has no owner in scripts/table-owners.js',
+    'scripts/table-owners.js: gone_table is no table of the schema',
+    'scripts/table-owners.js: read exception src/high/repository/listed.ts high_rows matches nothing; remove it',
+    'src/high/repository/dynamic.ts:2: writes a table named by a variable (INSERT INTO ${table}); list it in DYNAMIC_WRITES',
+    'src/high/repository/read.ts:4: reads low_rows, which src/low owns (its service or readPort.ts)',
+    'src/high/repository/write.ts:2: writes low_rows, which src/low owns (call its service)',
+  ]);
 });
